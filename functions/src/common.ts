@@ -10,6 +10,9 @@ export const REGION = 'asia-east1';
 /** The prod Firebase project (docs/firebase-setup.md); everything else is dev. */
 export const PROD_PROJECT = 'marthasit';
 
+/** One hour, in milliseconds. */
+export const HOUR_MS = 3_600_000;
+
 /** One day, in milliseconds. */
 export const DAY_MS = 86_400_000;
 
