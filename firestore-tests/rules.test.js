@@ -634,7 +634,10 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: -1, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 2.5, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { none: true, count: 3, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, note: 'x'.repeat(801), by: EDITOR_A }));
+    // 備註最多 500 字；rules 數 UTF-16，放寬 4 倍，字數由 App 和 functions 管。
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-27'), { count: 3, note: '禱'.repeat(500), by: EDITOR_A }));
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-11-03'), { count: 3, note: 'x'.repeat(2000), by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, note: 'x'.repeat(2001), by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', 'tomorrow'), { count: 3, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, by: EDITOR_A, extra: 1 }));
     await assertSucceeds(deleteDoc(day(EDITOR_A, 'service:sunday', '2030-10-06')));

@@ -521,7 +521,7 @@ service cloud.firestore {
                 : (request.resource.data.count is int
                     && request.resource.data.count >= 0 && request.resource.data.count <= 100000
                     && request.resource.data.get('note', '') is string
-                    && request.resource.data.get('note', '').size() <= 800));
+                    && request.resource.data.get('note', '').size() <= 2000));
           allow delete: if fillsAttendance(cid, key);
         }
       }

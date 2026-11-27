@@ -233,7 +233,10 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       title: r.group.name,
       dimmed: r.value?.none ?? false,
       subtitle: switch (r.day) {
-        final day? => [dayLabel(l10n, day, today), ?attendanceDetail(l10n, r.value, nameOf)].join(l10n.dotSeparator),
+        final day? => [
+          dayLabel(l10n, day, today),
+          ?attendanceTogetherText(l10n, r.value, nameOf),
+        ].join(l10n.dotSeparator),
         // The day, as the meetings already met say theirs; the rule is for
         // where it is set.
         null => switch (r.next) {
@@ -241,6 +244,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
           null => attendanceNotYet(l10n, ref.watch(meetingTimeProvider(r.group.group))),
         },
       },
+      note: r.day == null ? null : attendanceNoteText(r.value),
       value: r.day == null ? null : attendanceValue(l10n, r.value, nameOf),
       onTap: switch (r.day) {
         final day? => () {

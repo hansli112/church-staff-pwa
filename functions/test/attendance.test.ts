@@ -377,6 +377,21 @@ describe('人數總覽: asked again, 提醒, 每週都填人數 (#93)', () => {
     assert.equal((await day(`small:${id}`)).get('together'), undefined);
   });
 
+  test('聯合小組: a note of up to 500 characters, its lines kept', async () => {
+    await church();
+    const id = await joy();
+    const { id: peace } = await editSmallGroup(deps, caller('sundayLead'), {
+      churchId: 'C1', op: 'save', group: { name: '平安小組', service: 'sunday', weekday: 5, every: 1 }, leads: ['mei'],
+    });
+    const fill = (note: string) => fillAttendanceTogether(deps, caller('joyLead'), {
+      churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 30, note, together: [`small:${peace}`],
+    });
+    await rejectsWith(fill('禱'.repeat(501)), 'unknown');
+    const note = `${'禱'.repeat(250)}\n${'告'.repeat(249)}`;
+    await fill(note);
+    assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get()).get('note'), note);
+  });
+
   test('聯合小組: never over one filled in, one of another service or not meeting that day, nor by another', async () => {
     await church();
     const id = await joy();

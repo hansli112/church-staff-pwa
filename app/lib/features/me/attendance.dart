@@ -147,7 +147,8 @@ class GroupAttendanceScreen extends ConsumerWidget {
                     title: dayLabel(l10n, day, today),
                     dimmed: record.days[day]?.none ?? false,
                     value: attendanceValue(l10n, record.days[day], nameOf),
-                    subtitle: attendanceDetail(l10n, record.days[day], nameOf),
+                    subtitle: attendanceTogetherText(l10n, record.days[day], nameOf),
+                    note: attendanceNoteText(record.days[day]),
                     onTap: writes ? () => fillAttendance(context, ref, group, day, record.days[day]) : null,
                   ),
                 // A day it met though not on its 聚會時間, or before 回報人數 was on.
@@ -287,14 +288,13 @@ AttendanceCsvWords attendanceCsvWords(L10n l10n) => AttendanceCsvWords(
   withGroup: l10n.attendanceWith,
 );
 
-/// Under it: the 小組 it met with, and its note.
-String? attendanceDetail(L10n l10n, AttendanceDay? d, String Function(String key) nameOf) {
-  final parts = [
-    if (d != null && d.together.isNotEmpty) l10n.attendanceWith(d.together.map(nameOf).join(l10n.listSeparator)),
-    if (d != null && d.note.isNotEmpty) d.note,
-  ];
-  return parts.isEmpty ? null : parts.join(l10n.dotSeparator);
-}
+/// Under it: the 小組 it met with (和喜樂小組、平安小組一起), or nothing.
+String? attendanceTogetherText(L10n l10n, AttendanceDay? d, String Function(String key) nameOf) =>
+    d == null || d.together.isEmpty ? null : l10n.attendanceWith(d.together.map(nameOf).join(l10n.listSeparator));
+
+/// Its note, for [ListRow.note]: lines of their own under the row's
+/// subtitle, as it may be lines of 代禱事項 (2026-11-27); whole in 填寫人數.
+String? attendanceNoteText(AttendanceDay? d) => d == null || d.note.isEmpty ? null : d.note;
 
 /// Fills in [group]'s 人數 of [day], [was] what it had: how many came and a
 /// note, or 這次沒聚會; a 小組, with the others of its service meeting that
@@ -471,11 +471,17 @@ class _FillSheetState extends State<_FillSheet> {
                       )
                     else
                       const SizedBox(height: Space.s),
-                    // The note last: what it says is for anyone to add.
+                    // The note last: what it says is for anyone to add. Lines
+                    // of it, as a 小組's 代禱事項 are (2026-11-27); past 8 it
+                    // scrolls in its box.
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.m),
                       child: TextField(
                         controller: _note,
+                        minLines: 4,
+                        maxLines: 8,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
                         maxLength: TextLimits.attendanceNote,
                         buildCounter: nearLimitCounter,
                         decoration: InputDecoration(labelText: l10n.attendanceNote),

@@ -500,6 +500,7 @@ class ListRow extends StatelessWidget {
     this.subtitleLines,
     this.subtitleAlert = false,
     this.subtitleAction = false,
+    this.note,
   });
 
   final String title;
@@ -515,6 +516,10 @@ class ListRow extends StatelessWidget {
   /// At most this many lines of [subtitle], the rest cut with an
   /// ellipsis: a long address in a list, whole on the page it opens.
   final int? subtitleLines;
+
+  /// Under [subtitle], on lines of its own as written, at most 2 of them,
+  /// the rest cut with an ellipsis: a note, whole where the row opens.
+  final String? note;
   final Widget? leading;
   final Widget? trailing;
 
@@ -648,6 +653,11 @@ class ListRow extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: subtitleStyle,
                                   ),
+                          ),
+                        if (note != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: subtitleStyle),
                           ),
                       ],
                     ),
