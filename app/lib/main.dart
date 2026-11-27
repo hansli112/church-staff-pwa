@@ -24,6 +24,7 @@ import 'data/memory/memory_backend.dart';
 import 'env.dart';
 import 'core/fonts.dart';
 import 'core/languages.dart';
+import 'core/orientation.dart';
 import 'core/telemetry.dart';
 import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
@@ -41,6 +42,7 @@ Future<void> main() async {
   // URL, so a reload or a shared address lands on that page, not its tab.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   WidgetsFlutterBinding.ensureInitialized();
+  lockPortraitOnPhones();
   // Start the entry page's fonts alongside Firebase, in the language last
   // shown here and the browser's (the profile may have another since, or
   // nobody be signed in); common names wait until a usable page is drawn.

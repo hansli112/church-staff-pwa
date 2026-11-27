@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/app_column.dart';
 import 'core/design/theme.dart';
 import 'core/fonts.dart';
 import 'core/builtin_localizations.dart';
@@ -137,36 +138,7 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
       scaffoldMessengerKey: _messenger,
       builder: (context, child) => _LanguageShown(
         child: _SeenToday(
-          child: _Column(child: UpdateRequiredGate(child: child!)),
-        ),
-      ),
-    );
-  }
-}
-
-/// On a wide window (a desktop browser) the app keeps a phone-to-tablet
-/// width in the middle instead of stretching rows and toasts edge to edge.
-/// Dialogs and sheets open inside it too.
-class _Column extends StatelessWidget {
-  const _Column({required this.child});
-
-  static const maxWidth = 640.0;
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    if (mq.size.width <= maxWidth) return child;
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: Center(
-        child: SizedBox(
-          width: maxWidth,
-          child: MediaQuery(
-            data: mq.copyWith(size: Size(maxWidth, mq.size.height)),
-            child: child,
-          ),
+          child: AppColumn(child: UpdateRequiredGate(child: child!)),
         ),
       ),
     );
