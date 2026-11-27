@@ -9,7 +9,8 @@
  * Whom a write tells, by where it came from: `now` pushes and goes to the
  * webhook; `planned` (安排服事) goes to the webhook and waits for 通知同工
  * to push; `webhook` (an import, or its undo; a request to cover or swap
- * taken, whose own pushes tell) only goes to the webhook;
+ * taken, whose own pushes tell; a claim pointing
+ * the rosters at the one who claimed) only goes to the webhook;
  * `nobody` (an event's roster the backend moved without news, see
  * eventRosters.ts) tells no one.
  */
@@ -23,6 +24,9 @@ const VIAS = {
   timeZone: 'nobody',
   // 找人代／交換 (#92): the two are told by its own pushes (swaps.ts).
   swap: 'webhook',
+  // 認領與合併 (claim.ts): a pending member's ID becomes their uid. The
+  // same person on the same days, so no news to them; the webhook hears.
+  claim: 'webhook',
 } as const;
 
 export type Via = keyof typeof VIAS;
