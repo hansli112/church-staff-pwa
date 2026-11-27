@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { weekdayOf } from './attendance.js';
 import { fail, id, record, serverTime, type Caller, type Deps } from './common.js';
-import { givenBy, identitiesOf, withIdentities, type Identity } from './identities.js';
+import { givenBy, identitiesOf, renamedDuty, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
 
 interface Service {
@@ -172,7 +172,8 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
       // Count settings and staff order too. A refused transaction commits none
       // of its queued updates; never split one rename into partial batches.
       let writeCount = 1 + (roles && Object.hasOwn(roles, dutyRename.from) ? 1 : 0);
-      const renamedLead = (i: Identity) => i.kind === 'dutyLead' && i.service === before.id && i.duty === dutyRename.from;
+      const renamed = { service: before.id, ...dutyRename };
+      const renamedLead = (i: Identity) => !sameIdentity(renamedDuty(i, renamed), i);
       for (const member of [...members.docs, ...pending.docs]) {
         const zones = (member.get('zones') ?? []) as { serviceType: string; duties: string[] }[];
         let changed = false;
@@ -189,11 +190,9 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
           tx.update(member.ref, {
             ...(changed ? { zones: next } : {}),
             ...(leads ? {
-              ...withIdentities(
-                member.data(),
-                held.map((i) => (renamedLead(i) ? { kind: 'dutyLead', service: before.id, duty: dutyRename.to } as const : i)),
-              ),
-              ...givenBy(c.uid),
+              ...withIdentities(member.data(), held.map((i) => renamedDuty(i, renamed))),
+              // So the trigger tells them nothing new: they led it before.
+              ...givenBy(c.uid, renamed),
             } : {}),
           });
         }

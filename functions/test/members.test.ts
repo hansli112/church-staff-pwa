@@ -22,6 +22,7 @@ import {
   onMemberUpdated,
   syncProfileName,
 } from '../src/triggers.js';
+import { editService } from '../src/serviceSettings.js';
 import { editSmallGroup } from '../src/smallGroups.js';
 import { auth, caller, clearFirestore, db, deps, fakePush, recordWrites, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -316,6 +317,37 @@ describe('triggers', () => {
     await db.doc('churches/C1/members/alice').update(withIdentities(before.data()!, [{ kind: 'admin' }, { kind: 'lead', service: 'sunday' }]));
     await onIdentitiesGiven({ db, messaging, appUrl }, 'C1', before, await db.doc('churches/C1/members/alice').get(), undefined);
     assert.deepEqual(sent.at(-1)!.tokens, ['tok-alice']);
+  });
+
+  test('renaming a duty tells none of its 負責人, but a later write giving one another 身分 tells them of it', async () => {
+    await seedChurch('C1', { alice: 'admin', bob: 'staff', carol: 'staff' });
+    const sunday = { id: 'sunday', name: '主日崇拜', weekday: 7, enabled: true, duties: ['司會', '司琴'], events: [] };
+    await db.doc('churches/C1/settings/services').set({ services: [sunday], ids: ['sunday'] });
+    for (const uid of ['alice', 'bob', 'carol']) {
+      await db.doc(`churches/C1/members/${uid}`).update(withIdentities(
+        (await db.doc(`churches/C1/members/${uid}`).get()).data()!,
+        [...(uid === 'alice' ? [{ kind: 'admin' } as const] : []), { kind: 'dutyLead', service: 'sunday', duty: '司會' }],
+      ));
+      await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
+    }
+    const { messaging, sent } = fakePush();
+    const writes = await recordWrites(() => editService(deps, caller('alice'), {
+      churchId: 'C1', before: sunday, after: { ...sunday, duties: ['主持', '司琴'] }, dutyRename: { from: '司會', to: '主持' },
+    }));
+    const members = writes.filter((x) => x.path.includes('/members/'));
+    assert.equal(members.length, 3);
+    for (const w of members) await onIdentitiesGiven({ db, messaging, appUrl }, 'C1', w.before, w.after, undefined);
+    assert.deepEqual(sent, [], 'still the same 負責人, under its new name');
+    assert.deepEqual((await db.doc('churches/C1/members/bob').get()).get('leadDuties'), ['sunday/主持']);
+
+    // A later write that also gives bob 司琴: told of that only.
+    const before = await db.doc('churches/C1/members/bob').get();
+    const after = { ...before.data()!, ...withIdentities(before.data()!, [
+      { kind: 'dutyLead', service: 'sunday', duty: '主持' }, { kind: 'dutyLead', service: 'sunday', duty: '司琴' },
+    ]) };
+    await db.doc('churches/C1/members/bob').set(after);
+    await onIdentitiesGiven({ db, messaging, appUrl }, 'C1', before, await db.doc('churches/C1/members/bob').get(), 'alice');
+    assert.deepEqual(sent.map((p) => [p.tokens, p.body]), [[['tok-bob'], '你現在是「主日崇拜司琴」的負責人']]);
   });
 
   test('dead tokens are removed, live ones kept', async () => {

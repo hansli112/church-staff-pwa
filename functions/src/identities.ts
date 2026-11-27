@@ -110,21 +110,38 @@ export function withIdentities(m: Record<string, unknown>, next: Identity[]) {
   };
 }
 
+/** A 服事項目 renamed: its 負責人 lead it under [to] now. */
+export interface DutyRenamed { service: string; from: string; to: string }
+
 /**
  * Beside a backend write of someone's 身分, who asked for it
  * (`identitiesBy`): the trigger that tells them what they were given has
- * no signed-in writer then ([identitiesGivenBy]).
+ * no signed-in writer then ([identitiesWrite]). A duty renamed says so
+ * (`identitiesBy.dutyRenamed`): its 負責人 are given nothing new.
  */
-export const givenBy = (uid: string) => ({ identitiesBy: { uid, at: FieldValue.serverTimestamp() } });
+export const givenBy = (uid: string, dutyRenamed?: DutyRenamed) => ({
+  identitiesBy: { uid, at: FieldValue.serverTimestamp(), ...(dutyRenamed && { dutyRenamed }) },
+});
 
 /**
  * Who gave the 身分 written from [before] to [after] through the backend
- * ([givenBy]), when this very write said so: a later write leaves the
- * last one's behind.
+ * ([givenBy]), and the duty it renamed, when this very write said so: a
+ * later write leaves the last one's behind.
  */
-export function identitiesGivenBy(before: DocumentSnapshot, after: DocumentSnapshot): string | undefined {
+export function identitiesWrite(before: DocumentSnapshot, after: DocumentSnapshot): { by: string; dutyRenamed?: DutyRenamed } | undefined {
   const by = after.get('identitiesBy');
   const was = before.get('identitiesBy.at');
   if (typeof by?.uid !== 'string' || !(by.at instanceof Timestamp)) return undefined;
-  return was instanceof Timestamp && was.isEqual(by.at) ? undefined : by.uid;
+  if (was instanceof Timestamp && was.isEqual(by.at)) return undefined;
+  const r = by.dutyRenamed as Record<string, unknown> | undefined;
+  const dutyRenamed = typeof r?.service === 'string' && typeof r.from === 'string' && typeof r.to === 'string'
+    ? { service: r.service, from: r.from, to: r.to }
+    : undefined;
+  return { by: by.uid, ...(dutyRenamed && { dutyRenamed }) };
 }
+
+/** [i] under the duty's new name when [renamed] is its duty. */
+export const renamedDuty = (i: Identity, renamed: DutyRenamed | undefined): Identity =>
+  renamed && i.kind === 'dutyLead' && i.service === renamed.service && i.duty === renamed.from
+    ? { kind: 'dutyLead', service: i.service, duty: renamed.to }
+    : i;
