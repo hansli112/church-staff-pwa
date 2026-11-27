@@ -92,6 +92,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
     await tapText(tester, '新增「王小明」');
+    await tapText(tester, '完成');
     final added = b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明');
     expect(added.zones.single.serviceType, 'sunday');
     await tapText(tester, '服事項目');
