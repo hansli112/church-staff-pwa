@@ -41,13 +41,39 @@ final selectedChurchProvider = NotifierProvider<SelectedChurch, String?>(
 /// otherwise the first open membership (the first of all when none is).
 /// Null while loading, while the pick waits on whether a church is open,
 /// or with no church.
+///
+/// The church found that way stays for the account: closed later, it shows
+/// its closed page (with 復原), not the next church in its place.
 final currentChurchIdProvider = Provider<String?>((ref) {
   final memberships = ref.watch(membershipsProvider).value;
   if (memberships == null || memberships.isEmpty) return null;
   final selected = ref.watch(selectedChurchProvider);
+  final found = ref.watch(_foundChurchProvider);
+  final uid = ref.watch(uidProvider);
   for (final m in memberships) {
     if (m.churchId == selected) return selected;
   }
+  if (found.uid == uid && memberships.any((m) => m.churchId == found.churchId)) return found.churchId;
+  final id = _firstOpenChurch(ref, memberships);
+  if (id != null) {
+    found
+      ..uid = uid
+      ..churchId = id;
+  }
+  return id;
+});
+
+/// The church [currentChurchIdProvider] found for an account that picked
+/// none. Kept here, not picked, so nothing changes another provider while
+/// the app builds.
+final _foundChurchProvider = Provider<_FoundChurch>((ref) => _FoundChurch());
+
+class _FoundChurch {
+  String? uid;
+  String? churchId;
+}
+
+String? _firstOpenChurch(Ref ref, List<Membership> memberships) {
   final ids = memberships.map((m) => m.churchId).toList()..sort();
   // A church deleted or suspended is passed over: a new sign-in landed on
   // a deleted test church's closed page. Read in order, so only the
@@ -58,7 +84,7 @@ final currentChurchIdProvider = Provider<String?>((ref) {
     if (open.value != false) return id;
   }
   return ids.first;
-});
+}
 
 /// Whether church [churchId] is open, for [currentChurchIdProvider]'s pick.
 final _churchIsOpenProvider = StreamProvider.autoDispose.family<bool, String>(
