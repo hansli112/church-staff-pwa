@@ -163,7 +163,7 @@ void main() {
     expect(findShown('希望堂'), findsWidgets);
   });
 
-  testWidgets('already in the church, the phone behind on it: asking takes them in, nothing asked', (tester) async {
+  testWidgets('already in the church, the phone behind on it: its church URL takes them in', (tester) async {
     final b = seededChurch(as: staffMei);
     b.addChurch('希望堂', id: 'hope');
     b.addMember('hope', pastor);
@@ -171,24 +171,19 @@ void main() {
     // In it on the backend; this phone's list of churches has not heard.
     b.members['hope']![staffMei.uid] = staffMei;
     await go(tester, '/c/hope');
-    expect(findShown('申請後，管理員允許就會加入'), findsOneWidget);
-
-    await tapText(tester, '申請加入');
-    await tapText(tester, '申請加入');
-    expect(b.joinRequests['hope']?[staffMei.uid], isNull);
-    expect(find.text('已送出申請'), findsNothing);
+    expect(find.text('申請加入'), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(findShown('希望堂'), findsWidgets);
   });
 
-  testWidgets('in no church on this phone, but in this one on the backend: asking takes them in', (tester) async {
+  testWidgets('in no church on this phone, but in this one on the backend: its church URL takes them in', (
+    tester,
+  ) async {
     final b = newcomer();
     await pumpApp(tester, b);
     b.members['hope']!['new'] = const Member(uid: 'new', name: '新朋友');
     await go(tester, '/c/hope');
-    await tapText(tester, '申請加入');
-    await tapText(tester, '申請加入');
-    expect(b.joinRequests['hope']?['new'], isNull);
+    expect(find.text('申請加入'), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 

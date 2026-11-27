@@ -90,6 +90,10 @@ describe('requestToJoin', () => {
     assert.equal((await db.doc('churches/C1/joinRequests/bob').get()).exists, false);
     assert.equal(sent.length, 0);
     assert.deepEqual(await requestToJoin(d, caller('carol'), { churchId: 'C1' }), {});
+    // The church page asks before they do: in already, nothing to ask.
+    assert.equal((await churchPreview(deps, caller('bob'), { churchId: 'C1' })).member, true);
+    assert.equal((await churchPreview(deps, caller('carol'), { churchId: 'C1' })).member, false);
+    assert.equal((await churchPreview(deps, null, { churchId: 'C1' })).member, false);
   });
 
   test('asking, taking it back and asking again tells the admins once a day', async () => {

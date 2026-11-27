@@ -85,12 +85,42 @@ class _NotMemberState extends ConsumerState<_NotMember> {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// The memberships were read anew once already for this church.
+  bool _reread = false;
+
   @override
   void initState() {
     super.initState();
     // Back in the app, how the request stands may have changed: turned down
     // meanwhile. Being let in shows through the memberships.
     _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(churchPreviewProvider(widget.churchId)));
+    // A member already, by the backend: this phone's list of churches is
+    // behind (an offline copy, a listener that stopped). Read anew, it
+    // takes them in (the listener in build, or the router). Once: should
+    // the list still lack it, the page stays as it is.
+    ref.listenManual(churchPreviewProvider(widget.churchId), (_, next) {
+      if (next.value?.member != true || _reread) return;
+      _reread = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rereadOnceShown());
+    }, fireImmediately: true);
+  }
+
+  /// Reads the memberships anew once this page has come in: going on while
+  /// it still fades in put the tabs on screen twice.
+  void _rereadOnceShown() {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.isCompleted) {
+      ref.invalidate(membershipsProvider);
+      return;
+    }
+    void shown(AnimationStatus status) {
+      if (!status.isCompleted) return;
+      animation.removeStatusListener(shown);
+      if (mounted) ref.invalidate(membershipsProvider);
+    }
+
+    animation.addStatusListener(shown);
   }
 
   @override

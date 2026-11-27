@@ -2326,6 +2326,7 @@ class FirebaseCloudApi implements CloudApi {
       logoUrl: logo is String ? '${Env.current.webOrigin}$logo' : null,
       takesJoinRequests: d['takesJoinRequests'] == true,
       joinRequest: JoinRequestState.values.where((s) => s.name == d['joinRequest']).firstOrNull,
+      member: d['member'] == true,
     );
   }
 

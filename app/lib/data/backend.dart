@@ -985,6 +985,7 @@ class ChurchPreview {
     this.logoUrl,
     this.takesJoinRequests = false,
     this.joinRequest,
+    this.member = false,
   });
 
   final String id;
@@ -996,6 +997,10 @@ class ChurchPreview {
 
   /// How the signed-in person's request stands; null when they have none.
   final JoinRequestState? joinRequest;
+
+  /// The signed-in person is in this church already: their list of
+  /// churches is behind.
+  final bool member;
 }
 
 /// The result of fetching a content source right after setting it.

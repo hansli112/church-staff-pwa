@@ -1572,13 +1572,16 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await cloud().churchPreview(g.cid)).joinRequest, isNull);
     });
 
-    test('a member asking is told they are in, and nothing is asked', () async {
+    test('a member is told they are in, by the preview and on asking, and nothing is asked', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);
+      expect((await cloud().churchPreview(g.cid)).member, isTrue);
       expect(await cloud().requestToJoin(g.cid), isTrue);
       expect((await cloud().churchPreview(g.cid)).joinRequest, isNull);
       await w.signOut();
+      expect((await cloud().churchPreview(g.cid)).member, isFalse);
       await w.signUp('new@example.com', name: '新朋友');
+      expect((await cloud().churchPreview(g.cid)).member, isFalse);
       expect(await cloud().requestToJoin(g.cid), isFalse);
     });
 

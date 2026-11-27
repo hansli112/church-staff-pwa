@@ -309,6 +309,7 @@ class MemoryCloud implements CloudApi {
       logoUrl: c.logoUrl,
       takesJoinRequests: c.takesJoinRequests,
       joinRequest: uid == null ? null : _b.joinRequestState(churchId, uid),
+      member: uid != null && _b.memberOf(churchId, uid) != null,
     );
   }
 
