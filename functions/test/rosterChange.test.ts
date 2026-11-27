@@ -5,9 +5,9 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 
 import { purgeDeletedChurches } from '../src/church.js';
-import { diffDuties, notifyPlanned, onRosterWritten, quietUntil, sendHeldPushes, sendPlannedPushes } from '../src/rosterChange.js';
+import { diffDuties, notifyPlanned, onRosterWritten, quietUntil, sendHeldPushes, sendPlannedPushes, sendTime } from '../src/rosterChange.js';
 import { sendQueued, webhookSave, type WebhookDeps } from '../src/webhook.js';
-import { caller, clearFirestore, db, deps, fakeFetch, fakePush, purgeDeps, seedChurch, setNow, type SentPush } from './support.js';
+import { caller, clearFirestore, db, deps, fakeFetch, fakePush, purgeDeps, seedChurch, setNow, settle, type SentPush } from './support.js';
 
 const HOOK = 'https://n8n.example/roster';
 const key = randomBytes(32).toString('base64');
@@ -19,6 +19,8 @@ let push: ReturnType<typeof fakePush>;
 let pushed: SentPush[];
 
 const triggerDeps = () => ({ ...d, messaging: push.messaging, appUrl });
+/** The editing settles: the roster pushes held for it go out. */
+const told = () => settle(triggerDeps());
 
 /** 美玉 (mei) and 志豪 (hao) have accounts; 林同工 does not. */
 async function church(cid = 'C1', events: { calendar: boolean; roster: boolean } | null = { calendar: false, roster: true }) {
@@ -115,6 +117,8 @@ describe('reading a roster change', () => {
     assert.equal(await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]), null, 'same people');
     await db.doc('churches/C1').update({ status: 'suspended' });
     assert.equal(await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]), null, 'suspended');
+    await db.doc('churches/C1').update({ status: 'active' });
+    await told();
     assert.equal(pushed.length, 1);
     assert.equal((await queued()).length, 1);
   });
@@ -141,15 +145,18 @@ describe('push', () => {
     const guest = { role: '主持', people: ['美玉'], uids: {} };
     const bound = duty('招待', ['志豪']);
     await writeEvent('C1', { duties: [guest, bound] });
+    await told();
     assert.deepEqual(pushed.map((p) => p.tokens), [['tok-hao']]);
     pushed.length = 0;
     await writeEvent('C1', { dateKey: '2026-12-23', endDateKey: '2026-12-23', duties: [guest, bound] });
+    await told();
     assert.deepEqual(pushed.map((p) => p.tokens), [['tok-hao']], 'moving an event uses persisted holders, not names');
   });
   test('both of a member’s devices hear about it; the editor does not', async () => {
     await church();
     const r = await write('C1', '2026-10-04', [duty('司琴', ['美玉']), duty('招待', ['志豪'])], { editedBy: 'hao' });
-    assert.deepEqual(r, { push: 2, webhook: true });
+    assert.deepEqual(r, { push: 0, webhook: true });
+    assert.equal(await told(), 2);
     assert.equal(pushed.length, 1);
     assert.deepEqual(pushed[0].tokens, ['tok-mei', 'tok-mei-2']);
     assert.match(pushed[0].body, /10\/4 主日崇拜：司琴/);
@@ -158,15 +165,19 @@ describe('push', () => {
   test('taken off: told they are off it, not who has it now', async () => {
     await church();
     await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]);
+    await told();
     await write('C1', '2026-10-04', [duty('司琴', ['志豪'])]);
+    await told();
     assert.equal(pushed.at(-1)!.body, '你被移出 10/4 主日崇拜：司琴');
   });
 
   test('沒有聚會: everyone taken off hears the day has no meeting', async () => {
     await church();
     await write('C1', '2026-10-04', [duty('司琴', ['美玉']), duty('招待', ['志豪'])]);
+    await told();
     pushed.length = 0;
     await write('C1', '2026-10-04', [duty('司琴', []), duty('招待', [])], { noService: true });
+    await told();
     assert.deepEqual(pushed.map((p) => p.body).sort(), ['10/4 主日崇拜 沒有聚會', '10/4 主日崇拜 沒有聚會']);
   });
 
@@ -174,21 +185,167 @@ describe('push', () => {
     await church();
     await db.doc('users/hao').update({ appLocale: 'en' });
     await write('C1', '2026-10-04', [duty('司琴', ['美玉', '志豪'])]);
+    await told();
+    // Sent in turn by uid.
     assert.deepEqual(pushed.map((p) => [p.tokens, p.body]), [
-      [['tok-mei', 'tok-mei-2'], '你被排進 10/4 主日崇拜：司琴'],
       [['tok-hao'], 'You’re on Oct 4 主日崇拜: 司琴'],
+      [['tok-mei', 'tok-mei-2'], '你被排進 10/4 主日崇拜：司琴'],
     ]);
     pushed.length = 0;
     await write('C1', '2026-10-04', [duty('司琴', [])]);
-    assert.deepEqual(pushed.map((p) => p.body), ['你被移出 10/4 主日崇拜：司琴', 'You’re no longer on Oct 4 主日崇拜: 司琴']);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['You’re no longer on Oct 4 主日崇拜: 司琴', '你被移出 10/4 主日崇拜：司琴']);
   });
 
   test('muted members get no push, only the line in their 通知列表 (#89)', async () => {
     await church();
     await db.doc('churches/C1/members/mei').update({ 'notificationPrefs.muted': ['rosterChange'] });
     await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]);
+    await told();
     assert.equal(pushed.length, 0);
     assert.deepEqual(await listed('mei'), ['你被排進 10/4 主日崇拜：司琴']);
+  });
+});
+
+describe('waiting for the editing to settle', () => {
+  const at = (iso: string) => setNow(new Date(iso));
+  const held = async () => (await db.collection('heldPushes').get()).docs.map((x) => x.data());
+  const send = () => sendHeldPushes(triggerDeps());
+
+  test('15 minutes after the last change, an hour after the first at most; to 7:00 when that is at night', () => {
+    const when = (first: string, last: string) =>
+      sendTime('Asia/Taipei', new Date(first), new Date(last)).toISOString();
+    assert.equal(when('2026-10-03T19:00:00+08:00', '2026-10-03T19:00:00+08:00'), '2026-10-03T11:15:00.000Z');
+    assert.equal(when('2026-10-03T19:00:00+08:00', '2026-10-03T19:30:00+08:00'), '2026-10-03T11:45:00.000Z');
+    assert.equal(when('2026-10-03T19:00:00+08:00', '2026-10-03T19:50:00+08:00'), '2026-10-03T12:00:00.000Z');
+    assert.equal(when('2026-10-03T21:50:00+08:00', '2026-10-03T21:50:00+08:00'), '2026-10-03T23:00:00.000Z', '22:05 is at night');
+    // The hour from 21:30 runs into the night: it starts again at 7:00.
+    assert.equal(when('2026-10-03T21:30:00+08:00', '2026-10-04T07:05:00+08:00'), '2026-10-03T23:20:00.000Z');
+    // Held overnight, edited on at 7:00: told once that settles.
+    assert.equal(when('2026-10-03T23:00:00+08:00', '2026-10-04T07:00:00+08:00'), '2026-10-03T23:15:00.000Z');
+  });
+
+  test('picking one person after another: nothing at once, one push once nothing changed for 15 minutes', async () => {
+    await church();
+    const r = await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', [])]);
+    assert.deepEqual(r, { push: 0, webhook: true });
+    at('2026-10-03T19:05:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
+    at('2026-10-03T19:12:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉']), duty('音控', ['美玉'])]);
+    at('2026-10-03T19:20:00+08:00');
+    await send();
+    assert.equal(pushed.length, 0, '8 minutes since the last');
+    assert.deepEqual(await listed('mei'), [], 'nor in the 通知列表 yet');
+    at('2026-10-03T19:27:00+08:00');
+    await send();
+    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴、招待、音控']);
+    assert.deepEqual(await listed('mei'), ['你被排進 10/11 主日崇拜：司琴、招待、音控'], 'the same in the 通知列表');
+    assert.deepEqual(await held(), []);
+  });
+
+  test('editing on and on: told an hour after the first change, and what comes after waits again', async () => {
+    await church();
+    for (let m = 0; m <= 50; m += 10) {
+      at(`2026-10-03T19:${String(m).padStart(2, '0')}:00+08:00`);
+      await write('C1', '2026-10-11', [duty('司琴', m % 20 ? ['美玉'] : ['美玉', '志豪'])]);
+    }
+    at('2026-10-03T19:59:00+08:00');
+    await send();
+    assert.equal(pushed.length, 0);
+    at('2026-10-03T20:00:00+08:00');
+    await send();
+    // 志豪 last taken off at 19:50: on and off again is no news.
+    assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-mei 你被排進 10/11 主日崇拜：司琴']);
+    at('2026-10-03T20:02:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉', '志豪'])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`).slice(1), ['tok-hao 你被排進 10/11 主日崇拜：司琴']);
+  });
+
+  test('put on and back off before it went: no push, nothing in the 通知列表', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    at('2026-10-03T19:03:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', [])]);
+    await told();
+    assert.equal(pushed.length, 0);
+    assert.deepEqual(await listed('mei'), []);
+    assert.deepEqual(await held(), []);
+  });
+
+  test('a change to anyone on the day keeps the day\'s pushes waiting, each with only their own news', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    at('2026-10-03T19:14:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['林同工'])]);
+    at('2026-10-03T19:15:00+08:00');
+    await send();
+    assert.equal(pushed.length, 0, 'still being edited');
+    at('2026-10-03T19:29:00+08:00');
+    await send();
+    assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-mei 你被排進 10/11 主日崇拜：司琴']);
+  });
+
+  test('triggers read out of order: told from the first version all the same', async () => {
+    await church();
+    const ref = db.doc('churches/C1/rosters/2026-10-11_sunday');
+    const none = await ref.get();
+    await ref.set({ type: 'sunday', dateKey: '2026-10-11', duties: [duty('司琴', ['美玉'])] });
+    const a = await ref.get();
+    await ref.set({ type: 'sunday', dateKey: '2026-10-11', duties: [duty('司琴', ['美玉']), duty('招待', ['美玉'])] });
+    const b = await ref.get();
+    await onRosterWritten(triggerDeps(), 'C1', a, b, 'pastor', 'b');
+    await onRosterWritten(triggerDeps(), 'C1', none, a, 'pastor', 'a');
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴、招待']);
+  });
+
+  test('a day cleared and set again meanwhile is not read as new', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['志豪'])]);
+    const ref = db.doc('churches/C1/rosters/2026-10-11_sunday');
+    const before = await ref.get();
+    await ref.delete();
+    await onRosterWritten(triggerDeps(), 'C1', before, await ref.get(), 'pastor', 'del');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), [], '美玉 has what she had; 志豪 on and off again');
+  });
+
+  test('edited before 22:00 and again at 7:00: told once the morning\'s editing settles', async () => {
+    await church();
+    at('2026-10-03T21:30:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    at('2026-10-04T07:05:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
+    at('2026-10-04T07:10:00+08:00');
+    await send();
+    assert.equal(pushed.length, 0);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴、招待']);
+  });
+
+  test('沒有聚會 is said only to those the marking took off', async () => {
+    await church();
+    await write('C1', '2026-10-04', [duty('司琴', ['美玉']), duty('招待', ['志豪'])]);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-04', [duty('司琴', ['美玉']), duty('招待', [])]);
+    await write('C1', '2026-10-04', [duty('司琴', []), duty('招待', [])], { noService: true });
+    await told();
+    assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-hao 你被移出 10/4 主日崇拜：招待', 'tok-mei 10/4 主日崇拜 沒有聚會']);
+  });
+
+  test('another day is another push', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body).sort(), ['你被排進 10/11 主日崇拜：司琴', '你被排進 10/18 主日崇拜：司琴']);
   });
 });
 
@@ -231,6 +388,7 @@ describe('quiet hours', () => {
   test('what changed over the night, all told: on and off again is no news, a swap is', async () => {
     await church();
     await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', [])]);
+    await told();
     pushed.length = 0;
     at('2026-10-03T23:00:00+08:00');
     await write('C1', '2026-10-11', [duty('司琴', ['志豪']), duty('招待', [])]);
@@ -257,14 +415,17 @@ describe('quiet hours', () => {
     assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴']);
   });
 
-  test('a change just after 7:00, before the held push went: one push with both', async () => {
+  test('a change just after 7:00, before the held push went: one push with both, once it settles', async () => {
     await church();
     at('2026-10-03T23:00:00+08:00');
     await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', [])]);
     at('2026-10-04T07:00:20+08:00');
     await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
-    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴、招待']);
     await sendHeldPushes(triggerDeps());
+    assert.equal(pushed.length, 0, 'still being edited');
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴、招待']);
+    await told();
     assert.equal(pushed.length, 1, 'nothing held is left to tell again');
   });
 
@@ -351,6 +512,7 @@ describe('安排服事 (#90)', () => {
   test('taken off a day arranged before: told so; their own edits are not news', async () => {
     await church();
     await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
     pushed.length = 0;
     await plan('2026-10-11', [duty('司琴', ['志豪'])]);
     await plan('2026-10-18', [duty('司琴', ['志豪'])], 'hao');
@@ -366,6 +528,7 @@ describe('安排服事 (#90)', () => {
     await church();
     await plan('2026-10-11', [duty('司琴', ['美玉']), duty('招待', [])]);
     await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
+    await told();
     assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：招待']);
     await notify();
     assert.deepEqual(pushed.slice(1).map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 司琴']);
@@ -447,12 +610,14 @@ describe('安排服事 (#90)', () => {
   test('a day deleted there tells who was on it; in the 通知列表 as pushed, muted or not', async () => {
     await church();
     await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
     pushed.length = 0;
     await db.doc('churches/C1/members/mei').update({ 'notificationPrefs.muted': ['rosterChange'] });
     const ref = db.doc('churches/C1/rosters/2026-10-11_sunday');
     const before = await ref.get();
     await ref.delete();
     await onRosterWritten(triggerDeps(), 'C1', before, await ref.get(), 'pastor', 'del');
+    await told();
     // A deleted day keeps how it was last written: by hand, so this is news.
     assert.equal(pushed.length, 0, 'muted');
     assert.deepEqual((await listed('mei')).at(-1), '你被移出 10/11 主日崇拜：司琴');
@@ -535,10 +700,12 @@ describe('imports', () => {
   test('deleting a day someone edited by hand tells the people taken off', async () => {
     await church();
     await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]);
+    await told();
     const ref = db.doc('churches/C1/rosters/2026-10-04_sunday');
     const before = await ref.get();
     await ref.delete();
     await onRosterWritten(triggerDeps(), 'C1', before, await ref.get(), 'pastor', 'del');
+    await told();
     assert.equal(pushed.length, 2, 'once for being put on, once for being taken off');
   });
 
@@ -555,11 +722,13 @@ describe('imports', () => {
 });
 
 describe('push and webhook are independent', () => {
-  test('push fails: the webhook entry is still queued, and the trigger fails', async () => {
+  test('push fails: the webhook entry is still queued, and the held push is not tried again', async () => {
     await church();
     push.goDown();
-    await assert.rejects(write('C1', '2026-10-04', [duty('司琴', ['美玉'])]), /fcm unreachable/);
+    await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]);
     assert.equal((await queued()).length, 1);
+    assert.equal(await told(), 0);
+    assert.equal((await db.collection('heldPushes').get()).size, 0);
   });
 
   test('webhook outbox unreachable: the push still goes out', async () => {
@@ -568,17 +737,20 @@ describe('push and webhook are independent', () => {
     await ref.set({ type: 'sunday', dateKey: '2026-10-04', duties: [duty('司琴', ['美玉'])] });
     // An event id Firestore refuses as a document ID.
     await assert.rejects(onRosterWritten(triggerDeps(), 'C1', undefined, await ref.get(), 'pastor', '__bad__'));
+    await told();
     assert.equal(pushed.length, 1);
   });
 
   test('roster notices off: the push goes out, nothing is queued', async () => {
     await church('C1', { calendar: true, roster: false });
-    assert.deepEqual(await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]), { push: 2, webhook: false });
+    assert.deepEqual(await write('C1', '2026-10-04', [duty('司琴', ['美玉'])]), { push: 0, webhook: false });
+    assert.equal(await told(), 2);
   });
 
   test('someone without an account moved: no push, but the webhook hears it', async () => {
     await church();
     assert.deepEqual(await write('C1', '2026-10-04', [duty('音控', ['林同工'])]), { push: 0, webhook: true });
+    assert.equal(await told(), 0);
   });
 });
 
@@ -586,7 +758,9 @@ describe('an event’s roster', () => {
   test('put on or taken off: told by the event’s title, and the link opens it', async () => {
     await church();
     await writeEvent('C1', { duties: [duty('主持', ['美玉'])] });
+    await told();
     await writeEvent('C1', { duties: [duty('主持', ['志豪'])] });
+    await told();
     assert.deepEqual(
       pushed.map((p) => [p.body, p.link]),
       [
@@ -600,6 +774,7 @@ describe('an event’s roster', () => {
   test('moved to another day: everyone on it is told the new date, by nobody in particular', async () => {
     await church();
     await writeEvent('C1', { duties: [duty('主持', ['美玉']), duty('招待', ['志豪', '林同工'])] });
+    await told();
     pushed.length = 0;
     // calendarWrite moves it as the backend, naming who moved it: 美玉 is not told.
     await writeEvent(
@@ -607,18 +782,22 @@ describe('an event’s roster', () => {
       { dateKey: '2026-12-23', endDateKey: '2026-12-23', movedBy: 'mei', duties: [duty('主持', ['美玉']), duty('招待', ['志豪', '林同工'])] },
       { editedBy: null },
     );
+    await told();
     assert.deepEqual(pushed.map((p) => [p.tokens, p.body]), [[['tok-hao'], '「聖誕晚會」改到 12/23（週三）']]);
     pushed.length = 0;
     await db.doc('users/hao').update({ appLocale: 'en' });
     await writeEvent('C1', { dateKey: '2026-12-22', endDateKey: '2026-12-22', duties: [duty('主持', ['美玉']), duty('招待', ['志豪', '林同工'])] });
-    assert.deepEqual(pushed.map((p) => p.body), ['「聖誕晚會」改到 12/22（週二）', '聖誕晚會 moved to Dec 22 (Tue)']);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['聖誕晚會 moved to Dec 22 (Tue)', '「聖誕晚會」改到 12/22（週二）']);
   });
 
   test('deleted by an editor, as any day', async () => {
     await church();
     await writeEvent('C1', { duties: [duty('主持', ['美玉'])] });
+    await told();
     pushed.length = 0;
     await writeEvent('C1', null);
+    await told();
     assert.deepEqual(pushed.map((p) => p.body), ['你被移出 12/24 聖誕晚會：主持']);
   });
 
@@ -626,6 +805,7 @@ describe('an event’s roster', () => {
     await church();
     setNow(new Date('2026-12-25T10:00:00+08:00'));
     await writeEvent('C1', { endDateKey: '2026-12-25', duties: [duty('主持', ['美玉'])] });
+    await told();
     assert.equal(pushed.length, 1);
     setNow(new Date('2026-12-26T10:00:00+08:00'));
     assert.equal(await writeEvent('C1', { endDateKey: '2026-12-25', duties: [duty('主持', ['志豪'])] }), null);

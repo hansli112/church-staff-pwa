@@ -515,15 +515,23 @@ export const syncEventRosters = using(
     }),
 );
 
-// Every hour: duty reminders at the hour each picked, roster pushes held over quiet hours
-// (and 安排服事's left for after them), and 回報人數 at 21:00 (#85).
+// Roster change pushes, once the editing has settled (15 minutes without a
+// change, an hour at most) and not over quiet hours.
+export const sendHeldRosterPushes = onSchedule(
+  { region: REGION, schedule: 'every 5 minutes', timeZone: 'Asia/Taipei' },
+  async () => {
+    await rosterChange.sendHeldPushes(pushDeps());
+  },
+);
+
+// Every hour: duty reminders at the hour each picked, 安排服事's roster pushes
+// left for after quiet hours, and 回報人數 at 21:00 (#85).
 export const sendReminders = onSchedule(
   { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei' },
   async () => {
     const d = pushDeps();
     await runEach('hourly pushes', {
       reminders: () => notifications.sendReminders(d),
-      held: () => rosterChange.sendHeldPushes(d),
       planned: () => rosterChange.sendPlannedPushes(d),
       attendance: () => attendance.sendAttendanceReminders(d),
       swaps: () => swaps.sendSwapPushes(d),

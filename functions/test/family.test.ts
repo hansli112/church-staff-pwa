@@ -8,7 +8,7 @@ import { emailKey, onPendingMemberDeleted } from '../src/pendingMembers.js';
 import { notifyPlanned, onRosterWritten, sendHeldPushes } from '../src/rosterChange.js';
 import { onMemberDeleted } from '../src/triggers.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
-import { auth, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
+import { auth, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow, settle } from './support.js';
 
 const appUrl = 'https://app.example';
 
@@ -143,11 +143,13 @@ describe('加入家人', () => {
 const kidOn = (role: string, kid = 'kid1', name = '林小恩') => ({ role, people: [name], uids: { [name]: kid } });
 
 let n = 0;
+/** Writes a roster day, runs the trigger, and lets the editing settle (the pushes held for it go out). */
 async function write(day: string, duties: unknown[], editedBy = 'pastor', messaging = fakePush().messaging) {
   const ref = db.doc(`churches/C1/rosters/${day}_sunday`);
   const before = await ref.get();
   await ref.set({ type: 'sunday', dateKey: day, duties });
-  return onRosterWritten({ ...deps, messaging, appUrl }, 'C1', before, await ref.get(), editedBy, `ev${++n}`);
+  await onRosterWritten({ ...deps, messaging, appUrl }, 'C1', before, await ref.get(), editedBy, `ev${++n}`);
+  await settle({ ...deps, messaging, appUrl });
 }
 
 describe('家人 hear of those without an account', () => {

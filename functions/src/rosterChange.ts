@@ -33,11 +33,15 @@ import { plannedAfter, tellsOf, viaOf, type Via } from './rosterNews.js';
  * batched, see webhook.ts). The two go out independently: one failing never
  * stops the other.
  *
- * Quiet hours: a push due from 22:00 to 7:00 on the church's clock waits
- * until 7:00 (`heldPushes/{cid}_{rosterId}_{uid}`), and then tells what
- * changed for that person since the first held change: put on and taken off
- * again overnight is no news, nor are their own edits or an import. The
- * webhook is not held; it is the church's.
+ * A push waits for the editing to settle (`heldPushes/{cid}_{rosterId}_{uid}`):
+ * until nobody on the day has been put on or taken off for [SETTLE_MS], or
+ * [MAX_WAIT_MS] after the first change, whichever comes first; one due from
+ * 22:00 to 7:00 on the church's clock waits until 7:00 ([sendTime]). Then
+ * each person hears in one push for the day what changed for them since the
+ * first held change: put on and taken off again is no news, nor are their
+ * own edits or an import. A push and its line in
+ * the 通知列表 go out together, so the list never shows a change the push
+ * then takes back. The webhook is not held; it is the church's.
  *
  * 安排服事 (#90): a change made there (`via: 'plan'`) is not told at once
  * either. It waits at `plannedPushes/{cid}_{rosterId}_{uid}` until someone
@@ -110,6 +114,8 @@ export interface RosterChange extends DutyDiff {
   editor: { uid: string; name: string | null } | null;
   /** The day was just marked 沒有聚會: those taken off hear that instead. */
   noService: boolean;
+  /** When the version this change starts from was written: for a new day, just before it was. */
+  since: Timestamp | null;
 }
 
 /**
@@ -164,7 +170,14 @@ export async function readRosterChange(
     via: viaOf(doc?.get('via')),
     editor: editedBy ? { uid: editedBy, name: (editor?.get('name') as string | undefined) || null } : null,
     noService: after?.get('noService') === true && before?.get('noService') !== true,
+    since: (before?.exists ? before.updateTime : justBefore(after?.createTime)) ?? null,
   };
+}
+
+/** The instant before [t]. */
+function justBefore(t: Timestamp | undefined) {
+  if (!t) return undefined;
+  return t.nanoseconds ? new Timestamp(t.seconds, t.nanoseconds - 1) : new Timestamp(t.seconds - 1, 999_999_999);
 }
 
 /**
@@ -195,6 +208,28 @@ export function quietUntil(timeZone: string, now: Date): Date | null {
   const today = wall.toISOString().slice(0, 10);
   const day = hour < QUIET_UNTIL ? today : nextDay(today);
   return new Date(instantOf(timeZone, `${day}T${String(QUIET_UNTIL).padStart(2, '0')}:00`));
+}
+
+/** How long a push waits after the last change to someone on a day. */
+export const SETTLE_MS = 15 * 60_000;
+/** How long it waits at most after the first, for someone who keeps editing. */
+export const MAX_WAIT_MS = 60 * 60_000;
+
+/**
+ * When a push held since [firstAt], last changed at [lastAt], goes out:
+ * [SETTLE_MS] after [lastAt], and [MAX_WAIT_MS] after it could first have
+ * gone at the latest (an hour that runs into the night starts again at
+ * 7:00); never in quiet hours on [timeZone]'s clock. So editing on at 7:00
+ * is told with the night's once it settles.
+ */
+export function sendTime(timeZone: string, firstAt: Date, lastAt: Date): Date {
+  const start = quietUntil(timeZone, firstAt) ?? firstAt;
+  let latest = start.getTime() + MAX_WAIT_MS;
+  // The hour ran into the night: it starts again at 7:00.
+  const morning = quietUntil(timeZone, new Date(latest));
+  if (morning) latest = morning.getTime() + MAX_WAIT_MS;
+  const at = new Date(Math.min(lastAt.getTime() + SETTLE_MS, latest));
+  return quietUntil(timeZone, at) ?? at;
 }
 
 /** What one person hears about one roster day, a push each. */
@@ -256,12 +291,15 @@ async function tell(deps: PushDeps, day: PushDay, uid: string, news: News, excep
   return sent;
 }
 
-// Firestore's (gRPC's) code for a create() whose document exists.
+// Firestore's (gRPC's) codes: an update() of a document that is not there,
+// a create() of one that is, a write whose precondition failed.
+const NOT_FOUND = 5;
 const ALREADY_EXISTS = 6;
+const FAILED_PRECONDITION = 9;
 
 /**
- * The pushes waiting for [c]'s roster, by uid: held over quiet hours
- * (`heldPushes`), or for 通知同工 (`plannedPushes`).
+ * The pushes waiting for [c]'s roster, by uid: held until the editing
+ * settles (`heldPushes`), or for 通知同工 (`plannedPushes`).
  */
 async function waitingFor(deps: PushDeps, collection: 'heldPushes' | 'plannedPushes', c: RosterChange) {
   const q = await deps.db
@@ -272,13 +310,17 @@ async function waitingFor(deps: PushDeps, collection: 'heldPushes' | 'plannedPus
   return new Map(q.docs.map((d) => [d.get('uid') as string, d]));
 }
 
-/** [uid]'s news since push [h] was held: from what they had then to [now], on [dateKey]. */
-function newsSince(h: DocumentSnapshot, now: string[], dateKey: string, event: boolean): News {
+/**
+ * [uid]'s news since push [h] was held: from what they had then to [now], on
+ * [dateKey]; [noService] when the day has no meeting now.
+ */
+function newsSince(h: DocumentSnapshot, now: string[], dateKey: string, event: boolean, noService = false): News {
   const before = (h.get('roles') as string[] | undefined) ?? [];
   return {
     movedTo: event && dateKey !== h.get('dateKey') ? dateKey : null,
     added: now.filter((r) => !before.includes(r)),
     removed: before.filter((r) => !now.includes(r)),
+    noService,
   };
 }
 
@@ -290,7 +332,12 @@ async function absorb(h: DocumentSnapshot, c: RosterChange, uid: string) {
   const roles = (h.get('roles') as string[] | undefined) ?? [];
   const off = c.removed.get(uid) ?? [];
   const on = c.added.get(uid) ?? [];
-  await h.ref.update({ roles: [...roles.filter((r) => !off.includes(r)), ...on.filter((r) => !roles.includes(r))] });
+  try {
+    await h.ref.update({ roles: [...roles.filter((r) => !off.includes(r)), ...on.filter((r) => !roles.includes(r))] });
+  } catch (e) {
+    // Sent meanwhile.
+    if ((e as { code?: number }).code !== NOT_FOUND) throw e;
+  }
 }
 
 /**
@@ -317,27 +364,17 @@ async function absorbImport(deps: PushDeps, c: RosterChange) {
 }
 
 /**
- * Pushes to each person put on or taken off a duty. The editor is not told
- * about their own change. An event's roster moved to another day tells
- * everyone on it. (One cancelled with its event never gets here: see
- * readRosterChange.) In quiet hours, holds them instead; after, someone
- * with a push still held hears the night's news and this one as one.
- * Returns how many devices it reached.
+ * Holds a push for each person put on or taken off a duty, until the
+ * editing settles ([sendTime], [sendHeldPushes]); one already held for them
+ * waits longer and tells this as well. The editor is not told about their
+ * own change. An event's roster moved to another day tells everyone on it.
+ * (One cancelled with its event never gets here: see readRosterChange.)
+ * Sends nothing itself: returns 0.
  */
 export async function pushRosterChange(deps: PushDeps & Pick<Deps, 'now'>, c: RosterChange) {
-  const news = new Map<string, News>();
-  const of = (uid: string) => {
-    if (!news.has(uid)) news.set(uid, { movedTo: null, added: [], removed: [] });
-    return news.get(uid)!;
-  };
-  if (c.event && c.movedFrom) for (const uid of c.holders.keys()) of(uid).movedTo = c.dateKey;
-  for (const [uid, roles] of c.added) of(uid).added = roles;
-  for (const [uid, roles] of c.removed) {
-    of(uid).removed = roles;
-    of(uid).noService = c.noService;
-  }
+  const news = new Set([...c.added.keys(), ...c.removed.keys(), ...(c.event && c.movedFrom ? c.holders.keys() : [])]);
 
-  // Told now, or the editor's own: what 通知同工 tells later leaves it out.
+  // Told (once it settles), or the editor's own: what 通知同工 tells later leaves it out.
   for (const [uid, p] of await waitingFor(deps, 'plannedPushes', c)) {
     if (news.has(uid) || uid === c.editor?.uid) await settlePlanned(p, c, uid, true);
   }
@@ -347,56 +384,80 @@ export async function pushRosterChange(deps: PushDeps & Pick<Deps, 'now'>, c: Ro
     const own = held.get(c.editor.uid);
     if (own) await absorb(own, c, c.editor.uid);
   }
-  const until = quietUntil(timeZoneOf(c.church), deps.now());
-  if (until) {
-    for (const uid of news.keys()) {
-      const h = held.get(uid);
-      // One held before `by` was kept: who made it is not known ('').
-      if (h) await h.ref.update({ by: FieldValue.arrayUnion(...(h.get('by') === undefined ? [''] : []), c.editor?.uid ?? '') });
-      else await hold(deps, c, uid, until);
+  for (const uid of news) await hold(deps, c, uid);
+  // The day is still being edited: the pushes held for it wait as well.
+  const now = deps.now();
+  for (const [uid, h] of held) {
+    if (news.has(uid)) continue;
+    try {
+      const firstAt = firstAtOf(h, now);
+      await h.ref.update({ firstAt, lastAt: now, sendAt: sendTime(timeZoneOf(c.church), firstAt, now) });
+    } catch (e) {
+      // Sent meanwhile.
+      if ((e as { code?: number }).code !== NOT_FOUND) throw e;
     }
-    return 0;
   }
-  const day = pushDay(c.church, c, c.serviceName);
-  let sent = 0;
-  for (const [uid, n] of news) {
-    const h = held.get(uid);
-    if (!h) {
-      sent += await tell(deps, day, uid, n, c.editor?.uid);
-      continue;
-    }
-    sent += await tell(deps, day, uid, newsSince(h, c.holders.get(uid) ?? [], c.dateKey, c.event !== null), c.editor?.uid);
-    await h.ref.delete();
-  }
-  return sent;
+  return 0;
+}
+
+/** When push [h] was first held; [now] for one held before that was kept (over quiet hours only). */
+function firstAtOf(h: DocumentSnapshot, now: Date) {
+  const first = h.get('firstAt');
+  return first instanceof Timestamp ? first.toDate() : now;
 }
 
 /**
- * Keeps [uid]'s news of [c] for [until]: what they had on the day before
- * the first change held, so later ones that night add up.
+ * Keeps [uid]'s news of [c] until the editing settles ([sendTime]): what
+ * they had on the day before the first change held, so later ones add up.
  */
-async function hold(deps: PushDeps, c: RosterChange, uid: string, until: Date) {
+async function hold(deps: PushDeps & Pick<Deps, 'now'>, c: RosterChange, uid: string) {
   const ref = deps.db.doc(`heldPushes/${c.church.id}_${c.rosterId}_${uid}`);
-  try {
-    await ref.create({
-      cid: c.church.id,
-      rosterId: c.rosterId,
-      uid,
-      roles: c.previously.get(uid) ?? [],
-      dateKey: c.movedFrom ?? c.dateKey,
-      serviceId: c.serviceId,
-      serviceName: c.serviceName,
-      event: c.event,
-      sendAt: until,
-      // Who made the night's changes ('' the backend): one alone is not told of them.
-      by: [c.editor?.uid ?? ''],
+  const now = deps.now();
+  const timeZone = timeZoneOf(c.church);
+  const by = c.editor?.uid ?? '';
+  const offAsNoService = c.noService && c.removed.has(uid);
+  await deps.db.runTransaction(async (tx) => {
+    const h = await tx.get(ref);
+    if (!h.exists) {
+      tx.create(ref, {
+        cid: c.church.id,
+        rosterId: c.rosterId,
+        uid,
+        roles: c.previously.get(uid) ?? [],
+        dateKey: c.movedFrom ?? c.dateKey,
+        serviceId: c.serviceId,
+        serviceName: c.serviceName,
+        event: c.event,
+        // The version [roles] is read from: triggers come in any order.
+        baseAt: c.since,
+        firstAt: now,
+        lastAt: now,
+        sendAt: sendTime(timeZone, now, now),
+        // Who made the changes ('' the backend): one alone is not told of them.
+        by: [by],
+        // Taken off as the day was marked 沒有聚會: told so, if it still is.
+        noService: offAsNoService,
+      });
+      return;
+    }
+    // Already held: the first change's "before" stands, but a change written
+    // before it and read after starts from an older version, which does. One
+    // held before `by` was kept was by someone not known ('').
+    const baseAt = h.get('baseAt');
+    const older = baseAt instanceof Timestamp && c.since !== null && earlier(c.since, baseAt);
+    const firstAt = firstAtOf(h, now);
+    tx.update(ref, {
+      ...(older ? { roles: c.previously.get(uid) ?? [], baseAt: c.since } : {}),
+      ...(offAsNoService ? { noService: true } : {}),
+      firstAt,
+      lastAt: now,
+      sendAt: sendTime(timeZone, firstAt, now),
+      by: FieldValue.arrayUnion(...(h.get('by') === undefined ? [''] : []), by),
     });
-  } catch (e) {
-    // Already held: the first change's "before" stands.
-    if ((e as { code?: number }).code !== ALREADY_EXISTS) throw e;
-    await ref.update({ by: FieldValue.arrayUnion(c.editor?.uid ?? '') });
-  }
+  });
 }
+
+const earlier = (a: Timestamp, b: Timestamp) => a.seconds < b.seconds || (a.seconds === b.seconds && a.nanoseconds < b.nanoseconds);
 
 /** Who alone made the changes held in [h], if a person did; their 家人 are not told of them. */
 function soleEditor(h: DocumentSnapshot) {
@@ -405,10 +466,12 @@ function soleEditor(h: DocumentSnapshot) {
 }
 
 /**
- * Sends the pushes held over quiet hours that are due, each the difference
- * between what the person had on the day then and has now. A day that has
- * passed, a cancelled event, or a church no longer open tells nothing.
- * Runs every hour (index.ts). Returns how many devices it reached.
+ * Sends the held roster pushes that are due ([sendTime]), each the
+ * difference between what the person had on the day then and has now, and
+ * with it its line in their 通知列表; nothing at all when that is nothing.
+ * A day that has passed, a cancelled event, or a church no longer open
+ * tells nothing. Runs every 5 minutes (index.ts). Returns how many devices
+ * it reached.
  */
 export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
   const due = await deps.db.collection('heldPushes').where('sendAt', '<=', deps.now()).get();
@@ -436,16 +499,23 @@ export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
     const lastDay = day?.lastDay ?? was.dateKey;
     const isNews = isChurchOpen(church) && !day?.cancelled && lastDay >= dateKeyIn(timeZoneOf(church), deps.now());
     const about = day ? pushDay(church, day, day.name(services)) : pushDay(church, was, first.get('serviceName') as string);
+    const noService = roster.get('noService') === true;
     for (const h of held) {
-      if (isNews) {
-        const uid = h.get('uid') as string;
-        try {
-          sent += await tell(deps, about, uid, newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null), soleEditor(h));
-        } catch (e) {
-          logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });
-        }
+      // Taken as it was read: one a change has just held longer waits for it.
+      try {
+        await h.ref.delete({ lastUpdateTime: h.updateTime });
+      } catch (e) {
+        if ((e as { code?: number }).code === FAILED_PRECONDITION) continue;
+        throw e;
       }
-      await h.ref.delete();
+      if (!isNews) continue;
+      const uid = h.get('uid') as string;
+      try {
+        const news = newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null, noService && h.get('noService') === true);
+        sent += await tell(deps, about, uid, news, soleEditor(h));
+      } catch (e) {
+        logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });
+      }
     }
   }
   return sent;
@@ -454,8 +524,8 @@ export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
 /**
  * A change made in 安排服事: told to nobody yet. Each person put on or
  * taken off, but the editor, keeps what they had on the day before the
- * first such change, for 通知同工. A push held over quiet hours tells only
- * of what came before it.
+ * first such change, for 通知同工. A push held until the editing settles
+ * tells only of what came before it.
  */
 async function planRosterChange(deps: PushDeps, c: RosterChange) {
   const uids = new Set([...c.added.keys(), ...c.removed.keys()]);

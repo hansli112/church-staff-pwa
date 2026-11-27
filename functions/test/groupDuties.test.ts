@@ -6,7 +6,7 @@ import { sendReminders } from '../src/notifications.js';
 import { notifyPlanned, onRosterWritten } from '../src/rosterChange.js';
 import { dutiesByUid } from '../src/rosters.js';
 import { editSmallGroup } from '../src/smallGroups.js';
-import { caller, clearFirestore, db, deps, fakePush, seedChurch, setNow, type SentPush } from './support.js';
+import { caller, clearFirestore, db, deps, fakePush, seedChurch, setNow, settle, type SentPush } from './support.js';
 
 /**
  * 服事交給小組: a duty on a day given to a 小組 (`groups`, name → its id).
@@ -34,11 +34,13 @@ async function church() {
 const usher = (people: string[], groups: Record<string, string> = {}) => ({ role: '招待', people, uids: {}, groups });
 
 let n = 0;
+/** Writes a roster day, runs the trigger, and lets the editing settle (the pushes held for it go out). */
 async function write(day: string, duties: unknown[], opts: { via?: string; editedBy?: string } = {}) {
   const ref = db.doc(`churches/C1/rosters/${day}_sunday`);
   const before = await ref.get();
   await ref.set({ type: 'sunday', dateKey: day, duties, ...(opts.via ? { via: opts.via } : {}) });
-  return onRosterWritten(triggerDeps(), 'C1', before, await ref.get(), opts.editedBy ?? 'pastor', `g${++n}`);
+  await onRosterWritten(triggerDeps(), 'C1', before, await ref.get(), opts.editedBy ?? 'pastor', `g${++n}`);
+  await settle(triggerDeps());
 }
 
 beforeEach(async () => {

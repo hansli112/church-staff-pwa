@@ -11,6 +11,8 @@ import type { Messaging } from 'firebase-admin/messaging';
 import type { PurgeDeps } from '../src/church.js';
 import type { Caller, Deps, Fetch } from '../src/common.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
+import type { PushDeps } from '../src/push.js';
+import { sendHeldPushes, SETTLE_MS } from '../src/rosterChange.js';
 
 export const PROJECT = 'demo-martha';
 
@@ -23,6 +25,15 @@ let clock = new Date('2026-10-01T10:00:00+08:00');
 export const setNow = (d: Date) => {
   clock = d;
 };
+/**
+ * Lets roster editing settle: the clock goes on [SETTLE_MS] and the held
+ * roster pushes due go out (rosterChange.ts). Returns how many devices.
+ */
+export async function settle(d: PushDeps) {
+  setNow(new Date(clock.getTime() + SETTLE_MS));
+  return sendHeldPushes({ ...d, now: () => clock });
+}
+
 /** A push FCM was asked to send, through [fakePush]. */
 export interface SentPush {
   tokens: string[];

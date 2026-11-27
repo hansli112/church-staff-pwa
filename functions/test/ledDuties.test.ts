@@ -5,7 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { editLedDuties } from '../src/ledDuties.js';
 import { onRosterWritten, readRosterChange } from '../src/rosterChange.js';
-import { caller, clearFirestore, db, deps, fakePush, recordWrites, rejectsWith, seedChurch } from './support.js';
+import { caller, clearFirestore, db, deps, fakePush, recordWrites, rejectsWith, seedChurch, settle } from './support.js';
 
 // 服事項目的負責人: lead leads 司琴 and 敬拜 in 主日崇拜, and 敬拜 in 青年崇拜.
 const leads = [
@@ -169,6 +169,7 @@ test('the 負責人 hears nothing of their own change, made here; the others put
   const [w] = writes.filter((x) => x.path.endsWith(ID));
   // Written by the backend: the trigger has no signed-in writer.
   await onRosterWritten(pushDeps, 'C1', w.before, w.after, undefined, 'led1');
+  await settle(pushDeps);
   assert.deepEqual(push.sent.map((p) => p.tokens), [['tok-staff']]);
   assert.equal((await readRosterChange(deps, 'C1', w.before, w.after, undefined))?.editor?.uid, 'lead', 'and the webhook names them');
 
