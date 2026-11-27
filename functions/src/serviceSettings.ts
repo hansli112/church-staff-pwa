@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { weekdayOf } from './attendance.js';
 import { fail, id, record, serverTime, type Caller, type Deps } from './common.js';
-import { identitiesOf, withIdentities, type Identity } from './identities.js';
+import { givenBy, identitiesOf, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
 
 interface Service {
@@ -188,10 +188,13 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
           if (++writeCount > 500) fail('resource-exhausted', 'quotaExceeded', 'tooManyChanges');
           tx.update(member.ref, {
             ...(changed ? { zones: next } : {}),
-            ...(leads ? withIdentities(
-              member.data(),
-              held.map((i) => (renamedLead(i) ? { kind: 'dutyLead', service: before.id, duty: dutyRename.to } as const : i)),
-            ) : {}),
+            ...(leads ? {
+              ...withIdentities(
+                member.data(),
+                held.map((i) => (renamedLead(i) ? { kind: 'dutyLead', service: before.id, duty: dutyRename.to } as const : i)),
+              ),
+              ...givenBy(c.uid),
+            } : {}),
           });
         }
       }

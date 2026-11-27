@@ -5,7 +5,7 @@ import { CHURCH_ID, isChurchOpen } from './access.js';
 import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
 import { runEach, type Deps } from './common.js';
 import { leaveFamilies } from './family.js';
-import { identitiesOf, sameIdentity, type Identity } from './identities.js';
+import { identitiesGivenBy, identitiesOf, sameIdentity, type Identity } from './identities.js';
 import type { NamedIdentity } from './languages.js';
 import { ministriesOf } from './ministries.js';
 import { forgetNotificationsFrom } from './notificationList.js';
@@ -117,7 +117,10 @@ export async function onIdentitiesGiven(
   after: DocumentSnapshot,
   editor: string | undefined,
 ) {
-  if (!after.exists || editor === after.id) return 0;
+  if (!after.exists) return 0;
+  // Written by the backend: who asked it to, if it says.
+  editor ??= identitiesGivenBy(before, after);
+  if (editor === after.id) return 0;
   const had = identitiesOf(before.data() ?? {});
   // A 牧者 of more services is told only of those added; of fewer, nothing.
   const pastorOf = new Set(had.flatMap((h) => (h.kind === 'pastor' ? (h.services ?? []) : [])));

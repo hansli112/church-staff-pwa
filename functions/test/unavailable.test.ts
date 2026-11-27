@@ -129,6 +129,17 @@ describe('再通知 (remindUnavailable)', () => {
     assert.deepEqual(sent.flatMap((p) => p.tokens), ['tok-hao']);
   });
 
+  test('another who arranges the service and was told presses it: not reminded themself', async () => {
+    await church();
+    const first = fakePush();
+    await askUnavailable({ ...deps, messaging: first.messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
+    await db.doc('churches/C1/members/mei').update({ leadTypes: ['sunday'] });
+    const { messaging, sent } = fakePush();
+    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('mei'), { churchId: 'C1', serviceId: 'sunday' });
+    assert.deepEqual(r, { people: 1 });
+    assert.deepEqual(sent.flatMap((p) => p.tokens), ['tok-hao']);
+  });
+
   test('only who arranges the service, and only once asked', async () => {
     await church();
     const { messaging } = fakePush();

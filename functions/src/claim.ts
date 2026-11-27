@@ -251,7 +251,7 @@ export async function claimPending(deps: ClaimDeps & PushDeps, caller: Caller | 
     // Joined as their pending data, as one joining by invite would (2026-11-24).
     try {
       const name = String((await deps.db.doc(`churches/${cid}/members/${c.uid}`).get()).get('name') ?? '');
-      await tellJoined(deps, await deps.db.doc(`churches/${cid}`).get(), name);
+      await tellJoined(deps, await deps.db.doc(`churches/${cid}`).get(), name, c.uid);
     } catch (e) {
       logger.error('Joined push failed', { cid, error: loggable(e).message });
     }

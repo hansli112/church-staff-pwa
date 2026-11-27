@@ -1,5 +1,5 @@
 import { voidStaleSwaps } from './swaps.js';
-import { Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 
 import { churchAccess, isChurchOpen } from './access.js';
@@ -140,6 +140,8 @@ export async function readRosterChange(
   if (!diff.added.size && !diff.removed.size && !diff.duties.length && !movedFrom) return null;
   // A move calendarWrite made has no signed-in writer: it names who moved it.
   if (!editedBy && movedFrom) editedBy = movedBy(after);
+  // Nor has a duty's 負責人's change (ledDuties.ts).
+  editedBy ??= editedByOf(before, after);
   const [church, services, editor] = await Promise.all([
     deps.db.doc(`churches/${cid}`).get(),
     serviceNames(deps, cid),
@@ -163,6 +165,22 @@ export async function readRosterChange(
     editor: editedBy ? { uid: editedBy, name: (editor?.get('name') as string | undefined) || null } : null,
     noService: after?.get('noService') === true && before?.get('noService') !== true,
   };
+}
+
+/**
+ * Who made the write from [before] to [after] through the backend
+ * (ledDuties.ts `editedBy`), when this very write said so: it set
+ * `updatedAt`, and `editedBy.at` with it. A later write by the backend
+ * leaves it behind, and is not theirs.
+ */
+export function editedByOf(before: DocumentSnapshot | undefined, after: DocumentSnapshot | undefined): string | undefined {
+  const by = after?.exists ? after.get('editedBy') : undefined;
+  const at = by?.at;
+  const updatedAt = after?.get('updatedAt');
+  const was = before?.exists ? before.get('updatedAt') : undefined;
+  if (typeof by?.uid !== 'string' || !(at instanceof Timestamp) || !(updatedAt instanceof Timestamp)) return undefined;
+  if (!at.isEqual(updatedAt) || (was instanceof Timestamp && was.isEqual(updatedAt))) return undefined;
+  return by.uid;
 }
 
 /** The church's quiet hours, on its clock: from [QUIET_FROM]:00 to [QUIET_UNTIL]:00. */
@@ -331,7 +349,12 @@ export async function pushRosterChange(deps: PushDeps & Pick<Deps, 'now'>, c: Ro
   }
   const until = quietUntil(timeZoneOf(c.church), deps.now());
   if (until) {
-    for (const uid of news.keys()) if (!held.has(uid)) await hold(deps, c, uid, until);
+    for (const uid of news.keys()) {
+      const h = held.get(uid);
+      // One held before `by` was kept: who made it is not known ('').
+      if (h) await h.ref.update({ by: FieldValue.arrayUnion(...(h.get('by') === undefined ? [''] : []), c.editor?.uid ?? '') });
+      else await hold(deps, c, uid, until);
+    }
     return 0;
   }
   const day = pushDay(c.church, c, c.serviceName);
@@ -365,11 +388,20 @@ async function hold(deps: PushDeps, c: RosterChange, uid: string, until: Date) {
       serviceName: c.serviceName,
       event: c.event,
       sendAt: until,
+      // Who made the night's changes ('' the backend): one alone is not told of them.
+      by: [c.editor?.uid ?? ''],
     });
   } catch (e) {
     // Already held: the first change's "before" stands.
     if ((e as { code?: number }).code !== ALREADY_EXISTS) throw e;
+    await ref.update({ by: FieldValue.arrayUnion(c.editor?.uid ?? '') });
   }
+}
+
+/** Who alone made the changes held in [h], if a person did; their 家人 are not told of them. */
+function soleEditor(h: DocumentSnapshot) {
+  const by = h.get('by');
+  return Array.isArray(by) && by.length === 1 && typeof by[0] === 'string' && by[0] ? by[0] : undefined;
 }
 
 /**
@@ -408,7 +440,7 @@ export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
       if (isNews) {
         const uid = h.get('uid') as string;
         try {
-          sent += await tell(deps, about, uid, newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null));
+          sent += await tell(deps, about, uid, newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null), soleEditor(h));
         } catch (e) {
           logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });
         }

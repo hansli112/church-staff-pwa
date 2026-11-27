@@ -116,11 +116,12 @@ export async function remindUnavailable(deps: Deps & PushDeps, caller: Caller | 
   const { serviceId } = input;
   if (typeof serviceId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(serviceId)
       || Object.keys(input).some((k) => !['churchId', 'serviceId'].includes(k))) fail('invalid-argument', 'unknown');
-  const { cid, church } = await churchAccess(deps, caller, data, { arranges: serviceId });
+  const { cid, church, member } = await churchAccess(deps, caller, data, { arranges: serviceId });
   const ask = await deps.db.doc(`churches/${cid}/unavailableAsks/${serviceId}`).get();
   const told = ask.get('told');
   if (!ask.exists || !Array.isArray(told)) fail('not-found', 'unknown');
-  const uids = (told as unknown[]).filter((u): u is string => typeof u === 'string');
+  // Not who presses it, though another's 通知同工填 told them.
+  const uids = (told as unknown[]).filter((u): u is string => typeof u === 'string' && u !== member.id);
   const [members, theirs] = uids.length
     ? await Promise.all([
         deps.db.getAll(...uids.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`))),

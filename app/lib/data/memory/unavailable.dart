@@ -131,7 +131,7 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
       final answered = _answeredAt();
       told = ask.told
           .where(
-            (uid) => _b.members[churchId]!.containsKey(uid) && !sentSince(answered(uid), ask.at),
+            (uid) => uid != me.uid && _b.members[churchId]!.containsKey(uid) && !sentSince(answered(uid), ask.at),
           )
           .length;
     });

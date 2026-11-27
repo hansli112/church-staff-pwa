@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import { FieldValue } from 'firebase-admin/firestore';
+
 import { editLedDuties } from '../src/ledDuties.js';
-import { caller, clearFirestore, db, deps, rejectsWith, seedChurch } from './support.js';
+import { onRosterWritten, readRosterChange } from '../src/rosterChange.js';
+import { caller, clearFirestore, db, deps, fakePush, recordWrites, rejectsWith, seedChurch } from './support.js';
 
 // 服事項目的負責人: lead leads 司琴 and 敬拜 in 主日崇拜, and 敬拜 in 青年崇拜.
 const leads = [
@@ -150,4 +153,35 @@ test('someone who leads nothing makes no day either, not even an empty one', asy
     'permissionDenied',
   );
   assert.equal((await db.doc(`churches/C1/rosters/${ID}`).get()).exists, false);
+});
+
+test('the 負責人 hears nothing of their own change, made here; the others put on do', async () => {
+  await church();
+  await db.doc('users/lead').set({ fcm: { phone: 'tok-lead' } });
+  await db.doc('users/staff').set({ fcm: { phone: 'tok-staff' } });
+  const before = day([duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  const after = day([duty('司琴', ['小李', '美玉'], { 小李: 'lead', 美玉: 'staff' })]);
+  const writes = await recordWrites(() =>
+    editLedDuties(deps, caller('lead'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: after }, via: 'app' }));
+  const push = fakePush();
+  const pushDeps = { ...deps, messaging: push.messaging, appUrl: 'https://app.example' };
+  const [w] = writes.filter((x) => x.path.endsWith(ID));
+  // Written by the backend: the trigger has no signed-in writer.
+  await onRosterWritten(pushDeps, 'C1', w.before, w.after, undefined, 'led1');
+  assert.deepEqual(push.sent.map((p) => p.tokens), [['tok-staff']]);
+  assert.equal((await readRosterChange(deps, 'C1', w.before, w.after, undefined))?.editor?.uid, 'lead', 'and the webhook names them');
+
+  // A later write by the backend (a swap taken) is not theirs.
+  const ref = db.doc(`churches/C1/rosters/${ID}`);
+  const was = await ref.get();
+  await ref.update({ duties: [duty('司琴', ['美玉'], { 美玉: 'staff' })], via: 'swap', updatedAt: FieldValue.serverTimestamp() });
+  assert.equal((await readRosterChange(deps, 'C1', was, await ref.get(), undefined))?.editor, null);
+
+  // Nor one that leaves updatedAt as it was (a rename, a claim).
+  await recordWrites(() =>
+    editLedDuties(deps, caller('lead'), { churchId: 'C1', before: { [ID]: day([duty('司琴', ['美玉'], { 美玉: 'staff' })]) }, after: { [ID]: after }, via: 'app' }));
+  const mine = await ref.get();
+  await ref.update({ duties: [duty('司琴', ['小李', '美玉'], { 小李: 'lead', 美玉: 'lin' })] });
+  assert.equal((await readRosterChange(deps, 'C1', mine, await ref.get(), undefined))?.editor, null);
 });

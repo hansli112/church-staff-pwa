@@ -27,7 +27,7 @@ interface Duty {
 
 type Roster = Record<string, unknown> & { duties: Duty[] };
 
-/** What makes a day what it is; the rest (updatedAt, via, movedBy) is bookkeeping. */
+/** What makes a day what it is; the rest (updatedAt, via, movedBy, editedBy) is bookkeeping. */
 const CONTENT = ['type', 'kind', 'eventId', 'title', 'dateKey', 'endDateKey', 'calendarId', 'recurringEventId', 'originalStart', 'duties', 'events'];
 
 /**
@@ -134,6 +134,10 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
   const via = input.via;
   if (!APP_VIAS.includes(via as Via)) fail('invalid-argument', 'unknown');
 
+  // Who wrote it, for the roster trigger, which sees only the backend
+  // ([editedByOf]): read only by the write that sets updatedAt with it.
+  const stamp = FieldValue.serverTimestamp();
+  const editedBy = { uid: access.caller.uid, at: stamp };
   await deps.db.runTransaction(async (tx) => {
     const refs = ids.map((id) => deps.db.doc(`churches/${cid}/rosters/${id}`));
     const { powers, docs: [services, ...days] } = await accessIn(
@@ -156,10 +160,10 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
       if (!ledChangeAllowed(roles, was, next)) fail('permission-denied', 'permissionDenied');
       if (was === null) {
         newDay(id, next!, (services.get('ids') as string[] | undefined) ?? []);
-        tx.create(refs[i], { ...next, events: [], via, updatedAt: FieldValue.serverTimestamp() });
+        tx.create(refs[i], { ...next, events: [], via, updatedAt: stamp, editedBy });
         continue;
       }
-      tx.update(refs[i], { duties: next!.duties, via, updatedAt: FieldValue.serverTimestamp() });
+      tx.update(refs[i], { duties: next!.duties, via, updatedAt: stamp, editedBy });
     }
   });
   for (const id of ids) logRosterEdit(cid, id, access.caller.uid, 'dutyLead');

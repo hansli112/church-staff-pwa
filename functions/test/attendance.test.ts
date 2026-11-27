@@ -342,6 +342,32 @@ describe('人數總覽: asked again, 提醒, 每週都填人數 (#93)', () => {
     await rejectsWith(remind('mei', 'service:sunday', '2026-10-18'), 'permissionDenied');
   });
 
+  test('who presses 提醒 is not reminded themself', async () => {
+    await church();
+    await roster('2026-10-18');
+    await db.doc('churches/C1/attendance/service:sunday').set({ pauses: [], fillers: ['mei'] });
+    const { sent, messaging } = fakePush();
+    const r = await remindAttendance({ ...deps, now: at('2026-10-20T09:00:00+08:00'), messaging, appUrl }, caller('sundayLead'), {
+      churchId: 'C1', key: 'service:sunday', day: '2026-10-18',
+    });
+    assert.deepEqual(r, { people: 1 });
+    assert.deepEqual(sent.map((s) => s.tokens), [['tok-mei']]);
+  });
+
+  test('who alone is asked presses 提醒: nobody is told, and the day\'s 提醒 is not used up', async () => {
+    await church();
+    await roster('2026-10-18');
+    const { sent, messaging } = fakePush();
+    const remind = (who: string) => remindAttendance({ ...deps, now: at('2026-10-20T09:00:00+08:00'), messaging, appUrl }, caller(who), {
+      churchId: 'C1', key: 'service:sunday', day: '2026-10-18',
+    });
+    assert.deepEqual(await remind('sundayLead'), { people: 0 });
+    assert.deepEqual(sent, []);
+    await db.doc('churches/C1/members/mei').update({ groups: ['roster-editors', 'calendar-editors'], identities: [{ kind: 'office' }] });
+    assert.deepEqual(await remind('mei'), { people: 1 });
+    assert.deepEqual(sent.map((s) => s.tokens), [['tok-sundayLead']]);
+  });
+
   test('not once filled in, nor a day it did not meet', async () => {
     await church();
     await office();

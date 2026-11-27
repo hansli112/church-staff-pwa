@@ -188,6 +188,27 @@ describe('家人 hear of those without an account', () => {
     assert.deepEqual(sent.map((p) => [p.tokens[0], p.body]), [['tok-mom', '「林小恩」被排進 11/29 主日崇拜：兒主小幫手']]);
   });
 
+  test('at night, not at 7:00 to the parent who put them on; the night\'s other changes reach them', async () => {
+    await church();
+    await add('mom', 'kid1');
+    await add('mom', 'kid2');
+    await add('mom', 'dad');
+    await answerFamily(deps, caller('dad'), { churchId: 'C1', householdId: (await householdOf('mom')).id, yes: true });
+    setNow(new Date('2026-11-20T23:00:00+08:00'));
+    const { messaging, sent } = fakePush();
+    await write('2026-11-29', [kidOn('兒主小幫手')], 'mom', messaging);
+    const kid2 = { role: '獻詩', people: ['林小安'], uids: { 林小安: 'kid2' } };
+    await write('2026-12-06', [kid2], 'mom', messaging);
+    await write('2026-12-06', [kid2, { ...kid2, role: '招待' }], 'pastor', messaging);
+    setNow(new Date('2026-11-21T07:00:00+08:00'));
+    await sendHeldPushes({ ...deps, messaging, appUrl });
+    assert.deepEqual(sent.map((p) => [p.tokens[0], p.body]).sort(), [
+      ['tok-dad', '「林小安」被排進 12/6 主日崇拜：獻詩、招待'],
+      ['tok-dad', '「林小恩」被排進 11/29 主日崇拜：兒主小幫手'],
+      ['tok-mom', '「林小安」被排進 12/6 主日崇拜：獻詩、招待'],
+    ]);
+  });
+
   test('安排服事: when 通知同工 is pressed', async () => {
     await church();
     await db.doc('churches/C1/members/pastor').update({ leadTypes: ['sunday'] });

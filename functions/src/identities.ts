@@ -6,6 +6,8 @@
  * (testdata/church_rules.json, memberIdentities and identityProjection).
  */
 
+import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
+
 import { strings } from './common.js';
 
 export type Identity =
@@ -106,4 +108,23 @@ export function withIdentities(m: Record<string, unknown>, next: Identity[]) {
     leadSmallGroups: each((i) => ('smallGroup' in i ? [i.smallGroup] : [])),
     leadDuties: each((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])),
   };
+}
+
+/**
+ * Beside a backend write of someone's 身分, who asked for it
+ * (`identitiesBy`): the trigger that tells them what they were given has
+ * no signed-in writer then ([identitiesGivenBy]).
+ */
+export const givenBy = (uid: string) => ({ identitiesBy: { uid, at: FieldValue.serverTimestamp() } });
+
+/**
+ * Who gave the 身分 written from [before] to [after] through the backend
+ * ([givenBy]), when this very write said so: a later write leaves the
+ * last one's behind.
+ */
+export function identitiesGivenBy(before: DocumentSnapshot, after: DocumentSnapshot): string | undefined {
+  const by = after.get('identitiesBy');
+  const was = before.get('identitiesBy.at');
+  if (typeof by?.uid !== 'string' || !(by.at instanceof Timestamp)) return undefined;
+  return was instanceof Timestamp && was.isEqual(by.at) ? undefined : by.uid;
 }

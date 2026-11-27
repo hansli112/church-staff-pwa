@@ -95,7 +95,7 @@ export async function redeemInvite(deps: Deps & PushDeps, caller: Caller | null,
   }));
   if (joined) {
     try {
-      await tellJoined(deps, await db.doc(`churches/${invite.cid}`).get(), name);
+      await tellJoined(deps, await db.doc(`churches/${invite.cid}`).get(), name, c.uid);
     } catch (e) {
       // They are in; the admins not hearing of it must not say otherwise.
       logger.error('Joined push failed', { cid: invite.cid, error: loggable(e).message });

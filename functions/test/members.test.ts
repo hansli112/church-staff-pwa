@@ -22,7 +22,8 @@ import {
   onMemberUpdated,
   syncProfileName,
 } from '../src/triggers.js';
-import { auth, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
+import { editSmallGroup } from '../src/smallGroups.js';
+import { auth, caller, clearFirestore, db, deps, fakePush, recordWrites, rejectsWith, seedChurch, setNow } from './support.js';
 
 const appUrl = 'https://app.example';
 /** Joining tells the admins: pushed nowhere here. */
@@ -294,6 +295,27 @@ describe('triggers', () => {
     assert.equal(sent.length, pushes);
     await db.doc('churches/C1').update({ status: 'suspended' });
     assert.equal(await give([{ kind: 'admin' }], 'alice'), 0, 'not in a closed church');
+  });
+
+  test('a 小組長 named by the backend is told, but not one who named themself', async () => {
+    await seedChurch('C1', { alice: 'admin', bob: 'staff' });
+    await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sunday', name: '主日崇拜' }], ids: ['sunday'] });
+    for (const uid of ['alice', 'bob']) await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
+    const { messaging, sent } = fakePush();
+    const writes = await recordWrites(() => editSmallGroup(deps, caller('alice'), {
+      churchId: 'C1', op: 'save', group: { name: '喜樂小組', service: 'sunday' }, leads: ['alice', 'bob'],
+    }));
+    for (const w of writes.filter((x) => x.path.includes('/members/'))) {
+      // Written by the backend: the trigger has no signed-in writer.
+      await onIdentitiesGiven({ db, messaging, appUrl }, 'C1', w.before, w.after, undefined);
+    }
+    assert.deepEqual(sent.map((p) => [p.tokens, p.body]), [[['tok-bob'], '你現在是「喜樂小組」的小組長']]);
+
+    // Named again later by the backend, by no one: told.
+    const before = await db.doc('churches/C1/members/alice').get();
+    await db.doc('churches/C1/members/alice').update(withIdentities(before.data()!, [{ kind: 'admin' }, { kind: 'lead', service: 'sunday' }]));
+    await onIdentitiesGiven({ db, messaging, appUrl }, 'C1', before, await db.doc('churches/C1/members/alice').get(), undefined);
+    assert.deepEqual(sent.at(-1)!.tokens, ['tok-alice']);
   });
 
   test('dead tokens are removed, live ones kept', async () => {
