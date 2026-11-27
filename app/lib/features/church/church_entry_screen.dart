@@ -113,33 +113,38 @@ class _NotMemberState extends ConsumerState<_NotMember> {
       optional: true,
     );
     if (note == null || !mounted) return;
-    await _run(
-      () async {
-        await saveJoiningName(ref, name);
-        await ref.read(backendProvider).cloud.requestToJoin(widget.churchId, note: note);
-        ref.read(telemetryProvider).logEvent('join_request');
-        ref.read(askedToJoinProvider.notifier).add(widget.churchId);
-      },
-      done: l10n.joinRequestSent,
-    );
+    await _run(() async {
+      await saveJoiningName(ref, name);
+      // In already: this phone's list of churches was behind. Read anew,
+      // it takes them in (the listener in build, or the router).
+      if (await ref.read(backendProvider).cloud.requestToJoin(widget.churchId, note: note)) {
+        ref.invalidate(membershipsProvider);
+        return null;
+      }
+      ref.read(telemetryProvider).logEvent('join_request');
+      ref.read(askedToJoinProvider.notifier).add(widget.churchId);
+      return l10n.joinRequestSent;
+    });
   }
 
-  Future<void> _withdraw() => _run(
-    () async {
+  Future<void> _withdraw() {
+    final done = L10n.of(context).joinRequestWithdrawn;
+    return _run(() async {
       await ref.read(backendProvider).cloud.withdrawJoinRequest(widget.churchId);
       ref.read(askedToJoinProvider.notifier).remove(widget.churchId);
-    },
-    done: L10n.of(context).joinRequestWithdrawn,
-  );
+      return done;
+    });
+  }
 
-  Future<void> _run(Future<void> Function() action, {required String done}) async {
+  /// Runs [action], then says what it returns, if anything.
+  Future<void> _run(Future<String?> Function() action) async {
     if (_busy) return;
     final l10n = L10n.of(context);
     setState(() => _busy = true);
     try {
-      await action();
+      final done = await action();
       ref.invalidate(churchPreviewProvider(widget.churchId));
-      if (mounted) showToast(context, done);
+      if (mounted && done != null) showToast(context, done);
     } catch (e) {
       if (!mounted) return;
       final unverified = e is CloudException && e.code == CloudErrorCode.unverifiedEmail;

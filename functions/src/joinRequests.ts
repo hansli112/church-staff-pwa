@@ -63,7 +63,8 @@ export async function requestState(deps: Deps, cid: string, uid: string): Promis
  * whoever lets them in, and tells its admins unless they were told of this
  * person within a day. Asking again while a request stands changes
  * nothing; after a no, it is a new request. Already a member: nothing to
- * ask.
+ * ask, and `{member: true}` says so (an app whose list of churches is
+ * stale showed them this page).
  */
 export async function requestToJoin(deps: PushDeps & Deps, caller: Caller | null, data: unknown) {
   const c = requireCaller(caller);
@@ -81,7 +82,7 @@ export async function requestToJoin(deps: PushDeps & Deps, caller: Caller | null
     db.doc(`users/${c.uid}`),
   );
   if (!isChurchOpen(church)) fail('not-found', 'notFound');
-  if (member.exists) return {};
+  if (member.exists) return { member: true };
   if (!takesJoinRequests(church)) fail('failed-precondition', 'unknown', 'requestsClosed');
   if (stateOf(deps, request) === 'pending') return {};
   const name = personName(profile.get('name')) || personName(c.name);

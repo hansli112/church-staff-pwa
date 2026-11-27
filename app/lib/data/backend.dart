@@ -1068,8 +1068,9 @@ abstract interface class CloudApi {
   /// Asks to join [churchId] (申請加入, #88), telling its admins; [note] is
   /// for them. Asking again while waiting changes nothing. An unverified
   /// email is [CloudErrorCode.unverifiedEmail]; a church taking none,
-  /// [CloudReason.requestsClosed].
-  Future<void> requestToJoin(String churchId, {String note = ''});
+  /// [CloudReason.requestsClosed]. True when they are a member already:
+  /// nothing asked, their list of churches was behind.
+  Future<bool> requestToJoin(String churchId, {String note = ''});
 
   /// Takes back the request to join [churchId], if there is one.
   Future<void> withdrawJoinRequest(String churchId);

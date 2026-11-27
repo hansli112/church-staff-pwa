@@ -2330,8 +2330,8 @@ class FirebaseCloudApi implements CloudApi {
   }
 
   @override
-  Future<void> requestToJoin(String churchId, {String note = ''}) =>
-      _call('requestToJoin', {'churchId': churchId, if (note.isNotEmpty) 'note': note});
+  Future<bool> requestToJoin(String churchId, {String note = ''}) async =>
+      _asMap(await _call('requestToJoin', {'churchId': churchId, if (note.isNotEmpty) 'note': note}))['member'] == true;
 
   @override
   Future<void> withdrawJoinRequest(String churchId) => _call('withdrawJoinRequest', {'churchId': churchId});

@@ -38,7 +38,9 @@ final selectedChurchProvider = NotifierProvider<SelectedChurch, String?>(
 );
 
 /// The church every screen shows: the one picked last if still a member,
-/// otherwise the first membership. Null while loading or with no church.
+/// otherwise the first open membership (the first of all when none is).
+/// Null while loading, while the pick waits on whether a church is open,
+/// or with no church.
 final currentChurchIdProvider = Provider<String?>((ref) {
   final memberships = ref.watch(membershipsProvider).value;
   if (memberships == null || memberships.isEmpty) return null;
@@ -47,8 +49,21 @@ final currentChurchIdProvider = Provider<String?>((ref) {
     if (m.churchId == selected) return selected;
   }
   final ids = memberships.map((m) => m.churchId).toList()..sort();
+  // A church deleted or suspended is passed over: a new sign-in landed on
+  // a deleted test church's closed page. Read in order, so only the
+  // churches up to an open one are; one that cannot be read is taken.
+  for (final id in ids) {
+    final open = ref.watch(_churchIsOpenProvider(id));
+    if (!open.hasValue && !open.hasError) return null;
+    if (open.value != false) return id;
+  }
   return ids.first;
 });
+
+/// Whether church [churchId] is open, for [currentChurchIdProvider]'s pick.
+final _churchIsOpenProvider = StreamProvider.autoDispose.family<bool, String>(
+  (ref, churchId) => ref.watch(backendProvider).church(churchId).church().map((c) => c?.isActive ?? false),
+);
 
 /// The current church's data. A change made here shows at once
 /// ([EchoingChurchData]), and the app does not update over it.

@@ -83,12 +83,13 @@ describe('requestToJoin', () => {
     assert.equal((await db.doc('churches/C1/joinRequests/carol').get()).exists, false);
   });
 
-  test('a member has nothing to ask', async () => {
+  test('a member has nothing to ask, and is told they are in', async () => {
     await seed();
     const { deps: d, sent } = pushDeps();
-    await requestToJoin(d, caller('bob'), { churchId: 'C1' });
+    assert.deepEqual(await requestToJoin(d, caller('bob'), { churchId: 'C1' }), { member: true });
     assert.equal((await db.doc('churches/C1/joinRequests/bob').get()).exists, false);
     assert.equal(sent.length, 0);
+    assert.deepEqual(await requestToJoin(d, caller('carol'), { churchId: 'C1' }), {});
   });
 
   test('asking, taking it back and asking again tells the admins once a day', async () => {

@@ -637,6 +637,8 @@ final appStageProvider = Provider<AppStage>((ref) {
   // account's are still coming in. Welcome flashed on a first sign-in.
   if (memberships.isLoading && !memberships.hasError && memberships.value!.isEmpty) return AppStage.loading;
   if (memberships.value!.isEmpty) return AppStage.noChurch;
+  // Which of them to open is still being worked out (currentChurchIdProvider).
+  if (ref.watch(currentChurchIdProvider) == null) return AppStage.loading;
   final church = ref.watch(churchProvider);
   // Still coming in, and holding the null from before there was a church.
   if (church.isLoading && !church.hasError && church.value == null) return AppStage.loading;
