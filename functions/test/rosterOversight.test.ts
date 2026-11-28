@@ -326,6 +326,17 @@ describe('安排服事的「通知」 to who oversees the days', () => {
     assert.deepEqual(to('lead'), [], 'who alone changed 招待');
   });
 
+  test('only one without an account changed: none of the 同工 to tell, who oversees the day still hears', async () => {
+    await saved('2026-12-20', [duty('招待', ['黃鎮台'])]);
+    await plan('2026-12-20', [duty('招待', [])]);
+    assert.deepEqual(await notify(), { people: 0, later: false });
+    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：招待 移出「黃鎮台」']);
+    assert.equal(pushed.length, 2, 'admin and 行政 alone');
+    pushed.length = 0;
+    assert.deepEqual(await notify(), { people: 0, later: false });
+    assert.deepEqual(pushed, [], 'nothing left: nothing done');
+  });
+
   test('先不要: nobody hears, until someone presses 通知', async () => {
     await saved('2026-12-20', [duty('音控', [])]);
     await plan('2026-12-20', [duty('音控', ['周子洪'])]);

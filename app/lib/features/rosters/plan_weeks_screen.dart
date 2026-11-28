@@ -590,7 +590,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// or taken off here, now or before, and not told yet), 通知 N 位同工？
   /// Back either way; 通知 tells them behind it, a failure said where it
   /// went, with 重試. 先不要 tells nobody: they hear with a later 完成, or
-  /// not. Not saved (offline, or a day someone else changed meanwhile), it
+  /// not. With none of the 同工 to tell, it asks nothing and tells, quietly,
+  /// only who oversees the days changed here (functions/src/rosterOversight.ts).
+  /// Not saved (offline, or a day someone else changed meanwhile), it
   /// stays, everything still on it, and says why.
   Future<void> _finish() async {
     // A second tap while the page goes would go back from the one behind.
@@ -622,9 +624,20 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // Back pressed while saving: 完成 goes anyway, once asked.
     _leaveWhenSaved = false;
     final l10n = L10n.of(context);
-    final tell = people == 0
-        ? false
-        : await askChoice(context, title: l10n.planNotifyAsk(people), yes: l10n.planNotifyNow, no: l10n.planNotNow);
+    if (people == 0) {
+      // Nobody of the 同工 to tell (or only one without an account and
+      // anyone to hear): who oversees those days still hears, without a word here.
+      if (ids.isNotEmpty) unawaited(_tellOverseers(actions, ids));
+      _leaving = true;
+      context.pop();
+      return;
+    }
+    final tell = await askChoice(
+      context,
+      title: l10n.planNotifyAsk(people),
+      yes: l10n.planNotifyNow,
+      no: l10n.planNotNow,
+    );
     // Tapped beside it: neither, so it stays, saved; 完成 asks again.
     if (!mounted || tell == null) return;
     void send() => unawaited(_tellPlanned(toasts, actions, types, rosterIds: ids, onRetry: send));
@@ -2344,6 +2357,19 @@ Future<void> _tellPlanned(
     }
   } catch (e) {
     if (toasts.mounted) showToast(toasts, errorText(l10n, e), onRetry: onRetry);
+  }
+}
+
+/// 通知 for [rosterIds]' services with none of the 同工 to tell: the backend
+/// tells who oversees the days, if anything; nothing is said, a failure
+/// neither.
+Future<void> _tellOverseers(RosterActions actions, Map<String, List<String>> rosterIds) async {
+  try {
+    await Future.wait([
+      for (final MapEntry(:key, :value) in rosterIds.entries) actions.notifyPlanned(key, rosterIds: value),
+    ]);
+  } catch (_) {
+    // Quiet: the 同工 heard nothing either way.
   }
 }
 

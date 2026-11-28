@@ -84,6 +84,9 @@ class NotifyingBackend extends MemoryBackend {
   /// just saved.
   bool lagging = false;
 
+  /// The services 通知 was called for, in order.
+  final told = <String>[];
+
   @override
   ChurchData church(String churchId) => _NotifyingData(this, churchId);
 }
@@ -105,6 +108,7 @@ class _NotifyingData extends MemoryChurchData {
 
   @override
   Future<PlannedNotice> notifyPlanned(String serviceType) async {
+    backend.told.add(serviceType);
     await backend.held?.future;
     final error = backend.error;
     if (error != null) throw error;
@@ -460,17 +464,55 @@ void main() {
   });
 
   testWidgets('完成 with nobody to tell just goes back', (tester) async {
-    await pumpApp(tester, seededChurch());
+    final b = NotifyingBackend();
+    await pumpApp(tester, seededChurch(into: b));
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(find.text('完成'));
     await settle(tester);
     expect(path(tester), '/rosters');
     expect(find.text('先不要'), findsNothing);
     expect(find.textContaining('已通知'), findsNothing);
+    expect(b.told, isEmpty, reason: 'nothing changed here');
   });
 
-  testWidgets('完成 with only myself changed asks nothing', (tester) async {
-    final b = seededChurch(as: editor);
+  testWidgets('完成 with none of the 同工 to tell asks nothing, and still tells who oversees the days, quietly', (
+    tester,
+  ) async {
+    final b = NotifyingBackend()..notice = (people: 0, later: false);
+    seededChurch(into: b);
+    // Without an account, and nobody in a family to hear of them.
+    b.pendingMembers['grace'] = {
+      'kid': const PendingMember(
+        id: 'kid',
+        name: '林小恩',
+        zones: [
+          Zone(serviceType: 'sunday', duties: ['司琴']),
+        ],
+      ),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '林小恩');
+    await finish(tester);
+    expect(find.text('先不要'), findsNothing, reason: 'none of the 同工 to ask about');
+    expect(path(tester), '/rosters');
+    expect(peopleOn(b, 11, '司琴'), ['林小恩']);
+    expect(b.told, ['sunday'], reason: 'who oversees the day hears');
+    expect(find.textContaining('通知'), findsNothing, reason: 'nothing said');
+
+    // A failure says nothing either.
+    b.error = const CloudException(CloudErrorCode.unavailable);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 18, '林小恩');
+    await finish(tester);
+    expect(b.told, ['sunday', 'sunday']);
+    expect(path(tester), '/rosters');
+    expect(find.text('重試'), findsNothing);
+  });
+
+  testWidgets('完成 with only myself changed asks nothing, and tells who oversees the day', (tester) async {
+    final b = NotifyingBackend()..notice = (people: 0, later: false);
+    seededChurch(into: b, as: editor);
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司會', 18, '林同工');
@@ -478,6 +520,7 @@ void main() {
     expect(peopleOn(b, 18, '司會'), ['林同工']);
     expect(find.text('先不要'), findsNothing, reason: 'nobody else to tell');
     expect(path(tester), '/rosters');
+    expect(b.told, ['sunday']);
   });
 
   testWidgets('先不要 tells nobody, then or later; the next 完成 asks about them too', (tester) async {
@@ -490,6 +533,7 @@ void main() {
     await tester.tap(find.text('先不要'));
     await settle(tester);
     expect(path(tester), '/rosters');
+    expect((b as NotifyingBackend).told, isEmpty, reason: 'not even who oversees it');
     expect(peopleOn(b, 11, '司琴'), ['李美玉'], reason: 'saved, shown as it is');
     expect(waiting(b), {'mei'}, reason: 'nobody told');
     expect(find.textContaining('通知'), findsNothing, reason: 'nothing offered on the page behind');
