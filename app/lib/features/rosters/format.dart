@@ -12,10 +12,11 @@ String dayLabel(L10n l10n, Day day, Day today) => _withToday(
   (day.year == today.year ? DateFormat.MMMEd() : DateFormat.yMMMEd()).format(day.midnight),
 );
 
-/// [dayLabel] in two: the date, 「今天 · 10月4日」, and the weekday after
-/// it as the language writes it there, 「週日」 or 「(日)」. Where the
-/// weekday comes first (Sun, Oct 4), its short name, put after.
-({String date, String weekday}) dayLabelParts(L10n l10n, Day day, Day today) {
+/// [dayLabel] in two, where the language writes the weekday after the
+/// date: the date, 「今天 · 10月4日」, and the weekday as written there,
+/// 「週日」 or 「(日)」. Null where it comes first (Sun, Oct 4): rows of
+/// one weekday line it up as they are.
+({String date, String weekday})? dayLabelParts(L10n l10n, Day day, Day today) {
   final whole = dayLabel(l10n, day, today);
   final date = _withToday(
     l10n,
@@ -24,7 +25,7 @@ String dayLabel(L10n l10n, Day day, Day today) => _withToday(
     (day.year == today.year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(day.midnight),
   );
   final after = whole.startsWith(date) ? whole.substring(date.length).trim() : '';
-  return (date: date, weekday: after.isEmpty ? DateFormat.E().format(day.midnight) : after);
+  return after.isEmpty ? null : (date: date, weekday: after);
 }
 
 String _withToday(L10n l10n, Day day, Day today, String base) {

@@ -823,12 +823,16 @@ class _ServiceTimeSheetState extends State<_ServiceTimeSheet> {
                           if (first.addDays(later ? 7 : 0) case final day)
                             ListRow(
                               title: dayLabel(l10n, day, widget.today),
-                              titleParts: _DateThenWeekday(
-                                dayLabelParts(l10n, day, widget.today),
-                                dates: [
-                                  for (final d in [first, first.addDays(7)]) dayLabelParts(l10n, d, widget.today).date,
-                                ],
-                              ),
+                              titleParts: switch (dayLabelParts(l10n, day, widget.today)) {
+                                final parts? => _DateThenWeekday(
+                                  parts,
+                                  dates: [
+                                    for (final d in [first, first.addDays(7)])
+                                      if (dayLabelParts(l10n, d, widget.today) case final p?) p.date,
+                                  ],
+                                ),
+                                null => null,
+                              },
                               value: whichWeek(day),
                               selected: _later == later,
                               onTap: () => _change(() => _later = later),

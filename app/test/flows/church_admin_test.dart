@@ -773,6 +773,18 @@ void main() {
       expect(find.text('週五'), findsOneWidget);
     });
 
+    testWidgets('in English the weekday comes first, as everywhere, and lines up by itself', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b, deviceLocales: const [Locale('en')]);
+      await go(tester, '/me/groups/service/youth');
+      await tapText(tester, 'Meets');
+      await tapText(tester, 'Every other week');
+      expect(find.text('Sat, Oct 3'), findsOneWidget);
+      expect(find.text('Sat, Oct 10'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Sat, Oct 3')).dx, tester.getTopLeft(find.text('Sat, Oct 10')).dx);
+      expect(tester.getTopRight(find.text('This week')).dx, tester.getTopRight(find.text('Next week')).dx);
+    });
+
     testWidgets('a service every other week, from this week or the next, has rosters on its weeks only', (
       tester,
     ) async {
