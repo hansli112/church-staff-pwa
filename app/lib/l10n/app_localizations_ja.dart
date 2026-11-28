@@ -1484,6 +1484,9 @@ class L10nJa extends L10n {
   String get calNewEvent => '行事を追加';
 
   @override
+  String get calNewEventGroup => 'どのグループに追加しますか？';
+
+  @override
   String get calEditEvent => '行事を編集';
 
   @override

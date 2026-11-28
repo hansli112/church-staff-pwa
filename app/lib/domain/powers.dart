@@ -186,8 +186,11 @@ extension MemberPowers on Member {
   /// their duties, 常用特別活動 and when they meet. Admins only.
   bool get editsServiceSettings => isAdmin;
 
-  /// Whether this member may make events: admins, 行政 and any 負責人.
-  bool get makesEvents => inGroup(Group.calendarEditors) || leads;
+  /// Whether this member may make events: admins, 行政 and a group's
+  /// 負責人, its own; not a duty's 負責人, whose duty is no group's
+  /// (functions/src/powers.ts, makesEvents).
+  bool get makesEvents =>
+      inGroup(Group.calendarEditors) || leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadSmallGroups.isNotEmpty;
 
   /// Whether this member sees the church's member list: admins, 行政 and
   /// whoever leads something.

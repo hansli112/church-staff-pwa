@@ -5,6 +5,7 @@ import 'package:martha/core/design/components.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/event_roster.dart';
 
+import '../support/calendar.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
@@ -28,8 +29,7 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(field('活動名稱'), '同工會');
     await tester.enterText(field('活動說明'), '請帶服事表\n一起預備');
     await tester.pump();

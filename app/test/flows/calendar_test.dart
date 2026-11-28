@@ -224,8 +224,7 @@ void main() {
     ];
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
     await tapText(tester, '儲存');
@@ -351,8 +350,7 @@ void main() {
     expect(saved('b').colorId, isNull);
 
     // A new one, in its color from the start.
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '詩班練習');
     await tester.tap(find.bySemanticsLabel('紫'));
     await tester.pump();
@@ -422,8 +420,7 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '秋季退修會');
     await tester.pump();
     await tapText(tester, '整天');
@@ -438,8 +435,7 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '同工會');
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);
@@ -471,8 +467,7 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '跨年禱告會');
     await tester.pump();
     await tester.tap(find.text('10月1日 週四').first);
@@ -491,8 +486,7 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
     expect(find.textContaining('1 小時 30 分鐘', findRichText: true), findsOneWidget, reason: 'how long, beside 結束');
@@ -679,8 +673,7 @@ void main() {
     await go(tester, '/calendar');
     await tester.tap(gridDay(15));
     await settle(tester);
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
     await tapText(tester, '儲存');
@@ -694,8 +687,7 @@ void main() {
     await go(tester, '/calendar');
     await tester.tap(gridDay(15));
     await settle(tester);
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
     b.calendarSaveHeld = Completer();
@@ -753,8 +745,7 @@ void main() {
     await settle(tester);
     await pickInCalendarMenu(tester, '只看列表');
     await settle(tester);
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
     await tapText(tester, '儲存');

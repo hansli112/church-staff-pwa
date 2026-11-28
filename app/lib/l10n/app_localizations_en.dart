@@ -1577,6 +1577,9 @@ class L10nEn extends L10n {
   String get calNewEvent => 'New event';
 
   @override
+  String get calNewEventGroup => 'Add to which group?';
+
+  @override
   String get calEditEvent => 'Edit event';
 
   @override

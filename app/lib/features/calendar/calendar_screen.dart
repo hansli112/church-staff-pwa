@@ -156,8 +156,11 @@ class CalendarScreen extends ConsumerWidget {
     final settings = ref.watch(calendarSettingsProvider).value;
     final me = ref.watch(meProvider).value;
     final month = ref.watch(calendarMonthProvider);
-    // Admins, 行政 and any 負責人 make events (#84): whose, they pick.
-    final canEdit = (me?.makesEvents ?? false) && (settings?.ready ?? false);
+    // Admins, 行政 and a group's 負責人 make events (#84): whose, they pick.
+    // Not until the groups are read, nor with none to give one to.
+    final groups = ref.watch(churchGroupsProvider);
+    final canEdit =
+        me != null && me.makesEvents && (groups?.eventGroupsOf(me).isNotEmpty ?? false) && (settings?.ready ?? false);
     final gridShown = ref.watch(monthGridShownProvider);
     final filter = ref.watch(shownCalendarFilterProvider);
     final filters = [

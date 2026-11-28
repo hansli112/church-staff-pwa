@@ -874,18 +874,7 @@ class MenuRow<T extends Object> extends StatelessWidget {
   final ValueChanged<T> onPicked;
 
   Future<void> _open(BuildContext context) async {
-    final picked = await showAppSheet<T>(
-      context,
-      expand: options.length > _listSheetFits,
-      builder: (context) => _ListSheet(
-        title: title,
-        rows: ListSection(
-          children: [
-            for (final o in options) ListRow(title: label(o), chevron: false, onTap: () => Navigator.pop(context, o)),
-          ],
-        ),
-      ),
-    );
+    final picked = await pickOne(context, title: title, options: options, label: label);
     if (picked != null) onPicked(picked);
   }
 
@@ -893,6 +882,28 @@ class MenuRow<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) =>
       ListRow(title: title, leading: leading, chevron: false, onTap: () => _open(context));
 }
+
+/// Asks for one of [options] in a sheet under [title], a pick closing it;
+/// null when closed without one. With [opens], each has a chevron: what
+/// is picked opens next, as 新增活動's form after its group.
+Future<T?> pickOne<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required List<T> options,
+  required String Function(T option) label,
+  bool opens = false,
+}) => showAppSheet<T>(
+  context,
+  expand: options.length > _listSheetFits,
+  builder: (context) => _ListSheet(
+    title: title,
+    rows: ListSection(
+      children: [
+        for (final o in options) ListRow(title: label(o), chevron: opens, onTap: () => Navigator.pop(context, o)),
+      ],
+    ),
+  ),
+);
 
 /// Options a list sheet shows without being as tall as a sheet gets.
 const _listSheetFits = 8;

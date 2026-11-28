@@ -446,6 +446,7 @@
   "calAllDay": "종일",
   "calGoogleOnly": "이 행사는 Google 캘린더에서 바꿔 주세요",
   "calNewEvent": "새 행사",
+  "calNewEventGroup": "어느 그룹에 추가할까요?",
   "calEditEvent": "행사 편집",
   "calTitle": "행사 이름",
   "calLocation": "장소",

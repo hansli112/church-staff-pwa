@@ -917,6 +917,8 @@
   "calGoogleOnly": "這個活動要到 Google 日曆修改",
   "@calGoogleOnly": { "description": "A birthday or other event Google keeps its own rules for: the app cannot change it" },
   "calNewEvent": "新增活動",
+  "calNewEventGroup": "新增到哪個群組？",
+  "@calNewEventGroup": { "description": "Sheet title before a new event's form, for someone who may give it to more than one group (#84): whose it is" },
   "calEditEvent": "編輯活動",
   "calTitle": "活動名稱",
   "calLocation": "地點",

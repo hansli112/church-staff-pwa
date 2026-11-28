@@ -446,6 +446,7 @@
   "calAllDay": "終日",
   "calGoogleOnly": "この行事は Google カレンダーで変更してください",
   "calNewEvent": "行事を追加",
+  "calNewEventGroup": "どのグループに追加しますか？",
   "calEditEvent": "行事を編集",
   "calTitle": "行事名",
   "calLocation": "場所",

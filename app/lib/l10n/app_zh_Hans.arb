@@ -446,6 +446,7 @@
   "calAllDay": "全天",
   "calGoogleOnly": "这个活动要到 Google 日历修改",
   "calNewEvent": "添加活动",
+  "calNewEventGroup": "添加到哪个群组？",
   "calEditEvent": "编辑活动",
   "calTitle": "活动名称",
   "calLocation": "地点",

@@ -105,8 +105,9 @@ Future<void> showEventDetail(BuildContext context, CalendarEvent e, {bool editIn
 /// Opens the editor for [event] (null for a new one) and saves through the
 /// backend. A new event starts on [day] when one is picked, else today in
 /// this month or the month's first, and is [group]'s when that is one I
-/// may make, else the first of those. Deleting offers 復原, which creates the
-/// event again.
+/// may make (from that group's page); else, with more than one to pick, I
+/// am asked whose first, so it is not given to a group by default (#84).
+/// Deleting offers 復原, which creates the event again.
 Future<void> editEvent(
   BuildContext context,
   WidgetRef ref,
@@ -128,11 +129,25 @@ Future<void> editEvent(
           : month);
   var previous = event;
   final groups = eventGroupChoices(ref, l10n);
-  final initialGroup = event != null
-      ? event.group
-      : groups.any((g) => g.key == group)
-      ? group
-      : groups.firstOrNull?.key;
+  final String? initialGroup;
+  if (event != null) {
+    initialGroup = event.group;
+  } else if (groups.isEmpty) {
+    // Groups not read yet, or none mine: not given to the church unasked.
+    return;
+  } else if (newEventGroup([for (final g in groups) g.key], from: group) case (:final key)?) {
+    initialGroup = key;
+  } else {
+    final picked = await pickOne(
+      context,
+      title: l10n.calNewEventGroup,
+      options: groups,
+      label: (g) => g.label,
+      opens: true,
+    );
+    if (picked == null || !context.mounted) return;
+    initialGroup = picked.key;
+  }
   var result = await showAppSheet<_EditResult>(
     context,
     expand: true,
@@ -186,11 +201,10 @@ Future<void> editEvent(
 /// group's, the church's first; a 負責人 only their groups'.
 List<EventGroupChoice> eventGroupChoices(WidgetRef ref, L10n l10n) {
   final me = ref.read(meProvider).value;
-  if (me == null) return const [];
+  final groups = ref.read(churchGroupsProvider);
+  if (me == null || groups == null) return const [];
   return [
-    if (me.mayWriteEvent(null, '')) (key: null, label: l10n.wholeChurch),
-    for (final g in ref.read(churchGroupsProvider)?.all ?? const <NamedGroup>[])
-      if (me.mayWriteEvent(null, g.group.key)) (key: g.group.key, label: g.name),
+    for (final g in groups.eventGroupsOf(me)) (key: g?.group.key, label: g?.name ?? l10n.wholeChurch),
   ];
 }
 
@@ -226,7 +240,7 @@ class _EventEditor extends StatefulWidget {
   final CalendarEvent? event;
   final DateTime initialDay;
 
-  /// Whose it may be (#84); the row shows only with a choice to make.
+  /// Whose it may be (#84); the row opens them only with a choice to make.
   final List<EventGroupChoice> groups;
   final String? initialGroup;
 
@@ -401,12 +415,14 @@ class _EventEditorState extends State<_EventEditor> {
                 // below, one row of dots, as a 特別活動's.
                 ListSection(
                   children: [
-                    if (widget.groups.length > 1) ...[
+                    // Said with one to give it to as well: whose it is
+                    // tells who else may change it.
+                    if (widget.groups.isNotEmpty) ...[
                       ListRow(
                         title: l10n.eventGroup,
                         value: widget.groups.where((g) => g.key == _group).firstOrNull?.label,
                         chevron: false,
-                        onTap: () => _toggle(_Picker.group),
+                        onTap: widget.groups.length > 1 ? () => _toggle(_Picker.group) : null,
                       ),
                       if (_open == _Picker.group)
                         for (final (i, g) in widget.groups.indexed)

@@ -225,6 +225,7 @@ void main() {
       // The picked day's heading says 10月15日 too: the editor adds to it.
       final before = find.textContaining('10月15日').evaluate().length;
       await tapText(tester, '新增活動');
+      await tapText(tester, '全教會');
       expect(
         find.textContaining('10月15日').evaluate().length,
         greaterThan(before),

@@ -1485,6 +1485,9 @@ class L10nKo extends L10n {
   String get calNewEvent => '새 행사';
 
   @override
+  String get calNewEventGroup => '어느 그룹에 추가할까요?';
+
+  @override
   String get calEditEvent => '행사 편집';
 
   @override

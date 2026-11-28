@@ -1484,6 +1484,9 @@ class L10nZh extends L10n {
   String get calNewEvent => '新增活動';
 
   @override
+  String get calNewEventGroup => '新增到哪個群組？';
+
+  @override
   String get calEditEvent => '編輯活動';
 
   @override
@@ -5439,6 +5442,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calNewEvent => '添加活动';
+
+  @override
+  String get calNewEventGroup => '添加到哪个群组？';
 
   @override
   String get calEditEvent => '编辑活动';

@@ -2662,6 +2662,12 @@ abstract class L10n {
   /// **'新增活動'**
   String get calNewEvent;
 
+  /// Sheet title before a new event's form, for someone who may give it to more than one group (#84): whose it is
+  ///
+  /// In zh, this message translates to:
+  /// **'新增到哪個群組？'**
+  String get calNewEventGroup;
+
   /// No description provided for @calEditEvent.
   ///
   /// In zh, this message translates to:
