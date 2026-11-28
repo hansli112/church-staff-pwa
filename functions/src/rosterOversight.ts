@@ -14,12 +14,13 @@ import {
   FAILED_PRECONDITION,
   firstAtOf,
   NOT_FOUND,
+  OVERSEER,
   sendTime,
   soleEditor,
   type RosterChange,
-} from './rosterChange.js';
+} from './heldPushes.js';
 import { tellsOf } from './rosterNews.js';
-import { duties, dutiesByUid, names, groupMembersOn, rosterDay, rosterLink, serviceNames } from './rosters.js';
+import { duties, dutiesByUid, dutyOfRole, names, groupMembersOn, rosterDay, rosterLink, serviceNames } from './rosters.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
 
 /**
@@ -30,14 +31,12 @@ import { dateKeyIn, timeZoneOf } from './timeZones.js';
  * the whole day as it was before the first change; once the editing
  * settles, each hears in one push what changed on it since, as far as they
  * see it (a duty's 負責人 their duty's lines). Put on and taken off again is
- * no news. Who alone made the changes is not told, nor anyone told as the
- * one put on or taken off (or as their 家人). An import, a claim, 安排服事
- * or a 找人代／交換 taken is told some other way, or not at all: taken as
- * given.
+ * no news. Who alone made the changes is not told. One told as the one put
+ * on or taken off (or as their 家人) hears that push, and this one apart
+ * without the lines of the duties told there: none when no other is left.
+ * An import, a claim, 安排服事 or a 找人代／交換 taken is told some other
+ * way, or not at all: taken as given.
  */
-
-/** A held push's `role` when it is for who oversees the day. */
-export const OVERSEER = 'overseer';
 
 const heldRef = (deps: Pick<Deps, 'db'>, cid: string, rosterId: string, uid: string) =>
   deps.db.doc(`heldPushes/${cid}_${rosterId}_${uid}_o`);
@@ -146,13 +145,14 @@ async function takeAsGiven(h: DocumentSnapshot, c: RosterChange) {
   }
 }
 
-/** Who has a changed set of duties between [a] and [b] (dutiesByUid's). */
+/** Who was put on or taken off which duties between [a] and [b] (dutiesByUid's), uid → those duties. */
 function changedIn(a: Map<string, string[]>, b: Map<string, string[]>) {
-  const out = new Set<string>();
+  const out = new Map<string, Set<string>>();
   for (const id of new Set([...a.keys(), ...b.keys()])) {
     const x = a.get(id) ?? [];
     const y = b.get(id) ?? [];
-    if (x.length !== y.length || x.some((r) => !y.includes(r))) out.add(id);
+    const roles = [...x.filter((r) => !y.includes(r)), ...y.filter((r) => !x.includes(r))];
+    if (roles.length) out.set(id, new Set(roles.map(dutyOfRole)));
   }
   return out;
 }
@@ -202,7 +202,7 @@ export async function sendOversight(deps: PushDeps & Pick<Deps, 'now'>, held: Do
   // Who was told as the one put on or taken off, or as their 家人.
   const holders = dutiesByUid(nowDuties, groups);
   const changed = new Map(taken.map((h) => [h.id, changedIn(dutiesByUid(h.get('dutiesBefore'), groups), holders)]));
-  const families = await familiesOf(deps, cid, [...new Set([...changed.values()].flatMap((s) => [...s]))]);
+  const families = await familiesOf(deps, cid, [...new Set([...changed.values()].flatMap((s) => [...s.keys()]))]);
   const editors = [...new Set(taken.flatMap((h) => (h.get('by') as string[] | undefined) ?? []).filter(Boolean))];
   const people = await deps.db.getAll(
     ...[...new Set([...taken.map((h) => h.get('uid') as string), ...editors])].map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)),
@@ -215,12 +215,18 @@ export async function sendOversight(deps: PushDeps & Pick<Deps, 'now'>, held: Do
     const m = member.get(uid);
     const sight = m?.exists ? sightOf(m.data() ?? {}, of) : null;
     if (!sight || soleEditor(h) === uid) continue;
-    const told = changed.get(h.id)!;
+    const changes = changed.get(h.id)!;
     // Their own change of themself is not told them (rosterChange.ts absorbs it).
     const editing = ((h.get('by') as string[] | undefined) ?? []).includes(uid);
-    if ((told.has(uid) && !editing) || [...told].some((id) => families.get(id)?.to.includes(uid))) continue;
-    const lines = diffDuties(h.get('dutiesBefore'), nowDuties).duties.filter((d) => sees(sight, d.duty));
+    // The duties they were told of as the one put on or taken off, or as a 家人 of one: not again here.
+    const told = new Set([
+      ...(editing ? [] : changes.get(uid) ?? []),
+      ...[...changes].flatMap(([id, ds]) => (families.get(id)?.to.includes(uid) ? [...ds] : [])),
+    ]);
     const marked = noService && h.get('noServiceBefore') !== true;
+    // Told 沒有聚會 already, as one on the day.
+    if (marked && told.size) continue;
+    const lines = diffDuties(h.get('dutiesBefore'), nowDuties).duties.filter((d) => sees(sight, d.duty) && !told.has(d.duty));
     if (!marked && !lines.length) continue;
     const by = ((h.get('by') as string[] | undefined) ?? [])
       .map((e) => member.get(e)?.get('name') as string | undefined)

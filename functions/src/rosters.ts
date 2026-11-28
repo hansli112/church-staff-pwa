@@ -31,6 +31,9 @@ const GROUP = '\u001f';
  */
 export const groupDuty = (role: string, id: string) => `${role}${GROUP}${id}`;
 
+/** The duty of [role] (a holder's, [dutiesByUid]), held by name or as one of a 小組. */
+export const dutyOfRole = (role: string) => (role.includes(GROUP) ? role.slice(0, role.indexOf(GROUP)) : role);
+
 /** The 小組 a duty is held as one of ([groupDuty]), by id: their names, for [shownDuties]. */
 export type GroupNames = ReadonlyMap<string, string>;
 

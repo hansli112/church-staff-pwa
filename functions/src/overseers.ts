@@ -54,6 +54,11 @@ export function overseersOf(members: DocumentSnapshot[], of: Overseen): Map<stri
  * what makes them one: a duty's 負責人 only of [duties] (none: no duty's).
  */
 export async function overseersIn(deps: Pick<Deps, 'db'>, cid: string, of: Overseen, duties: string[] = []) {
+  return overseersOf(await mayOversee(deps, cid, of, duties), of);
+}
+
+/** The members of church [cid] who may oversee [of] ([overseersIn]'s), each once. */
+export async function mayOversee(deps: Pick<Deps, 'db'>, cid: string, of: Overseen, duties: string[] = []) {
   const members = deps.db.collection(`churches/${cid}/members`);
   const queries = [members.where('role', '==', 'admin'), members.where('groups', 'array-contains', 'roster-editors')];
   if (of.serviceId !== null) {
@@ -67,5 +72,5 @@ export async function overseersIn(deps: Pick<Deps, 'db'>, cid: string, of: Overs
   }
   const found = new Map<string, DocumentSnapshot>();
   for (const q of await Promise.all(queries.map((q) => q.get()))) for (const d of q.docs) found.set(d.id, d);
-  return overseersOf([...found.values()], of);
+  return [...found.values()];
 }

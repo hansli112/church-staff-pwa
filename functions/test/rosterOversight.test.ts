@@ -156,7 +156,7 @@ describe('服事表異動 to who oversees the day', () => {
     assert.equal((await db.collection('heldPushes').get()).size, 0);
   });
 
-  test('one put on or taken off themself, or a 家人 of one who was, hears that alone', async () => {
+  test('one put on or taken off themself, or a 家人 of one who was, hears that, and the day’s other lines apart', async () => {
     await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
     await db.doc('churches/C1/pendingMembers/kid').set({ name: '小恩' });
     await db.doc('churches/C1/households/h1').set({ people: ['pastor', 'kid'], noAccount: ['kid'], invited: [], names: { pastor: '王牧師', kid: '小恩' } });
@@ -166,9 +166,19 @@ describe('服事表異動 to who oversees the day', () => {
       { editedBy: 'lead' },
     );
     await told();
-    assert.deepEqual(to('office'), ['你被排進 12/20 主日崇拜：音控']);
-    assert.deepEqual(to('pastor'), ['「小恩」被排進 12/20 主日崇拜：招待']);
+    assert.deepEqual(to('office'), ['你被排進 12/20 主日崇拜：音控', '「李柏嘉」改了 12/20 主日崇拜：招待 排進「小恩」']);
+    assert.deepEqual(to('pastor'), ['「小恩」被排進 12/20 主日崇拜：招待', '「李柏嘉」改了 12/20 主日崇拜：音控 排進「陳行政」']);
+    assert.deepEqual((await listed('office')).map(([kind]) => kind), ['rosterChange', 'rosterOversight']);
     assert.equal(to('sound').length, 1, 'the 音控 負責人 hears it as who oversees it');
+  });
+
+  test('one put on with nothing else changed that day hears only that', async () => {
+    await saved('2026-12-20', [duty('音控', []), duty('招待', ['黃鎮台'])]);
+    await write('2026-12-20', [duty('音控', ['陳行政']), duty('招待', ['黃鎮台'])], { editedBy: 'lead' });
+    await write('2026-12-20', [duty('音控', ['陳行政', '蔡美玲']), duty('招待', ['黃鎮台'])], { editedBy: 'lead' });
+    await told();
+    assert.deepEqual(to('office'), ['你被排進 12/20 主日崇拜：音控'], 'their own duty’s line not again');
+    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「陳行政」、「蔡美玲」']);
   });
 
   test('沒有聚會: who oversees it hears the day has no meeting, an empty day too', async () => {

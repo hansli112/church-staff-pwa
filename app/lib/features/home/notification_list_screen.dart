@@ -173,8 +173,11 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
 }
 
 /// The icon of [n] in the list: by its kind, but a 同工退出 told to who
-/// oversees the rosters (rosterOversight, opening 同工) as 同工退出 is.
-IconData notificationIcon(NotificationItem n) => n.kind == NotificationKind.rosterOversight && n.link == '/me/members'
+/// oversees the rosters (rosterOversight, opening 同工, or a page marked
+/// `?left`) as 同工退出 is.
+IconData notificationIcon(NotificationItem n) =>
+    n.kind == NotificationKind.rosterOversight &&
+        (n.link == '/me/members' || (Uri.tryParse(n.link)?.queryParameters.containsKey('left') ?? false))
     ? Symbols.person_remove_rounded
     : _icons[n.kind] ?? Symbols.notifications_rounded;
 

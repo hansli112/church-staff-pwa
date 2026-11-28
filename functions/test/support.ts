@@ -12,7 +12,8 @@ import type { PurgeDeps } from '../src/church.js';
 import type { Caller, Deps, Fetch } from '../src/common.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import type { PushDeps } from '../src/push.js';
-import { sendHeldPushes, SETTLE_MS } from '../src/rosterChange.js';
+import { SETTLE_MS } from '../src/heldPushes.js';
+import { sendHeldPushes } from '../src/rosterChange.js';
 
 export const PROJECT = 'demo-martha';
 

@@ -180,8 +180,9 @@ describe('請人代 (askCover)', () => {
       ['tok-boss', '11/15（週日）主日崇拜 司琴還沒人代', '/c/C1?to=%2Frosters%2Fsunday%2F2026-11-15'],
       ['tok-lead', '11/15（週日）主日崇拜 司琴還沒人代', '/c/C1?to=%2Frosters%2Fsunday%2F2026-11-15'],
     ]);
+    const once = pushed.length;
     await sendSwapPushes(d());
-    assert.equal(pushed.length, 1);
+    assert.equal(pushed.length, once, 'once');
   });
 
   test('taken in the night: who asked and the lead hear at 7:00', async () => {
@@ -232,9 +233,53 @@ describe('請人代 (askCover)', () => {
     await answer(id, 'hao', true);
     assert.deepEqual(said().map(([t]) => t), ['tok-boss', 'tok-lead', 'tok-office', 'tok-piano', 'tok-wang']);
     const kinds = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((x) => x.get('kind'));
+    // Who heard it before as 找人代／交換 still does: the service's 負責人 and the duty's.
+    assert.deepEqual(await kinds('lead'), ['swap']);
+    assert.deepEqual(await kinds('piano'), ['swap']);
     assert.deepEqual(await kinds('office'), ['rosterOversight']);
-    assert.deepEqual(await kinds('piano'), ['rosterOversight']);
+    assert.deepEqual(await kinds('boss'), ['rosterOversight']);
     assert.deepEqual((await kinds('wang')).sort(), ['swap']);
+  });
+
+  test('who heard it as 找人代／交換 keeps their switch; who oversees the roster besides hears it as that', async () => {
+    await church();
+    await seedMore();
+    await db.doc('churches/C1/members/lead').update({ 'notificationPrefs.muted': ['swap'] });
+    await db.doc('churches/C1/members/office').update({ 'notificationPrefs.muted': ['swap'] });
+    const { id } = await cover();
+    pushed.length = 0;
+    await answer(id, 'hao', true);
+    assert.deepEqual(said().map(([t]) => t), ['tok-boss', 'tok-office', 'tok-piano', 'tok-wang'], 'the 負責人 turned 找人代／交換 off');
+    const kinds = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((x) => x.get('kind'));
+    assert.deepEqual(await kinds('lead'), ['swap'], 'in the list still');
+  });
+
+  test('with no lead of the service nor the duty, 行政 and the admins hear it as 找人代／交換, as before', async () => {
+    await church();
+    await seedMore();
+    await db.doc('churches/C1/members/lead').update({ leadTypes: [] });
+    await db.doc('churches/C1/members/piano').update({ leadDuties: [] });
+    const { id } = await cover();
+    pushed.length = 0;
+    await answer(id, 'hao', true);
+    assert.deepEqual(said().map(([t]) => t), ['tok-boss', 'tok-office', 'tok-wang']);
+    const kinds = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((x) => x.get('kind'));
+    assert.deepEqual(await kinds('boss'), ['swap']);
+    assert.deepEqual(await kinds('office'), ['swap']);
+  });
+
+  test('a cover nobody can take: the 負責人 and who serves that day as 找人代／交換, the rest who oversee it as theirs', async () => {
+    await church();
+    await seedMore();
+    await db.doc('churches/C1/members/mei').update({ zones: [] });
+    await db.doc('churches/C1/members/hao').update({ zones: [] });
+    await day('2026-11-15', [duty('司琴', ['王小明']), duty('招待', ['陳志豪'])]);
+    await cover();
+    const kinds = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((x) => x.get('kind'));
+    assert.deepEqual(await kinds('lead'), ['swap']);
+    assert.deepEqual(await kinds('hao'), ['swap']);
+    assert.deepEqual(await kinds('boss'), ['rosterOversight']);
+    assert.deepEqual(await kinds('wang'), [], 'not who asked');
   });
 
   test('who oversees it hears it only once; who took it not as one of them', async () => {

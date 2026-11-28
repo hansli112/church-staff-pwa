@@ -273,12 +273,18 @@ describe('triggers', () => {
     const kind = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((x) => x.get('kind'));
     assert.deepEqual(await kind('boss'), ['memberLeft'], 'the admins’ 同工退出, as it was');
     assert.deepEqual(await kind('lead'), ['rosterOversight']);
+    // Each opens what they can use: the first of those days they oversee; the admins 同工.
+    const opens = (uid: string) => decodeURIComponent(sent.find((p) => p.tokens.includes(`tok-${uid}`))!.link!.split('?to=')[1]);
+    assert.equal(opens('boss'), '/me/members');
+    assert.equal(opens('lead'), '/rosters/sunday/2026-12-06?left');
+    assert.equal(opens('office'), '/rosters/sunday/2026-12-06?left');
 
     // On 青年崇拜 too, without being one of its 同工; on nothing from today.
     sent.length = 0;
     await on('2026-12-12', 'youth');
     await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob');
     assert.equal(sent.find((p) => p.tokens.includes('tok-youth'))!.body, '「陳志明」退出了教會，還排在 12/6、12/20 主日崇拜、12/12 青年崇拜');
+    assert.equal(opens('youth'), '/rosters/youth/2026-12-12?left', 'the day of theirs');
     // A retreat under way since yesterday, its group's 負責人 told.
     await db.doc('churches/C1/members/youth').update({ leadMinistries: ['m1'] });
     await db.doc('churches/C1/rosters/ev_r1').set({
@@ -288,6 +294,8 @@ describe('triggers', () => {
     sent.length = 0;
     await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob');
     assert.equal(sent.find((p) => p.tokens.includes('tok-youth'))!.body, '「陳志明」退出了教會，還排在 9/30 退修會、12/6、12/20 主日崇拜、12/12 青年崇拜');
+    assert.equal(opens('youth'), '/rosters/event/r1?left');
+    assert.equal(opens('lead'), '/rosters/sunday/2026-12-06?left', 'not the event, which they do not oversee');
     await db.doc('churches/C1/rosters/ev_r1').delete();
     sent.length = 0;
     setNow(new Date('2026-12-21T10:00:00+08:00'));
@@ -297,6 +305,9 @@ describe('triggers', () => {
       ['tok-lead', '「陳志明」退出了教會'],
       ['tok-office', '「陳志明」退出了教會'],
     ]);
+    // On no day: a service's 負責人 its 同工, 行政 the church's.
+    assert.equal(opens('lead'), '/me/groups/service/sunday/staff?left');
+    assert.equal(opens('office'), '/me/members');
   });
 
   test('a 身分 someone else gives is pushed to its holder, named, and opens 首頁', async () => {

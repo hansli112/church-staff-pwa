@@ -5,7 +5,7 @@ import { isChurchOpen } from './access.js';
 import { strings, type Deps } from './common.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { loggable } from './redact.js';
-import { quietUntil } from './rosterChange.js';
+import { quietUntil } from './heldPushes.js';
 import { timeZoneOf } from './timeZones.js';
 
 /**

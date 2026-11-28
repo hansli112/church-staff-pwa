@@ -15,9 +15,10 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 import { churchAccess } from './access.js';
 import { DAY_MS, fail, record, strings, type Caller, type Deps } from './common.js';
 import type { Words } from './languages.js';
-import { overseersIn, sees } from './overseers.js';
-import { notifyMembers, type PushDeps } from './push.js';
-import { quietUntil } from './rosterChange.js';
+import { mayOversee, overseersOf, sees } from './overseers.js';
+import { powersOf } from './powers.js';
+import { notifyMembers, type PushDeps, type PushMessage } from './push.js';
+import { quietUntil } from './heldPushes.js';
 import { duties as dutiesOf, names, serviceNames } from './rosters.js';
 import { dateKeyIn, earliestDay, timeZoneOf, timeZonesAt } from './timeZones.js';
 
@@ -125,13 +126,47 @@ async function readable(deps: Pick<Deps, 'db'>, cid: string, r: FirebaseFirestor
 }
 
 /**
- * Who hears a request taken, or a cover nobody took, in church [cid] now:
- * who oversees [duty] on [serviceId]'s days (overseers.ts), the admins,
- * 行政, the service's 負責人 and 牧者, and the duty's 負責人 together.
+ * Who heard a request taken, or a cover nobody took, before anyone else
+ * oversaw the roster: the service's 負責人 and 牧者 (`leadTypes`), and the
+ * duty's 負責人 (`leadDuties`); with none, 行政 and the admins. Still told
+ * as 找人代／交換 (`swap`), so their switch holds.
  */
-async function leadsFor(deps: Pick<Deps, 'db'>, cid: string, serviceId: string, duty: string) {
-  const overseers = await overseersIn(deps, cid, { serviceId }, [duty]);
-  return [...overseers].filter(([, sight]) => sees(sight, duty)).map(([uid]) => uid);
+function leadsOf(members: DocumentSnapshot[], serviceId: string, duty: string) {
+  const leads = members.filter((m) => {
+    const p = powersOf(m.data() ?? {});
+    return strings(m.get('leadTypes')).includes(serviceId) || p.ledDuties(serviceId).has(duty);
+  });
+  const who = leads.length > 0 ? leads : members.filter((m) => powersOf(m.data() ?? {}).inGroup('roster-editors'));
+  return who.map((m) => m.id);
+}
+
+/** Who hears of a duty's 找人代／交換. */
+interface Leads {
+  /** [leadsOf]: told as `swap`. */
+  leads: string[];
+  /** The rest who oversee the duty: told as `rosterOversight`. */
+  overseers: string[];
+}
+
+/**
+ * [Leads] in church [cid] now: [leadsOf], and who else oversees [duty] on
+ * [serviceId]'s days (overseers.ts): the admins and 行政 when the duty has
+ * a 負責人.
+ */
+async function leadsFor(deps: Pick<Deps, 'db'>, cid: string, serviceId: string, duty: string): Promise<Leads> {
+  const members = await mayOversee(deps, cid, { serviceId }, [duty]);
+  const leads = leadsOf(members, serviceId, duty);
+  const overseers = [...overseersOf(members, { serviceId })]
+    .filter(([uid, sight]) => sees(sight, duty) && !leads.includes(uid))
+    .map(([uid]) => uid);
+  return { leads, overseers };
+}
+
+/** Tells [who] [message], each once and as [Leads] says, but not [except]. */
+async function notifyLeads(deps: PushDeps, cid: string, who: Leads, except: string[], message: (w: Words) => PushMessage) {
+  const leads = who.leads.filter((u) => !except.includes(u));
+  return (await notifyMembers(deps, cid, leads, 'swap', message))
+    + (await notifyMembers(deps, cid, who.overseers.filter((u) => !except.includes(u) && !leads.includes(u)), 'rosterOversight', message));
 }
 
 /**
@@ -186,9 +221,9 @@ async function sendRequest(deps: PushDeps, church: DocumentSnapshot, request: Do
       rosterOf(deps, church.id, r.rosterId).get(),
     ]);
     const message = (w: Words) => ({ title, body: w.cannotServe(say(w).day, say(w).line, r.fromName), link: `/rosters/${r.serviceId}/${r.dateKey}` });
-    const others = servingOn(roster.get('duties')).filter((u) => !leads.includes(u));
-    return (await notifyMembers(deps, church.id, leads.filter((u) => u !== r.from), 'rosterOversight', message))
-      + (await notifyMembers(deps, church.id, others.filter((u) => u !== r.from), 'swap', message));
+    // Who serves that day hears it as the leads do.
+    const told = { leads: [...new Set([...leads.leads, ...servingOn(roster.get('duties'))])], overseers: leads.overseers };
+    return notifyLeads(deps, church.id, told, [r.from], message);
   }
   if (r.kind === 'cover') {
     const passed = strings(r.passed);
@@ -351,8 +386,8 @@ async function requestIn(tx: Transaction, deps: Deps, cid: string, data: Record<
 async function tellLeads(deps: PushDeps, church: DocumentSnapshot, ref: FirebaseFirestore.DocumentReference, r: FirebaseFirestore.DocumentData) {
   await ref.update({ leadsAt: null, leadsTold: true });
   const say = await readable(deps, church.id, r);
-  const leads = (await leadsFor(deps, church.id, r.serviceId, r.duty)).filter((u) => u !== r.from && u !== r.taker);
-  return notifyMembers(deps, church.id, leads, 'rosterOversight', (w) => ({
+  const leads = await leadsFor(deps, church.id, r.serviceId, r.duty);
+  return notifyLeads(deps, church.id, leads, [r.from, r.taker], (w) => ({
     title: church.get('name') as string,
     body: r.kind === 'cover'
       ? w.covered(say(w).day, say(w).line, r.fromName, r.takerName)
@@ -488,13 +523,13 @@ export async function undoSwap(deps: Deps & PushDeps, caller: Caller | null, dat
     : w.takenBack(req.takerName, say(w).day, say(w).line);
   if (!waiting) await notifyMembers(deps, a.cid, [req.from], 'swap', (w) => ({ title, body: back(w), link: `/rosters/${req.serviceId}/${req.dateKey}` }));
   if (req.leadsTold) {
-    const leads = (await leadsFor(deps, a.cid, req.serviceId, req.duty)).filter((u) => u !== req.from && u !== me);
+    const leads = await leadsFor(deps, a.cid, req.serviceId, req.duty);
     // Not 「還是你」: the day is who asked's again, not the leads'.
     const toLeads = (w: Words) =>
       req.kind === 'swap' ? w.swapBackTo(req.takerName, req.fromName)
       : req.to ? w.backTo(req.takerName, say(w).day, say(w).line, req.fromName)
       : back(w);
-    await notifyMembers(deps, a.cid, leads, 'rosterOversight', (w) => ({ title, body: toLeads(w), link: `/rosters/${req.serviceId}/${req.dateKey}` }));
+    await notifyLeads(deps, a.cid, leads, [req.from, me], (w) => ({ title, body: toLeads(w), link: `/rosters/${req.serviceId}/${req.dateKey}` }));
   }
   if (req.kind === 'cover' && !req.to) await sendOrHold(deps, a.church, ref);
   return {};
@@ -590,7 +625,7 @@ export async function sendSwapPushes(deps: PushDeps & Pick<Deps, 'now'>) {
       if (!zones.has(zone) || inThreeDays(zone) !== day) continue;
       await r.ref.update({ nudged: true });
       const say = await readable(deps, church.id, req);
-      told += await notifyMembers(deps, church.id, (await leadsFor(deps, church.id, req.serviceId, req.duty)).filter((u) => u !== req.from), 'rosterOversight', (w) => ({
+      told += await notifyLeads(deps, church.id, await leadsFor(deps, church.id, req.serviceId, req.duty), [req.from], (w) => ({
         title: church.get('name') as string,
         body: w.uncovered(say(w).day, say(w).line),
         link: `/rosters/${req.serviceId}/${req.dateKey}`,

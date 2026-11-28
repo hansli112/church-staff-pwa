@@ -11,11 +11,11 @@ import { ministriesOf } from './ministries.js';
 import { forgetNotificationsFrom } from './notificationList.js';
 import { ICON_FILES, iconStoragePath, makeIcons } from './icons.js';
 import { personName } from './limits.js';
-import { overseersIn } from './overseers.js';
+import { overseersIn, type Overseen } from './overseers.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { loggable } from './redact.js';
 import { renameInChurch } from './renames.js';
-import { rosterDay, serviceNames } from './rosters.js';
+import { rosterDay, rosterLink, serviceNames } from './rosters.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
 
 /**
@@ -91,7 +91,9 @@ export async function syncProfileName(
  * doc, not an admin), tell the church's admins (同工退出, `memberLeft`),
  * and who oversees the services they were in and the days they are still
  * on (overseers.ts: 行政, those services' 負責人 and 牧者, an event's
- * group's; `rosterOversight`): which days from today, when any.
+ * group's; `rosterOversight`): which days from today, when any. The
+ * admins open 同工; the others a page they can use: the first of those
+ * days they oversee, else their service's 同工 (行政 the church's).
  */
 export async function onMemberLeft(
   deps: PushDeps & Pick<Deps, 'now'>,
@@ -129,24 +131,43 @@ export async function onMemberLeft(
     ...zones.map((z) => z?.serviceType).filter((t): t is string => typeof t === 'string'),
     ...days.flatMap(({ day }) => (day!.serviceId ? [day!.serviceId] : [])),
   ]);
-  const overseen = [
-    // The admins and 行政, whatever they were in.
-    { serviceId: null, group: '' },
-    ...[...theirs].map((serviceId) => ({ serviceId })),
-    ...days.flatMap(({ r, day }) => (day!.serviceId ? [] : [{ serviceId: null, group: (r.get('group') as string | undefined) ?? '' }])),
-  ];
-  const overseers = new Set<string>();
-  for (const of of overseen) {
-    for (const [uid, sight] of await overseersIn(deps, cid, of)) if (sight === 'all') overseers.add(uid);
+  // Who oversees what, by service or event group: the admins and 行政 whatever they were in.
+  const keyOf = (r: DocumentSnapshot, serviceId: string | null) =>
+    serviceId ? `service:${serviceId}` : `group:${(r.get('group') as string | undefined) ?? ''}`;
+  const overseen = new Map<string, Overseen>([
+    ['group:', { serviceId: null, group: '' }],
+    ...[...theirs].map((serviceId): [string, Overseen] => [`service:${serviceId}`, { serviceId }]),
+    ...days.flatMap(({ r, day }): [string, Overseen][] =>
+      day!.serviceId ? [] : [[keyOf(r, null), { serviceId: null, group: (r.get('group') as string | undefined) ?? '' }]]),
+  ]);
+  const overseersOfKey = new Map<string, Set<string>>();
+  for (const [key, of] of overseen) {
+    overseersOfKey.set(key, new Set([...await overseersIn(deps, cid, of)].filter(([, sight]) => sight === 'all').map(([uid]) => uid)));
   }
+  const office = overseersOfKey.get('group:')!;
+  // What each opens (`?left`: as 同工退出 in the 通知列表): the first of
+  // those days they oversee; with none, a service's 負責人 its 同工, 行政 the church's.
+  const opens = (uid: string) => {
+    const first = days.find(({ r, day }) => overseersOfKey.get(keyOf(r, day!.serviceId))?.has(uid));
+    if (first) return `${rosterLink(first.day!)}?left`;
+    const led = office.has(uid) ? undefined : [...theirs].find((id) => overseersOfKey.get(`service:${id}`)?.has(uid));
+    return led ? `/me/groups/service/${led}/staff?left` : '/me/members';
+  };
   const admins = await adminUids(deps.db, cid);
-  const message = (w: Words) => ({
+  const message = (link: string) => (w: Words) => ({
     title: church.get('name') as string,
     body: serving.size ? w.memberLeftServing(name, [...serving.values()]) : w.memberLeft(name),
-    link: '/me/members',
+    link,
   });
-  return (await notifyMembers(deps, cid, admins, 'memberLeft', message))
-    + (await notifyMembers(deps, cid, [...overseers].filter((u) => !admins.includes(u) && u !== member.id), 'rosterOversight', message));
+  const byLink = new Map<string, string[]>();
+  for (const uid of new Set([...overseersOfKey.values()].flatMap((s) => [...s]))) {
+    if (admins.includes(uid) || uid === member.id) continue;
+    const link = opens(uid);
+    byLink.set(link, [...(byLink.get(link) ?? []), uid]);
+  }
+  let sent = await notifyMembers(deps, cid, admins, 'memberLeft', message('/me/members'));
+  for (const [link, uids] of byLink) sent += await notifyMembers(deps, cid, uids, 'rosterOversight', message(link));
+  return sent;
 }
 
 /**

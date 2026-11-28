@@ -186,7 +186,9 @@ void main() {
         '/rosters/sunday/2026-12-20',
         const Duration(minutes: 15),
       ),
-      ('left', '「陳志明」退出了教會，還排在 12/6、12/20 主日崇拜', '/me/members', const Duration(hours: 2)),
+      ('left', '「陳志明」退出了教會，還排在 12/6、12/20 主日崇拜', '/rosters/sunday/2026-12-06?left', const Duration(hours: 2)),
+      ('leftStaff', '「陳志明」退出了教會', '/me/groups/service/sunday/staff?left', const Duration(hours: 3)),
+      ('leftOffice', '「陳志明」退出了教會', '/me/members', const Duration(hours: 4)),
     ]) {
       b.addNotification(
         'mei',
@@ -210,6 +212,6 @@ void main() {
     expect(findShownContaining('「李柏嘉」改了 12/20 主日崇拜'), findsOneWidget);
     expect(findShownContaining('投影 排進「周子洪」'), findsOneWidget);
     expect(find.byIcon(Symbols.edit_calendar_rounded), findsOneWidget);
-    expect(find.byIcon(Symbols.person_remove_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.person_remove_rounded), findsNWidgets(3));
   });
 }
