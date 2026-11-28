@@ -1516,7 +1516,7 @@ abstract class L10n {
   /// **'還沒有同工'**
   String get noGroupStaff;
 
-  /// Header: people who served the group's roles but are not its team members
+  /// Row and picker header: people who served the group's roles but are not its team members
   ///
   /// In zh, this message translates to:
   /// **'排過{group}的服事，還不是同工'**
@@ -1527,18 +1527,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{duty} {count} 次'**
   String groupCandidateServed(String duty, int count);
-
-  /// Button beside a candidate
-  ///
-  /// In zh, this message translates to:
-  /// **'加為同工'**
-  String get addAsStaff;
-
-  /// What a screen reader reads for the button
-  ///
-  /// In zh, this message translates to:
-  /// **'把{name}加為{group}同工'**
-  String addAsStaffLabel(String name, String group);
 
   /// Row: take someone out of a group (not out of the church)
   ///

@@ -811,14 +811,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get addAsStaff => '加為同工';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '把$name加為$group同工';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return '移出$group';
   }
@@ -4760,14 +4752,6 @@ class L10nZhHans extends L10nZh {
   @override
   String groupCandidateServed(String duty, int count) {
     return '$duty $count 次';
-  }
-
-  @override
-  String get addAsStaff => '加为同工';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '把$name加为$group同工';
   }
 
   @override

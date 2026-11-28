@@ -812,14 +812,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get addAsStaff => '멤버로 추가';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '$name을(를) $group 멤버로 추가';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return '$group에서 빼기';
   }

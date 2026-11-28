@@ -811,14 +811,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get addAsStaff => 'メンバーにする';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '$nameを$groupのメンバーにする';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return '$groupから外す';
   }

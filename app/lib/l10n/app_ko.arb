@@ -255,8 +255,6 @@
   "noGroupStaff": "아직 멤버가 없어요",
   "groupCandidates": "{group}에서 봉사했지만 아직 멤버가 아닌 사람",
   "groupCandidateServed": "{duty} {count}회",
-  "addAsStaff": "멤버로 추가",
-  "addAsStaffLabel": "{name}을(를) {group} 멤버로 추가",
   "removeFromGroup": "{group}에서 빼기",
   "addedToGroup": "{name}을(를) {group} 멤버로 추가했어요",
   "removedFromGroup": "{name}을(를) {group}에서 뺐어요",

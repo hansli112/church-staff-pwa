@@ -255,8 +255,6 @@
   "noGroupStaff": "No team members yet",
   "groupCandidates": "Served with {group}, not on the team yet",
   "groupCandidateServed": "{duty} ×{count}",
-  "addAsStaff": "Add to team",
-  "addAsStaffLabel": "Add {name} to {group}",
   "removeFromGroup": "Remove from {group}",
   "addedToGroup": "Added {name} to {group}",
   "removedFromGroup": "Removed {name} from {group}",

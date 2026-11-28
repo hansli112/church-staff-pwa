@@ -158,7 +158,7 @@ Widget? nearLimitCounter(
   );
 }
 
-/// A small action beside a row's text, e.g. 加為同工: neutral, since the
+/// A small action beside a row's text, e.g. 移出: neutral, since the
 /// accent is for a page's main action and for state. [semanticsLabel] is
 /// read out instead of [label] when the label alone does not say whom it
 /// acts on.

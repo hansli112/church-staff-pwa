@@ -237,7 +237,8 @@ List<Candidate> groupCandidates(ServiceGroup group, List<Roster> rosters, List<M
 }
 
 /// A service's 同工, which may be a hundred: searched, 加入同工 at the
-/// top, then who served it without being one, then each 同工 to 移出.
+/// top with a row for who served it without being one, then each 同工 to
+/// 移出.
 class GroupStaffScreen extends ConsumerStatefulWidget {
   const GroupStaffScreen({super.key, required this.group});
 
@@ -279,11 +280,11 @@ class _GroupStaffScreenState extends ConsumerState<GroupStaffScreen> {
   }
 }
 
-/// A service's 同工 on their page: 加入同工 above them, in its own section;
-/// who served it without being one, each to 加為同工; then each 同工 to
-/// 移出 for who may move them. Only names matching [query]. Tapping one of
-/// its 同工 (or the one just added) opens what they serve there and their
-/// 小組.
+/// A service's 同工 on their page: 加入同工 above them, in its own section,
+/// with a row for who served it without being one, opening 加入同工 with
+/// them ticked; then each 同工 to 移出 for who may move them, only those
+/// whose names match [query]. Tapping one of its 同工 (or the one just
+/// added) opens what they serve there and their 小組.
 class GroupStaffSections extends ConsumerWidget {
   const GroupStaffSections({super.key, required this.group, required this.name, this.query = ''});
 
@@ -302,28 +303,43 @@ class GroupStaffSections extends ConsumerWidget {
     if (me == null || everyone == null || members == null) return const SizedBox.shrink();
     String? lineOf(List<String> parts) => parts.isEmpty ? null : parts.join(l10n.dotSeparator);
     final (:staff, :addable, :candidates) = groupPeople(ref, me, members, group);
+    Future<void> add({bool tickServed = false}) => addServiceStaff(
+      context,
+      ref,
+      group,
+      name,
+      me: me,
+      staff: everyone,
+      addable: addable,
+      candidates: candidates,
+      tickServed: tickServed,
+    );
     // Someone new by name too, for who may add a plain 同工.
-    final byName = me.addsStaffTo(group);
-    final add = addable.isEmpty && !byName
-        ? null
-        : ListRow(
-            title: l10n.addGroupStaff,
-            leading: const Icon(Symbols.add_rounded),
-            chevron: false,
-            onTap: () => _add(context, ref, addable, candidates, staff: everyone, byName: byName),
-          );
+    final adds = addable.isNotEmpty || me.addsStaffTo(group);
     final shownStaff = [
       for (final m in staff)
         if (matchesSearch(m.name, query)) m,
     ];
-    final shownCandidates = [
-      for (final c in candidates)
-        if (matchesSearch(c.member.name, query)) c,
-    ];
     return Column(
       children: [
-        if (add != null) ListSection(children: [add]),
-        if (shownCandidates.isNotEmpty) _candidates(context, ref, shownCandidates),
+        if (adds)
+          ListSection(
+            children: [
+              ListRow(
+                title: l10n.addGroupStaff,
+                leading: const Icon(Symbols.add_rounded),
+                chevron: false,
+                onTap: add,
+              ),
+              if (candidates.isNotEmpty)
+                ListRow(
+                  title: l10n.groupCandidates(name),
+                  leading: const Icon(Symbols.history_rounded),
+                  value: l10n.groupStaffCount(candidates.length),
+                  onTap: () => add(tickServed: true),
+                ),
+            ],
+          ),
         ListSection(
           header: l10n.groupStaff,
           footer: staff.isEmpty
@@ -342,7 +358,7 @@ class GroupStaffSections extends ConsumerWidget {
                 ]),
                 chevron: false,
                 // What they serve there and their 小組, for who may move them.
-                onTap: me.mayMove(m, group) ? () => _edit(context, m) : null,
+                onTap: me.mayMove(m, group) ? () => _editServiceStaff(context, group, m) : null,
                 // Taken out at once, with 復原; only who this lead may move.
                 trailing: me.mayMove(m, group)
                     ? RowButton(
@@ -361,127 +377,106 @@ class GroupStaffSections extends ConsumerWidget {
       ],
     );
   }
+}
 
-  Widget _candidates(BuildContext context, WidgetRef ref, List<Candidate> candidates) {
-    final l10n = L10n.of(context);
-    return ListSection(
-      header: l10n.groupCandidates(name),
-      children: [
-        for (final cand in candidates)
-          ListRow(
-            title: cand.member.name,
-            subtitle: [
-              for (final e in cand.served.entries) l10n.groupCandidateServed(e.key, e.value),
-            ].join(l10n.listSeparator),
-            trailing: RowButton(
-              label: l10n.addAsStaff,
-              semanticsLabel: l10n.addAsStaffLabel(cand.member.name, name),
-              onPressed: () => runWithUndo(
-                context,
-                l10n.addedToGroup(cand.member.name, name),
-                () => ref
-                    .read(churchWritesProvider)
-                    .groupMember(cand.member, group, member: true, duties: _stillServed(ref, cand.served)),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// 加入同工: anyone in the church this lead may add, several ticked at
-  /// once: who served it without being one first, with the duties they
-  /// served, then everyone else; or, [byName], someone nobody here is
-  /// named, who does not use the app (addByName). One added goes on to
-  /// what they serve there.
-  Future<void> _add(
-    BuildContext context,
-    WidgetRef ref,
-    List<Member> addable,
-    List<Candidate> candidates, {
-    required Staff staff,
-    required bool byName,
-  }) async {
-    final l10n = L10n.of(context);
-    final served = {for (final c in candidates) c.member.uid: c.served};
-    final picked = await pickStaff(
-      context,
-      title: l10n.addGroupStaff,
-      movable: (_) => true,
-      sections: [
-        (
-          header: l10n.groupCandidates(name),
-          people: [for (final c in candidates) c.member],
-          subtitles: {
-            for (final c in candidates)
-              c.member.uid: [
-                for (final e in c.served.entries) l10n.groupCandidateServed(e.key, e.value),
-              ].join(l10n.listSeparator),
-          },
-        ),
-        (
-          header: candidates.isEmpty ? null : l10n.pickerOthers,
-          people: [
-            for (final m in addable)
-              if (!served.containsKey(m.uid)) m,
-          ],
-          subtitles: const {},
-        ),
-      ],
-      searched: addable,
-      byName: byName ? staff : null,
-    );
-    if (picked == null || !context.mounted) return;
-    final added = await saveGroupStaff(context, ref, group, name, [
-      for (final m in addable)
-        if (picked.uids.contains(m.uid)) (who: m, member: true, duties: _stillServed(ref, served[m.uid] ?? const {})),
-    ], names: picked.names);
-    if (added case [final one] when context.mounted) await _edit(context, one);
-  }
-
-  /// Of the duties [served] on its rosters, those the service still has: a
-  /// renamed one keeps its old name on old rosters, which the backend
-  /// refuses.
-  List<String> _stillServed(WidgetRef ref, Map<String, int> served) {
-    final duties = ref.read(servicesProvider).value?.byId(group.id)?.duties ?? const <String>[];
-    return [
-      for (final d in served.keys)
-        if (duties.contains(d)) d,
-    ];
-  }
-
-  /// What [person] serves in this service and their 小組 in it, each
-  /// ticked through the backend, as a 負責人 may (an admin alike).
-  Future<void> _edit(BuildContext context, Member person) => showAppSheet<void>(
+/// 加入同工 on [group] (named [name]): anyone in the church [me] may add
+/// ([addable]), several ticked at once: who served it without being one
+/// ([candidates]) first, with the duties they served, ticked already with
+/// [tickServed] (2026-11-28); then everyone else; or someone nobody here is
+/// named, who does not use the app (addByName), for who may add a plain
+/// 同工. One added goes on to what they serve there.
+Future<void> addServiceStaff(
+  BuildContext context,
+  WidgetRef ref,
+  ServiceGroup group,
+  String name, {
+  required Member me,
+  required Staff staff,
+  required List<Member> addable,
+  required List<Candidate> candidates,
+  bool tickServed = false,
+}) async {
+  final l10n = L10n.of(context);
+  final served = {for (final c in candidates) c.member.uid: c.served};
+  final picked = await pickStaff(
     context,
-    builder: (context) => SafeArea(
-      child: Consumer(
-        builder: (context, ref, _) {
-          final now = ref.watch(
-            staffProvider.select((v) => v.value?.all.where((m) => m.uid == person.uid).firstOrNull),
-          );
-          final service = ref.watch(servicesProvider.select((v) => v.value?.byId(group.id)));
-          final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
-          if (now == null || service == null) return const SizedBox.shrink();
-          Future<bool> saved(Future<void> write) => savedOrSaid(context, write);
-
-          return SingleChildScrollView(
-            child: ServiceStaffSection(
-              person: now,
-              service: service,
-              header: now.name,
-              smallGroups: [...smallGroups.where((g) => g.service == service.id)],
-              onDuty: (duty, on) => saved(
-                (on ? ref.churchData.grantDuty : ref.churchData.revokeDuty)(now.uid, service.id, duty),
-              ),
-              onSmallGroup: (g, on) => saved(ref.read(churchWritesProvider).groupMember(now, g.group, member: on).done),
-            ),
-          );
+    title: l10n.addGroupStaff,
+    ticked: tickServed ? served.keys.toSet() : const {},
+    movable: (_) => true,
+    sections: [
+      (
+        header: l10n.groupCandidates(name),
+        people: [for (final c in candidates) c.member],
+        subtitles: {
+          for (final c in candidates)
+            c.member.uid: [
+              for (final e in c.served.entries) l10n.groupCandidateServed(e.key, e.value),
+            ].join(l10n.listSeparator),
         },
       ),
-    ),
+      (
+        header: candidates.isEmpty ? null : l10n.pickerOthers,
+        people: [
+          for (final m in addable)
+            if (!served.containsKey(m.uid)) m,
+        ],
+        subtitles: const {},
+      ),
+    ],
+    searched: addable,
+    byName: me.addsStaffTo(group) ? staff : null,
   );
+  if (picked == null || !context.mounted) return;
+  final added = await saveGroupStaff(context, ref, group, name, [
+    for (final m in addable)
+      if (picked.uids.contains(m.uid))
+        (who: m, member: true, duties: _stillServed(ref, group, served[m.uid] ?? const {})),
+  ], names: picked.names);
+  if (added case [final one] when context.mounted) await _editServiceStaff(context, group, one);
 }
+
+/// Of the duties [served] on its rosters, those the service still has: a
+/// renamed one keeps its old name on old rosters, which the backend
+/// refuses.
+List<String> _stillServed(WidgetRef ref, ServiceGroup group, Map<String, int> served) {
+  final duties = ref.read(servicesProvider).value?.byId(group.id)?.duties ?? const <String>[];
+  return [
+    for (final d in served.keys)
+      if (duties.contains(d)) d,
+  ];
+}
+
+/// What [person] serves in [group] and their 小組 in it, each
+/// ticked through the backend, as a 負責人 may (an admin alike).
+Future<void> _editServiceStaff(BuildContext context, ServiceGroup group, Member person) => showAppSheet<void>(
+  context,
+  builder: (context) => SafeArea(
+    child: Consumer(
+      builder: (context, ref, _) {
+        final now = ref.watch(
+          staffProvider.select((v) => v.value?.all.where((m) => m.uid == person.uid).firstOrNull),
+        );
+        final service = ref.watch(servicesProvider.select((v) => v.value?.byId(group.id)));
+        final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
+        if (now == null || service == null) return const SizedBox.shrink();
+        Future<bool> saved(Future<void> write) => savedOrSaid(context, write);
+
+        return SingleChildScrollView(
+          child: ServiceStaffSection(
+            person: now,
+            service: service,
+            header: now.name,
+            smallGroups: [...smallGroups.where((g) => g.service == service.id)],
+            onDuty: (duty, on) => saved(
+              (on ? ref.churchData.grantDuty : ref.churchData.revokeDuty)(now.uid, service.id, duty),
+            ),
+            onSmallGroup: (g, on) => saved(ref.read(churchWritesProvider).groupMember(now, g.group, member: on).done),
+          ),
+        );
+      },
+    ),
+  ),
+);
 
 /// A service's [part] on a page of its own, from the row on the service's
 /// page (2026-11-23): there each as the page had it before.
@@ -551,7 +546,8 @@ class GroupScreen extends ConsumerWidget {
     final services = ref.watch(servicesProvider).value;
     final ministries = ref.watch(ministriesProvider).value;
     final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
-    final members = ref.watch(staffProvider).value?.all;
+    final everyone = ref.watch(staffProvider).value;
+    final members = everyone?.all;
     final attendanceOn = ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null));
     final service = switch (group) {
       ServiceGroup(:final id) => services?.byId(id),
@@ -581,7 +577,7 @@ class GroupScreen extends ConsumerWidget {
     final editsSmall = small != null && me.mayEditSmallGroup(small.service, small.service);
     bool isLead(Member m) => m.leadsGroup(group);
     final leaders = [...members.where(isLead)]..sort((a, b) => a.name.compareTo(b.name));
-    final (:staff, addable: _, :candidates) = groupPeople(ref, me, members, group);
+    final (:staff, :addable, :candidates) = groupPeople(ref, me, members, group);
     final serviceSmallGroups = switch (group) {
       ServiceGroup(:final id) => [...smallGroups.where((g) => g.service == id)],
       _ => const <SmallGroupDetails>[],
@@ -729,11 +725,22 @@ class GroupScreen extends ConsumerWidget {
                     value: l10n.groupStaffCount(staff.length),
                     onTap: () => context.push(groupStaffPage(group)),
                   ),
-                  if (candidates.isNotEmpty)
+                  // 加入同工 with them ticked (2026-11-28).
+                  if (candidates.isNotEmpty && group is ServiceGroup && everyone != null)
                     ListRow(
                       title: l10n.groupCandidates(name),
                       value: l10n.groupStaffCount(candidates.length),
-                      onTap: () => context.push(groupStaffPage(group)),
+                      onTap: () => addServiceStaff(
+                        context,
+                        ref,
+                        group,
+                        name,
+                        me: me,
+                        staff: everyone,
+                        addable: addable,
+                        candidates: candidates,
+                        tickServed: true,
+                      ),
                     ),
                   if (attendance != null) ?groupAttendanceRow(context, ref, attendance),
                 ],

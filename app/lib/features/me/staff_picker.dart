@@ -24,13 +24,15 @@ typedef StaffPicked = ({Set<String> uids, List<String> names});
 
 /// A group's 同工 ticked at once (2026-11-27): [staff] ticked at the top,
 /// under [staffHeader]; then [sections]; anyone else in [searched] by the
-/// search. Those not [movable] stay ticked, greyed. With [byName], a name
-/// nobody there has is offered as someone new. Null if closed without 完成.
+/// search. Those not [movable] stay ticked, greyed; those in [ticked] open
+/// ticked, as if already. With [byName], a name nobody there has is offered
+/// as someone new. Null if closed without 完成.
 Future<StaffPicked?> pickStaff(
   BuildContext context, {
   required String title,
   String? staffHeader,
   List<Member> staff = const [],
+  Set<String> ticked = const {},
   required bool Function(Member) movable,
   required List<StaffPickSection> sections,
   required List<Member> searched,
@@ -42,6 +44,7 @@ Future<StaffPicked?> pickStaff(
     title: title,
     staffHeader: staffHeader,
     staff: staff,
+    ticked: ticked,
     movable: movable,
     sections: sections,
     searched: searched,
@@ -54,6 +57,7 @@ class _StaffPickSheet extends StatefulWidget {
     required this.title,
     required this.staffHeader,
     required this.staff,
+    required this.ticked,
     required this.movable,
     required this.sections,
     required this.searched,
@@ -63,6 +67,7 @@ class _StaffPickSheet extends StatefulWidget {
   final String title;
   final String? staffHeader;
   final List<Member> staff;
+  final Set<String> ticked;
   final bool Function(Member) movable;
   final List<StaffPickSection> sections;
   final List<Member> searched;
@@ -74,7 +79,8 @@ class _StaffPickSheet extends StatefulWidget {
 
 class _StaffPickSheetState extends State<_StaffPickSheet> {
   late final _before = {for (final m in widget.staff) m.uid};
-  late final _picked = {..._before};
+  late final _opened = {..._before, ...widget.ticked};
+  late final _picked = {..._opened};
   final _names = <String>[];
   var _query = '';
 
@@ -128,7 +134,7 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
         if (matchesSearch(m.name, typed)) m,
     ];
     return UnsavedChanges(
-      changed: () => !setEquals(_picked, _before) || _names.isNotEmpty,
+      changed: () => !setEquals(_picked, _opened) || _names.isNotEmpty,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

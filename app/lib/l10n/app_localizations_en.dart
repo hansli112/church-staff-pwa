@@ -833,14 +833,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get addAsStaff => 'Add to team';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return 'Add $name to $group';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return 'Remove from $group';
   }
