@@ -365,6 +365,7 @@ PendingMember pendingMemberFromJson(String id, Json data) {
     zones: m.zones,
     smallGroups: m.smallGroups,
     mutedNotifications: m.mutedNotifications,
+    heardBy: {for (final u in data['heardBy'] as List? ?? const []) ?(u is String ? u : null)},
   );
 }
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "服事表異動, as the app (app/lib/domain/roster_news.dart) and the trigger (functions/src/rosterNews.ts) both read it. `via`: where a roster write came from, who may write it, and whom it tells: `now` pushes to everyone put on or taken off and goes to the webhook; `planned` (安排服事, #90) goes to the webhook and keeps the pushes for 通知同工; `webhook` (an import, or its undo) only goes to the webhook; `nobody` (an event's roster the backend moved without news) tells no one. firestore.rules and editLedDuties take only what `by: app` lists. `planned`: what waits for 通知同工 for one person on one day after a change, given what was waiting (the duties they had before the first change kept, or null for nothing), their duties before and after this change, and whether this change is told some other way (made outside 安排服事, or their own). Duties compare as sets. Add a row here before changing either side.",
+  "_comment": "服事表異動, as the app (app/lib/domain/roster_news.dart) and the trigger (functions/src/rosterNews.ts) both read it. `via`: where a roster write came from, who may write it, and whom it tells: `now` pushes to everyone put on or taken off and goes to the webhook; `planned` (安排服事, #90) goes to the webhook and keeps the pushes for 通知同工; `webhook` (an import, or its undo) only goes to the webhook; `nobody` (an event's roster the backend moved without news) tells no one. firestore.rules and editLedDuties take only what `by: app` lists. `planned`: what waits for 通知同工 for one person on one day after a change, given what was waiting (the duties they had before the first change kept, or null for nothing), their duties before and after this change, and whether this change is told some other way (made outside 安排服事, or their own). Duties compare as sets. `told`: what 通知 tells one person of one day, given what waits (`waiting`), what they hold now (`holds`) and the duties the one pressing it arranges (`arranges`; null for all of the service): the duties put on (`added`) and taken off (`removed`) among those, and what still waits after (`next`, null for nothing): of their duties, what they hold now; of the rest, what waited. A duty held as one of a 小組 (`role\u001f小組 id`) is that duty's. Add a row here before changing either side.",
   "via": [
     { "via": "app", "by": "app", "tells": "now" },
     { "via": "plan", "by": "app", "tells": "planned" },
@@ -22,5 +22,14 @@
     { "name": "put on in 安排服事, then told of another: the first still waits", "waiting": [], "before": ["司琴"], "after": ["司琴", "音控"], "told": true, "next": ["音控"] },
     { "name": "taken off in 安排服事, then an import puts on another: the taking off still waits", "waiting": ["司琴"], "before": [], "after": ["音控"], "told": true, "next": ["司琴", "音控"] },
     { "name": "nothing of theirs changed: what waits stays", "waiting": ["司琴"], "before": ["音控"], "after": ["音控"], "told": true, "next": ["司琴"] }
+  ],
+  "told": [
+    { "name": "whoever arranges it all tells all of it, and nothing waits", "waiting": ["音控"], "holds": ["司琴"], "arranges": null, "added": ["司琴"], "removed": ["音控"], "next": null },
+    { "name": "what they hold again is no news, and nothing waits", "waiting": ["司琴"], "holds": ["司琴"], "arranges": null, "added": [], "removed": [], "next": null },
+    { "name": "a duty's 負責人 tells only theirs; the rest still waits", "waiting": [], "holds": ["司琴", "招待"], "arranges": ["司琴"], "added": ["司琴"], "removed": [], "next": ["司琴"] },
+    { "name": "a duty's 負責人 with none of theirs changed tells nothing; it all still waits", "waiting": ["招待"], "holds": [], "arranges": ["司琴"], "added": [], "removed": [], "next": ["招待"] },
+    { "name": "a duty's 負責人 tells a taking off of theirs, and then nothing waits", "waiting": ["司琴"], "holds": [], "arranges": ["司琴"], "added": [], "removed": ["司琴"], "next": null },
+    { "name": "a duty's 負責人 tells theirs taken off; another taken off and one put on still wait", "waiting": ["司琴", "招待"], "holds": ["音控"], "arranges": ["司琴"], "added": [], "removed": ["司琴"], "next": ["招待"] },
+    { "name": "a duty held as one of a 小組 is that duty's", "waiting": [], "holds": ["招待\u001fjoy"], "arranges": ["招待"], "added": ["招待\u001fjoy"], "removed": [], "next": null }
   ]
 }

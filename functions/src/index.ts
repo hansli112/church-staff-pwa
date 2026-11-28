@@ -243,6 +243,12 @@ export const answerFamily = callable(family.answerFamily);
 export const removeFamily = callable(family.removeFamily);
 export const removeFromHousehold = callable(family.removeFromHousehold);
 export const familyCandidates = callable(family.familyCandidates);
+export const onHouseholdWritten = onDocumentWritten(
+  { region: REGION, document: 'churches/{cid}/households/{hid}', retry: true },
+  async (event) => {
+    await family.onHouseholdWritten(deps(), event.params.cid, event.data?.before, event.data?.after);
+  },
+);
 // 備註 of a day's roster, and its files.
 export const saveRosterNote = callable(rosterNotes.saveRosterNote, () => ({ ...deps(), bucket: bucket() }));
 export const onRosterNoteWritten = onDocumentWritten(

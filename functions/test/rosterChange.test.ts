@@ -652,6 +652,72 @@ describe('安排服事 (#90)', () => {
     assert.deepEqual(await notify('hao'), { people: 1, later: false });
   });
 
+  test('a duty’s 負責人 tells only of their duty; the rest still waits for whoever arranges it', async () => {
+    await church();
+    await db.doc('churches/C1/members/hao').update({ leadDuties: ['sunday/司琴'] });
+    await plan('2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
+    await plan('2026-10-18', [duty('招待', ['美玉'])]);
+    assert.deepEqual(await notify('hao'), { people: 1, later: false });
+    assert.deepEqual(pushed.map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 司琴']);
+    assert.deepEqual((await planned()).map((p) => [p.dateKey, p.uid, p.roles]).sort(), [
+      ['2026-10-11', 'mei', ['司琴']],
+      ['2026-10-18', 'mei', []],
+    ]);
+    assert.deepEqual(await notify('hao'), { people: 0, later: false }, 'nothing of theirs left');
+    assert.deepEqual(await notify(), { people: 1, later: false });
+    assert.deepEqual(pushed.slice(1).map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 招待\n排進 10/18 招待']);
+    assert.deepEqual(await planned(), []);
+  });
+
+  test('a duty’s 負責人 pressing it in quiet hours: only their duty goes at 7:00; the rest still waits', async () => {
+    await church();
+    await db.doc('churches/C1/members/hao').update({ leadDuties: ['sunday/司琴'] });
+    await plan('2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
+    setNow(new Date('2026-10-03T23:00:00+08:00'));
+    assert.deepEqual(await notify('hao'), { people: 1, later: true });
+    setNow(new Date('2026-10-04T07:00:00+08:00'));
+    assert.equal(await sendPlannedPushes(triggerDeps()), 1);
+    assert.deepEqual(pushed.map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 司琴']);
+    assert.deepEqual((await planned()).map((p) => [p.uid, p.roles, p.sendAt]), [['mei', ['司琴'], null]]);
+    assert.deepEqual(await notify(), { people: 1, later: false });
+    assert.deepEqual(pushed.slice(1).map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 招待']);
+  });
+
+  test('pressed at night by a duty’s 負責人, then by whoever arranges it all: all of it goes at 7:00', async () => {
+    await church();
+    await db.doc('churches/C1/members/hao').update({ leadDuties: ['sunday/司琴'] });
+    await plan('2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['美玉'])]);
+    setNow(new Date('2026-10-03T23:00:00+08:00'));
+    assert.deepEqual(await notify('hao'), { people: 1, later: true });
+    assert.deepEqual(await notify(), { people: 1, later: true });
+    setNow(new Date('2026-10-04T07:00:00+08:00'));
+    assert.equal(await sendPlannedPushes(triggerDeps()), 1);
+    assert.deepEqual(pushed.map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 司琴、招待']);
+    assert.deepEqual(await planned(), []);
+  });
+
+  test('the one who presses it is not told of their own days, and they wait no more', async () => {
+    await church();
+    await db.doc('churches/C1/members/hao').update({ leadTypes: ['sunday'] });
+    await plan('2026-10-11', [duty('司琴', ['美玉', '志豪'])]);
+    assert.deepEqual(await notify('hao'), { people: 1, later: false });
+    assert.deepEqual(pushed.map((p) => p.tokens[0]), ['tok-mei']);
+    assert.deepEqual(await planned(), []);
+    assert.deepEqual(await notify(), { people: 0, later: false });
+  });
+
+  test('pressed in quiet hours by one on the days: not told of their own at 7:00 either', async () => {
+    await church();
+    await db.doc('churches/C1/members/hao').update({ leadTypes: ['sunday'] });
+    await plan('2026-10-11', [duty('司琴', ['美玉', '志豪'])]);
+    setNow(new Date('2026-10-03T23:00:00+08:00'));
+    assert.deepEqual(await notify('hao'), { people: 1, later: true });
+    setNow(new Date('2026-10-04T07:00:00+08:00'));
+    assert.equal(await sendPlannedPushes(triggerDeps()), 1);
+    assert.deepEqual(pushed.map((p) => p.tokens[0]), ['tok-mei']);
+    assert.deepEqual(await planned(), []);
+  });
+
   test('a service that is not one, or anything else sent along, is refused', async () => {
     await church();
     for (const data of [

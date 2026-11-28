@@ -57,3 +57,18 @@ export function plannedAfter(waiting: string[] | null, before: string[], after: 
 }
 
 const sameSet = (a: string[], b: string[]) => new Set(a).size === new Set(b).size && a.every((r) => b.includes(r));
+
+/**
+ * What 通知 tells one person of one day (rosterChange.ts notifyPlanned):
+ * of the duties [arranges] has, those put on and taken off since [waiting]
+ * (what they had before), as they hold [holds] now; and what still waits
+ * after ([next]; null for nothing): what they hold of those, and what
+ * waited of the rest. A duty held as one of a 小組 is that duty's.
+ */
+export function plannedTold(waiting: string[], holds: string[], arranges: (duty: string) => boolean) {
+  const mine = (r: string) => arranges(r.split('\u001f')[0]);
+  const added = holds.filter((r) => mine(r) && !waiting.includes(r));
+  const removed = waiting.filter((r) => mine(r) && !holds.includes(r));
+  const next = [...waiting.filter((r) => !mine(r)), ...holds.filter(mine)];
+  return { added, removed, next: sameSet(next, holds) ? null : next };
+}

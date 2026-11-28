@@ -56,6 +56,32 @@ typedef PlannedWait = ({String rosterId, String uid, List<String> roles});
 /// Holds a duty as one of a 小組 (functions/src/rosters.ts groupDuty).
 const _group = '\u001f';
 
+/// What 通知 tells one person of one day (functions/src/rosterNews.ts
+/// plannedTold): of the duties [arranges] has, those put on and taken off
+/// since [waiting] (what they had before), as they hold [holds] now; and
+/// what still waits after ([next]; null for nothing): what they hold of
+/// those, and what waited of the rest. A duty held as one of a 小組 is
+/// that duty's.
+({List<String> added, List<String> removed, List<String>? next}) plannedTold(
+  List<String> waiting,
+  List<String> holds,
+  Arranges arranges,
+) {
+  bool mine(String r) => arranges.has(r.split(_group).first);
+  final next = [...waiting.where((r) => !mine(r)), ...holds.where(mine)];
+  return (
+    added: [
+      for (final r in holds)
+        if (mine(r) && !waiting.contains(r)) r,
+    ],
+    removed: [
+      for (final r in waiting)
+        if (mine(r) && !holds.contains(r)) r,
+    ],
+    next: setEquals(next.toSet(), holds.toSet()) ? null : next,
+  );
+}
+
 /// Who holds what on [day], as functions/src/rosters.ts dutiesByUid: by
 /// name, and as one of a 小組 a duty is given to ([groupMembers]: who is
 /// in each), unless they hold it by name.
@@ -83,8 +109,9 @@ Map<String, Set<String>> holdersOn(Roster? day, Map<String, Set<String>> groupMe
 /// here ([before] → [after], by roster ID) and those already waiting
 /// ([waiting]): each but [me] whose duties [arranges] has (by service)
 /// differ, on a day not gone by ([today]), from what they had before the
-/// first change not told. [saved] is every day as saved now. One of the
-/// 同工 without an account ([noAccount]) only when already waiting.
+/// first change not told (plannedTold). [saved] is every day as saved
+/// now. Never one nobody hears of ([unreachable]: of the 同工 without an
+/// account, one with no family but me).
 Set<String> plannedToTell({
   Map<String, Roster?> before = const {},
   Map<String, Roster?> after = const {},
@@ -92,7 +119,7 @@ Set<String> plannedToTell({
   required List<Roster> saved,
   required Map<String, Set<String>> groupMembers,
   required Arranges Function(String type) arranges,
-  required Set<String> noAccount,
+  required Set<String> unreachable,
   required String me,
   required Day today,
 }) {
@@ -114,11 +141,10 @@ Set<String> plannedToTell({
     }) {
       if (uid == me || out.contains(uid)) continue;
       final waited = waits[(id, uid)];
-      if (waited == null && noAccount.contains(uid)) continue;
-      final had = waited?.toSet() ?? from[uid] ?? const <String>{};
-      final has = to[uid] ?? const <String>{};
-      final news = had.difference(has).union(has.difference(had));
-      if (news.any((r) => mine.has(r.split(_group).first))) out.add(uid);
+      if (unreachable.contains(uid)) continue;
+      final had = waited ?? [...?from[uid]];
+      final told = plannedTold(had, [...?to[uid]], mine);
+      if (told.added.isNotEmpty || told.removed.isNotEmpty) out.add(uid);
     }
   }
   return out;

@@ -11,7 +11,9 @@ import 'package:martha/core/design/tokens.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/family.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/roster_news.dart';
 import 'package:martha/domain/share_changes.dart';
 import 'package:martha/domain/staff_order.dart';
 import 'package:martha/state/providers.dart';
@@ -78,6 +80,10 @@ class NotifyingBackend extends MemoryBackend {
   /// Holds 完成's telling until completed.
   Completer<void>? held;
 
+  /// What waits for 通知 not read yet: the backend has not read the days
+  /// just saved.
+  bool lagging = false;
+
   @override
   ChurchData church(String churchId) => _NotifyingData(this, churchId);
 }
@@ -92,6 +98,10 @@ class _NotifyingData extends MemoryChurchData {
     if (backend.saveError case final e?) throw e;
     return super.compareAndSetRosters(change);
   }
+
+  @override
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType) =>
+      backend.lagging ? Stream.value(const []) : super.plannedWaiting(serviceType);
 
   @override
   Future<PlannedNotice> notifyPlanned(String serviceType) async {
@@ -589,6 +599,45 @@ void main() {
     await pick(tester, '司琴', 11, '陳志豪');
     await finish(tester);
     expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'only 司琴');
+    await notify(tester);
+    expect(find.text('已通知 1 位同工'), findsOneWidget, reason: 'as many as asked about');
+    expect(waiting(b), {'john'}, reason: 'his 招待 still waits for whoever arranges it');
+  });
+
+  testWidgets('one without an account whose family hears of them is counted, and told', (tester) async {
+    final b = seededChurch();
+    b.pendingMembers['grace'] = {
+      'kid': const PendingMember(
+        id: 'kid',
+        name: '林小恩',
+        zones: [
+          Zone(serviceType: 'sunday', duties: ['司琴']),
+        ],
+      ),
+    };
+    b.households['grace'] = {
+      'f1': const Household(id: 'f1', people: ['mei', 'kid'], noAccount: ['kid']),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '林小恩');
+    await finish(tester);
+    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'her family hears of her');
+    await notify(tester);
+    expect(find.text('已通知 1 位同工'), findsOneWidget);
+  });
+
+  testWidgets('back from a date and 完成 at once, before the backend has read the day: still asks', (tester) async {
+    final b = seededChurch(into: NotifyingBackend()..lagging = true);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await tester.tap(date(11));
+    await settle(tester);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await finish(tester);
+    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'saved here, not told');
   });
 
   testWidgets('leaving with changes not saved asks first: 放棄變更 drops them, 繼續編輯 stays', (tester) async {

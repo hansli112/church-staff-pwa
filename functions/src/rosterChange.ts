@@ -21,7 +21,7 @@ import {
 import { queue } from './webhook.js';
 import { dateKeyIn, earliestDay, timeZoneOf } from './timeZones.js';
 import { loggable } from './redact.js';
-import { plannedAfter, tellsOf, viaOf } from './rosterNews.js';
+import { plannedAfter, plannedTold, tellsOf, viaOf } from './rosterNews.js';
 import { overseeRosterChange, sendOversight } from './rosterOversight.js';
 import {
   ALREADY_EXISTS,
@@ -480,34 +480,80 @@ async function planRosterChange(deps: PushDeps, c: RosterChange) {
 }
 
 /**
- * Tells everyone in [entries] (plannedPushes of [church]) what changed for
- * them since, one push each for all their days: those still ahead, as the
- * days are now. Of one without an account, their 家人 hear, but [by], who
- * pressed 通知同工 (or the entries' `by`, pressed in quiet hours). Deletes
- * the entries. Returns how many people it told.
+ * Whose 通知 a planned push is told by: the duties of the service they
+ * arrange (`scope`, stored with one pressed in quiet hours), or null for
+ * all of it.
  */
-async function sendPlanned(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, entries: DocumentSnapshot[], by?: string) {
+type Scope = string[] | null;
+
+const inScope = (scope: unknown) => (duty: string) => !Array.isArray(scope) || scope.includes(duty);
+
+/**
+ * [entries] (plannedPushes of [church]) as the days are now: for each, what
+ * 通知 by [scopeOf] tells (rosterNews.ts plannedTold), or null for a day
+ * gone by or cancelled.
+ */
+async function readPlanned(
+  deps: PushDeps & Pick<Deps, 'now'>,
+  church: DocumentSnapshot,
+  entries: DocumentSnapshot[],
+  scopeOf: (e: DocumentSnapshot) => unknown,
+) {
   const cid = church.id;
   const today = dateKeyIn(timeZoneOf(church), deps.now());
-  const services = await serviceNames(deps, cid);
   const rosters = new Map<string, DocumentSnapshot>();
   for (const id of new Set(entries.map((e) => e.get('rosterId') as string))) {
     rosters.set(id, await deps.db.doc(`churches/${cid}/rosters/${id}`).get());
   }
   const groups = await groupMembersOn(deps, cid, ...[...rosters.values()].map((r) => r.get('duties')));
-  const byUid = new Map<string, DocumentSnapshot[]>();
-  for (const e of entries) byUid.set(e.get('uid') as string, [...(byUid.get(e.get('uid') as string) ?? []), e]);
+  return entries.map((e) => {
+    const uid = e.get('uid') as string;
+    const day = rosterDay(rosters.get(e.get('rosterId') as string), groups);
+    const dateKey = day?.dateKey ?? (e.get('dateKey') as string);
+    const gone = day?.cancelled || (day?.lastDay ?? dateKey) < today;
+    const roles = (e.get('roles') as string[] | undefined) ?? [];
+    return { e, uid, day, dateKey, told: gone ? null : plannedTold(roles, day?.holders.get(uid) ?? [], inScope(scopeOf(e))) };
+  });
+}
+
+/** Keeps of planned push [e] what still waits ([next]), for anyone's 通知; gone when nothing does. */
+async function keepPlanned(e: DocumentSnapshot, next: string[] | null) {
+  try {
+    await (next === null ? e.ref.delete() : e.ref.update({ roles: next, sendAt: null, by: FieldValue.delete(), scope: FieldValue.delete() }));
+  } catch (err) {
+    // Gone meanwhile (rosterChange settlePlanned): nothing waits.
+    if ((err as { code?: number }).code !== NOT_FOUND) throw err;
+  }
+}
+
+/**
+ * Tells everyone in [entries] (plannedPushes of [church]) what changed for
+ * them since, one push each for all their days: those still ahead, as the
+ * days are now, of the duties of each entry's [scopeOf]. Not [byOf], who
+ * pressed 通知同工 (in quiet hours, the entries' `by`): of one without an
+ * account, their 家人 hear, but them. What is told is taken from the
+ * entries; what is not still waits. Returns how many people it told.
+ */
+async function sendPlanned(
+  deps: PushDeps & Pick<Deps, 'now'>,
+  church: DocumentSnapshot,
+  entries: DocumentSnapshot[],
+  scopeOf: (e: DocumentSnapshot) => unknown,
+  byOf: (e: DocumentSnapshot) => string | undefined,
+) {
+  const cid = church.id;
+  const services = await serviceNames(deps, cid);
+  const byUid = new Map<string, Awaited<ReturnType<typeof readPlanned>>>();
+  for (const r of await readPlanned(deps, church, entries, scopeOf)) byUid.set(r.uid, [...(byUid.get(r.uid) ?? []), r]);
   let told = 0;
   for (const [uid, mine] of byUid) {
     const on: [string, string[]][] = [];
     const off: [string, string[]][] = [];
     let service = '';
     let first: { serviceId: string | null; dateKey: string; event: PushDay['event'] } | null = null;
-    for (const e of mine) {
-      const day = rosterDay(rosters.get(e.get('rosterId') as string), groups);
-      const dateKey = day?.dateKey ?? (e.get('dateKey') as string);
-      if (day?.cancelled || (day?.lastDay ?? dateKey) < today) continue;
-      const news = newsSince(e, day?.holders.get(uid) ?? [], dateKey, false);
+    for (const { e, day, dateKey, told: news } of mine) {
+      // Their own 通知: they know.
+      if (!news || uid === byOf(e)) continue;
       if (news.added.length) on.push([dateKey, news.added]);
       if (news.removed.length) off.push([dateKey, news.removed]);
       if (!news.added.length && !news.removed.length) continue;
@@ -521,18 +567,25 @@ async function sendPlanned(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentS
       const names = await groupNamesIn(deps, cid, [...on, ...off].flatMap(([, duties]) => duties));
       const lines = (w: Words, list: [string, string[]][]) =>
         list.sort(([a], [b]) => a.localeCompare(b)).map(([k, duties]) => w.dutyLine(w.shortDate(k), shownDuties(w, duties, names)));
+      const by = mine.map(({ e }) => byOf(e)).find(Boolean);
       try {
+        const family = (await familiesOf(deps, cid, [uid])).get(uid) ?? null;
         await notifyAbout(deps, cid, uid, 'rosterChange', (w, who) => ({
           title: about.title,
           body: who ? w.familyPlanned(who, service, lines(w, on), lines(w, off)) : w.planned(service, lines(w, on), lines(w, off)),
           link: about.link,
-        }), by ?? (mine.map((e) => e.get('by') as string | undefined).find(Boolean)));
-        told++;
-      } catch (e) {
-        logger.error('Planned roster push failed', { cid, uid, error: loggable(e).message });
+        }), by, family);
+        // One without an account whose family is only the one pressing it hears of nobody (app: heardBy).
+        const heard = !family || family.to.some((u) => u !== by) || (await deps.db.doc(`churches/${cid}/members/${uid}`).get()).exists;
+        if (heard) told++;
+      } catch (err) {
+        logger.error('Planned roster push failed', { cid, uid, error: loggable(err).message });
+        // Not told: all of it still waits, for the next 通知.
+        for (const { e } of mine) await keepPlanned(e, (e.get('roles') as string[] | undefined) ?? []);
+        continue;
       }
     }
-    for (const e of mine) await e.ref.delete();
+    for (const { e, told: news } of mine) await keepPlanned(e, news?.next ?? null);
   }
   return told;
 }
@@ -585,8 +638,10 @@ async function markRead(deps: Deps, cid: string, after: DocumentSnapshot | undef
 
 /**
  * 通知同工 in 安排服事 (#90), by anyone who arranges service
- * `data.serviceId`: everyone whose days of it changed there since the last
- * time hears, one push each. In quiet hours they wait until 7:00
+ * `data.serviceId`: everyone but them whose days of it changed there since
+ * the last time hears, one push each, of the duties they arrange: all of
+ * them (admin, 行政, its 負責人), or a duty's 負責人 only theirs; the
+ * rest still waits. In quiet hours they wait until 7:00
  * ([sendPlannedPushes]). Returns how many people, and whether later.
  */
 export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
@@ -597,20 +652,44 @@ export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null
       || !Array.isArray(rosterIds) || rosterIds.length > 500
       || rosterIds.some((id) => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id))
       || Object.keys(input).some((k) => !['churchId', 'serviceId', 'rosterIds'].includes(k))) fail('invalid-argument', 'unknown');
-  const { cid, church, caller: c } = await churchAccess(deps, caller, data, { arranges: serviceId });
+  const { cid, church, caller: c, powers } = await churchAccess(deps, caller, data, { arranges: serviceId });
+  const scope: Scope = powers.editsRosters(serviceId) ? null : [...powers.ledDuties(serviceId)];
   await readThrough(deps, cid, rosterIds as string[]);
   const q = await deps.db
     .collection('plannedPushes')
     .where('cid', '==', cid)
     .where('serviceId', '==', serviceId)
-    .where('sendAt', '==', null)
     .get();
+  // Pressed in quiet hours already (sendAt), and not yet.
+  const pressed = q.docs.filter((d) => d.get('sendAt') != null);
+  const waiting = q.docs.filter((d) => d.get('sendAt') == null);
   const until = quietUntil(timeZoneOf(church), deps.now());
   if (until) {
-    for (const d of q.docs) await d.ref.update({ sendAt: until, by: c.uid });
-    return { people: new Set(q.docs.map((d) => d.get('uid'))).size, later: true };
+    const people = new Set<string>();
+    for (const { e, uid, told } of await readPlanned(deps, church, waiting, () => scope)) {
+      if (!told?.added.length && !told?.removed.length) {
+        // Back as it was: nothing waits, as by day.
+        if (told && told.next === null) await keepPlanned(e, null);
+        continue;
+      }
+      // Their own: they know.
+      if (uid === c.uid) await keepPlanned(e, told.next);
+      else {
+        await e.ref.update({ sendAt: until, by: c.uid, scope });
+        people.add(uid);
+      }
+    }
+    // Pressed tonight already, for other duties: theirs go at 7:00 too.
+    for (const { e, uid, told } of await readPlanned(deps, church, pressed, () => scope)) {
+      if ((!told?.added.length && !told?.removed.length) || uid === c.uid) continue;
+      const was = e.get('scope') as Scope | undefined;
+      const wider = !Array.isArray(was) || scope === null ? null : [...new Set([...was, ...scope])];
+      await e.ref.update({ scope: wider });
+      people.add(uid);
+    }
+    return { people: people.size, later: true };
   }
-  return { people: await sendPlanned(deps, church, q.docs, c.uid), later: false };
+  return { people: await sendPlanned(deps, church, waiting, () => scope, () => c.uid), later: false };
 }
 
 /**
@@ -631,7 +710,7 @@ export async function sendPlannedPushes(deps: PushDeps & Pick<Deps, 'now'>) {
   for (const [cid, entries] of byChurch) {
     const church = await deps.db.doc(`churches/${cid}`).get();
     if (isChurchOpen(church)) {
-      told += await sendPlanned(deps, church, entries);
+      told += await sendPlanned(deps, church, entries, (e) => e.get('scope'), (e) => e.get('by') as string | undefined);
     } else {
       for (const e of entries) await e.ref.delete();
     }

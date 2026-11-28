@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
+import { backfillHeardBy } from '../scripts/backfill-heard-by.js';
 import { claimPending, renamePending } from '../src/claim.js';
-import { addFamily, answerFamily, familyCandidates, removeFamily, removeFromHousehold } from '../src/family.js';
+import { addFamily, answerFamily, familyCandidates, onHouseholdWritten, removeFamily, removeFromHousehold } from '../src/family.js';
 import { sendReminders } from '../src/notifications.js';
 import { emailKey, onPendingMemberDeleted } from '../src/pendingMembers.js';
 import { notifyPlanned, onRosterWritten, sendHeldPushes } from '../src/rosterChange.js';
@@ -344,5 +345,70 @@ describe('a family as people come and go', () => {
     await add('mom', 'kid1');
     await renamePending(deps, caller('pastor'), { churchId: 'C1', pendingId: 'kid1', name: '林恩恩' });
     assert.equal((await householdOf('mom')).get('names.kid1'), '林恩恩');
+  });
+});
+
+describe('who hears of one without an account (heardBy)', () => {
+  /** Runs the households trigger on what [act] does to household [hid]. */
+  async function written(hid: () => Promise<string>, act: () => Promise<unknown>) {
+    const ref = db.doc(`churches/C1/households/${await hid()}`);
+    const before = await ref.get();
+    await act();
+    await onHouseholdWritten(deps, 'C1', before, await ref.get());
+  }
+  const heardBy = async (pid: string) => (await db.doc(`churches/C1/pendingMembers/${pid}`).get()).get('heardBy');
+  const mom = async () => (await householdOf('mom')).id;
+
+  test('those with an account in their family; none once in none', async () => {
+    await church();
+    await add('mom', 'dad');
+    await written(mom, () => add('mom', 'kid1'));
+    assert.deepEqual(await heardBy('kid1'), ['mom'], 'dad only asked');
+    assert.equal(await heardBy('kid2'), undefined, 'in none');
+    await written(mom, () => removeFamily(deps, caller('mom'), { churchId: 'C1', id: 'kid1' }));
+    assert.deepEqual(await heardBy('kid1'), []);
+  });
+
+  test('every family they are in', async () => {
+    await church();
+    await add('mom', 'kid1');
+    await add('mei', 'kid1');
+    await written(mom, () => removeFamily(deps, caller('mom'), { churchId: 'C1', id: 'kid1' }));
+    assert.deepEqual(await heardBy('kid1'), ['mei']);
+  });
+
+  test('families made before: marked once by the backfill', async () => {
+    await church();
+    await add('mom', 'kid1');
+    assert.equal(await backfillHeardBy(db, ['C1'], false), 1);
+    assert.equal(await heardBy('kid1'), undefined, 'a preview writes nothing');
+    await backfillHeardBy(db, ['C1']);
+    assert.deepEqual(await heardBy('kid1'), ['mom']);
+    assert.equal(await heardBy('kid2'), undefined);
+  });
+
+  test('one claimed meanwhile, pending no longer: nothing to mark', async () => {
+    await church();
+    await add('mom', 'kid1');
+    await written(mom, () => db.doc('churches/C1/pendingMembers/kid1').delete());
+    assert.equal((await db.doc('churches/C1/pendingMembers/kid1').get()).exists, false);
+  });
+});
+
+describe('安排服事 of one without an account', () => {
+  test('told to their family, but not counted when only the one pressing 通知 would hear', async () => {
+    await church();
+    await add('mom', 'kid1');
+    const ref = db.doc('churches/C1/rosters/2026-11-29_sunday');
+    const before = await ref.get();
+    await ref.set({ type: 'sunday', dateKey: '2026-11-29', duties: [kidOn('兒主小幫手')], via: 'plan' });
+    await onRosterWritten({ ...deps, messaging: fakePush().messaging, appUrl }, 'C1', before, await ref.get(), 'pastor', 'k1');
+    const { messaging, sent } = fakePush();
+    await db.doc('churches/C1/members/mom').update({ leadTypes: ['sunday'] });
+    assert.deepEqual(await notifyPlanned({ ...deps, messaging, appUrl }, caller('mom'), { churchId: 'C1', serviceId: 'sunday' }), {
+      people: 0,
+      later: false,
+    });
+    assert.deepEqual(sent, []);
   });
 });

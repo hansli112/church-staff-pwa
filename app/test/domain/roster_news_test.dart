@@ -42,6 +42,22 @@ void main() {
     }
   });
 
+  group('what 通知 tells', () {
+    for (final c in (data['told'] as List).cast<Map<String, dynamic>>()) {
+      test(c['name'] as String, () {
+        final arranges = roles(c['arranges']);
+        final told = plannedTold(
+          roles(c['waiting'])!,
+          roles(c['holds'])!,
+          arranges == null ? const Arranges.all() : Arranges.only(arranges.toSet()),
+        );
+        expect(told.added.toSet(), roles(c['added'])!.toSet());
+        expect(told.removed.toSet(), roles(c['removed'])!.toSet());
+        expect(told.next?.toSet(), roles(c['next'])?.toSet());
+      });
+    }
+  });
+
   group('whom 安排服事’s 通知 would tell', () {
     final today = Day(2026, 10, 1);
     final day = Roster(type: 'sunday', day: Day(2026, 10, 11));
@@ -60,7 +76,7 @@ void main() {
         'joy': {'mei', 'hao'},
       },
       arranges: (_) => arranges,
-      noAccount: const {'p1'},
+      unreachable: const {'p1'},
       me: 'me',
       today: today,
     );
@@ -88,7 +104,7 @@ void main() {
       expect(toTell(before: {day.id: named}, after: {day.id: both}), {'hao'});
     });
 
-    test('of what waits, only what differs from before now; not on a day gone by; not one without an account', () {
+    test('of what waits, only what differs from before now; not on a day gone by; not one nobody hears of', () {
       final played = day.copyWith(
         duties: const [
           Duty(role: '司琴', people: ['李美玉', '林小恩'], uids: {'李美玉': 'mei', '林小恩': 'p1'}),
@@ -116,6 +132,35 @@ void main() {
         ],
       );
       expect(toTell(before: {day.id: day}, after: {day.id: both}, arranges: const Arranges.only({'司琴'})), {'mei'});
+    });
+
+    test('one without an account whose family hears of them counts, put on just now', () {
+      final played = day.copyWith(
+        duties: const [
+          Duty(role: '司琴', people: ['林小安'], uids: {'林小安': 'p2'}),
+        ],
+      );
+      expect(toTell(before: {day.id: day}, after: {day.id: played}), {'p2'});
+    });
+
+    test('a 負責人 of a duty: one waiting for theirs and another counts, for theirs', () {
+      final both = day.copyWith(
+        duties: const [
+          Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          Duty(role: '招待', people: ['李美玉', '陳志豪'], uids: {'李美玉': 'mei', '陳志豪': 'hao'}),
+        ],
+      );
+      expect(
+        toTell(
+          saved: [both],
+          waiting: [
+            (rosterId: day.id, uid: 'mei', roles: const []),
+            (rosterId: day.id, uid: 'hao', roles: const []),
+          ],
+          arranges: const Arranges.only({'司琴'}),
+        ),
+        {'mei'},
+      );
     });
   });
 }

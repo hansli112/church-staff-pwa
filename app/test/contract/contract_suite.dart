@@ -1364,6 +1364,20 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
       expect(mine.names, {g.mei: '李美玉', kid: '林小恩', g.editor: '林同工'});
 
+      // Who arranges and reads no households still sees that her family
+      // hears of her (安排服事 counts her for 通知).
+      await w.signIn(Grace.editorEmail);
+      expect(
+        (await g.church
+                .pendingMembers()
+                .firstWhere((p) => p.any((p) => p.id == kid && p.heardBy.isNotEmpty))
+                .timeout(wait))
+            .where((p) => p.id == kid)
+            .single
+            .heardBy,
+        {g.mei},
+      );
+
       await w.signIn(Grace.pastorEmail);
       expect(await g.church.family.mine().first, isEmpty, reason: 'not his family');
       expect(await g.church.family.asking().first, isEmpty);

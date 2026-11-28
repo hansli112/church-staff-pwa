@@ -598,8 +598,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final toasts = _toasts;
     final actions = ref.read(rosterActionsProvider);
     final change = _draft?.change;
+    // What was saved here before (for a date or 照片匯入) too: the backend
+    // may not have read those days yet either.
+    final before = {...?change?.before, for (final MapEntry(:key, :value) in _savedHere.entries) key: value.before};
+    final after = {for (final MapEntry(:key, :value) in _savedHere.entries) key: value.after, ...?change?.after};
     final ids = <String, List<String>>{};
-    for (final r in [...?change?.after.values, ...?change?.before.values]) {
+    for (final r in [...after.values, ...before.values]) {
       if (r == null || r.isEvent) continue;
       final of = ids.putIfAbsent(r.type, () => []);
       if (!of.contains(r.id)) of.add(r.id);
@@ -607,7 +611,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // Counted before saving: what waits is read from the backend, which
     // reads the days saved only later.
     final waiting = {for (final type in _types) type: ref.read(plannedWaitingProvider(type)).value ?? const []};
-    final people = _toTell(change, [for (final w in waiting.values) ...w]);
+    final people = _toTell(before, after, [for (final w in waiting.values) ...w]);
     final types = {
       for (final MapEntry(:key, :value) in waiting.entries)
         if (value.isNotEmpty) key,
@@ -629,9 +633,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     context.pop();
   }
 
-  /// How many 通知 would tell once [change] is saved, with [waiting]
-  /// (plannedToTell): the 同工 whose duties I arrange changed.
-  int _toTell(RosterChange? change, List<PlannedWait> waiting) {
+  /// How many 通知 would tell once the days are saved [before] → [after],
+  /// with [waiting] (plannedToTell): the 同工 whose duties I arrange
+  /// changed.
+  int _toTell(Map<String, Roster?> before, Map<String, Roster?> after, List<PlannedWait> waiting) {
     final me = ref.read(meProvider).value;
     if (me == null) return 0;
     final members = ref.read(membersProvider).value ?? const <Member>[];
@@ -642,13 +647,18 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       }
     }
     return plannedToTell(
-      before: change?.before ?? const {},
-      after: change?.after ?? const {},
+      before: before,
+      after: after,
       waiting: waiting,
       saved: ref.read(savedRostersProvider).value ?? const [],
       groupMembers: groupMembers,
       arranges: (type) => ref.read(arrangesProvider(type)),
-      noAccount: ref.read(noAccountProvider),
+      // Of the 同工 without an account, those whose family hears of them
+      // count, unless only I would.
+      unreachable: {
+        for (final p in ref.read(pendingMembersProvider).value ?? const <PendingMember>[])
+          if (p.heardBy.difference({me.uid}).isEmpty) p.id,
+      },
       me: me.uid,
       today: ref.read(todayProvider),
     ).length;
@@ -661,12 +671,20 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// instead of opening it.
   bool _leaveWhenSaved = false;
 
+  /// The days saved here since the page opened: each as it was before the
+  /// first save and after the last, for 完成 to count.
+  final _savedHere = <String, ({Roster? before, Roster? after})>{};
+
   /// [change], what waited here, saved; dropped from here once it is (it
   /// shows as saved), kept when not, which is said. Whether it was.
   Future<bool> _save(RosterChange change) async {
     setState(() => _saving = true);
     try {
       await ref.read(rosterActionsProvider).savePlanned(change);
+      for (final MapEntry(:key, :value) in change.after.entries) {
+        final first = _savedHere.containsKey(key) ? _savedHere[key]!.before : change.before[key];
+        _savedHere[key] = (before: first, after: value);
+      }
       _draft?.discard();
       return true;
     } catch (e) {
@@ -746,7 +764,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     for (final type in _types) {
       ref.watch(plannedWaitingProvider(type));
     }
-    if (!view) ref.watch(noAccountProvider);
+    if (!view) ref.watch(pendingMembersProvider);
     final unsaved = !view && ref.watch(planDraftProvider).isNotEmpty;
 
     // A read failed with nothing to show: said, with 重試, not an empty table.
