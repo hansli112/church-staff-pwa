@@ -22,7 +22,7 @@ import { queue } from './webhook.js';
 import { dateKeyIn, earliestDay, timeZoneOf } from './timeZones.js';
 import { loggable } from './redact.js';
 import { plannedAfter, plannedTold, tellsOf, viaOf } from './rosterNews.js';
-import { overseeRosterChange, sendOversight } from './rosterOversight.js';
+import { holdPlannedOversight, overseeRosterChange, planOversight, pressersOf, sendOversight, sendPlannedOversight } from './rosterOversight.js';
 import {
   ALREADY_EXISTS,
   diffDuties,
@@ -57,7 +57,8 @@ import {
  * 安排服事 (#90): a change made there (`via: 'plan'`) is not told at once
  * either. It waits at `plannedPushes/{cid}_{rosterId}_{uid}` until someone
  * presses 通知同工 for the service ([notifyPlanned]), and then each person
- * hears in one push what changed for them on all its days.
+ * hears in one push what changed for them on all its days, and who oversees
+ * the days what changed on them (rosterOversight.ts).
  */
 
 /**
@@ -660,11 +661,19 @@ export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null
     .where('cid', '==', cid)
     .where('serviceId', '==', serviceId)
     .get();
+  // The days kept for who oversees them are rosterOversight.ts's.
+  const overseen = q.docs.filter((d) => d.get('role') === OVERSEER);
+  const entries = q.docs.filter((d) => d.get('role') !== OVERSEER);
   // Pressed in quiet hours already (sendAt), and not yet.
-  const pressed = q.docs.filter((d) => d.get('sendAt') != null);
-  const waiting = q.docs.filter((d) => d.get('sendAt') == null);
+  const pressed = entries.filter((d) => d.get('sendAt') != null);
+  const waiting = entries.filter((d) => d.get('sendAt') == null);
   const until = quietUntil(timeZoneOf(church), deps.now());
   if (until) {
+    try {
+      await holdPlannedOversight(deps, overseen, scope, c.uid, until);
+    } catch (e) {
+      logger.error('Planned oversight failed', { cid, error: loggable(e).message });
+    }
     const people = new Set<string>();
     for (const { e, uid, told } of await readPlanned(deps, church, waiting, () => scope)) {
       if (!told?.added.length && !told?.removed.length) {
@@ -689,7 +698,15 @@ export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null
     }
     return { people: people.size, later: true };
   }
-  return { people: await sendPlanned(deps, church, waiting, () => scope, () => c.uid), later: false };
+  const people = await sendPlanned(deps, church, waiting, () => scope, () => c.uid);
+  // Those pressed tonight already go at 7:00.
+  const now = overseen.filter((d) => d.get('sendAt') == null);
+  try {
+    await sendPlannedOversight(deps, church, now, () => scope, () => new Map([[c.uid, scope]]));
+  } catch (e) {
+    logger.error('Planned oversight failed', { cid, error: loggable(e).message });
+  }
+  return { people, later: false };
 }
 
 /**
@@ -707,12 +724,25 @@ export async function sendPlannedPushes(deps: PushDeps & Pick<Deps, 'now'>) {
   const byChurch = new Map<string, DocumentSnapshot[]>();
   for (const d of due.docs) byChurch.set(d.get('cid') as string, [...(byChurch.get(d.get('cid') as string) ?? []), d]);
   let told = 0;
-  for (const [cid, entries] of byChurch) {
+  for (const [cid, all] of byChurch) {
     const church = await deps.db.doc(`churches/${cid}`).get();
+    const entries = all.filter((d) => d.get('role') !== OVERSEER);
     if (isChurchOpen(church)) {
       told += await sendPlanned(deps, church, entries, (e) => e.get('scope'), (e) => e.get('by') as string | undefined);
     } else {
       for (const e of entries) await e.ref.delete();
+    }
+    // Who oversees the days, a service at a time; nobody when the church is closed.
+    const byService = new Map<string, DocumentSnapshot[]>();
+    for (const d of all.filter((x) => x.get('role') === OVERSEER)) {
+      byService.set(d.get('serviceId') as string, [...(byService.get(d.get('serviceId') as string) ?? []), d]);
+    }
+    for (const overseen of byService.values()) {
+      try {
+        await sendPlannedOversight(deps, church, overseen, (e) => e.get('scope'), pressersOf);
+      } catch (e) {
+        logger.error('Planned oversight failed', { cid, error: loggable(e).message });
+      }
     }
   }
   return told;
@@ -775,6 +805,8 @@ async function tellRosterWritten(
           return absorbImport(deps, change);
         case 'planned': {
           const n = await planRosterChange(deps, change);
+          // Kept for who oversees the day too, before it reads as read.
+          await planOversight(deps, change);
           // Read once what waits for 通知同工 is kept: one that failed is
           // not, and 通知同工 waits for it.
           await markRead(deps, cid, after);

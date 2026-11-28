@@ -451,7 +451,7 @@ describe('安排服事 (#90)', () => {
     write('C1', day, duties, { via: 'plan', editedBy });
   const notify = (uid = 'pastor', serviceId = 'sunday') =>
     notifyPlanned(triggerDeps(), caller(uid), { churchId: 'C1', serviceId });
-  const planned = async () => (await db.collection('plannedPushes').get()).docs.map((x) => x.data());
+  const planned = async () => (await db.collection('plannedPushes').get()).docs.map((x) => x.data()).filter((x) => x.role !== 'overseer');
 
   test('a change made there tells nobody yet; the webhook still hears of it', async () => {
     await church();

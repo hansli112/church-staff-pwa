@@ -36,10 +36,19 @@ import { dateKeyIn, timeZoneOf } from './timeZones.js';
  * without the lines of the duties told there: none when no other is left.
  * An import, a claim, 安排服事 or a 找人代／交換 taken is told some other
  * way, or not at all: taken as given.
+ *
+ * 安排服事 (`via: 'plan'`) is told them when someone presses 通知 there
+ * (rosterChange.ts notifyPlanned): until then each day waits at
+ * `plannedPushes/{cid}_{rosterId}_o` (`role: 'overseer'`), the day as it
+ * was before the first change waiting; then each but who pressed it hears
+ * in one push, for all the days, what 通知 told of (a duty's 負責人's: their
+ * duties), the lines they see, as above. In quiet hours at 7:00.
  */
 
 const heldRef = (deps: Pick<Deps, 'db'>, cid: string, rosterId: string, uid: string) =>
   deps.db.doc(`heldPushes/${cid}_${rosterId}_${uid}_o`);
+
+const plannedRef = (deps: Pick<Deps, 'db'>, cid: string, rosterId: string) => deps.db.doc(`plannedPushes/${cid}_${rosterId}_o`);
 
 /** The pushes held for [c]'s overseers, by uid. */
 async function heldFor(deps: Pick<Deps, 'db'>, c: RosterChange) {
@@ -59,6 +68,11 @@ async function heldFor(deps: Pick<Deps, 'db'>, c: RosterChange) {
 export async function overseeRosterChange(deps: PushDeps & Pick<Deps, 'now'>, c: RosterChange) {
   const tells = tellsOf(c.via);
   if (tells === 'nobody') return 0;
+  // Told the usual way, or not at all: what 通知 tells later leaves it out.
+  if (tells !== 'planned') {
+    const p = await plannedRef(deps, c.church.id, c.rosterId).get();
+    if (p.exists) await takeAsGiven(p, c);
+  }
   const held = await heldFor(deps, c);
   if (tells !== 'now') {
     for (const h of held.values()) await takeAsGiven(h, c);
@@ -244,4 +258,218 @@ export async function sendOversight(deps: PushDeps & Pick<Deps, 'now'>, held: Do
     }
   }
   return sent;
+}
+
+/** Who pressed 通知 for a day kept for who oversees it, uid → the duties it told of (null: all). */
+export type Pressers = Map<string, string[] | null>;
+
+/** Which duties 通知 tells of: those in [scope], or all of them (null). */
+const inScope = (scope: unknown) => (duty: string) => !Array.isArray(scope) || scope.includes(duty);
+
+/** A kept day's `editedBy`: duty → who changed it there. */
+const editorsOf = (v: unknown): Record<string, string[]> =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, names(x)]))
+    : {};
+
+/**
+ * Keeps [c], a change made in 安排服事, for who oversees the day until
+ * 通知 tells of it: the day before the first change waiting, and who
+ * changed each duty.
+ */
+export async function planOversight(deps: Pick<Deps, 'db'>, c: RosterChange) {
+  if (!c.duties.length || c.serviceId === null) return;
+  const ref = plannedRef(deps, c.church.id, c.rosterId);
+  const by = c.editor?.uid ?? '';
+  await deps.db.runTransaction(async (tx) => {
+    const p = await tx.get(ref);
+    const editedBy = editorsOf(p.get('editedBy'));
+    for (const { duty } of c.duties) editedBy[duty] = [...new Set([...(editedBy[duty] ?? []), by])];
+    if (!p.exists) {
+      tx.create(ref, {
+        cid: c.church.id,
+        rosterId: c.rosterId,
+        role: OVERSEER,
+        dutiesBefore: c.before ?? [],
+        baseAt: c.since,
+        dateKey: c.dateKey,
+        serviceId: c.serviceId,
+        serviceName: c.serviceName,
+        editedBy,
+        // Set by 通知 in quiet hours: when it goes out.
+        sendAt: null,
+      });
+      return;
+    }
+    // A change written before the first kept and read after starts from an
+    // older version; not once some of it is told (baseAt null).
+    const baseAt = p.get('baseAt');
+    const older = baseAt instanceof Timestamp && c.since !== null && earlier(c.since, baseAt);
+    tx.update(ref, { ...(older ? { dutiesBefore: c.before ?? [], baseAt: c.since } : {}), editedBy });
+  });
+}
+
+/** What of [e] (a day kept for who oversees it) 通知 of [scope] tells, as the day is now. */
+async function linesOf(deps: Pick<Deps, 'db'>, e: DocumentSnapshot, scope: unknown) {
+  const roster = await deps.db.doc(`churches/${e.get('cid') as string}/rosters/${e.get('rosterId') as string}`).get();
+  return diffDuties(e.get('dutiesBefore'), roster.exists ? roster.get('duties') : []).duties.filter((d) => inScope(scope)(d.duty));
+}
+
+/**
+ * 通知 pressed by [by] in quiet hours, of [scope] ('s duties; null all):
+ * those of [entries] (the service's days kept for who oversees them) with
+ * something of it go at [until]; those pressed tonight already, so far
+ * wider.
+ */
+export async function holdPlannedOversight(deps: Pick<Deps, 'db'>, entries: DocumentSnapshot[], scope: string[] | null, by: string, until: Date) {
+  for (const e of entries) {
+    const pressed = e.get('sendAt') != null;
+    if (!pressed && !(await linesOf(deps, e, scope)).length) continue;
+    const was = e.get('scope') as string[] | null | undefined;
+    const wider = !Array.isArray(was) || scope === null ? null : [...new Set([...was, ...scope])];
+    try {
+      await e.ref.update({
+        ...(pressed ? { scope: wider } : { sendAt: until, scope }),
+        [`pressedBy.${by}`]: scope,
+      });
+    } catch (err) {
+      // Gone meanwhile: nothing waits.
+      if ((err as { code?: number }).code !== NOT_FOUND) throw err;
+    }
+  }
+}
+
+/** Who pressed 通知 for [e] in quiet hours (`pressedBy`). */
+export function pressersOf(e: DocumentSnapshot): Pressers {
+  const v = e.get('pressedBy');
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return new Map();
+  return new Map(Object.entries(v as Record<string, unknown>).map(([uid, s]) => [uid, Array.isArray(s) ? names(s) : null]));
+}
+
+/**
+ * Tells who oversees them what 通知 told of [entries] (one service's days
+ * kept for who oversees them): one push each for all the days, of the
+ * duties of each entry's [scopeOf], as they see them; not the duties one
+ * pressed it for ([pressersOf]), nor those one alone changed. One put on or
+ * taken off (or whose 家人 was) hears that by 通知, and not the line again.
+ * What is told is taken from the entries; what is not still waits. A day
+ * gone by, or a church no longer open, tells nothing. As the held ones
+ * (sendOversight), a push that fails is not tried again. Returns how many
+ * devices it reached.
+ */
+export async function sendPlannedOversight(
+  deps: PushDeps & Pick<Deps, 'now'>,
+  church: DocumentSnapshot,
+  entries: DocumentSnapshot[],
+  scopeOf: (e: DocumentSnapshot) => unknown,
+  pressersOf: (e: DocumentSnapshot) => Pressers,
+) {
+  if (!entries.length) return 0;
+  const cid = church.id;
+  const [rosters, services] = await Promise.all([
+    deps.db.getAll(...entries.map((e) => deps.db.doc(`churches/${cid}/rosters/${e.get('rosterId') as string}`))),
+    serviceNames(deps, cid),
+  ]);
+  const groups = await groupMembersOn(deps, cid, ...rosters.map((r) => r.get('duties')), ...entries.map((e) => e.get('dutiesBefore')));
+  const today = dateKeyIn(timeZoneOf(church), deps.now());
+  const open = isChurchOpen(church);
+  const days = entries
+    .map((e, i) => {
+      const roster = rosters[i];
+      const day = rosterDay(roster, groups);
+      const dateKey = day?.dateKey ?? (e.get('dateKey') as string);
+      const gone = !open || !!day?.cancelled || (day?.lastDay ?? dateKey) < today;
+      const now: unknown = roster.exists ? roster.get('duties') : [];
+      const arranged = inScope(scopeOf(e));
+      const lines = gone ? [] : diffDuties(e.get('dutiesBefore'), now).duties.filter((d) => arranged(d.duty));
+      return {
+        e,
+        dateKey,
+        now,
+        gone,
+        lines,
+        serviceId: day?.serviceId ?? (e.get('serviceId') as string),
+        name: day ? day.name(services) : (e.get('serviceName') as string),
+        changed: changedIn(dutiesByUid(e.get('dutiesBefore'), groups), dutiesByUid(now, groups)),
+        editedBy: editorsOf(e.get('editedBy')),
+        pressers: pressersOf(e),
+      };
+    })
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  const told = days.filter((x) => x.lines.length);
+  let sent = 0;
+  if (told.length) {
+    const overseers = await overseersIn(deps, cid, { serviceId: told[0].serviceId }, [...new Set(told.flatMap((x) => x.lines.map((l) => l.duty)))]);
+    const families = await familiesOf(deps, cid, [...new Set(told.flatMap((x) => [...x.changed.keys()]))]);
+    const editors = [...new Set(told.flatMap((x) => x.lines.flatMap((l) => x.editedBy[l.duty] ?? [])).filter(Boolean))];
+    const people = editors.length ? await deps.db.getAll(...editors.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`))) : [];
+    const nameOf = new Map(people.map((m) => [m.id, m.get('name') as string | undefined]));
+    const title = church.get('name') as string;
+    for (const [uid, sight] of overseers) {
+      const mine = told.flatMap((x) => {
+        const editing = Object.values(x.editedBy).some((by) => by.includes(uid));
+        // Told by 通知 as the one put on or taken off (not their own change), or as a 家人 of one.
+        const heard = new Set([
+          ...(editing ? [] : x.changed.get(uid) ?? []),
+          ...[...x.changed].flatMap(([id, ds]) => (families.get(id)?.to.includes(uid) ? [...ds] : [])),
+        ]);
+        const pressed = x.pressers.has(uid) ? inScope(x.pressers.get(uid)) : () => false;
+        const seen = x.lines.filter((d) => sees(sight, d.duty) && !heard.has(d.duty) && !pressed(d.duty));
+        const by = [...new Set(seen.flatMap((d) => x.editedBy[d.duty] ?? []))];
+        // Who alone made those changes knows them.
+        if (!seen.length || (by.length === 1 && by[0] === uid)) return [];
+        return [{ x, lines: seen, by: by.map((e) => nameOf.get(e)).filter((n): n is string => !!n) }];
+      });
+      if (!mine.length) continue;
+      const first = mine[0].x;
+      try {
+        sent += await notifyMembers(deps, cid, [uid], 'rosterOversight', (w) => ({
+          title,
+          body: mine
+            .map(({ x, lines, by }) => w.rosterEdited(by, `${w.shortDate(x.dateKey)} ${x.name}`, lines.map((d) => w.dutyChange(d.duty, d.added, d.removed))))
+            .join('\n'),
+          link: rosterLink({ dateKey: first.dateKey, serviceId: first.serviceId, event: null }),
+        }));
+      } catch (e) {
+        logger.error('Planned oversight push failed', { cid, uid, error: loggable(e).message });
+      }
+    }
+  }
+  for (const x of days) await keepPlannedOversight(deps, x.e, x.gone ? null : scopeOf(x.e), x.now);
+  return sent;
+}
+
+/**
+ * Keeps of [e] (a day kept for who oversees it) what 通知 of [scope]
+ * (null: all of it) did not tell, for the next 通知: those duties as they
+ * were told ([told], the day as read), the rest as they were. Changes
+ * kept meanwhile still wait. Gone once nothing is left.
+ */
+async function keepPlannedOversight(deps: Pick<Deps, 'db'>, e: DocumentSnapshot, scope: unknown, told: unknown) {
+  await deps.db.runTransaction(async (tx) => {
+    const [p, roster] = await Promise.all([
+      tx.get(e.ref),
+      tx.get(deps.db.doc(`churches/${e.get('cid') as string}/rosters/${e.get('rosterId') as string}`)),
+    ]);
+    if (!p.exists) return;
+    const now = roster.exists ? roster.get('duties') : [];
+    const all = !Array.isArray(scope);
+    const arranged = inScope(scope);
+    const next = [...duties(p.get('dutiesBefore')).filter((d) => !all && !arranged(d.role as string)), ...duties(told).filter((d) => all || arranged(d.role as string))];
+    const left = diffDuties(next, now).duties;
+    if (!left.length) {
+      tx.delete(e.ref);
+      return;
+    }
+    const editedBy = editorsOf(p.get('editedBy'));
+    tx.update(e.ref, {
+      dutiesBefore: next,
+      // Told in part: an older change read late no longer starts it over.
+      baseAt: null,
+      editedBy: Object.fromEntries(left.map((d) => [d.duty, editedBy[d.duty] ?? []])),
+      sendAt: null,
+      scope: FieldValue.delete(),
+      pressedBy: FieldValue.delete(),
+    });
+  });
 }
