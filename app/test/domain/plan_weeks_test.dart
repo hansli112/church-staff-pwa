@@ -120,6 +120,43 @@ void main() {
       expect(addMonths(Day(2026, 11, 1), 3), Day(2027, 2, 1));
     });
 
+    test('a month at a time: the one picked while it has days, else the first; ‹ › step to those with days', () {
+      final months = [Day(2026, 10, 1), Day(2026, 11, 1), Day(2027, 1, 1)];
+      expect(planMonthShown(months, null), Day(2026, 10, 1), reason: 'opens at the first, this month or the next');
+      expect(planMonthShown(months, Day(2026, 11, 1)), Day(2026, 11, 1));
+      expect(planMonthShown(months, Day(2026, 9, 1)), Day(2026, 10, 1), reason: 'gone by: the first again');
+      expect(planMonthShown(const [], null), isNull);
+      expect(planMonthStep(months, Day(2026, 10, 1), 1), Day(2026, 11, 1));
+      expect(planMonthStep(months, Day(2026, 11, 1), 1), Day(2027, 1, 1), reason: 'a month with no day passed over');
+      expect(planMonthStep(months, Day(2026, 10, 1), -1), isNull, reason: 'nothing before the first');
+      expect(planMonthStep(months, Day(2027, 1, 1), 1), isNull, reason: 'nor after the last');
+    });
+
+    test(
+      'the fewer across: a duty a row when there are more duties shown than days in the month, else a day a row',
+      () {
+        expect(planDutyRows(duties: 6, days: 4), isTrue);
+        expect(planDutyRows(duties: 5, days: 5), isFalse, reason: 'as many: a day a row, as before');
+        expect(planDutyRows(duties: 2, days: 5), isFalse, reason: 'a 負責人 with two duties');
+      },
+    );
+
+    test('the days’ columns: all of them across the room when they fit, else the last cut to show there are more', () {
+      // An iPhone 390pt wide, the duties' names 64: five Sundays fit.
+      final five = planColumns(room: 390 - 64, wanted: 64, count: 5);
+      expect(five.fits, isTrue);
+      expect(five.width, moreOrLessEquals(65.2));
+      final four = planColumns(room: 326, wanted: 64, count: 4);
+      expect(four.width, moreOrLessEquals(81.5), reason: 'fewer: wider, across the room');
+      final wide = planColumns(room: 326, wanted: 100, count: 5);
+      expect(wide.fits, isFalse);
+      expect(wide.width, moreOrLessEquals(326 / 2.4), reason: 'two whole and four tenths of the third');
+      expect(planColumns(room: 130, wanted: 100, count: 5).width, moreOrLessEquals(130 / 1.4), reason: 'one at least');
+      expect(planColumns(room: 326, wanted: 64, count: 0).width, 0);
+      final none = planColumns(room: -20, wanted: 64, count: 5);
+      expect((none.width, none.fits), (64, false), reason: 'no room beside the names: as wanted, scrolled to');
+    });
+
     test('a 事工’s duty the template lacks is a column once a day has it', () {
       final days = [
         day(10, 4, const [Duty(role: '司會'), Duty(role: '敬拜')]),

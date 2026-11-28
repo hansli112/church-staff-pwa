@@ -10,6 +10,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/staff_order.dart';
 import 'package:martha/state/attendance.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/session.dart';
@@ -213,21 +214,31 @@ void main() {
   testWidgets('whoever arranges sees it: last in the picker with its reason, greyed in the table', (tester) async {
     final b = seededChurch(as: editor);
     b.unavailable['grace'] = {'mei': const UnavailableDays().add(_oct(11), _oct(18), note: '出國')};
+    // 李美玉 first on 招待's list: put last on a day she cannot.
+    b.staffOrders['grace']!['sunday'] = StaffOrder({
+      '招待': ['李美玉', '陳志豪'],
+    });
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
 
     final usher = tester.getSemantics(cell('招待', 11));
     expect(usher.value, '李美玉, 這天不行');
 
+    Finder picker(String name) => find.descendant(of: find.byType(BottomSheet), matching: find.text(name));
+    await tester.tap(cell('招待', 18));
+    await settle(tester);
+    expect(
+      tester.getTopLeft(picker('陳志豪')).dy,
+      lessThan(tester.getTopLeft(picker('李美玉')).dy),
+      reason: 'who can serve first',
+    );
+    await tester.tap(find.text('取消'));
+    await settle(tester);
+
     await tester.tap(cell('司琴', 11));
     await settle(tester);
     expect(findShownContaining('這天不行：出國'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('陳志豪').last).dy,
-      lessThan(tester.getTopLeft(find.text('李美玉').last).dy),
-      reason: 'who can serve first',
-    );
-    await tester.tap(find.text('李美玉').last);
+    await tester.tap(picker('李美玉'));
     await settle(tester);
     expect(
       find.descendant(of: cell('司琴', 11), matching: find.text('李美玉')),
