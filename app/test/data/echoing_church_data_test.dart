@@ -493,7 +493,7 @@ void main() {
       '復原交換': (d) => d.run(const UndoSwap('s1')),
       '收回': (d) => d.run(const WithdrawSwap('s1')),
       '通知同工填': (d) => d.run(AskUnavailable('sunday', from: Day(2026, 11, 1), to: Day(2026, 11, 30))),
-      '提醒同工填': (d) => d.run(const RemindUnavailable('sunday')),
+      '提醒同工填': (d) => d.run(RemindUnavailable('sunday', from: Day(2026, 11, 1), to: Day(2026, 11, 30))),
       '通知排班': (d) => d.run(const NotifyPlanned('sunday')),
       '申請加入': (d) => d.run(const AnswerJoinRequest('mei', allow: true)),
       '送出': (d) => d.unavailable.send(),

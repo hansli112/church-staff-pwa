@@ -3846,11 +3846,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return 'Asked $date';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return 'Yet to reply · $count';
   }
@@ -3863,6 +3858,16 @@ class L10nEn extends L10n {
   @override
   String planAskDaysOff(String days) {
     return 'Can\'t serve $days';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return 'Sent through $month';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return 'Sent through $month · Can\'t serve $days';
   }
 
   @override

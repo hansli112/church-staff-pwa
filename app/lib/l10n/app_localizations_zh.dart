@@ -3617,11 +3617,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$date通知';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '還沒填・$count 位';
   }
@@ -3634,6 +3629,16 @@ class L10nZh extends L10n {
   @override
   String planAskDaysOff(String days) {
     return '$days 不行';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '只填到 $month';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '只填到 $month・$days 不行';
   }
 
   @override
@@ -7583,11 +7588,6 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$date通知';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '还没填・$count 位';
   }
@@ -7600,6 +7600,16 @@ class L10nZhHans extends L10nZh {
   @override
   String planAskDaysOff(String days) {
     return '$days 不行';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '只填到 $month';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '只填到 $month・$days 不行';
   }
 
   @override

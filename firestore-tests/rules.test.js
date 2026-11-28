@@ -514,8 +514,6 @@ describe('unavailableReading (testdata/church_rules.json)', () => {
       await seed(`churches/${A}/unavailable/${MEMBER_A}`, { spans: [{ from: '2030-12-20', to: '2030-12-27', note: '' }] });
       const read = getDocs(collection(as(uid), `churches/${A}/unavailable`));
       await (r.reads ? assertSucceeds(read) : assertFails(read));
-      const ask = getDoc(doc(as(uid), `churches/${A}/unavailableAsks/sunday`));
-      await (r.reads ? assertSucceeds(ask) : assertFails(ask));
     });
   });
 });
@@ -533,11 +531,22 @@ describe('不能服事的日子 (unavailable)', () => {
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/unavailable/${MEMBER_A}`), { spans: [span] }));
   });
 
-  it('不是這間教會的、停用教會的都讀不到；請同工填只有後端寫', async () => {
+  it('送出到哪個月（sentThrough）、什麼時候送出（sentAt）只有後端寫（sendUnavailableDays）', async () => {
+    await seed(`churches/${A}/unavailable/${MEMBER_A}`, { spans: [span], sentThrough: '2030-12' });
+    await assertFails(updateDoc(mine(MEMBER_A), { sentThrough: '2031-03' }));
+    await assertFails(setDoc(mine(MEMBER_A), { sentThrough: '2031-03' }, { merge: true }));
+    await assertFails(updateDoc(mine(MEMBER_A), { sentAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}/unavailable/${MEMBER_A}`), { sentThrough: '2031-03' }));
+    await assertSucceeds(getDoc(doc(as(ADMIN_A), `churches/${A}/unavailable/${MEMBER_A}`)));
+  });
+
+  it('不是這間教會的、停用教會的都讀不到；舊的 unavailableAsks 誰都讀寫不到', async () => {
     await seed(`churches/${SUSPENDED}/unavailable/${MEMBER_S}`, { spans: [span] });
     await assertFails(getDoc(mine(MEMBER_S, SUSPENDED)));
     await assertFails(getDocs(collection(as(ADMIN_B), `churches/${A}/unavailable`)));
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/unavailableAsks/sunday`), { by: ADMIN_A }));
+    await seed(`churches/${A}/unavailableAsks/sunday`, { by: ADMIN_A });
+    await assertFails(getDoc(doc(as(ADMIN_A), `churches/${A}/unavailableAsks/sunday`)));
   });
 });
 

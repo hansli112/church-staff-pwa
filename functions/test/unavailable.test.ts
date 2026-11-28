@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
+import { backfillSentThrough } from '../scripts/backfill-sent-through.js';
 import { onMemberDeleted } from '../src/triggers.js';
 import { askUnavailable, remindUnavailable, saveUnavailableDays, sendUnavailableDays } from '../src/unavailable.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
@@ -24,6 +25,12 @@ async function church() {
   for (const uid of ['lead', 'mei', 'hao', 'lin']) await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
 }
 
+/** What mei was last asked: [from, to]. */
+async function meiAsked() {
+  const d = await db.doc('churches/C1/unavailable/mei').get();
+  return [d.get('asked.from'), d.get('asked.to')];
+}
+
 describe('通知同工填 (askUnavailable)', () => {
   test('one push to each on the lists of what they arrange, opening the page to fill in', async () => {
     await church();
@@ -34,13 +41,34 @@ describe('通知同工填 (askUnavailable)', () => {
       ['tok-hao', '恩典堂', '請填 12 月到 1 月不能服事的日子', '/c/C1?to=%2Fme%2Funavailable'],
       ['tok-mei', '恩典堂', '請填 12 月到 1 月不能服事的日子', '/c/C1?to=%2Fme%2Funavailable'],
     ]);
-    const asked = await db.doc('churches/C1/unavailableAsks/sunday').get();
-    assert.deepEqual([asked.get('by'), asked.get('from'), asked.get('to')], ['lead', '2026-12', '2027-01']);
-    assert.deepEqual([...asked.get('told')].sort(), ['hao', 'mei']);
-    assert.ok(asked.get('at'));
-    const mei = await db.doc('churches/C1/unavailable/mei').get();
-    assert.deepEqual([mei.get('asked.from'), mei.get('asked.to')], ['2026-12', '2027-01'], 'told in their own');
-    assert.equal(mei.get('asked.at').toMillis(), asked.get('at').toMillis());
+    assert.deepEqual(await meiAsked(), ['2026-12', '2027-01'], 'told in their own');
+    assert.ok((await db.doc('churches/C1/unavailable/mei').get()).get('asked.at'));
+    assert.equal((await db.doc('churches/C1/unavailableAsks/sunday').get()).exists, false, 'nothing kept of the ask itself');
+  });
+
+  test('only those yet to send all the months, each asked the months they have not', async () => {
+    await church();
+    await db.doc('churches/C1/unavailable/mei').set({ sentThrough: '2027-01' });
+    await db.doc('churches/C1/unavailable/hao').set({ sentThrough: '2027-03' });
+    const { messaging, sent } = fakePush();
+    const r = await askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-03' });
+    assert.deepEqual(r, { people: 1 }, 'hao sent through March already');
+    assert.deepEqual(sent.flatMap((p) => p.tokens.map((t) => [t, p.body])), [['tok-mei', '請填 2 月到 3 月不能服事的日子']]);
+    assert.deepEqual(await meiAsked(), ['2027-02', '2027-03']);
+    assert.equal((await db.doc('churches/C1/unavailable/hao').get()).get('asked'), undefined, 'not asked');
+  });
+
+  test('one who joined since is asked too', async () => {
+    await church();
+    const { messaging } = fakePush();
+    const ask = () => askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
+    await ask();
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    await sendUnavailableDays(deps, caller('hao'), { churchId: 'C1' });
+    await seedChurch('C1', { yu: 'staff' }, { name: '恩典堂' });
+    await db.doc('churches/C1/members/yu').update({ zones: [{ serviceType: 'sunday', duties: ['招待'] }] });
+    assert.deepEqual(await ask(), { people: 1 });
+    assert.equal((await db.doc('churches/C1/unavailable/yu').get()).get('asked.from'), '2026-12');
   });
 
   test('asked again before sending, the months stretch over both; once sent, only the new', async () => {
@@ -50,16 +78,12 @@ describe('通知同工填 (askUnavailable)', () => {
     const { messaging } = fakePush();
     const ask = (serviceId: string, from: string, to: string) =>
       askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId, from, to });
-    const asked = async () => {
-      const d = await db.doc('churches/C1/unavailable/mei').get();
-      return [d.get('asked.from'), d.get('asked.to')];
-    };
     await ask('sunday', '2026-12', '2027-01');
     await ask('youth', '2027-01', '2027-03');
-    assert.deepEqual(await asked(), ['2026-12', '2027-03']);
+    assert.deepEqual(await meiAsked(), ['2026-12', '2027-03']);
     await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
     await ask('youth', '2027-04', '2027-04');
-    assert.deepEqual(await asked(), ['2027-04', '2027-04']);
+    assert.deepEqual(await meiAsked(), ['2027-04', '2027-04']);
   });
 
   test('stretched from this month on: months gone by are not asked again', async () => {
@@ -67,17 +91,13 @@ describe('通知同工填 (askUnavailable)', () => {
     const { messaging } = fakePush();
     const ask = (from: string, to: string) =>
       askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from, to });
-    const asked = async () => {
-      const d = await db.doc('churches/C1/unavailable/mei').get();
-      return [d.get('asked.from'), d.get('asked.to')];
-    };
     await ask('2026-11', '2027-01');
     setNow(new Date('2026-12-15T10:00:00+08:00'));
     await ask('2027-02', '2027-02');
-    assert.deepEqual(await asked(), ['2026-12', '2027-02'], 'November is gone by');
+    assert.deepEqual(await meiAsked(), ['2026-12', '2027-02'], 'November is gone by');
     setNow(new Date('2027-03-15T10:00:00+08:00'));
     await ask('2027-04', '2027-04');
-    assert.deepEqual(await asked(), ['2027-04', '2027-04'], 'all of the last is gone by');
+    assert.deepEqual(await meiAsked(), ['2027-04', '2027-04'], 'all of the last is gone by');
   });
 
   test('one month is said once, in their language', async () => {
@@ -102,7 +122,7 @@ describe('通知同工填 (askUnavailable)', () => {
 });
 
 describe('再通知 (remindUnavailable)', () => {
-  test('one push again to those told who are still here and have not sent since', async () => {
+  test('one push again to those still here who have not sent the months shown', async () => {
     await church();
     await seedChurch('C1', { yu: 'staff' }, { name: '恩典堂' });
     await db.doc('churches/C1/members/yu').update({ zones: [{ serviceType: 'sunday', duties: ['招待'] }] });
@@ -112,60 +132,60 @@ describe('再通知 (remindUnavailable)', () => {
     await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
     await db.doc('churches/C1/members/yu').delete();
     const { messaging, sent } = fakePush();
-    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday' });
+    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
     assert.deepEqual(r, { people: 1 });
     assert.deepEqual(sent.flatMap((p) => p.tokens.map((t) => [t, p.body])), [['tok-hao', '請填 12 月到 1 月不能服事的日子']]);
   });
 
-  test('who changed their days since counts as answered too, not who changed them before', async () => {
+  test('more months than were sent: who sent only some is reminded of the rest', async () => {
     await church();
-    await saveUnavailableDays(deps, caller('hao'), { churchId: 'C1', spans: [] });
+    const first = fakePush();
+    await askUnavailable({ ...deps, messaging: first.messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    const { messaging, sent } = fakePush();
+    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-03' });
+    assert.deepEqual(r, { people: 2 });
+    assert.deepEqual(sent.flatMap((p) => p.tokens.map((t) => [t, p.body])).sort(), [
+      ['tok-hao', '請填 12 月到 3 月不能服事的日子'],
+      ['tok-mei', '請填 2 月到 3 月不能服事的日子'],
+    ]);
+    assert.deepEqual(await meiAsked(), ['2027-02', '2027-03']);
+  });
+
+  test('changing their days is not sending them', async () => {
+    await church();
     const first = fakePush();
     await askUnavailable({ ...deps, messaging: first.messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
     await saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [{ from: '2026-12-13', to: '2026-12-13' }] });
-    const { messaging, sent } = fakePush();
-    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday' });
-    assert.deepEqual(r, { people: 1 });
-    assert.deepEqual(sent.flatMap((p) => p.tokens), ['tok-hao']);
+    const { messaging } = fakePush();
+    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
+    assert.deepEqual(r, { people: 2 });
   });
 
-  test('another who arranges the service and was told presses it: not reminded themself', async () => {
+  test('another who arranges the service presses it: not reminded themself', async () => {
     await church();
-    const first = fakePush();
-    await askUnavailable({ ...deps, messaging: first.messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
     await db.doc('churches/C1/members/mei').update({ leadTypes: ['sunday'] });
     const { messaging, sent } = fakePush();
-    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('mei'), { churchId: 'C1', serviceId: 'sunday' });
-    assert.deepEqual(r, { people: 1 });
-    assert.deepEqual(sent.flatMap((p) => p.tokens), ['tok-hao']);
+    const r = await remindUnavailable({ ...deps, messaging, appUrl }, caller('mei'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-01' });
+    assert.deepEqual(r, { people: 2 });
+    assert.deepEqual(sent.flatMap((p) => p.tokens).sort(), ['tok-hao', 'tok-lead']);
   });
 
-  test('only who arranges the service, and only once asked', async () => {
+  test('only who arranges the service, and only for months in order', async () => {
     await church();
     const { messaging } = fakePush();
     const remind = (uid: string, data: Record<string, unknown> = {}) =>
-      remindUnavailable({ ...deps, messaging, appUrl }, caller(uid), { churchId: 'C1', serviceId: 'sunday', ...data });
-    await rejectsWith(remind('lead'), 'unknown');
-    await askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2026-12' });
+      remindUnavailable({ ...deps, messaging, appUrl }, caller(uid), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2026-12', ...data });
     await rejectsWith(remind('mei'), 'permissionDenied');
     await rejectsWith(remind('lead', { serviceId: 'youth' }), 'permissionDenied');
+    await rejectsWith(remind('lead', { from: '2027-01' }), 'unknown');
+    await rejectsWith(remind('lead', { to: undefined }), 'unknown');
     await rejectsWith(remind('lead', { extra: 1 }), 'unknown');
-  });
-
-  test('an ask from before whom it told was kept has nobody to tell again', async () => {
-    await church();
-    const { messaging, sent } = fakePush();
-    await db.doc('churches/C1/unavailableAsks/sunday').set({ at: new Date(), by: 'lead', from: '2026-12', to: '2026-12' });
-    await rejectsWith(
-      remindUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday' }),
-      'unknown',
-    );
-    assert.deepEqual(sent, []);
   });
 });
 
 describe('送出 (sendUnavailableDays)', () => {
-  test('says when, keeping the days and what was asked; saving the days keeps when too', async () => {
+  test('says when and through which month, keeping the days and what was asked', async () => {
     await church();
     const { messaging } = fakePush();
     await saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [{ from: '2026-12-20', to: '2026-12-20', note: '' }] });
@@ -174,10 +194,30 @@ describe('送出 (sendUnavailableDays)', () => {
     await saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [] });
     const mei = await db.doc('churches/C1/unavailable/mei').get();
     assert.ok(mei.get('sentAt'));
+    assert.equal(mei.get('sentThrough'), '2026-12');
     assert.equal(mei.get('asked.from'), '2026-12');
     assert.deepEqual(mei.get('spans'), []);
     await rejectsWith(sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', extra: 1 }), 'unknown');
     await rejectsWith(sendUnavailableDays(deps, caller('stranger'), { churchId: 'C1' }), 'permissionDenied');
+  });
+
+  test('through the later of the months last asked and those sent before', async () => {
+    await church();
+    const ref = db.doc('churches/C1/unavailable/mei');
+    await ref.set({ sentThrough: '2027-03', asked: { at: new Date(), from: '2026-12', to: '2027-01' } });
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    assert.equal((await ref.get()).get('sentThrough'), '2027-03');
+    await ref.set({ asked: { at: new Date(), from: '2027-04', to: '2027-05' } }, { merge: true });
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    assert.equal((await ref.get()).get('sentThrough'), '2027-05');
+  });
+
+  test('never asked: sent, through no month', async () => {
+    await church();
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    const mei = await db.doc('churches/C1/unavailable/mei').get();
+    assert.ok(mei.get('sentAt'));
+    assert.equal(mei.get('sentThrough'), undefined);
   });
 });
 
@@ -215,4 +255,34 @@ test('leaving the church takes their 不能服事的日子 with them', async () 
   const cal = { ...deps, secretKey: '', google: memoryGoogle().google, config: { clientId: '', clientSecret: '', redirectUri: '', appUrl, tokenKey: '' } };
   await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', mei, 'mei');
   assert.equal((await db.doc('churches/C1/unavailable/mei').get()).exists, false);
+});
+
+test('the backfill: who sent at or after a service was last asked has sent through its months', async () => {
+  await church();
+  const at = new Date('2026-11-10T10:00:00+08:00');
+  const [before, after] = [new Date('2026-11-09T10:00:00+08:00'), new Date('2026-11-11T10:00:00+08:00')];
+  await db.doc('churches/C1/unavailableAsks/sunday').set({ at, by: 'lead', from: '2026-12', to: '2027-01', told: ['mei', 'hao', 'lin', 'yu'] });
+  await db.doc('churches/C1/unavailableAsks/youth').set({ at, by: 'lead', from: '2026-12', to: '2027-03', told: ['lin'] });
+  await db.doc('churches/C1/unavailable/mei').set({ sentAt: at });
+  await db.doc('churches/C1/unavailable/hao').set({ sentAt: before });
+  await db.doc('churches/C1/unavailable/lin').set({ sentAt: after });
+  await db.doc('churches/C1/unavailable/lead').set({ sentAt: after });
+  const marked = await backfillSentThrough(db, ['C1'], false);
+  assert.deepEqual(marked.map((m) => [m.uid, m.month]).sort(), [['lin', '2027-03'], ['mei', '2027-01']]);
+  assert.equal((await db.doc('churches/C1/unavailable/mei').get()).get('sentThrough'), undefined, 'a preview writes nothing');
+  await backfillSentThrough(db, ['C1']);
+  const through = async (uid: string) => (await db.doc(`churches/C1/unavailable/${uid}`).get()).get('sentThrough');
+  assert.deepEqual(await Promise.all(['mei', 'hao', 'lin', 'lead'].map(through)), ['2027-01', undefined, '2027-03', undefined]);
+  assert.deepEqual(await backfillSentThrough(db, ['C1']), [], 'once is enough');
+});
+
+test('the backfill also goes by what each was last asked, stretched past a service', async () => {
+  await church();
+  const at = new Date('2026-11-10T10:00:00+08:00');
+  const after = new Date('2026-11-11T10:00:00+08:00');
+  await db.doc('churches/C1/unavailableAsks/sunday').set({ at, by: 'lead', from: '2026-12', to: '2027-01', told: ['mei', 'hao'] });
+  await db.doc('churches/C1/unavailable/mei').set({ sentAt: after, asked: { at, from: '2026-12', to: '2027-03' } });
+  await db.doc('churches/C1/unavailable/hao').set({ sentAt: at, asked: { at: after, from: '2027-02', to: '2027-02' } });
+  const marked = await backfillSentThrough(db, ['C1'], false);
+  assert.deepEqual(marked.map((m) => [m.uid, m.month]).sort(), [['hao', '2027-01'], ['mei', '2027-03']]);
 });

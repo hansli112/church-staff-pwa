@@ -372,10 +372,10 @@ class RosterActions {
     return told;
   }
 
-  /// 再通知 (#91) for [type]: those its last 通知同工填 told who have not sent
-  /// theirs. How many.
-  Future<int> remindUnavailable(String type) async {
-    final told = await _data.remindUnavailable(type);
+  /// 再通知 (#91) for [type], from 誰填了 for the months of [from] to [to]:
+  /// those on the lists who have not sent theirs through [to]. How many.
+  Future<int> remindUnavailable(String type, {required Day from, required Day to}) async {
+    final told = await _data.remindUnavailable(type, from: from, to: to);
     _ref.read(telemetryProvider).logEvent('unavailable_remind', {'people': told});
     return told;
   }

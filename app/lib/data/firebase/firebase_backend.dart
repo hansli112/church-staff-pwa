@@ -1165,15 +1165,11 @@ class _FirestoreUnavailable implements UnavailableData {
   }
 
   @override
-  Stream<UnavailableRound?> round(String serviceType) => _latestOfBoth(
-    _c._col('unavailableAsks').doc(serviceType).live(),
-    _c._col('unavailable').live(),
-    // Answered: sent, or their days changed since (answeredAt).
-    (ask, everyone) => unavailableRoundFromJson(ask.data(), {
-      for (final d in everyone.docs)
-        d.id: answeredAt((d.data()['sentAt'] as Timestamp?)?.toDate(), (d.data()['updatedAt'] as Timestamp?)?.toDate()),
-    }),
-  ).translated();
+  Stream<Map<String, Day>> sentThrough() => _c
+      ._col('unavailable')
+      .live()
+      .map((snap) => {for (final d in snap.docs) d.id: ?sentThroughFromJson(d.data())})
+      .translated();
 }
 
 /// [SwapData] of a [FirestoreChurchData].

@@ -3621,11 +3621,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$dateに依頼';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '未入力・$count人';
   }
@@ -3638,6 +3633,16 @@ class L10nJa extends L10n {
   @override
   String planAskDaysOff(String days) {
     return '$days は不可';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '$monthまで入力済み';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '$monthまで入力済み・$days は不可';
   }
 
   @override

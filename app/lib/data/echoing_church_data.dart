@@ -947,7 +947,7 @@ class _CountedUnavailable implements UnavailableData {
   Stream<UnavailableAsked?> askedOfMe() => _inner.askedOfMe();
 
   @override
-  Stream<UnavailableRound?> round(String serviceType) => _inner.round(serviceType);
+  Stream<Map<String, Day>> sentThrough() => _inner.sentThrough();
 }
 
 ServiceSettings _withService(ServiceSettings settings, Service after) =>

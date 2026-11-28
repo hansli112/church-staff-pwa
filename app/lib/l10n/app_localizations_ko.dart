@@ -3619,11 +3619,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$date 요청';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '아직 안 함 · $count명';
   }
@@ -3636,6 +3631,16 @@ class L10nKo extends L10n {
   @override
   String planAskDaysOff(String days) {
     return '$days 불가';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '$month까지 입력';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '$month까지 입력 · $days 불가';
   }
 
   @override

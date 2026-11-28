@@ -167,17 +167,10 @@ class MemoryBackend implements Backend {
   /// 不能服事的日子 (#91) per church, by uid.
   final unavailable = <String, Map<String, UnavailableDays>>{};
 
-  /// 通知同工填 (#91) per church, by service: when last asked, the months
-  /// asked for, and whom it told.
-  final unavailableAsks = <String, Map<String, ({DateTime at, Day from, Day to, List<String> told})>>{};
-
-  /// What 通知同工填 (#91) asked of each, per church, by uid; and when each
-  /// last sent theirs.
+  /// What 通知同工填 (#91) asked of each, per church, by uid; and the last
+  /// month each sent theirs through (sentThrough).
   final unavailableAsked = <String, Map<String, ({DateTime at, Day from, Day to})>>{};
-  final unavailableSentAt = <String, Map<String, DateTime>>{};
-
-  /// When each last changed their 不能服事的日子 (updatedAt), by church.
-  final unavailableChangedAt = <String, Map<String, DateTime>>{};
+  final unavailableSentThrough = <String, Map<String, Day>>{};
 
   /// 找人代／交換 (#92) per church, by id, and when each was taken.
   final swapRequests = <String, Map<String, SwapRequest>>{};

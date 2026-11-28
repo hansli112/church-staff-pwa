@@ -563,9 +563,8 @@ service cloud.firestore {
       // (`spans`, each {from, to, note}). Whoever arranges rosters reads
       // them; the member writes their own through saveUnavailableDays,
       // which checks inside the list as rules cannot, and sends them
-      // through sendUnavailableDays (sentAt). 請同工填's last ask per
-      // service (unavailableAsks/{type}: at, by, from, to, told) and what it
-      // asked of each (asked) are the backend's too.
+      // through sendUnavailableDays (sentAt, and sentThrough: the last month
+      // sent). What 請同工填 asked of each (asked) is the backend's too.
       match /unavailable/{uid} {
         allow read: if (isSelf(uid) && isMember(cid)) || arrangesRosters(cid);
       }
@@ -595,10 +594,6 @@ service cloud.firestore {
           || isMember(cid)
             && (request.auth.uid in resource.data.get('people', [])
               || request.auth.uid in resource.data.get('invited', []));
-      }
-
-      match /unavailableAsks/{type} {
-        allow read: if arrangesRosters(cid);
       }
 
       // 分享成圖片's last picture of a service's month (2026-11-28), which

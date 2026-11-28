@@ -88,42 +88,42 @@ void main() {
     expect(unavailableAmong(const UnavailableDays(), days), isEmpty);
   });
 
-  test('an answer since the ask: sent, or the days changed, whichever is later', () {
-    final at = DateTime.utc(2026, 11, 20, 9);
-    expect(answeredAt(null, null), isNull);
-    expect(answeredAt(at, null), at);
-    expect(answeredAt(null, at), at);
-    expect(answeredAt(at, at.add(const Duration(hours: 1))), at.add(const Duration(hours: 1)));
-    expect(answeredAt(at.add(const Duration(hours: 1)), at), at.add(const Duration(hours: 1)));
+  test('sent through a month fills the months up to it, not one after', () {
+    expect(filledThrough(Day(2027, 1, 1), Day(2027, 1, 1)), isTrue);
+    expect(filledThrough(Day(2027, 3, 1), Day(2027, 1, 1)), isTrue);
+    expect(filledThrough(Day(2027, 1, 1), Day(2027, 3, 1)), isFalse);
+    expect(filledThrough(null, Day(2027, 1, 1)), isFalse);
   });
 
-  test('asked of me: sent only from the moment asked on; waiting until the last month asked is over', () {
+  test('asked of me: sent once sent through the last month asked; waiting until it is over', () {
     final at = DateTime.utc(2026, 11, 20, 9);
     final asked = UnavailableAsked(at: at, from: Day(2026, 12, 1), to: Day(2027, 1, 1));
     expect(asked.waitingOn(_nov(23)), isTrue);
-    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentAt: at).sent, isTrue);
-    final before = UnavailableAsked(
-      at: at,
-      from: asked.from,
-      to: asked.to,
-      sentAt: at.subtract(const Duration(seconds: 1)),
-    );
-    expect(before.sent, isFalse, reason: 'sent for an earlier ask');
+    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: asked.to).sent, isTrue);
+    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: Day(2027, 3, 1)).sent, isTrue);
+    final some = UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: Day(2026, 12, 1));
+    expect(some.sent, isFalse, reason: 'only December sent');
+    expect(some.waitingOn(_nov(23)), isTrue);
     expect(asked.waitingOn(Day(2027, 1, 31)), isTrue);
     expect(asked.waitingOn(Day(2027, 2, 1)), isFalse);
   });
 
-  test('a round waits on whom it told and has not sent, in the order told', () {
-    final round = UnavailableRound(
-      at: DateTime.utc(2026, 11, 20),
+  test('who filled the months: sent through the last; who sent some of them waits after who sent none', () {
+    const mei = Member(uid: 'mei', name: '李美玉');
+    const hao = Member(uid: 'hao', name: '林豪佳');
+    const yu = Member(uid: 'yu', name: '高宇軒');
+    const lin = Member(uid: 'lin', name: '小林');
+    const zhi = Member(uid: 'zhi', name: '張志明');
+    final fill = whoFilled(
+      const [mei, hao, yu, lin, zhi],
+      {'mei': Day(2027, 1, 1), 'hao': Day(2027, 3, 1), 'lin': Day(2027, 4, 1), 'zhi': Day(2026, 11, 1)},
       from: Day(2026, 12, 1),
-      to: Day(2026, 12, 1),
-      told: const ['mei', 'hao', 'yu'],
-      sent: const {'hao'},
+      to: Day(2027, 3, 1),
     );
-    expect(round.waiting, ['mei', 'yu']);
-    expect(round.currentOn(Day(2026, 12, 31)), isTrue);
-    expect(round.currentOn(Day(2027, 1, 1)), isFalse);
+    expect(fill.waiting, [yu, zhi, mei], reason: 'zhi sent only before the months');
+    expect(fill.partly, {'mei': Day(2027, 1, 1)});
+    expect(fill.filled, [hao, lin]);
+    expect(whoFilled(const [mei], const {}, from: Day(2026, 12, 1), to: Day(2026, 12, 1)).waiting, [mei]);
   });
 
   test("the weekdays dimmed: those none of one's services meet on; none for one in no service", () {

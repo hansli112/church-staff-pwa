@@ -388,16 +388,16 @@ abstract interface class UnavailableData {
   /// [TextLimits.unavailableNote] characters.
   Future<void> saveMine(UnavailableDays days);
 
-  /// Keeps that the caller sent theirs now (送出, or 都可以服事): it answers
-  /// what they were asked so far.
+  /// Keeps that the caller sent theirs now (送出, or 都可以服事): through
+  /// the last month they were asked, or any later they sent through before.
   Future<void> send();
 
-  /// What 通知同工填 asked of the caller, if ever, and when they last sent.
+  /// What 通知同工填 asked of the caller, if ever, and how far they sent.
   Stream<UnavailableAsked?> askedOfMe();
 
-  /// [serviceType]'s last 通知同工填, if ever, with who has sent since: for
-  /// whoever arranges rosters.
-  Stream<UnavailableRound?> round(String serviceType);
+  /// The last month each sent theirs through (the first of it), by uid, of
+  /// those who ever did: for whoever arranges rosters (誰填了).
+  Stream<Map<String, Day>> sentThrough();
 }
 
 /// 找人代／交換 (#92). Asking and answering are [ChurchCall]s.

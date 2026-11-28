@@ -367,8 +367,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final type = _type;
     final some = !ref.watch(arrangesProvider(type)).all;
     final canAsk = _askedToFill(type).isNotEmpty;
-    // Read ahead, for the months' sheet to say.
-    ref.watch(unavailableRoundProvider(type));
+    // Read ahead, for the months' sheet to say who has filled them.
+    ref.watch(unavailableSentThroughProvider);
     return PopupMenuButton<String>(
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: const Icon(Symbols.more_horiz_rounded),
@@ -402,16 +402,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
   /// 通知同工填 (#91): which months, the months from [from] (the table's
   /// first) in a grid by year, each 已排好 marked; it opens on the first
-  /// not arranged, and a tap after it ends the months. Under the last ask
-  /// while its months last, which opens who has not sent theirs; then,
-  /// asked first as it cannot be taken back, one push each.
+  /// not arranged, and a tap after it ends the months. Above them, for the
+  /// months picked, how many have not sent theirs through the last, which
+  /// opens 誰填了; then, asked first as it cannot be taken back, one push
+  /// each to those.
   Future<void> _askUnavailable(String type, Day from) async {
     final l10n = L10n.of(context);
     final today = ref.read(todayProvider);
-    final round = ref.read(unavailableRoundProvider(type)).value;
-    // Its months not all gone by, and someone told still here.
-    final last = round != null && round.currentOn(today) && _stillHere(round.told).isNotEmpty ? round : null;
-    final waiting = last == null ? 0 : _stillHere(last.waiting).length;
     final ahead = monthsThroughNextYear(from, today: today);
     final choices = [for (var i = 0; i < ahead; i++) Day(from.year, from.month + i, 1)];
     final service = ref.read(servicesProvider).value?.byId(type);
@@ -425,28 +422,25 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           };
     final picked = await showAppSheet<(Day, Day)>(
       context,
-      builder: (context) => _AskMonths(
-        months: choices,
-        arranged: arranged,
-        first: choices.firstWhere((m) => !arranged.contains(m), orElse: () => choices.first),
-        round: last == null
-            ? null
-            : waiting == 0
-            ? l10n.planAskRoundDone(monthsLabel(l10n, last.from, last.to))
-            : l10n.planAskRound(monthsLabel(l10n, last.from, last.to), waiting),
-        onRound: () {
-          Navigator.pop(context);
-          _showRound(type);
-        },
+      builder: (context) => Consumer(
+        builder: (context, ref, _) => _AskMonths(
+          months: choices,
+          arranged: arranged,
+          first: choices.firstWhere((m) => !arranged.contains(m), orElse: () => choices.first),
+          fill: _filling(ref, type),
+          onRound: (start, end) {
+            Navigator.pop(context);
+            _showRound(type, start, end);
+          },
+        ),
       ),
     );
     if (picked == null || !mounted) return;
     final (start, to) = picked;
-    final months = monthsLabel(l10n, start, to);
-    final count = _askedToFill(type).length;
+    final count = _filling(ref, type, watch: false)(start, to).waiting.length;
     final ok = await confirmAction(
       context,
-      title: l10n.planAskConfirm(count, months),
+      title: l10n.planAskConfirm(count, monthsLabel(l10n, start, to)),
       action: l10n.planAskSend,
       cancel: l10n.cancel,
     );
@@ -474,28 +468,31 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     }
   }
 
-  /// Those of [uids] still in the church, in that order.
-  List<Member> _stillHere(Iterable<String> uids) {
-    final members = {for (final m in ref.read(membersProvider).value ?? const <Member>[]) m.uid: m};
-    return [for (final uid in uids) ?members[uid]];
+  /// 誰填了 (#91) of [type] for some months: of whom 通知同工填 tells now,
+  /// who has sent theirs through the last; read through [ref], watched
+  /// unless not [watch].
+  static UnavailableFill Function(Day from, Day to) _filling(WidgetRef ref, String type, {bool watch = true}) {
+    final me = (watch ? ref.watch(meProvider) : ref.read(meProvider)).value;
+    final members = (watch ? ref.watch(membersProvider) : ref.read(membersProvider)).value ?? const <Member>[];
+    final arranges = watch ? ref.watch(arrangesProvider(type)) : ref.read(arrangesProvider(type));
+    final asked = me == null ? const <Member>[] : askedToFill(members, type, arranges, me.uid);
+    final through =
+        (watch ? ref.watch(unavailableSentThroughProvider) : ref.read(unavailableSentThroughProvider)).value ??
+        const <String, Day>{};
+    return (from, to) => whoFilled(asked, through, from: from, to: to);
   }
 
-  /// [type]'s last 通知同工填 (#91): who has not answered and who has, by
-  /// name, each with the days asked this service meets on they cannot
-  /// serve; 再通知 tells those yet to again.
-  Future<void> _showRound(String type) async {
+  /// 誰填了 (#91) for [type]'s months [from] to [to]: who has not sent theirs
+  /// through [to] and who has, by name, each with the days of the months
+  /// this service meets on they cannot serve, and how far one who sent some
+  /// of them did; 再通知 tells those yet to again.
+  Future<void> _showRound(String type, Day from, Day to) async {
     final l10n = L10n.of(context);
     final remind = await showAppSheet<bool>(
       context,
       builder: (context) => Consumer(
         builder: (context, ref, _) {
-          final round = ref.watch(unavailableRoundProvider(type)).value;
-          final members = ref.watch(membersProvider).value ?? const <Member>[];
-          if (round == null) return const SizedBox.shrink();
-          final here = {for (final m in members) m.uid: m};
-          final waiting = [for (final uid in round.waiting) ?here[uid]];
-          final filled = [for (final uid in round.sent) ?here[uid]];
-          final c = AppColors.of(context);
+          final fill = _filling(ref, type)(from, to);
           // The days asked this service meets on, as the table has them.
           final service = ref.watch(servicesProvider).value?.byId(type);
           final days = service == null
@@ -505,25 +502,28 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                     service: service,
                     saved: ref.watch(savedRostersProvider).value ?? const <Roster>[],
                     today: ref.watch(todayProvider),
-                    month: round.from,
-                    months: (round.to.year - round.from.year) * 12 + round.to.month - round.from.month + 1,
+                    month: from,
+                    months: (to.year - from.year) * 12 + to.month - from.month + 1,
                   ))
                     ...m.days,
                 ];
           final everyone = ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
-          // Under each name, which of them they cannot serve on; 都可以 for
-          // one who answered with none.
-          String? daysOff(Member m, {required bool answered}) {
+          // Under each name, which of them they cannot serve on, after how
+          // far one who sent some did; 都可以 for one who sent all with none.
+          String? daysOff(Member m, {required bool filled}) {
             final off = unavailableAmong(everyone[m.uid] ?? const UnavailableDays(), days);
-            if (off.isEmpty) return answered ? l10n.planAskAllFree : null;
-            return l10n.planAskDaysOff(
-              off
-                  .map((d) {
-                    final day = DateFormat.Md().format(d.day.midnight);
-                    return d.note.isEmpty ? day : l10n.planAskDayNote(day, d.note);
-                  })
-                  .join(l10n.listSeparator),
-            );
+            final list = off
+                .map((d) {
+                  final day = DateFormat.Md().format(d.day.midnight);
+                  return d.note.isEmpty ? day : l10n.planAskDayNote(day, d.note);
+                })
+                .join(l10n.listSeparator);
+            if (fill.partly[m.uid] case final through?) {
+              final month = monthsLabel(l10n, through, through);
+              return off.isEmpty ? l10n.planAskPartly(month) : l10n.planAskPartlyDaysOff(month, list);
+            }
+            if (off.isEmpty) return filled ? l10n.planAskAllFree : null;
+            return l10n.planAskDaysOff(list);
           }
 
           return SafeArea(
@@ -537,30 +537,25 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          l10n.planAskRoundTitle(monthsLabel(l10n, round.from, round.to)),
+                          l10n.planAskRoundTitle(monthsLabel(l10n, from, to)),
                           style: AppText.headline,
                           textAlign: TextAlign.center,
                         ),
-                        Text(
-                          l10n.planAskRoundAt(DateFormat.MMMd().format(round.at)),
-                          style: AppText.footnote.copyWith(color: c.secondaryLabel),
-                          textAlign: TextAlign.center,
-                        ),
                         const SizedBox(height: Space.s),
-                        if (waiting.isNotEmpty)
+                        if (fill.waiting.isNotEmpty)
                           ListSection(
-                            header: l10n.planAskWaiting(waiting.length),
+                            header: l10n.planAskWaiting(fill.waiting.length),
                             children: [
-                              for (final m in waiting)
-                                ListRow(title: m.name, subtitle: daysOff(m, answered: false), chevron: false),
+                              for (final m in fill.waiting)
+                                ListRow(title: m.name, subtitle: daysOff(m, filled: false), chevron: false),
                             ],
                           ),
-                        if (filled.isNotEmpty)
+                        if (fill.filled.isNotEmpty)
                           ListSection(
-                            header: l10n.planAskFilledHeader(filled.length),
+                            header: l10n.planAskFilledHeader(fill.filled.length),
                             children: [
-                              for (final m in filled)
-                                ListRow(title: m.name, subtitle: daysOff(m, answered: true), chevron: false),
+                              for (final m in fill.filled)
+                                ListRow(title: m.name, subtitle: daysOff(m, filled: true), chevron: false),
                             ],
                           ),
                       ],
@@ -568,11 +563,11 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   ),
                 ),
                 // Always in reach, however many have filled theirs.
-                if (waiting.isNotEmpty)
+                if (fill.waiting.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
                     child: PrimaryButton(
-                      label: l10n.planAskRemind(waiting.length),
+                      label: l10n.planAskRemind(fill.waiting.length),
                       onPressed: () => Navigator.pop(context, true),
                     ),
                   ),
@@ -583,7 +578,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       ),
     );
     if (remind != true || !mounted) return;
-    await _tell(() => ref.read(rosterActionsProvider).remindUnavailable(type));
+    await _tell(() => ref.read(rosterActionsProvider).remindUnavailable(type, from: from, to: to));
   }
 
   /// 完成: what was changed here saved, then, with anyone to tell (put on
@@ -2383,15 +2378,19 @@ class _AskMonths extends StatefulWidget {
     required this.months,
     required this.arranged,
     required this.first,
-    required this.round,
+    required this.fill,
     required this.onRound,
   });
 
   final List<Day> months;
   final Set<Day> arranged;
   final Day first;
-  final String? round;
-  final VoidCallback onRound;
+
+  /// 誰填了 for the months picked.
+  final UnavailableFill Function(Day from, Day to) fill;
+
+  /// Opens 誰填了 for the months picked.
+  final void Function(Day from, Day to) onRound;
 
   @override
   State<_AskMonths> createState() => _AskMonthsState();
@@ -2418,6 +2417,8 @@ class _AskMonthsState extends State<_AskMonths> {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final end = _end ?? _start;
+    final months = monthsLabel(l10n, _start, end);
+    final waiting = widget.fill(_start, end).waiting.length;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2437,10 +2438,14 @@ class _AskMonthsState extends State<_AskMonths> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.round case final round?)
-                    ListSection(
-                      children: [ListRow(title: round, onTap: widget.onRound)],
-                    ),
+                  ListSection(
+                    children: [
+                      ListRow(
+                        title: waiting == 0 ? l10n.planAskRoundDone(months) : l10n.planAskRound(months, waiting),
+                        onTap: () => widget.onRound(_start, end),
+                      ),
+                    ],
+                  ),
                   for (final year in {for (final m in widget.months) m.year})
                     _MonthGrid(
                       year: year,
@@ -2460,8 +2465,9 @@ class _AskMonthsState extends State<_AskMonths> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
             child: PrimaryButton(
-              label: l10n.planAskNotifyMonths(monthsLabel(l10n, _start, end)),
-              onPressed: () => Navigator.pop(context, (_start, end)),
+              label: l10n.planAskNotifyMonths(months),
+              // Nobody yet to send them: nobody to tell.
+              onPressed: waiting == 0 ? null : () => Navigator.pop(context, (_start, end)),
             ),
           ),
         ],

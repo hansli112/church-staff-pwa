@@ -6310,12 +6310,6 @@ abstract class L10n {
   /// **'{months}不能服事的日子'**
   String planAskRoundTitle(String months);
 
-  /// No description provided for @planAskRoundAt.
-  ///
-  /// In zh, this message translates to:
-  /// **'{date}通知'**
-  String planAskRoundAt(String date);
-
   /// No description provided for @planAskWaiting.
   ///
   /// In zh, this message translates to:
@@ -6333,6 +6327,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{days} 不行'**
   String planAskDaysOff(String days);
+
+  /// Under a name yet to fill on the round sheet (planAskRoundTitle): they sent their days only through [month], a month of those asked
+  ///
+  /// In zh, this message translates to:
+  /// **'只填到 {month}'**
+  String planAskPartly(String month);
+
+  /// planAskPartly with the days they cannot serve (as planAskDaysOff)
+  ///
+  /// In zh, this message translates to:
+  /// **'只填到 {month}・{days} 不行'**
+  String planAskPartlyDaysOff(String month, String days);
 
   /// A day in planAskDaysOff with the reason given for it
   ///

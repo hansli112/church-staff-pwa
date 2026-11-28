@@ -395,17 +395,17 @@ final myUnavailableDaysProvider = StreamProvider<UnavailableDays>((ref) {
   return openChurch(ref).unavailable.of(uid);
 });
 
-/// What 通知同工填 (#91) asked of me, if ever, and when I last sent mine.
+/// What 通知同工填 (#91) asked of me, if ever, and how far I sent mine.
 final unavailableAskedProvider = StreamProvider<UnavailableAsked?>((ref) {
   if (ref.watch(uidProvider) == null) return Stream.value(null);
   return openChurch(ref).unavailable.askedOfMe();
 });
 
-/// [serviceType]'s last 通知同工填 (#91), with who has sent since. Only for
-/// those who arrange rosters.
-final unavailableRoundProvider = StreamProvider.autoDispose.family<UnavailableRound?, String>((ref, serviceType) {
-  if (!ref.watch(_arrangesRostersProvider)) return Stream.value(null);
-  return openChurch(ref).unavailable.round(serviceType);
+/// The last month each sent their 不能服事的日子 through (#91), by uid: 誰填了.
+/// Only for those who arrange rosters; nobody's for others.
+final unavailableSentThroughProvider = StreamProvider.autoDispose<Map<String, Day>>((ref) {
+  if (!ref.watch(_arrangesRostersProvider)) return Stream.value(const {});
+  return openChurch(ref).unavailable.sentThrough();
 });
 
 /// Everyone's 不能服事的日子 (#91), by uid. Only for those who arrange
