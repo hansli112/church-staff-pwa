@@ -209,7 +209,8 @@ describe('push', () => {
 
 describe('waiting for the editing to settle', () => {
   const at = (iso: string) => setNow(new Date(iso));
-  const held = async () => (await db.collection('heldPushes').get()).docs.map((x) => x.data());
+  // The people's: those for who oversees the day are rosterOversight.test.ts's.
+  const held = async () => (await db.collection('heldPushes').get()).docs.map((x) => x.data()).filter((x) => x.role !== 'overseer');
   const send = () => sendHeldPushes(triggerDeps());
 
   test('15 minutes after the last change, an hour after the first at most; to 7:00 when that is at night', () => {
@@ -351,7 +352,8 @@ describe('waiting for the editing to settle', () => {
 
 describe('quiet hours', () => {
   const at = (iso: string) => setNow(new Date(iso));
-  const held = async () => (await db.collection('heldPushes').get()).docs.map((x) => x.data());
+  // The people's: those for who oversees the day are rosterOversight.test.ts's.
+  const held = async () => (await db.collection('heldPushes').get()).docs.map((x) => x.data()).filter((x) => x.role !== 'overseer');
 
   test('from 22:00 to 7:00 on the church\'s clock, until 7:00', () => {
     const until = (iso: string, zone = 'Asia/Taipei') => quietUntil(zone, new Date(iso))?.toISOString() ?? null;

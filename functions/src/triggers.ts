@@ -3,17 +3,20 @@ import type { Storage } from 'firebase-admin/storage';
 
 import { CHURCH_ID, isChurchOpen } from './access.js';
 import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
-import { runEach, type Deps } from './common.js';
+import { runEach, strings, type Deps } from './common.js';
 import { leaveFamilies } from './family.js';
 import { identitiesOf, identitiesWrite, renamedDuty, sameIdentity, type Identity } from './identities.js';
-import type { NamedIdentity } from './languages.js';
+import type { NamedIdentity, Words } from './languages.js';
 import { ministriesOf } from './ministries.js';
 import { forgetNotificationsFrom } from './notificationList.js';
 import { ICON_FILES, iconStoragePath, makeIcons } from './icons.js';
 import { personName } from './limits.js';
+import { overseersIn } from './overseers.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { loggable } from './redact.js';
 import { renameInChurch } from './renames.js';
+import { rosterDay, serviceNames } from './rosters.js';
+import { dateKeyIn, timeZoneOf } from './timeZones.js';
 
 /**
  * Who made a Firestore write, from a trigger's auth context: the uid of a
@@ -85,10 +88,13 @@ export async function syncProfileName(
 
 /**
  * When someone leaves a church on their own (their own uid deleted the
- * doc, not an admin), tell the church's admins.
+ * doc, not an admin), tell the church's admins (同工退出, `memberLeft`),
+ * and who oversees the services they were in and the days they are still
+ * on (overseers.ts: 行政, those services' 負責人 and 牧者, an event's
+ * group's; `rosterOversight`): which days from today, when any.
  */
 export async function onMemberLeft(
-  deps: PushDeps,
+  deps: PushDeps & Pick<Deps, 'now'>,
   cid: string,
   member: DocumentSnapshot,
   deletedBy: string | undefined,
@@ -96,12 +102,51 @@ export async function onMemberLeft(
   if (!deletedBy || deletedBy !== member.id) return 0;
   const church = await deps.db.doc(`churches/${cid}`).get();
   if (!isChurchOpen(church)) return 0;
-  const name = member.get('name') as string | undefined;
-  return notifyMembers(deps, cid, await adminUids(deps.db, cid), 'memberLeft', (w) => ({
+  const name = (member.get('name') as string | undefined) || null;
+  const today = dateKeyIn(timeZoneOf(church), deps.now());
+  const rosters = deps.db.collection(`churches/${cid}/rosters`);
+  // An event's roster under way since before today too.
+  const [ahead, ongoing, services] = await Promise.all([
+    rosters.where('dateKey', '>=', today).get(),
+    rosters.where('endDateKey', '>=', today).get(),
+    serviceNames(deps, cid),
+  ]);
+  const docs = new Map([...ahead.docs, ...ongoing.docs].map((r) => [r.id, r]));
+  const days = [...docs.values()]
+    .map((r) => ({ r, day: rosterDay(r) }))
+    .filter(({ day }) => day && !day.cancelled && day.holders.has(member.id))
+    .sort((a, b) => a.day!.dateKey.localeCompare(b.day!.dateKey));
+  // Each service (or event) once, its days in order.
+  const serving = new Map<string, [string, string[]]>();
+  for (const { day } of days) {
+    const key = day!.event ? `ev:${day!.event.id}` : `service:${day!.serviceId}`;
+    const [, keys] = serving.get(key) ?? [day!.name(services), []];
+    serving.set(key, [day!.name(services), [...keys, day!.dateKey]]);
+  }
+  const zones = (member.get('zones') as { serviceType?: unknown }[] | undefined) ?? [];
+  const theirs = new Set([
+    ...strings(member.get('zoneTypes')),
+    ...zones.map((z) => z?.serviceType).filter((t): t is string => typeof t === 'string'),
+    ...days.flatMap(({ day }) => (day!.serviceId ? [day!.serviceId] : [])),
+  ]);
+  const overseen = [
+    // The admins and 行政, whatever they were in.
+    { serviceId: null, group: '' },
+    ...[...theirs].map((serviceId) => ({ serviceId })),
+    ...days.flatMap(({ r, day }) => (day!.serviceId ? [] : [{ serviceId: null, group: (r.get('group') as string | undefined) ?? '' }])),
+  ];
+  const overseers = new Set<string>();
+  for (const of of overseen) {
+    for (const [uid, sight] of await overseersIn(deps, cid, of)) if (sight === 'all') overseers.add(uid);
+  }
+  const admins = await adminUids(deps.db, cid);
+  const message = (w: Words) => ({
     title: church.get('name') as string,
-    body: w.memberLeft(name || null),
+    body: serving.size ? w.memberLeftServing(name, [...serving.values()]) : w.memberLeft(name),
     link: '/me/members',
-  }));
+  });
+  return (await notifyMembers(deps, cid, admins, 'memberLeft', message))
+    + (await notifyMembers(deps, cid, [...overseers].filter((u) => !admins.includes(u) && u !== member.id), 'rosterOversight', message));
 }
 
 /**

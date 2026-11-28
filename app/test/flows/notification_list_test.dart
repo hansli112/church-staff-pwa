@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/features/me/notifications_screen.dart';
@@ -174,5 +175,41 @@ void main() {
     await tester.tap(find.byTooltip('通知設定'));
     await settle(tester);
     expect(find.byType(NotificationsScreen), findsOneWidget);
+  });
+
+  testWidgets('what who oversees the rosters hears: a day changed, line by line; one who left as 同工退出', (tester) async {
+    final b = seededChurch(as: staffMei);
+    for (final (id, body, link, ago) in [
+      (
+        'edited',
+        '「李柏嘉」改了 12/20 主日崇拜\n音控「林京彧」→「李柏嘉」\n投影 排進「周子洪」',
+        '/rosters/sunday/2026-12-20',
+        const Duration(minutes: 15),
+      ),
+      ('left', '「陳志明」退出了教會，還排在 12/6、12/20 主日崇拜', '/me/members', const Duration(hours: 2)),
+    ]) {
+      b.addNotification(
+        'mei',
+        NotificationItem(
+          id: id,
+          churchId: 'grace',
+          kind: NotificationKind.rosterOversight,
+          title: '恩典堂',
+          body: body,
+          link: link,
+          at: testNow.subtract(ago),
+        ),
+      );
+    }
+    await pumpApp(
+      tester,
+      b,
+      overrides: [pushServiceProvider.overrideWithValue(FakePush(state: PushPermission.granted))],
+    );
+    await _openList(tester);
+    expect(findShownContaining('「李柏嘉」改了 12/20 主日崇拜'), findsOneWidget);
+    expect(findShownContaining('投影 排進「周子洪」'), findsOneWidget);
+    expect(find.byIcon(Symbols.edit_calendar_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.person_remove_rounded), findsOneWidget);
   });
 }

@@ -155,6 +155,9 @@ class Zone {
 }
 
 /// Kinds of push notification a member can turn off per church.
+/// [rosterOversight] is what who oversees a roster hears (admins, 行政, the
+/// service's 負責人 and 牧者, the duty's 負責人): its 服事表異動, a
+/// 找人代／交換 on it, someone on it leaving; not yet a switch in 設定 → 通知.
 enum NotificationKind {
   reminder,
   rosterChange,
@@ -165,6 +168,7 @@ enum NotificationKind {
   swap,
   memberJoined,
   family,
+  rosterOversight,
 }
 
 /// When a member is reminded of their duties: Monday of the week's duties

@@ -15,7 +15,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 import { churchAccess } from './access.js';
 import { DAY_MS, fail, record, strings, type Caller, type Deps } from './common.js';
 import type { Words } from './languages.js';
-import { powersOf } from './powers.js';
+import { overseersIn, sees } from './overseers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { quietUntil } from './rosterChange.js';
 import { duties as dutiesOf, names, serviceNames } from './rosters.js';
@@ -102,20 +102,6 @@ export function stillHolds(kind: SwapKind, duty: string, from: string, to: strin
   return !!to && onDuty(other, duty, to) && !onDuty(list, duty, to) && !onDuty(other, duty, from);
 }
 
-/**
- * Who hears a request taken, or a cover nobody took: the service's 負責人
- * and 牧者 (`leadTypes`), and the duty's 負責人 (`leadDuties`); with
- * none, 行政 and the admins.
- */
-export function leadsOf(members: DocumentSnapshot[], serviceId: string, duty: string) {
-  const leads = members.filter((m) => {
-    const p = powersOf(m.data() ?? {});
-    return strings(m.get('leadTypes')).includes(serviceId) || p.ledDuties(serviceId).has(duty);
-  });
-  const who = leads.length > 0 ? leads : members.filter((m) => powersOf(m.data() ?? {}).inGroup('roster-editors'));
-  return who.map((m) => m.id);
-}
-
 const requests = (deps: Pick<Deps, 'db'>, cid: string) => deps.db.collection(`churches/${cid}/swapRequests`);
 
 const rosterOf = (deps: Pick<Deps, 'db'>, cid: string, rosterId: string) => deps.db.doc(`churches/${cid}/rosters/${rosterId}`);
@@ -138,10 +124,14 @@ async function readable(deps: Pick<Deps, 'db'>, cid: string, r: FirebaseFirestor
   });
 }
 
-/** The leads of [serviceId]'s [duty] in church [cid] now ([leadsOf]). */
+/**
+ * Who hears a request taken, or a cover nobody took, in church [cid] now:
+ * who oversees [duty] on [serviceId]'s days (overseers.ts), the admins,
+ * 行政, the service's 負責人 and 牧者, and the duty's 負責人 together.
+ */
 async function leadsFor(deps: Pick<Deps, 'db'>, cid: string, serviceId: string, duty: string) {
-  const members = await deps.db.collection(`churches/${cid}/members`).get();
-  return leadsOf(members.docs, serviceId, duty);
+  const overseers = await overseersIn(deps, cid, { serviceId }, [duty]);
+  return [...overseers].filter(([, sight]) => sees(sight, duty)).map(([uid]) => uid);
 }
 
 /**
@@ -195,12 +185,10 @@ async function sendRequest(deps: PushDeps, church: DocumentSnapshot, request: Do
       leadsFor(deps, church.id, r.serviceId, r.duty),
       rosterOf(deps, church.id, r.rosterId).get(),
     ]);
-    const told = [...new Set([...leads, ...servingOn(roster.get('duties'))])].filter((u) => u !== r.from);
-    return notifyMembers(deps, church.id, told, 'swap', (w) => ({
-      title,
-      body: w.cannotServe(say(w).day, say(w).line, r.fromName),
-      link: `/rosters/${r.serviceId}/${r.dateKey}`,
-    }));
+    const message = (w: Words) => ({ title, body: w.cannotServe(say(w).day, say(w).line, r.fromName), link: `/rosters/${r.serviceId}/${r.dateKey}` });
+    const others = servingOn(roster.get('duties')).filter((u) => !leads.includes(u));
+    return (await notifyMembers(deps, church.id, leads.filter((u) => u !== r.from), 'rosterOversight', message))
+      + (await notifyMembers(deps, church.id, others.filter((u) => u !== r.from), 'swap', message));
   }
   if (r.kind === 'cover') {
     const passed = strings(r.passed);
@@ -364,7 +352,7 @@ async function tellLeads(deps: PushDeps, church: DocumentSnapshot, ref: Firebase
   await ref.update({ leadsAt: null, leadsTold: true });
   const say = await readable(deps, church.id, r);
   const leads = (await leadsFor(deps, church.id, r.serviceId, r.duty)).filter((u) => u !== r.from && u !== r.taker);
-  return notifyMembers(deps, church.id, leads, 'swap', (w) => ({
+  return notifyMembers(deps, church.id, leads, 'rosterOversight', (w) => ({
     title: church.get('name') as string,
     body: r.kind === 'cover'
       ? w.covered(say(w).day, say(w).line, r.fromName, r.takerName)
@@ -506,7 +494,7 @@ export async function undoSwap(deps: Deps & PushDeps, caller: Caller | null, dat
       req.kind === 'swap' ? w.swapBackTo(req.takerName, req.fromName)
       : req.to ? w.backTo(req.takerName, say(w).day, say(w).line, req.fromName)
       : back(w);
-    await notifyMembers(deps, a.cid, leads, 'swap', (w) => ({ title, body: toLeads(w), link: `/rosters/${req.serviceId}/${req.dateKey}` }));
+    await notifyMembers(deps, a.cid, leads, 'rosterOversight', (w) => ({ title, body: toLeads(w), link: `/rosters/${req.serviceId}/${req.dateKey}` }));
   }
   if (req.kind === 'cover' && !req.to) await sendOrHold(deps, a.church, ref);
   return {};
@@ -602,7 +590,7 @@ export async function sendSwapPushes(deps: PushDeps & Pick<Deps, 'now'>) {
       if (!zones.has(zone) || inThreeDays(zone) !== day) continue;
       await r.ref.update({ nudged: true });
       const say = await readable(deps, church.id, req);
-      told += await notifyMembers(deps, church.id, (await leadsFor(deps, church.id, req.serviceId, req.duty)).filter((u) => u !== req.from), 'swap', (w) => ({
+      told += await notifyMembers(deps, church.id, (await leadsFor(deps, church.id, req.serviceId, req.duty)).filter((u) => u !== req.from), 'rosterOversight', (w) => ({
         title: church.get('name') as string,
         body: w.uncovered(say(w).day, say(w).line),
         link: `/rosters/${req.serviceId}/${req.dateKey}`,

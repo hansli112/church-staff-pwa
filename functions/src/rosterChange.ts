@@ -25,6 +25,7 @@ import { queue } from './webhook.js';
 import { dateKeyIn, earliestDay, instantOf, nextDay, timeZoneOf, wallClock } from './timeZones.js';
 import { loggable } from './redact.js';
 import { plannedAfter, tellsOf, viaOf, type Via } from './rosterNews.js';
+import { OVERSEER, overseeRosterChange, sendOversight } from './rosterOversight.js';
 
 /**
  * 服事表異動: one write of a roster day, read once into a [RosterChange],
@@ -116,6 +117,14 @@ export interface RosterChange extends DutyDiff {
   noService: boolean;
   /** When the version this change starts from was written: for a new day, just before it was. */
   since: Timestamp | null;
+  /** The day's duties as stored, before and after. */
+  before: unknown;
+  after: unknown;
+  /** The day had no meeting before (沒有聚會), and has none now. */
+  wasNoService: boolean;
+  isNoService: boolean;
+  /** An event's roster: its group (`service:<id>`…; '' the church's). */
+  group: string | null;
 }
 
 /**
@@ -143,7 +152,9 @@ export async function readRosterChange(
   const diff = diffDuties(dutiesBefore, dutiesAfter, groups);
   const was = rosterDay(before)?.dateKey;
   const movedFrom = day.event && after?.exists && was && was !== day.dateKey ? was : null;
-  if (!diff.added.size && !diff.removed.size && !diff.duties.length && !movedFrom) return null;
+  const noService = after?.get('noService') === true && before?.get('noService') !== true;
+  // A day marked 沒有聚會 with nobody on it yet is news to who oversees it.
+  if (!diff.added.size && !diff.removed.size && !diff.duties.length && !movedFrom && !noService) return null;
   // A move calendarWrite made has no signed-in writer: it names who moved it.
   if (!editedBy && movedFrom) editedBy = movedBy(after);
   // Nor has a duty's 負責人's change (ledDuties.ts).
@@ -169,8 +180,13 @@ export async function readRosterChange(
     // import removes days no push announced, so none announces their going.
     via: viaOf(doc?.get('via')),
     editor: editedBy ? { uid: editedBy, name: (editor?.get('name') as string | undefined) || null } : null,
-    noService: after?.get('noService') === true && before?.get('noService') !== true,
+    noService,
     since: (before?.exists ? before.updateTime : justBefore(after?.createTime)) ?? null,
+    before: dutiesBefore,
+    after: dutiesAfter,
+    wasNoService: before?.exists === true && before.get('noService') === true,
+    isNoService: after?.exists === true && after.get('noService') === true,
+    group: day.event ? ((doc!.get('group') as string | undefined) ?? '') : null,
   };
 }
 
@@ -293,9 +309,9 @@ async function tell(deps: PushDeps, day: PushDay, uid: string, news: News, excep
 
 // Firestore's (gRPC's) codes: an update() of a document that is not there,
 // a create() of one that is, a write whose precondition failed.
-const NOT_FOUND = 5;
+export const NOT_FOUND = 5;
 const ALREADY_EXISTS = 6;
-const FAILED_PRECONDITION = 9;
+export const FAILED_PRECONDITION = 9;
 
 /**
  * The pushes waiting for [c]'s roster, by uid: held until the editing
@@ -307,7 +323,8 @@ async function waitingFor(deps: PushDeps, collection: 'heldPushes' | 'plannedPus
     .where('cid', '==', c.church.id)
     .where('rosterId', '==', c.rosterId)
     .get();
-  return new Map(q.docs.map((d) => [d.get('uid') as string, d]));
+  // Those held for who oversees the day are rosterOversight.ts's.
+  return new Map(q.docs.filter((d) => d.get('role') !== OVERSEER).map((d) => [d.get('uid') as string, d]));
 }
 
 /**
@@ -401,7 +418,7 @@ export async function pushRosterChange(deps: PushDeps & Pick<Deps, 'now'>, c: Ro
 }
 
 /** When push [h] was first held; [now] for one held before that was kept (over quiet hours only). */
-function firstAtOf(h: DocumentSnapshot, now: Date) {
+export function firstAtOf(h: DocumentSnapshot, now: Date) {
   const first = h.get('firstAt');
   return first instanceof Timestamp ? first.toDate() : now;
 }
@@ -457,10 +474,10 @@ async function hold(deps: PushDeps & Pick<Deps, 'now'>, c: RosterChange, uid: st
   });
 }
 
-const earlier = (a: Timestamp, b: Timestamp) => a.seconds < b.seconds || (a.seconds === b.seconds && a.nanoseconds < b.nanoseconds);
+export const earlier = (a: Timestamp, b: Timestamp) => a.seconds < b.seconds || (a.seconds === b.seconds && a.nanoseconds < b.nanoseconds);
 
 /** Who alone made the changes held in [h], if a person did; their 家人 are not told of them. */
-function soleEditor(h: DocumentSnapshot) {
+export function soleEditor(h: DocumentSnapshot) {
   const by = h.get('by');
   return Array.isArray(by) && by.length === 1 && typeof by[0] === 'string' && by[0] ? by[0] : undefined;
 }
@@ -476,7 +493,13 @@ function soleEditor(h: DocumentSnapshot) {
 export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
   const due = await deps.db.collection('heldPushes').where('sendAt', '<=', deps.now()).get();
   const byRoster = new Map<string, typeof due.docs>();
+  const overseen = new Map<string, typeof due.docs>();
   for (const d of due.docs) {
+    if (d.get('role') === OVERSEER) {
+      const key = `${d.get('cid')}_${d.get('rosterId')}`;
+      overseen.set(key, [...(overseen.get(key) ?? []), d]);
+      continue;
+    }
     const key = `${d.get('cid')}_${d.get('rosterId')}`;
     byRoster.set(key, [...(byRoster.get(key) ?? []), d]);
   }
@@ -516,6 +539,13 @@ export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
       } catch (e) {
         logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });
       }
+    }
+  }
+  for (const held of overseen.values()) {
+    try {
+      sent += await sendOversight(deps, held);
+    } catch (e) {
+      logger.error('Held oversight push failed', { cid: held[0].get('cid'), error: loggable(e).message });
     }
   }
   return sent;
@@ -803,6 +833,8 @@ async function tellRosterWritten(
       }
     },
     webhook: () => queueRosterChange(deps, change, eventId),
+    // Who oversees the day (rosterOversight.ts).
+    overseers: () => overseeRosterChange(deps, change),
     // 找人代／交換 (#92) the roster no longer bears.
     swaps: () => voidStaleSwaps(deps, cid, (after ?? before)!.id),
   });

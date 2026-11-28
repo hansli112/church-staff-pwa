@@ -237,14 +237,66 @@ describe('triggers', () => {
     const { messaging, sent } = fakePush();
     const bob = await db.doc('churches/C1/members/bob').get();
 
-    assert.equal(await onMemberLeft({ db, messaging, appUrl }, 'C1', bob, 'bob'), 1);
+    assert.equal(await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob'), 1);
     assert.deepEqual(sent.map((p) => p.tokens), [['tok-alice']], 'carol muted it');
-    assert.equal(await onMemberLeft({ db, messaging, appUrl }, 'C1', bob, 'alice'), 0);
+    assert.equal(await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'alice'), 0);
 
     await db.doc('users/alice').update({ appLocale: 'en' });
     await db.doc('churches/C1/members/bob').update({ name: '' });
-    await onMemberLeft({ db, messaging, appUrl }, 'C1', await db.doc('churches/C1/members/bob').get(), 'bob');
+    await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', await db.doc('churches/C1/members/bob').get(), 'bob');
     assert.deepEqual(sent.at(-1)!.body, 'Someone left the church', 'in the language their app shows');
+  });
+
+  test('who oversees the services they were in hears it too, with the days from today they are still on', async () => {
+    await seedChurch('C1', { boss: 'admin', office: 'staff', lead: 'staff', youth: 'staff', piano: 'staff', bob: 'staff' }, { name: '恩典堂' });
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }, { id: 'prayer', name: '禱告會' }],
+      ids: ['sunday', 'youth', 'prayer'],
+    });
+    await db.doc('churches/C1/members/office').update({ groups: ['roster-editors', 'calendar-editors'] });
+    await db.doc('churches/C1/members/lead').update({ leadTypes: ['sunday'] });
+    await db.doc('churches/C1/members/youth').update({ leadTypes: ['youth'] });
+    await db.doc('churches/C1/members/piano').update({ leadDuties: ['sunday/司琴'] });
+    await db.doc('churches/C1/members/bob').update({ name: '陳志明', zoneTypes: ['sunday'], zones: [{ serviceType: 'sunday', duties: ['司琴'] }] });
+    for (const uid of ['boss', 'office', 'lead', 'youth', 'piano']) await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
+    const on = (dateKey: string, type = 'sunday') =>
+      db.doc(`churches/C1/rosters/${dateKey}_${type}`).set({ type, dateKey, duties: [{ role: '司琴', people: ['陳志明'], uids: { 陳志明: 'bob' } }] });
+    await on('2026-09-27');
+    await on('2026-12-06');
+    await on('2026-12-20');
+    await db.doc('churches/C1/rosters/2026-12-13_sunday').set({ type: 'sunday', dateKey: '2026-12-13', duties: [{ role: '司琴', people: ['陳志明'], uids: {} }] });
+    const { messaging, sent } = fakePush();
+    const bob = await db.doc('churches/C1/members/bob').get();
+    await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob');
+    const said = '「陳志明」退出了教會，還排在 12/6、12/20 主日崇拜';
+    assert.deepEqual(sent.flatMap((p) => p.tokens.map((t) => [t, p.body])).sort(), [['tok-boss', said], ['tok-lead', said], ['tok-office', said]]);
+    const kind = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((x) => x.get('kind'));
+    assert.deepEqual(await kind('boss'), ['memberLeft'], 'the admins’ 同工退出, as it was');
+    assert.deepEqual(await kind('lead'), ['rosterOversight']);
+
+    // On 青年崇拜 too, without being one of its 同工; on nothing from today.
+    sent.length = 0;
+    await on('2026-12-12', 'youth');
+    await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob');
+    assert.equal(sent.find((p) => p.tokens.includes('tok-youth'))!.body, '「陳志明」退出了教會，還排在 12/6、12/20 主日崇拜、12/12 青年崇拜');
+    // A retreat under way since yesterday, its group's 負責人 told.
+    await db.doc('churches/C1/members/youth').update({ leadMinistries: ['m1'] });
+    await db.doc('churches/C1/rosters/ev_r1').set({
+      kind: 'event', eventId: 'r1', title: '退修會', dateKey: '2026-09-30', endDateKey: '2026-10-02', group: 'ministry:m1',
+      duties: [{ role: '司琴', people: ['陳志明'], uids: { 陳志明: 'bob' } }],
+    });
+    sent.length = 0;
+    await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob');
+    assert.equal(sent.find((p) => p.tokens.includes('tok-youth'))!.body, '「陳志明」退出了教會，還排在 9/30 退修會、12/6、12/20 主日崇拜、12/12 青年崇拜');
+    await db.doc('churches/C1/rosters/ev_r1').delete();
+    sent.length = 0;
+    setNow(new Date('2026-12-21T10:00:00+08:00'));
+    await onMemberLeft({ ...deps, messaging, appUrl }, 'C1', bob, 'bob');
+    assert.deepEqual(sent.flatMap((p) => p.tokens.map((t) => [t, p.body])).sort(), [
+      ['tok-boss', '「陳志明」退出了教會'],
+      ['tok-lead', '「陳志明」退出了教會'],
+      ['tok-office', '「陳志明」退出了教會'],
+    ]);
   });
 
   test('a 身分 someone else gives is pushed to its holder, named, and opens 首頁', async () => {
