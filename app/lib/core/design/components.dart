@@ -487,6 +487,7 @@ class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
     required this.title,
+    this.titleParts,
     this.subtitle,
     this.leading,
     this.trailing,
@@ -504,6 +505,10 @@ class ListRow extends StatelessWidget {
   });
 
   final String title;
+
+  /// Shown in place of [title], which screen readers still read: a title
+  /// laid out in parts that line up with the rows around it.
+  final Widget? titleParts;
   final String? subtitle;
 
   /// [subtitle] in the destructive color: something on the row to fix.
@@ -540,9 +545,12 @@ class ListRow extends StatelessWidget {
   /// such as a meeting that did not happen.
   final bool dimmed;
 
-  /// Non-null makes this a choice row: a check mark when true, and never a
-  /// disclosure chevron, since choosing does not open another page.
+  /// Non-null makes this a choice row: a check mark when true, its place
+  /// kept when false so the rows' values line up, and never a disclosure
+  /// chevron, since choosing does not open another page.
   final bool? selected;
+
+  static const double _checkSize = 22;
 
   static bool _fitsOneLine(BuildContext context, String text, TextStyle style, TextScaler textScaler, double width) {
     final painter = TextPainter(
@@ -565,6 +573,15 @@ class ListRow extends StatelessWidget {
     final showChevron = chevron ?? (onTap != null && trailing == null && selected == null && !destructive && !tinted);
     final textScaler = MediaQuery.textScalerOf(context);
     final valueStyle = AppText.body.copyWith(color: c.secondaryLabel);
+    final titleStyle = AppText.body.copyWith(
+      color: destructive
+          ? c.destructive
+          : tinted
+          ? c.accent
+          : dimmed
+          ? c.secondaryLabel
+          : c.label,
+    );
     final subtitleStyle = AppText.subheadline.copyWith(
       color: subtitleAlert
           ? c.destructive
@@ -608,19 +625,15 @@ class ListRow extends StatelessWidget {
                       children: [
                         // Balanced: when a row's text takes two lines, they
                         // break at a phrase, not one word short.
-                        BalancedText(
-                          title,
-                          textAlign: TextAlign.start,
-                          style: AppText.body.copyWith(
-                            color: destructive
-                                ? c.destructive
-                                : tinted
-                                ? c.accent
-                                : dimmed
-                                ? c.secondaryLabel
-                                : c.label,
-                          ),
-                        ),
+                        if (titleParts case final parts?)
+                          Semantics(
+                            label: title,
+                            child: ExcludeSemantics(
+                              child: DefaultTextStyle.merge(style: titleStyle, child: parts),
+                            ),
+                          )
+                        else
+                          BalancedText(title, textAlign: TextAlign.start, style: titleStyle),
                         if (stacked)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -675,15 +688,17 @@ class ListRow extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(start: Space.s),
                       child: trailing!,
                     ),
-                  if (selected == true)
+                  if (selected case final ticked?)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(start: Space.s),
-                      child: Icon(
-                        Symbols.check_rounded,
-                        color: c.accent,
-                        size: 22,
-                        semanticLabel: L10n.of(context).selected,
-                      ),
+                      child: ticked
+                          ? Icon(
+                              Symbols.check_rounded,
+                              color: c.accent,
+                              size: _checkSize,
+                              semanticLabel: L10n.of(context).selected,
+                            )
+                          : const SizedBox(width: _checkSize),
                     ),
                   if (showChevron)
                     Padding(

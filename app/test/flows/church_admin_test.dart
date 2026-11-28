@@ -783,7 +783,18 @@ void main() {
       await tapText(tester, '隔週');
       expect(find.text('從哪一週開始'), findsOneWidget);
       expect(find.text('這週'), findsOneWidget, reason: 'Saturday 10/3');
+      // 「10月3日 週六」 over 「10月10日 週六」: the weekday and the week line
+      // up, ticked or not.
+      Finder inRow(String week, String text) => find.descendant(
+        of: find.ancestor(of: find.text(week), matching: find.byType(ListRow)),
+        matching: find.text(text),
+      );
+      expect(tester.getTopRight(find.text('這週')).dx, tester.getTopRight(find.text('下週')).dx);
+      expect(tester.getTopLeft(inRow('這週', '週六')).dx, tester.getTopLeft(inRow('下週', '週六')).dx);
+      expect(inRow('這週', '10月3日'), findsOneWidget);
+      expect(inRow('下週', '10月10日'), findsOneWidget);
       await tapText(tester, '下週');
+      expect(tester.getTopRight(find.text('這週')).dx, tester.getTopRight(find.text('下週')).dx);
       await tapText(tester, '完成');
       final youth = b.services['grace']!.byId('youth')!;
       expect((youth.every, youth.startsOn), (2, Day(2026, 10, 10)));

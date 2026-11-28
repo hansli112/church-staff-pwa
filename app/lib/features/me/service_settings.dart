@@ -823,6 +823,12 @@ class _ServiceTimeSheetState extends State<_ServiceTimeSheet> {
                           if (first.addDays(later ? 7 : 0) case final day)
                             ListRow(
                               title: dayLabel(l10n, day, widget.today),
+                              titleParts: _DateThenWeekday(
+                                dayLabelParts(l10n, day, widget.today),
+                                dates: [
+                                  for (final d in [first, first.addDays(7)]) dayLabelParts(l10n, d, widget.today).date,
+                                ],
+                              ),
                               value: whichWeek(day),
                               selected: _later == later,
                               onTap: () => _change(() => _later = later),
@@ -850,4 +856,37 @@ class _ServiceTimeSheetState extends State<_ServiceTimeSheet> {
       ),
     );
   }
+}
+
+/// 「10月3日 週六」 over 「10月10日 週六」: the date as wide as the widest
+/// of [dates], the rows' dates, so the weekday after it lines up.
+class _DateThenWeekday extends StatelessWidget {
+  const _DateThenWeekday(this.parts, {required this.dates});
+
+  final ({String date, String weekday}) parts;
+  final List<String> dates;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
+    children: [
+      Flexible(
+        child: Stack(
+          children: [
+            for (final d in dates.toSet())
+              Visibility(
+                visible: d == parts.date,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Text(d),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(width: Space.xs),
+      Text(parts.weekday),
+    ],
+  );
 }

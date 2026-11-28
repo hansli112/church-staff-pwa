@@ -5,8 +5,29 @@ import '../../l10n/app_localizations.dart';
 
 /// 「10月4日 週日」 (Sun, Oct 4); with the year when it is not this year;
 /// with 「今天」 or 「明天」 in front when it applies.
-String dayLabel(L10n l10n, Day day, Day today) {
-  final base = (day.year == today.year ? DateFormat.MMMEd() : DateFormat.yMMMEd()).format(day.midnight);
+String dayLabel(L10n l10n, Day day, Day today) => _withToday(
+  l10n,
+  day,
+  today,
+  (day.year == today.year ? DateFormat.MMMEd() : DateFormat.yMMMEd()).format(day.midnight),
+);
+
+/// [dayLabel] in two: the date, 「今天 · 10月4日」, and the weekday after
+/// it as the language writes it there, 「週日」 or 「(日)」. Where the
+/// weekday comes first (Sun, Oct 4), its short name, put after.
+({String date, String weekday}) dayLabelParts(L10n l10n, Day day, Day today) {
+  final whole = dayLabel(l10n, day, today);
+  final date = _withToday(
+    l10n,
+    day,
+    today,
+    (day.year == today.year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(day.midnight),
+  );
+  final after = whole.startsWith(date) ? whole.substring(date.length).trim() : '';
+  return (date: date, weekday: after.isEmpty ? DateFormat.E().format(day.midnight) : after);
+}
+
+String _withToday(L10n l10n, Day day, Day today, String base) {
   final diff = today.daysUntil(day);
   if (diff == 0) return '${l10n.today} · $base';
   if (diff == 1) return '${l10n.tomorrow} · $base';
