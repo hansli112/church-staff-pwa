@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/schedule.dart';
 
 Day _nov(int d) => Day(2026, 11, d);
 
@@ -141,5 +142,63 @@ void main() {
     );
     expect(dimmedWeekdays(mei, services), {1, 2, 4, 5, 6});
     expect(dimmedWeekdays(const Member(uid: 'hao', name: '陳志豪'), services), isEmpty);
+  });
+
+  group('servingBetween: what 標不行 on a day waits on (提案 (b))', () {
+    Roster sunday(int d, List<Duty> duties, {String type = 'sunday', bool noService = false}) =>
+        Roster(type: type, day: Day(2026, 12, d), duties: duties, noService: noService);
+    Duty duty(String role, Map<String, String> uids, {Map<String, String> groups = const {}}) =>
+        Duty(role: role, people: [...uids.keys, ...groups.keys], uids: uids, groups: groups);
+    final rosters = [
+      sunday(27, [
+        duty('司會', {'李美玉': 'mei'}),
+      ]),
+      sunday(20, [
+        duty('司會', {'李美玉': 'mei'}),
+        duty('司琴', {'陳志豪': 'hao'}),
+        duty('讀經', {'李美玉': 'mei', '陳志豪': 'hao'}),
+      ]),
+      sunday(20, [
+        duty('司琴', {'李美玉': 'mei'}),
+      ], type: 'youth'),
+      sunday(13, [
+        duty('招待', const {}, groups: {'喜樂小組': 'joy'}),
+      ]),
+      sunday(6, [
+        duty('司會', {'李美玉': 'mei'}),
+      ], noService: true),
+      Roster(
+        type: '',
+        day: Day(2026, 12, 24),
+        duties: [
+          duty('招待', {'李美玉': 'mei'}),
+        ],
+        forEvent: RosterEvent(eventId: 'xmas', title: '聖誕晚會', lastDay: Day(2026, 12, 26)),
+      ),
+    ];
+
+    test('a day: each service of mine on it, with my duties in its order', () {
+      final on20 = servingBetween(rosters, 'mei', Day(2026, 12, 20), Day(2026, 12, 20));
+      expect(
+        [for (final s in on20) '${s.roster.type} ${s.duties.join('、')}'],
+        [
+          'sunday 司會、讀經',
+          'youth 司琴',
+        ],
+      );
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 21), Day(2026, 12, 21)), isEmpty);
+      expect(servingBetween(rosters, 'hao', Day(2026, 12, 27), Day(2026, 12, 27)), isEmpty);
+    });
+
+    test('days dragged over, either way round: those served on, by day', () {
+      final days = servingBetween(rosters, 'mei', Day(2026, 12, 31), Day(2026, 12, 1));
+      expect([for (final s in days) s.roster.day.day], [20, 20, 27]);
+    });
+
+    test("not a day with no meeting, an event's (no 找人代 there), or a duty only my 小組 holds", () {
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 6), Day(2026, 12, 6)), isEmpty);
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 24), Day(2026, 12, 26)), isEmpty);
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 13), Day(2026, 12, 13)), isEmpty);
+    });
   });
 }

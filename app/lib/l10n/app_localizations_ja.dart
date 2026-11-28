@@ -3483,6 +3483,19 @@ class L10nJa extends L10n {
   String get unavailableServingFooter => '奉仕を割り当てる人には、この日は奉仕できないと表示されます';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$dayは奉仕が入っています\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => 'この日がだめなら、先に代わりを探すか交換してください。';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day、奉仕：$duties';
+  }
+
+  @override
   String get pickerUnavailable => 'この日は不可';
 
   @override

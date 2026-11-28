@@ -6106,6 +6106,24 @@ abstract class L10n {
   /// **'排服事的人會看到你這天不行'**
   String get unavailableServingFooter;
 
+  /// Asked when a member taps a day on 不能服事的日子 they are already arranged to serve on: the day is not marked. duties is each service on its own line, with its duties (主日崇拜 司會、讀經)
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}你排了\n{duties}'**
+  String unavailableServedTitle(String day, String duties);
+
+  /// No description provided for @unavailableServedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'這天不行的話，先找人代或交換。'**
+  String get unavailableServedMessage;
+
+  /// Read out for a day on 不能服事的日子 the member is arranged to serve on
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}，你排了{duties}'**
+  String unavailableDayServing(String day, String duties);
+
   /// Under a name in the picker, and read out on 安排服事: they marked the day as one they can't serve
   ///
   /// In zh, this message translates to:

@@ -87,3 +87,22 @@ List<MyService> myServices(Iterable<Roster> rosters, {required String uid, Set<S
     if (roster.dutiesOf(uid: uid, smallGroups: smallGroups) case final duties when duties.isNotEmpty)
       MyService(roster, duties),
 ];
+
+/// What [uid] serves on [from] to [to] (either way round) that 標不行
+/// waits on (不能服事的日子, 2026-11-28): a service's days with duties of
+/// their own, which 找人代／交換 hands on, by day and in [rosters]' order on
+/// one. Not a day with no meeting, an event's (its leads trade those
+/// themselves), nor a duty only their 小組 holds.
+List<MyService> servingBetween(Iterable<Roster> rosters, String uid, Day from, Day to) {
+  final (a, b) = to.isBefore(from) ? (to, from) : (from, to);
+  final found = [
+    for (final r in rosters)
+      if (!r.isEvent && !r.noService && !r.day.isBefore(a) && !b.isBefore(r.day))
+        if (r.dutiesOf(uid: uid) case final duties when duties.isNotEmpty) MyService(r, duties),
+  ].indexed.toList();
+  found.sort((x, y) {
+    final byDay = x.$2.roster.day.compareTo(y.$2.roster.day);
+    return byDay != 0 ? byDay : x.$1.compareTo(y.$1);
+  });
+  return [for (final (_, s) in found) s];
+}

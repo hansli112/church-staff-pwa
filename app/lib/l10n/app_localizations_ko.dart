@@ -3481,6 +3481,19 @@ class L10nKo extends L10n {
   String get unavailableServingFooter => '봉사를 배정하는 사람에게 이날은 안 된다고 보여요';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$day에 봉사가 있어요\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => '이날 안 되면 먼저 대신할 사람을 찾거나 교환해 주세요.';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day, 봉사: $duties';
+  }
+
+  @override
   String get pickerUnavailable => '이날은 안 돼요';
 
   @override

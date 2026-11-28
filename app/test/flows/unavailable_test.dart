@@ -11,6 +11,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff_order.dart';
+import 'package:martha/domain/swap.dart';
 import 'package:martha/state/attendance.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/session.dart';
@@ -84,7 +85,7 @@ bool shownMarked(WidgetTester tester, int day) {
 }
 
 void main() {
-  testWidgets('a tap marks a day, again clears it; one already served on is said', (tester) async {
+  testWidgets('a tap marks a day, again clears it', (tester) async {
     final b = seededChurch(as: staffMei);
     final telemetry = RecordingTelemetry();
     await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
@@ -92,18 +93,117 @@ void main() {
     await tester.tap(find.text('不能服事的日子'));
     await settle(tester);
 
-    await tester.tap(await october(tester, 11));
+    await tester.tap(await october(tester, 13));
     await settle(tester);
-    expect(meisDays(b), const UnavailableDays().add(_oct(11), _oct(11)));
-    await top(tester);
-    expect(find.text('這幾天你已經被排到'), findsOneWidget);
-    expect(find.text('主日崇拜 招待'), findsOneWidget);
+    expect(meisDays(b), const UnavailableDays().add(_oct(13), _oct(13)));
+
+    await tester.tap(await october(tester, 13));
+    await settle(tester);
+    expect(meisDays(b)!.isEmpty, isTrue);
+    expect(telemetry.named('unavailable_set'), [null, null], reason: 'each change kept');
+  });
+
+  testWidgets('a day already served on is not marked: it asks to find a cover or swap first', (tester) async {
+    final b = seededChurch(as: staffMei);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+    expect(
+      tester.getSemantics(await october(tester, 11)).label,
+      '2026年10月11日 星期日，你排了主日崇拜 招待',
+      reason: 'read out as served on',
+    );
 
     await tester.tap(await october(tester, 11));
     await settle(tester);
-    expect(meisDays(b)!.isEmpty, isTrue);
+    expect(find.text('10月11日你排了\n主日崇拜 招待'), findsOneWidget);
+    expect(find.text('這天不行的話，先找人代或交換。'), findsOneWidget);
+    expect(meisDays(b), isNull, reason: 'not marked');
+    expect(shownMarked(tester, 11), isFalse);
+    await tester.tap(find.text('取消'));
+    await settle(tester);
+    expect(meisDays(b), isNull);
+    expect(find.text('請有空的人代'), findsNothing);
+
+    await tester.tap(await october(tester, 11));
+    await settle(tester);
+    await tester.tap(find.text('找人代／交換'));
+    await settle(tester);
+    expect(find.text('10月11日 週日 · 主日崇拜 招待'), findsOneWidget, reason: "the roster's own menu");
+    expect(find.text('找一位同工代'), findsOneWidget);
+    expect(find.text('和別週交換'), findsOneWidget);
+    await tester.tap(find.text('請有空的人代'));
+    await settle(tester);
+    final r = b.swapRequests['grace']!.values.single;
+    expect((r.kind, r.from, r.duty, r.rosterId), (SwapKind.cover, 'mei', '招待', Roster.idFor('sunday', _oct(11))));
+    expect(meisDays(b), isNull, reason: 'still not marked');
     expect(find.text('這幾天你已經被排到'), findsNothing);
-    expect(telemetry.named('unavailable_set'), [null, null], reason: 'each change kept');
+  });
+
+  testWidgets('several served on one day are all said, a service a line', (tester) async {
+    final b = seededChurch(as: staffMei);
+    final id = Roster.idFor('sunday', _oct(11));
+    final day = b.rosters['grace']![id]!;
+    b.rosters['grace']![id] = Roster(
+      type: 'sunday',
+      day: _oct(11),
+      duties: [
+        for (final d in day.duties)
+          if (d.role != '司琴') d,
+        const Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+      ],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+    await tester.tap(await october(tester, 11));
+    await settle(tester);
+    expect(find.textContaining(RegExp('^10月11日你排了\n主日崇拜 (招待、司琴|司琴、招待)\$')), findsOneWidget);
+
+    await tester.tap(find.text('找人代／交換'));
+    await settle(tester);
+    expect(find.text('主日崇拜 招待'), findsOneWidget, reason: 'which one first');
+    await tester.tap(find.text('主日崇拜 司琴'));
+    await settle(tester);
+    expect(find.text('10月11日 週日 · 主日崇拜 司琴'), findsOneWidget);
+    expect(find.text('請有空的人代'), findsOneWidget);
+  });
+
+  testWidgets('dragged across a day served on, the others are marked and that one asks', (tester) async {
+    final b = seededChurch(as: staffMei);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+
+    await dragAcross(tester, 9, 13);
+    expect(meisDays(b)!.spans, [UnavailableSpan(_oct(9), _oct(10)), UnavailableSpan(_oct(12), _oct(13))]);
+    expect(find.text('10月11日你排了\n主日崇拜 招待'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await settle(tester);
+
+    // Cleared by a drag from a marked day: nothing to ask.
+    await dragAcross(tester, 10, 12);
+    expect(meisDays(b)!.spans, [UnavailableSpan(_oct(9), _oct(9)), UnavailableSpan(_oct(13), _oct(13))]);
+    expect(find.textContaining('你排了'), findsNothing);
+  });
+
+  testWidgets('a day marked before it was served on is still said, with 找人代／交換 beside it', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.unavailable['grace'] = {'mei': const UnavailableDays().add(_oct(11), _oct(11))};
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+    await top(tester);
+    expect(find.text('這幾天你已經被排到'), findsOneWidget);
+    expect(find.text('主日崇拜 招待'), findsOneWidget);
+    expect(find.widgetWithText(RowButton, '找人代／交換'), findsOneWidget);
+
+    await dragAcross(tester, 12, 13);
+    await dragAcross(tester, 9, 13);
+    expect(meisDays(b)!.spans, [UnavailableSpan(_oct(9), _oct(13))], reason: 'already marked: kept, nothing asked');
+    expect(find.textContaining('你排了'), findsNothing);
+
+    await tester.tap(await october(tester, 11));
+    await settle(tester);
+    expect(meisDays(b)!.spans, [UnavailableSpan(_oct(9), _oct(10)), UnavailableSpan(_oct(12), _oct(13))]);
+    expect(find.textContaining('你排了'), findsNothing, reason: 'cleared with a tap, nothing asked');
+    expect(find.textContaining('你排了'), findsNothing);
   });
 
   testWidgets('the weekdays one does not serve on are dimmed, and still marked with a tap', (tester) async {

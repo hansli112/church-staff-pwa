@@ -3478,6 +3478,19 @@ class L10nZh extends L10n {
   String get unavailableServingFooter => '排服事的人會看到你這天不行';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$day你排了\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => '這天不行的話，先找人代或交換。';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day，你排了$duties';
+  }
+
+  @override
   String get pickerUnavailable => '這天不行';
 
   @override
@@ -7420,6 +7433,19 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get unavailableServingFooter => '排事奉的人会看到你这天不行';
+
+  @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$day你排了\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => '这天不行的话，先找人代或交换。';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day，你排了$duties';
+  }
 
   @override
   String get pickerUnavailable => '这天不行';

@@ -3690,6 +3690,19 @@ class L10nEn extends L10n {
   String get unavailableServingFooter => 'Whoever arranges it will see you can\'t make it';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return 'You\'re serving on $day\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => 'If you can\'t make it, find a cover or swap first.';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day, you\'re serving: $duties';
+  }
+
+  @override
   String get pickerUnavailable => 'Can\'t serve this day';
 
   @override
