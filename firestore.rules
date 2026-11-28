@@ -207,6 +207,15 @@ service cloud.firestore {
         || type in member(cid).get('leadTypes', []));
     }
 
+    // Arranges some of service [type]'s days (Member.arranges): who edits
+    // its rosters, and the 負責人 of one of its duties (leadDuties,
+    // `<service>/<duty>`).
+    function arrangesService(cid, type) {
+      return isMember(cid) && (canEditRosterType(cid, type)
+        || (type in serviceTypes(cid)
+          && ('\n' + member(cid).get('leadDuties', []).join('\n')).matches('(?s).*\n' + type + '/.*')));
+    }
+
     // Arranges all of an event's roster: admins and 行政 any; a group's 負責人
     // its group's events (#84), whose roster says the group (`group`, set
     // by the backend from the event; the church's events have none).
@@ -590,6 +599,32 @@ service cloud.firestore {
 
       match /unavailableAsks/{type} {
         allow read: if arrangesRosters(cid);
+      }
+
+      // 分享成圖片's last picture of a service's month (2026-11-28), which
+      // the next marks what changed since: `<service>_<YYYY-MM>`, read and
+      // written by whoever arranges the service; never deleted.
+      match /shareSnapshots/{id} {
+        function snapshotService() {
+          return id.replace('_[0-9]{4}-(0[1-9]|1[0-2])$', '');
+        }
+
+        function validSnapshot() {
+          let data = request.resource.data;
+          return data.keys().hasOnly(['type', 'month', 'duties', 'days', 'sharedAt', 'by'])
+            && data.keys().hasAll(['type', 'month', 'duties', 'days', 'sharedAt', 'by'])
+            && data.type == snapshotService()
+            && data.month is string && id == data.type + '_' + data.month
+            && data.duties is list && data.duties.size() <= 200
+            && data.days is list && data.days.size() <= 31
+            && data.by == request.auth.uid
+            && data.sharedAt == request.time;
+        }
+
+        allow read: if id.matches('[A-Za-z0-9_-]{1,64}_[0-9]{4}-(0[1-9]|1[0-2])')
+          && arrangesService(cid, snapshotService());
+        allow create, update: if id.matches('[A-Za-z0-9_-]{1,64}_[0-9]{4}-(0[1-9]|1[0-2])')
+          && arrangesService(cid, snapshotService()) && validSnapshot();
       }
 
       match /staff_orders/{type} {

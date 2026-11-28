@@ -20,6 +20,7 @@ import '../domain/day.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
 import '../domain/roster_news.dart';
+import '../domain/share_changes.dart';
 import '../domain/staff_order.dart';
 import '../domain/swap.dart';
 import 'roster_change.dart';
@@ -232,6 +233,8 @@ abstract interface class ChurchData {
   AttendanceData get attendance;
 
   RosterNoteData get rosterNotes;
+
+  ShareSnapshotData get shareSnapshots;
 
   ReadOnceData get readOnce;
 
@@ -552,6 +555,18 @@ abstract interface class RosterNoteData {
   /// Keeps [note] as roster [rosterId]'s 備註, for whoever arranges any of
   /// it; an empty one deletes it. Its new files must be [upload]ed first.
   Future<void> save(String rosterId, RosterNote note);
+}
+
+/// 分享成圖片's last picture of each service's month, which the next one
+/// marks what changed since (2026-11-28). For whoever arranges the
+/// service (Member.arranges).
+abstract interface class ShareSnapshotData {
+  /// The picture of [service]'s [month] (its first day) last shared; null
+  /// when none was yet.
+  Future<ShareSnapshot?> last(String service, Day month);
+
+  /// Keeps [month] as the last picture of its month shared: now, by me.
+  Future<void> keep(SharedMonth month);
 }
 
 /// Reading rosters from photos (匯入).

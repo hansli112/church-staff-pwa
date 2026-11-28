@@ -6154,6 +6154,24 @@ abstract class L10n {
   /// **'{service} {month}'**
   String rosterImageTitle(String service, String month);
 
+  /// Under the roster picture: how many changes it marks since the month's picture was last shared
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}分享後有 {count} 處異動'**
+  String rosterImageChanges(String date, int count);
+
+  /// Under the roster picture, marking nothing as too much changed since it was last shared
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}分享後的更新版'**
+  String rosterImageUpdated(String date);
+
+  /// Switch in the 分享成圖片 preview: mark on the picture what changed since it was last shared
+  ///
+  /// In zh, this message translates to:
+  /// **'標出 {date}分享後的異動'**
+  String rosterImageMarkChanges(String date);
+
   /// No description provided for @share.
   ///
   /// In zh, this message translates to:

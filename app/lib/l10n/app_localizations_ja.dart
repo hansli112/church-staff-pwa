@@ -3515,6 +3515,21 @@ class L10nJa extends L10n {
   }
 
   @override
+  String rosterImageChanges(String date, int count) {
+    return '$dateの共有後に$countか所変更';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$dateに共有したものの更新版';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '$dateの共有後の変更を示す';
+  }
+
+  @override
   String get share => '共有';
 
   @override

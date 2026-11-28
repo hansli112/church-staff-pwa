@@ -22,6 +22,7 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/event_roster.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/roster_news.dart';
+import 'package:martha/domain/share_changes.dart';
 import 'package:martha/domain/staff_order.dart';
 import 'package:martha/domain/swap.dart';
 
@@ -879,6 +880,44 @@ void contractTests(Future<ContractWorld> Function() open) {
         RosterChange(before: {day.id: hosted}, after: {day.id: played}, via: RosterVia.plan),
       );
       expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
+    });
+
+    test('分享成圖片 keeps the last picture of a month, for whoever arranges the service', () async {
+      final g = await Grace.open(w);
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('youth', '司會')]),
+      );
+      final december = Day(2026, 12, 1);
+      final month = SharedMonth.of(
+        service: 'sunday',
+        month: december,
+        duties: const ['司會', '司琴'],
+        days: [
+          Roster(
+            type: 'sunday',
+            day: Day(2026, 12, 6),
+            duties: [
+              Duty(role: '司會', people: const ['李美玉', '訪客'], uids: {'李美玉': g.mei}),
+              const Duty(role: '司琴'),
+            ],
+          ),
+          Roster(type: 'sunday', day: Day(2026, 12, 13)),
+        ],
+      );
+      await w.signIn(Grace.editorEmail);
+      expect(await g.church.shareSnapshots.last('sunday', december), isNull, reason: 'none shared yet');
+      await g.church.shareSnapshots.keep(month);
+      final kept = (await g.church.shareSnapshots.last('sunday', december))!;
+      expect(kept.month, month);
+      expect(kept.by, g.editor);
+      expect(await g.church.shareSnapshots.last('sunday', Day(2027, 1, 1)), isNull, reason: 'each month its own');
+      await expectLater(g.church.shareSnapshots.last('youth', december), denied(), reason: 'not his service');
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.shareSnapshots.last('sunday', december), denied());
+      await expectLater(g.church.shareSnapshots.keep(month), denied());
+      expect(await g.church.shareSnapshots.last('youth', december), isNull, reason: 'a duty she leads there');
+      await w.signIn(Grace.pastorEmail);
+      expect((await g.church.shareSnapshots.last('sunday', december))!.by, g.editor);
     });
 
     test("a group's 負責人 adds and takes out plain 同工 of it; the rest is the admin's", () async {

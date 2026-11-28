@@ -217,6 +217,9 @@ class EchoingChurchData implements ChurchData {
   ReadOnceData get readOnce => _inner.readOnce;
 
   @override
+  ShareSnapshotData get shareSnapshots => _inner.shareSnapshots;
+
+  @override
   late final UnavailableData unavailable = _CountedUnavailable(this);
 
   @override

@@ -3513,6 +3513,21 @@ class L10nKo extends L10n {
   }
 
   @override
+  String rosterImageChanges(String date, int count) {
+    return '$date 공유 후 $count곳 변경';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$date 공유 후 업데이트';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '$date 공유 후 변경 표시';
+  }
+
+  @override
   String get share => '공유';
 
   @override

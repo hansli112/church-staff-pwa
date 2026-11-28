@@ -3510,6 +3510,21 @@ class L10nZh extends L10n {
   }
 
   @override
+  String rosterImageChanges(String date, int count) {
+    return '$date分享後有 $count 處異動';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$date分享後的更新版';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '標出 $date分享後的異動';
+  }
+
+  @override
   String get share => '分享';
 
   @override
@@ -7444,6 +7459,21 @@ class L10nZhHans extends L10nZh {
   @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
+  }
+
+  @override
+  String rosterImageChanges(String date, int count) {
+    return '$date分享后有 $count 处变动';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$date分享后的更新版';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '标出 $date分享后的变动';
   }
 
   @override

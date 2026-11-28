@@ -12,6 +12,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/share_changes.dart';
 import 'package:martha/domain/staff_order.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/features/rosters/roster_image.dart';
@@ -183,7 +184,8 @@ void main() {
 
   testWidgets('⋯ 分享成圖片: a month of the roster as a picture, the months around it a tap away', (tester) async {
     final saver = _Saver();
-    await pumpApp(tester, seededChurch(), overrides: [fileSaverProvider.overrideWithValue(saver)]);
+    final b = seededChurch();
+    await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
@@ -228,6 +230,109 @@ void main() {
     expect(name, '主日崇拜 2026年11月.png');
     expect(mime, 'image/png');
     expect(bytes.take(4), [0x89, 0x50, 0x4E, 0x47]);
+    expect(find.textContaining('分享後'), findsNothing, reason: 'shared the first time: nothing to mark');
+    final kept = b.shareSnapshots['grace']!['sunday_2026-11']!;
+    expect(kept.by, 'pastor');
+    expect(kept.month.duties, ['司會', '司琴', '招待']);
+  });
+
+  group('分享成圖片 marks what changed since the month was last shared', () {
+    /// [b] with October as it is now shared on 9月20日.
+    void sharedOctober(MemoryBackend b) {
+      final days = [savedDay(b, 4), savedDay(b, 11)];
+      b.shareSnapshots['grace'] = {
+        'sunday_2026-10': ShareSnapshot(
+          month: SharedMonth.of(service: 'sunday', month: Day(2026, 10, 1), duties: sundayService.duties, days: days),
+          at: DateTime.utc(2026, 9, 20, 4),
+          by: 'editor',
+        ),
+      };
+    }
+
+    Future<Finder> openPicture(WidgetTester tester, MemoryBackend b) async {
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+      await settle(tester);
+      await tester.tap(find.text('分享成圖片'));
+      await settle(tester);
+      return find.byType(RosterImage);
+    }
+
+    /// [name] in [picture] on the mark, struck through or not.
+    Finder marked(Finder picture, String name, {bool struck = false}) => find.descendant(
+      of: picture,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            (w.decoration as BoxDecoration?)?.color == RosterImage.marked &&
+            w.child is Text &&
+            (w.child as Text).data == name &&
+            ((w.child as Text).style?.decoration == TextDecoration.lineThrough) == struck,
+      ),
+    );
+
+    testWidgets('換人 marked, 拿掉 struck through, filled in left as it is; the switch takes them off', (tester) async {
+      final b = seededChurch();
+      sharedOctober(b);
+      final day4 = savedDay(b, 4);
+      final day11 = savedDay(b, 11);
+      b.rosters['grace']![day4.id] = day4.copyWith(
+        duties: const [
+          Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}),
+          Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          Duty(role: '招待', people: ['陳志豪'], uids: {'陳志豪': 'hao'}),
+        ],
+      );
+      b.rosters['grace']![day11.id] = day11.copyWith(
+        duties: const [
+          Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}),
+          Duty(role: '司琴', people: ['陳志豪'], uids: {'陳志豪': 'hao'}),
+          Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        ],
+      );
+      final picture = await openPicture(tester, b);
+      expect(marked(picture, '王牧師'), findsOneWidget, reason: 'on in 林同工’s place');
+      expect(marked(picture, '李美玉', struck: true), findsOneWidget, reason: 'taken off 招待 on the 4th');
+      expect(marked(picture, '陳志豪'), findsNothing, reason: '司琴 on the 11th was empty');
+      expect(find.descendant(of: picture, matching: find.text('9月20日分享後有 2 處異動')), findsOneWidget);
+      expect(find.text('標出 9月20日分享後的異動'), findsOneWidget);
+
+      await tester.tap(find.text('標出 9月20日分享後的異動'));
+      await settle(tester);
+      expect(marked(picture, '王牧師'), findsNothing);
+      expect(
+        find.descendant(of: picture, matching: find.text('李美玉')),
+        findsNWidgets(2),
+        reason: 'only who is on',
+      );
+      expect(find.descendant(of: picture, matching: find.textContaining('異動')), findsNothing);
+    });
+
+    testWidgets('changed past half the names shared: nothing marked, an update', (tester) async {
+      final b = seededChurch();
+      sharedOctober(b);
+      final day4 = savedDay(b, 4);
+      b.rosters['grace']![day4.id] = day4.copyWith(
+        duties: const [
+          Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}),
+          Duty(role: '司琴', people: ['陳志豪'], uids: {'陳志豪': 'hao'}),
+          Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+        ],
+      );
+      final picture = await openPicture(tester, b);
+      expect(marked(picture, '王牧師'), findsNothing);
+      expect(find.descendant(of: picture, matching: find.text('9月20日分享後的更新版')), findsOneWidget);
+      expect(find.textContaining('標出'), findsNothing, reason: 'nothing to mark, no switch');
+    });
+
+    testWidgets('as shared: nothing marked, no switch', (tester) async {
+      final b = seededChurch();
+      sharedOctober(b);
+      final picture = await openPicture(tester, b);
+      expect(find.descendant(of: picture, matching: find.textContaining('分享後')), findsNothing);
+      expect(find.textContaining('標出'), findsNothing);
+    });
   });
 
   testWidgets('分享成圖片 of a month half gone: its arranged days gone by are in it, the empty ones not', (tester) async {

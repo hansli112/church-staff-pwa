@@ -3722,6 +3722,27 @@ class L10nEn extends L10n {
   }
 
   @override
+  String rosterImageChanges(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes',
+      one: '1 change',
+    );
+    return '$_temp0 since shared on $date';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return 'Updated since shared on $date';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return 'Mark changes since $date';
+  }
+
+  @override
   String get share => 'Share';
 
   @override

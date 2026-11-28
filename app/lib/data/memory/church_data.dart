@@ -76,6 +76,9 @@ class MemoryChurchData extends _MemoryChurchBase
   late final RosterNoteData rosterNotes = _MemoryRosterNotes(this);
 
   @override
+  late final ShareSnapshotData shareSnapshots = _MemoryShareSnapshots(this);
+
+  @override
   late final ReadOnceData readOnce = _MemoryReadOnce(this);
 
   // As MemoryChurchData's own, in their parts.

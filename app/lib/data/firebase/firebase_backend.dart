@@ -17,6 +17,7 @@ import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/roster_news.dart';
+import '../../domain/share_changes.dart';
 import '../../domain/staff_order.dart';
 import '../../domain/swap.dart';
 import '../../env.dart';
@@ -642,6 +643,9 @@ class FirestoreChurchData implements ChurchData {
 
   @override
   late final RosterNoteData rosterNotes = _FirestoreRosterNotes(this);
+
+  @override
+  late final ShareSnapshotData shareSnapshots = _FirestoreShareSnapshots(this);
 
   @override
   late final ReadOnceData readOnce = _FirestoreReadOnce(this);
@@ -1736,6 +1740,33 @@ class _FirestoreAttendance implements AttendanceData {
 }
 
 /// [ReadOnceData] of a [FirestoreChurchData].
+class _FirestoreShareSnapshots implements ShareSnapshotData {
+  _FirestoreShareSnapshots(this._c);
+
+  final FirestoreChurchData _c;
+
+  DocumentReference<Json> _doc(String id) => _c._col('shareSnapshots').doc(id);
+
+  @override
+  Future<ShareSnapshot?> last(String service, Day month) => _guard(() async {
+    final data = (await _doc(SharedMonth.idFor(service, month)).get()).data();
+    final shared = data == null ? null : SharedMonth.fromJson(data);
+    final at = data?['sharedAt'];
+    if (shared == null || at is! Timestamp) return null;
+    return ShareSnapshot(month: shared, at: at.toDate(), by: '${data!['by'] ?? ''}');
+  });
+
+  @override
+  Future<void> keep(SharedMonth month) {
+    final ref = _doc(month.id);
+    final uid = _c._calls._auth.currentUser?.uid ?? '';
+    return _c._write(
+      ref,
+      (tx) => tx.set(ref, {...month.toJson(), 'sharedAt': FieldValue.serverTimestamp(), 'by': uid}),
+    );
+  }
+}
+
 class _FirestoreReadOnce implements ReadOnceData {
   _FirestoreReadOnce(this._c);
 

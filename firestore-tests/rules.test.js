@@ -859,6 +859,52 @@ describe('同工排序 (staff_orders)', () => {
   });
 });
 
+describe('分享成圖片的上次那張 (shareSnapshots)', () => {
+  const snap = (uid, over = {}) => ({
+    type: 'sunday',
+    month: '2026-12',
+    duties: ['司會'],
+    days: [{ date: '2026-12-06', duties: [{ role: '司會', people: [{ name: '甲', id: MEMBER_A }] }] }],
+    sharedAt: serverTimestamp(),
+    by: uid,
+    ...over,
+  });
+  const at = (uid, id) => doc(as(uid), `churches/${A}/shareSnapshots/${id}`);
+
+  it('能排這個聚會的人讀寫：管理員、行政、聚會負責人、它的服事項目負責人', async () => {
+    const DUTY_LEAD = 'duty-lead-share';
+    const OTHER_LEAD = 'other-duty-lead-share';
+    await seed(`churches/${A}/members/${DUTY_LEAD}`, memberDoc(DUTY_LEAD, 'staff', [], [], { duties: ['youth/音控', 'sunday/攝影'] }));
+    await seed(`churches/${A}/members/${OTHER_LEAD}`, memberDoc(OTHER_LEAD, 'staff', [], [], { duties: ['youth/sunday/x'] }));
+    for (const uid of [ADMIN_A, OFFICE_A, EDITOR_A, DUTY_LEAD]) {
+      await assertSucceeds(getDoc(at(uid, 'sunday_2026-11')), `${uid} 讀還沒有的`);
+      await assertSucceeds(setDoc(at(uid, 'sunday_2026-12'), snap(uid)), `${uid} 寫`);
+      await assertSucceeds(getDoc(at(uid, 'sunday_2026-12')), `${uid} 讀`);
+    }
+    await assertFails(getDoc(at(EDITOR_A, 'youth_2026-12')), '別的聚會的負責人');
+    await assertFails(
+      setDoc(at(EDITOR_A, 'youth_2026-12'), snap(EDITOR_A, { type: 'youth' })),
+      '別的聚會的負責人',
+    );
+    await assertFails(getDoc(at(OTHER_LEAD, 'sunday_2026-12')), '別的聚會的服事項目');
+    await assertFails(getDoc(at(MEMBER_A, 'sunday_2026-12')), '同工');
+    await assertFails(setDoc(at(MEMBER_A, 'sunday_2026-12'), snap(MEMBER_A)), '同工');
+    await assertFails(getDoc(doc(as(ADMIN_B), `churches/${A}/shareSnapshots/sunday_2026-12`)), '別的教會');
+    await assertFails(deleteDoc(at(ADMIN_A, 'sunday_2026-12')), '不刪');
+  });
+
+  it('形狀：id 是聚會加月份，分享的人是自己，時間是現在', async () => {
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(MEMBER_A)), '替別人');
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { sharedAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-11'), snap(ADMIN_A)), '月份對不上');
+    await assertFails(setDoc(at(ADMIN_A, 'youth_2026-12'), snap(ADMIN_A)), '聚會對不上');
+    await assertFails(setDoc(at(ADMIN_A, 'nope_2026-12'), snap(ADMIN_A, { type: 'nope' })), '沒有的聚會');
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-13'), snap(ADMIN_A, { month: '2026-13' })));
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { extra: 1 })));
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { days: 'x' })));
+  });
+});
+
 describe('設定 (settings)', () => {
   it('同工讀得到，只有管理員寫得了', async () => {
     await assertSucceeds(getDoc(doc(as(MEMBER_A), `churches/${A}/settings/roster_templates`)));

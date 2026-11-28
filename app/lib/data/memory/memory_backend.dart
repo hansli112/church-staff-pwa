@@ -12,6 +12,7 @@ import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/service_changes.dart';
+import '../../domain/share_changes.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/staff_order.dart';
 import '../../domain/swap.dart';
@@ -33,6 +34,7 @@ part 'family.dart';
 part 'auth.dart';
 part 'calendar.dart';
 part 'roster_notes.dart';
+part 'share_snapshots.dart';
 part 'photos.dart';
 part 'attendance.dart';
 part 'read_once.dart';
@@ -148,6 +150,10 @@ class MemoryBackend implements Backend {
   /// `rosterId/id`, kept or not.
   final rosterNotes = <String, Map<String, RosterNote>>{};
   final noteUploads = <String, Map<String, NoteFile>>{};
+
+  /// 分享成圖片's last picture of each month per church, by
+  /// `<service>_<YYYY-MM>`.
+  final shareSnapshots = <String, Map<String, ShareSnapshot>>{};
 
   /// Who uploaded each of [noteUploads], by church, then rosterId/id.
   final _noteUploaders = <String, Map<String, String>>{};

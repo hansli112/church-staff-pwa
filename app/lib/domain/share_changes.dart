@@ -1,0 +1,266 @@
+/// 分享成圖片's 異動 (2026-11-28): what changed on a month's picture since
+/// it was last shared, a picture of a service's month kept for each.
+library;
+
+import 'package:flutter/foundation.dart';
+
+import 'day.dart';
+import 'models.dart';
+
+/// A name in a shared picture's cell and who it is: a uid or a pending
+/// member's ID, `group:<id>` for a 小組, null for a name typed.
+@immutable
+class SharedName {
+  const SharedName(this.name, [this.id]);
+
+  final String name;
+  final String? id;
+
+  /// Who it is: by [id], a renamed person staying the same; a name typed
+  /// by its name.
+  String get who => id ?? 'name:$name';
+
+  /// [name] on [duty], as it is told apart there.
+  factory SharedName.on(Duty duty, String name) {
+    final group = duty.groupOf(name);
+    return SharedName(name, group != null ? 'group:$group' : duty.uids[name]);
+  }
+
+  Map<String, Object?> toJson() => {'name': name, 'id': ?id};
+
+  static SharedName? fromJson(Object? json) => switch (json) {
+    {'name': final String name} => SharedName(name, json['id'] is String ? json['id'] as String : null),
+    _ => null,
+  };
+
+  @override
+  bool operator ==(Object other) => other is SharedName && other.name == name && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(name, id);
+}
+
+/// A service's month as its picture showed it: the [duties] shown and, by
+/// day, who was on each.
+@immutable
+class SharedMonth {
+  const SharedMonth({required this.service, required this.month, required this.duties, required this.days});
+
+  /// What the picture of [days] (one month of [service], from [month], its
+  /// first day) showing [duties] shows.
+  factory SharedMonth.of({
+    required String service,
+    required Day month,
+    required List<String> duties,
+    required List<Roster> days,
+  }) => SharedMonth(
+    service: service,
+    month: month,
+    duties: duties,
+    days: {
+      for (final day in days)
+        day.day.key: {
+          for (final duty in day.duties)
+            if (duties.contains(duty.role) && duty.people.isNotEmpty)
+              duty.role: [for (final name in duty.people) SharedName.on(duty, name)],
+        },
+    },
+  );
+
+  final String service;
+
+  /// Its first day.
+  final Day month;
+
+  /// The duties the picture had a row for.
+  final List<String> duties;
+
+  /// By day's key, the people on each duty that had someone.
+  final Map<String, Map<String, List<SharedName>>> days;
+
+  /// This picture kept over [older], the month's last: the duties this
+  /// one did not show (a duty's 負責人 shares only theirs) as [older] had
+  /// them, for the next picture of those to compare with.
+  SharedMonth over(SharedMonth? older) {
+    if (older == null || older.service != service || older.month != month) return this;
+    final kept = [
+      for (final d in older.duties)
+        if (!duties.contains(d)) d,
+    ];
+    if (kept.isEmpty) return this;
+    return SharedMonth(
+      service: service,
+      month: month,
+      duties: [...duties, ...kept],
+      days: {
+        for (final date in {...days.keys, ...older.days.keys})
+          date: {
+            ...?days[date],
+            for (final MapEntry(:key, :value)
+                in older.days[date]?.entries ?? const <MapEntry<String, List<SharedName>>>[])
+              if (kept.contains(key)) key: value,
+          },
+      },
+    );
+  }
+
+  /// `YYYY-MM`.
+  String get monthKey => month.key.substring(0, 7);
+
+  /// Its document's ID: `<service>_<YYYY-MM>`.
+  String get id => idFor(service, month);
+
+  static String idFor(String service, Day month) => '${service}_${month.key.substring(0, 7)}';
+
+  /// How many names the picture had.
+  int get names => days.values.fold(0, (n, day) => n + day.values.fold(0, (m, people) => m + people.length));
+
+  Map<String, Object?> toJson() => {
+    'type': service,
+    'month': monthKey,
+    'duties': duties,
+    'days': [
+      for (final MapEntry(key: date, value: cells) in days.entries)
+        {
+          'date': date,
+          'duties': [
+            for (final MapEntry(key: role, value: people) in cells.entries)
+              {
+                'role': role,
+                'people': [for (final p in people) p.toJson()],
+              },
+          ],
+        },
+    ],
+  };
+
+  static SharedMonth? fromJson(Map<String, Object?> json) {
+    final month = Day.tryParse('${json['month']}-01');
+    final service = json['type'];
+    if (month == null || service is! String) return null;
+    return SharedMonth(
+      service: service,
+      month: month,
+      duties: [for (final d in json['duties'] as List? ?? const []) ?(d is String ? d : null)],
+      days: {
+        for (final day in json['days'] as List? ?? const [])
+          if (day case {'date': final String date})
+            date: {
+              for (final duty in day['duties'] as List? ?? const [])
+                if (duty case {'role': final String role})
+                  role: [for (final p in duty['people'] as List? ?? const []) ?SharedName.fromJson(p)],
+            },
+      },
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedMonth &&
+      other.service == service &&
+      other.month == month &&
+      listEquals(other.duties, duties) &&
+      mapEquals(
+        other.days.map((k, v) => MapEntry(k, _cellsKey(v))),
+        days.map((k, v) => MapEntry(k, _cellsKey(v))),
+      );
+
+  static String _cellsKey(Map<String, List<SharedName>> cells) => [
+    for (final e in cells.entries) '${e.key}=${[for (final p in e.value) '${p.name}/${p.id}'].join(',')}',
+  ].join(';');
+
+  @override
+  int get hashCode => Object.hash(service, month, Object.hashAll(duties), days.length);
+}
+
+/// The picture of a month last shared, [at] by [by] (a uid).
+@immutable
+class ShareSnapshot {
+  const ShareSnapshot({required this.month, required this.at, required this.by});
+
+  final SharedMonth month;
+  final DateTime at;
+  final String by;
+}
+
+/// What changed in one cell since it was shared: those now on it in place
+/// of someone ([replaced]), and those taken off and put back on nobody
+/// ([removed]), shown struck through.
+@immutable
+class CellChanges {
+  const CellChanges({this.replaced = const {}, this.removed = const []});
+
+  final Set<String> replaced;
+  final List<String> removed;
+
+  int get count => replaced.length + removed.length;
+}
+
+/// The changes to mark on a month's picture since it was shared [since].
+@immutable
+class ShareChanges {
+  const ShareChanges._(this.since, this._cells, this.count, this.tooMany);
+
+  final DateTime since;
+  final Map<String, CellChanges> _cells;
+
+  /// How many to mark: those on in someone's place and those taken off.
+  final int count;
+
+  /// More changed than half the names shared: the picture marks none and
+  /// says only it is an update.
+  final bool tooMany;
+
+  /// Whether the picture marks any.
+  bool get marks => !tooMany && count > 0;
+
+  /// What to mark on [duty] on [day]; null when nothing.
+  CellChanges? at(Roster day, String duty) => marks ? _cells[_key(day.day.key, duty)] : null;
+
+  static String _key(String date, String duty) => '$date\n$duty';
+}
+
+/// What changed on the picture of [days] showing [duties] since [last] was
+/// shared; null when nothing was yet.
+///
+/// Only a cell the last picture had, on a day still meeting, is compared.
+/// The same person is the same by who they are (renamed since) or by
+/// name (a 同工 without an account who has claimed one since, a name typed
+/// that is now a member's). Someone now on a cell who was not is 換人 only
+/// in the place of someone on it then who is not now, in order: a cell
+/// filled in, or someone put beside who was there, is no change. Those
+/// taken off beyond those put on are shown taken off. Too many when more
+/// changed than half the names the compared cells had.
+ShareChanges? shareChanges(ShareSnapshot? last, List<Roster> days, List<String> duties) {
+  if (last == null) return null;
+  final shared = last.month;
+  final cells = <String, CellChanges>{};
+  var names = 0;
+  for (final day in days) {
+    final before = shared.days[day.day.key];
+    if (before == null || day.noService) continue;
+    for (final role in duties) {
+      if (!shared.duties.contains(role)) continue;
+      final then = before[role] ?? const <SharedName>[];
+      names += then.length;
+      final duty = day.duties.where((d) => d.role == role).firstOrNull;
+      final now = [for (final name in duty?.people ?? const <String>[]) SharedName.on(duty!, name)];
+      bool among(SharedName p, List<SharedName> list) => list.any((q) => q.who == p.who || q.name == p.name);
+      final removed = [
+        for (final p in then)
+          if (!among(p, now)) p.name,
+      ];
+      if (removed.isEmpty) continue;
+      final added = [
+        for (final p in now)
+          if (!among(p, then)) p.name,
+      ];
+      cells[ShareChanges._key(day.day.key, role)] = CellChanges(
+        replaced: added.take(removed.length).toSet(),
+        removed: removed.skip(added.length).toList(),
+      );
+    }
+  }
+  final count = cells.values.fold(0, (n, c) => n + c.count);
+  return ShareChanges._(last.at, cells, count, count * 2 > names);
+}
