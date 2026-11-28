@@ -76,10 +76,13 @@ class ChurchGroups {
 
 /// Whose a new event is without asking (#84), of [keys] (whose it may be,
 /// [ChurchGroup.key], null the church's): [from]'s when it is one of them,
-/// made from that group's page, or the only one; null when 新增活動 asks
-/// first, there being more to pick from, or with none (nothing to make).
+/// made from that group's page; the church's for admins and 行政 (it among
+/// [keys]), changed in 屬於 if need be, since only they change the church's
+/// events; or the only one. Null when 新增活動 asks first, a 負責人 having
+/// more to pick from, or with none (nothing to make).
 ({String? key})? newEventGroup(List<String?> keys, {String? from}) => switch (keys) {
   _ when from != null && keys.contains(from) => (key: from),
+  _ when keys.contains(null) => (key: null),
   [final only] => (key: only),
   _ => null,
 };

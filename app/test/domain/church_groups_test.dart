@@ -79,9 +79,10 @@ void main() {
     expect(const Member(uid: 'u', name: 'u', identities: [SmallGroupLead('joy')]).makesEvents, isTrue);
   });
 
-  test("新增活動 asks whose it is only with more than one to pick, and not from a group's page", () {
+  test("新增活動 asks a 負責人 whose it is only with more than one to pick, and not from a group's page", () {
     expect(newEventGroup(['ministry:worship', 'small:joy']), isNull, reason: 'asked');
-    expect(newEventGroup([null, 'ministry:worship']), isNull, reason: "an admin: the church's or a group's, asked too");
+    expect(newEventGroup([null, 'ministry:worship']), (key: null), reason: "an admin: the church's, not asked");
+    expect(newEventGroup([null, 'ministry:worship'], from: 'ministry:worship'), (key: 'ministry:worship'));
     expect(newEventGroup(['ministry:worship', 'small:joy'], from: 'small:joy'), (key: 'small:joy'));
     expect(newEventGroup(['ministry:worship']), (key: 'ministry:worship'));
     expect(newEventGroup([null]), (key: null), reason: "the church's, with no group to give it to");

@@ -105,8 +105,9 @@ Future<void> showEventDetail(BuildContext context, CalendarEvent e, {bool editIn
 /// Opens the editor for [event] (null for a new one) and saves through the
 /// backend. A new event starts on [day] when one is picked, else today in
 /// this month or the month's first, and is [group]'s when that is one I
-/// may make (from that group's page); else, with more than one to pick, I
-/// am asked whose first, so it is not given to a group by default (#84).
+/// may make (from that group's page); else the church's for admins and
+/// 行政; else, a 負責人 with more than one to pick, I am asked whose first,
+/// so it is not given to a group by default (#84).
 /// Deleting offers 復原, which creates the event again.
 Future<void> editEvent(
   BuildContext context,

@@ -137,18 +137,21 @@ void main() {
     expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '敬拜團禱告會').group, 'ministry:worship');
   });
 
-  testWidgets("an admin is asked too, the church's first", (tester) async {
-    await pumpApp(tester, church(as: pastor));
+  testWidgets("an admin is not asked: the church's, changed in 屬於", (tester) async {
+    final b = church(as: pastor);
+    await pumpApp(tester, b);
     await go(tester, '/calendar');
     await tester.tap(find.byTooltip('新增活動'));
     await settle(tester);
-    expect(find.text('新增到哪個群組？'), findsOneWidget);
-    final sheet = find.byType(BottomSheet);
-    final names = [
-      for (final t in tester.widgetList<Text>(find.descendant(of: sheet, matching: find.byType(Text)))) t.data,
-    ];
-    expect(names.sublist(names.indexOf('新增到哪個群組？') + 1).first, '全教會');
-    expect(names, containsAll(['主日崇拜', '敬拜團']));
+    expect(find.text('新增到哪個群組？'), findsNothing);
+    expect(find.text('活動名稱'), findsOneWidget, reason: 'the form at once');
+    expect(find.text('全教會'), findsOneWidget, reason: '屬於');
+    await tapText(tester, '屬於');
+    await tapText(tester, '敬拜團');
+    await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '敬拜團禱告會');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '敬拜團禱告會').group, 'ministry:worship');
   });
 
   testWidgets("from a 事工's page, its new event is that 事工's without asking", (tester) async {
