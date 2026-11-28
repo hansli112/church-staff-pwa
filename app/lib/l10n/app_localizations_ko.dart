@@ -479,6 +479,12 @@ class L10nKo extends L10n {
   String get pickerSearchHintGroups => '멤버나 소그룹 검색';
 
   @override
+  String get pickerSearchAddHint => '멤버 검색 또는 추가';
+
+  @override
+  String get pickerSearchAddHintGroups => '멤버나 소그룹 검색 또는 추가';
+
+  @override
   String pickerTakeOff(String name) {
     return '$name 님을 목록에서 빼기';
   }

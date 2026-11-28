@@ -946,6 +946,18 @@ abstract class L10n {
   /// **'搜尋同工或小組'**
   String get pickerSearchHintGroups;
 
+  /// The people picker's search field, to one who may add a 同工 by typing a name nobody has
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋或新增同工'**
+  String get pickerSearchAddHint;
+
+  /// pickerSearchAddHint when the church has 小組: 同工 and 小組 are found, only a 同工 is added
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋同工、小組，或新增'**
+  String get pickerSearchAddHintGroups;
+
   /// Tooltip of the minus button beside a person in the picker's 編輯
   ///
   /// In zh, this message translates to:

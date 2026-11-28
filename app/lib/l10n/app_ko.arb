@@ -141,6 +141,8 @@
   "pickerNoResults": "‘{query}’ 검색 결과가 없어요",
   "pickerSearchHint": "모든 멤버 검색",
   "pickerSearchHintGroups": "멤버나 소그룹 검색",
+  "pickerSearchAddHint": "멤버 검색 또는 추가",
+  "pickerSearchAddHintGroups": "멤버나 소그룹 검색 또는 추가",
   "pickerTakeOff": "{name} 님을 목록에서 빼기",
   "@pickerTakeOff": {
     "placeholders": {

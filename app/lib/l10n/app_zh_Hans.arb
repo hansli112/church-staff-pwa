@@ -141,6 +141,8 @@
   "pickerNoResults": "找不到“{query}”",
   "pickerSearchHint": "搜索所有同工",
   "pickerSearchHintGroups": "搜索同工或小组",
+  "pickerSearchAddHint": "搜索或新增同工",
+  "pickerSearchAddHintGroups": "搜索同工、小组，或新增",
   "pickerTakeOff": "把{name}移出名单",
   "@pickerTakeOff": {
     "placeholders": {

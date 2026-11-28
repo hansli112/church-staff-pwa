@@ -17,7 +17,7 @@ const joy = SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday'
 const grace = SmallGroupDetails(id: 'grace-g', name: '恩典小組', service: 'sunday');
 
 MemoryBackend church({Member as = pastor, bool given = false}) {
-  final b = seededChurch(as: as);
+  final b = seededChurch(extra: [if (as.uid == staffMei.uid) as], as: as);
   b.smallGroups['grace'] = {joy.id: joy, grace.id: grace};
   final members = b.members['grace']!;
   for (final uid in ['mei', 'hao']) {
@@ -45,6 +45,15 @@ Future<void> go(WidgetTester tester, String path) async {
 Duty dutyOn(MemoryBackend b, int day, String role) => savedDay(b, day).duties.firstWhere((d) => d.role == role);
 
 void main() {
+  testWidgets('to a duty\'s 負責人, who adds no 同工, the search field says only search', (tester) async {
+    final b = church(as: staffMei.withIdentities(const [DutyLead('sunday', '招待')]));
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-11');
+    await tester.tap(find.text('招待').last);
+    await settle(tester);
+    expect(find.text('搜尋同工或小組'), findsOneWidget);
+  });
+
   testWidgets('the picker lists the 小組 last, with how many are in each; picking one gives it the duty', (
     tester,
   ) async {
@@ -53,7 +62,7 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tester.tap(find.text('招待').last);
     await settle(tester);
-    expect(find.text('搜尋同工或小組'), findsOneWidget);
+    expect(find.text('搜尋同工、小組，或新增'), findsOneWidget);
     expect(find.text('小組'), findsOneWidget);
     expect(find.text('2 位同工'), findsOneWidget);
     expect(find.text('0 位同工'), findsOneWidget);

@@ -41,6 +41,7 @@ void main() {
     expect(find.text('完成'), findsNothing);
 
     await tapText(tester, '司琴');
+    expect(find.text('搜尋所有同工'), findsOneWidget, reason: 'adding a 同工 is not theirs to do');
     await tester.enterText(find.byType(TextField), '陳志豪');
     await settle(tester);
     await tapText(tester, '陳志豪');

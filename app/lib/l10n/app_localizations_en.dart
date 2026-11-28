@@ -486,6 +486,12 @@ class L10nEn extends L10n {
   String get pickerSearchHintGroups => 'Search team members or small groups';
 
   @override
+  String get pickerSearchAddHint => 'Search or add team members';
+
+  @override
+  String get pickerSearchAddHintGroups => 'Search team members or small groups, or add';
+
+  @override
   String pickerTakeOff(String name) {
     return 'Remove $name from the list';
   }

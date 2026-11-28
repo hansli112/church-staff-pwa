@@ -141,6 +141,8 @@
   "pickerNoResults": "「{query}」は見つかりません",
   "pickerSearchHint": "すべてのメンバーを検索",
   "pickerSearchHintGroups": "メンバーや小グループを検索",
+  "pickerSearchAddHint": "メンバーを検索・追加",
+  "pickerSearchAddHintGroups": "メンバーや小グループを検索、または追加",
   "pickerTakeOff": "{name}をリストから外す",
   "@pickerTakeOff": {
     "placeholders": {

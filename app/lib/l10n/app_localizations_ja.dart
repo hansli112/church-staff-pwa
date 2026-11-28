@@ -478,6 +478,12 @@ class L10nJa extends L10n {
   String get pickerSearchHintGroups => 'メンバーや小グループを検索';
 
   @override
+  String get pickerSearchAddHint => 'メンバーを検索・追加';
+
+  @override
+  String get pickerSearchAddHintGroups => 'メンバーや小グループを検索、または追加';
+
+  @override
   String pickerTakeOff(String name) {
     return '$nameをリストから外す';
   }

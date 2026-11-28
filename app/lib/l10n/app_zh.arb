@@ -304,6 +304,10 @@
   "pickerSearchHint": "搜尋所有同工",
   "pickerSearchHintGroups": "搜尋同工或小組",
   "@pickerSearchHintGroups": {"description": "The people picker's search field when the church has 小組, which can be picked for a duty too"},
+  "pickerSearchAddHint": "搜尋或新增同工",
+  "@pickerSearchAddHint": {"description": "The people picker's search field, to one who may add a 同工 by typing a name nobody has"},
+  "pickerSearchAddHintGroups": "搜尋同工、小組，或新增",
+  "@pickerSearchAddHintGroups": {"description": "pickerSearchAddHint when the church has 小組: 同工 and 小組 are found, only a 同工 is added"},
   "pickerTakeOff": "把{name}移出名單",
   "@pickerTakeOff": {
     "description": "Tooltip of the minus button beside a person in the picker's 編輯",

@@ -1013,7 +1013,10 @@ class _WhoSheetState extends State<_WhoSheet> {
         SheetBar(title: l10n.importWhoIs(widget.name), actions: const []),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.m),
-          child: SearchField(hint: l10n.pickerSearchHint, onChanged: (v) => setState(() => _query = v)),
+          child: SearchField(
+            hint: widget.addsStaff ? l10n.pickerSearchAddHint : l10n.pickerSearchHint,
+            onChanged: (v) => setState(() => _query = v),
+          ),
         ),
         Expanded(
           child: ListView(

@@ -478,6 +478,12 @@ class L10nZh extends L10n {
   String get pickerSearchHintGroups => '搜尋同工或小組';
 
   @override
+  String get pickerSearchAddHint => '搜尋或新增同工';
+
+  @override
+  String get pickerSearchAddHintGroups => '搜尋同工、小組，或新增';
+
+  @override
   String pickerTakeOff(String name) {
     return '把$name移出名單';
   }
@@ -4436,6 +4442,12 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get pickerSearchHintGroups => '搜索同工或小组';
+
+  @override
+  String get pickerSearchAddHint => '搜索或新增同工';
+
+  @override
+  String get pickerSearchAddHintGroups => '搜索同工、小组，或新增';
 
   @override
   String pickerTakeOff(String name) {

@@ -1349,7 +1349,7 @@ void main() {
       await tester.tap(find.text('招待'));
       await settle(tester);
       expect(find.text('建議'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '搜尋所有同工'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '搜尋或新增同工'), findsOneWidget);
       // 陳志豪 comes first in 招待's order, but is 司會 at this 主日.
       final mei = tester.getTopLeft(find.text('李美玉').last).dy;
       final hao = tester.getTopLeft(find.text('陳志豪').last).dy;
