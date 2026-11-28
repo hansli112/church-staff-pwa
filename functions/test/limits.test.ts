@@ -58,6 +58,10 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   'data.identities': { rulesOnly: 20 },
   // members/{uid}.leadDuties: the duties a member leads, `<service>/<duty>`.
   'data.leadDuties': { rulesOnly: 100 },
+  // shareSnapshots/{type}_{month}.duties: the duties of the last picture shared.
+  'data.duties': { rulesOnly: 200 },
+  // shareSnapshots: its days, a month's at most.
+  'data.days': { rulesOnly: 31 },
   // users/{uid}.appLocale: the language the app shows, an AppLanguage tag.
   'request.resource.data.appLocale': { other: 'appLocale' },
   // users/{uid}.fcm: push tokens, one per install; the backend drops dead ones.
