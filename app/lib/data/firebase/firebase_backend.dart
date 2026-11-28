@@ -16,6 +16,7 @@ import '../../domain/day.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/roster_news.dart';
 import '../../domain/staff_order.dart';
 import '../../domain/swap.dart';
 import '../../env.dart';
@@ -1004,14 +1005,23 @@ class FirestoreChurchData implements ChurchData {
   }
 
   @override
-  Stream<bool> plannedNews(String serviceType) => _db
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType) => _db
       .collection('plannedPushes')
       .where('cid', isEqualTo: churchId)
       .where('serviceId', isEqualTo: serviceType)
       .where('sendAt', isNull: true)
-      .limit(1)
       .live()
-      .map((snap) => snap.docs.isNotEmpty)
+      .map(
+        (snap) => [
+          for (final d in snap.docs)
+            if (d.data() case {'rosterId': final String rosterId, 'uid': final String uid})
+              (
+                rosterId: rosterId,
+                uid: uid,
+                roles: [for (final r in d.data()['roles'] as List? ?? const []) ?(r is String ? r : null)],
+              ),
+        ],
+      )
       .translated();
 
   @override

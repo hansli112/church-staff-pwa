@@ -3345,7 +3345,12 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get planNotYetTold => '여기서 배정되거나 빠진 사람에게 아직 알리지 않았어요';
+  String planNotifyAsk(int count) {
+    return '$count명에게 알릴까요?';
+  }
+
+  @override
+  String get planNotNow => '나중에';
 
   @override
   String get planNotifyNow => '알리기';

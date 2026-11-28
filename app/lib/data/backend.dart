@@ -19,6 +19,7 @@ import '../core/languages.dart';
 import '../domain/day.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
+import '../domain/roster_news.dart';
 import '../domain/staff_order.dart';
 import '../domain/swap.dart';
 import 'roster_change.dart';
@@ -319,10 +320,10 @@ abstract interface class ChurchData {
   /// them. No staff order or service change goes with it.
   Future<void> compareAndSetLedDuties(RosterChange change);
 
-  /// Whether changes made in 安排服事 (#90, [RosterChange.via] `plan`) to
-  /// days of [serviceType] still wait for 通知同工: nobody was told of
-  /// them yet. For those who read the member list.
-  Stream<bool> plannedNews(String serviceType);
+  /// The changes made in 安排服事 (#90, [RosterChange.via] `plan`) to days
+  /// of [serviceType] still waiting for 通知同工, one for each person and
+  /// day: nobody was told of them yet. For those who read the member list.
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType);
 
   /// Replaces the whole list of services (adding one, reordering), only
   /// if it is still [before]; otherwise [CloudErrorCode.conflict]. Never

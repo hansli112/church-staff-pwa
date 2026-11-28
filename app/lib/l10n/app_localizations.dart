@@ -5878,11 +5878,17 @@ abstract class L10n {
   /// **'安排{duty}'**
   String planWeeksTitleOne(String duty);
 
-  /// Toast on the page behind 安排服事, left without 完成 while people put on or taken off there are not told yet; its action is planNotifyNow
+  /// Asked once 安排服事's 完成 has saved, when [count] people put on or taken off there are not told yet; the answers are planNotNow and planNotifyNow
   ///
   /// In zh, this message translates to:
-  /// **'在這裡排進或移出的人還沒收到通知'**
-  String get planNotYetTold;
+  /// **'通知 {count} 位同工？'**
+  String planNotifyAsk(int count);
+
+  /// planNotifyAsk's answer that tells nobody now; they hear with a later 完成
+  ///
+  /// In zh, this message translates to:
+  /// **'先不要'**
+  String get planNotNow;
 
   /// No description provided for @planNotifyNow.
   ///

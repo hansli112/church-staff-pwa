@@ -845,15 +845,20 @@ void contractTests(Future<ContractWorld> Function() open) {
         RosterChange(before: {day.id: null}, after: {day.id: played}, via: RosterVia.plan),
       );
       const wait = Duration(seconds: 30);
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => v).timeout(wait), isTrue);
-      expect(await g.church.plannedNews('youth').first, isFalse, reason: 'each service its own');
+      final waits = await g.church.plannedWaiting('sunday').firstWhere((v) => v.isNotEmpty).timeout(wait);
+      expect(
+        [for (final p in waits) (p.rosterId, p.uid, p.roles.join())],
+        [(day.id, g.mei, '')],
+        reason: 'what she had before: nothing',
+      );
+      expect(await g.church.plannedWaiting('youth').first, isEmpty, reason: 'each service its own');
       await expectLater(g.church.notifyPlanned('youth'), denied(), reason: 'not a service he arranges');
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.notifyPlanned('sunday'), denied());
       await w.signIn(Grace.editorEmail);
       final told = await g.church.notifyPlanned('sunday');
       expect(told.people, 1);
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => !v).timeout(wait), isFalse);
+      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
       // Pressed in quiet hours (the backend's own clock), it waits for the
       // morning, and what changes meanwhile goes with it: nothing waits for
       // 通知同工 again.
@@ -869,11 +874,11 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.compareAndSetRosters(
         RosterChange(before: {day.id: played}, after: {day.id: hosted}, via: RosterVia.plan),
       );
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => v).timeout(wait), isTrue);
+      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isNotEmpty).timeout(wait), isNotEmpty);
       await g.church.compareAndSetRosters(
         RosterChange(before: {day.id: hosted}, after: {day.id: played}, via: RosterVia.plan),
       );
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => !v).timeout(wait), isFalse);
+      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
     });
 
     test("a group's 負責人 adds and takes out plain 同工 of it; the rest is the admin's", () async {

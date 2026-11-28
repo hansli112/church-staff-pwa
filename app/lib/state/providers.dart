@@ -9,6 +9,7 @@ import '../domain/church_link.dart';
 import '../domain/day.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
+import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
 import '../domain/staff.dart';
 import '../domain/staff_order.dart';
@@ -373,12 +374,13 @@ final staffOrderProvider = StreamProvider.family<StaffOrder, String>(
   (ref, serviceType) => openChurch(ref).staffOrder(serviceType),
 );
 
-/// Whether changes made in 安排服事 to [serviceType]'s days wait for
-/// 通知同工 (#90). Only for those who read the member list.
-final plannedNewsProvider = StreamProvider.autoDispose.family<bool, String>((ref, serviceType) {
+/// The changes made in 安排服事 to [serviceType]'s days that wait for
+/// 通知同工 (#90), a person and day each. Only for those who read the
+/// member list.
+final plannedWaitingProvider = StreamProvider.autoDispose.family<List<PlannedWait>, String>((ref, serviceType) {
   final canRead = ref.watch(meProvider.select((m) => m.value?.readsMembers ?? false));
-  if (!canRead) return Stream.value(false);
-  return openChurch(ref).plannedNews(serviceType);
+  if (!canRead) return Stream.value(const []);
+  return openChurch(ref).plannedWaiting(serviceType);
 });
 
 /// Whether I arrange any roster, and so see everyone's 不能服事的日子 (#91).

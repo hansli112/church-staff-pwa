@@ -115,6 +115,12 @@ Future<void> finish(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// 通知 N 位同工？ answered 通知.
+Future<void> notify(WidgetTester tester) async {
+  await tester.tap(find.text('通知').last);
+  await settle(tester);
+}
+
 /// Who is on [role] on October [day] in the table.
 Finder shownOn(String role, int day, String name) => find.descendant(of: cell(role, day), matching: find.text(name));
 
@@ -255,7 +261,9 @@ void main() {
     );
   });
 
-  testWidgets('a cell picks its people on screen; 完成 saves them all and tells each once, going back', (tester) async {
+  testWidgets('a cell picks its people on screen; 完成 saves them all, asks, and 通知 tells each once, going back', (
+    tester,
+  ) async {
     final b = seededChurch();
     final telemetry = RecordingTelemetry();
     await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
@@ -280,6 +288,11 @@ void main() {
     expect(telemetry.named('roster_edit'), [
       {'via': 'plan'},
     ], reason: 'saved at once, together');
+    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'one person on two days');
+    expect(find.text('先不要'), findsOneWidget);
+    expect(telemetry.named('roster_notify'), isEmpty, reason: 'not before 通知');
+    expect(path(tester), '/rosters/plan/sunday', reason: 'asked over the table');
+    await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget);
     expect(telemetry.named('roster_notify'), [
       {'people': 1},
@@ -337,7 +350,140 @@ void main() {
     await tester.tap(find.text('完成'));
     await settle(tester);
     expect(path(tester), '/rosters');
+    expect(find.text('先不要'), findsNothing);
     expect(find.textContaining('已通知'), findsNothing);
+  });
+
+  testWidgets('完成 with only myself changed asks nothing', (tester) async {
+    final b = seededChurch(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司會', 18, '林同工');
+    await finish(tester);
+    expect(peopleOn(b, 18, '司會'), ['林同工']);
+    expect(find.text('先不要'), findsNothing, reason: 'nobody else to tell');
+    expect(path(tester), '/rosters');
+  });
+
+  testWidgets('先不要 tells nobody, then or later; the next 完成 asks about them too', (tester) async {
+    final b = seededChurch(into: NotifyingBackend());
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await finish(tester);
+    expect(find.text('通知 1 位同工？'), findsOneWidget);
+    await tester.tap(find.text('先不要'));
+    await settle(tester);
+    expect(path(tester), '/rosters');
+    expect(peopleOn(b, 11, '司琴'), ['李美玉'], reason: 'saved, shown as it is');
+    expect(waiting(b), {'mei'}, reason: 'nobody told');
+    expect(find.textContaining('通知'), findsNothing, reason: 'nothing offered on the page behind');
+
+    // Back and out again: nothing asked, nothing said.
+    await go(tester, '/rosters/plan/sunday');
+    expect(shownOn('司琴', 11, '李美玉'), findsOneWidget, reason: 'not hidden while untold');
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(path(tester), '/rosters');
+    expect(find.textContaining('通知'), findsNothing);
+    expect(waiting(b), {'mei'});
+
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '招待', 11, '陳志豪');
+    // Several on 招待: its own 完成.
+    await tester.tap(find.text('完成').last);
+    await settle(tester);
+    await finish(tester);
+    expect(find.text('通知 2 位同工？'), findsOneWidget, reason: 'the one not told before, and the one now');
+    await notify(tester);
+    expect(waiting(b), isEmpty);
+  });
+
+  testWidgets('tapped beside 通知 N 位同工？: neither, it stays, saved; 完成 asks again', (tester) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await finish(tester);
+    await tester.tapAt(const Offset(8, 8));
+    await settle(tester);
+    expect(find.text('先不要'), findsNothing);
+    expect(path(tester), '/rosters/plan/sunday');
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(waiting(b), {'mei'});
+    await finish(tester);
+    expect(find.text('通知 1 位同工？'), findsOneWidget);
+  });
+
+  testWidgets('what waits put back as it was: nobody left to tell, nothing asked', (tester) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await finish(tester);
+    await tester.tap(find.text('先不要'));
+    await settle(tester);
+    expect(waiting(b), {'mei'});
+
+    await go(tester, '/rosters/plan/sunday');
+    // Taken off again: as it was before she waited.
+    await tester.tap(cell('司琴', 11));
+    await settle(tester);
+    await tester.tap(find.text('李美玉').last);
+    await settle(tester);
+    await tester.tap(find.text('完成').last);
+    await settle(tester);
+    expect(shownOn('司琴', 11, '李美玉'), findsNothing);
+    await finish(tester);
+    expect(find.text('先不要'), findsNothing, reason: 'on and off again');
+    expect(path(tester), '/rosters');
+  });
+
+  testWidgets('a day gone by left untold is not asked about', (tester) async {
+    final b = seededChurch();
+    b.planned['grace'] = {
+      '${Roster.idFor('sunday', Day(2026, 9, 27))}/mei': (service: 'sunday', roles: const ['司琴']),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await finish(tester);
+    expect(find.text('先不要'), findsNothing);
+  });
+
+  testWidgets('a duty’s 負責人 is asked only about the duties they lead', (tester) async {
+    final b = seededChurch(
+      extra: [
+        staffMei.withIdentities(const [DutyLead('sunday', '司琴')]),
+        const Member(
+          uid: 'hao',
+          name: '陳志豪',
+          zones: [
+            Zone(serviceType: 'sunday', duties: ['司琴', '招待']),
+          ],
+        ),
+        johnOnSunday,
+      ],
+      as: staffMei,
+    );
+    // Someone else's change to 招待, waiting since a 先不要.
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 11))] = savedDay(b, 11).copyWith(
+      duties: [
+        ...savedDay(b, 11).duties.where((d) => d.role != '招待'),
+        const Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    b.planned['grace'] = {
+      '${Roster.idFor('sunday', Day(2026, 10, 11))}/john': (service: 'sunday', roles: const <String>[]),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await finish(tester);
+    expect(find.text('先不要'), findsNothing, reason: 'not a duty she leads');
+
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '陳志豪');
+    await finish(tester);
+    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'only 司琴');
   });
 
   testWidgets('leaving with changes not saved asks first: 放棄變更 drops them, 繼續編輯 stays', (tester) async {
@@ -372,7 +518,7 @@ void main() {
     expect(path(tester), '/rosters', reason: 'nothing changed: gone at once');
   });
 
-  testWidgets('people saved here before and not yet told: leaving offers 通知 on the page behind', (tester) async {
+  testWidgets('people saved here before a date opened, not yet told: leaving says nothing; 完成 asks', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
@@ -387,9 +533,13 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     expect(path(tester), '/rosters');
-    expect(find.text('在這裡排進或移出的人還沒收到通知'), findsOneWidget);
-    await tester.tap(find.text('通知'));
-    await settle(tester);
+    expect(find.textContaining('通知'), findsNothing);
+    expect(waiting(b), {'mei'});
+
+    await go(tester, '/rosters/plan/sunday');
+    await finish(tester);
+    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'nothing changed now, someone waiting');
+    await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget);
     expect(waiting(b), isEmpty);
   });
@@ -1179,21 +1329,20 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '李美玉');
-    await tester.tap(find.text('完成'));
-    await settle(tester);
+    await finish(tester);
+    await notify(tester);
     expect(find.text('早上 7 點會通知 2 位同工'), findsOneWidget);
   });
 
-  testWidgets('完成 goes back at once, telling them behind it; told, it says so', (tester) async {
+  testWidgets('通知 goes back at once, telling them behind it; told, it says so', (tester) async {
     final backend = NotifyingBackend()..held = Completer();
     final b = seededChurch(into: backend);
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '李美玉');
-    await tester.tap(find.text('完成'));
-    await settle(tester);
+    await finish(tester);
+    await notify(tester);
     expect(path(tester), '/rosters', reason: 'not waiting for the backend to start');
-    expect(find.textContaining('還沒收到通知'), findsNothing, reason: 'they are being told');
     expect(waiting(b), {'mei'});
     backend.held!.complete();
     await settle(tester);
@@ -1224,6 +1373,9 @@ void main() {
     b.writeHeld = null;
     await settle(tester);
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: '完成 was pressed: it still asks');
+    await tester.tap(find.text('先不要'));
+    await settle(tester);
     expect(path(tester), '/rosters');
   });
 
@@ -1254,10 +1406,12 @@ void main() {
     await pick(tester, '司琴', 11, '李美玉');
     await finish(tester);
     expect(path(tester), '/rosters/plan/sunday');
+    expect(find.text('先不要'), findsNothing, reason: 'nothing asked: not saved');
     expect(shownOn('司琴', 11, '李美玉'), findsOneWidget);
     expect(find.textContaining('網路'), findsOneWidget, reason: 'says why');
     backend.saveError = null;
     await finish(tester);
+    await notify(tester);
     expect(path(tester), '/rosters');
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
@@ -1268,8 +1422,8 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '李美玉');
-    await tester.tap(find.text('完成'));
-    await settle(tester);
+    await finish(tester);
+    await notify(tester);
     expect(waiting(b), {'mei'}, reason: 'nobody told');
     expect(path(tester), '/rosters');
     backend.error = null;

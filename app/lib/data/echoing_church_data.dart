@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/day.dart';
 import '../domain/models.dart';
+import '../domain/roster_news.dart';
 import '../domain/staff_order.dart';
 import 'backend.dart';
 
@@ -393,7 +394,7 @@ class EchoingChurchData implements ChurchData {
   );
 
   @override
-  Stream<bool> plannedNews(String serviceType) => _inner.plannedNews(serviceType);
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType) => _inner.plannedWaiting(serviceType);
 
   @override
   Future<void> compareAndSetMinistries({required List<Ministry> before, required List<Ministry> after}) => _send(

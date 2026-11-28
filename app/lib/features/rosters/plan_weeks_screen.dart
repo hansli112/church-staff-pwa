@@ -90,12 +90,11 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
   int _months = _monthsAtATime;
 
-  /// Leaving by 完成: nobody left to tell.
+  /// Leaving by 完成: nothing left to ask about.
   bool _leaving = false;
 
-  /// The services the page switches between with people to tell: 完成
-  /// tells them all.
-  Set<String> _waiting = const {};
+  /// The services the page switches between: 完成 asks about them all.
+  Set<String> _types = const {};
 
   /// The table's sideways scroll, for the fade at its edge.
   final _cells = ScrollController();
@@ -587,10 +586,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     await _tell(() => ref.read(rosterActionsProvider).remindUnavailable(type));
   }
 
-  /// 完成: what was changed here saved, then back at once, telling
-  /// whoever was put on or taken off behind it; a failure to tell says so
-  /// where it went, with 重試. Not saved (offline, or a day someone else
-  /// changed meanwhile), it stays, everything still on it, and says why.
+  /// 完成: what was changed here saved, then, with anyone to tell (put on
+  /// or taken off here, now or before, and not told yet), 通知 N 位同工？
+  /// Back either way; 通知 tells them behind it, a failure said where it
+  /// went, with 重試. 先不要 tells nobody: they hear with a later 完成, or
+  /// not. Not saved (offline, or a day someone else changed meanwhile), it
+  /// stays, everything still on it, and says why.
   Future<void> _finish() async {
     // A second tap while the page goes would go back from the one behind.
     if (_leaving || _saving) return;
@@ -603,15 +604,54 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       final of = ids.putIfAbsent(r.type, () => []);
       if (!of.contains(r.id)) of.add(r.id);
     }
-    final types = {..._waiting, ...ids.keys};
+    // Counted before saving: what waits is read from the backend, which
+    // reads the days saved only later.
+    final waiting = {for (final type in _types) type: ref.read(plannedWaitingProvider(type)).value ?? const []};
+    final people = _toTell(change, [for (final w in waiting.values) ...w]);
+    final types = {
+      for (final MapEntry(:key, :value) in waiting.entries)
+        if (value.isNotEmpty) key,
+      ...ids.keys,
+    };
     if (change != null && !await _save(change)) return;
     if (!mounted) return;
-    void tell() => unawaited(_tellPlanned(toasts, actions, types, rosterIds: ids, onRetry: tell));
-    // Being told: no toast offering 通知 on the way out, though the news
-    // has not caught up yet.
+    // Back pressed while saving: 完成 goes anyway, once asked.
+    _leaveWhenSaved = false;
+    final l10n = L10n.of(context);
+    final tell = people == 0
+        ? false
+        : await askChoice(context, title: l10n.planNotifyAsk(people), yes: l10n.planNotifyNow, no: l10n.planNotNow);
+    // Tapped beside it: neither, so it stays, saved; 完成 asks again.
+    if (!mounted || tell == null) return;
+    void send() => unawaited(_tellPlanned(toasts, actions, types, rosterIds: ids, onRetry: send));
     _leaving = true;
-    tell();
+    if (tell) send();
     context.pop();
+  }
+
+  /// How many 通知 would tell once [change] is saved, with [waiting]
+  /// (plannedToTell): the 同工 whose duties I arrange changed.
+  int _toTell(RosterChange? change, List<PlannedWait> waiting) {
+    final me = ref.read(meProvider).value;
+    if (me == null) return 0;
+    final members = ref.read(membersProvider).value ?? const <Member>[];
+    final groupMembers = <String, Set<String>>{};
+    for (final m in members) {
+      for (final g in m.smallGroups) {
+        (groupMembers[g] ??= {}).add(m.uid);
+      }
+    }
+    return plannedToTell(
+      before: change?.before ?? const {},
+      after: change?.after ?? const {},
+      waiting: waiting,
+      saved: ref.read(savedRostersProvider).value ?? const [],
+      groupMembers: groupMembers,
+      arranges: (type) => ref.read(arrangesProvider(type)),
+      noAccount: ref.read(noAccountProvider),
+      me: me.uid,
+      today: ref.read(todayProvider),
+    ).length;
   }
 
   /// Saving what waited here: 完成 greys, and a second tap waits for it.
@@ -666,17 +706,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return saved;
   }
 
-  /// Left another way than 完成 while people wait (back, a swipe from the
-  /// edge): gone at once, as any page goes, with 通知 offered on the page
-  /// behind; left alone, they are told with the next 完成.
-  void _left() {
-    final toasts = _toasts;
-    final actions = ref.read(rosterActionsProvider);
-    final waiting = _waiting;
-    void tell() => _tellPlanned(toasts, actions, waiting, onRetry: tell);
-    showToast(toasts, L10n.of(toasts).planNotYetTold, action: (label: L10n.of(toasts).planNotifyNow, onPressed: tell));
-  }
-
   /// [day]'s own page, what was changed here saved first.
   Future<void> _openDay(Roster day) async {
     if (await _saveFirst() && mounted) unawaited(context.push('/rosters/${day.type}/${day.day.key}'));
@@ -711,13 +740,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       }
     }
     final saved = ref.watch(savedRostersProvider).value;
-    // Every service the page switches between, watched so 完成 knows.
-    _waiting = {
-      if (!view)
-        for (final type in {_type, for (final s in mine) s.id})
-          if (ref.watch(plannedNewsProvider(type)).value ?? false) type,
-    };
-    final news = _waiting.isNotEmpty;
+    // Every service the page switches between, what waits watched so
+    // 完成 knows whom it would tell.
+    _types = view ? const {} : {_type, for (final s in mine) s.id};
+    for (final type in _types) {
+      ref.watch(plannedWaitingProvider(type));
+    }
+    if (!view) ref.watch(noAccountProvider);
     final unsaved = !view && ref.watch(planDraftProvider).isNotEmpty;
 
     // A read failed with nothing to show: said, with 重試, not an empty table.
@@ -778,11 +807,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       // Changed and not saved: asked before going.
       canPop: !unsaved || _leaving,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          unawaited(_askToLeave());
-        } else if (news && !_leaving) {
-          _left();
-        }
+        if (!didPop) unawaited(_askToLeave());
       },
       // White, as a table is: the empty cells' dashes show on it.
       child: Scaffold(

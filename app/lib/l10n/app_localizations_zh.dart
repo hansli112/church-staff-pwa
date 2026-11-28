@@ -3342,7 +3342,12 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get planNotYetTold => '在這裡排進或移出的人還沒收到通知';
+  String planNotifyAsk(int count) {
+    return '通知 $count 位同工？';
+  }
+
+  @override
+  String get planNotNow => '先不要';
 
   @override
   String get planNotifyNow => '通知';
@@ -7274,7 +7279,12 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get planNotYetTold => '在这里排入或移出的人还没收到通知';
+  String planNotifyAsk(int count) {
+    return '通知 $count 位同工？';
+  }
+
+  @override
+  String get planNotNow => '先不要';
 
   @override
   String get planNotifyNow => '通知';

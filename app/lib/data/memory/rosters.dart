@@ -156,10 +156,14 @@ mixin _MemoryRosters on _MemoryChurchBase {
   }
 
   @override
-  Stream<bool> plannedNews(String serviceType) => _b.watch(() {
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType) => _b.watch(() {
     _requireRosterEditors();
-    return _b.planned[churchId]?.values.any((p) => p.service == serviceType) ?? false;
-  });
+    return [
+      for (final MapEntry(:key, :value) in (_b.planned[churchId] ?? const {}).entries)
+        if (value.service == serviceType)
+          (rosterId: key.split('/').first, uid: key.split('/').last, roles: value.roles),
+    ];
+  }, equals: _sameList);
 
   Future<PlannedNotice> notifyPlanned(String serviceType) async {
     var people = 0;

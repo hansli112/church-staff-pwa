@@ -3347,7 +3347,12 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get planNotYetTold => 'ここで担当に入った人・外れた人にはまだ通知していません';
+  String planNotifyAsk(int count) {
+    return '$count人に通知しますか？';
+  }
+
+  @override
+  String get planNotNow => '今はしない';
 
   @override
   String get planNotifyNow => '通知する';
