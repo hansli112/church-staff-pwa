@@ -12,7 +12,9 @@ import 'backend.dart';
 /// backend still writes it: rosters, members, services, staff orders, 小組,
 /// the church's settings, 人數, 其他聚會, 備註 and the webhook. What has
 /// nothing to show early (a calendar event, 不能服事的日子, kept by their
-/// pages) still counts as [saving].
+/// pages) still counts as [saving]. Reads with no change of its own to show
+/// are the backend's own: photos, and those of swaps, the calendar,
+/// joining and 不能服事的日子.
 ///
 /// Writes stay online compare-and-sets (docs/design.md): only what is shown
 /// changes early. They go one at a time, so a change made on top of one
@@ -195,7 +197,10 @@ class EchoingChurchData implements ChurchData {
   }
 
   @override
-  late final CalendarData calendar = _CountedCalendar(this);
+  CalendarData get calendar => _inner.calendar;
+
+  @override
+  late final CalendarWrites calendarWrites = _CountedCalendar(this);
 
   @override
   late final ChurchLinkData churchLink = _CountedChurchLink(this);
@@ -220,7 +225,7 @@ class EchoingChurchData implements ChurchData {
   ShareSnapshotData get shareSnapshots => _inner.shareSnapshots;
 
   @override
-  late final UnavailableData unavailable = _CountedUnavailable(this);
+  UnavailableData get unavailable => _inner.unavailable;
 
   @override
   SwapData get swaps => _inner.swaps;
@@ -232,7 +237,10 @@ class EchoingChurchData implements ChurchData {
   FamilyData get family => _inner.family;
 
   @override
-  late final JoiningData joining = _EchoingJoining(this);
+  JoiningData get joining => _inner.joining;
+
+  @override
+  late final JoiningWrites joiningWrites = _EchoingJoining(this);
 
   /// The calls that change what is listed show it at once: who is in a
   /// group, on a duty's list, added by name, renamed (seconds on the
@@ -823,15 +831,13 @@ class _EchoingWebhook implements WebhookData {
   Future<WebhookDelivery> test() => _inner.test();
 }
 
-/// Whether anyone may ask to join, shown at once.
-class _EchoingJoining implements JoiningData {
+/// Whether anyone may ask to join, shown at once; invites counted as
+/// [EchoingChurchData.saving].
+class _EchoingJoining implements JoiningWrites {
   _EchoingJoining(this._d);
 
   final EchoingChurchData _d;
-  JoiningData get _inner => _d._inner.joining;
-
-  @override
-  Stream<List<JoinRequest>> requests() => _inner.requests();
+  JoiningWrites get _inner => _d._inner.joiningWrites;
 
   @override
   Future<void> setTakesRequests(bool on) => _d._send(
@@ -842,9 +848,6 @@ class _EchoingJoining implements JoiningData {
     ),
     () => _inner.setTakesRequests(on),
   );
-
-  @override
-  Stream<List<Invite>> invites() => _inner.invites();
 
   @override
   Future<Invite> createInvite({required Duration validFor, List<String> zoneTypes = const []}) =>
@@ -860,20 +863,11 @@ class _EchoingJoining implements JoiningData {
 
 /// Calendar events, shown at once by the calendar's own months
 /// (CalendarMonths.write), counted here as [EchoingChurchData.saving].
-class _CountedCalendar implements CalendarData {
+class _CountedCalendar implements CalendarWrites {
   _CountedCalendar(this._d);
 
   final EchoingChurchData _d;
-  CalendarData get _inner => _d._inner.calendar;
-
-  @override
-  Stream<CalendarSettings> settings() => _inner.settings();
-
-  @override
-  Future<Uri> authUrl() => _inner.authUrl();
-
-  @override
-  Future<List<CalendarChoice>> choices() => _inner.choices();
+  CalendarWrites get _inner => _d._inner.calendarWrites;
 
   @override
   Future<void> select(String calendarId, String calendarName) =>
@@ -881,9 +875,6 @@ class _CountedCalendar implements CalendarData {
 
   @override
   Future<void> disconnect() => _d._counted(_inner.disconnect);
-
-  @override
-  Future<List<CalendarEvent>> events(String month) => _inner.events(month);
 
   @override
   Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf}) =>
@@ -921,33 +912,6 @@ class _CountedChurchLink implements ChurchLinkData {
 
   @override
   Stream<LinkContent?> content() => _inner.content();
-}
-
-/// 不能服事的日子, shown at once by their page, counted here as
-/// [EchoingChurchData.saving].
-class _CountedUnavailable implements UnavailableData {
-  _CountedUnavailable(this._d);
-
-  final EchoingChurchData _d;
-  UnavailableData get _inner => _d._inner.unavailable;
-
-  @override
-  Stream<UnavailableDays> of(String uid) => _inner.of(uid);
-
-  @override
-  Stream<Map<String, UnavailableDays>> everyones() => _inner.everyones();
-
-  @override
-  Future<void> saveMine(UnavailableDays days) => _d._counted(() => _inner.saveMine(days));
-
-  @override
-  Future<void> send() => _d._counted(_inner.send);
-
-  @override
-  Stream<UnavailableAsked?> askedOfMe() => _inner.askedOfMe();
-
-  @override
-  Stream<Map<String, Day>> sentThrough() => _inner.sentThrough();
 }
 
 ServiceSettings _withService(ServiceSettings settings, Service after) =>

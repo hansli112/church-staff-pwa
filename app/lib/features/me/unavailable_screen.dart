@@ -82,7 +82,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
     try {
       await before;
       if (!identical(_shown, kept)) return ok = true;
-      await data.unavailable.saveMine(kept);
+      await data.saveUnavailable(kept);
       telemetry.logEvent('unavailable_set');
       return ok = true;
     } catch (e) {
@@ -118,7 +118,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
     setState(() => _sending = true);
     try {
       if (await _writing == false) return;
-      await data.unavailable.send();
+      await data.sendUnavailable();
       telemetry.logEvent('unavailable_send', {'free': free});
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));

@@ -40,7 +40,7 @@ class _HeldChurchData extends MemoryChurchData {
   final CalendarBackend backend;
 
   @override
-  CalendarData get calendar => _calendar;
+  MemoryCalendarData get calendar => _calendar;
   late final _calendar = _HeldCalendar(backend, this);
 }
 
@@ -581,7 +581,7 @@ void main() {
     container.listen(calendarEventsProvider('2026-10'), (_, _) {});
     await container.read(calendarEventsProvider('2026-10').future);
     final undo = await container.read(calendarActionsProvider).delete(event);
-    await b.church('grace').calendar.select('other', '另一行事曆');
+    await b.church('grace').calendarWrites.select('other', '另一行事曆');
     await pumpEventQueue();
     await expectLater(undo(), throwsA(isA<CloudException>()));
     expect(await container.read(calendarEventsProvider('2026-10').future), isEmpty);
@@ -657,7 +657,7 @@ void main() {
     b.calendarEvents['grace'] = [newer];
     final held = Completer<void>();
     b.calendarEventsHeld = held;
-    await b.church('grace').calendar.select('new-calendar', '新行事曆');
+    await b.church('grace').calendarWrites.select('new-calendar', '新行事曆');
     await pumpEventQueue();
     expect(container.read(calendarEventsProvider('2026-10')).value, anyOf(isNull, isEmpty));
     expect(b.reads.length, 3, reason: 'only the active month reloads at selection time');

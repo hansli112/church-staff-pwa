@@ -750,12 +750,6 @@ UnavailableAsked? unavailableAskedFromJson(Map<String, dynamic>? data) {
   return UnavailableAsked(at: at, from: from, to: to, sentThrough: sentThroughFromJson(data));
 }
 
-Map<String, Object> unavailableDaysToJson(UnavailableDays days) => {
-  'spans': [
-    for (final s in days.spans) {'from': s.from.key, 'to': s.to.key, 'note': s.note},
-  ],
-};
-
 /// swapRequests/{id} (#92); null when it cannot be read as one.
 SwapRequest? swapRequestFromJson(String id, Map<String, dynamic> data) {
   final kind = SwapKind.values.asNameMap()[data['kind']];

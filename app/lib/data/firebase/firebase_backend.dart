@@ -626,8 +626,13 @@ class FirestoreChurchData implements ChurchData {
   final _Callables _calls;
   final DateTime Function() _clock;
 
+  late final _calendar = _FirestoreCalendar(this);
+
   @override
-  late final CalendarData calendar = _FirestoreCalendar(this);
+  CalendarData get calendar => _calendar;
+
+  @override
+  CalendarWrites get calendarWrites => _calendar;
 
   @override
   late final ChurchLinkData churchLink = _FirestoreChurchLink(this);
@@ -662,8 +667,13 @@ class FirestoreChurchData implements ChurchData {
   @override
   late final FamilyData family = _FirestoreFamily(this);
 
+  late final _joining = _FirestoreJoining(this);
+
   @override
-  late final JoiningData joining = _FirestoreJoining(this);
+  JoiningData get joining => _joining;
+
+  @override
+  JoiningWrites get joiningWrites => _joining;
 
   @override
   final String churchId;
@@ -1146,12 +1156,6 @@ class _FirestoreUnavailable implements UnavailableData {
       .translated();
 
   @override
-  Future<void> saveMine(UnavailableDays days) => _c._call('saveUnavailableDays', unavailableDaysToJson(days));
-
-  @override
-  Future<void> send() => _c._call('sendUnavailableDays', const {});
-
-  @override
   Stream<UnavailableAsked?> askedOfMe() {
     final uid = _c._calls._auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -1271,8 +1275,8 @@ class _FirestoreFamily implements FamilyData {
   Stream<List<Household>> householdsOf(String id) => _where('people', person: id);
 }
 
-/// [JoiningData] of a [FirestoreChurchData].
-class _FirestoreJoining implements JoiningData {
+/// [JoiningData] and [JoiningWrites] of a [FirestoreChurchData].
+class _FirestoreJoining implements JoiningData, JoiningWrites {
   _FirestoreJoining(this._c);
 
   final FirestoreChurchData _c;
@@ -1346,8 +1350,8 @@ class _FirestoreJoining implements JoiningData {
   }
 }
 
-/// [CalendarData] of a [FirestoreChurchData].
-class _FirestoreCalendar implements CalendarData {
+/// [CalendarData] and [CalendarWrites] of a [FirestoreChurchData].
+class _FirestoreCalendar implements CalendarData, CalendarWrites {
   _FirestoreCalendar(this._c);
 
   final FirestoreChurchData _c;

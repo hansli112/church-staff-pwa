@@ -34,6 +34,8 @@ class MemoryChurchData extends _MemoryChurchBase
         from: from,
         to: to,
       ),
+      SaveUnavailable(:final days) => saveUnavailable(days),
+      SendUnavailable() => sendUnavailable(),
       SetGroupMember(:final uid, :final group, :final member, :final duties, :final smallGroups) => setGroupMember(
         uid,
         group,
@@ -62,7 +64,10 @@ class MemoryChurchData extends _MemoryChurchBase
   }
 
   @override
-  late final CalendarData calendar = MemoryCalendarData(this);
+  late final MemoryCalendarData calendar = MemoryCalendarData(this);
+
+  @override
+  CalendarWrites get calendarWrites => calendar;
 
   @override
   late final ChurchLinkData churchLink = _MemoryChurchLink(this);
@@ -101,6 +106,9 @@ class MemoryChurchData extends _MemoryChurchBase
 
   @override
   JoiningData get joining => this;
+
+  @override
+  JoiningWrites get joiningWrites => this;
 }
 
 /// What every part of [MemoryChurchData] reads: the backend, who is asking,

@@ -24,7 +24,7 @@ class CountingCalendarData extends MemoryChurchData {
   final CountingCalendarBackend backend;
 
   @override
-  CalendarData get calendar => _calendar;
+  MemoryCalendarData get calendar => _calendar;
   late final _calendar = _CountingCalendar(backend, this);
 }
 

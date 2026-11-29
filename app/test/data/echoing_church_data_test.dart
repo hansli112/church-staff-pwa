@@ -362,7 +362,7 @@ void main() {
     final zone = ChurchTimeZone.values.firstWhere((z) => z != church.last!.timeZone);
 
     final zoned = data.setTimeZone(zone);
-    final asks = data.joining.setTakesRequests(!church.last!.takesJoinRequests);
+    final asks = data.joiningWrites.setTakesRequests(!church.last!.takesJoinRequests);
     final since = data.attendance.saveSince(Day(2026, 10, 1));
     await pumpEventQueue();
     expect(church.last!.timeZone, zone, reason: 'before the backend answers');
@@ -470,7 +470,7 @@ void main() {
   });
 
   test('a calendar event or my 不能服事的日子 count as saving while on their way', () async {
-    final saving = data.unavailable.saveMine(UnavailableDays([UnavailableSpan(Day(2026, 10, 11), Day(2026, 10, 11))]));
+    final saving = data.saveUnavailable(UnavailableDays([UnavailableSpan(Day(2026, 10, 11), Day(2026, 10, 11))]));
     await pumpEventQueue();
     expect(data.saving, isTrue);
     await saving;
@@ -496,12 +496,12 @@ void main() {
       '提醒同工填': (d) => d.run(RemindUnavailable('sunday', from: Day(2026, 11, 1), to: Day(2026, 11, 30))),
       '通知排班': (d) => d.run(const NotifyPlanned('sunday')),
       '申請加入': (d) => d.run(const AnswerJoinRequest('mei', allow: true)),
-      '送出': (d) => d.unavailable.send(),
+      '送出': (d) => d.sendUnavailable(),
       '提醒回報人數': (d) => d.attendance.remind('k', Day(2026, 10, 11)),
-      '選日曆': (d) => d.calendar.select('cal', '行事曆'),
-      '中斷日曆': (d) => d.calendar.disconnect(),
-      '新邀請': (d) => d.joining.createInvite(validFor: const Duration(days: 7)),
-      '延長邀請': (d) => d.joining.renewInvite('c1', validFor: const Duration(days: 7)),
+      '選日曆': (d) => d.calendarWrites.select('cal', '行事曆'),
+      '中斷日曆': (d) => d.calendarWrites.disconnect(),
+      '新邀請': (d) => d.joiningWrites.createInvite(validFor: const Duration(days: 7)),
+      '延長邀請': (d) => d.joiningWrites.renewInvite('c1', validFor: const Duration(days: 7)),
     };
     for (final MapEntry(key: what, value: send) in sends.entries) {
       final d = EchoingChurchData(_Waiting());
@@ -515,34 +515,27 @@ void main() {
 /// Church data whose every write is still on its way.
 class _Waiting implements ChurchData {
   @override
-  final calendar = _WaitingCalendar();
+  final calendarWrites = _WaitingCalendar();
   @override
-  final joining = _WaitingJoining();
+  final joiningWrites = _WaitingJoining();
   @override
   final attendance = _WaitingAttendance();
-  @override
-  final unavailable = _WaitingUnavailable();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
 }
 
-class _WaitingCalendar implements CalendarData {
+class _WaitingCalendar implements CalendarWrites {
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
 }
 
-class _WaitingJoining implements JoiningData {
+class _WaitingJoining implements JoiningWrites {
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
 }
 
 class _WaitingAttendance implements AttendanceData {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
-}
-
-class _WaitingUnavailable implements UnavailableData {
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
 }

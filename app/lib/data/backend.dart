@@ -220,9 +220,13 @@ abstract interface class ChurchData {
   String get churchId;
 
   // The church's parts that stand on their own, each its own interface.
-  // EchoingChurchData shows none of them early.
+  // Where a part's reads and writes are apart (calendar and
+  // calendarWrites), EchoingChurchData hands on the reads as they are; the
+  // writes it shows at once or counts as saving.
 
   CalendarData get calendar;
+
+  CalendarWrites get calendarWrites;
 
   ChurchLinkData get churchLink;
 
@@ -248,6 +252,8 @@ abstract interface class ChurchData {
   FamilyData get family;
 
   JoiningData get joining;
+
+  JoiningWrites get joiningWrites;
 
   /// Makes [call] (one of the callables, [ChurchCall]), answering what it
   /// answers. [ChurchCalls] names each.
@@ -373,7 +379,7 @@ abstract interface class ChurchData {
   Future<void> uploadLogo(List<int> bytes);
 }
 
-/// 不能服事的日子 (#91).
+/// 不能服事的日子 (#91). Keeping and sending them are [ChurchCall]s.
 abstract interface class UnavailableData {
   /// [uid]'s 不能服事的日子 (#91): their own, or anyone's for whoever
   /// arranges rosters (Member.arrangesRosters).
@@ -382,15 +388,6 @@ abstract interface class UnavailableData {
   /// Everyone's 不能服事的日子 who has any, by uid: for whoever arranges
   /// rosters.
   Stream<Map<String, UnavailableDays>> everyones();
-
-  /// Keeps [days] as the caller's own: no one else writes them. At most
-  /// [Limits.unavailableSpans] stretches, each note at most
-  /// [TextLimits.unavailableNote] characters.
-  Future<void> saveMine(UnavailableDays days);
-
-  /// Keeps that the caller sent theirs now (送出, or 都可以服事): through
-  /// the last month they were asked, or any later they sent through before.
-  Future<void> send();
 
   /// What 通知同工填 asked of the caller, if ever, and how far they sent.
   Stream<UnavailableAsked?> askedOfMe();
@@ -447,15 +444,20 @@ abstract interface class ClaimData {
 }
 
 /// How people join: invites, and requests to join (申請加入, #88).
+/// Answering a request is a [ChurchCall]; the rest it changes is
+/// [JoiningWrites].
 abstract interface class JoiningData {
   /// Requests to join (申請加入, #88), answered or not; ones
   /// [JoinRequest.days] old may linger a day. Admins only.
   Stream<List<JoinRequest>> requests();
 
+  Stream<List<Invite>> invites();
+}
+
+/// What [JoiningData] reads, changed.
+abstract interface class JoiningWrites {
   /// Whether someone with the church URL may ask to join (admins).
   Future<void> setTakesRequests(bool on);
-
-  Stream<List<Invite>> invites();
 
   /// A new invite. Members who join with it belong to [zoneTypes].
   Future<Invite> createInvite({required Duration validFor, List<String> zoneTypes = const []});
@@ -467,20 +469,25 @@ abstract interface class JoiningData {
 }
 
 /// The church's Google Calendar (行事曆), proxied by the backend: admins
-/// connect it, calendar editors write, members read.
+/// connect it, calendar editors write ([CalendarWrites]), members read.
 abstract interface class CalendarData {
   Stream<CalendarSettings> settings();
 
+  /// Where an admin connects it: Google then gives the backend the
+  /// connection.
   Future<Uri> authUrl();
 
   Future<List<CalendarChoice>> choices();
 
+  /// Events of [month] (`YYYY-MM`).
+  Future<List<CalendarEvent>> events(String month);
+}
+
+/// The calendar's connection and events, changed.
+abstract interface class CalendarWrites {
   Future<void> select(String calendarId, String calendarName);
 
   Future<void> disconnect();
-
-  /// Events of [month] (`YYYY-MM`).
-  Future<List<CalendarEvent>> events(String month);
 
   /// [previous] is the event before editing, so a move to another month
   /// refreshes both months. The event's roster follows a change of title or

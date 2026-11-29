@@ -21,8 +21,8 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     return {...?_b.unavailable[churchId]};
   }, equals: mapEquals);
 
-  @override
-  Future<void> saveMine(UnavailableDays days) async {
+  /// As functions/src/unavailable.ts keeps them.
+  Future<void> saveUnavailable(UnavailableDays days) async {
     await _b.write(() {
       final me = _b.requireMember(churchId);
       if (days.spans.length > Limits.unavailableSpans ||
@@ -33,8 +33,7 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     });
   }
 
-  @override
-  Future<void> send() => _b.write(() {
+  Future<void> sendUnavailable() => _b.write(() {
     final me = _b.requireMember(churchId);
     final through = sentThroughOnSend(
       _b.unavailableAsked[churchId]?[me.uid]?.to,

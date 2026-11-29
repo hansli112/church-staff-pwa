@@ -85,7 +85,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
     if (!ok || !mounted || _disconnecting) return;
     setState(() => _disconnecting = true);
     try {
-      await ref.churchData.calendar.disconnect();
+      await ref.churchData.calendarWrites.disconnect();
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
     } finally {
@@ -217,7 +217,7 @@ class _CalendarPickerState extends ConsumerState<_CalendarPicker> {
     final telemetry = ref.read(telemetryProvider);
     setState(() => _picking = cal);
     try {
-      await ref.churchData.calendar.select(cal.id, cal.name);
+      await ref.churchData.calendarWrites.select(cal.id, cal.name);
       if (first) telemetry.logEvent('calendar_connect');
     } catch (e) {
       if (!mounted) return;

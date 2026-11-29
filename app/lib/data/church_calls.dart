@@ -215,6 +215,31 @@ final class RemindUnavailable extends ChurchCall<int> {
   int answer(Map<String, Object?> data) => _count(data['people']);
 }
 
+final class SaveUnavailable extends _Write {
+  const SaveUnavailable(this.days);
+  final UnavailableDays days;
+
+  @override
+  String get callable => 'saveUnavailableDays';
+
+  @override
+  Map<String, Object?> get data => {
+    'spans': [
+      for (final s in days.spans) {'from': s.from.key, 'to': s.to.key, 'note': s.note},
+    ],
+  };
+}
+
+final class SendUnavailable extends _Write {
+  const SendUnavailable();
+
+  @override
+  String get callable => 'sendUnavailableDays';
+
+  @override
+  Map<String, Object?> get data => const {};
+}
+
 final class SetGroupMember extends _Write {
   const SetGroupMember(
     this.uid,
@@ -515,6 +540,15 @@ extension ChurchCalls on ChurchData {
   /// told.
   Future<int> askUnavailable(String serviceType, {required Day from, required Day to}) =>
       run(AskUnavailable(serviceType, from: from, to: to));
+
+  /// Keeps [days] as the caller's own 不能服事的日子 (#91): no one else
+  /// writes them. At most [Limits.unavailableSpans] stretches, each note at
+  /// most [TextLimits.unavailableNote] characters.
+  Future<void> saveUnavailable(UnavailableDays days) => run(SaveUnavailable(days));
+
+  /// Keeps that the caller sent theirs now (送出, or 都可以服事): through
+  /// the last month they were asked, or any later they sent through before.
+  Future<void> sendUnavailable() => run(const SendUnavailable());
 
   /// 再通知 (#91), from 誰填了 for the months of [from] to [to]: as
   /// [askUnavailable]. How many.

@@ -2,7 +2,7 @@ part of 'memory_backend.dart';
 
 /// [MemoryChurchData] as functions/src/invites.ts and joinRequests.ts do
 /// it.
-mixin _MemoryInvites on _MemoryChurchBase implements JoiningData {
+mixin _MemoryInvites on _MemoryChurchBase implements JoiningData, JoiningWrites {
   @override
   Stream<List<JoinRequest>> requests() => _b.watch(() {
     _requireAdmin();

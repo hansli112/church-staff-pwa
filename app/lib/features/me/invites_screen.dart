@@ -74,8 +74,8 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
           .where((i) => !_revoking.contains(i.code) && i.joinsJust(zones, ids))
           .firstOrNull;
       invite = existing != null
-          ? await ref.churchData.joining.renewInvite(existing.code, validFor: _validFor)
-          : await ref.churchData.joining.createInvite(
+          ? await ref.churchData.joiningWrites.renewInvite(existing.code, validFor: _validFor)
+          : await ref.churchData.joiningWrites.createInvite(
               validFor: _validFor,
               zoneTypes: [
                 for (final s in services)
@@ -140,7 +140,7 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
         // Off the list at once, not to be 停用 twice; back if it failed.
         setState(() => _revoking.add(invite.code));
         try {
-          await ref.churchData.joining.revokeInvite(invite.code);
+          await ref.churchData.joiningWrites.revokeInvite(invite.code);
           if (mounted) showToast(context, l10n.inviteRevoked);
         } catch (e) {
           if (mounted) showToast(context, saveErrorText(l10n, e));
@@ -262,7 +262,7 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
                   value: church.takesJoinRequests,
                   onChanged: (on) async {
                     try {
-                      await ref.churchData.joining.setTakesRequests(on);
+                      await ref.churchData.joiningWrites.setTakesRequests(on);
                     } catch (e) {
                       if (context.mounted) showToast(context, saveErrorText(l10n, e));
                     }
