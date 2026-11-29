@@ -1362,6 +1362,11 @@ Widget _dialogAction(
 /// [expand] makes it as tall as a sheet gets; others are as tall as their
 /// content, up to that, so the page behind still shows above every sheet.
 /// A sheet with a form says so with [UnsavedChanges].
+/// How many [showAppSheet] sheets are open: a new web version is neither
+/// offered nor applied under one (lib/state/app_update.dart), which may hold
+/// something typed or picked and not saved yet.
+final openAppSheets = ValueNotifier<int>(0);
+
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -1386,6 +1391,7 @@ Future<T?> showAppSheet<T>(
   if (guard != null) {
     unawaited(below.push(guard));
   }
+  openAppSheets.value++;
   try {
     // As showModalBottomSheet has it, with a route that can ask.
     return await navigator.push(
@@ -1431,6 +1437,7 @@ Future<T?> showAppSheet<T>(
       ),
     );
   } finally {
+    openAppSheets.value--;
     // The guard goes with the sheet, however the sheet was closed.
     if (guard != null && below.mounted && guard.isActive) {
       below.removeRoute(guard);

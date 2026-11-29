@@ -2746,13 +2746,19 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => 'This version is too old. Reload to keep using the app.';
+
+  @override
+  String get updateRequiredWebReload => 'Reload';
+
+  @override
   String get appUpdateCheck => 'Check for updates';
 
   @override
   String get appUpdateChecking => 'Checking…';
 
   @override
-  String get appUpdateApply => 'Update and reopen';
+  String get appUpdateApply => 'Reload';
 
   @override
   String get appUpdateApplying => 'Updating…';
@@ -2777,9 +2783,6 @@ class L10nEn extends L10n {
 
   @override
   String get appUpdateScopeChanged => 'The account or church changed. Check for updates again.';
-
-  @override
-  String get appUpdateBackToMe => 'Tap “Update and reopen” again';
 
   @override
   String get appUpdateCheckFirst => 'Check for updates first';

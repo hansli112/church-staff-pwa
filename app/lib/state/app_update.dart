@@ -1,13 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_update_gateway.dart';
-import '../router.dart';
+import '../core/design/components.dart' show openAppSheets;
+import 'plan_draft.dart';
 import 'providers.dart';
 
-enum UpdateRejection { editing, scopeChanged, unsafeRoute, noUpdate }
+enum UpdateRejection { editing, scopeChanged, noUpdate }
 
 class UpdateRejected implements Exception {
   const UpdateRejected(this.reason);
@@ -22,21 +24,38 @@ class AppUpdateState {
     required this.supported,
     this.phase = AppUpdatePhase.idle,
     this.availableVersion,
+    this.promptedVersion,
     this.error,
   });
   final String runningVersion;
   final bool supported;
   final AppUpdatePhase phase;
   final String? availableVersion;
+
+  /// The new version already offered (the toast, or 關於 after a check),
+  /// which is not offered again.
+  final String? promptedVersion;
   final Object? error;
   bool get busy => phase == AppUpdatePhase.checking || phase == AppUpdatePhase.applying;
 }
 
 final appUpdateGatewayProvider = Provider<AppUpdateGateway>((ref) => createAppUpdateGateway());
-final appUpdateLocationProvider = Provider<String Function()>(
-  (ref) =>
-      () => ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path,
-);
+
+/// When the web app checks for a new version on its own: each time the tab
+/// comes back in front (its page turns visible: [AppLifecycleListener.onShow])
+/// and every hour it stays open. None on phones, which the stores update.
+final updateCheckTriggersProvider = Provider<Stream<void>>((ref) {
+  if (!kIsWeb) return const Stream.empty();
+  final triggers = StreamController<void>.broadcast();
+  final shown = AppLifecycleListener(onShow: () => triggers.add(null));
+  final hourly = Timer.periodic(const Duration(hours: 1), (_) => triggers.add(null));
+  ref.onDispose(() {
+    shown.dispose();
+    hourly.cancel();
+    triggers.close();
+  });
+  return triggers.stream;
+});
 final appUpdateProvider = NotifierProvider<AppUpdateController, AppUpdateState>(AppUpdateController.new);
 typedef _UpdateIdentity = ({String? uid, String? cid, String? memberUid, bool active});
 
@@ -45,6 +64,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   @override
   AppUpdateState build() {
     final gateway = ref.watch(appUpdateGatewayProvider);
+    if (gateway.supported) {
+      final checks = ref.watch(updateCheckTriggersProvider).listen((_) => checkQuietly());
+      ref.onDispose(checks.cancel);
+    }
     return AppUpdateState(runningVersion: gateway.runningVersion, supported: gateway.supported);
   }
 
@@ -54,21 +77,26 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     memberUid: ref.read(meProvider).value?.uid,
     active: ref.read(churchOpenProvider),
   );
-  void _set(AppUpdatePhase phase, {String? availableVersion, Object? error}) => state = AppUpdateState(
-    runningVersion: state.runningVersion,
-    supported: state.supported,
-    phase: phase,
-    availableVersion: availableVersion ?? state.availableVersion,
-    error: error,
-  );
+  void _set(AppUpdatePhase phase, {String? availableVersion, String? promptedVersion, Object? error}) =>
+      state = AppUpdateState(
+        runningVersion: state.runningVersion,
+        supported: state.supported,
+        phase: phase,
+        availableVersion: availableVersion ?? state.availableVersion,
+        promptedVersion: promptedVersion ?? state.promptedVersion,
+        error: error,
+      );
   bool get _locked =>
-      ref.read(updateEditLockProvider).locked || ref.read(backendProvider).connectivity.pendingWrites > 0;
+      ref.read(updateEditLockProvider).locked ||
+      ref.read(backendProvider).connectivity.pendingWrites > 0 ||
+      _unsaved(ref.read(planDraftProvider), openAppSheets.value);
+
+  /// Any page will do, and the app reopens at the same address; only
+  /// editing or saving holds the update back. martha_app.js and the
+  /// worker's APPLY allow the same (any path of this site).
   void _safe() {
     if (_locked) throw const UpdateRejected(UpdateRejection.editing);
     if (_identity() != _checkedIdentity) throw const UpdateRejected(UpdateRejection.scopeChanged);
-    if (!RegExp(r'^/(?:c/[^/]+/)?me(?:/about)?/?$').hasMatch(ref.read(appUpdateLocationProvider)())) {
-      throw const UpdateRejected(UpdateRejection.unsafeRoute);
-    }
   }
 
   Future<void> check() async {
@@ -84,11 +112,69 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         supported: state.supported,
         phase: result.available ? AppUpdatePhase.ready : AppUpdatePhase.current,
         availableVersion: result.available ? result.version : null,
+        // 關於 shows what was found: no toast for it as well.
+        promptedVersion: result.available ? result.version : state.promptedVersion,
       );
     } catch (error) {
       if (ref.mounted) _set(AppUpdatePhase.failed, error: error);
       rethrow;
     }
+  }
+
+  /// A check the app makes on its own ([updateCheckTriggersProvider]): it
+  /// only downloads and verifies a new version, which [updatePromptProvider]
+  /// then offers. Failing says nothing; the next one tries again.
+  Future<void> checkQuietly() async {
+    if (!state.supported || state.busy) return;
+    final identity = _identity();
+    try {
+      final result = await ref.read(appUpdateGatewayProvider).check(quiet: true);
+      if (!ref.mounted || state.busy || !result.available || identity != _identity()) return;
+      _checkedIdentity = identity;
+      // The same as found before: what 關於 says about it stays.
+      if (result.version == state.availableVersion) return;
+      state = AppUpdateState(
+        runningVersion: state.runningVersion,
+        supported: state.supported,
+        phase: AppUpdatePhase.ready,
+        availableVersion: result.version,
+        promptedVersion: state.promptedVersion,
+      );
+    } catch (_) {
+      /* Offline, or the worker is not ready: the next check tries again. */
+    }
+  }
+
+  /// [version] was offered (the toast showed): it is not offered again.
+  void prompted(String version) {
+    if (state.promptedVersion != version) _set(state.phase, promptedVersion: version, error: state.error);
+  }
+
+  /// 「重新整理」 on the toast: the version found, or checked again if the
+  /// account or church changed since, then the update as from 關於.
+  Future<void> refresh() async {
+    if (state.availableVersion == null || _identity() != _checkedIdentity) await check();
+    await apply();
+  }
+
+  /// 「重新整理」 when this web version is too old to run
+  /// ([updateRequiredProvider]): the app underneath is hidden, nothing on it
+  /// can be finished, so editing does not hold this back. The newest
+  /// version is staged and switched to if it can be; the reload opens it
+  /// either way (the worker opens a staged version on any load).
+  Future<void> reloadRequired() async {
+    final gateway = ref.read(appUpdateGatewayProvider);
+    gateway.setEditing(false);
+    if (state.supported) {
+      try {
+        // Straight to the page, not [check]: that returns at once while
+        // 關於's check or an apply is still going.
+        if ((await gateway.check()).available) await gateway.activate();
+      } catch (_) {
+        /* Reload anyway: what is staged opens, else this version asks again. */
+      }
+    }
+    gateway.reload(force: true);
   }
 
   Future<void> apply() async {
@@ -143,12 +229,36 @@ class UpdateEditLock {
 }
 
 final updateEditLockProvider = Provider<UpdateEditLock>((ref) => UpdateEditLock());
+
+/// The new version to offer now (the toast 「有新版本 · 重新整理」), once
+/// each: found by a quiet check, not offered yet, and nothing being edited
+/// or saved; once that is done, it is offered then. Never on phones.
+final updatePromptProvider = Provider<String?>((ref) {
+  final update = ref.watch(appUpdateProvider);
+  if (!update.supported) return null;
+  final version = update.availableVersion;
+  if (version == null || version == update.promptedVersion || update.busy) return null;
+  return ref.watch(updateBlockedProvider) ? null : version;
+});
 final _editCountProvider = StreamProvider<int>((ref) => ref.watch(updateEditLockProvider).watch());
 final _writeCountProvider = StreamProvider<int>((ref) => ref.watch(backendProvider).connectivity.watchPendingWrites());
+final _sheetsOpenProvider = Provider<int>((ref) {
+  void changed() => ref.invalidateSelf();
+  openAppSheets.addListener(changed);
+  ref.onDispose(() => openAppSheets.removeListener(changed));
+  return openAppSheets.value;
+});
+
+/// Also unsaved, though no edit lease says so: 安排服事's picks before 完成,
+/// and whatever is in an open sheet.
+bool _unsaved(PlanDraftState plan, int sheets) => plan.days.isNotEmpty || sheets > 0;
+
 final updateBlockedProvider = Provider<bool>((ref) {
   ref.watch(_editCountProvider);
   ref.watch(_writeCountProvider);
-  return ref.watch(updateEditLockProvider).locked || ref.watch(backendProvider).connectivity.pendingWrites > 0;
+  return ref.watch(updateEditLockProvider).locked ||
+      ref.watch(backendProvider).connectivity.pendingWrites > 0 ||
+      _unsaved(ref.watch(planDraftProvider), ref.watch(_sheetsOpenProvider));
 });
 
 void Function() beginEdit(Ref ref) => ref.read(updateEditLockProvider).begin();

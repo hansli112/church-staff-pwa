@@ -2602,13 +2602,19 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => '이 버전은 너무 오래되었어요. 새로고침하면 계속 사용할 수 있어요.';
+
+  @override
+  String get updateRequiredWebReload => '새로고침';
+
+  @override
   String get appUpdateCheck => '업데이트 확인';
 
   @override
   String get appUpdateChecking => '확인 중…';
 
   @override
-  String get appUpdateApply => '업데이트 후 다시 열기';
+  String get appUpdateApply => '새로고침';
 
   @override
   String get appUpdateApplying => '업데이트 중…';
@@ -2633,9 +2639,6 @@ class L10nKo extends L10n {
 
   @override
   String get appUpdateScopeChanged => '계정이나 교회가 바뀌었어요. 업데이트를 다시 확인해 주세요.';
-
-  @override
-  String get appUpdateBackToMe => '‘업데이트 후 다시 열기’를 한 번 더 눌러 주세요';
 
   @override
   String get appUpdateCheckFirst => '먼저 업데이트를 확인해 주세요';

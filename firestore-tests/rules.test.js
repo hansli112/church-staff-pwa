@@ -1372,12 +1372,14 @@ describe('平台統計與名稱保留', () => {
   });
 
   it('最低版本：誰都讀得到（沒登入的舊 App 也要能擋），沒有人能從 App 改', async () => {
-    await seed('platform/app', { minBuild: { android: 12, ios: 12 } });
+    await seed('platform/app', { minBuild: { android: 12, ios: 12, web: 202611291030 } });
     await assertSucceeds(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'platform/app')));
     await assertSucceeds(getDoc(doc(as(STRANGER), 'platform/app')));
     const op = testEnv.authenticatedContext('hans', { operator: true }).firestore();
     for (const db of [testEnv.unauthenticatedContext().firestore(), as(ADMIN_A), op]) {
       await assertFails(setDoc(doc(db, 'platform/app'), { minBuild: { android: 1 } }));
+      // Nor lower the web's, to keep an old tab running.
+      await assertFails(updateDoc(doc(db, 'platform/app'), { 'minBuild.web': 0 }));
     }
   });
 

@@ -7,6 +7,18 @@
   let starting;
   let staged;
   let editing = false;
+  // Whether this page's own release is installed (INIT done). A quiet check
+  // waits for it: before, it would register the worker during start-up, and
+  // stage a release with nothing to compare its engines to (every engine).
+  let installed = false;
+  // Updates apply from any page of this site; only editing holds them back.
+  // The same in lib/state/app_update.dart's apply and the worker's APPLY.
+  const appPath = /^\/(?!\/)/;
+  const unsafe = () => {
+    const focused = document.activeElement;
+    return editing || focused?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused?.tagName || '') ||
+      !appPath.test(window.location.pathname);
+  };
   const usedAssets = () => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => {
     const url = new URL(name);
     // The main entries this browser ran (JS, or wasm and its module) and its
@@ -56,32 +68,36 @@
     runningVersion: supported ? boot.id : 'development',
     supported,
     setEditing(value) { editing = value === true; },
-    async check() {
+    // quiet: a check the app makes on its own (back in front, hourly); it
+    // never registers the worker or downloads before the page has installed.
+    async check(quiet) {
+      if (quiet === true && !installed) return { available: false, version: boot.id };
       const result = await send('CHECK', { project: boot.project, runningId: boot.id });
       staged = result.available ? result.release : undefined;
       return { available: result.available === true, version: result.release?.id || boot.id };
     },
     async activate() {
-      const focused = document.activeElement;
-      if (editing || focused?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused?.tagName || '') ||
-          !/^\/(?:c\/[^/]+\/)?me(?:\/about)?\/?$/.test(window.location.pathname)) throw new Error('Finish editing before updating');
+      if (unsafe()) throw new Error('Finish editing before updating');
       if (!staged) throw new Error('Check for an update first');
       await send('APPLY', { release: staged, safe: true, path: window.location.pathname });
     },
-    reload() {
-      const focused = document.activeElement;
-      if (editing || focused?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused?.tagName || '') ||
-          !/^\/(?:c\/[^/]+\/)?me(?:\/about)?\/?$/.test(window.location.pathname)) throw new Error('Finish editing before updating');
+    // Reloads where the page is: the app opens at the same address. force:
+    // the page saying this version is too old, over an app nobody can reach.
+    reload(force) {
+      if (force !== true && unsafe()) throw new Error('Finish editing before updating');
       window.location.reload();
     },
     async apply() { await window.marthaUpdate.activate(); window.marthaUpdate.reload(); },
   });
   if (!supported) return;
   // Registration/downloads begin only after the first usable destination has
-  // removed its splash, then yield to browser idle work. Never on visibility.
+  // removed its splash, then yield to browser idle work. Never on visibility:
+  // this script never listens for it. The app checks when it comes back in
+  // front (lib/state/app_update.dart), quietly, and only once installed;
+  // a check only downloads, and nothing applies or reloads unless asked.
   const ready = () => {
     if (document.getElementById('splash')) return false;
-    const install = () => send('INIT', { boot, used: usedAssets() }).catch((error) => {
+    const install = () => send('INIT', { boot, used: usedAssets() }).then(() => { installed = true; }, (error) => {
       console.warn('Offline app shell is unavailable:', error.message);
     });
     if (window.requestIdleCallback) window.requestIdleCallback(install);

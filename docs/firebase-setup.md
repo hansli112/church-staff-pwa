@@ -306,9 +306,17 @@ scripts/as-owner.sh marthasit-dev npx --prefix functions tsx functions/scripts/g
 
 設定後要重新登入才會生效。之後「設定」頁會出現「平台後台」。
 
-## 要求更新手機 App（最低版本）
+## 要求更新（最低版本）
 
-`platform/app` 的 `minBuild.android`、`minBuild.ios` 是商店 App 最低能用的 build number（`pubspec.yaml` 的 `+N`）。比它舊的 App 一打開（或回到前景時）就整個畫面要求更新，按鈕打開 Google Play / App Store。沒有這份文件、或是 0，什麼都不擋。網頁版不受影響，它自己會更新。
+`platform/app` 的 `minBuild.android`、`minBuild.ios` 是商店 App 最低能用的 build number（`pubspec.yaml` 的 `+N`）。比它舊的 App 一打開（或回到前景時）就整個畫面要求更新，按鈕打開 Google Play / App Store。沒有這份文件、或是 0，什麼都不擋。
+
+`minBuild.web` 是網頁版最低能用的版本：建置用的那個 app/ commit 的時間，`yyyyMMddHHmm`（UTC+8），`scripts/deploy.sh` 用 `--dart-define=APP_BUILT` 放進去。比它舊的分頁整頁擋住，按「重新整理」換成新版。網頁版平常自己會更新，只有後端改了、舊分頁不能再用時才調。先部署新版，再設成那個 commit 的時間（之後的 commit 都比它新）：
+
+```sh
+TZ=Asia/Taipei git log -1 --format=%cd --date=format-local:%Y%m%d%H%M <commit> -- app
+```
+
+沒經過 `deploy.sh` 建的網頁版（`flutter run`）沒有這個時間，不擋。有沒 commit 改動的建置用的是上一個 commit 的時間；從比較舊的分支部署，時間也比較舊：部署的版本要不低於 `minBuild.web`，不然每個分頁重新整理後還是被擋。改的時候只改要改的欄位（`updateMask.fieldPaths=minBuild.web`），用 `minBuild` 會把整個 map 換掉、清掉另外兩個。
 
 先確認新版已經在商店上架、大家更新得到，再調高。`ios` 的按鈕用 `app/lib/state/app_build.dart` 的 `appleAppId`（App Store Connect →「App 資訊」的 Apple ID）打開 App Store，App 上架之前那一頁打不開。
 
@@ -318,8 +326,18 @@ PROJECT=marthasit   # 或 marthasit-dev
 curl -sS -X PATCH \
   -H "Authorization: Bearer $(CLOUDSDK_ACTIVE_CONFIG_NAME=martha gcloud auth print-access-token)" \
   -H 'Content-Type: application/json' \
-  "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/platform/app?updateMask.fieldPaths=minBuild" \
+  "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/platform/app?updateMask.fieldPaths=minBuild.android&updateMask.fieldPaths=minBuild.ios" \
   -d '{"fields":{"minBuild":{"mapValue":{"fields":{"android":{"integerValue":"12"},"ios":{"integerValue":"12"}}}}}}'
+```
+
+網頁版：
+
+```sh
+curl -sS -X PATCH \
+  -H "Authorization: Bearer $(CLOUDSDK_ACTIVE_CONFIG_NAME=martha gcloud auth print-access-token)" \
+  -H 'Content-Type: application/json' \
+  "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/platform/app?updateMask.fieldPaths=minBuild.web" \
+  -d '{"fields":{"minBuild":{"mapValue":{"fields":{"web":{"integerValue":"202611291030"}}}}}}'
 ```
 
 或在 Firebase Console 的 Firestore 直接改。App 不能寫這份文件（`firestore.rules`）。

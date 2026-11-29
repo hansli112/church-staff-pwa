@@ -51,7 +51,6 @@ class _UpdatesSection extends ConsumerWidget {
         ? switch (error.reason) {
             UpdateRejection.editing => l10n.appUpdateFinishEditing,
             UpdateRejection.scopeChanged => l10n.appUpdateScopeChanged,
-            UpdateRejection.unsafeRoute => l10n.appUpdateBackToMe,
             UpdateRejection.noUpdate => l10n.appUpdateCheckFirst,
           }
         : error != null

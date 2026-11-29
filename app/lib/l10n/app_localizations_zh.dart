@@ -2599,13 +2599,19 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => '這個版本太舊了，重新整理後才能繼續使用';
+
+  @override
+  String get updateRequiredWebReload => '重新整理';
+
+  @override
   String get appUpdateCheck => '檢查更新';
 
   @override
   String get appUpdateChecking => '檢查中…';
 
   @override
-  String get appUpdateApply => '更新並重新開啟';
+  String get appUpdateApply => '重新整理';
 
   @override
   String get appUpdateApplying => '更新中…';
@@ -2630,9 +2636,6 @@ class L10nZh extends L10n {
 
   @override
   String get appUpdateScopeChanged => '帳號或教會換了，請重新檢查更新';
-
-  @override
-  String get appUpdateBackToMe => '請再點一次「更新並重新開啟」';
 
   @override
   String get appUpdateCheckFirst => '請先檢查更新';
@@ -6570,13 +6573,19 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
+  String get updateRequiredWebBody => '这个版本太旧了，刷新后才能继续使用';
+
+  @override
+  String get updateRequiredWebReload => '刷新';
+
+  @override
   String get appUpdateCheck => '检查更新';
 
   @override
   String get appUpdateChecking => '检查中…';
 
   @override
-  String get appUpdateApply => '更新并重新打开';
+  String get appUpdateApply => '刷新';
 
   @override
   String get appUpdateApplying => '更新中…';
@@ -6601,9 +6610,6 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get appUpdateScopeChanged => '账号或教会换了，请重新检查更新';
-
-  @override
-  String get appUpdateBackToMe => '请再点一次“更新并重新打开”';
 
   @override
   String get appUpdateCheckFirst => '请先检查更新';

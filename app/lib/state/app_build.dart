@@ -108,11 +108,25 @@ final minimumBuildsProvider = StreamProvider<MinimumBuilds>(
   (ref) => ref.watch(backendProvider).platform.minimumBuilds(),
 );
 
-/// This store app is older than its store's lowest allowed build, and must
-/// be updated before anything else. Never on the web.
+/// When the web app running was built ([MinimumBuilds.web]): from
+/// `--dart-define=APP_BUILT=…` (scripts/deploy.sh). Null off the web and in
+/// web builds made otherwise (`flutter run`), which nothing holds back.
+final webBuildProvider = Provider<int?>((ref) => kIsWeb && appBuilt > 0 ? appBuilt : null);
+
+/// `yyyyMMddHHmm` (UTC+8) of the last commit that changed app/, as
+/// [MinimumBuilds.web] compares; 0 when the build was not given one.
+const appBuilt = int.fromEnvironment('APP_BUILT');
+
+/// This app is older than the lowest build the backend allows (its store's,
+/// or the web's), and must be updated before anything else.
 final updateRequiredProvider = Provider<bool>((ref) {
+  final web = ref.watch(webBuildProvider);
+  if (web != null) {
+    final min = ref.watch(minimumBuildsProvider).value;
+    return min != null && web < min.web;
+  }
   final build = ref.watch(appBuildProvider);
-  // Not read at all on the web: each listen is a read.
+  // Not read at all without a build to compare: each listen is a read.
   if (build == null) return false;
   final min = ref.watch(minimumBuildsProvider).value;
   if (min == null) return false;

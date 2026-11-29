@@ -4576,6 +4576,18 @@ abstract class L10n {
   /// **'到 {store} 更新'**
   String updateRequiredOpen(String store);
 
+  /// Web app too old to run (platform/app minBuild.web): the full-page notice body
+  ///
+  /// In zh, this message translates to:
+  /// **'這個版本太舊了，重新整理後才能繼續使用'**
+  String get updateRequiredWebBody;
+
+  /// Web app too old to run: the button that loads the new version
+  ///
+  /// In zh, this message translates to:
+  /// **'重新整理'**
+  String get updateRequiredWebReload;
+
   /// No description provided for @appUpdateCheck.
   ///
   /// In zh, this message translates to:
@@ -4591,7 +4603,7 @@ abstract class L10n {
   /// No description provided for @appUpdateApply.
   ///
   /// In zh, this message translates to:
-  /// **'更新並重新開啟'**
+  /// **'重新整理'**
   String get appUpdateApply;
 
   /// No description provided for @appUpdateApplying.
@@ -4641,12 +4653,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'帳號或教會換了，請重新檢查更新'**
   String get appUpdateScopeChanged;
-
-  /// No description provided for @appUpdateBackToMe.
-  ///
-  /// In zh, this message translates to:
-  /// **'請再點一次「更新並重新開啟」'**
-  String get appUpdateBackToMe;
 
   /// No description provided for @appUpdateCheckFirst.
   ///

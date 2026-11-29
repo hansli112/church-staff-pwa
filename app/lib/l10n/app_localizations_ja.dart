@@ -2604,13 +2604,19 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => 'このバージョンは古くなりました。引き続き使うには再読み込みしてください。';
+
+  @override
+  String get updateRequiredWebReload => '再読み込み';
+
+  @override
   String get appUpdateCheck => 'アップデートを確認';
 
   @override
   String get appUpdateChecking => '確認中…';
 
   @override
-  String get appUpdateApply => '更新して開き直す';
+  String get appUpdateApply => '再読み込み';
 
   @override
   String get appUpdateApplying => 'アップデート中…';
@@ -2635,9 +2641,6 @@ class L10nJa extends L10n {
 
   @override
   String get appUpdateScopeChanged => 'アカウントまたは教会が変わりました。もう一度アップデートを確認してください。';
-
-  @override
-  String get appUpdateBackToMe => 'もう一度「更新して開き直す」をタップしてください';
 
   @override
   String get appUpdateCheckFirst => '先にアップデートを確認してください';

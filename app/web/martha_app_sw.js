@@ -228,14 +228,19 @@ self.addEventListener('message', (event) => {
       const p = await latest();
       if (p.project !== data.project) fail('Release project changed');
       if (p.id === data.runningId) return { ok: true, available: false, id: p.id };
-      await stage(p);
+      // The app checks quietly each time it comes back in front: a release
+      // already staged is not downloaded and hashed again (apply checks it).
+      const staged = pending?.project === p.project && pending.id === p.id && pending.manifestSha256 === p.manifestSha256 &&
+        await (await caches.open(cacheName(p))).match(stagedUrl(p));
+      if (!staged) await stage(p);
       return { ok: true, available: true, release: p };
     }
     if (data?.type === 'APPLY') {
       // A window client's url is where the tab opened (the app starts at
       // /home), not where the app has navigated since, so the page says
-      // where it is.
-      if (data.safe !== true || typeof data.path !== 'string' || !/^\/(?:c\/[^/]+\/)?me(?:\/about)?\/?$/.test(data.path)) fail('Finish editing before updating');
+      // where it is: any page of this site, as martha_app.js and
+      // lib/state/app_update.dart allow; only editing holds an update back.
+      if (data.safe !== true || typeof data.path !== 'string' || !/^\/(?!\/)/.test(data.path)) fail('Finish editing before updating');
       const p = pointer(data.release);
       await apply(p);
       return { ok: true, id: p.id };

@@ -126,6 +126,26 @@ test('the web app is told the last commit that changed app/, so its errors say w
   assert.equal(built(), `${app}-dirty`);
 });
 
+test('the web app is told when that commit was made, which platform/app minBuild.web compares', (t) => {
+  const dir = deployment(t);
+  const args = join(dir, 'flutter-args');
+  const git = (env, ...a) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8', env: { ...process.env, ...env } });
+  const built = () => {
+    const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_FLUTTER_ARGS: args });
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync(args, 'utf8').match(/--dart-define=APP_BUILT=(\S*)/)[1];
+  };
+  assert.equal(built(), '0', 'outside a repository nothing holds it back');
+  git({}, 'init', '-q');
+  copyFileSync(join(root, 'app/.gitignore'), join(dir, 'app/.gitignore'));
+  git({}, 'add', 'app');
+  git({ GIT_COMMITTER_DATE: '2026-11-29T02:30:00Z' }, 'commit', '-qm', 'app');
+  writeFileSync(join(dir, 'elsewhere.txt'), 'x');
+  git({}, 'add', 'elsewhere.txt');
+  git({ GIT_COMMITTER_DATE: '2026-11-30T02:30:00Z' }, 'commit', '-qm', 'not the app');
+  assert.equal(built(), '202611291030', 'the app commit, in UTC+8');
+});
+
 test('deploy CLI never builds on generated code a previous build left behind', (t) => {
   // Flutter kept a web plugin registrant from before a plugin was swapped,
   // and the deploy shipped the old plugin.

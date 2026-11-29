@@ -588,7 +588,7 @@ class _Platform implements PlatformData {
 MinimumBuilds minimumBuildsFromJson(Map<String, Object?> d) {
   final min = d['minBuild'];
   int build(String store) => min is Map ? (min[store] as num?)?.toInt() ?? 0 : 0;
-  return MinimumBuilds(android: build('android'), ios: build('ios'));
+  return MinimumBuilds(android: build('android'), ios: build('ios'), web: build('web'));
 }
 
 class _Memberships implements MembershipRepository {
