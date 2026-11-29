@@ -11,7 +11,7 @@ import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show RosterChange;
+import '../../data/backend.dart' show PlannedNotice;
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/plan_weeks.dart';
@@ -366,9 +366,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   Widget _menu(L10n l10n, Day from, Day shown) {
     final type = _type;
     final some = !ref.watch(arrangesProvider(type)).all;
-    final canAsk = _askedToFill(type).isNotEmpty;
-    // Read ahead, for the months' sheet to say who has filled them.
-    ref.watch(unavailableSentThroughProvider);
+    // How far each sent theirs read ahead too, for the months' sheet to
+    // say who has filled them.
+    final canAsk = ref.watch(fillAskProvider(type)).asked.isNotEmpty;
     return PopupMenuButton<String>(
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: const Icon(Symbols.more_horiz_rounded),
@@ -391,13 +391,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ],
       ],
     );
-  }
-
-  /// Whom 通知同工填 tells for [type] now.
-  List<Member> _askedToFill(String type) {
-    final me = ref.watch(meProvider).value;
-    if (me == null) return const [];
-    return askedToFill(ref.watch(membersProvider).value ?? const [], type, ref.watch(arrangesProvider(type)), me.uid);
   }
 
   /// 通知同工填 (#91): which months, the months from [from] (the table's
@@ -427,7 +420,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           months: choices,
           arranged: arranged,
           first: choices.firstWhere((m) => !arranged.contains(m), orElse: () => choices.first),
-          fill: _filling(ref, type),
+          fill: ref.watch(fillAskProvider(type)).between,
           onRound: (start, end) {
             Navigator.pop(context);
             _showRound(type, start, end);
@@ -437,7 +430,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     );
     if (picked == null || !mounted) return;
     final (start, to) = picked;
-    final count = _filling(ref, type, watch: false)(start, to).waiting.length;
+    final count = ref.read(fillAskProvider(type)).between(start, to).waiting.length;
     final ok = await confirmAction(
       context,
       title: l10n.planAskConfirm(count, monthsLabel(l10n, start, to)),
@@ -468,20 +461,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     }
   }
 
-  /// 誰填了 (#91) of [type] for some months: of whom 通知同工填 tells now,
-  /// who has sent theirs through the last; read through [ref], watched
-  /// unless not [watch].
-  static UnavailableFill Function(Day from, Day to) _filling(WidgetRef ref, String type, {bool watch = true}) {
-    final me = (watch ? ref.watch(meProvider) : ref.read(meProvider)).value;
-    final members = (watch ? ref.watch(membersProvider) : ref.read(membersProvider)).value ?? const <Member>[];
-    final arranges = watch ? ref.watch(arrangesProvider(type)) : ref.read(arrangesProvider(type));
-    final asked = me == null ? const <Member>[] : askedToFill(members, type, arranges, me.uid);
-    final through =
-        (watch ? ref.watch(unavailableSentThroughProvider) : ref.read(unavailableSentThroughProvider)).value ??
-        const <String, Day>{};
-    return (from, to) => whoFilled(asked, through, from: from, to: to);
-  }
-
   /// 誰填了 (#91) for [type]'s months [from] to [to]: who has not sent theirs
   /// through [to] and who has, by name, each with the days of the months
   /// this service meets on they cannot serve, and how far one who sent some
@@ -492,7 +471,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       context,
       builder: (context) => Consumer(
         builder: (context, ref, _) {
-          final fill = _filling(ref, type)(from, to);
+          final fill = ref.watch(fillAskProvider(type)).between(from, to);
           // The days asked this service meets on, as the table has them.
           final service = ref.watch(servicesProvider).value?.byId(type);
           final days = service == null
@@ -585,130 +564,61 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// or taken off here, now or before, and not told yet), 通知 N 位同工？
   /// Back either way; 通知 tells them behind it, a failure said where it
   /// went, with 重試. 先不要 tells nobody: they hear with a later 完成, or
-  /// not. With none of the 同工 to tell, it asks nothing and tells, quietly,
-  /// only who oversees the days changed here (functions/src/rosterOversight.ts).
+  /// not. With none of the 同工 to tell, it asks nothing and goes, who
+  /// oversees the days told behind it ([PlanDraft.finish]).
   /// Not saved (offline, or a day someone else changed meanwhile), it
   /// stays, everything still on it, and says why.
   Future<void> _finish() async {
     // A second tap while the page goes would go back from the one behind.
-    if (_leaving || _saving) return;
+    final draft = _draft;
+    if (draft == null || _leaving || ref.read(planDraftProvider).saving) return;
     final toasts = _toasts;
-    final actions = ref.read(rosterActionsProvider);
-    final change = _draft?.change;
-    // What was saved here before (for a date or 照片匯入) too: the backend
-    // may not have read those days yet either.
-    final before = {...?change?.before, for (final MapEntry(:key, :value) in _savedHere.entries) key: value.before};
-    final after = {for (final MapEntry(:key, :value) in _savedHere.entries) key: value.after, ...?change?.after};
-    final ids = <String, List<String>>{};
-    for (final r in [...after.values, ...before.values]) {
-      if (r == null || r.isEvent) continue;
-      final of = ids.putIfAbsent(r.type, () => []);
-      if (!of.contains(r.id)) of.add(r.id);
+    final PlanFinish finish;
+    try {
+      finish = await draft.finish(_types);
+    } catch (e) {
+      _saveFailed(e);
+      return;
     }
-    // Counted before saving: what waits is read from the backend, which
-    // reads the days saved only later.
-    final waiting = {for (final type in _types) type: ref.read(plannedWaitingProvider(type)).value ?? const []};
-    final people = _toTell(before, after, [for (final w in waiting.values) ...w]);
-    final types = {
-      for (final MapEntry(:key, :value) in waiting.entries)
-        if (value.isNotEmpty) key,
-      ...ids.keys,
-    };
-    if (change != null && !await _save(change)) return;
     if (!mounted) return;
     // Back pressed while saving: 完成 goes anyway, once asked.
     _leaveWhenSaved = false;
     final l10n = L10n.of(context);
-    if (people == 0) {
-      // Nobody of the 同工 to tell (or only one without an account and
-      // anyone to hear): who oversees those days still hears, without a word here.
-      if (ids.isNotEmpty) unawaited(_tellOverseers(actions, ids));
+    if (finish.people == 0) {
+      unawaited(finish.tell());
       _leaving = true;
       context.pop();
       return;
     }
     final tell = await askChoice(
       context,
-      title: l10n.planNotifyAsk(people),
+      title: l10n.planNotifyAsk(finish.people),
       yes: l10n.planNotifyNow,
       no: l10n.planNotNow,
     );
     // Tapped beside it: neither, so it stays, saved; 完成 asks again.
     if (!mounted || tell == null) return;
-    void send() => unawaited(_tellPlanned(toasts, actions, types, rosterIds: ids, onRetry: send));
+    void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
     _leaving = true;
     if (tell) send();
     context.pop();
   }
 
-  /// How many 通知 would tell once the days are saved [before] → [after],
-  /// with [waiting] (plannedToTell): the 同工 whose duties I arrange
-  /// changed.
-  int _toTell(Map<String, Roster?> before, Map<String, Roster?> after, List<PlannedWait> waiting) {
-    final me = ref.read(meProvider).value;
-    if (me == null) return 0;
-    final members = ref.read(membersProvider).value ?? const <Member>[];
-    final groupMembers = <String, Set<String>>{};
-    for (final m in members) {
-      for (final g in m.smallGroups) {
-        (groupMembers[g] ??= {}).add(m.uid);
-      }
-    }
-    return plannedToTell(
-      before: before,
-      after: after,
-      waiting: waiting,
-      saved: ref.read(savedRostersProvider).value ?? const [],
-      groupMembers: groupMembers,
-      arranges: (type) => ref.read(arrangesProvider(type)),
-      // Of the 同工 without an account, those whose family hears of them
-      // count, unless only I would.
-      unreachable: {
-        for (final p in ref.read(pendingMembersProvider).value ?? const <PendingMember>[])
-          if (p.heardBy.difference({me.uid}).isEmpty) p.id,
-      },
-      me: me.uid,
-      today: ref.read(todayProvider),
-    ).length;
-  }
-
-  /// Saving what waited here: 完成 greys, and a second tap waits for it.
-  bool _saving = false;
-
   /// Back pressed while saving for a date or 照片匯入: gone once saved,
   /// instead of opening it.
   bool _leaveWhenSaved = false;
 
-  /// The days saved here since the page opened: each as it was before the
-  /// first save and after the last, for 完成 to count.
-  final _savedHere = <String, ({Roster? before, Roster? after})>{};
-
-  /// [change], what waited here, saved; dropped from here once it is (it
-  /// shows as saved), kept when not, which is said. Whether it was.
-  Future<bool> _save(RosterChange change) async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(rosterActionsProvider).savePlanned(change);
-      for (final MapEntry(:key, :value) in change.after.entries) {
-        final first = _savedHere.containsKey(key) ? _savedHere[key]!.before : change.before[key];
-        _savedHere[key] = (before: first, after: value);
-      }
-      _draft?.discard();
-      return true;
-    } catch (e) {
-      _leaveWhenSaved = false;
-      if (mounted) showToast(context, saveErrorText(L10n.of(context), e));
-      return false;
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  /// What waited here not saved: said, and back no longer waits for it.
+  void _saveFailed(Object e) {
+    _leaveWhenSaved = false;
+    if (mounted) showToast(context, saveErrorText(L10n.of(context), e));
   }
 
   /// Leaving with changes not saved: asked first, 放棄變更 drops them.
   /// While they are being saved, nothing to drop: gone once they are
   /// (完成 goes then anyway).
   Future<void> _askToLeave() async {
-    if (_saving) {
+    if (ref.read(planDraftProvider).saving) {
       _leaveWhenSaved = true;
       return;
     }
@@ -721,15 +631,22 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// own page or 照片匯入, which save at once, open on it. Back pressed
   /// meanwhile, gone instead.
   Future<bool> _saveFirst() async {
-    if (_saving) return false;
-    final change = _draft?.change;
-    final saved = (change == null || await _save(change)) && mounted;
-    if (saved && _leaveWhenSaved) {
+    final draft = _draft;
+    if (draft == null) return mounted;
+    if (ref.read(planDraftProvider).saving) return false;
+    try {
+      await draft.save();
+    } catch (e) {
+      _saveFailed(e);
+      return false;
+    }
+    if (!mounted) return false;
+    if (_leaveWhenSaved) {
       _leaveWhenSaved = false;
       context.pop();
       return false;
     }
-    return saved;
+    return true;
   }
 
   /// [day]'s own page, what was changed here saved first.
@@ -773,7 +690,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       ref.watch(plannedWaitingProvider(type));
     }
     if (!view) ref.watch(pendingMembersProvider);
-    final unsaved = !view && ref.watch(planDraftProvider).isNotEmpty;
+    final unsaved = !view && ref.watch(planDraftProvider.select((d) => d.days.isNotEmpty));
+    final saving = !view && ref.watch(planDraftProvider.select((d) => d.saving));
 
     // A read failed with nothing to show: said, with 重試, not an empty table.
     final failed = view
@@ -860,7 +778,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   MediaQuery.withClampedTextScaling(
                     maxScaleFactor: 1.5,
                     child: TextButton(
-                      onPressed: _saving ? null : _finish,
+                      onPressed: saving ? null : _finish,
                       child: Text(l10n.done),
                     ),
                   ),
@@ -2330,41 +2248,21 @@ Rect _globalRect(BuildContext context) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
-/// Tells the people waiting on [types], one notice each, and says so in a
-/// toast from [toasts]; a failure is said with 重試 ([onRetry]).
-Future<void> _tellPlanned(
+/// Sends [tell] (PlanFinish.tell) and says how many it told in a toast
+/// from [toasts]; a failure is said with 重試 ([onRetry]).
+Future<void> _toastTold(
   BuildContext toasts,
-  RosterActions actions,
-  Set<String> types, {
-  Map<String, List<String>> rosterIds = const {},
+  Future<PlannedNotice> Function() tell, {
   required VoidCallback onRetry,
 }) async {
   final l10n = L10n.of(toasts);
   try {
-    // Side by side: each may wait for the backend to read its days.
-    final told = await Future.wait([
-      for (final type in types) actions.notifyPlanned(type, rosterIds: rosterIds[type] ?? const []),
-    ]);
-    final people = told.fold(0, (n, r) => n + r.people);
-    final later = told.any((r) => r.later);
-    if (toasts.mounted && people > 0) {
-      showToast(toasts, later ? l10n.planNotifiedLater(people) : l10n.planNotified(people));
+    final told = await tell();
+    if (toasts.mounted && told.people > 0) {
+      showToast(toasts, told.later ? l10n.planNotifiedLater(told.people) : l10n.planNotified(told.people));
     }
   } catch (e) {
     if (toasts.mounted) showToast(toasts, errorText(l10n, e), onRetry: onRetry);
-  }
-}
-
-/// 通知 for [rosterIds]' services with none of the 同工 to tell: the backend
-/// tells who oversees the days, if anything; nothing is said, a failure
-/// neither.
-Future<void> _tellOverseers(RosterActions actions, Map<String, List<String>> rosterIds) async {
-  try {
-    await Future.wait([
-      for (final MapEntry(:key, :value) in rosterIds.entries) actions.notifyPlanned(key, rosterIds: value),
-    ]);
-  } catch (_) {
-    // Quiet: the 同工 heard nothing either way.
   }
 }
 

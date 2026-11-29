@@ -273,14 +273,14 @@ final savedRostersProvider = StreamProvider<List<Roster>>((ref) {
   final out = StreamController<List<Roster>>();
   List<Roster>? last;
   void emit() {
-    if (last case final saved?) out.add(withDraft(saved, ref.read(planDraftProvider)));
+    if (last case final saved?) out.add(withDraft(saved, ref.read(planDraftProvider).days));
   }
 
   final sub = stored.listen((saved) {
     last = saved;
     emit();
   }, onError: out.addError);
-  ref.listen(planDraftProvider, (_, _) => emit());
+  ref.listen(planDraftProvider.select((d) => d.days), (_, _) => emit());
   ref.onDispose(() {
     sub.cancel();
     out.close();
@@ -406,6 +406,31 @@ final unavailableAskedProvider = StreamProvider<UnavailableAsked?>((ref) {
 final unavailableSentThroughProvider = StreamProvider.autoDispose<Map<String, Day>>((ref) {
   if (!ref.watch(_arrangesRostersProvider)) return Stream.value(const {});
   return openChurch(ref).unavailable.sentThrough();
+});
+
+/// 通知同工填 (#91) for a service: whom it asks ([asked], askedToFill) and
+/// how far each sent theirs ([through], by uid).
+class FillAsk {
+  const FillAsk({this.asked = const [], this.through = const {}});
+
+  final List<Member> asked;
+  final Map<String, Day> through;
+
+  /// 誰填了 for the months [from] to [to].
+  UnavailableFill between(Day from, Day to) => whoFilled(asked, through, from: from, to: to);
+}
+
+/// 通知同工填 (#91) for [serviceType] now: whom it asks, by what I arrange,
+/// and how far each sent theirs.
+final fillAskProvider = Provider.autoDispose.family<FillAsk, String>((ref, serviceType) {
+  final me = ref.watch(meProvider).value;
+  final through = ref.watch(unavailableSentThroughProvider).value ?? const <String, Day>{};
+  if (me == null) return FillAsk(through: through);
+  final members = ref.watch(membersProvider).value ?? const <Member>[];
+  return FillAsk(
+    asked: askedToFill(members, serviceType, ref.watch(arrangesProvider(serviceType)), me.uid),
+    through: through,
+  );
 });
 
 /// Everyone's 不能服事的日子 (#91), by uid. Only for those who arrange
