@@ -4,7 +4,7 @@ date: 2026-10-31
 description: Put several weeks in one table and notify your team when you tap Done. To switch people, press and hold, then drag to another week to swap.
 ---
 
-This guide is for whoever plans the schedule: admins, office staff, and service or ministry leads. Opening one week at a time is slow. **Arrange serving** puts several weeks in one table, so you can do it all in one go.
+This guide is for whoever plans the schedule: admins, office staff, and service or role leads. Opening one week at a time is slow. **Arrange serving** puts several weeks in one table, so you can do it all in one go.
 
 ## Open “Arrange serving”
 
@@ -14,7 +14,7 @@ Go to **Schedule** and tap **Arrange serving** at the top right.
 - Switch between services at the top, such as Sunday Service and Youth Service.
 - It opens on this month. As you scroll down, later months keep appearing, up to the same month next year.
 
-Ministry leads can only change their own ministry’s roles. The other columns still show, so you can see the whole picture.
+Role leads can only change the role they lead. The other columns still show, so you can see the whole picture.
 
 ## Schedule people
 

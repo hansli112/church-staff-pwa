@@ -55,7 +55,7 @@ An event can have a schedule of its own, separate from any service. A retreat ov
 
 Once it’s arranged, the event’s **Schedule** row shows how many people are on it, and everyone can see it by tapping the event.
 
-- **Who can arrange it:** Admins, office staff, and leads of the group the event belongs to arrange all of it. Ministry leads arrange only their ministry’s roles.
+- **Who can arrange it:** Admins, office staff, and leads of the group the event belongs to.
 - **Notifications:** People put on or taken off get a notification. After 10 p.m., it waits until 7 a.m. Serving reminders go by the day the event starts.
 - **When the event changes:** The schedule takes the event’s name and date from the calendar. If the date changes, the people on it are notified. If the event is deleted, the schedule is canceled. Changes made directly in Google Calendar are checked three times a day.
 - **Repeating events:** For a monthly prayer meeting, for example, the next one’s schedule starts with the roles from the last one.

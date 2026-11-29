@@ -57,6 +57,6 @@ Before arranging serving, a lead may ask everyone to fill these in. You get a no
 ## More
 
 - **Notifications:** You’re notified when you’re put on or taken off serving, or when someone asks you to cover. Not getting them, or want to change when serving reminders come? See [Not getting notifications?](/en/blog/notifications/)
-- **Calendar:** If your church has connected a calendar, the top right of **Calendar** says **Related to me**: the whole church’s events, events of the services, ministries and small groups you’re in, and events you’re serving at. Tap it and pick **All** to see every event.
+- **Calendar:** If your church has connected a calendar, the top right of **Calendar** says **Related to me**: the whole church’s events, events of the services and small groups you’re in, and events you’re serving at. Tap it and pick **All** to see every event.
 - **Serving at another church too:** Join with that church’s invite link, then go to **Settings** → **Church info** and tap **Switch church**.
 - **Leaving the church:** Go to **Settings** → **Church info**, tap **Leave church**, then tap **Leave church** again. To come back, you’ll need a new invite.
