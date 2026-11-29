@@ -10,6 +10,7 @@ import '../../domain/day.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/roster_news.dart';
 import '../../domain/swap.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -803,3 +804,16 @@ RosterNote rosterNoteFromJson(Json j) => RosterNote(
         ),
   ],
 );
+
+/// One person's day waiting for 通知同工, from a plannedPushes entry; null
+/// for the day kept for who oversees it (`role: 'overseer'`), whom 通知 N
+/// 位同工 does not count, or one not read.
+PlannedWait? plannedWaitFromJson(Json j) => switch (j) {
+  {'role': 'overseer'} => null,
+  {'rosterId': final String rosterId, 'uid': final String uid} => (
+    rosterId: rosterId,
+    uid: uid,
+    roles: [for (final r in j['roles'] as List? ?? const []) ?(r is String ? r : null)],
+  ),
+  _ => null,
+};

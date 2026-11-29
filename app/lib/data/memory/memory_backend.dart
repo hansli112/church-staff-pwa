@@ -161,7 +161,7 @@ class MemoryBackend implements Backend {
 
   /// 安排服事 (#90): per church, by `rosterId/uid`, someone put on or taken
   /// off a day there and not told yet: the service, and what they had on
-  /// the day before (functions/src/rosterChange.ts, plannedPushes).
+  /// the day before (functions/src/rosterNewsPeople.ts, plannedPushes).
   final planned = <String, Map<String, ({String service, List<String> roles})>>{};
 
   /// 不能服事的日子 (#91) per church, by uid.

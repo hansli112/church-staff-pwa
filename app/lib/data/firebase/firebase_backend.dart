@@ -1017,13 +1017,7 @@ class FirestoreChurchData implements ChurchData {
       .live()
       .map(
         (snap) => [
-          for (final d in snap.docs)
-            if (d.data() case {'rosterId': final String rosterId, 'uid': final String uid})
-              (
-                rosterId: rosterId,
-                uid: uid,
-                roles: [for (final r in d.data()['roles'] as List? ?? const []) ?(r is String ? r : null)],
-              ),
+          for (final d in snap.docs) ?plannedWaitFromJson(d.data()),
         ],
       )
       .translated();
