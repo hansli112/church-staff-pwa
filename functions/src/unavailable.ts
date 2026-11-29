@@ -52,10 +52,44 @@ function monthIn(doc: { get(field: string): unknown }, field: string) {
   return typeof m === 'string' && MONTH.test(m) ? m : null;
 }
 
-/** Whether [theirs] sent their days through [to] (sentThrough). */
-function sentThrough(theirs: { get(field: string): unknown }, to: string) {
-  const through = monthIn(theirs, 'sentThrough');
+/** Months `from` to `to` (`YYYY-MM`), both in. */
+interface Months {
+  from: string;
+  to: string;
+}
+
+/**
+ * Whether one sent through [through] (null: never) has filled the months
+ * up to [to] (testdata/church_rules.json, filledThrough).
+ */
+export function filledThrough(through: string | null, to: string) {
   return through !== null && through >= to;
+}
+
+/**
+ * The months 通知同工填 and 再通知 ask, in [thisMonth], of one who was last
+ * asked [before] (null: never) and sent through [sentThrough] (null:
+ * never): stretched over [before] while that is not sent through nor all
+ * gone by, from this month on; then from the month after [sentThrough]
+ * when that is in it (testdata/church_rules.json, askedMonths). Only for
+ * one not [filledThrough] `ask.to`, so it is at least a month: for one who
+ * is, `from` comes after `to`.
+ */
+export function askedMonths(ask: Months, before: Months | null, sentThrough: string | null, thisMonth: string): Months {
+  const open = before !== null && before.to >= thisMonth && !filledThrough(sentThrough, before.to);
+  const months = open
+    ? { from: [later(before.from, thisMonth), ask.from].sort()[0], to: later(before.to, ask.to) }
+    : { from: ask.from, to: ask.to };
+  return sentThrough !== null && sentThrough >= months.from ? { ...months, from: nextMonth(sentThrough) } : months;
+}
+
+/**
+ * What 送出 records as sent through: the later of the last month asked
+ * [askedTo] and any sent through before [sentThrough]; null for neither
+ * (testdata/church_rules.json, sentThroughOnSend).
+ */
+export function sentThroughOnSend(askedTo: string | null, sentThrough: string | null) {
+  return [askedTo, sentThrough].filter((m) => m !== null).sort().at(-1) ?? null;
 }
 
 /**
@@ -82,7 +116,7 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
     members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id })),
   );
   const theirs = asked.length ? await deps.db.getAll(...asked.map((uid) => deps.db.doc(`churches/${cid}/unavailable/${uid}`))) : [];
-  const waiting = theirs.filter((doc) => !sentThrough(doc, to));
+  const waiting = theirs.filter((doc) => !filledThrough(monthIn(doc, 'sentThrough'), to));
   const thisMonth = dateKeyIn(timeZoneOf(church), deps.now()).slice(0, 7);
   const at = FieldValue.serverTimestamp();
   // Whom to tell which months, by `from|to`.
@@ -90,13 +124,12 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
   const writes: [DocumentReference, Record<string, unknown>][] = [];
   for (const doc of waiting) {
     const [before, beforeTo] = [monthIn(doc, 'asked.from'), monthIn(doc, 'asked.to')];
-    const open = before !== null && beforeTo !== null && beforeTo >= thisMonth && !sentThrough(doc, beforeTo);
-    let months = open
-      ? { from: [later(before, thisMonth), from].sort()[0], to: later(beforeTo, to) }
-      : { from, to };
-    // Sent through [to] they are not, so what is left is at least a month.
-    const through = monthIn(doc, 'sentThrough');
-    if (through !== null && through >= months.from) months = { ...months, from: nextMonth(through) };
+    const months = askedMonths(
+      { from, to },
+      before !== null && beforeTo !== null ? { from: before, to: beforeTo } : null,
+      monthIn(doc, 'sentThrough'),
+      thisMonth,
+    );
     writes.push([doc.ref, { asked: { at, ...months } }]);
     const key = `${months.from}|${months.to}`;
     told.set(key, [...(told.get(key) ?? []), doc.id]);
@@ -136,7 +169,7 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
   const ref = deps.db.doc(`churches/${cid}/unavailable/${c.uid}`);
   await deps.db.runTransaction(async (tx) => {
     const theirs = await tx.get(ref);
-    const through = [monthIn(theirs, 'asked.to'), monthIn(theirs, 'sentThrough')].filter((m) => m !== null).sort().at(-1);
+    const through = sentThroughOnSend(monthIn(theirs, 'asked.to'), monthIn(theirs, 'sentThrough'));
     tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...(through ? { sentThrough: through } : {}) }, { merge: true });
   });
   return {};

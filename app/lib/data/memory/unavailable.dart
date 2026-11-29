@@ -36,11 +36,10 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
   @override
   Future<void> send() => _b.write(() {
     final me = _b.requireMember(churchId);
-    // Through the later of the last month asked and any sent through before,
-    // as functions/src/unavailable.ts does.
-    final asked = _b.unavailableAsked[churchId]?[me.uid]?.to;
-    final before = _b.unavailableSentThrough[churchId]?[me.uid];
-    final through = before == null || (asked != null && asked.isAfter(before)) ? asked : before;
+    final through = sentThroughOnSend(
+      _b.unavailableAsked[churchId]?[me.uid]?.to,
+      _b.unavailableSentThrough[churchId]?[me.uid],
+    );
     if (through != null) (_b.unavailableSentThrough[churchId] ??= {})[me.uid] = through;
   });
 
@@ -64,9 +63,8 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
   }, equals: mapEquals);
 
   /// 通知同工填 (#91), and 再通知: to those of [askedToFill] not sent through
-  /// [to], each asked the months they have not sent, stretched over any
-  /// asked before, not sent and not all gone by, as
-  /// functions/src/unavailable.ts does. How many.
+  /// [to], each asked their [askedMonths], as functions/src/unavailable.ts
+  /// does. How many.
   Future<int> askUnavailable(String serviceType, {required Day from, required Day to}) async {
     var told = 0;
     await _b.write(() {
@@ -85,15 +83,13 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
       final theirs = _b.unavailableAsked[churchId] ??= {};
       for (final m in waiting) {
         final before = theirs[m.uid];
-        var (start, end) = (from, to);
-        if (before != null && !filledThrough(through[m.uid], before.to) && !before.to.isBefore(thisMonth)) {
-          final earlier = before.from.isBefore(thisMonth) ? thisMonth : before.from;
-          if (earlier.isBefore(start)) start = earlier;
-          if (before.to.isAfter(end)) end = before.to;
-        }
-        final sent = through[m.uid];
-        if (sent != null && !sent.isBefore(start)) start = Day(sent.year, sent.month + 1, 1);
-        theirs[m.uid] = (at: at, from: start, to: end);
+        final months = askedMonths(
+          (from: from, to: to),
+          before: before == null ? null : (from: before.from, to: before.to),
+          sentThrough: through[m.uid],
+          thisMonth: thisMonth,
+        );
+        theirs[m.uid] = (at: at, from: months.from, to: months.to);
       }
       told = waiting.length;
     });

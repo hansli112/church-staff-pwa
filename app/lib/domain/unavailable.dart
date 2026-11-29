@@ -141,8 +141,39 @@ List<({Day day, String note})> unavailableAmong(UnavailableDays mine, Iterable<R
 ];
 
 /// Sent through [through] (送出 or 都可以服事, the first of the last month
-/// sent) fills the months up to [to]: none of them after it.
+/// sent) fills the months up to [to]: none of them after it
+/// (testdata/church_rules.json, filledThrough).
 bool filledThrough(Day? through, Day to) => through != null && !through.isBefore(to);
+
+/// The months 通知同工填 and 再通知 (#91) ask, in [thisMonth], of one who
+/// was last asked [before] (null: never) and sent through [sentThrough]
+/// (null: never): stretched over [before] while that is not sent through
+/// nor all gone by, from this month on; then from the month after
+/// [sentThrough] when that is in it. Each month its first day
+/// (testdata/church_rules.json, askedMonths). Only for one not
+/// [filledThrough] [ask]'s last, so it is at least a month: for one who
+/// is, `from` comes after `to`.
+({Day from, Day to}) askedMonths(
+  ({Day from, Day to}) ask, {
+  ({Day from, Day to})? before,
+  Day? sentThrough,
+  required Day thisMonth,
+}) {
+  var (start, end) = (ask.from, ask.to);
+  if (before != null && !before.to.isBefore(thisMonth) && !filledThrough(sentThrough, before.to)) {
+    final earlier = before.from.isBefore(thisMonth) ? thisMonth : before.from;
+    if (earlier.isBefore(start)) start = earlier;
+    if (before.to.isAfter(end)) end = before.to;
+  }
+  if (sentThrough != null && !sentThrough.isBefore(start)) start = Day(sentThrough.year, sentThrough.month + 1, 1);
+  return (from: start, to: end);
+}
+
+/// What 送出 or 都可以服事 (#91) records as sent through: the later of the
+/// last month asked [askedTo] and any sent through before [sentThrough];
+/// null for neither (testdata/church_rules.json, sentThroughOnSend).
+Day? sentThroughOnSend(Day? askedTo, Day? sentThrough) =>
+    sentThrough == null || (askedTo != null && askedTo.isAfter(sentThrough)) ? askedTo : sentThrough;
 
 /// What 通知同工填 (#91) asked of me: the months [from] to [to] (each its
 /// first day), asked at [at]; and the last month I sent mine through, if

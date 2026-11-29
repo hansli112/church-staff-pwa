@@ -88,13 +88,6 @@ void main() {
     expect(unavailableAmong(const UnavailableDays(), days), isEmpty);
   });
 
-  test('sent through a month fills the months up to it, not one after', () {
-    expect(filledThrough(Day(2027, 1, 1), Day(2027, 1, 1)), isTrue);
-    expect(filledThrough(Day(2027, 3, 1), Day(2027, 1, 1)), isTrue);
-    expect(filledThrough(Day(2027, 1, 1), Day(2027, 3, 1)), isFalse);
-    expect(filledThrough(null, Day(2027, 1, 1)), isFalse);
-  });
-
   test('asked of me: sent once sent through the last month asked; waiting until it is over', () {
     final at = DateTime.utc(2026, 11, 20, 9);
     final asked = UnavailableAsked(at: at, from: Day(2026, 12, 1), to: Day(2027, 1, 1));
