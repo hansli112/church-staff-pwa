@@ -58,6 +58,7 @@ import * as operator from './operator.js';
 import * as photo from './photo.js';
 import { writeDailyStats } from './stats.js';
 import * as rosterChange from './rosterChange.js';
+import * as rosterNewsQueue from './rosterNewsQueue.js';
 import * as rosterNotes from './rosterNotes.js';
 import * as serviceSettings from './serviceSettings.js';
 import * as sharedSettings from './sharedSettings.js';
@@ -232,7 +233,7 @@ export const editService = callable(serviceSettings.editService);
 // Groups (#82): a 事工's 負責人 arranging its duties, a group's 負責人
 // adding or taking out its 同工, and who is on a duty's list (#94).
 export const editLedDuties = callable(ledDuties.editLedDuties);
-export const notifyPlanned = callable(rosterChange.notifyPlanned, pushDeps);
+export const notifyPlanned = callable(rosterNewsQueue.notifyPlanned, pushDeps);
 export const askUnavailable = callable(unavailable.askUnavailable, pushDeps);
 export const saveUnavailableDays = callable(unavailable.saveUnavailableDays);
 export const remindUnavailable = callable(unavailable.remindUnavailable, pushDeps);
@@ -526,7 +527,7 @@ export const syncEventRosters = using(
 export const sendHeldRosterPushes = onSchedule(
   { region: REGION, schedule: 'every 5 minutes', timeZone: 'Asia/Taipei' },
   async () => {
-    await rosterChange.sendHeldPushes(pushDeps());
+    await rosterNewsQueue.sendHeldPushes(pushDeps());
   },
 );
 
@@ -538,7 +539,7 @@ export const sendReminders = onSchedule(
     const d = pushDeps();
     await runEach('hourly pushes', {
       reminders: () => notifications.sendReminders(d),
-      planned: () => rosterChange.sendPlannedPushes(d),
+      planned: () => rosterNewsQueue.sendPlannedPushes(d),
       attendance: () => attendance.sendAttendanceReminders(d),
       swaps: () => swaps.sendSwapPushes(d),
     });

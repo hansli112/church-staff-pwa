@@ -5,9 +5,9 @@ import { duties, dutiesByUid, names, type GroupMembers } from './rosters.js';
 import { instantOf, nextDay, wallClock } from './timeZones.js';
 
 /**
- * What the pushes held for a 服事表異動 share, for the people on the day
- * (rosterChange.ts) and who oversees it (rosterOversight.ts): the change
- * as read, when a held push goes out, and reading a held push.
+ * What a 服事表異動 is once read (rosterChange.ts), as everyone who hears
+ * of it shares it (rosterNewsQueue.ts and its two audiences): who was put
+ * on or taken off what, and when a held push goes out.
  */
 
 export interface DutyDiff {
@@ -129,19 +129,12 @@ export const NOT_FOUND = 5;
 export const ALREADY_EXISTS = 6;
 export const FAILED_PRECONDITION = 9;
 
-/** A held push's `role` when it is for who oversees the day (rosterOversight.ts). */
-export const OVERSEER = 'overseer';
-
-/** When push [h] was first held; [now] for one held before that was kept (over quiet hours only). */
-export function firstAtOf(h: DocumentSnapshot, now: Date) {
-  const first = h.get('firstAt');
-  return first instanceof Timestamp ? first.toDate() : now;
-}
-
-export const earlier = (a: Timestamp, b: Timestamp) => a.seconds < b.seconds || (a.seconds === b.seconds && a.nanoseconds < b.nanoseconds);
-
-/** Who alone made the changes held in [h], if a person did; their 家人 are not told of them. */
-export function soleEditor(h: DocumentSnapshot) {
-  const by = h.get('by');
-  return Array.isArray(by) && by.length === 1 && typeof by[0] === 'string' && by[0] ? by[0] : undefined;
+/**
+ * Whether a change starting from the version written at [since] starts
+ * from an older one than what waits does ([baseAt]): triggers come in any
+ * order, and the older "before" stands. Not once [baseAt] is gone (null).
+ */
+export function fromOlder(baseAt: unknown, since: Timestamp | null) {
+  return baseAt instanceof Timestamp && since !== null
+    && (since.seconds < baseAt.seconds || (since.seconds === baseAt.seconds && since.nanoseconds < baseAt.nanoseconds));
 }

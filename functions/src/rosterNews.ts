@@ -72,3 +72,13 @@ export function plannedTold(waiting: string[], holds: string[], arranges: (duty:
   const next = [...waiting.filter((r) => !mine(r)), ...holds.filter(mine)];
   return { added, removed, next: sameSet(next, holds) ? null : next };
 }
+
+/**
+ * Whose 通知 a planned push is told by: the duties of the service they
+ * arrange (`scope`, stored with one pressed in quiet hours), or null for
+ * all of it.
+ */
+export type Scope = string[] | null;
+
+/** Which duties 通知 of [scope] tells of: those in it, or all of them (anything but a list). */
+export const inScope = (scope: unknown) => (duty: string) => !Array.isArray(scope) || scope.includes(duty);

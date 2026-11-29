@@ -6,7 +6,8 @@ import { claimPending, renamePending } from '../src/claim.js';
 import { addFamily, answerFamily, familyCandidates, onHouseholdWritten, removeFamily, removeFromHousehold } from '../src/family.js';
 import { sendReminders } from '../src/notifications.js';
 import { emailKey, onPendingMemberDeleted } from '../src/pendingMembers.js';
-import { notifyPlanned, onRosterWritten, sendHeldPushes } from '../src/rosterChange.js';
+import { onRosterWritten } from '../src/rosterChange.js';
+import { notifyPlanned, sendHeldPushes } from '../src/rosterNewsQueue.js';
 import { onMemberDeleted } from '../src/triggers.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { auth, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow, settle } from './support.js';
@@ -240,7 +241,7 @@ describe('家人 hear of those without an account', () => {
     setNow(new Date('2026-11-20T23:00:00+08:00'));
     await notifyPlanned({ ...deps, messaging, appUrl }, caller('mom'), { churchId: 'C1', serviceId: 'sunday' });
     setNow(new Date('2026-11-21T07:00:00+08:00'));
-    const { sendPlannedPushes } = await import('../src/rosterChange.js');
+    const { sendPlannedPushes } = await import('../src/rosterNewsQueue.js');
     await sendPlannedPushes({ ...deps, messaging, appUrl });
     assert.deepEqual(sent.map((p) => p.tokens[0]), ['tok-dad']);
   });

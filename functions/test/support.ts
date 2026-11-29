@@ -13,7 +13,7 @@ import type { Caller, Deps, Fetch } from '../src/common.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import type { PushDeps } from '../src/push.js';
 import { SETTLE_MS } from '../src/heldPushes.js';
-import { sendHeldPushes } from '../src/rosterChange.js';
+import { sendHeldPushes } from '../src/rosterNewsQueue.js';
 
 export const PROJECT = 'demo-martha';
 

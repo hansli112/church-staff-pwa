@@ -6,7 +6,8 @@ import { Timestamp } from 'firebase-admin/firestore';
 
 import { purgeDeletedChurches } from '../src/church.js';
 import { diffDuties, quietUntil, sendTime } from '../src/heldPushes.js';
-import { notifyPlanned, onRosterWritten, sendHeldPushes, sendPlannedPushes } from '../src/rosterChange.js';
+import { onRosterWritten } from '../src/rosterChange.js';
+import { notifyPlanned, sendHeldPushes, sendPlannedPushes } from '../src/rosterNewsQueue.js';
 import { sendQueued, webhookSave, type WebhookDeps } from '../src/webhook.js';
 import { caller, clearFirestore, db, deps, fakeFetch, fakePush, purgeDeps, seedChurch, setNow, settle, type SentPush } from './support.js';
 

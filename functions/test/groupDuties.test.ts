@@ -3,7 +3,8 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { editLedDuties } from '../src/ledDuties.js';
 import { sendReminders } from '../src/notifications.js';
-import { notifyPlanned, onRosterWritten } from '../src/rosterChange.js';
+import { onRosterWritten } from '../src/rosterChange.js';
+import { notifyPlanned } from '../src/rosterNewsQueue.js';
 import { dutiesByUid } from '../src/rosters.js';
 import { editSmallGroup } from '../src/smallGroups.js';
 import { caller, clearFirestore, db, deps, fakePush, seedChurch, setNow, settle, type SentPush } from './support.js';

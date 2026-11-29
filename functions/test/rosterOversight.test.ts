@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
 import { overseersOf, sightOf } from '../src/overseers.js';
-import { notifyPlanned, onRosterWritten, sendPlannedPushes } from '../src/rosterChange.js';
+import { onRosterWritten } from '../src/rosterChange.js';
+import { notifyPlanned, sendPlannedPushes } from '../src/rosterNewsQueue.js';
 import { caller, clearFirestore, db, deps, fakePush, seedChurch, setNow, settle, type SentPush } from './support.js';
 
 const appUrl = 'https://app.example';
