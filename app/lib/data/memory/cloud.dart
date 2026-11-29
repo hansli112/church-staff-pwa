@@ -507,5 +507,6 @@ class MemoryCloud implements CloudApi {
     String? agent,
     String? trail,
     String? memory,
+    String? version,
   }) async => loggedErrors.add(message);
 }

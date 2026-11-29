@@ -26,6 +26,7 @@ import 'core/fonts.dart';
 import 'core/languages.dart';
 import 'core/orientation.dart';
 import 'core/telemetry.dart';
+import 'core/web_page.dart';
 import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
 import 'state/fonts.dart';
@@ -94,7 +95,11 @@ Future<void> main() async {
   // and GA4 have no emulator.
   final real = env == Env.dev || env == Env.prod;
   final Telemetry telemetry = real || (env == Env.emulator && kIsWeb)
-      ? FirebaseTelemetry(cloud: backend.cloud, analytics: real)
+      ? FirebaseTelemetry(
+          cloud: backend.cloud,
+          analytics: real,
+          version: kIsWeb ? webErrorVersion(bootRelease() ?? 'development') : null,
+        )
       : const NoTelemetry();
   telemetry.setPatch(build?.patch);
   final PushService push = real ? FirebasePushService(prefs: prefs) : const NoPush();

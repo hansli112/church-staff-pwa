@@ -16,7 +16,7 @@ function deployment(t) {
   // A Flutter build copies app/web, the app shell's runtime scripts included.
   for (const file of ['martha_app.js', 'martha_app_sw.js', 'favicon.png', 'manifest.json']) copyFileSync(join(root, 'app/web', file), join(dir, 'app/web', file));
   cpSync(join(root, 'app/web/icons'), join(dir, 'app/web/icons'), { recursive: true });
-  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs']) {
+  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
@@ -52,6 +52,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 GCLOUD_PROJECT="$1" bash "$root/scripts/hosting-predeploy.sh"
 `, { mode: 0o755 });
+  // Setting the bucket's CORS takes gcloud and the network.
+  writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
   // deploy.sh retries failed Firebase attempts; skip its wait in this isolated
   // harness, never invoke the real sleep or any deployment CLI.
   writeFileSync(join(dir, 'bin/sleep'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
@@ -94,6 +96,34 @@ test("the web app's support entry takes the website's payments switch", (t) => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(readFileSync(args, 'utf8'), new RegExp(`--dart-define=SUPPORT_PAYMENTS=${payments}( |$)`));
   }
+});
+
+test('the web app is told the last commit that changed app/, so its errors say which build they came from', (t) => {
+  const dir = deployment(t);
+  const args = join(dir, 'flutter-args');
+  const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).stdout.trim();
+  const built = () => {
+    const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_FLUTTER_ARGS: args });
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync(args, 'utf8').match(/--dart-define=APP_COMMIT=(\S*)/)[1];
+  };
+  // Outside a repository there is none to tell.
+  assert.equal(built(), '');
+  git('init', '-q');
+  // What the build leaves (app/build, config) is ignored, as in the repo.
+  copyFileSync(join(root, 'app/.gitignore'), join(dir, 'app/.gitignore'));
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', 'app');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'app');
+  const app = git('log', '-1', '--format=%h', '--abbrev=7');
+  writeFileSync(join(dir, 'elsewhere.txt'), 'x');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', 'elsewhere.txt');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'not the app');
+  assert.equal(built(), app, 'a commit outside app/ is not a new build of it');
+  writeFileSync(join(dir, 'app/web/new.js'), 'not added yet');
+  assert.equal(built(), `${app}-dirty`, 'a new file is built in too');
+  rmSync(join(dir, 'app/web/new.js'));
+  writeFileSync(join(dir, 'app/web/favicon.png'), 'changed');
+  assert.equal(built(), `${app}-dirty`);
 });
 
 test('deploy CLI never builds on generated code a previous build left behind', (t) => {

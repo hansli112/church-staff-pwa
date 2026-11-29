@@ -2440,6 +2440,7 @@ class FirebaseCloudApi implements CloudApi {
     String? agent,
     String? trail,
     String? memory,
+    String? version,
   }) => _calls.report({
     'message': message,
     'stack': stack,
@@ -2451,5 +2452,6 @@ class FirebaseCloudApi implements CloudApi {
     if (agent != null && agent.isNotEmpty) 'agent': agent,
     'trail': ?trail,
     'memory': ?memory,
+    'version': ?version,
   });
 }

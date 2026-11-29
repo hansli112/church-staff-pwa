@@ -1137,7 +1137,8 @@ abstract interface class CloudApi {
   /// framework caught it; [fatal]: nothing caught it; [agent]: the browser's
   /// user agent, as an error can be its engine's; [trail]: the last pages
   /// up and how long before the error each came up; [memory]: how much
-  /// memory the page uses, as an engine can fail once it runs short.
+  /// memory the page uses, as an engine can fail once it runs short;
+  /// [version]: the build running ([webErrorVersion]).
   Future<void> logError({
     required String message,
     required String stack,
@@ -1149,6 +1150,7 @@ abstract interface class CloudApi {
     String? agent,
     String? trail,
     String? memory,
+    String? version,
   });
 }
 

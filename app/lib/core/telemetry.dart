@@ -118,6 +118,19 @@ String stackText(StackTrace stack) {
   }
 }
 
+/// The commit the web build was made from: the last that changed app/,
+/// from `--dart-define=APP_COMMIT=…` (scripts/deploy.sh). Empty in builds
+/// made otherwise.
+const appCommit = String.fromEnvironment('APP_COMMIT');
+
+/// Which build a web error came from, as Error Reporting shows and filters
+/// it (logClientError's serviceContext.version): the commit, then the
+/// release 關於 shows (`3e4cdab-0123456789abcdef0123`); the release alone
+/// when the build has no commit (`development` outside a deployed page).
+/// Each build numbers its wasm functions anew, so the same error comes back
+/// as a new one in each build; this tells them apart.
+String webErrorVersion(String release, {String commit = appCommit}) => commit.isEmpty ? release : '$commit-$release';
+
 /// FlutterError.onError: reports the error to [telemetry] first, then
 /// prints it ([present], FlutterError.presentError). Printing can throw
 /// (a JavaScript stack that is gone), and the error it was about would
@@ -168,12 +181,23 @@ class NoTelemetry implements Telemetry {
 }
 
 class FirebaseTelemetry implements Telemetry {
-  FirebaseTelemetry({required CloudApi cloud, bool analytics = true})
-    : _cloud = cloud,
-      _analytics = analytics ? FirebaseAnalytics.instance : null;
+  /// [version]: the build web errors say they came from ([webErrorVersion]);
+  /// native crashes carry the app's version and build number already, and
+  /// the patch ([setPatch]). [web]: report as the web build does, in tests.
+  FirebaseTelemetry({
+    required CloudApi cloud,
+    bool analytics = true,
+    String? version,
+    @visibleForTesting bool web = kIsWeb,
+  }) : _cloud = cloud,
+       _analytics = analytics ? FirebaseAnalytics.instance : null,
+       _version = version,
+       _web = web;
 
   final CloudApi _cloud;
   final FirebaseAnalytics? _analytics;
+  final String? _version;
+  final bool _web;
   String? _churchId;
 
   /// The page up now, by its route's pattern ([logScreen]).
@@ -185,12 +209,13 @@ class FirebaseTelemetry implements Telemetry {
 
   @override
   void recordError(Object error, StackTrace stack, {bool fatal = false, String? during, String? library}) {
-    if (kIsWeb) {
+    if (_web) {
       final message = _webErrors.admit(error);
       if (message == null) return;
       _cloud.logError(
         message: message.length > 1000 ? message.substring(0, 1000) : message,
-        stack: _trim(stackText(stack), 8000),
+        // The start kept, where it was thrown; logClientError takes 16000.
+        stack: _trim(stackText(stack), 16000),
         agent: _trim(userAgent(), 300),
         churchId: _churchId,
         screen: _screen,
@@ -199,6 +224,7 @@ class FirebaseTelemetry implements Telemetry {
         fatal: fatal,
         trail: _trail.describe(_sinceStart.elapsed),
         memory: pageMemory(),
+        version: _version,
       );
       return;
     }
@@ -211,13 +237,13 @@ class FirebaseTelemetry implements Telemetry {
   void setChurch(String? churchId) {
     _churchId = churchId;
     _analytics?.setUserProperty(name: 'church_id', value: churchId);
-    if (!kIsWeb) FirebaseCrashlytics.instance.setCustomKey('church_id', churchId ?? '');
+    if (!_web) FirebaseCrashlytics.instance.setCustomKey('church_id', churchId ?? '');
   }
 
   @override
   void setUser(String? uid) {
     _analytics?.setUserId(id: uid);
-    if (!kIsWeb) FirebaseCrashlytics.instance.setUserIdentifier(uid ?? '');
+    if (!_web) FirebaseCrashlytics.instance.setUserIdentifier(uid ?? '');
   }
 
   @override
@@ -227,7 +253,7 @@ class FirebaseTelemetry implements Telemetry {
 
   @override
   void setPatch(int? patch) {
-    if (!kIsWeb) FirebaseCrashlytics.instance.setCustomKey('shorebird_patch_number', patch ?? 0);
+    if (!_web) FirebaseCrashlytics.instance.setCustomKey('shorebird_patch_number', patch ?? 0);
   }
 
   @override
@@ -244,6 +270,6 @@ class FirebaseTelemetry implements Telemetry {
 
   @override
   void testCrash() {
-    if (!kIsWeb) FirebaseCrashlytics.instance.crash();
+    if (!_web) FirebaseCrashlytics.instance.crash();
   }
 }

@@ -17,6 +17,10 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!-- Errors the app reports (logClientError) carry this many frames, not
+       the browser's 10, set before anything else runs. At 40 they stopped
+       short of the route or widget the work started from. -->
+  <script>Error.stackTraceLimit = 100;</script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <!-- Phone-sized from the start, so the loading screen is not drawn at a
        desktop's width and shrunk. Flutter puts in this same one later. -->
@@ -179,11 +183,6 @@
     window.addEventListener('flutter-first-frame', function () {
       setTimeout(function () { var s = document.getElementById('splash'); if (s) s.remove(); }, 20000);
     });
-  </script>
-  <script>
-    // Errors the app reports (logClientError) carry this many frames, not
-    // the browser's 10: a hit test's failure showed none of what was hit.
-    Error.stackTraceLimit = 40;
   </script>
   <script src="martha_app.js"></script>
   <script src="flutter_bootstrap.js" async></script>
