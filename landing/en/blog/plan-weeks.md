@@ -38,10 +38,10 @@ You can also tap a cell, choose **Swap with another week** in the list of people
 
 ## Tap “Done” when you’re finished
 
-Changes you make here don’t notify anyone right away. When you’re finished, tap **Done** at the top right. Everyone added or removed gets one notification, not one for every cell. Every service you switched to is included.
+Changes you make here don’t notify anyone right away. When you’re finished, tap **Done** at the top right, then **Notify** when asked **Notify 3 people?** Everyone added or removed gets one notification, not one for every cell. Every service you switched to is included.
 
 - If you tap **Done** after 10 p.m., notifications wait until 7 a.m., so no one gets woken up in the middle of the night.
-- If you leave without tapping **Done**, the Schedule reminds you that **People put on or taken off here haven't been notified**. Tap **Notify** to send them.
+- Not ready to tell them? Tap **Not Now**. What you arranged is saved, and the next **Done** asks again for everyone.
 
 ## Related
 

@@ -40,7 +40,7 @@ If you blocked notifications before, your browser won’t ask again. Go to your 
 
 In **Settings** → **Notifications**, you can turn each one on or off:
 
-- **Serving reminders:** A reminder of your serving at 7 p.m. For **Reminder time**, choose **Monday evenings** (lists this week’s serving), **The evening before**, or **Both**.
+- **Serving reminders:** A reminder of your serving at 7 p.m. Under **Remind me on**, tick **Mondays** (lists this week’s serving), a number of **days before**, or both.
 - **Schedule changes:** When you’re added to or removed from serving. Changes after 10 p.m. wait until 7 a.m., so they won’t wake you up at night.
 - **Covers and swaps:** When someone asks you to cover for them or swap with you. Leads also hear who covered and who swapped.
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.

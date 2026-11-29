@@ -35,7 +35,7 @@ Tap an event to see when and where it is, its details, and its schedule. **Upcom
 
 ## Add an event
 
-Admins, office staff, and leads (small group leaders too) can add events. Tap **+** at the top right, or tap a day on the month, then **New event**, and it starts on that day.
+Admins, office staff, and leads (small group leaders too) can add events. Tap **+** at the top right, or tap a day on the month, then **New event**, and it starts on that day. If you can add to more than one group, you’re first asked **Add to which group?**
 
 Fill in the event name, location, start, and end, then tap **Save**. The event is saved to Google Calendar.
 
