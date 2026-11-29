@@ -168,6 +168,20 @@ test('an update applies from 我的 even when the tab first opened elsewhere', a
   assert.equal(await (await w.request('/home', true)).text(), `<html>${b.id}</html>`);
 });
 
+test('an update applies from 關於馬大別忙, where its button is, as the app allows (lib/state/app_update.dart)', async () => {
+  const a = release('a');
+  const b = release('b');
+  const w = worker(a, { clientUrl: origin + '/home' });
+  await w.message('INIT', { boot: a.pointer, used: [] });
+  for (const [url, response] of b.responses) w.responses.set(url, response);
+  w.responses.set(origin + '/release.json', JSON.stringify(b.pointer));
+  assert.equal((await w.message('CHECK', { project: 'demo-martha', runningId: a.id })).available, true);
+  assert.equal((await w.message('APPLY', { release: b.pointer, safe: true, path: '/me/aboutx' })).ok, false);
+  assert.equal((await w.message('APPLY', { release: b.pointer, safe: true, path: '/c/church1/me/about' })).ok, true);
+  w.setOffline();
+  assert.equal(await (await w.request('/home', true)).text(), `<html>${b.id}</html>`);
+});
+
 
 test('a newer release is staged quietly and is what the app opens next, never under a running page', async () => {
   const a = release('a');

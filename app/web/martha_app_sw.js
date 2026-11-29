@@ -235,7 +235,7 @@ self.addEventListener('message', (event) => {
       // A window client's url is where the tab opened (the app starts at
       // /home), not where the app has navigated since, so the page says
       // where it is.
-      if (data.safe !== true || typeof data.path !== 'string' || !/^\/(?:c\/[^/]+\/)?me\/?$/.test(data.path)) fail('Finish editing before updating');
+      if (data.safe !== true || typeof data.path !== 'string' || !/^\/(?:c\/[^/]+\/)?me(?:\/about)?\/?$/.test(data.path)) fail('Finish editing before updating');
       const p = pointer(data.release);
       await apply(p);
       return { ok: true, id: p.id };

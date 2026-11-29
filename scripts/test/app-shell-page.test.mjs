@@ -63,3 +63,23 @@ test('page tells the worker which main entries and engine it ran, and nothing el
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(messages.find((m) => m.type === 'INIT').used, loaded.slice(0, 3));
 });
+
+test('the update applies from 關於馬大別忙, where its button is, as the app allows (lib/state/app_update.dart)', async () => {
+  const boot = Object.freeze({ schema: 1, id: 'a'.repeat(20), project: 'demo-martha', metadata: `/releases/${'a'.repeat(20)}/release.json` });
+  const messages = [];
+  let reloads = 0;
+  const worker = { postMessage(data, ports) { messages.push(data); ports[0].postMessage(data.type === 'CHECK' ? { ok: true, available: true, release: { id: 'b'.repeat(20) } } : { ok: true }); } };
+  const location = { pathname: '/c/church1/me/about', reload() { reloads++; } };
+  const window = { marthaBootRelease: boot, location, addEventListener() {}, dispatchEvent() {} };
+  const document = { body: {}, activeElement: null, getElementById() { return {}; } };
+  const navigator = { serviceWorker: { async register() { return { active: worker }; } } };
+  runInNewContext(readFileSync(join(root, 'app/web/martha_app.js'), 'utf8'), { window, document, navigator, location, MessageChannel, MutationObserver: class { observe() {} disconnect() {} }, performance: { getEntriesByType() { return []; } }, URL, Event, setTimeout, clearTimeout, console });
+  await window.marthaUpdate.check();
+  await window.marthaUpdate.apply();
+  assert.equal(reloads, 1);
+  assert.equal(messages.find((m) => m.type === 'APPLY').path, '/c/church1/me/about');
+  // Nowhere else under 我的.
+  location.pathname = '/me/aboutx';
+  await assert.rejects(window.marthaUpdate.apply(), /editing/);
+  assert.throws(() => window.marthaUpdate.reload(), /editing/);
+});

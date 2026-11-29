@@ -64,14 +64,14 @@
     async activate() {
       const focused = document.activeElement;
       if (editing || focused?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused?.tagName || '') ||
-          !/^\/(?:c\/[^/]+\/)?me\/?$/.test(window.location.pathname)) throw new Error('Finish editing before updating');
+          !/^\/(?:c\/[^/]+\/)?me(?:\/about)?\/?$/.test(window.location.pathname)) throw new Error('Finish editing before updating');
       if (!staged) throw new Error('Check for an update first');
       await send('APPLY', { release: staged, safe: true, path: window.location.pathname });
     },
     reload() {
       const focused = document.activeElement;
       if (editing || focused?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused?.tagName || '') ||
-          !/^\/(?:c\/[^/]+\/)?me\/?$/.test(window.location.pathname)) throw new Error('Finish editing before updating');
+          !/^\/(?:c\/[^/]+\/)?me(?:\/about)?\/?$/.test(window.location.pathname)) throw new Error('Finish editing before updating');
       window.location.reload();
     },
     async apply() { await window.marthaUpdate.activate(); window.marthaUpdate.reload(); },
