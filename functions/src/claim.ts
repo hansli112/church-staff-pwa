@@ -141,12 +141,23 @@ export async function servesOf(
 const takesByName = (member: FirebaseFirestore.DocumentSnapshot, pending: FirebaseFirestore.DocumentSnapshot) =>
   member.exists && !pending.get('emailHash') && !!personName(member.get('name')) && personName(member.get('name')) === personName(pending.get('name'));
 
-/** Points every roster that names [pid] at [uid] instead. */
+/**
+ * Points every roster that names [pid] at [uid] instead, `via: 'claim'`:
+ * the same person on the same days, so nobody is told they were put on or
+ * taken off (rosterNews.ts); the webhook hears, as of an import.
+ */
 const repoint = (deps: Deps, cid: string, pid: string, uid: string, recorded: string[]) =>
-  rewriteDutiesOf(deps, cid, pid, recorded, (d) =>
-    Object.values(d.uids ?? {}).includes(pid)
-      ? { ...d, uids: Object.fromEntries(Object.entries(d.uids ?? {}).map(([name, u]) => [name, u === pid ? uid : u])) }
-      : d);
+  rewriteDutiesOf(
+    deps,
+    cid,
+    pid,
+    recorded,
+    (d) =>
+      Object.values(d.uids ?? {}).includes(pid)
+        ? { ...d, uids: Object.fromEntries(Object.entries(d.uids ?? {}).map(([name, u]) => [name, u === pid ? uid : u])) }
+        : d,
+    { via: 'claim' },
+  );
 
 /**
  * Renames pending member [pendingId] (admins and 行政): a typo fixed, on
@@ -251,7 +262,7 @@ export async function claimPending(deps: ClaimDeps & PushDeps, caller: Caller | 
     // Joined as their pending data, as one joining by invite would (2026-11-24).
     try {
       const name = String((await deps.db.doc(`churches/${cid}/members/${c.uid}`).get()).get('name') ?? '');
-      await tellJoined(deps, await deps.db.doc(`churches/${cid}`).get(), name);
+      await tellJoined(deps, await deps.db.doc(`churches/${cid}`).get(), name, c.uid);
     } catch (e) {
       logger.error('Joined push failed', { cid, error: loggable(e).message });
     }

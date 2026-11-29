@@ -16,6 +16,9 @@ List<Map<String, dynamic>> _rows(String name) => (_rules[name] as List).cast<Map
 
 List<String> _strings(Object? v) => (v as List).cast<String>();
 
+/// The first day of month [m] (`YYYY-MM`), as the app keeps one; null for null.
+Day? _month(Object? m) => m == null ? null : Day.parse('$m-01');
+
 /// A member with the fields of row [f]: role, groups, 身分 and what they lead.
 Member _member(String uid, Map<String, dynamic> f) => Member(
   uid: uid,
@@ -180,6 +183,42 @@ void main() {
         ];
         final arranges = _member(caller['uid'] as String, caller).arranges(service);
         expect([for (final m in askedToFill(members, service, arranges, caller['uid'] as String)) m.uid], r['asked']);
+      });
+    }
+  });
+
+  group('askedMonths', () {
+    ({Day from, Day to})? months(Object? m) => switch (m) {
+      final Map<String, dynamic> m => (from: _month(m['from'])!, to: _month(m['to'])!),
+      _ => null,
+    };
+    for (final r in _rows('askedMonths')) {
+      test(r['why'] as String, () {
+        expect(
+          askedMonths(
+            months(r['ask'])!,
+            before: months(r['before']),
+            sentThrough: _month(r['sentThrough']),
+            thisMonth: _month(r['thisMonth'])!,
+          ),
+          months(r['months']),
+        );
+      });
+    }
+  });
+
+  group('sentThroughOnSend', () {
+    for (final r in _rows('sentThroughOnSend')) {
+      test(r['why'] as String, () {
+        expect(sentThroughOnSend(_month(r['askedTo']), _month(r['sentThrough'])), _month(r['through']));
+      });
+    }
+  });
+
+  group('filledThrough', () {
+    for (final r in _rows('filledThrough')) {
+      test(r['why'] as String, () {
+        expect(filledThrough(_month(r['sentThrough']), _month(r['to'])!), r['filled']);
       });
     }
   });

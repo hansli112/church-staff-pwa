@@ -22,6 +22,7 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/event_roster.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/roster_news.dart';
+import 'package:martha/domain/share_changes.dart';
 import 'package:martha/domain/staff_order.dart';
 import 'package:martha/domain/swap.dart';
 
@@ -63,7 +64,7 @@ class Grace {
     g.pastor = await w.signUp(pastorEmail, name: '王牧師');
     g.cid = await g.cloud.createChurch('恩典堂');
     await g.church.putServices(const [sunday, youth]);
-    final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+    final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
     g.editor = await w.signUp(editorEmail, name: '林同工');
     await g.cloud.redeemInvite(invite.code);
     g.mei = await w.signUp(meiEmail, name: '李美玉');
@@ -344,7 +345,7 @@ void contractTests(Future<ContractWorld> Function() open) {
     test("leaving a church takes its notifications out of the list; the other church's stay", () async {
       final g = await Grace.open(w);
       final other = await g.cloud.createChurch('活水堂');
-      final invite = await w.backend.church(other).joining.createInvite(validFor: const Duration(days: 1));
+      final invite = await w.backend.church(other).joiningWrites.createInvite(validFor: const Duration(days: 1));
       await w.signIn(Grace.meiEmail);
       await g.cloud.redeemInvite(invite.code);
       await w.addNotification(g.mei, sent('here', g.cid, DateTime.utc(2026, 10, 25)));
@@ -379,7 +380,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         reason: 'an update',
       );
       await expectLater(
-        g.church.joining.createInvite(validFor: const Duration(days: 7)),
+        g.church.joiningWrites.createInvite(validFor: const Duration(days: 7)),
         denied(),
         reason: 'outside the church',
       );
@@ -562,7 +563,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.churchLink.save(const ChurchLink(title: '官網', url: 'https://grace.example'));
       await w.addPending(g.cid, const PendingMember(id: 'old-1', name: '舊同工'));
       await g.suspend();
-      await expectLater(g.church.joining.createInvite(validFor: const Duration(days: 7)), denied());
+      await expectLater(g.church.joiningWrites.createInvite(validFor: const Duration(days: 7)), denied());
       await expectLater(g.church.putRoster(sundayOn(4)), denied());
       final closed = fails(CloudErrorCode.churchClosed);
       await expectLater(g.church.deleteChurch(), closed);
@@ -595,7 +596,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test('its invites stop working', () async {
       final g = await Grace.open(w);
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
       await g.suspend();
       await w.signUp('new@example.com');
       await expectLater(cloud().previewInvite(invite.code), fails(CloudErrorCode.inviteInvalid));
@@ -845,15 +846,20 @@ void contractTests(Future<ContractWorld> Function() open) {
         RosterChange(before: {day.id: null}, after: {day.id: played}, via: RosterVia.plan),
       );
       const wait = Duration(seconds: 30);
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => v).timeout(wait), isTrue);
-      expect(await g.church.plannedNews('youth').first, isFalse, reason: 'each service its own');
+      final waits = await g.church.plannedWaiting('sunday').firstWhere((v) => v.isNotEmpty).timeout(wait);
+      expect(
+        [for (final p in waits) (p.rosterId, p.uid, p.roles.join())],
+        [(day.id, g.mei, '')],
+        reason: 'what she had before: nothing',
+      );
+      expect(await g.church.plannedWaiting('youth').first, isEmpty, reason: 'each service its own');
       await expectLater(g.church.notifyPlanned('youth'), denied(), reason: 'not a service he arranges');
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.notifyPlanned('sunday'), denied());
       await w.signIn(Grace.editorEmail);
       final told = await g.church.notifyPlanned('sunday');
       expect(told.people, 1);
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => !v).timeout(wait), isFalse);
+      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
       // Pressed in quiet hours (the backend's own clock), it waits for the
       // morning, and what changes meanwhile goes with it: nothing waits for
       // 通知同工 again.
@@ -869,11 +875,49 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.compareAndSetRosters(
         RosterChange(before: {day.id: played}, after: {day.id: hosted}, via: RosterVia.plan),
       );
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => v).timeout(wait), isTrue);
+      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isNotEmpty).timeout(wait), isNotEmpty);
       await g.church.compareAndSetRosters(
         RosterChange(before: {day.id: hosted}, after: {day.id: played}, via: RosterVia.plan),
       );
-      expect(await g.church.plannedNews('sunday').firstWhere((v) => !v).timeout(wait), isFalse);
+      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
+    });
+
+    test('分享成圖片 keeps the last picture of a month, for whoever arranges the service', () async {
+      final g = await Grace.open(w);
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('youth', '司會')]),
+      );
+      final december = Day(2026, 12, 1);
+      final month = SharedMonth.of(
+        service: 'sunday',
+        month: december,
+        duties: const ['司會', '司琴'],
+        days: [
+          Roster(
+            type: 'sunday',
+            day: Day(2026, 12, 6),
+            duties: [
+              Duty(role: '司會', people: const ['李美玉', '訪客'], uids: {'李美玉': g.mei}),
+              const Duty(role: '司琴'),
+            ],
+          ),
+          Roster(type: 'sunday', day: Day(2026, 12, 13)),
+        ],
+      );
+      await w.signIn(Grace.editorEmail);
+      expect(await g.church.shareSnapshots.last('sunday', december), isNull, reason: 'none shared yet');
+      await g.church.shareSnapshots.keep(month);
+      final kept = (await g.church.shareSnapshots.last('sunday', december))!;
+      expect(kept.month, month);
+      expect(kept.by, g.editor);
+      expect(await g.church.shareSnapshots.last('sunday', Day(2027, 1, 1)), isNull, reason: 'each month its own');
+      await expectLater(g.church.shareSnapshots.last('youth', december), denied(), reason: 'not his service');
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.shareSnapshots.last('sunday', december), denied());
+      await expectLater(g.church.shareSnapshots.keep(month), denied());
+      expect(await g.church.shareSnapshots.last('youth', december), isNull, reason: 'a duty she leads there');
+      await w.signIn(Grace.pastorEmail);
+      expect((await g.church.shareSnapshots.last('sunday', december))!.by, g.editor);
     });
 
     test("a group's 負責人 adds and takes out plain 同工 of it; the rest is the admin's", () async {
@@ -1240,10 +1284,10 @@ void contractTests(Future<ContractWorld> Function() open) {
       final trip = const UnavailableDays().add(Day(2030, 12, 20), Day(2030, 12, 27), note: '出國');
       const wait = Duration(seconds: 30);
       await w.signIn(Grace.meiEmail);
-      await g.church.unavailable.saveMine(trip);
+      await g.church.saveUnavailable(trip);
       expect(await g.church.unavailable.of(g.mei).firstWhere((d) => !d.isEmpty).timeout(wait), trip);
       await expectLater(
-        g.church.unavailable.saveMine(const UnavailableDays().add(Day(2030, 12, 1), Day(2030, 12, 1), note: '一' * 31)),
+        g.church.saveUnavailable(const UnavailableDays().add(Day(2030, 12, 1), Day(2030, 12, 1), note: '一' * 31)),
         throwsA(isA<CloudException>()),
         reason: 'a reason of at most 30 characters',
       );
@@ -1254,37 +1298,46 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.editorEmail);
       expect((await g.church.unavailable.everyones().firstWhere((m) => m.isNotEmpty).timeout(wait))[g.mei], trip);
       expect(await g.church.unavailable.of(g.mei).first, trip);
-      await g.church.unavailable.saveMine(const UnavailableDays());
+      await g.church.saveUnavailable(const UnavailableDays());
       expect(await g.church.unavailable.of(g.mei).first, trip, reason: 'his own, not hers');
-      expect(await g.church.unavailable.round('sunday').first, isNull);
+      expect(await g.church.unavailable.sentThrough().first, isEmpty);
       await expectLater(
         g.church.askUnavailable('youth', from: Day(2030, 12, 1), to: Day(2031, 1, 1)),
         denied(),
         reason: 'not a service he arranges',
       );
       expect(await g.church.askUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), 1);
-      final round = await g.church.unavailable.round('sunday').firstWhere((r) => r != null).timeout(wait);
-      expect((round!.from, round.to), (Day(2030, 12, 1), Day(2031, 1, 1)));
-      expect(round.told, [g.mei]);
-      expect(round.waiting, [g.mei]);
-      expect(await g.church.remindUnavailable('sunday'), 1, reason: 'she has not sent hers');
+      expect(
+        await g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)),
+        1,
+        reason: 'she has not sent hers',
+      );
 
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.remindUnavailable('sunday'), denied());
-      await expectLater(g.church.unavailable.round('sunday').first, denied());
+      await expectLater(g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), denied());
+      await expectLater(g.church.unavailable.sentThrough().first, denied());
       final asked = await g.church.unavailable.askedOfMe().firstWhere((a) => a != null).timeout(wait);
       expect((asked!.from, asked.to, asked.sent), (Day(2030, 12, 1), Day(2031, 1, 1), false));
-      await g.church.unavailable.saveMine(const UnavailableDays());
-      await g.church.unavailable.send();
+      await g.church.saveUnavailable(const UnavailableDays());
+      await g.church.sendUnavailable();
       expect(await g.church.unavailable.askedOfMe().firstWhere((a) => a?.sent ?? false).timeout(wait), isNotNull);
       expect(await g.church.unavailable.of(g.mei).first, const UnavailableDays());
 
       await w.signIn(Grace.editorEmail);
       expect(
-        (await g.church.unavailable.round('sunday').firstWhere((r) => r?.waiting.isEmpty ?? false).timeout(wait))!.sent,
-        {g.mei},
+        await g.church.unavailable.sentThrough().firstWhere((m) => m.isNotEmpty).timeout(wait),
+        {g.mei: Day(2031, 1, 1)},
       );
-      expect(await g.church.remindUnavailable('sunday'), 0);
+      expect(await g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), 0);
+      expect(
+        await g.church.askUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 3, 1)),
+        1,
+        reason: 'she sent only through January',
+      );
+
+      await w.signIn(Grace.meiEmail);
+      final rest = await g.church.unavailable.askedOfMe().firstWhere((a) => a?.to == Day(2031, 3, 1)).timeout(wait);
+      expect((rest!.from, rest.sent), (Day(2031, 2, 1), false));
     });
   });
 
@@ -1319,6 +1372,20 @@ void contractTests(Future<ContractWorld> Function() open) {
         ],
       );
       expect(mine.names, {g.mei: '李美玉', kid: '林小恩', g.editor: '林同工'});
+
+      // Who arranges and reads no households still sees that her family
+      // hears of her (安排服事 counts her for 通知).
+      await w.signIn(Grace.editorEmail);
+      expect(
+        (await g.church
+                .pendingMembers()
+                .firstWhere((p) => p.any((p) => p.id == kid && p.heardBy.isNotEmpty))
+                .timeout(wait))
+            .where((p) => p.id == kid)
+            .single
+            .heardBy,
+        {g.mei},
+      );
 
       await w.signIn(Grace.pastorEmail);
       expect(await g.church.family.mine().first, isEmpty, reason: 'not his family');
@@ -1548,7 +1615,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         g.church.answerJoinRequest(uid, allow: true),
         fails(CloudErrorCode.unknown, reason: CloudReason.requestGone),
       );
-      await g.church.joining.setTakesRequests(false);
+      await g.church.joiningWrites.setTakesRequests(false);
       expect((await g.church.church().first)!.takesJoinRequests, isFalse);
 
       await w.signIn('new@example.com');
@@ -1560,9 +1627,9 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
 
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.joining.setTakesRequests(true), denied());
+      await expectLater(g.church.joiningWrites.setTakesRequests(true), denied());
       await w.signIn(Grace.pastorEmail);
-      await g.church.joining.setTakesRequests(true);
+      await g.church.joiningWrites.setTakesRequests(true);
       expect((await g.church.church().first)!.takesJoinRequests, isTrue);
 
       await w.signIn('new@example.com');
@@ -1570,6 +1637,19 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await cloud().churchPreview(g.cid)).joinRequest, JoinRequestState.pending);
       await cloud().withdrawJoinRequest(g.cid);
       expect((await cloud().churchPreview(g.cid)).joinRequest, isNull);
+    });
+
+    test('a member is told they are in, by the preview and on asking, and nothing is asked', () async {
+      final g = await Grace.open(w);
+      await w.signIn(Grace.meiEmail);
+      expect((await cloud().churchPreview(g.cid)).member, isTrue);
+      expect(await cloud().requestToJoin(g.cid), isTrue);
+      expect((await cloud().churchPreview(g.cid)).joinRequest, isNull);
+      await w.signOut();
+      expect((await cloud().churchPreview(g.cid)).member, isFalse);
+      await w.signUp('new@example.com', name: '新朋友');
+      expect((await cloud().churchPreview(g.cid)).member, isFalse);
+      expect(await cloud().requestToJoin(g.cid), isFalse);
     });
 
     test('an unverified email cannot ask yet', () async {
@@ -1583,44 +1663,44 @@ void contractTests(Future<ContractWorld> Function() open) {
   group('invites', () {
     test('admins make, list and revoke invites, good for under 31 days', () async {
       final g = await Grace.open(w);
-      await expectLater(g.church.joining.createInvite(validFor: const Duration(days: 32)), denied());
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 30));
+      await expectLater(g.church.joiningWrites.createInvite(validFor: const Duration(days: 32)), denied());
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 30));
       expect((invite.churchId, invite.churchName), (g.cid, '恩典堂'));
       expect((await g.church.joining.invites().first).map((i) => (i.code, i.revoked)), contains((invite.code, false)));
-      await g.church.joining.revokeInvite(invite.code);
+      await g.church.joiningWrites.revokeInvite(invite.code);
       expect((await g.church.joining.invites().first).map((i) => (i.code, i.revoked)), contains((invite.code, true)));
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.joining.createInvite(validFor: const Duration(days: 7)), denied());
+      await expectLater(g.church.joiningWrites.createInvite(validFor: const Duration(days: 7)), denied());
       await expectLater(g.church.joining.invites().first, denied());
     });
 
     test('a live invite can have its days counted again from now; an ended one cannot', () async {
       final g = await Grace.open(w);
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 1), zoneTypes: ['youth']);
-      final renewed = await g.church.joining.renewInvite(invite.code, validFor: const Duration(days: 30));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 1), zoneTypes: ['youth']);
+      final renewed = await g.church.joiningWrites.renewInvite(invite.code, validFor: const Duration(days: 30));
       expect(renewed.code, invite.code);
       expect(renewed.zoneTypes, ['youth']);
       expect(renewed.expiresAt.isAfter(invite.expiresAt.add(const Duration(days: 28))), isTrue);
       final listed = (await g.church.joining.invites().first).singleWhere((i) => i.code == invite.code);
       expect(listed.expiresAt.difference(renewed.expiresAt).inSeconds.abs(), lessThan(5));
-      await expectLater(g.church.joining.renewInvite(invite.code, validFor: const Duration(days: 32)), denied());
+      await expectLater(g.church.joiningWrites.renewInvite(invite.code, validFor: const Duration(days: 32)), denied());
 
-      final expired = await g.church.joining.createInvite(validFor: const Duration(minutes: -1));
-      await expectLater(g.church.joining.renewInvite(expired.code, validFor: const Duration(days: 30)), denied());
-      await g.church.joining.revokeInvite(invite.code);
-      await expectLater(g.church.joining.renewInvite(invite.code, validFor: const Duration(days: 30)), denied());
+      final expired = await g.church.joiningWrites.createInvite(validFor: const Duration(minutes: -1));
+      await expectLater(g.church.joiningWrites.renewInvite(expired.code, validFor: const Duration(days: 30)), denied());
+      await g.church.joiningWrites.revokeInvite(invite.code);
+      await expectLater(g.church.joiningWrites.renewInvite(invite.code, validFor: const Duration(days: 30)), denied());
 
-      final other = await g.church.joining.createInvite(validFor: const Duration(days: 1));
+      final other = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 1));
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.joining.renewInvite(other.code, validFor: const Duration(days: 30)), denied());
+      await expectLater(g.church.joiningWrites.renewInvite(other.code, validFor: const Duration(days: 30)), denied());
     });
 
     test('an invite joins its church as staff, once, until it expires or is revoked', () async {
       final g = await Grace.open(w);
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
-      final expired = await g.church.joining.createInvite(validFor: const Duration(minutes: -1));
-      final revoked = await g.church.joining.createInvite(validFor: const Duration(days: 7));
-      await g.church.joining.revokeInvite(revoked.code);
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
+      final expired = await g.church.joiningWrites.createInvite(validFor: const Duration(minutes: -1));
+      final revoked = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
+      await g.church.joiningWrites.revokeInvite(revoked.code);
       await w.signOut();
       expect(await cloud().invitedChurchName(invite.code), '恩典堂');
 
@@ -1638,7 +1718,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test("joining with an invite's 牧區 belongs to those the church has", () async {
       final g = await Grace.open(w);
-      final invite = await g.church.joining.createInvite(
+      final invite = await g.church.joiningWrites.createInvite(
         validFor: const Duration(days: 7),
         zoneTypes: ['youth', 'gone'],
       );
@@ -1867,7 +1947,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
       await g.church.putRoster(his);
       await w.addPending(g.cid, huang, rosterIds: [his.id]);
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
       final uid = await w.signUp('huang@example.com', name: '黃鎮台');
       expect(await cloud().pendingClaims(), isEmpty, reason: 'not in the church yet');
       await g.cloud.redeemInvite(invite.code);
@@ -1924,7 +2004,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         await g.church.putRoster(his);
 
         await w.signIn(Grace.pastorEmail);
-        final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+        final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
         final uid = await w.signUp('huang@example.com', name: '黃鎮台');
         await g.cloud.redeemInvite(invite.code);
         expect(await cloud().claimPending(g.cid, 'old-huang'), g.cid);
@@ -1951,7 +2031,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.addByName('陳小華', 'sunday'), denied());
 
       await w.signIn(Grace.pastorEmail);
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
       await w.signUp('ming@example.com', name: '王小明');
       await g.cloud.redeemInvite(invite.code);
       expect((await cloud().pendingClaims()).map((c) => (c.pendingId, c.byName)), [(id, true)]);
@@ -2034,7 +2114,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test('one who joined says which of them they are; an admin says yes', () async {
       final g = await moved();
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
       final uid = await w.signUp('ming@example.com', name: '小明');
       await g.cloud.redeemInvite(invite.code);
       expect((await g.church.claims.candidates()).map((c) => (c.pendingId, c.name)), [(pid, '美玉')]);
@@ -2055,7 +2135,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test('an admin says no: the ask goes, they stay apart', () async {
       final g = await moved();
-      final invite = await g.church.joining.createInvite(validFor: const Duration(days: 7));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
       final uid = await w.signUp('ming@example.com', name: '小明');
       await g.cloud.redeemInvite(invite.code);
       await g.church.askClaim(pid);
@@ -2086,14 +2166,14 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.calendar.settings().first).connected, isFalse);
       await expectLater(g.church.calendar.authUrl(), denied());
       await expectLater(g.church.calendar.choices(), denied());
-      await expectLater(g.church.calendar.disconnect(), denied());
+      await expectLater(g.church.calendarWrites.disconnect(), denied());
       final event = CalendarEvent(title: '同工會', start: DateTime(2026, 10, 4, 14), end: DateTime(2026, 10, 4, 15));
-      await expectLater(g.church.calendar.save(event), denied());
+      await expectLater(g.church.calendarWrites.save(event), denied());
       await expectLater(
-        g.church.calendar.save(event, previous: event.copyWith(end: DateTime(2026, 10, 5))),
+        g.church.calendarWrites.save(event, previous: event.copyWith(end: DateTime(2026, 10, 5))),
         denied(),
       );
-      await expectLater(g.church.calendar.delete(event), denied());
+      await expectLater(g.church.calendarWrites.delete(event), denied());
       await w.signUp('outsider@example.com');
       await expectLater(g.church.calendar.events('2026-10'), denied());
     });
@@ -2101,12 +2181,12 @@ void contractTests(Future<ContractWorld> Function() open) {
     test("a group's 負責人 writes its events and arranges their rosters, not the church's (#84)", () async {
       final g = await Grace.open(w);
       await w.connectCalendar(g.cid);
-      final church = await g.church.calendar.save(
+      final church = await g.church.calendarWrites.save(
         CalendarEvent(title: '同工會', start: DateTime.utc(2026, 12, 20, 19), end: DateTime.utc(2026, 12, 20, 21)),
       );
       await w.signIn(Grace.editorEmail);
       // 林同工 leads 主日崇拜.
-      final ours = await g.church.calendar.save(
+      final ours = await g.church.calendarWrites.save(
         CalendarEvent(
           title: '主日同工聚集',
           start: DateTime.utc(2026, 12, 22, 19),
@@ -2115,7 +2195,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         ),
       );
       expect(ours.group, 'service:sunday');
-      await g.church.calendar.save(ours.copyWith(title: '主日同工聚集（改）'), previous: ours);
+      await g.church.calendarWrites.save(ours.copyWith(title: '主日同工聚集（改）'), previous: ours);
       await g.church.putRoster(
         eventRoster(
           ours,
@@ -2123,23 +2203,23 @@ void contractTests(Future<ContractWorld> Function() open) {
           calendarId: 'cal-1',
         ),
       );
-      await expectLater(g.church.calendar.save(church.copyWith(title: '改')), denied());
-      await expectLater(g.church.calendar.save(church.copyWith(group: () => 'service:sunday')), denied());
-      await expectLater(g.church.calendar.delete(church), denied());
+      await expectLater(g.church.calendarWrites.save(church.copyWith(title: '改')), denied());
+      await expectLater(g.church.calendarWrites.save(church.copyWith(group: () => 'service:sunday')), denied());
+      await expectLater(g.church.calendarWrites.delete(church), denied());
       await expectLater(
-        g.church.calendar.save(
+        g.church.calendarWrites.save(
           CalendarEvent(title: '全教會', start: DateTime.utc(2026, 12, 23, 19), end: DateTime.utc(2026, 12, 23, 21)),
         ),
         denied(),
       );
       await expectLater(g.church.putRoster(eventRoster(church, calendarId: 'cal-1')), denied());
-      await g.church.calendar.delete(ours);
+      await g.church.calendarWrites.delete(ours);
     });
 
     test("a 負責人 undoing a delete takes back no roster of the church's (#84)", () async {
       final g = await Grace.open(w);
       await w.connectCalendar(g.cid);
-      final church = await g.church.calendar.save(
+      final church = await g.church.calendarWrites.save(
         CalendarEvent(title: '同工會', start: DateTime.utc(2026, 12, 20, 19), end: DateTime.utc(2026, 12, 20, 21)),
       );
       await g.church.putRoster(
@@ -2149,10 +2229,10 @@ void contractTests(Future<ContractWorld> Function() open) {
           calendarId: 'cal-1',
         ),
       );
-      await g.church.calendar.delete(church);
+      await g.church.calendarWrites.delete(church);
       await w.signIn(Grace.editorEmail);
       await expectLater(
-        g.church.calendar.save(
+        g.church.calendarWrites.save(
           CalendarEvent(title: '同工會', start: church.start, end: church.end, group: 'service:sunday'),
           restoreRosterOf: church.id,
         ),
@@ -2167,22 +2247,22 @@ void contractTests(Future<ContractWorld> Function() open) {
         Duty(role: '主持', people: const ['李美玉'], uids: {'李美玉': g.mei}),
       ];
       Roster rosterOf(CalendarEvent e) => eventRoster(e, duties: duties, calendarId: 'cal-1').copyWith(saved: true);
-      final party = await g.church.calendar.save(
+      final party = await g.church.calendarWrites.save(
         CalendarEvent(title: '聖誕晚會', start: DateTime.utc(2026, 12, 24, 19), end: DateTime.utc(2026, 12, 24, 21)),
       );
       await g.church.putRoster(rosterOf(party));
 
-      final moved = await g.church.calendar.save(
+      final moved = await g.church.calendarWrites.save(
         party.copyWith(title: '聖誕感恩晚會', start: DateTime.utc(2026, 12, 23, 19), end: DateTime.utc(2026, 12, 23, 21)),
         previous: party,
       );
       expect(await g.church.eventRosters(), [rosterOf(moved)]);
       expect((await g.church.eventRosters()).single.day, Day(2026, 12, 23));
 
-      await g.church.calendar.delete(moved);
+      await g.church.calendarWrites.delete(moved);
       expect(await g.church.eventRosters(), isEmpty, reason: 'cancelled with its event');
 
-      final again = await g.church.calendar.save(
+      final again = await g.church.calendarWrites.save(
         CalendarEvent(title: moved.title, start: moved.start, end: moved.end),
         restoreRosterOf: moved.id,
       );
@@ -2195,13 +2275,13 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.setTimeZone(ChurchTimeZone.losAngeles);
       await w.connectCalendar(g.cid);
       // Late evening in Los Angeles: already the next day in UTC and Taipei.
-      final watch = await g.church.calendar.save(
+      final watch = await g.church.calendarWrites.save(
         CalendarEvent(title: '守歲', start: DateTime.utc(2026, 12, 31, 22), end: DateTime.utc(2026, 12, 31, 23, 30)),
       );
       expect((watch.start, watch.end), (DateTime.utc(2026, 12, 31, 22), DateTime.utc(2026, 12, 31, 23, 30)));
       await g.church.putRoster(eventRoster(watch, calendarId: 'cal-1').copyWith(saved: true));
 
-      final earlier = await g.church.calendar.save(
+      final earlier = await g.church.calendarWrites.save(
         watch.copyWith(start: DateTime.utc(2026, 12, 30, 22), end: DateTime.utc(2026, 12, 30, 23, 30)),
         previous: watch,
       );

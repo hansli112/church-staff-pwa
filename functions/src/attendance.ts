@@ -329,17 +329,21 @@ export async function remindAttendance(deps: Deps & PushDeps, caller: Caller | n
   const uids = g ? await stillAsked(deps, cid, g, day, since) : null;
   // Filled in, or not meeting that day: the overview someone looks at is behind.
   if (!g || uids === null) fail('failed-precondition', 'conflict');
+  // Not who pressed it, who may be one of them. With nobody else to
+  // remind, the day's 提醒 is not used up.
+  const told = uids.filter((u) => u !== member.id);
+  if (told.length === 0) return { people: 0 };
   const asked = deps.db.doc(`churches/${cid}/attendanceAsks/${key}`);
   await deps.db.runTransaction(async (tx) => {
     if ((await tx.get(asked)).get('on') === today) fail('failed-precondition', 'unknown', 'remindedToday');
     tx.set(asked, { on: today, day, by: member.id, at: FieldValue.serverTimestamp() });
   });
-  await notifyMembers(deps, cid, uids, 'attendance', (w) => ({
+  await notifyMembers(deps, cid, told, 'attendance', (w) => ({
     title: w.attendanceTitle,
     body: w.attendanceAgainBody(g.name, w.dateWithWeekday(day)),
     link: fillLink(key, day),
   }));
-  return { people: uids.length };
+  return { people: told.length };
 }
 
 /**

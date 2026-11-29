@@ -196,17 +196,48 @@ final class AskUnavailable extends ChurchCall<int> {
 }
 
 final class RemindUnavailable extends ChurchCall<int> {
-  const RemindUnavailable(this.serviceType);
+  const RemindUnavailable(this.serviceType, {required this.from, required this.to});
   final String serviceType;
+  final Day from;
+  final Day to;
 
   @override
   String get callable => 'remindUnavailable';
 
   @override
-  Map<String, Object?> get data => {'serviceId': serviceType};
+  Map<String, Object?> get data => {
+    'serviceId': serviceType,
+    'from': from.key.substring(0, 7),
+    'to': to.key.substring(0, 7),
+  };
 
   @override
   int answer(Map<String, Object?> data) => _count(data['people']);
+}
+
+final class SaveUnavailable extends _Write {
+  const SaveUnavailable(this.days);
+  final UnavailableDays days;
+
+  @override
+  String get callable => 'saveUnavailableDays';
+
+  @override
+  Map<String, Object?> get data => {
+    'spans': [
+      for (final s in days.spans) {'from': s.from.key, 'to': s.to.key, 'note': s.note},
+    ],
+  };
+}
+
+final class SendUnavailable extends _Write {
+  const SendUnavailable();
+
+  @override
+  String get callable => 'sendUnavailableDays';
+
+  @override
+  Map<String, Object?> get data => const {};
 }
 
 final class SetGroupMember extends _Write {
@@ -503,15 +534,26 @@ extension ChurchCalls on ChurchData {
   /// 收回: who asked takes request [id] back.
   Future<void> withdrawSwap(String id) => run(WithdrawSwap(id));
 
-  /// 通知同工填 (#91), by whoever arranges [serviceType]: one push each to
-  /// [askedToFill], for the months of [from] to [to]. How many it told.
+  /// 通知同工填 (#91), by whoever arranges [serviceType], for the months of
+  /// [from] to [to]: one push each to those of [askedToFill] who have not
+  /// sent theirs through [to], asking the months they have not. How many it
+  /// told.
   Future<int> askUnavailable(String serviceType, {required Day from, required Day to}) =>
       run(AskUnavailable(serviceType, from: from, to: to));
 
-  /// 再通知 (#91), by whoever arranges [serviceType]: one push again to
-  /// each its last 通知同工填 told who is still here and has not sent since.
-  /// How many.
-  Future<int> remindUnavailable(String serviceType) => run(RemindUnavailable(serviceType));
+  /// Keeps [days] as the caller's own 不能服事的日子 (#91): no one else
+  /// writes them. At most [Limits.unavailableSpans] stretches, each note at
+  /// most [TextLimits.unavailableNote] characters.
+  Future<void> saveUnavailable(UnavailableDays days) => run(SaveUnavailable(days));
+
+  /// Keeps that the caller sent theirs now (送出, or 都可以服事): through
+  /// the last month they were asked, or any later they sent through before.
+  Future<void> sendUnavailable() => run(const SendUnavailable());
+
+  /// 再通知 (#91), from 誰填了 for the months of [from] to [to]: as
+  /// [askUnavailable]. How many.
+  Future<int> remindUnavailable(String serviceType, {required Day from, required Day to}) =>
+      run(RemindUnavailable(serviceType, from: from, to: to));
 
   /// 加為同工 ([member] true; for a service with the [duties] they serve and
   /// their [smallGroups] there) or 移出 [group], a service or a 小組 (a

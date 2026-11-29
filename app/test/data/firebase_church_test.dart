@@ -13,6 +13,15 @@ import 'package:martha/domain/models.dart';
 import 'package:martha/env.dart';
 
 void main() {
+  test("platform/app: each app's lowest build, the web's a yyyyMMddHHmm time; unset lets every build run", () {
+    final min = minimumBuildsFromJson({
+      'minBuild': {'android': 12, 'ios': 13, 'web': 202611291030},
+    });
+    expect([min.android, min.ios, min.web], [12, 13, 202611291030]);
+    final none = minimumBuildsFromJson(const {});
+    expect([none.android, none.ios, none.web], [0, 0, 0]);
+  });
+
   test('Storage giving up on a dead connection says offline', () async {
     final fixture = _Fixture();
     fixture.storage.deleteError = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded');

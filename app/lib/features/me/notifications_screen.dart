@@ -317,11 +317,13 @@ class _DaysBeforeRowState extends State<_DaysBeforeRow> {
               Expanded(
                 child: Text(l10n.notifReminderDaysTrail(widget.days), style: AppText.body.copyWith(color: c.label)),
               ),
-              if (widget.selected)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.s),
-                  child: Icon(Symbols.check_rounded, color: c.accent, size: 22, semanticLabel: l10n.selected),
-                ),
+              // Its place kept, as on a ListRow.
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.s),
+                child: widget.selected
+                    ? Icon(Symbols.check_rounded, color: c.accent, size: 22, semanticLabel: l10n.selected)
+                    : const SizedBox(width: 22),
+              ),
             ],
           ),
         ),

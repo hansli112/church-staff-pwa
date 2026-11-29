@@ -14,7 +14,7 @@ import { LANGUAGES, words } from '../src/languages.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
 import { dutiesByUid } from '../src/rosters.js';
 import { validDutyRename, validServiceShape, validServiceTime } from '../src/serviceSettings.js';
-import { askedToFill } from '../src/unavailable.js';
+import { askedMonths, askedToFill, filledThrough, sentThroughOnSend } from '../src/unavailable.js';
 import { caller, db, deps, seedChurch } from './support.js';
 
 /** The rows app/test/domain/church_rules_test.dart runs too: both sides must agree. */
@@ -111,6 +111,18 @@ describe('ledDuties', () => {
 
 describe('askedToFill', () => {
   for (const r of rows('askedToFill')) test(r.why, () => assert.deepEqual(askedToFill(r.caller, r.service, r.members), r.asked));
+});
+
+describe('askedMonths', () => {
+  for (const r of rows('askedMonths')) test(r.why, () => assert.deepEqual(askedMonths(r.ask, r.before, r.sentThrough, r.thisMonth), r.months));
+});
+
+describe('sentThroughOnSend', () => {
+  for (const r of rows('sentThroughOnSend')) test(r.why, () => assert.equal(sentThroughOnSend(r.askedTo, r.sentThrough), r.through));
+});
+
+describe('filledThrough', () => {
+  for (const r of rows('filledThrough')) test(r.why, () => assert.equal(filledThrough(r.sentThrough, r.to), r.filled));
 });
 
 describe('groupMembership', () => {

@@ -55,4 +55,42 @@ void main() {
     );
     expect([for (final g in _groups.ledBy(me)) g.name], ['主日崇拜', '敬拜團', '喜樂小組']);
   });
+
+  test("whose an event may be: admins and 行政 the church's first, then every group; a 負責人 their own", () {
+    String names(List<NamedGroup?> gs) => [for (final g in gs) g?.name ?? '全教會'].join('、');
+    const admin = Member(uid: 'a', name: 'a', role: Role.admin);
+    const office = Member(
+      uid: 'o',
+      name: 'o',
+      identities: [OfficeIdentity()],
+      groups: {Group.rosterEditors, Group.calendarEditors},
+    );
+    const lead = Member(uid: 'u', name: 'u', identities: [MinistryLead('worship'), SmallGroupLead('joy')]);
+    expect(names(_groups.eventGroupsOf(admin)), '全教會、主日崇拜、敬拜團、喜樂小組');
+    expect(names(_groups.eventGroupsOf(office)), '全教會、主日崇拜、敬拜團、喜樂小組');
+    expect(names(_groups.eventGroupsOf(lead)), '敬拜團、喜樂小組');
+    expect(_groups.eventGroupsOf(const Member(uid: 's', name: 's')), isEmpty);
+  });
+
+  test("a duty's 負責人 makes no events: the backend lets them write none", () {
+    const dutyLead = Member(uid: 'd', name: 'd', identities: [DutyLead('sunday', '攝影')]);
+    expect(dutyLead.makesEvents, isFalse);
+    expect(_groups.eventGroupsOf(dutyLead), isEmpty);
+    expect(const Member(uid: 'u', name: 'u', identities: [SmallGroupLead('joy')]).makesEvents, isTrue);
+  });
+
+  test("新增活動 asks a 負責人 whose it is only with more than one to pick, and not from a group's page", () {
+    expect(newEventGroup(['ministry:worship', 'small:joy']), isNull, reason: 'asked');
+    expect(newEventGroup([null, 'ministry:worship']), (key: null), reason: "an admin: the church's, not asked");
+    expect(newEventGroup([null, 'ministry:worship'], from: 'ministry:worship'), (key: 'ministry:worship'));
+    expect(newEventGroup(['ministry:worship', 'small:joy'], from: 'small:joy'), (key: 'small:joy'));
+    expect(newEventGroup(['ministry:worship']), (key: 'ministry:worship'));
+    expect(newEventGroup([null]), (key: null), reason: "the church's, with no group to give it to");
+    expect(newEventGroup([]), isNull, reason: 'nothing to make');
+    expect(
+      newEventGroup(['ministry:worship', 'small:joy'], from: 'service:sunday'),
+      isNull,
+      reason: 'a page of a group not mine to give it to',
+    );
+  });
 }

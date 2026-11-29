@@ -10,6 +10,7 @@ import '../../domain/day.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/roster_news.dart';
 import '../../domain/swap.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -365,6 +366,7 @@ PendingMember pendingMemberFromJson(String id, Json data) {
     zones: m.zones,
     smallGroups: m.smallGroups,
     mutedNotifications: m.mutedNotifications,
+    heardBy: {for (final u in data['heardBy'] as List? ?? const []) ?(u is String ? u : null)},
   );
 }
 
@@ -734,6 +736,10 @@ UnavailableDays unavailableDaysFromJson(Map<String, dynamic>? data) {
 /// The first day of month [key] (`YYYY-MM`), if it is one.
 Day? _monthOf(Object? key) => key is String && key.length == 7 ? Day.tryParse('$key-01') : null;
 
+/// The last month a member sent their 不能服事的日子 through
+/// (`sentThrough`, `YYYY-MM`), from their unavailable/{uid}; null when never.
+Day? sentThroughFromJson(Map<String, dynamic>? data) => _monthOf(data?['sentThrough']);
+
 /// What 通知同工填 asked of a member, from their unavailable/{uid}; null when
 /// never asked.
 UnavailableAsked? unavailableAskedFromJson(Map<String, dynamic>? data) {
@@ -741,34 +747,8 @@ UnavailableAsked? unavailableAskedFromJson(Map<String, dynamic>? data) {
   if (asked is! Map) return null;
   final (at, from, to) = ((asked['at'] as Timestamp?)?.toDate(), _monthOf(asked['from']), _monthOf(asked['to']));
   if (at == null || from == null || to == null) return null;
-  return UnavailableAsked(at: at, from: from, to: to, sentAt: (data?['sentAt'] as Timestamp?)?.toDate());
+  return UnavailableAsked(at: at, from: from, to: to, sentThrough: sentThroughFromJson(data));
 }
-
-/// A service's last 通知同工填 from unavailableAsks/{type}, with when each
-/// last answered ([answeredAt]) by
-/// uid; null when never asked, or asked before whom it told was kept.
-UnavailableRound? unavailableRoundFromJson(Map<String, dynamic>? ask, Map<String, DateTime?> answeredAt) {
-  final told = ask?['told'];
-  final (at, from, to) = ((ask?['at'] as Timestamp?)?.toDate(), _monthOf(ask?['from']), _monthOf(ask?['to']));
-  if (told is! List || at == null || from == null || to == null) return null;
-  final uids = told.whereType<String>().toList();
-  return UnavailableRound(
-    at: at,
-    from: from,
-    to: to,
-    told: uids,
-    sent: {
-      for (final uid in uids)
-        if (sentSince(answeredAt[uid], at)) uid,
-    },
-  );
-}
-
-Map<String, Object> unavailableDaysToJson(UnavailableDays days) => {
-  'spans': [
-    for (final s in days.spans) {'from': s.from.key, 'to': s.to.key, 'note': s.note},
-  ],
-};
 
 /// swapRequests/{id} (#92); null when it cannot be read as one.
 SwapRequest? swapRequestFromJson(String id, Map<String, dynamic> data) {
@@ -818,3 +798,16 @@ RosterNote rosterNoteFromJson(Json j) => RosterNote(
         ),
   ],
 );
+
+/// One person's day waiting for 通知同工, from a plannedPushes entry; null
+/// for the day kept for who oversees it (`role: 'overseer'`), whom 通知 N
+/// 位同工 does not count, or one not read.
+PlannedWait? plannedWaitFromJson(Json j) => switch (j) {
+  {'role': 'overseer'} => null,
+  {'rosterId': final String rosterId, 'uid': final String uid} => (
+    rosterId: rosterId,
+    uid: uid,
+    roles: [for (final r in j['roles'] as List? ?? const []) ?(r is String ? r : null)],
+  ),
+  _ => null,
+};

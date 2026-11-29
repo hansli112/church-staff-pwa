@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
 import { fail, record, type Caller, type Deps } from './common.js';
@@ -35,16 +35,74 @@ export function askedToFill(caller: MemberFields & { uid: string }, serviceId: s
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/** The later of two `YYYY-MM` months. */
+function later(a: string, b: string) {
+  return a > b ? a : b;
+}
+
+/** The month after [m] (`YYYY-MM`). */
+function nextMonth(m: string) {
+  const [y, mo] = m.split('-').map(Number);
+  return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+}
+
+/** The month [field] of [doc] is, if it is one. */
+function monthIn(doc: { get(field: string): unknown }, field: string) {
+  const m = doc.get(field);
+  return typeof m === 'string' && MONTH.test(m) ? m : null;
+}
+
+/** Months `from` to `to` (`YYYY-MM`), both in. */
+interface Months {
+  from: string;
+  to: string;
+}
+
 /**
- * 通知同工填不能服事的日子 (#91), by anyone who arranges service
- * `data.serviceId`: one push each to [askedToFill], asking for the months
- * `data.from` to `data.to` (`YYYY-MM`). Remembers when and whom, for the
- * next to see who has sent theirs; and tells each, in their own
- * unavailable/{uid} as `asked: {at, from, to}`, the months stretched over
- * any they were asked before and have not sent, from this month on. Writes
- * first, then pushes. Returns how many people.
+ * Whether one sent through [through] (null: never) has filled the months
+ * up to [to] (testdata/church_rules.json, filledThrough).
  */
-export async function askUnavailable(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
+export function filledThrough(through: string | null, to: string) {
+  return through !== null && through >= to;
+}
+
+/**
+ * The months 通知同工填 and 再通知 ask, in [thisMonth], of one who was last
+ * asked [before] (null: never) and sent through [sentThrough] (null:
+ * never): stretched over [before] while that is not sent through nor all
+ * gone by, from this month on; then from the month after [sentThrough]
+ * when that is in it (testdata/church_rules.json, askedMonths). Only for
+ * one not [filledThrough] `ask.to`, so it is at least a month: for one who
+ * is, `from` comes after `to`.
+ */
+export function askedMonths(ask: Months, before: Months | null, sentThrough: string | null, thisMonth: string): Months {
+  const open = before !== null && before.to >= thisMonth && !filledThrough(sentThrough, before.to);
+  const months = open
+    ? { from: [later(before.from, thisMonth), ask.from].sort()[0], to: later(before.to, ask.to) }
+    : { from: ask.from, to: ask.to };
+  return sentThrough !== null && sentThrough >= months.from ? { ...months, from: nextMonth(sentThrough) } : months;
+}
+
+/**
+ * What 送出 records as sent through: the later of the last month asked
+ * [askedTo] and any sent through before [sentThrough]; null for neither
+ * (testdata/church_rules.json, sentThroughOnSend).
+ */
+export function sentThroughOnSend(askedTo: string | null, sentThrough: string | null) {
+  return [askedTo, sentThrough].filter((m) => m !== null).sort().at(-1) ?? null;
+}
+
+/**
+ * 通知同工填 and 再通知 (#91), by anyone who arranges service
+ * `data.serviceId`, for the months `data.from` to `data.to` (`YYYY-MM`):
+ * one push each to those of [askedToFill] who have not sent theirs through
+ * `data.to`. Each is told, in their own unavailable/{uid} as
+ * `asked: {at, from, to}`, the months they have not sent: after their
+ * sentThrough, stretched over any they were asked before and have not sent,
+ * from this month on; the push says those. Writes first, then pushes.
+ * Returns how many people.
+ */
+async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
   const input = record(data);
   const { serviceId, from, to } = input;
   if (typeof serviceId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(serviceId)
@@ -58,19 +116,23 @@ export async function askUnavailable(deps: Deps & PushDeps, caller: Caller | nul
     members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id })),
   );
   const theirs = asked.length ? await deps.db.getAll(...asked.map((uid) => deps.db.doc(`churches/${cid}/unavailable/${uid}`))) : [];
+  const waiting = theirs.filter((doc) => !filledThrough(monthIn(doc, 'sentThrough'), to));
   const thisMonth = dateKeyIn(timeZoneOf(church), deps.now()).slice(0, 7);
   const at = FieldValue.serverTimestamp();
-  const writes: [DocumentReference, Record<string, unknown>][] = [
-    [deps.db.doc(`churches/${cid}/unavailableAsks/${serviceId}`), { at, by: member.id, from, to, told: asked }],
-  ];
-  for (const doc of theirs) {
-    const before = doc.get('asked') as { from?: unknown; to?: unknown } | undefined;
-    const open = typeof before?.from === 'string' && typeof before.to === 'string' && before.to >= thisMonth
-      && !sentSince(doc.get('sentAt'), doc.get('asked.at'));
-    const months = open
-      ? { from: [later(before.from as string, thisMonth), from].sort()[0], to: later(before.to as string, to) }
-      : { from, to };
+  // Whom to tell which months, by `from|to`.
+  const told = new Map<string, string[]>();
+  const writes: [DocumentReference, Record<string, unknown>][] = [];
+  for (const doc of waiting) {
+    const [before, beforeTo] = [monthIn(doc, 'asked.from'), monthIn(doc, 'asked.to')];
+    const months = askedMonths(
+      { from, to },
+      before !== null && beforeTo !== null ? { from: before, to: beforeTo } : null,
+      monthIn(doc, 'sentThrough'),
+      thisMonth,
+    );
     writes.push([doc.ref, { asked: { at, ...months } }]);
+    const key = `${months.from}|${months.to}`;
+    told.set(key, [...(told.get(key) ?? []), doc.id]);
   }
   // A batch takes 500 writes at most.
   for (let i = 0; i < writes.length; i += 400) {
@@ -78,74 +140,38 @@ export async function askUnavailable(deps: Deps & PushDeps, caller: Caller | nul
     for (const [ref, value] of writes.slice(i, i + 400)) batch.set(ref, value, { merge: true });
     await batch.commit();
   }
-  await notifyMembers(deps, cid, asked, 'swap', (w) => ({
-    title: church.get('name') as string,
-    body: w.askUnavailable(from, to),
-    link: '/me/unavailable',
-  }));
-  return { people: asked.length };
-}
-
-/** The later of two `YYYY-MM` months. */
-function later(a: string, b: string) {
-  return a > b ? a : b;
-}
-
-/** Whether [at] (when sent, or when the days changed) is since [askedAt]. */
-function sentSince(at: unknown, askedAt: unknown) {
-  return at instanceof Timestamp && askedAt instanceof Timestamp
-    && (at.seconds > askedAt.seconds || (at.seconds === askedAt.seconds && at.nanoseconds >= askedAt.nanoseconds));
-}
-
-/**
- * Whether [theirs] answered an ask made at [askedAt], as whoever asked sees
- * it: sent (送出, 都可以服事) or their days changed since, as Planning
- * Center counts its Last Set Blockouts (app: answeredAt).
- */
-function answered(theirs: { get(field: string): unknown }, askedAt: unknown) {
-  return sentSince(theirs.get('sentAt'), askedAt) || sentSince(theirs.get('updatedAt'), askedAt);
-}
-
-/**
- * 再通知 (#91): by anyone who arranges service `data.serviceId`, one push
- * again to each its last 通知同工填 told who is still in the church and has
- * not [answered] since. Returns how many people.
- */
-export async function remindUnavailable(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
-  const input = record(data);
-  const { serviceId } = input;
-  if (typeof serviceId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(serviceId)
-      || Object.keys(input).some((k) => !['churchId', 'serviceId'].includes(k))) fail('invalid-argument', 'unknown');
-  const { cid, church } = await churchAccess(deps, caller, data, { arranges: serviceId });
-  const ask = await deps.db.doc(`churches/${cid}/unavailableAsks/${serviceId}`).get();
-  const told = ask.get('told');
-  if (!ask.exists || !Array.isArray(told)) fail('not-found', 'unknown');
-  const uids = (told as unknown[]).filter((u): u is string => typeof u === 'string');
-  const [members, theirs] = uids.length
-    ? await Promise.all([
-        deps.db.getAll(...uids.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`))),
-        deps.db.getAll(...uids.map((uid) => deps.db.doc(`churches/${cid}/unavailable/${uid}`))),
-      ])
-    : [[], []];
-  const waiting = uids.filter((_, i) => members[i].exists && !answered(theirs[i], ask.get('at')));
-  const [from, to] = [ask.get('from') as string, ask.get('to') as string];
-  await notifyMembers(deps, cid, waiting, 'swap', (w) => ({
-    title: church.get('name') as string,
-    body: w.askUnavailable(from, to),
-    link: '/me/unavailable',
-  }));
+  for (const [key, uids] of told) {
+    const [start, end] = key.split('|');
+    await notifyMembers(deps, cid, uids, 'swap', (w) => ({
+      title: church.get('name') as string,
+      body: w.askUnavailable(start, end),
+      link: '/me/unavailable',
+    }));
+  }
   return { people: waiting.length };
 }
 
+/** 通知同工填 (#91): [tellUnfilled]. */
+export const askUnavailable = tellUnfilled;
+
+/** 再通知 (#91), from 誰填了 for the months it shows: [tellUnfilled]. */
+export const remindUnavailable = tellUnfilled;
+
 /**
  * 送出 or 都可以服事 (#91): the caller says their 不能服事的日子 are as they
- * are, answering what they were asked so far.
+ * are, answering what they were asked so far: sent (sentAt) through the
+ * later of the last month asked and any sent through before (sentThrough).
  */
 export async function sendUnavailableDays(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
   if (Object.keys(input).some((k) => k !== 'churchId')) fail('invalid-argument', 'unknown');
   const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
-  await deps.db.doc(`churches/${cid}/unavailable/${c.uid}`).set({ sentAt: FieldValue.serverTimestamp() }, { merge: true });
+  const ref = deps.db.doc(`churches/${cid}/unavailable/${c.uid}`);
+  await deps.db.runTransaction(async (tx) => {
+    const theirs = await tx.get(ref);
+    const through = sentThroughOnSend(monthIn(theirs, 'asked.to'), monthIn(theirs, 'sentThrough'));
+    tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...(through ? { sentThrough: through } : {}) }, { merge: true });
+  });
   return {};
 }
 

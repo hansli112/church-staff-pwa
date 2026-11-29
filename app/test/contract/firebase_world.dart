@@ -113,7 +113,7 @@ class FirebaseWorld implements ContractWorld {
           web.RequestInit(mode: 'no-cors'),
         )
         .toDart;
-    await church.calendar.select('cal-1', '教會行事曆');
+    await church.calendarWrites.select('cal-1', '教會行事曆');
   }
 
   @override

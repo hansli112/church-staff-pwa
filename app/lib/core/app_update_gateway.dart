@@ -11,10 +11,15 @@ class AppUpdateCheck {
 abstract interface class AppUpdateGateway {
   String get runningVersion;
   bool get supported;
-  Future<AppUpdateCheck> check();
+
+  /// [quiet]: one the app makes on its own (back in front, hourly), which
+  /// finds nothing until the page has installed its own release.
+  Future<AppUpdateCheck> check({bool quiet = false});
   Future<void> activate();
   void setEditing(bool editing);
-  void reload();
+
+  /// [force]: even with a field focused (the too-old page, over a hidden app).
+  void reload({bool force = false});
 }
 
 AppUpdateGateway createAppUpdateGateway() => platform.createGateway();

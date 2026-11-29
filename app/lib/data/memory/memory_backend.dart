@@ -12,6 +12,7 @@ import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/service_changes.dart';
+import '../../domain/share_changes.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/staff_order.dart';
 import '../../domain/swap.dart';
@@ -33,6 +34,7 @@ part 'family.dart';
 part 'auth.dart';
 part 'calendar.dart';
 part 'roster_notes.dart';
+part 'share_snapshots.dart';
 part 'photos.dart';
 part 'attendance.dart';
 part 'read_once.dart';
@@ -149,29 +151,26 @@ class MemoryBackend implements Backend {
   final rosterNotes = <String, Map<String, RosterNote>>{};
   final noteUploads = <String, Map<String, NoteFile>>{};
 
+  /// 分享成圖片's last picture of each month per church, by
+  /// `<service>_<YYYY-MM>`.
+  final shareSnapshots = <String, Map<String, ShareSnapshot>>{};
+
   /// Who uploaded each of [noteUploads], by church, then rosterId/id.
   final _noteUploaders = <String, Map<String, String>>{};
   var _noteFileIds = 0;
 
   /// 安排服事 (#90): per church, by `rosterId/uid`, someone put on or taken
   /// off a day there and not told yet: the service, and what they had on
-  /// the day before (functions/src/rosterChange.ts, plannedPushes).
+  /// the day before (functions/src/rosterNewsPeople.ts, plannedPushes).
   final planned = <String, Map<String, ({String service, List<String> roles})>>{};
 
   /// 不能服事的日子 (#91) per church, by uid.
   final unavailable = <String, Map<String, UnavailableDays>>{};
 
-  /// 通知同工填 (#91) per church, by service: when last asked, the months
-  /// asked for, and whom it told.
-  final unavailableAsks = <String, Map<String, ({DateTime at, Day from, Day to, List<String> told})>>{};
-
-  /// What 通知同工填 (#91) asked of each, per church, by uid; and when each
-  /// last sent theirs.
+  /// What 通知同工填 (#91) asked of each, per church, by uid; and the last
+  /// month each sent theirs through (sentThrough).
   final unavailableAsked = <String, Map<String, ({DateTime at, Day from, Day to})>>{};
-  final unavailableSentAt = <String, Map<String, DateTime>>{};
-
-  /// When each last changed their 不能服事的日子 (updatedAt), by church.
-  final unavailableChangedAt = <String, Map<String, DateTime>>{};
+  final unavailableSentThrough = <String, Map<String, Day>>{};
 
   /// 找人代／交換 (#92) per church, by id, and when each was taken.
   final swapRequests = <String, Map<String, SwapRequest>>{};

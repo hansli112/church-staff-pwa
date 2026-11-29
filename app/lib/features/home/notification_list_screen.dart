@@ -154,7 +154,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     required String when,
     required bool unread,
   }) => ListRow(
-    leading: Icon(_icons[n.kind] ?? Symbols.notifications_rounded),
+    leading: Icon(notificationIcon(n)),
     title: headline,
     subtitle: [if (headline != n.body) n.body, when].join('\n'),
     trailing: unread
@@ -172,6 +172,15 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
   );
 }
 
+/// The icon of [n] in the list: by its kind, but a 同工退出 told to who
+/// oversees the rosters (rosterOversight, opening 同工, or a page marked
+/// `?left`) as 同工退出 is.
+IconData notificationIcon(NotificationItem n) =>
+    n.kind == NotificationKind.rosterOversight &&
+        (n.link == '/me/members' || (Uri.tryParse(n.link)?.queryParameters.containsKey('left') ?? false))
+    ? Symbols.person_remove_rounded
+    : _icons[n.kind] ?? Symbols.notifications_rounded;
+
 const _icons = {
   NotificationKind.reminder: Symbols.event_upcoming_rounded,
   NotificationKind.rosterChange: Symbols.edit_calendar_rounded,
@@ -182,4 +191,5 @@ const _icons = {
   NotificationKind.identity: Symbols.badge_rounded,
   NotificationKind.swap: Symbols.swap_horiz_rounded,
   NotificationKind.family: Symbols.family_restroom_rounded,
+  NotificationKind.rosterOversight: Symbols.edit_calendar_rounded,
 };

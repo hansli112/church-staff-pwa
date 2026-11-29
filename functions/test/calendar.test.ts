@@ -1049,6 +1049,66 @@ describe("a group's events (#84)", () => {
     );
   });
 
+  /** A weekly 禱告會 (s1) on 10/7, with its days [days] in October, all of [group]; each day with a roster. */
+  async function prayerSeries(d: Awaited<ReturnType<typeof withLead>>, group: string, days: number[]) {
+    const day = (n: number) => ({
+      id: `s1_202610${n}`, title: '禱告會', recurringEventId: 's1', group,
+      start: `2026-10-${n}T19:00:00+08:00`, end: `2026-10-${n}T20:00:00+08:00`, allDay: false,
+    });
+    d.events.push({ id: 's1', title: '禱告會', group, start: '2026-10-07T19:00:00+08:00', end: '2026-10-07T20:00:00+08:00', allDay: false });
+    for (const n of days) {
+      d.events.push(day(n));
+      await db.doc(`churches/C1/rosters/ev_s1_202610${n}`).set({
+        kind: 'event', eventId: `s1_202610${n}`, title: '禱告會', dateKey: `2026-10-${n}`, endDateKey: `2026-10-${n}`,
+        duties: [], events: [], group, calendarId: 'cal-1', recurringEventId: 's1', originalStart: day(n).start,
+      });
+    }
+    return day;
+  }
+  const rosterGroup = async (n: number) => (await db.doc(`churches/C1/rosters/ev_s1_202610${n}`).get()).get('group') as string | undefined;
+
+  test("a day of a recurring event given to another group takes the rosters of the series' other days along at once", async () => {
+    const d = await withLead();
+    const day = await prayerSeries(d, 'ministry:worship', [14, 21, 28]);
+    // 10/14 given to youth takes the series along, and is from then on a day changed on its own.
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:youth' } });
+    assert.equal(await rosterGroup(14), 'ministry:youth');
+    assert.equal(await rosterGroup(28), 'ministry:youth', 'the series went to youth, its 10/28 too');
+    // 10/21 given to the church's prayer team: the series goes with it.
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(21), group: 'ministry:prayer' } });
+    assert.equal(await rosterGroup(21), 'ministry:prayer');
+    assert.equal(await rosterGroup(28), 'ministry:prayer', 'before any sync, so youth no longer arranges 10/28');
+    assert.equal(await rosterGroup(14), 'ministry:youth', 'changed on its own, it stays as Google has it');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.group, 'ministry:youth');
+  });
+
+  test("a 負責人 of two groups moving a day of theirs gives only that day, not a series that is another group's", async () => {
+    const d = await withLead();
+    await db.doc('churches/C1/members/staff').update({ leadMinistries: ['worship', 'youth'] });
+    const day = await prayerSeries(d, 'ministry:worship', [14, 21, 28]);
+    // 10/14 stays worship's on its own; the series goes to prayer.
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(14), title: '禱告會（敬拜）', group: 'ministry:worship' } });
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(21), group: 'ministry:prayer' } });
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:prayer');
+    assert.equal(await rosterGroup(14), 'ministry:worship');
+    // Worship's 負責人, who also leads youth, gives their 10/14 to youth.
+    const { event } = await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:youth' } });
+    assert.equal(event?.group, 'ministry:youth');
+    assert.equal(await rosterGroup(14), 'ministry:youth');
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:prayer', 'the series is not theirs');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261028'))?.group, 'ministry:prayer');
+    assert.equal(await rosterGroup(28), 'ministry:prayer');
+  });
+
+  test("a 負責人 giving a day of their series to another group of theirs takes the series and its rosters along", async () => {
+    const d = await withLead();
+    await db.doc('churches/C1/members/staff').update({ leadMinistries: ['worship', 'youth'] });
+    const day = await prayerSeries(d, 'ministry:worship', [14, 28]);
+    await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:youth' } });
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:youth');
+    assert.equal(await rosterGroup(28), 'ministry:youth');
+  });
+
   test("a 負責人 undoing a delete takes back only their group's roster", async () => {
     const d = await withLead();
     await db.doc('churches/C1/rosters/ev_gone').set({

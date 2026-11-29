@@ -486,6 +486,12 @@ class L10nEn extends L10n {
   String get pickerSearchHintGroups => 'Search team members or small groups';
 
   @override
+  String get pickerSearchAddHint => 'Search or add team members';
+
+  @override
+  String get pickerSearchAddHintGroups => 'Search team members or small groups, or add';
+
+  @override
   String pickerTakeOff(String name) {
     return 'Remove $name from the list';
   }
@@ -830,14 +836,6 @@ class L10nEn extends L10n {
   @override
   String groupCandidateServed(String duty, int count) {
     return '$duty ×$count';
-  }
-
-  @override
-  String get addAsStaff => 'Add to team';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return 'Add $name to $group';
   }
 
   @override
@@ -1583,6 +1581,9 @@ class L10nEn extends L10n {
 
   @override
   String get calNewEvent => 'New event';
+
+  @override
+  String get calNewEventGroup => 'Add to which group?';
 
   @override
   String get calEditEvent => 'Edit event';
@@ -2745,13 +2746,19 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => 'This version is too old. Reload to keep using the app.';
+
+  @override
+  String get updateRequiredWebReload => 'Reload';
+
+  @override
   String get appUpdateCheck => 'Check for updates';
 
   @override
   String get appUpdateChecking => 'Checking…';
 
   @override
-  String get appUpdateApply => 'Update and reopen';
+  String get appUpdateApply => 'Reload';
 
   @override
   String get appUpdateApplying => 'Updating…';
@@ -2776,9 +2783,6 @@ class L10nEn extends L10n {
 
   @override
   String get appUpdateScopeChanged => 'The account or church changed. Check for updates again.';
-
-  @override
-  String get appUpdateBackToMe => 'Tap “Update and reopen” again';
 
   @override
   String get appUpdateCheckFirst => 'Check for updates first';
@@ -3529,7 +3533,18 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get planNotYetTold => 'People put on or taken off here haven\'t been notified';
+  String planNotifyAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notify $count people?',
+      one: 'Notify 1 person?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planNotNow => 'Not Now';
 
   @override
   String get planNotifyNow => 'Notify';
@@ -3687,6 +3702,19 @@ class L10nEn extends L10n {
   String get unavailableServingFooter => 'Whoever arranges it will see you can\'t make it';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return 'You\'re serving on $day\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => 'If you can\'t make it, find a cover or swap first.';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day, you\'re serving: $duties';
+  }
+
+  @override
   String get pickerUnavailable => 'Can\'t serve this day';
 
   @override
@@ -3708,6 +3736,27 @@ class L10nEn extends L10n {
   @override
   String rosterImageTitle(String service, String month) {
     return '$service · $month';
+  }
+
+  @override
+  String rosterImageChanges(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes',
+      one: '1 change',
+    );
+    return '$_temp0 since shared on $date';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return 'Updated since shared on $date';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return 'Mark changes since $date';
   }
 
   @override
@@ -3800,11 +3849,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return 'Asked $date';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return 'Yet to reply · $count';
   }
@@ -3817,6 +3861,16 @@ class L10nEn extends L10n {
   @override
   String planAskDaysOff(String days) {
     return 'Can\'t serve $days';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return 'Sent through $month';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return 'Sent through $month · Can\'t serve $days';
   }
 
   @override

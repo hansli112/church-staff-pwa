@@ -259,6 +259,33 @@ export async function familiesOf(deps: Pick<Deps, 'db'>, cid: string, ids: strin
 }
 
 /**
+ * The households trigger: marks each of the 同工 without an account who
+ * was or is in household [before]/[after] with who in their families now
+ * hears of them, those with an account (`heardBy` on their pending
+ * member), for those who arrange and cannot read households: 安排服事
+ * counts them among whom 通知 tells, unless only the one pressing it
+ * would hear (rosterNewsPeople.ts planned, tellPlanned). One claimed
+ * meanwhile is pending no more and left so.
+ */
+export async function onHouseholdWritten(
+  deps: Pick<Deps, 'db'>,
+  cid: string,
+  before: DocumentSnapshot | undefined,
+  after: DocumentSnapshot | undefined,
+) {
+  const ids = [...new Set([...(before?.exists ? read(before).noAccount : []), ...(after?.exists ? read(after).noAccount : [])])];
+  const families = ids.length ? await familiesOf(deps, cid, ids) : new Map<string, { to: string[] }>();
+  for (const pid of ids) {
+    try {
+      await deps.db.doc(`churches/${cid}/pendingMembers/${pid}`).update({ heardBy: [...(families.get(pid)?.to ?? [])].sort() });
+    } catch (e) {
+      // gRPC NOT_FOUND: claimed, or deleted.
+      if ((e as { code?: number }).code !== 5) throw e;
+    }
+  }
+}
+
+/**
  * Tells [about] (a uid, or a pending member's ID) [message]: themself, if
  * they have an account, else their families, by their name ([message]'s
  * second argument; null for themself). [except] hears nothing (who made

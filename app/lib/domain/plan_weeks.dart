@@ -48,6 +48,44 @@ List<({Day month, List<Roster> days})> planMonths({
   return [for (final MapEntry(key: m, value: inMonth) in byMonth.entries) (month: m, days: inMonth)];
 }
 
+/// The month 安排服事 shows of [months], those with days in order:
+/// [picked] while it is one of them, else the first (this month, or the
+/// next once this one has no day left).
+Day? planMonthShown(List<Day> months, Day? picked) =>
+    picked != null && months.contains(picked) ? picked : months.firstOrNull;
+
+/// The month [step] on from [shown] among [months] (‹ ›, or a swipe),
+/// passing over months with no day; null past either end.
+Day? planMonthStep(List<Day> months, Day shown, int step) {
+  final from = months.indexOf(shown);
+  final at = from + step;
+  return from < 0 || at < 0 || at >= months.length ? null : months[at];
+}
+
+/// Whether a month of the table runs a duty a row and a day a column:
+/// when the [duties] shown outnumber its [days]. The fewer go across, so
+/// more of them fit the screen's width; else a day a row, as a 負責人 with
+/// a duty or two sees it.
+bool planDutyRows({required int duties, required int days}) => duties > days;
+
+/// How wide each of [count] columns is in [room], [wanted] wide at least:
+/// when they all fit, shared out across the room; when not, as many whole
+/// as fit and [peek] of the next, cut at the edge so the table says it
+/// goes on sideways.
+({double width, bool fits}) planColumns({
+  required double room,
+  required double wanted,
+  required int count,
+  double peek = 0.4,
+}) {
+  if (count == 0) return (width: 0, fits: true);
+  // No room at all (a narrow window, large text): as wanted, to scroll to.
+  if (room < wanted) return (width: wanted, fits: false);
+  if (room / count >= wanted) return (width: room / count, fits: true);
+  final whole = (room / wanted - peek).floor().clamp(1, count);
+  return (width: room / (whole + peek), fits: false);
+}
+
 /// Whether [days], a month of a service, is 已排好 for who arranges
 /// [arranges]: it has a day, and every duty of each day they arrange has
 /// someone. A duty taken off a day (這一天沒有這項服事) is not on it.

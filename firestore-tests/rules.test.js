@@ -514,8 +514,6 @@ describe('unavailableReading (testdata/church_rules.json)', () => {
       await seed(`churches/${A}/unavailable/${MEMBER_A}`, { spans: [{ from: '2030-12-20', to: '2030-12-27', note: '' }] });
       const read = getDocs(collection(as(uid), `churches/${A}/unavailable`));
       await (r.reads ? assertSucceeds(read) : assertFails(read));
-      const ask = getDoc(doc(as(uid), `churches/${A}/unavailableAsks/sunday`));
-      await (r.reads ? assertSucceeds(ask) : assertFails(ask));
     });
   });
 });
@@ -533,11 +531,22 @@ describe('不能服事的日子 (unavailable)', () => {
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/unavailable/${MEMBER_A}`), { spans: [span] }));
   });
 
-  it('不是這間教會的、停用教會的都讀不到；請同工填只有後端寫', async () => {
+  it('送出到哪個月（sentThrough）、什麼時候送出（sentAt）只有後端寫（sendUnavailableDays）', async () => {
+    await seed(`churches/${A}/unavailable/${MEMBER_A}`, { spans: [span], sentThrough: '2030-12' });
+    await assertFails(updateDoc(mine(MEMBER_A), { sentThrough: '2031-03' }));
+    await assertFails(setDoc(mine(MEMBER_A), { sentThrough: '2031-03' }, { merge: true }));
+    await assertFails(updateDoc(mine(MEMBER_A), { sentAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}/unavailable/${MEMBER_A}`), { sentThrough: '2031-03' }));
+    await assertSucceeds(getDoc(doc(as(ADMIN_A), `churches/${A}/unavailable/${MEMBER_A}`)));
+  });
+
+  it('不是這間教會的、停用教會的都讀不到；舊的 unavailableAsks 誰都讀寫不到', async () => {
     await seed(`churches/${SUSPENDED}/unavailable/${MEMBER_S}`, { spans: [span] });
     await assertFails(getDoc(mine(MEMBER_S, SUSPENDED)));
     await assertFails(getDocs(collection(as(ADMIN_B), `churches/${A}/unavailable`)));
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/unavailableAsks/sunday`), { by: ADMIN_A }));
+    await seed(`churches/${A}/unavailableAsks/sunday`, { by: ADMIN_A });
+    await assertFails(getDoc(doc(as(ADMIN_A), `churches/${A}/unavailableAsks/sunday`)));
   });
 });
 
@@ -634,7 +643,10 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: -1, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 2.5, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { none: true, count: 3, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, note: 'x'.repeat(801), by: EDITOR_A }));
+    // 備註最多 500 字；rules 數 UTF-16，放寬 4 倍，字數由 App 和 functions 管。
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-27'), { count: 3, note: '禱'.repeat(500), by: EDITOR_A }));
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-11-03'), { count: 3, note: 'x'.repeat(2000), by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, note: 'x'.repeat(2001), by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', 'tomorrow'), { count: 3, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, by: EDITOR_A, extra: 1 }));
     await assertSucceeds(deleteDoc(day(EDITOR_A, 'service:sunday', '2030-10-06')));
@@ -853,6 +865,52 @@ describe('同工排序 (staff_orders)', () => {
     await assertFails(
       setDoc(doc(as(MEMBER_A), `churches/${A}/staff_orders/sunday`), { order: [] }),
     );
+  });
+});
+
+describe('分享成圖片的上次那張 (shareSnapshots)', () => {
+  const snap = (uid, over = {}) => ({
+    type: 'sunday',
+    month: '2026-12',
+    duties: ['司會'],
+    days: [{ date: '2026-12-06', duties: [{ role: '司會', people: [{ name: '甲', id: MEMBER_A }] }] }],
+    sharedAt: serverTimestamp(),
+    by: uid,
+    ...over,
+  });
+  const at = (uid, id) => doc(as(uid), `churches/${A}/shareSnapshots/${id}`);
+
+  it('能排這個聚會的人讀寫：管理員、行政、聚會負責人、它的服事項目負責人', async () => {
+    const DUTY_LEAD = 'duty-lead-share';
+    const OTHER_LEAD = 'other-duty-lead-share';
+    await seed(`churches/${A}/members/${DUTY_LEAD}`, memberDoc(DUTY_LEAD, 'staff', [], [], { duties: ['youth/音控', 'sunday/攝影'] }));
+    await seed(`churches/${A}/members/${OTHER_LEAD}`, memberDoc(OTHER_LEAD, 'staff', [], [], { duties: ['youth/sunday/x'] }));
+    for (const uid of [ADMIN_A, OFFICE_A, EDITOR_A, DUTY_LEAD]) {
+      await assertSucceeds(getDoc(at(uid, 'sunday_2026-11')), `${uid} 讀還沒有的`);
+      await assertSucceeds(setDoc(at(uid, 'sunday_2026-12'), snap(uid)), `${uid} 寫`);
+      await assertSucceeds(getDoc(at(uid, 'sunday_2026-12')), `${uid} 讀`);
+    }
+    await assertFails(getDoc(at(EDITOR_A, 'youth_2026-12')), '別的聚會的負責人');
+    await assertFails(
+      setDoc(at(EDITOR_A, 'youth_2026-12'), snap(EDITOR_A, { type: 'youth' })),
+      '別的聚會的負責人',
+    );
+    await assertFails(getDoc(at(OTHER_LEAD, 'sunday_2026-12')), '別的聚會的服事項目');
+    await assertFails(getDoc(at(MEMBER_A, 'sunday_2026-12')), '同工');
+    await assertFails(setDoc(at(MEMBER_A, 'sunday_2026-12'), snap(MEMBER_A)), '同工');
+    await assertFails(getDoc(doc(as(ADMIN_B), `churches/${A}/shareSnapshots/sunday_2026-12`)), '別的教會');
+    await assertFails(deleteDoc(at(ADMIN_A, 'sunday_2026-12')), '不刪');
+  });
+
+  it('形狀：id 是聚會加月份，分享的人是自己，時間是現在', async () => {
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(MEMBER_A)), '替別人');
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { sharedAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-11'), snap(ADMIN_A)), '月份對不上');
+    await assertFails(setDoc(at(ADMIN_A, 'youth_2026-12'), snap(ADMIN_A)), '聚會對不上');
+    await assertFails(setDoc(at(ADMIN_A, 'nope_2026-12'), snap(ADMIN_A, { type: 'nope' })), '沒有的聚會');
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-13'), snap(ADMIN_A, { month: '2026-13' })));
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { extra: 1 })));
+    await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { days: 'x' })));
   });
 });
 
@@ -1314,12 +1372,14 @@ describe('平台統計與名稱保留', () => {
   });
 
   it('最低版本：誰都讀得到（沒登入的舊 App 也要能擋），沒有人能從 App 改', async () => {
-    await seed('platform/app', { minBuild: { android: 12, ios: 12 } });
+    await seed('platform/app', { minBuild: { android: 12, ios: 12, web: 202611291030 } });
     await assertSucceeds(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'platform/app')));
     await assertSucceeds(getDoc(doc(as(STRANGER), 'platform/app')));
     const op = testEnv.authenticatedContext('hans', { operator: true }).firestore();
     for (const db of [testEnv.unauthenticatedContext().firestore(), as(ADMIN_A), op]) {
       await assertFails(setDoc(doc(db, 'platform/app'), { minBuild: { android: 1 } }));
+      // Nor lower the web's, to keep an old tab running.
+      await assertFails(updateDoc(doc(db, 'platform/app'), { 'minBuild.web': 0 }));
     }
   });
 

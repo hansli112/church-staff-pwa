@@ -20,7 +20,7 @@ export const TEXT_LIMITS = {
   /** An event's title as its roster keeps it, cut from the calendar's. */
   eventTitle: 200,
   /** The note with a meeting's 人數 (回報人數, #85). */
-  attendanceNote: 200,
+  attendanceNote: 500,
   /** What someone asking to join tells the admin (申請加入, #88). */
   joinNote: 100,
   /** What a member says about days they cannot serve (不能服事的日子, #91). */

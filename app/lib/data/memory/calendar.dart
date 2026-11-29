@@ -1,10 +1,10 @@
 part of 'memory_backend.dart';
 
-/// [CalendarData] of a [MemoryChurchData]. Google Calendar itself is
+/// [CalendarData] and [CalendarWrites] of a [MemoryChurchData]. Google Calendar itself is
 /// scripted: [MemoryBackend.connectCalendar], the calendars [choices]
 /// offers and the events in [MemoryBackend.calendarEvents]. Public for
 /// tests that hold or fail its reads and writes.
-class MemoryCalendarData implements CalendarData {
+class MemoryCalendarData implements CalendarData, CalendarWrites {
   MemoryCalendarData(this._c);
 
   final MemoryChurchData _c;

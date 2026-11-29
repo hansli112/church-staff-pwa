@@ -155,6 +155,9 @@ class Zone {
 }
 
 /// Kinds of push notification a member can turn off per church.
+/// [rosterOversight] is what who oversees a roster hears (admins, 行政, the
+/// service's 負責人 and 牧者, the duty's 負責人): its 服事表異動, a
+/// 找人代／交換 on it, someone on it leaving; not yet a switch in 設定 → 通知.
 enum NotificationKind {
   reminder,
   rosterChange,
@@ -165,6 +168,7 @@ enum NotificationKind {
   swap,
   memberJoined,
   family,
+  rosterOversight,
 }
 
 /// When a member is reminded of their duties: Monday of the week's duties
@@ -1475,6 +1479,7 @@ class PendingMember {
     this.zones = const [],
     this.smallGroups = const {},
     this.mutedNotifications = const {},
+    this.heardBy = const {},
   });
 
   final String id;
@@ -1488,6 +1493,11 @@ class PendingMember {
   /// from the move.
   final Set<String> smallGroups;
   final Set<NotificationKind> mutedNotifications;
+
+  /// Who hears of them, by uid: those with an account in their families
+  /// (`heardBy`, kept by the backend from the households,
+  /// functions/src/family.ts onHouseholdWritten).
+  final Set<String> heardBy;
 
   /// As a member of what they are in: their services and duties, the 小組
   /// put in here, and those named in [zones], found among [all] by service
@@ -1519,16 +1529,18 @@ class PendingMember {
   PendingMember withoutDuty(String serviceType, String duty) =>
       copyWith(zones: asMember(const []).withoutDuty(serviceType, duty).zones);
 
-  PendingMember copyWith({String? name, List<Zone>? zones, Set<String>? smallGroups}) => PendingMember(
-    id: id,
-    name: name ?? this.name,
-    email: email,
-    role: role,
-    groups: groups,
-    zones: zones ?? this.zones,
-    smallGroups: smallGroups ?? this.smallGroups,
-    mutedNotifications: mutedNotifications,
-  );
+  PendingMember copyWith({String? name, List<Zone>? zones, Set<String>? smallGroups, Set<String>? heardBy}) =>
+      PendingMember(
+        id: id,
+        name: name ?? this.name,
+        email: email,
+        role: role,
+        groups: groups,
+        zones: zones ?? this.zones,
+        smallGroups: smallGroups ?? this.smallGroups,
+        mutedNotifications: mutedNotifications,
+        heardBy: heardBy ?? this.heardBy,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -1540,7 +1552,8 @@ class PendingMember {
       setEquals(other.groups, groups) &&
       listEquals(other.zones, zones) &&
       setEquals(other.smallGroups, smallGroups) &&
-      setEquals(other.mutedNotifications, mutedNotifications);
+      setEquals(other.mutedNotifications, mutedNotifications) &&
+      setEquals(other.heardBy, heardBy);
 
   @override
   int get hashCode => Object.hash(
@@ -1552,6 +1565,7 @@ class PendingMember {
     Object.hashAll(zones),
     Object.hashAllUnordered(smallGroups),
     Object.hashAllUnordered(mutedNotifications),
+    Object.hashAllUnordered(heardBy),
   );
 }
 

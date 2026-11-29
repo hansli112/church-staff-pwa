@@ -20,7 +20,7 @@ To see several weeks at once, go to **Schedule** and tap **Table** at the top ri
 
 ## Can’t make it: ask for a cover
 
-At the top of that day’s schedule is **You’re on**, with **I can’t make it** on the right. Tap it, and the app asks “Ask for a cover for Host on Nov 22?” Tap **Ask**.
+At the top of that day’s schedule is **You’re on**, with **I can’t make it** on the right. Tap it and choose **Ask anyone free**. To ask just one person, choose **Ask one person**.
 
 ![That day’s schedule, with You’re on and I can’t make it at the top](shot:staff-day)
 
@@ -48,7 +48,7 @@ Go to **Settings** → **Days I can’t serve**. Tap a day to mark it, and tap a
 
 - **Days I can’t** lists the days you marked. Tap one to add a reason, like a trip abroad.
 - Only the people who arrange serving can see them. When they schedule, your name still shows, with **Can’t serve this day**.
-- If you’re already scheduled on a day you mark, you aren’t taken off. It’s listed under **You’re already serving on these days**. Tap **Find a cover or swap** next to it.
+- A day you’re already scheduled on doesn’t get marked when you tap it; you’re asked whether to **Find a cover or swap**. If you’re scheduled on a day after marking it, it’s listed under **You’re already serving on these days**. Tap **Find a cover or swap** next to it.
 
 ![A few days marked as days you can’t serve, with the serving already on one of them listed below](shot:staff-unavailable)
 
@@ -57,6 +57,6 @@ Before arranging serving, a lead may ask everyone to fill these in. You get a no
 ## More
 
 - **Notifications:** You’re notified when you’re put on or taken off serving, or when someone asks you to cover. Not getting them, or want to change when serving reminders come? See [Not getting notifications?](/en/blog/notifications/)
-- **Calendar:** If your church has connected a calendar, the top right of **Calendar** says **Related to me**: the whole church’s events, events of the services, ministries and small groups you’re in, and events you’re serving at. Tap it and pick **All** to see every event.
+- **Calendar:** If your church has connected a calendar, the top right of **Calendar** says **Related to me**: the whole church’s events, events of the services and small groups you’re in, and events you’re serving at. Tap it and pick **All** to see every event.
 - **Serving at another church too:** Join with that church’s invite link, then go to **Settings** → **Church info** and tap **Switch church**.
 - **Leaving the church:** Go to **Settings** → **Church info**, tap **Leave church**, then tap **Leave church** again. To come back, you’ll need a new invite.

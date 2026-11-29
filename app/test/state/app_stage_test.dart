@@ -133,4 +133,30 @@ void main() {
     expect(container.read(appStageProvider), AppStage.signedOut);
     expect(container.read(membershipsProvider).hasValue, isTrue);
   });
+
+  test('none picked yet, a deleted church is passed over for an open one', () async {
+    // The first by ID was a test church since deleted: a new sign-in landed
+    // on its closed page while their real church was a switch away.
+    final backend = MemoryBackend(clock: testClock);
+    backend.addChurch('測試教會', id: 'Atest', status: ChurchStatus.deleted);
+    backend.addChurch('恩典堂', id: 'grace');
+    const me = Member(uid: 'u1', name: '王小明');
+    backend.addMember('Atest', me);
+    backend.addMember('grace', me);
+    backend.auth.signInAs('a@example.com', uid: 'u1');
+    final container = ProviderContainer(overrides: await testOverrides(backend));
+    addTearDown(container.dispose);
+    final stages = <AppStage>[];
+    container.listen(appStageProvider, (_, s) => stages.add(s), fireImmediately: true);
+    await pumpEventQueue();
+
+    expect(container.read(currentChurchIdProvider), 'grace');
+    expect(container.read(appStageProvider), AppStage.ready);
+    expect(stages, isNot(contains(AppStage.churchClosed)));
+
+    // Picked, it is shown closed: theirs to restore or leave.
+    container.read(selectedChurchProvider.notifier).select('Atest');
+    await pumpEventQueue();
+    expect(container.read(appStageProvider), AppStage.churchClosed);
+  });
 }

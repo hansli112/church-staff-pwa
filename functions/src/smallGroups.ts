@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { accessIn, churchAccess, type ChurchAccess } from './access.js';
 import { fail, record, strings, text, type Caller, type Deps } from './common.js';
 import { weekdayOf } from './attendance.js';
-import { identitiesOf, withIdentities, type Identity } from './identities.js';
+import { givenBy, identitiesOf, withIdentities, type Identity } from './identities.js';
 import { LIMITS, TEXT_LIMITS } from './limits.js';
 import { renameGroupOnRosters } from './renames.js';
 
@@ -21,10 +21,10 @@ import { renameGroupOnRosters } from './renames.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Makes or takes away [m]'s 小組長 of [id], with the projection the rules read, and writes [also] with it. */
-function setLead(tx: Transaction, m: DocumentSnapshot, id: string, lead: boolean, also: Record<string, unknown> = {}) {
+/** Makes or takes away [m]'s 小組長 of [id], as [by] asked, with the projection the rules read, and writes [also] with it. */
+function setLead(tx: Transaction, m: DocumentSnapshot, id: string, lead: boolean, by: string, also: Record<string, unknown> = {}) {
   const others = identitiesOf(m.data()!).filter((i) => !('smallGroup' in i && i.smallGroup === id));
-  tx.update(m.ref, { ...withIdentities(m.data()!, lead ? [...others, { kind: 'lead', smallGroup: id }] : others), ...also });
+  tx.update(m.ref, { ...withIdentities(m.data()!, lead ? [...others, { kind: 'lead', smallGroup: id }] : others), ...givenBy(by), ...also });
 }
 
 /**
@@ -97,7 +97,7 @@ export async function editSmallGroup(deps: Deps, caller: Caller | null, data: un
     if (!saving) {
       tx.delete(at);
       const out = { smallGroups: FieldValue.arrayRemove(at.id) };
-      for (const m of nowLeads.docs) setLead(tx, m, at.id, false, out);
+      for (const m of nowLeads.docs) setLead(tx, m, at.id, false, access.caller.uid, out);
       for (const m of staff!.docs) if (!nowLeads.docs.some((l) => l.id === m.id)) tx.update(m.ref, out);
       for (const p of staffWithout!.docs) tx.update(p.ref, out);
       return;
@@ -107,8 +107,8 @@ export async function editSmallGroup(deps: Deps, caller: Caller | null, data: un
     tx.set(at, order === undefined || after !== before ? fields! : { ...fields!, order });
     tx.set(root.collection('settings').doc('smallGroups'), { ids: FieldValue.arrayUnion(at.id) }, { merge: true });
     if (leads) {
-      for (const m of nowLeads.docs) if (!leads.includes(m.id)) setLead(tx, m, at.id, false);
-      for (const m of named) if (!nowLeads.docs.some((l) => l.id === m.id)) setLead(tx, m, at.id, true);
+      for (const m of nowLeads.docs) if (!leads.includes(m.id)) setLead(tx, m, at.id, false, access.caller.uid);
+      for (const m of named) if (!nowLeads.docs.some((l) => l.id === m.id)) setLead(tx, m, at.id, true, access.caller.uid);
     }
   });
   // The days that give it a duty (服事交給小組) call it by its new name.

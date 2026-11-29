@@ -6,7 +6,19 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
   @override
   Stream<List<PendingMember>> pendingMembers() => _b.watch(() {
     _requireRosterEditors();
-    return (_b.pendingMembers[churchId] ?? const {}).values.toList();
+    // As functions/src/family.ts onHouseholdWritten keeps it.
+    final households = (_b.households[churchId] ?? const {}).values;
+    return [
+      for (final p in (_b.pendingMembers[churchId] ?? const {}).values)
+        p.copyWith(
+          heardBy: {
+            for (final h in households)
+              if (h.noAccount.contains(p.id))
+                for (final u in h.people)
+                  if (!h.noAccount.contains(u)) u,
+          },
+        ),
+    ];
   }, equals: _sameList);
 
   @override
@@ -191,8 +203,7 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       _b.notifications[uid]?.removeWhere((n) => n.churchId == churchId);
       _b.unavailable[churchId]?.remove(uid);
       _b.unavailableAsked[churchId]?.remove(uid);
-      _b.unavailableSentAt[churchId]?.remove(uid);
-      _b.unavailableChangedAt[churchId]?.remove(uid);
+      _b.unavailableSentThrough[churchId]?.remove(uid);
       _leaveFamilies(_b, churchId, uid);
     });
   }

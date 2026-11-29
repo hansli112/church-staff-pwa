@@ -9,7 +9,8 @@ import { redeemInvite } from '../src/invites.js';
 import { answerJoinRequest, requestToJoin } from '../src/joinRequests.js';
 import { moveCommit, type MoveDeps } from '../src/move.js';
 import { callerKey, onPendingMemberDeleted, waitingFor } from '../src/pendingMembers.js';
-import { auth, caller, clearFirestore, db, deps, fakePush, rejectsWith } from './support.js';
+import { onRosterWritten } from '../src/rosterChange.js';
+import { auth, caller, clearFirestore, db, deps, fakePush, rejectsWith, settle } from './support.js';
 
 const bucket = getStorage().bucket('demo-martha.appspot.com');
 const d: MoveDeps = { ...deps, bucket };
@@ -116,6 +117,31 @@ describe('claiming', () => {
     await claimPending(cd, mei(), { churchId: cid, pendingId: 'old-mei' });
     assert.deepEqual((await db.doc(`churches/${cid}/members/new-mei`).get()).get('smallGroups'), ['joy']);
     assert.deepEqual(await uidsOn(cid, '2026-10-18'), [{ 李美玉: 'new-mei' }]);
+  });
+
+  test('the rosters pointed at them tell them nothing: they were on those days already; a change after is told', async () => {
+    const cid = await moved();
+    await db.doc('users/new-mei').set({ fcm: { phone: 'tok-mei' } });
+    const ref = db.doc(`churches/${cid}/rosters/2026-10-04_sunday`);
+    // Edited in the app since the move.
+    await ref.update({ via: 'app' });
+    const before = await ref.get();
+    await claimPending(cd, mei(), { churchId: cid, pendingId: 'old-mei' });
+    const after = await ref.get();
+    assert.equal(after.get('via'), 'claim');
+    const td = { ...deps, messaging: claimPush.messaging, appUrl: 'https://app.example' };
+    await onRosterWritten(td, cid, before, after, undefined, 'claim1');
+    assert.equal((await db.collection('heldPushes').get()).size, 0);
+    claimPush.sent.length = 0;
+    await settle(td);
+    assert.deepEqual(claimPush.sent, []);
+    assert.equal((await db.collection('users/new-mei/notifications').get()).size, 0);
+
+    // The next edit in the app is told as always.
+    await ref.update({ duties: [...(after.get('duties') as unknown[]), { role: '招待', people: ['李美玉'], uids: { 李美玉: 'new-mei' } }], via: 'app' });
+    await onRosterWritten(td, cid, after, await ref.get(), 'mover', 'edit1');
+    await settle(td);
+    assert.equal(claimPush.sent.filter((p) => p.tokens.includes('tok-mei')).length, 1);
   });
 
   test('a claim made, its rosters still being pointed at them, is not asked again', async () => {

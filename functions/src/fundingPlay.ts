@@ -1,6 +1,6 @@
 import { logger } from 'firebase-functions/v2';
 
-import { DAY_MS, type Deps } from './common.js';
+import { HOUR_MS, type Deps } from './common.js';
 import { BUNDLE_ID, recordPayment, setRefund } from './funding.js';
 
 /**
@@ -14,8 +14,12 @@ const PLAY_API = `https://androidpublisher.googleapis.com/androidpublisher/v3/ap
 const TOKEN_URL =
   'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token?scopes=https://www.googleapis.com/auth/androidpublisher';
 
-/** An order still unsettled after this long is given up on, and logged. */
-const GIVE_UP_MS = 3 * DAY_MS;
+/**
+ * An order still unsettled after this long is given up on, and logged. It
+ * has to be shorter than the day the Pub/Sub subscription keeps a notice:
+ * past that the notice is dropped unseen, so nothing would be logged.
+ */
+const GIVE_UP_MS = 20 * HOUR_MS;
 
 interface DeveloperNotification {
   packageName?: string;

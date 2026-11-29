@@ -102,14 +102,14 @@ export interface Words {
   /** Between the days of a reminder: one a line, as the self-hosted reminders had them. */
   lineSeparator: string;
 
-  /** Roster changes (rosterChange.ts). [day] is the short date and the service's name; put on and taken off read alike. */
+  /** Roster changes (rosterNewsPeople.ts). [day] is the short date and the service's name; put on and taken off read alike. */
   eventMoved(title: string, day: string): string;
   putOn(day: string, duties: string[]): string;
   takenOff(day: string, duties: string[]): string;
   /** [day] (date and service) has no meeting: the people who were on it. */
   noService(day: string): string;
   /**
-   * 安排服事's 通知同工 (rosterChange.ts): one push to a person for every
+   * 安排服事's 通知同工 (rosterNewsPeople.ts): one push to a person for every
    * day of [service] they were put on ([on]) or taken off ([off]), each
    * line dutyLine's of a short date.
    */
@@ -124,6 +124,17 @@ export interface Words {
   familyPlanned(who: string, service: string, on: string[], off: string[]): string;
   /** A reminder's line ([line]) of [who]'s. */
   familyLine(who: string, line: string): string;
+
+  /**
+   * 服事表異動 to who oversees the day (rosterOversight.ts): [editors]
+   * (none: nobody known) changed [day] (the short date and the service's
+   * name), one [dutyChange] a line; one line alone follows the first.
+   */
+  rosterEdited(editors: string[], day: string, lines: string[]): string;
+  /** One duty's change: [removed] for [added] (in and out: replaced), or only put on, or only taken off. */
+  dutyChange(duty: string, added: string[], removed: string[]): string;
+  /** A member left (triggers.ts) still on [days]: per service (or event), its name and the `YYYY-MM-DD`s. */
+  memberLeftServing(name: string | null, days: [string, string[]][]): string;
 
   /** [count] people joined by invite (joinedPushes.ts), [names] those of them with one. */
   memberJoined(names: string[], count: number): string;
@@ -240,6 +251,17 @@ const zhHant: Words = {
   familyTakenOff: (who, day, duties) => `「${who}」被移出 ${day}：${duties.join('、')}`,
   familyPlanned: (who, service, on, off) => [`「${who}」的${service}服事排好了`, ...on.map((l) => `排進 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
   familyLine: (who, line) => `${who}：${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.map((x) => `「${x}」`).join('、')}改了 ${day}` : `${day} 有異動`;
+    return lines.length === 1 ? `${head}：${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    const q = (xs: string[]) => xs.map((x) => `「${x}」`).join('、');
+    if (added.length && removed.length) return `${duty}${q(removed)}→${q(added)}`;
+    return added.length ? `${duty} 排進${q(added)}` : `${duty} 移出${q(removed)}`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ? `「${name}」退出了教會` : '有人退出了教會'}，還排在 ${days.map(([s, ks]) => `${ks.map((k) => zhHant.shortDate(k)).join('、')} ${s}`).join('、')}`,
   memberJoined: (names, n) => {
     const named = names.map((x) => `「${x}」`).join('、');
     if (!names.length) return n > 1 ? `${n} 人加入了教會` : '有人加入了教會';
@@ -313,6 +335,17 @@ const zhHans: Words = {
   familyTakenOff: (who, day, duties) => `“${who}”被移出 ${day}：${duties.join('、')}`,
   familyPlanned: (who, service, on, off) => [`“${who}”的${service}事奉排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
   familyLine: (who, line) => `${who}：${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.map((x) => `“${x}”`).join('、')}改了 ${day}` : `${day} 有变动`;
+    return lines.length === 1 ? `${head}：${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    const q = (xs: string[]) => xs.map((x) => `“${x}”`).join('、');
+    if (added.length && removed.length) return `${duty}${q(removed)}→${q(added)}`;
+    return added.length ? `${duty} 排入${q(added)}` : `${duty} 移出${q(removed)}`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ? `“${name}”退出了教会` : '有人退出了教会'}，还排在 ${days.map(([s, ks]) => `${ks.map((k) => zhHans.shortDate(k)).join('、')} ${s}`).join('、')}`,
   memberJoined: (names, n) => {
     const named = names.map((x) => `“${x}”`).join('、');
     if (!names.length) return n > 1 ? `${n} 人加入了教会` : '有人加入了教会';
@@ -386,6 +419,16 @@ const en: Words = {
   familyTakenOff: (who, day, duties) => `${who} is no longer on ${day}: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${service}: ${who}’s serving is arranged`, ...on.map((l) => `On ${l}`), ...off.map((l) => `Off ${l}`)].join('\n'),
   familyLine: (who, line) => `${who}: ${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join(', ')} changed ${day}` : `${day} changed`;
+    return lines.length === 1 ? `${head}: ${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}: ${removed.join(', ')} → ${added.join(', ')}`;
+    return added.length ? `${duty}: added ${added.join(', ')}` : `${duty}: removed ${removed.join(', ')}`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ?? 'Someone'} left the church, still on ${days.map(([s, ks]) => `${ks.map((k) => en.shortDate(k)).join(', ')} ${s}`).join('; ')}`,
   memberJoined: (names, n) => {
     const more = n - names.length;
     if (!names.length) return n > 1 ? `${n} people joined the church` : 'Someone joined the church';
@@ -463,6 +506,16 @@ const ja: Words = {
   familyTakenOff: (who, day, duties) => `${who}さんが${day}の担当から外れました：${duties.join('、')}`,
   familyPlanned: (who, service, on, off) => [`${who}さんの${service}の奉仕が決まりました`, ...on.map((l) => `担当 ${l}`), ...off.map((l) => `解除 ${l}`)].join('\n'),
   familyLine: (who, line) => `${who}：${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join('、')}が${day}を変更しました` : `${day}が変更されました`;
+    return lines.length === 1 ? `${head}：${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}：${removed.join('、')} → ${added.join('、')}`;
+    return added.length ? `${duty}：${added.join('、')}を追加` : `${duty}：${removed.join('、')}を解除`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ?? 'メンバー'}が教会を退出しました。${days.map(([s, ks]) => `${ks.map((k) => ja.shortDate(k)).join('、')}の${s}`).join('、')}に担当が残っています`,
   memberJoined: (names, n) => {
     const more = n - names.length;
     if (!names.length) return n > 1 ? `${n}人が教会に参加しました` : 'メンバーが教会に参加しました';
@@ -535,6 +588,16 @@ const ko: Words = {
   familyTakenOff: (who, day, duties) => `${who} 님이 ${day} 봉사에서 빠졌어요: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${who} 님의 ${service} 봉사가 정해졌어요`, ...on.map((l) => `배정 ${l}`), ...off.map((l) => `제외 ${l}`)].join('\n'),
   familyLine: (who, line) => `${who}: ${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join(', ')} 님이 ${day}을(를) 바꿨어요` : `${day}이(가) 바뀌었어요`;
+    return lines.length === 1 ? `${head}: ${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}: ${removed.join(', ')} → ${added.join(', ')}`;
+    return added.length ? `${duty}: ${added.join(', ')} 배정` : `${duty}: ${removed.join(', ')} 제외`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ? `${name} 님이 교회를 나갔어요` : '멤버 한 명이 교회를 나갔어요'}. ${days.map(([s, ks]) => `${ks.map((k) => ko.shortDate(k)).join(', ')} ${s}`).join(', ')}에 아직 배정돼 있어요`,
   memberJoined: (names, n) => {
     const more = n - names.length;
     const listed = names.map((x) => `${x} 님`).join(', ');

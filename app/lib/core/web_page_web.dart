@@ -10,6 +10,20 @@ void hideSplash() => web.document.getElementById('splash')?.remove();
 /// The browser's user agent, which tells an app's built-in browser apart.
 String userAgent() => web.window.navigator.userAgent;
 
+/// The release that booted this page (`0123456789abcdef0123`, put in by
+/// scripts/release-web.mjs), the one 關於 shows; null outside a deployed
+/// page. Read here, not from the update script, which says `development`
+/// where it cannot update (no service worker: Firefox's private windows).
+String? bootRelease() {
+  try {
+    final boot = globalContext['marthaBootRelease'] as JSObject?;
+    final id = (boot?['id'] as JSString?)?.toDart;
+    return id != null && RegExp(r'^[0-9a-f]{20}$').hasMatch(id) ? id : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// How much memory the page uses, for an error report: the wasm renderer's
 /// (skwasm; Chrome, on computers and Android) and the JavaScript heap
 /// (Chrome's performance.memory, which has the app's own objects too):

@@ -58,6 +58,7 @@ import * as operator from './operator.js';
 import * as photo from './photo.js';
 import { writeDailyStats } from './stats.js';
 import * as rosterChange from './rosterChange.js';
+import * as rosterNewsQueue from './rosterNewsQueue.js';
 import * as rosterNotes from './rosterNotes.js';
 import * as serviceSettings from './serviceSettings.js';
 import * as sharedSettings from './sharedSettings.js';
@@ -232,7 +233,7 @@ export const editService = callable(serviceSettings.editService);
 // Groups (#82): a 事工's 負責人 arranging its duties, a group's 負責人
 // adding or taking out its 同工, and who is on a duty's list (#94).
 export const editLedDuties = callable(ledDuties.editLedDuties);
-export const notifyPlanned = callable(rosterChange.notifyPlanned, pushDeps);
+export const notifyPlanned = callable(rosterNewsQueue.notifyPlanned, pushDeps);
 export const askUnavailable = callable(unavailable.askUnavailable, pushDeps);
 export const saveUnavailableDays = callable(unavailable.saveUnavailableDays);
 export const remindUnavailable = callable(unavailable.remindUnavailable, pushDeps);
@@ -243,6 +244,12 @@ export const answerFamily = callable(family.answerFamily);
 export const removeFamily = callable(family.removeFamily);
 export const removeFromHousehold = callable(family.removeFromHousehold);
 export const familyCandidates = callable(family.familyCandidates);
+export const onHouseholdWritten = onDocumentWritten(
+  { region: REGION, document: 'churches/{cid}/households/{hid}', retry: true },
+  async (event) => {
+    await family.onHouseholdWritten(deps(), event.params.cid, event.data?.before, event.data?.after);
+  },
+);
 // 備註 of a day's roster, and its files.
 export const saveRosterNote = callable(rosterNotes.saveRosterNote, () => ({ ...deps(), bucket: bucket() }));
 export const onRosterNoteWritten = onDocumentWritten(
@@ -515,16 +522,24 @@ export const syncEventRosters = using(
     }),
 );
 
-// Every hour: duty reminders at the hour each picked, roster pushes held over quiet hours
-// (and 安排服事's left for after them), and 回報人數 at 21:00 (#85).
+// Roster change pushes, once the editing has settled (15 minutes without a
+// change, an hour at most) and not over quiet hours.
+export const sendHeldRosterPushes = onSchedule(
+  { region: REGION, schedule: 'every 5 minutes', timeZone: 'Asia/Taipei' },
+  async () => {
+    await rosterNewsQueue.sendHeldPushes(pushDeps());
+  },
+);
+
+// Every hour: duty reminders at the hour each picked, 安排服事's roster pushes
+// left for after quiet hours, and 回報人數 at 21:00 (#85).
 export const sendReminders = onSchedule(
   { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei' },
   async () => {
     const d = pushDeps();
     await runEach('hourly pushes', {
       reminders: () => notifications.sendReminders(d),
-      held: () => rosterChange.sendHeldPushes(d),
-      planned: () => rosterChange.sendPlannedPushes(d),
+      planned: () => rosterNewsQueue.sendPlannedPushes(d),
       attendance: () => attendance.sendAttendanceReminders(d),
       swaps: () => swaps.sendSwapPushes(d),
     });

@@ -342,6 +342,32 @@ describe('人數總覽: asked again, 提醒, 每週都填人數 (#93)', () => {
     await rejectsWith(remind('mei', 'service:sunday', '2026-10-18'), 'permissionDenied');
   });
 
+  test('who presses 提醒 is not reminded themself', async () => {
+    await church();
+    await roster('2026-10-18');
+    await db.doc('churches/C1/attendance/service:sunday').set({ pauses: [], fillers: ['mei'] });
+    const { sent, messaging } = fakePush();
+    const r = await remindAttendance({ ...deps, now: at('2026-10-20T09:00:00+08:00'), messaging, appUrl }, caller('sundayLead'), {
+      churchId: 'C1', key: 'service:sunday', day: '2026-10-18',
+    });
+    assert.deepEqual(r, { people: 1 });
+    assert.deepEqual(sent.map((s) => s.tokens), [['tok-mei']]);
+  });
+
+  test('who alone is asked presses 提醒: nobody is told, and the day\'s 提醒 is not used up', async () => {
+    await church();
+    await roster('2026-10-18');
+    const { sent, messaging } = fakePush();
+    const remind = (who: string) => remindAttendance({ ...deps, now: at('2026-10-20T09:00:00+08:00'), messaging, appUrl }, caller(who), {
+      churchId: 'C1', key: 'service:sunday', day: '2026-10-18',
+    });
+    assert.deepEqual(await remind('sundayLead'), { people: 0 });
+    assert.deepEqual(sent, []);
+    await db.doc('churches/C1/members/mei').update({ groups: ['roster-editors', 'calendar-editors'], identities: [{ kind: 'office' }] });
+    assert.deepEqual(await remind('mei'), { people: 1 });
+    assert.deepEqual(sent.map((s) => s.tokens), [['tok-sundayLead']]);
+  });
+
   test('not once filled in, nor a day it did not meet', async () => {
     await church();
     await office();
@@ -375,6 +401,21 @@ describe('人數總覽: asked again, 提醒, 每週都填人數 (#93)', () => {
     await fillAttendanceTogether(deps, caller('joyLead'), { churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 18, together: [] });
     assert.equal((await day(`small:${peace}`)).exists, false);
     assert.equal((await day(`small:${id}`)).get('together'), undefined);
+  });
+
+  test('聯合小組: a note of up to 500 characters, its lines kept', async () => {
+    await church();
+    const id = await joy();
+    const { id: peace } = await editSmallGroup(deps, caller('sundayLead'), {
+      churchId: 'C1', op: 'save', group: { name: '平安小組', service: 'sunday', weekday: 5, every: 1 }, leads: ['mei'],
+    });
+    const fill = (note: string) => fillAttendanceTogether(deps, caller('joyLead'), {
+      churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 30, note, together: [`small:${peace}`],
+    });
+    await rejectsWith(fill('禱'.repeat(501)), 'unknown');
+    const note = `${'禱'.repeat(250)}\n${'告'.repeat(249)}`;
+    await fill(note);
+    assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get()).get('note'), note);
   });
 
   test('聯合小組: never over one filled in, one of another service or not meeting that day, nor by another', async () => {

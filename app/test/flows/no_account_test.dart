@@ -92,6 +92,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
     await tapText(tester, '新增「王小明」');
+    await tapText(tester, '完成');
     final added = b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明');
     expect(added.zones.single.serviceType, 'sunday');
     await tapText(tester, '服事項目');
@@ -127,6 +128,14 @@ void main() {
     final duty = savedDay(b, 11).duties.firstWhere((d) => d.role == '招待');
     expect(duty.people, contains('王小明'));
     expect(duty.uids['王小明'], added.id, reason: 'his, for when he joins');
+  });
+
+  testWidgets('the search field says a 同工 can be added, to one who may add them', (tester) async {
+    final b = church(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-11');
+    await tapText(tester, '招待');
+    expect(find.text('搜尋或新增同工'), findsOneWidget);
   });
 
   testWidgets('on a duty of one, 新增同工 puts them there at once', (tester) async {
@@ -167,7 +176,7 @@ void main() {
     await tapText(tester, '招待');
     await tester.enterText(find.byType(TextField).last, '黃鎮台');
     await settle(tester);
-    expect(find.textContaining('新增同工'), findsNothing, reason: 'a name someone here has');
+    expect(find.textContaining('新增同工「'), findsNothing, reason: 'a name someone here has');
     expect(find.textContaining('臨時排「'), findsNothing);
   });
 

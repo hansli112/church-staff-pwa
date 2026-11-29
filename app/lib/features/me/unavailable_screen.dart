@@ -28,7 +28,10 @@ import '../common/saving_indicator.dart';
 /// starts on a marked one. Each change shows at once and is kept in turn. Only those who arrange rosters see them,
 /// with what I wrote about each stretch. Asked by 通知同工填, it opens on the
 /// first month asked, the months asked above it to go to, with 送出 (都可以服事 with none of those days marked)
-/// at the bottom until I send; changes after go on being kept.
+/// at the bottom until I send; changes after go on being kept. A day I
+/// already serve on is not marked: it asks me to 找人代／交換 first
+/// (servingBetween), so only one marked before it was served on is listed
+/// as 這幾天你已經被排到.
 class UnavailableScreen extends ConsumerStatefulWidget {
   const UnavailableScreen({super.key});
 
@@ -59,6 +62,9 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
 
   var _sending = false;
 
+  /// The day served on being asked about, shown held till it is answered.
+  Day? _held;
+
   UnavailableDays get _days => _shown ?? ref.read(myUnavailableDaysProvider).value ?? const UnavailableDays();
 
   /// Keeps [next] (what is past dropped), showing it at once; put back as
@@ -76,7 +82,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
     try {
       await before;
       if (!identical(_shown, kept)) return ok = true;
-      await data.unavailable.saveMine(kept);
+      await data.saveUnavailable(kept);
       telemetry.logEvent('unavailable_set');
       return ok = true;
     } catch (e) {
@@ -112,7 +118,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
     setState(() => _sending = true);
     try {
       if (await _writing == false) return;
-      await data.unavailable.send();
+      await data.sendUnavailable();
       telemetry.logEvent('unavailable_send', {'free': free});
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
@@ -121,16 +127,126 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
     }
   }
 
-  void _toggle(Day day) {
-    Haptics.selection();
-    final days = _days;
-    _save(days.on(day) == null ? days.add(day, day) : days.without(day));
+  /// What I serve on [from] to [to] that marking them waits on.
+  List<MyService> _serving(Day from, Day to) {
+    final uid = ref.read(uidProvider);
+    if (uid == null) return const [];
+    final mine = ref.read(myServicesProvider).value ?? const <MyService>[];
+    return servingBetween([for (final s in mine) s.roster], uid, from, to);
   }
 
-  void _drag(Day from, Day to, {required bool clear}) {
-    Haptics.success();
-    _save(clear ? _days.without(from, to) : _days.add(from, to));
+  /// Whether what I serve on is known, or cannot be: till then a day is
+  /// not marked, as it might be one I serve on.
+  bool get _servingKnown {
+    final mine = ref.read(myServicesProvider);
+    return mine.hasValue || mine.hasError;
   }
+
+  void _toggle(Day day) {
+    final days = _days;
+    if (days.on(day) != null) {
+      Haptics.selection();
+      _save(days.without(day));
+      return;
+    }
+    if (!_servingKnown) return;
+    final serving = _serving(day, day);
+    if (serving.isNotEmpty) {
+      unawaited(_askServing(day, serving));
+      return;
+    }
+    Haptics.selection();
+    _save(days.add(day, day));
+  }
+
+  /// Dragged over: cleared, or marked but for the days I serve on not
+  /// marked yet, the first of which then asks as a tap on it would.
+  void _drag(Day from, Day to, {required bool clear}) {
+    if (clear) {
+      Haptics.success();
+      _save(_days.without(from, to));
+      return;
+    }
+    if (!_servingKnown) return;
+    final serving = [
+      for (final s in _serving(from, to))
+        if (_days.on(s.roster.day) == null) s,
+    ];
+    final served = {for (final s in serving) s.roster.day};
+    var next = _days;
+    final (a, b) = to.isBefore(from) ? (to, from) : (from, to);
+    for (var d = a; !b.isBefore(d); d = d.addDays(1)) {
+      if (!served.contains(d)) next = next.add(d, d);
+    }
+    if (next != _days) {
+      Haptics.success();
+      _save(next);
+    }
+    if (serving.isNotEmpty) {
+      final first = serving.first.roster.day;
+      unawaited(
+        _askServing(first, [
+          for (final s in serving)
+            if (s.roster.day == first) s,
+        ]),
+      );
+    }
+  }
+
+  /// [day], which I serve on as [serving] says: not marked. 「12月20日你排了
+  /// 主日崇拜 司會」, to 找人代／交換 as on the roster (#92); with several,
+  /// which one first.
+  Future<void> _askServing(Day day, List<MyService> serving) async {
+    final l10n = L10n.of(context);
+    Haptics.selection();
+    setState(() => _held = day);
+    final bool? swap;
+    try {
+      swap = await askChoice(
+        context,
+        title: l10n.unavailableServedTitle(_dayName(day), _servingLines(l10n, serving).join('\n')),
+        message: l10n.unavailableServedMessage,
+        yes: l10n.swapMenu,
+        no: l10n.cancel,
+      );
+    } finally {
+      if (mounted) setState(() => _held = null);
+    }
+    if (swap != true || !mounted) return;
+    final duties = [
+      for (final s in serving)
+        for (final duty in s.duties) (s.roster, duty),
+    ];
+    var picked = duties.length == 1 ? duties.single : null;
+    if (picked == null) {
+      final today = ref.read(todayProvider);
+      picked = await showAppSheet<(Roster, String)>(
+        context,
+        builder: (context) => SafeArea(
+          child: ListSection(
+            header: dayLabel(l10n, day, today),
+            children: [
+              for (final d in duties)
+                ListRow(title: '${_serviceName(d.$1)} ${d.$2}', onTap: () => Navigator.pop(context, d)),
+            ],
+          ),
+        ),
+      );
+    }
+    if (picked == null || !mounted) return;
+    await showMyDutyMenu(context, ref, picked.$1, picked.$2);
+  }
+
+  String _serviceName(Roster roster) => ref.read(servicesProvider).value?.byId(roster.type)?.name ?? '';
+
+  /// 「主日崇拜 司會、讀經」, a line for each service.
+  List<String> _servingLines(L10n l10n, List<MyService> serving) => [
+    for (final s in serving) '${_serviceName(s.roster)} ${s.duties.join(l10n.listSeparator)}',
+  ];
+
+  /// 「12月20日」, with the year when it is not this one.
+  String _dayName(Day day) =>
+      (day.year == ref.read(todayProvider).year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(day.midnight);
 
   Future<void> _note(UnavailableSpan span) async {
     final l10n = L10n.of(context);
@@ -176,6 +292,12 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
         if (days.during(s.roster.day, s.roster.lastDay) != null && !s.roster.lastDay.isBefore(today)) s,
     ];
     final services = ref.watch(servicesProvider).value;
+    final uid = ref.watch(uidProvider);
+    // Read out on the days I serve on, which a tap asks about.
+    final servedOn = <Day, List<MyService>>{};
+    for (final s in _serving(today, Day(today.year, today.month + months, 0))) {
+      (servedOn[s.roster.day] ??= []).add(s);
+    }
     final me = ref.watch(meProvider).value;
     final dimmed = me == null || services == null ? const <int>{} : dimmedWeekdays(me, services.services);
     ref.listen(myUnavailableDaysProvider, (_, _) => _settle());
@@ -262,6 +384,11 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
                   today: today,
                   days: days,
                   dimmed: dimmed,
+                  serving: {
+                    for (final MapEntry(key: day, value: on) in servedOn.entries)
+                      day: _servingLines(l10n, on).join(l10n.listSeparator),
+                  },
+                  held: _held,
                   onTap: _toggle,
                   onDrag: _drag,
                   onShift: (by) => setState(() {
@@ -290,8 +417,9 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
                           ListRow(
                             title: '${s.roster.forEvent?.title ?? services?.byId(s.roster.type)?.name ?? ''} $duty',
                             subtitle: dayLabel(l10n, s.roster.day, today),
-                            // 找人代 for it, as on the roster (#92); an event's roster is the leads'.
-                            trailing: s.roster.isEvent
+                            // 找人代 for it, as on the roster (#92); an event's roster is the leads', and
+                            // a duty given to my 小組 not mine to hand on.
+                            trailing: s.roster.isEvent || uid == null || !s.roster.dutiesOf(uid: uid).contains(duty)
                                 ? null
                                 : RowButton(
                                     label: l10n.swapMenu,
@@ -402,6 +530,8 @@ class _Month extends StatefulWidget {
     required this.today,
     required this.days,
     required this.dimmed,
+    required this.serving,
+    required this.held,
     required this.onTap,
     required this.onDrag,
     required this.onShift,
@@ -417,6 +547,12 @@ class _Month extends StatefulWidget {
   /// The weekdays (1 = Monday … 7 = Sunday) none of my services meet on:
   /// dimmed, still to be marked.
   final Set<int> dimmed;
+
+  /// The days I serve on, each with what I serve (主日崇拜 司會): read out.
+  final Map<Day, String> serving;
+
+  /// The day being asked about, if any: shown held.
+  final Day? held;
 
   final ValueChanged<Day> onTap;
 
@@ -570,7 +706,10 @@ class _MonthState extends State<_Month> {
   Widget _cell(BuildContext context, L10n l10n, AppColors c, Day day, {required int column}) {
     if (day.month != widget.month.month) return const SizedBox.shrink();
     final past = day.isBefore(widget.today);
-    bool on(Day d) => d.month == day.month && (_marking(d) ? !_clearing : widget.days.on(d) != null);
+    // A day I serve on is not marked by a drag over it.
+    bool on(Day d) =>
+        d.month == day.month &&
+        (_marking(d) && (_clearing || !widget.serving.containsKey(d)) ? !_clearing : widget.days.on(d) != null);
     final marked = !past && on(day);
     // A stretch reads as one band: round only where it starts and ends.
     final joinsBefore = marked && column > 0 && on(day.addDays(-1));
@@ -579,7 +718,10 @@ class _MonthState extends State<_Month> {
     return Semantics(
       button: !past,
       selected: marked,
-      label: DateFormat.yMMMMEEEEd().format(day.midnight),
+      label: switch (widget.serving[day]) {
+        final duties? when !past => l10n.unavailableDayServing(DateFormat.yMMMMEEEEd().format(day.midnight), duties),
+        _ => DateFormat.yMMMMEEEEd().format(day.midnight),
+      },
       onTap: past ? null : () => widget.onTap(day),
       excludeSemantics: true,
       child: Container(
@@ -592,6 +734,8 @@ class _MonthState extends State<_Month> {
                   right: joinsAfter ? Radius.zero : r,
                 ),
               )
+            : day == widget.held
+            ? BoxDecoration(color: c.fill, borderRadius: const BorderRadius.all(r))
             : null,
         alignment: Alignment.center,
         child: Text(

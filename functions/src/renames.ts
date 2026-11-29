@@ -16,9 +16,17 @@ export type DutyDoc = { people?: string[]; uids?: Record<string, string>; groups
  * Rewrites, with [change], each duty of every roster that names [id]: the
  * days [recorded] for them (a move's), and any they were put on since.
  * Every roster of the church is read for those, once a person. [change]
- * gives back the duty itself when nothing is to change.
+ * gives back the duty itself when nothing is to change. [also] is written
+ * with the duties a day changed (a claim's `via`).
  */
-export async function rewriteDutiesOf(deps: Deps, cid: string, id: string, recorded: string[], change: (d: DutyDoc) => DutyDoc) {
+export async function rewriteDutiesOf(
+  deps: Deps,
+  cid: string,
+  id: string,
+  recorded: string[],
+  change: (d: DutyDoc) => DutyDoc,
+  also: Record<string, unknown> = {},
+) {
   const all = await deps.db.collection(`churches/${cid}/rosters`).get();
   const since = all.docs
     .filter((r) => ((r.get('duties') as DutyDoc[] | undefined) ?? [])
@@ -34,7 +42,7 @@ export async function rewriteDutiesOf(deps: Deps, cid: string, id: string, recor
       const duties = s.get('duties') as DutyDoc[] | undefined;
       if (!s.exists || !Array.isArray(duties)) return;
       const next = duties.map(change);
-      if (next.some((d, i) => d !== duties[i])) tx.update(ref, { duties: next });
+      if (next.some((d, i) => d !== duties[i])) tx.update(ref, { ...also, duties: next });
     });
   for (let i = 0; i < rosterIds.length; i += 10) await Promise.all(rosterIds.slice(i, i + 10).map(one));
 }

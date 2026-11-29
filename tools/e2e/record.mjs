@@ -224,26 +224,24 @@ const CLIPS = {
       await s.wait(2200);
     },
   },
-  // 小組長: people added to a 小組 just started, one at a time.
+  // 小組長: a 小組's 同工, ticked on one list: its own at the top, then
+  // its service's other 同工; 完成 adds those ticked.
   addStaff: {
     stills: true,
     route: '/me/groups/small/sg2',
     async play(s) {
       await s.wait(1200);
-      for (const [i, person] of [2, 5].entries()) {
-        // Each one added pushes 刪除小組 further down, under the tab bar.
-        if (i > 0) await s.scroll(300);
-        // 加入同工 is not in the web build's accessibility tree; it is the
-        // row above 刪除小組's section.
-        await s.tap(s.node(s.t('deleteSmallGroup')), { dy: -68 });
-        await s.wait(1000);
-        // The guides' picture: everyone in the church to pick from.
-        if (i === 0) await s.still();
-        // The sheet's buttons: the scrim and 關閉, then the people.
+      await s.tap(s.nodes(`${s.t('groupStaff')} `).first());
+      await s.wait(1200);
+      // The sheet's buttons: the scrim, 關閉, 取消 and 完成, then its 同工
+      // (three, ticked), then the service's others.
+      for (const person of [8, 10]) {
         await s.tap(s.nodes('').nth(person));
-        await s.wait(1200);
+        await s.wait(700);
       }
-      await s.wait(800);
+      await s.still();
+      await s.tap(s.node(s.t('done')));
+      await s.wait(1800);
     },
   },
   // 小組長: when the 小組 meets, so 回報人數 knows which days to ask about.
@@ -391,7 +389,10 @@ const CLIPS = {
       await s.wait(1000);
       await s.tap(s.node(s.t('notifications')));
       await s.wait(1300);
-      await s.tap(s.node(s.t('notifReminderBoth')));
+      // 哪一天提醒: 服事前 N 天, the row under 每週一, ticked too. Its
+      // number is a text field, so the row is tapped at its right.
+      const box = await s.node(`^${s.t('notifReminderWeekly')}`).boundingBox();
+      await s.tap([box.x + box.width - 60, box.y + box.height * 1.5]);
       await s.wait(1800);
       await s.still();
     },
@@ -402,8 +403,10 @@ const CLIPS = {
     route: '/home',
     async play(s) {
       await s.wait(1500);
-      // The buttons: the bell, 回報人數's reminder, then my days, nearest first.
-      await s.tap(s.nodes('').nth(2));
+      // The buttons: the bell, 回報人數's reminder, then my days, nearest
+      // first; not today's, which may be over.
+      const today = await s.nodes('').nth(2).filter({ hasText: s.t('today') }).count();
+      await s.tap(s.nodes('').nth(today ? 3 : 2));
       await s.wait(2500);
       await s.still('staff-day');
     },
@@ -423,9 +426,12 @@ const CLIPS = {
       await s.still('staff-unavailable');
     },
   },
-  // 行事曆: an event that has not ended, opened, with 安排服事 on it.
+  // 行事曆: an event that has not ended, opened, with 安排服事 on it. The
+  // demo's events are on days of this month up to the 28th: the clock is
+  // set to the 20th, before the last.
   calendarEvent: {
     stills: true,
+    day: 20,
     route: '/calendar',
     async play(s, { choirPractice }) {
       await s.wait(2500);
@@ -539,6 +545,12 @@ for (const language of languages) {
     });
     await context.addInitScript(FINGER);
     const page = await context.newPage();
+    if (clip.day) {
+      const at = new Date();
+      at.setDate(clip.day);
+      at.setHours(10, 0, 0, 0);
+      await page.clock.setFixedTime(at);
+    }
     page.on('pageerror', (e) => console.error(`${language}/${name} pageerror: ${e.message}`));
     // A font file asked for while recording: a character showed as a box
     // until it came.

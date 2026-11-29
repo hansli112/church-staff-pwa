@@ -478,6 +478,12 @@ class L10nZh extends L10n {
   String get pickerSearchHintGroups => '搜尋同工或小組';
 
   @override
+  String get pickerSearchAddHint => '搜尋或新增同工';
+
+  @override
+  String get pickerSearchAddHintGroups => '搜尋同工、小組，或新增';
+
+  @override
   String pickerTakeOff(String name) {
     return '把$name移出名單';
   }
@@ -808,14 +814,6 @@ class L10nZh extends L10n {
   @override
   String groupCandidateServed(String duty, int count) {
     return '$duty $count 次';
-  }
-
-  @override
-  String get addAsStaff => '加為同工';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '把$name加為$group同工';
   }
 
   @override
@@ -1490,6 +1488,9 @@ class L10nZh extends L10n {
 
   @override
   String get calNewEvent => '新增活動';
+
+  @override
+  String get calNewEventGroup => '新增到哪個群組？';
 
   @override
   String get calEditEvent => '編輯活動';
@@ -2598,13 +2599,19 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => '這個版本太舊了，重新整理後才能繼續使用';
+
+  @override
+  String get updateRequiredWebReload => '重新整理';
+
+  @override
   String get appUpdateCheck => '檢查更新';
 
   @override
   String get appUpdateChecking => '檢查中…';
 
   @override
-  String get appUpdateApply => '更新並重新開啟';
+  String get appUpdateApply => '重新整理';
 
   @override
   String get appUpdateApplying => '更新中…';
@@ -2629,9 +2636,6 @@ class L10nZh extends L10n {
 
   @override
   String get appUpdateScopeChanged => '帳號或教會換了，請重新檢查更新';
-
-  @override
-  String get appUpdateBackToMe => '請再點一次「更新並重新開啟」';
 
   @override
   String get appUpdateCheckFirst => '請先檢查更新';
@@ -3342,7 +3346,12 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get planNotYetTold => '在這裡排進或移出的人還沒收到通知';
+  String planNotifyAsk(int count) {
+    return '通知 $count 位同工？';
+  }
+
+  @override
+  String get planNotNow => '先不要';
 
   @override
   String get planNotifyNow => '通知';
@@ -3481,6 +3490,19 @@ class L10nZh extends L10n {
   String get unavailableServingFooter => '排服事的人會看到你這天不行';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$day你排了\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => '這天不行的話，先找人代或交換。';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day，你排了$duties';
+  }
+
+  @override
   String get pickerUnavailable => '這天不行';
 
   @override
@@ -3502,6 +3524,21 @@ class L10nZh extends L10n {
   @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
+  }
+
+  @override
+  String rosterImageChanges(String date, int count) {
+    return '$date分享後有 $count 處異動';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$date分享後的更新版';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '標出 $date分享後的異動';
   }
 
   @override
@@ -3583,11 +3620,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$date通知';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '還沒填・$count 位';
   }
@@ -3600,6 +3632,16 @@ class L10nZh extends L10n {
   @override
   String planAskDaysOff(String days) {
     return '$days 不行';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '只填到 $month';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '只填到 $month・$days 不行';
   }
 
   @override
@@ -4410,6 +4452,12 @@ class L10nZhHans extends L10nZh {
   String get pickerSearchHintGroups => '搜索同工或小组';
 
   @override
+  String get pickerSearchAddHint => '搜索或新增同工';
+
+  @override
+  String get pickerSearchAddHintGroups => '搜索同工、小组，或新增';
+
+  @override
   String pickerTakeOff(String name) {
     return '把$name移出名单';
   }
@@ -4740,14 +4788,6 @@ class L10nZhHans extends L10nZh {
   @override
   String groupCandidateServed(String duty, int count) {
     return '$duty $count 次';
-  }
-
-  @override
-  String get addAsStaff => '加为同工';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '把$name加为$group同工';
   }
 
   @override
@@ -5422,6 +5462,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calNewEvent => '添加活动';
+
+  @override
+  String get calNewEventGroup => '添加到哪个群组？';
 
   @override
   String get calEditEvent => '编辑活动';
@@ -6530,13 +6573,19 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
+  String get updateRequiredWebBody => '这个版本太旧了，刷新后才能继续使用';
+
+  @override
+  String get updateRequiredWebReload => '刷新';
+
+  @override
   String get appUpdateCheck => '检查更新';
 
   @override
   String get appUpdateChecking => '检查中…';
 
   @override
-  String get appUpdateApply => '更新并重新打开';
+  String get appUpdateApply => '刷新';
 
   @override
   String get appUpdateApplying => '更新中…';
@@ -6561,9 +6610,6 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get appUpdateScopeChanged => '账号或教会换了，请重新检查更新';
-
-  @override
-  String get appUpdateBackToMe => '请再点一次“更新并重新打开”';
 
   @override
   String get appUpdateCheckFirst => '请先检查更新';
@@ -7274,7 +7320,12 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get planNotYetTold => '在这里排入或移出的人还没收到通知';
+  String planNotifyAsk(int count) {
+    return '通知 $count 位同工？';
+  }
+
+  @override
+  String get planNotNow => '先不要';
 
   @override
   String get planNotifyNow => '通知';
@@ -7413,6 +7464,19 @@ class L10nZhHans extends L10nZh {
   String get unavailableServingFooter => '排事奉的人会看到你这天不行';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$day你排了\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => '这天不行的话，先找人代或交换。';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day，你排了$duties';
+  }
+
+  @override
   String get pickerUnavailable => '这天不行';
 
   @override
@@ -7434,6 +7498,21 @@ class L10nZhHans extends L10nZh {
   @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
+  }
+
+  @override
+  String rosterImageChanges(String date, int count) {
+    return '$date分享后有 $count 处变动';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$date分享后的更新版';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '标出 $date分享后的变动';
   }
 
   @override
@@ -7515,11 +7594,6 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$date通知';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '还没填・$count 位';
   }
@@ -7532,6 +7606,16 @@ class L10nZhHans extends L10nZh {
   @override
   String planAskDaysOff(String days) {
     return '$days 不行';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '只填到 $month';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '只填到 $month・$days 不行';
   }
 
   @override

@@ -10,7 +10,7 @@ Churches like to know how many came to each small group meeting. Often that mean
 
 1. In **Settings**, tap **Attendance**, then turn on the switch at the bottom.
 2. Go to **Settings** → **Services & ministries**, open the service the small group belongs to, tap **Small groups**, then **Add a small group**, and give it a name.
-3. On the small group’s page, tap **Small group leader** and pick a team member.
+3. On the small group’s page, tap **Assign a leader** and pick a team member.
 
 ## Small group leaders start with “Get started”
 
@@ -18,9 +18,9 @@ Once you’re assigned, a section like **Get started · Joy Group small group le
 
 ## Add members
 
-On the small group’s page, under **Team members**, tap **Add team members**, pick people from the whole church list, and tap to add them. Added the wrong person? Tap **Remove** next to their name, or tap **Undo**.
+On the small group’s page, tap **Team members** to open the group’s list. Its team members are ticked at the top, with the service’s other team members below; search for anyone else. Tick the people to add and tap **Done**. To take someone out, untick them and tap **Done**. Got it wrong? Tap **Undo**.
 
-![The list for adding team members: tap someone to add them to the group](shot:addStaff-still)
+![A small group’s team: tick the people to add, then tap Done](shot:addStaff-still)
 
 ## Set when you meet
 

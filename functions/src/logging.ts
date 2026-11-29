@@ -5,9 +5,15 @@ import { fail, type Caller } from './common.js';
 import { scrub } from './redact.js';
 
 const MAX_MESSAGE = 1000;
-const MAX_STACK = 8000;
+// The page keeps 100 frames (app/web/index.html); a wasm stack's are
+// about 100 characters each. A longer one is cut at its end, keeping where
+// it was thrown, not turned away: an app from before the limit was raised
+// cuts at 8000, one after it at 16000, whichever reaches older functions.
+const MAX_STACK = 16000;
 const MAX_FIELD = 200;
 const MAX_AGENT = 300;
+/** The build it ran: the commit and release (`3e4cdab-0123…`), or `development`. */
+const VERSION = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 
 /**
  * Web clients report uncaught errors here (Crashlytics does not support
@@ -21,7 +27,10 @@ const MAX_AGENT = 300;
  * library, whether nothing caught it (fatal), and the browser (agent). To
  * tell what led to it: the last pages up, each with how long before it
  * (trail, route patterns too), and how much memory the page used (memory),
- * as the wasm renderer can fail once it runs short. These are fields of the
+ * as the wasm renderer can fail once it runs short. The build it ran
+ * (version) goes in serviceContext, where Error Reporting shows and filters
+ * by it: each build numbers its wasm functions anew, so one error comes
+ * back as a new one in each build, and an old tab's as new too. These are fields of the
  * entry, not of the message, so they do not split Error Reporting's groups;
  * an app too old to send them, or one sending something else, still has
  * its error logged.
@@ -33,24 +42,25 @@ export function logClientError(caller: Caller | null, data: unknown) {
   const input = data as {
     message?: unknown; stack?: unknown; churchId?: unknown;
     screen?: unknown; during?: unknown; library?: unknown; fatal?: unknown; agent?: unknown;
-    trail?: unknown; memory?: unknown;
+    trail?: unknown; memory?: unknown; version?: unknown;
   };
   if (typeof input?.message !== 'string' || input.message.length > MAX_MESSAGE) {
     fail('invalid-argument', 'unknown');
   }
-  if (typeof input.stack !== 'string' || input.stack.length > MAX_STACK) {
+  if (typeof input.stack !== 'string') {
     fail('invalid-argument', 'unknown');
   }
   const cid = isChurchId(input.churchId) ? input.churchId : null;
   const message = scrub(input.message);
-  const stack = scrub(input.stack);
+  const stack = scrub(input.stack.slice(0, MAX_STACK));
+  const version = typeof input.version === 'string' && VERSION.test(input.version) ? input.version : null;
   // write(), not error(): error() appends this function's own stack trace,
   // which Error Reporting would group by instead of the client's.
   logger.write({
     severity: 'ERROR',
     message: `${message}\n${stack}`,
     '@type': 'type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent',
-    serviceContext: { service: 'web-client' },
+    serviceContext: { service: 'web-client', ...(version ? { version } : {}) },
     ...(caller ? { context: { user: caller.uid } } : {}),
     uid: caller?.uid ?? null,
     cid,

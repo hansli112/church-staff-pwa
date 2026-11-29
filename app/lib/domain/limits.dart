@@ -32,7 +32,7 @@ abstract final class TextLimits {
   static const eventTitle = 200;
 
   /// The note with a meeting's 人數 (回報人數, #85).
-  static const attendanceNote = 200;
+  static const attendanceNote = 500;
 
   /// What someone asking to join tells the admin (申請加入, #88).
   static const joinNote = 100;

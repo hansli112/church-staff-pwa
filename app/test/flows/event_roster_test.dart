@@ -6,6 +6,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
+import '../support/calendar.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
@@ -219,8 +220,7 @@ void main() {
     final b = church();
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tapText(tester, '安排服事');
     expect(find.text('新增活動'), findsOneWidget, reason: 'nothing to save without a name');
 

@@ -40,13 +40,13 @@ If you blocked notifications before, your browser won’t ask again. Go to your 
 
 In **Settings** → **Notifications**, you can turn each one on or off:
 
-- **Serving reminders:** A reminder of your serving at 7 p.m. For **Reminder time**, choose **Monday evenings** (lists this week’s serving), **The evening before**, or **Both**.
+- **Serving reminders:** A reminder of your serving at 7 p.m. Under **Remind me on**, tick **Mondays** (lists this week’s serving), a number of **days before**, or both.
 - **Schedule changes:** When you’re added to or removed from serving. Changes after 10 p.m. wait until 7 a.m., so they won’t wake you up at night.
 - **Covers and swaps:** When someone asks you to cover for them or swap with you. Leads also hear who covered and who swapped.
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.
 - **Team member joined**, **Team member left**, **Requests to join**: Admins only.
 
-![On the Notifications page in Settings, the serving reminder is changed to Both](shot:notifications-still)
+![The Notifications page in Settings: under Remind me on, both Mondays and 1 day before are ticked](shot:notifications-still)
 
 Notifications are set up per device: if you use both a phone and a computer, allow them on both. If you belong to several churches, each church’s notifications are set separately.
 

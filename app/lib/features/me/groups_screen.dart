@@ -20,7 +20,6 @@ import '../../state/attendance.dart';
 import '../../state/calendar.dart';
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
-import '../../state/staff_actions.dart';
 import '../calendar/event_sheet.dart';
 import '../common/errors.dart';
 import '../common/site_pages.dart';
@@ -31,6 +30,7 @@ import '../rosters/future_changes.dart';
 import 'attendance.dart';
 import 'service_settings.dart';
 import 'service_staff.dart';
+import 'staff_picker.dart';
 import 'unread_page.dart';
 
 /// What of a service has a page of its own, a row on the service's.
@@ -237,7 +237,8 @@ List<Candidate> groupCandidates(ServiceGroup group, List<Roster> rosters, List<M
 }
 
 /// A service's 同工, which may be a hundred: searched, 加入同工 at the
-/// top, then who served it without being one, then each 同工 to 移出.
+/// top with a row for who served it without being one, then each 同工 to
+/// 移出.
 class GroupStaffScreen extends ConsumerStatefulWidget {
   const GroupStaffScreen({super.key, required this.group});
 
@@ -270,7 +271,7 @@ class _GroupStaffScreenState extends ConsumerState<GroupStaffScreen> {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.only(bottom: Space.xl),
-              children: [GroupStaffSections(group: widget.group, name: name, query: _query, addFirst: true)],
+              children: [GroupStaffSections(group: widget.group, name: name, query: _query)],
             ),
           ),
         ],
@@ -279,26 +280,19 @@ class _GroupStaffScreenState extends ConsumerState<GroupStaffScreen> {
   }
 }
 
-/// [group]'s 同工, each to 移出 for who may move them, and 加入同工 ([addFirst]:
-/// above them, in its own section); then, for a service, who served it
-/// without being one, each to 加為同工. Only names matching [query]. In a
-/// service, tapping one of its 同工 (or one just added) opens what they
-/// serve there and their 小組.
+/// A service's 同工 on their page: 加入同工 above them, in its own section,
+/// with a row for who served it without being one, opening 加入同工 with
+/// them ticked; then each 同工 to 移出 for who may move them, only those
+/// whose names match [query]. Tapping one of its 同工 (or the one just
+/// added) opens what they serve there and their 小組.
 class GroupStaffSections extends ConsumerWidget {
-  const GroupStaffSections({
-    super.key,
-    required this.group,
-    required this.name,
-    this.query = '',
-    this.addFirst = false,
-  });
+  const GroupStaffSections({super.key, required this.group, required this.name, this.query = ''});
 
-  final ChurchGroup group;
+  final ServiceGroup group;
 
   /// The group's name.
   final String name;
   final String query;
-  final bool addFirst;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -309,28 +303,43 @@ class GroupStaffSections extends ConsumerWidget {
     if (me == null || everyone == null || members == null) return const SizedBox.shrink();
     String? lineOf(List<String> parts) => parts.isEmpty ? null : parts.join(l10n.dotSeparator);
     final (:staff, :addable, :candidates) = groupPeople(ref, me, members, group);
-    // A service's takes someone new by name too, who may add a plain 同工.
-    final byName = group is ServiceGroup && me.addsStaffTo(group);
-    final add = addable.isEmpty && !byName
-        ? null
-        : ListRow(
-            title: l10n.addGroupStaff,
-            leading: const Icon(Symbols.add_rounded),
-            chevron: false,
-            onTap: () => _add(context, ref, addable, staff: everyone, byName: byName),
-          );
+    Future<void> add({bool tickServed = false}) => addServiceStaff(
+      context,
+      ref,
+      group,
+      name,
+      me: me,
+      staff: everyone,
+      addable: addable,
+      candidates: candidates,
+      tickServed: tickServed,
+    );
+    // Someone new by name too, for who may add a plain 同工.
+    final adds = addable.isNotEmpty || me.addsStaffTo(group);
     final shownStaff = [
       for (final m in staff)
         if (matchesSearch(m.name, query)) m,
     ];
-    final shownCandidates = [
-      for (final c in candidates)
-        if (matchesSearch(c.member.name, query)) c,
-    ];
     return Column(
       children: [
-        if (addFirst && add != null) ListSection(children: [add]),
-        if (shownCandidates.isNotEmpty && addFirst) _candidates(context, ref, shownCandidates),
+        if (adds)
+          ListSection(
+            children: [
+              ListRow(
+                title: l10n.addGroupStaff,
+                leading: const Icon(Symbols.add_rounded),
+                chevron: false,
+                onTap: add,
+              ),
+              if (candidates.isNotEmpty)
+                ListRow(
+                  title: l10n.groupCandidates(name),
+                  leading: const Icon(Symbols.history_rounded),
+                  value: l10n.groupStaffCount(candidates.length),
+                  onTap: () => add(tickServed: true),
+                ),
+            ],
+          ),
         ListSection(
           header: l10n.groupStaff,
           footer: staff.isEmpty
@@ -343,14 +352,13 @@ class GroupStaffSections extends ConsumerWidget {
               ListRow(
                 title: m.name,
                 subtitle: lineOf([
-                  if (group case ServiceGroup(:final id))
-                    if (m.zones.where((z) => z.serviceType == id).firstOrNull?.duties case final duties?
-                        when duties.isNotEmpty)
-                      duties.join(l10n.listSeparator),
+                  if (m.zones.where((z) => z.serviceType == group.id).firstOrNull?.duties case final duties?
+                      when duties.isNotEmpty)
+                    duties.join(l10n.listSeparator),
                 ]),
                 chevron: false,
                 // What they serve there and their 小組, for who may move them.
-                onTap: group is ServiceGroup && me.mayMove(m, group) ? () => _edit(context, m) : null,
+                onTap: me.mayMove(m, group) ? () => _editServiceStaff(context, group, m) : null,
                 // Taken out at once, with 復原; only who this lead may move.
                 trailing: me.mayMove(m, group)
                     ? RowButton(
@@ -364,113 +372,111 @@ class GroupStaffSections extends ConsumerWidget {
                       )
                     : null,
               ),
-            if (!addFirst && add != null) add,
           ],
         ),
-        if (shownCandidates.isNotEmpty && !addFirst) _candidates(context, ref, shownCandidates),
       ],
     );
   }
+}
 
-  Widget _candidates(BuildContext context, WidgetRef ref, List<Candidate> candidates) {
-    final l10n = L10n.of(context);
-    return ListSection(
-      header: l10n.groupCandidates(name),
-      children: [
-        for (final cand in candidates)
-          ListRow(
-            title: cand.member.name,
-            subtitle: [
-              for (final e in cand.served.entries) l10n.groupCandidateServed(e.key, e.value),
-            ].join(l10n.listSeparator),
-            trailing: RowButton(
-              label: l10n.addAsStaff,
-              semanticsLabel: l10n.addAsStaffLabel(cand.member.name, name),
-              onPressed: () => runWithUndo(
-                context,
-                l10n.addedToGroup(cand.member.name, name),
-                () => ref
-                    .read(churchWritesProvider)
-                    .groupMember(cand.member, group, member: true, duties: cand.served.keys.toList()),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// 加入同工: anyone in the church this lead may add, picked from a list
-  /// with a search; or, [byName], someone nobody here is named, who does not
-  /// use the app (addByName). Then what they serve there.
-  Future<void> _add(
-    BuildContext context,
-    WidgetRef ref,
-    List<Member> addable, {
-    required Staff staff,
-    required bool byName,
-  }) async {
-    final l10n = L10n.of(context);
-    final picked = await showAppSheet<Object>(
-      context,
-      expand: true,
-      builder: (context) => _AddStaffSheet(addable: addable, staff: staff, byName: byName),
-    );
-    if (!context.mounted) return;
-    switch (picked) {
-      case final Member m:
-        final added = await runWithUndo(
-          context,
-          l10n.addedToGroup(m.name, name),
-          () => ref.read(churchWritesProvider).groupMember(m, group, member: true),
-        );
-        if (added && group is ServiceGroup && context.mounted) await _edit(context, m);
-      case final String typed:
-        try {
-          final id = await ref.read(staffActionsProvider).add(typed, group.id);
-          if (!context.mounted) return;
-          Haptics.success();
-          showToast(context, l10n.addedToGroup(typed, name));
-          await _edit(context, Member(uid: id, name: typed));
-        } catch (e) {
-          if (!context.mounted) return;
-          // Someone added them meanwhile, or the list was not up to date.
-          showToast(context, nameErrorText(l10n, e, typed));
-        }
-    }
-  }
-
-  /// What [person] serves in this service and their 小組 in it, each
-  /// ticked through the backend, as a 負責人 may (an admin alike).
-  Future<void> _edit(BuildContext context, Member person) => showAppSheet<void>(
+/// 加入同工 on [group] (named [name]): anyone in the church [me] may add
+/// ([addable]), several ticked at once: who served it without being one
+/// ([candidates]) first, with the duties they served, ticked already with
+/// [tickServed] (2026-11-28); then everyone else; or someone nobody here is
+/// named, who does not use the app (addByName), for who may add a plain
+/// 同工. One added goes on to what they serve there.
+Future<void> addServiceStaff(
+  BuildContext context,
+  WidgetRef ref,
+  ServiceGroup group,
+  String name, {
+  required Member me,
+  required Staff staff,
+  required List<Member> addable,
+  required List<Candidate> candidates,
+  bool tickServed = false,
+}) async {
+  final l10n = L10n.of(context);
+  final served = {for (final c in candidates) c.member.uid: c.served};
+  final picked = await pickStaff(
     context,
-    builder: (context) => SafeArea(
-      child: Consumer(
-        builder: (context, ref, _) {
-          final now = ref.watch(
-            staffProvider.select((v) => v.value?.all.where((m) => m.uid == person.uid).firstOrNull),
-          );
-          final service = ref.watch(servicesProvider.select((v) => v.value?.byId(group.id)));
-          final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
-          if (now == null || service == null) return const SizedBox.shrink();
-          Future<bool> saved(Future<void> write) => savedOrSaid(context, write);
-
-          return SingleChildScrollView(
-            child: ServiceStaffSection(
-              person: now,
-              service: service,
-              header: now.name,
-              smallGroups: [...smallGroups.where((g) => g.service == service.id)],
-              onDuty: (duty, on) => saved(
-                (on ? ref.churchData.grantDuty : ref.churchData.revokeDuty)(now.uid, service.id, duty),
-              ),
-              onSmallGroup: (g, on) => saved(ref.read(churchWritesProvider).groupMember(now, g.group, member: on).done),
-            ),
-          );
+    title: l10n.addGroupStaff,
+    ticked: tickServed ? served.keys.toSet() : const {},
+    movable: (_) => true,
+    sections: [
+      (
+        header: l10n.groupCandidates(name),
+        people: [for (final c in candidates) c.member],
+        subtitles: {
+          for (final c in candidates)
+            c.member.uid: [
+              for (final e in c.served.entries) l10n.groupCandidateServed(e.key, e.value),
+            ].join(l10n.listSeparator),
         },
       ),
-    ),
+      (
+        header: candidates.isEmpty ? null : l10n.pickerOthers,
+        people: [
+          for (final m in addable)
+            if (!served.containsKey(m.uid)) m,
+        ],
+        subtitles: const {},
+      ),
+    ],
+    searched: addable,
+    byName: me.addsStaffTo(group) ? staff : null,
   );
+  if (picked == null || !context.mounted) return;
+  final added = await saveGroupStaff(context, ref, group, name, [
+    for (final m in addable)
+      if (picked.uids.contains(m.uid))
+        (who: m, member: true, duties: _stillServed(ref, group, served[m.uid] ?? const {})),
+  ], names: picked.names);
+  if (added case [final one] when context.mounted) await _editServiceStaff(context, group, one);
 }
+
+/// Of the duties [served] on its rosters, those the service still has: a
+/// renamed one keeps its old name on old rosters, which the backend
+/// refuses.
+List<String> _stillServed(WidgetRef ref, ServiceGroup group, Map<String, int> served) {
+  final duties = ref.read(servicesProvider).value?.byId(group.id)?.duties ?? const <String>[];
+  return [
+    for (final d in served.keys)
+      if (duties.contains(d)) d,
+  ];
+}
+
+/// What [person] serves in [group] and their 小組 in it, each
+/// ticked through the backend, as a 負責人 may (an admin alike).
+Future<void> _editServiceStaff(BuildContext context, ServiceGroup group, Member person) => showAppSheet<void>(
+  context,
+  builder: (context) => SafeArea(
+    child: Consumer(
+      builder: (context, ref, _) {
+        final now = ref.watch(
+          staffProvider.select((v) => v.value?.all.where((m) => m.uid == person.uid).firstOrNull),
+        );
+        final service = ref.watch(servicesProvider.select((v) => v.value?.byId(group.id)));
+        final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
+        if (now == null || service == null) return const SizedBox.shrink();
+        Future<bool> saved(Future<void> write) => savedOrSaid(context, write);
+
+        return SingleChildScrollView(
+          child: ServiceStaffSection(
+            person: now,
+            service: service,
+            header: now.name,
+            smallGroups: [...smallGroups.where((g) => g.service == service.id)],
+            onDuty: (duty, on) => saved(
+              (on ? ref.churchData.grantDuty : ref.churchData.revokeDuty)(now.uid, service.id, duty),
+            ),
+            onSmallGroup: (g, on) => saved(ref.read(churchWritesProvider).groupMember(now, g.group, member: on).done),
+          ),
+        );
+      },
+    ),
+  ),
+);
 
 /// A service's [part] on a page of its own, from the row on the service's
 /// page (2026-11-23): there each as the page had it before.
@@ -516,61 +522,6 @@ class ServicePartScreen extends ConsumerWidget {
   }
 }
 
-/// 加入同工's list: those who may be added, narrowed by a search; with
-/// [byName], a name nobody in [everyone] has is offered as someone new.
-/// Closes with the [Member] picked, or the name typed.
-class _AddStaffSheet extends StatefulWidget {
-  const _AddStaffSheet({required this.addable, required this.staff, required this.byName});
-
-  final List<Member> addable;
-  final Staff staff;
-  final bool byName;
-
-  @override
-  State<_AddStaffSheet> createState() => _AddStaffSheetState();
-}
-
-class _AddStaffSheetState extends State<_AddStaffSheet> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final typed = _query.trim();
-    final known = widget.staff.hasName(typed);
-    return SafeArea(
-      child: Column(
-        children: [
-          SheetBar(title: l10n.addGroupStaff, actions: const []),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-            child: SearchField(hint: l10n.searchMembers, onChanged: (q) => setState(() => _query = q)),
-          ),
-          Expanded(
-            child: ListView(
-              children: [
-                ListSection(
-                  children: [
-                    for (final m in widget.addable)
-                      if (matchesSearch(m.name, _query)) ListRow(title: m.name, onTap: () => Navigator.pop(context, m)),
-                    if (widget.byName && typed.isNotEmpty && !known)
-                      ListRow(
-                        title: l10n.pickerUseName(typed),
-                        subtitle: l10n.noAccount,
-                        leading: const Icon(Symbols.add_rounded),
-                        onTap: () => Navigator.pop(context, typed),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// One group's page (#82, #94). A service's: its name and weekday, its
 /// 負責人, then a row each opening its 服事項目, 常用特別活動, 小組 (#85),
 /// 同工 (and those who served it without being one) and 人數. A 事工's:
@@ -595,7 +546,8 @@ class GroupScreen extends ConsumerWidget {
     final services = ref.watch(servicesProvider).value;
     final ministries = ref.watch(ministriesProvider).value;
     final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
-    final members = ref.watch(staffProvider).value?.all;
+    final everyone = ref.watch(staffProvider).value;
+    final members = everyone?.all;
     final attendanceOn = ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null));
     final service = switch (group) {
       ServiceGroup(:final id) => services?.byId(id),
@@ -625,7 +577,7 @@ class GroupScreen extends ConsumerWidget {
     final editsSmall = small != null && me.mayEditSmallGroup(small.service, small.service);
     bool isLead(Member m) => m.leadsGroup(group);
     final leaders = [...members.where(isLead)]..sort((a, b) => a.name.compareTo(b.name));
-    final (:staff, addable: _, :candidates) = groupPeople(ref, me, members, group);
+    final (:staff, :addable, :candidates) = groupPeople(ref, me, members, group);
     final serviceSmallGroups = switch (group) {
       ServiceGroup(:final id) => [...smallGroups.where((g) => g.service == id)],
       _ => const <SmallGroupDetails>[],
@@ -773,11 +725,22 @@ class GroupScreen extends ConsumerWidget {
                     value: l10n.groupStaffCount(staff.length),
                     onTap: () => context.push(groupStaffPage(group)),
                   ),
-                  if (candidates.isNotEmpty)
+                  // 加入同工 with them ticked (2026-11-28).
+                  if (candidates.isNotEmpty && group is ServiceGroup && everyone != null)
                     ListRow(
                       title: l10n.groupCandidates(name),
                       value: l10n.groupStaffCount(candidates.length),
-                      onTap: () => context.push(groupStaffPage(group)),
+                      onTap: () => addServiceStaff(
+                        context,
+                        ref,
+                        group,
+                        name,
+                        me: me,
+                        staff: everyone,
+                        addable: addable,
+                        candidates: candidates,
+                        tickServed: true,
+                      ),
                     ),
                   if (attendance != null) ?groupAttendanceRow(context, ref, attendance),
                 ],
@@ -785,8 +748,9 @@ class GroupScreen extends ConsumerWidget {
             )
           else ...[
             if (attendance != null) ?_attendanceSection(context, ref, attendance),
-            // A 小組's, here; a 事工's are those on its duties' lists (#94).
-            if (ministry == null) box(GroupStaffSections(group: group, name: name)),
+            // A 小組's, one row opening them; a 事工's are those on its
+            // duties' lists (#94).
+            if (small != null) box(_smallGroupStaff(context, ref, me, members, small, name, staff)),
           ],
           if (admin && service != null)
             box(
@@ -835,6 +799,77 @@ class GroupScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// A 小組's 同工 as one row (2026-11-27): their names and how many,
+  /// opening them to tick; greyed for who may not move them.
+  Widget _smallGroupStaff(
+    BuildContext context,
+    WidgetRef ref,
+    Member me,
+    List<Member> members,
+    SmallGroupDetails small,
+    String name,
+    List<Member> staff,
+  ) {
+    final l10n = L10n.of(context);
+    final group = small.group;
+    final (staff: _, :addable, candidates: _) = groupPeople(ref, me, members, group);
+    return ListSection(
+      children: [
+        ListRow(
+          title: l10n.groupStaff,
+          subtitle: staff.isEmpty ? null : staff.map((m) => m.name).join(l10n.listSeparator),
+          subtitleLines: 1,
+          value: l10n.groupStaffCount(staff.length),
+          // Opens for who only reads them too: each greyed, nothing to add.
+          onTap: () => _pickSmallGroupStaff(context, ref, me, members, small, name, staff, addable),
+        ),
+      ],
+    );
+  }
+
+  /// Its 同工 ticked first, then its service's others; anyone else this
+  /// lead may add by the search. Saved on 完成, all at once.
+  Future<void> _pickSmallGroupStaff(
+    BuildContext context,
+    WidgetRef ref,
+    Member me,
+    List<Member> members,
+    SmallGroupDetails small,
+    String name,
+    List<Member> staff,
+    List<Member> addable,
+  ) async {
+    final l10n = L10n.of(context);
+    final group = small.group;
+    final service = ServiceGroup(small.service);
+    final serviceName = ref.read(servicesProvider).value?.byId(small.service)?.name;
+    final picked = await pickStaff(
+      context,
+      title: l10n.groupStaffTitle(name),
+      staffHeader: l10n.groupStaffTitle(name),
+      staff: staff,
+      movable: (m) => me.mayMove(m, group),
+      sections: [
+        (
+          header: serviceName == null ? null : l10n.groupStaffTitle(serviceName),
+          people: [
+            for (final m in addable)
+              if (m.isIn(service)) m,
+          ],
+          subtitles: const {},
+        ),
+      ],
+      searched: addable,
+    );
+    if (picked == null || !context.mounted) return;
+    await saveGroupStaff(context, ref, group, name, [
+      for (final m in staff)
+        if (!picked.uids.contains(m.uid) && me.mayMove(m, group)) (who: m, member: false, duties: const []),
+      for (final m in addable)
+        if (picked.uids.contains(m.uid)) (who: m, member: true, duties: const []),
+    ]);
   }
 
   /// Changes [small] to [next], refused once someone else changed it.

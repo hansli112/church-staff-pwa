@@ -19,6 +19,8 @@ import '../core/languages.dart';
 import '../domain/day.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
+import '../domain/roster_news.dart';
+import '../domain/share_changes.dart';
 import '../domain/staff_order.dart';
 import '../domain/swap.dart';
 import 'roster_change.dart';
@@ -218,9 +220,13 @@ abstract interface class ChurchData {
   String get churchId;
 
   // The church's parts that stand on their own, each its own interface.
-  // EchoingChurchData shows none of them early.
+  // Where a part's reads and writes are apart (calendar and
+  // calendarWrites), EchoingChurchData hands on the reads as they are; the
+  // writes it shows at once or counts as saving.
 
   CalendarData get calendar;
+
+  CalendarWrites get calendarWrites;
 
   ChurchLinkData get churchLink;
 
@@ -231,6 +237,8 @@ abstract interface class ChurchData {
   AttendanceData get attendance;
 
   RosterNoteData get rosterNotes;
+
+  ShareSnapshotData get shareSnapshots;
 
   ReadOnceData get readOnce;
 
@@ -244,6 +252,8 @@ abstract interface class ChurchData {
   FamilyData get family;
 
   JoiningData get joining;
+
+  JoiningWrites get joiningWrites;
 
   /// Makes [call] (one of the callables, [ChurchCall]), answering what it
   /// answers. [ChurchCalls] names each.
@@ -319,10 +329,10 @@ abstract interface class ChurchData {
   /// them. No staff order or service change goes with it.
   Future<void> compareAndSetLedDuties(RosterChange change);
 
-  /// Whether changes made in 安排服事 (#90, [RosterChange.via] `plan`) to
-  /// days of [serviceType] still wait for 通知同工: nobody was told of
-  /// them yet. For those who read the member list.
-  Stream<bool> plannedNews(String serviceType);
+  /// The changes made in 安排服事 (#90, [RosterChange.via] `plan`) to days
+  /// of [serviceType] still waiting for 通知同工, one for each person and
+  /// day: nobody was told of them yet. For those who read the member list.
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType);
 
   /// Replaces the whole list of services (adding one, reordering), only
   /// if it is still [before]; otherwise [CloudErrorCode.conflict]. Never
@@ -369,7 +379,7 @@ abstract interface class ChurchData {
   Future<void> uploadLogo(List<int> bytes);
 }
 
-/// 不能服事的日子 (#91).
+/// 不能服事的日子 (#91). Keeping and sending them are [ChurchCall]s.
 abstract interface class UnavailableData {
   /// [uid]'s 不能服事的日子 (#91): their own, or anyone's for whoever
   /// arranges rosters (Member.arrangesRosters).
@@ -379,21 +389,12 @@ abstract interface class UnavailableData {
   /// rosters.
   Stream<Map<String, UnavailableDays>> everyones();
 
-  /// Keeps [days] as the caller's own: no one else writes them. At most
-  /// [Limits.unavailableSpans] stretches, each note at most
-  /// [TextLimits.unavailableNote] characters.
-  Future<void> saveMine(UnavailableDays days);
-
-  /// Keeps that the caller sent theirs now (送出, or 都可以服事): it answers
-  /// what they were asked so far.
-  Future<void> send();
-
-  /// What 通知同工填 asked of the caller, if ever, and when they last sent.
+  /// What 通知同工填 asked of the caller, if ever, and how far they sent.
   Stream<UnavailableAsked?> askedOfMe();
 
-  /// [serviceType]'s last 通知同工填, if ever, with who has sent since: for
-  /// whoever arranges rosters.
-  Stream<UnavailableRound?> round(String serviceType);
+  /// The last month each sent theirs through (the first of it), by uid, of
+  /// those who ever did: for whoever arranges rosters (誰填了).
+  Stream<Map<String, Day>> sentThrough();
 }
 
 /// 找人代／交換 (#92). Asking and answering are [ChurchCall]s.
@@ -443,15 +444,20 @@ abstract interface class ClaimData {
 }
 
 /// How people join: invites, and requests to join (申請加入, #88).
+/// Answering a request is a [ChurchCall]; the rest it changes is
+/// [JoiningWrites].
 abstract interface class JoiningData {
   /// Requests to join (申請加入, #88), answered or not; ones
   /// [JoinRequest.days] old may linger a day. Admins only.
   Stream<List<JoinRequest>> requests();
 
+  Stream<List<Invite>> invites();
+}
+
+/// What [JoiningData] reads, changed.
+abstract interface class JoiningWrites {
   /// Whether someone with the church URL may ask to join (admins).
   Future<void> setTakesRequests(bool on);
-
-  Stream<List<Invite>> invites();
 
   /// A new invite. Members who join with it belong to [zoneTypes].
   Future<Invite> createInvite({required Duration validFor, List<String> zoneTypes = const []});
@@ -463,20 +469,25 @@ abstract interface class JoiningData {
 }
 
 /// The church's Google Calendar (行事曆), proxied by the backend: admins
-/// connect it, calendar editors write, members read.
+/// connect it, calendar editors write ([CalendarWrites]), members read.
 abstract interface class CalendarData {
   Stream<CalendarSettings> settings();
 
+  /// Where an admin connects it: Google then gives the backend the
+  /// connection.
   Future<Uri> authUrl();
 
   Future<List<CalendarChoice>> choices();
 
+  /// Events of [month] (`YYYY-MM`).
+  Future<List<CalendarEvent>> events(String month);
+}
+
+/// The calendar's connection and events, changed.
+abstract interface class CalendarWrites {
   Future<void> select(String calendarId, String calendarName);
 
   Future<void> disconnect();
-
-  /// Events of [month] (`YYYY-MM`).
-  Future<List<CalendarEvent>> events(String month);
 
   /// [previous] is the event before editing, so a move to another month
   /// refreshes both months. The event's roster follows a change of title or
@@ -551,6 +562,18 @@ abstract interface class RosterNoteData {
   /// Keeps [note] as roster [rosterId]'s 備註, for whoever arranges any of
   /// it; an empty one deletes it. Its new files must be [upload]ed first.
   Future<void> save(String rosterId, RosterNote note);
+}
+
+/// 分享成圖片's last picture of each service's month, which the next one
+/// marks what changed since (2026-11-28). For whoever arranges the
+/// service (Member.arranges).
+abstract interface class ShareSnapshotData {
+  /// The picture of [service]'s [month] (its first day) last shared; null
+  /// when none was yet.
+  Future<ShareSnapshot?> last(String service, Day month);
+
+  /// Keeps [month] as the last picture of its month shared: now, by me.
+  Future<void> keep(SharedMonth month);
 }
 
 /// Reading rosters from photos (匯入).
@@ -985,6 +1008,7 @@ class ChurchPreview {
     this.logoUrl,
     this.takesJoinRequests = false,
     this.joinRequest,
+    this.member = false,
   });
 
   final String id;
@@ -996,6 +1020,10 @@ class ChurchPreview {
 
   /// How the signed-in person's request stands; null when they have none.
   final JoinRequestState? joinRequest;
+
+  /// The signed-in person is in this church already: their list of
+  /// churches is behind.
+  final bool member;
 }
 
 /// The result of fetching a content source right after setting it.
@@ -1068,8 +1096,9 @@ abstract interface class CloudApi {
   /// Asks to join [churchId] (申請加入, #88), telling its admins; [note] is
   /// for them. Asking again while waiting changes nothing. An unverified
   /// email is [CloudErrorCode.unverifiedEmail]; a church taking none,
-  /// [CloudReason.requestsClosed].
-  Future<void> requestToJoin(String churchId, {String note = ''});
+  /// [CloudReason.requestsClosed]. True when they are a member already:
+  /// nothing asked, their list of churches was behind.
+  Future<bool> requestToJoin(String churchId, {String note = ''});
 
   /// Takes back the request to join [churchId], if there is one.
   Future<void> withdrawJoinRequest(String churchId);
@@ -1108,7 +1137,8 @@ abstract interface class CloudApi {
   /// framework caught it; [fatal]: nothing caught it; [agent]: the browser's
   /// user agent, as an error can be its engine's; [trail]: the last pages
   /// up and how long before the error each came up; [memory]: how much
-  /// memory the page uses, as an engine can fail once it runs short.
+  /// memory the page uses, as an engine can fail once it runs short;
+  /// [version]: the build running ([webErrorVersion]).
   Future<void> logError({
     required String message,
     required String stack,
@@ -1120,6 +1150,7 @@ abstract interface class CloudApi {
     String? agent,
     String? trail,
     String? memory,
+    String? version,
   });
 }
 
@@ -1128,18 +1159,24 @@ abstract interface class PlatformData {
   /// Null until the backend has published anything.
   Stream<Funding?> funding();
 
-  /// The oldest store builds still allowed to run (`platform/app`). Readable
+  /// The oldest builds still allowed to run (`platform/app`). Readable
   /// signed out too: an old app asks for the update before anything else.
   Stream<MinimumBuilds> minimumBuilds();
 }
 
-/// The lowest build number (pubspec's `+N`) each store app may run; an
-/// older one asks for the update. 0, or unset, lets every build run.
+/// The lowest build each app may run; an older one asks for the update.
+/// 0, or unset, lets every build run.
 class MinimumBuilds {
-  const MinimumBuilds({this.android = 0, this.ios = 0});
+  const MinimumBuilds({this.android = 0, this.ios = 0, this.web = 0});
 
+  /// The store apps': pubspec's build number (`+N`).
   final int android;
   final int ios;
+
+  /// The web app's: when the app/ commit it was built from was made, as
+  /// `yyyyMMddHHmm` in UTC+8 (`202611291030`; `APP_BUILT`, put in by
+  /// scripts/deploy.sh). Release IDs are content hashes, which do not order.
+  final int web;
 }
 
 /// Transport hints, not authorization or proof that a cached snapshot is

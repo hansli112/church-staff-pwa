@@ -1,19 +1,20 @@
 ---
 title: Leads: add team members and arrange the serving you lead
 date: 2026-10-31
-description: Once you’re assigned as a service or ministry lead, here’s how to find the page for what you lead, add team members, and arrange the serving you’re in charge of.
+description: Once you’re assigned as a service, ministry or role lead, here’s how to find the page for what you lead, add team members, and arrange the serving you’re in charge of.
 ---
 
-At many churches, one person doesn’t schedule everything. The Youth Service has its own lead, and the worship team and sound team each schedule their own people. In Martha, sit, leads arrange their own serving, without going through an admin every time.
+At many churches, one person doesn’t schedule everything. The Youth Service has its own lead, and someone else schedules Piano or Sound. In Martha, sit, leads arrange their own serving, without going through an admin every time.
 
 ## Who’s a lead
 
-An admin assigns leads. There are two kinds:
+An admin assigns leads. There are three kinds:
 
 - **Service lead:** Arranges a service’s whole schedule, like the Youth Service lead.
-- **Ministry lead:** Arranges only the roles linked to their ministry. For example, the worship team lead schedules Worship Leader, Piano, and Drums. The other roles still show, but they can’t be changed.
+- **Role lead:** Arranges just one role in one service, like Piano in Sunday Service. The other roles still show, but they can’t be changed.
+- **Ministry lead:** Adds and edits the ministry’s events on the Calendar, and arranges their schedules. For example, the decorating team lead.
 
-An admin goes to **Settings** → **Services & ministries**, opens a service or ministry, and taps **Assign a lead**. To have someone arrange just one role, such as Piano, open the service’s **Roles**, tap that role, then tap **Assign a lead**. A service or ministry can have several leads, all with the same permissions.
+An admin goes to **Settings** → **Services & ministries**, opens a service or ministry, and taps **Assign a lead**. For a role lead, open the service’s **Roles**, tap that role, then tap **Assign a lead**. Each can have several leads, all with the same permissions.
 
 ## Start with “Get started”
 
@@ -22,24 +23,21 @@ Once you’re assigned, a **Get started** card for your role shows up at the top
 1. **Add team members:** Add the people who serve with you.
 2. **Arrange the schedule:** Schedule the serving you lead.
 
-Each one disappears once it’s done. If you’d rather not see the card, tap **Don’t show again**.
+A role lead only has the second. Each one disappears once it’s done. If you’d rather not see the card, tap **Don’t show again**.
 
 ## Add team members
 
-Go to **Settings** → **I lead** and tap the service or ministry you lead to open its page:
+This is for service leads. Go to **Settings** → **I lead** and tap the service you lead to open its page:
 
-- On a ministry’s page, tap **Add team members** under **Team members**. On a service’s page, tap **Team members** first, then **Add team members**. Pick people from the whole church list, and tap to add them.
+- Tap **Team members**, then **Add team members**. Tick people on the whole church list, then tap **Done** to add them.
 - When someone stops serving, tap **Remove** next to their name. Tapped it by mistake? Tap **Undo** to bring them back.
-- People who came to help and have served here but aren’t team members yet are listed under **Served with Youth Service, not on the team yet**. Tap **Add to team** to add them.
+- If people who came to help have served here but aren’t team members yet, a row **Served with Youth Service, not on the team yet** shows under **Add team members**. Tap it to open **Add team members** with them already ticked, then tap **Done** to add them.
 
-![The list for adding team members: tap someone to add them](shot:addStaff-still)
+![A small group’s team: tick the people to add, then tap Done](shot:addStaff-still)
 
-The picture shows a small group’s page. Service and ministry pages work the same way.
+The picture shows a small group’s page. A service’s page works the same way.
 
-Once they’re added:
-
-- **A service’s team members** can see that service’s schedule, and they show up in the list when you pick people.
-- **A ministry’s team members** can see the ministry’s events when they choose **Related to me** in the Calendar.
+Once they’re added, they can see that service’s schedule, and they show up in the list when you pick people.
 
 ## Arrange serving
 
@@ -49,10 +47,12 @@ Go to **Schedule** and tap **Arrange serving** at the top right. It puts several
 
 For how to arrange and swap, see [Arrange serving: several weeks at once, drag to swap](/en/blog/plan-weeks/).
 
+Ministry leads tap an event on the Calendar, then **Arrange serving**.
+
 ## What leads can’t do
 
 For these, you’ll still need an admin:
 
 - Give team members a church role, or remove someone who has one (such as another lead).
 - Change service settings, like adding a role or changing which days you have services.
-- Ministry leads can’t change occasions or reorder the list of people to pick from.
+- Role leads can’t change occasions or reorder the list of people to pick from.

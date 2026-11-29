@@ -64,4 +64,25 @@ class ChurchGroups {
     for (final g in _smallGroups)
       if (me.leadSmallGroups.contains(g.id)) (group: g.group, name: g.name),
   ];
+
+  /// Whose [me] may make an event (#84), in order: the church's (null)
+  /// first for admins and 行政, then each of [all] whose events they write.
+  List<NamedGroup?> eventGroupsOf(Member me) => [
+    if (me.mayWriteEvent(null, '')) null,
+    for (final g in all)
+      if (me.mayWriteEvent(null, g.group.key)) g,
+  ];
 }
+
+/// Whose a new event is without asking (#84), of [keys] (whose it may be,
+/// [ChurchGroup.key], null the church's): [from]'s when it is one of them,
+/// made from that group's page; the church's for admins and 行政 (it among
+/// [keys]), changed in 屬於 if need be, since only they change the church's
+/// events; or the only one. Null when 新增活動 asks first, a 負責人 having
+/// more to pick from, or with none (nothing to make).
+({String? key})? newEventGroup(List<String?> keys, {String? from}) => switch (keys) {
+  _ when from != null && keys.contains(from) => (key: from),
+  _ when keys.contains(null) => (key: null),
+  [final only] => (key: only),
+  _ => null,
+};

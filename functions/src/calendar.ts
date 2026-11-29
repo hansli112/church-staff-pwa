@@ -6,7 +6,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { isEventGroup, powersOf } from './powers.js';
-import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
+import { cancelWithEvent, followEdit, followSeriesGroup, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
 import { seal, unseal } from './sealing.js';
 import { notify, type WebhookDeps } from './webhook.js';
 import { dateKeyIn, instantOf, instantOfTime, LOCAL_TIME, localIso, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
@@ -528,15 +528,39 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
       ...(e.colorId !== undefined ? { colorId: e.colorId } : {}),
     }));
     // A day of a recurring event given to another group: the series goes
-    // with it (重複活動照系列存), so its other days are that group's too.
+    // with it (重複活動照系列存), so its other days not changed on their
+    // own are that group's too, when the caller may also write the series
+    // as Google has it. Otherwise only this day is given: the series and
+    // its other days are someone else's.
     const series = saved.recurringEventId;
+    let seriesMoved = false;
     if (series && group !== undefined && group !== (before?.group ?? '')) {
-      await deps.google.setGroup(token, calendarId, series, group);
+      // The day is saved: not finding out whose the series is leaves it.
+      const whole = await deps.google.get(token, calendarId, series).catch((err: unknown) => {
+        console.error(`event ${churchId}/${series}: series not read, only the day given`, loggable(err));
+        return null;
+      });
+      const seriesGroup = whole && !whole.cancelled ? (whole.group ?? '') : null;
+      if (seriesGroup !== null && seriesGroup !== group && me.powers.mayWriteEvent(seriesGroup, group)) {
+        await deps.google.setGroup(token, calendarId, series, group);
+        seriesMoved = true;
+      }
     }
     result = inZone(saved, timeZone);
     spans.push(span(e));
     if (typeof e.id === 'string') {
       await rosterStep(`follow ${churchId}/ev_${e.id}`, () => followEdit(deps, churchId, timeZone, saved, me.caller.uid));
+    }
+    // The rosters of the series' other days, now rather than at the next
+    // sync: until then the group it went from would still arrange them,
+    // and the group it went to could not.
+    if (series && seriesMoved) {
+      const groupIn = async (id: string) => {
+        const day = await deps.google.get(token, calendarId, id);
+        return day && !day.cancelled ? (day.group ?? '') : null;
+      };
+      await rosterStep(`follow series ${churchId}/${series}`, () =>
+        followSeriesGroup(deps, churchId, timeZone, calendarId, series, groupIn));
     }
     const restore = input.restoreRosterOf;
     if (typeof restore === 'string') {

@@ -12,7 +12,8 @@ In Martha, sit, what someone can do depends on their **Church role**. Most team 
 - **Pastor:** When you give it, you pick **Pastor of**. Pick **Whole church**, and they’re the same as an admin. Pick services, and they’re a lead of those services.
 - **Office:** Arranges every schedule, for services and events, edits every event on the Calendar, and sees all attendance. They can also change the name, services, roles and small groups of any team member who isn’t an admin. They can’t give church roles, remove team members, or change settings.
 - **Service lead:** Arranges that service’s schedule, changes who is on the lists for its roles, adds and removes its team members, and can add small groups to it.
-- **Ministry lead:** Arranges only the roles linked to their ministry. For example, the worship team lead arranges Worship Leader, Piano, and Drums, and can change who is on those lists.
+- **Ministry lead:** Adds and edits the ministry’s events on the Calendar, and arranges their schedules. For example, the decorating team lead.
+- **Role lead:** Arranges just one role in one service, like Photography in Sunday Service, and can change who is on its list. They can’t arrange events.
 - **Small group leader:** Adds and removes the group’s team members, sets when it meets, and fills in attendance.
 
 Admin, Pastor and Office are given on a team member’s page. Leads and small group leaders are assigned on the page of what they lead.
@@ -29,18 +30,18 @@ Admin, Pastor and Office are given on a team member’s page. Leads and small gr
 
 - **Service lead:** Go to **Settings** → **Services & ministries**, open the service, and under **Leads**, tap **Assign a lead**.
 - **Ministry lead:** Open the ministry’s page and tap **Assign a lead** there too.
-- **From a role:** On a service’s page, tap **Roles**, then a role, like Slides. At the top, under **Leads**, tap **Assign a lead**. If the role isn’t in a ministry yet, a ministry called Slides is made with just that role, and the person you pick becomes its lead. If the role is already in a ministry, like the worship team, the person you pick becomes a lead of the worship team.
-- **Small group leader:** Open the small group’s page, tap **Small group leader**, and pick a team member. A small group has one leader. A service’s leads and pastors can also assign the leaders of its small groups.
+- **Role lead:** On a service’s page, tap **Roles**, then a role, like Slides. At the top, under **Leads**, tap **Assign a lead**. They arrange Slides in that service only. Slides in another service needs its own lead.
+- **Small group leader:** Open the small group’s page, tap **Assign a leader** under **Small group leader**, and pick a team member. For more than one, tap **Add another leader**. A service’s leads and pastors can also assign the leaders of its small groups.
 
 ![The Slides page: under Leads, tap Assign a lead](shot:roles-duty-lead)
 
-A service or ministry can have several leads, all with the same permissions: tap **Add another lead**. For what they do once assigned, see [Leads: add team members and arrange the serving you lead](/en/blog/for-leads/) and [Small group leaders: set when you meet and fill in attendance](/en/blog/small-groups/).
+A service, ministry or role can have several leads, all with the same permissions: tap **Add another lead**. For what they do once assigned, see [Leads: add team members and arrange the serving you lead](/en/blog/for-leads/) and [Small group leaders: set when you meet and fill in attendance](/en/blog/small-groups/).
 
 ## Take a role away
 
 - On a team member’s page, under **Church role**, tap **Remove** next to it. Leads and small group leaders are listed here too, and can be removed the same way.
-- On a service’s or ministry’s page, tap **Remove** next to a lead. For anyone marked **Pastor** there, change it on their team member page.
-- For a small group leader, tap **Small group leader** on the group’s page, then **Unassign**.
+- On a service’s, ministry’s or role’s page, tap **Remove** next to a lead. For anyone marked **Pastor** there, change it on their team member page.
+- On a small group’s page, tap **Remove** next to a leader.
 
 Tapped it by mistake? Tap **Undo** to bring it back.
 

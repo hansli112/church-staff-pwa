@@ -158,7 +158,7 @@ Widget? nearLimitCounter(
   );
 }
 
-/// A small action beside a row's text, e.g. 加為同工: neutral, since the
+/// A small action beside a row's text, e.g. 移出: neutral, since the
 /// accent is for a page's main action and for state. [semanticsLabel] is
 /// read out instead of [label] when the label alone does not say whom it
 /// acts on.
@@ -487,6 +487,7 @@ class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
     required this.title,
+    this.titleParts,
     this.subtitle,
     this.leading,
     this.trailing,
@@ -500,9 +501,14 @@ class ListRow extends StatelessWidget {
     this.subtitleLines,
     this.subtitleAlert = false,
     this.subtitleAction = false,
+    this.note,
   });
 
   final String title;
+
+  /// Shown in place of [title], which screen readers still read: a title
+  /// laid out in parts that line up with the rows around it.
+  final Widget? titleParts;
   final String? subtitle;
 
   /// [subtitle] in the destructive color: something on the row to fix.
@@ -515,6 +521,10 @@ class ListRow extends StatelessWidget {
   /// At most this many lines of [subtitle], the rest cut with an
   /// ellipsis: a long address in a list, whole on the page it opens.
   final int? subtitleLines;
+
+  /// Under [subtitle], on lines of its own as written, at most 2 of them,
+  /// the rest cut with an ellipsis: a note, whole where the row opens.
+  final String? note;
   final Widget? leading;
   final Widget? trailing;
 
@@ -535,9 +545,12 @@ class ListRow extends StatelessWidget {
   /// such as a meeting that did not happen.
   final bool dimmed;
 
-  /// Non-null makes this a choice row: a check mark when true, and never a
-  /// disclosure chevron, since choosing does not open another page.
+  /// Non-null makes this a choice row: a check mark when true, its place
+  /// kept when false so the rows' values line up, and never a disclosure
+  /// chevron, since choosing does not open another page.
   final bool? selected;
+
+  static const double _checkSize = 22;
 
   static bool _fitsOneLine(BuildContext context, String text, TextStyle style, TextScaler textScaler, double width) {
     final painter = TextPainter(
@@ -560,6 +573,15 @@ class ListRow extends StatelessWidget {
     final showChevron = chevron ?? (onTap != null && trailing == null && selected == null && !destructive && !tinted);
     final textScaler = MediaQuery.textScalerOf(context);
     final valueStyle = AppText.body.copyWith(color: c.secondaryLabel);
+    final titleStyle = AppText.body.copyWith(
+      color: destructive
+          ? c.destructive
+          : tinted
+          ? c.accent
+          : dimmed
+          ? c.secondaryLabel
+          : c.label,
+    );
     final subtitleStyle = AppText.subheadline.copyWith(
       color: subtitleAlert
           ? c.destructive
@@ -603,19 +625,15 @@ class ListRow extends StatelessWidget {
                       children: [
                         // Balanced: when a row's text takes two lines, they
                         // break at a phrase, not one word short.
-                        BalancedText(
-                          title,
-                          textAlign: TextAlign.start,
-                          style: AppText.body.copyWith(
-                            color: destructive
-                                ? c.destructive
-                                : tinted
-                                ? c.accent
-                                : dimmed
-                                ? c.secondaryLabel
-                                : c.label,
-                          ),
-                        ),
+                        if (titleParts case final parts?)
+                          Semantics(
+                            label: title,
+                            child: ExcludeSemantics(
+                              child: DefaultTextStyle.merge(style: titleStyle, child: parts),
+                            ),
+                          )
+                        else
+                          BalancedText(title, textAlign: TextAlign.start, style: titleStyle),
                         if (stacked)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -649,6 +667,11 @@ class ListRow extends StatelessWidget {
                                     style: subtitleStyle,
                                   ),
                           ),
+                        if (note != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: subtitleStyle),
+                          ),
                       ],
                     ),
                   ),
@@ -665,15 +688,17 @@ class ListRow extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(start: Space.s),
                       child: trailing!,
                     ),
-                  if (selected == true)
+                  if (selected case final ticked?)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(start: Space.s),
-                      child: Icon(
-                        Symbols.check_rounded,
-                        color: c.accent,
-                        size: 22,
-                        semanticLabel: L10n.of(context).selected,
-                      ),
+                      child: ticked
+                          ? Icon(
+                              Symbols.check_rounded,
+                              color: c.accent,
+                              size: _checkSize,
+                              semanticLabel: L10n.of(context).selected,
+                            )
+                          : const SizedBox(width: _checkSize),
                     ),
                   if (showChevron)
                     Padding(
@@ -864,18 +889,7 @@ class MenuRow<T extends Object> extends StatelessWidget {
   final ValueChanged<T> onPicked;
 
   Future<void> _open(BuildContext context) async {
-    final picked = await showAppSheet<T>(
-      context,
-      expand: options.length > _listSheetFits,
-      builder: (context) => _ListSheet(
-        title: title,
-        rows: ListSection(
-          children: [
-            for (final o in options) ListRow(title: label(o), chevron: false, onTap: () => Navigator.pop(context, o)),
-          ],
-        ),
-      ),
-    );
+    final picked = await pickOne(context, title: title, options: options, label: label);
     if (picked != null) onPicked(picked);
   }
 
@@ -883,6 +897,28 @@ class MenuRow<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) =>
       ListRow(title: title, leading: leading, chevron: false, onTap: () => _open(context));
 }
+
+/// Asks for one of [options] in a sheet under [title], a pick closing it;
+/// null when closed without one. With [opens], each has a chevron: what
+/// is picked opens next, as 新增活動's form after its group.
+Future<T?> pickOne<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required List<T> options,
+  required String Function(T option) label,
+  bool opens = false,
+}) => showAppSheet<T>(
+  context,
+  expand: options.length > _listSheetFits,
+  builder: (context) => _ListSheet(
+    title: title,
+    rows: ListSection(
+      children: [
+        for (final o in options) ListRow(title: label(o), chevron: opens, onTap: () => Navigator.pop(context, o)),
+      ],
+    ),
+  ),
+);
 
 /// Options a list sheet shows without being as tall as a sheet gets.
 const _listSheetFits = 8;
@@ -1326,6 +1362,11 @@ Widget _dialogAction(
 /// [expand] makes it as tall as a sheet gets; others are as tall as their
 /// content, up to that, so the page behind still shows above every sheet.
 /// A sheet with a form says so with [UnsavedChanges].
+/// How many [showAppSheet] sheets are open: a new web version is neither
+/// offered nor applied under one (lib/state/app_update.dart), which may hold
+/// something typed or picked and not saved yet.
+final openAppSheets = ValueNotifier<int>(0);
+
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -1350,6 +1391,7 @@ Future<T?> showAppSheet<T>(
   if (guard != null) {
     unawaited(below.push(guard));
   }
+  openAppSheets.value++;
   try {
     // As showModalBottomSheet has it, with a route that can ask.
     return await navigator.push(
@@ -1395,6 +1437,7 @@ Future<T?> showAppSheet<T>(
       ),
     );
   } finally {
+    openAppSheets.value--;
     // The guard goes with the sheet, however the sheet was closed.
     if (guard != null && below.mounted && guard.isActive) {
       below.removeRoute(guard);

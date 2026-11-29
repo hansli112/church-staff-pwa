@@ -9,6 +9,7 @@ import '../domain/church_link.dart';
 import '../domain/day.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
+import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
 import '../domain/staff.dart';
 import '../domain/staff_order.dart';
@@ -272,14 +273,14 @@ final savedRostersProvider = StreamProvider<List<Roster>>((ref) {
   final out = StreamController<List<Roster>>();
   List<Roster>? last;
   void emit() {
-    if (last case final saved?) out.add(withDraft(saved, ref.read(planDraftProvider)));
+    if (last case final saved?) out.add(withDraft(saved, ref.read(planDraftProvider).days));
   }
 
   final sub = stored.listen((saved) {
     last = saved;
     emit();
   }, onError: out.addError);
-  ref.listen(planDraftProvider, (_, _) => emit());
+  ref.listen(planDraftProvider.select((d) => d.days), (_, _) => emit());
   ref.onDispose(() {
     sub.cancel();
     out.close();
@@ -373,12 +374,13 @@ final staffOrderProvider = StreamProvider.family<StaffOrder, String>(
   (ref, serviceType) => openChurch(ref).staffOrder(serviceType),
 );
 
-/// Whether changes made in 安排服事 to [serviceType]'s days wait for
-/// 通知同工 (#90). Only for those who read the member list.
-final plannedNewsProvider = StreamProvider.autoDispose.family<bool, String>((ref, serviceType) {
+/// The changes made in 安排服事 to [serviceType]'s days that wait for
+/// 通知同工 (#90), a person and day each. Only for those who read the
+/// member list.
+final plannedWaitingProvider = StreamProvider.autoDispose.family<List<PlannedWait>, String>((ref, serviceType) {
   final canRead = ref.watch(meProvider.select((m) => m.value?.readsMembers ?? false));
-  if (!canRead) return Stream.value(false);
-  return openChurch(ref).plannedNews(serviceType);
+  if (!canRead) return Stream.value(const []);
+  return openChurch(ref).plannedWaiting(serviceType);
 });
 
 /// Whether I arrange any roster, and so see everyone's 不能服事的日子 (#91).
@@ -393,17 +395,42 @@ final myUnavailableDaysProvider = StreamProvider<UnavailableDays>((ref) {
   return openChurch(ref).unavailable.of(uid);
 });
 
-/// What 通知同工填 (#91) asked of me, if ever, and when I last sent mine.
+/// What 通知同工填 (#91) asked of me, if ever, and how far I sent mine.
 final unavailableAskedProvider = StreamProvider<UnavailableAsked?>((ref) {
   if (ref.watch(uidProvider) == null) return Stream.value(null);
   return openChurch(ref).unavailable.askedOfMe();
 });
 
-/// [serviceType]'s last 通知同工填 (#91), with who has sent since. Only for
-/// those who arrange rosters.
-final unavailableRoundProvider = StreamProvider.autoDispose.family<UnavailableRound?, String>((ref, serviceType) {
-  if (!ref.watch(_arrangesRostersProvider)) return Stream.value(null);
-  return openChurch(ref).unavailable.round(serviceType);
+/// The last month each sent their 不能服事的日子 through (#91), by uid: 誰填了.
+/// Only for those who arrange rosters; nobody's for others.
+final unavailableSentThroughProvider = StreamProvider.autoDispose<Map<String, Day>>((ref) {
+  if (!ref.watch(_arrangesRostersProvider)) return Stream.value(const {});
+  return openChurch(ref).unavailable.sentThrough();
+});
+
+/// 通知同工填 (#91) for a service: whom it asks ([asked], askedToFill) and
+/// how far each sent theirs ([through], by uid).
+class FillAsk {
+  const FillAsk({this.asked = const [], this.through = const {}});
+
+  final List<Member> asked;
+  final Map<String, Day> through;
+
+  /// 誰填了 for the months [from] to [to].
+  UnavailableFill between(Day from, Day to) => whoFilled(asked, through, from: from, to: to);
+}
+
+/// 通知同工填 (#91) for [serviceType] now: whom it asks, by what I arrange,
+/// and how far each sent theirs.
+final fillAskProvider = Provider.autoDispose.family<FillAsk, String>((ref, serviceType) {
+  final me = ref.watch(meProvider).value;
+  final through = ref.watch(unavailableSentThroughProvider).value ?? const <String, Day>{};
+  if (me == null) return FillAsk(through: through);
+  final members = ref.watch(membersProvider).value ?? const <Member>[];
+  return FillAsk(
+    asked: askedToFill(members, serviceType, ref.watch(arrangesProvider(serviceType)), me.uid),
+    through: through,
+  );
 });
 
 /// Everyone's 不能服事的日子 (#91), by uid. Only for those who arrange
@@ -637,6 +664,8 @@ final appStageProvider = Provider<AppStage>((ref) {
   // account's are still coming in. Welcome flashed on a first sign-in.
   if (memberships.isLoading && !memberships.hasError && memberships.value!.isEmpty) return AppStage.loading;
   if (memberships.value!.isEmpty) return AppStage.noChurch;
+  // Which of them to open is still being worked out (currentChurchIdProvider).
+  if (ref.watch(currentChurchIdProvider) == null) return AppStage.loading;
   final church = ref.watch(churchProvider);
   // Still coming in, and holding the null from before there was a church.
   if (church.isLoading && !church.hasError && church.value == null) return AppStage.loading;

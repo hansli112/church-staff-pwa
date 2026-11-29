@@ -479,6 +479,12 @@ class L10nKo extends L10n {
   String get pickerSearchHintGroups => '멤버나 소그룹 검색';
 
   @override
+  String get pickerSearchAddHint => '멤버 검색 또는 추가';
+
+  @override
+  String get pickerSearchAddHintGroups => '멤버나 소그룹 검색 또는 추가';
+
+  @override
   String pickerTakeOff(String name) {
     return '$name 님을 목록에서 빼기';
   }
@@ -809,14 +815,6 @@ class L10nKo extends L10n {
   @override
   String groupCandidateServed(String duty, int count) {
     return '$duty $count회';
-  }
-
-  @override
-  String get addAsStaff => '멤버로 추가';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '$name을(를) $group 멤버로 추가';
   }
 
   @override
@@ -1491,6 +1489,9 @@ class L10nKo extends L10n {
 
   @override
   String get calNewEvent => '새 행사';
+
+  @override
+  String get calNewEventGroup => '어느 그룹에 추가할까요?';
 
   @override
   String get calEditEvent => '행사 편집';
@@ -2601,13 +2602,19 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => '이 버전은 너무 오래되었어요. 새로고침하면 계속 사용할 수 있어요.';
+
+  @override
+  String get updateRequiredWebReload => '새로고침';
+
+  @override
   String get appUpdateCheck => '업데이트 확인';
 
   @override
   String get appUpdateChecking => '확인 중…';
 
   @override
-  String get appUpdateApply => '업데이트 후 다시 열기';
+  String get appUpdateApply => '새로고침';
 
   @override
   String get appUpdateApplying => '업데이트 중…';
@@ -2632,9 +2639,6 @@ class L10nKo extends L10n {
 
   @override
   String get appUpdateScopeChanged => '계정이나 교회가 바뀌었어요. 업데이트를 다시 확인해 주세요.';
-
-  @override
-  String get appUpdateBackToMe => '‘업데이트 후 다시 열기’를 한 번 더 눌러 주세요';
 
   @override
   String get appUpdateCheckFirst => '먼저 업데이트를 확인해 주세요';
@@ -3345,7 +3349,12 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get planNotYetTold => '여기서 배정되거나 빠진 사람에게 아직 알리지 않았어요';
+  String planNotifyAsk(int count) {
+    return '$count명에게 알릴까요?';
+  }
+
+  @override
+  String get planNotNow => '나중에';
 
   @override
   String get planNotifyNow => '알리기';
@@ -3484,6 +3493,19 @@ class L10nKo extends L10n {
   String get unavailableServingFooter => '봉사를 배정하는 사람에게 이날은 안 된다고 보여요';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$day에 봉사가 있어요\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => '이날 안 되면 먼저 대신할 사람을 찾거나 교환해 주세요.';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day, 봉사: $duties';
+  }
+
+  @override
   String get pickerUnavailable => '이날은 안 돼요';
 
   @override
@@ -3505,6 +3527,21 @@ class L10nKo extends L10n {
   @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
+  }
+
+  @override
+  String rosterImageChanges(String date, int count) {
+    return '$date 공유 후 $count곳 변경';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$date 공유 후 업데이트';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '$date 공유 후 변경 표시';
   }
 
   @override
@@ -3585,11 +3622,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$date 요청';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '아직 안 함 · $count명';
   }
@@ -3602,6 +3634,16 @@ class L10nKo extends L10n {
   @override
   String planAskDaysOff(String days) {
     return '$days 불가';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '$month까지 입력';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '$month까지 입력 · $days 불가';
   }
 
   @override

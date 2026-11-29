@@ -40,3 +40,14 @@ Future<String> calendarFilterShown(WidgetTester tester) async {
   await settle(tester);
   return (ticked.child! as Text).data!;
 }
+
+/// Taps the calendar's 「+」 and, asked whose the new event is (a 負責人 of
+/// more than one group), picks [group].
+Future<void> openNewEvent(WidgetTester tester, {String group = '全教會'}) async {
+  await tester.tap(find.byTooltip('新增活動'));
+  await settle(tester);
+  if (find.text('新增到哪個群組？').evaluate().isNotEmpty) {
+    await tester.tap(find.text(group).last);
+    await settle(tester);
+  }
+}

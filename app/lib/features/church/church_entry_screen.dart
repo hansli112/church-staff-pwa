@@ -85,12 +85,42 @@ class _NotMemberState extends ConsumerState<_NotMember> {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// The memberships were read anew once already for this church.
+  bool _reread = false;
+
   @override
   void initState() {
     super.initState();
     // Back in the app, how the request stands may have changed: turned down
     // meanwhile. Being let in shows through the memberships.
     _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(churchPreviewProvider(widget.churchId)));
+    // A member already, by the backend: this phone's list of churches is
+    // behind (an offline copy, a listener that stopped). Read anew, it
+    // takes them in (the listener in build, or the router). Once: should
+    // the list still lack it, the page stays as it is.
+    ref.listenManual(churchPreviewProvider(widget.churchId), (_, next) {
+      if (next.value?.member != true || _reread) return;
+      _reread = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rereadOnceShown());
+    }, fireImmediately: true);
+  }
+
+  /// Reads the memberships anew once this page has come in: going on while
+  /// it still fades in put the tabs on screen twice.
+  void _rereadOnceShown() {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.isCompleted) {
+      ref.invalidate(membershipsProvider);
+      return;
+    }
+    void shown(AnimationStatus status) {
+      if (!status.isCompleted) return;
+      animation.removeStatusListener(shown);
+      if (mounted) ref.invalidate(membershipsProvider);
+    }
+
+    animation.addStatusListener(shown);
   }
 
   @override
@@ -113,33 +143,38 @@ class _NotMemberState extends ConsumerState<_NotMember> {
       optional: true,
     );
     if (note == null || !mounted) return;
-    await _run(
-      () async {
-        await saveJoiningName(ref, name);
-        await ref.read(backendProvider).cloud.requestToJoin(widget.churchId, note: note);
-        ref.read(telemetryProvider).logEvent('join_request');
-        ref.read(askedToJoinProvider.notifier).add(widget.churchId);
-      },
-      done: l10n.joinRequestSent,
-    );
+    await _run(() async {
+      await saveJoiningName(ref, name);
+      // In already: this phone's list of churches was behind. Read anew,
+      // it takes them in (the listener in build, or the router).
+      if (await ref.read(backendProvider).cloud.requestToJoin(widget.churchId, note: note)) {
+        ref.invalidate(membershipsProvider);
+        return null;
+      }
+      ref.read(telemetryProvider).logEvent('join_request');
+      ref.read(askedToJoinProvider.notifier).add(widget.churchId);
+      return l10n.joinRequestSent;
+    });
   }
 
-  Future<void> _withdraw() => _run(
-    () async {
+  Future<void> _withdraw() {
+    final done = L10n.of(context).joinRequestWithdrawn;
+    return _run(() async {
       await ref.read(backendProvider).cloud.withdrawJoinRequest(widget.churchId);
       ref.read(askedToJoinProvider.notifier).remove(widget.churchId);
-    },
-    done: L10n.of(context).joinRequestWithdrawn,
-  );
+      return done;
+    });
+  }
 
-  Future<void> _run(Future<void> Function() action, {required String done}) async {
+  /// Runs [action], then says what it returns, if anything.
+  Future<void> _run(Future<String?> Function() action) async {
     if (_busy) return;
     final l10n = L10n.of(context);
     setState(() => _busy = true);
     try {
-      await action();
+      final done = await action();
       ref.invalidate(churchPreviewProvider(widget.churchId));
-      if (mounted) showToast(context, done);
+      if (mounted && done != null) showToast(context, done);
     } catch (e) {
       if (!mounted) return;
       final unverified = e is CloudException && e.code == CloudErrorCode.unverifiedEmail;

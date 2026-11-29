@@ -300,6 +300,7 @@ describe('churchPreview', () => {
       logoPath: '/c/Grace/icons/17/logo.png',
       takesJoinRequests: true,
       joinRequest: null,
+      member: false,
     });
     await seedChurch('Plain', {});
     assert.equal((await churchPreview(deps, caller('x'), { churchId: 'Plain' })).logoPath, null);

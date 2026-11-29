@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -242,13 +243,62 @@ void main() {
     b.members['grace']!['editor'] = editor.withIdentities(const [ServiceLead('youth')]);
     await pumpApp(tester, b);
     await go(tester, '/me/groups/service/youth');
-    // Said on the service's page; added on its 同工's.
+    // Said on the service's page, opening 加入同工 with them ticked.
     expect(findShown('排過青年崇拜的服事，還不是同工'), findsOneWidget);
-    await tapText(tester, '1 人');
-    await tapText(tester, '加為同工');
+    await tester.tap(findShown('排過青年崇拜的服事，還不是同工'));
+    await settle(tester);
+    expect(find.text('加入同工'), findsOneWidget);
+    expect(tester.widget<ListRow>(find.widgetWithText(ListRow, 'John Chen')).selected, isTrue);
+    expect(b.members['grace']!['john']!.zoneTypes, isEmpty, reason: 'saved on 完成');
+    await tapText(tester, '完成');
     final added = b.members['grace']!['john']!;
     expect(added.zoneTypes, ['youth']);
     expect(added.serves('youth', '司會'), isTrue);
+  });
+
+  testWidgets('who served a service without being its 同工 is one row on its 同工, opening 加入同工 with them ticked', (
+    tester,
+  ) async {
+    final b = seededChurch(as: editor);
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 18),
+      duties: const [
+        Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    b.addMember('grace', const Member(uid: 'amy', name: '王小美'));
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday/staff');
+    expect(find.text('John Chen'), findsNothing, reason: 'not listed on the page');
+    expect(find.text('加為同工'), findsNothing);
+    expect(find.text('1 人'), findsOneWidget);
+    await tester.tap(findShown('排過主日崇拜的服事，還不是同工'));
+    await settle(tester);
+    expect(tester.widget<ListRow>(find.widgetWithText(ListRow, 'John Chen')).selected, isTrue);
+    expect(tester.widget<ListRow>(find.widgetWithText(ListRow, '王小美')).selected, isFalse);
+    await tapText(tester, '王小美');
+    await tapText(tester, '完成');
+    expect(b.members['grace']!['john']!.serves('sunday', '招待'), isTrue);
+    expect(b.members['grace']!['amy']!.zoneTypes, ['sunday']);
+  });
+
+  testWidgets('加入同工 opened with who served it ticked closes without asking when nothing changed', (tester) async {
+    final b = seededChurch(as: editor);
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 18),
+      duties: const [
+        Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday/staff');
+    await tester.tap(findShown('排過主日崇拜的服事，還不是同工'));
+    await settle(tester);
+    await tapText(tester, '取消');
+    expect(find.text('John Chen'), findsNothing, reason: 'closed at once');
+    expect(b.members['grace']!['john']!.zoneTypes, isEmpty);
   });
 
   testWidgets("a service's page counts its 同工; their own page has 加入同工 first, and a search", (tester) async {
@@ -300,6 +350,7 @@ void main() {
     await tapText(tester, '3 人');
     await tapText(tester, '加入同工');
     await tapText(tester, 'John Chen');
+    await tapText(tester, '完成');
     expect(b.members['grace']!['john']!.zoneTypes, ['sunday']);
     await tapText(tester, '服事項目');
     await tapText(tester, '招待');
@@ -491,5 +542,124 @@ void main() {
     await go(tester, '/me/groups/small/joy');
     expect(find.text('主日崇拜的小組'), findsOneWidget);
     expect(find.text('屬於'), findsNothing);
+  });
+  testWidgets("a 小組's 同工 are one row on its page, their names and how many, opening them to tick", (tester) async {
+    final b = seededChurch();
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    b.members['grace']!['mei'] = staffMei.copyWith(smallGroups: {'joy'});
+    b.members['grace']!['hao'] = staffHao.copyWith(smallGroups: {'joy'});
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/small/joy');
+    expect(find.text('移出'), findsNothing, reason: 'not listed on the page');
+    expect(find.text('李美玉、陳志豪'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('2 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '2 人');
+    // Its 同工 ticked first; then its service's others; anyone else searched.
+    expect(find.text('喜樂小組的同工'), findsWidgets);
+    expect(tester.widget<ListRow>(find.widgetWithText(ListRow, '李美玉')).selected, isTrue);
+    expect(tester.widget<ListRow>(find.widgetWithText(ListRow, '林同工')).selected, isFalse);
+    expect(
+      tester.getTopLeft(find.text('陳志豪')).dy,
+      lessThan(tester.getTopLeft(find.text('主日崇拜的同工')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('主日崇拜的同工')).dy,
+      lessThan(tester.getTopLeft(find.text('林同工')).dy),
+    );
+    expect(find.text('John Chen'), findsNothing, reason: "not 主日崇拜's: searched");
+    await tapText(tester, '李美玉');
+    await tapText(tester, '林同工');
+    expect(b.members['grace']!['editor']!.smallGroups, isEmpty, reason: 'saved on 完成');
+    await tester.enterText(find.byType(TextField).last, 'John');
+    await settle(tester);
+    await tapText(tester, 'John Chen');
+    await tester.enterText(find.byType(TextField).last, '');
+    await settle(tester);
+    expect(find.text('John Chen'), findsOneWidget, reason: 'ticked from a search, kept in sight');
+    await tapText(tester, '完成');
+    expect(b.members['grace']!['mei']!.smallGroups, isEmpty);
+    expect(b.members['grace']!['editor']!.smallGroups, {'joy'});
+    expect(b.members['grace']!['john']!.smallGroups, {'joy'});
+    expect(b.members['grace']!['hao']!.smallGroups, {'joy'});
+    expect(find.text('已儲存'), findsOneWidget);
+    await tapText(tester, '復原');
+    expect(b.members['grace']!['mei']!.smallGroups, {'joy'});
+    expect(b.members['grace']!['editor']!.smallGroups, isEmpty);
+    expect(b.members['grace']!['john']!.smallGroups, isEmpty);
+  });
+
+  testWidgets("加入同工 on a service's 同工 ticks several at once, who served it first", (tester) async {
+    final b = seededChurch(as: editor);
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 18),
+      duties: const [
+        Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    b.addMember('grace', const Member(uid: 'amy', name: '王小美'));
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday/staff');
+    await tapText(tester, '加入同工');
+    expect(find.text('排過主日崇拜的服事，還不是同工'), findsWidgets);
+    expect(find.text('招待 1 次'), findsWidgets);
+    expect(
+      tester.getTopLeft(find.text('招待 1 次').last).dy,
+      lessThan(tester.getTopLeft(find.text('其他同工')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('其他同工')).dy,
+      lessThan(tester.getTopLeft(find.text('王小美').last).dy),
+    );
+    await tapText(tester, 'John Chen');
+    await tapText(tester, '王小美');
+    expect(b.members['grace']!['amy']!.zoneTypes, isEmpty, reason: 'saved on 完成');
+    await tapText(tester, '完成');
+    expect(b.members['grace']!['john']!.serves('sunday', '招待'), isTrue, reason: 'with what he served');
+    expect(b.members['grace']!['amy']!.zoneTypes, ['sunday']);
+    expect(find.text('服事項目'), findsNothing, reason: 'two added: what they serve is set on each');
+  });
+
+  testWidgets('one of several not saved is said, and 重試 saves it; those saved stay', (tester) async {
+    final b = seededChurch();
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/small/joy');
+    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '0 人');
+    await tapText(tester, '李美玉');
+    await tapText(tester, '陳志豪');
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    await tapText(tester, '完成');
+    final saved = [
+      for (final uid in ['mei', 'hao'])
+        if (b.members['grace']![uid]!.smallGroups.contains('joy')) uid,
+    ];
+    expect(saved, hasLength(1));
+    expect(find.text('重試'), findsOneWidget);
+    await tapText(tester, '重試');
+    expect(b.members['grace']!['mei']!.smallGroups, {'joy'});
+    expect(b.members['grace']!['hao']!.smallGroups, {'joy'});
+    await tapText(tester, '復原');
+    expect(b.members['grace']!['mei']!.smallGroups, isEmpty, reason: 'those saved first come back too');
+    expect(b.members['grace']!['hao']!.smallGroups, isEmpty);
+  });
+
+  testWidgets('who served a duty since renamed is added with the duties the service still has', (tester) async {
+    final b = seededChurch(as: editor);
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 18),
+      duties: const [
+        Duty(role: '接待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+        Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday/staff');
+    await tapText(tester, '加入同工');
+    await tapText(tester, 'John Chen');
+    await tapText(tester, '完成');
+    expect(b.members['grace']!['john']!.zones.single.duties, ['招待']);
   });
 }

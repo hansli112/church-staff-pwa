@@ -162,6 +162,19 @@ void main() {
     });
   });
 
+  testWidgets('choice rows keep the check’s place when not ticked, so their values line up', (tester) async {
+    await pumpWidgetInApp(
+      tester,
+      const ListSection(
+        children: [
+          ListRow(title: '一', value: '這週', selected: true),
+          ListRow(title: '二', value: '下週', selected: false),
+        ],
+      ),
+    );
+    expect(tester.getTopRight(find.text('這週')).dx, tester.getTopRight(find.text('下週')).dx);
+  });
+
   testWidgets('a row’s leading icon is neutral; the accent is for actions and state', (tester) async {
     await pumpWidgetInApp(
       tester,

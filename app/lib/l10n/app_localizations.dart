@@ -946,6 +946,18 @@ abstract class L10n {
   /// **'搜尋同工或小組'**
   String get pickerSearchHintGroups;
 
+  /// The people picker's search field, to one who may add a 同工 by typing a name nobody has
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋或新增同工'**
+  String get pickerSearchAddHint;
+
+  /// pickerSearchAddHint when the church has 小組: 同工 and 小組 are found, only a 同工 is added
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋同工、小組，或新增'**
+  String get pickerSearchAddHintGroups;
+
   /// Tooltip of the minus button beside a person in the picker's 編輯
   ///
   /// In zh, this message translates to:
@@ -1516,7 +1528,7 @@ abstract class L10n {
   /// **'還沒有同工'**
   String get noGroupStaff;
 
-  /// Header: people who served the group's roles but are not its team members
+  /// Row and picker header: people who served the group's roles but are not its team members
   ///
   /// In zh, this message translates to:
   /// **'排過{group}的服事，還不是同工'**
@@ -1527,18 +1539,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{duty} {count} 次'**
   String groupCandidateServed(String duty, int count);
-
-  /// Button beside a candidate
-  ///
-  /// In zh, this message translates to:
-  /// **'加為同工'**
-  String get addAsStaff;
-
-  /// What a screen reader reads for the button
-  ///
-  /// In zh, this message translates to:
-  /// **'把{name}加為{group}同工'**
-  String addAsStaffLabel(String name, String group);
 
   /// Row: take someone out of a group (not out of the church)
   ///
@@ -2673,6 +2673,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'新增活動'**
   String get calNewEvent;
+
+  /// Sheet title before a new event's form, for someone who may give it to more than one group (#84): whose it is
+  ///
+  /// In zh, this message translates to:
+  /// **'新增到哪個群組？'**
+  String get calNewEventGroup;
 
   /// No description provided for @calEditEvent.
   ///
@@ -4570,6 +4576,18 @@ abstract class L10n {
   /// **'到 {store} 更新'**
   String updateRequiredOpen(String store);
 
+  /// Web app too old to run (platform/app minBuild.web): the full-page notice body
+  ///
+  /// In zh, this message translates to:
+  /// **'這個版本太舊了，重新整理後才能繼續使用'**
+  String get updateRequiredWebBody;
+
+  /// Web app too old to run: the button that loads the new version
+  ///
+  /// In zh, this message translates to:
+  /// **'重新整理'**
+  String get updateRequiredWebReload;
+
   /// No description provided for @appUpdateCheck.
   ///
   /// In zh, this message translates to:
@@ -4585,7 +4603,7 @@ abstract class L10n {
   /// No description provided for @appUpdateApply.
   ///
   /// In zh, this message translates to:
-  /// **'更新並重新開啟'**
+  /// **'重新整理'**
   String get appUpdateApply;
 
   /// No description provided for @appUpdateApplying.
@@ -4635,12 +4653,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'帳號或教會換了，請重新檢查更新'**
   String get appUpdateScopeChanged;
-
-  /// No description provided for @appUpdateBackToMe.
-  ///
-  /// In zh, this message translates to:
-  /// **'請再點一次「更新並重新開啟」'**
-  String get appUpdateBackToMe;
 
   /// No description provided for @appUpdateCheckFirst.
   ///
@@ -5878,11 +5890,17 @@ abstract class L10n {
   /// **'安排{duty}'**
   String planWeeksTitleOne(String duty);
 
-  /// Toast on the page behind 安排服事, left without 完成 while people put on or taken off there are not told yet; its action is planNotifyNow
+  /// Asked once 安排服事's 完成 has saved, when [count] people put on or taken off there are not told yet; the answers are planNotNow and planNotifyNow
   ///
   /// In zh, this message translates to:
-  /// **'在這裡排進或移出的人還沒收到通知'**
-  String get planNotYetTold;
+  /// **'通知 {count} 位同工？'**
+  String planNotifyAsk(int count);
+
+  /// planNotifyAsk's answer that tells nobody now; they hear with a later 完成
+  ///
+  /// In zh, this message translates to:
+  /// **'先不要'**
+  String get planNotNow;
 
   /// No description provided for @planNotifyNow.
   ///
@@ -6112,6 +6130,24 @@ abstract class L10n {
   /// **'排服事的人會看到你這天不行'**
   String get unavailableServingFooter;
 
+  /// Asked when a member taps a day on 不能服事的日子 they are already arranged to serve on: the day is not marked. duties is each service on its own line, with its duties (主日崇拜 司會、讀經)
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}你排了\n{duties}'**
+  String unavailableServedTitle(String day, String duties);
+
+  /// No description provided for @unavailableServedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'這天不行的話，先找人代或交換。'**
+  String get unavailableServedMessage;
+
+  /// Read out for a day on 不能服事的日子 the member is arranged to serve on
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}，你排了{duties}'**
+  String unavailableDayServing(String day, String duties);
+
   /// Under a name in the picker, and read out on 安排服事: they marked the day as one they can't serve
   ///
   /// In zh, this message translates to:
@@ -6147,6 +6183,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{service} {month}'**
   String rosterImageTitle(String service, String month);
+
+  /// Under the roster picture: how many changes it marks since the month's picture was last shared
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}分享後有 {count} 處異動'**
+  String rosterImageChanges(String date, int count);
+
+  /// Under the roster picture, marking nothing as too much changed since it was last shared
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}分享後的更新版'**
+  String rosterImageUpdated(String date);
+
+  /// Switch in the 分享成圖片 preview: mark on the picture what changed since it was last shared
+  ///
+  /// In zh, this message translates to:
+  /// **'標出 {date}分享後的異動'**
+  String rosterImageMarkChanges(String date);
 
   /// No description provided for @share.
   ///
@@ -6262,12 +6316,6 @@ abstract class L10n {
   /// **'{months}不能服事的日子'**
   String planAskRoundTitle(String months);
 
-  /// No description provided for @planAskRoundAt.
-  ///
-  /// In zh, this message translates to:
-  /// **'{date}通知'**
-  String planAskRoundAt(String date);
-
   /// No description provided for @planAskWaiting.
   ///
   /// In zh, this message translates to:
@@ -6285,6 +6333,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{days} 不行'**
   String planAskDaysOff(String days);
+
+  /// Under a name yet to fill on the round sheet (planAskRoundTitle): they sent their days only through [month], a month of those asked
+  ///
+  /// In zh, this message translates to:
+  /// **'只填到 {month}'**
+  String planAskPartly(String month);
+
+  /// planAskPartly with the days they cannot serve (as planAskDaysOff)
+  ///
+  /// In zh, this message translates to:
+  /// **'只填到 {month}・{days} 不行'**
+  String planAskPartlyDaysOff(String month, String days);
 
   /// A day in planAskDaysOff with the reason given for it
   ///

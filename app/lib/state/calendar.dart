@@ -190,7 +190,7 @@ class CalendarActions {
   /// Saves [event], new or changed from [previous], and returns it as the
   /// server saved it: a new one with its id.
   Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous}) => withEditLock(_ref, () async {
-    Future<CalendarEvent> send() => _ref.churchData.calendar.save(event, previous: previous);
+    Future<CalendarEvent> send() => _ref.churchData.calendarWrites.save(event, previous: previous);
     // write answers null only for a deletion.
     return (await (_months()?.write(event, previous: previous, send: send, now: _months) ?? send()))!;
   });
@@ -201,7 +201,7 @@ class CalendarActions {
     final data = _ref.churchData;
     final months = _months();
     Future<CalendarEvent?> send() async {
-      await data.calendar.delete(event);
+      await data.calendarWrites.delete(event);
       return null;
     }
 
@@ -212,7 +212,7 @@ class CalendarActions {
       if (months == null || !identical(_months(), months)) throw const CloudException(CloudErrorCode.unavailable);
       await months.write(
         event.anew,
-        send: () => data.calendar.save(event.anew, restoreRosterOf: event.id),
+        send: () => data.calendarWrites.save(event.anew, restoreRosterOf: event.id),
         now: _months,
       );
     });

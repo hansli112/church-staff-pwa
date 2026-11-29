@@ -151,7 +151,7 @@ test('an update to a wasm release stages every entry before it can apply', async
   assert.equal(await (await w.request('/home', true)).text(), `<html>${b.id}</html>`);
 });
 
-test('an update applies from 我的 even when the tab first opened elsewhere', async () => {
+test('an update applies from any page the app says it is on, even when the tab first opened elsewhere', async () => {
   // A window client's url is where the tab was created, not where the app
   // has navigated since: the app starts at /home.
   const a = release('a');
@@ -161,13 +161,32 @@ test('an update applies from 我的 even when the tab first opened elsewhere', a
   for (const [url, response] of b.responses) w.responses.set(url, response);
   w.responses.set(origin + '/release.json', JSON.stringify(b.pointer));
   assert.equal((await w.message('CHECK', { project: 'demo-martha', runningId: a.id })).available, true);
-  assert.equal((await w.message('APPLY', { release: b.pointer, safe: true, path: '/rosters' })).ok, false);
   assert.equal((await w.message('APPLY', { release: b.pointer, safe: true })).ok, false, 'a page must say where it is');
-  assert.equal((await w.message('APPLY', { release: b.pointer, safe: true, path: '/me' })).ok, true);
+  assert.equal((await w.message('APPLY', { release: b.pointer, safe: true, path: '//elsewhere.invalid/' })).ok, false);
+  assert.equal((await w.message('APPLY', { release: b.pointer, safe: false, path: '/rosters' })).ok, false);
+  assert.equal((await w.message('APPLY', { release: b.pointer, safe: true, path: '/c/church1/rosters/2026-11-22' })).ok, true);
   w.setOffline();
   assert.equal(await (await w.request('/home', true)).text(), `<html>${b.id}</html>`);
 });
 
+test('checking again for a release already staged downloads nothing', async () => {
+  const a = release('a');
+  const b = release('b');
+  const w = worker(a);
+  await w.message('INIT', { boot: a.pointer, used: [] });
+  for (const [url, response] of b.responses) w.responses.set(url, response);
+  w.responses.set(origin + '/release.json', JSON.stringify(b.pointer));
+  assert.equal((await w.message('CHECK', { project: 'demo-martha', runningId: a.id })).available, true);
+  const before = w.requests.length;
+  const again = await w.message('CHECK', { project: 'demo-martha', runningId: a.id });
+  assert.equal(again.available, true);
+  assert.equal(again.release.id, b.id);
+  assert.deepEqual(w.requests.slice(before), [origin + '/release.json']);
+  // Evicted since: checked again, it is staged again, not left broken.
+  w.stores.get(`martha-app-demo-martha-${b.id}`).delete(`${origin}/__martha_app_cache/staged/demo-martha/${b.id}`);
+  assert.equal((await w.message('CHECK', { project: 'demo-martha', runningId: a.id })).available, true);
+  assert.equal((await w.message('APPLY', { release: again.release, safe: true, path: '/home' })).ok, true);
+});
 
 test('a newer release is staged quietly and is what the app opens next, never under a running page', async () => {
   const a = release('a');

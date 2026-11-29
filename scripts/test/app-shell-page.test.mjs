@@ -63,3 +63,52 @@ test('page tells the worker which main entries and engine it ran, and nothing el
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(messages.find((m) => m.type === 'INIT').used, loaded.slice(0, 3));
 });
+
+test('the update applies from any page where nothing is being edited, at the same address (lib/state/app_update.dart)', async () => {
+  const boot = Object.freeze({ schema: 1, id: 'a'.repeat(20), project: 'demo-martha', metadata: `/releases/${'a'.repeat(20)}/release.json` });
+  const messages = [];
+  let reloads = 0;
+  const worker = { postMessage(data, ports) { messages.push(data); ports[0].postMessage(data.type === 'CHECK' ? { ok: true, available: true, release: { id: 'b'.repeat(20) } } : { ok: true }); } };
+  const location = { pathname: '/c/church1/rosters/2026-11-22', reload() { reloads++; } };
+  const window = { marthaBootRelease: boot, location, addEventListener() {}, dispatchEvent() {} };
+  const document = { body: {}, activeElement: null, getElementById() { return {}; } };
+  const navigator = { serviceWorker: { async register() { return { active: worker }; } } };
+  runInNewContext(readFileSync(join(root, 'app/web/martha_app.js'), 'utf8'), { window, document, navigator, location, MessageChannel, MutationObserver: class { observe() {} disconnect() {} }, performance: { getEntriesByType() { return []; } }, URL, Event, setTimeout, clearTimeout, console });
+  await window.marthaUpdate.check();
+  await window.marthaUpdate.apply();
+  assert.equal(reloads, 1);
+  assert.equal(messages.find((m) => m.type === 'APPLY').path, '/c/church1/rosters/2026-11-22');
+  // Typing in a field holds it back, wherever the page is.
+  document.activeElement = { tagName: 'INPUT' };
+  await assert.rejects(window.marthaUpdate.apply(), /editing/);
+  assert.throws(() => window.marthaUpdate.reload(), /editing/);
+  assert.equal(reloads, 1);
+  // The page saying this version is too old hides the app: nothing on it can be finished.
+  window.marthaUpdate.reload(true);
+  assert.equal(reloads, 2);
+});
+
+test('a quiet check waits for the page to be installed: it never registers the worker during start-up', async () => {
+  const boot = Object.freeze({ schema: 1, id: 'a'.repeat(20), project: 'demo-martha', metadata: `/releases/${'a'.repeat(20)}/release.json` });
+  const messages = [];
+  let splash = {};
+  let observer;
+  let idle;
+  let registrations = 0;
+  let reloads = 0;
+  const worker = { postMessage(data, ports) { messages.push(data); ports[0].postMessage(data.type === 'CHECK' ? { ok: true, available: true, release: { id: 'b'.repeat(20) } } : { ok: true }); } };
+  const location = { pathname: '/home', reload() { reloads++; } };
+  const window = { marthaBootRelease: boot, location, addEventListener() {}, requestIdleCallback(fn) { idle = fn; } };
+  const document = { body: {}, activeElement: null, getElementById() { return splash; } };
+  const navigator = { serviceWorker: { async register() { registrations++; return { active: worker }; } } };
+  runInNewContext(readFileSync(join(root, 'app/web/martha_app.js'), 'utf8'), { window, document, navigator, location, MessageChannel, MutationObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() {} }, performance: { getEntriesByType() { return []; } }, URL, setTimeout, clearTimeout, console });
+  assert.deepEqual({ ...await window.marthaUpdate.check(true) }, { available: false, version: boot.id });
+  assert.equal(registrations, 0);
+  assert.equal(messages.length, 0);
+  splash = null; observer(); idle();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal((await window.marthaUpdate.check(true)).available, true);
+  assert.equal(messages.filter((m) => m.type === 'CHECK').length, 1);
+  assert.equal(messages.some((m) => m.type === 'APPLY'), false, 'a check only downloads');
+  assert.equal(reloads, 0);
+});

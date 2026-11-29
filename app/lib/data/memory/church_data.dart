@@ -29,7 +29,13 @@ class MemoryChurchData extends _MemoryChurchBase
       UndoSwap(:final id) => undoSwap(id),
       WithdrawSwap(:final id) => withdrawSwap(id),
       AskUnavailable(:final serviceType, :final from, :final to) => askUnavailable(serviceType, from: from, to: to),
-      RemindUnavailable(:final serviceType) => remindUnavailable(serviceType),
+      RemindUnavailable(:final serviceType, :final from, :final to) => remindUnavailable(
+        serviceType,
+        from: from,
+        to: to,
+      ),
+      SaveUnavailable(:final days) => saveUnavailable(days),
+      SendUnavailable() => sendUnavailable(),
       SetGroupMember(:final uid, :final group, :final member, :final duties, :final smallGroups) => setGroupMember(
         uid,
         group,
@@ -58,7 +64,10 @@ class MemoryChurchData extends _MemoryChurchBase
   }
 
   @override
-  late final CalendarData calendar = MemoryCalendarData(this);
+  late final MemoryCalendarData calendar = MemoryCalendarData(this);
+
+  @override
+  CalendarWrites get calendarWrites => calendar;
 
   @override
   late final ChurchLinkData churchLink = _MemoryChurchLink(this);
@@ -74,6 +83,9 @@ class MemoryChurchData extends _MemoryChurchBase
 
   @override
   late final RosterNoteData rosterNotes = _MemoryRosterNotes(this);
+
+  @override
+  late final ShareSnapshotData shareSnapshots = _MemoryShareSnapshots(this);
 
   @override
   late final ReadOnceData readOnce = _MemoryReadOnce(this);
@@ -94,6 +106,9 @@ class MemoryChurchData extends _MemoryChurchBase
 
   @override
   JoiningData get joining => this;
+
+  @override
+  JoiningWrites get joiningWrites => this;
 }
 
 /// What every part of [MemoryChurchData] reads: the backend, who is asking,

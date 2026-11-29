@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/domain/models.dart';
 
+import '../support/calendar.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
@@ -20,8 +21,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/calendar');
     expect(b.warmedUp, isNot(contains(WarmUp.calendarWrite)));
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     expect(b.warmedUp, contains(WarmUp.calendarWrite));
   });
 

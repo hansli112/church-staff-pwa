@@ -4,6 +4,9 @@ void hideSplash() {}
 /// Only a browser has a user agent.
 String userAgent() => '';
 
+/// Only a deployed web page was booted from a release.
+String? bootRelease() => null;
+
 /// A native app's memory is not reported with its errors.
 String? pageMemory() => null;
 

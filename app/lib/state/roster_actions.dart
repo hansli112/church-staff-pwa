@@ -362,6 +362,52 @@ class RosterActions {
     return notice;
   }
 
+  /// 安排服事's 完成, before saving (#90): how many [notifyPlanned] would
+  /// tell for [types] once the days are saved [before] → [after]
+  /// (plannedToTell): the 同工 whose duties I arrange changed. Counted from
+  /// what the app has, since the backend may not have read the days yet;
+  /// [waiting], the services with changes already waiting to be told.
+  /// Read as loaded, not waited for: plannedWaitingProvider of each of
+  /// [types], the members, the pending ones and the days are to be watched
+  /// by the caller already.
+  ({int people, Set<String> waiting}) wouldNotifyPlanned(
+    Set<String> types, {
+    required Map<String, Roster?> before,
+    required Map<String, Roster?> after,
+  }) {
+    final waits = {for (final type in types) type: _ref.read(plannedWaitingProvider(type)).value ?? const []};
+    final waiting = {
+      for (final MapEntry(:key, :value) in waits.entries)
+        if (value.isNotEmpty) key,
+    };
+    final me = _ref.read(meProvider).value;
+    if (me == null) return (people: 0, waiting: waiting);
+    final members = _ref.read(membersProvider).value ?? const <Member>[];
+    final groupMembers = <String, Set<String>>{};
+    for (final m in members) {
+      for (final g in m.smallGroups) {
+        (groupMembers[g] ??= {}).add(m.uid);
+      }
+    }
+    final people = plannedToTell(
+      before: before,
+      after: after,
+      waiting: [for (final w in waits.values) ...w],
+      saved: _ref.read(savedRostersProvider).value ?? const [],
+      groupMembers: groupMembers,
+      arranges: (type) => _ref.read(arrangesProvider(type)),
+      // Of the 同工 without an account, those whose family hears of them
+      // count, unless only I would.
+      unreachable: {
+        for (final p in _ref.read(pendingMembersProvider).value ?? const <PendingMember>[])
+          if (p.heardBy.difference({me.uid}).isEmpty) p.id,
+      },
+      me: me.uid,
+      today: _ref.read(todayProvider),
+    ).length;
+    return (people: people, waiting: waiting);
+  }
+
   /// 安排服事's 完成: [change], what waited there, saved now.
   Future<void> savePlanned(RosterChange change) => _writes.saveNow(change).done;
 
@@ -372,10 +418,10 @@ class RosterActions {
     return told;
   }
 
-  /// 再通知 (#91) for [type]: those its last 通知同工填 told who have not sent
-  /// theirs. How many.
-  Future<int> remindUnavailable(String type) async {
-    final told = await _data.remindUnavailable(type);
+  /// 再通知 (#91) for [type], from 誰填了 for the months of [from] to [to]:
+  /// those on the lists who have not sent theirs through [to]. How many.
+  Future<int> remindUnavailable(String type, {required Day from, required Day to}) async {
+    final told = await _data.remindUnavailable(type, from: from, to: to);
     _ref.read(telemetryProvider).logEvent('unavailable_remind', {'people': told});
     return told;
   }

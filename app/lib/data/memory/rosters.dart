@@ -132,9 +132,12 @@ mixin _MemoryRosters on _MemoryChurchBase {
           for (final d in r.duties) ...d.uids.values,
       };
       for (final uid in uids) {
-        // As functions/src/rosterChange.ts planRosterChange: one of the 同工
-        // without an account yet has no member to tell.
-        if (!_b.members[churchId]!.containsKey(uid)) continue;
+        // As functions/src/rosterNewsPeople.ts planned: one of the 同工
+        // without an account yet has no member to tell, but maybe a family.
+        if (!_b.members[churchId]!.containsKey(uid) &&
+            !(_b.households[churchId]?.values.any((h) => h.noAccount.contains(uid)) ?? false)) {
+          continue;
+        }
         final before = was?.dutiesOf(uid: uid) ?? const <String>[];
         final after = now?.dutiesOf(uid: uid) ?? const <String>[];
         if (setEquals(before.toSet(), after.toSet())) continue;
@@ -156,10 +159,14 @@ mixin _MemoryRosters on _MemoryChurchBase {
   }
 
   @override
-  Stream<bool> plannedNews(String serviceType) => _b.watch(() {
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType) => _b.watch(() {
     _requireRosterEditors();
-    return _b.planned[churchId]?.values.any((p) => p.service == serviceType) ?? false;
-  });
+    return [
+      for (final MapEntry(:key, :value) in (_b.planned[churchId] ?? const {}).entries)
+        if (value.service == serviceType)
+          (rosterId: key.split('/').first, uid: key.split('/').last, roles: value.roles),
+    ];
+  }, equals: _sameList);
 
   Future<PlannedNotice> notifyPlanned(String serviceType) async {
     var people = 0;
@@ -168,13 +175,37 @@ mixin _MemoryRosters on _MemoryChurchBase {
       if (!_b.services[churchId]!.ids.contains(serviceType) || !me.arranges(serviceType).any) {
         throw const CloudException(CloudErrorCode.permissionDenied);
       }
-      final waiting = _b.planned[churchId] ?? {};
-      final told = [
-        for (final MapEntry(:key, :value) in waiting.entries)
-          if (value.service == serviceType) key,
-      ];
-      people = {for (final key in told) key.split('/').last}.length;
-      told.forEach(waiting.remove);
+      // As functions/src/rosterNewsQueue.ts notifyPlanned: of the duties I
+      // arrange, everyone but me; the rest still waits.
+      final arranges = me.arranges(serviceType);
+      final saved = _b.rosters[churchId] ?? const <String, Roster>{};
+      final today = _b.churches[churchId]!.timeZone.today(_b.clock());
+      final waiting = _b.planned[churchId] ??= {};
+      final told = <String>{};
+      for (final MapEntry(:key, :value) in waiting.entries.toList()) {
+        if (value.service != serviceType) continue;
+        final [rosterId, uid] = key.split('/');
+        final day = saved[rosterId];
+        if (day != null && day.lastDay.isBefore(today)) {
+          waiting.remove(key);
+          continue;
+        }
+        final news = plannedTold(value.roles, day?.dutiesOf(uid: uid) ?? const [], arranges);
+        // One without an account is heard of by their family, but me.
+        final heard =
+            _b.members[churchId]!.containsKey(uid) ||
+            (_b.households[churchId]?.values.any(
+                  (h) => h.noAccount.contains(uid) && h.people.any((u) => u != me.uid && !h.noAccount.contains(u)),
+                ) ??
+                false);
+        if (uid != me.uid && heard && (news.added.isNotEmpty || news.removed.isNotEmpty)) told.add(uid);
+        if (news.next == null) {
+          waiting.remove(key);
+        } else {
+          waiting[key] = (service: value.service, roles: news.next!);
+        }
+      }
+      people = told.length;
     });
     return (people: people, later: false);
   }

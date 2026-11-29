@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/state/app_build.dart';
+import 'package:martha/state/app_update.dart';
+
+import '../state/app_update_test.dart' show Updates;
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -57,11 +60,43 @@ void main() {
     },
   );
 
-  testWidgets('on the web, which is always the latest, the lowest builds are never read', (tester) async {
-    final b = seededChurch(as: staffMei)..minimumBuilds = const MinimumBuilds(android: 99, ios: 99);
+  testWidgets('a web build made without a build time (flutter run) never reads the lowest builds', (tester) async {
+    final b = seededChurch(as: staffMei)..minimumBuilds = const MinimumBuilds(android: 99, ios: 99, web: 999999999999);
     await pumpApp(tester, b);
     expect(find.text('首頁'), findsWidgets);
     expect(b.minimumBuildsReads, 0);
+  });
+
+  testWidgets(
+    'a web app older than the web\'s lowest build: the whole page asks, and 「重新整理」 reloads into the new version',
+    (
+      tester,
+    ) async {
+      final updates = Updates();
+      final b = seededChurch(as: staffMei)..minimumBuilds = const MinimumBuilds(web: 202611300900);
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          webBuildProvider.overrideWithValue(202611291030),
+          appUpdateGatewayProvider.overrideWithValue(updates),
+        ],
+      );
+      expect(find.text('請更新馬大別忙'), findsOneWidget);
+      expect(find.text('這個版本太舊了，重新整理後才能繼續使用'), findsOneWidget);
+      expect(find.text('首頁'), findsNothing);
+      await tester.tap(find.text('重新整理'));
+      await settle(tester);
+      expect(updates.activations, 1);
+      expect(updates.reloads, 1);
+    },
+  );
+
+  testWidgets('a web app as new as the lowest, or the store builds raised: it is as always', (tester) async {
+    final b = seededChurch(as: staffMei)..minimumBuilds = const MinimumBuilds(android: 99, ios: 99, web: 202611291030);
+    await pumpApp(tester, b, overrides: [webBuildProvider.overrideWithValue(202611291030)]);
+    expect(find.text('請更新馬大別忙'), findsNothing);
+    expect(find.text('首頁'), findsWidgets);
   });
 
   testWidgets('new enough, or nothing set: the app is as always', (tester) async {

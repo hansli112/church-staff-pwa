@@ -1,6 +1,6 @@
 import { churchClosed, churchId } from './access.js';
 import { fail, id, requireOperator, text, type Caller, type Deps } from './common.js';
-import { identitiesOf, makesAdmin, parse, withIdentities, type Identity } from './identities.js';
+import { givenBy, identitiesOf, makesAdmin, parse, withIdentities, type Identity } from './identities.js';
 import { TEXT_LIMITS } from './limits.js';
 import { matchesSearch } from './text.js';
 
@@ -87,7 +87,7 @@ export async function adminRenameChurch(deps: Deps, caller: Caller | null, data:
  * 管理員, or with `identities`, what [adminRevokeAdmin] took (its 復原).
  */
 export async function adminTransferAdmin(deps: Deps, caller: Caller | null, data: unknown) {
-  requireOperator(caller);
+  const operator = requireOperator(caller);
   const input = data as { churchId?: unknown; uid?: unknown; identities?: unknown };
   const cid = churchId(input?.churchId);
   const uid = id(input?.uid);
@@ -103,7 +103,7 @@ export async function adminTransferAdmin(deps: Deps, caller: Caller | null, data
     if (!member.exists) fail('not-found', 'unknown');
     // 管理員 as a 身分, beside those they hold: not role admin alone, which
     // the app's next change of their 身分 would take away.
-    tx.update(ref, withIdentities(member.data()!, [...given, ...identitiesOf(member.data()!)]));
+    tx.update(ref, { ...withIdentities(member.data()!, [...given, ...identitiesOf(member.data()!)]), ...givenBy(operator.uid) });
   });
   return {};
 }

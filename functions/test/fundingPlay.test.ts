@@ -97,10 +97,12 @@ describe('Google tells us about a payment', () => {
     assert.equal(await received(), 13); // half of NT$26
   });
 
-  test('an order not settled yet is tried again; after three days it is given up', async () => {
+  // Pub/Sub keeps a notice for a day, so it is given up on before that.
+  test('an order not settled yet is tried again; after 20 hours it is given up', async () => {
     const unsettled = withGoogle({ [`${API}/orders/GPA.1`]: { body: { orderId: 'GPA.1', state: 'PENDING' } } });
     await assert.rejects(playNotification(unsettled, oneTime(), NOW));
-    await playNotification(unsettled, oneTime(), new Date('2026-10-02T09:00:00+08:00'));
+    await assert.rejects(playNotification(unsettled, oneTime(), new Date('2026-10-05T14:00:00+08:00'))); // 19 hours
+    await playNotification(unsettled, oneTime(), new Date('2026-10-05T12:00:00+08:00')); // 21 hours
     assert.equal(await funding(), undefined);
   });
 

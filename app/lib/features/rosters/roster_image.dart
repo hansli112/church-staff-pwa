@@ -1,9 +1,11 @@
 /// 分享成圖片 (2026-11-19): a month of a service's roster as a picture to
 /// send to a group chat, from 安排服事's ⋯. One row a duty and one column a
 /// day, so it is tall like a phone; only the names arranged, nothing of
-/// who cannot serve.
+/// who cannot serve. Shared again, it marks who changed since the month's
+/// picture last went out (2026-11-28, domain/share_changes.dart).
 library;
 
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -18,6 +20,7 @@ import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/plan_weeks.dart';
+import '../../domain/share_changes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/export.dart';
 import '../../state/providers.dart';
@@ -46,6 +49,18 @@ final _pastInMonthProvider = FutureProvider.autoDispose.family<List<Roster>, Day
   return openChurch(ref).pastRosters(from: month, before: end.isBefore(today) ? end : today);
 });
 
+/// The picture of a service's month last shared; null when none was, it
+/// cannot be read (offline), or I do not arrange the service (表格, for
+/// everyone): then nothing is marked.
+final _lastSharedProvider = FutureProvider.autoDispose.family<ShareSnapshot?, (String, Day)>((ref, key) async {
+  if (!ref.watch(arrangesProvider(key.$1)).any) return null;
+  try {
+    return await openChurch(ref).shareSnapshots.last(key.$1, key.$2);
+  } catch (_) {
+    return null;
+  }
+});
+
 class _RosterImageSheet extends ConsumerStatefulWidget {
   const _RosterImageSheet({required this.serviceType, required this.month, required this.everyDuty});
 
@@ -62,7 +77,13 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
   final _picture = GlobalKey();
   bool _sharing = false;
 
-  Future<void> _share(String name) async {
+  /// 標出異動: on until turned off.
+  bool _marking = true;
+
+  /// Shares the picture as [name], then keeps [shown] as the month's last
+  /// shared: the next marks what changes after it. Not kept, the next
+  /// marks from the one before; the picture went out either way.
+  Future<void> _share(String name, SharedMonth shown) async {
     final boundary = _picture.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null || _sharing) return;
     setState(() => _sharing = true);
@@ -71,7 +92,15 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (png == null || !mounted) return;
-      await ref.read(fileSaverProvider).save('$name.png', png.buffer.asUint8List(), 'image/png');
+      final saved = await ref.read(fileSaverProvider).save('$name.png', png.buffer.asUint8List(), 'image/png');
+      if (!saved || !mounted) return;
+      final church = ref.read(churchDataProvider);
+      if (church == null || !ref.read(arrangesProvider(shown.service)).any) return;
+      unawaited(
+        church.shareSnapshots.keep(shown).then((_) {
+          if (mounted) ref.invalidate(_lastSharedProvider((shown.service, shown.month)));
+        }, onError: (Object _) {}),
+      );
     } catch (e) {
       if (mounted) showToast(context, errorText(L10n.of(context), e));
     } finally {
@@ -104,6 +133,18 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
     ];
     final duties = service == null ? const <String>[] : planDuties(service, days, arranges);
     final title = l10n.rosterImageTitle(service?.name ?? '', monthName);
+    final lastShared = ref.watch(_lastSharedProvider((widget.serviceType, _month)));
+    final last = lastShared.value;
+    final changes = saved == null ? null : shareChanges(last, days, duties);
+    final since = changes == null
+        ? ''
+        : DateFormat.MMMd().format(ref.watch(churchTimeZoneProvider).today(changes.since).midnight);
+    final marking = _marking && (changes?.marks ?? false);
+    final note = switch (changes) {
+      final c? when c.tooMany => l10n.rosterImageUpdated(since),
+      final c? when marking => l10n.rosterImageChanges(since, c.count),
+      _ => null,
+    };
     // As tall as the picture: 分享 right under it, not at the screen's foot.
     return SafeArea(
       child: Column(
@@ -146,18 +187,38 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
                   fit: BoxFit.scaleDown,
                   child: RepaintBoundary(
                     key: _picture,
-                    child: RosterImage(church: church, title: title, days: days, duties: duties),
+                    child: RosterImage(
+                      church: church,
+                      title: title,
+                      days: days,
+                      duties: duties,
+                      changes: marking ? changes : null,
+                      note: note,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+          if (changes?.marks ?? false)
+            SwitchRow(
+              title: l10n.rosterImageMarkChanges(since),
+              value: _marking,
+              onChanged: (on) => setState(() => _marking = on),
+            ),
           Padding(
             padding: const EdgeInsets.all(Space.m),
             child: PrimaryButton(
               label: l10n.share,
               busy: _sharing,
-              onPressed: days.isEmpty ? null : () => _share(title),
+              // Not before the last one is read: shared unmarked, what
+              // changed since would never be marked.
+              onPressed: days.isEmpty || service == null || lastShared.isLoading
+                  ? null
+                  : () => _share(
+                      title,
+                      SharedMonth.of(service: service.id, month: _month, duties: duties, days: days).over(last?.month),
+                    ),
             ),
           ),
         ],
@@ -175,12 +236,24 @@ class RosterImage extends StatelessWidget {
     required this.title,
     required this.days,
     required this.duties,
+    this.changes,
+    this.note,
   });
 
   final String church;
   final String title;
   final List<Roster> days;
   final List<String> duties;
+
+  /// What to mark since the month's picture was last shared.
+  final ShareChanges? changes;
+
+  /// Under the table: how many are marked, or that it is an update.
+  final String? note;
+
+  /// 換人 and 拿掉's mark, as a highlighter's on paper: the picture is
+  /// always light, so black on it is 16:1 and the grey struck through 5.2:1.
+  static const marked = Color(0xFFFFE2A8);
 
   @override
   Widget build(BuildContext context) {
@@ -237,16 +310,20 @@ class RosterImage extends StatelessWidget {
                               ),
                               for (final day in days)
                                 cell(
-                                  Text(
-                                    (day.duties.where((d) => d.role == duty).firstOrNull?.people ?? const []).join(
-                                      '\n',
-                                    ),
+                                  _Names(
+                                    day.duties.where((d) => d.role == duty).firstOrNull?.people ?? const [],
+                                    changes?.at(day, duty),
                                   ),
                                 ),
                             ],
                           ),
                       ],
                     ),
+                    if (note != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.m),
+                        child: Text(note!, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+                      ),
                   ],
                 ),
               ),
@@ -254,6 +331,46 @@ class RosterImage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// A cell's names, one a line: those on in someone's place marked, then
+/// those taken off struck through.
+class _Names extends StatelessWidget {
+  const _Names(this.people, this.changes);
+
+  final List<String> people;
+  final CellChanges? changes;
+
+  @override
+  Widget build(BuildContext context) {
+    final changes = this.changes;
+    if (changes == null) return Text(people.join('\n'));
+    final c = AppColors.of(context);
+    // The name where it would be unmarked, its mark showing round it.
+    final start = Directionality.of(context) == ui.TextDirection.rtl ? Space.xs : -Space.xs;
+    Widget marked(String name, {bool struck = false}) => Container(
+      transform: Matrix4.translationValues(start, 0, 0),
+      padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+      decoration: BoxDecoration(color: RosterImage.marked, borderRadius: BorderRadius.circular(4)),
+      child: Text(
+        name,
+        style: struck
+            ? TextStyle(
+                color: c.secondaryLabel,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: c.secondaryLabel,
+              )
+            : null,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final name in people) changes.replaced.contains(name) ? marked(name) : Text(name),
+        for (final name in changes.removed) marked(name, struck: true),
+      ],
     );
   }
 }

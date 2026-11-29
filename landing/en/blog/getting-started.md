@@ -68,5 +68,5 @@ On a phone, the invite link first offers the app: once it’s installed, they ta
 
 ## What’s next
 
-- Want your worship team and sound team leads to arrange their own serving? In **Settings** → **Services & ministries**, open that ministry or role and tap **Assign a lead**. See [Leads: add team members and arrange the serving you lead](/en/blog/for-leads/).
+- Want someone else to arrange Piano or Sound? In **Settings** → **Services & ministries**, open the service, tap **Roles**, then that role, and tap **Assign a lead**. See [Leads: add team members and arrange the serving you lead](/en/blog/for-leads/).
 - Have small groups? Tap **Create small groups** in **Get started**, and small group leaders can add their own members and fill in attendance. See [Small group leaders: set when you meet and fill in attendance](/en/blog/small-groups/).

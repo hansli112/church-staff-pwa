@@ -202,12 +202,27 @@ Future<void> _swapOne(
     builder: (context) => SwapSheet(title: l10n.swapWith(duty.role), targets: targets, today: today),
   );
   if (target == null || !context.mounted) return;
-  await runWithUndo(
+  await swapPerson(context, ref, duty.role, SwapSide(roster, person), target, via: via);
+}
+
+/// [from]'s person on [role] trades places with [to]'s, or moves there
+/// when [to] has nobody, saying so with 復原. Whether it went through.
+Future<bool> swapPerson(
+  BuildContext context,
+  WidgetRef ref,
+  String role,
+  SwapSide from,
+  SwapSide to, {
+  required RosterVia via,
+}) {
+  final l10n = L10n.of(context);
+  final person = from.person!;
+  return runWithUndo(
     context,
-    target.person == null
-        ? l10n.moved(person, dayLabel(l10n, target.roster.day, today))
-        : l10n.swapped(person, target.person!),
-    () => ref.read(rosterActionsProvider).swap(duty.role, SwapSide(roster, person), target, via: via),
+    to.person == null
+        ? l10n.moved(person, dayLabel(l10n, to.roster.day, ref.read(todayProvider)))
+        : l10n.swapped(person, to.person!),
+    () => ref.read(rosterActionsProvider).swap(role, from, to, via: via),
   );
 }
 

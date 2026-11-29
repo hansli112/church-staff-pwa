@@ -237,18 +237,26 @@ export function publicLogoPath(cid: string, version: string, file = 'logo.png') 
  * Name and logo of an active church, for someone opening its church URL
  * who is not a member. Public: the same is on the church page anyway.
  * Also whether it takes requests to join (申請加入, #88) and, signed in,
- * how the caller's stands.
+ * how the caller's stands, and whether they are a member already (the
+ * app showed them this page on a list of churches that was behind).
  */
 export async function churchPreview(deps: Deps, caller: Caller | null, data: unknown) {
   const cid = churchId((data as { churchId?: unknown })?.churchId);
   const snap = await deps.db.doc(`churches/${cid}`).get();
   if (!isChurchOpen(snap)) fail('not-found', 'notFound');
   const version = snap.get('logoVersion') as string | undefined;
+  const [joinRequest, member] = caller
+    ? await Promise.all([
+        requestState(deps, cid, caller.uid),
+        deps.db.doc(`churches/${cid}/members/${caller.uid}`).get().then((m) => m.exists),
+      ])
+    : [null, false];
   return {
     churchId: cid,
     name: snap.get('name') as string,
     logoPath: version ? publicLogoPath(cid, version) : null,
     takesJoinRequests: takesJoinRequests(snap),
-    joinRequest: caller ? await requestState(deps, cid, caller.uid) : null,
+    joinRequest,
+    member,
   };
 }

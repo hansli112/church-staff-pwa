@@ -339,7 +339,13 @@ class _PeoplePickerState extends State<PeoplePicker> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.m),
             child: SearchField(
-              hint: widget.smallGroups.isEmpty ? l10n.pickerSearchHint : l10n.pickerSearchHintGroups,
+              // 新增 only to one offered 新增同工 for a name typed.
+              hint: switch ((widget.smallGroups.isEmpty, widget.rights.addsStaff)) {
+                (true, true) => l10n.pickerSearchAddHint,
+                (true, false) => l10n.pickerSearchHint,
+                (false, true) => l10n.pickerSearchAddHintGroups,
+                (false, false) => l10n.pickerSearchHintGroups,
+              },
               onChanged: (q) => setState(() => _query = q),
             ),
           ),

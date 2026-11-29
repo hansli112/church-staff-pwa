@@ -478,6 +478,12 @@ class L10nJa extends L10n {
   String get pickerSearchHintGroups => 'メンバーや小グループを検索';
 
   @override
+  String get pickerSearchAddHint => 'メンバーを検索・追加';
+
+  @override
+  String get pickerSearchAddHintGroups => 'メンバーや小グループを検索、または追加';
+
+  @override
   String pickerTakeOff(String name) {
     return '$nameをリストから外す';
   }
@@ -808,14 +814,6 @@ class L10nJa extends L10n {
   @override
   String groupCandidateServed(String duty, int count) {
     return '$duty $count回';
-  }
-
-  @override
-  String get addAsStaff => 'メンバーにする';
-
-  @override
-  String addAsStaffLabel(String name, String group) {
-    return '$nameを$groupのメンバーにする';
   }
 
   @override
@@ -1490,6 +1488,9 @@ class L10nJa extends L10n {
 
   @override
   String get calNewEvent => '行事を追加';
+
+  @override
+  String get calNewEventGroup => 'どのグループに追加しますか？';
 
   @override
   String get calEditEvent => '行事を編集';
@@ -2603,13 +2604,19 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get updateRequiredWebBody => 'このバージョンは古くなりました。引き続き使うには再読み込みしてください。';
+
+  @override
+  String get updateRequiredWebReload => '再読み込み';
+
+  @override
   String get appUpdateCheck => 'アップデートを確認';
 
   @override
   String get appUpdateChecking => '確認中…';
 
   @override
-  String get appUpdateApply => '更新して開き直す';
+  String get appUpdateApply => '再読み込み';
 
   @override
   String get appUpdateApplying => 'アップデート中…';
@@ -2634,9 +2641,6 @@ class L10nJa extends L10n {
 
   @override
   String get appUpdateScopeChanged => 'アカウントまたは教会が変わりました。もう一度アップデートを確認してください。';
-
-  @override
-  String get appUpdateBackToMe => 'もう一度「更新して開き直す」をタップしてください';
 
   @override
   String get appUpdateCheckFirst => '先にアップデートを確認してください';
@@ -3347,7 +3351,12 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get planNotYetTold => 'ここで担当に入った人・外れた人にはまだ通知していません';
+  String planNotifyAsk(int count) {
+    return '$count人に通知しますか？';
+  }
+
+  @override
+  String get planNotNow => '今はしない';
 
   @override
   String get planNotifyNow => '通知する';
@@ -3486,6 +3495,19 @@ class L10nJa extends L10n {
   String get unavailableServingFooter => '奉仕を割り当てる人には、この日は奉仕できないと表示されます';
 
   @override
+  String unavailableServedTitle(String day, String duties) {
+    return '$dayは奉仕が入っています\n$duties';
+  }
+
+  @override
+  String get unavailableServedMessage => 'この日がだめなら、先に代わりを探すか交換してください。';
+
+  @override
+  String unavailableDayServing(String day, String duties) {
+    return '$day、奉仕：$duties';
+  }
+
+  @override
   String get pickerUnavailable => 'この日は不可';
 
   @override
@@ -3507,6 +3529,21 @@ class L10nJa extends L10n {
   @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
+  }
+
+  @override
+  String rosterImageChanges(String date, int count) {
+    return '$dateの共有後に$countか所変更';
+  }
+
+  @override
+  String rosterImageUpdated(String date) {
+    return '$dateに共有したものの更新版';
+  }
+
+  @override
+  String rosterImageMarkChanges(String date) {
+    return '$dateの共有後の変更を示す';
   }
 
   @override
@@ -3587,11 +3624,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String planAskRoundAt(String date) {
-    return '$dateに依頼';
-  }
-
-  @override
   String planAskWaiting(int count) {
     return '未入力・$count人';
   }
@@ -3604,6 +3636,16 @@ class L10nJa extends L10n {
   @override
   String planAskDaysOff(String days) {
     return '$days は不可';
+  }
+
+  @override
+  String planAskPartly(String month) {
+    return '$monthまで入力済み';
+  }
+
+  @override
+  String planAskPartlyDaysOff(String month, String days) {
+    return '$monthまで入力済み・$days は不可';
   }
 
   @override

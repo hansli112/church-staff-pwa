@@ -177,6 +177,25 @@ List<SwapSide> swapTargets(
   return result;
 }
 
+/// Where [person], on [role] on [from], lands when dragged onto [to] (#90):
+/// trading with [at], someone on it there, or, with nobody there, moving
+/// there. Null where they cannot go: [at] is already on it on [from], or
+/// [person] on [to]; the same day; a day with no meeting.
+SwapSide? personSwapOn(String role, Roster from, String person, Roster to, {String? at}) =>
+    _personTargets(role, from, person, to).where((s) => s.person == at).firstOrNull;
+
+/// Whether [person], on [role] on [from], can land anywhere on [to]
+/// ([personSwapOn]).
+bool canSwapPersonTo(String role, Roster from, String person, Roster to) =>
+    _personTargets(role, from, person, to).isNotEmpty;
+
+List<SwapSide> _personTargets(String role, Roster from, String person, Roster to) {
+  if (from.noService || to.noService) return const [];
+  final here = from.duties.where((d) => d.role == role).firstOrNull;
+  if (here == null || !here.people.contains(person)) return const [];
+  return swapTargets([to], from, role, person);
+}
+
 /// Whether [role] on [from] can be traded with [to] (#90): another day
 /// that has the duty, with other people on it, or nobody.
 bool canSwapDuty(String role, Roster from, Roster to) {

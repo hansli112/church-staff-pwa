@@ -16,6 +16,8 @@ import '../../domain/day.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/roster_news.dart';
+import '../../domain/share_changes.dart';
 import '../../domain/staff_order.dart';
 import '../../domain/swap.dart';
 import '../../env.dart';
@@ -586,7 +588,7 @@ class _Platform implements PlatformData {
 MinimumBuilds minimumBuildsFromJson(Map<String, Object?> d) {
   final min = d['minBuild'];
   int build(String store) => min is Map ? (min[store] as num?)?.toInt() ?? 0 : 0;
-  return MinimumBuilds(android: build('android'), ios: build('ios'));
+  return MinimumBuilds(android: build('android'), ios: build('ios'), web: build('web'));
 }
 
 class _Memberships implements MembershipRepository {
@@ -624,8 +626,13 @@ class FirestoreChurchData implements ChurchData {
   final _Callables _calls;
   final DateTime Function() _clock;
 
+  late final _calendar = _FirestoreCalendar(this);
+
   @override
-  late final CalendarData calendar = _FirestoreCalendar(this);
+  CalendarData get calendar => _calendar;
+
+  @override
+  CalendarWrites get calendarWrites => _calendar;
 
   @override
   late final ChurchLinkData churchLink = _FirestoreChurchLink(this);
@@ -643,6 +650,9 @@ class FirestoreChurchData implements ChurchData {
   late final RosterNoteData rosterNotes = _FirestoreRosterNotes(this);
 
   @override
+  late final ShareSnapshotData shareSnapshots = _FirestoreShareSnapshots(this);
+
+  @override
   late final ReadOnceData readOnce = _FirestoreReadOnce(this);
 
   @override
@@ -657,8 +667,13 @@ class FirestoreChurchData implements ChurchData {
   @override
   late final FamilyData family = _FirestoreFamily(this);
 
+  late final _joining = _FirestoreJoining(this);
+
   @override
-  late final JoiningData joining = _FirestoreJoining(this);
+  JoiningData get joining => _joining;
+
+  @override
+  JoiningWrites get joiningWrites => _joining;
 
   @override
   final String churchId;
@@ -1004,14 +1019,17 @@ class FirestoreChurchData implements ChurchData {
   }
 
   @override
-  Stream<bool> plannedNews(String serviceType) => _db
+  Stream<List<PlannedWait>> plannedWaiting(String serviceType) => _db
       .collection('plannedPushes')
       .where('cid', isEqualTo: churchId)
       .where('serviceId', isEqualTo: serviceType)
       .where('sendAt', isNull: true)
-      .limit(1)
       .live()
-      .map((snap) => snap.docs.isNotEmpty)
+      .map(
+        (snap) => [
+          for (final d in snap.docs) ?plannedWaitFromJson(d.data()),
+        ],
+      )
       .translated();
 
   @override
@@ -1138,12 +1156,6 @@ class _FirestoreUnavailable implements UnavailableData {
       .translated();
 
   @override
-  Future<void> saveMine(UnavailableDays days) => _c._call('saveUnavailableDays', unavailableDaysToJson(days));
-
-  @override
-  Future<void> send() => _c._call('sendUnavailableDays', const {});
-
-  @override
   Stream<UnavailableAsked?> askedOfMe() {
     final uid = _c._calls._auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -1151,15 +1163,11 @@ class _FirestoreUnavailable implements UnavailableData {
   }
 
   @override
-  Stream<UnavailableRound?> round(String serviceType) => _latestOfBoth(
-    _c._col('unavailableAsks').doc(serviceType).live(),
-    _c._col('unavailable').live(),
-    // Answered: sent, or their days changed since (answeredAt).
-    (ask, everyone) => unavailableRoundFromJson(ask.data(), {
-      for (final d in everyone.docs)
-        d.id: answeredAt((d.data()['sentAt'] as Timestamp?)?.toDate(), (d.data()['updatedAt'] as Timestamp?)?.toDate()),
-    }),
-  ).translated();
+  Stream<Map<String, Day>> sentThrough() => _c
+      ._col('unavailable')
+      .live()
+      .map((snap) => {for (final d in snap.docs) d.id: ?sentThroughFromJson(d.data())})
+      .translated();
 }
 
 /// [SwapData] of a [FirestoreChurchData].
@@ -1267,8 +1275,8 @@ class _FirestoreFamily implements FamilyData {
   Stream<List<Household>> householdsOf(String id) => _where('people', person: id);
 }
 
-/// [JoiningData] of a [FirestoreChurchData].
-class _FirestoreJoining implements JoiningData {
+/// [JoiningData] and [JoiningWrites] of a [FirestoreChurchData].
+class _FirestoreJoining implements JoiningData, JoiningWrites {
   _FirestoreJoining(this._c);
 
   final FirestoreChurchData _c;
@@ -1342,8 +1350,8 @@ class _FirestoreJoining implements JoiningData {
   }
 }
 
-/// [CalendarData] of a [FirestoreChurchData].
-class _FirestoreCalendar implements CalendarData {
+/// [CalendarData] and [CalendarWrites] of a [FirestoreChurchData].
+class _FirestoreCalendar implements CalendarData, CalendarWrites {
   _FirestoreCalendar(this._c);
 
   final FirestoreChurchData _c;
@@ -1726,6 +1734,33 @@ class _FirestoreAttendance implements AttendanceData {
 }
 
 /// [ReadOnceData] of a [FirestoreChurchData].
+class _FirestoreShareSnapshots implements ShareSnapshotData {
+  _FirestoreShareSnapshots(this._c);
+
+  final FirestoreChurchData _c;
+
+  DocumentReference<Json> _doc(String id) => _c._col('shareSnapshots').doc(id);
+
+  @override
+  Future<ShareSnapshot?> last(String service, Day month) => _guard(() async {
+    final data = (await _doc(SharedMonth.idFor(service, month)).get()).data();
+    final shared = data == null ? null : SharedMonth.fromJson(data);
+    final at = data?['sharedAt'];
+    if (shared == null || at is! Timestamp) return null;
+    return ShareSnapshot(month: shared, at: at.toDate(), by: '${data!['by'] ?? ''}');
+  });
+
+  @override
+  Future<void> keep(SharedMonth month) {
+    final ref = _doc(month.id);
+    final uid = _c._calls._auth.currentUser?.uid ?? '';
+    return _c._write(
+      ref,
+      (tx) => tx.set(ref, {...month.toJson(), 'sharedAt': FieldValue.serverTimestamp(), 'by': uid}),
+    );
+  }
+}
+
 class _FirestoreReadOnce implements ReadOnceData {
   _FirestoreReadOnce(this._c);
 
@@ -2326,12 +2361,13 @@ class FirebaseCloudApi implements CloudApi {
       logoUrl: logo is String ? '${Env.current.webOrigin}$logo' : null,
       takesJoinRequests: d['takesJoinRequests'] == true,
       joinRequest: JoinRequestState.values.where((s) => s.name == d['joinRequest']).firstOrNull,
+      member: d['member'] == true,
     );
   }
 
   @override
-  Future<void> requestToJoin(String churchId, {String note = ''}) =>
-      _call('requestToJoin', {'churchId': churchId, if (note.isNotEmpty) 'note': note});
+  Future<bool> requestToJoin(String churchId, {String note = ''}) async =>
+      _asMap(await _call('requestToJoin', {'churchId': churchId, if (note.isNotEmpty) 'note': note}))['member'] == true;
 
   @override
   Future<void> withdrawJoinRequest(String churchId) => _call('withdrawJoinRequest', {'churchId': churchId});
@@ -2404,6 +2440,7 @@ class FirebaseCloudApi implements CloudApi {
     String? agent,
     String? trail,
     String? memory,
+    String? version,
   }) => _calls.report({
     'message': message,
     'stack': stack,
@@ -2415,5 +2452,6 @@ class FirebaseCloudApi implements CloudApi {
     if (agent != null && agent.isNotEmpty) 'agent': agent,
     'trail': ?trail,
     'memory': ?memory,
+    'version': ?version,
   });
 }

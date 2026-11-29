@@ -199,10 +199,13 @@ class _MemoryAttendance implements AttendanceData {
     if (b.attendanceReminders[cid]?[key]?.on == today) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.remindedToday);
     }
+    // Not who pressed it, as functions/src/attendance.ts.
+    final me = b.requireMember(cid).uid;
     final told = [
       for (final m in b.members[cid]!.values)
-        if (m.remindedOf(key, record.fillers)) m.uid,
+        if (m.uid != me && m.remindedOf(key, record.fillers)) m.uid,
     ];
+    if (told.isEmpty) return 0;
     await b.write(() => (b.attendanceReminders[cid] ??= {})[key] = (on: today, day: day, told: told));
     return told.length;
   }

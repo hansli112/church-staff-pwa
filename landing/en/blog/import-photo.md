@@ -6,7 +6,7 @@ description: Already have your schedule on paper or in a spreadsheet? Take a pho
 
 If your schedule is already on paper, in Excel, or in Google Sheets, you don’t have to type it into Martha, sit cell by cell. Take a photo or a screenshot and the app reads the dates, roles, and names. You check them, then apply.
 
-This guide is for whoever plans the schedule: admins, office staff, and service or ministry leads.
+This guide is for whoever plans the schedule: admins, office staff, and service or role leads.
 
 ## Where to start
 
@@ -66,7 +66,7 @@ Once every name is confirmed and nothing is left to fix, tap **Apply to schedule
 
 - Importing doesn’t notify anyone.
 - People you added as team members don’t have an account yet. If they join with the invite link using the same name as on the schedule, they’re asked whether it’s them. Tapping **That’s me** brings over the serving arranged for them. See [Getting started: create your church and invite your team](/en/blog/getting-started/).
-- When a ministry lead imports, only the roles they lead come in. Occasions aren’t imported, and they can’t add team members.
+- When a role lead imports, only the role they lead comes in. Occasions aren’t imported, and they can’t add team members.
 
 ## Out of photos, or reading failed
 

@@ -24,7 +24,9 @@ import 'data/memory/memory_backend.dart';
 import 'env.dart';
 import 'core/fonts.dart';
 import 'core/languages.dart';
+import 'core/orientation.dart';
 import 'core/telemetry.dart';
+import 'core/web_page.dart';
 import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
 import 'state/fonts.dart';
@@ -41,6 +43,7 @@ Future<void> main() async {
   // URL, so a reload or a shared address lands on that page, not its tab.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   WidgetsFlutterBinding.ensureInitialized();
+  lockPortraitOnPhones();
   // Start the entry page's fonts alongside Firebase, in the language last
   // shown here and the browser's (the profile may have another since, or
   // nobody be signed in); common names wait until a usable page is drawn.
@@ -92,7 +95,11 @@ Future<void> main() async {
   // and GA4 have no emulator.
   final real = env == Env.dev || env == Env.prod;
   final Telemetry telemetry = real || (env == Env.emulator && kIsWeb)
-      ? FirebaseTelemetry(cloud: backend.cloud, analytics: real)
+      ? FirebaseTelemetry(
+          cloud: backend.cloud,
+          analytics: real,
+          version: kIsWeb ? webErrorVersion(bootRelease() ?? 'development') : null,
+        )
       : const NoTelemetry();
   telemetry.setPatch(build?.patch);
   final PushService push = real ? FirebasePushService(prefs: prefs) : const NoPush();

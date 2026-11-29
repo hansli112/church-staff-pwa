@@ -163,6 +163,30 @@ void main() {
     expect(findShown('希望堂'), findsWidgets);
   });
 
+  testWidgets('already in the church, the phone behind on it: its church URL takes them in', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.addChurch('希望堂', id: 'hope');
+    b.addMember('hope', pastor);
+    await pumpApp(tester, b);
+    // In it on the backend; this phone's list of churches has not heard.
+    b.members['hope']![staffMei.uid] = staffMei;
+    await go(tester, '/c/hope');
+    expect(find.text('申請加入'), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(findShown('希望堂'), findsWidgets);
+  });
+
+  testWidgets('in no church on this phone, but in this one on the backend: its church URL takes them in', (
+    tester,
+  ) async {
+    final b = newcomer();
+    await pumpApp(tester, b);
+    b.members['hope']!['new'] = const Member(uid: 'new', name: '新朋友');
+    await go(tester, '/c/hope');
+    expect(find.text('申請加入'), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
   testWidgets('turned down, they are told so and may ask again', (tester) async {
     final b = newcomer();
     b.joinRequests['hope'] = {'new': request(rejectedAt: testNow)};

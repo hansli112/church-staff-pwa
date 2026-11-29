@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 
 import { redeemInvite } from '../src/invites.js';
-import { sendJoinedPushes } from '../src/joinedPushes.js';
+import { sendJoinedPushes, tellJoined } from '../src/joinedPushes.js';
 import { caller, clearFirestore, db, deps, fakePush, seedChurch, setNow } from './support.js';
 
 const appUrl = 'https://app.example';
@@ -90,5 +90,46 @@ describe('someone joining by invite', () => {
     await sendDue();
     assert.equal(sent.length, 1);
     assert.equal((await db.doc('joinedPushes/C1').get()).exists, false);
+  });
+});
+
+describe('one joining as an admin (moved here as one)', () => {
+  /** carol joins as an admin, as data moved from self-host would make her. */
+  async function joinAsAdmin(d: Parameters<typeof tellJoined>[0], uid: string, name: string) {
+    await db.doc(`churches/C1/members/${uid}`).set({ uid, name, role: 'admin', zones: [] });
+    await db.doc(`users/${uid}`).set({ name, fcm: { phone: `tok-${uid}` } });
+    return tellJoined(d, await db.doc('churches/C1').get(), name, uid);
+  }
+
+  test('is not told of their own joining; the other admins are', async () => {
+    const p = fakePush();
+    const d = { ...deps, messaging: p.messaging, appUrl };
+    at('2026-11-09T10:00:00');
+    await joinAsAdmin(d, 'carol', '新朋友');
+    assert.deepEqual(p.sent.map((s) => s.tokens), [['tok-alice']]);
+
+    // Alone within the hour: still not her.
+    at('2026-11-09T10:20:00');
+    await joinAsAdmin(d, 'dave', '大衛');
+    at('2026-11-09T11:00:05');
+    const before = p.sent.length;
+    await sendJoinedPushes(d);
+    assert.deepEqual(p.sent.slice(before).flatMap((s) => s.tokens).sort(), ['tok-alice', 'tok-carol']);
+  });
+
+  test('with others in the hour, hears of them all', async () => {
+    const p = fakePush();
+    const d = { ...deps, messaging: p.messaging, appUrl };
+    at('2026-11-09T10:00:00');
+    await joinAsAdmin(d, 'carol', '新朋友');
+    at('2026-11-09T10:20:00');
+    await joinAsAdmin(d, 'dave', '大衛');
+    await redeemInvite(d, caller('erin'), { code: 'JOINME2026' });
+    at('2026-11-09T11:00:05');
+    const before = p.sent.length;
+    await sendJoinedPushes(d);
+    const batch = p.sent.slice(before);
+    assert.deepEqual(batch.flatMap((s) => s.tokens).sort(), ['tok-alice', 'tok-carol', 'tok-dave']);
+    assert.deepEqual([...new Set(batch.map((s) => s.body))], ['「大衛」、「以琳」加入了教會']);
   });
 });

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/app_column.dart';
 import 'core/design/theme.dart';
 import 'core/fonts.dart';
 import 'core/builtin_localizations.dart';
@@ -14,6 +15,7 @@ import 'features/common/update_required.dart';
 import 'l10n/app_localizations.dart';
 import 'router.dart';
 import 'state/fonts.dart';
+import 'state/app_update.dart';
 import 'state/calendar.dart';
 import 'state/providers.dart';
 import 'state/push.dart';
@@ -79,6 +81,44 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     super.dispose();
   }
 
+  /// [version], found by a quiet check, offered at the foot (once). With no
+  /// messenger yet (the app still starting), after the frame instead: the
+  /// value stays the same, so nothing would ask again.
+  void _offerUpdate(String? version) {
+    if (version == null) return;
+    final messenger = _messenger.currentState;
+    if (messenger == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _offerUpdate(ref.read(updatePromptProvider));
+      });
+      return;
+    }
+    // Not during this rebuild: marking it changes what this listens to.
+    scheduleMicrotask(() => ref.read(appUpdateProvider.notifier).prompted(version));
+    final l10n = L10n.of(messenger.context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.appUpdateReady),
+        duration: const Duration(seconds: 8),
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.appUpdateApply,
+          onPressed: () async {
+            try {
+              await ref.read(appUpdateProvider.notifier).refresh();
+            } catch (error) {
+              if (!messenger.mounted) return;
+              final editing = error is UpdateRejected && error.reason == UpdateRejection.editing;
+              messenger.showSnackBar(
+                SnackBar(content: Text(editing ? l10n.appUpdateFinishEditing : l10n.appUpdateFailed)),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(sessionEffectsProvider);
@@ -92,6 +132,9 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     }
     ref.listen(appStageProvider, (_, _) => _routeChanged());
     _routeChanged();
+    // A new web version, found by a quiet check: offered once, at the foot,
+    // never while something is being edited; it applies only when tapped.
+    ref.listen(updatePromptProvider, (_, version) => _offerUpdate(version));
     // A tapped notification opens the page it is about.
     ref.listen(pushLinksProvider, (_, link) {
       final l = appLocation(link.value);
@@ -137,36 +180,7 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
       scaffoldMessengerKey: _messenger,
       builder: (context, child) => _LanguageShown(
         child: _SeenToday(
-          child: _Column(child: UpdateRequiredGate(child: child!)),
-        ),
-      ),
-    );
-  }
-}
-
-/// On a wide window (a desktop browser) the app keeps a phone-to-tablet
-/// width in the middle instead of stretching rows and toasts edge to edge.
-/// Dialogs and sheets open inside it too.
-class _Column extends StatelessWidget {
-  const _Column({required this.child});
-
-  static const maxWidth = 640.0;
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    if (mq.size.width <= maxWidth) return child;
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: Center(
-        child: SizedBox(
-          width: maxWidth,
-          child: MediaQuery(
-            data: mq.copyWith(size: Size(maxWidth, mq.size.height)),
-            child: child,
-          ),
+          child: AppColumn(child: UpdateRequiredGate(child: child!)),
         ),
       ),
     );

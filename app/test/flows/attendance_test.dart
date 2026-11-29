@@ -719,6 +719,68 @@ void main() {
       expect(find.textContaining('10月9日'), findsNothing);
     });
 
+    testWidgets('its 小組長 writes a note of several lines, its 代禱事項: kept as typed, trimmed only at its ends', (
+      tester,
+    ) async {
+      final b = church(as: staffHao);
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/small/joy/attendance');
+      await tester.tap(find.text('未填').first);
+      await settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, '人數'), '9');
+      await tester.enterText(find.widgetWithText(TextField, '備註'), '  為小明的工作禱告\n為美玉的媽媽禱告\n');
+      await tester.pump();
+      await tapText(tester, '儲存');
+      expect(
+        b.attendance['grace']!['small:joy']!.days[Day(2026, 10, 9)],
+        const AttendanceDay.count(9, note: '為小明的工作禱告\n為美玉的媽媽禱告'),
+      );
+    });
+
+    testWidgets("a group's 人數 page shows its notes to who only reads it: whom it met with, then 2 lines of note", (
+      tester,
+    ) async {
+      final b = church(as: editor);
+      b.members['grace']![editor.uid] = editor.withIdentities(const [
+        PastorIdentity(['sunday']),
+      ]);
+      b.attendance['grace']!['small:joy'] = AttendanceRecord(
+        days: {
+          Day(2026, 10, 2): const AttendanceDay.count(8, note: '為小明禱告'),
+          Day(2026, 10, 9): const AttendanceDay.count(30, note: '為美玉禱告\n為新朋友禱告\n一起烤肉', together: ['small:peace']),
+        },
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/small/joy/attendance');
+      expect(find.text('為小明禱告'), findsOneWidget);
+      final note = find.text('為美玉禱告\n為新朋友禱告\n一起烤肉');
+      expect(note, findsOneWidget, reason: 'a line of its own, not after 和平安小組一起 with 「 · 」');
+      expect(tester.widget<Text>(note).maxLines, 2);
+      expect(tester.widget<Text>(note).overflow, TextOverflow.ellipsis);
+      double y(Finder f) => tester.getTopLeft(f).dy;
+      expect(y(findShown('和平安小組一起')), lessThan(y(note)), reason: 'whom it met with first');
+    });
+
+    testWidgets('人數總覽 shows a note under the day, its lines kept, at most 2 of them', (tester) async {
+      final b = church();
+      b.attendance['grace']!['small:joy'] = AttendanceRecord(
+        days: {Day(2026, 10, 9): const AttendanceDay.count(30, note: '為小明的工作禱告\n為美玉的媽媽禱告\n為新朋友禱告')},
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await tester.tap(find.byTooltip('上一週'));
+      await settle(tester);
+      final note = find.text('為小明的工作禱告\n為美玉的媽媽禱告\n為新朋友禱告');
+      expect(note, findsOneWidget, reason: 'a line of its own, not after the day with 「 · 」');
+      expect(tester.widget<Text>(note).maxLines, 2);
+      expect(tester.widget<Text>(note).overflow, TextOverflow.ellipsis);
+      expect(inRow('喜樂小組', '10月9日 週五'), findsOneWidget);
+
+      await tester.tap(note);
+      await settle(tester);
+      expect(find.widgetWithText(TextField, '為小明的工作禱告\n為美玉的媽媽禱告\n為新朋友禱告'), findsOneWidget, reason: 'whole in 填寫人數');
+    });
+
     testWidgets('聯合小組 never over a 小組 already filled in', (tester) async {
       final b = church(as: staffHao);
       b.attendance['grace']!['small:peace'] = AttendanceRecord(days: {Day(2026, 10, 9): const AttendanceDay.count(12)});

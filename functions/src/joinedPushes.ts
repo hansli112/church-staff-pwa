@@ -2,10 +2,10 @@ import { FieldValue, Timestamp, type DocumentReference, type DocumentSnapshot } 
 import { logger } from 'firebase-functions/v2';
 
 import { isChurchOpen } from './access.js';
-import type { Deps } from './common.js';
+import { strings, type Deps } from './common.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { loggable } from './redact.js';
-import { quietUntil } from './rosterChange.js';
+import { quietUntil } from './heldPushes.js';
 import { timeZoneOf } from './timeZones.js';
 
 /**
@@ -17,7 +17,8 @@ import { timeZoneOf } from './timeZones.js';
  *
  * What waits is at joinedPushes/{cid}, which only the backend reads and
  * writes: `lastAt` (the last push), `names` (the names since, each told;
- * before 2026-11-16 only the first, `first`) and `count` (how many since),
+ * before 2026-11-16 only the first, `first`), `uids` (who they are) and
+ * `count` (how many since),
  * `sendAt` (when they are told, or null). Sent every 15 minutes (index.ts).
  */
 export const JOINED_PUSH_GAP_MS = 60 * 60 * 1000;
@@ -41,8 +42,14 @@ function namesOf(state: DocumentSnapshot, count: number): string[] {
   return first ? [first] : [];
 }
 
-async function tellAdmins(deps: JoinedDeps, church: DocumentSnapshot, names: string[], count: number) {
-  return notifyMembers(deps, church.id, await adminUids(deps.db, church.id), 'memberJoined', (w) => ({
+/**
+ * Tells the admins [names] joined, [count] in all, but not the one who
+ * joined, when [joined] (uids) is only them: one moved here as an admin.
+ */
+async function tellAdmins(deps: JoinedDeps, church: DocumentSnapshot, names: string[], count: number, joined: string[]) {
+  const self = count === 1 && joined.length === 1 ? joined[0] : null;
+  const admins = (await adminUids(deps.db, church.id)).filter((u) => u !== self);
+  return notifyMembers(deps, church.id, admins, 'memberJoined', (w) => ({
     title: church.get('name') as string,
     body: w.memberJoined(names, count),
     link: '/me/members',
@@ -50,11 +57,11 @@ async function tellAdmins(deps: JoinedDeps, church: DocumentSnapshot, names: str
 }
 
 /**
- * [name] just joined church [church]: its admins are told now,
+ * [name] ([uid]) just joined church [church]: its admins are told now,
  * or it waits with whoever else joins until they are. Returns how many
  * devices it reached.
  */
-export async function tellJoined(deps: JoinedDeps, church: DocumentSnapshot, name: string) {
+export async function tellJoined(deps: JoinedDeps, church: DocumentSnapshot, name: string, uid: string) {
   const now = deps.now();
   const quiet = quietUntil(timeZoneOf(church), now);
   const ref = deps.db.doc(pathOf(church.id));
@@ -72,6 +79,7 @@ export async function tellJoined(deps: JoinedDeps, church: DocumentSnapshot, nam
       {
         cid: church.id,
         names: [...namesOf(state, count), ...(name ? [name] : [])],
+        uids: [...(count === 0 ? [] : strings(state.get('uids'))), uid],
         count: count + 1,
         sendAt: (state.get('sendAt') as Timestamp | null | undefined) ?? Timestamp.fromMillis(after),
       },
@@ -79,7 +87,7 @@ export async function tellJoined(deps: JoinedDeps, church: DocumentSnapshot, nam
     );
     return false;
   });
-  return tellNow ? tellAdmins(deps, church, name ? [name] : [], 1) : 0;
+  return tellNow ? tellAdmins(deps, church, name ? [name] : [], 1, [uid]) : 0;
 }
 
 /**
@@ -122,12 +130,13 @@ async function sendWaiting(deps: JoinedDeps, ref: DocumentReference, cid: string
       lastAt: Timestamp.fromDate(deps.now()),
       count: 0,
       names: FieldValue.delete(),
+      uids: FieldValue.delete(),
       first: FieldValue.delete(),
       sendAt: null,
     });
-    return { names: namesOf(state, count), count };
+    return { names: namesOf(state, count), count, uids: strings(state.get('uids')) };
   });
-  return taken ? tellAdmins(deps, church, taken.names, taken.count) : 0;
+  return taken ? tellAdmins(deps, church, taken.names, taken.count, taken.uids) : 0;
 }
 
 /** Forgets church [cid]'s waiting joins: the church is purged. */

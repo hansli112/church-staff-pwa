@@ -8,6 +8,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
+import '../support/calendar.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
@@ -64,13 +65,11 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tapText(tester, '取消');
     expect(find.text('新增活動'), findsNothing, reason: 'closed, nothing to lose');
 
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
     await back(tester);
@@ -168,8 +167,7 @@ void main() {
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    await tester.tap(find.byTooltip('新增活動'));
-    await settle(tester);
+    await openNewEvent(tester, group: '敬拜團');
     await tapText(tester, '屬於');
     expect(find.byType(BottomSheet), findsOneWidget, reason: 'one sheet');
     await tapText(tester, '音控組');

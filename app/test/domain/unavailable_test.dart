@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/schedule.dart';
 
 Day _nov(int d) => Day(2026, 11, d);
 
@@ -87,42 +88,35 @@ void main() {
     expect(unavailableAmong(const UnavailableDays(), days), isEmpty);
   });
 
-  test('an answer since the ask: sent, or the days changed, whichever is later', () {
-    final at = DateTime.utc(2026, 11, 20, 9);
-    expect(answeredAt(null, null), isNull);
-    expect(answeredAt(at, null), at);
-    expect(answeredAt(null, at), at);
-    expect(answeredAt(at, at.add(const Duration(hours: 1))), at.add(const Duration(hours: 1)));
-    expect(answeredAt(at.add(const Duration(hours: 1)), at), at.add(const Duration(hours: 1)));
-  });
-
-  test('asked of me: sent only from the moment asked on; waiting until the last month asked is over', () {
+  test('asked of me: sent once sent through the last month asked; waiting until it is over', () {
     final at = DateTime.utc(2026, 11, 20, 9);
     final asked = UnavailableAsked(at: at, from: Day(2026, 12, 1), to: Day(2027, 1, 1));
     expect(asked.waitingOn(_nov(23)), isTrue);
-    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentAt: at).sent, isTrue);
-    final before = UnavailableAsked(
-      at: at,
-      from: asked.from,
-      to: asked.to,
-      sentAt: at.subtract(const Duration(seconds: 1)),
-    );
-    expect(before.sent, isFalse, reason: 'sent for an earlier ask');
+    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: asked.to).sent, isTrue);
+    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: Day(2027, 3, 1)).sent, isTrue);
+    final some = UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: Day(2026, 12, 1));
+    expect(some.sent, isFalse, reason: 'only December sent');
+    expect(some.waitingOn(_nov(23)), isTrue);
     expect(asked.waitingOn(Day(2027, 1, 31)), isTrue);
     expect(asked.waitingOn(Day(2027, 2, 1)), isFalse);
   });
 
-  test('a round waits on whom it told and has not sent, in the order told', () {
-    final round = UnavailableRound(
-      at: DateTime.utc(2026, 11, 20),
+  test('who filled the months: sent through the last; who sent some of them waits after who sent none', () {
+    const mei = Member(uid: 'mei', name: '李美玉');
+    const hao = Member(uid: 'hao', name: '林豪佳');
+    const yu = Member(uid: 'yu', name: '高宇軒');
+    const lin = Member(uid: 'lin', name: '小林');
+    const zhi = Member(uid: 'zhi', name: '張志明');
+    final fill = whoFilled(
+      const [mei, hao, yu, lin, zhi],
+      {'mei': Day(2027, 1, 1), 'hao': Day(2027, 3, 1), 'lin': Day(2027, 4, 1), 'zhi': Day(2026, 11, 1)},
       from: Day(2026, 12, 1),
-      to: Day(2026, 12, 1),
-      told: const ['mei', 'hao', 'yu'],
-      sent: const {'hao'},
+      to: Day(2027, 3, 1),
     );
-    expect(round.waiting, ['mei', 'yu']);
-    expect(round.currentOn(Day(2026, 12, 31)), isTrue);
-    expect(round.currentOn(Day(2027, 1, 1)), isFalse);
+    expect(fill.waiting, [yu, zhi, mei], reason: 'zhi sent only before the months');
+    expect(fill.partly, {'mei': Day(2027, 1, 1)});
+    expect(fill.filled, [hao, lin]);
+    expect(whoFilled(const [mei], const {}, from: Day(2026, 12, 1), to: Day(2026, 12, 1)).waiting, [mei]);
   });
 
   test("the weekdays dimmed: those none of one's services meet on; none for one in no service", () {
@@ -141,5 +135,63 @@ void main() {
     );
     expect(dimmedWeekdays(mei, services), {1, 2, 4, 5, 6});
     expect(dimmedWeekdays(const Member(uid: 'hao', name: '陳志豪'), services), isEmpty);
+  });
+
+  group('servingBetween: what 標不行 on a day waits on (提案 (b))', () {
+    Roster sunday(int d, List<Duty> duties, {String type = 'sunday', bool noService = false}) =>
+        Roster(type: type, day: Day(2026, 12, d), duties: duties, noService: noService);
+    Duty duty(String role, Map<String, String> uids, {Map<String, String> groups = const {}}) =>
+        Duty(role: role, people: [...uids.keys, ...groups.keys], uids: uids, groups: groups);
+    final rosters = [
+      sunday(27, [
+        duty('司會', {'李美玉': 'mei'}),
+      ]),
+      sunday(20, [
+        duty('司會', {'李美玉': 'mei'}),
+        duty('司琴', {'陳志豪': 'hao'}),
+        duty('讀經', {'李美玉': 'mei', '陳志豪': 'hao'}),
+      ]),
+      sunday(20, [
+        duty('司琴', {'李美玉': 'mei'}),
+      ], type: 'youth'),
+      sunday(13, [
+        duty('招待', const {}, groups: {'喜樂小組': 'joy'}),
+      ]),
+      sunday(6, [
+        duty('司會', {'李美玉': 'mei'}),
+      ], noService: true),
+      Roster(
+        type: '',
+        day: Day(2026, 12, 24),
+        duties: [
+          duty('招待', {'李美玉': 'mei'}),
+        ],
+        forEvent: RosterEvent(eventId: 'xmas', title: '聖誕晚會', lastDay: Day(2026, 12, 26)),
+      ),
+    ];
+
+    test('a day: each service of mine on it, with my duties in its order', () {
+      final on20 = servingBetween(rosters, 'mei', Day(2026, 12, 20), Day(2026, 12, 20));
+      expect(
+        [for (final s in on20) '${s.roster.type} ${s.duties.join('、')}'],
+        [
+          'sunday 司會、讀經',
+          'youth 司琴',
+        ],
+      );
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 21), Day(2026, 12, 21)), isEmpty);
+      expect(servingBetween(rosters, 'hao', Day(2026, 12, 27), Day(2026, 12, 27)), isEmpty);
+    });
+
+    test('days dragged over, either way round: those served on, by day', () {
+      final days = servingBetween(rosters, 'mei', Day(2026, 12, 31), Day(2026, 12, 1));
+      expect([for (final s in days) s.roster.day.day], [20, 20, 27]);
+    });
+
+    test("not a day with no meeting, an event's (no 找人代 there), or a duty only my 小組 holds", () {
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 6), Day(2026, 12, 6)), isEmpty);
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 24), Day(2026, 12, 26)), isEmpty);
+      expect(servingBetween(rosters, 'mei', Day(2026, 12, 13), Day(2026, 12, 13)), isEmpty);
+    });
   });
 }

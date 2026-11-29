@@ -185,6 +185,40 @@ void main() {
       ]);
     });
   });
+  group('drag one person (#90)', () {
+    final from = day(4, {
+      '招待': ['志豪', '小明'],
+    });
+
+    test('dropped on someone, trades with them; on nobody, moves there', () {
+      final to = day(11, {
+        '招待': ['美玉', '阿德'],
+      });
+      expect(personSwapOn('招待', from, '志豪', to, at: '阿德')?.person, '阿德');
+      expect(personSwapOn('招待', from, '志豪', to), isNull, reason: 'dropped on nobody in particular');
+      final empty = day(18, {'招待': []});
+      final moved = personSwapOn('招待', from, '小明', empty);
+      expect((moved?.roster.day.day, moved?.person), (18, null));
+      expect(canSwapPersonTo('招待', from, '志豪', to), isTrue);
+      expect(canSwapPersonTo('招待', from, '志豪', empty), isTrue);
+    });
+
+    test('not onto someone already on it here, a day they are on, the same day, or a day with no meeting', () {
+      final both = day(11, {
+        '招待': ['小明', '美玉'],
+      });
+      expect(personSwapOn('招待', from, '志豪', both, at: '小明'), isNull, reason: 'already on it here');
+      expect(personSwapOn('招待', from, '志豪', both, at: '美玉')?.person, '美玉');
+      final there = day(18, {
+        '招待': ['志豪'],
+      });
+      expect(canSwapPersonTo('招待', from, '志豪', there), isFalse, reason: 'on it there already');
+      expect(canSwapPersonTo('招待', from, '志豪', from), isFalse);
+      expect(canSwapPersonTo('招待', from, '志豪', day(25, {'招待': []}).copyWith(noService: true)), isFalse);
+      expect(canSwapPersonTo('招待', from, '阿德', day(25, {'招待': []})), isFalse, reason: 'not on it here');
+      expect(canSwapPersonTo('招待', from, '志豪', day(25, {'司會': []})), isFalse, reason: 'no such duty there');
+    });
+  });
   group('swap a whole duty (#90)', () {
     test('trades who is on it, members and all, and leaves the rest', () {
       final a = Roster(

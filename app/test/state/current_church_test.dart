@@ -32,4 +32,54 @@ void main() {
     expect(container.read(prefsProvider).getString('selected_church'), isNull);
     expect(container.read(currentChurchIdProvider), 'grace');
   });
+
+  test('in two churches with none picked, the church on screen deleted shows its closed page', () async {
+    final backend = MemoryBackend(clock: testClock);
+    backend.addChurch('恩典堂', id: 'agrace');
+    backend.addChurch('希望堂', id: 'hope');
+    const me = Member(uid: 'u1', name: '王牧師', role: Role.admin);
+    backend.addMember('agrace', me);
+    backend.addMember('hope', me);
+    backend.auth.signInAs('a@example.com', uid: 'u1');
+    final container = await open(backend);
+    final ids = <String?>[];
+    container.listen(currentChurchIdProvider, (_, s) => ids.add(s), fireImmediately: true);
+    container.listen(appStageProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(container.read(currentChurchIdProvider), 'agrace');
+    expect(container.read(appStageProvider), AppStage.ready);
+    ids.clear();
+
+    backend.churches['agrace'] = backend.churches['agrace']!.copyWith(status: ChurchStatus.deleted);
+    backend.notify();
+    await pumpEventQueue();
+
+    expect(container.read(currentChurchIdProvider), 'agrace');
+    expect(container.read(appStageProvider), AppStage.churchClosed);
+    expect(ids, everyElement('agrace'));
+  });
+
+  test('in two churches with none picked, one closed at sign-in and opened again does not take over', () async {
+    final backend = MemoryBackend(clock: testClock);
+    backend.addChurch('恩典堂', id: 'agrace');
+    backend.addChurch('希望堂', id: 'hope');
+    const me = Member(uid: 'u1', name: '王牧師', role: Role.admin);
+    backend.addMember('agrace', me);
+    backend.addMember('hope', me);
+    backend.churches['agrace'] = backend.churches['agrace']!.copyWith(status: ChurchStatus.deleted);
+    backend.auth.signInAs('a@example.com', uid: 'u1');
+    final container = await open(backend);
+    final ids = <String?>[];
+    container.listen(currentChurchIdProvider, (_, s) => ids.add(s), fireImmediately: true);
+    await pumpEventQueue();
+    expect(container.read(currentChurchIdProvider), 'hope');
+    ids.clear();
+
+    backend.churches['agrace'] = backend.churches['agrace']!.copyWith(status: ChurchStatus.active);
+    backend.notify();
+    await pumpEventQueue();
+
+    expect(container.read(currentChurchIdProvider), 'hope');
+    expect(ids, everyElement('hope'));
+  });
 }

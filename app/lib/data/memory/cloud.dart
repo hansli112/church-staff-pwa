@@ -309,11 +309,12 @@ class MemoryCloud implements CloudApi {
       logoUrl: c.logoUrl,
       takesJoinRequests: c.takesJoinRequests,
       joinRequest: uid == null ? null : _b.joinRequestState(churchId, uid),
+      member: uid != null && _b.memberOf(churchId, uid) != null,
     );
   }
 
   @override
-  Future<void> requestToJoin(String churchId, {String note = ''}) async {
+  Future<bool> requestToJoin(String churchId, {String note = ''}) async {
     _b.requireNetwork();
     final user = _b.auth.currentUser;
     if (user == null) throw const CloudException(CloudErrorCode.permissionDenied);
@@ -322,9 +323,9 @@ class MemoryCloud implements CloudApi {
     if (!user.verified) throw const CloudException(CloudErrorCode.unverifiedEmail);
     final c = _b.churches[churchId];
     if (c == null || !c.isActive) throw const CloudException(CloudErrorCode.notFound);
-    if (_b.memberOf(churchId, user.uid) != null) return;
+    if (_b.memberOf(churchId, user.uid) != null) return true;
     if (!c.takesJoinRequests) throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.requestsClosed);
-    if (_b.joinRequestState(churchId, user.uid) == JoinRequestState.pending) return;
+    if (_b.joinRequestState(churchId, user.uid) == JoinRequestState.pending) return false;
     (_b.joinRequests[churchId] ??= {})[user.uid] = JoinRequest(
       uid: user.uid,
       name: _b.users[user.uid]?.name ?? user.displayName ?? '',
@@ -333,6 +334,7 @@ class MemoryCloud implements CloudApi {
       createdAt: _b.clock(),
     );
     _b.notify();
+    return false;
   }
 
   @override
@@ -505,5 +507,6 @@ class MemoryCloud implements CloudApi {
     String? agent,
     String? trail,
     String? memory,
+    String? version,
   }) async => loggedErrors.add(message);
 }

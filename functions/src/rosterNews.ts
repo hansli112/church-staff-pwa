@@ -9,7 +9,8 @@
  * Whom a write tells, by where it came from: `now` pushes and goes to the
  * webhook; `planned` (安排服事) goes to the webhook and waits for 通知同工
  * to push; `webhook` (an import, or its undo; a request to cover or swap
- * taken, whose own pushes tell) only goes to the webhook;
+ * taken, whose own pushes tell; a claim pointing
+ * the rosters at the one who claimed) only goes to the webhook;
  * `nobody` (an event's roster the backend moved without news, see
  * eventRosters.ts) tells no one.
  */
@@ -23,6 +24,9 @@ const VIAS = {
   timeZone: 'nobody',
   // 找人代／交換 (#92): the two are told by its own pushes (swaps.ts).
   swap: 'webhook',
+  // 認領與合併 (claim.ts): a pending member's ID becomes their uid. The
+  // same person on the same days, so no news to them; the webhook hears.
+  claim: 'webhook',
 } as const;
 
 export type Via = keyof typeof VIAS;
@@ -53,3 +57,28 @@ export function plannedAfter(waiting: string[] | null, before: string[], after: 
 }
 
 const sameSet = (a: string[], b: string[]) => new Set(a).size === new Set(b).size && a.every((r) => b.includes(r));
+
+/**
+ * What 通知 tells one person of one day (rosterNewsQueue.ts notifyPlanned):
+ * of the duties [arranges] has, those put on and taken off since [waiting]
+ * (what they had before), as they hold [holds] now; and what still waits
+ * after ([next]; null for nothing): what they hold of those, and what
+ * waited of the rest. A duty held as one of a 小組 is that duty's.
+ */
+export function plannedTold(waiting: string[], holds: string[], arranges: (duty: string) => boolean) {
+  const mine = (r: string) => arranges(r.split('\u001f')[0]);
+  const added = holds.filter((r) => mine(r) && !waiting.includes(r));
+  const removed = waiting.filter((r) => mine(r) && !holds.includes(r));
+  const next = [...waiting.filter((r) => !mine(r)), ...holds.filter(mine)];
+  return { added, removed, next: sameSet(next, holds) ? null : next };
+}
+
+/**
+ * Whose 通知 a planned push is told by: the duties of the service they
+ * arrange (`scope`, stored with one pressed in quiet hours), or null for
+ * all of it.
+ */
+export type Scope = string[] | null;
+
+/** Which duties 通知 of [scope] tells of: those in it, or all of them (anything but a list). */
+export const inScope = (scope: unknown) => (duty: string) => !Array.isArray(scope) || scope.includes(duty);

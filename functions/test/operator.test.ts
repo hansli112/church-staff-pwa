@@ -197,7 +197,7 @@ describe('client error log', () => {
   test('limits size; signed out too, as an error can come before signing in', () => {
     assert.deepEqual(logClientError(null, { message: 'x', stack: '' }), {});
     assert.throws(() => logClientError(caller('a'), { message: 'x'.repeat(1001), stack: '' }), /unknown/);
-    assert.throws(() => logClientError(caller('a'), { message: 'x', stack: 'y'.repeat(8001) }), /unknown/);
+    assert.throws(() => logClientError(caller('a'), { message: 'x', stack: 42 }), /unknown/);
     assert.deepEqual(logClientError(caller('a'), { message: 'boom', stack: 'at main.dart' }), {});
   });
 
@@ -234,6 +234,41 @@ describe('client error log', () => {
     assert.equal(logged({ trail: 'x'.repeat(201) }).trail, null);
     assert.equal(logged({ memory: 'skwasm 64 MB, heap 120 MB' }).memory, 'skwasm 64 MB, heap 120 MB');
     assert.equal(logged({ memory: 7 }).memory, null);
+  });
+
+  test('the build it ran goes in serviceContext.version, so Error Reporting can tell builds apart', (t) => {
+    const lines: string[] = [];
+    for (const out of [process.stdout, process.stderr]) {
+      t.mock.method(out, 'write', (s: unknown) => (lines.push(String(s)), true));
+    }
+    const context = (data: Record<string, unknown>) => {
+      lines.length = 0;
+      logClientError(caller('a'), { message: 'boom', stack: 'at main.dart', ...data });
+      return (JSON.parse(lines.find((l) => l.includes('boom'))!) as { serviceContext: unknown }).serviceContext;
+    };
+
+    assert.deepEqual(context({ version: '3e4cdab-0123456789abcdef0123' }), { service: 'web-client', version: '3e4cdab-0123456789abcdef0123' });
+    assert.deepEqual(context({ version: 'development' }), { service: 'web-client', version: 'development' });
+    // Apps from before it send none: the entry is as it was.
+    assert.deepEqual(context({}), { service: 'web-client' });
+    // Anything else is left out, and the error still logged.
+    for (const version of [42, '', 'x'.repeat(65), 'a b', 'a@example.com', '-dash', 'a\nb']) {
+      assert.deepEqual(context({ version }), { service: 'web-client' }, JSON.stringify(version));
+    }
+  });
+
+  test('a long stack is cut at its end, keeping where it was thrown', (t) => {
+    const lines: string[] = [];
+    for (const out of [process.stdout, process.stderr]) {
+      t.mock.method(out, 'write', (s: unknown) => (lines.push(String(s)), true));
+    }
+    // A 100-frame wasm stack is about 10,000 characters: kept whole.
+    const frames = Array.from({ length: 100 }, (_, i) => `    at wasm-function[${i}] (https://marthasit.com/main.dart.ad50759298.wasm:wasm-function[${i}]:0x1a2b3c)`).join('\n');
+    logClientError(caller('a'), { message: 'whole', stack: frames });
+    assert.equal((JSON.parse(lines.find((l) => l.includes('whole'))!) as { message: string }).message, `whole\n${frames}`);
+    logClientError(caller('a'), { message: 'long', stack: `thrown here${'y'.repeat(20000)}` });
+    const message = (JSON.parse(lines.find((l) => l.includes('long'))!) as { message: string }).message;
+    assert.equal(message, `long\nthrown here${'y'.repeat(16000 - 'thrown here'.length)}`);
   });
 
   test('signed out, the entry has no user', (t) => {
