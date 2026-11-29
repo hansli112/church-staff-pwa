@@ -46,7 +46,7 @@ In **Settings** → **Notifications**, you can turn each one on or off:
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.
 - **Team member joined**, **Team member left**, **Requests to join**: Admins only.
 
-![On the Notifications page in Settings, the serving reminder is changed to Both](shot:notifications-still)
+![The Notifications page in Settings: under Remind me on, both Mondays and 1 day before are ticked](shot:notifications-still)
 
 Notifications are set up per device: if you use both a phone and a computer, allow them on both. If you belong to several churches, each church’s notifications are set separately.
 

@@ -20,7 +20,7 @@ Once you’re assigned, a section like **Get started · Joy Group small group le
 
 On the small group’s page, under **Team members**, tap **Add team members**, pick people from the whole church list, and tap to add them. Added the wrong person? Tap **Remove** next to their name, or tap **Undo**.
 
-![The list for adding team members: tap someone to add them to the group](shot:addStaff-still)
+![A small group’s team: tick the people to add, then tap Done](shot:addStaff-still)
 
 ## Set when you meet
 
