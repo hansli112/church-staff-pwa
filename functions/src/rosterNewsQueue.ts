@@ -35,9 +35,6 @@ import { earliestDay, timeZoneOf } from './timeZones.js';
  * 通知 still waits, all of it, for the next.
  */
 
-/** A held or planned push's `role` when it is for who oversees the day. */
-const OVERSEER = 'overseer';
-
 /** Who pressed 通知 for a planned push, uid → the duties it told of (null: all). */
 export type Pressers = Map<string, Scope>;
 
@@ -93,16 +90,19 @@ export type PressAtNight = (e: DocumentSnapshot, fields: Record<string, unknown>
  * for them, and whom to tell what once it goes out.
  */
 export interface Audience {
-  /** Its pushes' `role`: none for the people on the day. */
-  role?: typeof OVERSEER;
+  /** Its pushes' `role`: none for the people on the day; the only one this module tells apart by. */
+  role?: string;
   /** Its held pushes' id after `{cid}_{rosterId}_`. */
   heldId(uid: string): string;
   /** What [uid]'s held push keeps of [c]. */
   keeps(c: RosterChange, uid: string): Kept;
   /** A change told as it is made: its held pushes, and what 通知 tells later leaves it out. */
   now(deps: PushDeps & Pick<Deps, 'now'>, c: RosterChange, q: Queue): Promise<void>;
-  /** A change made in 安排服事: kept for 通知. */
-  planned(deps: PushDeps, c: RosterChange, q: Queue): Promise<void>;
+  /**
+   * A change made in 安排服事: kept for 通知, [kept] called once it is
+   * (whatever else it does may still fail).
+   */
+  planned(deps: PushDeps, c: RosterChange, q: Queue, kept: () => void): Promise<void>;
   /** A change told some other way, or not at all: taken as given. */
   given(deps: PushDeps, c: RosterChange, q: Queue): Promise<void>;
   /**
@@ -125,7 +125,7 @@ export interface Audience {
 /** The people on the day first, then who oversees it. */
 const AUDIENCES: readonly Audience[] = [people, overseers];
 
-const audienceOf = (d: DocumentSnapshot) => (d.get('role') === OVERSEER ? overseers : people);
+const audienceOf = (d: DocumentSnapshot) => (d.get('role') === overseers.role ? overseers : people);
 
 /** [run] for [a]: its failure logged as [what], when [a] is told so ([Audience.failed]). */
 async function guarded<T>(a: Audience, what: 'held' | 'planned', cid: unknown, run: () => Promise<T>): Promise<T | 0> {
@@ -237,13 +237,19 @@ export async function takeRosterChange(deps: Deps & PushDeps, cid: string, c: Ro
   // Only the backend writes these, and only on an event's roster, which
   // readRosterChange read as quiet already (eventRosters.ts).
   if (tells === 'nobody') return 0;
+  let kept = 0;
   const take = (a: Audience) => {
     const q = queueOf(deps, a, c);
-    return tells === 'now' ? a.now(deps, c, q) : tells === 'planned' ? a.planned(deps, c, q) : a.given(deps, c, q);
+    return tells === 'now' ? a.now(deps, c, q) : tells === 'planned' ? a.planned(deps, c, q, () => kept++) : a.given(deps, c, q);
   };
-  await runEach(`roster news ${cid}/${c.rosterId}`, { people: () => take(people), overseers: () => take(overseers) });
-  // Read once what waits for 通知 is kept: one that failed is not, and 通知 waits for it.
-  if (tells === 'planned') await markRead(deps, cid, after);
+  const failed = await runEach(`roster news ${cid}/${c.rosterId}`, { people: () => take(people), overseers: () => take(overseers) }).then(
+    () => null,
+    (e: unknown) => ({ e }),
+  );
+  // Read once what waits for 通知 is kept, for both: one that failed is
+  // not, and 通知 waits for it.
+  if (tells === 'planned' && kept === AUDIENCES.length) await markRead(deps, cid, after);
+  if (failed) throw failed.e;
   return 0;
 }
 

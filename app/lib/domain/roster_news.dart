@@ -105,7 +105,7 @@ Map<String, Set<String>> holdersOn(Roster? day, Map<String, Set<String>> groupMe
 }
 
 /// 安排服事's 完成 (#90): whom 通知 would tell, as
-/// functions/src/rosterChange.ts sendPlanned does, of the days changed
+/// functions/src/rosterNewsPeople.ts tellPlanned does, of the days changed
 /// here ([before] → [after], by roster ID) and those already waiting
 /// ([waiting]): each but [me] whose duties [arranges] has (by service)
 /// differ, on a day not gone by ([today]), from what they had before the

@@ -1,4 +1,4 @@
-// Duty reminders. Roster change pushes are in rosterChange.ts.
+// Duty reminders. Roster change pushes are in rosterNewsQueue.ts.
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { isChurchOpen } from './access.js';

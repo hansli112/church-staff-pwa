@@ -172,7 +172,7 @@ async function planOversight(deps: Pick<Deps, 'db'>, c: RosterChange) {
       tx.create(ref, {
         cid: c.church.id,
         rosterId: c.rosterId,
-        role: 'overseer',
+        role: overseers.role,
         dutiesBefore: c.before ?? [],
         baseAt: c.since,
         dateKey: c.dateKey,
@@ -317,9 +317,10 @@ export const overseers: Audience = {
     for (const uid of new Set([...overseers.keys(), ...held.keys()])) await q.hold(uid);
   },
 
-  async planned(deps, c, q) {
-    for (const h of (await q.held()).values()) await takeAsGiven(h, c);
+  async planned(deps, c, q, kept) {
     await planOversight(deps, c);
+    kept();
+    for (const h of (await q.held()).values()) await takeAsGiven(h, c);
   },
 
   async given(_deps, c, q) {

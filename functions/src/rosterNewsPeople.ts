@@ -174,7 +174,7 @@ async function now(_deps: PushDeps, c: RosterChange, q: Queue) {
  * first such change, for 通知同工. A push held until the editing settles
  * tells only of what came before it.
  */
-async function planned(deps: PushDeps, c: RosterChange, q: Queue) {
+async function planned(deps: PushDeps, c: RosterChange, q: Queue, kept: () => void) {
   const uids = new Set([...c.added.keys(), ...c.removed.keys()]);
   // One of the 同工 without an account yet has no member to tell, but
   // maybe a family.
@@ -216,6 +216,7 @@ async function planned(deps: PushDeps, c: RosterChange, q: Queue) {
       if ((e as { code?: number }).code !== ALREADY_EXISTS) throw e;
     }
   }
+  kept();
 }
 
 /** An import (or its undo) announces nothing: held and planned pushes take it as given. */

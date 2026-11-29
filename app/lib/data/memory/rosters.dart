@@ -132,7 +132,7 @@ mixin _MemoryRosters on _MemoryChurchBase {
           for (final d in r.duties) ...d.uids.values,
       };
       for (final uid in uids) {
-        // As functions/src/rosterChange.ts planRosterChange: one of the 同工
+        // As functions/src/rosterNewsPeople.ts planned: one of the 同工
         // without an account yet has no member to tell, but maybe a family.
         if (!_b.members[churchId]!.containsKey(uid) &&
             !(_b.households[churchId]?.values.any((h) => h.noAccount.contains(uid)) ?? false)) {
@@ -175,7 +175,7 @@ mixin _MemoryRosters on _MemoryChurchBase {
       if (!_b.services[churchId]!.ids.contains(serviceType) || !me.arranges(serviceType).any) {
         throw const CloudException(CloudErrorCode.permissionDenied);
       }
-      // As functions/src/rosterChange.ts notifyPlanned: of the duties I
+      // As functions/src/rosterNewsQueue.ts notifyPlanned: of the duties I
       // arrange, everyone but me; the rest still waits.
       final arranges = me.arranges(serviceType);
       final saved = _b.rosters[churchId] ?? const <String, Roster>{};

@@ -264,7 +264,7 @@ export async function familiesOf(deps: Pick<Deps, 'db'>, cid: string, ids: strin
  * hears of them, those with an account (`heardBy` on their pending
  * member), for those who arrange and cannot read households: 安排服事
  * counts them among whom 通知 tells, unless only the one pressing it
- * would hear (rosterChange.ts planRosterChange, sendPlanned). One claimed
+ * would hear (rosterNewsPeople.ts planned, tellPlanned). One claimed
  * meanwhile is pending no more and left so.
  */
 export async function onHouseholdWritten(

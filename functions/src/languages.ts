@@ -102,14 +102,14 @@ export interface Words {
   /** Between the days of a reminder: one a line, as the self-hosted reminders had them. */
   lineSeparator: string;
 
-  /** Roster changes (rosterChange.ts). [day] is the short date and the service's name; put on and taken off read alike. */
+  /** Roster changes (rosterNewsPeople.ts). [day] is the short date and the service's name; put on and taken off read alike. */
   eventMoved(title: string, day: string): string;
   putOn(day: string, duties: string[]): string;
   takenOff(day: string, duties: string[]): string;
   /** [day] (date and service) has no meeting: the people who were on it. */
   noService(day: string): string;
   /**
-   * 安排服事's 通知同工 (rosterChange.ts): one push to a person for every
+   * 安排服事's 通知同工 (rosterNewsPeople.ts): one push to a person for every
    * day of [service] they were put on ([on]) or taken off ([off]), each
    * line dutyLine's of a short date.
    */

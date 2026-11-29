@@ -59,7 +59,7 @@ export function plannedAfter(waiting: string[] | null, before: string[], after: 
 const sameSet = (a: string[], b: string[]) => new Set(a).size === new Set(b).size && a.every((r) => b.includes(r));
 
 /**
- * What 通知 tells one person of one day (rosterChange.ts notifyPlanned):
+ * What 通知 tells one person of one day (rosterNewsQueue.ts notifyPlanned):
  * of the duties [arranges] has, those put on and taken off since [waiting]
  * (what they had before), as they hold [holds] now; and what still waits
  * after ([next]; null for nothing): what they hold of those, and what

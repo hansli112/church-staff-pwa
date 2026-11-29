@@ -15,7 +15,7 @@ import { loggable } from './redact.js';
  * each roster still to come, or cancelled:
  *
  * - The event changed: the roster takes its title and days, and a move is
- *   told (rosterChange.ts).
+ *   told (rosterNewsQueue.ts).
  * - The event was deleted: the roster is cancelled, as when deleted in the
  *   app. Back within 30 days (Google's trash), it is on again.
  * - A day of a recurring event got a new id (a "this and following" edit,
