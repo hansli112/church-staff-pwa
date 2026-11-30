@@ -84,7 +84,12 @@ void main() {
     } while (table.evaluate().isEmpty);
     final first = tester.widget(table);
     await settle(tester);
-    expect(tester.widget(table), same(first), reason: 'no months joined on after the first layout');
+    // The months beside it join, built ahead out of sight; it stays.
+    expect(
+      tester.widgetList(table).where((w) => identical(w, first)),
+      hasLength(1),
+      reason: 'no months joined on after the first layout',
+    );
   });
 
   testWidgets('a date opens its day', (tester) async {
