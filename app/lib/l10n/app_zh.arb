@@ -2328,6 +2328,8 @@
   "@notifHoursAgo": {"placeholders": {"count": {"type": "int"}}},
   "planWeeksAction": "安排服事",
   "planWeeksTitle": "安排服事",
+  "planShowPreviousMonth": "顯示上個月",
+  "@planShowPreviousMonth": {"description": "Above the one duty's list in 安排服事: shows the month before, gone by, only to look at"},
   "planWeeksTitleOne": "安排{duty}",
   "@planWeeksTitleOne": {"description": "安排服事's title when the only duty it arranges is [duty]: the table then has no row of duty names", "placeholders": {"duty": {"type": "String", "example": "司琴"}}},
   "planNotifyAsk": "通知 {count} 位同工？",

@@ -983,6 +983,7 @@
   "notifHoursAgo": "{count}시간 전",
   "planWeeksAction": "봉사 배정",
   "planWeeksTitle": "봉사 배정",
+  "planShowPreviousMonth": "이전 달 보기",
   "planWeeksTitleOne": "{duty} 배정",
   "planNotifyAsk": "{count}명에게 알릴까요?",
   "planNotNow": "나중에",

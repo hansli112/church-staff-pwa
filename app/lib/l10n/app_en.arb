@@ -983,6 +983,7 @@
   "notifHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
   "planWeeksAction": "Arrange serving",
   "planWeeksTitle": "Arrange serving",
+  "planShowPreviousMonth": "Show previous month",
   "planWeeksTitleOne": "Arrange {duty}",
   "planNotifyAsk": "{count, plural, =1{Notify 1 person?} other{Notify {count} people?}}",
   "planNotNow": "Not Now",

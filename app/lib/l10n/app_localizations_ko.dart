@@ -3344,6 +3344,9 @@ class L10nKo extends L10n {
   String get planWeeksTitle => '봉사 배정';
 
   @override
+  String get planShowPreviousMonth => '이전 달 보기';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return '$duty 배정';
   }

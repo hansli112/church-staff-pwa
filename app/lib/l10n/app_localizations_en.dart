@@ -3528,6 +3528,9 @@ class L10nEn extends L10n {
   String get planWeeksTitle => 'Arrange serving';
 
   @override
+  String get planShowPreviousMonth => 'Show previous month';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return 'Arrange $duty';
   }

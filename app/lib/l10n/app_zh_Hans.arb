@@ -983,6 +983,7 @@
   "notifHoursAgo": "{count} 小时前",
   "planWeeksAction": "安排事奉",
   "planWeeksTitle": "安排事奉",
+  "planShowPreviousMonth": "显示上个月",
   "planWeeksTitleOne": "安排{duty}",
   "planNotifyAsk": "通知 {count} 位同工？",
   "planNotNow": "先不要",

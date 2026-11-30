@@ -1872,4 +1872,117 @@ void main() {
     await settle(tester);
     expect(find.text('和別週交換'), findsNothing);
   });
+
+  group('the months gone by, only to look at', () {
+    /// 11/30, a Monday: November's Sundays are all gone by.
+    DateTime monthEnd() => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 11, 30, 1));
+
+    /// A church on [monthEnd] whose reads of days gone by are counted, by
+    /// the month read from.
+    PastReadingBackend church({List<String> duties = sixDuties}) {
+      final b = PastReadingBackend(clock: monthEnd);
+      seededChurch(into: b, clock: monthEnd);
+      b.setServices('grace', [sundayService.copyWith(duties: duties), youthService]);
+      return b;
+    }
+
+    testWidgets('at the month’s end it opens at the next; ‹ reads a month gone by only then, greyed, nothing to pick', (
+      tester,
+    ) async {
+      final b = church();
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(find.text('2026年12月'), findsOneWidget, reason: 'November has no Sunday left');
+      expect(b.readFrom, isNot(contains(Day(2026, 10, 1))), reason: 'October not read till gone back to');
+
+      await tester.tap(find.byTooltip('上個月'));
+      await settle(tester);
+      expect(find.text('2026年10月'), findsOneWidget, reason: 'November, with nothing saved, passed over');
+      expect(b.readFrom, contains(Day(2026, 10, 1)));
+      expect(find.text('李美玉'), findsWidgets);
+      final name = tester.widget<Text>(find.text('林同工'));
+      expect(name.style?.color, AppColors.light.secondaryLabel, reason: 'grey, as the 服事表 tab has it');
+
+      await tester.tap(cell('司琴', 11), warnIfMissed: false);
+      await settle(tester);
+      expect(find.byType(PeoplePicker), findsNothing, reason: 'gone by: nobody picked');
+      expect(find.byIcon(Symbols.add_rounded), findsNothing, reason: 'no ＋ on a day gone by');
+      expect(
+        tester.widget<IconButton>(find.widgetWithIcon(IconButton, Symbols.chevron_left_rounded)).onPressed,
+        isNull,
+        reason: 'no roster before October',
+      );
+
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+      expect(find.text('2026年12月'), findsOneWidget);
+    });
+
+    testWidgets('a month gone by has its own columns: a duty since taken off shows there only', (tester) async {
+      final b = church();
+      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 4))] = savedDay(b, 4).copyWith(
+        duties: [
+          ...savedDay(b, 4).duties,
+          const Duty(role: '讀經', people: ['陳志豪']),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(find.text('讀經'), findsNothing);
+      expect(find.text('音控'), findsOneWidget);
+      await tester.tap(find.byTooltip('上個月'));
+      await settle(tester);
+      expect(find.text('讀經'), findsOneWidget, reason: 'October had it');
+      expect(find.text('音控'), findsNothing, reason: 'none of October’s days had it');
+    });
+
+    testWidgets('one duty’s list: 顯示上個月 goes back a month, read then; greyed, nothing to pick', (tester) async {
+      const worship = Ministry(id: 'worship', name: '敬拜團');
+      final b = PastReadingBackend(clock: monthEnd);
+      seededChurch(
+        into: b,
+        clock: monthEnd,
+        extra: [
+          staffMei.withIdentities(const [DutyLead('sunday', '司琴')]),
+        ],
+        as: staffMei,
+      );
+      b.ministries['grace'] = const MinistrySettings(ministries: [worship], ids: ['worship']);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(find.text('2026年10月'), findsNothing);
+      expect(b.readFrom, isNot(contains(Day(2026, 10, 1))));
+      await tester.tap(find.text('顯示上個月'));
+      await settle(tester);
+      expect(b.readFrom, contains(Day(2026, 10, 1)));
+      expect(find.text('2026年10月'), findsOneWidget);
+      expect(find.text('李美玉'), findsOneWidget, reason: 'the 4th');
+      expect(find.text('顯示上個月'), findsNothing, reason: 'no roster before October');
+      await tester.tap(cell('司琴', 11), warnIfMissed: false);
+      await settle(tester);
+      expect(find.byType(PeoplePicker), findsNothing);
+    });
+  });
+}
+
+/// Counts which months gone by are read, by their first day.
+class PastReadingBackend extends MemoryBackend {
+  PastReadingBackend({required super.clock});
+
+  final readFrom = <Day>[];
+
+  @override
+  ChurchData church(String churchId) => _PastReadingData(this, churchId);
+}
+
+class _PastReadingData extends MemoryChurchData {
+  _PastReadingData(this.backend, String churchId) : super(backend, churchId);
+
+  final PastReadingBackend backend;
+
+  @override
+  Future<List<Roster>> pastRosters({required Day from, required Day before}) {
+    backend.readFrom.add(from);
+    return super.pastRosters(from: from, before: before);
+  }
 }

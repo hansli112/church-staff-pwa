@@ -19,6 +19,7 @@ import '../../domain/roster_edit.dart';
 import '../../domain/roster_news.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/plan_draft.dart';
+import '../../state/plan_past.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../common/errors.dart';
@@ -99,7 +100,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// The table's sideways scroll, for the fade at its edge.
   final _cells = ScrollController();
 
-  /// The month picked with ‹ ›; null for the one it opens at.
+  /// The month picked with ‹ › (or the one duty's list starts at, gone
+  /// by, with 顯示上個月); null for the one it opens at.
   Day? _month;
 
   /// The table's scroll down the days, back to the top when months are
@@ -710,40 +712,70 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     } else if (service == null || saved == null || !ready || !arranges.any) {
       body = const SizedBox.shrink();
     } else {
-      // Through next December, so all of next year can be arranged.
+      // Through next December, so all of next year can be arranged; and
+      // the months gone by ‹ has read (planPastProvider), watched only for
+      // what shows: not built again as the page slides in when they are
+      // read with nothing to add.
+      final past = ref.watch(
+        planPastProvider(
+          _type,
+        ).select((p) => (rosters: p.rosters, from: p.from, earlier: p.ready && !p.loading ? p.earlier : null)),
+      );
       final most = monthsThroughNextYear(thisMonth, today: today);
-      final all = planMonths(service: service, saved: saved, today: today, month: thisMonth, months: most);
-      // The same rows whichever month shows.
-      duties = planDuties(service, all.expand((m) => m.days), arranges);
+      final read = monthsThrough(past.from, thisMonth) - 1;
+      final all = planMonths(
+        service: service,
+        saved: [...past.rosters, ...saved],
+        today: today,
+        month: past.from,
+        months: read + most,
+      );
+      // A list or a table by the duties to arrange from today on.
+      duties = planDuties(service, [for (final m in all) ...m.days.where((d) => !d.day.isBefore(today))], arranges);
       // Every day saved ahead, not only the month shown: the columns keep
       // their width from month to month.
       final ahead = [
         for (final r in saved)
           if (!r.isEvent && r.type == _type && !r.day.isBefore(today)) r,
       ];
+      final earlier = past.earlier;
       if (duties.length > 1) {
         final months = [for (final m in all) m.month];
-        final at = planMonthShown(months, _month);
+        final at = planMonthShown(all, _month, today: today);
         shown = at ?? thisMonth;
         final days = [
           for (final m in all)
             if (m.month == at) ...m.days,
         ];
-        // 和別週交換 reaches from this month to two after the one shown.
+        // 和別週交換 reaches from today to two months after the one shown.
         final reach = addMonths(shown, 3);
         final swapDays = [
           for (final m in all)
-            if (m.month.isBefore(reach)) ...m.days,
+            if (m.month.isBefore(reach)) ...m.days.where((d) => !d.day.isBefore(today)),
         ];
+        // Each month its own columns: a month gone by, what it had.
+        final columns = planMonthDuties(service, days, arranges, today: today);
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _monthBar(l10n, months, at),
-            Expanded(child: _grid(context, days, duties, ahead, swapDays, months, at)),
+            _monthBar(l10n, months, at, earlier),
+            Expanded(
+              child: _grid(
+                context,
+                days,
+                columns,
+                // A month gone by's names too, as wide as they need.
+                [...ahead, ...days.where((d) => d.day.isBefore(today))],
+                swapDays,
+                months,
+                at,
+                earlier,
+              ),
+            ),
           ],
         );
       } else {
-        body = _list(context, service, saved, today, thisMonth, most, duties, ahead);
+        body = _list(context, all, today, thisMonth, most, duties, ahead, earlier);
       }
     }
 
@@ -823,28 +855,35 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// over at first, more joining on as its end nears.
   Widget _list(
     BuildContext context,
-    Service service,
-    List<Roster> saved,
+    List<PlanMonth> all,
     Day today,
     Day thisMonth,
     int most,
     List<String> duties,
     List<Roster> ahead,
+    Day? earlier,
   ) {
-    var months = planMonths(service: service, saved: saved, today: today, month: thisMonth, months: _months);
+    // From the month it opens at, or one gone by 顯示上個月 went back to.
+    final start = planMonthShown(all, _month, today: today) ?? thisMonth;
+    List<PlanMonth> through(int count) => [
+      for (final m in all)
+        if (!m.month.isBefore(start) && m.month.isBefore(addMonths(thisMonth, count))) m,
+    ];
+    var months = through(_months);
     // Opening, enough months to fill the screen twice over: fewer, and
     // the first layout joins more on, building the table again while
     // the page still slides in.
     final fill = MediaQuery.sizeOf(context).height * 2;
-    double tall(List<({Day month, List<Roster> days})> ms) =>
+    double tall(List<PlanMonth> ms) =>
         ms.length * _monthHeight(context) + ms.fold(0, (n, m) => n + m.days.length) * _rowHeight(context);
     while (_months < most && tall(months) < fill) {
       _months = math.min(most, _months + _monthsAtATime);
-      months = planMonths(service: service, saved: saved, today: today, month: thisMonth, months: _months);
+      months = through(_months);
     }
     _room = math.max(0, most - _months);
     _joined = false;
-    return _table(context, months, duties, ahead);
+    final back = planMonthBack([for (final m in all) m.month], start, earlier: earlier);
+    return _table(context, months, duties, ahead, onEarlier: back == null ? null : () => unawaited(_showMonth(back)));
   }
 
   /// Who is on [role] on [day] but marked it as a day they cannot serve
@@ -951,12 +990,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// The table: the duties' names stay at the top and the dates at the
   /// start, the rest scrolls both ways; each month starts under its name.
   /// Only the cells on screen are built, however many months there are.
+  /// [onEarlier]: 顯示上個月 over it, to the month gone by before, as the
+  /// 服事表 tab's 之前的服事表.
   Widget _table(
     BuildContext context,
-    List<({Day month, List<Roster> days})> months,
+    List<PlanMonth> months,
     List<String> duties,
-    List<Roster> everyArranged,
-  ) {
+    List<Roster> everyArranged, {
+    VoidCallback? onEarlier,
+  }) {
     final c = AppColors.of(context);
     final scale = MediaQuery.textScalerOf(context);
     final today = ref.watch(todayProvider);
@@ -968,7 +1010,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ? const <String, UnavailableDays>{}
         : ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
     final me = ref.watch(uidProvider);
-    _shown = [for (final m in months) ...m.days];
+    final days = [for (final m in months) ...m.days];
+    // Those a held cell or 和別週交換 may go to: none gone by.
+    _shown = [
+      for (final d in days)
+        if (!d.day.isBefore(today)) d,
+    ];
+    // Their names grey, as the days.
+    final gone = {
+      for (final m in months)
+        if (m.days.every((d) => d.day.isBefore(today))) m.month,
+    };
     // A month's name (its first day) or a day, under the duties' names.
     final rows = <Object>[
       for (final m in months) ...[m.month, ...m.days],
@@ -977,7 +1029,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // The duties' names' row, over the months.
     final head = named ? 1 : 0;
     final namesHeight = _pinnedTop = named ? scale.scale(13) * 1.3 * 2 + Space.s * 2 : 0;
-    final dateWidth = _pinnedStart = _DateCell.widthFor(context, _shown);
+    final dateWidth = _pinnedStart = _DateCell.widthFor(context, days);
     _liftAxis = Axis.vertical;
     final columnWidth = _columnWidth(context, heads: duties, duties: duties.toSet(), days: everyArranged);
 
@@ -1018,7 +1070,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 padding: const EdgeInsetsDirectional.fromSTEB(Space.m, 0, Space.m, Space.s),
                 child: Semantics(
                   header: true,
-                  child: Text(DateFormat.yMMMM().format(month.midnight), style: AppText.headline),
+                  child: Text(
+                    DateFormat.yMMMM().format(month.midnight),
+                    style: AppText.headline.copyWith(color: gone.contains(month) ? c.secondaryLabel : null),
+                  ),
                 ),
               ),
             ),
@@ -1060,7 +1115,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                     ),
             ),
           );
-        case final Roster day when widget.readOnly:
+        case final Roster day when widget.readOnly || day.day.isBefore(today):
           return _ViewCell(roster: day, role: role!, today: today, border: line, me: me);
         case final Roster day:
           return _DutyCell(
@@ -1142,13 +1197,31 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         return _edgeFade(context, table, cut: !fits && duties.isNotEmpty);
       },
     );
-    return table;
+    if (onEarlier == null) return table;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(Space.xs, 0, Space.m, Space.xs),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: onEarlier,
+              icon: const Icon(Symbols.keyboard_arrow_up_rounded),
+              label: Text(L10n.of(context).planShowPreviousMonth),
+            ),
+          ),
+        ),
+        Expanded(child: table),
+      ],
+    );
   }
 
   /// ‹ 2026年12月 ›, as 分享成圖片 has it: the months with days of [months],
-  /// [at] shown; nothing before the first or after the last.
-  Widget _monthBar(L10n l10n, List<Day> months, Day? at) {
-    final prev = at == null ? null : planMonthStep(months, at, -1);
+  /// [at] shown; before the first, [earlier], the month gone by before
+  /// them with a roster; nothing after the last.
+  Widget _monthBar(L10n l10n, List<Day> months, Day? at, Day? earlier) {
+    final prev = at == null ? null : planMonthBack(months, at, earlier: earlier);
     final next = at == null ? null : planMonthStep(months, at, 1);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -1156,7 +1229,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         IconButton(
           tooltip: l10n.calPrevMonth,
           icon: const Icon(Symbols.chevron_left_rounded),
-          onPressed: prev == null ? null : () => _showMonth(prev),
+          onPressed: prev == null ? null : () => unawaited(_showMonth(prev)),
         ),
         Flexible(
           child: ConstrainedBox(
@@ -1172,15 +1245,26 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         IconButton(
           tooltip: l10n.calNextMonth,
           icon: const Icon(Symbols.chevron_right_rounded),
-          onPressed: next == null ? null : () => _showMonth(next),
+          onPressed: next == null ? null : () => unawaited(_showMonth(next)),
         ),
       ],
     );
   }
 
-  /// [month] shown, from its first day.
-  void _showMonth(Day month) {
+  /// [month] shown, from its first day: one gone by not read yet is read
+  /// first.
+  Future<void> _showMonth(Day month) async {
     Haptics.selection();
+    final past = planPastProvider(_type);
+    if (month.isBefore(ref.read(past).from)) {
+      try {
+        await ref.read(past.notifier).showEarlier(month);
+      } catch (_) {
+        if (mounted) showToast(context, L10n.of(context).loadFailed);
+        return;
+      }
+      if (!mounted) return;
+    }
     setState(() => _month = month);
     if (_cells.hasClients) _cells.jumpTo(0);
   }
@@ -1199,6 +1283,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     List<Roster> swapDays,
     List<Day> months,
     Day? at,
+    Day? earlier,
   ) {
     final c = AppColors.of(context);
     final today = ref.watch(todayProvider);
@@ -1208,7 +1293,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         : ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
     final me = ref.watch(uidProvider);
     final platform = Theme.of(context).platform;
-    _shown = days;
+    _shown = [
+      for (final d in days)
+        if (!d.day.isBefore(today)) d,
+    ];
     final byDuty = planDutyRows(duties: duties.length, days: days.length);
     // Turned the other way: the rows are other things, from the top.
     if (_byDuty != null && _byDuty != byDuty) {
@@ -1368,7 +1456,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               ),
             );
           }
-          if (widget.readOnly) {
+          if (widget.readOnly || day.day.isBefore(today)) {
             return _ViewCell(roster: day, role: role, today: today, border: line, me: me, lines: 2, top: !byDuty);
           }
           return _DutyCell(
@@ -1432,8 +1520,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             onHorizontalDragEnd: (d) {
               final v = d.primaryVelocity ?? 0;
               if (v.abs() < 200) return;
-              final to = planMonthStep(months, at, v < 0 ? 1 : -1);
-              if (to != null) _showMonth(to);
+              final to = v < 0 ? planMonthStep(months, at, 1) : planMonthBack(months, at, earlier: earlier);
+              if (to != null) unawaited(_showMonth(to));
             },
             child: table,
           );
@@ -1610,7 +1698,7 @@ class _DateCell extends StatelessWidget {
                 '${day.day}',
                 maxLines: 1,
                 style: dayStyle.copyWith(
-                  color: roster.noService
+                  color: roster.noService || day.isBefore(today)
                       ? c.secondaryLabel
                       : day == today
                       ? c.accent
@@ -1742,7 +1830,7 @@ class _DayHead extends StatelessWidget {
                     '${day.day}',
                     maxLines: 1,
                     style: dayStyle.copyWith(
-                      color: roster.noService
+                      color: roster.noService || day.isBefore(today)
                           ? c.secondaryLabel
                           : day == today
                           ? c.accent
@@ -1909,7 +1997,8 @@ class _DutyCell extends StatelessWidget {
 }
 
 /// Who is on [role] that day, only to look at (表格): 待定 for nobody yet,
-/// and marked when [me] is on it.
+/// and marked when [me] is on it. A day gone by, in 安排服事 too: greyed,
+/// as the 服事表 tab has it, nobody shown as nothing.
 class _ViewCell extends StatelessWidget {
   const _ViewCell({
     required this.roster,
@@ -1939,9 +2028,10 @@ class _ViewCell extends StatelessWidget {
     final c = AppColors.of(context);
     final duty = roster.duties.where((d) => d.role == role).firstOrNull;
     final people = duty?.people ?? const <String>[];
+    final gone = roster.day.isBefore(today);
     final mine = {
       for (final n in people)
-        if (me != null && duty!.uids[n] == me) n,
+        if (!gone && me != null && duty!.uids[n] == me) n,
     };
     return Semantics(
       label: '$role, ${dayLabel(l10n, roster.day, today)}',
@@ -1957,8 +2047,9 @@ class _ViewCell extends StatelessWidget {
         ),
         child: switch (duty) {
           null => Text('—', style: AppText.subheadline.copyWith(color: c.tertiaryLabel)),
+          _ when people.isEmpty && gone => null,
           _ when people.isEmpty => Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
-          _ => _People(people, own: mine, lines: lines),
+          _ => _People(people, own: mine, lines: lines, grey: gone),
         },
       ),
     );
@@ -2031,9 +2122,19 @@ class _Dashes extends CustomPainter {
 /// wraps onto a second); past two people, as [_twoNames] says, the count
 /// after the second on the list and under it along a month.
 class _People extends StatelessWidget {
-  const _People(this.people, {this.unavailable = const {}, this.own = const {}, this.lines = 1, this.keyOf});
+  const _People(
+    this.people, {
+    this.unavailable = const {},
+    this.own = const {},
+    this.lines = 1,
+    this.keyOf,
+    this.grey = false,
+  });
 
   final List<String> people;
+
+  /// All of them greyed: a day gone by.
+  final bool grey;
   final int lines;
 
   /// Each name's key, to find it on screen.
@@ -2050,7 +2151,7 @@ class _People extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final style = AppText.subheadline.copyWith(color: c.label);
+    final style = AppText.subheadline.copyWith(color: grey ? c.secondaryLabel : c.label);
     Text line(String name) => Text(
       name,
       key: keyOf?.call(name),

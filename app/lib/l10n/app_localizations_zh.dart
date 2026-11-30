@@ -3341,6 +3341,9 @@ class L10nZh extends L10n {
   String get planWeeksTitle => '安排服事';
 
   @override
+  String get planShowPreviousMonth => '顯示上個月';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return '安排$duty';
   }
@@ -7313,6 +7316,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get planWeeksTitle => '安排事奉';
+
+  @override
+  String get planShowPreviousMonth => '显示上个月';
 
   @override
   String planWeeksTitleOne(String duty) {

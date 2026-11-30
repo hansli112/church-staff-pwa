@@ -5884,6 +5884,12 @@ abstract class L10n {
   /// **'安排服事'**
   String get planWeeksTitle;
 
+  /// Above the one duty's list in 安排服事: shows the month before, gone by, only to look at
+  ///
+  /// In zh, this message translates to:
+  /// **'顯示上個月'**
+  String get planShowPreviousMonth;
+
   /// 安排服事's title when the only duty it arranges is [duty]: the table then has no row of duty names
   ///
   /// In zh, this message translates to:
