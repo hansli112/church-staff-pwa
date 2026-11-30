@@ -1420,6 +1420,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // look; and each duty's name, at the start of its row or the top of
         // its column.
         final wrapped = <(String, bool), String>{};
+        // 沒有聚會 down a day's column, broken at its space as names are.
+        final noService = byDuty
+            ? ruler.wrap(L10n.of(context).noService, _noServiceStyle, nameWidth)
+            : L10n.of(context).noService;
         // The one looking, in bold (表格): it may wrap sooner.
         bool bold(Roster day, Duty duty, String name) =>
             widget.readOnly && me != null && !day.day.isBefore(today) && duty.uids[name] == me;
@@ -1436,7 +1440,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // each name, the space between them, the count, the cell's padding.
         double people(Roster day, String role) {
           final duty = day.duties.where((d) => d.role == role).firstOrNull;
-          if (duty == null || day.noService) return 0;
+          if (day.noService) {
+            // 沒有聚會, in the first duty's cell across a day's column.
+            if (!byDuty || role != duties.first) return 0;
+            return padding.vertical + line.width + ruler.size(noService, _noServiceStyle, maxWidth: nameWidth).height;
+          }
+          if (duty == null) return 0;
           final (:shown, :more) = _twoNames(duty.people);
           // The line under the cell is inside it too.
           var h = padding.vertical + line.width + _nameGap * (shown.length - 1);
@@ -1525,23 +1534,25 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               ? (days[at.column - 1], duties[at.row - 1])
               : (days[at.row - 1], duties[at.column - 1]);
           if (day.noService) {
-            // 沒有聚會 in the day's first cell, at its top, running on over
-            // the rest of its row: nothing to pick or drop on; tapping opens
-            // the day, where it is undone.
+            // 沒有聚會 in the day's first cell, where names are in the cells
+            // beside it: a day a row, at its top, running on over the rest
+            // of its row; a day a column, level with the names across the
+            // first duty's row. Nothing to pick or drop on; tapping opens the
+            // day, where it is undone.
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _openDay(day),
               child: Container(
-                padding: const EdgeInsetsDirectional.only(start: Space.s, top: Space.s),
-                alignment: AlignmentDirectional.topStart,
+                padding: padding,
+                alignment: byDuty ? AlignmentDirectional.centerStart : AlignmentDirectional.topStart,
                 decoration: BoxDecoration(border: Border(bottom: line)),
                 child: role != duties.first
                     ? null
                     : Text(
-                        L10n.of(context).noService,
+                        noService,
                         softWrap: byDuty,
                         overflow: TextOverflow.visible,
-                        style: AppText.footnote.copyWith(color: c.secondaryLabel),
+                        style: _noServiceStyle.copyWith(color: c.secondaryLabel),
                       ),
               ),
             );
@@ -1825,6 +1836,9 @@ const _nameGap = 6.0;
 EdgeInsets _cellPadding({required bool top, required int lines}) => lines > 1
     ? const EdgeInsets.all(Space.s)
     : EdgeInsets.fromLTRB(Space.s, top ? Space.s : Space.xs, Space.s, Space.xs);
+
+/// 沒有聚會 in a month's table.
+const _noServiceStyle = AppText.footnote;
 
 /// A duty's name at the start of its row along a month.
 const _dutyNameStyle = TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600);
