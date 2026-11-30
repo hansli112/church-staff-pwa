@@ -3341,6 +3341,9 @@ class L10nZh extends L10n {
   String get planWeeksTitle => '安排服事';
 
   @override
+  String get planShowPreviousMonth => '顯示上個月';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return '安排$duty';
   }
@@ -3642,6 +3645,11 @@ class L10nZh extends L10n {
   @override
   String planAskPartlyDaysOff(String month, String days) {
     return '只填到 $month・$days 不行';
+  }
+
+  @override
+  String planAskDayWeekday(String date, String weekday) {
+    return '$date（$weekday）';
   }
 
   @override
@@ -7315,6 +7323,9 @@ class L10nZhHans extends L10nZh {
   String get planWeeksTitle => '安排事奉';
 
   @override
+  String get planShowPreviousMonth => '显示上个月';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return '安排$duty';
   }
@@ -7616,6 +7627,11 @@ class L10nZhHans extends L10nZh {
   @override
   String planAskPartlyDaysOff(String month, String days) {
     return '只填到 $month・$days 不行';
+  }
+
+  @override
+  String planAskDayWeekday(String date, String weekday) {
+    return '$date（$weekday）';
   }
 
   @override

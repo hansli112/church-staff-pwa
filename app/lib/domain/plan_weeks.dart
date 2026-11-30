@@ -15,15 +15,39 @@ List<String> planDuties(Service service, Iterable<Roster> days, Arranges arrange
       if (arranges.has(d.role)) d.role,
 }.toList();
 
+/// A month's own columns, [days] its days: with a day from [today] on, as
+/// [planDuties], the whole template to arrange; all gone by, only the
+/// duties I arrange its days had, the template's first in its order. A
+/// duty since taken off the service shows in the months that had it.
+List<String> planMonthDuties(Service service, List<Roster> days, Arranges arranges, {required Day today}) {
+  if (days.any((d) => !d.day.isBefore(today))) return planDuties(service, days, arranges);
+  final had = {
+    for (final day in days)
+      for (final d in day.duties)
+        if (arranges.has(d.role)) d.role,
+  };
+  return [
+    for (final role in service.duties)
+      if (had.contains(role)) role,
+    for (final role in had)
+      if (!service.duties.contains(role)) role,
+  ];
+}
+
+/// A month of 安排服事: its first day, and its days in order.
+typedef PlanMonth = ({Day month, List<Roster> days});
+
 /// The first day of the month [months] after [month]'s.
 Day addMonths(Day month, int months) => Day(month.year, month.month + months, 1);
 
-/// [service]'s days in the [months] months from [month] (its first day),
-/// from [today] on: every one it meets on (Service.meetsOn), saved or a draft, and any
-/// other saved. Unlike the 服事表 tab (upcomingRosters), a day saved off
-/// the weekday does not take its week's place: a table has a row for it.
-/// Months with none are left out.
-List<({Day month, List<Roster> days})> planMonths({
+/// [service]'s days in the [months] months from [month] (its first day):
+/// every one saved, gone by too, and from [today] on also every one it
+/// meets on (Service.meetsOn), a draft when not saved. A day gone by that
+/// was never saved is not there: nothing was arranged on it. Unlike the
+/// 服事表 tab (upcomingRosters), a day saved off the weekday does not take
+/// its week's place: a table has a row for it. Months with none are left
+/// out.
+List<PlanMonth> planMonths({
   required Service service,
   required Iterable<Roster> saved,
   required Day today,
@@ -34,7 +58,7 @@ List<({Day month, List<Roster> days})> planMonths({
   final start = today.isAfter(month) ? today : month;
   final days = <Day, Roster>{
     for (final r in saved)
-      if (r.type == service.id && !r.isEvent && !r.day.isBefore(start) && r.day.isBefore(end)) r.day: r,
+      if (r.type == service.id && !r.isEvent && !r.day.isBefore(month) && r.day.isBefore(end)) r.day: r,
   };
   for (final w in service.weekdays) {
     for (var d = start.nextOnOrAfter(w); d.isBefore(end); d = d.addDays(7)) {
@@ -48,11 +72,18 @@ List<({Day month, List<Roster> days})> planMonths({
   return [for (final MapEntry(key: m, value: inMonth) in byMonth.entries) (month: m, days: inMonth)];
 }
 
-/// The month 安排服事 shows of [months], those with days in order:
-/// [picked] while it is one of them, else the first (this month, or the
-/// next once this one has no day left).
-Day? planMonthShown(List<Day> months, Day? picked) =>
-    picked != null && months.contains(picked) ? picked : months.firstOrNull;
+/// How many months from [from] (a first day) through [to]'s.
+int monthsThrough(Day from, Day to) => (to.year - from.year) * 12 + to.month - from.month + 1;
+
+/// The month 安排服事 shows of [months]: [picked] while it is one of them,
+/// else the first with a day from [today] on (this month, or the next
+/// once this one has no day left; the months gone by are a ‹ away), else
+/// the last.
+Day? planMonthShown(List<PlanMonth> months, Day? picked, {required Day today}) {
+  if (picked != null && months.any((m) => m.month == picked)) return picked;
+  final ahead = months.where((m) => m.days.any((d) => !d.day.isBefore(today))).firstOrNull;
+  return (ahead ?? months.lastOrNull)?.month;
+}
 
 /// The month [step] on from [shown] among [months] (‹ ›, or a swipe),
 /// passing over months with no day; null past either end.
@@ -61,6 +92,12 @@ Day? planMonthStep(List<Day> months, Day shown, int step) {
   final at = from + step;
   return from < 0 || at < 0 || at >= months.length ? null : months[at];
 }
+
+/// The month ‹ goes to from [shown]: the one before it of [months], or
+/// from the first, [earlier], the month before them with a roster saved,
+/// to be read (null when there is none).
+Day? planMonthBack(List<Day> months, Day shown, {required Day? earlier}) =>
+    planMonthStep(months, shown, -1) ?? (months.firstOrNull == shown ? earlier : null);
 
 /// Whether a month of the table runs a duty a row and a day a column:
 /// when the [duties] shown outnumber its [days]. The fewer go across, so

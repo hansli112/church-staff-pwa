@@ -78,15 +78,27 @@ void main() {
     expect(unavailableOn(retreat, everyone).keys, ['hao']);
   });
 
-  test("the days of a service's one cannot serve on, each with its reason; a day with no meeting left out", () {
-    final mei = const UnavailableDays().add(_nov(20), _nov(25), note: '出國').add(_nov(8), _nov(8));
-    final days = [
-      for (final d in [1, 8, 15, 22, 29]) Roster(type: 'sunday', day: _nov(d), noService: d == 15),
-    ];
-    expect(unavailableAmong(mei, days), [(day: _nov(8), note: ''), (day: _nov(22), note: '出國')]);
-    expect(unavailableAmong(const UnavailableDays().add(_nov(15), _nov(15)), days), isEmpty, reason: '沒有聚會');
-    expect(unavailableAmong(const UnavailableDays(), days), isEmpty);
-  });
+  test(
+    'a month asked, by the person: every day they marked, on whichever service’s day; those this one meets on marked',
+    () {
+      final mei = const UnavailableDays()
+          .add(_nov(20), _nov(25), note: '出國')
+          .add(_nov(7), _nov(7))
+          .add(_nov(15), _nov(15))
+          .add(Day(2026, 10, 30), _nov(2))
+          .add(Day(2026, 12, 6), Day(2026, 12, 6));
+      final days = [
+        for (final d in [1, 8, 15, 22, 29]) Roster(type: 'sunday', day: _nov(d), noService: d == 15),
+      ];
+      expect(unavailableInMonths(mei, days, from: _nov(1), to: _nov(30)), [
+        (from: _nov(1), to: _nov(2), note: '', clash: true),
+        (from: _nov(7), to: _nov(7), note: '', clash: false),
+        (from: _nov(15), to: _nov(15), note: '', clash: false),
+        (from: _nov(20), to: _nov(25), note: '出國', clash: true),
+      ]);
+      expect(unavailableInMonths(const UnavailableDays(), days, from: _nov(1), to: _nov(30)), isEmpty);
+    },
+  );
 
   test('asked of me: sent once sent through the last month asked; waiting until it is over', () {
     final at = DateTime.utc(2026, 11, 20, 9);

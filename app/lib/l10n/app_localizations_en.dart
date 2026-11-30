@@ -3528,6 +3528,9 @@ class L10nEn extends L10n {
   String get planWeeksTitle => 'Arrange serving';
 
   @override
+  String get planShowPreviousMonth => 'Show previous month';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return 'Arrange $duty';
   }
@@ -3871,6 +3874,11 @@ class L10nEn extends L10n {
   @override
   String planAskPartlyDaysOff(String month, String days) {
     return 'Sent through $month · Can\'t serve $days';
+  }
+
+  @override
+  String planAskDayWeekday(String date, String weekday) {
+    return '$weekday, $date';
   }
 
   @override

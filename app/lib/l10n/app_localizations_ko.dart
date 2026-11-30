@@ -3344,6 +3344,9 @@ class L10nKo extends L10n {
   String get planWeeksTitle => '봉사 배정';
 
   @override
+  String get planShowPreviousMonth => '이전 달 보기';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return '$duty 배정';
   }
@@ -3644,6 +3647,11 @@ class L10nKo extends L10n {
   @override
   String planAskPartlyDaysOff(String month, String days) {
     return '$month까지 입력 · $days 불가';
+  }
+
+  @override
+  String planAskDayWeekday(String date, String weekday) {
+    return '$date ($weekday)';
   }
 
   @override

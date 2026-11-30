@@ -3346,6 +3346,9 @@ class L10nJa extends L10n {
   String get planWeeksTitle => '奉仕を割り当てる';
 
   @override
+  String get planShowPreviousMonth => '前の月を表示';
+
+  @override
   String planWeeksTitleOne(String duty) {
     return '$dutyを割り当てる';
   }
@@ -3646,6 +3649,11 @@ class L10nJa extends L10n {
   @override
   String planAskPartlyDaysOff(String month, String days) {
     return '$monthまで入力済み・$days は不可';
+  }
+
+  @override
+  String planAskDayWeekday(String date, String weekday) {
+    return '$date($weekday)';
   }
 
   @override

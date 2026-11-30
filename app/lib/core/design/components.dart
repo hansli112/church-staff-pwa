@@ -501,6 +501,7 @@ class ListRow extends StatelessWidget {
     this.subtitleLines,
     this.subtitleAlert = false,
     this.subtitleAction = false,
+    this.subtitleParts,
     this.note,
   });
 
@@ -517,6 +518,11 @@ class ListRow extends StatelessWidget {
   /// [subtitle] what tapping the row does, in the accent color after a
   /// pencil: 寫原因 on a row with none written yet.
   final bool subtitleAction;
+
+  /// [subtitle] shown in these parts, the strong ones bold in the
+  /// destructive color: in 誰填了, the days one cannot serve that the
+  /// service meets on among the others they marked.
+  final List<({String text, bool strong})>? subtitleParts;
 
   /// At most this many lines of [subtitle], the rest cut with an
   /// ellipsis: a long address in a list, whole on the page it opens.
@@ -642,7 +648,23 @@ class ListRow extends StatelessWidget {
                         if (subtitle != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: subtitleAction
+                            child: subtitleParts != null
+                                ? Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        for (final part in subtitleParts!)
+                                          TextSpan(
+                                            text: part.text,
+                                            style: part.strong
+                                                ? TextStyle(color: c.destructive, fontWeight: FontWeight.w600)
+                                                : null,
+                                          ),
+                                      ],
+                                    ),
+                                    semanticsLabel: subtitle,
+                                    style: subtitleStyle,
+                                  )
+                                : subtitleAction
                                 ? Row(
                                     children: [
                                       Icon(

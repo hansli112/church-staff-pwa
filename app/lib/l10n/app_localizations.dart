@@ -5884,6 +5884,12 @@ abstract class L10n {
   /// **'安排服事'**
   String get planWeeksTitle;
 
+  /// Above the one duty's list in 安排服事: shows the month before, gone by, only to look at
+  ///
+  /// In zh, this message translates to:
+  /// **'顯示上個月'**
+  String get planShowPreviousMonth;
+
   /// 安排服事's title when the only duty it arranges is [duty]: the table then has no row of duty names
   ///
   /// In zh, this message translates to:
@@ -6328,7 +6334,7 @@ abstract class L10n {
   /// **'填好了・{count} 位'**
   String planAskFilledHeader(int count);
 
-  /// Under a name on the round sheet (planAskRoundTitle): the days of the months asked this service meets on that they cannot serve, each a planAskDayNote or a date, joined by listSeparator
+  /// Under a name on the round sheet (planAskRoundTitle): every day of the months asked they cannot serve, whichever service's day it is, each a date or a stretch of them (1/26–1/28), with planAskDayNote for a reason, joined by listSeparator; those this service meets on are in bold red
   ///
   /// In zh, this message translates to:
   /// **'{days} 不行'**
@@ -6346,13 +6352,19 @@ abstract class L10n {
   /// **'只填到 {month}・{days} 不行'**
   String planAskPartlyDaysOff(String month, String days);
 
+  /// A day in planAskDaysOff, or either end of a stretch (1/26（一）–1/28（三）), with its weekday, as this language writes a short date with one; weekday is the one-letter weekday (六) when no two of the week's are alike, else the short one (Sat)
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}（{weekday}）'**
+  String planAskDayWeekday(String date, String weekday);
+
   /// A day in planAskDaysOff with the reason given for it
   ///
   /// In zh, this message translates to:
   /// **'{day}（{note}）'**
   String planAskDayNote(String day, String note);
 
-  /// Under a name in planAskFilledHeader: answered, and none of the days asked this service meets on marked
+  /// Under a name in planAskFilledHeader: answered, and no day at all of the months asked marked, for any service
   ///
   /// In zh, this message translates to:
   /// **'都可以'**

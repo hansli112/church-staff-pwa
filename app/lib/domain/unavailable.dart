@@ -131,13 +131,25 @@ Map<String, UnavailableSpan> unavailableOn(Roster roster, Map<String, Unavailabl
   for (final MapEntry(key: uid, value: days) in everyone.entries) uid: ?days.during(roster.day, roster.lastDay),
 };
 
-/// Of [days], a service's as 安排服事 has them, those [mine] says one cannot
-/// serve on, each with its stretch's reason; a day with no meeting has
-/// nobody to arrange and is left out.
-List<({Day day, String note})> unavailableAmong(UnavailableDays mine, Iterable<Roster> days) => [
-  for (final r in days)
-    if (!r.noService)
-      if (mine.during(r.day, r.lastDay) case final s?) (day: r.day, note: s.note),
+/// Of [mine], every stretch with a day in [from] to [to] (the months asked,
+/// whichever service's days they fall on: a day one cannot serve is theirs,
+/// not a service's), cut to them, in order; [clash] when one of [days], a
+/// service's as 安排服事 has them, is in it. A day with no meeting has
+/// nobody to arrange: it clashes with nothing.
+List<({Day from, Day to, String note, bool clash})> unavailableInMonths(
+  UnavailableDays mine,
+  Iterable<Roster> days, {
+  required Day from,
+  required Day to,
+}) => [
+  for (final s in mine.spans)
+    if (!s.to.isBefore(from) && !to.isBefore(s.from))
+      (
+        from: s.from.isBefore(from) ? from : s.from,
+        to: to.isBefore(s.to) ? to : s.to,
+        note: s.note,
+        clash: days.any((r) => !r.noService && !r.lastDay.isBefore(s.from) && !s.to.isBefore(r.day)),
+      ),
 ];
 
 /// Sent through [through] (送出 or 都可以服事, the first of the last month
