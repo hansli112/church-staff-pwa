@@ -100,16 +100,10 @@ class ChurchWrites {
     (data) => _sendRosters(data, undo == null ? change.reversed : undo()),
   );
 
-  /// [change] as a whole-day write, or, for a 事工's 負責人 who arranges
-  /// only some duties of those days (#82), through the backend, which
-  /// checks that only those changed.
-  Future<void> _sendRosters(ChurchData data, RosterChange change) {
-    bool whole(Roster r) =>
-        (r.isEvent ? _ref.read(eventArrangesProvider(r.forEvent!.group)) : _ref.read(arrangesProvider(r.type))).all;
-    final days = [...change.before.values, ...change.after.values].whereType<Roster>();
-    final scoped = change.staffOrder == null && !days.every(whole);
-    return scoped ? data.compareAndSetLedDuties(change) : data.compareAndSetRosters(change);
-  }
+  /// [change] by whoever is signed in, as the app reads them: the backend
+  /// sees how it goes (ChurchData.saveRosters).
+  Future<void> _sendRosters(ChurchData data, RosterChange change) =>
+      data.saveRosters(change, by: _ref.read(meProvider).value);
 
   /// Writes what an admin sets on [before] to be [after].
   ChurchWrite member(Member before, Member after) => _reversible(

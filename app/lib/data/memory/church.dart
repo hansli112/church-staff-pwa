@@ -1,16 +1,60 @@
 part of 'memory_backend.dart';
 
-/// [MemoryChurchData]'s church itself: its name, time zone and logo, as
-/// firestore.rules lets an admin write them; closing and reopening it as
-/// functions/src/church.ts does; its 首頁連結 as churchLink.ts.
+/// [MemoryChurchData]'s church itself: its name, time zone and logo, and
+/// the settings ([ChurchSetting]), as firestore.rules lets an admin or a
+/// member write them; the webhook's as functions/src/webhook.ts; closing
+/// and reopening it as functions/src/church.ts does; its 首頁連結 as
+/// churchLink.ts.
 mixin _MemoryChurch on _MemoryChurchBase {
   @override
-  Future<void> setHomeName(String? name) async {
-    _requireAdmin();
-    if (name != null && (name.isEmpty || !withinTextLimit(name, TextLimits.homeName))) {
-      throw const CloudException(CloudErrorCode.permissionDenied);
+  Future<void> save(ChurchSetting setting) async {
+    switch (setting) {
+      case final NotificationPrefs prefs:
+        final NotificationPrefs(:uid, :reminderHour, :reminderDays) = prefs;
+        if (uid != _uid ||
+            (reminderHour != null && !ReminderHours.valid(reminderHour)) ||
+            (reminderDays != null && !ReminderDays.valid(reminderDays))) {
+          throw const CloudException(CloudErrorCode.permissionDenied);
+        }
+        final m = _b.requireMember(churchId);
+        await _b.write(() => _b.members[churchId]![uid] = prefs.applyTo(m));
+      case final ChurchFields fields:
+        _requireAdmin();
+        if (fields.homeName case (
+          final String name,
+        ) when name.isEmpty || !withinTextLimit(name, TextLimits.homeName)) {
+          throw const CloudException(CloudErrorCode.permissionDenied);
+        }
+        await _b.write(() => _b.churches[churchId] = fields.applyTo(_b.churches[churchId]!));
+      case WebhookSetting(:final hook):
+        await _saveWebhook(hook);
     }
-    await _b.write(() => _b.churches[churchId] = _b.churches[churchId]!.copyWith(homeName: () => name));
+  }
+
+  /// The webhookSave function.
+  Future<void> _saveWebhook(WebhookSettings? hook) async {
+    _functionAdmin();
+    if (hook == null) {
+      await _b.write(() {
+        _b.webhooks.remove(churchId);
+        _b.webhookSecrets.remove(churchId);
+      });
+      return;
+    }
+    final WebhookSettings(:url, :weekly) = hook;
+    if (url.length > Limits.url || !ChurchLink.validUrl(url)) {
+      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.notHttps);
+    }
+    if (weekly.weekday < DateTime.monday ||
+        weekly.weekday > DateTime.sunday ||
+        !ReminderHours.valid(weekly.hour) ||
+        weekly.skip.length > Limits.services) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
+    await _b.write(() {
+      _b.webhookSecrets.putIfAbsent(churchId, _b.newWebhookSecret);
+      _b.webhooks[churchId] = hook.copyWith(url: url.trim()).withDelivery(_b.webhooks[churchId]?.lastDelivery);
+    });
   }
 
   /// The renameChurch function: trimmed, not empty, within the limit.
@@ -204,42 +248,6 @@ class _MemoryWebhook implements WebhookData {
     _c._requireAdmin();
     return _c._b.webhooks[_c.churchId];
   });
-
-  @override
-  Future<void> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    WeeklyRoster weekly = const WeeklyRoster(),
-  }) async {
-    _c._functionAdmin();
-    if (url == null) {
-      await _c._b.write(() {
-        _c._b.webhooks.remove(_c.churchId);
-        _c._b.webhookSecrets.remove(_c.churchId);
-      });
-      return;
-    }
-    if (url.length > Limits.url || !ChurchLink.validUrl(url)) {
-      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.notHttps);
-    }
-    if (weekly.weekday < DateTime.monday ||
-        weekly.weekday > DateTime.sunday ||
-        !ReminderHours.valid(weekly.hour) ||
-        weekly.skip.length > Limits.services) {
-      throw const CloudException(CloudErrorCode.unknown);
-    }
-    await _c._b.write(() {
-      _c._b.webhookSecrets.putIfAbsent(_c.churchId, _c._b.newWebhookSecret);
-      _c._b.webhooks[_c.churchId] = WebhookSettings(
-        url: url.trim(),
-        calendar: calendar,
-        roster: roster,
-        weekly: weekly,
-        lastDelivery: _c._b.webhooks[_c.churchId]?.lastDelivery,
-      );
-    });
-  }
 
   @override
   Future<String> secret() async {

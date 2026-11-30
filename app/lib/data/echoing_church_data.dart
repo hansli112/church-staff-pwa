@@ -390,18 +390,12 @@ class EchoingChurchData implements ChurchData {
   });
 
   @override
-  Future<void> compareAndSetRosters(RosterChange change) => _send(
+  Future<void> saveRosters(RosterChange change, {required Member? by}) => _send(
     _Echo(
       rosters: {for (final e in change.after.entries) e.key: e.value?.copyWith(saved: true)},
       staffOrders: {if (change.staffOrder case final o?) o.serviceType: o.after},
     ),
-    () => _inner.compareAndSetRosters(change),
-  );
-
-  @override
-  Future<void> compareAndSetLedDuties(RosterChange change) => _send(
-    _Echo(rosters: {for (final e in change.after.entries) e.key: e.value?.copyWith(saved: true)}),
-    () => _inner.compareAndSetLedDuties(change),
+    () => _inner.saveRosters(change, by: by),
   );
 
   @override
@@ -438,28 +432,25 @@ class EchoingChurchData implements ChurchData {
   @override
   Future<void> removeMember(String uid) => _send(_Echo(members: {uid: (_) => null}), () => _inner.removeMember(uid));
 
+  /// Every setting shows at once; a first webhook once the backend has
+  /// it, its secret made.
   @override
-  Future<void> setNotificationPrefs(String uid, Set<NotificationKind> muted) => _send(
-    _Echo(members: {uid: (m) => m.copyWith(mutedNotifications: muted)}),
-    () => _inner.setNotificationPrefs(uid, muted),
-  );
-
-  @override
-  Future<void> setReminderTiming(String uid, ReminderTiming timing) => _send(
-    _Echo(members: {uid: (m) => m.copyWith(reminderTiming: timing)}),
-    () => _inner.setReminderTiming(uid, timing),
-  );
-
-  @override
-  Future<void> setReminderHour(String uid, int hour) => _send(
-    _Echo(members: {uid: (m) => m.copyWith(reminderHour: hour)}),
-    () => _inner.setReminderHour(uid, hour),
-  );
-
-  @override
-  Future<void> setReminderDays(String uid, int days) => _send(
-    _Echo(members: {uid: (m) => m.copyWith(reminderDays: days)}),
-    () => _inner.setReminderDays(uid, days),
+  Future<void> save(ChurchSetting setting) => _send(
+    switch (setting) {
+      final NotificationPrefs prefs => _Echo(members: {prefs.uid: prefs.applyTo}),
+      final ChurchFields fields => _Echo(
+        at: {_churchAt: _Change<Church?>((c) => c == null ? null : fields.applyTo(c), fields.isIn)},
+      ),
+      WebhookSetting(:final hook) => _Echo(
+        at: {
+          _webhookAt: _Change<WebhookSettings?>(
+            (w) => hook == null || w == null ? null : hook.withDelivery(w.lastDelivery),
+            (w) => hook == null ? w == null : w != null && w == hook.withDelivery(w.lastDelivery),
+          ),
+        },
+      ),
+    },
+    () => _inner.save(setting),
   );
 
   // Everything else as the backend has it.
@@ -507,9 +498,6 @@ class EchoingChurchData implements ChurchData {
 
   @override
   Future<List<Roster>> eventRosters() => _inner.eventRosters();
-
-  @override
-  Future<void> setHomeName(String? name) => _inner.setHomeName(name);
 
   @override
   Stream<List<SmallGroupDetails>> smallGroups() => _echoed(_inner.smallGroups(), (server, arrived) {
@@ -735,19 +723,6 @@ class _EchoingAttendance implements AttendanceData {
 
   @override
   Future<int> remind(String key, Day day) => _d._counted(() => _inner.remind(key, day));
-
-  @override
-  Future<void> saveSince(Day? since) => _d._send(
-    _Echo(
-      at: {
-        _churchAt: _Change<Church?>(
-          (c) => c?.copyWith(attendanceSince: () => since),
-          (c) => c?.attendanceSince == since,
-        ),
-      },
-    ),
-    () => _inner.saveSince(since),
-  );
 }
 
 /// 備註, shown at once; its files go up as they are picked.
@@ -789,7 +764,8 @@ class _EchoingRosterNotes implements RosterNoteData {
   }
 }
 
-/// The webhook's switches and turning it off, shown at once.
+/// The webhook, its switches shown at once by [EchoingChurchData.save]; a
+/// new secret counted as [EchoingChurchData.saving].
 class _EchoingWebhook implements WebhookData {
   _EchoingWebhook(this._d);
 
@@ -798,39 +774,6 @@ class _EchoingWebhook implements WebhookData {
 
   @override
   Stream<WebhookSettings?> watch() => _d._echoedAt(_inner.watch(), _webhookAt);
-
-  @override
-  Future<void> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    WeeklyRoster weekly = const WeeklyRoster(),
-  }) {
-    Future<void> write() => _inner.save(url: url, calendar: calendar, roster: roster, weekly: weekly);
-    bool same(WebhookSettings? w) => url == null
-        ? w == null
-        : w != null && w.url == url && w.calendar == calendar && w.roster == roster && w.weekly == weekly;
-    return _d._send(
-      _Echo(
-        at: {
-          _webhookAt: _Change<WebhookSettings?>(
-            // A first one shows once the backend has it, its secret made.
-            (w) => url == null || w == null
-                ? (url == null ? null : w)
-                : WebhookSettings(
-                    url: url,
-                    calendar: calendar,
-                    roster: roster,
-                    weekly: weekly,
-                    lastDelivery: w.lastDelivery,
-                  ),
-            same,
-          ),
-        },
-      ),
-      write,
-    );
-  }
 
   @override
   Future<String> secret() => _inner.secret();

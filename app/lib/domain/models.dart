@@ -1465,6 +1465,18 @@ class WebhookSettings {
   final WeeklyRoster weekly;
   final WebhookDelivery? lastDelivery;
 
+  WebhookSettings copyWith({String? url, bool? calendar, bool? roster, WeeklyRoster? weekly}) => WebhookSettings(
+    url: url ?? this.url,
+    calendar: calendar ?? this.calendar,
+    roster: roster ?? this.roster,
+    weekly: weekly ?? this.weekly,
+    lastDelivery: lastDelivery,
+  );
+
+  /// These settings, with [delivery] the last notice sent.
+  WebhookSettings withDelivery(WebhookDelivery? delivery) =>
+      WebhookSettings(url: url, calendar: calendar, roster: roster, weekly: weekly, lastDelivery: delivery);
+
   @override
   bool operator ==(Object other) =>
       other is WebhookSettings &&

@@ -4,6 +4,9 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
+/// Who writes rosters here: one who arranges every day whole.
+const wholeDays = Member(uid: 'editor', name: '', role: Role.admin);
+
 void main() {
   test('offline ensure only retains an existing own profile and never creates an unknown one', () async {
     final backend = MemoryBackend();
@@ -39,14 +42,20 @@ void main() {
 
     backend.setOnline(false);
     await expectLater(
-      church.compareAndSetRosters(RosterChange(before: {roster.id: null}, after: {roster.id: roster})),
+      church.saveRosters(
+        RosterChange(before: {roster.id: null}, after: {roster.id: roster}),
+        by: wholeDays,
+      ),
       throwsA(isA<CloudException>().having((e) => e.reason, 'reason', CloudReason.offlineReadOnly)),
     );
     expect(await church.readOnce.rosters(), isEmpty);
     backend.setOnline(true);
     await Future<void>.delayed(Duration.zero);
     expect(await church.readOnce.rosters(), isEmpty);
-    await church.compareAndSetRosters(RosterChange(before: {roster.id: null}, after: {roster.id: roster}));
+    await church.saveRosters(
+      RosterChange(before: {roster.id: null}, after: {roster.id: roster}),
+      by: wholeDays,
+    );
     expect(await church.readOnce.rosters(), [roster]);
   });
 }

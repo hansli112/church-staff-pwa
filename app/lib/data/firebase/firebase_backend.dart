@@ -971,7 +971,11 @@ class FirestoreChurchData implements ChurchData {
   };
 
   @override
-  Future<void> compareAndSetRosters(RosterChange change) async {
+  Future<void> saveRosters(RosterChange change, {required Member? by}) =>
+      change.onlyLedDutiesBy(by) ? _saveLedDuties(change) : _saveRosters(change);
+
+  /// [change] as whole days, in one transaction the rules check.
+  Future<void> _saveRosters(RosterChange change) async {
     final RosterChange(:before, :after, :via, :staffOrder) = change;
     final next = {
       for (final entry in after.entries)
@@ -1008,9 +1012,9 @@ class FirestoreChurchData implements ChurchData {
     });
   }
 
-  @override
-  Future<void> compareAndSetLedDuties(RosterChange change) async {
-    if (change.staffOrder != null) throw ArgumentError('only rosters');
+  /// [change] by a 負責人 of only some duties of its days, through
+  /// functions/src/ledDuties.ts.
+  Future<void> _saveLedDuties(RosterChange change) async {
     await _call('editLedDuties', {
       'before': {for (final e in change.before.entries) e.key: e.value == null ? null : rosterToJson(e.value!)},
       'after': {for (final e in change.after.entries) e.key: e.value == null ? null : rosterToJson(e.value!)},
@@ -1093,32 +1097,17 @@ class FirestoreChurchData implements ChurchData {
   }
 
   @override
-  Future<void> setNotificationPrefs(String uid, Set<NotificationKind> muted) {
-    final ref = _col('members').doc(uid);
-    return _write(ref, (tx) => tx.update(ref, {'notificationPrefs.muted': mutedToJson(muted)}));
+  Future<void> save(ChurchSetting setting) {
+    switch (setting) {
+      case final NotificationPrefs prefs:
+        final ref = _col('members').doc(prefs.uid);
+        return _write(ref, (tx) => tx.update(ref, notificationPrefsUpdate(prefs)));
+      case final ChurchFields fields:
+        return _write(_church, (tx) => tx.update(_church, churchFieldsUpdate(fields)));
+      case WebhookSetting(:final hook):
+        return _call('webhookSave', webhookSaveToJson(hook));
+    }
   }
-
-  @override
-  Future<void> setReminderTiming(String uid, ReminderTiming timing) {
-    final ref = _col('members').doc(uid);
-    return _write(ref, (tx) => tx.update(ref, {'notificationPrefs.reminderTiming': timing.name}));
-  }
-
-  @override
-  Future<void> setReminderHour(String uid, int hour) {
-    final ref = _col('members').doc(uid);
-    return _write(ref, (tx) => tx.update(ref, {'notificationPrefs.reminderHour': hour}));
-  }
-
-  @override
-  Future<void> setReminderDays(String uid, int days) {
-    final ref = _col('members').doc(uid);
-    return _write(ref, (tx) => tx.update(ref, {'notificationPrefs.reminderDays': days}));
-  }
-
-  @override
-  Future<void> setHomeName(String? name) =>
-      _write(_church, (tx) => tx.update(_church, {'homeName': name ?? FieldValue.delete()}));
 
   @override
   Future<void> uploadLogo(List<int> bytes) async {
@@ -1493,18 +1482,6 @@ class _FirestoreWebhook implements WebhookData {
       _c._col('settings').doc('webhook').live().map((s) => webhookFromJson(s.data())).translated();
 
   @override
-  Future<void> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    WeeklyRoster weekly = const WeeklyRoster(),
-  }) => _c._call('webhookSave', {
-    'url': url,
-    'events': {'calendar': calendar, 'roster': roster, 'weekly': weekly.on},
-    'weekly': weeklyRosterToJson(weekly),
-  });
-
-  @override
   Future<String> secret() async => (await _c._call('webhookSecret'))['secret'] as String;
 
   @override
@@ -1726,10 +1703,6 @@ class _FirestoreAttendance implements AttendanceData {
     final d = await _c._call('remindAttendance', {'key': key, 'day': day.key});
     return (d['people'] as num?)?.toInt() ?? 0;
   }
-
-  @override
-  Future<void> saveSince(Day? since) =>
-      _c._write(_c._church, (tx) => tx.update(_c._church, {'attendanceSince': since?.key ?? FieldValue.delete()}));
 }
 
 /// [ReadOnceData] of a [FirestoreChurchData].

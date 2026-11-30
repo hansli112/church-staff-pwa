@@ -60,4 +60,15 @@ final class RosterChange {
   /// Whether [actual] is what this change leaves at [id]: saved already, by
   /// this change sent before (its answer lost) or by someone else's same one.
   bool landed(String id, Roster? actual) => actual?.copyWith(saved: true) == after[id]?.copyWith(saved: true);
+
+  /// Whether this change, made by [by] (null: nobody read yet), goes as a
+  /// 負責人's of only some duties of its days (#82): through the backend
+  /// (editLedDuties), which checks that only those changed. Not when [by]
+  /// arranges all of each day it touches (Member.arranges, arrangesEvent),
+  /// nor with a staff order: those are whole-day writes.
+  bool onlyLedDutiesBy(Member? by) {
+    if (staffOrder != null) return false;
+    bool whole(Roster r) => (r.isEvent ? by?.arrangesEvent(r.forEvent!.group) : by?.arranges(r.type))?.all ?? false;
+    return ![...before.values, ...after.values].whereType<Roster>().every(whole);
+  }
 }

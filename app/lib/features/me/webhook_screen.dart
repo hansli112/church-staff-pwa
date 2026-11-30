@@ -88,7 +88,9 @@ class _SetupState extends ConsumerState<_Setup> {
     if (_urlError != null) return;
     setState(() => _busy = true);
     try {
-      await ref.churchData.webhook.save(url: _url.text.trim(), calendar: _calendar, roster: _roster);
+      await ref.churchData.save(
+        WebhookSetting(WebhookSettings(url: _url.text.trim(), calendar: _calendar, roster: _roster)),
+      );
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
     } finally {
@@ -176,12 +178,7 @@ class _ConfiguredState extends ConsumerState<_Configured> {
   Future<void> _save({String? url, bool? calendar, bool? roster}) async {
     final l10n = L10n.of(context);
     try {
-      await _church.webhook.save(
-        url: url ?? widget.hook.url,
-        calendar: calendar ?? widget.hook.calendar,
-        roster: roster ?? widget.hook.roster,
-        weekly: widget.hook.weekly,
-      );
+      await _church.save(WebhookSetting(widget.hook.copyWith(url: url, calendar: calendar, roster: roster)));
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
     }
@@ -280,7 +277,7 @@ class _ConfiguredState extends ConsumerState<_Configured> {
     final church = _church;
     context.pop();
     try {
-      await church.webhook.save(url: null);
+      await church.save(const WebhookSetting(null));
     } catch (e) {
       if (feedback.mounted) showToast(feedback, errorText(l10n, e));
     }
@@ -414,7 +411,7 @@ class WeeklyRosterScreen extends ConsumerWidget {
 
     Future<void> save(WeeklyRoster next) async {
       try {
-        await ref.churchData.webhook.save(url: hook.url, calendar: hook.calendar, roster: hook.roster, weekly: next);
+        await ref.churchData.save(WebhookSetting(hook.copyWith(weekly: next)));
       } catch (e) {
         if (context.mounted) showToast(context, errorText(l10n, e));
       }

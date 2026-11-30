@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../data/backend.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -101,7 +102,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             for (final (k, _, _) in [...kinds, ...adminKinds]) k,
           }..remove(kind);
         }
-        await data.setNotificationPrefs(me.uid, next);
+        await data.save(NotificationPrefs(me.uid, muted: next));
       } catch (e) {
         if (context.mounted) showToast(context, saveErrorText(l10n, e));
       } finally {
@@ -117,7 +118,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     Future<bool> setTiming(ReminderTiming? next) async {
       if (next == null || next == timing) return true;
       try {
-        await churchData.setReminderTiming(me.uid, next);
+        await churchData.save(NotificationPrefs(me.uid, reminderTiming: next));
         return true;
       } catch (e) {
         if (context.mounted) showToast(context, saveErrorText(l10n, e));
@@ -128,7 +129,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     // A number typed is the one chosen: that row turns on too.
     Future<bool> setDays(int days) async {
       try {
-        await churchData.setReminderDays(me.uid, days);
+        await churchData.save(NotificationPrefs(me.uid, reminderDays: days));
       } catch (e) {
         if (context.mounted) showToast(context, saveErrorText(l10n, e));
         return false;
@@ -144,7 +145,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       );
       if (hour == null || hour == me.reminderHour) return;
       try {
-        await data.setReminderHour(me.uid, hour);
+        await data.save(NotificationPrefs(me.uid, reminderHour: hour));
       } catch (e) {
         if (context.mounted) showToast(context, saveErrorText(l10n, e));
       }

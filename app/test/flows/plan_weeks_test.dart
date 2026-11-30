@@ -98,9 +98,9 @@ class _NotifyingData extends MemoryChurchData {
   final NotifyingBackend backend;
 
   @override
-  Future<void> compareAndSetRosters(RosterChange change) async {
+  Future<void> saveRosters(RosterChange change, {required Member? by}) async {
     if (backend.saveError case final e?) throw e;
-    return super.compareAndSetRosters(change);
+    return super.saveRosters(change, by: by);
   }
 
   @override

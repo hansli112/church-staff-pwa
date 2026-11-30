@@ -208,39 +208,4 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       _leaveFamilies(_b, churchId, uid);
     });
   }
-
-  @override
-  Future<void> setNotificationPrefs(
-    String uid,
-    Set<NotificationKind> muted,
-  ) async {
-    if (uid != _uid) throw const CloudException(CloudErrorCode.permissionDenied);
-    final m = _b.requireMember(churchId);
-    await _b.write(
-      () => _b.members[churchId]![uid] = m.copyWith(mutedNotifications: muted),
-    );
-  }
-
-  @override
-  Future<void> setReminderTiming(String uid, ReminderTiming timing) async {
-    if (uid != _uid) throw const CloudException(CloudErrorCode.permissionDenied);
-    final m = _b.requireMember(churchId);
-    await _b.write(
-      () => _b.members[churchId]![uid] = m.copyWith(reminderTiming: timing),
-    );
-  }
-
-  @override
-  Future<void> setReminderHour(String uid, int hour) async {
-    if (uid != _uid || !ReminderHours.valid(hour)) throw const CloudException(CloudErrorCode.permissionDenied);
-    final m = _b.requireMember(churchId);
-    await _b.write(() => _b.members[churchId]![uid] = m.copyWith(reminderHour: hour));
-  }
-
-  @override
-  Future<void> setReminderDays(String uid, int days) async {
-    if (uid != _uid || !ReminderDays.valid(days)) throw const CloudException(CloudErrorCode.permissionDenied);
-    final m = _b.requireMember(churchId);
-    await _b.write(() => _b.members[churchId]![uid] = m.copyWith(reminderDays: days));
-  }
 }

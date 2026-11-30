@@ -12,6 +12,7 @@ import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/swap.dart';
+import '../backend.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -372,6 +373,16 @@ WebhookSettings? webhookFromJson(Json? data) {
   );
 }
 
+/// What `webhookSave` takes to set [hook]; null turns it off.
+Json webhookSaveToJson(WebhookSettings? hook) {
+  final weekly = hook?.weekly ?? const WeeklyRoster();
+  return {
+    'url': hook?.url,
+    'events': {'calendar': hook?.calendar ?? false, 'roster': hook?.roster ?? false, 'weekly': weekly.on},
+    'weekly': weeklyRosterToJson(weekly),
+  };
+}
+
 /// What `webhookSave` takes of [w].
 Json weeklyRosterToJson(WeeklyRoster w) => {'weekday': w.weekday, 'hour': w.hour, 'skip': w.skip};
 
@@ -444,6 +455,21 @@ List<ClaimServe> claimServesFromJson(Object? serves) => [
 ];
 
 Json notificationPrefsToJson(Set<NotificationKind> muted) => {'muted': mutedToJson(muted)};
+
+/// The update of members/{uid} that writes [prefs]: only the fields given.
+Json notificationPrefsUpdate(NotificationPrefs prefs) => {
+  if (prefs.muted case final muted?) 'notificationPrefs.muted': mutedToJson(muted),
+  if (prefs.reminderTiming case final timing?) 'notificationPrefs.reminderTiming': timing.name,
+  'notificationPrefs.reminderHour': ?prefs.reminderHour,
+  'notificationPrefs.reminderDays': ?prefs.reminderDays,
+};
+
+/// The update of churches/{cid} that writes [fields]: only the fields
+/// given, null ones deleted.
+Json churchFieldsUpdate(ChurchFields fields) => {
+  if (fields.homeName case (final name,)) 'homeName': name ?? FieldValue.delete(),
+  if (fields.attendanceSince case (final since,)) 'attendanceSince': since?.key ?? FieldValue.delete(),
+};
 
 /// `notificationPrefs.muted`.
 List<String> mutedToJson(Set<NotificationKind> muted) => [

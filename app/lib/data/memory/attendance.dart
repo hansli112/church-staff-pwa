@@ -209,12 +209,4 @@ class _MemoryAttendance implements AttendanceData {
     await b.write(() => (b.attendanceReminders[cid] ??= {})[key] = (on: today, day: day, told: told));
     return told.length;
   }
-
-  @override
-  Future<void> saveSince(Day? since) async {
-    _c._requireAdmin();
-    await _c._b.write(
-      () => _c._b.churches[_c.churchId] = _c._b.churches[_c.churchId]!.copyWith(attendanceSince: () => since),
-    );
-  }
 }

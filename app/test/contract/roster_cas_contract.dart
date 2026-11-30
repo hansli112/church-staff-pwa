@@ -21,7 +21,7 @@ void rosterCasContractTests(Future<ContractWorld> Function() open) {
       '司琴': ['乙', '甲'],
     });
     await expectLater(
-      g.church.compareAndSetRosters(
+      g.church.saveRosters(
         RosterChange(
           before: {roster.id: null},
           after: {roster.id: roster},
@@ -34,6 +34,7 @@ void rosterCasContractTests(Future<ContractWorld> Function() open) {
             }),
           ),
         ),
+        by: arrangesAll,
       ),
       fails(CloudErrorCode.conflict),
     );
@@ -67,16 +68,17 @@ void rosterCasContractTests(Future<ContractWorld> Function() open) {
         }),
       ),
     );
-    await g.church.compareAndSetRosters(change);
-    await g.church.compareAndSetRosters(change);
+    await g.church.saveRosters(change, by: arrangesAll);
+    await g.church.saveRosters(change, by: arrangesAll);
     expect(await g.church.readOnce.rosters(), [second]);
     expect((await g.church.staffOrder('sunday').first).rankingOf('司琴'), ['乙']);
     await expectLater(
-      g.church.compareAndSetRosters(
+      g.church.saveRosters(
         RosterChange(
           before: {second.id: null},
           after: {second.id: second.copyWith(duties: const [])},
         ),
+        by: arrangesAll,
       ),
       fails(CloudErrorCode.conflict),
     );
@@ -100,9 +102,15 @@ void rosterCasContractTests(Future<ContractWorld> Function() open) {
     final before = <String, Roster?>{first.id: first, second.id: null};
     final after = <String, Roster?>{first.id: null, second.id: second};
 
-    await g.church.compareAndSetRosters(RosterChange(before: before, after: after));
+    await g.church.saveRosters(
+      RosterChange(before: before, after: after),
+      by: arrangesAll,
+    );
     expect(await g.church.readOnce.rosters(), [second]);
-    await g.church.compareAndSetRosters(RosterChange(before: after, after: before));
+    await g.church.saveRosters(
+      RosterChange(before: after, after: before),
+      by: arrangesAll,
+    );
     expect(await g.church.readOnce.rosters(), [first]);
   });
 }

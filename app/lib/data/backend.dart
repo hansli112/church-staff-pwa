@@ -28,6 +28,7 @@ import 'roster_change.dart';
 export 'roster_change.dart';
 
 part 'church_calls.dart';
+part 'church_settings.dart';
 
 /// A way to sign in to an account.
 enum SignInMethod { password, google, apple }
@@ -259,6 +260,11 @@ abstract interface class ChurchData {
   /// answers. [ChurchCalls] names each.
   Future<R> run<R>(ChurchCall<R> call);
 
+  /// Writes [setting] ([ChurchSetting]): who may is in its doc. A refusal
+  /// is [CloudErrorCode.permissionDenied]; a webhook URL not https is
+  /// [CloudErrorCode.unknown] with [CloudReason.notHttps].
+  Future<void> save(ChurchSetting setting);
+
   Stream<Church?> church();
 
   /// The member doc of [uid]: role, groups, zones.
@@ -321,13 +327,14 @@ abstract interface class ChurchData {
   /// Writes [change] atomically, only if every document it names still
   /// matches [RosterChange.before]; otherwise [CloudErrorCode.conflict]
   /// with nothing written.
-  Future<void> compareAndSetRosters(RosterChange change);
-
-  /// [change] by a 事工's 負責人 who arranges only some duties of its days
-  /// (Member.ledDuties): compared like [compareAndSetRosters], refused
-  /// with [CloudErrorCode.permissionDenied] if it touches anything else on
-  /// them. No staff order or service change goes with it.
-  Future<void> compareAndSetLedDuties(RosterChange change);
+  ///
+  /// [by] is who the app has signed in here (null: not read yet). It
+  /// decides only how the change goes, not whether it may
+  /// ([RosterChange.onlyLedDutiesBy]): by one who arranges only some
+  /// duties of its days (a 負責人 of them, Member.ledDuties), it is also
+  /// refused with [CloudErrorCode.permissionDenied] if it touches
+  /// anything else on them.
+  Future<void> saveRosters(RosterChange change, {required Member? by});
 
   /// The changes made in 安排服事 (#90, [RosterChange.via] `plan`) to days
   /// of [serviceType] still waiting for 通知同工, one for each person and
@@ -356,24 +363,6 @@ abstract interface class ChurchData {
   /// Removes [uid] from the church: an admin removing someone, or a member
   /// leaving.
   Future<void> removeMember(String uid);
-
-  /// Which notifications member [uid] (only themself) turned off here.
-  Future<void> setNotificationPrefs(String uid, Set<NotificationKind> muted);
-
-  /// When member [uid] (only themself) is reminded of their duties here.
-  Future<void> setReminderTiming(String uid, ReminderTiming timing);
-
-  /// The hour member [uid] (only themself) is reminded at here
-  /// ([ReminderHours]).
-  Future<void> setReminderHour(String uid, int hour);
-
-  /// How many days before a duty member [uid] (only themself) is reminded
-  /// here ([ReminderDays]).
-  Future<void> setReminderDays(String uid, int days);
-
-  /// Sets the home-screen name (admins only); null goes back to the church
-  /// name.
-  Future<void> setHomeName(String? name);
 
   /// Uploads [bytes] (already a 512px PNG) as the church logo.
   Future<void> uploadLogo(List<int> bytes);
@@ -523,16 +512,6 @@ abstract interface class WebhookData {
   /// The church's webhook, or null when it has none. Admins only.
   Stream<WebhookSettings?> watch();
 
-  /// Sets the webhook URL and which events it gets, 每週服事表 among them
-  /// (admins); a null [url] turns it off. The first time, the backend
-  /// makes the secret.
-  Future<void> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    WeeklyRoster weekly = const WeeklyRoster(),
-  });
-
   /// The secret notices are signed with (admins): one the backend made, or
   /// one the church typed before it made them all.
   Future<String> secret();
@@ -646,9 +625,6 @@ abstract interface class AttendanceData {
   /// day each group (CloudReason.remindedToday).
   /// Returns how many people.
   Future<int> remind(String key, Day day);
-
-  /// Turns 回報人數 on from [since] (admins), or with null off.
-  Future<void> saveSince(Day? since);
 }
 
 /// Everything of a kind in the church, read once from the server when

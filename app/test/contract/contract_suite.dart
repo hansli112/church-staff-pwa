@@ -96,31 +96,40 @@ class Grace {
 Roster sundayOn(int day, {List<Duty> duties = const [], List<EventTag> events = const []}) =>
     Roster(type: 'sunday', day: Day(2026, 10, day), duties: duties, events: events);
 
+/// Who a write setting a church up is by, to [ChurchData.saveRosters]: one
+/// who arranges every day whole. It only routes the write; the backend
+/// checks whoever is signed in.
+const arrangesAll = Member(uid: 'setup', name: '', role: Role.admin);
+
 /// Shorthands over the compare-and-set writes, for setting a church up.
 extension ContractWrites on ChurchData {
   /// Writes [rosters] where nothing is saved yet, or over [over].
-  Future<void> putRosters(List<Roster> rosters, {List<Roster> over = const []}) => compareAndSetRosters(
+  Future<void> putRosters(List<Roster> rosters, {List<Roster> over = const []}) => saveRosters(
     RosterChange(
       before: {for (final r in rosters) r.id: over.where((o) => o.id == r.id).firstOrNull},
       after: {for (final r in rosters) r.id: r},
     ),
+    by: arrangesAll,
   );
 
   Future<void> putRoster(Roster roster, {Roster? over}) => putRosters([roster], over: [?over]);
 
-  Future<void> dropRoster(Roster roster) =>
-      compareAndSetRosters(RosterChange(before: {roster.id: roster}, after: {roster.id: null}));
+  Future<void> dropRoster(Roster roster) => saveRosters(
+    RosterChange(before: {roster.id: roster}, after: {roster.id: null}),
+    by: arrangesAll,
+  );
 
   /// Changes the rankings in [changes] of [serviceType]'s staff order as
   /// saved now; null removes one.
   Future<void> putStaffOrder(String serviceType, Map<String, List<String>?> changes) async {
     final before = await staffOrder(serviceType).first;
-    await compareAndSetRosters(
+    await saveRosters(
       RosterChange(
         before: const {},
         after: const {},
         staffOrder: (serviceType: serviceType, before: before, after: before.withChanges(changes)),
       ),
+      by: arrangesAll,
     );
   }
 
@@ -364,7 +373,11 @@ void contractTests(Future<ContractWorld> Function() open) {
     test('a direct read or write the rules refuse fails as a function refusing does', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.webhook.save(url: 'https://hook.example/x'), denied(), reason: 'a function');
+      await expectLater(
+        g.church.save(const WebhookSetting(WebhookSettings(url: 'https://hook.example/x'))),
+        denied(),
+        reason: 'a function',
+      );
       await expectLater(g.church.putRoster(sundayOn(4)), denied(), reason: 'a write');
       await expectLater(g.church.putRosters([sundayOn(4), sundayOn(11)]), denied(), reason: 'a batch');
       await expectLater(
@@ -471,16 +484,28 @@ void contractTests(Future<ContractWorld> Function() open) {
     // against 8 × 4 (firestore.rules), MemoryBackend counts characters.
     test('the home-screen name: admins, 1 to 8 characters, null for the church name', () async {
       final g = await Grace.open(w);
-      await expectLater(g.church.setHomeName(''), denied());
-      await expectLater(g.church.setHomeName('A' * 33), denied());
-      await g.church.setHomeName('👍🏽' * 8);
+      await expectLater(g.church.save(const ChurchFields(homeName: ('',))), denied());
+      await expectLater(g.church.save(ChurchFields(homeName: ('A' * 33,))), denied());
+      await g.church.save(ChurchFields(homeName: ('👍🏽' * 8,)));
       expect((await g.church.church().first)!.homeName, '👍🏽' * 8);
-      await g.church.setHomeName('恩典');
+      await g.church.save(const ChurchFields(homeName: ('恩典',)));
       expect((await g.church.church().first)!.homeName, '恩典');
-      await g.church.setHomeName(null);
+      await g.church.save(const ChurchFields(homeName: (null,)));
       expect((await g.church.church().first)!.homeName, isNull);
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.setHomeName('美玉堂'), denied());
+      await expectLater(g.church.save(const ChurchFields(homeName: ('美玉堂',))), denied());
+    });
+
+    test("the church's own settings: each given is written, the others left", () async {
+      final g = await Grace.open(w);
+      await g.church.save(ChurchFields(homeName: ('恩典',), attendanceSince: (Day(2026, 10, 1),)));
+      final both = (await g.church.church().first)!;
+      expect((both.homeName, both.attendanceSince), ('恩典', Day(2026, 10, 1)));
+      await g.church.save(const ChurchFields(homeName: (null,)));
+      final one = (await g.church.church().first)!;
+      expect((one.homeName, one.attendanceSince), (null, Day(2026, 10, 1)));
+      await g.church.save(const ChurchFields(attendanceSince: (null,)));
+      expect((await g.church.church().first)!.attendanceSince, isNull);
     });
 
     test("the church's time zone: Taipei until an admin sets another (#73)", () async {
@@ -535,7 +560,10 @@ void contractTests(Future<ContractWorld> Function() open) {
       final g = await Grace.open(w);
       await g.church.deleteChurch();
       await expectLater(g.church.deleteChurch(), fails(CloudErrorCode.churchClosed));
-      await expectLater(g.church.webhook.save(url: 'https://hook.example/x'), fails(CloudErrorCode.churchClosed));
+      await expectLater(
+        g.church.save(const WebhookSetting(WebhookSettings(url: 'https://hook.example/x'))),
+        fails(CloudErrorCode.churchClosed),
+      );
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.restoreChurch(), denied());
       await expectLater(g.church.photos.quota(), fails(CloudErrorCode.churchClosed));
@@ -553,7 +581,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.suspend(as: Grace.meiEmail);
       expect((await g.church.church().first)!.status, ChurchStatus.suspended);
       await expectLater(g.church.services().first, denied());
-      await expectLater(g.church.setNotificationPrefs(g.mei, {NotificationKind.reminder}), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.mei, muted: {NotificationKind.reminder})), denied());
       await g.church.removeMember(g.mei);
       await expectLater(g.church.church().first, denied());
     });
@@ -573,7 +601,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         g.church.churchLink.save(const ChurchLink(title: '官網', url: 'https://grace.example', source: unreachable)),
         denied(),
       );
-      await expectLater(g.church.webhook.save(url: 'https://hook.example/x'), closed);
+      await expectLater(g.church.save(const WebhookSetting(WebhookSettings(url: 'https://hook.example/x'))), closed);
       await expectLater(g.church.calendar.authUrl(), closed);
       await expectLater(g.church.photos.quota(), closed);
       expect((await g.church.church().first)!.status, ChurchStatus.suspended);
@@ -588,7 +616,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.calendar.events('2026-10'), closed);
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.photos.quota(), closed);
-      await expectLater(g.church.webhook.save(url: 'https://hook.example/x'), closed);
+      await expectLater(g.church.save(const WebhookSetting(WebhookSettings(url: 'https://hook.example/x'))), closed);
       await w.signUp('outsider@example.com');
       await expectLater(g.church.photos.quota(), denied());
       await expectLater(g.church.calendar.events('2026-10'), denied());
@@ -645,7 +673,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       final g = await Grace.open(w);
       final shown = (await g.church.member(g.mei).first)!;
       await w.signIn(Grace.meiEmail);
-      await g.church.setNotificationPrefs(g.mei, {NotificationKind.reminder});
+      await g.church.save(NotificationPrefs(g.mei, muted: {NotificationKind.reminder}));
       await w.signIn(Grace.pastorEmail);
       final leader = shown.copyWith(role: Role.leader);
       await g.church.compareAndSetMember(before: shown, after: leader);
@@ -724,39 +752,51 @@ void contractTests(Future<ContractWorld> Function() open) {
     test('notification settings are each member\'s own', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);
-      await g.church.setNotificationPrefs(g.mei, {NotificationKind.reminder});
+      await g.church.save(NotificationPrefs(g.mei, muted: {NotificationKind.reminder}));
       expect((await g.church.member(g.mei).first)!.mutedNotifications, {NotificationKind.reminder});
-      await expectLater(g.church.setNotificationPrefs(g.editor, {NotificationKind.reminder}), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.editor, muted: {NotificationKind.reminder})), denied());
+    });
+
+    test('one setting sets what it gives and leaves the rest', () async {
+      final g = await Grace.open(w);
+      await w.signIn(Grace.meiEmail);
+      await g.church.save(NotificationPrefs(g.mei, muted: {NotificationKind.reminder}));
+      await g.church.save(NotificationPrefs(g.mei, reminderHour: 8, reminderDays: 3));
+      final mei = (await g.church.member(g.mei).first)!;
+      expect(mei.mutedNotifications, {NotificationKind.reminder});
+      expect((mei.reminderTiming, mei.reminderHour, mei.reminderDays), (ReminderTiming.weekly, 8, 3));
+      await expectLater(g.church.save(NotificationPrefs(g.mei, reminderHour: 8, reminderDays: 15)), denied());
+      expect((await g.church.member(g.mei).first)!.reminderHour, 8);
     });
 
     test('reminders come weekly until a member picks another time, which muting keeps', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);
       expect((await g.church.member(g.mei).first)!.reminderTiming, ReminderTiming.weekly);
-      await g.church.setReminderTiming(g.mei, ReminderTiming.dayBefore);
-      await g.church.setNotificationPrefs(g.mei, {NotificationKind.rosterChange});
+      await g.church.save(NotificationPrefs(g.mei, reminderTiming: ReminderTiming.dayBefore));
+      await g.church.save(NotificationPrefs(g.mei, muted: {NotificationKind.rosterChange}));
       final mei = (await g.church.member(g.mei).first)!;
       expect(mei.reminderTiming, ReminderTiming.dayBefore);
       expect(mei.mutedNotifications, {NotificationKind.rosterChange});
-      await g.church.setReminderTiming(g.mei, ReminderTiming.both);
+      await g.church.save(NotificationPrefs(g.mei, reminderTiming: ReminderTiming.both));
       final both = (await g.church.member(g.mei).first)!;
       expect(both.reminderTiming, ReminderTiming.both);
       expect(both.mutedNotifications, {NotificationKind.rosterChange});
-      await expectLater(g.church.setReminderTiming(g.editor, ReminderTiming.both), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.editor, reminderTiming: ReminderTiming.both)), denied());
       expect(both.reminderHour, ReminderHours.usual);
-      await g.church.setReminderHour(g.mei, 8);
+      await g.church.save(NotificationPrefs(g.mei, reminderHour: 8));
       final eight = (await g.church.member(g.mei).first)!;
       expect(eight.reminderHour, 8);
       expect(eight.reminderTiming, ReminderTiming.both);
-      await expectLater(g.church.setReminderHour(g.mei, 23), denied());
-      await expectLater(g.church.setReminderHour(g.editor, 8), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.mei, reminderHour: 23)), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.editor, reminderHour: 8)), denied());
       expect(eight.reminderDays, ReminderDays.usual);
-      await g.church.setReminderDays(g.mei, 3);
+      await g.church.save(NotificationPrefs(g.mei, reminderDays: 3));
       final three = (await g.church.member(g.mei).first)!;
       expect(three.reminderDays, 3);
       expect(three.reminderHour, 8);
-      await expectLater(g.church.setReminderDays(g.mei, 15), denied());
-      await expectLater(g.church.setReminderDays(g.editor, 3), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.mei, reminderDays: 15)), denied());
+      await expectLater(g.church.save(NotificationPrefs(g.editor, reminderDays: 3)), denied());
     });
   });
 
@@ -814,7 +854,11 @@ void contractTests(Future<ContractWorld> Function() open) {
           Duty(role: '司琴', people: const ['李美玉'], uids: {'李美玉': g.mei}),
         ],
       );
-      await g.church.compareAndSetLedDuties(RosterChange(before: {day.id: day}, after: {day.id: played}));
+      final mei = await g.church.member(g.mei).first;
+      await g.church.saveRosters(
+        RosterChange(before: {day.id: day}, after: {day.id: played}),
+        by: mei,
+      );
       expect((await g.church.rosters(from: Day(2026, 10, 1)).first).single.duties, played.duties);
       final hosted = played.copyWith(
         duties: [
@@ -823,18 +867,89 @@ void contractTests(Future<ContractWorld> Function() open) {
         ],
       );
       await expectLater(
-        g.church.compareAndSetLedDuties(RosterChange(before: {day.id: played}, after: {day.id: hosted})),
+        g.church.saveRosters(
+          RosterChange(before: {day.id: played}, after: {day.id: hosted}),
+          by: mei,
+        ),
         denied(),
       );
       await expectLater(
-        g.church.compareAndSetLedDuties(RosterChange(before: {day.id: day}, after: {day.id: played})),
+        g.church.saveRosters(
+          RosterChange(before: {day.id: day}, after: {day.id: played}),
+          by: mei,
+        ),
         fails(CloudErrorCode.conflict),
       );
+    });
+
+    test('one way to save rosters: who writes them decides how they go, not whether they may', () async {
+      final g = await Grace.open(w);
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('sunday', '司琴')]),
+      );
+      final day = sundayOn(
+        4,
+        duties: const [
+          Duty(role: '司會'),
+          Duty(role: '司琴'),
+        ],
+      );
+      await g.church.putRoster(day);
+      final hosted = day.copyWith(
+        duties: [
+          Duty(role: '司會', people: const ['李美玉'], uids: {'李美玉': g.mei}),
+          day.duties.last,
+        ],
+      );
+      await w.signIn(Grace.meiEmail);
+      final mei = await g.church.member(g.mei).first;
+      await expectLater(
+        g.church.saveRosters(
+          RosterChange(before: {day.id: day}, after: {day.id: hosted}),
+          by: mei,
+        ),
+        denied(),
+        reason: 'a duty she does not lead, checked by the backend',
+      );
+      await expectLater(
+        g.church.saveRosters(
+          RosterChange(before: {day.id: day}, after: {day.id: hosted}),
+          by: arrangesAll,
+        ),
+        denied(),
+        reason: 'as whole days, the rules check who is signed in',
+      );
+      await expectLater(
+        g.church.saveRosters(
+          RosterChange(
+            before: const {},
+            after: const {},
+            staffOrder: (
+              serviceType: 'sunday',
+              before: StaffOrder(),
+              after: StaffOrder({
+                '司琴': ['李美玉'],
+              }),
+            ),
+          ),
+          by: mei,
+        ),
+        denied(),
+        reason: 'a staff order goes as whole days whoever sends it',
+      );
+      await w.signIn(Grace.editorEmail);
+      final editor = await g.church.member(g.editor).first;
+      await g.church.saveRosters(
+        RosterChange(before: {day.id: day}, after: {day.id: hosted}),
+        by: editor,
+      );
+      expect((await g.church.rosters(from: Day(2026, 10, 1)).first).single.duties, hosted.duties);
     });
 
     test('安排服事 (#90): its changes wait for 通知同工, sent by someone who arranges the service', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.editorEmail);
+      final editor = await g.church.member(g.editor).first;
       // Ahead of any clock the backend runs on: a past day tells nobody.
       final day = Roster(type: 'sunday', day: Day(2030, 1, 6), duties: const []);
       final played = day.copyWith(
@@ -842,8 +957,9 @@ void contractTests(Future<ContractWorld> Function() open) {
           Duty(role: '司琴', people: const ['李美玉'], uids: {'李美玉': g.mei}),
         ],
       );
-      await g.church.compareAndSetRosters(
+      await g.church.saveRosters(
         RosterChange(before: {day.id: null}, after: {day.id: played}, via: RosterVia.plan),
+        by: editor,
       );
       const wait = Duration(seconds: 30);
       final waits = await g.church.plannedWaiting('sunday').firstWhere((v) => v.isNotEmpty).timeout(wait);
@@ -872,12 +988,14 @@ void contractTests(Future<ContractWorld> Function() open) {
           Duty(role: '招待', people: const ['李美玉'], uids: {'李美玉': g.mei}),
         ],
       );
-      await g.church.compareAndSetRosters(
+      await g.church.saveRosters(
         RosterChange(before: {day.id: played}, after: {day.id: hosted}, via: RosterVia.plan),
+        by: editor,
       );
       expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isNotEmpty).timeout(wait), isNotEmpty);
-      await g.church.compareAndSetRosters(
+      await g.church.saveRosters(
         RosterChange(before: {day.id: hosted}, after: {day.id: played}, via: RosterVia.plan),
+        by: editor,
       );
       expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
     });
@@ -1046,7 +1164,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test('who a group asks fills in its 人數 and finds it; 其他聚會 are made by admins, read by all', () async {
       final g = await Grace.open(w);
-      await g.church.attendance.saveSince(Day(2026, 10, 1));
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
       final id = await g.church.attendance.saveGathering(
         const Gathering(
           id: '',
@@ -1073,7 +1191,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test("leads fill in their group's 人數; 行政 reads a service's; a 同工 neither", () async {
       final g = await Grace.open(w);
-      await g.church.attendance.saveSince(Day(2026, 10, 1));
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
       expect((await g.church.church().first)!.attendanceSince, Day(2026, 10, 1));
       await w.signIn(Grace.editorEmail);
       await g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(120, note: '聖餐'));
@@ -1103,7 +1221,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test("a service's 負責回報 stay beside the pauses; 小組 that met together are kept so (#93)", () async {
       final g = await Grace.open(w);
-      await g.church.attendance.saveSince(Day(2026, 10, 1));
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
       final pauses = [AttendancePause(from: Day(2026, 10, 5), until: Day(2026, 11, 1))];
       await g.church.attendance.savePauses('service:youth', pauses);
       await g.church.attendance.saveFillers('service:youth', [g.mei]);
@@ -1817,17 +1935,17 @@ void contractTests(Future<ContractWorld> Function() open) {
       final g = await Grace.open(w);
       const url = 'https://127.0.0.1:9/hook';
       await expectLater(
-        g.church.webhook.save(url: 'http://hook.example'),
+        g.church.save(const WebhookSetting(WebhookSettings(url: 'http://hook.example'))),
         fails(CloudErrorCode.unknown, reason: CloudReason.notHttps),
       );
       await expectLater(g.church.webhook.rotateSecret(), fails(CloudErrorCode.unknown), reason: 'nothing set up');
       await expectLater(g.church.webhook.secret(), fails(CloudErrorCode.unknown), reason: 'nothing set up');
 
-      await g.church.webhook.save(url: url, calendar: true);
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, calendar: true)));
       final secret = await g.church.webhook.secret();
       expect(secret, startsWith('whsec_'));
       expect(await g.church.webhook.watch().first, const WebhookSettings(url: url, calendar: true));
-      await g.church.webhook.save(url: url, roster: true);
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, roster: true)));
       expect(await g.church.webhook.secret(), secret, reason: 'the secret stays');
       expect(await g.church.webhook.watch().first, const WebhookSettings(url: url, roster: true));
 
@@ -1839,7 +1957,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       final last = (await g.church.webhook.watch().first)!.lastDelivery!;
       expect((last.ok, last.event), (delivery.ok, 'ping'));
 
-      await g.church.webhook.save(url: null);
+      await g.church.save(const WebhookSetting(null));
       expect(await g.church.webhook.watch().first, isNull);
       await expectLater(g.church.webhook.secret(), fails(CloudErrorCode.unknown), reason: 'forgotten');
     });
@@ -1848,12 +1966,12 @@ void contractTests(Future<ContractWorld> Function() open) {
       final g = await Grace.open(w);
       const url = 'https://127.0.0.1:9/hook';
       const weekly = WeeklyRoster(on: true, weekday: DateTime.friday, hour: 8, skip: ['youth']);
-      await g.church.webhook.save(url: url, roster: true, weekly: weekly);
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, roster: true, weekly: weekly)));
       expect(await g.church.webhook.watch().first, const WebhookSettings(url: url, roster: true, weekly: weekly));
-      await g.church.webhook.save(url: url, weekly: weekly.copyWith(on: false));
+      await g.church.save(WebhookSetting(WebhookSettings(url: url, weekly: weekly.copyWith(on: false))));
       expect((await g.church.webhook.watch().first)!.weekly, weekly.copyWith(on: false));
       await expectLater(
-        g.church.webhook.save(url: url, weekly: const WeeklyRoster(on: true, hour: 23)),
+        g.church.save(const WebhookSetting(WebhookSettings(url: url, weekly: WeeklyRoster(on: true, hour: 23)))),
         fails(CloudErrorCode.unknown),
       );
     });
@@ -1862,7 +1980,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.webhook.watch().first, denied());
-      await expectLater(g.church.webhook.save(url: 'https://hook.example/x'), denied());
+      await expectLater(g.church.save(const WebhookSetting(WebhookSettings(url: 'https://hook.example/x'))), denied());
       await expectLater(g.church.webhook.test(), denied());
       await expectLater(g.church.webhook.secret(), denied());
       await expectLater(g.church.webhook.rotateSecret(), denied());

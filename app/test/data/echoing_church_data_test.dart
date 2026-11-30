@@ -33,6 +33,9 @@ class Seen<T> {
   T get last => values.last;
 }
 
+/// Who writes rosters here: one who arranges every day whole.
+const wholeDays = Member(uid: 'pastor', name: '王牧師', role: Role.admin);
+
 void main() {
   late MemoryBackend b;
   late EchoingChurchData data;
@@ -51,7 +54,10 @@ void main() {
     final before = savedDay(b, 4);
     final after = withPeople(before, '司會', ['王牧師']);
 
-    final done = data.compareAndSetRosters(RosterChange(before: {before.id: before}, after: {after.id: after}));
+    final done = data.saveRosters(
+      RosterChange(before: {before.id: before}, after: {after.id: after}),
+      by: wholeDays,
+    );
     await pumpEventQueue();
     expect(shownOn(rosters.last, 4, '司會'), ['王牧師']);
     expect(peopleOn(b, 4, '司會'), ['林同工'], reason: 'not written yet');
@@ -69,7 +75,10 @@ void main() {
     final after = withPeople(before, '司會', ['王牧師']);
     b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
 
-    final done = data.compareAndSetRosters(RosterChange(before: {before.id: before}, after: {after.id: after}));
+    final done = data.saveRosters(
+      RosterChange(before: {before.id: before}, after: {after.id: after}),
+      by: wholeDays,
+    );
     await pumpEventQueue();
     expect(shownOn(rosters.last, 4, '司會'), ['王牧師']);
     await expectLater(done, throwsA(isA<CloudException>()));
@@ -82,13 +91,19 @@ void main() {
     await pumpEventQueue();
     final first = savedDay(b, 4);
     final second = withPeople(first, '司會', ['王牧師']);
-    final firstDone = data.compareAndSetRosters(RosterChange(before: {first.id: first}, after: {second.id: second}));
+    final firstDone = data.saveRosters(
+      RosterChange(before: {first.id: first}, after: {second.id: second}),
+      by: wholeDays,
+    );
     await pumpEventQueue();
 
     // What the screen shows now is what the next change starts from.
     final shown = rosters.last.firstWhere((r) => r.id == first.id);
     final third = withPeople(shown, '司琴', ['陳志豪']);
-    final secondDone = data.compareAndSetRosters(RosterChange(before: {shown.id: shown}, after: {third.id: third}));
+    final secondDone = data.saveRosters(
+      RosterChange(before: {shown.id: shown}, after: {third.id: third}),
+      by: wholeDays,
+    );
     await pumpEventQueue();
     expect(shownOn(rosters.last, 4, '司琴'), ['陳志豪']);
 
@@ -101,13 +116,14 @@ void main() {
     final saving = Seen(data.watchSaving());
     await pumpEventQueue();
     final before = savedDay(b, 4);
-    final done = data.compareAndSetRosters(
+    final done = data.saveRosters(
       RosterChange(
         before: {before.id: before},
         after: {
           before.id: withPeople(before, '司會', ['王牧師']),
         },
       ),
+      by: wholeDays,
     );
     await pumpEventQueue();
     expect(data.saving, isTrue);
@@ -121,13 +137,14 @@ void main() {
     final rosters = Seen(data.rosters(from: Day(2026, 10, 1)));
     await pumpEventQueue();
     final before = savedDay(b, 4);
-    await data.compareAndSetRosters(
+    await data.saveRosters(
       RosterChange(
         before: {before.id: before},
         after: {
           before.id: withPeople(before, '司會', ['王牧師']),
         },
       ),
+      by: wholeDays,
     );
     await pumpEventQueue();
 
@@ -141,13 +158,14 @@ void main() {
     final rosters = Seen(data.rosters(from: Day(2026, 10, 1)));
     await pumpEventQueue();
     final before = savedDay(b, 4);
-    final write = data.compareAndSetRosters(
+    final write = data.saveRosters(
       RosterChange(
         before: {before.id: before},
         after: {
           before.id: withPeople(before, '司會', ['王牧師']),
         },
       ),
+      by: wholeDays,
     );
     // Someone else's change lands in the same snapshot as this one.
     await write;
@@ -171,13 +189,14 @@ void main() {
       final before = savedDay(b, 4);
       final rosters = Seen(data.rosters(from: Day(2026, 10, 1)));
       async.flushMicrotasks();
-      data.compareAndSetRosters(
+      data.saveRosters(
         RosterChange(
           before: {before.id: before},
           after: {
             before.id: withPeople(before, '司會', ['王牧師']),
           },
         ),
+        by: wholeDays,
       );
       async.elapse(const Duration(milliseconds: 200));
       expect(data.saving, isFalse);
@@ -199,8 +218,9 @@ void main() {
       ],
     );
     final gone = savedDay(b, 11);
-    final done = data.compareAndSetRosters(
+    final done = data.saveRosters(
       RosterChange(before: {added.id: null, gone.id: gone}, after: {added.id: added, gone.id: null}),
+      by: wholeDays,
     );
     await pumpEventQueue();
     expect(rosters.last.map((r) => r.day.day), [4, 18]);
@@ -211,13 +231,14 @@ void main() {
     final rosters = Seen(data.rosters(from: Day(2026, 10, 10)));
     await pumpEventQueue();
     final early = savedDay(b, 4);
-    final done = data.compareAndSetRosters(
+    final done = data.saveRosters(
       RosterChange(
         before: {early.id: early},
         after: {
           early.id: withPeople(early, '司會', ['王牧師']),
         },
       ),
+      by: wholeDays,
     );
     await pumpEventQueue();
     expect(rosters.last.map((r) => r.day.day), [11]);
@@ -228,11 +249,11 @@ void main() {
     final me = Seen(data.member('pastor'));
     final all = Seen(data.members());
     await pumpEventQueue();
-    final done = data.setNotificationPrefs('pastor', {NotificationKind.reminder});
+    final done = data.save(const NotificationPrefs('pastor', muted: {NotificationKind.reminder}));
     await pumpEventQueue();
     expect(me.last!.mutedNotifications, {NotificationKind.reminder});
     expect(all.last.firstWhere((m) => m.uid == 'pastor').mutedNotifications, {NotificationKind.reminder});
-    final timing = data.setReminderTiming('pastor', ReminderTiming.dayBefore);
+    final timing = data.save(const NotificationPrefs('pastor', reminderTiming: ReminderTiming.dayBefore));
     await pumpEventQueue();
     expect(me.last!.reminderTiming, ReminderTiming.dayBefore);
     await Future.wait([done, timing]);
@@ -344,12 +365,13 @@ void main() {
     final ranking = StaffOrder({
       '招待': ['李美玉', '陳志豪'],
     });
-    final orderDone = data.compareAndSetRosters(
+    final orderDone = data.saveRosters(
       RosterChange(
         before: {day.id: day},
         after: {day.id: day},
         staffOrder: (serviceType: 'sunday', before: b.staffOrders['grace']!['sunday']!, after: ranking),
       ),
+      by: wholeDays,
     );
     await pumpEventQueue();
     expect(order.last, ranking);
@@ -363,7 +385,7 @@ void main() {
 
     final zoned = data.setTimeZone(zone);
     final asks = data.joiningWrites.setTakesRequests(!church.last!.takesJoinRequests);
-    final since = data.attendance.saveSince(Day(2026, 10, 1));
+    final since = data.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
     await pumpEventQueue();
     expect(church.last!.timeZone, zone, reason: 'before the backend answers');
     expect(church.last!.attendanceSince, Day(2026, 10, 1));
@@ -373,7 +395,7 @@ void main() {
     expect(church.values.skip(1).map((c) => c!.timeZone), everyElement(zone), reason: 'never back');
 
     b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
-    final off = data.attendance.saveSince(null);
+    final off = data.save(const ChurchFields(attendanceSince: (null,)));
     await pumpEventQueue();
     expect(church.last!.attendanceSince, isNull);
     await expectLater(off, throwsA(isA<CloudException>()));
@@ -428,11 +450,11 @@ void main() {
     final hook = Seen(data.webhook.watch());
     await pumpEventQueue();
 
-    final on = data.webhook.save(url: 'https://example.com/hook', calendar: true);
+    final on = data.save(const WebhookSetting(WebhookSettings(url: 'https://example.com/hook', calendar: true)));
     await pumpEventQueue();
     expect(hook.last?.calendar, isTrue, reason: 'before the backend answers');
     await on;
-    final off = data.webhook.save(url: null);
+    final off = data.save(const WebhookSetting(null));
     await pumpEventQueue();
     expect(hook.last, isNull);
     await off;
@@ -556,7 +578,7 @@ class _Overwritten implements ChurchData {
       );
 
   @override
-  Future<void> compareAndSetRosters(RosterChange change) => _inner.compareAndSetRosters(change);
+  Future<void> saveRosters(RosterChange change, {required Member? by}) => _inner.saveRosters(change, by: by);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

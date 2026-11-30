@@ -45,8 +45,14 @@ mixin _MemoryRosters on _MemoryChurchBase {
     ]..sort((a, b) => b.day.compareTo(a.day));
   }
 
+  /// The way the app sends it: [by]'s of only some duties of its days
+  /// as ledDuties.ts, the rest as whole days.
   @override
-  Future<void> compareAndSetRosters(RosterChange change) async {
+  Future<void> saveRosters(RosterChange change, {required Member? by}) =>
+      change.onlyLedDutiesBy(by) ? _saveLedDuties(change) : _saveRosters(change);
+
+  /// [change] as whole days, as firestore.rules lets them be written.
+  Future<void> _saveRosters(RosterChange change) async {
     final RosterChange(:staffOrder) = change;
     final uid = _uid;
     await _b.write(() {
@@ -85,9 +91,8 @@ mixin _MemoryRosters on _MemoryChurchBase {
     });
   }
 
-  @override
-  Future<void> compareAndSetLedDuties(RosterChange change) async {
-    if (change.staffOrder != null) throw ArgumentError('only rosters');
+  /// [change] by a 負責人 of only some duties of its days.
+  Future<void> _saveLedDuties(RosterChange change) async {
     final uid = _uid;
     await _b.write(() {
       // As functions/src/ledDuties.ts: compared first, then only the duties

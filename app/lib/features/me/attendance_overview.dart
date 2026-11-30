@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/design/components.dart';
 import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
+import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/export.dart';
 import '../../domain/limits.dart';
@@ -137,7 +138,9 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
                         value: on,
                         onChanged: (on) async {
                           try {
-                            await ref.churchData.attendance.saveSince(on ? ref.read(todayProvider) : null);
+                            await ref.churchData.save(
+                              ChurchFields(attendanceSince: (on ? ref.read(todayProvider) : null,)),
+                            );
                           } catch (e) {
                             if (context.mounted) showToast(context, saveErrorText(l10n, e));
                           }
