@@ -214,7 +214,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
   "timeZone": "Asia/Taipei",
   "count": 1,
   "imported": false,
-  "more": false,
+  "more": 0,
   "changes": [
     {
       "date": "2026-12-20",
@@ -231,7 +231,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
 }
 ```
 
-- `changes` は古い順で、1件の通知に最大200件です。それより多いときは `more` が `true` になり、`count` が全体の件数です。
+- `changes` は古い順で、1件の通知に最大200件です。`more` は載せきれなかった件数で、超えなければ `0` です。`count` が全体の件数です。
 - 行事の奉仕表では `serviceId` が `null` で、`eventId` と `title` がその行事です。
 - `via` はどうやって変わったかで、たとえば `app`（直接編集）、`swap`（交代）、`claim`（引き受け）、`import`（取り込み）です。
 

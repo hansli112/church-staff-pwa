@@ -214,7 +214,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
   "timeZone": "Asia/Taipei",
   "count": 1,
   "imported": false,
-  "more": false,
+  "more": 0,
   "changes": [
     {
       "date": "2026-12-20",
@@ -231,7 +231,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
 }
 ```
 
-- `changes`는 오래된 것부터이고, 알림 하나에 최대 200건이에요. 더 많으면 `more`가 `true`이고 `count`가 전체 건수예요.
+- `changes`는 오래된 것부터이고, 알림 하나에 최대 200건이에요. `more`는 목록에 없는 건수이고 넘지 않으면 `0`이에요. `count`가 전체 건수예요.
 - 행사의 봉사표는 `serviceId`가 `null`이고, `eventId`와 `title`이 그 행사예요.
 - `via`는 어떻게 바뀌었는지예요. 예를 들어 `app`(직접 편집), `swap`(교대), `claim`(자원), `import`(가져오기).
 

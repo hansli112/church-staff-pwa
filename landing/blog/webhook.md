@@ -214,7 +214,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
   "timeZone": "Asia/Taipei",
   "count": 1,
   "imported": false,
-  "more": false,
+  "more": 0,
   "changes": [
     {
       "date": "2026-12-20",
@@ -231,7 +231,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 }
 ```
 
-- `changes` 由舊到新，一則最多 200 筆。超過時 `more` 是 `true`，`count` 是全部的筆數。
+- `changes` 由舊到新，一則最多 200 筆。`more` 是沒列出來的筆數，沒超過就是 `0`；`count` 是全部的筆數。
 - 活動的服事表，`serviceId` 是 `null`，`eventId` 和 `title` 是那個活動。
 - `via` 是怎麼改的，例如 `app`（直接編輯）、`swap`（換班）、`claim`（認領）、`import`（匯入）。
 

@@ -214,7 +214,7 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
   "timeZone": "Asia/Taipei",
   "count": 1,
   "imported": false,
-  "more": false,
+  "more": 0,
   "changes": [
     {
       "date": "2026-12-20",
@@ -231,7 +231,7 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
 }
 ```
 
-- `changes` runs oldest first, up to 200 in one notification. If there were more, `more` is `true` and `count` is the full number.
+- `changes` runs oldest first, up to 200 in one notification. `more` is how many were left out (`0` if none), and `count` is the full number.
 - For an event’s schedule, `serviceId` is `null`, and `eventId` and `title` are that event’s.
 - `via` says how the change was made, such as `app` (edited directly), `swap`, `claim`, or `import`.
 
