@@ -85,9 +85,30 @@ void main() {
     await go(tester, '/calendar');
     await tapText(tester, '聖誕晚會');
     expect(find.text('2 人'), findsOneWidget);
+    expect(find.text('安排服事'), findsNothing, reason: 'only to look');
+    expect(find.byIcon(Symbols.people_rounded), findsOneWidget);
     await tapText(tester, '服事表');
     expect(find.text('主持'), findsOneWidget);
     expect(find.byTooltip('編輯'), findsNothing);
+  });
+
+  testWidgets('one who may arrange it finds 安排服事 on an event with a roster, with how many serve', (tester) async {
+    await pumpApp(
+      tester,
+      church(
+        as: office,
+        saved: partyRoster(const [
+          Duty(role: '主持', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          Duty(role: '招待', people: ['李美玉', '陳志豪'], uids: {'李美玉': 'mei', '陳志豪': 'hao'}),
+        ]),
+      ),
+    );
+    await go(tester, '/calendar');
+    await tapText(tester, '聖誕晚會');
+    expect(find.text('2 人'), findsOneWidget);
+    expect(find.byIcon(Symbols.people_rounded), findsNothing, reason: 'named and drawn as before it had one');
+    await tapText(tester, '安排服事');
+    expect(find.text('主持'), findsOneWidget);
   });
 
   testWidgets('staff are not offered to arrange an event without a roster', (tester) async {
@@ -216,14 +237,38 @@ void main() {
     expect(tester.getTopLeft(find.text('安排服事')).dy, lessThan(tester.getTopLeft(find.text('開始')).dy));
   });
 
+  testWidgets('安排服事 on a new event with no name yet goes back to the name, marked, and says so', (tester) async {
+    final b = church();
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await openNewEvent(tester);
+    final name = find.byType(TextField).first;
+    // Typing somewhere else first: the name is no longer the field in use.
+    await tester.tap(find.byType(TextField).at(1));
+    await tester.pump();
+    InputBorder? border() => tester.widget<TextField>(name).decoration!.focusedBorder;
+    final errorBorder = Theme.of(tester.element(name)).inputDecorationTheme.errorBorder;
+    expect(border(), isNot(errorBorder));
+
+    await tapText(tester, '安排服事');
+    expect(find.text('新增活動'), findsOneWidget, reason: 'nothing to save without a name');
+    expect(b.calendarEvents['grace']!.length, 1);
+    final field = tester.widget<EditableText>(find.descendant(of: name, matching: find.byType(EditableText)));
+    expect(field.focusNode.hasFocus, isTrue, reason: 'back in the name, keyboard up');
+    expect(border(), errorBorder);
+    expect(tester.takeAnnouncements().map((a) => a.message), contains('請先輸入名稱'));
+    expect(find.text('請先輸入名稱'), findsNothing, reason: 'nothing written on the page');
+
+    await tester.enterText(name, '同');
+    await tester.pump();
+    expect(border(), isNot(errorBorder), reason: 'the first character typed clears it');
+  });
+
   testWidgets('a new event is arranged from 新增活動 too: once named, it is saved and its roster opens', (tester) async {
     final b = church();
     await pumpApp(tester, b);
     await go(tester, '/calendar');
     await openNewEvent(tester);
-    await tapText(tester, '安排服事');
-    expect(find.text('新增活動'), findsOneWidget, reason: 'nothing to save without a name');
-
     await tester.enterText(find.byType(TextField).first, '同工會');
     await tester.pump();
     await tapText(tester, '安排服事');

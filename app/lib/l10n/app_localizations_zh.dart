@@ -1287,6 +1287,9 @@ class L10nZh extends L10n {
   String get arrangeEventRoster => '安排服事';
 
   @override
+  String get eventNameFirst => '請先輸入名稱';
+
+  @override
   String get eventRosterEmpty => '還沒有服事項目';
 
   @override
@@ -5290,6 +5293,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get arrangeEventRoster => '安排事奉';
+
+  @override
+  String get eventNameFirst => '请先输入名称';
 
   @override
   String get eventRosterEmpty => '还没有事奉项目';

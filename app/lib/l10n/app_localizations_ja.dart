@@ -1287,6 +1287,9 @@ class L10nJa extends L10n {
   String get arrangeEventRoster => '奉仕を割り当てる';
 
   @override
+  String get eventNameFirst => '先に名前を入力してください';
+
+  @override
   String get eventRosterEmpty => '担当はまだありません';
 
   @override

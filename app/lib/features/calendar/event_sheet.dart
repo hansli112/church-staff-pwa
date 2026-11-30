@@ -1,5 +1,9 @@
 import 'package:flutter/cupertino.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -252,8 +256,16 @@ class _EventEditor extends StatefulWidget {
   State<_EventEditor> createState() => _EventEditorState();
 }
 
-class _EventEditorState extends State<_EventEditor> {
+class _EventEditorState extends State<_EventEditor> with SingleTickerProviderStateMixin {
   late final _title = TextEditingController(text: widget.event?.title ?? '');
+  final _titleFocus = FocusNode();
+
+  /// Set by 安排服事 pressed with no name yet: the name's border in the
+  /// error color, until a character is typed.
+  bool _nameMissing = false;
+
+  /// One small shake of the name field as it is marked.
+  late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 360));
   late final _location = TextEditingController(text: widget.event?.location ?? '');
   late final _description = TextEditingController(text: widget.event?.description ?? '');
   late EventTimes _times = EventTimes.of(widget.event, initialDay: widget.initialDay);
@@ -276,6 +288,8 @@ class _EventEditorState extends State<_EventEditor> {
   @override
   void dispose() {
     _title.dispose();
+    _titleFocus.dispose();
+    _shake.dispose();
     _location.dispose();
     _description.dispose();
     super.dispose();
@@ -361,9 +375,33 @@ class _EventEditorState extends State<_EventEditor> {
   bool get _savable => _title.text.trim().isNotEmpty && _times.valid;
 
   /// To the roster, saving what was changed here first: a new event's
-  /// roster needs its id. Offered only while it can be saved, so no edit
-  /// is dropped on the way.
-  void _openRoster() => Navigator.pop(context, _EditResult(event: _changed ? _edited : null, openRoster: true));
+  /// roster needs its id. Without a name yet, back to the name instead:
+  /// the cursor in it, its border marked, a shake, and the screen reader
+  /// says why; nothing written on the page and no vibration.
+  void _openRoster() {
+    if (_title.text.trim().isEmpty) {
+      _askName();
+      return;
+    }
+    // The times cannot be picked wrong; still, no edit is dropped.
+    if (!_savable) return;
+    Navigator.pop(context, _EditResult(event: _changed ? _edited : null, openRoster: true));
+  }
+
+  void _askName() {
+    setState(() {
+      _nameMissing = true;
+      _open = null;
+    });
+    // Focused already, its keyboard may have been put away.
+    if (_titleFocus.hasFocus) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _titleFocus.requestFocus();
+    }
+    if (!MediaQuery.disableAnimationsOf(context)) _shake.forward(from: 0);
+    SemanticsService.sendAnnouncement(View.of(context), L10n.of(context).eventNameFirst, Directionality.of(context));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -384,12 +422,25 @@ class _EventEditorState extends State<_EventEditor> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
-                  child: TextField(
-                    controller: _title,
-                    autofocus: widget.event?.id == null,
-                    onTap: _closePicker,
-                    decoration: InputDecoration(hintText: l10n.calTitle),
-                    onChanged: (_) => setState(() {}),
+                  child: AnimatedBuilder(
+                    animation: _shake,
+                    // Side to side, settling: three swings within 8 points.
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(math.sin(_shake.value * math.pi * 6) * 8 * (1 - _shake.value), 0),
+                      child: child,
+                    ),
+                    child: TextField(
+                      controller: _title,
+                      focusNode: _titleFocus,
+                      autofocus: widget.event?.id == null,
+                      onTap: _closePicker,
+                      decoration: InputDecoration(
+                        hintText: l10n.calTitle,
+                        enabledBorder: _nameMissing ? Theme.of(context).inputDecorationTheme.errorBorder : null,
+                        focusedBorder: _nameMissing ? Theme.of(context).inputDecorationTheme.errorBorder : null,
+                      ),
+                      onChanged: (_) => setState(() => _nameMissing = false),
+                    ),
                   ),
                 ),
                 Padding(
@@ -453,7 +504,7 @@ class _EventEditorState extends State<_EventEditor> {
                   ],
                 ),
                 // Above the times, in sight as the editor opens.
-                EventRosterRow(event: _edited, onOpen: _savable ? _openRoster : null),
+                EventRosterRow(event: _edited, onOpen: _openRoster),
                 ListSection(
                   children: [
                     SwitchRow(

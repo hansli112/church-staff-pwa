@@ -2308,6 +2308,12 @@ abstract class L10n {
   /// **'安排服事'**
   String get arrangeEventRoster;
 
+  /// Read out by the screen reader when 安排服事 is pressed on a new event with no name yet; the cursor goes back to the name. Not shown on screen.
+  ///
+  /// In zh, this message translates to:
+  /// **'請先輸入名稱'**
+  String get eventNameFirst;
+
   /// No description provided for @eventRosterEmpty.
   ///
   /// In zh, this message translates to:

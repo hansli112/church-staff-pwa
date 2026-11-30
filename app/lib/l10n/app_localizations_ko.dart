@@ -1288,6 +1288,9 @@ class L10nKo extends L10n {
   String get arrangeEventRoster => '봉사 배정';
 
   @override
+  String get eventNameFirst => '먼저 이름을 입력하세요';
+
+  @override
   String get eventRosterEmpty => '아직 담당이 없어요';
 
   @override
