@@ -253,6 +253,7 @@ button.btn:disabled { opacity: 0.6; cursor: default; filter: none; }
 .prose li { margin-bottom: 8px; }
 .prose img { max-width: 100%; height: auto; border-radius: 14px; }
 .prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875em; padding: 1px 6px; border-radius: 6px; background: var(--fill); }
+.prose pre { overflow-x: auto; }
 .prose blockquote { margin: 0 0 16px; padding-left: 16px; border-left: 4px solid var(--line); color: var(--text2); }
 
 /* App 的短片（media:<clip>）和截圖（shot:<name>）：手機畫面，不畫手機外框 */

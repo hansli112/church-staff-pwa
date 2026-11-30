@@ -463,6 +463,54 @@ const CLIPS = {
       await s.still('roles-duty-lead');
     },
   },
+  // 串接其他系統, for the webhook guide: the demo's, set up, its secret
+  // shown, a test sent, 換新的密鑰 asked; then stopped and set up again,
+  // the URL typed.
+  webhook: {
+    stills: true,
+    route: '/me/webhook',
+    async play(s) {
+      await s.wait(1500);
+      await s.tap(s.node(s.t('webhookSecretShow')));
+      await s.wait(1200);
+      await s.still('webhook-secret');
+      await s.tap(s.node(s.t('webhookSecretHide')));
+      await s.wait(600);
+      await s.tap(s.node(`^${s.t('webhookTest')}`));
+      await s.wait(900);
+      await s.still('webhook-test');
+      await s.wait(2500);
+      // 換新的密鑰 is not in the web build's accessibility tree; it is the
+      // row under 簽章密鑰.
+      const show = await s.node(s.t('webhookSecretShow')).boundingBox();
+      await s.tap([120, show.y + show.height / 2 + 56]);
+      await s.wait(1000);
+      await s.still('webhook-rotate');
+      await s.tap(s.node(s.t('cancel')));
+      await s.wait(800);
+      await s.tap(s.node(s.t('webhookOff')));
+      await s.wait(1000);
+      await s.tap(s.node(s.t('webhookOffAction')));
+      await s.wait(1500);
+      // Back on 設定; 串接其他系統 is near the foot of 教會資訊.
+      await s.tap(s.node(`^${s.t('churchInfo')}`));
+      await s.wait(1500);
+      await s.scroll(1500);
+      await s.wait(800);
+      await s.still('webhook-row');
+      await s.tap(s.node(`^${s.t('webhook')}`));
+      await s.wait(1500);
+      await s.tap(s.node(s.t('webhookUrl'), 'textbox'));
+      await s.page.keyboard.press('ControlOrMeta+a');
+      await s.type('https://n8n.example.org/webhook/martha');
+      // Off the field, showing the URL from its start.
+      await s.page.keyboard.press('Home');
+      await s.wait(300);
+      await s.tap([196, 700]);
+      await s.wait(600);
+      await s.still('webhook-setup');
+    },
+  },
   // 照片匯入: a table pasted under 進階 (the demo reads no photo), its names to confirm, then one of them.
   importNames: {
     stills: true,
