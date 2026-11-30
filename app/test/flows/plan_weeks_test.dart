@@ -197,6 +197,58 @@ void main() {
     expect(find.descendant(of: picture, matching: find.text('10月4日')), findsOneWidget);
   });
 
+  group('a duty a row: 沒有聚會 in its day’s column, level with the names across the first duty’s row', () {
+    /// Six duties, 10/11 沒有聚會, two on 10/4's 司會 so its row is tall.
+    MemoryBackend noServiceWeek() {
+      final b = withDuties(sixDuties);
+      final sunday = b.rosters['grace']!;
+      final four = sunday['2026-10-04_sunday']!;
+      sunday['2026-10-04_sunday'] = four.copyWith(
+        duties: [
+          for (final d in four.duties) d.role == '司會' ? const Duty(role: '司會', people: ['林同工', '王牧師']) : d,
+        ],
+      );
+      sunday['2026-10-11_sunday'] = Roster(
+        type: 'sunday',
+        day: Day(2026, 10, 11),
+        duties: const [Duty(role: '司琴')],
+        noService: true,
+      );
+      return b;
+    }
+
+    for (final (width, language, words) in [
+      (390.0, const Locale('zh', 'TW'), '沒有聚會'),
+      (390.0, const Locale('en'), 'No service'),
+      (1200.0, const Locale('zh', 'TW'), '沒有聚會'),
+    ]) {
+      testWidgets('$language, ${width.toInt()} wide', (tester) async {
+        await pumpApp(tester, noServiceWeek(), deviceLocales: [language]);
+        tester.view.physicalSize = Size(width, 844) * tester.view.devicePixelRatio;
+        await settle(tester);
+        await go(tester, '/rosters/plan/sunday');
+        // Broken at its space if the column is narrow (No／service).
+        final shown = tester.getRect(find.textContaining(RegExp('^${words.replaceAll(' ', r'\s')}\$')));
+        final duty = tester.getRect(find.text('司會'));
+        final next = tester.getRect(find.text('司琴'));
+        expect(
+          shown.center.dy,
+          moreOrLessEquals(duty.center.dy, epsilon: 1),
+          reason: 'level with its row, not at its top',
+        );
+        expect(shown.bottom, lessThan(next.top), reason: 'inside the first duty’s row');
+        final row = find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('司會, '));
+        final cells = [for (var i = 0; i < row.evaluate().length; i++) tester.getRect(row.at(i))];
+        final four = cells.reduce((a, b) => a.left < b.left ? a : b);
+        final eighteen = cells.where((r) => r.left > four.right).reduce((a, b) => a.left < b.left ? a : b);
+        expect(shown.left, greaterThanOrEqualTo(four.right), reason: 'in 10/11’s column');
+        expect(shown.right, lessThanOrEqualTo(eighteen.left), reason: 'not over 10/18’s');
+        expect(shown.top, greaterThanOrEqualTo(four.top));
+        expect(shown.bottom, lessThanOrEqualTo(four.bottom));
+      });
+    }
+  });
+
   testWidgets('⋯ 分享成圖片: a month of the roster as a picture, the months around it a tap away', (tester) async {
     final saver = _Saver();
     final b = seededChurch();
