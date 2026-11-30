@@ -331,7 +331,6 @@ class _FamilyAskRowState extends ConsumerState<_FamilyAskRow> {
     setState(() => _busy = true);
     try {
       await ref.churchData.answerFamily(household.id, yes: yes);
-      if (yes) Haptics.success();
     } catch (e) {
       if (mounted) showToast(context, errorText(L10n.of(context), e));
     } finally {
@@ -452,7 +451,6 @@ class _WelcomeWaitCardState extends ConsumerState<WelcomeWaitCard> {
     setState(() => _busy = true);
     try {
       await ref.churchData.askClaim(pendingId);
-      if (pendingId != null) Haptics.success();
     } catch (e) {
       if (mounted) showToast(context, errorText(L10n.of(context), e));
     } finally {

@@ -900,7 +900,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   segments: [for (final s in mine) ButtonSegment(value: s.id, label: Text(s.name, maxLines: 1))],
                   selected: {_type},
                   onSelectionChanged: (v) {
-                    Haptics.selection();
                     setState(() {
                       _type = v.first;
                       _months = _monthsAtATime;
@@ -1309,7 +1308,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// it, a spinner till it is read; ‹ slides once it is. Not read, the
   /// months go back to where they were.
   Future<void> _showMonth(Day month) async {
-    Haptics.selection();
     final past = planPastProvider(_type);
     if (month.isBefore(ref.read(past).from)) {
       setState(() => _going = month);
@@ -2622,7 +2620,6 @@ class _AskMonthsState extends State<_AskMonths> {
   Day? _end;
 
   void _tap(Day month) {
-    Haptics.selection();
     setState(() {
       if (_end == null && !month.isBefore(_start)) {
         _end = month;

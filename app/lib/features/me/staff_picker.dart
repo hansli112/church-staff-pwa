@@ -302,7 +302,6 @@ Future<List<Member>> _save(
     return const [];
   }
   if (saved.isEmpty && !named) return const [];
-  Haptics.success();
   final message = switch ((changes, names)) {
     _ when savedBefore.isNotEmpty || namedBefore => l10n.saved,
     ([final c], []) when c.member => l10n.addedToGroup(c.who.name, name),

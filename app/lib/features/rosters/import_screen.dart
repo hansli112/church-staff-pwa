@@ -191,7 +191,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _addAllStaff(List<String> names) => _during(() async {
     if (!_ready || _busy) return;
     final key = _session.draftKey;
-    if (await _addStaff(names, key) && mounted && _sameDraft(key)) Haptics.success();
+    await _addStaff(names, key);
   });
 
   Future<_ImportEdit?> _edit({
@@ -299,7 +299,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final key = _session.draftKey;
     try {
       await write();
-      if (mounted && _sameDraft(key)) Haptics.success();
     } catch (e) {
       if (mounted && _sameDraft(key)) showToast(context, saveErrorText(L10n.of(context), e));
     }
@@ -324,7 +323,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         unawaited(remembered.done.catchError((Object e, StackTrace s) => telemetry.recordError(e, s)));
         forget = remembered.undo;
       }
-      Haptics.success();
       if (!(mounted && _sameDraft(key))) return;
       showToast(
         context,

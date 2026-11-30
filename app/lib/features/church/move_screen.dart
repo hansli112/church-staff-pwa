@@ -101,7 +101,6 @@ class _MoveScreenState extends ConsumerState<MoveScreen> {
       );
       ref.read(telemetryProvider).logEvent('church_create', {'method': 'move'});
       ref.read(selectedChurchProvider.notifier).select(cid);
-      Haptics.success();
       if (!mounted) return;
       showToast(context, l10n.moveDone(name));
       context.go('/home');

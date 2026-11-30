@@ -339,7 +339,6 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
       final cid = await ref.read(backendProvider).cloud.createChurch(name, timeZone: timeZone, language: language);
       ref.read(telemetryProvider).logEvent('church_create', {'method': 'new'});
       ref.read(selectedChurchProvider.notifier).select(cid);
-      Haptics.success();
       if (mounted) goAfterJoining(context, ref, cid);
     } catch (e) {
       if (!mounted) return;

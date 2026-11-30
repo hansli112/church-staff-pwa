@@ -413,7 +413,6 @@ class _ReorderableSectionState<T> extends State<ReorderableSection<T>> {
   Future<void> _reorder(int from, int to) async {
     final next = [...(_moved ?? widget.items)];
     next.insert(to > from ? to - 1 : to, next.removeAt(from));
-    Haptics.selection();
     setState(() => _moved = next);
     try {
       await widget.onReorder(next);
@@ -437,6 +436,7 @@ class _ReorderableSectionState<T> extends State<ReorderableSection<T>> {
           if (widget.header != null) SliverToBoxAdapter(child: _SectionHeader(widget.header!)),
           SliverReorderableList(
             itemCount: items.length,
+            onReorderStart: (_) => Haptics.light(),
             onReorder: _reorder,
             itemBuilder: (_, i) {
               final row = widget.row(items[i]);
@@ -845,7 +845,6 @@ class _MultiSelectRowState<T> extends State<MultiSelectRow<T>> {
   Future<void> _tick(T option, bool on) async {
     // Its section gone while the sheet was open: nothing left to tick.
     if (!mounted) return;
-    Haptics.selection();
     _set(() => _ticking[option] = on);
     final saved = await widget.onChanged(option, on);
     if (!saved) _set(() => _ticking.remove(option));
@@ -1046,7 +1045,6 @@ void showToast(
           : SnackBarAction(
               label: l10n.undo,
               onPressed: () async {
-                Haptics.light();
                 try {
                   await onUndo();
                   await Future<void>.value();
@@ -1093,7 +1091,6 @@ void showDeferredUndo(
         label: l10n.undo,
         onPressed: () {
           undone = true;
-          Haptics.light();
           onUndo();
         },
       ),
@@ -1153,7 +1150,6 @@ Future<bool> confirmDestructive(
       );
     },
   );
-  if (result == true) Haptics.heavy();
   return result ?? false;
 }
 
@@ -1607,7 +1603,6 @@ Future<bool> _confirmDiscard(BuildContext context) async {
     cancel: l10n.keepEditing,
     destructive: true,
   );
-  if (discard) Haptics.heavy();
   return discard;
 }
 
@@ -1897,7 +1892,10 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
 
   void _update(DragUpdateDetails d) {
     final toward = _rtl ? d.primaryDelta! : -d.primaryDelta!;
+    final wasPast = _dx > _width / 2;
     _ctrl.value = ((_dx + toward) / _width).clamp(0.0, 1.0);
+    // Past half, letting go does it: felt as it crosses, either way.
+    if (wasPast != _dx > _width / 2) Haptics.light();
     if (_dx > 0 && _open != this) {
       _open?._close();
       _open = this;
@@ -2364,18 +2362,12 @@ class ErrorRetry extends StatelessWidget {
   );
 }
 
-/// Haptic feedback on key actions (done, delete), both platforms.
+/// Haptics for what a hand does, not for what a tap gets: a row lifted to
+/// drag, a swipe past where letting go acts, a dragged name over a new place.
+/// Not on turning a page, a button done, or picking.
 abstract final class Haptics {
   static void light() {
     if (!kIsWeb) HapticFeedback.lightImpact();
-  }
-
-  static void success() {
-    if (!kIsWeb) HapticFeedback.mediumImpact();
-  }
-
-  static void heavy() {
-    if (!kIsWeb) HapticFeedback.heavyImpact();
   }
 
   static void selection() {

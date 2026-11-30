@@ -220,7 +220,6 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
                           : const Icon(Symbols.circle_rounded),
                       chevron: false,
                       onTap: () {
-                        Haptics.selection();
                         setState(() => _picked = {...zones}..toggle(s.id));
                       },
                     ),

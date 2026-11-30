@@ -92,7 +92,6 @@ class _ChurchLinkScreenState extends ConsumerState<ChurchLinkScreen> {
         setState(() => _sourceProblem = linkErrorText(l10n, result.error!, result.status));
         return;
       }
-      Haptics.success();
       final fetched = result.content?.title;
       showToast(context, fetched == null ? l10n.saved : l10n.linkSourceFetched(fetched));
       context.pop();

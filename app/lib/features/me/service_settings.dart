@@ -672,7 +672,6 @@ class _DutyScreenState extends ConsumerState<DutyScreen> {
   /// [m] put on the list or taken off it; one of the service's 同工 now, if
   /// they were not.
   Future<void> _toggle(Member m, String serviceId, String duty) async {
-    Haptics.selection();
     final data = ref.churchData;
     try {
       await (m.serves(serviceId, duty) ? data.revokeDuty : data.grantDuty)(m.uid, serviceId, duty);
@@ -744,7 +743,6 @@ class _ServiceTimeSheetState extends State<_ServiceTimeSheet> {
   }
 
   void _change(VoidCallback fn) {
-    Haptics.selection();
     setState(fn);
     widget.onChanged(_picked);
   }

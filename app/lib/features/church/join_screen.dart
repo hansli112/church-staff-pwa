@@ -45,7 +45,6 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       final cid = await ref.read(backendProvider).cloud.redeemInvite(widget.code);
       ref.read(telemetryProvider).logEvent('join_group', {'method': 'invite'});
       ref.read(selectedChurchProvider.notifier).select(cid);
-      Haptics.success();
       if (!mounted) return;
       showToast(context, l10n.joined(invite.churchName));
       goAfterJoining(context, ref, cid);

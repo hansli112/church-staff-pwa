@@ -160,7 +160,6 @@ class LanguageScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value;
     Future<void> pick(String? locale) async {
       if (profile == null) return;
-      Haptics.selection();
       // Ticked, and the app in it, at once; back if it does not save.
       try {
         await saveProfile(ref, profile, locale: () => locale);

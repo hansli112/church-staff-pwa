@@ -87,7 +87,6 @@ class _PendingClaimsCardState extends ConsumerState<PendingClaimsCard> {
       container.read(telemetryProvider).logEvent('join_group', {'method': 'claim'});
       container.read(selectedChurchProvider.notifier).select(cid);
       container.invalidate(pendingClaimsProvider);
-      Haptics.success();
       if (!root.mounted) return;
       showToast(root, claim.byName ? l10n.claimByNameDone(claim.name) : l10n.joined(claim.churchName));
       GoRouter.of(root).go('/home');

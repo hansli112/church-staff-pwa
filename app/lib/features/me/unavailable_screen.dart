@@ -146,7 +146,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
   void _toggle(Day day) {
     final days = _days;
     if (days.on(day) != null) {
-      Haptics.selection();
       _save(days.without(day));
       return;
     }
@@ -156,7 +155,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
       unawaited(_askServing(day, serving));
       return;
     }
-    Haptics.selection();
     _save(days.add(day, day));
   }
 
@@ -164,7 +162,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
   /// marked yet, the first of which then asks as a tap on it would.
   void _drag(Day from, Day to, {required bool clear}) {
     if (clear) {
-      Haptics.success();
       _save(_days.without(from, to));
       return;
     }
@@ -180,7 +177,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
       if (!served.contains(d)) next = next.add(d, d);
     }
     if (next != _days) {
-      Haptics.success();
       _save(next);
     }
     if (serving.isNotEmpty) {
@@ -199,7 +195,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
   /// which one first.
   Future<void> _askServing(Day day, List<MyService> serving) async {
     final l10n = L10n.of(context);
-    Haptics.selection();
     setState(() => _held = day);
     final bool? swap;
     try {
@@ -505,7 +500,6 @@ class _AskedMonths extends StatelessWidget {
                 selected: {if (months.contains(shown)) shown},
                 onSelectionChanged: (v) {
                   if (v.isEmpty) return;
-                  Haptics.selection();
                   onPick(v.first);
                 },
               );
@@ -698,7 +692,6 @@ class _MonthState extends State<_Month> {
                 ..onUpdate = (d) {
                   final day = dayAt(d.localPosition, width);
                   if (_from == null || day == null || day == _to) return;
-                  Haptics.selection();
                   setState(() => _to = day);
                 }
                 ..onEnd = (_) {

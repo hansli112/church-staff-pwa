@@ -33,7 +33,6 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     });
     try {
       await action();
-      Haptics.success();
       if (mounted && done != null) showToast(context, done);
     } catch (e) {
       // Closing Google's or Apple's sheet has nothing to say.

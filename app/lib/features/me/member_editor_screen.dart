@@ -138,7 +138,6 @@ class MemberEditorScreen extends ConsumerWidget {
       }
       try {
         await data.renameMember(member.uid, next);
-        Haptics.success();
         if (context.mounted) showToast(context, l10n.merged);
       } catch (e) {
         // Merged, which stays, but still called what they were.
@@ -269,7 +268,6 @@ Future<void> mergePendingInto(BuildContext context, WidgetRef ref, PendingMember
   final l10n = L10n.of(context);
   try {
     await ref.churchData.mergePending(pending.id, member.uid);
-    Haptics.success();
     if (context.mounted) showToast(context, l10n.merged);
   } catch (e) {
     if (context.mounted) showToast(context, errorText(l10n, e));

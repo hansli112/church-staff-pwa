@@ -26,7 +26,6 @@ Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Funct
     final w = write();
     await w.done;
     if (feedbackContext.mounted) {
-      Haptics.success();
       showToast(feedbackContext, message, onUndo: w.undo);
     }
     return context.mounted;

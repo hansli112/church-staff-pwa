@@ -87,7 +87,6 @@ class _SetupState extends ConsumerState<_Setup> {
     setState(() => _busy = true);
     try {
       await ref.churchData.webhook.save(url: _url.text.trim(), calendar: _calendar, roster: _roster);
-      Haptics.success();
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
     } finally {
