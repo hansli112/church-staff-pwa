@@ -5,8 +5,7 @@ import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { fail, id, record, requireCaller, serverTime, text, type Caller, type Deps } from './common.js';
 import { identitiesOf, withIdentities, type Identity } from './identities.js';
 import { personName, TEXT_LIMITS } from './limits.js';
-import { nameKey } from './text.js';
-import { renameInChurch, rewriteDutiesOf } from './renames.js';
+import { namesOf, renameInChurch, renameWrite, rewriteDutiesOf } from './renames.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
 import { repointFamily } from './family.js';
 import { tellJoined } from './joinedPushes.js';
@@ -171,14 +170,9 @@ export async function renamePending(deps: Deps, caller: Caller | null, data: unk
   const pending = await deps.db.runTransaction(async (tx) => {
     const [church, pending] = await tx.getAll(root, root.collection('pendingMembers').doc(pid));
     if (!isChurchOpen(church)) churchClosed();
-    if (!pending.exists) fail('not-found', 'notFound');
-    // 行政 change anyone but an admin (an admin moved from self-host here).
-    if (!powers.admin && pending.get('role') === 'admin') fail('permission-denied', 'permissionDenied');
     const [members, others] = await Promise.all([tx.get(root.collection('members')), tx.get(root.collection('pendingMembers'))]);
-    const key = nameKey(name);
-    if ([...members.docs, ...others.docs.filter((d) => d.id !== pid)].some((d) => nameKey(String(d.get('name') ?? '')) === key)) {
-      fail('already-exists', 'duplicateName');
-    }
+    // 行政 change anyone but an admin (an admin moved from self-host here).
+    renameWrite(powers, { target: pending.data() ?? null, names: namesOf([...members.docs, ...others.docs.filter((d) => d.id !== pid)]) }, name);
     return pending;
   });
   // The rosters first: tried again, the old name is still there to find.

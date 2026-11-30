@@ -6,9 +6,9 @@ part of 'memory_backend.dart';
 mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
   Future<void> renamePending(String id, String name) async {
     await _b.renameHeld?.future;
-    // As functions/src/claim.ts renamePending.
-    final me = _b.functionAccess(churchId, allowed: (me) => me.inGroup(Group.rosterEditors))!;
+    // As functions/src/claim.ts renamePending. The name is looked at before who may.
     final named = _text(name, TextLimits.profileName);
+    final me = _b.functionAccess(churchId, allowed: (me) => me.inGroup(Group.rosterEditors))!;
     final pending = _b.pendingMembers[churchId] ?? {};
     final p = pending[id];
     if (p == null) throw const CloudException(CloudErrorCode.notFound);
@@ -37,9 +37,9 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
 
   Future<void> renameMember(String uid, String name) async {
     await _b.renameHeld?.future;
-    // As functions/src/renames.ts renameMember.
-    final me = _b.functionAccess(churchId, allowed: (me) => me.inGroup(Group.rosterEditors))!;
+    // As functions/src/renames.ts renameMember. The name is looked at before who may.
     final named = _text(name, TextLimits.profileName);
+    final me = _b.functionAccess(churchId, allowed: (me) => me.inGroup(Group.rosterEditors))!;
     final members = _b.members[churchId]!;
     final m = members[uid];
     if (m == null) throw const CloudException(CloudErrorCode.notFound);
@@ -101,7 +101,8 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
             pendingId: p.id,
             name: p.name.trim(),
             smallGroups: {
-              for (final id in p.smallGroups) ?groups[id],
+              for (final id in p.smallGroups)
+                if (groups[id] case final name? when name.isNotEmpty) name,
               for (final z in p.zones) ...z.smallGroups,
             }.toList(),
             serves: _servesOfPending(_b, churchId, p),

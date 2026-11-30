@@ -135,7 +135,8 @@ export async function answerJoinRequest(deps: PushDeps & Deps, caller: Caller | 
   if (input.allow !== true) {
     // Only the request they turned down: not one taken back, nor asked anew, meanwhile.
     await db.runTransaction(async (tx) => {
-      if (stateOf(deps, await tx.get(requestRef)) === 'pending') tx.update(requestRef, { rejectedAt: Timestamp.fromDate(deps.now()) });
+      const { request } = joinAnswer(false, { takes: takesJoinRequests(church), state: stateOf(deps, await tx.get(requestRef)), member: false, request: null }, uid);
+      if (request === 'reject') tx.update(requestRef, { rejectedAt: Timestamp.fromDate(deps.now()) });
     });
     return {};
   }
@@ -155,14 +156,10 @@ export async function answerJoinRequest(deps: PushDeps & Deps, caller: Caller | 
     }));
   const joined = took || (await db.runTransaction(async (tx) => {
     const [request, member] = await tx.getAll(requestRef, memberRef);
-    if (member.exists) {
-      tx.delete(requestRef);
-      return false;
-    }
-    if (stateOf(deps, request) !== 'pending') fail('not-found', 'unknown', 'requestGone');
-    tx.create(memberRef, newStaff(uid, personName(request.get('name')), request.get('email') ?? ''));
+    const answer = joinAnswer(true, { takes: true, state: stateOf(deps, request), member: member.exists, request: request.data() ?? null }, uid);
+    if (answer.create) tx.create(memberRef, answer.create);
     tx.delete(requestRef);
-    return true;
+    return !!answer.create;
   }));
   if (joined) {
     await notifyMembers(deps, cid, [uid], 'joinRequest', (w) => ({
@@ -172,6 +169,25 @@ export async function answerJoinRequest(deps: PushDeps & Deps, caller: Caller | 
     }));
   }
   return {};
+}
+
+/**
+ * What an admin's answer [allow] to [uid]'s request does, the church
+ * taking requests or not ([takes]), the request standing as [state], and
+ * [member] whether they are one already: whether the request is turned
+ * down or goes, and the member doc to make; or the reason refused
+ * (thrown). Joining as data moved here waits for them is claim.ts's.
+ */
+export function joinAnswer(
+  allow: boolean,
+  { takes, state, member, request }: { takes: boolean; state: RequestState; member: boolean; request: Record<string, unknown> | null },
+  uid: string,
+): { request: 'reject' | 'delete' | null; create?: Record<string, unknown> } {
+  if (!allow) return { request: state === 'pending' ? 'reject' : null };
+  if (!takes) fail('failed-precondition', 'unknown', 'requestsClosed');
+  if (member) return { request: 'delete' };
+  if (state !== 'pending') fail('not-found', 'unknown', 'requestGone');
+  return { request: 'delete', create: newStaff(uid, personName(request?.name), (request?.email as string | undefined) ?? '') };
 }
 
 /**

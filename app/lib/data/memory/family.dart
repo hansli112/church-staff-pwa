@@ -54,7 +54,9 @@ mixin _MemoryFamily on _MemoryChurchBase implements FamilyData {
         if (h.people.contains(me.uid)) h,
     ];
     if (mine.any((h) => h.people.contains(id) || h.invited.contains(id))) return;
-    final h = mine.firstOrNull ?? Household(id: 'family${++_b._familyIds}', people: [me.uid], names: {me.uid: me.name});
+    final h =
+        mine.firstOrNull ??
+        Household(id: 'family${++_b._familyIds}', people: [me.uid], names: {me.uid: me.name.trim()});
     _households[h.id] = member != null
         ? Household(
             id: h.id,
@@ -62,7 +64,7 @@ mixin _MemoryFamily on _MemoryChurchBase implements FamilyData {
             noAccount: h.noAccount,
             invited: [...h.invited, id],
             invitedBy: {...h.invitedBy, id: me.uid},
-            names: {...h.names, id: member.name},
+            names: {...h.names, id: member.name.trim()},
           )
         : Household(
             id: h.id,
@@ -70,7 +72,7 @@ mixin _MemoryFamily on _MemoryChurchBase implements FamilyData {
             noAccount: [...h.noAccount, id],
             invited: h.invited,
             invitedBy: h.invitedBy,
-            names: {...h.names, id: pending!.name},
+            names: {...h.names, id: pending!.name.trim()},
           );
     _b.notify();
   }

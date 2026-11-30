@@ -40,7 +40,7 @@ mixin _MemoryInvites on _MemoryChurchBase implements JoiningData, JoiningWrites 
       }
       // Asked with a verified email that moved data waits for: joins as it.
       if (!_takeWaiting(_b, churchId, uid, r!.email)) {
-        _b.addMember(churchId, Member(uid: uid, name: r.name, email: r.email, joinedAt: _b.clock()));
+        _b.addMember(churchId, Member(uid: uid, name: _personName(r.name), email: r.email, joinedAt: _b.clock()));
       }
     }
     requests.remove(uid);

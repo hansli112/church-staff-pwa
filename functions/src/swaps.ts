@@ -66,6 +66,7 @@ export function replacedOnDuty(list: unknown, duty: string, replaced: string, ui
 
 interface Listed {
   uid: string;
+  name?: unknown;
   zones?: { serviceType?: unknown; duties?: unknown }[];
 }
 
@@ -250,15 +251,13 @@ async function asker(deps: Deps, caller: Caller | null, data: unknown) {
   const day = dayOf(input);
   const a = await churchAccess(deps, caller, data, 'member');
   const today = dateKeyIn(timeZoneOf(a.church), deps.now());
-  if (day.dateKey < today) fail('failed-precondition', 'unknown');
   const roster = await rosterOf(deps, a.cid, `${day.dateKey}_${day.serviceId}`).get();
-  const name = nameOn(roster.get('duties'), day.duty, a.caller.uid);
-  if (name === null) fail('failed-precondition', 'unknown');
+  const name = askerName(today, day.dateKey, roster.get('duties'), day.duty, a.caller.uid);
   const create = async (fields: Record<string, unknown>) => {
     const ref = requests(deps, a.cid).doc();
     await deps.db.runTransaction(async (tx) => {
       const open = await tx.get(requests(deps, a.cid).where('from', '==', a.caller.uid).where('status', '==', 'open'));
-      if (open.docs.some((d) => d.get('rosterId') === roster.id && d.get('duty') === day.duty)) fail('already-exists', 'unknown');
+      noneOpen(open.docs.map((d) => d.data()), roster.id, day.duty);
       tx.set(ref, {
         serviceId: day.serviceId,
         dateKey: day.dateKey,
@@ -297,24 +296,61 @@ export async function askCover(deps: Deps & PushDeps, caller: Caller | null, dat
     deps.db.collection(`churches/${a.cid}/members`).get(),
     deps.db.collection(`churches/${a.cid}/unavailable`).get(),
   ]);
-  const listed = members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id }));
-  const away = Object.fromEntries(unavailable.docs.map((d) => [d.id, d.get('spans') as Spans | undefined ?? []]));
-  const free = coverAsked(listed, a.serviceId, a.dateKey, a.roster.get('duties'), a.duty, a.caller.uid, away);
-  if (typeof to === 'string') {
-    if (!free.includes(to)) {
-      const anyway = coverAsked(listed, a.serviceId, a.dateKey, a.roster.get('duties'), a.duty, a.caller.uid);
-      fail('failed-precondition', 'unknown', anyway.includes(to) ? 'away' : null);
-    }
-    const toName = (members.docs.find((m) => m.id === to)!.get('name') as string | undefined) ?? '';
-    // As coverCandidates: someone with no name could not be said in a push.
-    if (!toName) fail('failed-precondition', 'unknown');
-    const ref = await a.create({ kind: 'cover', asked: [to], passed: [], to, toName, nudged: false });
-    await sendOrHold(deps, a.church, ref);
-    return { id: ref.id, asked: 1 };
-  }
-  const ref = await a.create({ kind: 'cover', asked: free, passed: [], nudged: free.length === 0 });
+  const fields = coverFields(
+    members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id })),
+    a,
+    a.roster.get('duties'),
+    a.caller.uid,
+    Object.fromEntries(unavailable.docs.map((d) => [d.id, d.get('spans') as Spans | undefined ?? []])),
+    typeof to === 'string' ? to : null,
+  );
+  const ref = await a.create(fields);
   await sendOrHold(deps, a.church, ref);
-  return { id: ref.id, asked: free.length };
+  return { id: ref.id, asked: fields.asked.length };
+}
+
+/**
+ * Asking for [duty] on [dateKey] as [uid], [list] that day's duties: their
+ * name on it; refused for a day gone by ([today] on the church's clock) or
+ * a duty they are not on.
+ */
+export function askerName(today: string, dateKey: string, list: unknown, duty: string, uid: string): string {
+  if (dateKey < today) fail('failed-precondition', 'unknown');
+  const name = nameOn(list, duty, uid);
+  if (name === null) fail('failed-precondition', 'unknown');
+  return name;
+}
+
+/** Refused while one of [open] (the asker's open requests) is for [rosterId]'s [duty]. */
+export function noneOpen(open: Record<string, unknown>[], rosterId: string, duty: string) {
+  if (open.some((r) => r.rosterId === rosterId && r.duty === duty)) fail('already-exists', 'unknown');
+}
+
+/**
+ * What 請人代 keeps of [from]'s [day] ([list] its duties), [members] and
+ * who is [away] read: everyone [coverAsked] asks. With [to], 找一位同工代:
+ * that one person, one [coverAsked] would ask (detail `away` when only
+ * their 不能服事的日子 keep them out) and with a name, as coverCandidates.
+ */
+export function coverFields(
+  members: Listed[],
+  day: { serviceId: string; dateKey: string; duty: string },
+  list: unknown,
+  from: string,
+  away: Record<string, Spans>,
+  to: string | null,
+) {
+  const free = coverAsked(members, day.serviceId, day.dateKey, list, day.duty, from, away);
+  if (to === null) return { kind: 'cover', asked: free, passed: [] as string[], nudged: free.length === 0 };
+  if (!free.includes(to)) {
+    const anyway = coverAsked(members, day.serviceId, day.dateKey, list, day.duty, from);
+    fail('failed-precondition', 'unknown', anyway.includes(to) ? 'away' : null);
+  }
+  const named = members.find((m) => m.uid === to)!.name;
+  const toName = typeof named === 'string' ? named : '';
+  // As coverCandidates: someone with no name could not be said in a push.
+  if (!toName) fail('failed-precondition', 'unknown');
+  return { kind: 'cover', asked: [to], passed: [] as string[], to, toName, nudged: false };
 }
 
 /**
@@ -360,18 +396,26 @@ export async function askSwap(deps: Deps & PushDeps, caller: Caller | null, data
     rosterOf(deps, a.cid, `${withDateKey}_${a.serviceId}`).get(),
     deps.db.doc(`churches/${a.cid}/members/${to}`).get(),
   ]);
-  if (!stillHolds('swap', a.duty, a.caller.uid, to, a.roster.get('duties'), other.get('duties'))) fail('failed-precondition', 'unknown');
-  // One of the 同工 without an account could never answer.
-  if (!them.exists) fail('not-found', 'notFound');
-  const ref = await a.create({
-    kind: 'swap',
-    to,
-    toName: nameOn(other.get('duties'), a.duty, to),
-    toDateKey: withDateKey,
-    toRosterId: other.id,
-  });
+  const ref = await a.create(swapFields(a.duty, a.caller.uid, a.roster.get('duties'), { to, withDateKey, id: other.id, duties: other.get('duties') }, them.exists));
   await sendOrHold(deps, a.church, ref);
   return { id: ref.id };
+}
+
+/**
+ * What 交換 keeps of [from]'s [duty] on the day of [list] for [other].to's
+ * on [other]'s day: refused unless it holds ([stillHolds]), and for one of
+ * the 同工 without an account ([member] false), who could never answer.
+ */
+export function swapFields(
+  duty: string,
+  from: string,
+  list: unknown,
+  other: { to: string; withDateKey: string; id: string; duties: unknown },
+  member: boolean,
+) {
+  if (!stillHolds('swap', duty, from, other.to, list, other.duties)) fail('failed-precondition', 'unknown');
+  if (!member) fail('not-found', 'notFound');
+  return { kind: 'swap', to: other.to, toName: nameOn(other.duties, duty, other.to), toDateKey: other.withDateKey, toRosterId: other.id };
 }
 
 /** Request `data.id` of the church `data.churchId`, read in [tx]; fails when there is none. */
@@ -417,12 +461,9 @@ export async function answerSwap(deps: Deps & PushDeps, caller: Caller | null, d
   const done = await deps.db.runTransaction(async (tx) => {
     const r = await requestIn(tx, deps, a.cid, input);
     const req = r.data()!;
-    const asked = req.kind === 'cover' ? strings(req.asked).includes(me) : req.to === me;
-    if (!asked) fail('permission-denied', 'permissionDenied');
-    if (req.status !== 'open') fail('failed-precondition', 'unknown', 'swapClosed');
-    if (!input.yes) {
-      // 請人代 leaves it to the others; one person asked (交換, 找一位同工代) ends it.
-      tx.update(r.ref, req.kind === 'cover' && !req.to ? { passed: FieldValue.arrayUnion(me) } : { status: 'declined', answeredAt: Timestamp.fromDate(deps.now()), fromAt });
+    const answer = answerOf(me, req, input.yes as boolean);
+    if (answer !== 'take') {
+      tx.update(r.ref, answer === 'passed' ? { passed: FieldValue.arrayUnion(me) } : { status: 'declined', answeredAt: Timestamp.fromDate(deps.now()), fromAt });
       return { req: { ...req, status: 'declined' } as FirebaseFirestore.DocumentData, took: false, ref: r.ref };
     }
     const roster = await tx.get(rosterOf(deps, a.cid, req.rosterId));
@@ -430,19 +471,17 @@ export async function answerSwap(deps: Deps & PushDeps, caller: Caller | null, d
     const [member, unavailable] = req.kind === 'cover'
       ? await Promise.all([tx.get(a.member.ref), tx.get(deps.db.doc(`churches/${a.cid}/unavailable/${me}`))])
       : [null, null];
-    const late = req.dateKey < today || (req.kind === 'swap' && req.toDateKey < today);
-    if (late || !stillHolds(req.kind, req.duty, req.from, req.kind === 'swap' ? req.to : null, roster.get('duties'), other?.get('duties'))) {
+    const took = takenBy(me, req, today, {
+      roster: roster.get('duties'),
+      other: other?.get('duties'),
+      member: member?.data() ?? {},
+      spans: unavailable?.get('spans') as Spans | undefined,
+    });
+    if (!took) {
       tx.update(r.ref, { status: 'voided' });
       return null;
     }
-    const takerName = req.kind === 'cover' ? ((member!.get('name') as string | undefined) ?? '') : req.toName;
-    if (req.kind === 'cover') {
-      const listed = ((member!.get('zones') as Listed['zones']) ?? []).some((z) => z.serviceType === req.serviceId && strings(z.duties).includes(req.duty));
-      if (!listed || away(unavailable!.get('spans') as Spans | undefined, req.dateKey) || !takerName
-          || onDuty(roster.get('duties'), req.duty, me) || nameOnDuty(roster.get('duties'), req.duty, takerName)) {
-        fail('failed-precondition', 'unknown');
-      }
-    }
+    const { takerName } = took;
     trade(tx, req.duty, roster, other, { uid: req.from, name: req.fromName }, { uid: me, name: takerName });
     tx.update(r.ref, {
       status: 'taken',
@@ -460,6 +499,53 @@ export async function answerSwap(deps: Deps & PushDeps, caller: Caller | null, d
   await tellFrom(deps, a.church, done.req);
   if (done.took) await tellLeads(deps, a.church, done.ref, done.req);
   return {};
+}
+
+/**
+ * How [me] answering [yes] to request [req] goes, before anything else is
+ * read: `passed` (請人代's 不方便, left to the others), `declined` (one
+ * person asked said 不方便) or `take`; refused unless they were asked and
+ * it is open.
+ */
+export function answerOf(me: string, req: Record<string, unknown>, yes: boolean): 'passed' | 'declined' | 'take' {
+  const asked = req.kind === 'cover' ? strings(req.asked).includes(me) : req.to === me;
+  if (!asked) fail('permission-denied', 'permissionDenied');
+  if (req.status !== 'open') fail('failed-precondition', 'unknown', 'swapClosed');
+  if (yes) return 'take';
+  // 請人代 leaves it to the others; one person asked (交換, 找一位同工代) ends it.
+  return req.kind === 'cover' && !req.to ? 'passed' : 'declined';
+}
+
+/**
+ * [me] taking request [req] ([answerOf] said `take`) on [today], the
+ * rosters, their member doc and 不能服事的日子 read: the taker's name, and
+ * the duties of its day and for 交換 the other's after; null when it is
+ * void (a day gone by, or it no longer holds). 請人代 is refused unless
+ * they are still on the duty's list, free that day, not on it already, and
+ * no one of their name is.
+ */
+export function takenBy(
+  me: string,
+  req: Record<string, unknown>,
+  today: string,
+  read: { roster: unknown; other: unknown; member: Record<string, unknown>; spans: Spans | undefined },
+) {
+  const [duty, from, dateKey] = [String(req.duty), String(req.from), String(req.dateKey)];
+  const swap = req.kind === 'swap';
+  const late = dateKey < today || (swap && String(req.toDateKey) < today);
+  if (late || !stillHolds(req.kind as SwapKind, duty, from, swap ? String(req.to) : null, read.roster, read.other)) return null;
+  const takerName = swap ? String(req.toName ?? '') : typeof read.member.name === 'string' ? read.member.name : '';
+  if (!swap) {
+    const listed = ((read.member.zones as Listed['zones']) ?? []).some((z) => z.serviceType === req.serviceId && strings(z.duties).includes(duty));
+    if (!listed || away(read.spans, dateKey) || !takerName || onDuty(read.roster, duty, me) || nameOnDuty(read.roster, duty, takerName)) {
+      fail('failed-precondition', 'unknown');
+    }
+  }
+  return {
+    takerName,
+    roster: replacedOnDuty(read.roster, duty, from, me, takerName),
+    other: swap ? replacedOnDuty(read.other, duty, me, from, String(req.fromName ?? '')) : null,
+  };
 }
 
 /**

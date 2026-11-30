@@ -26,10 +26,15 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     await _b.write(() {
       final me = _b.requireMember(churchId);
       if (days.spans.length > Limits.unavailableSpans ||
-          days.spans.any((s) => !withinTextLimit(s.note, TextLimits.unavailableNote))) {
+          days.spans.any((s) => s.to.isBefore(s.from) || !withinTextLimit(s.note, TextLimits.unavailableNote))) {
         throw const CloudException(CloudErrorCode.unknown);
       }
-      (_b.unavailable[churchId] ??= {})[me.uid] = days;
+      // As keptSpans: each note trimmed, in order of their first day.
+      (_b.unavailable[churchId] ??= {})[me.uid] = UnavailableDays(
+        [
+          for (final s in days.spans) UnavailableSpan(s.from, s.to, note: s.note.trim()),
+        ]..sort((a, b) => a.from.compareTo(b.from)),
+      );
     });
   }
 
@@ -68,8 +73,13 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     var told = 0;
     await _b.write(() {
       final me = _b.requireMember(churchId);
+      // As askWrites: the months first, then who may.
+      if (to.isBefore(from)) throw const CloudException(CloudErrorCode.unknown);
+      // A roster editor of a service the church has, or a duty's 負責人
+      // there (churchAccess `arranges`).
       final arranges = me.arranges(serviceType);
-      if (!_b.services[churchId]!.ids.contains(serviceType) || !arranges.any || to.isBefore(from)) {
+      if (!(_b.services[churchId]!.ids.contains(serviceType) && me.canEditRosters(serviceType)) &&
+          me.ledDuties(serviceType).isEmpty) {
         throw const CloudException(CloudErrorCode.permissionDenied);
       }
       final through = _b.unavailableSentThrough[churchId] ?? const <String, Day>{};

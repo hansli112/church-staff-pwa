@@ -77,7 +77,11 @@ class MemoryCloud implements CloudApi {
         cid,
         Member(
           uid: user.uid,
-          name: _b.users[user.uid]?.name ?? user.displayName ?? '',
+          // Their profile's name, else their account's (joinerName).
+          name: switch (_personName(_b.users[user.uid]?.name)) {
+            '' => _personName(user.displayName),
+            final name => name,
+          },
           email: user.email,
           joinedAt: _b.clock(),
           zones: [

@@ -1,7 +1,10 @@
+import type { DocumentSnapshot } from 'firebase-admin/firestore';
+
 import { churchAccess } from './access.js';
 import { fail, id, record, text, type Caller, type Deps } from './common.js';
 import { renameInFamilies } from './family.js';
 import { TEXT_LIMITS } from './limits.js';
+import type { Powers } from './powers.js';
 import { nameKey } from './text.js';
 
 /**
@@ -139,15 +142,34 @@ export async function renameMember(deps: Deps, caller: Caller | null, data: unkn
     deps.db.collection(`churches/${cid}/members`).get(),
     deps.db.collection(`churches/${cid}/pendingMembers`).get(),
   ]);
-  if (!member.exists) fail('not-found', 'notFound');
-  // 行政 change anyone but an admin, as they move them (groupMembership).
-  if (!powers.admin && member.get('role') === 'admin') fail('permission-denied', 'permissionDenied');
-  const key = nameKey(name);
-  if ([...members.docs.filter((m) => m.id !== uid), ...pending.docs].some((d) => nameKey(String(d.get('name') ?? '')) === key)) {
-    fail('already-exists', 'duplicateName');
-  }
+  renameWrite(powers, { target: member.data() ?? null, names: namesOf([...members.docs.filter((m) => m.id !== uid), ...pending.docs]) }, name);
   // The rosters first: tried again, the old name is still there to find.
   await renameInChurch(deps, cid, uid, String(member.get('name') ?? ''), name);
   await member.ref.update({ name });
   return {};
+}
+
+/** The names of [docs] (members, pending members), as a name taken is looked for. */
+export const namesOf = (docs: DocumentSnapshot[]) => docs.map((d) => String(d.get('name') ?? ''));
+
+/**
+ * What renaming [target] (a member or a pending member; null: none) to
+ * [raw] writes, as [powers] asked, [names] being everyone else's in the
+ * church: or the reason refused (thrown). The name is looked at first,
+ * then who may (an admin, or 行政 of anyone but an admin), then whom, then
+ * whether someone has the name: rosters and pickers tell people apart by it.
+ */
+export function renameWrite(
+  powers: Powers,
+  { target, names }: { target: Record<string, unknown> | null; names: string[] },
+  raw: unknown,
+): { name: string } {
+  const name = text(raw, TEXT_LIMITS.profileName);
+  if (!powers.inGroup('roster-editors')) fail('permission-denied', 'permissionDenied');
+  if (!target) fail('not-found', 'notFound');
+  // 行政 change anyone but an admin, as they move them (groupMembership).
+  if (!powers.admin && target.role === 'admin') fail('permission-denied', 'permissionDenied');
+  const key = nameKey(name);
+  if (names.some((n) => nameKey(n) === key)) fail('already-exists', 'duplicateName');
+  return { name };
 }
