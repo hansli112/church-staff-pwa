@@ -1493,23 +1493,16 @@ class _FirestoreWebhook implements WebhookData {
       _c._col('settings').doc('webhook').live().map((s) => webhookFromJson(s.data())).translated();
 
   @override
-  Future<String?> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    String? secret,
-  }) async {
-    final d = await _c._call('webhookSave', {
-      'url': url,
-      'events': {'calendar': calendar, 'roster': roster},
-      'secret': ?secret,
-    });
-    return d['secret'] as String?;
-  }
+  Future<void> save({required String? url, bool calendar = false, bool roster = false}) => _c._call('webhookSave', {
+    'url': url,
+    'events': {'calendar': calendar, 'roster': roster},
+  });
 
   @override
-  Future<String?> rotateSecret({String? secret}) async =>
-      (await _c._call('webhookRotateSecret', {'secret': ?secret}))['secret'] as String?;
+  Future<String> secret() async => (await _c._call('webhookSecret'))['secret'] as String;
+
+  @override
+  Future<String> rotateSecret() async => (await _c._call('webhookRotateSecret'))['secret'] as String;
 
   @override
   Future<WebhookDelivery> test() async =>

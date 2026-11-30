@@ -2011,16 +2011,10 @@ class L10nEn extends L10n {
   String get webhookRowSub => 'For example, pass changes on to a LINE group';
 
   @override
-  String get webhookUrl => 'Receiving URL';
+  String get webhookUrl => 'Webhook URL';
 
   @override
   String get webhookNeedsHttps => 'Enter a URL that starts with https://';
-
-  @override
-  String get webhookSecretOptional => 'Secret (optional; leave blank to generate one)';
-
-  @override
-  String get webhookSecretTooShort => 'Secret must be at least 16 characters';
 
   @override
   String get webhookCalendar => 'Calendar changes';
@@ -2036,7 +2030,10 @@ class L10nEn extends L10n {
 
   @override
   String get webhookFooter =>
-      'When the calendar or a schedule changes, a notification (webhook) is sent to the URL you enter. Someone needs a tool such as n8n or Make to receive it and pass it on to a LINE group or elsewhere.';
+      'When the calendar or a schedule changes, Martha, sit sends what changed to this URL. Receive it with a tool such as n8n or Make to pass it on to a LINE group or elsewhere.';
+
+  @override
+  String get webhookGuide => 'Setup guide';
 
   @override
   String get webhookTest => 'Send test';
@@ -2064,23 +2061,28 @@ class L10nEn extends L10n {
   String get webhookRotate => 'Replace secret';
 
   @override
+  String get webhookRotateTitle => 'Replace secret?';
+
+  @override
   String get webhookRotateMessage => 'The old secret stops working right away. The receiver needs to use the new one.';
 
   @override
-  String get webhookGenerate => 'Generate';
+  String get webhookRotateAction => 'Replace';
 
   @override
-  String get webhookTypeOwn => 'Enter my own';
+  String get webhookSecretTitle => 'Signing secret';
 
   @override
-  String get webhookSecretTitle => 'Secret';
+  String get webhookSecretShow => 'Show';
 
   @override
-  String get webhookSecretOnce =>
-      'This is shown only once. Paste it into the receiver to verify that notifications come from Martha, sit.';
+  String get webhookSecretHide => 'Hide';
 
   @override
-  String get webhookCopySecret => 'Copy secret';
+  String get webhookSecretFooter => 'Use this secret to check that notifications come from Martha, sit.';
+
+  @override
+  String get webhookCopySecret => 'Copy';
 
   @override
   String get webhookSecretCopied => 'Secret copied';
@@ -3152,9 +3154,6 @@ class L10nEn extends L10n {
   String smallGroupOfService(String service) {
     return 'A small group of $service';
   }
-
-  @override
-  String get webhookRotateSub => 'The secret shows only once; lost it, replace it';
 
   @override
   String get smallGroupMeets => 'Meets';

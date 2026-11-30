@@ -1904,16 +1904,10 @@ class L10nJa extends L10n {
   String get webhookRowSub => 'たとえば変更を LINE グループに転送';
 
   @override
-  String get webhookUrl => '受信 URL';
+  String get webhookUrl => 'Webhook URL';
 
   @override
   String get webhookNeedsHttps => 'https:// で始まる URL を入力してください';
-
-  @override
-  String get webhookSecretOptional => 'シークレット（任意、空欄なら自動生成）';
-
-  @override
-  String get webhookSecretTooShort => 'シークレットは16文字以上にしてください';
 
   @override
   String get webhookCalendar => 'カレンダーの変更';
@@ -1928,8 +1922,10 @@ class L10nJa extends L10n {
   String get webhookRosterHint => '数分以内の変更は1件にまとめて送ります';
 
   @override
-  String get webhookFooter =>
-      'カレンダーや奉仕表が変更されたとき、入力した URL に通知（Webhook）を送ります。n8n や Make などのツールで受け取ると、LINE グループなどに転送できます。';
+  String get webhookFooter => 'カレンダーや奉仕表が変わると、「マルタ、ひと休み」が変更内容をこの URL に送ります。n8n や Make などのツールで受け取れば、LINE グループなどに転送できます。';
+
+  @override
+  String get webhookGuide => '設定ガイド';
 
   @override
   String get webhookTest => 'テスト送信';
@@ -1957,22 +1953,28 @@ class L10nJa extends L10n {
   String get webhookRotate => 'シークレットを新しくする';
 
   @override
+  String get webhookRotateTitle => 'シークレットを新しくしますか？';
+
+  @override
   String get webhookRotateMessage => '古いシークレットはすぐに使えなくなります。受信側で新しいものに切り替えてください。';
 
   @override
-  String get webhookGenerate => '自動生成';
+  String get webhookRotateAction => '新しくする';
 
   @override
-  String get webhookTypeOwn => '自分で入力';
+  String get webhookSecretTitle => '署名シークレット';
 
   @override
-  String get webhookSecretTitle => 'シークレット';
+  String get webhookSecretShow => '表示';
 
   @override
-  String get webhookSecretOnce => '表示されるのはこの1回だけです。受信側に貼り付けて、通知が「マルタ、ひと休み」から送られたことの確認に使ってください。';
+  String get webhookSecretHide => '隠す';
 
   @override
-  String get webhookCopySecret => 'シークレットをコピー';
+  String get webhookSecretFooter => 'このシークレットで、通知が「マルタ、ひと休み」から送られたことを確認します';
+
+  @override
+  String get webhookCopySecret => 'コピー';
 
   @override
   String get webhookSecretCopied => 'シークレットをコピーしました';
@@ -2994,9 +2996,6 @@ class L10nJa extends L10n {
   String smallGroupOfService(String service) {
     return '$serviceの小グループ';
   }
-
-  @override
-  String get webhookRotateSub => 'シークレットは一度しか表示されません。忘れたら新しくしてください';
 
   @override
   String get smallGroupMeets => '集まる日';

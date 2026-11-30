@@ -54,6 +54,7 @@ test('each function lists the secrets its dependencies read, and no others', () 
     purgeDeletedChurches: calendar,
     webhookSave: webhook,
     webhookRotateSecret: webhook,
+    webhookSecret: webhook,
     webhookTest: webhook,
     ecpayStart: ecpay,
     ecpayNotify: ecpay,

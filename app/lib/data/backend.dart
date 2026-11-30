@@ -524,17 +524,16 @@ abstract interface class WebhookData {
   Stream<WebhookSettings?> watch();
 
   /// Sets the webhook URL and which events it gets (admins); a null [url]
-  /// turns it off. The first time, [secret] is used or one is made and
-  /// returned: the only time it is shown.
-  Future<String?> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    String? secret,
-  });
+  /// turns it off. The first time, the backend makes the secret.
+  Future<void> save({required String? url, bool calendar = false, bool roster = false});
 
-  /// Replaces the secret with [secret], or a new one that is returned.
-  Future<String?> rotateSecret({String? secret});
+  /// The secret notices are signed with (admins): one the backend made, or
+  /// one the church typed before it made them all.
+  Future<String> secret();
+
+  /// Replaces the secret with a new one, returned; the old one stops at
+  /// once.
+  Future<String> rotateSecret();
 
   /// Sends a test notice now.
   Future<WebhookDelivery> test();
@@ -715,9 +714,6 @@ enum CloudReason {
 
   /// The connected Google account no longer lets the platform in.
   reconnect,
-
-  /// A webhook secret of the wrong length.
-  secret,
 
   /// A photo over the size the function takes.
   tooLarge,

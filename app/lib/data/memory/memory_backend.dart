@@ -594,13 +594,6 @@ String _text(String value, int max) {
   return t;
 }
 
-/// A webhook secret the admin typed, as functions/src/webhook.ts takes it.
-void _checkSecret(String? secret) {
-  if (secret != null && (secret.length < Limits.webhookSecretMin || secret.length > Limits.webhookSecretMax)) {
-    throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.secret);
-  }
-}
-
 /// A pending member's old permission groups as 身分 (#82), as
 /// claimedGroups in functions/src/claim.ts: calendar-editors folds into
 /// 行政; roster-editors alone, their 牧區's rosters in self-host, makes them

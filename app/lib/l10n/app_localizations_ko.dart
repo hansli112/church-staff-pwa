@@ -1905,16 +1905,10 @@ class L10nKo extends L10n {
   String get webhookRowSub => '예: 변경 사항을 LINE 그룹으로 전달';
 
   @override
-  String get webhookUrl => '받는 주소';
+  String get webhookUrl => 'Webhook 주소';
 
   @override
   String get webhookNeedsHttps => 'https://로 시작하는 주소를 입력해 주세요';
-
-  @override
-  String get webhookSecretOptional => '비밀 키(선택, 비워 두면 자동 생성)';
-
-  @override
-  String get webhookSecretTooShort => '비밀 키는 16자 이상이어야 해요';
 
   @override
   String get webhookCalendar => '캘린더 변경';
@@ -1929,7 +1923,10 @@ class L10nKo extends L10n {
   String get webhookRosterHint => '몇 분 안의 변경은 하나로 묶어 보내요';
 
   @override
-  String get webhookFooter => '캘린더나 봉사표가 바뀌면 입력한 주소로 알림(Webhook)을 보내요. n8n, Make 같은 도구로 받아야 LINE 그룹 등으로 전달할 수 있어요.';
+  String get webhookFooter => '캘린더나 봉사표가 바뀌면 마르다의 쉼표가 바뀐 내용을 이 주소로 보내요. n8n, Make 같은 도구로 받으면 LINE 그룹 등으로 전달할 수 있어요.';
+
+  @override
+  String get webhookGuide => '설정 안내';
 
   @override
   String get webhookTest => '테스트 보내기';
@@ -1957,22 +1954,28 @@ class L10nKo extends L10n {
   String get webhookRotate => '비밀 키 교체';
 
   @override
+  String get webhookRotateTitle => '비밀 키를 교체할까요?';
+
+  @override
   String get webhookRotateMessage => '이전 비밀 키는 바로 쓸 수 없게 돼요. 받는 쪽도 새 키로 바꿔야 해요.';
 
   @override
-  String get webhookGenerate => '자동 생성';
+  String get webhookRotateAction => '교체';
 
   @override
-  String get webhookTypeOwn => '직접 입력';
+  String get webhookSecretTitle => '서명 비밀 키';
 
   @override
-  String get webhookSecretTitle => '비밀 키';
+  String get webhookSecretShow => '보기';
 
   @override
-  String get webhookSecretOnce => '지금 한 번만 표시돼요. 받는 쪽에 붙여넣어, 마르다의 쉼표에서 보낸 알림인지 확인하는 데 쓰세요.';
+  String get webhookSecretHide => '숨기기';
 
   @override
-  String get webhookCopySecret => '비밀 키 복사';
+  String get webhookSecretFooter => '이 비밀 키로 마르다의 쉼표에서 보낸 알림인지 확인해요';
+
+  @override
+  String get webhookCopySecret => '복사';
 
   @override
   String get webhookSecretCopied => '비밀 키를 복사했어요';
@@ -2992,9 +2995,6 @@ class L10nKo extends L10n {
   String smallGroupOfService(String service) {
     return '$service의 소그룹';
   }
-
-  @override
-  String get webhookRotateSub => '비밀 키는 한 번만 보여요. 잊었으면 교체하세요';
 
   @override
   String get smallGroupMeets => '모이는 날';

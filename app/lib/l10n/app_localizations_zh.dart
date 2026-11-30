@@ -1903,16 +1903,10 @@ class L10nZh extends L10n {
   String get webhookRowSub => '例如把異動轉到 LINE 群組';
 
   @override
-  String get webhookUrl => '接收網址';
+  String get webhookUrl => 'Webhook 網址';
 
   @override
   String get webhookNeedsHttps => '請輸入 https:// 開頭的網址';
-
-  @override
-  String get webhookSecretOptional => '密鑰（選填，留空會自動產生）';
-
-  @override
-  String get webhookSecretTooShort => '密鑰至少要 16 個字';
 
   @override
   String get webhookCalendar => '行事曆異動';
@@ -1927,7 +1921,10 @@ class L10nZh extends L10n {
   String get webhookRosterHint => '幾分鐘內的異動合併成一則';
 
   @override
-  String get webhookFooter => '行事曆或服事表有異動時，送一則通知（Webhook）到你填的網址。要有人用 n8n、Make 之類的工具接收，才能轉到 LINE 群組或其他地方。';
+  String get webhookFooter => '行事曆或服事表有異動時，馬大別忙把異動的內容送到這個網址。用 n8n、Make 這類工具接收，就能轉到 LINE 群組或其他地方。';
+
+  @override
+  String get webhookGuide => '設定教學';
 
   @override
   String get webhookTest => '傳送測試';
@@ -1955,22 +1952,28 @@ class L10nZh extends L10n {
   String get webhookRotate => '換新的密鑰';
 
   @override
+  String get webhookRotateTitle => '換新的密鑰？';
+
+  @override
   String get webhookRotateMessage => '舊的密鑰會立刻失效，接收端要改用新的';
 
   @override
-  String get webhookGenerate => '自動產生';
+  String get webhookRotateAction => '換新的';
 
   @override
-  String get webhookTypeOwn => '自己輸入';
+  String get webhookSecretTitle => '簽章密鑰';
 
   @override
-  String get webhookSecretTitle => '密鑰';
+  String get webhookSecretShow => '顯示';
 
   @override
-  String get webhookSecretOnce => '只會顯示這一次。請貼到接收端，用來驗證通知是馬大別忙送的。';
+  String get webhookSecretHide => '隱藏';
 
   @override
-  String get webhookCopySecret => '複製密鑰';
+  String get webhookSecretFooter => '用這個密鑰驗證通知是馬大別忙送的';
+
+  @override
+  String get webhookCopySecret => '複製';
 
   @override
   String get webhookSecretCopied => '已複製密鑰';
@@ -2989,9 +2992,6 @@ class L10nZh extends L10n {
   String smallGroupOfService(String service) {
     return '$service的小組';
   }
-
-  @override
-  String get webhookRotateSub => '密鑰只顯示一次，忘了就換一個';
 
   @override
   String get smallGroupMeets => '聚會時間';
@@ -5880,16 +5880,10 @@ class L10nZhHans extends L10nZh {
   String get webhookRowSub => '例如把变动转到 LINE 群组';
 
   @override
-  String get webhookUrl => '接收网址';
+  String get webhookUrl => 'Webhook 网址';
 
   @override
   String get webhookNeedsHttps => '请输入 https:// 开头的网址';
-
-  @override
-  String get webhookSecretOptional => '密钥（选填，留空会自动生成）';
-
-  @override
-  String get webhookSecretTooShort => '密钥至少要 16 个字符';
 
   @override
   String get webhookCalendar => '行事历变动';
@@ -5904,7 +5898,10 @@ class L10nZhHans extends L10nZh {
   String get webhookRosterHint => '几分钟内的变动合并成一条';
 
   @override
-  String get webhookFooter => '行事历或事奉表有变动时，发送一则通知（Webhook）到你填的网址。要有人用 n8n、Make 之类的工具接收，才能转到 LINE 群组或其他地方。';
+  String get webhookFooter => '行事历或事奉表有变动时，马大别忙把变动的内容发送到这个网址。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。';
+
+  @override
+  String get webhookGuide => '设置教程';
 
   @override
   String get webhookTest => '发送测试';
@@ -5932,22 +5929,28 @@ class L10nZhHans extends L10nZh {
   String get webhookRotate => '更换新的密钥';
 
   @override
+  String get webhookRotateTitle => '更换新的密钥？';
+
+  @override
   String get webhookRotateMessage => '旧的密钥会立刻失效，接收端要改用新的';
 
   @override
-  String get webhookGenerate => '自动生成';
+  String get webhookRotateAction => '更换';
 
   @override
-  String get webhookTypeOwn => '自己输入';
+  String get webhookSecretTitle => '签名密钥';
 
   @override
-  String get webhookSecretTitle => '密钥';
+  String get webhookSecretShow => '显示';
 
   @override
-  String get webhookSecretOnce => '只会显示这一次。请粘贴到接收端，用来验证通知是马大别忙发送的。';
+  String get webhookSecretHide => '隐藏';
 
   @override
-  String get webhookCopySecret => '复制密钥';
+  String get webhookSecretFooter => '用这个密钥验证通知是马大别忙发送的';
+
+  @override
+  String get webhookCopySecret => '复制';
 
   @override
   String get webhookSecretCopied => '已复制密钥';
@@ -6966,9 +6969,6 @@ class L10nZhHans extends L10nZh {
   String smallGroupOfService(String service) {
     return '$service的小组';
   }
-
-  @override
-  String get webhookRotateSub => '密钥只显示一次，忘了就换一个';
 
   @override
   String get smallGroupMeets => '聚会时间';

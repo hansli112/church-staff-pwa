@@ -44,15 +44,11 @@ abstract final class TextLimits {
   static const rosterNote = 500;
 }
 
-/// Limits whose unit is the same everywhere: URLs and secrets in UTF-16
-/// code units, services as a count.
+/// Limits whose unit is the same everywhere: URLs in UTF-16 code units,
+/// services as a count.
 abstract final class Limits {
   /// The church link's URL and content source, the webhook URL.
   static const url = 500;
-
-  /// A webhook secret the admin types: printable ASCII.
-  static const webhookSecretMin = 16;
-  static const webhookSecretMax = 200;
 
   /// Service types per church.
   static const services = 20;
