@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,20 @@ class CalendarMonth extends Notifier<DateTime> {
 }
 
 final calendarMonthProvider = NotifierProvider<CalendarMonth, DateTime>(CalendarMonth.new);
+
+/// The month a swipe turns to, named in the title as the finger lets go;
+/// the month itself changes once the page settles. Null otherwise.
+class _TurningTo extends Notifier<DateTime?> {
+  @override
+  DateTime? build() {
+    ref.watch(calendarMonthProvider);
+    return null;
+  }
+
+  void turn(DateTime month) => state = month == ref.read(calendarMonthProvider) ? null : month;
+}
+
+final _turningToProvider = NotifierProvider<_TurningTo, DateTime?>(_TurningTo.new);
 
 /// Whether the month grid shows above the agenda. Remembered on this device.
 class MonthGridShown extends Notifier<bool> {
@@ -259,8 +274,10 @@ class CalendarScreen extends ConsumerWidget {
         _ => SwipePager<DateTime>(
           page: month,
           step: (m, by) => DateTime(m.year, m.month + by),
+          onTurn: ref.read(_turningToProvider.notifier).turn,
           onChanged: ref.read(calendarMonthProvider.notifier).show,
           builder: (context, m) => _Agenda(month: m, canEdit: canEdit),
+          builtFrom: canEdit,
         ),
       },
     );
@@ -309,6 +326,29 @@ class _AgendaState extends ConsumerState<_Agenda> {
   /// The month whose neighbours were last read ahead.
   DateTime? _readAheadOf;
 
+  /// Whether this month shows: one the pager built ahead, out of sight,
+  /// reads its neighbours only once it comes in, as before it was built
+  /// only then.
+  ValueListenable<bool>? _showing;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final showing = TickerMode.getNotifier(context);
+    if (showing == _showing) return;
+    _showing?.removeListener(_readAhead);
+    _showing = showing..addListener(_readAhead);
+  }
+
+  void _readAhead() {
+    final month = widget.month;
+    if (_readAheadOf == month || !(_showing?.value ?? true)) return;
+    _readAheadOf = month;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) readAhead(ref, month);
+    });
+  }
+
   /// This month opens on [_todayRow]: what is past is above, scrolled
   /// away. Once, when its events are first shown; not on a small screen,
   /// whose grid scrolls with the rows and would go out of view.
@@ -323,6 +363,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
 
   @override
   void dispose() {
+    _showing?.removeListener(_readAhead);
     _scroll.dispose();
     super.dispose();
   }
@@ -358,12 +399,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     final shownMonth = Day(month.year, month.month, 1);
     final canEdit = widget.canEdit;
     final events = ref.watch(calendarEventsProvider(monthKey(month)));
-    if (_readAheadOf != month) {
-      _readAheadOf = month;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) readAhead(ref, month);
-      });
-    }
+    _readAhead();
     final readStatus = ref.watch(calendarReadStatusProvider(monthKey(month)));
     final today = ref.watch(todayProvider);
     // A month beside the one shown, as it turns, has none picked.
@@ -541,6 +577,7 @@ class _MonthTitle extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
+    final month = ref.watch(_turningToProvider) ?? this.month;
     final months = ref.read(calendarMonthProvider.notifier);
     final style = AppText.title2.copyWith(fontWeight: FontWeight.w700);
     Future<void> pick() async {

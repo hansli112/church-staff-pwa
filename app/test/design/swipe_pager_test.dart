@@ -41,6 +41,84 @@ Future<(_PagesState, List<int>)> pumpPages(WidgetTester tester) async {
   return (tester.state<_PagesState>(find.byType(_Pages)), told);
 }
 
+/// Pages 0 to 5, 2 shown, each counting [built] as it builds; a title
+/// told by onTurn with [turn], and pages kept as the pager is built again
+/// with [keep], as the calendar has them.
+class _Counted extends StatefulWidget {
+  const _Counted({required this.built, required this.told, this.turn = false, this.keep = false});
+
+  final List<int> built;
+  final List<int> told;
+  final bool turn;
+  final bool keep;
+
+  @override
+  State<_Counted> createState() => _CountedState();
+}
+
+class _CountedState extends State<_Counted> {
+  var page = 2;
+  int? title;
+
+  @override
+  Widget build(BuildContext context) {
+    int? step(int p, int by) => p + by < 0 || p + by > 5 ? null : p + by;
+    void onChanged(int p) {
+      widget.told.add(p);
+      setState(() => page = p);
+    }
+
+    final onTurn = widget.turn ? (int p) => title = p : null;
+    Widget builder(BuildContext context, int p) => _CountedPage(p, widget.built);
+    return widget.keep
+        ? SwipePager<int>(
+            page: page,
+            step: step,
+            onTurn: onTurn,
+            onChanged: onChanged,
+            builtFrom: 'the same',
+            builder: builder,
+          )
+        : SwipePager<int>(page: page, step: step, onTurn: onTurn, onChanged: onChanged, builder: builder);
+  }
+}
+
+class _CountedPage extends StatelessWidget {
+  const _CountedPage(this.page, this.built);
+
+  final int page;
+  final List<int> built;
+
+  @override
+  Widget build(BuildContext context) {
+    built.add(page);
+    return SizedBox.expand(child: Center(child: Text('page $page')));
+  }
+}
+
+/// Page 2 swiped to 3: [built] and [told] as the finger moves, as it lets
+/// go and once it settles; [built] cleared after each.
+Future<({List<int> moving, List<int> letGo, List<int> settled})> swipeOn(
+  WidgetTester tester,
+  List<int> built,
+) async {
+  await tester.pumpAndSettle();
+  built.clear();
+  final gesture = await tester.startGesture(const Offset(600, 300));
+  for (var i = 1; i <= 10; i++) {
+    await gesture.moveBy(const Offset(-50, 0), timeStamp: Duration(milliseconds: 50 * i));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  final moving = [...built];
+  built.clear();
+  await gesture.up(timeStamp: const Duration(milliseconds: 520));
+  await tester.pump();
+  final letGo = [...built];
+  built.clear();
+  await tester.pumpAndSettle();
+  return (moving: moving, letGo: letGo, settled: [...built]);
+}
+
 double opacityOf(WidgetTester tester, String text) => tester
     .widget<FadeTransition>(find.ancestor(of: find.text(text), matching: find.byType(FadeTransition)).first)
     .opacity
@@ -123,5 +201,77 @@ void main() {
     expect(find.text('page 2'), findsOneWidget);
     expect(find.text('page 1'), findsNothing);
     expect(tester.getCenter(find.text('page 2')).dx, 400);
+  });
+
+  // Before the pages were kept (2026-11-30), a swipe built page 2 and 3 as
+  // it began, both again as it was let go and 3 once more as it settled:
+  // five builds while the pages moved or came to rest.
+  testWidgets('a swipe builds no page while the pages move: those beside were built ahead, and are again once it '
+      'settles', (tester) async {
+    final built = <int>[];
+    final told = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: _Counted(built: built, told: told, turn: true, keep: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('page 3'), findsNothing, reason: 'built ahead, out of sight');
+    expect(find.text('page 3', skipOffstage: false), findsOneWidget);
+    final pages = tester.state<_CountedState>(find.byType(_Counted));
+
+    final swipe = await swipeOn(tester, built);
+    expect(swipe.moving, isEmpty, reason: 'page 3 was ready');
+    expect(swipe.letGo, isEmpty, reason: 'only the title changes as it is let go');
+    expect(pages.title, 3);
+    expect(swipe.settled..sort(), [2, 4], reason: 'page 3 kept; 2 and 4 built ahead, 2 afresh');
+    expect(told, [3], reason: 'told once it settled');
+    expect(find.text('page 3'), findsOneWidget);
+    expect(tester.getCenter(find.text('page 3')).dx, 400);
+  });
+
+  testWidgets('not told what the pages are built from, the page shown is built again once, as it settles', (
+    tester,
+  ) async {
+    final built = <int>[];
+    final told = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: _Counted(built: built, told: told, turn: true),
+        ),
+      ),
+    );
+    final swipe = await swipeOn(tester, built);
+    expect(swipe.moving, isEmpty);
+    expect(swipe.letGo, isEmpty);
+    expect(swipe.settled.where((p) => p == 3), hasLength(1));
+    expect(told, [3]);
+  });
+
+  testWidgets('without onTurn, onChanged is told as the finger lets go', (tester) async {
+    final built = <int>[];
+    final told = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: _Counted(built: built, told: told),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(const Offset(600, 300));
+    for (var i = 1; i <= 10; i++) {
+      await gesture.moveBy(const Offset(-50, 0), timeStamp: Duration(milliseconds: 50 * i));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(told, isEmpty);
+    await gesture.up(timeStamp: const Duration(milliseconds: 520));
+    expect(told, [3]);
+    await tester.pumpAndSettle();
+    expect(told, [3]);
+    expect(find.text('page 3'), findsOneWidget);
   });
 }

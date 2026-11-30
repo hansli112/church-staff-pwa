@@ -117,6 +117,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// The month gone by being read, named over the table till it is.
   Day? _going;
 
+  /// The month a swipe turns to, named over the table as the finger lets
+  /// go; it is shown (_showMonth) once the page settles.
+  final _turningTo = ValueNotifier<Day?>(null);
+
   /// How many more months may join on.
   int _room = 0;
 
@@ -185,6 +189,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       ..dispose();
     _flashTimer?.cancel();
     _cells.dispose();
+    _turningTo.dispose();
     _rows.dispose();
     _looks.dispose();
     _fading.dispose();
@@ -819,15 +824,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   ? _monthTable(context, null, const [], const [], ahead, swapDays)
                   // ‹ › slide the month, and a swipe across a table that
                   // fits (PagerSwipe in _grid): back to a month gone by
-                  // too, which is read as it is let go (_showMonth), till
+                  // too, which is read once it settles (_showMonth), till
                   // then a spinner. Each month its own columns, a month gone
                   // by what it had, worked out for the month built: the one
-                  // beside shows while it turns.
+                  // beside shows while it turns. Named over the table as
+                  // the finger lets go.
                   : SwipePager<Day>(
                       key: ValueKey((_type, _pagerReset)),
                       page: at,
                       step: (month, by) =>
                           by < 0 ? planMonthBack(months, month, earlier: earlier) : planMonthStep(months, month, by),
+                      onTurn: (month) => _turningTo.value = month == at ? null : month,
                       onChanged: (month) => unawaited(_showMonth(month)),
                       swipe: false,
                       builder: (context, month) {
@@ -900,6 +907,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   segments: [for (final s in mine) ButtonSegment(value: s.id, label: Text(s.name, maxLines: 1))],
                   selected: {_type},
                   onSelectionChanged: (v) {
+                    _turningTo.value = null;
                     setState(() {
                       _type = v.first;
                       _months = _monthsAtATime;
@@ -1269,9 +1277,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// ‹ 2026年12月 ›, as 分享成圖片 has it: the months with days of [months],
   /// [at] shown; before the first, [earlier], the month gone by before
   /// them with a roster; nothing after the last.
-  Widget _monthBar(L10n l10n, List<Day> months, Day? at, Day? earlier) {
-    final prev = at == null ? null : planMonthBack(months, at, earlier: earlier);
-    final next = at == null ? null : planMonthStep(months, at, 1);
+  Widget _monthBar(L10n l10n, List<Day> months, Day? shown, Day? earlier) => ValueListenableBuilder(
+    valueListenable: _turningTo,
+    builder: (context, turningTo, _) {
+      final at = turningTo ?? shown;
+      final prev = at == null ? null : planMonthBack(months, at, earlier: earlier);
+      final next = at == null ? null : planMonthStep(months, at, 1);
+      return _monthRow(l10n, at, prev, next);
+    },
+  );
+
+  Widget _monthRow(L10n l10n, Day? at, Day? prev, Day? next) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -1308,6 +1324,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// it, a spinner till it is read; ‹ slides once it is. Not read, the
   /// months go back to where they were.
   Future<void> _showMonth(Day month) async {
+    _turningTo.value = null;
     final past = planPastProvider(_type);
     if (month.isBefore(ref.read(past).from)) {
       setState(() => _going = month);
