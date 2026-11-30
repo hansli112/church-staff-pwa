@@ -547,19 +547,7 @@ bool _takeWaiting(MemoryBackend b, String cid, String uid, String email) {
   if (key.isEmpty) return false;
   final p = b.pendingMembers[cid]?.values.where((p) => p.email.trim().toLowerCase() == key).firstOrNull;
   if (p == null) return false;
-  b.members[cid]![uid] = _withClaimedLeads(
-    Member(
-      uid: uid,
-      name: p.name,
-      email: email,
-      role: p.role,
-      zones: p.zones,
-      smallGroups: p.smallGroups,
-      mutedNotifications: p.mutedNotifications,
-      joinedAt: b.clock(),
-    ),
-    p,
-  );
+  b.members[cid]![uid] = _joined(b, cid, p, uid: uid, email: email);
   _settlePending(b, cid, p.id, uid);
   b.notify();
   return true;
@@ -606,28 +594,74 @@ List<Identity> _claimedLeads(PendingMember p) {
   ];
 }
 
-/// [m] also holding the 身分 pending member [p]'s groups give.
-Member _withClaimedLeads(Member m, PendingMember p) => m.withIdentities([...m.identities, ..._claimedLeads(p)]);
+/// The 小組 of church [cid] that pending member [p]'s zones name (self-host
+/// kept them by name), the lowest ID of two with one name: as
+/// claimedSmallGroups in functions/src/smallGroups.ts.
+Set<String> _namedSmallGroups(MemoryBackend b, String cid, PendingMember p) {
+  final byId = [...?b.smallGroups[cid]?.values]..sort((x, y) => x.id.compareTo(y.id));
+  return {
+    for (final z in p.zones)
+      for (final name in z.smallGroups)
+        if (name.trim().isNotEmpty)
+          ?byId.where((g) => g.service == z.serviceType && g.name.trim() == name.trim()).firstOrNull?.id,
+  };
+}
 
-/// [m] with the groups, zones and leads of pending member [p] added.
-Member _absorb(Member m, PendingMember p) => _withClaimedLeads(m, p).copyWith(
-  mutedNotifications: {...m.mutedNotifications, ...p.mutedNotifications},
-  smallGroups: {...m.smallGroups, ...p.smallGroups},
-  zones: [
-    for (final type in {...m.zoneTypes, for (final z in p.zones) z.serviceType})
-      Zone(
-        serviceType: type,
-        duties: {
-          for (final z in [...m.zones, ...p.zones])
-            if (z.serviceType == type) ...z.duties,
-        }.toList(),
-        smallGroups: {
-          for (final z in [...m.zones, ...p.zones])
-            if (z.serviceType == type) ...z.smallGroups,
-        }.toList(),
-      ),
-  ],
-);
+/// [m] also holding the 身分 pending member [p] brings: those its groups
+/// give, and for a 小組長 there (role leader) leading the 小組 [named].
+Member _withClaimedLeads(Member m, PendingMember p, {Set<String> named = const {}}) => m.withIdentities([
+  ...m.identities,
+  ..._claimedLeads(p),
+  if (p.role == Role.leader)
+    for (final id in named) SmallGroupLead(id),
+]);
+
+/// [uid], new to church [cid], joining as pending member [p] was, signed
+/// in with [email]: as claim.ts joinedMember.
+Member _joined(MemoryBackend b, String cid, PendingMember p, {required String uid, required String email}) {
+  final named = _namedSmallGroups(b, cid, p);
+  return _withClaimedLeads(
+    Member(
+      uid: uid,
+      name: p.name,
+      email: email,
+      role: p.role,
+      zones: p.zones,
+      smallGroups: {...named, ...p.smallGroups},
+      mutedNotifications: p.mutedNotifications,
+      joinedAt: b.clock(),
+    ),
+    p,
+    named: named,
+  );
+}
+
+/// Member [m] of church [cid] with pending member [p] merged in: as
+/// claim.ts mergedMember.
+Member _merged(MemoryBackend b, String cid, Member m, PendingMember p) =>
+    _absorb(m, p, named: _namedSmallGroups(b, cid, p));
+
+/// [m] with the groups, zones and leads of pending member [p] added, and
+/// the 小組 [named] its zones name.
+Member _absorb(Member m, PendingMember p, {Set<String> named = const {}}) =>
+    _withClaimedLeads(m, p, named: named).copyWith(
+      mutedNotifications: {...m.mutedNotifications, ...p.mutedNotifications},
+      smallGroups: {...m.smallGroups, ...named, ...p.smallGroups},
+      zones: [
+        for (final type in {...m.zoneTypes, for (final z in p.zones) z.serviceType})
+          Zone(
+            serviceType: type,
+            duties: {
+              for (final z in [...m.zones, ...p.zones])
+                if (z.serviceType == type) ...z.duties,
+            }.toList(),
+            smallGroups: {
+              for (final z in [...m.zones, ...p.zones])
+                if (z.serviceType == type) ...z.smallGroups,
+            }.toList(),
+          ),
+      ],
+    );
 
 /// Someone in a self-host export, [source] their user document (null when
 /// it has none), as the move makes them a pending member: what

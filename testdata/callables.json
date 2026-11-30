@@ -1,0 +1,582 @@
+{
+  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending).",
+  "services": [
+    { "id": "sunday", "name": "主日", "duties": ["司琴", "招待"] },
+    { "id": "youth", "name": "青年", "duties": ["敬拜"] }
+  ],
+  "smallGroups": {
+    "joy": { "name": "喜樂小組", "service": "sunday" },
+    "joy2": { "name": "喜樂小組", "service": "sunday" },
+    "hope": { "name": "盼望小組", "service": "sunday" },
+    "light": { "name": "光鹽小組", "service": "youth" }
+  },
+  "setGroupMember": [
+    {
+      "why": "a service's 負責人 adds a member as one of its 同工, with the duties they serve",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": { "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }], "zoneTypes": ["youth"] },
+      "request": { "service": "sunday", "member": true, "duties": ["司琴"], "smallGroups": ["喜樂小組"] },
+      "after": {
+        "zones": [
+          { "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] },
+          { "serviceType": "sunday", "duties": ["司琴"], "smallGroups": ["喜樂小組"] }
+        ],
+        "zoneTypes": ["youth", "sunday"]
+      }
+    },
+    {
+      "why": "one already a 同工 keeps what they serve there, put last",
+      "caller": { "role": "admin" },
+      "member": {
+        "zones": [{ "serviceType": "sunday", "duties": ["招待"], "smallGroups": [] }, { "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }],
+        "zoneTypes": ["sunday", "youth"]
+      },
+      "request": { "service": "sunday", "member": true, "duties": ["司琴"] },
+      "after": {
+        "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }, { "serviceType": "sunday", "duties": ["招待"], "smallGroups": [] }],
+        "zoneTypes": ["youth", "sunday"]
+      }
+    },
+    {
+      "why": "taken out, they are no 同工 of it, whatever they served there",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": {
+        "zones": [{ "serviceType": "sunday", "duties": ["招待"], "smallGroups": [] }, { "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }],
+        "zoneTypes": ["sunday", "youth"]
+      },
+      "request": { "service": "sunday", "member": false },
+      "after": { "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }], "zoneTypes": ["youth"] }
+    },
+    {
+      "why": "taken out of a service they are not in: nothing changes",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }], "zoneTypes": ["youth"] },
+      "request": { "service": "sunday", "member": false },
+      "after": { "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }], "zoneTypes": ["youth"] }
+    },
+    {
+      "why": "not with a duty the service does not have",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "sunday", "member": true, "duties": ["敬拜"] },
+      "refused": "unknown"
+    },
+    {
+      "why": "not in a service the church does not have",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "kids", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "the group is looked at before whom: a service the church does not have, for no one",
+      "caller": { "role": "admin" },
+      "request": { "service": "kids", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not someone the church does not have",
+      "caller": { "role": "admin" },
+      "request": { "service": "sunday", "member": true },
+      "refused": "notFound"
+    },
+    {
+      "why": "not by a 負責人 of another service",
+      "caller": { "leadTypes": ["youth"] },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "sunday", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not someone who holds a 身分, by a 負責人",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": { "zones": [], "zoneTypes": [], "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "request": { "service": "sunday", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "one without an account is added the same way",
+      "caller": { "leadTypes": ["sunday"] },
+      "pending": { "role": "staff", "zones": [], "zoneTypes": [], "smallGroups": [] },
+      "request": { "service": "sunday", "member": true, "duties": ["招待"] },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": ["招待"], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "added to a 小組, they stay in the 小組 they were in",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }], "zoneTypes": ["sunday"], "smallGroups": ["joy"] },
+      "request": { "smallGroup": "hope", "member": true },
+      "after": { "smallGroups": ["joy", "hope"], "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }] }
+    },
+    {
+      "why": "taken out of a 小組, they stay in the others",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [], "smallGroups": ["joy", "hope"] },
+      "request": { "smallGroup": "hope", "member": false },
+      "after": { "smallGroups": ["joy"] }
+    },
+    {
+      "why": "a service's 負責人 adds to a 小組 of it",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": { "zones": [], "zoneTypes": [], "smallGroups": [] },
+      "request": { "smallGroup": "joy", "member": true },
+      "after": { "smallGroups": ["joy"] }
+    },
+    {
+      "why": "but not to one of another service",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": { "zones": [], "zoneTypes": [], "smallGroups": [] },
+      "request": { "smallGroup": "light", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a 小組 closed takes no one",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [], "smallGroups": [] },
+      "request": { "smallGroup": "gone", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a member taken out of a 小組 keeps the names their move left in their zones",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": ["喜樂小組"] }], "zoneTypes": ["sunday"], "smallGroups": ["joy"] },
+      "request": { "smallGroup": "joy", "member": false },
+      "after": { "smallGroups": [], "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": ["喜樂小組"] }] }
+    },
+    {
+      "why": "one without an account taken out of a 小組 is out of it by the name their move kept too, in its service only",
+      "caller": { "role": "admin" },
+      "pending": {
+        "role": "staff",
+        "zones": [
+          { "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [" 喜樂小組 ", "盼望小組"] },
+          { "serviceType": "youth", "duties": [], "smallGroups": ["喜樂小組"] }
+        ],
+        "zoneTypes": ["sunday", "youth"],
+        "smallGroups": ["joy"]
+      },
+      "request": { "smallGroup": "joy", "member": false },
+      "after": {
+        "smallGroups": [],
+        "zones": [
+          { "serviceType": "sunday", "duties": ["司琴"], "smallGroups": ["盼望小組"] },
+          { "serviceType": "youth", "duties": [], "smallGroups": ["喜樂小組"] }
+        ],
+        "zoneTypes": ["sunday", "youth"]
+      }
+    }
+  ],
+  "setDuty": [
+    {
+      "why": "put on a duty's list in a service they serve, it is added to what they serve there",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": ["招待"], "smallGroups": ["喜樂小組"] }], "zoneTypes": ["sunday"] },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": ["招待", "司琴"], "smallGroups": ["喜樂小組"] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "put on one in a service they do not serve, they become one of its 同工",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }], "zoneTypes": ["youth"] },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "after": {
+        "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }, { "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }],
+        "zoneTypes": ["youth", "sunday"]
+      }
+    },
+    {
+      "why": "on it already: nothing changes",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }], "zoneTypes": ["sunday"] },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "taken off, they stay one of the service's 同工",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"], "smallGroups": [] }], "zoneTypes": ["sunday"] },
+      "request": { "service": "sunday", "duty": "司琴", "on": false },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": ["招待"], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "taken off one they are not on: nothing changes",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }], "zoneTypes": ["youth"] },
+      "request": { "service": "sunday", "duty": "司琴", "on": false },
+      "after": { "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }], "zoneTypes": ["youth"] }
+    },
+    {
+      "why": "taken off a duty the service no longer has",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": ["音控"], "smallGroups": [] }], "zoneTypes": ["sunday"] },
+      "request": { "service": "sunday", "duty": "音控", "on": false },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "never put on one it does not have",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "sunday", "duty": "音控", "on": true },
+      "refused": "unknown"
+    },
+    {
+      "why": "not in a service the church does not have",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "kids", "duty": "司琴", "on": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not by whoever does not edit the duty's list",
+      "caller": { "leadTypes": ["youth"] },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a duty's 負責人 edits its list",
+      "caller": { "leadDuties": ["sunday/司琴"] },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "who may is asked before whom",
+      "caller": { "leadTypes": ["youth"] },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not someone the church does not have",
+      "caller": { "role": "admin" },
+      "request": { "service": "sunday", "duty": "司琴", "on": true },
+      "refused": "notFound"
+    },
+    {
+      "why": "one without an account the same way",
+      "caller": { "role": "admin" },
+      "pending": { "role": "staff", "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": ["喜樂小組"] }], "zoneTypes": ["sunday"], "smallGroups": [] },
+      "request": { "service": "sunday", "duty": "招待", "on": true },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": ["招待"], "smallGroups": ["喜樂小組"] }], "zoneTypes": ["sunday"] }
+    }
+  ],
+  "addByName": [
+    {
+      "why": "a service's 負責人 adds someone without an account, one of its 同工 serving nothing yet",
+      "caller": { "leadTypes": ["sunday"] },
+      "request": { "name": "陳小華", "service": "sunday" },
+      "after": {
+        "name": "陳小華",
+        "role": "staff",
+        "groups": [],
+        "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }],
+        "zoneTypes": ["sunday"],
+        "smallGroups": [],
+        "muted": []
+      }
+    },
+    {
+      "why": "the name trimmed",
+      "caller": { "role": "admin" },
+      "request": { "name": "  陳小華 ", "service": "youth" },
+      "after": { "name": "陳小華", "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }], "zoneTypes": ["youth"] }
+    },
+    {
+      "why": "not with no name",
+      "caller": { "role": "admin" },
+      "request": { "name": "  ", "service": "sunday" },
+      "refused": "unknown"
+    },
+    {
+      "why": "the name is looked at before who may",
+      "caller": { "leadTypes": ["youth"] },
+      "request": { "name": "", "service": "sunday" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not under a name someone in the church has, spaces, width and case aside",
+      "caller": { "role": "admin" },
+      "names": { "members": ["Amy 陳"] },
+      "request": { "name": "ＡＭＹ陳", "service": "sunday" },
+      "refused": "duplicateName"
+    },
+    {
+      "why": "nor one someone without an account has",
+      "caller": { "role": "admin" },
+      "names": { "pending": ["陳小華"] },
+      "request": { "name": "陳小華", "service": "sunday" },
+      "refused": "duplicateName"
+    },
+    {
+      "why": "not to a service the church does not have",
+      "caller": { "role": "admin" },
+      "request": { "name": "陳小華", "service": "kids" },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not by a 負責人 of another service",
+      "caller": { "leadTypes": ["youth"] },
+      "request": { "name": "陳小華", "service": "sunday" },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "who may is asked before the name is taken",
+      "caller": { "leadTypes": ["youth"] },
+      "names": { "members": ["陳小華"] },
+      "request": { "name": "陳小華", "service": "sunday" },
+      "refused": "permissionDenied"
+    }
+  ],
+  "claimPending": [
+    {
+      "why": "new to the church: they join as the pending member, in the 小組 its zones name",
+      "email": "mei@example.com",
+      "pending": {
+        "name": "李美玉",
+        "email": "mei@example.com",
+        "role": "staff",
+        "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": ["喜樂小組"] }],
+        "zoneTypes": ["sunday"],
+        "notificationPrefs": { "muted": ["reminder", "rosterChange"] }
+      },
+      "after": {
+        "name": "李美玉",
+        "role": "staff",
+        "groups": [],
+        "identities": [],
+        "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": ["喜樂小組"] }],
+        "zoneTypes": ["sunday"],
+        "smallGroups": ["joy"],
+        "muted": ["reminder", "rosterChange"]
+      }
+    },
+    {
+      "why": "a 小組長 there leads the 小組 its zones name; the 小組 in by ID kept",
+      "email": "mei@example.com",
+      "pending": {
+        "name": "李美玉",
+        "email": "mei@example.com",
+        "role": "leader",
+        "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": ["喜樂小組", "沒有的小組"] }, { "serviceType": "youth", "duties": [], "smallGroups": ["喜樂小組"] }],
+        "zoneTypes": ["sunday", "youth"],
+        "smallGroups": ["light"]
+      },
+      "after": {
+        "role": "leader",
+        "identities": [{ "kind": "lead", "smallGroup": "joy" }],
+        "leadSmallGroups": ["joy"],
+        "smallGroups": ["joy", "light"],
+        "zoneTypes": ["sunday", "youth"]
+      }
+    },
+    {
+      "why": "roster-editors alone makes them 負責人 of the services they are in",
+      "email": "mei@example.com",
+      "pending": {
+        "name": "李美玉",
+        "email": "mei@example.com",
+        "role": "staff",
+        "groups": ["roster-editors"],
+        "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }, { "serviceType": "youth", "duties": [], "smallGroups": [] }],
+        "zoneTypes": ["sunday", "youth"]
+      },
+      "after": {
+        "role": "staff",
+        "groups": [],
+        "identities": [{ "kind": "lead", "service": "sunday" }, { "kind": "lead", "service": "youth" }],
+        "leadTypes": ["sunday", "youth"]
+      }
+    },
+    {
+      "why": "calendar-editors makes them 行政",
+      "email": "mei@example.com",
+      "pending": {
+        "name": "李美玉",
+        "email": "mei@example.com",
+        "role": "staff",
+        "groups": ["roster-editors", "calendar-editors"],
+        "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }],
+        "zoneTypes": ["sunday"]
+      },
+      "after": {
+        "role": "staff",
+        "groups": ["roster-editors", "calendar-editors"],
+        "identities": [{ "kind": "office" }],
+        "leadTypes": []
+      }
+    },
+    {
+      "why": "already a member: merged into them, zones by service, 小組 and opt-outs added to theirs",
+      "email": "mei@example.com",
+      "member": {
+        "name": "美玉",
+        "role": "staff",
+        "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": ["喜樂小組"] }],
+        "zoneTypes": ["sunday"],
+        "smallGroups": ["hope"],
+        "notificationPrefs": { "muted": ["memberLeft"] }
+      },
+      "pending": {
+        "name": "李美玉",
+        "email": "mei@example.com",
+        "role": "leader",
+        "zones": [{ "serviceType": "sunday", "duties": ["招待", "司琴"], "smallGroups": ["恩典小組", "喜樂小組"] }, { "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }],
+        "zoneTypes": ["sunday", "youth"],
+        "notificationPrefs": { "muted": ["reminder"] }
+      },
+      "after": {
+        "name": "美玉",
+        "role": "staff",
+        "identities": [{ "kind": "lead", "smallGroup": "joy" }],
+        "zones": [
+          { "serviceType": "sunday", "duties": ["司琴", "招待"], "smallGroups": ["喜樂小組", "恩典小組"] },
+          { "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }
+        ],
+        "zoneTypes": ["sunday", "youth"],
+        "smallGroups": ["hope", "joy"],
+        "muted": ["memberLeft", "reminder"]
+      }
+    },
+    {
+      "why": "a member keeps their 身分, with those the pending member's groups give",
+      "email": "mei@example.com",
+      "member": {
+        "name": "美玉",
+        "role": "staff",
+        "identities": [{ "kind": "lead", "ministry": "worship" }],
+        "leadMinistries": ["worship"],
+        "zones": [],
+        "zoneTypes": []
+      },
+      "pending": {
+        "name": "李美玉",
+        "email": "mei@example.com",
+        "role": "admin",
+        "groups": ["roster-editors"],
+        "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }],
+        "zoneTypes": ["youth"]
+      },
+      "after": {
+        "role": "staff",
+        "identities": [{ "kind": "lead", "ministry": "worship" }, { "kind": "lead", "service": "youth" }],
+        "leadTypes": ["youth"],
+        "leadMinistries": ["worship"]
+      }
+    },
+    {
+      "why": "by name: one with no email, by the member of that very name",
+      "email": "mei@example.com",
+      "member": { "name": "李美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "pending": {
+        "name": "李美玉",
+        "role": "staff",
+        "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }],
+        "zoneTypes": ["youth"]
+      },
+      "after": { "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": [] }], "zoneTypes": ["youth"] }
+    },
+    {
+      "why": "by name, the names trimmed",
+      "email": "mei@example.com",
+      "member": { "name": "李美玉 ", "role": "staff", "zones": [], "zoneTypes": [] },
+      "pending": { "name": " 李美玉", "role": "staff", "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }], "zoneTypes": ["youth"] },
+      "after": { "zoneTypes": ["youth"] }
+    },
+    {
+      "why": "not by another name",
+      "email": "mei@example.com",
+      "member": { "name": "李美", "role": "staff", "zones": [], "zoneTypes": [] },
+      "pending": { "name": "李美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not by name one that waits for an email",
+      "email": "mei@example.com",
+      "member": { "name": "李美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "pending": { "name": "李美玉", "email": "li@example.com", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not one waiting for another email",
+      "email": "mei@example.com",
+      "pending": { "name": "李美玉", "email": "li@example.com", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not with an email not verified",
+      "email": "mei@example.com",
+      "verified": false,
+      "pending": { "name": "李美玉", "email": "mei@example.com", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "unverifiedEmail"
+    },
+    {
+      "why": "the email is matched whatever its case",
+      "email": "Mei@Example.com",
+      "pending": { "name": "李美玉", "email": "mei@example.com", "role": "staff", "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }], "zoneTypes": ["sunday"] },
+      "after": { "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "gone (claimed already, a retry): fine for a member, nothing changes",
+      "email": "mei@example.com",
+      "member": { "name": "李美玉", "role": "staff", "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }], "zoneTypes": ["sunday"] },
+      "after": { "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "gone, for anyone else",
+      "email": "mei@example.com",
+      "refused": "notFound"
+    }
+  ],
+  "mergePending": [
+    {
+      "why": "an admin merges one into a member who joined under another email",
+      "caller": { "role": "admin" },
+      "member": {
+        "name": "美玉",
+        "role": "staff",
+        "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }],
+        "zoneTypes": ["sunday"],
+        "notificationPrefs": { "muted": ["memberLeft"] }
+      },
+      "pending": {
+        "name": "李美玉",
+        "email": "li@example.com",
+        "role": "leader",
+        "groups": ["calendar-editors"],
+        "zones": [{ "serviceType": "youth", "duties": ["敬拜"], "smallGroups": ["光鹽小組"] }],
+        "zoneTypes": ["youth"],
+        "smallGroups": ["hope"],
+        "notificationPrefs": { "muted": ["reminder"] }
+      },
+      "after": {
+        "name": "美玉",
+        "role": "staff",
+        "groups": ["roster-editors", "calendar-editors"],
+        "identities": [{ "kind": "office" }, { "kind": "lead", "smallGroup": "light" }],
+        "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }, { "serviceType": "youth", "duties": ["敬拜"], "smallGroups": ["光鹽小組"] }],
+        "zoneTypes": ["sunday", "youth"],
+        "smallGroups": ["light", "hope"],
+        "muted": ["memberLeft", "reminder"]
+      }
+    },
+    {
+      "why": "only an admin",
+      "caller": { "groups": ["roster-editors", "calendar-editors"] },
+      "member": { "name": "美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "pending": { "name": "李美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not one gone",
+      "caller": { "role": "admin" },
+      "member": { "name": "美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "notFound"
+    },
+    {
+      "why": "nor into someone not a member",
+      "caller": { "role": "admin" },
+      "pending": { "name": "李美玉", "role": "staff", "zones": [], "zoneTypes": [] },
+      "refused": "notFound"
+    }
+  ]
+}

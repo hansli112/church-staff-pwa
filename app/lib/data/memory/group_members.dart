@@ -1,7 +1,8 @@
 part of 'memory_backend.dart';
 
 /// [MemoryChurchData] as functions/src/groupMembers.ts and
-/// pendingMembers.ts do it.
+/// pendingMembers.ts do it: setGroupMember, setDuty and addByName decide
+/// every row of testdata/callables.json as the functions do.
 mixin _MemoryGroupMembers on _MemoryChurchBase {
   @override
   Stream<List<PendingMember>> pendingMembers() => _b.watch(() {

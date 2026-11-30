@@ -273,20 +273,8 @@ class MemoryCloud implements CloudApi {
       throw CloudException(emails.isEmpty ? CloudErrorCode.unverifiedEmail : CloudErrorCode.permissionDenied);
     }
     _b.members[churchId]![user.uid] = existing != null
-        ? _absorb(existing, p)
-        : _withClaimedLeads(
-            Member(
-              uid: user.uid,
-              name: p.name,
-              email: user.email,
-              role: p.role,
-              zones: p.zones,
-              smallGroups: p.smallGroups,
-              mutedNotifications: p.mutedNotifications,
-              joinedAt: _b.clock(),
-            ),
-            p,
-          );
+        ? _merged(_b, churchId, existing, p)
+        : _joined(_b, churchId, p, uid: user.uid, email: user.email);
     if (_b.claimRepointHeld case final held?) {
       (_b.claiming[churchId] ??= {}).add(pendingId);
       _b.notify();

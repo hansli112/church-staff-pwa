@@ -1,9 +1,10 @@
-import type { DocumentReference, DocumentSnapshot, Transaction } from 'firebase-admin/firestore';
+import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { accessIn, churchAccess } from './access.js';
-import { fail, record, serverTime, strings, text, type Caller, type Deps } from './common.js';
+import { fail, record, serverTime, text, type Caller, type Deps } from './common.js';
 import { TEXT_LIMITS } from './limits.js';
-import type { ChurchGroup } from './powers.js';
+import type { ChurchGroup, Powers } from './powers.js';
+import { newStaffFields, smallGroupsOf, withZones, zonesOf } from './staff.js';
 import { nameKey } from './text.js';
 
 /**
@@ -19,13 +20,23 @@ import { nameKey } from './text.js';
  * there, and `zoneTypes`); a 小組's `smallGroups`, which the 負責人 of its
  * service also manage. The rules cannot let a lead write one entry of
  * another member's zones list, so this is done here.
+ *
+ * Each callable reads in a transaction and writes what its decision
+ * ([groupMemberWrite], [dutyWrite], [namedStaff]) says: pure, and held to
+ * testdata/callables.json with the app's memory backend.
  */
 
-interface Zone {
-  serviceType: string;
-  duties: string[];
-  smallGroups?: string[];
+type Doc = Record<string, unknown>;
+
+/** Who a change is to, as read: their member doc, else their pending member's ([pending]). */
+export interface Them {
+  doc: Doc;
+  pending: boolean;
 }
+
+/** Them as read in [member] and [pending]: the member if there is one. */
+const themIn = (member: DocumentSnapshot, pending: DocumentSnapshot): Them | null =>
+  member.exists ? { doc: member.data()!, pending: false } : pending.exists ? { doc: pending.data()!, pending: true } : null;
 
 export async function setGroupMember(deps: Deps, caller: Caller | null, data: unknown) {
   const access = await churchAccess(deps, caller, data, 'member');
@@ -56,38 +67,64 @@ export async function setGroupMember(deps: Deps, caller: Caller | null, data: un
       deps.db.doc(`churches/${cid}/settings/services`),
       deps.db.doc(`churches/${cid}/smallGroups/${typeof smallGroup === 'string' ? smallGroup : '-'}`),
     );
-    const them = member.exists ? member : pending;
-    const target = them.ref;
-    // The group as it is now: a closed 小組 takes no one.
-    const group: ChurchGroup = typeof service === 'string'
-      ? { kind: 'service', id: service }
-      : { kind: 'small', id: smallGroup as string, service: small.exists ? (small.get('service') as string) : null };
-    const known = group.kind === 'small'
-      ? (small.exists ? small : undefined)
-      : serviceIn(services, group.id);
-    if (!known) fail('permission-denied', 'permissionDenied');
-    if (!them.exists) fail('not-found', 'notFound');
-    if (!powers.mayMove(them.data()!, group)) fail('permission-denied', 'permissionDenied');
-    if (group.kind === 'small') {
-      const current = strings(them.get('smallGroups'));
-      tx.update(target, { smallGroups: on ? [...new Set([...current, group.id])] : current.filter((g) => g !== group.id) });
-      // One without an account may be in it by the name their move kept.
-      if (!on && them === pending) {
-        const name = small.get('name') as string;
-        const zones = (them.get('zones') as Zone[] | undefined) ?? [];
-        writeZones(tx, target, zones.map((z) => z.serviceType === group.service
-          ? { ...z, smallGroups: (z.smallGroups ?? []).filter((g) => g.trim() !== name.trim()) }
-          : z));
-      }
-    } else {
-      const serves = (known as { duties?: string[] }).duties ?? [];
-      if (duties.some((d) => !serves.includes(d))) fail('invalid-argument', 'unknown');
-      const zones = (them.get('zones') as Zone[] | undefined) ?? [];
-      const was = zones.find((z) => z.serviceType === group.id);
-      const others = zones.filter((z) => z.serviceType !== group.id);
-      writeZones(tx, target, on ? [...others, was ?? { serviceType: group.id, duties, smallGroups }] : others);
-    }
+    const update = groupMemberWrite(
+      powers,
+      { them: themIn(member, pending), services: services.data(), small: small.data() },
+      typeof service === 'string'
+        ? { service, member: on, duties, smallGroups }
+        : { smallGroup: smallGroup as string, member: on, duties, smallGroups },
+    );
+    tx.update(member.exists ? member.ref : pending.ref, update);
   });
+}
+
+/** What setGroupMember is asked: a service (with what one new to it serves) or a 小組, and in or out. */
+export interface GroupMemberAsk {
+  service?: string;
+  smallGroup?: string;
+  member: boolean;
+  duties: string[];
+  smallGroups: string[];
+}
+
+/**
+ * What setGroupMember writes on [them] (null: no one), as [powers] asked
+ * [ask], the church's settings/services being [services] and the 小組
+ * asked about [small] (undefined: none, or closed): the fields to update,
+ * or the reason refused (thrown). The group is looked at first, then whom.
+ */
+export function groupMemberWrite(
+  powers: Powers,
+  { them, services, small }: { them: Them | null; services: Doc | undefined; small: Doc | undefined },
+  ask: GroupMemberAsk,
+): Doc {
+  // The group as it is now: a closed 小組 takes no one.
+  const group: ChurchGroup = ask.service !== undefined
+    ? { kind: 'service', id: ask.service }
+    : { kind: 'small', id: ask.smallGroup!, service: small ? (small.service as string) : null };
+  const known = group.kind === 'small' ? small : serviceIn(services, group.id);
+  if (!known) fail('permission-denied', 'permissionDenied');
+  if (!them) fail('not-found', 'notFound');
+  if (!powers.mayMove(them.doc, group)) fail('permission-denied', 'permissionDenied');
+  const zones = zonesOf(them.doc);
+  if (group.kind === 'small') {
+    const current = smallGroupsOf(them.doc);
+    const smallGroups = ask.member ? [...new Set([...current, group.id])] : current.filter((g) => g !== group.id);
+    if (ask.member || !them.pending) return { smallGroups };
+    // One without an account may be in it by the name their move kept.
+    const name = (small!.name as string).trim();
+    return {
+      smallGroups,
+      ...withZones(zones.map((z) => z.serviceType === group.service
+        ? { ...z, smallGroups: (z.smallGroups ?? []).filter((g) => g.trim() !== name) }
+        : z)),
+    };
+  }
+  const serves = (known as { duties?: string[] }).duties ?? [];
+  if (ask.duties.some((d) => !serves.includes(d))) fail('invalid-argument', 'unknown');
+  const was = zones.find((z) => z.serviceType === group.id);
+  const others = zones.filter((z) => z.serviceType !== group.id);
+  return withZones(ask.member ? [...others, was ?? { serviceType: group.id, duties: ask.duties, smallGroups: ask.smallGroups }] : others);
 }
 
 /**
@@ -117,19 +154,31 @@ export async function setDuty(deps: Deps, caller: Caller | null, data: unknown) 
       deps.db.doc(`churches/${cid}/pendingMembers/${uid}`),
       deps.db.doc(`churches/${cid}/settings/services`),
     );
-    const them = member.exists ? member : pending;
-    const target = them.ref;
-    const known = serviceIn(services, service);
-    if (!known || !powers.editsDutyList(service, duty)) fail('permission-denied', 'permissionDenied');
-    if (!them.exists) fail('not-found', 'notFound');
-    if (on && !(known.duties ?? []).includes(duty)) fail('invalid-argument', 'unknown');
-    const zones = (them.get('zones') as Zone[] | undefined) ?? [];
-    const was = zones.find((z) => z.serviceType === service);
-    if (on ? was?.duties.includes(duty) : !was?.duties.includes(duty)) return;
-    writeZones(tx, target, was
-      ? zones.map((z) => z === was ? { ...z, duties: on ? [...z.duties, duty] : z.duties.filter((d) => d !== duty) } : z)
-      : [...zones, { serviceType: service, duties: [duty], smallGroups: [] }]);
+    const update = dutyWrite(powers, { them: themIn(member, pending), services: services.data() }, { service, duty, on });
+    if (update) tx.update(member.exists ? member.ref : pending.ref, update);
   });
+}
+
+/**
+ * What setDuty writes on [them] (null: no one), as [powers] asked: the
+ * fields to update, null when nothing changes, or the reason refused
+ * (thrown). Who may is asked before whom.
+ */
+export function dutyWrite(
+  powers: Powers,
+  { them, services }: { them: Them | null; services: Doc | undefined },
+  { service, duty, on }: { service: string; duty: string; on: boolean },
+): Doc | null {
+  const known = serviceIn(services, service);
+  if (!known || !powers.editsDutyList(service, duty)) fail('permission-denied', 'permissionDenied');
+  if (!them) fail('not-found', 'notFound');
+  if (on && !(known.duties ?? []).includes(duty)) fail('invalid-argument', 'unknown');
+  const zones = zonesOf(them.doc);
+  const was = zones.find((z) => z.serviceType === service);
+  if (on ? was?.duties.includes(duty) : !was?.duties.includes(duty)) return null;
+  return withZones(was
+    ? zones.map((z) => z === was ? { ...z, duties: on ? [...z.duties, duty] : z.duties.filter((d) => d !== duty) } : z)
+    : [...zones, { serviceType: service, duties: [duty], smallGroups: [] }]);
 }
 
 /**
@@ -144,32 +193,17 @@ export async function addByName(deps: Deps, caller: Caller | null, data: unknown
   const { cid } = access;
   const input = record(data);
   if (Object.keys(input).some((k) => !['churchId', 'name', 'service'].includes(k))) fail('invalid-argument', 'unknown');
-  const name = text(input.name, TEXT_LIMITS.profileName);
+  text(input.name, TEXT_LIMITS.profileName);
   const { service } = input;
   if (typeof service !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(service)) fail('invalid-argument', 'unknown');
   const root = deps.db.doc(`churches/${cid}`);
   const at = root.collection('pendingMembers').doc();
   await deps.db.runTransaction(async (tx) => {
     const { powers, docs: [services] } = await accessIn(tx, deps, access, root.collection('settings').doc('services'));
-    if (!serviceIn(services, service) || !powers.mayMove({ role: 'staff' }, { kind: 'service', id: service })) {
-      fail('permission-denied', 'permissionDenied');
-    }
     const [members, pending] = await Promise.all([tx.get(root.collection('members')), tx.get(root.collection('pendingMembers'))]);
-    const key = nameKey(name);
-    if ([...members.docs, ...pending.docs].some((d) => nameKey(String(d.get('name') ?? '')) === key)) {
-      fail('already-exists', 'duplicateName');
-    }
+    const names = [...members.docs, ...pending.docs].map((d) => String(d.get('name') ?? ''));
     tx.create(at, {
-      name,
-      email: null,
-      emailHash: null,
-      role: 'staff',
-      groups: [],
-      zones: [{ serviceType: service, duties: [], smallGroups: [] }],
-      zoneTypes: [service],
-      smallGroups: [],
-      notificationPrefs: { muted: [] },
-      rosterIds: [],
+      ...namedStaff(powers, { services: services.data(), names }, { name: input.name, service }),
       addedBy: access.caller.uid,
       addedAt: serverTime(),
     });
@@ -177,11 +211,26 @@ export async function addByName(deps: Deps, caller: Caller | null, data: unknown
   return { id: at.id };
 }
 
-/** Service [id] in settings/services [services], if the church has it. */
-const serviceIn = (services: DocumentSnapshot, id: string) =>
-  (services.get('services') as { id: string; duties?: string[] }[] | undefined)?.find((s) => s.id === id);
-
-/** [zones] on member [target], and `zoneTypes`, which the rules read. */
-function writeZones(tx: Transaction, target: DocumentReference, zones: Zone[]) {
-  tx.update(target, { zones, zoneTypes: [...new Set(zones.map((z) => z.serviceType))] });
+/**
+ * The pending member addByName makes, as [powers] asked [name] added to
+ * [service], [names] being those in the church already; or the reason
+ * refused (thrown). The name is looked at first, then who may, then
+ * whether the name is someone's.
+ */
+export function namedStaff(
+  powers: Powers,
+  { services, names }: { services: Doc | undefined; names: string[] },
+  { name: raw, service }: { name: unknown; service: string },
+): Doc {
+  const name = text(raw, TEXT_LIMITS.profileName);
+  if (!serviceIn(services, service) || !powers.mayMove({ role: 'staff' }, { kind: 'service', id: service })) {
+    fail('permission-denied', 'permissionDenied');
+  }
+  const key = nameKey(name);
+  if (names.some((n) => nameKey(n) === key)) fail('already-exists', 'duplicateName');
+  return { name, email: null, emailHash: null, ...newStaffFields([service]), rosterIds: [] };
 }
+
+/** Service [id] in settings/services [services], if the church has it. */
+const serviceIn = (services: Doc | undefined, id: string) =>
+  (services?.services as { id: string; duties?: string[] }[] | undefined)?.find((s) => s.id === id);

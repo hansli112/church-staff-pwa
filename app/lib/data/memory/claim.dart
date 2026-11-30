@@ -1,6 +1,8 @@
 part of 'memory_backend.dart';
 
-/// [MemoryChurchData] as functions/src/claim.ts and claimAsks.ts do it.
+/// [MemoryChurchData] as functions/src/claim.ts and claimAsks.ts do it:
+/// claiming and mergePending decide every row of testdata/callables.json
+/// as the functions do.
 mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
   Future<void> renamePending(String id, String name) async {
     await _b.renameHeld?.future;
@@ -136,7 +138,7 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
     final p = _b.pendingMembers[churchId]?[pendingId];
     final m = _b.memberOf(churchId, uid);
     if (p == null || m == null) throw const CloudException(CloudErrorCode.notFound);
-    _b.members[churchId]![uid] = _absorb(m, p);
+    _b.members[churchId]![uid] = _merged(_b, churchId, m, p);
     _settlePending(_b, churchId, pendingId, uid);
     _b.notify();
   }

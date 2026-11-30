@@ -16,6 +16,7 @@ import { callerKeys, dropPending, emailKey, waitingFor, waitsFor, type ClaimDeps
 import { claimedSmallGroups, smallGroupsByName } from './smallGroups.js';
 import { isEvent } from './eventRosters.js';
 import { keptServices } from './rosters.js';
+import { withZones, zonesOf, type Zone } from './staff.js';
 
 /**
  * 認領與合併: a pending member (moved from self-host) becomes a real member.
@@ -137,10 +138,6 @@ export async function servesOf(
     .slice(0, 3);
 }
 
-/** Whether [member] may take [pending] by name: it has no email, and their names are the same. */
-const takesByName = (member: FirebaseFirestore.DocumentSnapshot, pending: FirebaseFirestore.DocumentSnapshot) =>
-  member.exists && !pending.get('emailHash') && !!personName(member.get('name')) && personName(member.get('name')) === personName(pending.get('name'));
-
 /**
  * Points every roster that names [pid] at [uid] instead, `via: 'claim'`:
  * the same person on the same days, so nobody is told they were put on or
@@ -195,8 +192,8 @@ const union = (a: unknown, b: unknown) => [
 ];
 
 /** [a]'s zones with [b]'s duties and small-group data added, by service. */
-function mergeZones(a: unknown, b: unknown) {
-  const out = new Map<string, { serviceType: string; duties: unknown[]; smallGroups: unknown[] }>();
+function mergeZones(a: unknown, b: unknown): Zone[] {
+  const out = new Map<string, { serviceType: string; duties: string[]; smallGroups: string[] }>();
   for (const z of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])] as { serviceType?: string; duties?: unknown; smallGroups?: unknown }[]) {
     if (typeof z?.serviceType !== 'string') continue;
     const previous = out.get(z.serviceType);
@@ -222,22 +219,87 @@ export function claimedGroups(groups: unknown, zoneTypes: unknown): Identity[] {
   return held.includes('roster-editors') ? types.map((service) => ({ kind: 'lead', service })) : [];
 }
 
-function mergedMember(member: FirebaseFirestore.DocumentSnapshot, pending: FirebaseFirestore.DocumentSnapshot, byName: Map<string, string>) {
+type Doc = Record<string, unknown>;
+
+/** The 小組 of a church by service and name (smallGroups.ts smallGroupsByName). */
+type ByName = Map<string, string>;
+
+/** Member doc [member] with what pending member [pending] had added: the fields to update. */
+function mergedMember(member: Doc, pending: Doc, byName: ByName) {
   // Their old role is not taken over, but leading a 小組 is a 身分.
-  const small = claimedSmallGroups(pending.get('zones'), pending.get('role'), byName);
+  const small = claimedSmallGroups(pending.zones, pending.role, byName);
+  const prefs = (d: Doc) => (d.notificationPrefs as { muted?: unknown } | undefined)?.muted;
   return {
-    ...withIdentities(member.data()!, [
-      ...identitiesOf(member.data()!),
-      ...claimedGroups(pending.get('groups'), pending.get('zoneTypes')),
+    ...withIdentities(member, [
+      ...identitiesOf(member),
+      ...claimedGroups(pending.groups, pending.zoneTypes),
       ...small.identities,
     ]),
-    smallGroups: union(member.get('smallGroups'), union(small.smallGroups, pending.get('smallGroups'))),
-    zones: mergeZones(member.get('zones'), pending.get('zones')),
-    zoneTypes: union(member.get('zoneTypes'), pending.get('zoneTypes')),
+    smallGroups: union(member.smallGroups, union(small.smallGroups, pending.smallGroups)),
+    ...withZones(mergeZones(member.zones, pending.zones)),
     // Merge opt-outs, never reset a current preference to a pending default.
     // Updating this field alone also preserves any other current preferences.
-    'notificationPrefs.muted': union(member.get('notificationPrefs.muted'), pending.get('notificationPrefs.muted')),
+    'notificationPrefs.muted': union(prefs(member), prefs(pending)),
   };
+}
+
+/** A new member doc for [who], as pending member [pending] was. */
+function joinedMember(pending: Doc, who: Who, byName: ByName) {
+  const role = pending.role ?? 'member';
+  const small = claimedSmallGroups(pending.zones, role, byName);
+  return {
+    uid: who.uid,
+    name: personName(pending.name) || personName(who.name),
+    email: who.email ?? '',
+    ...withIdentities({ role }, [
+      ...identitiesOf({ role }),
+      ...claimedGroups(pending.groups, pending.zoneTypes),
+      ...small.identities,
+    ]),
+    smallGroups: union(small.smallGroups, pending.smallGroups),
+    ...withZones(zonesOf(pending)),
+    notificationPrefs: pending.notificationPrefs ?? { muted: [] },
+  };
+}
+
+/** Who takes a pending member. */
+interface Who {
+  uid: string;
+  email?: string;
+  name?: string;
+}
+
+/** What taking a pending member writes on [who]'s member doc: a new one, or fields of theirs. */
+export type TakeWrite = { create: Doc } | { update: Doc };
+
+/** What [who], their member doc [member] (null: none), taking pending member [pending] writes. */
+export const takeWrite = (member: Doc | null, pending: Doc, who: Who, byName: ByName): TakeWrite =>
+  member ? { update: mergedMember(member, pending, byName) } : { create: joinedMember(pending, who, byName) };
+
+/** Whether [pending] waits for the caller with one of [keys] (pendingMembers.ts callerKeys). */
+const waits = (pending: Doc, keys: string[]) => keys.includes(pending.emailHash as string);
+
+/** Whether [member] may take [pending] by name: it has no email, and their names are the same. */
+const takesByName = (member: Doc | null, pending: Doc) =>
+  !!member && !pending.emailHash && !!personName(member.name) && personName(member.name) === personName(pending.name);
+
+/**
+ * What claimPending writes for [who], their member doc [member] (null:
+ * not one yet), claiming pending member [pending] (null: gone) with their
+ * email [keys]: null when nothing (it went already, to them), or the
+ * reason refused (thrown).
+ */
+export function claimWrite(member: Doc | null, pending: Doc | null, keys: string[], byName: ByName, who: Who): TakeWrite | null {
+  if (!pending) {
+    // Claimed already (a double tap, a retry): fine if it was by them.
+    if (member) return null;
+    fail('not-found', 'notFound');
+  }
+  if (!waits(pending, keys) && !takesByName(member, pending)) {
+    if (!keys.length) fail('failed-precondition', 'unverifiedEmail');
+    fail('permission-denied', 'permissionDenied');
+  }
+  return takeWrite(member, pending, who, byName);
 }
 
 /**
@@ -252,11 +314,9 @@ export async function claimPending(deps: ClaimDeps & PushDeps, caller: Caller | 
   // Not a member yet, most likely: anyone signed in, but the church open.
   const { cid } = await churchAccess(deps, c, data, 'anyone');
   let joins = false;
-  const took = await take(deps, cid, c, pid, (member, pending) => {
+  const took = await take(deps, cid, c, pid, (member, pending, byName) => {
     joins = !member.exists;
-    if (waitsFor(pending, keys) || takesByName(member, pending)) return true;
-    if (!keys.length) fail('failed-precondition', 'unverifiedEmail');
-    return fail('permission-denied', 'permissionDenied');
+    return claimWrite(member.data() ?? null, pending.data() ?? null, keys, byName, c);
   });
   if (took && joins) {
     // Joined as their pending data, as one joining by invite would (2026-11-24).
@@ -287,7 +347,10 @@ export async function takeWaiting(
   const pid = (await waitingFor(deps, key)).find(([c]) => c === cid)?.[1];
   if (!pid) return false;
   try {
-    return await take(deps, cid, who, pid, async (member, pending, tx) => !member.exists && waitsFor(pending, [key]) && (await still(tx)));
+    return await take(deps, cid, who, pid, async (member, pending, byName, tx) => {
+      if (!pending.exists) fail('not-found', 'notFound');
+      return !member.exists && waits(pending.data()!, [key]) && (await still(tx)) ? takeWrite(null, pending.data()!, who, byName) : null;
+    });
   } catch (e) {
     // Taken or dropped meanwhile: they join as anyone else.
     if ((e as { code?: string }).code === 'not-found') return false;
@@ -296,20 +359,22 @@ export async function takeWaiting(
 }
 
 /**
- * Pending member [pid] of church [cid] becomes [who] if [check] says so
- * (or throws why not): a new member with its role, or, already one, merged
- * into them; the rosters then point at them and it goes. Whether it did.
+ * Pending member [pid] of church [cid] becomes [who] if [decide] says so,
+ * with what it says to write (or throws why not): a new member with its
+ * role, or, already one, merged into them; the rosters then point at them
+ * and it goes. Whether it did.
  */
 async function take(
   deps: Deps,
   cid: string,
   who: { uid: string; email?: string; name?: string },
   pid: string,
-  check: (
+  decide: (
     member: FirebaseFirestore.DocumentSnapshot,
     pending: FirebaseFirestore.DocumentSnapshot,
+    byName: ByName,
     tx: FirebaseFirestore.Transaction,
-  ) => boolean | Promise<boolean>,
+  ) => TakeWrite | null | Promise<TakeWrite | null>,
 ) {
   const pending = await deps.db.runTransaction(async (tx) => {
     const [church, member, pending] = await tx.getAll(
@@ -319,35 +384,11 @@ async function take(
     );
     const byName = smallGroupsByName((await tx.get(deps.db.collection(`churches/${cid}/smallGroups`))).docs);
     if (!isChurchOpen(church)) churchClosed();
-    if (!pending.exists) {
-      // Claimed already (a double tap, a retry): fine if it was by them.
-      if (member.exists) return null;
-      fail('not-found', 'notFound');
-    }
-    if (!(await check(member, pending, tx))) return null;
-    if (member.exists) {
-      // Read current preferences in the transaction: concurrent edits are kept.
-      tx.update(member.ref, { ...mergedMember(member, pending, byName), claimedFrom: pid });
-    } else {
-      const role = pending.get('role') ?? 'member';
-      const small = claimedSmallGroups(pending.get('zones'), role, byName);
-      tx.create(member.ref, {
-        uid: who.uid,
-        name: personName(pending.get('name')) || personName(who.name),
-        email: who.email ?? '',
-        ...withIdentities({ role }, [
-          ...identitiesOf({ role }),
-          ...claimedGroups(pending.get('groups'), pending.get('zoneTypes')),
-          ...small.identities,
-        ]),
-        smallGroups: union(small.smallGroups, pending.get('smallGroups')),
-        zones: pending.get('zones') ?? [],
-        zoneTypes: pending.get('zoneTypes') ?? [],
-        notificationPrefs: pending.get('notificationPrefs') ?? { muted: [] },
-        joinedAt: serverTime(),
-        claimedFrom: pid,
-      });
-    }
+    const write = await decide(member, pending, byName, tx);
+    if (!write) return null;
+    // Read current preferences in the transaction: concurrent edits are kept.
+    if ('update' in write) tx.update(member.ref, { ...write.update, claimedFrom: pid });
+    else tx.create(member.ref, { ...write.create, joinedAt: serverTime(), claimedFrom: pid });
     return pending;
   });
   if (!pending) return false;
@@ -371,6 +412,17 @@ export async function mergePending(deps: Deps, caller: Caller | null, data: unkn
 }
 
 /**
+ * What mergePending writes on member doc [member] (null: none), merging
+ * pending member [pending] (null: gone) into it, as asked by [me] (their
+ * member doc): the fields to update, or the reason refused (thrown).
+ */
+export function mergeWrite(me: Doc, member: Doc | null, pending: Doc | null, byName: ByName): Doc {
+  if (me.role !== 'admin') fail('permission-denied', 'permissionDenied');
+  if (!pending || !member) fail('not-found', 'notFound');
+  return mergedMember(member, pending, byName);
+}
+
+/**
  * Pending member [pid] merged into member [uid] of church [cid] by its
  * admin [admin]: the member gains what the pending member had, the rosters
  * point at them, and the pending member goes.
@@ -387,9 +439,7 @@ export async function mergeInto(deps: Deps, cid: string, admin: string, pid: str
     const byName = smallGroupsByName((await tx.get(deps.db.collection(`churches/${cid}/smallGroups`))).docs);
     if (!me.exists) fail('permission-denied', 'permissionDenied');
     if (!isChurchOpen(church)) churchClosed();
-    if (me.get('role') !== 'admin') fail('permission-denied', 'permissionDenied');
-    if (!pending.exists || !member.exists) fail('not-found', 'notFound');
-    tx.update(member.ref, mergedMember(member, pending, byName));
+    tx.update(member.ref, mergeWrite(me.data()!, member.data() ?? null, pending.data() ?? null, byName));
     return pending;
   });
   await repoint(deps, cid, pid, uid, (pending.get('rosterIds') as string[] | undefined) ?? []);
