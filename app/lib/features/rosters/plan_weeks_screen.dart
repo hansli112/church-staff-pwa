@@ -162,6 +162,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       final draft = ref.read(planDraftProvider.notifier)..hold();
       _draft = draft;
     }
+    PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
+  }
+
+  /// A font has come (on the web, a language's or a name's, after the page
+  /// was first drawn): what was measured in the one standing in for it is
+  /// measured again, else the rows keep the heights it gave them.
+  void _fontsChanged() {
+    _measured.clear();
+    if (mounted) setState(() {});
   }
 
   /// Where what is changed here waits for 完成; null only to look at.
@@ -169,6 +178,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
     _scroller?.stopAutoScroll();
     _liftView
       ?..remove()
@@ -970,7 +980,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// [heads] (the duties' names, on two lines as the head draws them; a
   /// month's dates have none), and of the people on [duties] on [days] as
   /// [_People] draws them ([_twoNames]) on [lines] lines, leaving out the
-  /// longest tenth of those: they are cut short instead. Measured in the
+  /// longest tenth of those: they take more lines instead (a day a row, are
+  /// cut short). Each breaks only at a space, a word kept whole. Measured in the
   /// language shown, so short names (李美玉) fit more columns than long ones
   /// (Christopher Lee); no column is wider than [_widest], nor narrower
   /// than [least].
@@ -982,38 +993,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     int lines = 1,
     double least = _narrowest,
   }) {
-    final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
-    final dutyStyle = base.merge(AppText.footnote.copyWith(fontWeight: FontWeight.w600));
-    final nameStyle = base.merge(AppText.subheadline);
-    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: scaler);
-    double measure(String text, TextStyle style, int lines) {
-      final key = (text, style, scaler.scale(14), lines);
-      if (_measured[key] case final known?) return known;
-      // Each word's own first: a word is never broken.
-      final words = text.split(' ');
-      final longestWord = lines == 2 && words.length > 1
-          ? words.map((w) => measure(w, style, 1)).reduce(math.max)
-          : 0.0;
-      painter
-        ..text = TextSpan(text: text, style: style)
-        ..maxLines = 1
-        ..layout();
-      var width = painter.width;
-      if (lines == 2) {
-        // The narrowest it still fits two lines at: lines break greedily,
-        // so half its width may need a third.
-        painter.maxLines = 2;
-        var low = math.max(longestWord, width / 2);
-        for (var i = 0; i < 12 && width - low > 0.5; i++) {
-          final mid = (low + width) / 2;
-          painter.layout(maxWidth: mid);
-          painter.didExceedMaxLines ? low = mid : width = mid;
-        }
-        width = width.ceilToDouble();
-      }
-      return _measured[key] = width;
-    }
+    final dutyStyle = AppText.footnote.copyWith(fontWeight: FontWeight.w600);
+    const nameStyle = AppText.subheadline;
+    final ruler = _Ruler(context);
+    // As the cells break them: at a space, each word whole.
+    double measure(String text, TextStyle style, int lines) =>
+        _measured[(text, style, scaler.scale(14), lines)] ??= ruler.narrowest(text, style, lines: lines).ceilToDouble();
 
     var widest = 0.0;
     for (final head in heads) {
@@ -1028,7 +1014,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // As wide as most of them: the longest tenth are cut short rather than
     // every column widened for them.
     if (names.isNotEmpty) widest = math.max(widest, names[names.length - 1 - names.length ~/ 10]);
-    painter.dispose();
+    ruler.dispose();
     if (_measured.length > 2000) _measured.clear();
     // As the cells pad, with a pixel to spare.
     // The dates fit their line however large the text, past [_widest] too.
@@ -1401,11 +1387,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
     final ruler = _Ruler(context);
     final dateWidth = _DayHead.widthFor(ruler, days);
-    // Four characters of a duty's name a line; longer ones on more lines.
+    // Four characters of a duty's name a line at least, and its longest
+    // word whole (賛美リード, Offering); longer names on more lines, broken
+    // at their spaces.
     final startWidth = laid.pinnedStart = byDuty
         ? math.min(
             _widest,
-            math.max(_namesWidth, (ruler.size('服事項目', _dutyNameStyle).width + Space.s + Space.xs).ceilToDouble()),
+            [
+              _namesWidth,
+              for (final name in ['服事項目', ...duties])
+                ruler.narrowest(name, _dutyNameStyle, lines: name.length) + Space.s + Space.xs,
+            ].reduce(math.max).ceilToDouble(),
           )
         : dateWidth;
     final wanted = _columnWidth(
@@ -1425,36 +1417,45 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         final cols = planColumns(room: box.maxWidth - startWidth, wanted: wanted, count: across, peek: _peek);
         final cellWidth = cols.width;
         final ruler = _Ruler(context);
-        // How tall who is on [role] that day is, as [_People] draws them.
+        final padding = _cellPadding(top: !byDuty, lines: 2);
+        final nameWidth = cellWidth - padding.horizontal;
+        // Each name as it is drawn, broken at its spaces to fit, by its
+        // look; and each duty's name, at the start of its row or the top of
+        // its column.
+        final wrapped = <(String, bool), String>{};
+        // The one looking, in bold (表格): it may wrap sooner.
+        bool bold(Roster day, Duty duty, String name) =>
+            widget.readOnly && me != null && !day.day.isBefore(today) && duty.uids[name] == me;
+        TextStyle look(bool bold) =>
+            bold ? AppText.subheadline.copyWith(fontWeight: FontWeight.w700) : AppText.subheadline;
+        String shownName(String name, bool bold) => wrapped[(name, bold)] ??= ruler.wrap(name, look(bold), nameWidth);
+        final dutyNames = {
+          for (final role in duties)
+            role: byDuty
+                ? ruler.wrap(role, _dutyNameStyle, startWidth - Space.s - Space.xs)
+                : ruler.wrap(role, _headStyle, cellWidth - Space.s * 2),
+        };
+        // How tall who is on [role] that day is, as [_People] draws them:
+        // each name, the space between them, the count, the cell's padding.
         double people(Roster day, String role) {
           final duty = day.duties.where((d) => d.role == role).firstOrNull;
           if (duty == null || day.noService) return 0;
           final (:shown, :more) = _twoNames(duty.people);
-          return shown.fold<double>(
-                0,
-                (h, name) =>
-                    h +
-                    ruler
-                        .size(
-                          name,
-                          // The one looking, in bold (表格): it may wrap sooner.
-                          widget.readOnly && me != null && duty.uids[name] == me
-                              ? AppText.subheadline.copyWith(fontWeight: FontWeight.w700)
-                              : AppText.subheadline,
-                          maxWidth: cellWidth - Space.s * 2,
-                          maxLines: 2,
-                        )
-                        .height,
-              ) +
-              (more > 0 ? ruler.size('+$more', AppText.subheadline).height : 0) +
-              Space.m;
+          // The line under the cell is inside it too.
+          var h = padding.vertical + line.width + _nameGap * (shown.length - 1);
+          for (final name in shown) {
+            final b = bold(day, duty, name);
+            h += ruler.size(shownName(name, b), look(b), maxWidth: nameWidth).height;
+          }
+          if (more > 0) h += ruler.size('+$more', AppText.subheadline).height;
+          return h;
         }
 
         final least = Space.minTap(platform) + Space.s;
         final headHeight = laid.pinnedTop = byDuty
             ? _DayHead.heightFor(ruler, days, cellWidth)
             : (duties
-                          .map((r) => ruler.size(r, _headStyle, maxWidth: cellWidth - Space.s * 2, maxLines: 2).height)
+                          .map((r) => ruler.size(dutyNames[r]!, _headStyle, maxWidth: cellWidth - Space.s * 2).height)
                           .fold(0.0, math.max) +
                       Space.s * 2 +
                       1)
@@ -1465,9 +1466,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 for (final role in duties)
                   [
                     least,
-                    ruler.size(role, _dutyNameStyle, maxWidth: startWidth - Space.s - Space.xs).height + Space.m,
+                    ruler.size(dutyNames[role]!, _dutyNameStyle, maxWidth: startWidth - Space.s - Space.xs).height +
+                        Space.m,
                     for (final day in days) people(day, role),
-                  ].reduce(math.max),
+                  ].reduce(math.max).ceilToDouble(),
               ]
             : [
                 for (final day in days)
@@ -1475,9 +1477,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                     least,
                     _DayHead.heightFor(ruler, [day], dateWidth),
                     for (final role in duties) people(day, role),
-                  ].reduce(math.max),
+                  ].reduce(math.max).ceilToDouble(),
               ];
         ruler.dispose();
+        String Function(String) shownOn(Roster day, String role) {
+          final duty = day.duties.where((d) => d.role == role).firstOrNull;
+          return (name) => wrapped[(name, duty != null && bold(day, duty, name))] ?? name;
+        }
 
         Widget cellAt(TableVicinity at) {
           if (at.row == 0 && at.column == 0) {
@@ -1504,12 +1510,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 color: c.surface,
                 border: Border(bottom: line),
               ),
-              child: Text(
-                duties[at.column - 1],
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: _headStyle.copyWith(color: c.secondaryLabel),
-              ),
+              child: Text(dutyNames[duties[at.column - 1]]!, style: _headStyle.copyWith(color: c.secondaryLabel)),
             );
           }
           if (at.column == 0) {
@@ -1520,7 +1521,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 color: c.surface,
                 border: Border(bottom: line),
               ),
-              child: Text(duties[at.row - 1], style: _dutyNameStyle.copyWith(color: c.secondaryLabel)),
+              child: Text(dutyNames[duties[at.row - 1]]!, style: _dutyNameStyle.copyWith(color: c.secondaryLabel)),
             );
           }
           final (day, role) = byDuty
@@ -1549,7 +1550,16 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             );
           }
           if (widget.readOnly || day.day.isBefore(today)) {
-            return _ViewCell(roster: day, role: role, today: today, border: line, me: me, lines: 2, top: !byDuty);
+            return _ViewCell(
+              roster: day,
+              role: role,
+              today: today,
+              border: line,
+              me: me,
+              lines: 2,
+              top: !byDuty,
+              shownAs: shownOn(day, role),
+            );
           }
           return _DutyCell(
             key: _keyOf(day, role),
@@ -1561,6 +1571,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             fade: _faded,
             lines: 2,
             top: !byDuty,
+            shownAs: shownOn(day, role),
             nameKey: (name) => _nameKeyOf(day, role, name),
             // While someone is held, only the days of their duty they can
             // go to stay.
@@ -1808,24 +1819,88 @@ class _DateCell extends StatelessWidget {
   }
 }
 
+/// Between two people in a month's cell.
+const _nameGap = 6.0;
+
+/// Around who is in a cell: along a month (more than one [lines]), the
+/// same all round; on the one duty's list, less below and, but at the
+/// [top], above.
+EdgeInsets _cellPadding({required bool top, required int lines}) => lines > 1
+    ? const EdgeInsets.all(Space.s)
+    : EdgeInsets.fromLTRB(Space.s, top ? Space.s : Space.xs, Space.s, Space.xs);
+
 /// A duty's name at the start of its row along a month.
 const _dutyNameStyle = TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600);
 
-/// Measures text as a [Text] in [context] lays it out.
+/// Measures text as a [Text] in [context] lays it out: the same style
+/// (bold where the phone asks for bold text), scale, locale, line height
+/// and width basis as a [Text] takes from where it is, so what is
+/// measured is what is drawn.
 class _Ruler {
-  _Ruler(BuildContext context)
-    : _base = DefaultTextStyle.of(context).style,
-      _painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+  _Ruler(BuildContext context) : this._(DefaultTextStyle.of(context), context);
+
+  _Ruler._(DefaultTextStyle defaults, BuildContext context)
+    : _base = defaults.style,
+      _bold = MediaQuery.boldTextOf(context),
+      _painter = TextPainter(
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+        textWidthBasis: defaults.textWidthBasis,
+        textHeightBehavior: defaults.textHeightBehavior ?? DefaultTextHeightBehavior.maybeOf(context),
+      );
 
   final TextStyle _base;
+  final bool _bold;
   final TextPainter _painter;
+
+  TextStyle _style(TextStyle style) {
+    final merged = _base.merge(style);
+    return _bold ? merged.merge(const TextStyle(fontWeight: FontWeight.bold)) : merged;
+  }
 
   Size size(String text, TextStyle style, {double maxWidth = double.infinity, int? maxLines}) {
     _painter
-      ..text = TextSpan(text: text, style: _base.merge(style))
+      ..text = TextSpan(text: text, style: _style(style))
       ..maxLines = maxLines
       ..layout(maxWidth: math.max(0, maxWidth));
     return _painter.size;
+  }
+
+  /// [text] in lines no wider than [width], broken only where it has a
+  /// space (佐藤／美咲, Worship／Leader), never inside a word: the breaks
+  /// are new lines in what it returns. A word alone too wide for a line is
+  /// left to break where it must when drawn.
+  String wrap(String text, TextStyle style, double width) {
+    final words = text.split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.length < 2 || size(text, style).width <= width) return text;
+    final lines = <String>[];
+    var line = words.first;
+    for (final word in words.skip(1)) {
+      final longer = '$line $word';
+      if (size(longer, style).width <= width) {
+        line = longer;
+      } else {
+        lines.add(line);
+        line = word;
+      }
+    }
+    return [...lines, line].join('\n');
+  }
+
+  /// The narrowest [text] fits at on [lines] lines or fewer with no word
+  /// broken: a word alone, its own width.
+  double narrowest(String text, TextStyle style, {int lines = 2}) {
+    final words = text.split(' ').where((w) => w.isNotEmpty).toList();
+    final whole = size(text, style).width;
+    if (lines < 2 || words.length < 2) return whole;
+    var best = whole;
+    for (var k = 1; k < words.length; k++) {
+      final first = size(words.take(k).join(' '), style).width;
+      final rest = narrowest(words.skip(k).join(' '), style, lines: lines - 1);
+      best = math.min(best, math.max(first, rest));
+    }
+    return best;
   }
 
   void dispose() => _painter.dispose();
@@ -1968,12 +2043,18 @@ class _DutyCell extends StatelessWidget {
     this.lines = 1,
     this.top = false,
     this.nameKey,
+    this.shownAs,
   });
 
   final Roster roster;
 
   /// How many lines a name may take: two along a month's narrow columns.
   final int lines;
+
+  /// Each name as a month's table measured it, broken at its spaces
+  /// ([_Ruler.wrap]), on as many lines as that takes; null, cut short
+  /// past [lines].
+  final String Function(String name)? shownAs;
 
   /// At the top of the cell, level with the date starting a day's row;
   /// else down its middle.
@@ -2048,7 +2129,7 @@ class _DutyCell extends StatelessWidget {
               // A duty taken off the day: tapped, it is put back.
               onTap: () => onTap(duty ?? Duty(role: role)),
               child: Container(
-                padding: EdgeInsets.fromLTRB(Space.s, top ? Space.s : Space.xs, Space.s, Space.xs),
+                padding: _cellPadding(top: top, lines: lines),
                 alignment: switch (duty) {
                   null when top => Alignment.topCenter,
                   null => Alignment.center,
@@ -2071,6 +2152,7 @@ class _DutyCell extends StatelessWidget {
                   people,
                   unavailable: unavailable,
                   lines: lines,
+                  shownAs: shownAs,
                   keyOf: people.length > 1 ? nameKey : null,
                 ),
         ),
@@ -2091,6 +2173,7 @@ class _ViewCell extends StatelessWidget {
     required this.me,
     this.lines = 1,
     this.top = false,
+    this.shownAs,
   });
 
   final Roster roster;
@@ -2101,6 +2184,9 @@ class _ViewCell extends StatelessWidget {
 
   /// As [_DutyCell.lines].
   final int lines;
+
+  /// As [_DutyCell.shownAs].
+  final String Function(String name)? shownAs;
 
   /// As [_DutyCell.top].
   final bool top;
@@ -2122,7 +2208,7 @@ class _ViewCell extends StatelessWidget {
       selected: mine.isNotEmpty,
       excludeSemantics: true,
       child: Container(
-        padding: EdgeInsets.fromLTRB(Space.s, top ? Space.s : Space.xs, Space.s, Space.xs),
+        padding: _cellPadding(top: top, lines: lines),
         alignment: top ? AlignmentDirectional.topStart : AlignmentDirectional.centerStart,
         decoration: BoxDecoration(
           color: mine.isEmpty ? null : c.accentSoft,
@@ -2132,7 +2218,7 @@ class _ViewCell extends StatelessWidget {
           null => Text('—', style: AppText.subheadline.copyWith(color: c.tertiaryLabel)),
           _ when people.isEmpty && gone => null,
           _ when people.isEmpty => Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
-          _ => _People(people, own: mine, lines: lines, grey: gone),
+          _ => _People(people, own: mine, lines: lines, grey: gone, shownAs: shownAs),
         },
       ),
     );
@@ -2212,9 +2298,14 @@ class _People extends StatelessWidget {
     this.lines = 1,
     this.keyOf,
     this.grey = false,
+    this.shownAs,
   });
 
   final List<String> people;
+
+  /// As [_DutyCell.shownAs]: with it, a little space between the names, to
+  /// tell one from the next when either takes two lines.
+  final String Function(String name)? shownAs;
 
   /// All of them greyed: a day gone by.
   final bool grey;
@@ -2235,12 +2326,13 @@ class _People extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final style = AppText.subheadline.copyWith(color: grey ? c.secondaryLabel : c.label);
-    Text line(String name) => Text(
-      name,
+    final wrap = shownAs;
+    Widget line(String name) => Text(
+      wrap?.call(name) ?? name,
       key: keyOf?.call(name),
-      maxLines: lines,
-      softWrap: lines > 1,
-      overflow: TextOverflow.ellipsis,
+      maxLines: wrap == null ? lines : null,
+      softWrap: wrap != null || lines > 1,
+      overflow: wrap == null ? TextOverflow.ellipsis : null,
       style: switch (name) {
         _ when own.contains(name) => style.copyWith(color: c.accent, fontWeight: FontWeight.w700),
         _ when unavailable.contains(name) => style.copyWith(color: c.secondaryLabel),
@@ -2265,6 +2357,7 @@ class _People extends StatelessWidget {
                 ],
               )
             else ...[
+              if (wrap != null && i > 0) const SizedBox(height: _nameGap),
               line(name),
               if (more > 0 && i == shown.length - 1)
                 Text('+$more', maxLines: 1, style: style.copyWith(color: c.secondaryLabel)),

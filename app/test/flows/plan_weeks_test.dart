@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/foundation.dart';
@@ -1016,7 +1017,7 @@ void main() {
     expect(tester.getRect(cell('司會', 11)).width, greaterThan(narrow), reason: 'every column as wide as the widest');
   });
 
-  testWidgets('a column is as wide as most names: a long one now and then is cut short, not every column widened', (
+  testWidgets('a column is as wide as most names: a long one now and then takes more lines, not every column widened', (
     tester,
   ) async {
     final b = seededChurch();
@@ -1046,11 +1047,10 @@ void main() {
     b.notify();
     await settle(tester);
     expect(tester.getRect(cell('司會', 11)).width, narrow, reason: 'one name in nineteen');
-    expect(
-      tester.renderObject<RenderParagraph>(find.text('Christopher Lee')).didExceedMaxLines,
-      isTrue,
-      reason: 'cut short',
-    );
+    final long = find.descendant(of: cell('司琴', 11), matching: find.text('Christopher\nLee'));
+    expect(long, findsOneWidget, reason: 'broken at its space');
+    expect(tester.renderObject<RenderParagraph>(long).didExceedMaxLines, isFalse, reason: 'whole, on more lines');
+    expect(tester.getRect(long).bottom, lessThanOrEqualTo(tester.getRect(cell('司琴', 11)).bottom));
 
     for (final day in [18, 25]) {
       b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, day))] = sunday(day, 'Christopher Lee');
@@ -1090,6 +1090,106 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+    'long names and duty names break only at a space; each row as tall as its tallest cell, none over the next',
+    (
+      tester,
+    ) async {
+      const duties = ['司会', '賛美リード', '奏楽', 'Offering', 'Worship Leader', '受付'];
+      final b = withDuties(duties);
+      for (final (date, people) in [
+        (4, (lead: ['山下 創', '鈴木 大輔'], host: ['佐藤 美咲'])),
+        (11, (lead: ['鈴木 大輔', '中村 健太'], host: ['山本 陽子'])),
+      ]) {
+        final on = Day(2026, 10, date);
+        b.rosters['grace']![Roster.idFor('sunday', on)] = Roster(
+          type: 'sunday',
+          day: on,
+          duties: [
+            Duty(role: '司会', people: people.host),
+            Duty(role: '賛美リード', people: people.lead),
+            const Duty(role: '奏楽'),
+            const Duty(role: 'Offering', people: ['山崎 千尋']),
+            const Duty(role: 'Worship Leader', people: ['木村 友美']),
+            const Duty(role: '受付', people: ['石川 結衣', '佐藤 真理']),
+          ],
+        );
+      }
+      await pumpApp(tester, b);
+      // A phone 390pt wide: the test font draws a date's digits a whole em
+      // wide, twice as a phone's font does, so here it takes 440.
+      tester.view.physicalSize = const Size(440 * 3, 844 * 3);
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+
+      Finder shown(String role, int date, String text) =>
+          find.descendant(of: cell(role, date), matching: find.text(text));
+      // How many lines [text] takes, as drawn.
+      int lines(Finder text) {
+        final p = tester.renderObject<RenderParagraph>(text);
+        final all = TextSelection(baseOffset: 0, extentOffset: p.text.toPlainText().length);
+        return {for (final box in p.getBoxesForSelection(all)) box.top.round()}.length;
+      }
+
+      // A name breaks at its space, never inside a word.
+      expect(shown('司会', 4, '佐藤\n美咲'), findsOneWidget);
+      expect(shown('賛美リード', 4, '鈴木\n大輔'), findsOneWidget);
+      expect(lines(shown('賛美リード', 4, '鈴木\n大輔')), 2, reason: '鈴木／大輔');
+      // A duty's name too: its longest word whole, the column as wide as it.
+      expect(lines(find.text('賛美リード')), 1);
+      expect(lines(find.text('Offering')), 1, reason: 'not Offerin／g');
+      expect(find.text('Worship\nLeader'), findsOneWidget);
+      expect(lines(find.text('Worship\nLeader')), 2);
+
+      // Two people in a cell, a little apart.
+      final (first, second) = (
+        tester.getRect(shown('賛美リード', 4, '山下 創')),
+        tester.getRect(shown('賛美リード', 4, '鈴木\n大輔')),
+      );
+      expect(second.top - first.bottom, moreOrLessEquals(6, epsilon: 0.01));
+
+      // Every row as tall as what its tallest cell holds, and nothing in a
+      // cell past its bottom, over the row under it.
+      // A row with only a ＋ is the least a row is, for a tap.
+      final least = tester.getRect(cell('奏楽', 4)).height;
+      for (final role in duties) {
+        final cells = [
+          for (final date in [4, 11, 18, 25]) tester.getRect(cell(role, date)),
+        ];
+        final row = cells.first;
+        for (final r in cells) {
+          expect(r.height, row.height, reason: '$role: one row');
+        }
+        var tallest = 0.0;
+        for (final date in [4, 11]) {
+          final texts = find.descendant(of: cell(role, date), matching: find.byType(RichText));
+          if (texts.evaluate().isEmpty) continue;
+          final bottom = [for (var i = 0; i < texts.evaluate().length; i++) tester.getRect(texts.at(i)).bottom].reduce(
+            math.max,
+          );
+          expect(bottom, lessThanOrEqualTo(row.bottom), reason: '$role on 10/$date: inside its cell');
+          // What it holds, the padding and the line under it.
+          tallest = math.max(tallest, bottom + Space.s + 0.5 - row.top);
+        }
+        if (tallest > least) {
+          // Rounded up to a whole point.
+          expect(row.height - tallest, inInclusiveRange(-0.01, 1), reason: '$role: as tall as its tallest cell');
+        }
+      }
+      final rowsDown = [for (final role in duties) tester.getRect(cell(role, 4))];
+      for (var i = 1; i < rowsDown.length; i++) {
+        expect(
+          rowsDown[i].top,
+          moreOrLessEquals(rowsDown[i - 1].bottom, epsilon: 0.01),
+          reason: 'rows one under the next',
+        );
+      }
+      // The four Sundays still across the phone.
+      final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(tester.getRect(cell('受付', 25)).right, lessThanOrEqualTo(width + 0.5));
+    },
+  );
 
   testWidgets('two people on a duty, a line each: a name too long for one line takes two', (tester) async {
     final b = seededChurch();
