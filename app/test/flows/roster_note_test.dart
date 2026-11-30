@@ -324,17 +324,125 @@ void main() {
       expect(find.text('6:00 彩排'), findsOneWidget);
     });
 
-    testWidgets('not while it is a draft nobody saved', (tester) async {
+    final xmas = CalendarEvent(
+      id: 'xmas',
+      title: '聖誕晚會',
+      start: DateTime(2026, 10, 9, 19),
+      end: DateTime(2026, 10, 9, 21),
+    );
+
+    /// [e]'s roster, opened as the calendar opens it, saved or not.
+    Future<void> openDraft(WidgetTester tester, CalendarEvent e) async {
+      unawaited(GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/rosters/event/${e.id}', extra: e));
+      await settle(tester);
+    }
+
+    Future<void> writeNote(WidgetTester tester, String text) async {
+      await tapText(tester, '新增備註');
+      await tester.enterText(find.descendant(of: find.byType(NoteSheet), matching: find.byType(TextField)), text);
+      await tapText(tester, '完成');
+    }
+
+    testWidgets('a draft nobody saved: 新增備註 saves the roster as it shows, then the note', (tester) async {
       final b = seededChurch(extra: const [office], as: office);
       b.connectCalendar('grace', calendarName: '教會行事曆');
-      b.calendarEvents['grace'] = [
-        CalendarEvent(id: 'xmas', title: '聖誕晚會', start: DateTime(2026, 10, 9, 19), end: DateTime(2026, 10, 9, 21)),
-      ];
-      await pumpApp(tester, b);
+      b.calendarEvents['grace'] = [xmas];
+      await pumpApp(tester, b, overrides: [picker]);
       await go(tester, '/calendar');
       await tapText(tester, '聖誕晚會');
       await tapText(tester, '安排服事');
-      expect(find.text('沿用其他活動'), findsOneWidget, reason: 'on its roster');
+      expect(find.text('沿用其他活動'), findsOneWidget, reason: 'on its roster, with no duties');
+      expect(b.rosters['grace']!['ev_xmas'], isNull);
+
+      await writeNote(tester, '6:00 彩排');
+      final saved = b.rosters['grace']!['ev_xmas']!;
+      expect(saved.duties, isEmpty);
+      expect(saved.forEvent!.title, '聖誕晚會');
+      expect(b.rosterNotes['grace']!['ev_xmas']!.text, '6:00 彩排');
+      expect(find.text('6:00 彩排'), findsOneWidget);
+    });
+
+    testWidgets("a recurring event's draft is saved with the duties it starts with", (tester) async {
+      final b = seededChurch(extra: const [office], as: office);
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      b.calendarEvents['grace'] = [
+        CalendarEvent(
+          id: 'pray_20261008',
+          title: '禱告會',
+          start: DateTime(2026, 10, 8, 19, 30),
+          end: DateTime(2026, 10, 8, 21),
+          recurringEventId: 'pray',
+        ),
+      ];
+      b.rosters['grace']!['ev_pray_20260910'] = Roster(
+        type: '',
+        day: Day(2026, 9, 10),
+        duties: const [
+          Duty(role: '領禱', people: ['王牧師']),
+        ],
+        forEvent: RosterEvent(
+          eventId: 'pray_20260910',
+          title: '禱告會',
+          lastDay: Day(2026, 9, 10),
+          recurringEventId: 'pray',
+        ),
+      );
+      await pumpApp(tester, b, overrides: [picker]);
+      await go(tester, '/calendar');
+      await tapText(tester, '禱告會');
+      await tapText(tester, '安排服事');
+      expect(find.text('領禱'), findsOneWidget, reason: 'from the last time');
+
+      await writeNote(tester, '7:00 到');
+      final saved = b.rosters['grace']!['ev_pray_20261008']!;
+      expect([for (final d in saved.duties) (d.role, d.people)], [('領禱', const <String>[])]);
+      expect(b.rosterNotes['grace']!['ev_pray_20261008']!.text, '7:00 到');
+    });
+
+    testWidgets('a roster that does not save keeps no note, and says so, with 重試', (tester) async {
+      final b = seededChurch(extra: const [office], as: office);
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      b.calendarEvents['grace'] = [xmas];
+      await pumpApp(tester, b, overrides: [picker]);
+      await go(tester, '/calendar');
+      await tapText(tester, '聖誕晚會');
+      await tapText(tester, '安排服事');
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      await writeNote(tester, '6:00 彩排');
+      expect(b.rosters['grace']!['ev_xmas'], isNull);
+      expect(b.rosterNotes['grace']?['ev_xmas'], isNull);
+
+      await tapText(tester, '重試');
+      expect(b.rosters['grace']!['ev_xmas'], isNotNull);
+      expect(b.rosterNotes['grace']!['ev_xmas']!.text, '6:00 彩排');
+    });
+
+    testWidgets("a duty's 負責人 writes no event's note", (tester) async {
+      final b = seededChurch(
+        extra: [
+          staffMei.withIdentities(const [DutyLead('sunday', '司琴')]),
+        ],
+        as: staffMei,
+      );
+      b.calendarEvents['grace'] = [xmas];
+      await pumpApp(tester, b, overrides: [picker]);
+      await openDraft(tester, xmas);
+      expect(find.text('聖誕晚會'), findsOneWidget, reason: 'the draft, to look at');
+      expect(find.text('新增備註'), findsNothing);
+    });
+
+    testWidgets("a past event's draft writes no note", (tester) async {
+      final b = seededChurch(extra: const [office], as: office);
+      final past = CalendarEvent(
+        id: 'harvest',
+        title: '感恩餐會',
+        start: DateTime(2026, 9, 20, 12),
+        end: DateTime(2026, 9, 20, 14),
+      );
+      b.calendarEvents['grace'] = [past];
+      await pumpApp(tester, b, overrides: [picker]);
+      await openDraft(tester, past);
+      expect(find.text('感恩餐會'), findsOneWidget);
       expect(find.text('新增備註'), findsNothing);
     });
   });

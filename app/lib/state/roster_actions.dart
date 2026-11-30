@@ -298,6 +298,13 @@ class RosterActions {
     );
   }
 
+  /// Saves [roster], an event's, as it shows (its duties from the last
+  /// time too): its 備註 is kept with it. Nothing once it is saved.
+  Future<void> keepEventRoster(Roster roster) {
+    if (_saved.any((r) => r.id == roster.id)) return Future<void>.value();
+    return _writes.saveNow(RosterChange(before: {roster.id: null}, after: {roster.id: roster})).done;
+  }
+
   /// Sets the day's tags (特別活動). A newer day refuses the write.
   ChurchWrite setEvents(Roster roster, List<EventTag> events) {
     final next = roster.copyWith(events: events);

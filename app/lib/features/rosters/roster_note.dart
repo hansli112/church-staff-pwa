@@ -74,10 +74,14 @@ void openNoteFile(NoteFile file) {
 /// its pictures and files. Who arranges any of the day ([canEdit]) taps it
 /// to change it, or 新增備註 when there is none; others see nothing then.
 class RosterNoteSection extends ConsumerWidget {
-  const RosterNoteSection({super.key, required this.rosterId, required this.canEdit});
+  const RosterNoteSection({super.key, required this.rosterId, required this.canEdit, this.saveFirst});
 
   final String rosterId;
   final bool canEdit;
+
+  /// Saves the roster the note is kept with, before the note: an event's
+  /// not saved yet. Null when there is nothing to save.
+  final Future<void> Function()? saveFirst;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,7 +96,7 @@ class RosterNoteSection extends ConsumerWidget {
     final note = ref.watch(rosterNotesProvider.select((n) => n.value?[rosterId])) ?? const RosterNote();
     void edit() => showAppSheet<void>(
       context,
-      builder: (_) => NoteSheet(rosterId: rosterId, note: note),
+      builder: (_) => NoteSheet(rosterId: rosterId, note: note, saveFirst: saveFirst),
     );
     if (note.isEmpty) {
       if (!canEdit) return const SizedBox.shrink();
@@ -441,10 +445,13 @@ class _Remove extends StatelessWidget {
 /// Changing a day's 備註: its text, and its files, each uploaded as it is
 /// picked; 完成 keeps them once they are all up.
 class NoteSheet extends ConsumerStatefulWidget {
-  const NoteSheet({super.key, required this.rosterId, required this.note});
+  const NoteSheet({super.key, required this.rosterId, required this.note, this.saveFirst});
 
   final String rosterId;
   final RosterNote note;
+
+  /// As [RosterNoteSection.saveFirst].
+  final Future<void> Function()? saveFirst;
 
   @override
   ConsumerState<NoteSheet> createState() => _NoteSheetState();
@@ -502,14 +509,17 @@ class _NoteSheetState extends ConsumerState<NoteSheet> {
   }
 
   /// Closes at once, the note shown as it is kept; one that does not save
-  /// is said on the page under it, with 重試.
+  /// is said on the page under it, with 重試. A roster to save first
+  /// ([NoteSheet.saveFirst]) is saved, and the note only once it is.
   void _done() {
     final l10n = L10n.of(context);
     final feedback = Navigator.of(context).context;
     final notes = ref.churchData.rosterNotes;
     final note = _draft.keep(_text.text);
+    final saveFirst = widget.saveFirst;
     Future<void> save() async {
       try {
+        await saveFirst?.call();
         await notes.save(widget.rosterId, note);
       } catch (e) {
         if (feedback.mounted) showToast(feedback, saveErrorText(l10n, e), onRetry: save);

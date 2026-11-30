@@ -132,6 +132,7 @@ class EventRosterScreen extends ConsumerWidget {
     // write before then fails rather than guess.
     final ready = canEdit && ref.watch(eventEditingProvider);
     final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
+    final actions = ref.read(rosterActionsProvider);
     final addable = roster == null ? const <String>[] : addableDuties(roster, eventDutySuggestions(services), led);
     return Scaffold(
       appBar: AppBar(
@@ -171,10 +172,12 @@ class EventRosterScreen extends ConsumerWidget {
                 themeStyle: AppText.body,
                 highlightUid: ref.watch(uidProvider),
               ),
-            // Kept with the roster, so once it is saved.
+            // Kept with the roster: one not saved yet is saved, as it
+            // shows, before its note.
             RosterNoteSection(
               rosterId: roster.id,
-              canEdit: canEdit && saved != null && !roster.lastDay.isBefore(today),
+              canEdit: canEdit && !roster.lastDay.isBefore(today),
+              saveFirst: saved == null ? () => actions.keepEventRoster(roster) : null,
             ),
           ],
         ),
