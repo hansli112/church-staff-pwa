@@ -936,7 +936,7 @@
   "gatherings": "Other gatherings",
   "addGathering": "Add a gathering",
   "gatheringName": "Name",
-  "deleteGathering": "Delete gathering",
+  "deleteGathering": "Delete this gathering",
   "gatheringDeleted": "Deleted “{name}”",
   "attendancePrevWeek": "Previous week",
   "attendanceNextWeek": "Next week",

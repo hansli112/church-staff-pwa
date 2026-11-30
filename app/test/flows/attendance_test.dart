@@ -1088,15 +1088,15 @@ void main() {
     expect(b.churches['grace']!.attendanceSince, isNull);
   });
 
-  testWidgets('刪除其他聚會 goes back at once, off the list while the backend deletes it', (tester) async {
+  testWidgets('刪除這個聚會 goes back at once, off the list while the backend deletes it', (tester) async {
     final b = withAttendance(seededChurch());
     b.gatherings['grace'] = {'meal': const Gathering(id: 'meal', name: '長者共餐')};
     await pumpApp(tester, b);
     await go(tester, '/me/attendance/gathering/meal');
     b.writeHeld = Completer();
-    await tester.scrollUntilVisible(find.text('刪除其他聚會'), 200, scrollable: find.byType(Scrollable).last);
-    await tapText(tester, '刪除其他聚會');
-    expect(find.text('刪除其他聚會'), findsNothing, reason: 'back at once');
+    await tester.scrollUntilVisible(find.text('刪除這個聚會'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '刪除這個聚會');
+    expect(find.text('刪除這個聚會'), findsNothing, reason: 'back at once');
     expect(find.text('長者共餐'), findsNothing, reason: 'off the list, though the server has not answered');
 
     b.writeHeld!.complete();

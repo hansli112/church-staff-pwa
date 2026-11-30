@@ -936,7 +936,7 @@
   "gatherings": "其他聚会",
   "addGathering": "新增其他聚会",
   "gatheringName": "名称",
-  "deleteGathering": "删除其他聚会",
+  "deleteGathering": "删除这个聚会",
   "gatheringDeleted": "已删除“{name}”",
   "attendancePrevWeek": "上一周",
   "attendanceNextWeek": "下一周",

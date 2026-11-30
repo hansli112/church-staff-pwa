@@ -3178,7 +3178,7 @@ class L10nZh extends L10n {
   String get gatheringName => '名稱';
 
   @override
-  String get deleteGathering => '刪除其他聚會';
+  String get deleteGathering => '刪除這個聚會';
 
   @override
   String gatheringDeleted(String name) {
@@ -7160,7 +7160,7 @@ class L10nZhHans extends L10nZh {
   String get gatheringName => '名称';
 
   @override
-  String get deleteGathering => '删除其他聚会';
+  String get deleteGathering => '删除这个聚会';
 
   @override
   String gatheringDeleted(String name) {

@@ -3347,7 +3347,7 @@ class L10nEn extends L10n {
   String get gatheringName => 'Name';
 
   @override
-  String get deleteGathering => 'Delete gathering';
+  String get deleteGathering => 'Delete this gathering';
 
   @override
   String gatheringDeleted(String name) {
