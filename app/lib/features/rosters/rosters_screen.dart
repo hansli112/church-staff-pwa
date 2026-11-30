@@ -113,7 +113,6 @@ class RostersScreen extends ConsumerWidget {
                       ],
                       selected: {shown.id},
                       onSelectionChanged: (v) {
-                        Haptics.selection();
                         ref.read(selectedServiceProvider.notifier).select(v.first);
                       },
                     ),

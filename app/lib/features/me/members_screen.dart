@@ -392,7 +392,6 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     setState(() => _answering.add(a.uid));
     try {
       await ref.churchData.answerClaim(a.uid, allow: allow);
-      if (allow) Haptics.success();
       if (mounted) showToast(context, allow ? l10n.merged : l10n.claimAskDenied);
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
@@ -407,7 +406,6 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     try {
       await ref.churchData.answerJoinRequest(r.uid, allow: true);
       ref.read(telemetryProvider).logEvent('join_request_answer', {'result': 'allow'});
-      Haptics.success();
       if (mounted) showToast(context, l10n.joinAllowedToast(name));
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));

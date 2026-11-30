@@ -215,7 +215,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
       _takeOff.isNotEmpty;
 
   void _toggle(String name, {bool guest = false, bool staff = false, String? group}) {
-    Haptics.selection();
     setState(() {
       if (_selected.remove(name)) {
         _guests.remove(name);
@@ -236,7 +235,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
   /// picked or unpicked. [group]: the 小組's id, for one.
   void _choose(String name, {bool guest = false, bool staff = false, String? group}) {
     if (!_tapReplaces || _selected.contains(name)) return _toggle(name, guest: guest, staff: staff, group: group);
-    Haptics.selection();
     _selected
       ..clear()
       ..add(name);
@@ -255,7 +253,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
       _takeOff.remove(m);
       _putOnList(m);
       if (!_selected.contains(m.name)) return _choose(m.name);
-      Haptics.selection();
       return;
     }
     if (_selected.contains(m.name)) return _choose(m.name);
@@ -300,7 +297,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
   /// Swiped off the list: [name] listed with everyone else, still picked
   /// for this day.
   void _takeOffList(String name) {
-    Haptics.selection();
     setState(() => _unlist(name));
   }
 
@@ -638,6 +634,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
       // The sheet runs on under the keyboard; its end scrolls out above it.
       padding: EdgeInsets.only(bottom: Space.xl + MediaQuery.viewInsetsOf(context).bottom),
       itemCount: rows.length,
+      onReorderStart: (_) => Haptics.light(),
       onReorder: (from, to) => _reorder(rows, from, to),
       itemBuilder: (_, i) => KeyedSubtree(key: ValueKey(rows[i].key), child: rows[i].build(i)),
     );
@@ -656,7 +653,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
     names.insert(at - first, names.removeAt(from - first));
     final moved = names.toSet();
     final next = names.iterator;
-    Haptics.selection();
     setState(
       () => _serving = _ranking = [
         for (final n in _serving)

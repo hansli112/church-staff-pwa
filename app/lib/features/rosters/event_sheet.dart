@@ -42,7 +42,6 @@ class _EventSheetState extends State<EventSheet> {
   ];
 
   void _toggle(EventTag tag) {
-    Haptics.selection();
     setState(() {
       final i = _selected.indexWhere((e) => e.name == tag.name);
       if (i >= 0) {

@@ -81,7 +81,6 @@ Future<void> askForCover(BuildContext context, WidgetRef ref, Roster roster, Str
     final telemetry = ref.read(telemetryProvider);
     final asked = await ref.churchData.askCover(roster, duty);
     telemetry.logEvent('swap_ask', {'kind': 'cover'});
-    Haptics.success();
     if (!context.mounted) return;
     final l10n = L10n.of(context);
     showToast(context, asked == 0 ? l10n.swapToldCover : l10n.swapAskedCover(asked));
@@ -200,7 +199,6 @@ Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String 
   await _asking(context, ref, _askKey(roster, duty), () async {
     await ref.churchData.askCover(roster, duty, to: picked.uid);
     ref.read(telemetryProvider).logEvent('swap_ask', {'kind': 'one'});
-    Haptics.success();
     if (context.mounted) showToast(context, l10n.swapAskedOne(picked.name));
   });
 }
@@ -247,7 +245,6 @@ Future<void> _askSwap(BuildContext context, WidgetRef ref, Roster roster, String
   await _asking(context, ref, _askKey(roster, duty), () async {
     await ref.churchData.askSwap(roster, duty, picked.day, picked.uid);
     ref.read(telemetryProvider).logEvent('swap_ask', {'kind': 'swap'});
-    Haptics.success();
     if (context.mounted) showToast(context, l10n.swapAskedSwap(picked.name));
   });
 }
@@ -267,7 +264,6 @@ Future<void> answerAsk(BuildContext context, WidgetRef ref, SwapRequest r, {requ
       if (context.mounted) showToast(context, l10n.swapDeclined);
       return;
     }
-    Haptics.success();
     // To the day I now serve on: theirs, either way.
     router.go('/rosters/${r.serviceId}/${r.day.key}');
     if (toasts.mounted) {

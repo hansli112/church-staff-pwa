@@ -107,7 +107,6 @@ class _SetupState extends ConsumerState<_Setup> {
         roster: _roster,
         secret: secret.isEmpty ? null : secret,
       );
-      Haptics.success();
       if (generated != null && mounted) await _showSecret(context, generated);
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));

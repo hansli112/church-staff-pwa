@@ -54,7 +54,6 @@ class _ChurchSwitcherSheet extends ConsumerWidget {
                         title: church?.name ?? '',
                         selected: m.churchId == current,
                         onTap: () {
-                          Haptics.selection();
                           ref.read(selectedChurchProvider.notifier).select(m.churchId);
                           open('/home');
                         },

@@ -58,7 +58,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       if (r.productId == _asking) setState(() => _asking = null);
       switch (r.outcome) {
         case PurchaseOutcome.thanks:
-          Haptics.success();
           if (bought) {
             ref.read(telemetryProvider).logEvent('support_paid', {
               'item_id': item!.id,
@@ -451,7 +450,6 @@ class AppIconScreen extends ConsumerWidget {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(Radii.m),
                           onTap: () async {
-                            Haptics.selection();
                             await ref.read(currentAppIconProvider.notifier).set(id);
                           },
                           child: Padding(
