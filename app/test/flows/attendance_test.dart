@@ -813,6 +813,29 @@ void main() {
       expect(find.widgetWithText(TextField, '為小明的工作禱告\n為美玉的媽媽禱告\n為新朋友禱告'), findsOneWidget, reason: 'whole in 填寫人數');
     });
 
+    testWidgets("a link in a note opens out of the app; the rest of its row opens that meeting's 填寫人數", (
+      tester,
+    ) async {
+      final b = church();
+      b.attendance['grace']!['small:joy'] = AttendanceRecord(
+        days: {Day(2026, 10, 9): const AttendanceDay.count(30, note: '照片：https://photos.app.goo.gl/abc')},
+      );
+      final launched = captureLaunches();
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await tester.tap(find.byTooltip('上一週'));
+      await settle(tester);
+      await tester.tapOnText(find.textRange.ofSubstring('photos.app.goo.gl/abc'));
+      await settle(tester);
+      expect(launched.opened, ['https://photos.app.goo.gl/abc']);
+      expect(find.widgetWithText(TextField, '人數'), findsNothing, reason: 'the link, not the row');
+
+      await tester.tapOnText(find.textRange.ofSubstring('照片'));
+      await settle(tester);
+      expect(find.widgetWithText(TextField, '人數'), findsOneWidget);
+      expect(launched.opened, hasLength(1));
+    });
+
     testWidgets('聯合小組 never over a 小組 already filled in', (tester) async {
       final b = church(as: staffHao);
       b.attendance['grace']!['small:peace'] = AttendanceRecord(days: {Day(2026, 10, 9): const AttendanceDay.count(12)});

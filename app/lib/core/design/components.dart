@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'balanced_text.dart';
+import 'linked_text.dart';
 import 'tokens.dart';
 
 export 'balanced_text.dart';
@@ -530,7 +531,8 @@ class ListRow extends StatelessWidget {
   final int? subtitleLines;
 
   /// Under [subtitle], on lines of its own as written, at most 2 of them,
-  /// the rest cut with an ellipsis: a note, whole where the row opens.
+  /// the rest cut with an ellipsis: a note, whole where the row opens. Its
+  /// web addresses open with a tap; the rest of it opens the row.
   final String? note;
   final Widget? leading;
   final Widget? trailing;
@@ -693,7 +695,7 @@ class ListRow extends StatelessWidget {
                         if (note != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text(note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: subtitleStyle),
+                            child: LinkedText(note!, maxLines: 2, style: subtitleStyle),
                           ),
                       ],
                     ),

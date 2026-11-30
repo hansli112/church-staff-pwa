@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/linked_text.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
@@ -139,61 +139,6 @@ class RosterNoteSection extends ConsumerWidget {
         ),
       ],
     );
-  }
-}
-
-/// [text] with its web addresses tappable, opening out of the app; each
-/// shown without its https://.
-class LinkedText extends StatefulWidget {
-  const LinkedText(this.text, {super.key, this.style});
-
-  final String text;
-  final TextStyle? style;
-
-  @override
-  State<LinkedText> createState() => _LinkedTextState();
-}
-
-final _link = RegExp(r'https?://[^\s<>"「」（）]+[^\s<>"「」（）.,;:!?。，、；：！？)\]]', caseSensitive: false);
-
-class _LinkedTextState extends State<LinkedText> {
-  final _taps = <TapGestureRecognizer>[];
-
-  @override
-  void dispose() {
-    for (final t in _taps) {
-      t.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    for (final t in _taps) {
-      t.dispose();
-    }
-    _taps.clear();
-    final c = AppColors.of(context);
-    final spans = <InlineSpan>[];
-    var at = 0;
-    for (final m in _link.allMatches(widget.text)) {
-      if (m.start > at) spans.add(TextSpan(text: widget.text.substring(at, m.start)));
-      final url = m.group(0)!;
-      final tap = TapGestureRecognizer()
-        ..onTap = () => unawaited(openLink(Uri.parse(url), mode: LaunchMode.externalApplication));
-      _taps.add(tap);
-      spans.add(
-        TextSpan(
-          text: url.replaceFirst(RegExp('^https?://', caseSensitive: false), ''),
-          style: TextStyle(color: c.accent),
-          recognizer: tap,
-          semanticsLabel: url,
-        ),
-      );
-      at = m.end;
-    }
-    if (at < widget.text.length) spans.add(TextSpan(text: widget.text.substring(at)));
-    return Text.rich(TextSpan(children: spans), style: widget.style);
   }
 }
 

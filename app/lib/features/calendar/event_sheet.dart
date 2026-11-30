@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/linked_text.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart' show WarmUp;
 import '../../domain/day.dart';
+import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
@@ -72,7 +74,13 @@ Future<void> showEventDetail(BuildContext context, CalendarEvent e, {bool editIn
                     ),
                   if (e.location != null && e.location!.isNotEmpty) ...[
                     const SizedBox(height: Space.xs),
-                    Text(e.location!, style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel)),
+                    // An address to copy, or a meeting's link to open.
+                    SelectionArea(
+                      child: LinkedText(
+                        e.location!,
+                        style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+                      ),
+                    ),
                   ],
                   // One the viewer would edit, but Google keeps its own
                   // rules for (a birthday): where to change it instead.
@@ -94,10 +102,11 @@ Future<void> showEventDetail(BuildContext context, CalendarEvent e, {bool editIn
                 openEventRoster(screen, e);
               },
             ),
-            if (e.description != null && e.description!.isNotEmpty)
+            if (e.description case final d? when plainDescription(d).isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
-                child: Text(e.description!, style: AppText.callout),
+                // Held to select and copy; its links open with a tap.
+                child: SelectionArea(child: LinkedText(plainDescription(d), style: AppText.callout)),
               ),
           ],
         ),
@@ -267,7 +276,8 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   /// One small shake of the name field as it is marked.
   late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 360));
   late final _location = TextEditingController(text: widget.event?.location ?? '');
-  late final _description = TextEditingController(text: widget.event?.description ?? '');
+  // As the details show it: one written on Google's web page is HTML.
+  late final _description = TextEditingController(text: plainDescription(widget.event?.description ?? ''));
   late EventTimes _times = EventTimes.of(widget.event, initialDay: widget.initialDay);
   late String? _group = widget.initialGroup;
   late String? _colorId = widget.event?.colorId;

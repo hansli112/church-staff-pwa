@@ -595,6 +595,108 @@ void main() {
     expect(find.text('這個月沒有活動'), findsOneWidget);
   });
 
+  testWidgets("a link in an event's description or place opens out of the app", (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      CalendarEvent(
+        id: 'a',
+        title: '同工會',
+        start: DateTime(2026, 10, 9, 19),
+        end: DateTime(2026, 10, 9, 21),
+        location: '線上 https://meet.google.com/abc-defg-hij',
+        description: '議程：https://docs.google.com/d/1。',
+      ),
+    ];
+    final launched = captureLaunches();
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '同工會');
+    expect(find.byType(SelectionArea), findsNWidgets(2), reason: 'both can be selected and copied');
+    final sheet = find.byType(SelectionArea);
+    // Held on 議程, it is selected, with 複製; nothing opens.
+    await tester.longPressAt(tester.getTopLeft(sheet.last) + const Offset(8, 8));
+    await settle(tester);
+    expect(launched.opened, isEmpty);
+    expect(find.text('複製'), findsOneWidget);
+    await tester.tapOnText(find.textRange.ofSubstring('docs.google.com/d/1', descendentOf: sheet));
+    await settle(tester);
+    await tester.tapOnText(find.textRange.ofSubstring('meet.google.com/abc-defg-hij', descendentOf: sheet));
+    await settle(tester);
+    expect(launched.opened, ['https://docs.google.com/d/1', 'https://meet.google.com/abc-defg-hij']);
+    expect(launched.modes, everyElement(PreferredLaunchMode.externalApplication));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+
+  testWidgets("a description written on Google's web page shows as text, its links as their addresses", (
+    tester,
+  ) async {
+    final b = seededChurch(as: staffMei);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      CalendarEvent(
+        id: 'a',
+        title: '同工會',
+        start: DateTime(2026, 10, 9, 19),
+        end: DateTime(2026, 10, 9, 21),
+        description: '<b>報名</b>：<a href="https://forms.gle/x?a=1&amp;b=2">按這裡</a><br>帶聖經 &amp; 筆',
+      ),
+    ];
+    final launched = captureLaunches();
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '同工會');
+    // Read with each link's semantics label: its whole address.
+    expect(shownText('報名：https://forms.gle/x?a=1&b=2\n帶聖經 & 筆'), findsOneWidget);
+    expect(find.textContaining('<b>'), findsNothing);
+    expect(find.textContaining('按這裡'), findsNothing);
+    await tester.tapOnText(find.textRange.ofSubstring('forms.gle/x'));
+    await settle(tester);
+    expect(launched.opened, ['https://forms.gle/x?a=1&b=2']);
+  });
+
+  testWidgets('an address the app cannot read stays plain text', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      CalendarEvent(
+        id: 'a',
+        title: '同工會',
+        start: DateTime(2026, 10, 9, 19),
+        end: DateTime(2026, 10, 9, 21),
+        description: '看 https://[x/a',
+      ),
+    ];
+    final launched = captureLaunches();
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '同工會');
+    expect(shownText('看 https://[x/a'), findsOneWidget);
+    await tester.tapOnText(find.textRange.ofSubstring('[x/a'));
+    await settle(tester);
+    expect(launched.opened, isEmpty);
+  });
+
+  testWidgets("the editor opens a description written on Google's web page as text", (tester) async {
+    final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      CalendarEvent(
+        id: 'a',
+        title: '同工會',
+        start: DateTime(2026, 10, 9, 19),
+        end: DateTime(2026, 10, 9, 21),
+        description: '一<br>二',
+      ),
+    ];
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '同工會');
+    expect(find.widgetWithText(TextField, '一\n二'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await settle(tester);
+    expect(find.text('放棄變更？'), findsNothing, reason: 'nothing changed');
+  });
+
   testWidgets('a permission ticked off on Google\'s screen: the admin is told to leave them all ticked', (
     tester,
   ) async {
