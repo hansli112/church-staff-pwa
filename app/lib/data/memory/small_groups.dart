@@ -18,6 +18,21 @@ mixin _MemorySmallGroups on _MemoryChurchBase {
   }) async {
     await _b.smallGroupSaveHeld?.future;
     final me = _b.functionAccess(churchId)!;
+    // As smallGroupWrite: what it is, then whether it is there, who may,
+    // over what, in which service, over whom, and its 小組長.
+    // A day it meets: on its weekday. Those weeks of each month, the first four.
+    if (group.startsOn case final start? when group.weekday == null || start.weekday != group.weekday) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
+    if (group.monthWeeks.length > Limits.monthWeeks ||
+        group.monthWeeks.toSet().length != group.monthWeeks.length ||
+        group.monthWeeks.any((w) => w < 1 || w > Limits.monthWeeks)) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
+    final name = group.name.trim();
+    if (name.isEmpty || !withinTextLimit(name, TextLimits.profileName)) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
     final groups = _b.smallGroups.putIfAbsent(churchId, () => {});
     final was = group.id.isEmpty ? null : groups[group.id];
     if (group.id.isNotEmpty && was == null) throw const CloudException(CloudErrorCode.notFound);
@@ -35,6 +50,7 @@ mixin _MemorySmallGroups on _MemoryChurchBase {
     if (before != null && was != null && _stored(before.copyWith(order: () => was.order)) != was) {
       throw const CloudException(CloudErrorCode.conflict);
     }
+    if (_b.services[churchId]!.byId(group.service) == null) throw const CloudException(CloudErrorCode.unknown);
     final members = _b.members[churchId]!;
     if (leadsBefore != null &&
         !setEquals(leadsBefore.toSet(), {
@@ -42,20 +58,6 @@ mixin _MemorySmallGroups on _MemoryChurchBase {
             if (m.leadSmallGroups.contains(group.id)) m.uid,
         })) {
       throw const CloudException(CloudErrorCode.conflict);
-    }
-    if (_b.services[churchId]!.byId(group.service) == null) throw const CloudException(CloudErrorCode.unknown);
-    // A day it meets: on its weekday. Those weeks of each month, the first four.
-    if (group.startsOn case final start? when group.weekday == null || start.weekday != group.weekday) {
-      throw const CloudException(CloudErrorCode.unknown);
-    }
-    if (group.monthWeeks.length > Limits.monthWeeks ||
-        group.monthWeeks.toSet().length != group.monthWeeks.length ||
-        group.monthWeeks.any((w) => w < 1 || w > Limits.monthWeeks)) {
-      throw const CloudException(CloudErrorCode.unknown);
-    }
-    final name = group.name.trim();
-    if (name.isEmpty || !withinTextLimit(name, TextLimits.profileName)) {
-      throw const CloudException(CloudErrorCode.unknown);
     }
     if (leads != null && leads.any((u) => members[u] == null)) throw const CloudException(CloudErrorCode.notFound);
     final id = group.id.isEmpty ? 'sg${++_b._smallGroupIds}' : group.id;

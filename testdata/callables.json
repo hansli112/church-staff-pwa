@@ -1,5 +1,5 @@
 {
-  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending).",
+  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps their 不能服事的日子 `spans`; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts).",
   "services": [
     { "id": "sunday", "name": "主日", "duties": ["司琴", "招待"] },
     { "id": "youth", "name": "青年", "duties": ["敬拜"] }
@@ -8,7 +8,8 @@
     "joy": { "name": "喜樂小組", "service": "sunday" },
     "joy2": { "name": "喜樂小組", "service": "sunday" },
     "hope": { "name": "盼望小組", "service": "sunday" },
-    "light": { "name": "光鹽小組", "service": "youth" }
+    "light": { "name": "光鹽小組", "service": "youth" },
+    "blank": { "name": "", "service": "youth" }
   },
   "setGroupMember": [
     {
@@ -577,6 +578,713 @@
       "caller": { "role": "admin" },
       "pending": { "name": "李美玉", "role": "staff", "zones": [], "zoneTypes": [] },
       "refused": "notFound"
+    }
+  ],
+  "renamePending": [
+    { "why": "行政 renames one without an account", "caller": { "groups": ["roster-editors", "calendar-editors"] }, "pending": { "name": "陳小花", "role": "staff" }, "request": { "name": "陳小華" }, "after": { "name": "陳小華" } },
+    { "why": "the name trimmed", "caller": { "role": "admin" }, "pending": { "name": "陳小花", "role": "staff" }, "request": { "name": " 陳小華  " }, "after": { "name": "陳小華" } },
+    { "why": "to the name they have, written otherwise: theirs is not someone else's", "caller": { "role": "admin" }, "pending": { "name": "amy", "role": "staff" }, "request": { "name": "Amy" }, "after": { "name": "Amy" } },
+    { "why": "not with no name", "caller": { "role": "admin" }, "pending": { "name": "陳小花", "role": "staff" }, "request": { "name": " " }, "refused": "unknown" },
+    { "why": "the name is looked at before who may", "caller": {}, "pending": { "name": "陳小花", "role": "staff" }, "request": { "name": "" }, "refused": "unknown" },
+    { "why": "not by a plain 同工", "caller": {}, "pending": { "name": "陳小花", "role": "staff" }, "request": { "name": "陳小華" }, "refused": "permissionDenied" },
+    { "why": "not by a service's 負責人", "caller": { "leadTypes": ["sunday"] }, "pending": { "name": "陳小花", "role": "staff" }, "request": { "name": "陳小華" }, "refused": "permissionDenied" },
+    { "why": "not one gone", "caller": { "role": "admin" }, "request": { "name": "陳小華" }, "refused": "notFound" },
+    { "why": "not an admin moved here, by 行政", "caller": { "groups": ["roster-editors", "calendar-editors"] }, "pending": { "name": "王牧師", "role": "admin" }, "request": { "name": "王大衛" }, "refused": "permissionDenied" },
+    { "why": "but by an admin", "caller": { "role": "admin" }, "pending": { "name": "王牧師", "role": "admin" }, "request": { "name": "王大衛" }, "after": { "name": "王大衛" } },
+    { "why": "not to a member's name", "caller": { "role": "admin" }, "pending": { "name": "陳小花", "role": "staff" }, "names": { "members": ["陳 小華"] }, "request": { "name": "陳小華" }, "refused": "duplicateName" },
+    { "why": "nor another's without an account", "caller": { "role": "admin" }, "pending": { "name": "陳小花", "role": "staff" }, "names": { "pending": ["陳小華"] }, "request": { "name": "陳小華" }, "refused": "duplicateName" }
+  ],
+  "renameMember": [
+    { "why": "行政 renames a member", "caller": { "groups": ["roster-editors", "calendar-editors"] }, "member": { "name": "陳小花", "role": "staff" }, "request": { "name": "陳小華" }, "after": { "name": "陳小華" } },
+    { "why": "the name trimmed", "caller": { "role": "admin" }, "member": { "name": "陳小花", "role": "staff" }, "request": { "name": "\t陳小華 " }, "after": { "name": "陳小華" } },
+    { "why": "not with no name", "caller": { "role": "admin" }, "member": { "name": "陳小花", "role": "staff" }, "request": { "name": "" }, "refused": "unknown" },
+    { "why": "the name is looked at before who may", "caller": { "leadTypes": ["sunday"] }, "member": { "name": "陳小花", "role": "staff" }, "request": { "name": "  " }, "refused": "unknown" },
+    { "why": "not by a plain 同工", "caller": {}, "member": { "name": "陳小花", "role": "staff" }, "request": { "name": "陳小華" }, "refused": "permissionDenied" },
+    { "why": "not someone not in the church", "caller": { "role": "admin" }, "request": { "name": "陳小華" }, "refused": "notFound" },
+    { "why": "not an admin, by 行政", "caller": { "groups": ["roster-editors", "calendar-editors"] }, "member": { "name": "王牧師", "role": "admin" }, "request": { "name": "王大衛" }, "refused": "permissionDenied" },
+    { "why": "an admin renames an admin", "caller": { "role": "admin" }, "member": { "name": "王牧師", "role": "admin" }, "request": { "name": "王大衛" }, "after": { "name": "王大衛" } },
+    { "why": "not to another member's name", "caller": { "role": "admin" }, "member": { "name": "陳小花", "role": "staff" }, "names": { "members": ["ＣＨＥＮ"] }, "request": { "name": "chen" }, "refused": "duplicateName" },
+    { "why": "nor the name of one without an account", "caller": { "role": "admin" }, "member": { "name": "陳小花", "role": "staff" }, "names": { "pending": ["陳小華"] }, "request": { "name": "陳小華" }, "refused": "duplicateName" }
+  ],
+  "claimCandidates": [
+    {
+      "why": "each without an account by name, with the 小組 they are in by ID, then those their zones name, each once; none with no name",
+      "caller": {},
+      "pendingMembers": {
+        "p1": { "name": " 李美玉 ", "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": ["恩典小組", "喜樂小組"] }], "smallGroups": ["joy", "light", "gone", "blank"] },
+        "p2": { "name": "  ", "zones": [], "smallGroups": [] },
+        "p3": { "name": "陳小華", "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }] }
+      },
+      "candidates": [
+        { "pendingId": "p1", "name": "李美玉", "smallGroups": ["喜樂小組", "光鹽小組", "恩典小組"] },
+        { "pendingId": "p3", "name": "陳小華", "smallGroups": [] }
+      ]
+    }
+  ],
+  "askClaim": [
+    { "why": "a member says which one without an account they are", "caller": { "name": "美玉" }, "pending": { "name": "李美玉" }, "request": { "pendingId": "old" }, "after": { "ask": { "uid": "me", "name": "美玉", "pendingId": "old", "pendingName": "李美玉" } } },
+    { "why": "asking again replaces it", "caller": { "name": "美玉" }, "pending": { "name": "李美玉" }, "ask": { "pendingId": "other", "pendingName": "李美" }, "request": { "pendingId": "old" }, "after": { "ask": { "uid": "me", "name": "美玉", "pendingId": "old", "pendingName": "李美玉" } } },
+    { "why": "taken back", "caller": { "name": "美玉" }, "pending": { "name": "李美玉" }, "ask": { "pendingId": "old", "pendingName": "李美玉" }, "request": { "pendingId": null }, "after": { "ask": null } },
+    { "why": "not one gone", "caller": { "name": "美玉" }, "request": { "pendingId": "old" }, "refused": "notFound" }
+  ],
+  "redeemInvite": [
+    {
+      "why": "one joining by invite is a new 同工 of the services it names that the church still has, each once, by their profile's name",
+      "invite": { "zoneTypes": ["youth", "kids", "youth", "sunday"] },
+      "profileName": "陳小華",
+      "accountName": "Hua",
+      "after": {
+        "name": "陳小華",
+        "role": "staff",
+        "groups": [],
+        "zones": [{ "serviceType": "youth", "duties": [], "smallGroups": [] }, { "serviceType": "sunday", "duties": [], "smallGroups": [] }],
+        "zoneTypes": ["youth", "sunday"],
+        "smallGroups": [],
+        "muted": []
+      }
+    },
+    { "why": "with no profile, by their account's name", "invite": { "zoneTypes": [] }, "accountName": "Hua", "after": { "name": "Hua", "zones": [], "zoneTypes": [] } },
+    { "why": "a profile with no name: their account's", "invite": { "zoneTypes": [] }, "profileName": " ", "accountName": "Hua", "after": { "name": "Hua" } }
+  ],
+  "answerJoinRequest": [
+    {
+      "why": "let in, they are a new 同工 in no service, by the name they asked with; the request goes",
+      "caller": { "role": "admin" },
+      "request": { "name": " 陳小華 ", "email": "hua@example.com" },
+      "allow": true,
+      "after": {
+        "member": { "name": "陳小華", "role": "staff", "groups": [], "zones": [], "zoneTypes": [], "smallGroups": [], "muted": [] },
+        "request": null
+      }
+    },
+    { "why": "turned down, the request says so", "caller": { "role": "admin" }, "request": { "name": "陳小華", "email": "hua@example.com" }, "allow": false, "after": { "member": null, "request": "rejected" } },
+    { "why": "turning down one turned down already changes nothing", "caller": { "role": "admin" }, "request": { "name": "陳小華", "email": "hua@example.com", "rejected": true }, "allow": false, "after": { "member": null, "request": "rejected" } },
+    { "why": "not let in once turned down", "caller": { "role": "admin" }, "request": { "name": "陳小華", "email": "hua@example.com", "rejected": true }, "allow": true, "refused": "unknown", "detail": "requestGone" },
+    { "why": "nor once taken back", "caller": { "role": "admin" }, "allow": true, "refused": "unknown", "detail": "requestGone" },
+    { "why": "nor while the church takes no requests", "caller": { "role": "admin" }, "closed": true, "request": { "name": "陳小華", "email": "hua@example.com" }, "allow": true, "refused": "unknown", "detail": "requestsClosed" },
+    { "why": "a member already: the request goes, nothing else", "caller": { "role": "admin" }, "member": { "name": "小華", "role": "staff", "zones": [{ "serviceType": "sunday", "duties": [], "smallGroups": [] }], "zoneTypes": ["sunday"] }, "request": { "name": "陳小華", "email": "hua@example.com" }, "allow": true, "after": { "member": { "name": "小華", "zoneTypes": ["sunday"] }, "request": null } },
+    { "why": "only an admin", "caller": { "groups": ["roster-editors", "calendar-editors"] }, "request": { "name": "陳小華", "email": "hua@example.com" }, "allow": true, "refused": "permissionDenied" }
+  ],
+  "saveUnavailable": [
+    {
+      "why": "kept in order of their first day, each note trimmed",
+      "spans": [{ "from": "2026-12-20", "to": "2026-12-27", "note": " 出國 " }, { "from": "2026-12-06", "to": "2026-12-06", "note": "" }],
+      "after": { "spans": [{ "from": "2026-12-06", "to": "2026-12-06", "note": "" }, { "from": "2026-12-20", "to": "2026-12-27", "note": "出國" }] }
+    },
+    { "why": "none: nothing kept", "spans": [], "after": { "spans": [] } },
+    { "why": "not a stretch ending before it begins", "spans": [{ "from": "2026-12-20", "to": "2026-12-19", "note": "" }], "refused": "unknown" },
+    { "why": "not a note past its limit", "spans": [{ "from": "2026-12-20", "to": "2026-12-20", "note": "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901" }], "refused": "unknown" }
+  ],
+  "sendUnavailable": [
+    { "why": "sent through the last month asked", "asked": { "from": "2026-12", "to": "2027-02" }, "after": { "sentThrough": "2027-02" } },
+    { "why": "or through what was sent before, when later", "asked": { "from": "2026-12", "to": "2027-01" }, "sentThrough": "2027-03", "after": { "sentThrough": "2027-03" } },
+    { "why": "never asked, never sent: through nothing", "after": { "sentThrough": null } }
+  ],
+  "askUnavailable": [
+    {
+      "why": "a service's 負責人 asks everyone else on a list there, each the months they have not sent",
+      "caller": { "leadTypes": ["sunday"] },
+      "members": {
+        "a": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "b": { "zones": [{ "serviceType": "sunday", "duties": ["招待"] }] },
+        "c": { "zones": [{ "serviceType": "sunday", "duties": [] }] },
+        "d": { "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "e": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "theirs": { "b": { "sentThrough": "2026-12" }, "e": { "sentThrough": "2027-02" } },
+      "request": { "service": "sunday", "from": "2026-12", "to": "2027-01" },
+      "after": { "people": 2, "asked": { "a": { "from": "2026-12", "to": "2027-01" }, "b": { "from": "2027-01", "to": "2027-01" } } }
+    },
+    {
+      "why": "asked again, the months they were asked and have not sent stay asked, from this month on",
+      "caller": { "role": "admin" },
+      "members": { "a": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "theirs": { "a": { "asked": { "from": "2026-10", "to": "2026-12" } } },
+      "request": { "service": "sunday", "from": "2027-01", "to": "2027-02" },
+      "after": { "people": 1, "asked": { "a": { "from": "2026-11", "to": "2027-02" } } }
+    },
+    {
+      "why": "a duty's 負責人 asks those on its list only",
+      "caller": { "leadDuties": ["sunday/司琴"] },
+      "members": { "a": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }, "b": { "zones": [{ "serviceType": "sunday", "duties": ["招待"] }] } },
+      "request": { "service": "sunday", "from": "2026-12", "to": "2026-12" },
+      "after": { "people": 1, "asked": { "a": { "from": "2026-12", "to": "2026-12" } } }
+    },
+    { "why": "not by one who does not arrange it", "caller": { "leadTypes": ["youth"] }, "members": {}, "request": { "service": "sunday", "from": "2026-12", "to": "2026-12" }, "refused": "permissionDenied" },
+    { "why": "not for a service the church never had", "caller": { "role": "admin" }, "members": {}, "request": { "service": "kids", "from": "2026-12", "to": "2026-12" }, "refused": "permissionDenied" },
+    {
+      "why": "but a duty's 負責人 there still asks those on its list",
+      "caller": { "leadDuties": ["kids/敬拜"] },
+      "members": { "a": { "zones": [{ "serviceType": "kids", "duties": ["敬拜"] }] } },
+      "request": { "service": "kids", "from": "2026-12", "to": "2026-12" },
+      "after": { "people": 1, "asked": { "a": { "from": "2026-12", "to": "2026-12" } } }
+    },
+    { "why": "not months ending before they begin, whoever asks", "caller": { "leadTypes": ["youth"] }, "members": {}, "request": { "service": "sunday", "from": "2027-01", "to": "2026-12" }, "refused": "unknown" }
+  ],
+  "editSmallGroup": [
+    {
+      "why": "a service's 負責人 opens a 小組 of it, with its 小組長",
+      "caller": { "leadTypes": ["sunday"] },
+      "members": { "a": { "name": "甲" }, "b": { "name": "乙" } },
+      "request": { "op": "save", "group": { "name": " 新小組 ", "service": "sunday" }, "leads": ["a"] },
+      "after": { "group": { "name": "新小組", "service": "sunday" }, "members": { "a": { "leadSmallGroups": ["new"] } } }
+    },
+    {
+      "why": "changed, its 小組長 who are not asked are not any more, those asked are",
+      "caller": { "role": "admin" },
+      "members": { "a": { "name": "甲", "identities": [{ "kind": "lead", "smallGroup": "joy" }], "leadSmallGroups": ["joy"] }, "b": { "name": "乙" } },
+      "request": { "op": "save", "group": { "id": "joy", "name": "喜樂小組", "service": "sunday" }, "leads": ["b"] },
+      "after": { "group": { "name": "喜樂小組", "service": "sunday" }, "members": { "a": { "leadSmallGroups": [] }, "b": { "leadSmallGroups": ["joy"] } } }
+    },
+    {
+      "why": "its 小組長 sets when it meets, nothing else",
+      "caller": { "identities": [{ "kind": "lead", "smallGroup": "joy" }], "leadSmallGroups": ["joy"] },
+      "members": {},
+      "request": { "op": "save", "group": { "id": "joy", "name": "喜樂小組", "service": "sunday", "weekday": 5, "every": 2, "startsOn": "2026-11-06" } },
+      "after": { "group": { "name": "喜樂小組", "service": "sunday", "weekday": 5, "every": 2, "startsOn": "2026-11-06" } }
+    },
+    {
+      "why": "but not its name",
+      "caller": { "identities": [{ "kind": "lead", "smallGroup": "joy" }], "leadSmallGroups": ["joy"] },
+      "members": {},
+      "request": { "op": "save", "group": { "id": "joy", "name": "大喜樂小組", "service": "sunday" } },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "closed: its 小組長 lead it no more, and no one is in it",
+      "caller": { "role": "admin" },
+      "members": {
+        "a": { "name": "甲", "identities": [{ "kind": "lead", "smallGroup": "joy" }], "leadSmallGroups": ["joy"], "smallGroups": ["joy", "hope"] },
+        "b": { "name": "乙", "smallGroups": ["joy"] },
+        "c": { "name": "丙", "smallGroups": ["hope"] }
+      },
+      "pendingMembers": { "p": { "name": "丁", "smallGroups": ["joy"] } },
+      "request": { "op": "delete", "id": "joy" },
+      "after": {
+        "group": null,
+        "members": { "a": { "leadSmallGroups": [], "smallGroups": ["hope"] }, "b": { "smallGroups": [] }, "c": { "smallGroups": ["hope"] } },
+        "pendingMembers": { "p": { "smallGroups": [] } }
+      }
+    },
+    { "why": "not one gone", "caller": { "role": "admin" }, "members": {}, "request": { "op": "delete", "id": "gone" }, "refused": "notFound" },
+    { "why": "not by a 負責人 of another service", "caller": { "leadTypes": ["youth"] }, "members": {}, "request": { "op": "save", "group": { "name": "新小組", "service": "sunday" } }, "refused": "permissionDenied" },
+    { "why": "not with no name", "caller": { "role": "admin" }, "members": {}, "request": { "op": "save", "group": { "name": " ", "service": "sunday" } }, "refused": "unknown" },
+    { "why": "what it is is looked at before who may", "caller": { "leadTypes": ["youth"] }, "members": {}, "request": { "op": "save", "group": { "name": "", "service": "sunday" } }, "refused": "unknown" },
+    { "why": "not starting on a day not its weekday", "caller": { "role": "admin" }, "members": {}, "request": { "op": "save", "group": { "name": "新小組", "service": "sunday", "weekday": 5, "startsOn": "2026-11-07" } }, "refused": "unknown" },
+    { "why": "not in a service the church does not have", "caller": { "role": "admin" }, "members": {}, "request": { "op": "save", "group": { "name": "新小組", "service": "kids" } }, "refused": "unknown" },
+    { "why": "not over what it was, changed since", "caller": { "role": "admin" }, "members": {}, "request": { "op": "save", "group": { "id": "joy", "name": "大喜樂", "service": "sunday" }, "before": { "name": "喜樂", "service": "sunday" } }, "refused": "conflict" },
+    { "why": "not over who led it, changed since", "caller": { "role": "admin" }, "members": { "a": { "name": "甲" } }, "request": { "op": "save", "group": { "id": "joy", "name": "喜樂小組", "service": "sunday" }, "leads": ["a"], "leadsBefore": ["a"] }, "refused": "conflict" },
+    { "why": "its service is looked at before who led it", "caller": { "role": "admin" }, "members": { "a": { "name": "甲" } }, "request": { "op": "save", "group": { "id": "joy", "name": "喜樂小組", "service": "kids" }, "leads": ["a"], "leadsBefore": ["a"] }, "refused": "unknown" },
+    { "why": "not a 小組長 who is not a member", "caller": { "role": "admin" }, "members": {}, "request": { "op": "save", "group": { "id": "joy", "name": "喜樂小組", "service": "sunday" }, "leads": ["nobody"] }, "refused": "notFound" }
+  ],
+  "family": [
+    {
+      "why": "one without an account is in my family at once, one I make",
+      "caller": { "name": " 美玉 " },
+      "pendingMembers": { "kid": { "name": " 小寶 " } },
+      "request": { "op": "add", "id": "kid" },
+      "after": { "households": { "new": { "people": ["me", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": { "me": "美玉", "kid": "小寶" } } } }
+    },
+    {
+      "why": "one with an account is asked",
+      "caller": { "name": "美玉" },
+      "members": { "dad": { "name": "大衛" } },
+      "households": { "h1": { "people": ["me", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": { "me": "美玉", "kid": "小寶" } } },
+      "request": { "op": "add", "id": "dad" },
+      "after": { "households": { "h1": { "people": ["me", "kid"], "noAccount": ["kid"], "invited": ["dad"], "invitedBy": { "dad": "me" }, "names": { "me": "美玉", "kid": "小寶", "dad": "大衛" } } } }
+    },
+    { "why": "one in or asked already: nothing changes", "caller": { "name": "美玉" }, "members": { "dad": { "name": "大衛" } }, "households": { "h1": { "people": ["me", "kid"], "noAccount": ["kid"], "invited": ["dad"], "invitedBy": { "dad": "me" }, "names": {} } }, "request": { "op": "add", "id": "dad" }, "after": { "households": { "h1": { "people": ["me", "kid"], "noAccount": ["kid"], "invited": ["dad"], "invitedBy": { "dad": "me" }, "names": {} } } } },
+    { "why": "not myself", "caller": { "name": "美玉" }, "request": { "op": "add", "id": "me" }, "refused": "unknown" },
+    { "why": "not someone the church does not have", "caller": { "name": "美玉" }, "request": { "op": "add", "id": "nobody" }, "refused": "notFound" },
+    {
+      "why": "yes: I join, and the family I had with me",
+      "caller": { "name": "大衛" },
+      "households": {
+        "h1": { "people": ["mei", "kid"], "noAccount": ["kid"], "invited": ["me"], "invitedBy": { "me": "mei" }, "names": { "mei": "美玉", "kid": "小寶", "me": "大衛" } },
+        "h2": { "people": ["me", "son"], "noAccount": ["son"], "invited": ["mom"], "invitedBy": { "mom": "me" }, "names": { "me": "大衛", "son": "小明", "mom": "媽" } }
+      },
+      "request": { "op": "answer", "householdId": "h1", "yes": true },
+      "after": { "households": { "h1": { "people": ["mei", "kid", "me", "son"], "noAccount": ["kid", "son"], "invited": ["mom"], "invitedBy": { "mom": "me" }, "names": { "me": "大衛", "son": "小明", "mom": "媽", "mei": "美玉", "kid": "小寶" } } } }
+    },
+    {
+      "why": "in two families already, I join only the one asking",
+      "caller": { "name": "小明" },
+      "households": {
+        "h1": { "people": ["mei"], "noAccount": [], "invited": ["me"], "invitedBy": { "me": "mei" }, "names": { "mei": "美玉", "me": "小明" } },
+        "h2": { "people": ["me", "dad"], "noAccount": [], "invited": [], "invitedBy": {}, "names": {} },
+        "h3": { "people": ["me", "mom"], "noAccount": [], "invited": [], "invitedBy": {}, "names": {} }
+      },
+      "request": { "op": "answer", "householdId": "h1", "yes": true },
+      "after": { "households": {
+        "h1": { "people": ["mei", "me"], "noAccount": [], "invited": [], "invitedBy": {}, "names": { "mei": "美玉", "me": "小明" } },
+        "h2": { "people": ["me", "dad"], "noAccount": [], "invited": [], "invitedBy": {}, "names": {} },
+        "h3": { "people": ["me", "mom"], "noAccount": [], "invited": [], "invitedBy": {}, "names": {} }
+      } }
+    },
+    {
+      "why": "no: I am not asked any more; what is left of it is no family",
+      "caller": { "name": "大衛" },
+      "households": { "h1": { "people": ["mei"], "noAccount": [], "invited": ["me"], "invitedBy": { "me": "mei" }, "names": { "mei": "美玉", "me": "大衛" } } },
+      "request": { "op": "answer", "householdId": "h1", "yes": false },
+      "after": { "households": {} }
+    },
+    { "why": "not a family not asking me", "caller": { "name": "大衛" }, "households": { "h1": { "people": ["mei", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": {} } }, "request": { "op": "answer", "householdId": "h1", "yes": true }, "refused": "notFound" },
+    {
+      "why": "移出 takes them out, and the asks they made",
+      "caller": { "name": "美玉" },
+      "households": { "h1": { "people": ["me", "dad", "kid"], "noAccount": ["kid"], "invited": ["mom"], "invitedBy": { "mom": "dad" }, "names": { "me": "美玉", "dad": "大衛", "kid": "小寶", "mom": "媽" } } },
+      "request": { "op": "remove", "id": "dad" },
+      "after": { "households": { "h1": { "people": ["me", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": { "me": "美玉", "kid": "小寶" } } } }
+    },
+    {
+      "why": "an admin takes someone out of a household",
+      "caller": { "role": "admin", "name": "牧師" },
+      "households": { "h1": { "people": ["mei", "dad", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": { "mei": "美玉", "dad": "大衛", "kid": "小寶" } } },
+      "request": { "op": "removeFrom", "householdId": "h1", "id": "dad" },
+      "after": { "households": { "h1": { "people": ["mei", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": { "mei": "美玉", "kid": "小寶" } } } }
+    },
+    { "why": "not someone not in it", "caller": { "role": "admin", "name": "牧師" }, "households": { "h1": { "people": ["mei", "kid"], "noAccount": ["kid"], "invited": ["dad"], "invitedBy": { "dad": "mei" }, "names": {} } }, "request": { "op": "removeFrom", "householdId": "h1", "id": "dad" }, "refused": "notFound" },
+    { "why": "only an admin", "caller": { "name": "美玉" }, "households": { "h1": { "people": ["mei", "kid"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": {} } }, "request": { "op": "removeFrom", "householdId": "h1", "id": "kid" }, "refused": "permissionDenied" }
+  ],
+  "heardBy": [
+    {
+      "why": "one without an account is heard of by those with an account in their families, sorted",
+      "households": {
+        "h1": { "people": ["mei", "kid", "dad"], "noAccount": ["kid"], "invited": [], "invitedBy": {}, "names": {} },
+        "h2": { "people": ["zed", "kid", "baby"], "noAccount": ["kid", "baby"], "invited": [], "invitedBy": {}, "names": {} }
+      },
+      "pendingMembers": ["kid", "baby", "alone"],
+      "heardBy": { "kid": ["dad", "mei", "zed"], "baby": ["zed"], "alone": [] }
+    }
+  ],
+  "askCover": [
+    {
+      "why": "請人代 asks everyone else on the duty's list who is free that day, not on it already",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "unavailable": { "x": [{ "from": "2026-11-01", "to": "2026-11-30" }] },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴" },
+      "after": {
+        "request": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "passed": [], "asked": ["mei", "hao"] }
+      }
+    },
+    {
+      "why": "with none free, none asked",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "unavailable": { "mei": [{ "from": "2026-11-08", "to": "2026-11-08" }], "hao": [{ "from": "2026-11-01", "to": "2026-11-30" }], "x": [{ "from": "2026-11-08", "to": "2026-11-09" }] },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴" },
+      "after": {
+        "request": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "passed": [], "asked": [] }
+      }
+    },
+    {
+      "why": "找一位同工代 asks that one person",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "hao" },
+      "after": {
+        "request": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "passed": [], "asked": ["hao"], "to": "hao", "toName": "陳志豪" }
+      }
+    },
+    {
+      "why": "not one who marked the day as one they cannot serve, and says so",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "unavailable": { "mei": [{ "from": "2026-11-08", "to": "2026-11-08" }] },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "mei" },
+      "refused": "unknown",
+      "detail": "away"
+    },
+    {
+      "why": "not one off the duty's list",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "lin" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not one with no name, who could not be said in a push",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "x" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not for a day gone by",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askCover", "dateKey": "2026-10-25", "duty": "司琴" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not for a duty they are not on",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "招待" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not while one of theirs for it is open",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "asked": ["mei"], "passed": [] }
+      },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴" },
+      "refused": "unknown"
+    },
+    {
+      "why": "whom they ask is looked at before one open already",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "asked": ["mei"], "passed": [] }
+      },
+      "unavailable": { "mei": [{ "from": "2026-11-08", "to": "2026-11-08" }] },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "mei" },
+      "refused": "unknown",
+      "detail": "away"
+    }
+  ],
+  "askSwap": [
+    {
+      "why": "交換 asks the one on the other day",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15" },
+      "after": {
+        "request": { "kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "to": "hao", "toName": "陳志豪", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday" }
+      }
+    },
+    {
+      "why": "not one not on it that day",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "mei", "withDateKey": "2026-11-15" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not one on theirs already",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明", "陳志豪"], "uids": { "王小明": "me", "陳志豪": "hao" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪"], "uids": { "陳志豪": "hao" } }]
+      },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15" },
+      "refused": "unknown"
+    },
+    {
+      "why": "not one without an account, who could never answer",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "p1", "withDateKey": "2026-11-15" },
+      "refused": "notFound"
+    },
+    {
+      "why": "not while one of theirs for it is open",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "asked": ["mei"], "passed": [] }
+      },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15" },
+      "refused": "unknown"
+    },
+    {
+      "why": "whom they ask is looked at before one open already",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "asked": ["mei"], "passed": [] }
+      },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "p1", "withDateKey": "2026-11-15" },
+      "refused": "notFound"
+    }
+  ],
+  "answerSwap": [
+    {
+      "why": "我來: they serve that day where who asked was",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "after": { "request": { "status": "taken", "taker": "me", "takerName": "李美玉" }, "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] } }
+    },
+    {
+      "why": "請人代's 不方便 leaves it to the others",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": false },
+      "after": { "request": { "status": "open", "passed": ["me"] }, "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }] } }
+    },
+    {
+      "why": "找一位同工代's 不方便 ends it",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [], "to": "me", "toName": "李美玉" }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": false },
+      "after": { "request": { "status": "declined" } }
+    },
+    {
+      "why": "交換 accepted: each serves the other's day",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": [], "passed": [], "to": "me", "toName": "李美玉", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday" }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "after": {
+        "request": { "status": "taken", "taker": "me", "takerName": "李美玉" },
+        "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }] }
+      }
+    },
+    {
+      "why": "交換's 不方便 ends it",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": [], "passed": [], "to": "me", "toName": "李美玉", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday" }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": false },
+      "after": { "request": { "status": "declined" }, "rosters": { "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] } }
+    },
+    {
+      "why": "not by one not asked",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["wang"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not once it is not open",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": false },
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "not once who asked is off the day: it is void",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": {} }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "not by one who marked the day as one they cannot serve",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [] }
+      },
+      "unavailable": { "me": [{ "from": "2026-11-01", "to": "2026-11-08" }] },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "refused": "unknown"
+    },
+    {
+      "why": "not by one no longer on the duty's list",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["招待"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "refused": "unknown"
+    },
+    {
+      "why": "not when one of their name is on it already",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明", "李美玉"], "uids": { "王大明": "wang" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [] }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "refused": "unknown"
     }
   ]
 }

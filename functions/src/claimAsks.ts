@@ -31,17 +31,38 @@ export async function claimCandidates(deps: Deps, caller: Caller | null, data: u
   const groupName = new Map(groups.docs.map((g) => [g.id, String(g.get('name') ?? '')]));
   const candidates: { pendingId: string; name: string; smallGroups: string[]; serves: Serve[] }[] = [];
   for (const p of pending.docs) {
-    const name = String(p.get('name') ?? '').trim();
-    if (!name) continue;
-    const named = ((p.get('zones') as { smallGroups?: unknown }[] | undefined) ?? [])
-      .flatMap((z) => (Array.isArray(z?.smallGroups) ? z.smallGroups : []))
-      .filter((n): n is string => typeof n === 'string');
-    const byId = ((p.get('smallGroups') as unknown[] | undefined) ?? [])
-      .map((g) => (typeof g === 'string' ? groupName.get(g) : undefined))
-      .filter((n): n is string => !!n);
-    candidates.push({ pendingId: p.id, name, smallGroups: [...new Set([...byId, ...named])], serves: await servesOf(deps, church, p, ahead) });
+    const candidate = candidateOf(p.data(), groupName);
+    if (candidate) candidates.push({ pendingId: p.id, ...candidate, serves: await servesOf(deps, church, p, ahead) });
   }
   return { candidates };
+}
+
+/**
+ * How claimCandidates shows pending member [p], the church's 小組 named
+ * by ID in [groupName]: its name, and the 小組 it is in, by ID then by
+ * the names its zones kept; null for one with no name.
+ */
+export function candidateOf(p: Record<string, unknown>, groupName: Map<string, string>) {
+  const name = String(p.name ?? '').trim();
+  if (!name) return null;
+  const named = ((p.zones as { smallGroups?: unknown }[] | undefined) ?? [])
+    .flatMap((z) => (Array.isArray(z?.smallGroups) ? z.smallGroups : []))
+    .filter((n): n is string => typeof n === 'string');
+  const byId = ((p.smallGroups as unknown[] | undefined) ?? [])
+    .map((g) => (typeof g === 'string' ? groupName.get(g) : undefined))
+    .filter((n): n is string => !!n);
+  return { name, smallGroups: [...new Set([...byId, ...named])] };
+}
+
+/**
+ * What askClaim writes for [me] (their uid and member doc) saying they are
+ * pending member [pendingId] (null: taking it back), read as [pending]
+ * (null: none): their ask, null to delete it, or the reason refused (thrown).
+ */
+export function askWrite(me: { uid: string; doc: Record<string, unknown> }, pendingId: string | null, pending: Record<string, unknown> | null) {
+  if (pendingId === null) return null;
+  if (!pending) fail('not-found', 'notFound');
+  return { uid: me.uid, name: String(me.doc.name ?? ''), pendingId, pendingName: String(pending.name ?? '') };
 }
 
 /**
@@ -60,11 +81,10 @@ export async function askClaim(deps: Deps & PushDeps, caller: Caller | null, dat
   }
   const pid = id(input.pendingId);
   const pending = await deps.db.doc(`churches/${cid}/pendingMembers/${pid}`).get();
-  if (!pending.exists) fail('not-found', 'notFound');
-  const name = String(member.get('name') ?? '');
-  const pendingName = String(pending.get('name') ?? '');
+  const ask = askWrite({ uid: member.id, doc: member.data()! }, pid, pending.data() ?? null)!;
+  const { name, pendingName } = ask;
   const before = await ref.get();
-  await ref.set({ uid: member.id, name, pendingId: pid, pendingName, at: serverTime() });
+  await ref.set({ ...ask, at: serverTime() });
   if (before.get('pendingId') !== pid) {
     const admins = (await adminUids(deps.db, cid)).filter((u) => u !== member.id);
     await notifyMembers(deps, cid, admins, 'memberJoined', (w) => ({

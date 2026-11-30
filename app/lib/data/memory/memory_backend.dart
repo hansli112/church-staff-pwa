@@ -574,6 +574,10 @@ void _settlePending(MemoryBackend b, String cid, String pid, String uid) {
   }
 }
 
+/// A person's name as a member doc keeps it: personName in
+/// functions/src/limits.ts.
+String _personName(String? name) => cutText(name ?? '', TextLimits.profileName);
+
 /// [value] trimmed, if it is 1 to [max] characters; what `text()` in
 /// functions/src/common.ts takes.
 String _text(String value, int max) {

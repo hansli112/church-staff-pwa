@@ -6,7 +6,10 @@ import 'package:martha/core/languages.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/family.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/swap.dart';
 
 /// The rows functions/test/callables.test.ts runs too: the memory backend
 /// decides each callable as the functions do.
@@ -74,20 +77,26 @@ void _expectAfter(Map<String, dynamic> doc, Map<String, dynamic> after, String w
   );
 }
 
-/// Runs [call] for row [r]: refused for the reason it says, or [after]
-/// written, as [written] reads it.
+/// Runs [call] for row [r]: refused for the reason it says (and its
+/// `detail`, when it names one), or [after] written, as [written] reads
+/// it, compared field by field unless by [compare].
 Future<void> _check(
   Map<String, dynamic> r,
   Future<void> Function() call,
-  Map<String, dynamic> Function() written,
-) async {
+  Map<String, dynamic> Function() written, {
+  void Function(Map<String, dynamic> written, Map<String, dynamic> want)? compare,
+}) async {
   final refused = r['refused'] as String?;
   if (refused != null) {
-    await expectLater(call(), throwsA(isA<CloudException>().having((e) => e.code.name, 'reason', refused)));
+    var refusal = isA<CloudException>().having((e) => e.code.name, 'reason', refused);
+    if (r['detail'] case final String detail) refusal = refusal.having((e) => e.reason?.name, 'detail', detail);
+    await expectLater(call(), throwsA(refusal));
     return;
   }
   await call();
-  _expectAfter(written(), _doc(r['after'])!, r['why'] as String);
+  final want = _doc(r['after'])!;
+  if (compare != null) return compare(written(), want);
+  _expectAfter(written(), want, r['why'] as String);
 }
 
 /// Them as written: the member, else the pending member.
@@ -95,6 +104,35 @@ Map<String, dynamic> _them(MemoryBackend b) => switch (b.members[_cid]!['them'])
   final m? => _memberFields(m),
   null => _pendingFields(b.pendingMembers[_cid]!['them']!),
 };
+
+/// Everyone else named in row [r]'s `names`: members m0…, pending p0….
+void _addNames(MemoryBackend b, Map<String, dynamic> r) {
+  final names = _doc(r['names']) ?? const {};
+  for (final (i, n) in (names['members'] as List? ?? const []).cast<String>().indexed) {
+    b.addMember(_cid, Member(uid: 'm$i', name: n));
+  }
+  for (final (i, n) in (names['pending'] as List? ?? const []).cast<String>().indexed) {
+    b.addPending(_cid, PendingMember(id: 'p$i', name: n));
+  }
+}
+
+/// Row [r]'s `pendingMembers`, by ID.
+void _addPending(MemoryBackend b, Map<String, dynamic> r) {
+  for (final MapEntry(:key, :value) in (_doc(r['pendingMembers']) ?? const {}).entries) {
+    b.addPending(_cid, pendingMemberFromJson(key, Map<String, dynamic>.from(value as Map)));
+  }
+}
+
+/// Row [r]'s `households`, by ID.
+void _addHouseholds(MemoryBackend b, Map<String, dynamic> r) {
+  b.households[_cid] = {
+    for (final MapEntry(:key, :value) in (_doc(r['households']) ?? const {}).entries)
+      key: householdFromJson(key, Map<String, dynamic>.from(value as Map)),
+  };
+}
+
+/// The first day of month [key] (`YYYY-MM`).
+Day _month(Object? key) => Day.parse('$key-01');
 
 void main() {
   group('setGroupMember', () {
@@ -144,13 +182,7 @@ void main() {
     for (final r in _rows('addByName')) {
       test(r['why'] as String, () async {
         final b = _church(r);
-        final names = _doc(r['names']) ?? const {};
-        for (final (i, n) in (names['members'] as List? ?? const []).cast<String>().indexed) {
-          b.addMember(_cid, Member(uid: 'm$i', name: n));
-        }
-        for (final (i, n) in (names['pending'] as List? ?? const []).cast<String>().indexed) {
-          b.addPending(_cid, PendingMember(id: 'p$i', name: n));
-        }
+        _addNames(b, r);
         final ask = r['request'] as Map<String, dynamic>;
         var id = '';
         await _check(
@@ -187,4 +219,405 @@ void main() {
       });
     }
   });
+
+  group('renamePending', () {
+    for (final r in _rows('renamePending')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        _addNames(b, r);
+        final name = (r['request'] as Map)['name'] as String;
+        await _check(r, () => b.church(_cid).run(RenamePending('them', name)), () => _them(b));
+      });
+    }
+  });
+
+  group('renameMember', () {
+    for (final r in _rows('renameMember')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        _addNames(b, r);
+        final name = (r['request'] as Map)['name'] as String;
+        await _check(r, () => b.church(_cid).run(RenameMember('them', name)), () => _them(b));
+      });
+    }
+  });
+
+  group('claimCandidates', () {
+    for (final r in _rows('claimCandidates')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        _addPending(b, r);
+        final candidates = await b.church(_cid).claims.candidates();
+        expect([
+          for (final c in candidates) {'pendingId': c.pendingId, 'name': c.name, 'smallGroups': c.smallGroups},
+        ], r['candidates']);
+      });
+    }
+  });
+
+  group('askClaim', () {
+    for (final r in _rows('askClaim')) {
+      test(r['why'] as String, () async {
+        final b = _church(r, pendingId: 'old');
+        if (_doc(r['ask']) case final ask?) {
+          (b.claimAsks[_cid] ??= {})['me'] = ClaimAsk(
+            uid: 'me',
+            name: b.members[_cid]!['me']!.name,
+            pendingId: ask['pendingId'] as String,
+            pendingName: ask['pendingName'] as String,
+          );
+        }
+        final pendingId = (r['request'] as Map)['pendingId'] as String?;
+        await _check(r, () => b.church(_cid).run(AskClaim(pendingId)), () {
+          final ask = b.claimAsks[_cid]?['me'];
+          return {
+            'ask': ask == null
+                ? null
+                : {'uid': ask.uid, 'name': ask.name, 'pendingId': ask.pendingId, 'pendingName': ask.pendingName},
+          };
+        });
+      });
+    }
+  });
+
+  group('redeemInvite', () {
+    for (final r in _rows('redeemInvite')) {
+      test(r['why'] as String, () async {
+        final b = _church(r, signIn: false);
+        b.invites['JOIN'] = Invite(
+          code: 'JOIN',
+          churchId: _cid,
+          churchName: '恩典堂',
+          expiresAt: DateTime.utc(2027),
+          zoneTypes: [...((r['invite'] as Map)['zoneTypes'] as List).cast<String>()],
+        );
+        if (r['profileName'] case final String name) b.users['me'] = UserProfile(uid: 'me', name: name);
+        b.auth.signInAs('me@example.com', uid: 'me', name: r['accountName'] as String);
+        await _check(r, () => b.cloud.redeemInvite('JOIN'), () => _memberFields(b.members[_cid]!['me']!));
+      });
+    }
+  });
+
+  group('answerJoinRequest', () {
+    for (final r in _rows('answerJoinRequest')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        if (r['closed'] == true) b.churches[_cid] = b.churches[_cid]!.copyWith(takesJoinRequests: false);
+        final now = b.clock();
+        if (_doc(r['request']) case final ask?) {
+          (b.joinRequests[_cid] ??= {})['them'] = JoinRequest(
+            uid: 'them',
+            name: ask['name'] as String,
+            email: ask['email'] as String,
+            createdAt: now.subtract(const Duration(hours: 1)),
+            rejectedAt: ask['rejected'] == true ? now : null,
+          );
+        }
+        await _check(
+          r,
+          () => b.church(_cid).run(AnswerJoinRequest('them', allow: r['allow'] as bool)),
+          () => {
+            'member': switch (b.members[_cid]!['them']) {
+              final m? => _memberFields(m),
+              null => null,
+            },
+            'request': b.joinRequests[_cid]?['them']?.stateAt(now)?.name,
+          },
+          compare: (written, want) {
+            expect(written['request'], want['request'], reason: 'request');
+            if (_doc(want['member']) case final member?) {
+              _expectAfter(_doc(written['member'])!, member, 'member');
+            } else {
+              expect(written['member'], isNull, reason: 'member');
+            }
+          },
+        );
+      });
+    }
+  });
+
+  group('saveUnavailable', () {
+    for (final r in _rows('saveUnavailable')) {
+      test(r['why'] as String, () async {
+        final b = _church({...r, 'caller': r['caller'] ?? <String, dynamic>{}});
+        final days = UnavailableDays([
+          for (final s in (r['spans'] as List).cast<Map<String, dynamic>>())
+            UnavailableSpan(Day.parse(s['from'] as String), Day.parse(s['to'] as String), note: s['note'] as String),
+        ]);
+        await _check(
+          r,
+          () => b.church(_cid).run(SaveUnavailable(days)),
+          () => {
+            'spans': [
+              for (final s in b.unavailable[_cid]?['me']?.spans ?? const <UnavailableSpan>[])
+                {'from': s.from.key, 'to': s.to.key, 'note': s.note},
+            ],
+          },
+        );
+      });
+    }
+  });
+
+  group('sendUnavailable', () {
+    for (final r in _rows('sendUnavailable')) {
+      test(r['why'] as String, () async {
+        final b = _church({...r, 'caller': r['caller'] ?? <String, dynamic>{}});
+        if (_doc(r['asked']) case final asked?) {
+          (b.unavailableAsked[_cid] ??= {})['me'] = (
+            at: b.clock(),
+            from: _month(asked['from']),
+            to: _month(asked['to']),
+          );
+        }
+        if (r['sentThrough'] case final String through) {
+          (b.unavailableSentThrough[_cid] ??= {})['me'] = _month(through);
+        }
+        await _check(
+          r,
+          () => b.church(_cid).run(const SendUnavailable()),
+          () => {'sentThrough': b.unavailableSentThrough[_cid]?['me']?.key.substring(0, 7)},
+        );
+      });
+    }
+  });
+
+  group('askUnavailable', () {
+    for (final r in _rows('askUnavailable')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        for (final MapEntry(:key, :value) in (r['members'] as Map<String, dynamic>).entries) {
+          b.addMember(_cid, memberFromJson(key, {'name': key, ...Map<String, dynamic>.from(value as Map)}));
+        }
+        for (final MapEntry(:key, :value) in (_doc(r['theirs']) ?? const {}).entries) {
+          final theirs = Map<String, dynamic>.from(value as Map);
+          if (_doc(theirs['asked']) case final asked?) {
+            (b.unavailableAsked[_cid] ??= {})[key] = (
+              at: b.clock(),
+              from: _month(asked['from']),
+              to: _month(asked['to']),
+            );
+          }
+          if (theirs['sentThrough'] case final String through) {
+            (b.unavailableSentThrough[_cid] ??= {})[key] = _month(through);
+          }
+        }
+        final ask = r['request'] as Map<String, dynamic>;
+        var people = 0;
+        await _check(
+          r,
+          () async => people = await b
+              .church(_cid)
+              .run(AskUnavailable(ask['service'] as String, from: _month(ask['from']), to: _month(ask['to']))),
+          () => {
+            'people': people,
+            'asked': {
+              for (final MapEntry(:key, :value) in (b.unavailableAsked[_cid] ?? const {}).entries)
+                key: {'from': value.from.key.substring(0, 7), 'to': value.to.key.substring(0, 7)},
+            },
+          },
+        );
+      });
+    }
+  });
+
+  group('editSmallGroup', () {
+    for (final r in _rows('editSmallGroup')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        for (final MapEntry(:key, :value) in (_doc(r['members']) ?? const {}).entries) {
+          b.addMember(_cid, memberFromJson(key, Map<String, dynamic>.from(value as Map)));
+        }
+        _addPending(b, r);
+        final ask = r['request'] as Map<String, dynamic>;
+        final group = _doc(ask['group']);
+        var id = (ask['id'] ?? group?['id'] ?? '') as String;
+        final isNew = id.isEmpty;
+        final church = b.church(_cid);
+        await _check(
+          r,
+          () async {
+            if (ask['op'] == 'delete') return church.run(DeleteSmallGroup(id));
+            final before = _doc(ask['before']);
+            id = await church.saveSmallGroup(
+              smallGroupFromJson(id, group!),
+              before: before == null ? null : smallGroupFromJson(id, before),
+              leads: (ask['leads'] as List?)?.cast<String>(),
+              leadsBefore: (ask['leadsBefore'] as List?)?.cast<String>(),
+            );
+          },
+          () {
+            final written = jsonEncode({
+              'group': switch (b.smallGroups[_cid]![id]) {
+                final g? => smallGroupToJson(g),
+                null => null,
+              },
+              'members': {for (final m in b.members[_cid]!.values) m.uid: _memberFields(m)},
+              'pendingMembers': {
+                for (final p in (b.pendingMembers[_cid] ?? const <String, PendingMember>{}).values)
+                  p.id: _pendingFields(p),
+              },
+            });
+            // A new one's ID is the table's "new".
+            return jsonDecode(isNew ? written.replaceAll('"$id"', '"new"') : written) as Map<String, dynamic>;
+          },
+          compare: (written, want) {
+            if (_doc(want['group']) case final group?) {
+              _expectAfter(_doc(written['group'])!, group, 'group');
+            } else {
+              expect(written['group'], isNull, reason: 'group');
+            }
+            for (final side in ['members', 'pendingMembers']) {
+              for (final MapEntry(:key, :value) in (_doc(want[side]) ?? const {}).entries) {
+                _expectAfter(_doc((written[side] as Map)[key])!, _doc(value)!, '$side $key');
+              }
+            }
+          },
+        );
+      });
+    }
+  });
+
+  group('family', () {
+    for (final r in _rows('family')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        for (final MapEntry(:key, :value) in (_doc(r['members']) ?? const {}).entries) {
+          b.addMember(_cid, memberFromJson(key, Map<String, dynamic>.from(value as Map)));
+        }
+        _addPending(b, r);
+        _addHouseholds(b, r);
+        final ask = r['request'] as Map<String, dynamic>;
+        final ChurchCall<void> call = switch (ask['op']) {
+          'add' => AddFamily(ask['id'] as String),
+          'answer' => AnswerFamily(ask['householdId'] as String, yes: ask['yes'] as bool),
+          'remove' => RemoveFamily(ask['id'] as String),
+          _ => RemoveFromHousehold(ask['householdId'] as String, ask['id'] as String),
+        };
+        await _check(
+          r,
+          () => b.church(_cid).run(call),
+          () => {
+            'households': {
+              // A new one's ID is the table's "new".
+              for (final h in (b.households[_cid] ?? const <String, Household>{}).values)
+                h.id.startsWith('family') ? 'new' : h.id: {
+                  'people': h.people,
+                  'noAccount': h.noAccount,
+                  'invited': h.invited,
+                  'invitedBy': h.invitedBy,
+                  'names': h.names,
+                },
+            },
+          },
+          compare: (written, want) => expect(jsonDecode(jsonEncode(written)), want),
+        );
+      });
+    }
+  });
+
+  group('heardBy', () {
+    for (final r in _rows('heardBy')) {
+      test(r['why'] as String, () async {
+        final b = _church({
+          ...r,
+          'caller': {'role': 'admin'},
+        });
+        for (final id in (r['pendingMembers'] as List).cast<String>()) {
+          b.addPending(_cid, PendingMember(id: id, name: id));
+        }
+        _addHouseholds(b, r);
+        final pending = await b.church(_cid).pendingMembers().first;
+        expect({
+          for (final p in pending) p.id: [...p.heardBy]..sort(),
+        }, r['heardBy']);
+      });
+    }
+  });
+
+  for (final name in ['askCover', 'askSwap', 'answerSwap']) {
+    group(name, () {
+      for (final r in _rows(name)) {
+        test(r['why'] as String, () async {
+          final b = _swapChurch(r);
+          final ask = r['request'] as Map<String, dynamic>;
+          Roster day(String dateKey) =>
+              b.rosters[_cid]!['${dateKey}_sunday'] ??
+              rosterFromJson({'type': 'sunday', 'dateKey': dateKey, 'duties': <Object>[]})!;
+          final church = b.church(_cid);
+          var id = ask['id'] as String? ?? '';
+          await _check(
+            r,
+            () async {
+              await switch (ask['op']) {
+                'askCover' => church.run(
+                  AskCover(day(ask['dateKey'] as String), ask['duty'] as String, to: ask['to'] as String?),
+                ),
+                'askSwap' => church.run(
+                  AskSwap(
+                    day(ask['dateKey'] as String),
+                    ask['duty'] as String,
+                    day(ask['withDateKey'] as String),
+                    ask['with'] as String,
+                  ),
+                ),
+                _ => church.run(AnswerSwap(id, yes: ask['yes'] as bool)),
+              };
+              if (id.isEmpty) id = b.swapRequests[_cid]!.keys.last;
+            },
+            () => {
+              'request': _swapFields(b.swapRequests[_cid]![id]!),
+              'rosters': {
+                for (final MapEntry(:key, :value) in b.rosters[_cid]!.entries) key: rosterToJson(value)['duties'],
+              },
+            },
+            compare: (written, want) {
+              _expectAfter(_doc(written['request'])!, _doc(want['request'])!, 'request');
+              for (final MapEntry(:key, :value) in (_doc(want['rosters']) ?? const {}).entries) {
+                expect(jsonDecode(jsonEncode((written['rosters'] as Map)[key])), value, reason: key);
+              }
+            },
+          );
+        });
+      }
+    });
+  }
 }
+
+/// A church as a swap row [r] has it: its members, rosters (of `sunday`,
+/// by ID), 不能服事的日子 and requests.
+MemoryBackend _swapChurch(Map<String, dynamic> r) {
+  final b = _church(r);
+  for (final MapEntry(:key, :value) in (_doc(r['members']) ?? const {}).entries) {
+    b.addMember(_cid, memberFromJson(key, Map<String, dynamic>.from(value as Map)));
+  }
+  for (final MapEntry(:key, :value) in (_doc(r['rosters']) ?? const {}).entries) {
+    b.rosters[_cid]![key] = rosterFromJson({'type': 'sunday', 'dateKey': key.split('_').first, 'duties': value})!;
+  }
+  for (final MapEntry(:key, :value) in (_doc(r['unavailable']) ?? const {}).entries) {
+    (b.unavailable[_cid] ??= {})[key] = unavailableDaysFromJson({'spans': value});
+  }
+  for (final MapEntry(:key, :value) in (_doc(r['requests']) ?? const {}).entries) {
+    (b.swapRequests[_cid] ??= {})[key] = swapRequestFromJson(key, Map<String, dynamic>.from(value as Map))!;
+  }
+  return b;
+}
+
+/// Request [r] as swapRequests/{id} has it.
+Map<String, dynamic> _swapFields(SwapRequest r) => {
+  'kind': r.kind.name,
+  'serviceId': r.serviceId,
+  'dateKey': r.day.key,
+  'rosterId': r.rosterId,
+  'duty': r.duty,
+  'from': r.from,
+  'fromName': r.fromName,
+  'status': r.status.name,
+  'asked': r.asked,
+  'passed': r.passed,
+  'to': r.to,
+  'toName': r.toName,
+  'toDateKey': r.toDay?.key,
+  'toRosterId': r.toRosterId,
+  'taker': r.taker,
+  'takerName': r.takerName,
+};

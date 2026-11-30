@@ -109,29 +109,34 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
       || typeof from !== 'string' || !MONTH.test(from) || typeof to !== 'string' || !MONTH.test(to) || to < from
       || Object.keys(input).some((k) => !['churchId', 'serviceId', 'from', 'to'].includes(k))) fail('invalid-argument', 'unknown');
   const { cid, church, member } = await churchAccess(deps, caller, data, { arranges: serviceId });
-  const members = await deps.db.collection(`churches/${cid}/members`).get();
-  const asked = askedToFill(
-    { ...(member.data() as MemberFields), uid: member.id },
-    serviceId,
+  const [members, settings] = await Promise.all([
+    deps.db.collection(`churches/${cid}/members`).get(),
+    deps.db.doc(`churches/${cid}/settings/services`).get(),
+  ]);
+  const me = { ...(member.data() as MemberFields), uid: member.id };
+  const asked = askedToFill(me, serviceId, members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id })));
+  const docs = asked.length ? await deps.db.getAll(...asked.map((uid) => deps.db.doc(`churches/${cid}/unavailable/${uid}`))) : [];
+  const theirs = new Map(docs.map((doc) => {
+    const [from, to] = [monthIn(doc, 'asked.from'), monthIn(doc, 'asked.to')];
+    return [doc.id, { asked: from !== null && to !== null ? { from, to } : null, sentThrough: monthIn(doc, 'sentThrough') }];
+  }));
+  const months = askWrites(
+    me,
+    (settings.get('ids') as string[] | undefined) ?? [],
     members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id })),
+    theirs,
+    { serviceId, from, to },
+    dateKeyIn(timeZoneOf(church), deps.now()).slice(0, 7),
   );
-  const theirs = asked.length ? await deps.db.getAll(...asked.map((uid) => deps.db.doc(`churches/${cid}/unavailable/${uid}`))) : [];
-  const waiting = theirs.filter((doc) => !filledThrough(monthIn(doc, 'sentThrough'), to));
-  const thisMonth = dateKeyIn(timeZoneOf(church), deps.now()).slice(0, 7);
   const at = FieldValue.serverTimestamp();
   // Whom to tell which months, by `from|to`.
   const told = new Map<string, string[]>();
   const writes: [DocumentReference, Record<string, unknown>][] = [];
-  for (const doc of waiting) {
-    const [before, beforeTo] = [monthIn(doc, 'asked.from'), monthIn(doc, 'asked.to')];
-    const months = askedMonths(
-      { from, to },
-      before !== null && beforeTo !== null ? { from: before, to: beforeTo } : null,
-      monthIn(doc, 'sentThrough'),
-      thisMonth,
-    );
-    writes.push([doc.ref, { asked: { at, ...months } }]);
-    const key = `${months.from}|${months.to}`;
+  for (const doc of docs) {
+    const m = months.get(doc.id);
+    if (!m) continue;
+    writes.push([doc.ref, { asked: { at, ...m } }]);
+    const key = `${m.from}|${m.to}`;
     told.set(key, [...(told.get(key) ?? []), doc.id]);
   }
   // A batch takes 500 writes at most.
@@ -148,7 +153,42 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
       link: '/me/unavailable',
     }));
   }
-  return { people: waiting.length };
+  return { people: months.size };
+}
+
+/** What one has sent and was asked of 不能服事的日子, as their unavailable/{uid} keeps it. */
+export interface Theirs {
+  asked: Months | null;
+  sentThrough: string | null;
+}
+
+/**
+ * What 通知同工填 and 再通知 write, as [caller] asked [ask] (`serviceId`,
+ * months `from` to `to`), the church having had services [serviceIds],
+ * its members [members], and [theirs] what each of those has sent and was
+ * asked: the months asked of each told, by uid; or the reason refused
+ * (thrown). Who arranges the service may (churchAccess `arranges`): its
+ * roster editors, and the 負責人 of a duty there.
+ */
+export function askWrites(
+  caller: MemberFields & { uid: string },
+  serviceIds: string[],
+  members: Listed[],
+  theirs: Map<string, Theirs>,
+  ask: { serviceId: string } & Months,
+  thisMonth: string,
+): Map<string, Months> {
+  if (ask.to < ask.from) fail('invalid-argument', 'unknown');
+  const powers = powersOf(caller);
+  const arranges = (serviceIds.includes(ask.serviceId) && powers.editsRosters(ask.serviceId)) || powers.ledDuties(ask.serviceId).size > 0;
+  if (!arranges) fail('permission-denied', 'permissionDenied');
+  const out = new Map<string, Months>();
+  for (const uid of askedToFill(caller, ask.serviceId, members)) {
+    const t = theirs.get(uid) ?? { asked: null, sentThrough: null };
+    if (filledThrough(t.sentThrough, ask.to)) continue;
+    out.set(uid, askedMonths({ from: ask.from, to: ask.to }, t.asked, t.sentThrough, thisMonth));
+  }
+  return out;
 }
 
 /** 通知同工填 (#91): [tellUnfilled]. */
@@ -169,10 +209,15 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
   const ref = deps.db.doc(`churches/${cid}/unavailable/${c.uid}`);
   await deps.db.runTransaction(async (tx) => {
     const theirs = await tx.get(ref);
-    const through = sentThroughOnSend(monthIn(theirs, 'asked.to'), monthIn(theirs, 'sentThrough'));
-    tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...(through ? { sentThrough: through } : {}) }, { merge: true });
+    tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...sendWrite(monthIn(theirs, 'asked.to'), monthIn(theirs, 'sentThrough')) }, { merge: true });
   });
   return {};
+}
+
+/** What 送出 writes besides when, last asked through [askedTo] and sent through [sentThrough] (null: never). */
+export function sendWrite(askedTo: string | null, sentThrough: string | null) {
+  const through = sentThroughOnSend(askedTo, sentThrough);
+  return through ? { sentThrough: through } : {};
 }
 
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -189,18 +234,27 @@ export async function saveUnavailableDays(deps: Deps, caller: Caller | null, dat
   const spans = input.spans;
   if (!Array.isArray(spans) || spans.length > LIMITS.unavailableSpans
       || Object.keys(input).some((k) => !['churchId', 'spans'].includes(k))) fail('invalid-argument', 'unknown');
-  const kept = spans.map((s) => {
+  const kept = keptSpans(spans);
+  const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
+  // Merged: what they were asked, and when they sent, stay.
+  await deps.db.doc(`churches/${cid}/unavailable/${c.uid}`).set({
+    spans: kept,
+    updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  return {};
+}
+
+/**
+ * 不能服事的日子 [spans] as kept: each `{from, to, note}`, `from` no later
+ * than `to`, the note trimmed, in order of `from`; or refused (thrown).
+ */
+export function keptSpans(spans: unknown): { from: string; to: string; note: string }[] {
+  if (!Array.isArray(spans) || spans.length > LIMITS.unavailableSpans) fail('invalid-argument', 'unknown');
+  return spans.map((s) => {
     const { from, to, note = '' } = record(s);
     if (typeof from !== 'string' || !DAY.test(from) || typeof to !== 'string' || !DAY.test(to) || to < from
         || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.unavailableNote)
         || Object.keys(record(s)).some((k) => !['from', 'to', 'note'].includes(k))) fail('invalid-argument', 'unknown');
     return { from, to, note: note.trim() };
-  });
-  const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
-  // Merged: what they were asked, and when they sent, stay.
-  await deps.db.doc(`churches/${cid}/unavailable/${c.uid}`).set({
-    spans: kept.sort((a, b) => a.from.localeCompare(b.from)),
-    updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
-  return {};
+  }).sort((a, b) => a.from.localeCompare(b.from));
 }

@@ -52,11 +52,18 @@ async function usableInvite(deps: Deps, data: unknown) {
 async function inviteZoneTypes(deps: Deps, cid: string, raw: unknown): Promise<string[]> {
   if (!Array.isArray(raw) || raw.length === 0) return [];
   const settings = await deps.db.doc(`churches/${cid}/settings/services`).get();
-  const have = new Set(
-    keptServices<{ id?: unknown }>(settings).map((s) => s?.id).filter((id): id is string => typeof id === 'string'),
-  );
-  return [...new Set(raw.filter((t): t is string => typeof t === 'string' && have.has(t)))];
+  return keptZoneTypes(raw, keptServices<{ id?: unknown }>(settings).map((s) => s?.id));
 }
+
+/** Of the services invite zoneTypes [raw] names, those of [have] (the church's service IDs), each once, in the invite's order. */
+export function keptZoneTypes(raw: unknown, have: unknown[]): string[] {
+  if (!Array.isArray(raw)) return [];
+  const kept = new Set(have.filter((id): id is string => typeof id === 'string'));
+  return [...new Set(raw.filter((t): t is string => typeof t === 'string' && kept.has(t)))];
+}
+
+/** The name one joining by invite has there: their profile's, else their account's. */
+export const joinerName = (profileName: unknown, accountName: unknown) => personName(profileName) || personName(accountName);
 
 /**
  * The church an invite is for. Open before sign-in, so the login page can say
@@ -84,7 +91,7 @@ export async function redeemInvite(deps: Deps & PushDeps, caller: Caller | null,
   const memberRef = db.doc(`churches/${invite.cid}/members/${c.uid}`);
   const profile = await db.doc(`users/${c.uid}`).get();
   const zoneTypes = await inviteZoneTypes(deps, invite.cid, invite.zoneTypes);
-  const name = personName(profile.get('name')) || personName(c.name);
+  const name = joinerName(profile.get('name'), c.name);
   if ((await memberRef.get()).exists) return { churchId: invite.cid };
   // Moved here under their email: they join as it (claim.ts).
   const took = !!c.email && c.emailVerified && (await takeWaiting(deps, invite.cid, { uid: c.uid, email: c.email, name }));

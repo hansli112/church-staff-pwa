@@ -23,7 +23,7 @@ import type { Words } from './languages.js';
  * the admins, read (firestore.rules).
  */
 
-interface Household {
+export interface Household {
   people: string[];
   noAccount: string[];
   invited: string[];
@@ -33,13 +33,16 @@ interface Household {
 
 const households = (deps: Pick<Deps, 'db'>, cid: string) => deps.db.collection(`churches/${cid}/households`);
 
-function read(doc: DocumentSnapshot): Household {
+const read = (doc: DocumentSnapshot): Household => household(doc.data() ?? {});
+
+/** A household doc's data as a [Household]. */
+export function household(d: Record<string, unknown>): Household {
   return {
-    people: strings(doc.get('people')),
-    noAccount: strings(doc.get('noAccount')),
-    invited: strings(doc.get('invited')),
-    invitedBy: { ...((doc.get('invitedBy') as Record<string, string> | undefined) ?? {}) },
-    names: { ...((doc.get('names') as Record<string, string> | undefined) ?? {}) },
+    people: strings(d.people),
+    noAccount: strings(d.noAccount),
+    invited: strings(d.invited),
+    invitedBy: { ...((d.invitedBy as Record<string, string> | undefined) ?? {}) },
+    names: { ...((d.names as Record<string, string> | undefined) ?? {}) },
   };
 }
 
@@ -74,6 +77,126 @@ const ofPerson = (tx: Transaction, deps: Pick<Deps, 'db'>, cid: string, who: str
 
 const nameOf = (d: DocumentSnapshot) => String(d.get('name') ?? '').trim();
 
+/** What a family callable writes: households set (by ID) and deleted. */
+export interface FamilyWrites {
+  set: [string, Household][];
+  delete: string[];
+}
+
+/** [h] at [id], or deleted when it is no family any more ([put]'s choice). */
+const kept = (id: string, h: Household): FamilyWrites => (lasts(h) ? { set: [[id, h]], delete: [] } : { set: [], delete: [id] });
+
+/** Writes [w] in [tx]. */
+function writeAll(tx: Transaction, deps: Pick<Deps, 'db'>, cid: string, w: FamilyWrites) {
+  for (const [id, h] of w.set) tx.set(households(deps, cid).doc(id), h);
+  for (const id of w.delete) tx.delete(households(deps, cid).doc(id));
+}
+
+/**
+ * What 加入家人 writes: [me] (uid and name) adding [who], a member called
+ * [member] or one without an account called [pending] (null: not one),
+ * [mine] the households they are in (by ID); a new one at [newId]. Null
+ * when [who] is in or asked already; or the reason refused (thrown).
+ */
+export function familyAdd(
+  me: { uid: string; name: string },
+  who: string,
+  { member, pending }: { member: string | null; pending: string | null },
+  mine: [string, Household][],
+  newId: string,
+): FamilyWrites | null {
+  if (who === me.uid) fail('invalid-argument', 'unknown');
+  if (member === null && pending === null) fail('not-found', 'notFound');
+  if (mine.some(([, h]) => [...h.people, ...h.invited].includes(who))) return null;
+  const [id, h]: [string, Household] = mine[0]
+    ? [mine[0][0], household(mine[0][1] as unknown as Record<string, unknown>)]
+    : [newId, { people: [me.uid], noAccount: [], invited: [], invitedBy: {}, names: { [me.uid]: me.name.trim() } }];
+  if (member !== null) {
+    h.invited.push(who);
+    h.invitedBy[who] = me.uid;
+    h.names[who] = member.trim();
+  } else {
+    h.people.push(who);
+    h.noAccount.push(who);
+    h.names[who] = pending!.trim();
+  }
+  return { set: [[id, h]], delete: [] };
+}
+
+/**
+ * What [me] answering [yes] to being asked into household [hid] (read as
+ * [asked]; null: none) writes, [theirs] the other households they are in:
+ * or the reason refused (thrown).
+ */
+export function familyAnswer(me: string, hid: string, asked: Household | null, theirs: [string, Household][], yes: boolean): FamilyWrites {
+  if (!asked || !asked.invited.includes(me)) fail('not-found', 'notFound');
+  const mine = theirs.length > 1 ? [] : theirs;
+  const h = household(asked as unknown as Record<string, unknown>);
+  if (!yes) return kept(hid, without(h, me));
+  const joined: Household = { ...without(h, me), names: h.names };
+  joined.people.push(me);
+  const gone: string[] = [];
+  for (const [oid, o] of mine) {
+    for (const p of o.people) if (!joined.people.includes(p)) joined.people.push(p);
+    for (const p of o.noAccount) if (!joined.noAccount.includes(p)) joined.noAccount.push(p);
+    for (const p of o.invited) {
+      if (joined.people.includes(p) || joined.invited.includes(p)) continue;
+      joined.invited.push(p);
+      joined.invitedBy[p] = o.invitedBy[p];
+    }
+    joined.names = { ...o.names, ...joined.names };
+    gone.push(oid);
+  }
+  joined.invited = joined.invited.filter((p) => !joined.people.includes(p));
+  for (const p of Object.keys(joined.invitedBy)) if (!joined.invited.includes(p)) delete joined.invitedBy[p];
+  return { set: [[hid, joined]], delete: gone };
+}
+
+/** What 移出 [who] from [mine], the caller's households, writes. */
+export function familyRemove(who: string, mine: [string, Household][]): FamilyWrites {
+  const out: FamilyWrites = { set: [], delete: [] };
+  for (const [id, h] of mine) {
+    const w = kept(id, without(h, who));
+    out.set.push(...w.set);
+    out.delete.push(...w.delete);
+  }
+  return out;
+}
+
+/** What an admin taking [who] out of household [hid] ([h]; null: none) writes; or the reason refused (thrown). */
+export function householdRemove(hid: string, h: Household | null, who: string): FamilyWrites {
+  if (!h || !h.people.includes(who)) fail('not-found', 'notFound');
+  return kept(hid, without(h, who));
+}
+
+/**
+ * Who hears of each of [ids] (同工 without an account) in [all], the
+ * church's households: those with an account in their families, sorted
+ * (pendingMembers `heardBy`, [onHouseholdWritten]).
+ */
+export function heardBy(all: Household[], ids: string[]) {
+  const families = familiesIn(all, ids);
+  return new Map(ids.map((id) => [id, [...(families.get(id)?.to ?? [])].sort()]));
+}
+
+/**
+ * The family of each of [ids] without an account in households [all]:
+ * their name (the first household's to know it), and the uids of those
+ * with an account in their households.
+ */
+export function familiesIn(all: Household[], ids: string[]) {
+  const out = new Map<string, { name: string; to: string[] }>();
+  for (const h of all) {
+    for (const kid of h.noAccount) {
+      if (!ids.includes(kid)) continue;
+      const was = out.get(kid);
+      const to = h.people.filter((p) => !h.noAccount.includes(p));
+      out.set(kid, { name: was?.name || h.names[kid] || '', to: [...new Set([...(was?.to ?? []), ...to])] });
+    }
+  }
+  return out;
+}
+
 /**
  * 加入家人: the caller adds `data.id`, anyone else in the church, to their
  * family, making one if they have none. One without an account is in at
@@ -84,27 +207,19 @@ export async function addFamily(deps: Deps & PushDeps, caller: Caller | null, da
   if (Object.keys(input).some((k) => !['churchId', 'id'].includes(k))) fail('invalid-argument', 'unknown');
   const who = id(input.id);
   const { cid, caller: c, church, member: me } = await churchAccess(deps, caller, data, 'member');
-  if (who === c.uid) fail('invalid-argument', 'unknown');
   const root = deps.db.doc(`churches/${cid}`);
   const asked = await deps.db.runTransaction(async (tx) => {
     const [member, pending] = await tx.getAll(root.collection('members').doc(who), root.collection('pendingMembers').doc(who));
-    if (!member.exists && !pending.exists) fail('not-found', 'notFound');
-    const mine = await ofPerson(tx, deps, cid, c.uid);
-    if (mine.docs.some((d) => [...read(d).people, ...read(d).invited].includes(who))) return false;
-    const ref = mine.docs[0]?.ref ?? households(deps, cid).doc();
-    const h: Household = mine.docs[0]
-      ? read(mine.docs[0])
-      : { people: [c.uid], noAccount: [], invited: [], invitedBy: {}, names: { [c.uid]: nameOf(me) } };
-    if (member.exists) {
-      h.invited.push(who);
-      h.invitedBy[who] = c.uid;
-      h.names[who] = nameOf(member);
-    } else {
-      h.people.push(who);
-      h.noAccount.push(who);
-      h.names[who] = nameOf(pending);
-    }
-    tx.set(ref, h);
+    const mine = member.exists || pending.exists ? (await ofPerson(tx, deps, cid, c.uid)).docs : [];
+    const w = familyAdd(
+      { uid: c.uid, name: String(me.get('name') ?? '') },
+      who,
+      { member: member.exists ? String(member.get('name') ?? '') : null, pending: pending.exists ? String(pending.get('name') ?? '') : null },
+      mine.map((d) => [d.id, read(d)]),
+      households(deps, cid).doc().id,
+    );
+    if (!w) return false;
+    writeAll(tx, deps, cid, w);
     return member.exists;
   });
   if (asked) {
@@ -129,30 +244,10 @@ export async function answerFamily(deps: Deps, caller: Caller | null, data: unkn
   const hid = id(input.householdId);
   const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
   await deps.db.runTransaction(async (tx) => {
-    const ref = households(deps, cid).doc(hid);
-    const doc = await tx.get(ref);
-    if (!doc.exists || !read(doc).invited.includes(c.uid)) fail('not-found', 'notFound');
-    const theirs = (await ofPerson(tx, deps, cid, c.uid)).docs.filter((d) => d.id !== hid);
-    const mine = theirs.length > 1 ? [] : theirs;
-    const h = read(doc);
-    if (!input.yes) return put(tx, ref, without(h, c.uid));
-    const joined: Household = { ...without(h, c.uid), names: h.names };
-    joined.people.push(c.uid);
-    for (const other of mine) {
-      const o = read(other);
-      for (const p of o.people) if (!joined.people.includes(p)) joined.people.push(p);
-      for (const p of o.noAccount) if (!joined.noAccount.includes(p)) joined.noAccount.push(p);
-      for (const p of o.invited) {
-        if (joined.people.includes(p) || joined.invited.includes(p)) continue;
-        joined.invited.push(p);
-        joined.invitedBy[p] = o.invitedBy[p];
-      }
-      joined.names = { ...o.names, ...joined.names };
-      tx.delete(other.ref);
-    }
-    joined.invited = joined.invited.filter((p) => !joined.people.includes(p));
-    for (const p of Object.keys(joined.invitedBy)) if (!joined.invited.includes(p)) delete joined.invitedBy[p];
-    tx.set(ref, joined);
+    const doc = await tx.get(households(deps, cid).doc(hid));
+    const asked = doc.exists ? read(doc) : null;
+    const theirs = asked?.invited.includes(c.uid) ? (await ofPerson(tx, deps, cid, c.uid)).docs.filter((d) => d.id !== hid) : [];
+    writeAll(tx, deps, cid, familyAnswer(c.uid, hid, asked, theirs.map((d) => [d.id, read(d)]), input.yes as boolean));
   });
   return {};
 }
@@ -167,7 +262,7 @@ export async function removeFamily(deps: Deps, caller: Caller | null, data: unkn
   const who = id(input.id);
   const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
   await deps.db.runTransaction(async (tx) => {
-    for (const d of (await ofPerson(tx, deps, cid, c.uid)).docs) put(tx, d.ref, without(read(d), who));
+    writeAll(tx, deps, cid, familyRemove(who, (await ofPerson(tx, deps, cid, c.uid)).docs.map((d) => [d.id, read(d)])));
   });
   return {};
 }
@@ -183,10 +278,8 @@ export async function removeFromHousehold(deps: Deps, caller: Caller | null, dat
   const hid = id(input.householdId);
   const { cid } = await churchAccess(deps, caller, data, 'admin');
   await deps.db.runTransaction(async (tx) => {
-    const ref = households(deps, cid).doc(hid);
-    const doc = await tx.get(ref);
-    if (!doc.exists || !read(doc).people.includes(who)) fail('not-found', 'notFound');
-    put(tx, ref, without(read(doc), who));
+    const doc = await tx.get(households(deps, cid).doc(hid));
+    writeAll(tx, deps, cid, householdRemove(hid, doc.exists ? read(doc) : null, who));
   });
   return {};
 }
@@ -237,25 +330,22 @@ export const repointFamily = (deps: Pick<Deps, 'db'>, cid: string, pid: string, 
 export const renameInFamilies = (deps: Pick<Deps, 'db'>, cid: string, who: string, name: string) =>
   eachHousehold(deps, cid, who, (h) => ({ ...h, names: { ...h.names, [who]: name } }));
 
+/** The households with any of [ids] in them without an account. */
+async function householdsOf(deps: Pick<Deps, 'db'>, cid: string, ids: string[]) {
+  const all: Household[] = [];
+  for (let i = 0; i < ids.length; i += 30) {
+    const q = await households(deps, cid).where('noAccount', 'array-contains-any', ids.slice(i, i + 30)).get();
+    all.push(...q.docs.map(read));
+  }
+  return all;
+}
+
 /**
  * The family of each of [ids] without an account: their name, and the uids
  * of those with an account in their households, who hear about them.
  */
 export async function familiesOf(deps: Pick<Deps, 'db'>, cid: string, ids: string[]) {
-  const out = new Map<string, { name: string; to: string[] }>();
-  for (let i = 0; i < ids.length; i += 30) {
-    const q = await households(deps, cid).where('noAccount', 'array-contains-any', ids.slice(i, i + 30)).get();
-    for (const d of q.docs) {
-      const h = read(d);
-      for (const kid of h.noAccount) {
-        if (!ids.includes(kid)) continue;
-        const was = out.get(kid);
-        const to = h.people.filter((p) => !h.noAccount.includes(p));
-        out.set(kid, { name: was?.name || h.names[kid] || '', to: [...new Set([...(was?.to ?? []), ...to])] });
-      }
-    }
-  }
-  return out;
+  return familiesIn(await householdsOf(deps, cid, ids), ids);
 }
 
 /**
@@ -274,10 +364,10 @@ export async function onHouseholdWritten(
   after: DocumentSnapshot | undefined,
 ) {
   const ids = [...new Set([...(before?.exists ? read(before).noAccount : []), ...(after?.exists ? read(after).noAccount : [])])];
-  const families = ids.length ? await familiesOf(deps, cid, ids) : new Map<string, { to: string[] }>();
+  const heard = heardBy(ids.length ? await householdsOf(deps, cid, ids) : [], ids);
   for (const pid of ids) {
     try {
-      await deps.db.doc(`churches/${cid}/pendingMembers/${pid}`).update({ heardBy: [...(families.get(pid)?.to ?? [])].sort() });
+      await deps.db.doc(`churches/${cid}/pendingMembers/${pid}`).update({ heardBy: heard.get(pid)! });
     } catch (e) {
       // gRPC NOT_FOUND: claimed, or deleted.
       if ((e as { code?: number }).code !== 5) throw e;

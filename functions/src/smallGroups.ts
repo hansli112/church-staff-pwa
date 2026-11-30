@@ -6,6 +6,7 @@ import { fail, record, strings, text, type Caller, type Deps } from './common.js
 import { weekdayOf } from './attendance.js';
 import { givenBy, identitiesOf, withIdentities, type Identity } from './identities.js';
 import { LIMITS, TEXT_LIMITS } from './limits.js';
+import type { Powers } from './powers.js';
 import { renameGroupOnRosters } from './renames.js';
 
 /**
@@ -23,8 +24,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Makes or takes away [m]'s 小組長 of [id], as [by] asked, with the projection the rules read, and writes [also] with it. */
 function setLead(tx: Transaction, m: DocumentSnapshot, id: string, lead: boolean, by: string, also: Record<string, unknown> = {}) {
-  const others = identitiesOf(m.data()!).filter((i) => !('smallGroup' in i && i.smallGroup === id));
-  tx.update(m.ref, { ...withIdentities(m.data()!, lead ? [...others, { kind: 'lead', smallGroup: id }] : others), ...givenBy(by), ...also });
+  tx.update(m.ref, { ...ledSmallGroup(m.data()!, id, lead), ...givenBy(by), ...also });
+}
+
+/** Member doc [m]'s 身分 fields as 小組長 of [id] or not. */
+export function ledSmallGroup(m: Record<string, unknown>, id: string, lead: boolean) {
+  const others = identitiesOf(m).filter((i) => !('smallGroup' in i && i.smallGroup === id));
+  return withIdentities(m, lead ? [...others, { kind: 'lead', smallGroup: id }] : others);
 }
 
 /**
@@ -50,7 +56,6 @@ export async function editSmallGroup(deps: Deps, caller: Caller | null, data: un
   const id = saving ? group.id : input.id;
   if (id !== undefined && (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id))) fail('invalid-argument', 'unknown');
   if (!saving && id === undefined) fail('invalid-argument', 'unknown');
-  const fields = saving ? smallGroupFields(group) : null;
   const uids = (v: unknown) => {
     if (v === undefined) return null;
     const list = strings(v);
@@ -61,26 +66,17 @@ export async function editSmallGroup(deps: Deps, caller: Caller | null, data: un
   };
   const leads = uids(input.leads);
   const leadsBefore = uids(input.leadsBefore);
-  const seen = saving && id !== undefined && input.before !== undefined ? smallGroupFields(record(input.before)) : null;
+  const ask: SmallGroupAsk = saving
+    ? { op: 'save', isNew: id === undefined, group, before: input.before === undefined ? undefined : record(input.before), leads, leadsBefore }
+    : { op: 'delete', isNew: false, leads, leadsBefore };
+  // As the app sends them, checked before anything is read.
+  checkedSmallGroup(ask);
 
   const root = deps.db.doc(`churches/${cid}`);
   const at = id === undefined ? root.collection('smallGroups').doc() : root.collection('smallGroups').doc(id as string);
-  let renamed = false;
+  let renamed: string | null = null;
   await deps.db.runTransaction(async (tx) => {
     const { powers, docs: [services, was] } = await accessIn(tx, deps, access, root.collection('settings').doc('services'), at);
-    if (id !== undefined && !was.exists) fail('not-found', 'notFound');
-    const before = was.exists ? (was.get('service') as string) : null;
-    const after = (fields?.service as string | undefined) ?? null;
-    // Its 小組長 set when it meets, and nothing else.
-    const scheduling = was.exists && fields !== null && leads === null
-      && fields.name === was.get('name') && fields.service === before
-      && powers.schedulesSmallGroup({ kind: 'small', id: at.id, service: before });
-    if (!scheduling && !powers.mayEditSmallGroup(before, after)) fail('permission-denied', 'permissionDenied');
-    const { order, ...stored } = was.data() ?? {};
-    if (seen && !isDeepStrictEqual(seen, stored)) fail('aborted', 'conflict');
-    if (after !== null && !((services.get('services') as { id: string }[] | undefined) ?? []).some((s) => s.id === after)) {
-      fail('invalid-argument', 'unknown');
-    }
     // Who leads it now, and who is one of it: changed with it.
     const [nowLeads, staff, staffWithout] = await Promise.all([
       tx.get(root.collection('members').where('leadSmallGroups', 'array-contains', at.id)),
@@ -88,32 +84,120 @@ export async function editSmallGroup(deps: Deps, caller: Caller | null, data: un
       // The 同工 without an account put in it too.
       saving ? null : tx.get(root.collection('pendingMembers').where('smallGroups', 'array-contains', at.id)),
     ]);
-    if (leadsBefore && !isDeepStrictEqual(new Set(leadsBefore), new Set(nowLeads.docs.map((m) => m.id)))) {
-      fail('aborted', 'conflict');
-    }
     const named = leads ? ((leads.length ? await tx.getAll(...leads.map((u) => root.collection('members').doc(u))) : []) as DocumentSnapshot[]) : [];
-    if (named.some((m) => !m.exists)) fail('not-found', 'notFound');
-
-    if (!saving) {
-      tx.delete(at);
-      const out = { smallGroups: FieldValue.arrayRemove(at.id) };
-      for (const m of nowLeads.docs) setLead(tx, m, at.id, false, access.caller.uid, out);
-      for (const m of staff!.docs) if (!nowLeads.docs.some((l) => l.id === m.id)) tx.update(m.ref, out);
-      for (const p of staffWithout!.docs) tx.update(p.ref, out);
-      return;
+    const writes = smallGroupWrite(powers, {
+      id: at.id,
+      was: was.data() ?? null,
+      services: services.data(),
+      leadsNow: nowLeads.docs.map((m) => m.id),
+      staff: staff?.docs.map((m) => m.id) ?? [],
+      staffWithout: staffWithout?.docs.map((p) => p.id) ?? [],
+      members: new Set(named.filter((m) => m.exists).map((m) => m.id)),
+    }, ask);
+    const docOf = new Map([...nowLeads.docs, ...named].map((m) => [m.id, m]));
+    const out = { smallGroups: FieldValue.arrayRemove(at.id) };
+    if (writes.group === null) tx.delete(at);
+    else {
+      tx.set(at, writes.group);
+      tx.set(root.collection('settings').doc('smallGroups'), { ids: FieldValue.arrayUnion(at.id) }, { merge: true });
     }
-    renamed = was.exists && was.get('name') !== fields!.name;
-    // Moved to another service: last there, till placed.
-    tx.set(at, order === undefined || after !== before ? fields! : { ...fields!, order });
-    tx.set(root.collection('settings').doc('smallGroups'), { ids: FieldValue.arrayUnion(at.id) }, { merge: true });
-    if (leads) {
-      for (const m of nowLeads.docs) if (!leads.includes(m.id)) setLead(tx, m, at.id, false, access.caller.uid);
-      for (const m of named) if (!nowLeads.docs.some((l) => l.id === m.id)) setLead(tx, m, at.id, true, access.caller.uid);
-    }
+    for (const l of writes.leads) setLead(tx, docOf.get(l.uid)!, at.id, l.lead, access.caller.uid, l.leave ? out : {});
+    for (const uid of writes.leave.members) tx.update(root.collection('members').doc(uid), out);
+    for (const pid of writes.leave.pending) tx.update(root.collection('pendingMembers').doc(pid), out);
+    renamed = writes.renamed;
   });
   // The days that give it a duty (服事交給小組) call it by its new name.
-  if (renamed) await renameGroupOnRosters(deps, cid, at.id, fields!.name as string);
+  if (renamed !== null) await renameGroupOnRosters(deps, cid, at.id, renamed);
   return { id: at.id };
+}
+
+/** What editSmallGroup is asked, of a 小組: saved (`group`, made over `before`) or closed, with its 小組長 `leads` (made over `leadsBefore`). */
+export interface SmallGroupAsk {
+  op: 'save' | 'delete';
+  /** Opened now: no id given. */
+  isNew: boolean;
+  group?: Record<string, unknown>;
+  before?: Record<string, unknown>;
+  leads: string[] | null;
+  leadsBefore: string[] | null;
+}
+
+/** [ask]'s 小組 and what it was made over, checked: or refused (thrown). */
+function checkedSmallGroup(ask: SmallGroupAsk) {
+  const fields = ask.op === 'save' ? smallGroupFields(ask.group!) : null;
+  const seen = ask.op === 'save' && !ask.isNew && ask.before !== undefined ? smallGroupFields(ask.before) : null;
+  return { fields, seen };
+}
+
+/** What editSmallGroup writes: the 小組 (null: deleted), who leads it now or not (and leaves it), who else leaves it, and its new name for the rosters (null: the same). */
+export interface SmallGroupWrites {
+  group: Record<string, unknown> | null;
+  leads: { uid: string; lead: boolean; leave?: boolean }[];
+  leave: { members: string[]; pending: string[] };
+  renamed: string | null;
+}
+
+/**
+ * What editSmallGroup writes for 小組 [id] as [powers] asked [ask], it
+ * being [was] (null: none yet), the church's settings/services
+ * [services], led by [leadsNow], with members [staff] and pending members
+ * [staffWithout] in it, and [members] those of the `leads` asked who are
+ * members: or the reason refused (thrown). Its fields are looked at
+ * first, then whether it is there, who may, whether it changed since
+ * (`before`), its service, whether its 小組長 changed since
+ * (`leadsBefore`), and the 小組長 asked.
+ */
+export function smallGroupWrite(
+  powers: Powers,
+  read: {
+    id: string;
+    was: Record<string, unknown> | null;
+    services: Record<string, unknown> | undefined;
+    leadsNow: string[];
+    staff: string[];
+    staffWithout: string[];
+    members: Set<string>;
+  },
+  ask: SmallGroupAsk,
+): SmallGroupWrites {
+  const { fields, seen } = checkedSmallGroup(ask);
+  const { id, was, leadsNow } = read;
+  if (!ask.isNew && !was) fail('not-found', 'notFound');
+  const before = was ? (was.service as string) : null;
+  const after = (fields?.service as string | undefined) ?? null;
+  // Its 小組長 set when it meets, and nothing else.
+  const scheduling = !!was && fields !== null && ask.leads === null
+    && fields.name === was.name && fields.service === before
+    && powers.schedulesSmallGroup({ kind: 'small', id, service: before });
+  if (!scheduling && !powers.mayEditSmallGroup(before, after)) fail('permission-denied', 'permissionDenied');
+  const { order, ...stored } = was ?? {};
+  if (seen && !isDeepStrictEqual(seen, stored)) fail('aborted', 'conflict');
+  if (after !== null && !((read.services?.services as { id: string }[] | undefined) ?? []).some((s) => s.id === after)) {
+    fail('invalid-argument', 'unknown');
+  }
+  if (ask.leadsBefore && !isDeepStrictEqual(new Set(ask.leadsBefore), new Set(leadsNow))) fail('aborted', 'conflict');
+  if (ask.leads?.some((u) => !read.members.has(u))) fail('not-found', 'notFound');
+  if (fields === null) {
+    return {
+      group: null,
+      leads: leadsNow.map((uid) => ({ uid, lead: false, leave: true })),
+      leave: { members: read.staff.filter((u) => !leadsNow.includes(u)), pending: read.staffWithout },
+      renamed: null,
+    };
+  }
+  const leads = ask.leads;
+  return {
+    // Moved to another service: last there, till placed.
+    group: order === undefined || after !== before ? fields : { ...fields, order },
+    leads: leads
+      ? [
+          ...leadsNow.filter((u) => !leads.includes(u)).map((uid) => ({ uid, lead: false })),
+          ...leads.filter((u) => !leadsNow.includes(u)).map((uid) => ({ uid, lead: true })),
+        ]
+      : [],
+    leave: { members: [], pending: [] },
+    renamed: was && was.name !== fields.name ? (fields.name as string) : null,
+  };
 }
 
 /** editSmallGroup's `order`: [input].ids, every 小組 of [input].service, in that order. */

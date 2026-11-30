@@ -43,7 +43,7 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
   });
 
   /// As functions/src/swaps.ts asker: my duty on a service's day from
-  /// today on, with no request of mine open for it.
+  /// today on.
   ({Member me, Roster saved}) _asking(Roster roster, String duty) {
     final me = _b.requireMember(churchId);
     final saved = _b.rosters[churchId]![roster.id];
@@ -51,11 +51,19 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
     if (roster.isEvent || saved == null || saved.day.isBefore(today) || !isOnDuty(saved, duty, me.uid)) {
       throw const CloudException(CloudErrorCode.unknown);
     }
+    return (me: me, saved: saved);
+  }
+
+  /// [request] kept, as asker's create in functions/src/swaps.ts: last of
+  /// all, refused while one of who asked for the same duty that day is open.
+  void _keep(SwapRequest request) {
     final open = _b.swapRequests[churchId]?.values ?? const <SwapRequest>[];
-    if (open.any((r) => r.isOpen && r.from == me.uid && r.rosterId == roster.id && r.duty == duty)) {
+    if (open.any(
+      (r) => r.isOpen && r.from == request.from && r.rosterId == request.rosterId && r.duty == request.duty,
+    )) {
       throw const CloudException(CloudErrorCode.unknown);
     }
-    return (me: me, saved: saved);
+    (_b.swapRequests[churchId] ??= {})[request.id] = request;
   }
 
   String _nameOn(Roster roster, String duty, String uid) =>
@@ -99,17 +107,19 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
         who = [to];
       }
       final id = 'swap${++_b._swapIds}';
-      (_b.swapRequests[churchId] ??= {})[id] = SwapRequest(
-        id: id,
-        kind: SwapKind.cover,
-        serviceId: saved.type,
-        day: saved.day,
-        duty: duty,
-        from: me.uid,
-        fromName: _nameOn(saved, duty, me.uid),
-        asked: who,
-        to: to,
-        toName: to == null ? null : _b.members[churchId]![to]!.name,
+      _keep(
+        SwapRequest(
+          id: id,
+          kind: SwapKind.cover,
+          serviceId: saved.type,
+          day: saved.day,
+          duty: duty,
+          from: me.uid,
+          fromName: _nameOn(saved, duty, me.uid),
+          asked: who,
+          to: to,
+          toName: to == null ? null : _b.members[churchId]![to]!.name,
+        ),
       );
       asked = who.length;
     });
@@ -141,7 +151,7 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       // As functions/src/swaps.ts askSwap: one of the 同工 without an
       // account could never answer.
       if (!_b.members[churchId]!.containsKey(uid)) throw const CloudException(CloudErrorCode.notFound);
-      (_b.swapRequests[churchId] ??= {})[id] = request;
+      _keep(request);
     });
   }
 
