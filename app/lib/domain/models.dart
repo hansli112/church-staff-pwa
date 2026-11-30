@@ -405,7 +405,10 @@ class Member {
       ],
     ),
     MinistryGroup() || GatheringGroup() => this,
-    SmallGroup(:final id) => copyWith(smallGroups: member ? {...smallGroups, id} : ({...smallGroups}..remove(id))),
+    // Their own 小組, not [smallGroups] (what one new to a service is in there).
+    SmallGroup(:final id) => copyWith(
+      smallGroups: member ? {...this.smallGroups, id} : ({...this.smallGroups}..remove(id)),
+    ),
   };
 
   /// This member as 小組長 of 小組 [id] or not, as editSmallGroup writes it;

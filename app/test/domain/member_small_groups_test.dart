@@ -85,4 +85,16 @@ void main() {
     expect(admin.identities, const [AdminIdentity(), SmallGroupLead('joy')]);
     expect(admin.isAdmin, isTrue);
   });
+
+  test('put in or taken out of a 小組 (an admin on the member page), they stay in the others', () {
+    const member = Member(uid: 'mei', name: '李美玉', smallGroups: {'joy'});
+    expect(member.inGroupAs(const SmallGroup('hope'), member: true).smallGroups, {'joy', 'hope'});
+    expect(
+      member
+          .inGroupAs(const SmallGroup('hope'), member: true)
+          .inGroupAs(const SmallGroup('joy'), member: false)
+          .smallGroups,
+      {'hope'},
+    );
+  });
 }
