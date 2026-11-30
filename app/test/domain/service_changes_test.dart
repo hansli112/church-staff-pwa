@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/service_changes.dart';
 
@@ -63,6 +64,38 @@ void main() {
 
     test('one taken off', () {
       expect(_sunday.withoutEvent('聖餐').events, const [EventTag(name: '浸禮', color: 4)]);
+    });
+  });
+
+  group('still on its rosters ahead', () {
+    final today = Day(2026, 10, 18);
+    Roster on(Day day, {String type = 'sunday', List<String> duties = const [], List<String> events = const []}) =>
+        Roster(
+          type: type,
+          day: day,
+          duties: [for (final d in duties) Duty(role: d)],
+          events: [for (final e in events) EventTag(name: e, color: 0)],
+        );
+
+    test("the duties and 特別活動 it no longer has, each once, by name; today's and before stay as they were", () {
+      final rosters = [
+        on(Day(2026, 10, 25), duties: ['司會', '音控', '接待'], events: ['聖餐', '感恩']),
+        on(Day(2026, 11, 1), duties: ['音控'], events: ['感恩']),
+        on(today, duties: ['舊項目'], events: ['舊活動']),
+        on(Day(2026, 10, 11), duties: ['更舊']),
+        on(Day(2026, 10, 25), type: 'youth', duties: ['燈光'], events: ['敬拜之夜']),
+      ];
+      final stale = staleOnRosters(_sunday, rosters, today);
+      expect(stale.duties, ['接待', '音控']);
+      expect(stale.events, ['感恩']);
+    });
+
+    test('nothing when its rosters ahead are in line', () {
+      final stale = staleOnRosters(_sunday, [
+        on(Day(2026, 10, 25), duties: ['司會', '招待'], events: ['浸禮']),
+      ], today);
+      expect(stale.duties, isEmpty);
+      expect(stale.events, isEmpty);
     });
   });
 }
