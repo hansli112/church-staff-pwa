@@ -13,6 +13,7 @@
 
 import { words, type Language } from './languages.js';
 import { personName } from './limits.js';
+import { withZones } from './staff.js';
 
 /**
  * A duty nobody has yet, written in its people: self-host's 待定 (it spoke
@@ -61,8 +62,7 @@ export function mapMember(uid: string, u: Doc, joinedAt: unknown) {
     email: typeof u.email === 'string' ? u.email : '',
     role,
     groups: strings(u.groups).filter((g) => g === 'roster-editors' || g === 'calendar-editors'),
-    zones,
-    zoneTypes: [...new Set(zones.map((z) => z.serviceType))],
+    ...withZones(zones),
     notificationPrefs: { muted },
     joinedAt,
   };

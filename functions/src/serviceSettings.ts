@@ -5,6 +5,7 @@ import { weekdayOf } from './attendance.js';
 import { fail, id, record, serverTime, type Caller, type Deps } from './common.js';
 import { givenBy, identitiesOf, renamedDuty, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
+import { withZones, zonesOf } from './staff.js';
 
 interface Service {
   id: string;
@@ -175,7 +176,7 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
       const renamed = { service: before.id, ...dutyRename };
       const renamedLead = (i: Identity) => !sameIdentity(renamedDuty(i, renamed), i);
       for (const member of [...members.docs, ...pending.docs]) {
-        const zones = (member.get('zones') ?? []) as { serviceType: string; duties: string[] }[];
+        const zones = zonesOf(member.data());
         let changed = false;
         const next = zones.map((z) => {
           if (z.serviceType !== before.id || !z.duties.includes(dutyRename.from)) return z;
@@ -188,7 +189,7 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
         if (changed || leads) {
           if (++writeCount > 500) fail('resource-exhausted', 'quotaExceeded', 'tooManyChanges');
           tx.update(member.ref, {
-            ...(changed ? { zones: next } : {}),
+            ...(changed ? withZones(next) : {}),
             ...(leads ? {
               ...withIdentities(member.data(), held.map((i) => renamedDuty(i, renamed))),
               // So the trigger tells them nothing new: they led it before.

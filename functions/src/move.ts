@@ -10,6 +10,7 @@ import { TEXT_LIMITS } from './limits.js';
 import { addPending, forgetPending } from './pendingMembers.js';
 import { claimedSmallGroups, namedSmallGroups, nameKey as smallGroupKey } from './smallGroups.js';
 import { loggable } from './redact.js';
+import { withZones } from './staff.js';
 
 /**
  * 自助搬家: a self-host admin runs one command in their own Cloud Shell,
@@ -193,8 +194,7 @@ async function makeChurch(
         name: m.name,
         role: m.role,
         groups: m.groups,
-        zones: m.zones,
-        zoneTypes: m.zoneTypes,
+        ...withZones(m.zones),
         notificationPrefs: m.notificationPrefs,
         rosterIds: rosterIds.get(m.uid) ?? [],
         importedAt: now,
@@ -231,7 +231,7 @@ async function makeChurch(
     await openChurch(deps, c, churchName, {
       cid,
       services: built.services,
-      admin: me ? { name: me.name, groups: me.groups, zones: me.zones, zoneTypes: me.zoneTypes, notificationPrefs: me.notificationPrefs } : undefined,
+      admin: me ? { name: me.name, groups: me.groups, zones: me.zones, notificationPrefs: me.notificationPrefs } : undefined,
       extra: { movedFrom: project, movedBy: c.uid },
       timeZone,
     });

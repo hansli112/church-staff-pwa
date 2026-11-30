@@ -91,10 +91,13 @@ describe('invites', () => {
 
     const member = await db.doc('churches/C1/members/newbie').get();
     assert.deepEqual(member.get('zones'), [
-      { serviceType: 'youth', duties: [] },
-      { serviceType: 'sunday', duties: [] },
+      { serviceType: 'youth', duties: [], smallGroups: [] },
+      { serviceType: 'sunday', duties: [], smallGroups: [] },
     ]);
     assert.deepEqual(member.get('zoneTypes'), ['youth', 'sunday']);
+    // As one added by name (staff.ts newStaffFields): in no 小組, hearing everything.
+    assert.deepEqual(member.get('smallGroups'), []);
+    assert.deepEqual(member.get('notificationPrefs'), { muted: [] });
   });
 
   test('redeeming twice keeps one member doc and does not reset the role', async () => {

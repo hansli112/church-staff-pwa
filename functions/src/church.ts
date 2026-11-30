@@ -12,6 +12,7 @@ import { requestState, takesJoinRequests } from './joinRequests.js';
 import { languageOf, words } from './languages.js';
 import { personName, TEXT_LIMITS } from './limits.js';
 import { forgetPending } from './pendingMembers.js';
+import { withZones, type Zone } from './staff.js';
 import { forgetWebhook } from './webhook.js';
 import { DEFAULT_TIME_ZONE, isChurchTimeZone, type ChurchTimeZone } from './timeZones.js';
 
@@ -100,7 +101,7 @@ export async function openChurch(
   name: string,
   opts: {
     services?: { services: unknown[]; ids: string[] };
-    admin?: { name?: string; groups?: string[]; zones?: unknown[]; zoneTypes?: string[]; notificationPrefs?: { muted: string[]; reminderTiming?: string } };
+    admin?: { name?: string; groups?: string[]; zones?: Zone[]; notificationPrefs?: { muted: string[]; reminderTiming?: string } };
     extra?: Record<string, unknown>;
     /** A church ID picked beforehand, e.g. for data written first. */
     cid?: string;
@@ -135,8 +136,7 @@ export async function openChurch(
       email: c.email ?? '',
       role: 'admin',
       groups: opts.admin?.groups ?? [],
-      zones: opts.admin?.zones ?? [],
-      zoneTypes: opts.admin?.zoneTypes ?? [],
+      ...withZones(opts.admin?.zones ?? []),
       ...(opts.admin?.notificationPrefs ? { notificationPrefs: opts.admin.notificationPrefs } : {}),
       joinedAt: serverTime(),
     });

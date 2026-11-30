@@ -10,6 +10,7 @@ import { tellJoined } from './joinedPushes.js';
 import { personName } from './limits.js';
 import type { PushDeps } from './push.js';
 import { loggable } from './redact.js';
+import { newStaffFields } from './staff.js';
 import { keptServices } from './rosters.js';
 
 /**
@@ -106,17 +107,15 @@ export async function redeemInvite(deps: Deps & PushDeps, caller: Caller | null,
 
 /**
  * A member doc for someone let in as 同工, by invite or by an admin
- * allowing their request (#88): no 身分, in the 牧區 of [zoneTypes].
+ * allowing their request (#88): no 身分, in the 牧區 of [zoneTypes]
+ * (staff.ts newStaffFields, as one added by name).
  */
 export function newStaff(uid: string, name: string, email: string, zoneTypes: string[] = []) {
   return {
     uid,
     name,
     email,
-    role: 'staff',
-    groups: [],
-    zones: zoneTypes.map((serviceType) => ({ serviceType, duties: [] })),
-    zoneTypes,
+    ...newStaffFields(zoneTypes),
     joinedAt: serverTime(),
   };
 }

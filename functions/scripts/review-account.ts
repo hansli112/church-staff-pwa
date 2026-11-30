@@ -95,7 +95,7 @@ if (found) {
     { db, now: () => new Date(), fetch },
     { uid, email, emailVerified: true, name, operator: false },
     churchName,
-    { services: SERVICES, admin: { name, zones: member.zones, zoneTypes: member.zoneTypes }, timeZone: 'Asia/Taipei' },
+    { services: SERVICES, admin: { name, zones: member.zones }, timeZone: 'Asia/Taipei' },
   );
   await db.doc(`churches/${cid}/members/${uid}`).update({ identities: member.identities });
 }
