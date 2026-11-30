@@ -3,7 +3,7 @@
 // at 3×, in each language, the same four pages as the App Store and the
 // website's homepage.
 //
-//   cd tools/e2e && node play-shots.mjs ../../app/build/web-showcase ../../store/screenshots <next Sunday, 2026-11-15>
+//   cd tools/e2e && node play-shots.mjs ../../app/build/web-showcase ../../store/screenshots <next Sunday, 2026-12-06> [ja-JP,ko-KR]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ await new Promise((r) => server.listen(0, r));
 const base = `http://localhost:${server.address().port}`;
 
 /** Play's locales, as store/<language>.json lists them. */
-const LOCALES = ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
+const LOCALES = process.argv[5]?.split(',') ?? ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
 /** 首頁, a 主日崇拜 serving schedule, 行事曆, 安排服事. */
 const ROUTES = ['/home', `/rosters/sunday/${sunday}`, '/calendar', '/rosters/plan/sunday'];
 
@@ -32,13 +32,22 @@ for (const locale of LOCALES) {
   for (const [i, route] of ROUTES.entries()) {
     // A desktop browser's user agent: on a phone's, 首頁 asks to be added to the home screen.
     const context = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, locale });
+    // The church's logo is at WEB_ORIGIN when the build has one (record.mjs's
+    // does), which sends no CORS header: the web build could not draw it.
+    await context.route('**/demo-church-logo.png', (r) =>
+      r.fulfill({ path: path.join(webdir, 'demo-church-logo.png'), headers: { 'access-control-allow-origin': '*' } }),
+    );
     const page = await context.newPage();
     page.on('pageerror', (e) => console.error(`${locale} ${route}: ${e.message}`));
-    // Once to bring the fonts into the cache, then again for the picture.
-    await page.goto(base + route);
-    await page.waitForTimeout(4000);
-    await page.goto(base + route);
-    await page.waitForTimeout(5000);
+    // Once to bring the fonts into the cache, then again for the picture,
+    // each time until the loading screen (#splash) is gone and the church's
+    // names have their fonts (asked for after the first page is drawn).
+    for (const settle of [2000, 3000]) {
+      await page.goto(base + route);
+      await page.waitForSelector('#splash', { state: 'detached', timeout: 120000 });
+      await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
+      await page.waitForTimeout(settle);
+    }
     const out = path.join(outdir, `${locale}-${i + 1}.png`);
     await page.screenshot({ path: out });
     console.log(out);
