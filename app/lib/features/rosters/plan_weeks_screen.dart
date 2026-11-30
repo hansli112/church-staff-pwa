@@ -464,9 +464,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   }
 
   /// 誰填了 (#91) for [type]'s months [from] to [to]: who has not sent theirs
-  /// through [to] and who has, by name, each with the days of the months
-  /// this service meets on they cannot serve, and how far one who sent some
-  /// of them did; 再通知 tells those yet to again.
+  /// through [to] and who has, by name, each with every day of the months
+  /// they cannot serve (this service's marked), and how far one who sent
+  /// some of them did; 再通知 tells those yet to again.
   Future<void> _showRound(String type, Day from, Day to) async {
     final l10n = L10n.of(context);
     final remind = await showAppSheet<bool>(
@@ -489,22 +489,50 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                     ...m.days,
                 ];
           final everyone = ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
-          // Under each name, which of them they cannot serve on, after how
-          // far one who sent some did; 都可以 for one who sent all with none.
-          String? daysOff(Member m, {required bool filled}) {
-            final off = unavailableAmong(everyone[m.uid] ?? const UnavailableDays(), days);
-            final list = off
-                .map((d) {
-                  final day = DateFormat.Md().format(d.day.midnight);
-                  return d.note.isEmpty ? day : l10n.planAskDayNote(day, d.note);
-                })
-                .join(l10n.listSeparator);
+          // Under each name every day of the months asked they marked, on
+          // whichever service's day (a day one cannot serve is theirs, not a
+          // service's), those this one meets on in bold red; after how far
+          // one who sent some did. 都可以 only for one who sent all and
+          // marked none.
+          ({String text, List<({String text, bool strong})> parts})? daysOff(Member m, {required bool filled}) {
+            final off = unavailableInMonths(
+              everyone[m.uid] ?? const UnavailableDays(),
+              days,
+              from: from,
+              to: to.lastOfMonth,
+            );
+            ({String text, List<({String text, bool strong})> parts}) plain(String text) => (
+              text: text,
+              parts: [(text: text, strong: false)],
+            );
+            // The days set in where [template] has them.
+            ({String text, List<({String text, bool strong})> parts}) withDays(String Function(String days) template) {
+              const mark = '\u0000';
+              final [before, after] = template(mark).split(mark);
+              final parts = [
+                (text: before, strong: false),
+                for (final (i, s) in off.indexed) ...[
+                  if (i > 0) (text: l10n.listSeparator, strong: false),
+                  (text: _offLabel(l10n, s.from, s.to, s.note), strong: s.clash),
+                ],
+                (text: after, strong: false),
+              ];
+              return (text: parts.map((p) => p.text).join(), parts: parts);
+            }
+
             if (fill.partly[m.uid] case final through?) {
               final month = monthsLabel(l10n, through, through);
-              return off.isEmpty ? l10n.planAskPartly(month) : l10n.planAskPartlyDaysOff(month, list);
+              return off.isEmpty
+                  ? plain(l10n.planAskPartly(month))
+                  : withDays((days) => l10n.planAskPartlyDaysOff(month, days));
             }
-            if (off.isEmpty) return filled ? l10n.planAskAllFree : null;
-            return l10n.planAskDaysOff(list);
+            if (off.isEmpty) return filled ? plain(l10n.planAskAllFree) : null;
+            return withDays(l10n.planAskDaysOff);
+          }
+
+          Widget row(Member m, {required bool filled}) {
+            final off = daysOff(m, filled: filled);
+            return ListRow(title: m.name, subtitle: off?.text, subtitleParts: off?.parts, chevron: false);
           }
 
           return SafeArea(
@@ -527,16 +555,14 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                           ListSection(
                             header: l10n.planAskWaiting(fill.waiting.length),
                             children: [
-                              for (final m in fill.waiting)
-                                ListRow(title: m.name, subtitle: daysOff(m, filled: false), chevron: false),
+                              for (final m in fill.waiting) row(m, filled: false),
                             ],
                           ),
                         if (fill.filled.isNotEmpty)
                           ListSection(
                             header: l10n.planAskFilledHeader(fill.filled.length),
                             children: [
-                              for (final m in fill.filled)
-                                ListRow(title: m.name, subtitle: daysOff(m, filled: true), chevron: false),
+                              for (final m in fill.filled) row(m, filled: true),
                             ],
                           ),
                       ],
@@ -560,6 +586,14 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     );
     if (remind != true || !mounted) return;
     await _tell(() => ref.read(rosterActionsProvider).remindUnavailable(type, from: from, to: to));
+  }
+
+  /// A stretch one cannot serve, as 誰填了 says it: 12/13, or 1/26–1/28,
+  /// with its reason after.
+  static String _offLabel(L10n l10n, Day from, Day to, String note) {
+    final md = DateFormat.Md();
+    final day = from == to ? md.format(from.midnight) : '${md.format(from.midnight)}–${md.format(to.midnight)}';
+    return note.isEmpty ? day : l10n.planAskDayNote(day, note);
   }
 
   /// 完成: what was changed here saved, then, with anyone to tell (put on

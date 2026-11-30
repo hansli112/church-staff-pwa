@@ -682,12 +682,13 @@ void main() {
   );
 
   testWidgets(
-    'the sheet says under each name the days asked they cannot serve; changing them is not sending them',
+    'the sheet says under each name every day of the months asked they cannot serve, this service’s in bold red; '
+    'changing them is not sending them',
     (tester) async {
       final b = seededChurch(as: editor);
       b.unavailableSentThrough['grace'] = {'hao': Day(2026, 11, 1)};
       b.unavailable['grace'] = {
-        // 10/14 is a Wednesday, and 12/6 not a month asked: neither said.
+        // 10/14 is a Wednesday: said, not marked; 12/6 is not a month asked.
         'mei': const UnavailableDays()
             .add(_oct(11), _oct(11), note: '出國')
             .add(_oct(14), _oct(14))
@@ -705,10 +706,14 @@ void main() {
       await tester.tap(find.text('10月到11月・1 位還沒填'));
       await settle(tester);
       expect(
-        find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: findShown('10/11（出國）、11/22 不行')),
+        find.descendant(
+          of: find.widgetWithText(ListSection, '還沒填・1 位'),
+          matching: findShown('10/11（出國）、10/14、11/22 不行'),
+        ),
         findsOneWidget,
         reason: 'not sent, and still what they have marked',
       );
+      expect(strong(tester, '10/11（出國）、10/14、11/22 不行'), ['10/11（出國）', '11/22'], reason: 'the Sundays');
       expect(
         find.descendant(of: find.widgetWithText(ListSection, '填好了・1 位'), matching: find.text('都可以')),
         findsOneWidget,
@@ -719,10 +724,37 @@ void main() {
       b.notify();
       await settle(tester);
       expect(find.text('還沒填・1 位'), findsOneWidget);
-      expect(findShown('10/11（出國）、11/8、11/22 不行'), findsOneWidget);
+      expect(findShown('10/11（出國）、10/14、11/8、11/22 不行'), findsOneWidget);
       expect(find.text('再通知這 1 位'), findsOneWidget);
     },
   );
+
+  testWidgets('都可以 only for one who marked no day of the months at all: a day of another service is not free', (
+    tester,
+  ) async {
+    final b = seededChurch(as: editor);
+    b.unavailableSentThrough['grace'] = {'mei': Day(2026, 10, 1), 'hao': Day(2026, 10, 1)};
+    // 10/17 is a Saturday, 10/20–10/22 a Tuesday to Thursday: no 主日崇拜.
+    b.unavailable['grace'] = {
+      'mei': const UnavailableDays().add(_oct(17), _oct(17), note: '青年崇拜').add(_oct(20), _oct(22)),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+    await settle(tester);
+    await tester.tap(find.text('請同工填不能服事日'));
+    await settle(tester);
+    await tester.tap(find.text('10月・都填好了'));
+    await settle(tester);
+    final filled = find.widgetWithText(ListSection, '填好了・2 位');
+    expect(find.descendant(of: filled, matching: findShown('10/17（青年崇拜）、10/20–10/22 不行')), findsOneWidget);
+    expect(strong(tester, '10/17（青年崇拜）、10/20–10/22 不行'), isEmpty, reason: 'none on a Sunday: grey');
+    expect(
+      find.descendant(of: filled, matching: find.text('都可以')),
+      findsOneWidget,
+      reason: '陳志豪 only',
+    );
+  });
 
   testWidgets('通知 asks only who has not sent the months picked, counted so; with nobody, it is greyed', (tester) async {
     final b = seededChurch(as: editor);
@@ -792,4 +824,13 @@ void main() {
     await settle(tester);
     expect(find.text('要問哪幾個月？'), findsNothing, reason: 'greyed: nothing opens');
   });
+}
+
+/// The parts of the rich text shown as [whole] set in bold.
+List<String> strong(WidgetTester tester, String whole) {
+  final text = tester.widget<Text>(find.byWidgetPredicate((w) => w is Text && w.textSpan?.toPlainText() == whole));
+  return [
+    for (final span in (text.textSpan! as TextSpan).children!)
+      if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) span.text!,
+  ];
 }
