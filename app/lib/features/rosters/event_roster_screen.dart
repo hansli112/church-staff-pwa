@@ -57,11 +57,11 @@ final _seriesRolesProvider = FutureProvider.autoDispose.family<List<String>, Cal
 void openEventRoster(BuildContext context, CalendarEvent e) =>
     GoRouter.of(context).push('/rosters/event/${e.id}', extra: e);
 
-/// The 服事表 row on a calendar event: how many serve, for everyone; or
-/// 安排服事 for those who may arrange it while it has none, a new event
-/// not yet saved too. Nothing once the event is over: only rosters still
-/// to come are loaded. [onOpen] opens it, closing the sheet first; null
-/// while it cannot.
+/// The row on a calendar event to its roster: 安排服事 for those who may
+/// arrange it, with how many serve once it has a roster, a new event not
+/// yet saved too; for everyone else 服事表 and how many serve, to look.
+/// Nothing once the event is over: only rosters still to come are loaded.
+/// [onOpen] opens it, closing the sheet first; null while it cannot.
 class EventRosterRow extends ConsumerWidget {
   const EventRosterRow({super.key, required this.event, required this.onOpen});
 
@@ -73,30 +73,22 @@ class EventRosterRow extends ConsumerWidget {
     final l10n = L10n.of(context);
     final id = event.id;
     final roster = id == null ? null : ref.watch(_eventRosterProvider(id));
+    // All of it or none: admins, 行政 and the event's group's 負責人. An
+    // event's roster is not arranged by duty (Member.arrangesEvent).
+    final arranges = ref.watch(eventArrangesProvider(event.group)).any;
+    if (roster == null) {
+      final ended = eventDays(event).last.isBefore(ref.watch(todayProvider));
+      if (ended || !arranges) return const SizedBox.shrink();
+    }
     final people = {
       for (final d in roster?.duties ?? const <Duty>[]) ...d.people,
     };
-    if (roster != null) {
-      return ListSection(
-        children: [
-          ListRow(
-            title: l10n.eventRoster,
-            leading: const Icon(Symbols.people_rounded),
-            value: l10n.eventRosterPeople(people.length),
-            onTap: onOpen,
-          ),
-        ],
-      );
-    }
-    final ended = eventDays(event).last.isBefore(ref.watch(todayProvider));
-    // Any of it: all, as 行政 or the event's group's 負責人, or as a 事工's
-    // 負責人 the duties it leads (#82).
-    if (ended || !ref.watch(eventArrangesProvider(event.group)).any) return const SizedBox.shrink();
     return ListSection(
       children: [
         ListRow(
-          title: l10n.arrangeEventRoster,
-          leading: const Icon(Symbols.person_add_alt_rounded),
+          title: arranges ? l10n.arrangeEventRoster : l10n.eventRoster,
+          leading: Icon(arranges ? Symbols.person_add_alt_rounded : Symbols.people_rounded),
+          value: roster == null ? null : l10n.eventRosterPeople(people.length),
           onTap: onOpen,
         ),
       ],

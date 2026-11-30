@@ -780,6 +780,10 @@
     }
   },
   "arrangeEventRoster": "安排服事",
+  "eventNameFirst": "請先輸入名稱",
+  "@eventNameFirst": {
+    "description": "Read out by the screen reader when 安排服事 is pressed on a new event with no name yet; the cursor goes back to the name. Not shown on screen."
+  },
   "eventRosterEmpty": "還沒有服事項目",
   "copyDuties": "沿用其他活動",
   "copyDutiesHeader": "沿用哪一場的服事項目",

@@ -1338,6 +1338,9 @@ class L10nEn extends L10n {
   String get arrangeEventRoster => 'Arrange serving';
 
   @override
+  String get eventNameFirst => 'Enter a name first';
+
+  @override
   String get eventRosterEmpty => 'No roles yet';
 
   @override

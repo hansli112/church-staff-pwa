@@ -387,6 +387,7 @@
   "eventRoster": "事奉表",
   "eventRosterPeople": "{count} 人",
   "arrangeEventRoster": "安排事奉",
+  "eventNameFirst": "请先输入名称",
   "eventRosterEmpty": "还没有事奉项目",
   "copyDuties": "沿用其他活动",
   "copyDutiesHeader": "沿用哪一场的事奉项目",

@@ -387,6 +387,7 @@
   "eventRoster": "Schedule",
   "eventRosterPeople": "{count, plural, =1{1 person} other{{count} people}}",
   "arrangeEventRoster": "Arrange serving",
+  "eventNameFirst": "Enter a name first",
   "eventRosterEmpty": "No roles yet",
   "copyDuties": "Copy from another event",
   "copyDutiesHeader": "Copy roles from which event?",
