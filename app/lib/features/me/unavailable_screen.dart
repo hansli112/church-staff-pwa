@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/limits.dart';
@@ -395,8 +396,8 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
                     _moved = true;
                     _page = (_page + by).clamp(0, months - 1).toInt();
                   }),
-                  first: _page == 0,
-                  last: _page == months - 1,
+                  first: Day(today.year, today.month, 1),
+                  last: Day(today.year, today.month + months - 1, 1),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
@@ -560,10 +561,16 @@ class _Month extends StatefulWidget {
   final void Function(Day from, Day to, {required bool clear}) onDrag;
 
   /// To the month before (-1) or after (1); none before [first] or after
-  /// [last].
+  /// [last] (their first days).
   final ValueChanged<int> onShift;
-  final bool first;
-  final bool last;
+  final Day first;
+  final Day last;
+
+  /// The month [by] on from [month], within [first] and [last].
+  Day? step(Day month, int by) {
+    final to = Day(month.year, month.month + by, 1);
+    return to.isBefore(first) || to.isAfter(last) ? null : to;
+  }
 
   @override
   State<_Month> createState() => _MonthState();
@@ -591,14 +598,6 @@ class _MonthState extends State<_Month> {
     final month = widget.month;
     // The day in the first column of the first week.
     final start = month.addDays(-((month.weekday % 7 - firstWeekday + 7) % 7));
-    final weeks = ((start.daysUntil(month.lastOfMonth) + 1) / 7).ceil();
-    final rowHeight = Space.minTap(Theme.of(context).platform);
-
-    Day? dayAt(Offset at, double width) {
-      if (at.dx < 0 || at.dy < 0 || at.dx >= width || at.dy >= weeks * rowHeight) return null;
-      final day = start.addDays((at.dy ~/ rowHeight) * 7 + (at.dx ~/ (width / 7)));
-      return day.month == month.month && !day.isBefore(widget.today) ? day : null;
-    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
@@ -610,7 +609,7 @@ class _MonthState extends State<_Month> {
               IconButton(
                 tooltip: l10n.calPrevMonth,
                 icon: const Icon(Symbols.chevron_left_rounded),
-                onPressed: widget.first ? null : () => widget.onShift(-1),
+                onPressed: widget.step(month, -1) == null ? null : () => widget.onShift(-1),
               ),
               Expanded(
                 child: Semantics(
@@ -626,7 +625,7 @@ class _MonthState extends State<_Month> {
               IconButton(
                 tooltip: l10n.calNextMonth,
                 icon: const Icon(Symbols.chevron_right_rounded),
-                onPressed: widget.last ? null : () => widget.onShift(1),
+                onPressed: widget.step(month, 1) == null ? null : () => widget.onShift(1),
               ),
             ],
           ),
@@ -651,60 +650,87 @@ class _MonthState extends State<_Month> {
             ),
           ),
           const SizedBox(height: Space.xs),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              return RawGestureDetector(
-                gestures: {
-                  _EagerPan: GestureRecognizerFactoryWithHandlers<_EagerPan>(_EagerPan.new, (pan) {
-                    pan
-                      ..onStart = (d) {
-                        final day = dayAt(d.localPosition, width);
-                        if (day == null) return;
-                        setState(() {
-                          _from = _to = day;
-                          _clearing = widget.days.on(day) != null;
-                        });
-                      }
-                      ..onUpdate = (d) {
-                        final day = dayAt(d.localPosition, width);
-                        if (_from == null || day == null || day == _to) return;
-                        Haptics.selection();
-                        setState(() => _to = day);
-                      }
-                      ..onEnd = (_) {
-                        final (from, to, clear) = (_from, _to, _clearing);
-                        setState(() => _from = _to = null);
-                        if (from == null || to == null) return;
-                        from == to ? widget.onTap(from) : widget.onDrag(from, to, clear: clear);
-                      }
-                      ..onCancel = () => setState(() => _from = _to = null);
-                  }),
-                },
-                child: Column(
-                  children: [
-                    for (var w = 0; w < weeks; w++)
-                      SizedBox(
-                        height: rowHeight,
-                        child: Row(
-                          children: [
-                            for (var d = 0; d < 7; d++)
-                              Expanded(child: _cell(context, l10n, c, start.addDays(w * 7 + d), column: d)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
+          // ‹ › slide the month; a drag across the days marks them, so
+          // there is no swiping here.
+          SwipePager<Day>(
+            page: month,
+            step: widget.step,
+            swipe: false,
+            onChanged: (to) => widget.onShift((to.year - month.year) * 12 + to.month - month.month),
+            builder: _days,
           ),
         ],
       ),
     );
   }
 
-  Widget _cell(BuildContext context, L10n l10n, AppColors c, Day day, {required int column}) {
-    if (day.month != widget.month.month) return const SizedBox.shrink();
+  /// [month]'s days, to mark.
+  Widget _days(BuildContext context, Day month) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex; // 0 = Sunday
+    // The day in the first column of the first week.
+    final start = month.addDays(-((month.weekday % 7 - firstWeekday + 7) % 7));
+    final weeks = ((start.daysUntil(month.lastOfMonth) + 1) / 7).ceil();
+    final rowHeight = Space.minTap(Theme.of(context).platform);
+
+    Day? dayAt(Offset at, double width) {
+      if (at.dx < 0 || at.dy < 0 || at.dx >= width || at.dy >= weeks * rowHeight) return null;
+      final day = start.addDays((at.dy ~/ rowHeight) * 7 + (at.dx ~/ (width / 7)));
+      return day.month == month.month && !day.isBefore(widget.today) ? day : null;
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return RawGestureDetector(
+          gestures: {
+            _EagerPan: GestureRecognizerFactoryWithHandlers<_EagerPan>(_EagerPan.new, (pan) {
+              pan
+                ..onStart = (d) {
+                  final day = dayAt(d.localPosition, width);
+                  if (day == null) return;
+                  setState(() {
+                    _from = _to = day;
+                    _clearing = widget.days.on(day) != null;
+                  });
+                }
+                ..onUpdate = (d) {
+                  final day = dayAt(d.localPosition, width);
+                  if (_from == null || day == null || day == _to) return;
+                  Haptics.selection();
+                  setState(() => _to = day);
+                }
+                ..onEnd = (_) {
+                  final (from, to, clear) = (_from, _to, _clearing);
+                  setState(() => _from = _to = null);
+                  if (from == null || to == null) return;
+                  from == to ? widget.onTap(from) : widget.onDrag(from, to, clear: clear);
+                }
+                ..onCancel = () => setState(() => _from = _to = null);
+            }),
+          },
+          child: Column(
+            children: [
+              for (var w = 0; w < weeks; w++)
+                SizedBox(
+                  height: rowHeight,
+                  child: Row(
+                    children: [
+                      for (var d = 0; d < 7; d++)
+                        Expanded(child: _cell(context, l10n, c, month, start.addDays(w * 7 + d), column: d)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _cell(BuildContext context, L10n l10n, AppColors c, Day month, Day day, {required int column}) {
+    if (day.month != month.month) return const SizedBox.shrink();
     final past = day.isBefore(widget.today);
     // A day I serve on is not marked by a drag over it.
     bool on(Day d) =>

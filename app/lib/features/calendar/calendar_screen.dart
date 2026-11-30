@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/dates.dart';
 import '../../core/design/components.dart';
+import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/day.dart';
@@ -135,10 +136,7 @@ final _eventRostersProvider = FutureProvider<List<Roster>>((ref) {
 final servedAtProvider = Provider.family<Set<String>, bool>((ref, past) {
   final uid = ref.watch(uidProvider);
   final mine = ref.watch(mySmallGroupsProvider);
-  final rosters = [
-    ...?ref.watch(savedRostersProvider).value,
-    if (past) ...?ref.watch(_eventRostersProvider).value,
-  ];
+  final rosters = [...?ref.watch(savedRostersProvider).value, if (past) ...?ref.watch(_eventRostersProvider).value];
   return {
     for (final r in rosters)
       if (r.forEvent case final e? when uid != null && r.duties.any((d) => holds(d, uid, mine))) e.eventId,
@@ -255,7 +253,15 @@ class CalendarScreen extends ConsumerWidget {
           actionLabel: (me?.isAdmin ?? false) ? l10n.calPickCalendar : null,
           onAction: () => context.push('/me/calendar'),
         ),
-        _ => _Agenda(month: month, canEdit: canEdit),
+        // Swiped anywhere, the month follows the finger, the agenda with
+        // it and with the grid folded away; ‹ › on the title's wheels and
+        // a screen reader's swipe up and down slide too.
+        _ => SwipePager<DateTime>(
+          page: month,
+          step: (m, by) => DateTime(m.year, m.month + by),
+          onChanged: ref.read(calendarMonthProvider.notifier).show,
+          builder: (context, m) => _Agenda(month: m, canEdit: canEdit),
+        ),
       },
     );
   }
@@ -302,18 +308,6 @@ class _AgendaState extends ConsumerState<_Agenda> {
 
   /// The month whose neighbours were last read ahead.
   DateTime? _readAheadOf;
-
-  @override
-  void didUpdateWidget(_Agenda old) {
-    super.didUpdateWidget(old);
-    if (old.month != widget.month) {
-      _scrolledToToday = false;
-      // After this build: a jump now tells the app bar mid-build.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
-      });
-    }
-  }
 
   /// This month opens on [_todayRow]: what is past is above, scrolled
   /// away. Once, when its events are first shown; not on a small screen,
@@ -372,27 +366,18 @@ class _AgendaState extends ConsumerState<_Agenda> {
     }
     final readStatus = ref.watch(calendarReadStatusProvider(monthKey(month)));
     final today = ref.watch(todayProvider);
-    final selected = ref.watch(calendarSelectedDayProvider);
+    // A month beside the one shown, as it turns, has none picked.
+    final picked = ref.watch(calendarSelectedDayProvider);
+    final selected = picked != null && picked.year == month.year && picked.month == month.month ? picked : null;
     final gridShown = ref.watch(monthGridShownProvider);
     final me = ref.watch(meProvider).value;
     final filter = ref.watch(shownCalendarFilterProvider);
-    final servedAt = ref.watch(
-      servedAtProvider(filter == 'mine' && month.isBefore(DateTime(today.year, today.month))),
-    );
+    final servedAt = ref.watch(servedAtProvider(filter == 'mine' && month.isBefore(DateTime(today.year, today.month))));
     final loaded = [
       for (final e in events.value ?? const <CalendarEvent>[])
         if (calendarShows(filter, e, me, servedAt)) e,
     ];
-    void shift(int months) => ref.read(calendarMonthProvider.notifier).shift(months);
-
-    final grid = MonthGrid(
-      month: shownMonth,
-      today: today,
-      events: loaded,
-      selected: selected,
-      onSelect: _select,
-      onShift: shift,
-    );
+    final grid = MonthGrid(month: shownMonth, today: today, events: loaded, selected: selected, onSelect: _select);
 
     Widget row(CalendarEvent e, {Key? key, Widget? leading}) {
       final place = e.location?.trim() ?? '';
@@ -496,48 +481,40 @@ class _AgendaState extends ConsumerState<_Agenda> {
             MediaQuery.textScalerOf(context).scale(_agendaMinHeight);
         final thisMonth = month == DateTime(today.year, today.month);
         if (!_scrolledToToday && pinned && thisMonth && selected == null && events.hasValue) _scrollToToday();
-        // Swiped, the month changes, the agenda too and with the grid
-        // folded away; or from the month's name above.
-        return GestureDetector(
-          onHorizontalDragEnd: (details) {
-            final v = details.primaryVelocity ?? 0;
-            if (v.abs() >= 200) shift(v < 0 ? 1 : -1);
-          },
-          child: Column(
-            children: [
-              if (pinned) ...[
-                _Folding(
-                  shown: gridShown,
-                  child: Column(children: [grid, divider]),
-                ),
-                // Above the rows, not scrolled away with what is past.
-                ...notices,
-              ],
-              Expanded(
-                child: RefreshIndicator.adaptive(
-                  onRefresh: () => ref.refresh(calendarEventsProvider(monthKey(month)).future),
-                  child: CustomScrollView(
-                    controller: _scroll,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      if (!pinned) ...notices.map((n) => SliverToBoxAdapter(child: n)),
-                      if (!pinned)
-                        SliverToBoxAdapter(
-                          child: _Folding(shown: gridShown, child: grid),
-                        ),
-                      if (instead != null)
-                        SliverFillRemaining(hasScrollBody: false, child: Center(child: instead))
-                      else
-                        SliverPadding(
-                          padding: const EdgeInsets.only(bottom: Space.xl),
-                          sliver: SliverList.list(children: agenda),
-                        ),
-                    ],
-                  ),
+        return Column(
+          children: [
+            if (pinned) ...[
+              _Folding(
+                shown: gridShown,
+                child: Column(children: [grid, divider]),
+              ),
+              // Above the rows, not scrolled away with what is past.
+              ...notices,
+            ],
+            Expanded(
+              child: RefreshIndicator.adaptive(
+                onRefresh: () => ref.refresh(calendarEventsProvider(monthKey(month)).future),
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    if (!pinned) ...notices.map((n) => SliverToBoxAdapter(child: n)),
+                    if (!pinned)
+                      SliverToBoxAdapter(
+                        child: _Folding(shown: gridShown, child: grid),
+                      ),
+                    if (instead != null)
+                      SliverFillRemaining(hasScrollBody: false, child: Center(child: instead))
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.only(bottom: Space.xl),
+                        sliver: SliverList.list(children: agenda),
+                      ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

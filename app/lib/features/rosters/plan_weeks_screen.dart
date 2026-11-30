@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart' show PlannedNotice;
 import '../../domain/day.dart';
@@ -725,9 +726,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         final months = [for (final m in all) m.month];
         final at = planMonthShown(months, _month);
         shown = at ?? thisMonth;
-        final days = [
+        List<Roster> daysOf(Day month) => [
           for (final m in all)
-            if (m.month == at) ...m.days,
+            if (m.month == month) ...m.days,
         ];
         // 和別週交換 reaches from this month to two after the one shown.
         final reach = addMonths(shown, 3);
@@ -739,7 +740,20 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _monthBar(l10n, months, at),
-            Expanded(child: _grid(context, days, duties, ahead, swapDays, months, at)),
+            Expanded(
+              child: at == null
+                  ? _grid(context, const [], duties, ahead, swapDays, months, at)
+                  // ‹ › slide the month; a swipe across a table that fits
+                  // too (PagerSwipe in _grid).
+                  : SwipePager<Day>(
+                      page: at,
+                      step: (month, by) => planMonthStep(months, month, by),
+                      onChanged: _showMonth,
+                      swipe: false,
+                      builder: (context, month) =>
+                          _grid(context, daysOf(month), duties, ahead, swapDays, months, month),
+                    ),
+            ),
           ],
         );
       } else {
@@ -1427,17 +1441,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             cellBuilder: (context, at) => TableViewCell(child: cellAt(at)),
           ),
         );
-        if (cols.fits && at != null) {
-          table = GestureDetector(
-            onHorizontalDragEnd: (d) {
-              final v = d.primaryVelocity ?? 0;
-              if (v.abs() < 200) return;
-              final to = planMonthStep(months, at, v < 0 ? 1 : -1);
-              if (to != null) _showMonth(to);
-            },
-            child: table,
-          );
-        }
+        if (cols.fits && at != null) table = PagerSwipe(child: table);
         return _edgeFade(context, table, cut: !cols.fits);
       },
     );

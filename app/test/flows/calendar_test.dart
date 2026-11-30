@@ -769,8 +769,8 @@ void main() {
     await tester.fling(find.byType(MonthGrid), const Offset(-300, 0), 1000);
     await settle(tester);
     await tester.fling(find.byType(MonthGrid), const Offset(-300, 0), 1000);
-    await tester.pump();
-    await tester.pump();
+    // Turned, the month still read.
+    await settle(tester);
     expect(calendarMonth('12月 2026'), findsOneWidget);
     expect(find.byType(MonthGrid), findsOneWidget);
 
@@ -859,8 +859,7 @@ void main() {
     await go(tester, '/calendar');
     b.calendarEventsHeld = Completer();
     await swipeMonth(tester, 1);
-    await tester.pump();
-    await tester.pump();
+    await settle(tester);
     final loading = tester.getSize(find.byType(MonthGrid)).height;
     b.calendarEventsHeld!.complete();
     b.calendarEventsHeld = null;

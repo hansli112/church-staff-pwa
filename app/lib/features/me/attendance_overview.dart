@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/export.dart';
@@ -80,7 +81,6 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     final nameOf = attendanceGroupName(ref);
     final groups = ref.watch(attendanceGroupsProvider);
     final oversees = ref.watch(meProvider).value?.overseesAttendance ?? false;
-    final summary = week == null ? null : _summary(l10n, week);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.attendance),
@@ -111,46 +111,21 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
                     earlier: week.sunday.isAfter(range.first),
                     later: week.sunday.isBefore(range.last),
                   ),
-                  if (summary != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: Space.s,
-                        children: [
-                          Text(
-                            summary,
-                            textAlign: TextAlign.center,
-                            style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
-                          ),
-                          if (week.missing > 0)
-                            _reminding
-                                ? const SizedBox.square(
-                                    dimension: 20,
-                                    child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                                  )
-                                : RowButton(label: l10n.attendanceRemind, onPressed: () => _remind(context, week)),
-                        ],
-                      ),
-                    ),
-                  if (week.rows.isEmpty) ListSection(children: [ListRow(title: l10n.attendanceNoDays, chevron: false)]),
-                  for (final section in _sections(week.sections(groups), gatherings: oversees))
-                    ListSection(
-                      header: switch (section) {
-                        (service: final id?, rows: _, :final named) when named => nameOf('service:$id'),
-                        (service: null, rows: _, named: _) => l10n.gatherings,
-                        _ => null,
+                  SwipePager<Day>(
+                    page: week.sunday,
+                    step: (sunday, by) {
+                      final to = sunday.addDays(7 * by);
+                      return to.isBefore(range.first) || to.isAfter(range.last) ? null : to;
+                    },
+                    onChanged: (sunday) => setState(() => _sunday = sunday),
+                    // Its own Consumer: the week beside, as it turns, read here.
+                    builder: (context, sunday) => Consumer(
+                      builder: (context, ref, _) => switch (ref.watch(attendanceOverviewProvider(sunday))) {
+                        final week? => _week(context, week, today, groups, oversees, nameOf),
+                        null => const SizedBox.shrink(),
                       },
-                      // All of them, the week listing only those that meet in it.
-                      headerAction: section.service == null && oversees
-                          ? (label: l10n.edit, onPressed: () => context.push('/me/attendance/gatherings'))
-                          : null,
-                      children: [
-                        for (final r in section.rows) _row(context, r, week.sunday, today, nameOf),
-                        if (section.service == null && oversees) _addGatheringRow(context, ref),
-                      ],
                     ),
+                  ),
                 ],
                 // Set once, so below the week: with it off, alone on the page.
                 if (admin)
@@ -172,6 +147,65 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
                   ),
               ],
             ),
+    );
+  }
+
+  /// [week]'s part of the page, turned with ‹ › or a swipe: what is 未填
+  /// and 提醒, then its meetings.
+  Widget _week(
+    BuildContext context,
+    AttendanceWeek week,
+    Day today,
+    List<AttendanceGroup> groups,
+    bool oversees,
+    String Function(String key) nameOf,
+  ) {
+    final l10n = L10n.of(context);
+    final summary = _summary(l10n, week);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (summary != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.s,
+              children: [
+                Text(
+                  summary,
+                  textAlign: TextAlign.center,
+                  style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
+                ),
+                if (week.missing > 0)
+                  _reminding
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                        )
+                      : RowButton(label: l10n.attendanceRemind, onPressed: () => _remind(context, week)),
+              ],
+            ),
+          ),
+        if (week.rows.isEmpty) ListSection(children: [ListRow(title: l10n.attendanceNoDays, chevron: false)]),
+        for (final section in _sections(week.sections(groups), gatherings: oversees))
+          ListSection(
+            header: switch (section) {
+              (service: final id?, rows: _, :final named) when named => nameOf('service:$id'),
+              (service: null, rows: _, named: _) => l10n.gatherings,
+              _ => null,
+            },
+            // All of them, the week listing only those that meet in it.
+            headerAction: section.service == null && oversees
+                ? (label: l10n.edit, onPressed: () => context.push('/me/attendance/gatherings'))
+                : null,
+            children: [
+              for (final r in section.rows) _row(context, r, week.sunday, today, nameOf),
+              if (section.service == null && oversees) _addGatheringRow(context, ref),
+            ],
+          ),
+      ],
     );
   }
 

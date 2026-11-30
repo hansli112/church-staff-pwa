@@ -12,8 +12,8 @@ import '../rosters/format.dart';
 /// The month grid above the agenda. Each day lists its events by name, on
 /// up to [_Metrics.lanes] bars (an event over several days is one bar); a
 /// day with more shows 「+N」 on its last bar. With text too large for
-/// names, a dot marks the days with events instead. Tapping a day selects it; swiping sideways
-/// changes the month.
+/// names, a dot marks the days with events instead. Tapping a day selects
+/// it; swiping sideways turns the month (the calendar's SwipePager).
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
     super.key,
@@ -22,7 +22,6 @@ class MonthGrid extends StatelessWidget {
     required this.events,
     required this.selected,
     required this.onSelect,
-    required this.onShift,
   });
 
   /// Any day of the month on screen.
@@ -33,7 +32,6 @@ class MonthGrid extends StatelessWidget {
   final List<CalendarEvent> events;
   final Day? selected;
   final ValueChanged<Day> onSelect;
-  final ValueChanged<int> onShift;
 
   /// How tall the grid is for a month of six weeks, the most a month takes,
   /// at this text size. Events do not change it.
@@ -46,35 +44,27 @@ class MonthGrid extends StatelessWidget {
     final m = _Metrics.of(context);
     final firstWeekday = material.firstDayOfWeekIndex; // 0 = Sunday
     final weeks = monthWeeks(events, month: month, firstWeekday: firstWeekday, lanes: m.lanes);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragEnd: (details) {
-        final v = details.primaryVelocity ?? 0;
-        if (v.abs() < 200) return;
-        onShift(v < 0 ? 1 : -1);
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
-        child: Column(
-          children: [
-            ExcludeSemantics(
-              child: Row(
-                children: [
-                  for (var i = 0; i < 7; i++)
-                    Expanded(
-                      child: Text(
-                        material.narrowWeekdays[(firstWeekday + i) % 7],
-                        textAlign: TextAlign.center,
-                        style: _Metrics.weekday.copyWith(color: c.secondaryLabel),
-                      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Text(
+                      material.narrowWeekdays[(firstWeekday + i) % 7],
+                      textAlign: TextAlign.center,
+                      style: _Metrics.weekday.copyWith(color: c.secondaryLabel),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-            const SizedBox(height: Space.xs),
-            for (final week in weeks) _Week(grid: this, week: week, metrics: m),
-          ],
-        ),
+          ),
+          const SizedBox(height: Space.xs),
+          for (final week in weeks) _Week(grid: this, week: week, metrics: m),
+        ],
       ),
     );
   }
