@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
+import '../../domain/group_people.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/service_changes.dart';
@@ -90,50 +91,6 @@ String newServiceId(List<String> taken) {
 /// The page of [duty] in service [serviceId].
 String dutyPage(String serviceId, String duty) =>
     Uri(path: '/me/groups/duty', queryParameters: {'service': serviceId, 'name': duty}).toString();
-
-/// Who is on the list of [duty] in [serviceType] among [members], in its
-/// staff [order].
-List<Member> dutyPeople(List<Member> members, String serviceType, String duty, StaffOrder order) {
-  final byName = {
-    for (final m in members)
-      if (m.serves(serviceType, duty)) m.name: m,
-  };
-  return [
-    for (final name in order.orderedCandidates(duty, [...byName.keys]..sort())) byName[name]!,
-  ];
-}
-
-/// How many are on [duty]'s list in [serviceType], beside its row; who they
-/// are is a tap away (Apple HIG 〈Lists and tables〉: titles in the list, the
-/// content in a detail view). Null while nobody is on it.
-String? dutyPeopleLabel(WidgetRef ref, L10n l10n, String serviceType, String duty) {
-  final members = ref.watch(staffProvider).value?.all ?? const <Member>[];
-  final order = ref.watch(staffOrderProvider(serviceType)).value ?? StaffOrder();
-  final people = dutyPeople(members, serviceType, duty, order);
-  if (people.isEmpty) return null;
-  return l10n.dutyPeopleCount(people.length);
-}
-
-/// The duties and 特別活動 still on [service]'s rosters after [today] that
-/// it no longer has: what 同步未來服事表 can bring in line.
-({List<String> duties, List<String> events}) staleOnRosters(Service service, List<Roster> rosters, Day today) {
-  final ahead = [
-    for (final r in rosters)
-      if (r.type == service.id && r.day.isAfter(today)) r,
-  ];
-  return (
-    duties: {
-      for (final r in ahead)
-        for (final d in r.duties)
-          if (!service.duties.contains(d.role)) d.role,
-    }.toList()..sort(),
-    events: {
-      for (final r in ahead)
-        for (final e in r.events)
-          if (!service.events.any((option) => option.name == e.name)) e.name,
-    }.toList()..sort(),
-  );
-}
 
 /// Changes an admin makes to [service], each saved at once with 復原.
 class ServiceEdits {
@@ -401,17 +358,23 @@ Widget serviceDutiesSliver(BuildContext context, WidgetRef ref, Service service,
   final members = ref.watch(staffProvider).value?.all ?? const <Member>[];
   // Who leads each: 「何宗婷 負責」 under it.
   String? leads(String d) {
-    final names = [
-      for (final m in members)
-        if (m.identities.contains(DutyLead(service.id, d))) m.name,
-    ]..sort();
+    final names = [for (final m in dutyLeads(service.id, d, members)) m.name];
     return names.isEmpty ? null : l10n.dutyLeadsLine(names.join(l10n.listSeparator));
+  }
+
+  // How many are on each's list, beside its row; who they are is a tap away
+  // (Apple HIG 〈Lists and tables〉: titles in the list, the content in a
+  // detail view). Null while nobody is on it.
+  String? count(String d) {
+    final order = ref.watch(staffOrderProvider(service.id)).value ?? StaffOrder();
+    final people = dutyPeople(members, service.id, d, order);
+    return people.isEmpty ? null : l10n.dutyPeopleCount(people.length);
   }
 
   ListRow row(String d) => ListRow(
     title: d,
     subtitle: leads(d),
-    value: dutyPeopleLabel(ref, l10n, service.id, d),
+    value: count(d),
     chevron: true,
     onTap: () => context.push(dutyPage(service.id, d)),
   );
@@ -535,10 +498,7 @@ class _DutyScreenState extends ConsumerState<DutyScreen> {
     if (admin) ref.watch(recentRostersProvider);
     final edits = me.editsDutyList(service.id, duty);
     final lead = DutyLead(service.id, duty);
-    final leaders = [
-      for (final m in members)
-        if (m.identities.contains(lead)) m,
-    ]..sort((a, b) => a.name.compareTo(b.name));
+    final leaders = dutyLeads(service.id, duty, members);
     final serving = dutyPeople(
       members,
       service.id,

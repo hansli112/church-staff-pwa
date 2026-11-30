@@ -1,3 +1,4 @@
+import 'day.dart';
 import 'limits.dart';
 import 'models.dart';
 
@@ -97,4 +98,25 @@ bool validServiceTime(Service service) {
       monthWeeks.indexed.every(
         (e) => e.$2 >= 1 && e.$2 <= Limits.monthWeeks && (e.$1 == 0 || e.$2 > monthWeeks[e.$1 - 1]),
       );
+}
+
+/// The duties and 特別活動 still on [service]'s rosters after [today] that
+/// it no longer has: what 同步未來服事表 can bring in line.
+({List<String> duties, List<String> events}) staleOnRosters(Service service, List<Roster> rosters, Day today) {
+  final ahead = [
+    for (final r in rosters)
+      if (r.type == service.id && r.day.isAfter(today)) r,
+  ];
+  return (
+    duties: {
+      for (final r in ahead)
+        for (final d in r.duties)
+          if (!service.duties.contains(d.role)) d.role,
+    }.toList()..sort(),
+    events: {
+      for (final r in ahead)
+        for (final e in r.events)
+          if (!service.events.any((option) => option.name == e.name)) e.name,
+    }.toList()..sort(),
+  );
 }

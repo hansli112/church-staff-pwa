@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../domain/group_people.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/staff.dart';
@@ -171,70 +172,21 @@ String newMinistryId(List<String> taken) {
 /// Under a 事工 in 聚會與事工: who leads it, 「林豪佳、何宗婷」; null for
 /// nobody yet.
 String? ministryLine(L10n l10n, Ministry ministry, List<Member> members) {
-  final leads = [
-    for (final m in members)
-      if (m.leadMinistries.contains(ministry.id)) m.name,
-  ]..sort();
-  return leads.isEmpty ? null : leads.join(l10n.listSeparator);
+  final leads = groupLeads(MinistryGroup(ministry.id), members);
+  return leads.isEmpty ? null : leads.map((m) => m.name).join(l10n.listSeparator);
 }
 
 /// Every roster saved, read once when a group's page opens: who served
 /// what, for 排過…的服事.
 final _allRostersProvider = FutureProvider.autoDispose<List<Roster>>((ref) => ref.churchData.readOnce.rosters());
 
-/// Someone who served [group]'s duties without being one of its 同工: each
-/// duty and how many times.
-typedef Candidate = ({Member member, Map<String, int> served});
-
-/// Who served service [group] on [rosters] and is not one of its 同工,
-/// most served first.
-List<Candidate> groupCandidates(ServiceGroup group, List<Roster> rosters, List<Member> members) {
-  final byUid = {for (final m in members) m.uid: m};
-  final served = <String, Map<String, int>>{};
-  for (final r in rosters) {
-    if (r.forEvent?.cancelled ?? false) continue;
-    for (final d in r.duties) {
-      if (r.isEvent || r.type != group.id) continue;
-      for (final uid in {for (final name in d.people) ?d.uids[name]}) {
-        final m = byUid[uid];
-        if (m == null || m.isIn(group)) continue;
-        final mine = served[uid] ??= {};
-        mine[d.role] = (mine[d.role] ?? 0) + 1;
-      }
-    }
-  }
-  int total(Map<String, int> s) => s.values.fold(0, (a, b) => a + b);
-  return [
-    for (final e in served.entries) (member: byUid[e.key]!, served: e.value),
-  ]..sort((a, b) {
-    final t = total(b.served).compareTo(total(a.served));
-    return t != 0 ? t : a.member.name.compareTo(b.member.name);
-  });
-}
-
-/// [group]'s 同工 by name, who [me] may add to it by name, and for a
-/// service who served it without being one, those [me] may add.
-({List<Member> staff, List<Member> addable, List<Candidate> candidates}) groupPeople(
-  WidgetRef ref,
-  Member me,
-  List<Member> members,
-  ChurchGroup group,
-) {
-  int byName(Member a, Member b) => a.name.compareTo(b.name);
-  return (
-    staff: [...members.where((m) => m.isIn(group))]..sort(byName),
-    addable: [
-      for (final m in members)
-        if (!m.isIn(group) && me.mayMove(m, group)) m,
-    ]..sort(byName),
-    candidates: group is ServiceGroup
-        ? [
-            for (final c in groupCandidates(group, ref.watch(_allRostersProvider).value ?? const [], members))
-              if (me.mayMove(c.member, group)) c,
-          ]
-        : const <Candidate>[],
-  );
-}
+/// [groupPeople] from the 同工 and, for a service, every roster saved.
+GroupPeople _groupPeople(WidgetRef ref, Member me, List<Member> members, ChurchGroup group) => groupPeople(
+  me,
+  members,
+  group,
+  rosters: group is ServiceGroup ? ref.watch(_allRostersProvider).value ?? const [] : const [],
+);
 
 /// A service's 同工, which may be a hundred: searched, 加入同工 at the
 /// top with a row for who served it without being one, then each 同工 to
@@ -302,7 +254,7 @@ class GroupStaffSections extends ConsumerWidget {
     final members = everyone?.all;
     if (me == null || everyone == null || members == null) return const SizedBox.shrink();
     String? lineOf(List<String> parts) => parts.isEmpty ? null : parts.join(l10n.dotSeparator);
-    final (:staff, :addable, :candidates) = groupPeople(ref, me, members, group);
+    final (:staff, :addable, :candidates) = _groupPeople(ref, me, members, group);
     Future<void> add({bool tickServed = false}) => addServiceStaff(
       context,
       ref,
@@ -576,8 +528,8 @@ class GroupScreen extends ConsumerWidget {
     // A 小組's service's 負責人 open, change and close it, and name its 小組長.
     final editsSmall = small != null && me.mayEditSmallGroup(small.service, small.service);
     bool isLead(Member m) => m.leadsGroup(group);
-    final leaders = [...members.where(isLead)]..sort((a, b) => a.name.compareTo(b.name));
-    final (:staff, :addable, :candidates) = groupPeople(ref, me, members, group);
+    final leaders = groupLeads(group, members);
+    final (:staff, :addable, :candidates) = _groupPeople(ref, me, members, group);
     final serviceSmallGroups = switch (group) {
       ServiceGroup(:final id) => [...smallGroups.where((g) => g.service == id)],
       _ => const <SmallGroupDetails>[],
@@ -814,7 +766,7 @@ class GroupScreen extends ConsumerWidget {
   ) {
     final l10n = L10n.of(context);
     final group = small.group;
-    final (staff: _, :addable, candidates: _) = groupPeople(ref, me, members, group);
+    final (staff: _, :addable, candidates: _) = _groupPeople(ref, me, members, group);
     return ListSection(
       children: [
         ListRow(
