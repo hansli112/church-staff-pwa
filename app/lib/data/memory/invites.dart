@@ -48,12 +48,6 @@ mixin _MemoryInvites on _MemoryChurchBase implements JoiningData, JoiningWrites 
   }
 
   @override
-  Future<void> setTakesRequests(bool on) async {
-    _requireAdmin();
-    await _b.write(() => _b.churches[churchId] = _b.churches[churchId]!.copyWith(takesJoinRequests: on));
-  }
-
-  @override
   Stream<List<Invite>> invites() => _b.watch(() {
     _requireAdmin();
     return _b.invites.values.where((i) => i.churchId == churchId).toList()

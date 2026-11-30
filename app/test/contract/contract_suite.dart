@@ -498,12 +498,19 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test("the church's own settings: each given is written, the others left", () async {
       final g = await Grace.open(w);
-      await g.church.save(ChurchFields(homeName: ('恩典',), attendanceSince: (Day(2026, 10, 1),)));
-      final both = (await g.church.church().first)!;
-      expect((both.homeName, both.attendanceSince), ('恩典', Day(2026, 10, 1)));
+      await g.church.save(
+        ChurchFields(homeName: ('恩典',), attendanceSince: (Day(2026, 10, 1),), takesJoinRequests: false),
+      );
+      final all = (await g.church.church().first)!;
+      expect((all.homeName, all.attendanceSince, all.takesJoinRequests), ('恩典', Day(2026, 10, 1), false));
       await g.church.save(const ChurchFields(homeName: (null,)));
       final one = (await g.church.church().first)!;
-      expect((one.homeName, one.attendanceSince), (null, Day(2026, 10, 1)));
+      expect((one.homeName, one.attendanceSince, one.takesJoinRequests), (null, Day(2026, 10, 1), false));
+      await g.church.save(const ChurchFields(takesJoinRequests: true));
+      expect((await g.church.church().first)!.takesJoinRequests, isTrue);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.save(const ChurchFields(takesJoinRequests: false)), denied());
+      await w.signIn(Grace.pastorEmail);
       await g.church.save(const ChurchFields(attendanceSince: (null,)));
       expect((await g.church.church().first)!.attendanceSince, isNull);
     });
@@ -1733,7 +1740,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         g.church.answerJoinRequest(uid, allow: true),
         fails(CloudErrorCode.unknown, reason: CloudReason.requestGone),
       );
-      await g.church.joiningWrites.setTakesRequests(false);
+      await g.church.save(const ChurchFields(takesJoinRequests: false));
       expect((await g.church.church().first)!.takesJoinRequests, isFalse);
 
       await w.signIn('new@example.com');
@@ -1745,9 +1752,9 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
 
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.joiningWrites.setTakesRequests(true), denied());
+      await expectLater(g.church.save(const ChurchFields(takesJoinRequests: true)), denied());
       await w.signIn(Grace.pastorEmail);
-      await g.church.joiningWrites.setTakesRequests(true);
+      await g.church.save(const ChurchFields(takesJoinRequests: true));
       expect((await g.church.church().first)!.takesJoinRequests, isTrue);
 
       await w.signIn('new@example.com');

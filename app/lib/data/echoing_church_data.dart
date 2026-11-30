@@ -785,23 +785,12 @@ class _EchoingWebhook implements WebhookData {
   Future<WebhookDelivery> test() => _inner.test();
 }
 
-/// Whether anyone may ask to join, shown at once; invites counted as
-/// [EchoingChurchData.saving].
+/// Invites, counted as [EchoingChurchData.saving].
 class _EchoingJoining implements JoiningWrites {
   _EchoingJoining(this._d);
 
   final EchoingChurchData _d;
   JoiningWrites get _inner => _d._inner.joiningWrites;
-
-  @override
-  Future<void> setTakesRequests(bool on) => _d._send(
-    _Echo(
-      at: {
-        _churchAt: _Change<Church?>((c) => c?.copyWith(takesJoinRequests: on), (c) => c?.takesJoinRequests == on),
-      },
-    ),
-    () => _inner.setTakesRequests(on),
-  );
 
   @override
   Future<Invite> createInvite({required Duration validFor, List<String> zoneTypes = const []}) =>

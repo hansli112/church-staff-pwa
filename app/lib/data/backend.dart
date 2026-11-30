@@ -445,9 +445,6 @@ abstract interface class JoiningData {
 
 /// What [JoiningData] reads, changed.
 abstract interface class JoiningWrites {
-  /// Whether someone with the church URL may ask to join (admins).
-  Future<void> setTakesRequests(bool on);
-
   /// A new invite. Members who join with it belong to [zoneTypes].
   Future<Invite> createInvite({required Duration validFor, List<String> zoneTypes = const []});
 

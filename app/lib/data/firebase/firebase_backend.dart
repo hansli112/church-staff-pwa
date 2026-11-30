@@ -1278,10 +1278,6 @@ class _FirestoreJoining implements JoiningData, JoiningWrites {
       .translated();
 
   @override
-  Future<void> setTakesRequests(bool on) =>
-      _c._write(_c._church, (tx) => tx.update(_c._church, {'joinRequestsClosed': on ? FieldValue.delete() : true}));
-
-  @override
   Stream<List<Invite>> invites() => _c._db
       .collection('invites')
       .where('cid', isEqualTo: _c.churchId)

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../data/backend.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -261,7 +262,7 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
                   value: church.takesJoinRequests,
                   onChanged: (on) async {
                     try {
-                      await ref.churchData.joiningWrites.setTakesRequests(on);
+                      await ref.churchData.save(ChurchFields(takesJoinRequests: on));
                     } catch (e) {
                       if (context.mounted) showToast(context, saveErrorText(l10n, e));
                     }

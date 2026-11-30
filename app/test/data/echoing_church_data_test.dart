@@ -384,7 +384,7 @@ void main() {
     final zone = ChurchTimeZone.values.firstWhere((z) => z != church.last!.timeZone);
 
     final zoned = data.setTimeZone(zone);
-    final asks = data.joiningWrites.setTakesRequests(!church.last!.takesJoinRequests);
+    final asks = data.save(ChurchFields(takesJoinRequests: !church.last!.takesJoinRequests));
     final since = data.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
     await pumpEventQueue();
     expect(church.last!.timeZone, zone, reason: 'before the backend answers');

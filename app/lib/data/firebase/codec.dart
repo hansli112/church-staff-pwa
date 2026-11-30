@@ -469,6 +469,7 @@ Json notificationPrefsUpdate(NotificationPrefs prefs) => {
 Json churchFieldsUpdate(ChurchFields fields) => {
   if (fields.homeName case (final name,)) 'homeName': name ?? FieldValue.delete(),
   if (fields.attendanceSince case (final since,)) 'attendanceSince': since?.key ?? FieldValue.delete(),
+  if (fields.takesJoinRequests case final on?) 'joinRequestsClosed': on ? FieldValue.delete() : true,
 };
 
 /// `notificationPrefs.muted`.
