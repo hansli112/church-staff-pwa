@@ -24,7 +24,8 @@ enum Guide {
   smallGroups('small-groups'),
   notifications('notifications'),
   homeLink('home-link'),
-  moveFromSelfHost('move-from-self-host');
+  moveFromSelfHost('move-from-self-host'),
+  webhook('webhook');
 
   const Guide(this.slug);
 

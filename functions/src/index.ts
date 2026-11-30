@@ -204,6 +204,7 @@ export const sendJoinedPushes = onSchedule(
 // 外部通知 (webhooks)
 export const webhookSave = callable(webhook.webhookSave, hookDeps);
 export const webhookRotateSecret = callable(webhook.webhookRotateSecret, hookDeps);
+export const webhookSecret = callable(webhook.webhookSecret, hookDeps);
 export const webhookTest = callable(webhook.webhookTest, hookDeps);
 
 // 自助搬家 (self-serve move from self-host)

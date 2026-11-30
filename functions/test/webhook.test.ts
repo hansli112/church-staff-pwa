@@ -5,8 +5,8 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 
 import { purgeDeletedChurches } from '../src/church.js';
-import { unseal } from '../src/sealing.js';
-import { notify, webhookRotateSecret, webhookSave, webhookTest, type WebhookDeps } from '../src/webhook.js';
+import { seal, unseal } from '../src/sealing.js';
+import { notify, webhookRotateSecret, webhookSave, webhookSecret, webhookTest, type WebhookDeps } from '../src/webhook.js';
 import { caller, clearFirestore, db, deps, fakeFetch, purgeDeps, rejectsWith, seedChurch, setNow, type FakeResponse } from './support.js';
 
 const HOOK = 'https://n8n.example/webhook/abc';
@@ -31,11 +31,12 @@ beforeEach(async () => {
 });
 
 describe('webhook settings', () => {
-  test('the first save makes a secret, shown once, stored sealed', async () => {
+  test('the first save makes a secret, stored sealed; admins read it back', async () => {
     await church();
     const { d } = hookDeps();
+    await rejectsWith(webhookSecret(d, caller('pastor'), { churchId: 'C1' }), 'unknown');
     const r = await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true, roster: false } });
-    assert.match(r.secret!, /^whsec_/);
+    assert.match(r.secret!, /^whsec_[A-Za-z0-9_-]{32}$/);
     const s = await settings();
     assert.equal(s!.url, HOOK);
     assert.deepEqual(s!.events, { calendar: true, roster: false });
@@ -43,22 +44,65 @@ describe('webhook settings', () => {
     const stored = (await sealed())!.secret as string;
     assert.notEqual(stored, r.secret);
     assert.equal(unseal(stored, key), r.secret);
+    assert.deepEqual(await webhookSecret(d, caller('pastor'), { churchId: 'C1' }), { secret: r.secret });
 
     const again = await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true, roster: true } });
-    assert.equal(again.secret, null, 'never shown again');
-    assert.equal(unseal((await sealed())!.secret as string, key), r.secret);
+    assert.equal(again.secret, null, 'the same secret');
+    assert.deepEqual(await webhookSecret(d, caller('pastor'), { churchId: 'C1' }), { secret: r.secret });
   });
 
-  test('an admin may type the secret, or replace it', async () => {
+  test('a secret given is not taken: the backend makes them all', async () => {
     await church();
     const { d } = hookDeps();
-    const mine = 'my-own-secret-123456';
-    assert.equal((await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, secret: mine })).secret, null);
-    assert.equal(unseal((await sealed())!.secret as string, key), mine);
-    const rotated = await webhookRotateSecret(d, caller('pastor'), { churchId: 'C1' });
-    assert.match(rotated.secret!, /^whsec_/);
-    assert.equal(unseal((await sealed())!.secret as string, key), rotated.secret);
-    await rejectsWith(webhookRotateSecret(d, caller('pastor'), { churchId: 'C1', secret: 'short' }), 'unknown');
+    const r = await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, secret: 'my-own-secret-123456' });
+    assert.match(r.secret!, /^whsec_/);
+    const rotated = await webhookRotateSecret(d, caller('pastor'), { churchId: 'C1', secret: 'my-own-secret-123456' });
+    assert.match(rotated.secret, /^whsec_/);
+    assert.deepEqual(await webhookSecret(d, caller('pastor'), { churchId: 'C1' }), rotated);
+  });
+
+  test('a secret a church typed before is kept, read back and signs', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    const typed = 'our-shared-secret-2026';
+    await db.doc('churches/C1/settings/webhook').set({ url: HOOK, events: { calendar: true, roster: true }, lastDelivery: null });
+    await db.doc('webhookSecrets/C1').set({ secret: seal(typed, key), updatedAt: Timestamp.now() });
+    assert.equal((await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: false, roster: true } })).secret, null);
+    assert.deepEqual(await webhookSecret(d, caller('pastor'), { churchId: 'C1' }), { secret: typed });
+    await webhookTest(d, caller('pastor'), { churchId: 'C1' });
+    const req = requests[0];
+    const expected = createHmac('sha256', typed).update(`${req.headers['x-martha-timestamp']}.${req.body}`).digest('hex');
+    assert.equal(req.headers['x-martha-signature'], `sha256=${expected}`);
+  });
+
+  test('a new secret replaces the old at once', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await rejectsWith(webhookRotateSecret(d, caller('pastor'), { churchId: 'C1' }), 'unknown');
+    const { secret: old } = await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK });
+    const { secret: next } = await webhookRotateSecret(d, caller('pastor'), { churchId: 'C1' });
+    assert.match(next, /^whsec_/);
+    assert.notEqual(next, old);
+    assert.deepEqual(await webhookSecret(d, caller('pastor'), { churchId: 'C1' }), { secret: next });
+    await webhookTest(d, caller('pastor'), { churchId: 'C1' });
+    const req = requests[0];
+    const signed = (secret: string) =>
+      `sha256=${createHmac('sha256', secret).update(`${req.headers['x-martha-timestamp']}.${req.body}`).digest('hex')}`;
+    assert.equal(req.headers['x-martha-signature'], signed(next));
+    assert.notEqual(req.headers['x-martha-signature'], signed(old!), 'the old one no longer signs');
+  });
+
+  test('only admins of that church read the secret', async () => {
+    await church();
+    await church('C2');
+    const { d } = hookDeps();
+    await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK });
+    await webhookSave(d, caller('pastor'), { churchId: 'C2', url: HOOK });
+    await rejectsWith(webhookSecret(d, caller('mei'), { churchId: 'C1' }), 'permissionDenied');
+    await rejectsWith(webhookSecret(d, null, { churchId: 'C1' }), 'permissionDenied');
+    await rejectsWith(webhookRotateSecret(d, caller('mei'), { churchId: 'C1' }), 'permissionDenied');
+    await db.doc('churches/C2/members/pastor').delete();
+    await rejectsWith(webhookSecret(d, caller('pastor'), { churchId: 'C2' }), 'permissionDenied');
   });
 
   test('https only, admins of that church only', async () => {

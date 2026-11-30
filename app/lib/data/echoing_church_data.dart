@@ -800,32 +800,31 @@ class _EchoingWebhook implements WebhookData {
   Stream<WebhookSettings?> watch() => _d._echoedAt(_inner.watch(), _webhookAt);
 
   @override
-  Future<String?> save({required String? url, bool calendar = false, bool roster = false, String? secret}) {
-    Future<String?> write() => _inner.save(url: url, calendar: calendar, roster: roster, secret: secret);
+  Future<void> save({required String? url, bool calendar = false, bool roster = false}) {
+    Future<void> write() => _inner.save(url: url, calendar: calendar, roster: roster);
     bool same(WebhookSettings? w) =>
         url == null ? w == null : w != null && w.url == url && w.calendar == calendar && w.roster == roster;
-    late final String? answer;
-    return _d
-        ._send(
-          _Echo(
-            at: {
-              _webhookAt: _Change<WebhookSettings?>(
-                // A first one shows once the backend has it: its secret is
-                // said then.
-                (w) => url == null || w == null
-                    ? (url == null ? null : w)
-                    : WebhookSettings(url: url, calendar: calendar, roster: roster, lastDelivery: w.lastDelivery),
-                same,
-              ),
-            },
+    return _d._send(
+      _Echo(
+        at: {
+          _webhookAt: _Change<WebhookSettings?>(
+            // A first one shows once the backend has it, its secret made.
+            (w) => url == null || w == null
+                ? (url == null ? null : w)
+                : WebhookSettings(url: url, calendar: calendar, roster: roster, lastDelivery: w.lastDelivery),
+            same,
           ),
-          () async => answer = await write(),
-        )
-        .then((_) => answer);
+        },
+      ),
+      write,
+    );
   }
 
   @override
-  Future<String?> rotateSecret({String? secret}) => _d._counted(() => _inner.rotateSecret(secret: secret));
+  Future<String> secret() => _inner.secret();
+
+  @override
+  Future<String> rotateSecret() => _d._counted(_inner.rotateSecret);
 
   @override
   Future<WebhookDelivery> test() => _inner.test();

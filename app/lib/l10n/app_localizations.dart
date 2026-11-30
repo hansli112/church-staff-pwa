@@ -3427,7 +3427,7 @@ abstract class L10n {
   /// No description provided for @webhookUrl.
   ///
   /// In zh, this message translates to:
-  /// **'接收網址'**
+  /// **'Webhook 網址'**
   String get webhookUrl;
 
   /// No description provided for @webhookNeedsHttps.
@@ -3435,18 +3435,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'請輸入 https:// 開頭的網址'**
   String get webhookNeedsHttps;
-
-  /// No description provided for @webhookSecretOptional.
-  ///
-  /// In zh, this message translates to:
-  /// **'密鑰（選填，留空會自動產生）'**
-  String get webhookSecretOptional;
-
-  /// No description provided for @webhookSecretTooShort.
-  ///
-  /// In zh, this message translates to:
-  /// **'密鑰至少要 16 個字'**
-  String get webhookSecretTooShort;
 
   /// No description provided for @webhookCalendar.
   ///
@@ -3475,8 +3463,14 @@ abstract class L10n {
   /// No description provided for @webhookFooter.
   ///
   /// In zh, this message translates to:
-  /// **'行事曆或服事表有異動時，送一則通知（Webhook）到你填的網址。要有人用 n8n、Make 之類的工具接收，才能轉到 LINE 群組或其他地方。'**
+  /// **'行事曆或服事表有異動時，馬大別忙把異動的內容送到這個網址。用 n8n、Make 這類工具接收，就能轉到 LINE 群組或其他地方。'**
   String get webhookFooter;
+
+  /// No description provided for @webhookGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'設定教學'**
+  String get webhookGuide;
 
   /// No description provided for @webhookTest.
   ///
@@ -3520,40 +3514,52 @@ abstract class L10n {
   /// **'換新的密鑰'**
   String get webhookRotate;
 
+  /// No description provided for @webhookRotateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'換新的密鑰？'**
+  String get webhookRotateTitle;
+
   /// No description provided for @webhookRotateMessage.
   ///
   /// In zh, this message translates to:
   /// **'舊的密鑰會立刻失效，接收端要改用新的'**
   String get webhookRotateMessage;
 
-  /// No description provided for @webhookGenerate.
+  /// No description provided for @webhookRotateAction.
   ///
   /// In zh, this message translates to:
-  /// **'自動產生'**
-  String get webhookGenerate;
-
-  /// No description provided for @webhookTypeOwn.
-  ///
-  /// In zh, this message translates to:
-  /// **'自己輸入'**
-  String get webhookTypeOwn;
+  /// **'換新的'**
+  String get webhookRotateAction;
 
   /// No description provided for @webhookSecretTitle.
   ///
   /// In zh, this message translates to:
-  /// **'密鑰'**
+  /// **'簽章密鑰'**
   String get webhookSecretTitle;
 
-  /// No description provided for @webhookSecretOnce.
+  /// No description provided for @webhookSecretShow.
   ///
   /// In zh, this message translates to:
-  /// **'只會顯示這一次。請貼到接收端，用來驗證通知是馬大別忙送的。'**
-  String get webhookSecretOnce;
+  /// **'顯示'**
+  String get webhookSecretShow;
+
+  /// No description provided for @webhookSecretHide.
+  ///
+  /// In zh, this message translates to:
+  /// **'隱藏'**
+  String get webhookSecretHide;
+
+  /// No description provided for @webhookSecretFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'用這個密鑰驗證通知是馬大別忙送的'**
+  String get webhookSecretFooter;
 
   /// No description provided for @webhookCopySecret.
   ///
   /// In zh, this message translates to:
-  /// **'複製密鑰'**
+  /// **'複製'**
   String get webhookCopySecret;
 
   /// No description provided for @webhookSecretCopied.
@@ -5271,12 +5277,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{service}的小組'**
   String smallGroupOfService(String service);
-
-  /// Under 換新的密鑰: the secret is shown once only
-  ///
-  /// In zh, this message translates to:
-  /// **'密鑰只顯示一次，忘了就換一個'**
-  String get webhookRotateSub;
 
   /// Row and sheet title on a 小組's page: when it meets, for 回報人數
   ///

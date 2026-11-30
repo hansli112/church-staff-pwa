@@ -22,43 +22,51 @@ Finder field(String label) => find.widgetWithText(TextField, label);
 const hook = 'https://n8n.example/webhook/abc';
 
 void main() {
-  testWidgets('an admin sets up a webhook; the secret is shown once', (tester) async {
+  testWidgets('an admin sets up a webhook with only its URL; the secret is made on saving', (tester) async {
     final b = seededChurch();
-    final out = captureOutbox(tester);
+    final launches = captureLaunches();
     await pumpApp(tester, b);
     await go(tester, '/me/church');
     await tapText(tester, '串接其他系統');
+    expect(find.text('Webhook'), findsOneWidget, reason: 'under the title');
+    expect(find.textContaining('密鑰'), findsNothing, reason: 'nothing asked about a secret');
 
-    await tester.enterText(field('接收網址'), 'http://n8n.example');
+    await tapText(tester, '設定教學');
+    expect(launches.opened.single.toString(), contains('/blog/webhook/?'));
+
+    await tester.enterText(field('Webhook 網址'), 'http://n8n.example');
     await tapText(tester, '儲存');
     expect(find.text('請輸入 https:// 開頭的網址'), findsOneWidget);
 
-    await tester.enterText(field('接收網址'), hook);
+    await tester.enterText(field('Webhook 網址'), hook);
     await tapText(tester, '服事表異動');
     await tapText(tester, '儲存');
     expect(b.webhooks['grace'], const WebhookSettings(url: hook, calendar: true, roster: false));
     final secret = b.webhookSecrets['grace']!;
-    expect(find.text(secret), findsOneWidget);
-    expect(findShown('只會顯示這一次。請貼到接收端，用來驗證通知是馬大別忙送的。'), findsOneWidget);
-    await tapText(tester, '複製密鑰');
-    expect(out.copied, [secret]);
-    await tapText(tester, '完成');
-    expect(find.text(secret), findsNothing, reason: 'never shown again');
+    expect(secret, startsWith('whsec_'));
+    expect(find.byType(AlertDialog), findsNothing, reason: 'no dialog');
     expect(find.text('n8n.example/webhook/abc'), findsOneWidget);
+    expect(find.text('簽章密鑰'), findsOneWidget);
+    expect(find.text('••••••••••••'), findsOneWidget);
+    expect(find.text(secret), findsNothing, reason: 'hidden until 顯示');
   });
 
-  testWidgets('a typed secret is used and not shown back', (tester) async {
-    final b = seededChurch();
+  testWidgets('admins show and copy the secret whenever they need it, a typed one as it was', (tester) async {
+    final b = seededChurch()
+      ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true)
+      ..webhookSecrets['grace'] = 'our-shared-secret-2026';
+    final out = captureOutbox(tester);
     await pumpApp(tester, b);
     await go(tester, '/me/webhook');
-    await tester.enterText(field('接收網址'), hook);
-    await tester.enterText(field('密鑰（選填，留空會自動產生）'), 'short');
-    await tapText(tester, '儲存');
-    expect(find.text('密鑰至少要 16 個字'), findsOneWidget);
-    await tester.enterText(field('密鑰（選填，留空會自動產生）'), 'our-shared-secret-2026');
-    await tapText(tester, '儲存');
-    expect(b.webhookSecrets['grace'], 'our-shared-secret-2026');
-    expect(find.text('密鑰'), findsNothing, reason: 'no secret dialog');
+
+    await tapText(tester, '顯示');
+    expect(find.text('our-shared-secret-2026'), findsOneWidget);
+    await tapText(tester, '隱藏');
+    expect(find.text('our-shared-secret-2026'), findsNothing);
+    expect(find.text('••••••••••••'), findsOneWidget);
+
+    await tapText(tester, '複製');
+    expect(out.copied, ['our-shared-secret-2026']);
   });
 
   testWidgets('switches, a test, and the last delivery', (tester) async {
@@ -88,19 +96,27 @@ void main() {
     expect(findShownContaining(' · 逾時'), findsOneWidget);
   });
 
-  testWidgets('a new secret replaces the old one and is shown once', (tester) async {
+  testWidgets('a new secret replaces the old one at once, asked first', (tester) async {
     final b = seededChurch()
       ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true)
       ..webhookSecrets['grace'] = 'whsec_existing';
     await pumpApp(tester, b);
     await go(tester, '/me/webhook');
-    expect(findShown('密鑰只顯示一次，忘了就換一個'), findsOneWidget, reason: 'where the secret is');
+    await tapText(tester, '顯示');
+
     await tapText(tester, '換新的密鑰');
+    expect(find.text('換新的密鑰？'), findsOneWidget);
     expect(findShown('舊的密鑰會立刻失效，接收端要改用新的'), findsOneWidget);
-    await tapText(tester, '自動產生');
+    await tapText(tester, '取消');
+    expect(b.webhookSecrets['grace'], 'whsec_existing');
+
+    await tapText(tester, '換新的密鑰');
+    await tapText(tester, '換新的');
     final secret = b.webhookSecrets['grace']!;
-    expect(secret, isNot('whsec_existing'));
-    expect(find.text(secret), findsOneWidget);
+    expect(secret, allOf(startsWith('whsec_'), isNot('whsec_existing')));
+    expect(find.text(secret), findsOneWidget, reason: 'the new one shown');
+    expect(find.text('whsec_existing'), findsNothing);
+    expect(find.text('已換成新的密鑰'), findsOneWidget);
   });
 
   testWidgets('turning it off asks first', (tester) async {

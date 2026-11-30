@@ -1813,35 +1813,35 @@ void contractTests(Future<ContractWorld> Function() open) {
   });
 
   group('webhook', () {
-    test('admins set it up: https, a secret of 16 or more, made and shown once', () async {
+    test('admins set it up: https; the secret is made here, read back and replaced', () async {
       final g = await Grace.open(w);
       const url = 'https://127.0.0.1:9/hook';
       await expectLater(
         g.church.webhook.save(url: 'http://hook.example'),
         fails(CloudErrorCode.unknown, reason: CloudReason.notHttps),
       );
-      await expectLater(
-        g.church.webhook.save(url: url, secret: 'short'),
-        fails(CloudErrorCode.unknown, reason: CloudReason.secret),
-      );
       await expectLater(g.church.webhook.rotateSecret(), fails(CloudErrorCode.unknown), reason: 'nothing set up');
+      await expectLater(g.church.webhook.secret(), fails(CloudErrorCode.unknown), reason: 'nothing set up');
 
-      final secret = await g.church.webhook.save(url: url, calendar: true);
+      await g.church.webhook.save(url: url, calendar: true);
+      final secret = await g.church.webhook.secret();
       expect(secret, startsWith('whsec_'));
       expect(await g.church.webhook.watch().first, const WebhookSettings(url: url, calendar: true));
-      expect(await g.church.webhook.save(url: url, roster: true), isNull, reason: 'the secret stays');
+      await g.church.webhook.save(url: url, roster: true);
+      expect(await g.church.webhook.secret(), secret, reason: 'the secret stays');
       expect(await g.church.webhook.watch().first, const WebhookSettings(url: url, roster: true));
 
       final next = await g.church.webhook.rotateSecret();
       expect(next, allOf(startsWith('whsec_'), isNot(secret)));
-      expect(await g.church.webhook.rotateSecret(secret: 'our-shared-secret-2026'), isNull);
+      expect(await g.church.webhook.secret(), next);
 
       final delivery = await g.church.webhook.test();
       final last = (await g.church.webhook.watch().first)!.lastDelivery!;
       expect((last.ok, last.event), (delivery.ok, 'ping'));
 
-      expect(await g.church.webhook.save(url: null), isNull);
+      await g.church.webhook.save(url: null);
       expect(await g.church.webhook.watch().first, isNull);
+      await expectLater(g.church.webhook.secret(), fails(CloudErrorCode.unknown), reason: 'forgotten');
     });
 
     test('is the admins\' alone', () async {
@@ -1850,6 +1850,8 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.webhook.watch().first, denied());
       await expectLater(g.church.webhook.save(url: 'https://hook.example/x'), denied());
       await expectLater(g.church.webhook.test(), denied());
+      await expectLater(g.church.webhook.secret(), denied());
+      await expectLater(g.church.webhook.rotateSecret(), denied());
     });
   });
 

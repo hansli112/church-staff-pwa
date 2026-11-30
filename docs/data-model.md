@@ -35,7 +35,7 @@
 | `churches/{cid}/settings/shared` | 只有後端寫（`onSettingsWritten`）：`services`、`ministries`、`calendar`、`link`、`linkContent` 各一份副本，沒有的是 `null`。App 打開時讀這一份，不用接五個；少了哪個 key 就單獨讀那份，自己剛改過的也單獨讀 |
 | `linkSources/{cid}` | 只有後端讀寫：內容來源的排程，`source`、`fetchMinute`、`epoch`（設定每變一次就換，晚到的結果不能寫回）、`nextAt`、`lastAttemptDay`（排程這天試過了）、`lastDay`（最後成功的那天）、`attemptId`（抓取中才有） |
 | `churches/{cid}/settings/webhook` | Webhook，只有後端寫、只有管理員讀：`url`（`https`）、`events`（`calendar`、`roster`）、`lastDelivery`（`at`、`event`、`ok`、`status`、`error`） |
-| `webhookSecrets/{cid}` | 只有後端讀寫：Webhook的密鑰，用行事曆 token 的金鑰以 AES-256-GCM 加密 |
+| `webhookSecrets/{cid}` | 只有後端讀寫：Webhook的密鑰，用行事曆 token 的金鑰以 AES-256-GCM 加密。第一次設定時後端產生；管理員用 `webhookSecret` 讀回原文，`webhookRotateSecret` 換新的 |
 | `webhookOutbox/{cid}/rosterChanges/{eventId}` | 只有後端讀寫：還沒送出的服事表異動，每 5 分鐘合併成一則Webhook後刪除 |
 | `plannedPushes/{cid}_{rosterId}_{uid}` | 安排服事（#90）等著「完成」通知的服事表異動（`functions/src/rosterNewsQueue.ts`），只有後端寫：在那頁排（`via: 'plan'`）時，每個被排進或移出的人（排的人自己除外）一筆。`cid`、`rosterId`、`uid`、`roles`（第一筆之前這個人在那天的服事項目；之後照常通知過的、他自己改的、匯入的異動會併進來）、`dateKey`、`serviceId`、`serviceName`、`sendAt`（還沒按是 `null`；夜裡按的是 7:00，另記 `by` 誰按的、`scope` 他排的服事項目，`null` 是整個聚會；同一晚別人再按，`scope` 加上他的）。按「完成」後答「通知」（`notifyPlanned`，能排這個聚會的人）時，那個聚會 `sendAt == null` 的每人合成一則：比對當下的服事表，只說淨變了什麼，過去的日子不說。只送按的人排的範圍：管理員、行政、聚會負責人是整個聚會；服事項目的負責人只有他負責的那幾項，別的項目留著（`roles` 裡他那幾項改成現在的樣子），等排得到的人按（`testdata/roster_changes.json` 的 `told`，App 算 N 也用同一套）。按的人自己不送，他在範圍內的也算知道了；沒有帳號的同工家裡只有按的人有帳號，也沒有人收到，不算在送出的人數裡。送完的刪除，送不出去的整筆留著。這個人又變回原本的樣子（排進又移出，或照常通知過）就刪掉；每小時也刪掉日子在各地都已過去的。答「先不要」就一直留著（過了的日子除外），不會自己送。讀名單的人（admin、行政、負責人）查得到自己教會的，「完成」用它和這次改的（包括這頁之前為了點日期、照片匯入先存的）算出要問「通知 N 位同工？」的 N；沒有帳號的同工看 `pendingMembers` 的 `heardBy`。給管理的人的（2026-11-28，`functions/src/rosterOversight.ts`）id 是 `{cid}_{rosterId}_o`、`role: 'overseer'`、沒有 `uid`（App 數 N 時看 `role` 略過）：每天一筆，`dutiesBefore`（第一筆之前整天的 `duties`；之後照常通知過的、匯入的併進來）、`baseAt`（送過一部分後是 `null`，不再退回更早的版本）、`editedBy`（服事項目 → 在那頁改它的人）、`sendAt`（夜裡按的另記 `pressedBy`：按的人 → 他按的範圍，和 `scope`）。按「通知」時跟著同工的一起送，送過的範圍改成送出時的樣子，都送了就刪；送不出去的不重送（和 `heldPushes` 的一樣） |
 | `plannedSeen/{cid}_{rosterId}` | 安排服事按「完成」才一次存起來（2026-11-24），存完問了、答「通知」才通知；後端觸發器讀過那天（`via: 'plan'`）就記下那次的 `updatedAt`，`notifyPlanned` 收到 `rosterIds` 時等這些天都讀過（最多 20 秒）才找 `plannedPushes`。`cid`、`updatedAt`、`at`（記下的時間，一天後每小時的工作刪掉）。只有後端讀寫 |
@@ -76,7 +76,7 @@
 
 `firestore.rules` 的 `size()` 算的是 UTF-16 code unit，數不了字，所以規則只擋濫用：上限 × 4。Functions 數字之前也先擋同一個 × 4。一般的字（中文 1 單位、emoji 2–4 單位）到上限都過得了；一個字超過 4 單位的（組合的家庭 emoji、帶 tag 的旗子）可能字數沒到就先碰到 × 4。介於上限和 × 4 之間的直接寫入規則會放行，這段由 App 擋。
 
-其他上限每一邊單位都一樣：網址（首頁連結、內容來源、Webhook）500 個 UTF-16 單位，Webhook的密鑰 16–200 個可見 ASCII 字元，服事最多 20 種。
+其他上限每一邊單位都一樣：網址（首頁連結、內容來源、Webhook）500 個 UTF-16 單位，服事最多 20 種。
 
 數字在三個地方：`app/lib/domain/limits.dart`、`functions/src/limits.ts`、`firestore.rules`。`functions/test/limits.test.ts`（CI 的 backend job）讀這三個檔，任何一個數字對不上就失敗；規則裡新加一個 `size() <=` 也要在那裡登記。
 

@@ -29,11 +29,9 @@ export const TEXT_LIMITS = {
   rosterNote: 500,
 } as const;
 
-/** URLs and secrets in UTF-16 code units, services as a count. */
+/** URLs in UTF-16 code units, services as a count. */
 export const LIMITS = {
   url: 500,
-  webhookSecretMin: 16,
-  webhookSecretMax: 200,
   services: 20,
   /** users/{uid}.appLocale, the language tag the app shows. */
   appLocale: 16,

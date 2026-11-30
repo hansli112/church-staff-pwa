@@ -11,8 +11,8 @@ import { loggable } from './redact.js';
 import type { Via } from './rosterNews.js';
 
 /**
- * 外部通知 (webhooks): a church's admin gives an https URL and a secret;
- * the backend POSTs a JSON notice there when the calendar or the rosters
+ * 外部通知 (webhooks): a church's admin gives an https URL; the backend
+ * makes the secret, and POSTs a JSON notice there when the calendar or the rosters
  * change, e.g. for n8n to forward to a LINE group.
  *
  * Callers only say what happened in which church ([notify], [queue]); this
@@ -23,8 +23,9 @@ import type { Via } from './rosterNews.js';
  * - churches/{cid}/settings/webhook: what admins see (URL, which events,
  *   the last delivery). Backend writes only; admins read.
  * - webhookSecrets/{cid}: the secret, sealed (sealing.ts) with the key the
- *   wiring gives as `secretKey`. No client reads or writes it; it is shown
- *   once when generated.
+ *   wiring gives as `secretKey`. No client reads or writes it; admins read
+ *   it through [webhookSecret]. One a church typed before secrets were
+ *   always made here is kept and read the same way.
  * - webhookOutbox/{cid}/rosterChanges/{id}: roster changes not sent yet.
  *   Backend only.
  *
@@ -70,27 +71,18 @@ const isHttps = (url: string) => {
   }
 };
 
-/** A secret the admin typed: 16–200 printable characters. */
-function givenSecret(v: unknown): string | null {
-  if (v === undefined || v === null || v === '') return null;
-  if (typeof v !== 'string' || v.length < LIMITS.webhookSecretMin || v.length > LIMITS.webhookSecretMax || !/^[\x21-\x7e]+$/.test(v)) {
-    fail('invalid-argument', 'unknown', 'secret');
-  }
-  return v;
-}
-
 async function storeSecret(deps: WebhookDeps, cid: string, secret: string) {
   await secretRef(deps, cid).set({ secret: seal(secret, deps.secretKey), updatedAt: Timestamp.fromDate(deps.now()) });
 }
 
 /**
- * Sets the URL and which events are on (admins). The first time, the
- * secret is the one given or a new one, returned once. A null URL turns
- * webhooks off and forgets the secret.
+ * Sets the URL and which events are on (admins). The first time, a secret
+ * is made; it is returned then, for apps from before [webhookSecret] that
+ * show it once. A null URL turns webhooks off and forgets the secret.
  */
 export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data: unknown) {
   const { cid } = await churchAccess(deps, caller, data, 'admin');
-  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown }; secret?: unknown };
+  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown } };
   if (input.url === null) {
     await forgetWebhook(deps, cid);
     return { secret: null };
@@ -100,11 +92,8 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
   }
   const settings = settingsRef(deps, cid);
   const current = await settings.get();
-  const typed = givenSecret(input.secret);
-  const hasSecret = (await secretRef(deps, cid).get()).exists;
   let generated: string | null = null;
-  if (typed) await storeSecret(deps, cid, typed);
-  else if (!hasSecret) {
+  if (!(await secretRef(deps, cid).get()).exists) {
     generated = newSecret();
     await storeSecret(deps, cid, generated);
   }
@@ -117,14 +106,24 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
   return { secret: generated };
 }
 
-/** Replaces the secret with the one given or a new one, returned once. */
+/**
+ * Replaces the secret with a new one (admins); the old one stops signing
+ * at once. Returns the new one, for apps from before [webhookSecret].
+ */
 export async function webhookRotateSecret(deps: WebhookDeps, caller: Caller | null, data: unknown) {
   const { cid } = await churchAccess(deps, caller, data, 'admin');
   if (!(await settingsRef(deps, cid).get()).exists) fail('failed-precondition', 'unknown');
-  const typed = givenSecret((data as { secret?: unknown }).secret);
-  const secret = typed ?? newSecret();
+  const secret = newSecret();
   await storeSecret(deps, cid, secret);
-  return { secret: typed ? null : secret };
+  return { secret };
+}
+
+/** The secret notices are signed with, in plain text (admins). */
+export async function webhookSecret(deps: WebhookDeps, caller: Caller | null, data: unknown) {
+  const { cid } = await churchAccess(deps, caller, data, 'admin');
+  const sealed = await secretRef(deps, cid).get();
+  if (!sealed.exists) fail('failed-precondition', 'unknown');
+  return { secret: unseal(sealed.get('secret') as string, deps.secretKey) };
 }
 
 /** Sends a ping now and returns how it went (admins). */

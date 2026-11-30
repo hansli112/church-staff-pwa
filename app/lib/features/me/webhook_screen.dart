@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
-import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../church/links.dart';
 import '../common/errors.dart';
+import '../common/site_pages.dart';
 import '../common/time_zones.dart';
 import '../common/saving_indicator.dart';
 
@@ -18,7 +18,8 @@ final webhookProvider = StreamProvider.autoDispose<WebhookSettings?>((ref) => op
 
 /// 外部通知: admins point the church's webhook at an https URL (e.g. n8n),
 /// pick which changes it reports, send a test and see how the last notice
-/// went. The secret is shown once, when it is made.
+/// went. The backend makes the secret; admins show or copy it whenever
+/// they need it, or replace it.
 class WebhookScreen extends ConsumerWidget {
   const WebhookScreen({super.key});
 
@@ -27,7 +28,7 @@ class WebhookScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final hook = ref.watch(webhookProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.webhook), actions: const [SavingIndicator()]),
+      appBar: AppBar(title: const _Title(), actions: const [SavingIndicator()]),
       body: switch (hook) {
         AsyncData(value: null) => const _Setup(),
         AsyncData(:final value?) => _Configured(hook: value),
@@ -38,34 +39,25 @@ class WebhookScreen extends ConsumerWidget {
   }
 }
 
-/// Shows a new secret once, with a way to copy it.
-Future<void> _showSecret(BuildContext context, String secret) {
-  final l10n = L10n.of(context);
-  return showAdaptiveDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l10n.webhookSecretTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SelectableText(secret, style: AppText.body.copyWith(fontFamily: 'monospace')),
-          const SizedBox(height: Space.s),
-          BalancedText(l10n.webhookSecretOnce, textAlign: TextAlign.start, style: AppText.footnote),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => copyText(context, secret, copied: l10n.webhookSecretCopied),
-          child: Text(l10n.webhookCopySecret),
-        ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.done)),
-      ],
-    ),
+/// 串接其他系統, and under it the word those who know it look for.
+class _Title extends StatelessWidget {
+  const _Title();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(L10n.of(context).webhook),
+      Text('Webhook', style: AppText.caption.copyWith(color: AppColors.of(context).secondaryLabel)),
+    ],
   );
 }
 
-/// First time: URL, an optional secret, which events.
+/// 設定教學: the website's guide to receiving it.
+({String label, VoidCallback onPressed}) _guide(BuildContext context, WidgetRef ref) =>
+    (label: L10n.of(context).webhookGuide, onPressed: () => openGuide(context, ref, Guide.webhook));
+
+/// First time: the URL and which events; the secret is made on saving.
 class _Setup extends ConsumerStatefulWidget {
   const _Setup();
 
@@ -75,7 +67,6 @@ class _Setup extends ConsumerStatefulWidget {
 
 class _SetupState extends ConsumerState<_Setup> {
   final _url = TextEditingController(text: 'https://');
-  final _secret = TextEditingController();
   bool _calendar = true;
   bool _roster = true;
   bool _tried = false;
@@ -84,31 +75,19 @@ class _SetupState extends ConsumerState<_Setup> {
   @override
   void dispose() {
     _url.dispose();
-    _secret.dispose();
     super.dispose();
   }
 
   String? get _urlError => ChurchLink.validUrl(_url.text) ? null : L10n.of(context).webhookNeedsHttps;
-  String? get _secretError {
-    final s = _secret.text.trim();
-    return s.isEmpty || s.length >= Limits.webhookSecretMin ? null : L10n.of(context).webhookSecretTooShort;
-  }
 
   Future<void> _save() async {
     final l10n = L10n.of(context);
     setState(() => _tried = true);
-    if (_urlError != null || _secretError != null) return;
+    if (_urlError != null) return;
     setState(() => _busy = true);
     try {
-      final secret = _secret.text.trim();
-      final generated = await ref.churchData.webhook.save(
-        url: _url.text.trim(),
-        calendar: _calendar,
-        roster: _roster,
-        secret: secret.isEmpty ? null : secret,
-      );
+      await ref.churchData.webhook.save(url: _url.text.trim(), calendar: _calendar, roster: _roster);
       Haptics.success();
-      if (generated != null && mounted) await _showSecret(context, generated);
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
     } finally {
@@ -135,24 +114,13 @@ class _SetupState extends ConsumerState<_Setup> {
                 textAlign: TextAlign.start,
                 style: AppText.subheadline.copyWith(color: c.secondaryLabel),
               ),
-              const SizedBox(height: Space.m),
+              FootnoteLinks([_guide(context, ref)]),
+              const SizedBox(height: Space.s),
               TextField(
                 controller: _url,
                 keyboardType: TextInputType.url,
                 autocorrect: false,
                 decoration: InputDecoration(labelText: l10n.webhookUrl, errorText: _tried ? _urlError : null),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: Space.s),
-              TextField(
-                controller: _secret,
-                autocorrect: false,
-                maxLength: Limits.webhookSecretMax,
-                decoration: InputDecoration(
-                  labelText: l10n.webhookSecretOptional,
-                  counterText: '',
-                  errorText: _tried ? _secretError : null,
-                ),
                 onChanged: (_) => setState(() {}),
               ),
             ],
@@ -183,7 +151,7 @@ class _SetupState extends ConsumerState<_Setup> {
   }
 }
 
-/// Set up: the URL, the two switches, a test, the secret, turning it off.
+/// Set up: the URL, the two switches, the secret, a test, turning it off.
 class _Configured extends ConsumerStatefulWidget {
   const _Configured({required this.hook});
 
@@ -196,6 +164,11 @@ class _Configured extends ConsumerStatefulWidget {
 class _ConfiguredState extends ConsumerState<_Configured> {
   bool _testing = false;
   bool _rotating = false;
+
+  /// The secret once read from the backend, and whether it is shown.
+  String? _secret;
+  bool _shown = false;
+  bool _reading = false;
 
   ChurchData get _church => ref.churchData;
 
@@ -236,40 +209,57 @@ class _ConfiguredState extends ConsumerState<_Configured> {
     }
   }
 
-  Future<void> _rotate() async {
+  /// The secret, read from the backend the first time it is asked for;
+  /// null when it could not be, said in a toast.
+  Future<String?> _read() async {
+    if (_secret case final secret?) return secret;
     final l10n = L10n.of(context);
-    final generate = await askChoice(
-      context,
-      title: l10n.webhookRotate,
-      message: l10n.webhookRotateMessage,
-      yes: l10n.webhookGenerate,
-      no: l10n.webhookTypeOwn,
-    );
-    if (generate == null || !mounted) return;
-    String? typed;
-    if (!generate) {
-      typed = await promptText(context, title: l10n.webhookSecretTitle, hint: l10n.webhookSecretTooShort);
-      if (typed == null || !mounted) return;
-      if (typed.length < 16) {
-        showToast(context, l10n.webhookSecretTooShort);
-        return;
-      }
-    }
-    final String? secret;
-    setState(() => _rotating = true);
+    setState(() => _reading = true);
     try {
-      secret = await _church.webhook.rotateSecret(secret: typed);
+      final secret = await _church.webhook.secret();
+      if (mounted) setState(() => _secret = secret);
+      return secret;
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
+      return null;
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  Future<void> _toggleShown() async {
+    if (_shown) {
+      setState(() => _shown = false);
       return;
+    }
+    if (await _read() != null && mounted) setState(() => _shown = true);
+  }
+
+  Future<void> _copy() async {
+    final l10n = L10n.of(context);
+    final secret = await _read();
+    if (secret != null && mounted) await copyText(context, secret, copied: l10n.webhookSecretCopied);
+  }
+
+  Future<void> _rotate() async {
+    final l10n = L10n.of(context);
+    final ok = await confirmDestructive(
+      context,
+      title: l10n.webhookRotateTitle,
+      message: l10n.webhookRotateMessage,
+      action: l10n.webhookRotateAction,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _rotating = true);
+    try {
+      final secret = await _church.webhook.rotateSecret();
+      if (!mounted) return;
+      setState(() => _secret = secret);
+      showToast(context, l10n.webhookSecretChanged);
+    } catch (e) {
+      if (mounted) showToast(context, errorText(l10n, e));
     } finally {
       if (mounted) setState(() => _rotating = false);
-    }
-    if (!mounted) return;
-    if (secret != null) {
-      await _showSecret(context, secret);
-    } else {
-      showToast(context, l10n.webhookSecretChanged);
     }
   }
 
@@ -297,12 +287,20 @@ class _ConfiguredState extends ConsumerState<_Configured> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final c = AppColors.of(context);
     final hook = widget.hook;
     final last = hook.lastDelivery;
+    final busy = _reading || _rotating;
+    final secretAction = TextButton.styleFrom(
+      foregroundColor: c.accent,
+      padding: const EdgeInsets.symmetric(horizontal: Space.s),
+      minimumSize: Size(0, Space.minTap(Theme.of(context).platform)),
+    );
     return ListView(
       children: [
         ListSection(
           footer: l10n.webhookFooter,
+          footerLinks: [_guide(context, ref)],
           children: [ListRow(title: l10n.webhookUrl, subtitle: displayUrl(hook.url), onTap: _editUrl)],
         ),
         ListSection(
@@ -322,6 +320,34 @@ class _ConfiguredState extends ConsumerState<_Configured> {
           ],
         ),
         ListSection(
+          footer: l10n.webhookSecretFooter,
+          children: [
+            ListRow(
+              title: l10n.webhookSecretTitle,
+              subtitle: _shown ? _secret : _masked,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    style: secretAction,
+                    onPressed: busy ? null : _toggleShown,
+                    child: Text(_shown ? l10n.webhookSecretHide : l10n.webhookSecretShow),
+                  ),
+                  TextButton(style: secretAction, onPressed: busy ? null : _copy, child: Text(l10n.webhookCopySecret)),
+                ],
+              ),
+            ),
+            ListRow(
+              title: l10n.webhookRotate,
+              tinted: true,
+              trailing: _rotating
+                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+              onTap: busy ? null : _rotate,
+            ),
+          ],
+        ),
+        ListSection(
           footer: last?.at == null
               ? null
               : l10n.webhookLast(ChurchClock.of(context, ref).moment(last!.at!), deliveryText(l10n, last)),
@@ -334,16 +360,6 @@ class _ConfiguredState extends ConsumerState<_Configured> {
                   : null,
               onTap: _testing ? null : _test,
             ),
-            ListRow(
-              title: l10n.webhookRotate,
-              // Not shown again after it is set: no row to read it.
-              subtitle: l10n.webhookRotateSub,
-              chevron: false,
-              trailing: _rotating
-                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : null,
-              onTap: _rotating ? null : _rotate,
-            ),
           ],
         ),
         ListSection(
@@ -353,6 +369,9 @@ class _ConfiguredState extends ConsumerState<_Configured> {
     );
   }
 }
+
+/// The secret while hidden.
+const _masked = '••••••••••••';
 
 /// 成功, 對方回應 500, 逾時 or 連不上.
 String deliveryText(L10n l10n, WebhookDelivery d) {

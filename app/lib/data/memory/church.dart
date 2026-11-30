@@ -206,32 +206,20 @@ class _MemoryWebhook implements WebhookData {
   });
 
   @override
-  Future<String?> save({
-    required String? url,
-    bool calendar = false,
-    bool roster = false,
-    String? secret,
-  }) async {
+  Future<void> save({required String? url, bool calendar = false, bool roster = false}) async {
     _c._functionAdmin();
     if (url == null) {
       await _c._b.write(() {
         _c._b.webhooks.remove(_c.churchId);
         _c._b.webhookSecrets.remove(_c.churchId);
       });
-      return null;
+      return;
     }
     if (url.length > Limits.url || !ChurchLink.validUrl(url)) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.notHttps);
     }
-    _checkSecret(secret);
-    String? generated;
     await _c._b.write(() {
-      if (secret != null) {
-        _c._b.webhookSecrets[_c.churchId] = secret;
-      } else if (!_c._b.webhookSecrets.containsKey(_c.churchId)) {
-        generated = _c._b.newWebhookSecret();
-        _c._b.webhookSecrets[_c.churchId] = generated!;
-      }
+      _c._b.webhookSecrets.putIfAbsent(_c.churchId, _c._b.newWebhookSecret);
       _c._b.webhooks[_c.churchId] = WebhookSettings(
         url: url.trim(),
         calendar: calendar,
@@ -239,17 +227,19 @@ class _MemoryWebhook implements WebhookData {
         lastDelivery: _c._b.webhooks[_c.churchId]?.lastDelivery,
       );
     });
-    return generated;
   }
 
   @override
-  Future<String?> rotateSecret({String? secret}) async {
+  Future<String> secret() async {
+    _c._functionAdmin();
+    return _c._b.webhookSecrets[_c.churchId] ?? (throw const CloudException(CloudErrorCode.unknown));
+  }
+
+  @override
+  Future<String> rotateSecret() async {
     _c._functionAdmin();
     if (!_c._b.webhooks.containsKey(_c.churchId)) throw const CloudException(CloudErrorCode.unknown);
-    _checkSecret(secret);
-    final next = secret ?? _c._b.newWebhookSecret();
-    _c._b.webhookSecrets[_c.churchId] = next;
-    return secret == null ? next : null;
+    return _c._b.webhookSecrets[_c.churchId] = _c._b.newWebhookSecret();
   }
 
   @override
