@@ -6334,7 +6334,7 @@ abstract class L10n {
   /// **'填好了・{count} 位'**
   String planAskFilledHeader(int count);
 
-  /// Under a name on the round sheet (planAskRoundTitle): every day of the months asked they cannot serve, whichever service's day it is, each a date or a stretch of them (1/26–1/28), with planAskDayNote for a reason, joined by listSeparator; those this service meets on are in bold red
+  /// Under a name on the round sheet (planAskRoundTitle): every day of the months asked they cannot serve, whichever service's day it is, each a date or a stretch of them (1/26–1/28), without the reason given, joined by listSeparator; those this service meets on are in bold red
   ///
   /// In zh, this message translates to:
   /// **'{days} 不行'**
@@ -6357,12 +6357,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{date}（{weekday}）'**
   String planAskDayWeekday(String date, String weekday);
-
-  /// A day in planAskDaysOff with the reason given for it
-  ///
-  /// In zh, this message translates to:
-  /// **'{day}（{note}）'**
-  String planAskDayNote(String day, String note);
 
   /// Under a name in planAskFilledHeader: answered, and no day at all of the months asked marked, for any service
   ///

@@ -3655,11 +3655,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String planAskDayNote(String day, String note) {
-    return '$day ($note)';
-  }
-
-  @override
   String get planAskAllFree => '모두 가능';
 
   @override

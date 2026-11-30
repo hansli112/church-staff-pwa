@@ -3653,11 +3653,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String planAskDayNote(String day, String note) {
-    return '$day（$note）';
-  }
-
-  @override
   String get planAskAllFree => '都可以';
 
   @override
@@ -7632,11 +7627,6 @@ class L10nZhHans extends L10nZh {
   @override
   String planAskDayWeekday(String date, String weekday) {
     return '$date（$weekday）';
-  }
-
-  @override
-  String planAskDayNote(String day, String note) {
-    return '$day（$note）';
   }
 
   @override

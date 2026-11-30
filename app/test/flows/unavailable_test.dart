@@ -708,12 +708,13 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(ListSection, '還沒填・1 位'),
-          matching: findShown('10/11（日）（出國）、10/14（三）、11/22（日） 不行'),
+          matching: findShown('10/11（日）、10/14（三）、11/22（日） 不行'),
         ),
         findsOneWidget,
         reason: 'not sent, and still what they have marked',
       );
-      expect(strong(tester, '10/11（日）（出國）、10/14（三）、11/22（日） 不行'), ['10/11（日）（出國）', '11/22（日）'], reason: 'the Sundays');
+      expect(findShownContaining('出國'), findsNothing, reason: 'the dates only: the reason is where people are picked');
+      expect(strong(tester, '10/11（日）、10/14（三）、11/22（日） 不行'), ['10/11（日）', '11/22（日）'], reason: 'the Sundays');
       expect(
         find.descendant(of: find.widgetWithText(ListSection, '填好了・1 位'), matching: find.text('都可以')),
         findsOneWidget,
@@ -724,7 +725,7 @@ void main() {
       b.notify();
       await settle(tester);
       expect(find.text('還沒填・1 位'), findsOneWidget);
-      expect(findShown('10/11（日）（出國）、10/14（三）、11/8（日）、11/22（日） 不行'), findsOneWidget);
+      expect(findShown('10/11（日）、10/14（三）、11/8（日）、11/22（日） 不行'), findsOneWidget);
       expect(find.text('再通知這 1 位'), findsOneWidget);
     },
   );
@@ -747,8 +748,8 @@ void main() {
     await tester.tap(find.text('10月・都填好了'));
     await settle(tester);
     final filled = find.widgetWithText(ListSection, '填好了・2 位');
-    expect(find.descendant(of: filled, matching: findShown('10/17（六）（青年崇拜）、10/20（二）–10/22（四） 不行')), findsOneWidget);
-    expect(strong(tester, '10/17（六）（青年崇拜）、10/20（二）–10/22（四） 不行'), isEmpty, reason: 'none on a Sunday: grey');
+    expect(find.descendant(of: filled, matching: findShown('10/17（六）、10/20（二）–10/22（四） 不行')), findsOneWidget);
+    expect(strong(tester, '10/17（六）、10/20（二）–10/22（四） 不行'), isEmpty, reason: 'none on a Sunday: grey');
     expect(
       find.descendant(of: filled, matching: find.text('都可以')),
       findsOneWidget,

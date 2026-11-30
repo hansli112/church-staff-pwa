@@ -1067,7 +1067,6 @@
   "planAskPartly": "{month}まで入力済み",
   "planAskPartlyDaysOff": "{month}まで入力済み・{days} は不可",
   "planAskDayWeekday": "{date}({weekday})",
-  "planAskDayNote": "{day}（{note}）",
   "planAskAllFree": "すべて可",
   "planAskRemind": "この{count}人にもう一度依頼",
   "notifSwap": "代わり・交換",

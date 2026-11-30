@@ -1067,7 +1067,6 @@
   "planAskPartly": "{month}까지 입력",
   "planAskPartlyDaysOff": "{month}까지 입력 · {days} 불가",
   "planAskDayWeekday": "{date} ({weekday})",
-  "planAskDayNote": "{day} ({note})",
   "planAskAllFree": "모두 가능",
   "planAskRemind": "이 {count}명에게 다시 요청",
   "notifSwap": "대신 봉사·교환",

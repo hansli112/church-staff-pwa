@@ -533,7 +533,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 (text: before, strong: false),
                 for (final (i, s) in off.indexed) ...[
                   if (i > 0) (text: l10n.listSeparator, strong: false),
-                  (text: _offLabel(l10n, s.from, s.to, s.note), strong: s.clash),
+                  (text: _offLabel(l10n, s.from, s.to), strong: s.clash),
                 ],
                 (text: after, strong: false),
               ];
@@ -609,15 +609,14 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   }
 
   /// A stretch one cannot serve, as 誰填了 says it: 1/2（六）, or
-  /// 1/26（一）–1/28（三）, with its reason after.
-  static String _offLabel(L10n l10n, Day from, Day to, String note) {
+  /// 1/26（一）–1/28（三）; its reason only where people are picked.
+  static String _offLabel(L10n l10n, Day from, Day to) {
     // The one-letter weekday (六, 土) where no two of the week's are alike;
     // else (S, T in English) the short one.
     final short = DateFormat.E();
     final weekday = short.dateSymbols.STANDALONENARROWWEEKDAYS.toSet().length == 7 ? DateFormat('ccccc') : short;
     String date(Day d) => l10n.planAskDayWeekday(DateFormat.Md().format(d.midnight), weekday.format(d.midnight));
-    final day = from == to ? date(from) : '${date(from)}–${date(to)}';
-    return note.isEmpty ? day : l10n.planAskDayNote(day, note);
+    return from == to ? date(from) : '${date(from)}–${date(to)}';
   }
 
   /// 完成: what was changed here saved, then, with anyone to tell (put on
