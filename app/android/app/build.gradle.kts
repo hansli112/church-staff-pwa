@@ -27,13 +27,6 @@ android {
         resValues = true
     }
 
-    // AGP 9's release lint (lintVital) calls List.removeLast(), which needs
-    // JDK 21; this Mac and Flutter 3.50 build with JDK 17, where it crashes
-    // on firebase_core. `flutter analyze` and the tests are the checks here.
-    lint {
-        checkReleaseBuilds = false
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
