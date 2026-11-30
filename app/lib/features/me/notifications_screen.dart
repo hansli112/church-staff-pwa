@@ -140,7 +140,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       final data = ref.churchData;
       final hour = await showAppSheet<int>(
         context,
-        builder: (context) => _HourSheet(hour: me.reminderHour),
+        builder: (context) => HourSheet(title: l10n.notifReminderHour, hour: me.reminderHour),
       );
       if (hour == null || hour == me.reminderHour) return;
       try {
@@ -334,10 +334,11 @@ class _DaysBeforeRowState extends State<_DaysBeforeRow> {
 }
 
 /// The hours reminders may come at ([ReminderHours]), [hour] ticked; the
-/// one tapped closes it.
-class _HourSheet extends StatelessWidget {
-  const _HourSheet({required this.hour});
+/// one tapped closes it. 每週服事表 picks its hour from the same.
+class HourSheet extends StatelessWidget {
+  const HourSheet({super.key, required this.title, required this.hour});
 
+  final String title;
   final int hour;
 
   @override
@@ -348,7 +349,7 @@ class _HourSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetBar(title: l10n.notifReminderHour, actions: const []),
+          SheetBar(title: title, actions: const []),
           Flexible(
             child: SingleChildScrollView(
               child: ListSection(

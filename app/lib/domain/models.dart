@@ -1442,7 +1442,13 @@ class WebhookDelivery {
 /// is never here.
 @immutable
 class WebhookSettings {
-  const WebhookSettings({required this.url, this.calendar = false, this.roster = false, this.lastDelivery});
+  const WebhookSettings({
+    required this.url,
+    this.calendar = false,
+    this.roster = false,
+    this.weekly = const WeeklyRoster(),
+    this.lastDelivery,
+  });
 
   final String url;
 
@@ -1451,6 +1457,9 @@ class WebhookSettings {
 
   /// Roster changes, a few minutes' worth in one notice.
   final bool roster;
+
+  /// 每週服事表: the next 7 days' rosters, once a week.
+  final WeeklyRoster weekly;
   final WebhookDelivery? lastDelivery;
 
   @override
@@ -1459,10 +1468,55 @@ class WebhookSettings {
       other.url == url &&
       other.calendar == calendar &&
       other.roster == roster &&
+      other.weekly == weekly &&
       other.lastDelivery == lastDelivery;
 
   @override
-  int get hashCode => Object.hash(url, calendar, roster, lastDelivery);
+  int get hashCode => Object.hash(url, calendar, roster, weekly, lastDelivery);
+}
+
+/// 每週服事表 (`roster.weekly`): whether the webhook gets the next 7 days'
+/// rosters once a week, on [weekday] (1 Monday … 7 Sunday) at [hour] on
+/// the church's clock, of every service but those in [skip]. A service
+/// added later is in it.
+@immutable
+class WeeklyRoster {
+  const WeeklyRoster({
+    this.on = false,
+    this.weekday = DateTime.monday,
+    this.hour = ReminderHours.usual,
+    this.skip = const [],
+  });
+
+  final bool on;
+  final int weekday;
+
+  /// [ReminderHours.first] to [ReminderHours.last], as the duty reminders'.
+  final int hour;
+
+  /// The services left out, by id.
+  final List<String> skip;
+
+  WeeklyRoster copyWith({bool? on, int? weekday, int? hour, List<String>? skip}) => WeeklyRoster(
+    on: on ?? this.on,
+    weekday: weekday ?? this.weekday,
+    hour: hour ?? this.hour,
+    skip: skip ?? this.skip,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is WeeklyRoster &&
+      other.on == on &&
+      other.weekday == weekday &&
+      other.hour == hour &&
+      listEquals(other.skip, skip);
+
+  @override
+  int get hashCode => Object.hash(on, weekday, hour, Object.hashAll(skip));
+
+  @override
+  String toString() => 'WeeklyRoster(on: $on, weekday: $weekday, hour: $hour, skip: $skip)';
 }
 
 /// Someone moved over from the self-host version who has not signed in

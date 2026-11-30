@@ -107,8 +107,12 @@
   // 首頁連結。fetchMinute 是教會時區午夜後的分鐘數。
   "churchLink": { "title": "奉獻", "body": "", "url": "https://…", "source": null, "fetchMinute": 270 },
 
-  // Webhook：網址與開了哪些事件。沒有密鑰。
-  "webhook": { "url": "https://…", "events": { "calendar": true, "roster": false } }
+  // Webhook：網址與開了哪些事件，每週服事表哪天幾點送、哪些聚會不送。沒有密鑰。
+  "webhook": {
+    "url": "https://…",
+    "events": { "calendar": true, "roster": false, "weekly": true },
+    "weekly": { "weekday": 1, "hour": 19, "skip": [] }
+  }
 }
 ```
 

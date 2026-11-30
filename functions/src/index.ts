@@ -65,6 +65,7 @@ import * as sharedSettings from './sharedSettings.js';
 import * as smallGroups from './smallGroups.js';
 import * as triggers from './triggers.js';
 import * as webhook from './webhook.js';
+import * as weeklyRoster from './weeklyRoster.js';
 import { sendWeeklyReport } from './weeklyReport.js';
 import { logRosterEdit } from './usage.js';
 
@@ -507,6 +508,17 @@ export const sendRosterChanges = using(
   (opts, make) =>
     onSchedule(opts, async () => {
       await webhook.sendQueued(make());
+    }),
+);
+
+// 每週服事表: each church's that is due this hour on its clock. Calendar
+// deps: it lists the week's events too.
+export const sendWeeklyRosters = using(
+  calDeps,
+  { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei', timeoutSeconds: 300 },
+  (opts, make) =>
+    onSchedule(opts, async () => {
+      await weeklyRoster.sendWeeklyRosters(make());
     }),
 );
 

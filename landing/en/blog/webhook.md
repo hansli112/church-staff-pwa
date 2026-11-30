@@ -32,6 +32,7 @@ Paste the URL, choose which changes to send, and tap Save.
 
 - **Calendar changes**: events added, edited, or deleted in Martha, sit. Edits made directly in Google Calendar aren’t sent.
 - **Schedule changes**: changes made within a few minutes go out together, about every 5 minutes.
+- **Weekly schedule**: tap it to turn it on and pick the day, the time, and which services. At that time it sends the next 7 days’ schedules.
 
 ![The URL filled in and both switches on](shot:webhook-setup)
 
@@ -170,12 +171,12 @@ When you no longer need it, tap Disconnect. The URL and secret are deleted, and 
 
 Every notification is a `POST` with a JSON body and these headers:
 
-- `x-martha-event`: `ping`, `calendar.created`, `calendar.updated`, `calendar.deleted`, or `roster.changed`
+- `x-martha-event`: `ping`, `calendar.created`, `calendar.updated`, `calendar.deleted`, `roster.changed`, or `roster.weekly`
 - `x-martha-delivery`: an ID for this notification (a UUID)
 - `x-martha-timestamp`: when it was sent, in Unix seconds
 - `x-martha-signature`: `sha256=` and the signature
 
-The body always has `source` (always `martha`), `churchId`, `churchName`, and `timeZone`. Everything except a `ping` also has `action`: `created`, `updated`, `deleted`, or `changed`.
+The body always has `source` (always `martha`), `churchId`, `churchName`, and `timeZone`. Everything except a `ping` also has `action`: `created`, `updated`, `deleted`, `changed`, or `weekly`.
 
 ### Calendar
 
@@ -234,6 +235,65 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
 - `changes` runs oldest first, up to 200 in one notification. `more` is how many were left out (`0` if none), and `count` is the full number.
 - For an event’s schedule, `serviceId` is `null`, and `eventId` and `title` are that event’s.
 - `via` says how the change was made, such as `app` (edited directly), `swap`, `claim`, or `import`.
+
+### Weekly schedule
+
+```json
+{
+  "action": "weekly",
+  "source": "martha",
+  "churchId": "demo-church",
+  "churchName": "Grace Community Church",
+  "timeZone": "Asia/Taipei",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "services": [
+    {
+      "date": "2026-12-16",
+      "serviceId": "prayer",
+      "serviceName": "Prayer Meeting",
+      "noService": true,
+      "events": [],
+      "duties": [{ "duty": "Piano", "people": [] }]
+    },
+    {
+      "date": "2026-12-20",
+      "serviceId": "sunday",
+      "serviceName": "Sunday Service",
+      "noService": false,
+      "events": ["Communion"],
+      "duties": [
+        { "duty": "Host", "people": [{ "name": "Grace Lin", "uid": "u1" }] },
+        { "duty": "Piano", "people": [] },
+        {
+          "duty": "Usher",
+          "people": [{ "name": "Isaac Wang", "uid": null }, { "name": "Elaine Chen", "uid": "u3" }],
+          "changed": true
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "evt_1",
+      "title": "Christmas choir practice",
+      "allDay": false,
+      "start": "2026-12-19T19:30:00+08:00",
+      "end": "2026-12-19T21:00:00+08:00",
+      "location": "Fellowship Hall",
+      "description": "",
+      "link": null
+    }
+  ]
+}
+```
+
+- It goes once, on the day and at the time you set, in the church’s time zone. `from` is the day it’s sent, and `to` is 6 days later.
+- `services` is in date order, one entry for each day a ticked service meets. If a service isn’t meeting that day, `noService` is `true`.
+- `events` are that day’s occasions.
+- An empty `people` means TBD. `uid` is the person’s Martha, sit account; it’s `null` for team members without an account, small groups, and names typed in.
+- `changed: true` means someone in that role was replaced or taken off since the month’s schedule was last shared with Share as image. Nothing is marked if that month hasn’t been shared yet.
+- `calendar` lists the calendar’s events in those 7 days, with the same fields as calendar changes, minus `actorUid` and `actorName`.
 
 ## Questions
 

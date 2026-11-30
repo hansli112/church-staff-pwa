@@ -303,6 +303,7 @@ bool isUpdateEditorRoute(String path) =>
       '/me/language',
       '/me/link',
       '/me/webhook',
+      '/me/webhook/weekly',
       '/me/calendar',
       '/me/notifications',
       '/me/invites',

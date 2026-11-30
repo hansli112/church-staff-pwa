@@ -267,6 +267,20 @@
       ]
     },
     {
+      "collectionGroup": "settings",
+      "fieldPath": "events.weekly",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
       "collectionGroup": "swapRequests",
       "fieldPath": "sendAt",
       "indexes": [

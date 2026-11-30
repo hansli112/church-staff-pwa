@@ -1844,6 +1844,20 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.webhook.secret(), fails(CloudErrorCode.unknown), reason: 'forgotten');
     });
 
+    test('每週服事表: on, a day, an hour and the services left out; not an hour off the list', () async {
+      final g = await Grace.open(w);
+      const url = 'https://127.0.0.1:9/hook';
+      const weekly = WeeklyRoster(on: true, weekday: DateTime.friday, hour: 8, skip: ['youth']);
+      await g.church.webhook.save(url: url, roster: true, weekly: weekly);
+      expect(await g.church.webhook.watch().first, const WebhookSettings(url: url, roster: true, weekly: weekly));
+      await g.church.webhook.save(url: url, weekly: weekly.copyWith(on: false));
+      expect((await g.church.webhook.watch().first)!.weekly, weekly.copyWith(on: false));
+      await expectLater(
+        g.church.webhook.save(url: url, weekly: const WeeklyRoster(on: true, hour: 23)),
+        fails(CloudErrorCode.unknown),
+      );
+    });
+
     test('is the admins\' alone', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);

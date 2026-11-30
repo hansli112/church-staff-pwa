@@ -13,6 +13,8 @@ import '../common/errors.dart';
 import '../common/site_pages.dart';
 import '../common/time_zones.dart';
 import '../common/saving_indicator.dart';
+import '../common/labels.dart';
+import 'notifications_screen.dart' show HourSheet, hourLabel;
 
 final webhookProvider = StreamProvider.autoDispose<WebhookSettings?>((ref) => openChurch(ref).webhook.watch());
 
@@ -178,6 +180,7 @@ class _ConfiguredState extends ConsumerState<_Configured> {
         url: url ?? widget.hook.url,
         calendar: calendar ?? widget.hook.calendar,
         roster: roster ?? widget.hook.roster,
+        weekly: widget.hook.weekly,
       );
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
@@ -316,6 +319,11 @@ class _ConfiguredState extends ConsumerState<_Configured> {
               value: hook.roster,
               onChanged: (v) => _save(roster: v),
             ),
+            ListRow(
+              title: l10n.webhookWeekly,
+              subtitle: hook.weekly.on ? weeklyWhen(l10n, hook.weekly) : l10n.webhookWeeklyOff,
+              onTap: () => context.push('/me/webhook/weekly'),
+            ),
           ],
         ),
         ListSection(
@@ -380,4 +388,127 @@ String deliveryText(L10n l10n, WebhookDelivery d) {
     WebhookDeliveryError.network => l10n.webhookNetwork,
     _ => l10n.webhookHttp('${d.status ?? ''}'),
   };
+}
+
+/// 週一 晚上 7 點: when 每週服事表 goes.
+String weeklyWhen(L10n l10n, WeeklyRoster w) =>
+    l10n.webhookWeeklyWhen(weeklyDay(l10n, w.weekday), hourLabel(l10n, w.hour));
+
+/// A weekday as 每週服事表's day is said.
+String weeklyDay(L10n l10n, int weekday) => l10n.webhookWeeklyWeekday(weekdayLabel(l10n, weekday));
+
+/// 每週服事表: on or off, which day, what time, which services. Saved as
+/// each is changed, the webhook's other settings as they are.
+class WeeklyRosterScreen extends ConsumerWidget {
+  const WeeklyRosterScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context);
+    final hook = ref.watch(webhookProvider).value;
+    final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
+    if (hook == null) {
+      return Scaffold(appBar: AppBar(title: Text(l10n.webhookWeekly)));
+    }
+    final weekly = hook.weekly;
+
+    Future<void> save(WeeklyRoster next) async {
+      try {
+        await ref.churchData.webhook.save(url: hook.url, calendar: hook.calendar, roster: hook.roster, weekly: next);
+      } catch (e) {
+        if (context.mounted) showToast(context, errorText(l10n, e));
+      }
+    }
+
+    Future<void> pickDay() async {
+      final day = await showAppSheet<int>(context, builder: (context) => _DaySheet(weekday: weekly.weekday));
+      if (day != null && day != weekly.weekday) await save(weekly.copyWith(weekday: day));
+    }
+
+    Future<void> pickHour() async {
+      final hour = await showAppSheet<int>(
+        context,
+        builder: (context) => HourSheet(title: l10n.webhookWeeklyHour, hour: weekly.hour),
+      );
+      if (hour != null && hour != weekly.hour) await save(weekly.copyWith(hour: hour));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.webhookWeekly), actions: const [SavingIndicator()]),
+      body: ListView(
+        children: [
+          ListSection(
+            footer: l10n.webhookWeeklyFooter,
+            children: [
+              SwitchRow(
+                title: l10n.webhookWeekly,
+                value: weekly.on,
+                onChanged: (v) => save(weekly.copyWith(on: v)),
+              ),
+            ],
+          ),
+          if (weekly.on) ...[
+            ListSection(
+              children: [
+                ListRow(title: l10n.webhookWeeklyDay, value: weeklyDay(l10n, weekly.weekday), onTap: pickDay),
+                ListRow(title: l10n.webhookWeeklyHour, value: hourLabel(l10n, weekly.hour), onTap: pickHour),
+              ],
+            ),
+            if (services.isNotEmpty)
+              ListSection(
+                header: l10n.webhookWeeklyServices,
+                children: [
+                  for (final s in services)
+                    ListRow(
+                      title: s.name,
+                      selected: !weekly.skip.contains(s.id),
+                      onTap: () => save(
+                        weekly.copyWith(
+                          skip: weekly.skip.contains(s.id)
+                              ? [
+                                  for (final id in weekly.skip)
+                                    if (id != s.id) id,
+                                ]
+                              : [...weekly.skip, s.id],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Monday to Sunday, [weekday] ticked; the one tapped closes it.
+class _DaySheet extends StatelessWidget {
+  const _DaySheet({required this.weekday});
+
+  final int weekday;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetBar(title: l10n.webhookWeeklyDay, actions: const []),
+          Flexible(
+            child: SingleChildScrollView(
+              child: ListSection(
+                children: [
+                  for (var d = DateTime.monday; d <= DateTime.sunday; d++)
+                    ListRow(title: weeklyDay(l10n, d), selected: d == weekday, onTap: () => Navigator.pop(context, d)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

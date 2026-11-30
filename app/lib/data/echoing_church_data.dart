@@ -800,10 +800,16 @@ class _EchoingWebhook implements WebhookData {
   Stream<WebhookSettings?> watch() => _d._echoedAt(_inner.watch(), _webhookAt);
 
   @override
-  Future<void> save({required String? url, bool calendar = false, bool roster = false}) {
-    Future<void> write() => _inner.save(url: url, calendar: calendar, roster: roster);
-    bool same(WebhookSettings? w) =>
-        url == null ? w == null : w != null && w.url == url && w.calendar == calendar && w.roster == roster;
+  Future<void> save({
+    required String? url,
+    bool calendar = false,
+    bool roster = false,
+    WeeklyRoster weekly = const WeeklyRoster(),
+  }) {
+    Future<void> write() => _inner.save(url: url, calendar: calendar, roster: roster, weekly: weekly);
+    bool same(WebhookSettings? w) => url == null
+        ? w == null
+        : w != null && w.url == url && w.calendar == calendar && w.roster == roster && w.weekly == weekly;
     return _d._send(
       _Echo(
         at: {
@@ -811,7 +817,13 @@ class _EchoingWebhook implements WebhookData {
             // A first one shows once the backend has it, its secret made.
             (w) => url == null || w == null
                 ? (url == null ? null : w)
-                : WebhookSettings(url: url, calendar: calendar, roster: roster, lastDelivery: w.lastDelivery),
+                : WebhookSettings(
+                    url: url,
+                    calendar: calendar,
+                    roster: roster,
+                    weekly: weekly,
+                    lastDelivery: w.lastDelivery,
+                  ),
             same,
           ),
         },

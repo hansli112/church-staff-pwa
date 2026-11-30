@@ -347,13 +347,33 @@ WebhookSettings? webhookFromJson(Json? data) {
   final url = data?['url'];
   if (url is! String) return null;
   final events = data!['events'];
+  final weekly = data['weekly'];
   return WebhookSettings(
     url: url,
     calendar: events is Map && events['calendar'] == true,
     roster: events is Map && events['roster'] == true,
+    weekly: WeeklyRoster(
+      on: events is Map && events['weekly'] == true,
+      weekday: switch (weekly) {
+        {'weekday': final int d} when d >= DateTime.monday && d <= DateTime.sunday => d,
+        _ => DateTime.monday,
+      },
+      hour: switch (weekly) {
+        {'hour': final int h} when ReminderHours.valid(h) => h,
+        _ => ReminderHours.usual,
+      },
+      skip: [
+        if (weekly case {'skip': final List<dynamic> skip})
+          for (final s in skip)
+            if (s is String) s,
+      ],
+    ),
     lastDelivery: webhookDeliveryFromJson(data['lastDelivery']),
   );
 }
+
+/// What `webhookSave` takes of [w].
+Json weeklyRosterToJson(WeeklyRoster w) => {'weekday': w.weekday, 'hour': w.hour, 'skip': w.skip};
 
 PendingMember pendingMemberFromJson(String id, Json data) {
   final m = memberFromJson(id, data);

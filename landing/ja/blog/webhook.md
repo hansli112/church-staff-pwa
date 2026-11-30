@@ -32,6 +32,7 @@ Test URL は、エディタでテストイベントを待ち受けている間�
 
 - **カレンダーの変更**：マルタ、ひと休みで行事を追加・変更・削除したとき。Google カレンダーで直接変えたものは送られません。
 - **奉仕表の変更**：数分以内の変更を1件にまとめて、5分ごとくらいに送ります。
+- **毎週の奉仕表**：タップしてオンにし、曜日・時間・どの集会かを選びます。その時間に、この先7日間の奉仕表を1回送ります。
 
 ![URL を入れて、二つのスイッチをオンにしたところ](shot:webhook-setup)
 
@@ -170,12 +171,12 @@ LINE グループへの送信には、LINE 公式アカウントの Messaging AP
 
 通知はすべて `POST` で、body は JSON です。次のヘッダーが付きます。
 
-- `x-martha-event`：`ping`、`calendar.created`、`calendar.updated`、`calendar.deleted`、`roster.changed` のどれか
+- `x-martha-event`：`ping`、`calendar.created`、`calendar.updated`、`calendar.deleted`、`roster.changed`、`roster.weekly` のどれか
 - `x-martha-delivery`：この通知の ID（UUID）
 - `x-martha-timestamp`：送信時刻（Unix 秒）
 - `x-martha-signature`：`sha256=` と署名
 
-body には必ず `source`（いつも `martha`）、`churchId`、`churchName`、`timeZone` があり、`ping` 以外には `action`（`created`、`updated`、`deleted`、`changed`）もあります。
+body には必ず `source`（いつも `martha`）、`churchId`、`churchName`、`timeZone` があり、`ping` 以外には `action`（`created`、`updated`、`deleted`、`changed`、`weekly`）もあります。
 
 ### カレンダー
 
@@ -234,6 +235,65 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
 - `changes` は古い順で、1件の通知に最大200件です。`more` は載せきれなかった件数で、超えなければ `0` です。`count` が全体の件数です。
 - 行事の奉仕表では `serviceId` が `null` で、`eventId` と `title` がその行事です。
 - `via` はどうやって変わったかで、たとえば `app`（直接編集）、`swap`（交代）、`claim`（引き受け）、`import`（取り込み）です。
+
+### 毎週の奉仕表
+
+```json
+{
+  "action": "weekly",
+  "source": "martha",
+  "churchId": "demo-church",
+  "churchName": "恵みの教会",
+  "timeZone": "Asia/Taipei",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "services": [
+    {
+      "date": "2026-12-16",
+      "serviceId": "prayer",
+      "serviceName": "祈祷会",
+      "noService": true,
+      "events": [],
+      "duties": [{ "duty": "奏楽", "people": [] }]
+    },
+    {
+      "date": "2026-12-20",
+      "serviceId": "sunday",
+      "serviceName": "主日礼拝",
+      "noService": false,
+      "events": ["聖餐"],
+      "duties": [
+        { "duty": "司会", "people": [{ "name": "林 恵", "uid": "u1" }] },
+        { "duty": "奏楽", "people": [] },
+        {
+          "duty": "受付",
+          "people": [{ "name": "王 イサク", "uid": null }, { "name": "陳 エリン", "uid": "u3" }],
+          "changed": true
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "evt_1",
+      "title": "クリスマス聖歌隊練習",
+      "allDay": false,
+      "start": "2026-12-19T19:30:00+08:00",
+      "end": "2026-12-19T21:00:00+08:00",
+      "location": "集会室",
+      "description": "",
+      "link": null
+    }
+  ]
+}
+```
+
+- 設定した曜日・時間（教会のタイムゾーン）に1回送ります。`from` は送った日、`to` はその6日後です。
+- `services` は日付順で、チェックした集会の集会日ごとに1件です。その日に集会がないときは `noService` が `true` です。
+- `events` はその日の特別行事です。
+- `people` が空なら未定です。`uid` はマルタ、ひと休みのアカウントで、アカウントのないメンバー・小グループ・手入力の名前は `null` です。
+- `changed: true` は、その月に最後に「画像で共有」した奉仕表と比べて、だれかが入れ替わったか外れた担当です。その月にまだ共有していなければ付きません。
+- `calendar` はこの7日間のカレンダーの行事で、項目はカレンダーの変更と同じです（`actorUid`、`actorName` はありません）。
 
 ## よくある質問
 

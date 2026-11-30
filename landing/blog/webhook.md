@@ -32,6 +32,7 @@ Test URL 只有在編輯畫面按下監聽時才收得到，關掉就沒了。�
 
 - **行事曆異動**：在馬大別忙新增、修改、刪除活動。直接在 Google 日曆改的不會送。
 - **服事表異動**：幾分鐘內的異動合併成一則，大約每 5 分鐘送一次。
+- **每週服事表**：點進去打開，選哪一天、幾點、哪幾個聚會，到時候送一次接下來 7 天的服事表。
 
 ![填好網址、打開兩個開關](shot:webhook-setup)
 
@@ -170,12 +171,12 @@ return [{ json: { text } }];
 
 每則通知都是 `POST`，body 是 JSON，帶這些標頭：
 
-- `x-martha-event`：`ping`、`calendar.created`、`calendar.updated`、`calendar.deleted` 或 `roster.changed`
+- `x-martha-event`：`ping`、`calendar.created`、`calendar.updated`、`calendar.deleted`、`roster.changed` 或 `roster.weekly`
 - `x-martha-delivery`：這則通知的 ID（UUID）
 - `x-martha-timestamp`：送出的時間（Unix 秒數）
 - `x-martha-signature`：`sha256=` 加上簽章
 
-body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`timeZone`，除了 `ping` 都有 `action`（`created`、`updated`、`deleted` 或 `changed`）。
+body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`timeZone`，除了 `ping` 都有 `action`（`created`、`updated`、`deleted`、`changed` 或 `weekly`）。
 
 ### 行事曆
 
@@ -234,6 +235,65 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 - `changes` 由舊到新，一則最多 200 筆。`more` 是沒列出來的筆數，沒超過就是 `0`；`count` 是全部的筆數。
 - 活動的服事表，`serviceId` 是 `null`，`eventId` 和 `title` 是那個活動。
 - `via` 是怎麼改的，例如 `app`（直接編輯）、`swap`（換班）、`claim`（認領）、`import`（匯入）。
+
+### 每週服事表
+
+```json
+{
+  "action": "weekly",
+  "source": "martha",
+  "churchId": "demo-church",
+  "churchName": "恩典之家",
+  "timeZone": "Asia/Taipei",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "services": [
+    {
+      "date": "2026-12-16",
+      "serviceId": "prayer",
+      "serviceName": "禱告會",
+      "noService": true,
+      "events": [],
+      "duties": [{ "duty": "司琴", "people": [] }]
+    },
+    {
+      "date": "2026-12-20",
+      "serviceId": "sunday",
+      "serviceName": "主日崇拜",
+      "noService": false,
+      "events": ["聖餐"],
+      "duties": [
+        { "duty": "司會", "people": [{ "name": "林思恩", "uid": "u1" }] },
+        { "duty": "司琴", "people": [] },
+        {
+          "duty": "招待",
+          "people": [{ "name": "王以撒", "uid": null }, { "name": "陳以琳", "uid": "u3" }],
+          "changed": true
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "evt_1",
+      "title": "聖誕詩歌練唱",
+      "allDay": false,
+      "start": "2026-12-19T19:30:00+08:00",
+      "end": "2026-12-19T21:00:00+08:00",
+      "location": "副堂",
+      "description": "",
+      "link": null
+    }
+  ]
+}
+```
+
+- 在設定的那天、那個時間（教會時區）送一次。`from` 是送出那天，`to` 是 6 天後。
+- `services` 照日期排，勾了的聚會每個聚會日一筆。那天沒有聚會時，`noService` 是 `true`。
+- `events` 是那天的特別活動。
+- `people` 是空的就是待定。`uid` 是馬大別忙的帳號；沒有帳號的同工、小組和手打的名字是 `null`。
+- `changed: true` 表示這一項跟那個月最近一次「分享成圖片」的名單比，有人被換掉或拿掉。那個月還沒分享過就不標。
+- `calendar` 是這 7 天行事曆上的活動，欄位和行事曆異動一樣，只是沒有 `actorUid`、`actorName`。
 
 ## 常見問題
 

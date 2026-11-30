@@ -32,6 +32,7 @@ description: 캘린더나 봉사표가 바뀌면 마르다의 쉼표가 그 내�
 
 - **캘린더 변경**: 마르다의 쉼표에서 행사를 추가, 수정, 삭제했을 때. Google 캘린더에서 바로 바꾼 것은 보내지 않아요.
 - **봉사표 변경**: 몇 분 안의 변경을 하나로 묶어서 5분쯤마다 보내요.
+- **매주 봉사표**: 눌러서 켜고 요일, 시간, 어떤 예배인지 고르세요. 그 시간에 앞으로 7일간의 봉사표를 한 번 보내요.
 
 ![주소를 넣고 두 스위치를 켠 모습](shot:webhook-setup)
 
@@ -170,12 +171,12 @@ LINE 그룹으로 보내려면 LINE 공식 계정의 Messaging API를 써요(LIN
 
 알림은 모두 `POST`이고 body는 JSON이에요. 다음 헤더가 붙어요.
 
-- `x-martha-event`: `ping`, `calendar.created`, `calendar.updated`, `calendar.deleted`, `roster.changed` 중 하나
+- `x-martha-event`: `ping`, `calendar.created`, `calendar.updated`, `calendar.deleted`, `roster.changed`, `roster.weekly` 중 하나
 - `x-martha-delivery`: 이 알림의 ID(UUID)
 - `x-martha-timestamp`: 보낸 시각(Unix 초)
 - `x-martha-signature`: `sha256=`와 서명
 
-body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`이 있고, `ping`이 아니면 `action`(`created`, `updated`, `deleted`, `changed`)도 있어요.
+body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`이 있고, `ping`이 아니면 `action`(`created`, `updated`, `deleted`, `changed`, `weekly`)도 있어요.
 
 ### 캘린더
 
@@ -234,6 +235,65 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
 - `changes`는 오래된 것부터이고, 알림 하나에 최대 200건이에요. `more`는 목록에 없는 건수이고 넘지 않으면 `0`이에요. `count`가 전체 건수예요.
 - 행사의 봉사표는 `serviceId`가 `null`이고, `eventId`와 `title`이 그 행사예요.
 - `via`는 어떻게 바뀌었는지예요. 예를 들어 `app`(직접 편집), `swap`(교대), `claim`(자원), `import`(가져오기).
+
+### 매주 봉사표
+
+```json
+{
+  "action": "weekly",
+  "source": "martha",
+  "churchId": "demo-church",
+  "churchName": "은혜교회",
+  "timeZone": "Asia/Taipei",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "services": [
+    {
+      "date": "2026-12-16",
+      "serviceId": "prayer",
+      "serviceName": "기도회",
+      "noService": true,
+      "events": [],
+      "duties": [{ "duty": "반주", "people": [] }]
+    },
+    {
+      "date": "2026-12-20",
+      "serviceId": "sunday",
+      "serviceName": "주일예배",
+      "noService": false,
+      "events": ["성찬"],
+      "duties": [
+        { "duty": "사회", "people": [{ "name": "임은혜", "uid": "u1" }] },
+        { "duty": "반주", "people": [] },
+        {
+          "duty": "안내",
+          "people": [{ "name": "왕이삭", "uid": null }, { "name": "진은린", "uid": "u3" }],
+          "changed": true
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "evt_1",
+      "title": "성탄 찬양 연습",
+      "allDay": false,
+      "start": "2026-12-19T19:30:00+08:00",
+      "end": "2026-12-19T21:00:00+08:00",
+      "location": "친교실",
+      "description": "",
+      "link": null
+    }
+  ]
+}
+```
+
+- 정한 요일, 시간(교회 시간대)에 한 번 보내요. `from`은 보낸 날이고 `to`는 6일 뒤예요.
+- `services`는 날짜순이고, 체크한 예배의 예배일마다 하나씩이에요. 그날 예배가 없으면 `noService`가 `true`예요.
+- `events`는 그날의 특별 순서예요.
+- `people`이 비어 있으면 미정이에요. `uid`는 마르다의 쉼표 계정이고, 계정이 없는 멤버, 소그룹, 직접 입력한 이름은 `null`이에요.
+- `changed: true`는 그달에 마지막으로 "이미지로 공유"한 봉사표와 비교해서 누군가 바뀌었거나 빠진 담당이에요. 그달에 아직 공유하지 않았다면 표시하지 않아요.
+- `calendar`는 이 7일 동안의 캘린더 행사이고, 항목은 캘린더 변경과 같아요(`actorUid`, `actorName`은 없어요).
 
 ## 자주 묻는 질문
 

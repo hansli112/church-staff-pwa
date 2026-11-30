@@ -1921,7 +1921,35 @@ class L10nZh extends L10n {
   String get webhookRosterHint => '幾分鐘內的異動合併成一則';
 
   @override
-  String get webhookFooter => '行事曆或服事表有異動時，馬大別忙把異動的內容送到這個網址。用 n8n、Make 這類工具接收，就能轉到 LINE 群組或其他地方。';
+  String get webhookWeekly => '每週服事表';
+
+  @override
+  String get webhookWeeklyOff => '未開啟';
+
+  @override
+  String get webhookWeeklyFooter => '每週把接下來 7 天的服事表送到 Webhook 網址';
+
+  @override
+  String get webhookWeeklyDay => '哪一天';
+
+  @override
+  String webhookWeeklyWeekday(String weekday) {
+    return '$weekday';
+  }
+
+  @override
+  String webhookWeeklyWhen(String day, String hour) {
+    return '$day $hour';
+  }
+
+  @override
+  String get webhookWeeklyHour => '時間';
+
+  @override
+  String get webhookWeeklyServices => '哪幾個聚會';
+
+  @override
+  String get webhookFooter => '行事曆或服事表有異動時，馬大別忙把異動的內容送到這個網址，也可以每週送一次服事表。用 n8n、Make 這類工具接收，就能轉到 LINE 群組或其他地方。';
 
   @override
   String get webhookGuide => '設定教學';
@@ -5898,7 +5926,35 @@ class L10nZhHans extends L10nZh {
   String get webhookRosterHint => '几分钟内的变动合并成一条';
 
   @override
-  String get webhookFooter => '行事历或事奉表有变动时，马大别忙把变动的内容发送到这个网址。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。';
+  String get webhookWeekly => '每周事奉表';
+
+  @override
+  String get webhookWeeklyOff => '未开启';
+
+  @override
+  String get webhookWeeklyFooter => '每周把接下来 7 天的事奉表发送到 Webhook 网址';
+
+  @override
+  String get webhookWeeklyDay => '哪一天';
+
+  @override
+  String webhookWeeklyWeekday(String weekday) {
+    return '$weekday';
+  }
+
+  @override
+  String webhookWeeklyWhen(String day, String hour) {
+    return '$day $hour';
+  }
+
+  @override
+  String get webhookWeeklyHour => '时间';
+
+  @override
+  String get webhookWeeklyServices => '哪几个聚会';
+
+  @override
+  String get webhookFooter => '行事历或事奉表有变动时，马大别忙把变动的内容发送到这个网址，也可以每周发送一次事奉表。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。';
 
   @override
   String get webhookGuide => '设置教程';

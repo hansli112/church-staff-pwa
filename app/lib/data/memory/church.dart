@@ -206,7 +206,12 @@ class _MemoryWebhook implements WebhookData {
   });
 
   @override
-  Future<void> save({required String? url, bool calendar = false, bool roster = false}) async {
+  Future<void> save({
+    required String? url,
+    bool calendar = false,
+    bool roster = false,
+    WeeklyRoster weekly = const WeeklyRoster(),
+  }) async {
     _c._functionAdmin();
     if (url == null) {
       await _c._b.write(() {
@@ -218,12 +223,19 @@ class _MemoryWebhook implements WebhookData {
     if (url.length > Limits.url || !ChurchLink.validUrl(url)) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.notHttps);
     }
+    if (weekly.weekday < DateTime.monday ||
+        weekly.weekday > DateTime.sunday ||
+        !ReminderHours.valid(weekly.hour) ||
+        weekly.skip.length > Limits.services) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
     await _c._b.write(() {
       _c._b.webhookSecrets.putIfAbsent(_c.churchId, _c._b.newWebhookSecret);
       _c._b.webhooks[_c.churchId] = WebhookSettings(
         url: url.trim(),
         calendar: calendar,
         roster: roster,
+        weekly: weekly,
         lastDelivery: _c._b.webhooks[_c.churchId]?.lastDelivery,
       );
     });
@@ -254,6 +266,7 @@ class _MemoryWebhook implements WebhookData {
       url: hook.url,
       calendar: hook.calendar,
       roster: hook.roster,
+      weekly: hook.weekly,
       lastDelivery: delivery,
     );
     _c._b.notify();

@@ -39,7 +39,7 @@ describe('webhook settings', () => {
     assert.match(r.secret!, /^whsec_[A-Za-z0-9_-]{32}$/);
     const s = await settings();
     assert.equal(s!.url, HOOK);
-    assert.deepEqual(s!.events, { calendar: true, roster: false });
+    assert.deepEqual(s!.events, { calendar: true, roster: false, weekly: false });
     assert.equal(JSON.stringify(s).includes(r.secret!), false, 'not in what admins read');
     const stored = (await sealed())!.secret as string;
     assert.notEqual(stored, r.secret);

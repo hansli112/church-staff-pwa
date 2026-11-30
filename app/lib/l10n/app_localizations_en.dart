@@ -2029,8 +2029,36 @@ class L10nEn extends L10n {
   String get webhookRosterHint => 'Changes within a few minutes are sent together';
 
   @override
+  String get webhookWeekly => 'Weekly schedule';
+
+  @override
+  String get webhookWeeklyOff => 'Off';
+
+  @override
+  String get webhookWeeklyFooter => 'Sends the next 7 days\' schedules to the webhook URL every week';
+
+  @override
+  String get webhookWeeklyDay => 'Day';
+
+  @override
+  String webhookWeeklyWeekday(String weekday) {
+    return '$weekday';
+  }
+
+  @override
+  String webhookWeeklyWhen(String day, String hour) {
+    return '$day, $hour';
+  }
+
+  @override
+  String get webhookWeeklyHour => 'Time';
+
+  @override
+  String get webhookWeeklyServices => 'Which services';
+
+  @override
   String get webhookFooter =>
-      'When the calendar or a schedule changes, Martha, sit sends what changed to this URL. Receive it with a tool such as n8n or Make to pass it on to a LINE group or elsewhere.';
+      'When the calendar or a schedule changes, Martha, sit sends what changed to this URL, and it can also send the schedules once a week. Receive it with a tool such as n8n or Make to pass it on to a LINE group or elsewhere.';
 
   @override
   String get webhookGuide => 'Setup guide';

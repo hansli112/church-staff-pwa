@@ -63,6 +63,7 @@ test('each function lists the secrets its dependencies read, and no others', () 
     onEventRosterCreated: calendar,
     sendRosterChanges: webhook,
     syncEventRosters: calendar,
+    sendWeeklyRosters: calendar,
     calendarAuthUrl: calendar,
     calendarList: calendar,
     calendarSelect: calendar,

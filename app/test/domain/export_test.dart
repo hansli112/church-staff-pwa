@@ -86,7 +86,11 @@ void main() {
         ],
     calendar: const CalendarSettings(connected: true, calendarName: '教會行事曆'),
     link: const ChurchLink(title: '奉獻', url: 'https://grace.example/give', source: 'https://feed.example/a.json'),
-    webhook: const WebhookSettings(url: 'https://n8n.example/hook', calendar: true),
+    webhook: const WebhookSettings(
+      url: 'https://n8n.example/hook',
+      calendar: true,
+      weekly: WeeklyRoster(on: true, weekday: DateTime.sunday, hour: 8, skip: ['youth']),
+    ),
     attendance: attendance,
   );
 
@@ -188,7 +192,12 @@ void main() {
       expect(j['churchLink']['source'], 'https://feed.example/a.json');
       expect(j['webhook'], {
         'url': 'https://n8n.example/hook',
-        'events': {'calendar': true, 'roster': false},
+        'events': {'calendar': true, 'roster': false, 'weekly': true},
+        'weekly': {
+          'weekday': 7,
+          'hour': 8,
+          'skip': ['youth'],
+        },
       });
     });
 

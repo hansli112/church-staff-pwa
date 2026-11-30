@@ -1922,7 +1922,36 @@ class L10nJa extends L10n {
   String get webhookRosterHint => '数分以内の変更は1件にまとめて送ります';
 
   @override
-  String get webhookFooter => 'カレンダーや奉仕表が変わると、「マルタ、ひと休み」が変更内容をこの URL に送ります。n8n や Make などのツールで受け取れば、LINE グループなどに転送できます。';
+  String get webhookWeekly => '毎週の奉仕表';
+
+  @override
+  String get webhookWeeklyOff => 'オフ';
+
+  @override
+  String get webhookWeeklyFooter => '毎週、この先 7 日間の奉仕表を Webhook URL に送ります';
+
+  @override
+  String get webhookWeeklyDay => '曜日';
+
+  @override
+  String webhookWeeklyWeekday(String weekday) {
+    return '$weekday日';
+  }
+
+  @override
+  String webhookWeeklyWhen(String day, String hour) {
+    return '$day $hour';
+  }
+
+  @override
+  String get webhookWeeklyHour => '時間';
+
+  @override
+  String get webhookWeeklyServices => 'どの集会';
+
+  @override
+  String get webhookFooter =>
+      'カレンダーや奉仕表が変わると、「マルタ、ひと休み」が変更内容をこの URL に送ります。週に1回、奉仕表を送ることもできます。n8n や Make などのツールで受け取れば、LINE グループなどに転送できます。';
 
   @override
   String get webhookGuide => '設定ガイド';

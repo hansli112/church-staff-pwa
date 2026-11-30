@@ -523,9 +523,15 @@ abstract interface class WebhookData {
   /// The church's webhook, or null when it has none. Admins only.
   Stream<WebhookSettings?> watch();
 
-  /// Sets the webhook URL and which events it gets (admins); a null [url]
-  /// turns it off. The first time, the backend makes the secret.
-  Future<void> save({required String? url, bool calendar = false, bool roster = false});
+  /// Sets the webhook URL and which events it gets, 每週服事表 among them
+  /// (admins); a null [url] turns it off. The first time, the backend
+  /// makes the secret.
+  Future<void> save({
+    required String? url,
+    bool calendar = false,
+    bool roster = false,
+    WeeklyRoster weekly = const WeeklyRoster(),
+  });
 
   /// The secret notices are signed with (admins): one the backend made, or
   /// one the church typed before it made them all.

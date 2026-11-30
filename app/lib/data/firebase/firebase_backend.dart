@@ -1493,9 +1493,15 @@ class _FirestoreWebhook implements WebhookData {
       _c._col('settings').doc('webhook').live().map((s) => webhookFromJson(s.data())).translated();
 
   @override
-  Future<void> save({required String? url, bool calendar = false, bool roster = false}) => _c._call('webhookSave', {
+  Future<void> save({
+    required String? url,
+    bool calendar = false,
+    bool roster = false,
+    WeeklyRoster weekly = const WeeklyRoster(),
+  }) => _c._call('webhookSave', {
     'url': url,
-    'events': {'calendar': calendar, 'roster': roster},
+    'events': {'calendar': calendar, 'roster': roster, 'weekly': weekly.on},
+    'weekly': weeklyRosterToJson(weekly),
   });
 
   @override

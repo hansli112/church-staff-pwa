@@ -3460,10 +3460,58 @@ abstract class L10n {
   /// **'幾分鐘內的異動合併成一則'**
   String get webhookRosterHint;
 
+  /// Webhook page: the row and page that send the next 7 days' rosters once a week (event roster.weekly)
+  ///
+  /// In zh, this message translates to:
+  /// **'每週服事表'**
+  String get webhookWeekly;
+
+  /// Value of the 每週服事表 row while it is off
+  ///
+  /// In zh, this message translates to:
+  /// **'未開啟'**
+  String get webhookWeeklyOff;
+
+  /// Under the 每週服事表 switch
+  ///
+  /// In zh, this message translates to:
+  /// **'每週把接下來 7 天的服事表送到 Webhook 網址'**
+  String get webhookWeeklyFooter;
+
+  /// Row on the 每週服事表 page: the weekday it goes, and its sheet's title
+  ///
+  /// In zh, this message translates to:
+  /// **'哪一天'**
+  String get webhookWeeklyDay;
+
+  /// A weekday as the 每週服事表 day is said: weekday is weekday1–7's
+  ///
+  /// In zh, this message translates to:
+  /// **'{weekday}'**
+  String webhookWeeklyWeekday(String weekday);
+
+  /// Value of the 每週服事表 row: its day (webhookWeeklyWeekday) and hour (hourEvening…)
+  ///
+  /// In zh, this message translates to:
+  /// **'{day} {hour}'**
+  String webhookWeeklyWhen(String day, String hour);
+
+  /// Row on the 每週服事表 page: the hour it goes, on the church's clock, and its sheet's title
+  ///
+  /// In zh, this message translates to:
+  /// **'時間'**
+  String get webhookWeeklyHour;
+
+  /// Header over the services the 每週服事表 lists, each ticked or not
+  ///
+  /// In zh, this message translates to:
+  /// **'哪幾個聚會'**
+  String get webhookWeeklyServices;
+
   /// No description provided for @webhookFooter.
   ///
   /// In zh, this message translates to:
-  /// **'行事曆或服事表有異動時，馬大別忙把異動的內容送到這個網址。用 n8n、Make 這類工具接收，就能轉到 LINE 群組或其他地方。'**
+  /// **'行事曆或服事表有異動時，馬大別忙把異動的內容送到這個網址，也可以每週送一次服事表。用 n8n、Make 這類工具接收，就能轉到 LINE 群組或其他地方。'**
   String get webhookFooter;
 
   /// No description provided for @webhookGuide.

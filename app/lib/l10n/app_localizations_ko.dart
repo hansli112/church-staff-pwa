@@ -1923,7 +1923,36 @@ class L10nKo extends L10n {
   String get webhookRosterHint => '몇 분 안의 변경은 하나로 묶어 보내요';
 
   @override
-  String get webhookFooter => '캘린더나 봉사표가 바뀌면 마르다의 쉼표가 바뀐 내용을 이 주소로 보내요. n8n, Make 같은 도구로 받으면 LINE 그룹 등으로 전달할 수 있어요.';
+  String get webhookWeekly => '매주 봉사표';
+
+  @override
+  String get webhookWeeklyOff => '꺼짐';
+
+  @override
+  String get webhookWeeklyFooter => '매주 앞으로 7일간의 봉사표를 Webhook 주소로 보내요';
+
+  @override
+  String get webhookWeeklyDay => '요일';
+
+  @override
+  String webhookWeeklyWeekday(String weekday) {
+    return '$weekday요일';
+  }
+
+  @override
+  String webhookWeeklyWhen(String day, String hour) {
+    return '$day $hour';
+  }
+
+  @override
+  String get webhookWeeklyHour => '시간';
+
+  @override
+  String get webhookWeeklyServices => '어떤 예배';
+
+  @override
+  String get webhookFooter =>
+      '캘린더나 봉사표가 바뀌면 마르다의 쉼표가 바뀐 내용을 이 주소로 보내요. 일주일에 한 번 봉사표를 보낼 수도 있어요. n8n, Make 같은 도구로 받으면 LINE 그룹 등으로 전달할 수 있어요.';
 
   @override
   String get webhookGuide => '설정 안내';

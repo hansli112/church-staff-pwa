@@ -257,7 +257,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                   page('church', (_) => const DeferredPage.churchInfo()),
                   page('timezone', (_) => const WarmUpOnOpen(WarmUp.timeZone, child: TimeZoneScreen())),
                   page('link', (_) => const ChurchLinkScreen()),
-                  page('webhook', (_) => const WebhookScreen()),
+                  page(
+                    'webhook',
+                    (_) => const WebhookScreen(),
+                    routes: [page('weekly', (_) => const WeeklyRosterScreen())],
+                  ),
                   page(
                     'calendar',
                     (s) => WarmUpOnOpen(

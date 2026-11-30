@@ -13,7 +13,8 @@ import type { Via } from './rosterNews.js';
 /**
  * 外部通知 (webhooks): a church's admin gives an https URL; the backend
  * makes the secret, and POSTs a JSON notice there when the calendar or the rosters
- * change, e.g. for n8n to forward to a LINE group.
+ * change, and, if asked, the week's rosters once a week (weeklyRoster.ts),
+ * e.g. for n8n to forward to a LINE group.
  *
  * Callers only say what happened in which church ([notify], [queue]); this
  * module decides whether it goes out (the church is open, has a URL and
@@ -21,7 +22,8 @@ import type { Via } from './rosterNews.js';
  * shares, signs it and records how it went.
  *
  * - churches/{cid}/settings/webhook: what admins see (URL, which events,
- *   the last delivery). Backend writes only; admins read.
+ *   when 每週服事表 goes, the last delivery). Backend writes only; admins
+ *   read.
  * - webhookSecrets/{cid}: the secret, sealed (sealing.ts) with the key the
  *   wiring gives as `secretKey`. No client reads or writes it; admins read
  *   it through [webhookSecret]. One a church typed before secrets were
@@ -37,17 +39,55 @@ import type { Via } from './rosterNews.js';
 export type WebhookDeps = Deps & { secretKey: string };
 
 /** Events and the switch that turns each on. */
-export type WebhookEvent = 'ping' | 'calendar.created' | 'calendar.updated' | 'calendar.deleted' | 'roster.changed';
-export type EventGroup = 'calendar' | 'roster';
+export type WebhookEvent =
+  | 'ping'
+  | 'calendar.created'
+  | 'calendar.updated'
+  | 'calendar.deleted'
+  | 'roster.changed'
+  | 'roster.weekly';
+export type EventGroup = 'calendar' | 'roster' | 'weekly';
 export const groupOf = (event: WebhookEvent): EventGroup | null =>
-  event === 'ping' ? null : event.startsWith('calendar.') ? 'calendar' : 'roster';
+  event === 'ping' ? null : event === 'roster.weekly' ? 'weekly' : event.startsWith('calendar.') ? 'calendar' : 'roster';
+
+/**
+ * 每週服事表 (`roster.weekly`, weeklyRoster.ts): on [weekday] (1 Monday …
+ * 7 Sunday) at [hour] on the church's clock, the next 7 days' rosters of
+ * its services but those in [skip]. Turned on by `events.weekly`.
+ */
+export interface Weekly {
+  weekday: number;
+  hour: number;
+  skip: string[];
+}
+
+/** The hours it may go at, as the duty reminders' (notifications.ts REMINDER_HOURS); Monday 19:00 until set. */
+export const WEEKLY_HOURS = { first: 6, last: 22 } as const;
+export const WEEKLY_DEFAULT: Weekly = { weekday: 1, hour: 19, skip: [] };
+
+const isWeekly = (v: unknown): v is Weekly => {
+  const w = v as Partial<Weekly> | null | undefined;
+  return (
+    typeof w === 'object' && w !== null &&
+    Number.isInteger(w.weekday) && w.weekday! >= 1 && w.weekday! <= 7 &&
+    Number.isInteger(w.hour) && w.hour! >= WEEKLY_HOURS.first && w.hour! <= WEEKLY_HOURS.last &&
+    Array.isArray(w.skip) && w.skip.length <= LIMITS.services &&
+    w.skip.every((s) => typeof s === 'string' && s.length > 0 && s.length <= 100)
+  );
+};
+
+/** The church's 每週服事表 as [settings] has it, or the default. */
+export const weeklyOf = (settings: DocumentSnapshot): Weekly => {
+  const w = settings.get('weekly');
+  return isWeekly(w) ? { weekday: w.weekday, hour: w.hour, skip: w.skip } : WEEKLY_DEFAULT;
+};
 
 /** Roster changes are batched: at most this many are listed in one notice. */
 export const MAX_LISTED = 200;
 
 const TIMEOUT_MS = 5000;
 
-const settingsRef = (deps: Deps, cid: string) => deps.db.doc(`churches/${cid}/settings/webhook`);
+export const settingsRef = (deps: Deps, cid: string) => deps.db.doc(`churches/${cid}/settings/webhook`);
 const secretRef = (deps: Deps, cid: string) => deps.db.doc(`webhookSecrets/${cid}`);
 const outboxRef = (deps: Deps, cid: string) => deps.db.doc(`webhookOutbox/${cid}`);
 
@@ -82,7 +122,7 @@ async function storeSecret(deps: WebhookDeps, cid: string, secret: string) {
  */
 export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data: unknown) {
   const { cid } = await churchAccess(deps, caller, data, 'admin');
-  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown } };
+  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown };
   if (input.url === null) {
     await forgetWebhook(deps, cid);
     return { secret: null };
@@ -90,6 +130,7 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
   if (typeof input.url !== 'string' || input.url.length > LIMITS.url || !isHttps(input.url.trim())) {
     fail('invalid-argument', 'unknown', 'notHttps');
   }
+  if (input.weekly !== undefined && !isWeekly(input.weekly)) fail('invalid-argument', 'unknown');
   const settings = settingsRef(deps, cid);
   const current = await settings.get();
   let generated: string | null = null;
@@ -97,9 +138,15 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
     generated = newSecret();
     await storeSecret(deps, cid, generated);
   }
+  // Apps from before 每週服事表 send neither: what was set stays.
+  const weeklyOn = input.events?.weekly === undefined ? current.get('events.weekly') === true : input.events.weekly === true;
+  const weekly = input.weekly === undefined ? weeklyOf(current) : (input.weekly as Weekly);
   await settings.set({
     url: input.url.trim(),
-    events: { calendar: input.events?.calendar === true, roster: input.events?.roster === true },
+    events: { calendar: input.events?.calendar === true, roster: input.events?.roster === true, weekly: weeklyOn },
+    weekly: { weekday: weekly.weekday, hour: weekly.hour, skip: weekly.skip },
+    // The church's day it last went: once a week, whatever is saved since.
+    ...(current.get('weeklySentOn') ? { weeklySentOn: current.get('weeklySentOn') } : {}),
     lastDelivery: current.get('lastDelivery') ?? null,
     updatedAt: Timestamp.fromDate(deps.now()),
   });

@@ -2,12 +2,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/domain/models.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
 
 Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(findShown(text).last);
+  await tester.pump();
   await tester.tap(findShown(text).last);
   await settle(tester);
 }
@@ -16,6 +19,15 @@ Future<void> go(WidgetTester tester, String location) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
   await settle(tester);
 }
+
+/// Whether the choice row with [title] has its check mark.
+bool checked(WidgetTester tester, String title) => find
+    .descendant(
+      of: find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first,
+      matching: find.byIcon(Symbols.check_rounded),
+    )
+    .evaluate()
+    .isNotEmpty;
 
 Finder field(String label) => find.widgetWithText(TextField, label);
 
@@ -132,6 +144,71 @@ void main() {
     await tapText(tester, '停止');
     expect(b.webhooks['grace'], isNull);
     expect(b.webhookSecrets['grace'], isNull);
+  });
+
+  testWidgets('每週服事表: a row under the two switches, set on its own page', (tester) async {
+    final b = seededChurch()
+      ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true, roster: true)
+      ..webhookSecrets['grace'] = 'whsec_existing';
+    await pumpApp(tester, b);
+    await go(tester, '/me/webhook');
+    expect(findShownContaining('也可以每週送一次服事表'), findsOneWidget);
+    expect(find.text('每週服事表'), findsOneWidget);
+    expect(find.text('未開啟'), findsOneWidget, reason: 'off until turned on');
+
+    await tapText(tester, '每週服事表');
+    expect(findShown('每週把接下來 7 天的服事表送到 Webhook 網址'), findsOneWidget);
+    expect(find.text('哪一天'), findsNothing, reason: 'only once it is on');
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    expect(b.webhooks['grace']!.weekly, const WeeklyRoster(on: true));
+    expect(b.webhooks['grace']!.roster, isTrue, reason: 'the other switches stay');
+    expect(find.text('週一'), findsOneWidget);
+    expect(find.text('晚上 7 點'), findsOneWidget);
+    expect(find.text('哪幾個聚會'), findsOneWidget);
+    expect(
+      [checked(tester, '主日崇拜'), checked(tester, '青年崇拜')],
+      [true, true],
+      reason: 'every service, until one is left out',
+    );
+
+    await tapText(tester, '哪一天');
+    for (final day in ['週一', '週二', '週三', '週四', '週五', '週六', '週日']) {
+      expect(find.text(day), findsWidgets);
+    }
+    await tapText(tester, '週五');
+    expect(b.webhooks['grace']!.weekly.weekday, DateTime.friday);
+
+    await tapText(tester, '時間');
+    expect(find.text('早上 6 點'), findsOneWidget, reason: 'the hours the duty reminders come at');
+    await tapText(tester, '早上 8 點');
+    expect(b.webhooks['grace']!.weekly.hour, 8);
+
+    await tapText(tester, '青年崇拜');
+    expect(b.webhooks['grace']!.weekly.skip, ['youth']);
+    expect(checked(tester, '青年崇拜'), isFalse);
+    await tapText(tester, '青年崇拜');
+    expect(b.webhooks['grace']!.weekly.skip, isEmpty);
+    await tapText(tester, '青年崇拜');
+
+    await go(tester, '/me/webhook');
+    expect(find.text('週五 早上 8 點'), findsOneWidget);
+    expect(
+      b.webhooks['grace']!.weekly,
+      const WeeklyRoster(on: true, weekday: DateTime.friday, hour: 8, skip: ['youth']),
+    );
+  });
+
+  testWidgets('saving the URL or a switch keeps 每週服事表 as it was', (tester) async {
+    const weekly = WeeklyRoster(on: true, weekday: DateTime.sunday, hour: 21, skip: ['youth']);
+    final b = seededChurch()
+      ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true, weekly: weekly)
+      ..webhookSecrets['grace'] = 'whsec_existing';
+    await pumpApp(tester, b);
+    await go(tester, '/me/webhook');
+    expect(find.text('週日 晚上 9 點'), findsOneWidget);
+    await tapText(tester, '服事表異動');
+    expect(b.webhooks['grace']!.weekly, weekly);
   });
 
   testWidgets('only admins see it', (tester) async {

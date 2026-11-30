@@ -32,6 +32,7 @@ Test URL 只有在编辑界面点了监听时才收得到，关掉就没了。�
 
 - **行事历变动**：在马大别忙添加、修改、删除活动。直接在 Google 日历改的不会发送。
 - **事奉表变动**：几分钟内的变动合并成一条，大约每 5 分钟发送一次。
+- **每周事奉表**：点进去打开，选哪一天、几点、哪几个聚会，到时候发送一次接下来 7 天的事奉表。
 
 ![填好网址、打开两个开关](shot:webhook-setup)
 
@@ -170,12 +171,12 @@ return [{ json: { text } }];
 
 每条通知都是 `POST`，body 是 JSON，带这些请求头：
 
-- `x-martha-event`：`ping`、`calendar.created`、`calendar.updated`、`calendar.deleted` 或 `roster.changed`
+- `x-martha-event`：`ping`、`calendar.created`、`calendar.updated`、`calendar.deleted`、`roster.changed` 或 `roster.weekly`
 - `x-martha-delivery`：这条通知的 ID（UUID）
 - `x-martha-timestamp`：发送的时间（Unix 秒数）
 - `x-martha-signature`：`sha256=` 加上签名
 
-body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`timeZone`，除了 `ping` 都有 `action`（`created`、`updated`、`deleted` 或 `changed`）。
+body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`timeZone`，除了 `ping` 都有 `action`（`created`、`updated`、`deleted`、`changed` 或 `weekly`）。
 
 ### 行事历
 
@@ -234,6 +235,65 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 - `changes` 从旧到新，一条最多 200 笔。`more` 是没列出来的笔数，没超过就是 `0`；`count` 是全部的笔数。
 - 活动的事奉表，`serviceId` 是 `null`，`eventId` 和 `title` 是那个活动。
 - `via` 是怎么改的，例如 `app`（直接编辑）、`swap`（换班）、`claim`（认领）、`import`（导入）。
+
+### 每周事奉表
+
+```json
+{
+  "action": "weekly",
+  "source": "martha",
+  "churchId": "demo-church",
+  "churchName": "恩典之家",
+  "timeZone": "Asia/Taipei",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "services": [
+    {
+      "date": "2026-12-16",
+      "serviceId": "prayer",
+      "serviceName": "祷告会",
+      "noService": true,
+      "events": [],
+      "duties": [{ "duty": "司琴", "people": [] }]
+    },
+    {
+      "date": "2026-12-20",
+      "serviceId": "sunday",
+      "serviceName": "主日崇拜",
+      "noService": false,
+      "events": ["圣餐"],
+      "duties": [
+        { "duty": "司会", "people": [{ "name": "林思恩", "uid": "u1" }] },
+        { "duty": "司琴", "people": [] },
+        {
+          "duty": "招待",
+          "people": [{ "name": "王以撒", "uid": null }, { "name": "陈以琳", "uid": "u3" }],
+          "changed": true
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "evt_1",
+      "title": "圣诞诗歌练唱",
+      "allDay": false,
+      "start": "2026-12-19T19:30:00+08:00",
+      "end": "2026-12-19T21:00:00+08:00",
+      "location": "副堂",
+      "description": "",
+      "link": null
+    }
+  ]
+}
+```
+
+- 在设置的那天、那个时间（教会时区）发送一次。`from` 是发送那天，`to` 是 6 天后。
+- `services` 按日期排，勾选的聚会每个聚会日一笔。那天没有聚会时，`noService` 是 `true`。
+- `events` 是那天的特别活动。
+- `people` 是空的就是待定。`uid` 是马大别忙的账号；没有账号的同工、小组和手打的名字是 `null`。
+- `changed: true` 表示这一项跟那个月最近一次「分享为图片」的名单比，有人被换掉或拿掉。那个月还没分享过就不标。
+- `calendar` 是这 7 天行事历上的活动，字段和行事历变动一样，只是没有 `actorUid`、`actorName`。
 
 ## 常见问题
 
