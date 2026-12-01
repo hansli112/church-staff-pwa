@@ -29,6 +29,8 @@ export const TEXT_LIMITS = {
   rosterNote: 500,
   /** Why a day has no meeting (沒有聚會的原因, roster `noServiceReason`). */
   noServiceReason: 30,
+  /** A day's 主題, kept as an uncoloured event tag on its roster. */
+  dayTheme: 30,
 } as const;
 
 /** URLs in UTF-16 code units, services as a count. */
