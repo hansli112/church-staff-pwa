@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/core/design/components.dart';
@@ -973,6 +974,25 @@ void main() {
       await tapText(tester, '回報人數');
       expect(find.text('10月4日 – 10月10日'), findsOneWidget, reason: 'the latest week anyone filled in');
       expect(findShown('還有 1 個未填'), findsOneWidget, reason: 'as 首頁 said');
+    });
+
+    testWidgets('首頁 reads the 人數 of the weeks it looks at, not every week since 回報人數 came on', (tester) async {
+      final b = withJoy(withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 11)))));
+      b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2025, 10, 1));
+      // Every Sunday for a year, 10/4 the last.
+      final sundays = [for (var d = Day(2025, 10, 5); !d.isAfter(Day(2026, 10, 4)); d = d.addDays(7)) d];
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(days: {for (final d in sundays) d: const AttendanceDay.count(120)}),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(inRow('回報人數', '還有 1 個未填'), findsOneWidget, reason: '喜樂小組 on 10/9, as with only 10/4 filled in');
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      final read = container.read(attendanceProvider('service:sunday')).value!.days.keys;
+      expect(sundays, hasLength(53));
+      expect(read, hasLength(12), reason: 'from ${attendanceFrom(Day(2026, 10, 11))}: 12 weeks back from this week');
+      expect(read.first, Day(2026, 7, 19));
+      expect(container.exists(attendanceHistoryProvider('service:sunday')), isFalse);
     });
 
     testWidgets('首頁 waits for every group\'s 人數 an admin or 行政 oversees, then shows 回報人數 with my days', (tester) async {

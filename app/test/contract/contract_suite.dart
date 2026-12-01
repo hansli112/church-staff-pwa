@@ -1226,6 +1226,23 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.attendance.watch('service:sunday').first).days.keys, [Day(2026, 10, 4)]);
     });
 
+    test('a group\'s 人數 from a day on leave out the days before it, its pauses kept', () async {
+      final g = await Grace.open(w);
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 1, 1),)));
+      final pauses = [AttendancePause(from: Day(2026, 10, 5), until: Day(2026, 11, 1))];
+      await g.church.attendance.savePauses('service:sunday', pauses);
+      for (final day in [Day(2026, 3, 1), Day(2026, 9, 27), Day(2026, 10, 4), Day(2026, 11, 29)]) {
+        await g.church.attendance.save('service:sunday', day, const AttendanceDay.count(100));
+      }
+      final all = await g.church.attendance.watch('service:sunday').firstWhere((r) => r.days.length == 4);
+      expect(all.pauses, pauses);
+      final recent = await g.church.attendance
+          .watch('service:sunday', from: Day(2026, 10, 4))
+          .firstWhere((r) => r.pauses.isNotEmpty);
+      expect(recent.days.keys, unorderedEquals([Day(2026, 10, 4), Day(2026, 11, 29)]));
+      expect(recent.pauses, pauses);
+    });
+
     test("a service's 負責回報 stay beside the pauses; 小組 that met together are kept so (#93)", () async {
       final g = await Grace.open(w);
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));

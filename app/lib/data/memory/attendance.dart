@@ -7,13 +7,19 @@ class _MemoryAttendance implements AttendanceData {
   final MemoryChurchData _c;
 
   @override
-  Stream<AttendanceRecord> watch(String key) => _c._b.watch(() {
+  Stream<AttendanceRecord> watch(String key, {Day? from}) => _c._b.watch(() {
     final group = _c._group(key);
     final record = _c._b.attendance[_c.churchId]?[key] ?? const AttendanceRecord();
     if (group == null || !_c._b.requireMember(_c.churchId).readsAttendance(group, record.fillers)) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
-    return record;
+    if (from == null) return record;
+    return record.copyWith(
+      days: {
+        for (final MapEntry(key: day, :value) in record.days.entries)
+          if (!day.isBefore(from)) day: value,
+      },
+    );
   });
 
   @override

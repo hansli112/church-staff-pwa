@@ -1588,7 +1588,7 @@ class _FirestoreAttendance implements AttendanceData {
   final FirestoreChurchData _c;
 
   @override
-  Stream<AttendanceRecord> watch(String key) => _latestOfBoth(
+  Stream<AttendanceRecord> watch(String key, {Day? from}) => _latestOfBoth(
     _c
         ._col('attendance')
         .doc(key)
@@ -1600,19 +1600,21 @@ class _FirestoreAttendance implements AttendanceData {
             fillers: attendanceFillersFromJson(s.data()),
           ),
         ),
-    _c
-        ._col('attendance')
-        .doc(key)
-        .collection('days')
-        .live()
-        .map(
-          (snap) => {
-            for (final d in snap.docs)
-              if ((Day.tryParse(d.id), attendanceDayFromJson(d.data())) case (final day?, final value?)) day: value,
-          },
-        ),
+    _attendanceDays(key, from).live().map(
+      (snap) => {
+        for (final d in snap.docs)
+          if ((Day.tryParse(d.id), attendanceDayFromJson(d.data())) case (final day?, final value?)) day: value,
+      },
+    ),
     (group, days) => group.copyWith(days: days),
   ).translated();
+
+  /// Group [key]'s days, from [from] on: named by day (yyyy-MM-dd), so in
+  /// order by name.
+  Query<Json> _attendanceDays(String key, Day? from) {
+    final days = _c._col('attendance').doc(key).collection('days');
+    return from == null ? days : days.where(FieldPath.documentId, isGreaterThanOrEqualTo: from.key);
+  }
 
   @override
   Stream<Set<String>> mine() => _c
