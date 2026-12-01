@@ -867,6 +867,12 @@ void main() {
       );
       expect(strong(tester, said), ['10/11（日）', '10/24（六）–10/25（日）'], reason: 'the Sundays, the dash too');
       expect(strongColor(tester, said), AppColors.light.destructive);
+      String joined(String text) => text.characters.join('\u2060');
+      expect(
+        spans(tester, said).reversed.take(4).toList().reversed,
+        [joined('10/24（六）–10/25（日）'), '、', joined('3/1（三）'), ' ${joined('不行：出國')}'],
+        reason: 'lines break between stretches, after 、, never inside one nor inside 不行：出國',
+      );
       expect(
         find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: find.text('林同工')),
         findsOneWidget,
@@ -939,19 +945,27 @@ Future<void> openAskMonths(WidgetTester tester) async {
 }
 
 /// The color of the bold parts of the rich text shown as [whole].
-Color? strongColor(WidgetTester tester, String whole) {
-  final text = tester.widget<Text>(find.byWidgetPredicate((w) => w is Text && w.textSpan?.toPlainText() == whole));
-  return {
-    for (final span in (text.textSpan! as TextSpan).children!)
-      if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) span.style?.color,
-  }.single;
-}
+Color? strongColor(WidgetTester tester, String whole) => {
+  for (final span in _children(tester, whole))
+    if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) span.style?.color,
+}.single;
 
 /// The parts of the rich text shown as [whole] set in bold.
-List<String> strong(WidgetTester tester, String whole) {
-  final text = tester.widget<Text>(find.byWidgetPredicate((w) => w is Text && w.textSpan?.toPlainText() == whole));
-  return [
-    for (final span in (text.textSpan! as TextSpan).children!)
-      if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) span.text!,
-  ];
+List<String> strong(WidgetTester tester, String whole) => [
+  for (final span in _children(tester, whole))
+    if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) span.text!.replaceAll('\u2060', ''),
+];
+
+/// The parts of the rich text shown as [whole], as set, joiners and all.
+List<String> spans(WidgetTester tester, String whole) => [
+  for (final span in _children(tester, whole))
+    if (span is TextSpan) span.text!,
+];
+
+/// The rich text shown as [whole], however its lines may be joined.
+List<InlineSpan> _children(WidgetTester tester, String whole) {
+  final text = tester.widget<Text>(
+    find.byWidgetPredicate((w) => w is Text && w.textSpan?.toPlainText().replaceAll('\u2060', '') == whole),
+  );
+  return (text.textSpan! as TextSpan).children!;
 }

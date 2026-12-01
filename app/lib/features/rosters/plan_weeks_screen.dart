@@ -464,6 +464,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             final said = _daysOffParts(
               l10n,
               off,
+              whole: true,
               notes.isEmpty
                   ? l10n.planAskDaysOff
                   : (days) => l10n.planAskDaysOffBecause(days, notes.join(l10n.listSeparator)),
@@ -709,23 +710,42 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   }
 
   /// [off] set in where [template] has its days, a stretch each
-  /// ([_offLabel]), those that [clash] strong.
+  /// ([_offLabel]), those that [clash] strong. [whole]: each stretch, and
+  /// what comes after them (「不行：出差」), kept on one line ([_keepWhole]);
+  /// lines break between stretches, after 「、」.
   static ({String text, List<({String text, bool strong})> parts}) _daysOffParts(
     L10n l10n,
     List<({Day from, Day to, String note, bool clash})> off,
-    String Function(String days) template,
-  ) {
+    String Function(String days) template, {
+    bool whole = false,
+  }) {
     const mark = '\u0000';
     final [before, after] = template(mark).split(mark);
+    String keep(String text) => whole ? _keepWhole(text) : text;
     final parts = [
       (text: before, strong: false),
       for (final (i, s) in off.indexed) ...[
         if (i > 0) (text: l10n.listSeparator, strong: false),
-        (text: _offLabel(l10n, s.from, s.to), strong: s.clash),
+        (text: keep(_offLabel(l10n, s.from, s.to)), strong: s.clash),
       ],
-      (text: after, strong: false),
+      (text: keep(after), strong: false),
     ];
     return (text: parts.map((p) => p.text).join(), parts: parts);
+  }
+
+  /// [text] with an invisible WORD JOINER (U+2060) between each two
+  /// characters that are not spaces: no line breaks inside it but at a
+  /// space (「Can't serve」, 「Wed, 12/23」). One longer than a line still
+  /// breaks where it must.
+  static String _keepWhole(String text) {
+    final out = StringBuffer();
+    String? previous;
+    for (final c in text.characters) {
+      if (previous != null && previous.trim().isNotEmpty && c.trim().isNotEmpty) out.write('\u2060');
+      out.write(c);
+      previous = c;
+    }
+    return out.toString();
   }
 
   /// A stretch one cannot serve, as 誰填了 says it: 1/2（六）, or
