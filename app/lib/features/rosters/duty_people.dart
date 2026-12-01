@@ -37,7 +37,10 @@ List<InlineSpan> dutyPeopleSpans(BuildContext context, ShownDuty duty) {
   return [
     for (final (i, name) in duty.people.indexed) ...[
       if (i > 0) TextSpan(text: l10n.listSeparator),
-      TextSpan(text: name.name, style: name.mine ? const TextStyle(fontWeight: FontWeight.w700) : null),
+      TextSpan(
+        text: name.name,
+        style: name.mine ? const TextStyle(fontWeight: FontWeight.w700) : null,
+      ),
       if (name.smallGroup)
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,

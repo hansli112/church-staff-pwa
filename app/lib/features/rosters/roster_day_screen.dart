@@ -79,7 +79,10 @@ class RosterDayScreen extends ConsumerWidget {
         children: [
           if (!past && !roster.noService) DayAsks(roster: roster),
           if (roster.noService) ...[
-            _NoService(title: title, reason: shownRoster(roster, on: RosterSurface.card).reason),
+            _NoService(
+              title: title,
+              reason: shownRoster(roster, on: RosterSurface.card).reason,
+            ),
             if (canEdit && wholeDay && !past)
               ListSection(
                 children: [

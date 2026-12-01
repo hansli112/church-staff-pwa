@@ -79,7 +79,13 @@ void main() {
 
     test('two themes, as an older day may have, on one line', () {
       final shown = shownRoster(
-        sunday(const [], events: const [theme, EventTag(name: '信心', color: null)]),
+        sunday(
+          const [],
+          events: const [
+            theme,
+            EventTag(name: '信心', color: null),
+          ],
+        ),
         on: RosterSurface.table,
       );
       expect(shown.theme, '恩典夠用 · 信心');
