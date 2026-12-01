@@ -560,6 +560,17 @@ void _settlePending(MemoryBackend b, String cid, String pid, String uid) {
   b.pendingRosterIds[cid]?.remove(pid);
   b.claimAsks[cid]?.removeWhere((_, a) => a.pendingId == pid);
   _repointFamily(b, cid, pid, uid, b.members[cid]?[uid]?.name ?? '');
+  // As moveUnavailable: their days joined with the member's own.
+  final unavailable = b.unavailable[cid];
+  if (unavailable?.remove(pid) case final theirs?) {
+    final mine = unavailable![uid] ?? const UnavailableDays();
+    final now = b.clock();
+    final was = mine.updatedAt;
+    unavailable[uid] = UnavailableDays(
+      mine.joined(theirs, limit: Limits.unavailableSpans).spans,
+      was != null && !now.isAfter(was) ? was.add(const Duration(milliseconds: 1)) : now,
+    );
+  }
   final rosters = b.rosters[cid]!;
   // The days the move recorded, and any they were put on since.
   for (final key in [...rosters.keys]) {

@@ -3740,6 +3740,22 @@ class L10nJa extends L10n {
   }
 
   @override
+  String unavailableOverviewNoAccount(int count) {
+    return 'アカウントなし・$count人';
+  }
+
+  @override
+  String unavailableBy(String name) {
+    return '$nameさんが入力';
+  }
+
+  @override
+  String get unavailableChanged => 'ほかの人が変更したので、最新の内容にしました';
+
+  @override
+  String get unavailableHintFor => '日をタップして印をつけます。なぞると数日まとめて。';
+
+  @override
   String unavailableOverviewFree(int count) {
     return 'すべて可・$count人';
   }

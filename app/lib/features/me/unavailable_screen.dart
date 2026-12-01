@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/design/components.dart';
 import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
+import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
@@ -40,15 +41,12 @@ class UnavailableScreen extends ConsumerStatefulWidget {
   ConsumerState<UnavailableScreen> createState() => _UnavailableScreenState();
 }
 
-class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
-  /// What was last changed here, shown until the backend's days are the
-  /// same: they come back after the save, sometimes well after.
-  UnavailableDays? _shown;
+class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _KeepsUnavailable {
+  @override
+  String? get _owner => null;
 
-  /// The save on its way, if any, and whether it was kept. The next waits
-  /// for it, so they land in order, and one overtaken while waiting is left
-  /// to the next.
-  Future<bool>? _writing;
+  @override
+  UnavailableDays? get _saved => ref.read(myUnavailableDaysProvider).value;
 
   /// Which month shows: this one, or so many after it.
   var _page = 0;
@@ -65,49 +63,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
 
   /// The day served on being asked about, shown held till it is answered.
   Day? _held;
-
-  UnavailableDays get _days => _shown ?? ref.read(myUnavailableDaysProvider).value ?? const UnavailableDays();
-
-  /// Keeps [next] (what is past dropped), showing it at once; put back as
-  /// the backend has it when it is refused.
-  Future<bool> _save(UnavailableDays next) async {
-    final l10n = L10n.of(context);
-    final data = ref.churchData;
-    final telemetry = ref.read(telemetryProvider);
-    final kept = next.since(ref.read(todayProvider));
-    setState(() => _shown = kept);
-    final before = _writing;
-    final done = Completer<bool>();
-    _writing = done.future;
-    var ok = false;
-    try {
-      await before;
-      if (!identical(_shown, kept)) return ok = true;
-      await data.saveUnavailable(kept);
-      telemetry.logEvent('unavailable_set');
-      return ok = true;
-    } catch (e) {
-      if (mounted) {
-        showToast(context, errorText(l10n, e));
-        if (identical(_shown, kept)) setState(() => _shown = null);
-      }
-      return false;
-    } finally {
-      done.complete(ok);
-      if (identical(_writing, done.future)) _writing = null;
-      _settle();
-    }
-  }
-
-  /// Back to the backend's days once nothing is on its way and they are
-  /// what was last shown.
-  void _settle() {
-    final shown = _shown;
-    if (!mounted || shown == null || _writing != null) return;
-    if (ref.read(myUnavailableDaysProvider).value?.since(ref.read(todayProvider)) == shown) {
-      setState(() => _shown = null);
-    }
-  }
 
   /// 送出 or 都可以服事: once the days on their way are kept. Not when
   /// they were refused: what was asked for is not what was kept, and the
@@ -243,38 +198,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
   /// 「12月20日」, with the year when it is not this one.
   String _dayName(Day day) =>
       (day.year == ref.read(todayProvider).year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(day.midnight);
-
-  Future<void> _note(UnavailableSpan span) async {
-    final l10n = L10n.of(context);
-    final note = await promptText(
-      context,
-      title: _spanLabel(span, ref.read(todayProvider)),
-      label: l10n.unavailableNote,
-      hint: l10n.unavailableNoteHint,
-      initial: span.note,
-      maxLength: TextLimits.unavailableNote,
-      optional: true,
-    );
-    if (note == null || note.trim() == span.note || !mounted) return;
-    await _save(_days.noted(span, note));
-  }
-
-  Future<void> _remove(UnavailableSpan span) async {
-    final l10n = L10n.of(context);
-    final before = _days;
-    if (!await _save(before.remove(span)) || !mounted) return;
-    showToast(context, l10n.deletedName(_spanLabel(span, ref.read(todayProvider))), onUndo: () => _save(before));
-  }
-
-  /// 「11月16日 週日」, or 「12月20日 – 12月27日」, with the year when it is
-  /// not this one.
-  String _spanLabel(UnavailableSpan span, Day today) {
-    String day(Day d, DateFormat Function() f) => f().format(d.midnight);
-    final thisYear = span.to.year == today.year;
-    if (span.from == span.to) return day(span.from, thisYear ? DateFormat.MMMEd : DateFormat.yMMMEd);
-    final f = thisYear ? DateFormat.MMMd : DateFormat.yMMMd;
-    return '${day(span.from, f)} – ${day(span.to, f)}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +363,230 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
                       for (final span in days.spans)
                         ListRow(
                           title: _spanLabel(span, today),
-                          // Not written yet: said on the row, not only under the list.
+                          // Not written yet: said on the row, not only under the list. One someone else
+                          // marked for me says who.
+                          subtitle: switch ([
+                            if (span.note.isNotEmpty) span.note,
+                            if (span.by != null && span.byName.isNotEmpty) l10n.unavailableBy(span.byName),
+                          ]) {
+                            [] => l10n.unavailableAddNote,
+                            final said => said.join(l10n.dotSeparator),
+                          },
+                          subtitleAction: span.note.isEmpty && (span.by == null || span.byName.isEmpty),
+                          chevron: false,
+                          trailing: RowButton(
+                            label: l10n.delete,
+                            semanticsLabel: '${l10n.delete} ${_spanLabel(span, today)}',
+                            onPressed: () => _remove(span),
+                          ),
+                          onTap: () => _note(span),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Keeping 不能服事的日子 from a page: mine ([_owner] null) or someone's
+/// I keep them for. A change shows at once and is kept in turn, made over
+/// what the backend had when it was made; refused because someone kept
+/// them meanwhile, what is kept now shows instead.
+mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  /// What was last changed here, shown until the backend's days are the
+  /// same: they come back after the save, sometimes well after.
+  UnavailableDays? _shown;
+
+  /// The save on its way, if any, and whether it was kept. The next waits
+  /// for it, so they land in order, and one overtaken while waiting is left
+  /// to the next.
+  Future<bool>? _writing;
+
+  /// When what is shown was changed over was kept (null: nothing yet): the
+  /// next save is made over it.
+  DateTime? _base;
+
+  /// Whose: null, mine.
+  String? get _owner;
+
+  /// As the backend has them, once known.
+  UnavailableDays? get _saved;
+
+  UnavailableDays get _days => _shown ?? _saved ?? const UnavailableDays();
+
+  /// Keeps [next] (what is past dropped), showing it at once; put back as
+  /// the backend has it when it is refused.
+  Future<bool> _save(UnavailableDays next) async {
+    final l10n = L10n.of(context);
+    final data = ref.churchData;
+    final telemetry = ref.read(telemetryProvider);
+    if (_shown == null) _base = _saved?.updatedAt;
+    final kept = next.since(ref.read(todayProvider));
+    setState(() => _shown = kept);
+    final before = _writing;
+    final done = Completer<bool>();
+    _writing = done.future;
+    var ok = false;
+    try {
+      await before;
+      if (!identical(_shown, kept)) return ok = true;
+      _base = await data.saveUnavailable(kept, uid: _owner, since: _base);
+      telemetry.logEvent(_owner == null ? 'unavailable_set' : 'unavailable_set_for');
+      return ok = true;
+    } catch (e) {
+      if (mounted) {
+        // Someone kept them meanwhile: theirs show, to change again.
+        final changed = e is CloudException && e.code == CloudErrorCode.conflict;
+        showToast(context, changed ? l10n.unavailableChanged : errorText(l10n, e));
+        if (changed || identical(_shown, kept)) setState(() => _shown = null);
+      }
+      return false;
+    } finally {
+      done.complete(ok);
+      if (identical(_writing, done.future)) _writing = null;
+      _settle();
+    }
+  }
+
+  /// Back to the backend's days once nothing is on its way and they are
+  /// what was last shown.
+  void _settle() {
+    final shown = _shown;
+    if (!mounted || shown == null || _writing != null) return;
+    if (_saved?.since(ref.read(todayProvider)) == shown) {
+      setState(() => _shown = null);
+    }
+  }
+
+  Future<void> _note(UnavailableSpan span) async {
+    final l10n = L10n.of(context);
+    final note = await promptText(
+      context,
+      title: _spanLabel(span, ref.read(todayProvider)),
+      label: l10n.unavailableNote,
+      hint: l10n.unavailableNoteHint,
+      initial: span.note,
+      maxLength: TextLimits.unavailableNote,
+      optional: true,
+    );
+    if (note == null || note.trim() == span.note || !mounted) return;
+    await _save(_days.noted(span, note));
+  }
+
+  Future<void> _remove(UnavailableSpan span) async {
+    final l10n = L10n.of(context);
+    final before = _days;
+    if (!await _save(before.remove(span)) || !mounted) return;
+    showToast(context, l10n.deletedName(_spanLabel(span, ref.read(todayProvider))), onUndo: () => _save(before));
+  }
+}
+
+/// 「11月16日 週日」, or 「12月20日 – 12月27日」, with the year when it is
+/// not this one.
+String _spanLabel(UnavailableSpan span, Day today) {
+  String day(Day d, DateFormat Function() f) => f().format(d.midnight);
+  final thisYear = span.to.year == today.year;
+  if (span.from == span.to) return day(span.from, thisYear ? DateFormat.MMMEd : DateFormat.yMMMEd);
+  final f = thisYear ? DateFormat.MMMd : DateFormat.yMMMd;
+  return '${day(span.from, f)} – ${day(span.to, f)}';
+}
+
+/// [name]'s 不能服事的日子 ([uid]), kept for them from 安排服事's ⋯ by an
+/// admin or 行政 (anyone's), or by whoever arranges (one without an
+/// account, Member.writesUnavailableFor): over the overview, a month at a
+/// time from [month] (its first day), marked and listed as on their own
+/// page, without what only they see there (the months asked, 送出, the
+/// days they serve). What is marked here says who marked it. ‹ goes back
+/// to the overview; 完成 closes both (true).
+class UnavailableFillSheet extends ConsumerStatefulWidget {
+  const UnavailableFillSheet({super.key, required this.uid, required this.name, required this.month});
+
+  final String uid;
+  final String name;
+  final Day month;
+
+  @override
+  ConsumerState<UnavailableFillSheet> createState() => _UnavailableFillSheetState();
+}
+
+class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> with _KeepsUnavailable {
+  late var _page = () {
+    final today = ref.read(todayProvider);
+    final months = monthsThroughNextYear(today.firstOfMonth, today: today);
+    return ((widget.month.year - today.year) * 12 + widget.month.month - today.month).clamp(0, months - 1).toInt();
+  }();
+
+  @override
+  String? get _owner => widget.uid;
+
+  @override
+  UnavailableDays? get _saved => ref.read(unavailableDaysProvider).value?[widget.uid] ?? _none;
+
+  /// Nobody's kept yet, once everyone's are known.
+  UnavailableDays? get _none => ref.read(unavailableDaysProvider).hasValue ? const UnavailableDays() : null;
+
+  void _toggle(Day day) => _save(_days.on(day) != null ? _days.without(day) : _days.add(day, day));
+
+  void _drag(Day from, Day to, {required bool clear}) => _save(clear ? _days.without(from, to) : _days.add(from, to));
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final today = ref.watch(todayProvider);
+    final months = monthsThroughNextYear(today.firstOfMonth, today: today);
+    final everyone = ref.watch(unavailableDaysProvider);
+    ref.listen(unavailableDaysProvider, (_, _) => _settle());
+    final days = (_shown ?? everyone.value?[widget.uid] ?? const UnavailableDays()).since(today);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetBar(
+            title: widget.name,
+            leading: IconButton(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              icon: const Icon(Symbols.chevron_left_rounded),
+              onPressed: () => Navigator.pop(context),
+            ),
+            actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, true))],
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: Space.l),
+              children: [
+                Text(
+                  l10n.unavailableTitle,
+                  textAlign: TextAlign.center,
+                  style: AppText.footnote.copyWith(color: c.secondaryLabel),
+                ),
+                _Month(
+                  month: Day(today.year, today.month + _page, 1),
+                  today: today,
+                  days: days,
+                  dimmed: const {},
+                  serving: const {},
+                  held: null,
+                  onTap: _toggle,
+                  onDrag: _drag,
+                  onShift: (by) => setState(() => _page = (_page + by).clamp(0, months - 1).toInt()),
+                  first: Day(today.year, today.month, 1),
+                  last: Day(today.year, today.month + months - 1, 1),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
+                  child: Text(l10n.unavailableHintFor, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+                ),
+                if (!days.isEmpty)
+                  ListSection(
+                    header: l10n.unavailableMarked,
+                    children: [
+                      for (final span in days.spans)
+                        ListRow(
+                          title: _spanLabel(span, today),
                           subtitle: span.note.isEmpty ? l10n.unavailableAddNote : span.note,
                           subtitleAction: span.note.isEmpty,
                           chevron: false,
@@ -455,6 +601,9 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> {
                   ),
               ],
             ),
+          ),
+        ],
+      ),
     );
   }
 }

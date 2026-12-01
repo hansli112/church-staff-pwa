@@ -100,6 +100,45 @@ void main() {
     },
   );
 
+  test('a stretch is the same days and note whoever wrote it; when kept is not what they are', () {
+    final d = Day(2026, 12, 13);
+    expect(UnavailableSpan(d, d, by: 'pastor', byName: '王牧師'), UnavailableSpan(d, d));
+    expect(UnavailableDays([UnavailableSpan(d, d)], DateTime(2026)), UnavailableDays([UnavailableSpan(d, d)]));
+    final kept = UnavailableDays([UnavailableSpan(d, d.addDays(2), note: '出國', by: 'pastor', byName: '王牧師')]);
+    expect(kept.without(d.addDays(1)).spans.map((s) => s.byName), ['王牧師', '王牧師'], reason: 'split, still theirs');
+    expect(kept.noted(kept.spans.single, '回南部').spans.single.by, 'pastor', reason: 'the backend says whose once kept');
+  });
+
+  test("one without an account claimed: their days and the member's as one, touching ones joined", () {
+    Day dec(int d) => Day(2026, 12, d);
+    final mine = UnavailableDays([UnavailableSpan(dec(5), dec(6), note: '出國')], DateTime(2026, 11));
+    final theirs = UnavailableDays([
+      UnavailableSpan(dec(7), dec(7), by: 'lead', byName: '林同工'),
+      UnavailableSpan(dec(20), dec(20), by: 'lead', byName: '林同工'),
+    ]);
+    final joined = mine.joined(theirs, limit: 100);
+    expect(joined.spans, [UnavailableSpan(dec(5), dec(7), note: '出國'), UnavailableSpan(dec(20), dec(20))]);
+    expect([for (final s in joined.spans) s.by], [null, 'lead'], reason: 'joined with her own: hers');
+    expect(joined.updatedAt, DateTime(2026, 11));
+    expect(mine.joined(theirs, limit: 1).spans.length, 1, reason: 'the earliest, at most');
+  });
+
+  test('the overview lists those without an account on their own, each with their days, never as not sent', () {
+    const kid = Member(uid: 'kid', name: '林小恩');
+    const grown = Member(uid: 'grown', name: '蔡志翰');
+    final today = Day(2026, 10, 1);
+    final o = unavailableOverview(
+      const [],
+      {'kid': const UnavailableDays().add(Day(2026, 10, 11), Day(2026, 10, 11))},
+      const {},
+      const [],
+      today: today,
+      noAccount: const [kid, grown],
+    );
+    expect([for (final n in o.noAccount) (n.member.uid, n.off.length)], [('kid', 1), ('grown', 0)]);
+    expect([o.off.length, o.unsent.length, o.free.length], [0, 0, 0]);
+  });
+
   test('asked of me: sent once sent through the last month asked; waiting until it is over', () {
     final at = DateTime.utc(2026, 11, 20, 9);
     final asked = UnavailableAsked(at: at, from: Day(2026, 12, 1), to: Day(2027, 1, 1));

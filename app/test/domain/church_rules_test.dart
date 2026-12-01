@@ -165,6 +165,19 @@ void main() {
     }
   });
 
+  group('unavailableWriting', () {
+    for (final r in _rows('unavailableWriting')) {
+      test(r['why'] as String, () {
+        final member = _member('u', r['member'] as Map<String, dynamic>);
+        final writes = switch (r['target']) {
+          'self' => true,
+          final target => member.writesUnavailableFor(pending: target == 'pending'),
+        };
+        expect(writes, r['writes']);
+      });
+    }
+  });
+
   group('askedToFill', () {
     for (final r in _rows('askedToFill')) {
       test(r['why'] as String, () {

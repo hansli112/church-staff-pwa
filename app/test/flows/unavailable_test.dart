@@ -921,6 +921,129 @@ void main() {
     expect(find.text('10月不能服事的日子'), findsOneWidget);
   });
 
+  group('替人填', () {
+    const kid = PendingMember(
+      id: 'kid',
+      name: '林小恩',
+      zones: [
+        Zone(serviceType: 'sunday', duties: ['招待']),
+      ],
+    );
+
+    Finder inSheet(String text) => find.descendant(of: find.byType(BottomSheet).last, matching: find.text(text));
+
+    /// October [day] in the sheet of someone's days.
+    Future<void> tapOctober(WidgetTester tester, int day) async {
+      final f = find.byWidgetPredicate(
+        (w) => w is Semantics && (w.properties.label?.startsWith('2026年10月$day日') ?? false),
+      );
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await settle(tester);
+    }
+
+    testWidgets("an admin opens anyone's from 不能服事的日子 and marks them there, as written by her", (tester) async {
+      final b = seededChurch();
+      b.addPending('grace', kid);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await openOverview(tester);
+      expect(find.text('沒有帳號・1 位'), findsOneWidget);
+      await tester.tap(find.descendant(of: find.widgetWithText(ListSection, '還沒填・3 位'), matching: find.text('李美玉')));
+      await settle(tester);
+
+      expect(find.descendant(of: find.byType(SheetBar), matching: find.text('李美玉')), findsOneWidget);
+      await tapOctober(tester, 18);
+      final mine = meisDays(b)!;
+      expect(mine, const UnavailableDays().add(_oct(18), _oct(18)));
+      expect((mine.spans.single.by, mine.spans.single.byName), ('pastor', '王牧師'));
+      expect(b.unavailableSentThrough['grace']?['mei'], isNull, reason: 'kept for her is not sent');
+      await tester.tap(find.text('寫原因'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), '出國');
+      await tester.tap(find.text('儲存'));
+      await settle(tester);
+      expect(meisDays(b)!.spans.single.note, '出國');
+
+      await tester.tap(find.descendant(of: find.byType(BottomSheet).last, matching: find.byTooltip('返回')));
+      await settle(tester);
+      expect(
+        find.descendant(of: find.widgetWithText(ListSection, '有不行的日子・1 位'), matching: find.text('李美玉')),
+        findsOneWidget,
+        reason: 'back on the overview, with her day',
+      );
+      await tester.tap(inSheet('林小恩'));
+      await settle(tester);
+      await tapOctober(tester, 25);
+      expect(b.unavailable['grace']!['kid']!.spans.single.by, 'pastor');
+      await tester.tap(find.text('完成').last);
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing, reason: '完成 closes both');
+    });
+
+    testWidgets("a 負責人 keeps only theirs without an account; then they show 這天不行 like anyone's", (tester) async {
+      final b = seededChurch(as: editor);
+      b.addPending('grace', kid);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await openOverview(tester);
+      await tester.tap(inSheet('李美玉'));
+      await settle(tester);
+      expect(find.byType(SheetBar), findsOneWidget, reason: 'hers are hers to keep: nothing opens');
+      await tester.tap(inSheet('林小恩'));
+      await settle(tester);
+      await tapOctober(tester, 11);
+      expect(b.unavailable['grace']!['kid'], const UnavailableDays().add(_oct(11), _oct(11)));
+      await tester.tap(find.descendant(of: find.byType(BottomSheet).last, matching: find.byTooltip('返回')));
+      await settle(tester);
+      final none = find.widgetWithText(ListSection, '沒有帳號・1 位');
+      expect(find.descendant(of: none, matching: findShown('10/11（日） 不行')), findsOneWidget);
+    });
+
+    testWidgets('on her own page, a day someone kept for her says who; she changes it as her own', (tester) async {
+      final b = seededChurch(as: staffMei);
+      b.unavailable['grace'] = {
+        'mei': UnavailableDays([
+          UnavailableSpan(_oct(18), _oct(18), note: '出國', by: 'pastor', byName: '王牧師'),
+        ], DateTime(2026, 9, 30)),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me');
+      await tester.tap(find.text('不能服事的日子'));
+      await settle(tester);
+      expect(find.text('出國 · 王牧師填的'), findsOneWidget);
+      await tester.tap(find.text('出國 · 王牧師填的'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), '回南部');
+      await tester.tap(find.text('儲存'));
+      await settle(tester);
+      expect(meisDays(b)!.spans.single.by, isNull, reason: 'changed by her: hers');
+      expect(find.text('回南部'), findsOneWidget);
+    });
+
+    testWidgets('kept by someone else meanwhile: not written over; theirs show, to change again', (tester) async {
+      final b = seededChurch(as: staffMei);
+      b.unavailable['grace'] = {'mei': UnavailableDays(const [], DateTime(2026, 9, 30))};
+      await pumpApp(tester, b);
+      await go(tester, '/me');
+      await tester.tap(find.text('不能服事的日子'));
+      await settle(tester);
+      // The pastor keeps hers, and the page has not heard yet.
+      final theirs = UnavailableDays([
+        UnavailableSpan(_oct(25), _oct(25), by: 'pastor', byName: '王牧師'),
+      ], DateTime(2026, 10, 1));
+      b.unavailable['grace']!['mei'] = theirs;
+      await tester.tap(await october(tester, 13));
+      await settle(tester);
+      expect(meisDays(b), theirs, reason: 'not written over');
+      expect(find.text('剛有人改過，已經換成最新的'), findsOneWidget);
+      b.notify();
+      await settle(tester);
+      expect(shownMarked(tester, 13), isFalse);
+      expect(shownMarked(tester, 25), isTrue);
+    });
+  });
+
   testWidgets('who arranges nothing has no 不能服事的日子 on 表格', (tester) async {
     await pumpApp(tester, seededChurch(as: staffMei));
     await go(tester, '/rosters/table/sunday');

@@ -786,9 +786,17 @@ UnavailableDays unavailableDaysFromJson(Map<String, dynamic>? data) {
     if (s is! Map) continue;
     final (from, to) = (Day.tryParse(s['from'] as String?), Day.tryParse(s['to'] as String?));
     if (from == null || to == null || to.isBefore(from)) continue;
-    spans.add(UnavailableSpan(from, to, note: s['note'] is String ? s['note'] as String : ''));
+    spans.add(
+      UnavailableSpan(
+        from,
+        to,
+        note: s['note'] is String ? s['note'] as String : '',
+        by: s['by'] is String ? s['by'] as String : null,
+        byName: s['byName'] is String ? s['byName'] as String : '',
+      ),
+    );
   }
-  return UnavailableDays(spans..sort((a, b) => a.from.compareTo(b.from)));
+  return UnavailableDays(spans..sort((a, b) => a.from.compareTo(b.from)), readTime(data?['updatedAt']));
 }
 
 /// The first day of month [key] (`YYYY-MM`), if it is one.

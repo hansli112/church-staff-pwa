@@ -337,20 +337,49 @@ void main() {
   });
 
   group('saveUnavailable', () {
+    UnavailableDays days(List<dynamic> spans, [DateTime? at]) => UnavailableDays([
+      for (final s in spans.cast<Map<String, dynamic>>())
+        UnavailableSpan(
+          Day.parse(s['from'] as String),
+          Day.parse(s['to'] as String),
+          note: s['note'] as String,
+          by: s['by'] as String?,
+          byName: s['byName'] as String? ?? '',
+        ),
+    ], at);
     for (final r in _rows('saveUnavailable')) {
       test(r['why'] as String, () async {
         final b = _church({...r, 'caller': r['caller'] ?? <String, dynamic>{}});
-        final days = UnavailableDays([
-          for (final s in (r['spans'] as List).cast<Map<String, dynamic>>())
-            UnavailableSpan(Day.parse(s['from'] as String), Day.parse(s['to'] as String), note: s['note'] as String),
-        ]);
+        final request = _doc(r['request']) ?? const <String, dynamic>{};
+        final uid = request['uid'] as String?;
+        if (_doc(r['before']) case final before?) {
+          (b.unavailable[_cid] ??= {})[uid ?? 'me'] = days(
+            before['spans'] as List,
+            DateTime.fromMillisecondsSinceEpoch(before['updatedAt'] as int),
+          );
+        }
+        final since = request['since'] as int?;
         await _check(
           r,
-          () => b.church(_cid).run(SaveUnavailable(days)),
+          () => b
+              .church(_cid)
+              .run(
+                SaveUnavailable(
+                  days(r['spans'] as List),
+                  uid: uid,
+                  since: since == null ? null : DateTime.fromMillisecondsSinceEpoch(since),
+                ),
+              ),
           () => {
             'spans': [
-              for (final s in b.unavailable[_cid]?['me']?.spans ?? const <UnavailableSpan>[])
-                {'from': s.from.key, 'to': s.to.key, 'note': s.note},
+              for (final s in b.unavailable[_cid]?[uid ?? 'me']?.spans ?? const <UnavailableSpan>[])
+                {
+                  'from': s.from.key,
+                  'to': s.to.key,
+                  'note': s.note,
+                  'by': ?s.by,
+                  if (s.by != null && s.byName.isNotEmpty) 'byName': s.byName,
+                },
             ],
           },
         );

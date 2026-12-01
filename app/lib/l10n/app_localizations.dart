@@ -6478,6 +6478,30 @@ abstract class L10n {
   /// **'有不行的日子・{count} 位'**
   String unavailableOverviewOff(int count);
 
+  /// Header on unavailableOverviewTitle over the 同工 without an account (沒有帳號的同工) one may keep 不能服事的日子 for; a tap on one opens theirs
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有帳號・{count} 位'**
+  String unavailableOverviewNoAccount(int count);
+
+  /// On one's own 不能服事的日子 page, under a stretch someone else (an admin, 行政) marked for them: who
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}填的'**
+  String unavailableBy(String name);
+
+  /// Toast when 不能服事的日子 kept for someone (or one's own) were changed by someone else meanwhile: the change was not kept, and the latest now shows to change again
+  ///
+  /// In zh, this message translates to:
+  /// **'剛有人改過，已經換成最新的'**
+  String get unavailableChanged;
+
+  /// Under the month when keeping someone else's 不能服事的日子 (from 安排服事's ⋯ 不能服事的日子): how to mark; unavailableHint's first line
+  ///
+  /// In zh, this message translates to:
+  /// **'點一天標記，拖過去可以一次標好幾天。'**
+  String get unavailableHintFor;
+
   /// Header on unavailableOverviewTitle over who sent theirs through this month or later and has no day from today on they cannot serve; each row says planAskAllFree
   ///
   /// In zh, this message translates to:

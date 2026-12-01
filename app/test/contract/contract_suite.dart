@@ -1426,10 +1426,13 @@ void contractTests(Future<ContractWorld> Function() open) {
       final trip = const UnavailableDays().add(Day(2030, 12, 20), Day(2030, 12, 27), note: '出國');
       const wait = Duration(seconds: 30);
       await w.signIn(Grace.meiEmail);
-      await g.church.saveUnavailable(trip);
+      final kept = await g.church.saveUnavailable(trip, since: null);
       expect(await g.church.unavailable.of(g.mei).firstWhere((d) => !d.isEmpty).timeout(wait), trip);
       await expectLater(
-        g.church.saveUnavailable(const UnavailableDays().add(Day(2030, 12, 1), Day(2030, 12, 1), note: '一' * 31)),
+        g.church.saveUnavailable(
+          const UnavailableDays().add(Day(2030, 12, 1), Day(2030, 12, 1), note: '一' * 31),
+          since: kept,
+        ),
         throwsA(isA<CloudException>()),
         reason: 'a reason of at most 30 characters',
       );
@@ -1440,7 +1443,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.editorEmail);
       expect((await g.church.unavailable.everyones().firstWhere((m) => m.isNotEmpty).timeout(wait))[g.mei], trip);
       expect(await g.church.unavailable.of(g.mei).first, trip);
-      await g.church.saveUnavailable(const UnavailableDays());
+      await g.church.saveUnavailable(const UnavailableDays(), since: null);
       expect(await g.church.unavailable.of(g.mei).first, trip, reason: 'his own, not hers');
       expect(await g.church.unavailable.sentThrough().first, isEmpty);
       await expectLater(
@@ -1460,7 +1463,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.unavailable.sentThrough().first, denied());
       final asked = await g.church.unavailable.askedOfMe().firstWhere((a) => a != null).timeout(wait);
       expect((asked!.from, asked.to, asked.sent), (Day(2030, 12, 1), Day(2031, 1, 1), false));
-      await g.church.saveUnavailable(const UnavailableDays());
+      await g.church.saveUnavailable(const UnavailableDays(), since: kept);
       await g.church.sendUnavailable();
       expect(await g.church.unavailable.askedOfMe().firstWhere((a) => a?.sent ?? false).timeout(wait), isNotNull);
       expect(await g.church.unavailable.of(g.mei).first, const UnavailableDays());
@@ -1481,6 +1484,74 @@ void contractTests(Future<ContractWorld> Function() open) {
       final rest = await g.church.unavailable.askedOfMe().firstWhere((a) => a?.to == Day(2031, 3, 1)).timeout(wait);
       expect((rest!.from, rest.sent), (Day(2031, 2, 1), false));
     });
+  });
+
+  group('替人填不能服事的日子', () {
+    test("an admin keeps anyone's, a 負責人 only one's without an account; nothing over a change made since", () async {
+      final g = await Grace.open(w);
+      const wait = Duration(seconds: 30);
+      final sunday = const UnavailableDays().add(Day(2030, 12, 22), Day(2030, 12, 22));
+      await w.signIn(Grace.editorEmail);
+      final kid = await g.church.addByName('林小恩', 'sunday');
+      await g.church.saveUnavailable(sunday, uid: kid, since: null);
+      final kids = await g.church.unavailable
+          .everyones()
+          .map((m) => m[kid])
+          .firstWhere((d) => d != null && !d.isEmpty)
+          .timeout(wait);
+      expect((kids!.spans.single.by, kids.spans.single.byName), (g.editor, '林同工'));
+      await expectLater(g.church.saveUnavailable(sunday, uid: g.mei, since: null), denied(), reason: 'she keeps hers');
+
+      await w.signIn(Grace.pastorEmail);
+      final at = await g.church.saveUnavailable(sunday, uid: g.mei, since: null);
+      await w.signIn(Grace.meiEmail);
+      final mine = await g.church.unavailable.of(g.mei).firstWhere((d) => !d.isEmpty).timeout(wait);
+      expect((mine.spans.single.by, mine.updatedAt), (g.pastor, at));
+      await expectLater(
+        g.church.saveUnavailable(const UnavailableDays(), since: null),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+        reason: 'made over nothing, when the pastor kept some since',
+      );
+      await g.church.saveUnavailable(const UnavailableDays(), since: mine.updatedAt);
+      expect(await g.church.unavailable.of(g.mei).firstWhere((d) => d.isEmpty).timeout(wait), const UnavailableDays());
+      expect(await g.church.unavailable.askedOfMe().first, isNull, reason: 'kept for her, she has sent nothing');
+    });
+
+    test(
+      'kept for one without an account: theirs once merged into a member, joined with her own; gone with them',
+      () async {
+        final g = await Grace.open(w);
+        const wait = Duration(seconds: 30);
+        await w.signIn(Grace.editorEmail);
+        final kid = await g.church.addByName('林小恩', 'sunday');
+        final other = await g.church.addByName('蔡志翰', 'sunday');
+        await g.church.saveUnavailable(
+          const UnavailableDays().add(Day(2030, 12, 22), Day(2030, 12, 22)),
+          uid: kid,
+          since: null,
+        );
+        await g.church.saveUnavailable(
+          const UnavailableDays().add(Day(2030, 12, 22), Day(2030, 12, 22)),
+          uid: other,
+          since: null,
+        );
+        await w.signIn(Grace.meiEmail);
+        await g.church.saveUnavailable(
+          const UnavailableDays().add(Day(2030, 12, 21), Day(2030, 12, 21), note: '出國'),
+          since: null,
+        );
+
+        await w.signIn(Grace.pastorEmail);
+        await g.church.unavailable.everyones().firstWhere((m) => m[other] != null && m[g.mei] != null).timeout(wait);
+        await g.church.mergePending(kid, g.mei);
+        await g.church.deletePendingMember(other);
+        final all = await g.church.unavailable
+            .everyones()
+            .firstWhere((m) => m[kid] == null && m[other] == null && (m[g.mei]?.spans.length ?? 0) == 1)
+            .timeout(wait);
+        expect(all[g.mei], const UnavailableDays().add(Day(2030, 12, 21), Day(2030, 12, 22), note: '出國'));
+      },
+    );
   });
 
   group('家人', () {

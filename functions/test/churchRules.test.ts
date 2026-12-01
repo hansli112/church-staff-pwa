@@ -125,6 +125,10 @@ describe('filledThrough', () => {
   for (const r of rows('filledThrough')) test(r.why, () => assert.equal(filledThrough(r.sentThrough, r.to), r.filled));
 });
 
+describe('unavailableWriting', () => {
+  for (const r of rows('unavailableWriting')) test(r.why, () => assert.equal(powersOf(r.member).writesUnavailable(r.target), r.writes));
+});
+
 describe('groupMembership', () => {
   const group = (g: Row): ChurchGroup =>
     g.smallGroup ? { kind: 'small', id: g.smallGroup, service: g.service } : { kind: 'service', id: g.service };

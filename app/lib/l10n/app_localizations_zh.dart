@@ -3736,6 +3736,22 @@ class L10nZh extends L10n {
   }
 
   @override
+  String unavailableOverviewNoAccount(int count) {
+    return '沒有帳號・$count 位';
+  }
+
+  @override
+  String unavailableBy(String name) {
+    return '$name填的';
+  }
+
+  @override
+  String get unavailableChanged => '剛有人改過，已經換成最新的';
+
+  @override
+  String get unavailableHintFor => '點一天標記，拖過去可以一次標好幾天。';
+
+  @override
   String unavailableOverviewFree(int count) {
     return '都可以・$count 位';
   }
@@ -7833,6 +7849,22 @@ class L10nZhHans extends L10nZh {
   String unavailableOverviewOff(int count) {
     return '有不行的日子・$count 位';
   }
+
+  @override
+  String unavailableOverviewNoAccount(int count) {
+    return '没有账号・$count 位';
+  }
+
+  @override
+  String unavailableBy(String name) {
+    return '$name填的';
+  }
+
+  @override
+  String get unavailableChanged => '刚有人改过，已经换成最新的';
+
+  @override
+  String get unavailableHintFor => '点一天标记，拖过去可以一次标好几天。';
 
   @override
   String unavailableOverviewFree(int count) {

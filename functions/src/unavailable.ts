@@ -1,4 +1,4 @@
-import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
 import { fail, record, type Caller, type Deps } from './common.js';
@@ -223,25 +223,102 @@ export function sendWrite(askedTo: string | null, sentThrough: string | null) {
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /**
- * Keeps `data.spans` as the caller's 不能服事的日子 (#91): at most
- * LIMITS.unavailableSpans stretches, each `{from, to, note}` with `from`
- * no later than `to` and a note of at most TEXT_LIMITS.unavailableNote
+ * A stretch of 不能服事的日子 as unavailable/{uid} keeps it: `by` who wrote
+ * it, when not its owner, and `byName` their name then, for the owner's
+ * page (one who arranges nothing cannot read the member list).
+ */
+export interface KeptSpan {
+  from: string;
+  to: string;
+  note: string;
+  by?: string;
+  byName?: string;
+}
+
+/** Whose 不能服事的日子 are kept: their ID, and whether they have no account (pendingMembers). */
+export interface UnavailableOwner {
+  uid: string;
+  pending: boolean;
+}
+
+/**
+ * The stretches [caller] keeps as [owner]'s 不能服事的日子 (#91) from
+ * `input.spans`, over [before] (what is kept, `updatedAt` in milliseconds;
+ * null: nothing): or refused (thrown). Nobody by that ID ([owner] null) is
+ * notFound; someone [caller] may not keep them for (unavailableWriting)
+ * permissionDenied; and, with `input.since` (an app from before it sends
+ * none), anything kept since [caller] saw them, `since` being when that
+ * was (null: nothing yet), conflict: they look again. A stretch as it was
+ * stays whoever wrote it; any other is [caller]'s, `by` them unless they
+ * are [owner] (testdata/callables.json, saveUnavailable).
+ */
+export function unavailableSave(
+  caller: MemberFields & { uid: string; name?: unknown },
+  owner: UnavailableOwner | null,
+  before: { spans: unknown; updatedAt: number | null } | null,
+  input: { spans: unknown; since?: unknown },
+): KeptSpan[] {
+  const kept = keptSpans(input.spans);
+  if (!owner) fail('not-found', 'notFound');
+  const self = owner.uid === caller.uid;
+  if (!powersOf(caller).writesUnavailable(self ? 'self' : owner.pending ? 'pending' : 'member')) fail('permission-denied', 'permissionDenied');
+  if ('since' in input && input.since !== (before?.updatedAt ?? null)) fail('aborted', 'conflict');
+  const was = Array.isArray(before?.spans) ? (before.spans as Record<string, unknown>[]) : [];
+  const mine = self ? {} : { by: caller.uid, byName: typeof caller.name === 'string' ? caller.name : '' };
+  return kept.map((s) => {
+    const same = was.find((w) => w && w.from === s.from && w.to === s.to && (w.note ?? '') === s.note);
+    if (!same) return { ...s, ...mine };
+    return typeof same.by === 'string' ? { ...s, by: same.by, ...(typeof same.byName === 'string' ? { byName: same.byName } : {}) } : s;
+  });
+}
+
+/** [value] (a Timestamp) in milliseconds; null when it is none. */
+function millisOf(value: unknown) {
+  return value instanceof Timestamp ? value.toMillis() : null;
+}
+
+/**
+ * Keeps `data.spans` as the 不能服事的日子 (#91) of the caller, or of
+ * `data.uid` for one who may ([unavailableSave]): at most
+ * LIMITS.unavailableSpans stretches, each `{from, to, note}` with `from` no
+ * later than `to` and a note of at most TEXT_LIMITS.unavailableNote
  * characters. Through here, not the rules, which cannot look inside a list:
- * everyone who arranges reads them all.
+ * everyone who arranges reads them all. `data.since` is when what the
+ * caller changed was kept (`updatedAt`, milliseconds; null: nothing yet);
+ * anything kept since is not written over. Answers when it was kept, for
+ * the next change to say.
  */
 export async function saveUnavailableDays(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
   const spans = input.spans;
   if (!Array.isArray(spans) || spans.length > LIMITS.unavailableSpans
-      || Object.keys(input).some((k) => !['churchId', 'spans'].includes(k))) fail('invalid-argument', 'unknown');
-  const kept = keptSpans(spans);
-  const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
-  // Merged: what they were asked, and when they sent, stay.
-  await deps.db.doc(`churches/${cid}/unavailable/${c.uid}`).set({
-    spans: kept,
-    updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
-  return {};
+      || ('uid' in input && (typeof input.uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(input.uid)))
+      || ('since' in input && input.since !== null && (typeof input.since !== 'number' || !Number.isInteger(input.since)))
+      || Object.keys(input).some((k) => !['churchId', 'spans', 'uid', 'since'].includes(k))) fail('invalid-argument', 'unknown');
+  keptSpans(spans);
+  const { cid, caller: c, member } = await churchAccess(deps, caller, data, 'member');
+  const uid = typeof input.uid === 'string' ? input.uid : c.uid;
+  const ref = deps.db.doc(`churches/${cid}/unavailable/${uid}`);
+  return deps.db.runTransaction(async (tx) => {
+    const [theirs, account, pending] = await tx.getAll(
+      ref,
+      deps.db.doc(`churches/${cid}/members/${uid}`),
+      deps.db.doc(`churches/${cid}/pendingMembers/${uid}`),
+    );
+    const owner = uid === c.uid || account.exists ? { uid, pending: false } : pending.exists ? { uid, pending: true } : null;
+    const was = millisOf(theirs.get('updatedAt'));
+    const kept = unavailableSave(
+      { ...(member.data() as MemberFields & { name?: unknown }), uid: c.uid },
+      owner,
+      theirs.exists ? { spans: theirs.get('spans'), updatedAt: was } : null,
+      { ...input, spans },
+    );
+    // Later than what it was over, so a change made since always shows.
+    const at = Timestamp.fromMillis(Math.max(deps.now().getTime(), (was ?? 0) + 1));
+    // Merged: what they were asked, and when they sent, stay.
+    tx.set(ref, { spans: kept, updatedAt: at }, { merge: true });
+    return { updatedAt: at.toMillis() };
+  });
 }
 
 /**
@@ -257,4 +334,68 @@ export function keptSpans(spans: unknown): { from: string; to: string; note: str
         || Object.keys(record(s)).some((k) => !['from', 'to', 'note'].includes(k))) fail('invalid-argument', 'unknown');
     return { from, to, note: note.trim() };
   }).sort((a, b) => a.from.localeCompare(b.from));
+}
+
+/** The day after [day] (`YYYY-MM-DD`). */
+function dayAfter(day: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * [theirs] and [pending]'s stretches (each a list as unavailable/{uid}
+ * keeps them) as one person's, for one who had no account claimed by one
+ * who has: in order, those that overlap or touch made one, with the first
+ * note that says something, written by whoever wrote it when both were by
+ * someone else, else theirs; at most LIMITS.unavailableSpans, the earliest.
+ */
+export function joinedSpans(theirs: unknown, pending: unknown): KeptSpan[] {
+  const valid = (list: unknown) =>
+    (Array.isArray(list) ? list : []).filter(
+      (s): s is KeptSpan => !!s && typeof s.from === 'string' && DAY.test(s.from) && typeof s.to === 'string' && DAY.test(s.to) && s.from <= s.to,
+    );
+  const writer = (s: KeptSpan) =>
+    typeof s.by === 'string' ? { by: s.by, ...(typeof s.byName === 'string' ? { byName: s.byName } : {}) } : {};
+  const all = [...valid(theirs), ...valid(pending)].sort((a, b) => a.from.localeCompare(b.from));
+  const out: KeptSpan[] = [];
+  for (const s of all) {
+    const last = out.at(-1);
+    if (last && s.from <= dayAfter(last.to)) {
+      out[out.length - 1] = {
+        from: last.from,
+        to: s.to > last.to ? s.to : last.to,
+        note: last.note || (typeof s.note === 'string' ? s.note : ''),
+        ...(last.by && s.by ? writer(last) : {}),
+      };
+    } else {
+      out.push({ from: s.from, to: s.to, note: typeof s.note === 'string' ? s.note : '', ...writer(s) });
+    }
+  }
+  return out.slice(0, LIMITS.unavailableSpans);
+}
+
+/**
+ * The 不能服事的日子 kept for [pid], one without an account, become [uid]'s
+ * when they claim it or an admin merges them ([joinedSpans] with any of
+ * their own); what they were asked and sent stays theirs. Before
+ * pendingMembers/{pid} goes: its going drops what is left
+ * ([dropUnavailable]).
+ */
+export async function moveUnavailable(deps: Pick<Deps, 'db' | 'now'>, cid: string, pid: string, uid: string) {
+  const from = deps.db.doc(`churches/${cid}/unavailable/${pid}`);
+  const to = deps.db.doc(`churches/${cid}/unavailable/${uid}`);
+  await deps.db.runTransaction(async (tx) => {
+    const [pending, theirs] = await tx.getAll(from, to);
+    if (!pending.exists) return;
+    const spans = joinedSpans(theirs.get('spans'), pending.get('spans'));
+    const was = millisOf(theirs.get('updatedAt'));
+    tx.set(to, { spans, updatedAt: Timestamp.fromMillis(Math.max(deps.now().getTime(), (was ?? 0) + 1)) }, { merge: true });
+    tx.delete(from);
+  });
+}
+
+/** 不能服事的日子 kept for [pid], one without an account, gone with them. */
+export async function dropUnavailable(deps: Pick<Deps, 'db'>, cid: string, pid: string) {
+  await deps.db.doc(`churches/${cid}/unavailable/${pid}`).delete();
 }

@@ -8,6 +8,7 @@ import { personName, TEXT_LIMITS } from './limits.js';
 import { namesOf, renameInChurch, renameWrite, rewriteDutiesOf } from './renames.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
 import { repointFamily } from './family.js';
+import { moveUnavailable } from './unavailable.js';
 import { tellJoined } from './joinedPushes.js';
 import type { PushDeps } from './push.js';
 import { loggable } from './redact.js';
@@ -388,6 +389,7 @@ async function take(
   if (!pending) return false;
   await repoint(deps, cid, pid, who.uid, (pending.get('rosterIds') as string[] | undefined) ?? []);
   await repointFamily(deps, cid, pid, who.uid, await memberName(deps, cid, who.uid));
+  await moveUnavailable(deps, cid, pid, who.uid);
   await dropPending(deps, cid, pending);
   return true;
 }
@@ -438,6 +440,7 @@ export async function mergeInto(deps: Deps, cid: string, admin: string, pid: str
   });
   await repoint(deps, cid, pid, uid, (pending.get('rosterIds') as string[] | undefined) ?? []);
   await repointFamily(deps, cid, pid, uid, await memberName(deps, cid, uid));
+  await moveUnavailable(deps, cid, pid, uid);
   await dropPending(deps, cid, pending);
 }
 

@@ -3739,6 +3739,22 @@ class L10nKo extends L10n {
   }
 
   @override
+  String unavailableOverviewNoAccount(int count) {
+    return '계정 없음 · $count명';
+  }
+
+  @override
+  String unavailableBy(String name) {
+    return '$name님이 입력';
+  }
+
+  @override
+  String get unavailableChanged => '방금 다른 사람이 바꿔서 최신 내용으로 바꿨어요';
+
+  @override
+  String get unavailableHintFor => '날짜를 눌러 표시하고, 끌면 여러 날을 한 번에 표시해요.';
+
+  @override
   String unavailableOverviewFree(int count) {
     return '모두 가능 · $count명';
   }

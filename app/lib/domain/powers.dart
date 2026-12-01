@@ -32,6 +32,15 @@ extension MemberPowers on Member {
   bool get arrangesRosters =>
       inGroup(Group.rosterEditors) || leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadDuties.isNotEmpty;
 
+  /// Whether this member keeps someone else's 不能服事的日子 (#91;
+  /// testdata/church_rules.json unavailableWriting): admins and 行政
+  /// anyone's; whoever else [arrangesRosters] only those without an
+  /// account ([pending]), who have nobody to keep theirs. Everyone keeps
+  /// their own.
+  bool writesUnavailableFor({required bool pending}) =>
+      inGroup(Group.rosterEditors) ||
+      (pending && (leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadDuties.isNotEmpty));
+
   /// The duties this member arranges on a day of [serviceType] (null: an
   /// event's, none) without editing all of it, as their 負責人; through
   /// the backend (editLedDuties).
