@@ -128,12 +128,6 @@ final class PickTyped extends PickRow {
   final bool asStaff;
 }
 
-/// Nothing found for [typed].
-final class PickNoResults extends PickRow {
-  const PickNoResults(super.key, this.typed);
-  final String typed;
-}
-
 /// A 小組 a duty can be given to, with how many are in it.
 typedef PickGroup = ({String id, String name, int count});
 
@@ -646,19 +640,9 @@ class PickList {
     if (!typedIsKnown && rights.addsStaff && !_staff.hasName(typed)) {
       rows.add(PickTyped('typed-staff', typed, asStaff: true));
     }
+    // Every search lists something: whoever it finds, or the name as typed
+    // (只排這一次, whoever picks); a blank one is no search.
     if (!typedIsKnown) rows.add(PickTyped('typed', typed));
-    // Nothing listed at all: those on the day count, found by the search.
-    if (searching &&
-        onDayListed.isEmpty &&
-        onDayOthers.isEmpty &&
-        rest.isEmpty &&
-        others.isEmpty &&
-        guests.isEmpty &&
-        added.isEmpty &&
-        groupsFound.isEmpty &&
-        typedIsKnown) {
-      rows.add(PickNoResults('none', typed));
-    }
     return rows;
   }
 }

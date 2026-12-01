@@ -467,11 +467,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String pickerNoResults(String query) {
-    return '「$query」は見つかりません';
-  }
-
-  @override
   String get pickerSearchHint => 'すべてのメンバーを検索';
 
   @override

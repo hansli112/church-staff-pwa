@@ -138,7 +138,6 @@
   "pickerAddStaff": "Add “{name}” as a team member",
   "pickerAddStaffDetail": "When they join, what’s arranged is theirs",
   "pickerOnce": "Fill in “{name}” just this once",
-  "pickerNoResults": "No results for “{query}”",
   "pickerSearchHint": "Search all team members",
   "pickerSearchHintGroups": "Search team members or small groups",
   "pickerSearchAddHint": "Search or add team members",

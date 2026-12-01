@@ -575,10 +575,6 @@ void main() {
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司會');
       await tapText(tester, '選取');
-      // The one on the day, found by name: listed, not 「找不到」 under them.
-      await tester.enterText(find.byType(TextField), '王牧師');
-      await settle(tester);
-      expect(find.text('找不到「王牧師」'), findsNothing);
       await tester.enterText(find.byType(TextField), 'John');
       await settle(tester);
       await tapText(tester, 'John Chen');

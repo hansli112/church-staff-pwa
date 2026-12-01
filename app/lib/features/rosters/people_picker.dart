@@ -209,10 +209,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
       chevron: false,
       onTap: () => _after(_list.useTyped()),
     ),
-    PickNoResults(:final typed) => Padding(
-      padding: const EdgeInsets.all(Space.l),
-      child: BalancedText(l10n.pickerNoResults(typed), style: AppText.body.copyWith(color: c.secondaryLabel)),
-    ),
   };
 
   /// The line under a 同工's name: that they cannot serve the day (#91),

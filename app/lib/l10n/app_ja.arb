@@ -138,7 +138,6 @@
   "pickerAddStaff": "「{name}」をメンバーに追加",
   "pickerAddStaffDetail": "参加すると、割り当てた奉仕が引き継がれます",
   "pickerOnce": "「{name}」を今回だけ入れる",
-  "pickerNoResults": "「{query}」は見つかりません",
   "pickerSearchHint": "すべてのメンバーを検索",
   "pickerSearchHintGroups": "メンバーや小グループを検索",
   "pickerSearchAddHint": "メンバーを検索・追加",

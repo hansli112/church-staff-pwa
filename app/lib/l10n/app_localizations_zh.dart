@@ -467,11 +467,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String pickerNoResults(String query) {
-    return '找不到「$query」';
-  }
-
-  @override
   String get pickerSearchHint => '搜尋所有同工';
 
   @override
@@ -4512,11 +4507,6 @@ class L10nZhHans extends L10nZh {
   @override
   String pickerOnce(String name) {
     return '临时排“$name”';
-  }
-
-  @override
-  String pickerNoResults(String query) {
-    return '找不到“$query”';
   }
 
   @override

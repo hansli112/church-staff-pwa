@@ -76,7 +76,6 @@ List<String> shown(PickList list) => [
       PickHeader(:final section) => '# ${section.name}',
       PickName(:final name, :final checked) => checked ? '✓$name' : name,
       PickTyped(:final name, :final asStaff) => asStaff ? '+同工 $name' : '+一次 $name',
-      PickNoResults(:final typed) => '沒有 $typed',
     },
 ];
 
@@ -259,7 +258,16 @@ void main() {
       expect(list.newStaff, {'林恩x'});
     });
 
-    test('沒有結果 only when nothing is listed: not under one on the day found by name', () {
+    test('every search lists something, whoever picks, on any roster; a blank one is no search', () {
+      // Without any rights (a 事工負責人, say), on an event's roster: still
+      // the name as typed.
+      final noRights = pickList(roster: event(const [piano]))..query = 'zz';
+      expect(shown(noRights), ['+一次 zz']);
+      final blank = pickList()..query = ' 　 ';
+      expect(shown(blank), ['# serves', '安安', '小豪', '美玉', '雨晴']);
+    });
+
+    test('one on the day found by name: listed, and nothing under them', () {
       final list = pickList()..query = '美玉';
       expect(shown(list), ['# serves', '美玉']);
       final onDay = pickList(

@@ -138,7 +138,6 @@
   "pickerAddStaff": "新增同工“{name}”",
   "pickerAddStaffDetail": "之后加入，就接得到排好的事奉",
   "pickerOnce": "临时排“{name}”",
-  "pickerNoResults": "找不到“{query}”",
   "pickerSearchHint": "搜索所有同工",
   "pickerSearchHintGroups": "搜索同工或小组",
   "pickerSearchAddHint": "搜索或新增同工",

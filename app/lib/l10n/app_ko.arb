@@ -138,7 +138,6 @@
   "pickerAddStaff": "‘{name}’ 님을 멤버로 추가",
   "pickerAddStaffDetail": "가입하면 배정한 봉사를 이어받아요",
   "pickerOnce": "‘{name}’ 님을 이번만 넣기",
-  "pickerNoResults": "‘{query}’ 검색 결과가 없어요",
   "pickerSearchHint": "모든 멤버 검색",
   "pickerSearchHintGroups": "멤버나 소그룹 검색",
   "pickerSearchAddHint": "멤버 검색 또는 추가",

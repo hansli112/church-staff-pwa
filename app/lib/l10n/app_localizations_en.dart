@@ -475,11 +475,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String pickerNoResults(String query) {
-    return 'No results for “$query”';
-  }
-
-  @override
   String get pickerSearchHint => 'Search all team members';
 
   @override
