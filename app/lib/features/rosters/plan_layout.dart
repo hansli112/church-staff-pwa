@@ -581,7 +581,8 @@ class ColumnWidths {
   /// tenth of those: they take more lines instead (a day a row, are cut
   /// short). A count after a name widens nothing: it makes do in the
   /// cell's end padding ([AtOnceCount]). Each breaks only at a space, a
-  /// word kept whole. No column is wider than [widest], nor narrower than
+  /// word kept whole. Measured in the language shown, so short names
+  /// (李美玉) fit more columns than long ones (Christopher Lee). No column is wider than [widest], nor narrower than
   /// [least] or [narrowest]; with the cells' padding and a pixel to spare.
   double wanted(
     TextRuler ruler, {
