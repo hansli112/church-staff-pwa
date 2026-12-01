@@ -45,6 +45,24 @@ class _BalancedTextState extends State<BalancedText> {
   ({String from, String shown})? _laidOut;
 
   @override
+  void initState() {
+    super.initState();
+    // The app starts before the phrase models arrive (main.dart).
+    if (!PhraseModel.loaded.value) PhraseModel.loaded.addListener(_phrasesLoaded);
+  }
+
+  void _phrasesLoaded() {
+    PhraseModel.loaded.removeListener(_phrasesLoaded);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    PhraseModel.loaded.removeListener(_phrasesLoaded);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final centered = widget.textAlign == TextAlign.center;
     final model = PhraseModel.of(Localizations.maybeLocaleOf(context));

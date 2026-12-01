@@ -636,7 +636,7 @@ class _EchoingAttendance implements AttendanceData {
   ) => _Change<List<Gathering>>((list) => apply(list)..sort((a, b) => byOrder(a.place, b.place)), arrived);
 
   @override
-  Stream<AttendanceRecord> watch(String key) => _d._echoedAt(_inner.watch(key), _at(key));
+  Stream<AttendanceRecord> watch(String key, {Day? from}) => _d._echoedAt(_inner.watch(key, from: from), _at(key));
 
   @override
   Stream<Set<String>> mine() => _inner.mine();

@@ -70,7 +70,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
     final me = ref.watch(meProvider).value;
     final group = ref.watch(attendanceGroupsProvider).where((g) => g.group.key == this.group.key).firstOrNull;
-    final record = group == null ? null : ref.watch(attendanceProvider(group.group.key)).value;
+    final record = group == null ? null : ref.watch(attendanceHistoryProvider(group.group.key)).value;
     if (since == null ||
         me == null ||
         group == null ||
@@ -79,7 +79,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
       return unreadPage(context, ref, [
         churchProvider,
         meProvider,
-        if (group != null) attendanceProvider(group.group.key),
+        if (group != null) attendanceHistoryProvider(group.group.key),
       ]);
     }
     final writes = me.fillsAttendance(group.group, record.fillers);

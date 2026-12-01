@@ -51,6 +51,20 @@ final _waitingForZoneProvider = Provider.autoDispose<int>((ref) {
 /// moment later and pushed my days down. Read from this phone's copy, so
 /// not long to wait; one that cannot be read does not hold up the page.
 /// Not what is fetched over the network each time (首頁連結's text, 認領).
+/// The events I serve at, by the rosters ahead, for 首頁's 活動: worked
+/// out when those change, not on every build of 首頁. Not
+/// servedAtProvider: watched by 首頁, it rebuilt during a church switch's
+/// build (church_url_test).
+final _homeServedAtProvider = Provider.autoDispose<Set<String>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return const {};
+  final myGroups = ref.watch(mySmallGroupsProvider);
+  return {
+    for (final r in ref.watch(savedRostersProvider).value ?? const <Roster>[])
+      if (r.forEvent case final e? when r.duties.any((d) => holds(d, uid, myGroups))) e.eventId,
+  };
+});
+
 final _homeReadProvider = Provider.autoDispose<bool>((ref) {
   bool read(AsyncValue<Object?> v) => (v.hasValue || v.hasError) && !v.isReloading;
   final me = ref.watch(meProvider).value;
@@ -101,14 +115,8 @@ class HomeScreen extends ConsumerWidget {
     // Only mine, as 行事曆's 跟我有關的: a church with many groups' events
     // would fill it otherwise.
     final me = ref.watch(meProvider).value;
-    final uid = ref.watch(uidProvider);
-    final myGroups = ref.watch(mySmallGroupsProvider);
-    // Not servedAtProvider: watched here, it rebuilds during a church
-    // switch's build (church_url_test).
-    final servedAt = {
-      for (final r in ref.watch(savedRostersProvider).value ?? const <Roster>[])
-        if (r.forEvent case final e? when uid != null && r.duties.any((d) => holds(d, uid, myGroups))) e.eventId,
-    };
+    // Only with events to show.
+    final servedAt = calendarReady ? ref.watch(_homeServedAtProvider) : const <String>{};
     final activities = [
       for (final e in upcomingEvents([
         for (final state in activityStates)

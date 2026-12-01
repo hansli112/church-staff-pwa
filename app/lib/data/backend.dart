@@ -575,8 +575,10 @@ abstract interface class PhotoData {
 abstract interface class AttendanceData {
   /// Group [key]'s 回報人數 (#85): its pauses, who else fills them in, a
   /// service's 聚會時間, and each meeting's 人數 filled in. For those who
-  /// see them (Member.readsAttendance).
-  Stream<AttendanceRecord> watch(String key);
+  /// see them (Member.readsAttendance). With [from], only the 人數 of
+  /// [from] on: what 首頁 and 人數總覽 look at, not every week since
+  /// 回報人數 came on, read again on each open.
+  Stream<AttendanceRecord> watch(String key, {Day? from});
 
   /// The keys of the groups that asked me to fill in their 人數 (負責回報,
   /// AttendanceRecord.fillers).

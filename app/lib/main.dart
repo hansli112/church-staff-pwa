@@ -64,8 +64,11 @@ Future<void> main() async {
           ),
         )
       : null;
+  // Not waited for: BalancedText breaks by phrase once they arrive. On an
+  // iPhone (the JS build) the part held up the first frame.
+  unawaited(PhraseModel.load());
   final env = Env.current;
-  final (prefs, backend, build, _, _) = await (
+  final (prefs, backend, build, _) = await (
     prefsRead,
     env.usesFirebase
         ? _firebase(env)
@@ -78,7 +81,6 @@ Future<void> main() async {
           ),
     env == Env.demo ? Future<AppBuild?>.value() : AppBuild.read(),
     loadAppFont(),
-    PhraseModel.load(),
   ).wait;
 
   // The website's videos (tools/e2e/record.mjs): the showcase church's
@@ -158,5 +160,10 @@ Future<Backend> _firebase(Env env) async {
     functions.useFunctionsEmulator(emulatorHost, EmulatorPorts.functions);
     await FirebaseStorage.instance.useStorageEmulator(emulatorHost, EmulatorPorts.storage);
   }
+  // Queries answered from that cache (every screen's first look, and all of
+  // them offline) scan each document of the collection without an index;
+  // with this the SDK builds the indexes it finds worth it, on this phone.
+  // After the emulator settings: this starts Firestore.
+  unawaited(firestore.persistentCacheIndexManager()?.enableIndexAutoCreation().catchError((Object _) {}));
   return FirebaseBackend(functions: functions);
 }

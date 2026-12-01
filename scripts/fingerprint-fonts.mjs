@@ -8,15 +8,32 @@
 // (hosting-predeploy.sh). Copies first, then the manifest, then removes the
 // old names, so a run cut short can simply run again.
 //
+// It also drops the Material Symbols families the app never draws with:
+// it uses only Symbols.*_rounded. A native build cuts each icon font down
+// to the icons used; the web build cuts down Rounded but ships Outlined
+// (10.6 MB) and Sharp (8.8 MB) whole, and the web engine downloads every
+// font in the manifest before its first frame.
+// test/design/symbols_test.dart fails should the app use another style.
+//
 //   node scripts/fingerprint-fonts.mjs app/build/web
 import { createHash } from 'node:crypto';
-import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const web = process.argv[2];
 const manifestPath = join(web, 'assets', 'FontManifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const named = /\.[0-9a-f]{10}\.(otf|ttf)$/;
+
+const unused = new Set([
+  'packages/material_symbols_icons/MaterialSymbolsOutlined',
+  'packages/material_symbols_icons/MaterialSymbolsSharp',
+]);
+const dropped = [];
+for (const family of manifest.filter((f) => unused.has(f.family))) {
+  for (const font of family.fonts) dropped.push(join(web, 'assets', font.asset));
+}
+manifest.splice(0, manifest.length, ...manifest.filter((f) => !unused.has(f.family)));
 
 const old = [];
 for (const family of manifest) {
@@ -31,4 +48,11 @@ for (const family of manifest) {
   }
 }
 writeFileSync(manifestPath, JSON.stringify(manifest));
-for (const file of old) rmSync(file);
+for (const file of [...old, ...dropped]) rmSync(file, { force: true });
+// Fail closed: neither may reach the deploy, by the manifest or a file.
+const left = JSON.stringify(manifest).match(/MaterialSymbols(?:Outlined|Sharp)/) ??
+  readdirSync(join(web, 'assets'), { recursive: true }).find((f) => /MaterialSymbols(?:Outlined|Sharp)/.test(f));
+if (left) {
+  console.error(`fingerprint-fonts: unused Material Symbols font still in the build: ${left}`);
+  process.exit(1);
+}

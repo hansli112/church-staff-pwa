@@ -19,6 +19,10 @@ if grep -q flutter_bootstrap "$web/index.html"; then
   mv "$web/index.html" "$web/app.html"
 fi
 
+# The Firebase JS SDK preloaded with the page, in the version the app
+# imports (scripts/firebase-preload.mjs).
+node "$root/scripts/firebase-preload.mjs" "$web" "$root/app/.dart_tool/package_config.json"
+
 # Fonts named after their contents, so a new build's icons are never drawn
 # with an old cached font (scripts/fingerprint-fonts.mjs).
 node "$root/scripts/fingerprint-fonts.mjs" "$web"

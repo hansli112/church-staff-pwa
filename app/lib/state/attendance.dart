@@ -11,10 +11,23 @@ import 'providers.dart';
 /// How far back a group's page lists its meetings.
 const attendanceWeeks = 12;
 
-/// Group [key]'s pauses and 人數 filled in.
+/// Group [key]'s pauses and 人數 filled in, from [attendanceFrom] on: as
+/// far back as 首頁, 人數總覽 and a group's page look.
 final attendanceProvider = StreamProvider.autoDispose.family<AttendanceRecord, String>(
+  (ref, key) => openChurch(ref).attendance.watch(key, from: ref.watch(todayProvider.select(attendanceFrom))),
+);
+
+/// Group [key]'s pauses and every 人數 filled in, for its 人數 page, where
+/// one may fill in a day further back ([attendanceProvider] for the rest).
+final attendanceHistoryProvider = StreamProvider.autoDispose.family<AttendanceRecord, String>(
   (ref, key) => openChurch(ref).attendance.watch(key),
 );
+
+/// The first day whose 人數 [attendanceProvider] reads: the Sunday
+/// [attendanceWeeks] weeks before this week's, before any day a page lists
+/// ([attendanceDays], 人數總覽's weeks), and the same all week, so the
+/// query changes once a week.
+Day attendanceFrom(Day today) => weekOf(today).addDays(-7 * attendanceWeeks);
 
 /// The keys of the groups that asked me to fill in their 人數 (負責回報).
 final myFillsProvider = StreamProvider.autoDispose<Set<String>>((ref) => openChurch(ref).attendance.mine());

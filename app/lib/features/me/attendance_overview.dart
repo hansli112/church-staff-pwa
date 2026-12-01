@@ -491,7 +491,7 @@ class _FillFromLinkState extends ConsumerState<FillFromLink> {
       final group = ref.watch(attendanceGroupsProvider).where((g) => g.group.key == key).firstOrNull;
       final me = ref.watch(meProvider).value;
       final fills = group == null ? null : ref.watch(fillsAttendanceProvider(group.group));
-      final record = me != null && (fills ?? false) ? ref.watch(attendanceProvider(key)).value : null;
+      final record = me != null && (fills ?? false) ? ref.watch(attendanceHistoryProvider(key)).value : null;
       if (group != null && record != null) {
         _opened = link;
         WidgetsBinding.instance.addPostFrameCallback((_) async {
