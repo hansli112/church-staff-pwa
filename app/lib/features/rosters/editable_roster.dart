@@ -17,6 +17,7 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import 'duty_people.dart';
 import 'duty_picking.dart';
+import 'empty_slot.dart';
 
 /// Whether what editing [roster] reads is loaded; watching it keeps it so.
 bool _editingReady(WidgetRef ref, Roster roster) =>
@@ -256,7 +257,15 @@ class _DutyRow extends ConsumerWidget {
               ),
               const SizedBox(width: Space.s),
               Expanded(
-                child: duty.people.isEmpty
+                // Nobody yet, to arrange: an open place, as in 安排服事's
+                // table; 「待定」 only where it was left so (先空著), or
+                // for who may not change it.
+                child: duty.people.isEmpty && !duty.undecided && editable
+                    ? Semantics(
+                        label: l10n.nobodyYet,
+                        child: const Align(alignment: AlignmentDirectional.centerStart, child: EmptySlot()),
+                      )
+                    : duty.people.isEmpty
                     ? Text(
                         l10n.nobodyYet,
                         style: AppText.body.copyWith(color: c.secondaryLabel),

@@ -189,6 +189,16 @@ final class MoreLine extends DateLine {
   TextStyle get style => DateLine.eventStyle;
 }
 
+/// 空格: how many cells of the day I arrange have nobody yet, last under
+/// its date in 安排服事's table, [text] as the language says it. On two
+/// lines where the date is narrower (large text): it widens no column.
+final class EmptyLine extends DateLine {
+  EmptyLine(String text) : super(text, 2);
+
+  @override
+  TextStyle get style => DateLine.plainStyle;
+}
+
 /// The day's weekday, nothing else being under its date.
 final class WeekdayLine extends DateLine {
   WeekdayLine(DateTime day) : super(DateFormat.E().format(day), 1);
@@ -260,8 +270,12 @@ abstract final class DayHeadLayout {
 
   static const padding = EdgeInsetsDirectional.fromSTEB(Space.s, Space.s, Space.xs, Space.s);
 
-  /// Under [day]'s number and weekday.
-  static List<DateLine> lines(ShownRoster day) => DateLine.under(day);
+  /// Under [day]'s number and weekday; last, its 空格 ([empty], what it
+  /// says), when it has any.
+  static List<DateLine> lines(ShownRoster day, {String? empty}) => [
+    ...DateLine.under(day),
+    if (empty != null) EmptyLine(empty),
+  ];
 
   /// The narrowest a day's head can be for the longest of [days]' dates
   /// and weekdays to fit their line.
@@ -273,10 +287,16 @@ abstract final class DayHeadLayout {
   }
 
   /// How tall the tallest head of [days] is, [width] wide: the date's line
-  /// and the most lines under any of them, with the line under it.
-  static double heightFor(TextRuler ruler, Iterable<ShownRoster> days, double width) {
+  /// and the most lines under any of them, 空格 ([empty]) too, with the
+  /// line under it.
+  static double heightFor(
+    TextRuler ruler,
+    Iterable<ShownRoster> days,
+    double width, {
+    String? Function(ShownRoster day)? empty,
+  }) {
     final room = width - padding.horizontal;
-    final under = days.map((d) => DateLine.heightOf(ruler, lines(d), room)).fold(0.0, math.max);
+    final under = days.map((d) => DateLine.heightOf(ruler, lines(d, empty: empty?.call(d)), room)).fold(0.0, math.max);
     final date = math.max(ruler.size('30', dayStyle).height, ruler.size('日', weekdayStyle).height);
     return (padding.vertical + date + under + 1).ceilToDouble();
   }
@@ -457,6 +477,7 @@ class MonthLayout {
     required this.cellWidth,
     required double least,
     double border = 0,
+    String? Function(ShownRoster day)? empty,
   }) {
     for (final role in duties) {
       _dutyNames[role] = byDuty
@@ -479,7 +500,7 @@ class MonthLayout {
     // a row taller.
     double people(ShownRoster day, String role) => day.duty(role) == null ? 0 : _cells[day]![role]!.height!;
     headHeight = byDuty
-        ? DayHeadLayout.heightFor(ruler, days, cellWidth)
+        ? DayHeadLayout.heightFor(ruler, days, cellWidth, empty: empty)
         : (duties
                       .map(
                         (r) =>
@@ -503,7 +524,7 @@ class MonthLayout {
             for (final day in days)
               [
                 least,
-                DayHeadLayout.heightFor(ruler, [day], dateWidth),
+                DayHeadLayout.heightFor(ruler, [day], dateWidth, empty: empty),
                 for (final role in duties) people(day, role),
               ].reduce(math.max).ceilToDouble(),
           ];

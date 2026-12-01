@@ -22,6 +22,7 @@ import 'package:martha/features/rosters/roster_image.dart';
 import 'package:martha/state/export.dart';
 import 'package:martha/state/session.dart';
 
+import 'package:martha/features/rosters/empty_slot.dart';
 import 'package:martha/features/rosters/no_service.dart';
 import 'package:martha/features/rosters/people_picker.dart';
 import 'package:martha/features/rosters/plan_weeks_screen.dart';
@@ -1790,21 +1791,32 @@ void main() {
   });
 
   group('空格', () {
-    testWidgets('「N 格空著」 under the month; tapped, the first one\'s picker; 先空著 there is 待定, no longer counted', (
+    /// What is under October [day]'s date in the table.
+    Finder under(int day, String text) => find.descendant(of: date(day), matching: find.text(text));
+
+    testWidgets('「N 格空著」 under each date, none under the month; 先空著 there is 待定, no longer counted', (
       tester,
     ) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/plan/sunday');
       // 10/11 司琴; 10/18 and 10/25 not saved, nobody on any of the three.
-      expect(find.text('7 格空著'), findsOneWidget);
-      await tester.tap(find.text('7 格空著'));
+      expect(find.text('7 格空著'), findsNothing, reason: 'no line under the month');
+      expect(find.descendant(of: date(4), matching: find.textContaining('格空著')), findsNothing);
+      expect(under(11, '1 格空著'), findsOneWidget);
+      expect(under(18, '3 格空著'), findsOneWidget);
+      expect(under(25, '3 格空著'), findsOneWidget);
+      await tester.tap(cell('司琴', 11));
       await settle(tester);
       expect(find.byType(PeoplePicker), findsOneWidget);
-      expect(find.text('司琴'), findsWidgets, reason: "10/11 司琴's picker");
+      expect(
+        find.descendant(of: find.byType(PeoplePicker), matching: find.text('10月11日 週日')),
+        findsOneWidget,
+        reason: 'the picker says which day',
+      );
       await tester.tap(find.text('先空著'));
       await settle(tester);
-      expect(find.text('6 格空著'), findsOneWidget);
+      expect(find.descendant(of: date(11), matching: find.textContaining('格空著')), findsNothing);
       expect(find.descendant(of: cell('司琴', 11), matching: find.text('待定')), findsOneWidget);
       expect(find.descendant(of: cell('司琴', 11), matching: find.byIcon(Symbols.add_rounded)), findsNothing);
       await finish(tester);
@@ -1825,9 +1837,10 @@ void main() {
       await tester.tap(find.text('先空著'));
       await settle(tester);
       expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsOneWidget);
+      expect(under(18, '2 格空著'), findsOneWidget);
       await pick(tester, '司琴', 18, '李美玉');
       expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsNothing);
-      expect(find.text('6 格空著'), findsOneWidget, reason: '10/11 司琴, 10/18 司會 招待, 10/25 all three');
+      expect(under(18, '2 格空著'), findsOneWidget, reason: '司會 招待');
     });
 
     testWidgets('all filled or 待定: nothing said', (tester) async {
@@ -1848,21 +1861,112 @@ void main() {
       expect(find.textContaining('格空著'), findsNothing);
     });
 
-    testWidgets('five Sundays, five duties, 390 wide: the month and 「N 格空著」 whole under it', (tester) async {
-      final b = withDuties(['司會', '司琴', '招待', '音控', '投影']);
-      await pumpApp(tester, b);
-      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-      await settle(tester);
+    testWidgets('turning the month by a swipe: the count is under the new month\'s dates as it slides in', (
+      tester,
+    ) async {
+      await pumpApp(tester, seededChurch());
       await go(tester, '/rosters/plan/sunday');
-      await tester.tap(find.byTooltip('下個月'));
+      await tester.timedDrag(find.byType(TableView).first, const Offset(-300, 0), const Duration(milliseconds: 200));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('2026年11月'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月1日 週日'),
+        findsOneWidget,
+      );
+      expect(find.text('3 格空著'), findsWidgets, reason: 'November, nothing saved: three a day, while it slides');
       await settle(tester);
-      final gaps = find.text('25 格空著');
-      expect(gaps, findsOneWidget, reason: 'November: five Sundays, nothing saved');
-      expect(tester.renderObject<RenderParagraph>(gaps).didExceedMaxLines, isFalse);
-      final month = tester.getRect(find.text('2026年11月'));
-      expect(tester.getRect(gaps).top, greaterThanOrEqualTo(month.bottom), reason: 'under the month');
-      expect(tester.getRect(gaps).right, lessThanOrEqualTo(390));
     });
+
+    testWidgets('the day\'s own page: an empty duty a dashed ＋, a 待定 one 「待定」', (tester) async {
+      final b = seededChurch();
+      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
+        type: 'sunday',
+        day: Day(2026, 10, 18),
+        duties: const [
+          Duty(role: '司會', undecided: true),
+          Duty(role: '司琴'),
+          Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-18');
+      Finder row(String role) => find.ancestor(of: find.text(role), matching: find.byType(InkWell)).first;
+      expect(find.descendant(of: row('司會'), matching: find.text('待定')), findsOneWidget);
+      expect(find.descendant(of: row('司會'), matching: find.byType(EmptySlot)), findsNothing);
+      expect(find.descendant(of: row('司琴'), matching: find.byType(EmptySlot)), findsOneWidget);
+      expect(find.descendant(of: row('司琴'), matching: find.text('待定')), findsNothing);
+      await tester.tap(row('司琴'));
+      await settle(tester);
+      expect(
+        find.descendant(of: find.byType(PeoplePicker), matching: find.text('10月18日 週日')),
+        findsOneWidget,
+        reason: 'the picker says which day',
+      );
+    });
+
+    for (final (layout, duties) in [
+      ('a day a row', ['司會', '司琴', '招待', '音控', '投影']),
+      ('a duty a row', sixDuties),
+    ]) {
+      testWidgets('five Sundays, 390 wide, $layout: each date\'s count whole under it, three-character names whole', (
+        tester,
+      ) async {
+        // November: five Sundays; 11/8 has three-character names on all
+        // but two, the other days nobody.
+        final b = withDuties(duties);
+        final day = Day(2026, 11, 8);
+        b.rosters['grace']![Roster.idFor('sunday', day)] = Roster(
+          type: 'sunday',
+          day: day,
+          duties: [
+            for (final (i, role) in duties.indexed)
+              i < 2 ? Duty(role: role) : Duty(role: role, people: const ['李美玉'], uids: const {'李美玉': 'mei'}),
+          ],
+        );
+        await pumpApp(tester, b);
+        tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+        await settle(tester);
+        await go(tester, '/rosters/plan/sunday');
+        await tester.tap(find.byTooltip('下個月'));
+        await settle(tester);
+        // What is on screen whole: a column cut at the edge says the table
+        // goes on sideways, and scrolls there.
+        bool whole(Finder f) => tester.getRect(f).right <= 390.5;
+        final all = '${duties.length} 格空著';
+        var heads = 0;
+        for (final d in [1, 8, 15, 22, 29]) {
+          final head = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
+          if (head.evaluate().isEmpty || !whole(head)) continue;
+          heads++;
+          final text = find.descendant(of: head, matching: find.text(d == 8 ? '2 格空著' : all));
+          expect(text, findsOneWidget, reason: '11/$d');
+          expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse, reason: '11/$d');
+          expect(
+            tester.getRect(text).width,
+            greaterThanOrEqualTo(tester.renderObject<RenderParagraph>(text).getMaxIntrinsicWidth(double.infinity)),
+            reason: '11/$d: the count whole',
+          );
+          expect(tester.getRect(text).right, lessThanOrEqualTo(tester.getRect(head).right + 0.5), reason: '11/$d');
+        }
+        expect(heads, greaterThanOrEqualTo(3), reason: 'most of the month on screen');
+        var names = 0;
+        for (final role in duties.skip(2)) {
+          final cellOf = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '$role, 11月8日 週日');
+          if (cellOf.evaluate().isEmpty || !whole(cellOf)) continue;
+          names++;
+          final text = find.descendant(of: cellOf, matching: find.text('李美玉'));
+          final name = tester.renderObject<RenderParagraph>(text);
+          expect(name.didExceedMaxLines, isFalse, reason: role);
+          expect(
+            tester.getRect(text).width,
+            greaterThanOrEqualTo(name.getMaxIntrinsicWidth(double.infinity)),
+            reason: '$role: all three characters',
+          );
+        }
+        expect(names, greaterThanOrEqualTo(1), reason: 'a name on screen to check');
+      });
+    }
   });
 
   group('the picker', () {
@@ -1977,9 +2081,9 @@ void main() {
     String said(Finder date) =>
         tester.widgetList<Text>(find.descendant(of: date, matching: find.byType(Text))).map((t) => t.data).join('|');
     expect(said(date(4)), '4|週日|聖餐');
-    expect(said(date(11)), '11|週日');
-    expect(said(date(18)), '18|週日|Thanksgiving Service', reason: 'one, on two lines if it needs them');
-    expect(said(date(25)), '25|週日|聖餐|洗禮', reason: 'each a line of its own');
+    expect(said(date(11)), '11|週日|1 格空著', reason: '空格 last');
+    expect(said(date(18)), '18|週日|Thanksgiving Service|3 格空著', reason: 'one, on two lines if it needs them');
+    expect(said(date(25)), '25|週日|聖餐|洗禮|3 格空著', reason: 'each a line of its own');
     expect(tester.getRect(date(18)).width, narrow, reason: 'a long one is cut short, the column not widened');
     final long = tester.renderObject<RenderParagraph>(
       find.descendant(of: date(18), matching: find.text('Thanksgiving Service')),
@@ -1989,7 +2093,7 @@ void main() {
     await tester.tap(find.byTooltip('下個月'));
     await settle(tester);
     final november = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月1日 週日');
-    expect(said(november), '1|週日|聖餐|+2', reason: 'past two, the first and how many more');
+    expect(said(november), '1|週日|聖餐|+2|3 格空著', reason: 'past two, the first and how many more');
   });
 
   group('a 每週主題: the first line under the date, plain, the day’s tags after it', () {
@@ -2151,6 +2255,74 @@ void main() {
       }
     },
   );
+
+  for (final (layout, duties) in [
+    ('a day a row', ['司會', '司琴', '招待', '音控', '投影']),
+    ('a duty a row', sixDuties),
+  ]) {
+    testWidgets('390 wide, five Sundays, $layout: a theme, a 特別活動 and 「N 格空著」 under one date, '
+        'inside its head, the names of three whole', (tester) async {
+      // Every Sunday of November has a theme and two cells nobody is on;
+      // 11/8 has 聖餐 too, and three-character names on the rest.
+      final b = withDuties(duties);
+      for (final d in [1, 8, 15, 22, 29]) {
+        final day = Day(2026, 11, d);
+        b.rosters['grace']![Roster.idFor('sunday', day)] = Roster(
+          type: 'sunday',
+          day: day,
+          events: [
+            const EventTag(name: '鹽和光：活出影響力', color: null),
+            if (d == 8) const EventTag(name: '聖餐', color: 0),
+          ],
+          duties: [
+            for (final (i, role) in duties.indexed)
+              i < 2 ? Duty(role: role) : Duty(role: role, people: const ['陳志豪'], uids: const {'陳志豪': 'hao'}),
+          ],
+        );
+      }
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+
+      bool whole(Finder f) => tester.getRect(f).right <= 390.5;
+      Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
+      final rect = tester.getRect(head(8));
+      expect(rect.right, lessThanOrEqualTo(390.5), reason: '11/8 on the screen');
+      for (final text in ['鹽和光：活出影響力', '聖餐', '2 格空著']) {
+        final f = find.descendant(of: head(8), matching: find.text(text));
+        expect(f, findsOneWidget, reason: text);
+        final r = tester.getRect(f);
+        expect(r.right, lessThanOrEqualTo(rect.right + 0.5), reason: '$text inside its head');
+        expect(r.bottom, lessThanOrEqualTo(rect.bottom + 0.5), reason: '$text not below its head');
+      }
+      for (final text in ['聖餐', '2 格空著']) {
+        final p = tester.renderObject<RenderParagraph>(find.descendant(of: head(8), matching: find.text(text)));
+        expect(p.didExceedMaxLines, isFalse, reason: '$text whole');
+      }
+      final heights = {
+        for (final d in [1, 8, 15, 22, 29])
+          if (head(d).evaluate().isNotEmpty && whole(head(d))) tester.getRect(head(d)).height,
+      };
+      expect(heights, hasLength(1), reason: 'every head as tall');
+      var names = 0;
+      for (final role in duties.skip(2)) {
+        final cellOf = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '$role, 11月8日 週日');
+        if (cellOf.evaluate().isEmpty || !whole(cellOf)) continue;
+        names++;
+        final name = tester.renderObject<RenderParagraph>(find.descendant(of: cellOf, matching: find.text('陳志豪')));
+        expect(name.didExceedMaxLines, isFalse, reason: role);
+        expect(
+          name.size.width,
+          greaterThanOrEqualTo(name.getMaxIntrinsicWidth(double.infinity) - 0.5),
+          reason: '$role: all three characters',
+        );
+      }
+      expect(names, greaterThanOrEqualTo(1), reason: 'a name on screen to check');
+    });
+  }
 
   testWidgets('a date opens its day', (tester) async {
     final b = seededChurch();

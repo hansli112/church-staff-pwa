@@ -6106,7 +6106,7 @@ abstract class L10n {
   /// **'{names}還沒填不能服事的日子'**
   String pickerNotFilled(String names);
 
-  /// 安排服事, grey under the month: how many cells I arrange from today on have nobody and are not 待定; tapped, the first one's picker opens
+  /// 安排服事, orange under each date of the month's table: how many cells of that day I arrange have nobody and are not 待定. Short: it sits in a column about four characters wide
   ///
   /// In zh, this message translates to:
   /// **'{count} 格空著'**

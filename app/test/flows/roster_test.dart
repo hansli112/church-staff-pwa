@@ -12,6 +12,7 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff_order.dart';
 import 'package:martha/features/rosters/editable_roster.dart';
+import 'package:martha/features/rosters/empty_slot.dart';
 import 'package:martha/features/rosters/people_picker.dart';
 import 'package:martha/features/rosters/roster_card.dart';
 import 'package:martha/state/session.dart';
@@ -298,7 +299,7 @@ void main() {
       await tapText(tester, '恢復聚會');
       expect(b.rosters['grace']!['2026-10-04_sunday']!.noService, isFalse);
       expect(find.text('新增服事項目'), findsOneWidget);
-      expect(find.text('待定'), findsWidgets, reason: 'back with nobody on it');
+      expect(find.byType(EmptySlot), findsWidgets, reason: 'back with nobody on it: open places, not 待定');
     });
 
     testWidgets('a day with nobody on it is marked at once; the 服事表 tab and its table say 沒有聚會', (tester) async {

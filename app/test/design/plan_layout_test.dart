@@ -59,7 +59,24 @@ void main() {
       TagLine(:final more) => 'tag ${l.text} ×${l.maxLines}${more > 0 ? ' +$more' : ''}',
       MoreLine() => l.text,
       WeekdayLine() => 'weekday',
+      EmptyLine() => 'empty ${l.text} ×${l.maxLines}',
     };
+
+    test('空格 under a date: last, after its 每週主題 and 特別活動; none, nothing', () {
+      final day = shownRoster(
+        Roster(
+          type: 'sunday',
+          day: Day(2026, 10, 4),
+          events: [
+            EventTag(name: '感恩', color: _theme.color),
+            tag('聖餐'),
+          ],
+        ),
+        on: RosterSurface.arranging,
+      );
+      expect(DayHeadLayout.lines(day, empty: '2 格空著').map(describe), ['theme 感恩 ×1', 'tag 聖餐 ×1', 'empty 2 格空著 ×2']);
+      expect(DayHeadLayout.lines(day).map(describe), ['theme 感恩 ×1', 'tag 聖餐 ×1']);
+    });
 
     test('a 每週主題 alone takes up to two lines', () {
       expect(under(theme: '感恩').map(describe), ['theme 感恩 ×2']);

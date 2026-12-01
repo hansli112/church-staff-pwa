@@ -29,6 +29,7 @@ import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import '../me/unavailable_screen.dart' show UnavailableFillSheet;
 import 'duty_picking.dart';
+import 'empty_slot.dart';
 import 'format.dart';
 import 'no_service.dart';
 import 'plan_layout.dart';
@@ -1003,22 +1004,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _monthBar(
-              l10n,
-              months,
-              at,
-              earlier,
-              // 空格: only where I arrange; 表格 has none.
-              gaps: view || at == null
-                  ? const []
-                  : emptyCells(
-                      daysOf(at),
-                      planMonthDuties(service, daysOf(at), arranges, today: today),
-                      arranges,
-                      today: today,
-                    ),
-              swapDays: swapDays,
-            ),
+            _monthBar(l10n, months, at, earlier),
             Expanded(
               child: at == null
                   ? _monthTable(context, null, const [], const [], ahead, swapDays)
@@ -1475,36 +1461,19 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
   /// ‹ 2026年12月 ›, as 分享成圖片 has it: the months with days of [months],
   /// [at] shown; before the first, [earlier], the month gone by before
-  /// them with a roster; nothing after the last.
-  /// Under the month's name, [gaps] (空格) of [shown]: 「N 格空著 ›」, the
-  /// first one's picker a tap away; none while it turns, or with none.
-  Widget _monthBar(
-    L10n l10n,
-    List<Day> months,
-    Day? shown,
-    Day? earlier, {
-    List<({Roster day, String role})> gaps = const [],
-    List<Roster> swapDays = const [],
-  }) => ValueListenableBuilder(
+  /// them with a roster; nothing after the last. 空格 are under each date
+  /// of the table ([_DayHead]), not here: they turn with the month.
+  Widget _monthBar(L10n l10n, List<Day> months, Day? shown, Day? earlier) => ValueListenableBuilder(
     valueListenable: _turningTo,
     builder: (context, turningTo, _) {
       final at = turningTo ?? shown;
       final prev = at == null ? null : planMonthBack(months, at, earlier: earlier);
       final next = at == null ? null : planMonthStep(months, at, 1);
-      final still = (turningTo == null || turningTo == shown) && _going == null;
-      return _monthRow(l10n, at, prev, next, gaps: still ? gaps : const [], swapDays: swapDays);
+      return _monthRow(l10n, at, prev, next);
     },
   );
 
-  Widget _monthRow(
-    L10n l10n,
-    Day? at,
-    Day? prev,
-    Day? next, {
-    List<({Roster day, String role})> gaps = const [],
-    List<Roster> swapDays = const [],
-  }) {
-    final c = AppColors.of(context);
+  Widget _monthRow(L10n l10n, Day? at, Day? prev, Day? next) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -1516,47 +1485,14 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         Flexible(
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 160),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  switch (_going ?? at) {
-                    null => '',
-                    final month => DateFormat.yMMMM().format(month.midnight),
-                  },
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: AppText.headline,
-                ),
-                if (gaps.isNotEmpty)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(Radii.s),
-                    onTap: () {
-                      final first = gaps.first;
-                      unawaited(_pick(first.day, first.day.duties.firstWhere((d) => d.role == first.role), swapDays));
-                    },
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 28),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Space.s),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                l10n.planEmptyCells(gaps.length),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.footnote.copyWith(color: c.secondaryLabel),
-                              ),
-                            ),
-                            Icon(Symbols.chevron_right_rounded, size: 16, color: c.tertiaryLabel),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+            child: Text(
+              switch (_going ?? at) {
+                null => '',
+                final month => DateFormat.yMMMM().format(month.midnight),
+              },
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: AppText.headline,
             ),
           ),
         ),
@@ -1646,6 +1582,16 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     scrolls.byDuty = byDuty;
     laid.liftAxis = byDuty ? Axis.horizontal : Axis.vertical;
 
+    // 空格 under each date: only where I arrange, from today on; 表格 has
+    // none. This month's, built with its page: it turns with it.
+    final l10n = L10n.of(context);
+    final gaps = widget.readOnly
+        ? const <Day, int>{}
+        : emptyCellsByDay(days, duties, ref.watch(arrangesProvider(_type)), today: today);
+    String? emptyOf(ShownRoster day) => switch (gaps[day.roster.day]) {
+      final n? => l10n.planEmptyCells(n),
+      null => null,
+    };
     final ruler = TextRuler.of(context);
     final dateWidth = DayHeadLayout.widthFor(ruler, days);
     final startWidth = laid.pinnedStart = byDuty ? MonthLayout.startWidthFor(ruler, duties) : dateWidth;
@@ -1676,6 +1622,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           cellWidth: cols.width,
           least: least,
           border: line.width,
+          empty: emptyOf,
         );
         ruler.dispose();
         laid.pinnedTop = layout.headHeight;
@@ -1694,7 +1641,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             // Over the cells scrolled under it, with its own ink.
             return Material(
               color: c.surface,
-              child: _DayHead(shown: shownOf(day), today: today, border: line, onTap: () => _openDay(day)),
+              child: _DayHead(
+                shown: shownOf(day),
+                today: today,
+                border: line,
+                empty: emptyOf(shownOf(day)),
+                onTap: () => _openDay(day),
+              ),
             );
           }
           if (at.row == 0) {
@@ -1883,6 +1836,9 @@ Widget _dateLine(BuildContext context, DateLine line) {
       ],
     ),
     MoreLine() || WeekdayLine() => Text(line.text, maxLines: 1, style: line.style.copyWith(color: c.secondaryLabel)),
+    // Orange, as a 特別活動 of that colour is, but not bold: something to
+    // do, not a 紅點 (a badge is for notifications).
+    EmptyLine() => text(line.style.copyWith(color: EventColors.of(context, 1).fg)),
   };
 }
 
@@ -1969,9 +1925,12 @@ const _noServiceStyle = AppText.footnote;
 /// tallest, so the dates stay on one line across. Tapping it opens the
 /// day, where they are in full.
 class _DayHead extends StatelessWidget {
-  const _DayHead({required this.shown, required this.today, required this.border, required this.onTap});
+  const _DayHead({required this.shown, required this.today, required this.border, this.empty, required this.onTap});
 
   final ShownRoster shown;
+
+  /// 空格, as said under the date ([EmptyLine]); null for none.
+  final String? empty;
   final Day today;
   final BorderSide border;
   final VoidCallback onTap;
@@ -1984,6 +1943,7 @@ class _DayHead extends StatelessWidget {
     return Semantics(
       button: true,
       label: l10n.planOpenDay(dayLabel(l10n, day, today)),
+      value: empty,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -2021,7 +1981,7 @@ class _DayHead extends StatelessWidget {
                   ),
                 ],
               ),
-              for (final line in DayHeadLayout.lines(shown)) _dateLine(context, line),
+              for (final line in DayHeadLayout.lines(shown, empty: empty)) _dateLine(context, line),
             ],
           ),
         ),
@@ -2162,7 +2122,7 @@ class _DutyCell extends StatelessWidget {
               : people.isEmpty && duty.undecided
               ? Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel))
               : people.isEmpty
-              ? _EmptySlot(wide: alone)
+              ? EmptySlot(wide: alone)
               : _People(this.people, keyOf: people.length > 1 ? nameKey : null),
         ),
       ),
@@ -2230,67 +2190,6 @@ class _ViewCell extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A duty nobody is on yet: a dashed box with a ＋, as an open place. At
-/// the start of the cell, under the duty's name, as names are: a column
-/// cut at the screen's edge still shows both. [wide]: across the row, the
-/// only duty shown, with no name above it; else as wide as the cell has
-/// room for, up to a ＋'s box.
-class _EmptySlot extends StatelessWidget {
-  const _EmptySlot({required this.wide});
-
-  final bool wide;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: wide ? double.infinity : Space.xxl + Space.s),
-      child: CustomPaint(
-        // tertiaryLabel: 3:1 or better, as a control's edge needs.
-        painter: _Dashes(c.tertiaryLabel),
-        child: SizedBox(
-          height: Space.minTap(Theme.of(context).platform) - Space.s,
-          width: double.infinity,
-          child: Icon(Symbols.add_rounded, size: 20, color: c.tertiaryLabel),
-        ),
-      ),
-    );
-  }
-}
-
-class _Dashes extends CustomPainter {
-  const _Dashes(this.color);
-
-  final Color color;
-
-  // Every empty cell is the same size: its dashes are measured out once.
-  static final _paths = <Size, Path>{};
-
-  static Path _dashed(Size size) {
-    final box = RRect.fromRectAndRadius((Offset.zero & size).deflate(0.5), const Radius.circular(Radii.s));
-    final dashes = Path();
-    for (final metric in (Path()..addRRect(box)).computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 7) {
-        dashes.addPath(metric.extractPath(at, math.min(at + 4, metric.length)), Offset.zero);
-      }
-    }
-    return dashes;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    if (_paths.length > 8 && !_paths.containsKey(size)) _paths.clear();
-    canvas.drawPath(_paths.putIfAbsent(size, () => _dashed(size)), paint);
-  }
-
-  @override
-  bool shouldRepaint(_Dashes old) => old.color != color;
 }
 
 /// Who is in a cell, as [PeopleLayout] lays them out: a person a line (or

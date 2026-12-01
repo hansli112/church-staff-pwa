@@ -158,3 +158,18 @@ List<({Roster day, String role})> emptyCells(
           if (day.duties.where((d) => d.role == role).firstOrNull case final d? when d.people.isEmpty && !d.undecided)
             (day: day, role: role),
 ];
+
+/// 空格 by day, as under each date of a month's table: how many of
+/// [emptyCells] each day of [days] has, a day with none left out.
+Map<Day, int> emptyCellsByDay(
+  Iterable<Roster> days,
+  List<String> duties,
+  Arranges arranges, {
+  required Day today,
+}) {
+  final byDay = <Day, int>{};
+  for (final g in emptyCells(days, duties, arranges, today: today)) {
+    byDay.update(g.day.day, (n) => n + 1, ifAbsent: () => 1);
+  }
+  return byDay;
+}

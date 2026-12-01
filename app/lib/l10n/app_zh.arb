@@ -2394,7 +2394,7 @@
   "pickerNotFilled": "{names}還沒填不能服事的日子",
   "@pickerNotFilled": {"description": "安排服事's picker, the grey last line of the list: those on the duty's list who have not filled in 不能服事的日子 for the day's month, joined by listSeparator; tapped, it opens 不能服事的日子", "placeholders": {"names": {"type": "String", "example": "吳宗翰、黃鎮台"}}},
   "planEmptyCells": "{count} 格空著",
-  "@planEmptyCells": {"description": "安排服事, grey under the month: how many cells I arrange from today on have nobody and are not 待定; tapped, the first one's picker opens", "placeholders": {"count": {"type": "int"}}},
+  "@planEmptyCells": {"description": "安排服事, orange under each date of the month's table: how many cells of that day I arrange have nobody and are not 待定. Short: it sits in a column about four characters wide", "placeholders": {"count": {"type": "int"}}},
   "pickerSameDay": "同一天：{what}",
   "planDutiesThatDay": "這天有 {count} 項服事",
   "@planDutiesThatDay": {"description": "安排服事, read out for the circle after a name on two duties or more at one 聚會: how many duties they have at it", "placeholders": {"count": {"type": "int"}}},
