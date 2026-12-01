@@ -76,10 +76,14 @@ Future<void> pickPeople(
   final onePerson = actions.takesOnePerson(roster, duty.role);
   final rights = ref.read(dutyPickingProvider).rightsOn(roster, duty.role);
   final absent = !roster.duties.any((d) => d.role == duty.role);
-  // 服事交給小組: every 小組 of the church, in its order, with how many are in it.
+  // 服事交給小組, in the church's order, with how many are in each: a
+  // 聚會's own 小組 on its day (and any on the duty already), every 小組 on
+  // an event's.
+  final groupsOnDuty = {for (final name in duty.people) ?duty.groupOf(name)};
   final groups = <PickerGroup>[
     for (final g in ref.read(smallGroupsProvider).value ?? const <SmallGroupDetails>[])
-      (id: g.id, name: g.name, count: members.where((m) => m.smallGroups.contains(g.id)).length),
+      if (roster.isEvent || g.service == roster.type || groupsOnDuty.contains(g.id))
+        (id: g.id, name: g.name, count: members.where((m) => m.smallGroups.contains(g.id)).length),
   ];
   final result = await showAppSheet<PickerResult>(
     context,
