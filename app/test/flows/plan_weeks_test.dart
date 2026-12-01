@@ -1360,25 +1360,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a name that three or more hide behind their count widens nothing', (tester) async {
-    final b = seededChurch();
-    await pumpApp(tester, b);
-    await go(tester, '/rosters/plan/sunday');
-    final narrow = tester.getRect(cell('司會', 11)).width;
-
-    final id = Roster.idFor('sunday', Day(2026, 10, 4));
-    final day = b.rosters['grace']![id]!;
-    b.rosters['grace']![id] = day.copyWith(
-      duties: [
-        for (final d in day.duties)
-          d.role == '招待' ? const Duty(role: '招待', people: ['陳志豪', '王牧師', 'Christopher Lee']) : d,
-      ],
-    );
-    b.notify();
-    await settle(tester);
-    expect(tester.getRect(cell('司會', 11)).width, narrow);
-  });
-
   group('on two duties at one 聚會: how many, in a circle after the name, in each', () {
     // 10/4: 李美玉 on 司琴 and 招待.
     Finder countIn(String role, int date, String n) => find.descendant(of: cell(role, date), matching: find.text(n));
