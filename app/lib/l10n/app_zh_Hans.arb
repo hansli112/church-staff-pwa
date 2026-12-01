@@ -1003,6 +1003,7 @@
   "planOpenDay": "打开 {day}",
   "pickerMonthCount": "这个月另有 {count} 次事奉",
   "pickerSameDay": "同一天：{what}",
+  "planDutiesThatDay": "这天有 {count} 项事奉",
   "pickerSameService": "同一场：{duties}",
   "gettingStartedAs": "开始使用 · {identity}",
   "@gettingStartedAs": {"placeholders": {"identity": {"type": "String"}}},

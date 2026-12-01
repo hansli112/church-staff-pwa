@@ -2367,6 +2367,8 @@
   "pickerMonthCount": "這個月另有 {count} 次服事",
   "@pickerMonthCount": {"description": "In the picker, under a name: the other services and events this month they serve at, any duty anywhere in the church; the one being arranged not counted", "placeholders": {"count": {"type": "int"}}},
   "pickerSameDay": "同一天：{what}",
+  "planDutiesThatDay": "這天有 {count} 項服事",
+  "@planDutiesThatDay": {"description": "安排服事, read out for the circle after a name on two duties or more at one 聚會: how many duties they have at it", "placeholders": {"count": {"type": "int"}}},
   "pickerSameService": "同一場：{duties}",
   "@pickerSameService": {"description": "In the picker, under a name: their other duties at the service being arranged, e.g. 同一場：司會", "placeholders": {"duties": {"type": "String", "example": "司會"}}},
   "@pickerSameDay": {"placeholders": {"what": {"type": "String"}}},

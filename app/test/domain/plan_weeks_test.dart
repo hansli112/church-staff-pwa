@@ -289,5 +289,21 @@ void main() {
       );
       expect(around, isEmpty);
     });
+
+    test('on two duties or more at one 聚會: how many, by uid, as the picker’s 同一場', () {
+      final here = day(10, 11, [
+        on('司會', '美玉', 'mei'),
+        on('司琴', '美玉', 'mei'),
+        const Duty(role: '招待', people: ['美玉', '志豪', '青年小組'], uids: {'美玉': 'mei', '志豪': 'hao'}, groups: {'青年小組': 'g1'}),
+        const Duty(role: '音控', people: ['青年小組'], groups: {'青年小組': 'g1'}),
+        const Duty(role: '投影'),
+        const Duty(role: '燈光', people: ['客人']),
+        const Duty(role: '奉獻', people: ['客人']),
+        // Bound once, no longer listed: not on it.
+        const Duty(role: '讀經', uids: {'志豪': 'hao'}),
+      ]);
+      expect(dutiesAtOnce(here), {'mei': 3}, reason: 'nobody without an account, no 小組, nothing unfilled');
+      expect(dutiesAtOnce(day(10, 11, [on('司會', '美玉', 'mei')])), isEmpty);
+    });
   });
 }

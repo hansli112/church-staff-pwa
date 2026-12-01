@@ -54,6 +54,14 @@ void main() {
     expect(props(tester, cell('司會', 4)).selected, isFalse);
     expect(props(tester, cell('司琴', 11)).value, '待定');
     expect(find.text('完成'), findsNothing);
+    // 李美玉 on 司琴 and 招待 that day: counted only where it is arranged.
+    for (final duty in ['司琴', '招待']) {
+      expect(
+        find.descendant(of: cell(duty, 4), matching: find.text('2')),
+        findsNothing,
+        reason: duty,
+      );
+    }
 
     await tester.tap(cell('招待', 11));
     await settle(tester);

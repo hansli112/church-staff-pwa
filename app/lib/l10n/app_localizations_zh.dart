@@ -3419,6 +3419,11 @@ class L10nZh extends L10n {
   }
 
   @override
+  String planDutiesThatDay(int count) {
+    return '這天有 $count 項服事';
+  }
+
+  @override
   String pickerSameService(String duties) {
     return '同一場：$duties';
   }
@@ -7441,6 +7446,11 @@ class L10nZhHans extends L10nZh {
   @override
   String pickerSameDay(String what) {
     return '同一天：$what';
+  }
+
+  @override
+  String planDutiesThatDay(int count) {
+    return '这天有 $count 项事奉';
   }
 
   @override

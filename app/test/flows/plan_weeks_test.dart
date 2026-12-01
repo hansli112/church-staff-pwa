@@ -51,6 +51,19 @@ const sixDuties = ['司會', '司琴', '招待', '音控', '投影', '燈光'];
 MemoryBackend withDuties(List<String> duties, {List<int> weekdays = const [DateTime.sunday]}) =>
     seededChurch()..setServices('grace', [sundayService.copyWith(duties: duties, weekdays: weekdays), youthService]);
 
+/// [b] with 王牧師 on 10/4's 司琴 for 李美玉, who is then on one duty
+/// there: no count after her name to widen the columns.
+MemoryBackend oneEach(MemoryBackend b) {
+  final id = Roster.idFor('sunday', Day(2026, 10, 4));
+  final day = b.rosters['grace']![id]!;
+  b.rosters['grace']![id] = day.copyWith(
+    duties: [
+      for (final d in day.duties) d.role == '司琴' ? const Duty(role: '司琴', people: ['王牧師'], uids: {'王牧師': 'pastor'}) : d,
+    ],
+  );
+  return b;
+}
+
 /// The cell of [role] on October [date].
 Finder cell(String role, int date) => find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == '$role, 10月$date日 週日',
@@ -1005,7 +1018,7 @@ void main() {
   testWidgets('five Sundays fit a phone, three-character names whole; a longer one on two lines, not cut', (
     tester,
   ) async {
-    final b = withDuties(sixDuties);
+    final b = oneEach(withDuties(sixDuties));
     final id = Roster.idFor('sunday', Day(2026, 11, 8));
     b.rosters['grace']![id] = Roster(
       type: 'sunday',
@@ -1036,7 +1049,7 @@ void main() {
   });
 
   testWidgets('five duties fit across a phone a day a row', (tester) async {
-    await pumpApp(tester, withDuties(['司會', '司琴', '招待', '音控', '投影']));
+    await pumpApp(tester, oneEach(withDuties(['司會', '司琴', '招待', '音控', '投影'])));
     // As five Sundays: 440 here is a phone's 390.
     tester.view.physicalSize = const Size(440 * 3, 844 * 3);
     await settle(tester);
@@ -1091,7 +1104,7 @@ void main() {
   });
 
   testWidgets('a column is as wide as its names: a long one widens them all', (tester) async {
-    final b = withDuties(sixDuties);
+    final b = oneEach(withDuties(sixDuties));
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     final narrow = tester.getRect(cell('司會', 11)).width;
@@ -1377,6 +1390,101 @@ void main() {
     b.notify();
     await settle(tester);
     expect(tester.getRect(cell('司會', 11)).width, narrow);
+  });
+
+  group('on two duties at one 聚會: how many, in a circle after the name, in each', () {
+    // 10/4: 李美玉 on 司琴 and 招待.
+    Finder countIn(String role, int date, String n) => find.descendant(of: cell(role, date), matching: find.text(n));
+
+    for (final (layout, duties) in [('a day a row', null), ('a duty a row', sixDuties)]) {
+      testWidgets('$layout: 「2」 in both her cells and in no other', (tester) async {
+        final b = duties == null ? seededChurch() : withDuties(duties);
+        if (duties != null) {
+          final id = Roster.idFor('sunday', Day(2026, 10, 4));
+          b.rosters['grace']![id] = b.rosters['grace']![id]!.copyWith(
+            duties: [
+              const Duty(role: '司會', people: ['林同工'], uids: {'林同工': 'editor'}),
+              const Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+              const Duty(role: '招待', people: ['陳志豪', '李美玉'], uids: {'陳志豪': 'hao', '李美玉': 'mei'}),
+              for (final role in sixDuties.skip(3)) Duty(role: role),
+            ],
+          );
+        }
+        await pumpApp(tester, b);
+        await go(tester, '/rosters/plan/sunday');
+        for (final role in ['司琴', '招待']) {
+          expect(countIn(role, 4, '2'), findsOneWidget, reason: role);
+          final name = tester.getRect(find.descendant(of: cell(role, 4), matching: find.text('李美玉')));
+          final circle = tester.getRect(
+            find.ancestor(of: countIn(role, 4, '2'), matching: find.byType(DecoratedBox)).first,
+          );
+          expect(circle.size, const Size(16, 16));
+          expect(circle.left - name.right, moreOrLessEquals(3, epsilon: 0.5), reason: 'right after her name');
+          expect(circle.center.dy, moreOrLessEquals(name.center.dy, epsilon: 1));
+          expect(circle.right, lessThanOrEqualTo(tester.getRect(cell(role, 4)).right), reason: 'inside the cell');
+          expect(
+            tester.widget<Semantics>(cell(role, 4)).properties.value,
+            contains('李美玉, 這天有 2 項服事'),
+          );
+        }
+        expect(countIn('司會', 4, '2'), findsNothing);
+        for (final role in ['司會', '司琴', '招待']) {
+          expect(countIn(role, 11, '2'), findsNothing, reason: '10/11, one duty each');
+        }
+
+        // Tapped, the picker opens, as ever.
+        await tester.tap(find.descendant(of: cell('司琴', 4), matching: find.text('2')));
+        await settle(tester);
+        expect(find.byType(PeoplePicker), findsOneWidget);
+      });
+    }
+
+    testWidgets('on one duty here and one at another 聚會 that day: no circle', (tester) async {
+      final b = seededChurch();
+      b.rosters['grace']![Roster.idFor('youth', Day(2026, 10, 11))] = Roster(
+        type: 'youth',
+        day: Day(2026, 10, 11),
+        duties: const [
+          Duty(role: '司會', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(shownOn('招待', 11, '李美玉'), findsOneWidget);
+      expect(countIn('招待', 11, '2'), findsNothing);
+    });
+
+    testWidgets('one who cannot serve that day: grey, and the circle still', (tester) async {
+      final b = seededChurch();
+      b.unavailable['grace'] = {'mei': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4))};
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      final name = tester.widget<Text>(shownOn('司琴', 4, '李美玉'));
+      expect(name.style?.color, AppColors.light.secondaryLabel);
+      expect(countIn('司琴', 4, '2'), findsOneWidget);
+      expect(countIn('招待', 4, '2'), findsOneWidget);
+    });
+
+    testWidgets('a name cut short keeps its circle', (tester) async {
+      final b = seededChurch(
+        extra: const [Member(uid: 'long', name: 'Bartholomew Montgomery-Fitzgerald')],
+      );
+      final id = Roster.idFor('sunday', Day(2026, 10, 11));
+      const long = 'Bartholomew Montgomery-Fitzgerald';
+      b.rosters['grace']![id] = b.rosters['grace']![id]!.copyWith(
+        duties: const [
+          Duty(role: '司會', people: [long], uids: {long: 'long'}),
+          Duty(role: '司琴', people: [long], uids: {long: 'long'}),
+          Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      for (final role in ['司會', '司琴']) {
+        final circle = tester.getRect(countIn(role, 11, '2'));
+        expect(circle.right, lessThanOrEqualTo(tester.getRect(cell(role, 11)).right), reason: role);
+      }
+    });
   });
 
   testWidgets('nobody yet is a ＋ to fill, not 待定 down the table; a reader still hears 待定', (tester) async {

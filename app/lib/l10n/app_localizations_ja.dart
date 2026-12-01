@@ -3424,6 +3424,11 @@ class L10nJa extends L10n {
   }
 
   @override
+  String planDutiesThatDay(int count) {
+    return 'この日 $count 件の奉仕';
+  }
+
+  @override
   String pickerSameService(String duties) {
     return '同じ集会：$duties';
   }

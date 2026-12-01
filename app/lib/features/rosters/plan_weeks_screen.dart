@@ -18,6 +18,7 @@ import '../../domain/models.dart';
 import '../../domain/plan_weeks.dart';
 import '../../domain/roster_edit.dart';
 import '../../domain/roster_news.dart';
+import '../../domain/serving_around.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/plan_draft.dart';
 import '../../state/plan_past.dart';
@@ -1015,11 +1016,18 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     for (final head in heads) {
       widest = math.max(widest, measure(head, dutyStyle, 2));
     }
+    // A name on more duties that day with its [_Count] after it, where
+    // there is one: a day to arrange.
+    final count = _Count.widthAt(scaler);
+    final today = ref.read(todayProvider);
     final names = <double>[
       for (final day in days)
         for (final d in day.duties)
           if (duties.contains(d.role))
-            for (final name in _twoNames(d.people).shown) measure(name, nameStyle, lines),
+            if (widget.readOnly || day.day.isBefore(today) ? const <String, int>{} : _countsOn(day, d.role)
+                case final counts)
+              for (final name in _twoNames(d.people).shown)
+                measure(name, nameStyle, lines) + (counts.containsKey(name) ? count : 0),
     ]..sort();
     // As wide as most of them: the longest tenth are cut short rather than
     // every column widened for them.
@@ -1198,6 +1206,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               return lift?.to?.id == day.id && lift?.role == role || _flash.contains(_cellId(day, role));
             },
             unavailable: _unavailableNames(day, role, everyone),
+            counts: _countsOn(day, role),
             onTap: (duty) => pickPeople(context, ref, day, duty, via: RosterVia.plan, swapDays: shown),
             onLift: (cell, d) => _liftStart(null, cell, day, role, d),
             alone: duties.length == 1,
@@ -1440,13 +1449,22 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // Each name as it is drawn, broken at its spaces to fit, by its
         // look; and each duty's name, at the start of its row or the top of
         // its column.
-        final wrapped = <(String, bool), String>{};
+        final wrapped = <(String, bool, bool), String>{};
         // The one looking, in bold (表格): it may wrap sooner.
         bool bold(Roster day, Duty duty, String name) =>
             widget.readOnly && me != null && !day.day.isBefore(today) && duty.uids[name] == me;
+        // On more duties that day, a day to arrange: a [_Count] after the
+        // name, which has that much less room.
+        final countWidth = _Count.widthAt(MediaQuery.textScalerOf(context));
+        bool counted(Roster day, String role, String name) =>
+            !widget.readOnly && !day.day.isBefore(today) && _countsOn(day, role).containsKey(name);
         TextStyle look(bool bold) =>
             bold ? AppText.subheadline.copyWith(fontWeight: FontWeight.w700) : AppText.subheadline;
-        String shownName(String name, bool bold) => wrapped[(name, bold)] ??= ruler.wrap(name, look(bold), nameWidth);
+        String shownName(String name, bool bold, bool counted) => wrapped[(name, bold, counted)] ??= ruler.wrap(
+          name,
+          look(bold),
+          nameWidth - (counted ? countWidth : 0),
+        );
         final dutyNames = {
           for (final role in duties)
             role: byDuty
@@ -1466,7 +1484,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           var h = padding.vertical + line.width + _nameGap * (shown.length - 1);
           for (final name in shown) {
             final b = bold(day, duty, name);
-            h += ruler.size(shownName(name, b), look(b), maxWidth: nameWidth).height;
+            final k = counted(day, role, name);
+            h += ruler.size(shownName(name, b, k), look(b), maxWidth: nameWidth - (k ? countWidth : 0)).height;
           }
           if (more > 0) h += ruler.size('+$more', AppText.subheadline).height;
           return h;
@@ -1503,7 +1522,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ruler.dispose();
         String Function(String) shownOn(Roster day, String role) {
           final duty = day.duties.where((d) => d.role == role).firstOrNull;
-          return (name) => wrapped[(name, duty != null && bold(day, duty, name))] ?? name;
+          return (name) => wrapped[(name, duty != null && bold(day, duty, name), counted(day, role, name))] ?? name;
         }
 
         Widget cellAt(TableVicinity at) {
@@ -1606,6 +1625,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               return lift?.to?.id == day.id && lift?.role == role || _flash.contains(_cellId(day, role));
             },
             unavailable: _unavailableNames(day, role, everyone),
+            counts: _countsOn(day, role),
             onTap: (duty) => pickPeople(context, ref, day, duty, via: RosterVia.plan, swapDays: swapDays),
             onLift: (cell, d) => _liftStart(month, cell, day, role, d),
             alone: false,
@@ -1885,6 +1905,52 @@ class _DateCell extends StatelessWidget {
 /// Between two people in a month's cell.
 const _nameGap = 6.0;
 
+/// Who of [day]'s [role] is on two duties or more at it ([dutiesAtOnce]):
+/// name → how many.
+Map<String, int> _countsOn(Roster day, String role) {
+  final duty = day.duties.where((d) => d.role == role).firstOrNull;
+  if (duty == null || duty.people.isEmpty) return const {};
+  final at = dutiesAtOnce(day);
+  if (at.isEmpty) return const {};
+  return {
+    for (final name in duty.people) name: ?at[duty.uids[name]],
+  };
+}
+
+/// How many duties someone has at the day's 聚會, two or more ([_countsOn]):
+/// a small grey circle right after their name, [_Count.gap] from it. Only
+/// on 安排服事, and nothing is held back for it.
+class _Count extends StatelessWidget {
+  const _Count(this.count);
+
+  final int count;
+
+  static const gap = 3.0;
+
+  /// As wide and tall as it is at [scaler], one digit in it.
+  static double sizeAt(TextScaler scaler) => math.max(16, scaler.scale(11) * 16 / 11);
+
+  /// What it takes beside a name, [gap] with it.
+  static double widthAt(TextScaler scaler) => gap + sizeAt(scaler);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final size = sizeAt(MediaQuery.textScalerOf(context));
+    return Container(
+      constraints: BoxConstraints(minWidth: size, minHeight: size, maxHeight: size),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(size / 2)),
+      child: Text(
+        '$count',
+        maxLines: 1,
+        textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false),
+        style: TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w600, color: c.secondaryLabel),
+      ),
+    );
+  }
+}
+
 /// Around who is in a cell: along a month (more than one [lines]), the
 /// same all round; on the one duty's list, less below and, but at the
 /// [top], above.
@@ -2114,6 +2180,7 @@ class _DutyCell extends StatelessWidget {
     required this.alone,
     required this.onSwap,
     this.unavailable = const {},
+    this.counts = const {},
     this.lines = 1,
     this.top = false,
     this.nameKey,
@@ -2121,6 +2188,10 @@ class _DutyCell extends StatelessWidget {
   });
 
   final Roster roster;
+
+  /// Who is on it and on more duties at the day's 聚會, and how many
+  /// ([_countsOn]).
+  final Map<String, int> counts;
 
   /// How many lines a name may take: two along a month's narrow columns.
   final int lines;
@@ -2180,7 +2251,12 @@ class _DutyCell extends StatelessWidget {
         : (people.isEmpty
               ? l10n.nobodyYet
               : [
-                  for (final n in people) unavailable.contains(n) ? '$n, ${l10n.pickerUnavailable}' : n,
+                  for (final n in people)
+                    [
+                      n,
+                      if (unavailable.contains(n)) l10n.pickerUnavailable,
+                      if (counts[n] case final count?) l10n.planDutiesThatDay(count),
+                    ].join(', '),
                 ].join(l10n.listSeparator));
     return Semantics(
       button: true,
@@ -2225,6 +2301,7 @@ class _DutyCell extends StatelessWidget {
               : _People(
                   people,
                   unavailable: unavailable,
+                  counts: counts,
                   lines: lines,
                   shownAs: shownAs,
                   keyOf: people.length > 1 ? nameKey : null,
@@ -2373,9 +2450,15 @@ class _People extends StatelessWidget {
     this.keyOf,
     this.grey = false,
     this.shownAs,
+    this.counts = const {},
   });
 
   final List<String> people;
+
+  /// Those of [people] on two duties or more at the day's 聚會, and how
+  /// many ([_countsOn]): a [_Count] after the name, kept when it is cut
+  /// short.
+  final Map<String, int> counts;
 
   /// As [_DutyCell.shownAs]: with it, a little space between the names, to
   /// tell one from the next when either takes two lines.
@@ -2401,7 +2484,7 @@ class _People extends StatelessWidget {
     final c = AppColors.of(context);
     final style = AppText.subheadline.copyWith(color: grey ? c.secondaryLabel : c.label);
     final wrap = shownAs;
-    Widget line(String name) => Text(
+    Widget text(String name) => Text(
       wrap?.call(name) ?? name,
       key: keyOf?.call(name),
       maxLines: wrap == null ? lines : null,
@@ -2413,6 +2496,24 @@ class _People extends StatelessWidget {
         _ => style,
       },
     );
+    // Level with the name's first line.
+    final scaler = MediaQuery.textScalerOf(context);
+    final countTop = math.max(0.0, (scaler.scale(style.fontSize!) * style.height! - _Count.sizeAt(scaler)) / 2);
+    Widget line(String name) => switch (counts[name]) {
+      final n? => Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(child: text(name)),
+          const SizedBox(width: _Count.gap),
+          Padding(
+            padding: EdgeInsets.only(top: countTop),
+            child: _Count(n),
+          ),
+        ],
+      ),
+      null => text(name),
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

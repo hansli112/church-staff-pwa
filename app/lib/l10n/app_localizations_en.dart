@@ -3629,6 +3629,17 @@ class L10nEn extends L10n {
   }
 
   @override
+  String planDutiesThatDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count duties this day',
+      one: '1 duty this day',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String pickerSameService(String duties) {
     return 'Also here: $duties';
   }

@@ -1003,6 +1003,7 @@
   "planOpenDay": "Open {day}",
   "pickerMonthCount": "{count, plural, =1{Serving once more this month} other{Serving {count} more times this month}}",
   "pickerSameDay": "Same day: {what}",
+  "planDutiesThatDay": "{count, plural, =1{1 duty this day} other{{count} duties this day}}",
   "pickerSameService": "Also here: {duties}",
   "gettingStartedAs": "Get started · {identity}",
   "@gettingStartedAs": {"placeholders": {"identity": {"type": "String"}}},

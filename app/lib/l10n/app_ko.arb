@@ -1003,6 +1003,7 @@
   "planOpenDay": "{day} 열기",
   "pickerMonthCount": "이번 달 그 외 {count}회",
   "pickerSameDay": "같은 날: {what}",
+  "planDutiesThatDay": "이날 봉사 {count}개",
   "pickerSameService": "같은 예배: {duties}",
   "gettingStartedAs": "시작하기 · {identity}",
   "@gettingStartedAs": {"placeholders": {"identity": {"type": "String"}}},

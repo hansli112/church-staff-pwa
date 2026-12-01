@@ -3423,6 +3423,11 @@ class L10nKo extends L10n {
   }
 
   @override
+  String planDutiesThatDay(int count) {
+    return '이날 봉사 $count개';
+  }
+
+  @override
   String pickerSameService(String duties) {
     return '같은 예배: $duties';
   }

@@ -6004,6 +6004,12 @@ abstract class L10n {
   /// **'同一天：{what}'**
   String pickerSameDay(String what);
 
+  /// 安排服事, read out for the circle after a name on two duties or more at one 聚會: how many duties they have at it
+  ///
+  /// In zh, this message translates to:
+  /// **'這天有 {count} 項服事'**
+  String planDutiesThatDay(int count);
+
   /// In the picker, under a name: their other duties at the service being arranged, e.g. 同一場：司會
   ///
   /// In zh, this message translates to:
