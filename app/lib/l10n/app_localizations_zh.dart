@@ -1541,6 +1541,12 @@ class L10nZh extends L10n {
   String get calNextMonth => '下個月';
 
   @override
+  String get prevMeetingDay => '上一次聚會';
+
+  @override
+  String get nextMeetingDay => '下一次聚會';
+
+  @override
   String get calMonthAndList => '月曆和列表';
 
   @override
@@ -5654,6 +5660,12 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calNextMonth => '下个月';
+
+  @override
+  String get prevMeetingDay => '上一次聚会';
+
+  @override
+  String get nextMeetingDay => '下一次聚会';
 
   @override
   String get calMonthAndList => '月历和列表';

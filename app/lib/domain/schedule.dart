@@ -88,3 +88,33 @@ List<MyService> servingBetween(Iterable<Roster> rosters, String uid, Day from, D
   });
   return [for (final (_, s) in found) s];
 }
+
+/// The meeting [by] on from [day] (1 the next, -1 the one before), for a
+/// day's page turned sideways; null past either end. From today on, the
+/// days [upcoming] lists (upcomingRosters), a day with no meeting too, and
+/// none past its last; before today, the days the service meets on, as far
+/// back as [reach] days before [day].
+Day? meetingDayStep({
+  required Service service,
+  required List<Day> upcoming,
+  required Day day,
+  required int by,
+  required Day today,
+  int reach = 400,
+}) {
+  if (by > 0) {
+    if (!day.isBefore(today)) return upcoming.where((d) => d.isAfter(day)).firstOrNull;
+    for (var d = day.addDays(1); d.isBefore(today); d = d.addDays(1)) {
+      if (service.meetsOn(d)) return d;
+    }
+    return upcoming.firstOrNull;
+  }
+  final ahead = upcoming.where((d) => d.isBefore(day) && !d.isBefore(today)).lastOrNull;
+  if (ahead != null) return ahead;
+  final from = day.isBefore(today) ? day : today;
+  for (var i = 1; i <= reach; i++) {
+    final d = from.addDays(-i);
+    if (service.meetsOn(d)) return d;
+  }
+  return null;
+}

@@ -7,9 +7,11 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/schedule.dart';
 import '../../domain/shown_roster.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
@@ -31,7 +33,12 @@ import '../common/saving_indicator.dart';
 /// to pick people, a name to swap or remove it, and use the menu for duties
 /// and special events. Every change saves once made (the picker's with
 /// its 完成) and can be undone.
-class RosterDayScreen extends ConsumerWidget {
+///
+/// The day is named over the page between ‹ ›, which turn to the meeting
+/// before or after; a swipe across the page turns it too (SwipePager), a
+/// day with no meeting as well. The day turned to is kept
+/// (dayPageShownProvider), for 安排服事 to come back on its month.
+class RosterDayScreen extends ConsumerStatefulWidget {
   const RosterDayScreen({
     super.key,
     required this.serviceType,
@@ -42,105 +49,196 @@ class RosterDayScreen extends ConsumerWidget {
   final String dayKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RosterDayScreen> createState() => _RosterDayScreenState();
+}
+
+class _RosterDayScreenState extends ConsumerState<RosterDayScreen> {
+  /// The day shown, once its page has settled.
+  late Day? _day = Day.tryParse(widget.dayKey);
+
+  /// The day named over the page: as the finger lets go, before the page
+  /// settles on it.
+  Day? _named;
+
+  @override
+  void didUpdateWidget(RosterDayScreen old) {
+    super.didUpdateWidget(old);
+    // Gone to another day by its link: that one.
+    if (widget.dayKey != old.dayKey) {
+      _day = Day.tryParse(widget.dayKey);
+      _named = null;
+    }
+  }
+
+  void _show(Day day) {
+    setState(() {
+      _day = day;
+      _named = null;
+    });
+    ref.read(dayPageShownProvider(widget.serviceType).notifier).show(day);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final day = Day.tryParse(dayKey);
-    final service = ref.watch(servicesProvider.select((s) => s.value?.byId(serviceType)));
-    final page = day == null ? null : ref.watch(rosterDayProvider((serviceType, day)));
-    if (day == null || service == null || page == null) {
+    final type = widget.serviceType;
+    final day = _day;
+    final service = ref.watch(servicesProvider.select((s) => s.value?.byId(type)));
+    if (day == null || service == null) {
       return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
     }
-    if (!page.hasValue) {
-      return Scaffold(
-        appBar: AppBar(title: Text(service.name)),
-        body: page.hasError
-            ? ErrorRetry(
-                message: l10n.loadFailed,
-                onRetry: () => day.isBefore(ref.read(todayProvider))
-                    ? ref.invalidate(pastRosterProvider((serviceType, day)))
-                    : ref.invalidate(savedRostersProvider),
-              )
-            : const SizedBox.shrink(),
-      );
-    }
-    final RosterDay(:roster, :past, arranges: led, :addable, :canEdit, :wholeDay) = page.requireValue;
     final today = ref.watch(todayProvider);
-    final title = dayLabel(l10n, day, today);
-    // From the day's tags, or 「＋ 特別活動」, for who changes the whole day.
-    final editEvents = wholeDay ? () => _editEvents(context, ref, roster, service) : null;
-
+    final upcoming = ref.watch(serviceRostersProvider(type)).value;
+    final days = upcoming == null ? null : [for (final r in upcoming) r.day];
+    Day? step(Day from, int by) =>
+        days == null ? null : meetingDayStep(service: service, upcoming: days, day: from, by: by, today: today);
+    final named = _named ?? day;
+    final prev = step(named, -1);
+    final next = step(named, 1);
     return Scaffold(
       appBar: AppBar(
         title: Text(service.name),
         actions: savingActions(const []),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!past && !roster.noService) DayAsks(roster: roster),
-          if (roster.noService) ...[
-            _NoService(
-              title: title,
-              reason: shownRoster(roster, on: RosterSurface.card).reason,
-            ),
-            if (canEdit && wholeDay && !past)
-              ListSection(
-                children: [
-                  ListRow(
-                    title: l10n.noServiceReason,
-                    value: roster.noServiceReason.isEmpty ? null : roster.noServiceReason,
-                    onTap: () => _reason(context, ref, roster),
-                  ),
-                  ListRow(
-                    title: l10n.restoreService,
-                    tinted: true,
-                    onTap: () => runWithUndo(
-                      context,
-                      l10n.restoreService,
-                      () => ref.read(rosterActionsProvider).setNoService(roster, false),
-                    ),
-                  ),
-                ],
+          // ‹ 1月3日 週日 ›, as 安排服事 turns its months.
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: l10n.prevMeetingDay,
+                icon: const Icon(Symbols.chevron_left_rounded),
+                onPressed: prev == null ? null : () => _show(prev),
               ),
-          ] else if (!canEdit)
-            RosterDayView(
-              roster: roster,
-              title: title,
-              themeStyle: AppText.body,
-              highlightUid: ref.watch(uidProvider),
-              // Mine to ask about only from today on, and not an event's.
-              onMyDuty: roster.isEvent || roster.day.isBefore(today)
-                  ? null
-                  : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
-              asked: {
-                for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
-                  if (r.rosterId == roster.id) r.duty: myOpenAskTag(l10n, r),
-              },
-            )
-          else
-            EditableRoster(
-              roster: roster,
-              title: title,
-              arranges: led,
-              onEditEvents: editEvents,
-              onAddDuty: wholeDay || addable.isNotEmpty
-                  ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
-                  : null,
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 160),
+                  child: Text(
+                    dayLabel(l10n, named, today),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.headline,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.nextMeetingDay,
+                icon: const Icon(Symbols.chevron_right_rounded),
+                onPressed: next == null ? null : () => _show(next),
+              ),
+            ],
+          ),
+          Expanded(
+            child: SwipePager<Day>(
+              page: day,
+              step: step,
+              onTurn: (to) => setState(() => _named = to),
+              onChanged: _show,
+              // Each page reads what it shows itself.
+              builtFrom: type,
+              builder: (context, day) => _DayPage(serviceType: type, day: day),
             ),
-          // Whoever changes the whole day says it has no meeting.
-          if (canEdit && wholeDay && !past && !roster.noService && !roster.isEvent)
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [day]'s page: what is on it, and for who arranges it, what changes it.
+class _DayPage extends ConsumerWidget {
+  const _DayPage({required this.serviceType, required this.day});
+
+  final String serviceType;
+  final Day day;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context);
+    final service = ref.watch(servicesProvider.select((s) => s.value?.byId(serviceType)));
+    final page = ref.watch(rosterDayProvider((serviceType, day)));
+    if (service == null || page == null) return const SizedBox.shrink();
+    if (!page.hasValue) {
+      return page.hasError
+          ? ErrorRetry(
+              message: l10n.loadFailed,
+              onRetry: () => day.isBefore(ref.read(todayProvider))
+                  ? ref.invalidate(pastRosterProvider((serviceType, day)))
+                  : ref.invalidate(savedRostersProvider),
+            )
+          : const SizedBox.shrink();
+    }
+    final RosterDay(:roster, :past, arranges: led, :addable, :canEdit, :wholeDay) = page.requireValue;
+    final today = ref.watch(todayProvider);
+    // From the day's tags, or 「＋ 特別活動」, for who changes the whole day.
+    final editEvents = wholeDay ? () => _editEvents(context, ref, roster, service) : null;
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: Space.xl),
+      children: [
+        if (!past && !roster.noService) DayAsks(roster: roster),
+        if (roster.noService) ...[
+          _NoService(
+            reason: shownRoster(roster, on: RosterSurface.card).reason,
+          ),
+          if (canEdit && wholeDay && !past)
             ListSection(
               children: [
                 ListRow(
-                  title: l10n.noServiceDay,
-                  destructive: true,
-                  onTap: () => _noService(context, ref, roster),
+                  title: l10n.noServiceReason,
+                  value: roster.noServiceReason.isEmpty ? null : roster.noServiceReason,
+                  onTap: () => _reason(context, ref, roster),
+                ),
+                ListRow(
+                  title: l10n.restoreService,
+                  tinted: true,
+                  onTap: () => runWithUndo(
+                    context,
+                    l10n.restoreService,
+                    () => ref.read(rosterActionsProvider).setNoService(roster, false),
+                  ),
                 ),
               ],
             ),
-          RosterNoteSection(rosterId: roster.id, canEdit: canEdit),
-        ],
-      ),
+        ] else if (!canEdit)
+          RosterDayView(
+            roster: roster,
+            themeStyle: AppText.body,
+            highlightUid: ref.watch(uidProvider),
+            // Mine to ask about only from today on, and not an event's.
+            onMyDuty: roster.isEvent || roster.day.isBefore(today)
+                ? null
+                : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
+            asked: {
+              for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
+                if (r.rosterId == roster.id) r.duty: myOpenAskTag(l10n, r),
+            },
+          )
+        else
+          EditableRoster(
+            roster: roster,
+            arranges: led,
+            onEditEvents: editEvents,
+            onAddDuty: wholeDay || addable.isNotEmpty
+                ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
+                : null,
+          ),
+        // Whoever changes the whole day says it has no meeting.
+        if (canEdit && wholeDay && !past && !roster.noService && !roster.isEvent)
+          ListSection(
+            children: [
+              ListRow(
+                title: l10n.noServiceDay,
+                destructive: true,
+                onTap: () => _noService(context, ref, roster),
+              ),
+            ],
+          ),
+        RosterNoteSection(rosterId: roster.id, canEdit: canEdit),
+      ],
     );
   }
 
@@ -235,49 +333,38 @@ class RosterDayScreen extends ConsumerWidget {
   }
 }
 
-/// A day with no meeting: its date, and 沒有聚會 where its duties were,
-/// why under it.
+/// A day with no meeting: 沒有聚會 where its duties were, why under it.
 class _NoService extends StatelessWidget {
-  const _NoService({required this.title, required this.reason});
+  const _NoService({required this.reason});
 
-  final String title;
   final String? reason;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
-          child: Text(title, style: AppText.title2),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(Space.m),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.m)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.l),
-              child: Column(
-                children: [
-                  Icon(Symbols.event_busy_rounded, size: 32, color: c.secondaryLabel),
-                  const SizedBox(height: 6),
-                  Text(L10n.of(context).noService, style: AppText.headline),
-                  if (reason case final reason?) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      reason,
-                      textAlign: TextAlign.center,
-                      style: AppText.subheadline.copyWith(color: c.secondaryLabel),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.all(Space.m),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.m)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.l),
+          child: Column(
+            children: [
+              Icon(Symbols.event_busy_rounded, size: 32, color: c.secondaryLabel),
+              const SizedBox(height: 6),
+              Text(L10n.of(context).noService, style: AppText.headline),
+              if (reason case final reason?) ...[
+                const SizedBox(height: 2),
+                Text(
+                  reason,
+                  textAlign: TextAlign.center,
+                  style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                ),
+              ],
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

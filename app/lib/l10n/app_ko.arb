@@ -463,6 +463,8 @@
   "calSaved": "행사를 저장했어요",
   "calPrevMonth": "이전 달",
   "calNextMonth": "다음 달",
+  "prevMeetingDay": "이전 모임",
+  "nextMeetingDay": "다음 모임",
   "calMonthAndList": "달력과 목록",
   "calHideMonth": "목록만 보기",
   "calPickMonth": "월 선택",

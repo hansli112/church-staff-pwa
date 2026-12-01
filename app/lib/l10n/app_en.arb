@@ -463,6 +463,8 @@
   "calSaved": "Event saved",
   "calPrevMonth": "Previous month",
   "calNextMonth": "Next month",
+  "prevMeetingDay": "Previous meeting",
+  "nextMeetingDay": "Next meeting",
   "calMonthAndList": "Month and list",
   "calHideMonth": "List only",
   "calPickMonth": "Choose month",

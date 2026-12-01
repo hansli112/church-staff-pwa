@@ -463,6 +463,8 @@
   "calSaved": "已保存活动",
   "calPrevMonth": "上个月",
   "calNextMonth": "下个月",
+  "prevMeetingDay": "上一次聚会",
+  "nextMeetingDay": "下一次聚会",
   "calMonthAndList": "月历和列表",
   "calHideMonth": "只看列表",
   "calPickMonth": "选月份",

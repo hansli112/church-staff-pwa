@@ -17,7 +17,6 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import 'duty_people.dart';
 import 'duty_picking.dart';
-import 'future_changes.dart';
 
 /// Whether what editing [roster] reads is loaded; watching it keeps it so.
 bool _editingReady(WidgetRef ref, Roster roster) =>
@@ -28,12 +27,13 @@ Object? _editingError(WidgetRef ref, Roster roster) =>
     roster.isEvent ? ref.watch(eventEditingErrorProvider) : ref.watch(rosterEditingErrorProvider(roster.type));
 
 /// A roster as its editors see it: tap a duty, names and all, to pick
-/// people, swipe it away.
+/// people, or take it off the day (這一天沒有這項服事). No swipe on a
+/// duty: a day's page turns to the next meeting with a swipe.
 class EditableRoster extends ConsumerWidget {
   const EditableRoster({
     super.key,
     required this.roster,
-    required this.title,
+    this.title,
     this.whenEmpty,
     this.arranges = const Arranges.all(),
     this.onEditEvents,
@@ -41,7 +41,9 @@ class EditableRoster extends ConsumerWidget {
   });
 
   final Roster roster;
-  final String title;
+
+  /// Over it, the day; none where the page names it already.
+  final String? title;
 
   /// What I arrange here: a 事工's 負責人 only its duties, the rest only
   /// show.
@@ -69,10 +71,11 @@ class EditableRoster extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
-          child: Text(title, style: AppText.title2),
-        ),
+        if (title case final title?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
+            child: Text(title, style: AppText.title2),
+          ),
         // The 每週主題, the first line under the date; tapped, 特別活動.
         if (shown.theme case final theme?)
           Padding(
@@ -123,18 +126,11 @@ class EditableRoster extends ConsumerWidget {
         ListSection(
           children: [
             for (final duty in shown.duties)
-              SwipeAction(
+              _DutyRow(
                 key: ValueKey('${roster.id}/${duty.role}'),
-                label: l10n.remove,
-                enabled: ready && arranges.has(duty.role),
-                onAction: () => unawaited(
-                  runWithUndo(
-                    context,
-                    l10n.dutyRemoved(duty.role),
-                    () => ref.read(rosterActionsProvider).removeDuty(roster, duty.role),
-                  ),
-                ),
-                child: _DutyRow(roster: roster, shown: duty, editable: arranges.has(duty.role)),
+                roster: roster,
+                shown: duty,
+                editable: arranges.has(duty.role),
               ),
             if (onAddDuty != null && (roster.duties.isNotEmpty || whenEmpty == null))
               ListRow(
@@ -181,7 +177,7 @@ class _AddEventTag extends StatelessWidget {
 }
 
 class _DutyRow extends ConsumerWidget {
-  const _DutyRow({required this.roster, required this.shown, this.editable = true});
+  const _DutyRow({super.key, required this.roster, required this.shown, this.editable = true});
 
   final Roster roster;
   final ShownDuty shown;

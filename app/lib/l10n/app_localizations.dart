@@ -2764,6 +2764,18 @@ abstract class L10n {
   /// **'下個月'**
   String get calNextMonth;
 
+  /// ‹ on a day's page (服事表): the service's meeting before this one
+  ///
+  /// In zh, this message translates to:
+  /// **'上一次聚會'**
+  String get prevMeetingDay;
+
+  /// › on a day's page (服事表): the service's next meeting
+  ///
+  /// In zh, this message translates to:
+  /// **'下一次聚會'**
+  String get nextMeetingDay;
+
   /// Calendar menu choice: the month grid above the list of events (the other is calHideMonth, the list only)
   ///
   /// In zh, this message translates to:
