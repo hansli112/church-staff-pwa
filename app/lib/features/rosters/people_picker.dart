@@ -61,8 +61,8 @@ typedef PickerGroup = ({String id, String name, int count});
 /// order by (iOS's edit mode: selecting and reordering, one mode).
 /// Nothing is kept until then or 完成: 取消, or closing it any other way
 /// after a change, asks to discard it ([UnsavedChanges]). Last, before
-/// those, the church's 小組 ([smallGroups]): one picked is given the duty
-/// (服事交給小組), as a person is.
+/// those, the 小組 ([smallGroups]) found by a search, or on the day: one
+/// picked is given the duty (服事交給小組), as a person is.
 class PeoplePicker extends StatefulWidget {
   const PeoplePicker({
     super.key,
@@ -85,7 +85,8 @@ class PeoplePicker extends StatefulWidget {
     this.initialGroups = const {},
   });
 
-  /// The church's 小組, in its order, to give the duty to.
+  /// The 小組 the duty can be given to, in the church's order: listed when
+  /// searched for, or on the duty.
   final List<PickerGroup> smallGroups;
 
   /// The 小組 on the duty as it opened: name → id.
@@ -436,9 +437,11 @@ class _PeoplePickerState extends State<PeoplePicker> {
       for (final n in _newStaff)
         if (_matches(n, q)) n,
     ];
+    // Searched for; otherwise those on the day as it opened, and any
+    // picked since, ticked.
     final groups = [
       for (final g in widget.smallGroups)
-        if (_matches(g.name, q)) g,
+        if (searching ? _matches(g.name, q) : _groupsOnDay.contains(g.name) || _groups[g.name] == g.id) g,
     ];
     final typedIsKnown =
         typed.isEmpty ||
