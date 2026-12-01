@@ -567,6 +567,23 @@ class L10nKo extends L10n {
   String get eventTheme => '주제';
 
   @override
+  String themeOf(String date) {
+    return '$date 주제';
+  }
+
+  @override
+  String get themeHint => '신년 감사, 성금요일…';
+
+  @override
+  String get deleteTheme => '주제 삭제';
+
+  @override
+  String get themeUpdated => '주제를 업데이트했어요';
+
+  @override
+  String get themeDeleted => '주제를 삭제했어요';
+
+  @override
   String get name => '이름';
 
   @override

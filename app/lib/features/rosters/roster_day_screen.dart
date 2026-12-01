@@ -26,6 +26,7 @@ import 'no_service.dart';
 import 'roster_card.dart';
 import 'roster_note.dart';
 import 'swap_asking.dart';
+import 'theme_sheet.dart';
 import '../common/saving_indicator.dart';
 
 /// One service on one day. Everyone can look; people who may arrange this
@@ -175,6 +176,8 @@ class _DayPage extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     // From the day's tags, or 「＋ 特別活動」, for who changes the whole day.
     final editEvents = wholeDay ? () => _editEvents(context, ref, roster, service) : null;
+    // From the 每週主題's line, or 「＋ 主題」, for the same people.
+    final editTheme = wholeDay ? () => _editTheme(context, ref, roster) : null;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.xl),
@@ -222,6 +225,7 @@ class _DayPage extends ConsumerWidget {
             roster: roster,
             arranges: led,
             onEditEvents: editEvents,
+            onEditTheme: editTheme,
             onAddDuty: wholeDay || addable.isNotEmpty
                 ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
                 : null,
@@ -319,16 +323,44 @@ class _DayPage extends ConsumerWidget {
     Service service,
   ) async {
     final l10n = L10n.of(context);
-    final events = await showAppSheet<List<EventTag>>(
+    final picked = await showAppSheet<List<EventTag>>(
       context,
-      builder: (context) => EventSheet(options: service.events, selected: roster.events),
+      builder: (context) => EventSheet(
+        options: service.events,
+        selected: [
+          for (final e in roster.events)
+            if (!e.isTheme) e,
+        ],
+      ),
     );
+    if (picked == null || !context.mounted) return;
+    // The 每週主題 is not the sheet's: it stays, first.
+    final events = withTheme(picked, themeOf(roster.events));
     // Ticking a tag off and on again only moves it to the end.
-    if (events == null || !context.mounted || setEquals(events.toSet(), roster.events.toSet())) return;
+    if (setEquals(events.toSet(), roster.events.toSet())) return;
     await runWithUndo(
       context,
       l10n.eventsUpdated,
       () => ref.read(rosterActionsProvider).setEvents(roster, events),
+    );
+  }
+
+  /// The 每週主題, written in its sheet; emptied or 刪除主題, none.
+  Future<void> _editTheme(BuildContext context, WidgetRef ref, Roster roster) async {
+    final l10n = L10n.of(context);
+    final before = themeOf(roster.events);
+    final typed = await showAppSheet<String>(
+      context,
+      builder: (context) => ThemeSheet(
+        title: l10n.themeOf(DateFormat.MMMd().format(roster.day.midnight)),
+        initial: before,
+      ),
+    );
+    if (typed == null || !context.mounted || typed.trim() == before) return;
+    await runWithUndo(
+      context,
+      typed.trim().isEmpty ? l10n.themeDeleted : l10n.themeUpdated,
+      () => ref.read(rosterActionsProvider).setEvents(roster, withTheme(roster.events, typed)),
     );
   }
 }

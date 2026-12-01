@@ -2034,24 +2034,20 @@ String eventColorName(L10n l10n, int? i) => switch (i) {
 
 /// The [EventColors] as a row of dots, the picked one ringed in black;
 /// tapped, picked. [grey]: a grey one first, for none (null), as a 行事曆
-/// 活動 with no color of its own. [greyLabel]: that one a pill saying so
-/// instead, as 主題 is for a day's 特別活動.
+/// 活動 with no color of its own.
 class ColorDots extends StatelessWidget {
-  const ColorDots({super.key, required this.selected, required this.onPick, this.grey = false, this.greyLabel});
+  const ColorDots({super.key, required this.selected, required this.onPick, this.grey = false});
 
   final int? selected;
   final ValueChanged<int?> onPick;
   final bool grey;
-  final String? greyLabel;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     return Wrap(
       children: [
-        if (greyLabel case final label? when grey)
-          _ColorPill(label: label, selected: selected == null, onTap: () => onPick(null))
-        else if (grey)
+        if (grey)
           _ColorDot(
             index: null,
             label: eventColorName(l10n, null),
@@ -2061,56 +2057,6 @@ class ColorDots extends StatelessWidget {
         for (var i = 0; i < EventColors.count; i++)
           _ColorDot(index: i, label: eventColorName(l10n, i), selected: selected == i, onTap: () => onPick(i)),
       ],
-    );
-  }
-}
-
-/// The first of [ColorDots] as words: 主題, no color, ringed as a dot is.
-class _ColorPill extends StatelessWidget {
-  const _ColorPill({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 28,
-        child: SizedBox(
-          height: 44,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Center(
-              widthFactor: 1,
-              child: Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: c.fill,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: selected ? c.label : c.tertiaryLabel, width: selected ? 3 : 1),
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: AppText.footnote.copyWith(fontWeight: FontWeight.w600, color: c.secondaryLabel, height: 1),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

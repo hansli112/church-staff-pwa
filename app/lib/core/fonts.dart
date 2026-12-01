@@ -175,6 +175,7 @@ const _rosterKeys = {
   'edit',
   'addDuty',
   'events',
+  'eventTheme',
   'emptySlot',
   'rosterNote',
   'addRosterNote',

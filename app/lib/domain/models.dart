@@ -542,6 +542,24 @@ List<EventTag> themesFirst(Iterable<EventTag> events) => [
     if (!e.isTheme) e,
 ];
 
+/// The words of [events]' 每週主題: empty for none; two, as an older day
+/// may have, on one line.
+String themeOf(Iterable<EventTag> events) => [
+  for (final e in events)
+    if (e.isTheme) e.name,
+].join(' · ');
+
+/// [events] with [theme] (trimmed) as the day's 每週主題, the only one and
+/// first; empty takes it off. The 特別活動 stay as they were.
+List<EventTag> withTheme(Iterable<EventTag> events, String theme) {
+  final name = theme.trim();
+  return [
+    if (name.isNotEmpty) EventTag(name: name, color: null),
+    for (final e in events)
+      if (!e.isTheme) e,
+  ];
+}
+
 /// Whether [after] is [before] with duty [from] renamed [to] in place and
 /// nothing else changed: what functions/src/serviceSettings.ts takes
 /// (testdata/church_rules.json, dutyRename).

@@ -574,6 +574,23 @@ class L10nEn extends L10n {
   String get eventTheme => 'Theme';
 
   @override
+  String themeOf(String date) {
+    return 'Theme for $date';
+  }
+
+  @override
+  String get themeHint => 'New Year, Good Friday…';
+
+  @override
+  String get deleteTheme => 'Delete theme';
+
+  @override
+  String get themeUpdated => 'Theme updated';
+
+  @override
+  String get themeDeleted => 'Theme deleted';
+
+  @override
   String get name => 'Name';
 
   @override

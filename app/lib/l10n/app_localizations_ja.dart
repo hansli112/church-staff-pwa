@@ -566,6 +566,23 @@ class L10nJa extends L10n {
   String get eventTheme => 'テーマ';
 
   @override
+  String themeOf(String date) {
+    return '$dateのテーマ';
+  }
+
+  @override
+  String get themeHint => '新年感謝、受難日…';
+
+  @override
+  String get deleteTheme => 'テーマを削除';
+
+  @override
+  String get themeUpdated => 'テーマを更新しました';
+
+  @override
+  String get themeDeleted => 'テーマを削除しました';
+
+  @override
   String get name => '名前';
 
   @override

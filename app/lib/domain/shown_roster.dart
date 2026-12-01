@@ -161,11 +161,8 @@ ShownRoster shownRoster(
   Map<String, UnavailableDays> unavailable = const {},
   String? me,
 }) {
-  final themes = [
-    for (final e in roster.events)
-      if (e.isTheme) e.name,
-  ];
-  final theme = themes.isEmpty ? null : themes.join(' · ');
+  final words = themeOf(roster.events);
+  final theme = words.isEmpty ? null : words;
   final tags = [
     for (final e in roster.events)
       if (!e.isTheme) e,

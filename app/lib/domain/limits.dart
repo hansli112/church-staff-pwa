@@ -45,6 +45,9 @@ abstract final class TextLimits {
 
   /// Why a day has no meeting (沒有聚會的原因).
   static const noServiceReason = 30;
+
+  /// A day's 每週主題, typed in its sheet.
+  static const dayTheme = 30;
 }
 
 /// Limits whose unit is the same everywhere: URLs in UTF-16 code units,
