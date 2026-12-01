@@ -23,6 +23,7 @@ import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/plan_weeks.dart';
 import '../../domain/share_changes.dart';
+import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/export.dart';
 import '../../state/providers.dart';
@@ -335,6 +336,11 @@ class RosterImage extends StatelessWidget {
             return h;
           }
 
+          // The names alone: no 小組 icon, no count, nobody greyed.
+          final shown = [for (final day in days) shownRoster(day, on: RosterSurface.picture)];
+          List<String> names(ShownRoster day, String duty) => [
+            for (final p in day.duty(duty)?.people ?? const <ShownName>[]) p.name,
+          ];
           final heights = [
             for (final duty in duties)
               Space.s * 2 +
@@ -342,10 +348,9 @@ class RosterImage extends StatelessWidget {
                   linesHigh(
                     [
                       1,
-                      for (final day in days)
+                      for (final day in shown)
                         if (!day.noService)
-                          (day.duties.where((d) => d.role == duty).firstOrNull?.people.length ?? 0) +
-                              (changes?.at(day, duty)?.removed.length ?? 0),
+                          names(day, duty).length + (changes?.at(day.roster, duty)?.removed.length ?? 0),
                     ].reduce(math.max),
                   ),
           ];
@@ -381,7 +386,7 @@ class RosterImage extends StatelessWidget {
                           decoration: BoxDecoration(border: Border(bottom: line)),
                           children: [
                             const SizedBox.shrink(),
-                            for (final day in days) cell(_DayLabel(day)),
+                            for (final day in shown) cell(_DayLabel(day)),
                           ],
                         ),
                         if (duties.isNotEmpty)
@@ -406,7 +411,7 @@ class RosterImage extends StatelessWidget {
                                     ),
                                 ],
                               ),
-                              for (final day in days)
+                              for (final day in shown)
                                 if (day.noService)
                                   Padding(
                                     // Off the names before it.
@@ -415,7 +420,7 @@ class RosterImage extends StatelessWidget {
                                       position: DecorationPosition.foreground,
                                       decoration: BoxDecoration(border: Border(bottom: line)),
                                       child: NoServiceBlock(
-                                        reason: day.offReason ?? '',
+                                        reason: day.reason ?? '',
                                         height: heights.fold<double>(0, (a, b) => a + b),
                                       ),
                                     ),
@@ -428,10 +433,7 @@ class RosterImage extends StatelessWidget {
                                         row(
                                           heights[i],
                                           cell(
-                                            _Names(
-                                              day.duties.where((d) => d.role == duty).firstOrNull?.people ?? const [],
-                                              changes?.at(day, duty),
-                                            ),
+                                            _Names(names(day, duty), changes?.at(day.roster, duty)),
                                           ),
                                         ),
                                     ],
@@ -499,16 +501,16 @@ class _Names extends StatelessWidget {
 class _DayLabel extends StatelessWidget {
   const _DayLabel(this.day);
 
-  final Roster day;
+  final ShownRoster day;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(DateFormat.MMMd().format(day.day.midnight), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(DateFormat.MMMd().format(day.roster.day.midnight), style: const TextStyle(fontWeight: FontWeight.w600)),
         // The 每週主題, about nine characters a line, two at most.
-        if (day.events.theme case final theme?)
+        if (day.theme case final theme?)
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: ConstrainedBox(
@@ -516,7 +518,7 @@ class _DayLabel extends StatelessWidget {
               child: DayTheme(theme, style: AppText.footnote, maxLines: 2),
             ),
           ),
-        for (final e in day.events.tags)
+        for (final e in day.tags)
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
             child: Tag.event(context, e.name, e.color),
