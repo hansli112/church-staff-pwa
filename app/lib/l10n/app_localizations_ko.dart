@@ -1542,6 +1542,12 @@ class L10nKo extends L10n {
   String get calNextMonth => '다음 달';
 
   @override
+  String get prevMeetingDay => '이전 모임';
+
+  @override
+  String get nextMeetingDay => '다음 모임';
+
+  @override
   String get calMonthAndList => '달력과 목록';
 
   @override

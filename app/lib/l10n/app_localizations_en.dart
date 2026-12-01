@@ -1640,6 +1640,12 @@ class L10nEn extends L10n {
   String get calNextMonth => 'Next month';
 
   @override
+  String get prevMeetingDay => 'Previous meeting';
+
+  @override
+  String get nextMeetingDay => 'Next meeting';
+
+  @override
   String get calMonthAndList => 'Month and list';
 
   @override

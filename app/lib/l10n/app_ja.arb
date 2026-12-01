@@ -463,6 +463,8 @@
   "calSaved": "行事を保存しました",
   "calPrevMonth": "前の月",
   "calNextMonth": "次の月",
+  "prevMeetingDay": "前の集まり",
+  "nextMeetingDay": "次の集まり",
   "calMonthAndList": "カレンダーとリスト",
   "calHideMonth": "リストのみ",
   "calPickMonth": "月を選ぶ",

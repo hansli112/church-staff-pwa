@@ -70,7 +70,7 @@ class RosterDayView extends ConsumerWidget {
   const RosterDayView({
     super.key,
     required this.roster,
-    required this.title,
+    this.title,
     this.leading,
     this.highlightUid,
     this.onTap,
@@ -88,7 +88,9 @@ class RosterDayView extends ConsumerWidget {
   final bool noted;
 
   final Roster roster;
-  final String title;
+
+  /// The day, first on the card; none where the page names it already.
+  final String? title;
 
   /// A day gone: its words grey, like past events in a calendar, so it
   /// reads apart from the days ahead.
@@ -151,59 +153,67 @@ class RosterDayView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    if (leading != null) ...[leading!, const SizedBox(width: 12)],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  title,
-                                  style: AppText.headline.copyWith(color: past ? c.secondaryLabel : null),
-                                ),
+                // Nothing over the duties where the page names the day.
+                if (title != null ||
+                    leading != null ||
+                    onTap != null ||
+                    shown.theme != null ||
+                    shown.tags.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (title case final title?)
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      title,
+                                      style: AppText.headline.copyWith(color: past ? c.secondaryLabel : null),
+                                    ),
+                                  ),
+                                  if (noted) ...[
+                                    const SizedBox(width: 6),
+                                    Icon(
+                                      Symbols.sticky_note_2_rounded,
+                                      size: 18,
+                                      color: c.tertiaryLabel,
+                                      semanticLabel: l10n.rosterHasNote,
+                                    ),
+                                  ],
+                                ],
                               ),
-                              if (noted) ...[
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Symbols.sticky_note_2_rounded,
-                                  size: 18,
-                                  color: c.tertiaryLabel,
-                                  semanticLabel: l10n.rosterHasNote,
-                                ),
-                              ],
+                            if (shown.theme case final theme?)
+                              Padding(
+                                padding: EdgeInsets.only(top: title == null ? 0 : 2),
+                                child: DayTheme(theme, style: themeStyle),
+                              ),
+                            if (shown.tags case final tags when tags.isNotEmpty) ...[
+                              const SizedBox(height: Space.xs),
+                              Wrap(
+                                spacing: Space.xs,
+                                runSpacing: Space.xs,
+                                children: [
+                                  for (final e in tags) Tag.event(context, e.name, e.color),
+                                ],
+                              ),
                             ],
-                          ),
-                          if (shown.theme case final theme?)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: DayTheme(theme, style: themeStyle),
-                            ),
-                          if (shown.tags case final tags when tags.isNotEmpty) ...[
-                            const SizedBox(height: Space.xs),
-                            Wrap(
-                              spacing: Space.xs,
-                              runSpacing: Space.xs,
-                              children: [
-                                for (final e in tags) Tag.event(context, e.name, e.color),
-                              ],
-                            ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    if (onTap != null)
-                      Icon(
-                        Symbols.chevron_right_rounded,
-                        color: c.tertiaryLabel,
-                        size: 22,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: Space.s),
+                      if (onTap != null)
+                        Icon(
+                          Symbols.chevron_right_rounded,
+                          color: c.tertiaryLabel,
+                          size: 22,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: Space.s),
+                ],
                 if (shown.noService)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),

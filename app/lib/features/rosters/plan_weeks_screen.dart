@@ -24,6 +24,7 @@ import '../../state/plan_draft.dart';
 import '../../state/plan_past.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
+import '../../state/roster_day.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import 'duty_picking.dart';
@@ -838,9 +839,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return true;
   }
 
-  /// [day]'s own page, what was changed here saved first.
+  /// [day]'s own page, what was changed here saved first. Turned there to
+  /// another month's day, back here on that month.
   Future<void> _openDay(Roster day) async {
-    if (await _saveFirst() && mounted) unawaited(context.push('/rosters/${day.type}/${day.day.key}'));
+    if (!await _saveFirst() || !mounted) return;
+    final shown = dayPageShownProvider(day.type);
+    ref.invalidate(shown);
+    await context.push('/rosters/${day.type}/${day.day.key}');
+    final last = mounted ? ref.read(shown) : null;
+    if (last != null && last.firstOfMonth != day.day.firstOfMonth) await _showMonth(last.firstOfMonth);
   }
 
   /// Where toasts go, still there once this page is gone.

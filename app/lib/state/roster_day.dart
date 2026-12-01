@@ -72,3 +72,18 @@ final rosterDayProvider = Provider.autoDispose.family<AsyncValue<RosterDay>?, (S
     RosterDay(roster: roster, past: past, arranges: arranges, addable: addableDuties(roster, service.duties, arranges)),
   );
 });
+
+/// The day a service's day page was last turned to (‹ › or a swipe), for
+/// 安排服事 to come back on its month; null until one is.
+class DayPageShown extends Notifier<Day?> {
+  DayPageShown(this.serviceType);
+
+  final String serviceType;
+
+  @override
+  Day? build() => null;
+
+  void show(Day day) => state = day;
+}
+
+final dayPageShownProvider = NotifierProvider.family<DayPageShown, Day?, String>(DayPageShown.new);

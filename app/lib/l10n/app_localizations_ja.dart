@@ -1541,6 +1541,12 @@ class L10nJa extends L10n {
   String get calNextMonth => '次の月';
 
   @override
+  String get prevMeetingDay => '前の集まり';
+
+  @override
+  String get nextMeetingDay => '次の集まり';
+
+  @override
   String get calMonthAndList => 'カレンダーとリスト';
 
   @override

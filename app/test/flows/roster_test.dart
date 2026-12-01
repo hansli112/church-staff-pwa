@@ -1014,10 +1014,9 @@ void main() {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-04');
-      // A short swipe shows 移除: the day loses the duty, the service keeps it.
-      await tester.drag(find.text('司琴').first, const Offset(-100, 0));
-      await settle(tester);
-      await tapText(tester, '移除');
+      // From the duty's picker: the day loses the duty, the service keeps it.
+      await tapText(tester, '司琴');
+      await tapText(tester, '這一天沒有這項服事');
       expect(savedDay(b, 4).duties.map((d) => d.role), ['司會', '招待']);
       await tapText(tester, '復原');
       expect(savedDay(b, 4).duties.map((d) => d.role), ['司會', '司琴', '招待']);

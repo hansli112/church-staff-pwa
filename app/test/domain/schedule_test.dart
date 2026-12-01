@@ -157,4 +157,47 @@ void main() {
     final rosters = upcomingRosters(service: prayer, saved: const [], from: thursday, weeks: 5);
     expect(rosters.map((r) => r.day.key), ['2026-10-02', '2026-10-16']);
   });
+
+  group('meetingDayStep: a day\'s page turned sideways', () {
+    final upcoming = [
+      for (final r in upcomingRosters(service: sunday, saved: const [], from: thursday, weeks: 3)) r.day,
+    ];
+    Day? step(Day day, int by) =>
+        meetingDayStep(service: sunday, upcoming: upcoming, day: day, by: by, today: thursday);
+
+    test('on to the next meeting, and none past the last one listed', () {
+      expect(step(Day(2026, 10, 4), 1), Day(2026, 10, 11));
+      expect(step(Day(2026, 10, 18), 1), isNull);
+    });
+
+    test('back from the first one ahead to the last one gone, by the weekday it meets on', () {
+      expect(step(Day(2026, 10, 11), -1), Day(2026, 10, 4));
+      expect(step(Day(2026, 10, 4), -1), Day(2026, 9, 27));
+      expect(step(Day(2026, 9, 27), -1), Day(2026, 9, 20));
+    });
+
+    test('from a day gone by, on to the first one ahead', () {
+      expect(step(Day(2026, 9, 27), 1), Day(2026, 10, 4));
+      expect(step(Day(2026, 9, 20), 1), Day(2026, 9, 27));
+    });
+
+    test('a day listed off its weekday (moved that week) is a stop like any other', () {
+      final moved = [Day(2026, 10, 4), Day(2026, 10, 10), Day(2026, 10, 18)];
+      expect(
+        meetingDayStep(service: sunday, upcoming: moved, day: Day(2026, 10, 4), by: 1, today: thursday),
+        Day(2026, 10, 10),
+      );
+      expect(
+        meetingDayStep(service: sunday, upcoming: moved, day: Day(2026, 10, 18), by: -1, today: thursday),
+        Day(2026, 10, 10),
+      );
+    });
+
+    test('not past how far back it looks', () {
+      expect(
+        meetingDayStep(service: sunday, upcoming: upcoming, day: Day(2026, 9, 27), by: -1, today: thursday, reach: 3),
+        isNull,
+      );
+    });
+  });
 }
