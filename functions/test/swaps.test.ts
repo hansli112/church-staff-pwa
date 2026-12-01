@@ -11,6 +11,8 @@ import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, se
 const rules = JSON.parse(readFileSync(new URL('../../testdata/swaps.json', import.meta.url), 'utf8'));
 
 describe('coverAsked (testdata/swaps.json)', () => {
+  // A row's `suggested` is 找一位同工代's order, which the app puts them in
+  // (app/lib/domain/stand_in.dart); whom it asks is the same both sides.
   for (const r of rules.coverAsked) {
     test(r.why, () => assert.deepEqual(coverAsked(r.members, r.service, r.dateKey, r.duties, r.duty, r.from, r.away), r.asked));
   }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff_order.dart';
+import 'package:martha/domain/stand_in.dart';
 import 'package:martha/domain/swap.dart';
 
 /// The rows functions/test/swaps.test.ts runs too: both sides must agree.
@@ -37,7 +38,7 @@ void main() {
           for (final m in r['members'] as List)
             Member(
               uid: m['uid'] as String,
-              name: m['uid'] as String,
+              name: (m['name'] ?? m['uid']) as String,
               zones: [
                 for (final z in m['zones'] as List)
                   Zone(serviceType: z['serviceType'] as String, duties: (z['duties'] as List).cast<String>()),
@@ -50,7 +51,17 @@ void main() {
           day: Day.parse(r['dateKey'] as String),
           duties: _duties(r['duties']),
         );
-        expect(coverAsked(members, roster, r['duty'] as String, r['from'] as String, unavailable: away), r['asked']);
+        final asked = coverAsked(members, roster, r['duty'] as String, r['from'] as String, unavailable: away);
+        expect(asked, r['asked']);
+        // 找一位同工代's order: the app's, after the backend says whom.
+        if (r['ranking'] case final List<dynamic> ranking) {
+          final order = StaffOrder({r['duty'] as String: ranking.cast<String>()});
+          final people = [
+            for (final uid in asked) (uid: uid, name: members.firstWhere((m) => m.uid == uid).name),
+          ];
+          final suggested = StandIns(roster: roster, duty: r['duty'] as String, order: order).suggest(people);
+          expect([for (final p in suggested) p.uid], r['suggested']);
+        }
       });
     }
   });
@@ -153,33 +164,4 @@ void main() {
       }
     });
   });
-
-  test(
-    "找一位同工代 lists them as the picker does: by the duty's 同工排序, the rest by name, those on another duty that day last",
-    () {
-      final roster = Roster(
-        type: 'sunday',
-        day: Day(2026, 11, 15),
-        duties: const [
-          Duty(role: '司琴', people: ['王小明'], uids: {'王小明': 'wang'}),
-          Duty(role: '招待', people: ['李美玉', '張行政'], uids: {'李美玉': 'mei', '張行政': 'office'}),
-        ],
-      );
-      final order = StaffOrder({
-        '司琴': ['張行政', '趙青', '李美玉'],
-      });
-      final people = [
-        (uid: 'hao', name: '陳志豪'),
-        (uid: 'mei', name: '李美玉'),
-        (uid: 'office', name: '張行政'),
-        (uid: 'wu', name: '吳美玉'),
-        (uid: 'zhao', name: '趙青'),
-      ];
-      expect([for (final p in coverOrder(people, roster, '司琴', order)) p.uid], ['zhao', 'wu', 'hao', 'office', 'mei']);
-      expect(
-        [for (final p in coverOrder(people, roster, '司琴', StaffOrder())) p.uid],
-        ['wu', 'zhao', 'hao', 'office', 'mei'],
-      );
-    },
-  );
 }

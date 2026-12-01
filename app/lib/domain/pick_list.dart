@@ -5,11 +5,11 @@ library;
 
 import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 
-import 'event_roster.dart' show servesAnywhere;
 import 'models.dart';
 import 'serving_around.dart';
 import 'staff.dart';
 import 'staff_order.dart';
+import 'stand_in.dart';
 import 'text.dart' show nameKey;
 
 /// What is said under a member's name: why they may not be the one to
@@ -185,6 +185,13 @@ class PickList {
     _canSwapDay = canSwapDay && !offDay;
     final members = staff.all;
     final unavailable = unavailableOn(roster, unavailableDays);
+    final standIns = StandIns(
+      roster: roster,
+      duty: role,
+      order: order,
+      unavailable: unavailableDays,
+      here: {for (final MapEntry(:key, :value) in around.entries) key: value.here},
+    );
     for (final m in members) {
       final a = around[m.uid];
       final notes = PickNotes(
@@ -198,8 +205,13 @@ class PickList {
         weeksRunning: (a?.weeksRunning ?? 0) >= longRunWeeks ? a!.weeksRunning : 0,
       );
       if (!notes.isEmpty) _notes[m.name.trim()] = notes;
-      if (unavailable.containsKey(m.uid)) cannotServe.add(m.name.trim());
-      if (a?.here.any((d) => d != role) ?? false) _busy.add(m.name.trim());
+      switch (standIns.standingOf(m.uid)) {
+        case Standing.cannotServe:
+          cannotServe.add(m.name.trim());
+        case Standing.sameService:
+          _busy.add(m.name.trim());
+        case Standing.free:
+      }
     }
     final groupsOnDuty = {for (final name in duty.people) ?duty.groupOf(name)};
     groups = [
@@ -217,16 +229,14 @@ class PickList {
     for (final m in members) {
       final name = m.name.trim();
       if (name.isEmpty) continue;
-      final type = serviceType;
-      if (type == null ? servesAnywhere(m, role) : m.serves(type, role)) {
+      if (standIns.lists(m)) {
         if (servingSet.add(name)) serving.add(name);
         (_servingMembers[name] ??= []).add(m);
       } else {
         others.add(m);
       }
     }
-    serving.sort();
-    _serving = _servingAtOpen = order.orderedCandidates(role, serving);
+    _serving = _servingAtOpen = standIns.listOrder(serving, (n) => n);
     others.sort((a, b) => a.name.compareTo(b.name));
     _others = others;
     _selected = [...initial];
@@ -282,7 +292,16 @@ class PickList {
   final Staff _staff;
   final List<String> _guestSuggestions;
   final _notes = <String, PickNotes>{};
+
+  /// On another duty at the same service (同一場), by name.
   final _busy = <String>{};
+
+  /// How [name] stands for the duty that day: by any 同工 of that name.
+  Standing _standingOf(String name) => cannotServe.contains(name)
+      ? Standing.cannotServe
+      : _busy.contains(name)
+      ? Standing.sameService
+      : Standing.free;
 
   /// The 小組 on the day as it opened that are listed under 小組, by name:
   /// ticked there, not among those on the day.
@@ -542,18 +561,8 @@ class PickList {
       for (final n in _serving)
         if (_matches(n, q) && !_onDay.contains(n)) n,
     ];
-    final available = [
-      for (final n in rest)
-        if (!cannotServe.contains(n) && !_busy.contains(n)) n,
-    ];
-    final busy = [
-      for (final n in rest)
-        if (!cannotServe.contains(n) && _busy.contains(n)) n,
-    ];
-    final unavailable = [
-      for (final n in rest)
-        if (cannotServe.contains(n)) n,
-    ];
+    // The free, then 同一場, then 這天不行, each in the list's order.
+    final suggested = StandIns.bySection(rest, _standingOf);
     final searching = q.isNotEmpty;
     // Nobody serves this duty yet (a new church): offer everyone rather
     // than an empty list that only a search would fill. Otherwise those
@@ -639,14 +648,9 @@ class PickList {
               : guestRow(n, at: 'day'),
         );
       }
-      for (final n in available) {
-        listRow(n, 1);
-      }
-      for (final n in busy) {
-        listRow(n, 2);
-      }
-      for (final n in unavailable) {
-        listRow(n, 3);
+      // Each section drags within itself.
+      for (final n in suggested) {
+        listRow(n, 1 + _standingOf(n).index);
       }
       // 新增同工 here: on the list once saved.
       for (final n in added) {

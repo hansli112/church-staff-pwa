@@ -14,6 +14,7 @@ import '../../data/backend.dart' show CoverCandidate, SwapCandidate, WarmUp;
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/staff_order.dart';
+import '../../domain/stand_in.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -171,7 +172,7 @@ Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, 
 
 /// 找一位同工代: whom, among those [askCover] would ask (only the backend
 /// knows them: the list and who is away), in the order 選人 lists them
-/// ([coverOrder]), then asked alone.
+/// ([StandIns.suggest]), then asked alone.
 Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   final l10n = L10n.of(context);
   List<CoverCandidate>? people;
@@ -181,7 +182,7 @@ Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String 
     final order =
         ref.read(staffOrderProvider(roster.type)).value ??
         await ref.churchData.staffOrder(roster.type).first.catchError((_) => StaffOrder());
-    people = coverOrder(found, roster, duty, order);
+    people = StandIns(roster: roster, duty: duty, order: order).suggest(found);
   });
   final found = people;
   if (found == null || !context.mounted) return;
