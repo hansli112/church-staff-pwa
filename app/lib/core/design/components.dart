@@ -1379,7 +1379,8 @@ Widget _dialogAction(
 ///
 /// [expand] makes it as tall as a sheet gets; others are as tall as their
 /// content, up to that, so the page behind still shows above every sheet.
-/// A sheet with a form says so with [UnsavedChanges].
+/// A sheet with a form says so with [UnsavedChanges]. [backgroundColor]:
+/// grey behind white groups of rows, as a grouped list is.
 /// How many [showAppSheet] sheets are open: a new web version is neither
 /// offered nor applied under one (lib/state/app_update.dart), which may hold
 /// something typed or picked and not saved yet.
@@ -1389,6 +1390,7 @@ Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool expand = false,
+  Color? backgroundColor,
 }) async {
   FocusManager.instance.primaryFocus?.unfocus();
   // Over the tab bar too, like a system sheet; the tab navigator alone
@@ -1452,6 +1454,7 @@ Future<T?> showAppSheet<T>(
         modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
         showDragHandle: true,
         useSafeArea: true,
+        backgroundColor: backgroundColor,
       ),
     );
   } finally {
@@ -1524,6 +1527,7 @@ class _AppSheetRoute<T> extends ModalBottomSheetRoute<T> {
     super.modalBarrierColor,
     super.showDragHandle,
     super.useSafeArea,
+    super.backgroundColor,
   });
 
   /// Set by the sheet's [UnsavedChanges].

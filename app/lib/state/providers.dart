@@ -409,11 +409,13 @@ final unavailableSentThroughProvider = StreamProvider.autoDispose<Map<String, Da
 });
 
 /// 通知同工填 (#91) for a service: whom it asks ([asked], askedToFill) and
-/// how far each sent theirs ([through], by uid).
+/// how far each sent theirs ([through], by uid); who can be picked
+/// ([pickable], pickableFor), for 不能服事的日子.
 class FillAsk {
-  const FillAsk({this.asked = const [], this.through = const {}});
+  const FillAsk({this.asked = const [], this.pickable = const [], this.through = const {}});
 
   final List<Member> asked;
+  final List<Member> pickable;
   final Map<String, Day> through;
 
   /// 誰填了 for the months [from] to [to].
@@ -427,8 +429,10 @@ final fillAskProvider = Provider.autoDispose.family<FillAsk, String>((ref, servi
   final through = ref.watch(unavailableSentThroughProvider).value ?? const <String, Day>{};
   if (me == null) return FillAsk(through: through);
   final members = ref.watch(membersProvider).value ?? const <Member>[];
+  final arranges = ref.watch(arrangesProvider(serviceType));
   return FillAsk(
-    asked: askedToFill(members, serviceType, ref.watch(arrangesProvider(serviceType)), me.uid),
+    asked: askedToFill(members, serviceType, arranges, me.uid),
+    pickable: pickableFor(members, serviceType, arranges),
     through: through,
   );
 });

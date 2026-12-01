@@ -3911,6 +3911,24 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get unavailableOverviewTitle => 'Days people can\'t serve';
+
+  @override
+  String unavailableOverviewOff(int count) {
+    return 'Can\'t serve some days · $count';
+  }
+
+  @override
+  String unavailableOverviewFree(int count) {
+    return 'Free every day · $count';
+  }
+
+  @override
+  String planAskDaysOffBecause(String days, String note) {
+    return 'Can\'t serve $days: $note';
+  }
+
+  @override
   String planAskPartly(String month) {
     return 'Sent through $month';
   }
