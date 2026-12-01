@@ -687,9 +687,14 @@ class Duty {
     this.people = const [],
     this.uids = const {},
     this.groups = const {},
+    this.undecided = false,
   });
 
   final String role;
+
+  /// 待定: left empty on purpose (先空著), so it is no 空格 to fill. Only
+  /// while nobody is on it; putting someone on it ends it.
+  final bool undecided;
 
   /// Names as shown, in staff order. Names stay even after the person
   /// deletes their account.
@@ -708,11 +713,14 @@ class Duty {
     List<String>? people,
     Map<String, String>? uids,
     Map<String, String>? groups,
+    bool? undecided,
   }) => Duty(
     role: role ?? this.role,
     people: people ?? this.people,
     uids: uids ?? this.uids,
     groups: groups ?? this.groups,
+    // Someone put on it: no longer 待定.
+    undecided: (people ?? this.people).isEmpty && (undecided ?? this.undecided),
   );
 
   /// The 小組 [name] on it is, by id; null for a person or a name typed.
@@ -752,11 +760,13 @@ class Duty {
       other.role == role &&
       listEquals(other.people, people) &&
       mapEquals(other.uids, uids) &&
-      mapEquals(other.groups, groups);
+      mapEquals(other.groups, groups) &&
+      other.undecided == undecided;
 
   @override
   int get hashCode => Object.hash(
     role,
+    undecided,
     Object.hashAll(people),
     Object.hashAll(uids.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAll(groups.entries.map((e) => '${e.key}=${e.value}')),

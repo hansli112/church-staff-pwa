@@ -1789,6 +1789,148 @@ void main() {
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
 
+  group('空格', () {
+    testWidgets('「N 格空著」 under the month; tapped, the first one\'s picker; 先空著 there is 待定, no longer counted', (
+      tester,
+    ) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      // 10/11 司琴; 10/18 and 10/25 not saved, nobody on any of the three.
+      expect(find.text('7 格空著'), findsOneWidget);
+      await tester.tap(find.text('7 格空著'));
+      await settle(tester);
+      expect(find.byType(PeoplePicker), findsOneWidget);
+      expect(find.text('司琴'), findsWidgets, reason: "10/11 司琴's picker");
+      await tester.tap(find.text('先空著'));
+      await settle(tester);
+      expect(find.text('6 格空著'), findsOneWidget);
+      expect(find.descendant(of: cell('司琴', 11), matching: find.text('待定')), findsOneWidget);
+      expect(find.descendant(of: cell('司琴', 11), matching: find.byIcon(Symbols.add_rounded)), findsNothing);
+      await finish(tester);
+      expect(savedDay(b, 11).duties.firstWhere((d) => d.role == '司琴').undecided, isTrue);
+    });
+
+    testWidgets('someone picked into a 待定 cell ends it; 「待定」 typed in the picker is 先空著, not a name', (
+      tester,
+    ) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(cell('司琴', 18));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), '待定');
+      await settle(tester);
+      expect(find.textContaining('只排這一次'), findsNothing);
+      await tester.tap(find.text('先空著'));
+      await settle(tester);
+      expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsOneWidget);
+      await pick(tester, '司琴', 18, '李美玉');
+      expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsNothing);
+      expect(find.text('6 格空著'), findsOneWidget, reason: '10/11 司琴, 10/18 司會 招待, 10/25 all three');
+    });
+
+    testWidgets('all filled or 待定: nothing said', (tester) async {
+      final b = seededChurch();
+      for (final d in [11, 18, 25]) {
+        b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, d))] = Roster(
+          type: 'sunday',
+          day: Day(2026, 10, d),
+          duties: const [
+            Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}),
+            Duty(role: '司琴', undecided: true),
+            Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          ],
+        );
+      }
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(find.textContaining('格空著'), findsNothing);
+    });
+
+    testWidgets('five Sundays, five duties, 390 wide: the month and 「N 格空著」 whole under it', (tester) async {
+      final b = withDuties(['司會', '司琴', '招待', '音控', '投影']);
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+      final gaps = find.text('25 格空著');
+      expect(gaps, findsOneWidget, reason: 'November: five Sundays, nothing saved');
+      expect(tester.renderObject<RenderParagraph>(gaps).didExceedMaxLines, isFalse);
+      final month = tester.getRect(find.text('2026年11月'));
+      expect(tester.getRect(gaps).top, greaterThanOrEqualTo(month.bottom), reason: 'under the month');
+      expect(tester.getRect(gaps).right, lessThanOrEqualTo(390));
+    });
+  });
+
+  group('the picker', () {
+    testWidgets('前 N 週都有服事, from four weeks running at this 聚會', (tester) async {
+      final b = seededChurch();
+      for (final d in [18, 25]) {
+        b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, d))] = Roster(
+          type: 'sunday',
+          day: Day(2026, 10, d),
+          duties: const [
+            Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          ],
+        );
+      }
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-11-01');
+      await tester.tap(find.text('司琴'));
+      await settle(tester);
+      // 10/4 to 10/25: 招待 on 10/11 counts, at this 聚會.
+      expect(findShown('前 4 週都有服事'), findsOneWidget);
+      expect(findShownContaining('週都有服事'), findsOneWidget, reason: 'nobody else four weeks running');
+    });
+
+    testWidgets('「…還沒填不能服事的日子 ›」 last under the names; tapped, 不能服事的日子 over the picker', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      final b = seededChurch(
+        extra: const [
+          Member(
+            uid: 'wu',
+            name: '吳宗翰',
+            zones: [
+              Zone(serviceType: 'sunday', duties: ['招待']),
+            ],
+          ),
+          Member(
+            uid: 'huang',
+            name: '黃鎮台',
+            zones: [
+              Zone(serviceType: 'sunday', duties: ['招待']),
+            ],
+          ),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(cell('招待', 18));
+      await settle(tester);
+      final line = find.text('陳志豪、李美玉、吳宗翰、黃鎮台還沒填不能服事的日子');
+      expect(line, findsOneWidget);
+      expect(tester.getRect(line).right, lessThanOrEqualTo(390));
+      expect(tester.getTopLeft(line).dy, greaterThan(tester.getTopLeft(find.text('黃鎮台').last).dy));
+      await tester.tap(line);
+      await settle(tester);
+      expect(find.text('不能服事的日子'), findsOneWidget);
+      await tester.tap(find.text('完成').last);
+      await settle(tester);
+      expect(find.byType(PeoplePicker), findsOneWidget, reason: 'back in the picker');
+    });
+
+    testWidgets('the day\'s own page has no such line', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tester.tap(find.text('招待'));
+      await settle(tester);
+      expect(find.textContaining('還沒填不能服事的日子'), findsNothing);
+    });
+  });
+
   testWidgets('先空著 on a dash puts the duty back with nobody yet', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);

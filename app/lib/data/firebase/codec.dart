@@ -577,6 +577,8 @@ List<Duty> _duties(Object? raw) => [
               for (final e in (d['groups'] as Map).entries)
                 if (e.key is String && e.value is String) e.key as String: e.value as String,
           },
+          // 待定 only while nobody is on it.
+          undecided: d['undecided'] == true && _strings(d['people']).isEmpty,
         ),
 ];
 
@@ -657,6 +659,8 @@ Json rosterToJson(Roster r) => {
             for (final e in d.groups.entries)
               if (d.people.contains(e.key)) e.key: e.value,
           },
+        // 待定 (先空著): only when marked, so other days look as they did.
+        if (d.undecided && d.people.isEmpty) 'undecided': true,
       },
   ],
   'events': [for (final e in r.events) _eventToJson(e)],

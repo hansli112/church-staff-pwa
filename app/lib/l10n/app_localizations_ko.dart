@@ -3413,6 +3413,21 @@ class L10nKo extends L10n {
   }
 
   @override
+  String pickerWeeksRunning(int count) {
+    return '지난 $count주 연속 봉사';
+  }
+
+  @override
+  String pickerNotFilled(String names) {
+    return '$names 님은 봉사할 수 없는 날을 아직 안 적었어요';
+  }
+
+  @override
+  String planEmptyCells(int count) {
+    return '빈칸 $count개';
+  }
+
+  @override
   String pickerSameDay(String what) {
     return '같은 날: $what';
   }

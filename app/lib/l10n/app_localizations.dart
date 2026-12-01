@@ -5992,6 +5992,24 @@ abstract class L10n {
   /// **'這個月另有 {count} 次服事'**
   String pickerMonthCount(int count);
 
+  /// In the picker, under a name, after 這個月另有 N 次: they served at this 聚會 every one of the weeks before the day, this many (4 or more) running
+  ///
+  /// In zh, this message translates to:
+  /// **'前 {count} 週都有服事'**
+  String pickerWeeksRunning(int count);
+
+  /// 安排服事's picker, the grey last line of the list: those on the duty's list who have not filled in 不能服事的日子 for the day's month, joined by listSeparator; tapped, it opens 不能服事的日子
+  ///
+  /// In zh, this message translates to:
+  /// **'{names}還沒填不能服事的日子'**
+  String pickerNotFilled(String names);
+
+  /// 安排服事, grey under the month: how many cells I arrange from today on have nobody and are not 待定; tapped, the first one's picker opens
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 格空著'**
+  String planEmptyCells(int count);
+
   /// No description provided for @pickerSameDay.
   ///
   /// In zh, this message translates to:

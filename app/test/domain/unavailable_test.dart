@@ -206,4 +206,16 @@ void main() {
       expect(servingBetween(rosters, 'mei', Day(2026, 12, 13), Day(2026, 12, 13)), isEmpty);
     });
   });
+
+  test('還沒填 for a day: no 不能服事的日子 from today on, nor sent through its month', () {
+    Member m(String uid) => Member(uid: uid, name: uid);
+    final notFilled = notFilledFor(
+      [m('none'), m('dec'), m('jan'), m('off')],
+      {'off': const UnavailableDays().add(Day(2027, 2, 7), Day(2027, 2, 7))},
+      {'dec': Day(2026, 12, 1), 'jan': Day(2027, 1, 1)},
+      month: Day(2027, 1, 1),
+      today: Day(2026, 12, 1),
+    );
+    expect(notFilled, {'none', 'dec'});
+  });
 }

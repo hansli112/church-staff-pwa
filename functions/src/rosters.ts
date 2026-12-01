@@ -15,6 +15,8 @@ interface Duty {
   uids?: unknown;
   /** 服事交給小組: a name in `people` that is a 小組, to its id. */
   groups?: unknown;
+  /** 待定 on purpose (先空著): `true` while nobody is on it. */
+  undecided?: unknown;
 }
 
 export const duties = (v: unknown) => (Array.isArray(v) ? (v as Duty[]) : []).filter((d) => typeof d?.role === 'string');

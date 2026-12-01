@@ -21,7 +21,11 @@ class DutyPick {
     this.guestNames = const {},
     this.newStaff = const {},
     this.groupIds = const {},
+    this.undecided = false,
   });
+
+  /// 先空著: nobody, 待定 on purpose.
+  final bool undecided;
 
   /// The chosen names, any order (the staff order sorts them).
   final List<String> people;
@@ -114,7 +118,8 @@ class DutyPicking {
     // A duty not on the day (taken off it) comes back even with nobody.
     final changed =
         !roster.duties.any((d) => d.role == role) ||
-        pickChanges(duty, pick.people, guestNames: pick.guestNames, groupIds: pick.groupIds);
+        pickChanges(duty, pick.people, guestNames: pick.guestNames, groupIds: pick.groupIds) ||
+        (pick.undecided && pick.people.isEmpty && !duty.undecided);
     final taken = pick.takeOffList;
     return DutyPickSave(
       day: changed || pick.ranking != null
@@ -126,6 +131,7 @@ class DutyPicking {
               groupIds: pick.groupIds,
               ranking: pick.ranking,
               newIds: newIds,
+              undecided: pick.undecided,
               via: via,
             )
           : null,

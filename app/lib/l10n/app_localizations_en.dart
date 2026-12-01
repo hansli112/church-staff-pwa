@@ -3619,6 +3619,27 @@ class L10nEn extends L10n {
   }
 
   @override
+  String pickerWeeksRunning(int count) {
+    return 'Served each of the last $count weeks';
+  }
+
+  @override
+  String pickerNotFilled(String names) {
+    return '$names haven\'t filled in days they can\'t serve';
+  }
+
+  @override
+  String planEmptyCells(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count empty',
+      one: '1 empty',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String pickerSameDay(String what) {
     return 'Same day: $what';
   }

@@ -28,6 +28,8 @@ import 'people_picker.dart';
 /// [swapDays]: the days the duty can be traded with, from the picker
 /// (#90): 安排服事's shown, or on a day's page the service's. On my own
 /// duty it also asks for a cover, or takes the ask back (#92).
+/// [showUnavailable]: 安排服事's 不能服事的日子, opened over the picker from
+/// its last line naming who on the list has not filled theirs in.
 Future<void> pickPeople(
   BuildContext context,
   WidgetRef ref,
@@ -35,28 +37,44 @@ Future<void> pickPeople(
   Duty duty, {
   RosterVia via = RosterVia.app,
   List<Roster> swapDays = const [],
+  Future<void> Function()? showUnavailable,
 }) async {
   // Read now, not in the sheet's builder: it builds again on every layout
   // (the keyboard, a turn), and this page can be gone by then (a back, a
   // link), its ref with it. One list for the opening, kept across builds.
   final actions = ref.read(rosterActionsProvider);
+  final l10n = L10n.of(context);
+  final unavailableDays = ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
+  final fill = showUnavailable == null || roster.isEvent ? null : ref.read(fillAskProvider(roster.type));
   final list = PickList(
     roster: roster,
     duty: duty,
     staff: ref.read(staffProvider).requireValue,
     order: actions.orderOf(roster),
     rights: ref.read(dutyPickingProvider).rightsOn(roster, duty.role),
-    unavailableDays: ref.read(unavailableDaysProvider).value ?? const {},
+    unavailableDays: unavailableDays,
     around: actions.servingAroundOf(roster),
     smallGroups: ref.read(smallGroupsProvider).value ?? const [],
     guestSuggestions: actions.guestSuggestions(roster.isEvent ? null : roster.type, duty.role),
     onePerson: actions.takesOnePerson(roster, duty.role),
     canSwapDay: swapDays.any((d) => canSwapDuty(duty.role, roster, d)),
+    // 「待定」 typed is 先空著, not a name: this language's, and 待定 itself,
+    // as an import reads it.
+    undecidedWords: {l10n.nobodyYet, l10n.emptySlot, '待定'},
+    notFilled: fill == null
+        ? const {}
+        : notFilledFor(
+            fill.pickable,
+            unavailableDays,
+            fill.through,
+            month: roster.day.firstOfMonth,
+            today: ref.read(todayProvider),
+          ),
   );
   final result = await showAppSheet<PickerResult>(
     context,
     expand: true,
-    builder: (_) => PeoplePicker(list: list),
+    builder: (_) => PeoplePicker(list: list, onNotFilled: fill == null ? null : showUnavailable),
   );
   if (result != null && context.mounted) {
     if (result.removeFutureGuest case final name?) {

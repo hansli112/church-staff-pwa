@@ -15,7 +15,16 @@ import 'text.dart' show nameKey;
 /// What is said under a member's name: why they may not be the one to
 /// pick. Empty, nothing.
 class PickNotes {
-  const PickNotes({this.unavailable, this.sameService = const [], this.inMonth = 0, this.sameDay = const []});
+  const PickNotes({
+    this.unavailable,
+    this.sameService = const [],
+    this.inMonth = 0,
+    this.sameDay = const [],
+    this.weeksRunning = 0,
+  });
+
+  /// From this many weeks running, 前 N 週都有服事 is said.
+  static const manyWeeks = 4;
 
   /// 這天不行: the stretch of 不能服事的日子 the day is in (#91).
   final UnavailableSpan? unavailable;
@@ -29,7 +38,12 @@ class PickNotes {
   /// 同一天: elsewhere on the day, and their duties there.
   final List<({String name, List<String> duties})> sameDay;
 
-  bool get isEmpty => unavailable == null && sameService.isEmpty && inMonth == 0 && sameDay.isEmpty;
+  /// 前 N 週都有服事: the weeks running before the day they served, from
+  /// [manyWeeks]; 0 for fewer.
+  final int weeksRunning;
+
+  bool get isEmpty =>
+      unavailable == null && sameService.isEmpty && inMonth == 0 && sameDay.isEmpty && weeksRunning == 0;
 }
 
 /// A section of the picker, under its header.
@@ -155,7 +169,12 @@ class PickList {
     List<String> guestSuggestions = const [],
     this.onePerson = false,
     bool canSwapDay = false,
+    Set<String> undecidedWords = const {},
+    Set<String> notFilled = const {},
   }) : role = duty.role,
+       initialUndecided = duty.undecided && duty.people.isEmpty,
+       _undecidedWords = {for (final w in undecidedWords) nameKey(w)},
+       _notFilledUids = notFilled,
        serviceType = roster.isEvent ? null : roster.type,
        initial = duty.people,
        initialGuests = {
@@ -179,6 +198,7 @@ class PickList {
         ],
         inMonth: a?.inMonth ?? 0,
         sameDay: a?.sameDay ?? const [],
+        weeksRunning: (a?.weeksRunning ?? 0) >= PickNotes.manyWeeks ? a!.weeksRunning : 0,
       );
       if (!notes.isEmpty) _notes[m.name] = notes;
       if (unavailable.containsKey(m.uid)) cannotServe.add(m.name);
@@ -238,6 +258,16 @@ class PickList {
   /// nobody yet.
   final bool offDay;
 
+  /// 待定 as it opened: left empty on purpose (先空著).
+  final bool initialUndecided;
+
+  /// The words for 待定 (the language's, and 待定 itself): typed, they are
+  /// no name to arrange but 先空著.
+  final Set<String> _undecidedWords;
+
+  /// Who has not filled in their 不能服事的日子 for the day's month, by uid.
+  final Set<String> _notFilledUids;
+
   /// What picking may change besides who is on the day.
   final DutyRights rights;
 
@@ -285,6 +315,16 @@ class PickList {
 
   /// What is searched for.
   String query = '';
+
+  /// Of the duty's list, in its order, those who have not filled in their
+  /// 不能服事的日子 for the day's month: said at the end, not while
+  /// searching.
+  List<String> get notFilled => _searching || _notFilledUids.isEmpty
+      ? const []
+      : [
+          for (final n in _serving)
+            if (_servingMembers[n]?.any((m) => _notFilledUids.contains(m.uid)) ?? false) n,
+        ];
 
   /// What is said under [name], a 同工's: null for nothing.
   PickNotes? notesOf(String name) => _notes[name];
@@ -340,8 +380,12 @@ class PickList {
   /// does not keep picks.
   bool get offersSwap => _canSwapDay && !_searching && listEquals(_selected, initial);
 
-  /// 「先空著」 is offered: someone on it as it opened, or it is off the day.
-  bool get offersLeaveEmpty => (initial.isNotEmpty || offDay) && !_searching;
+  /// 「先空著」 is offered, searching too (「待定」 typed finds it): to mark it
+  /// 待定, unless it is already with nobody picked.
+  bool get offersLeaveEmpty => offDay || !initialUndecided || _selected.isNotEmpty;
+
+  /// What is searched for is a word for 待定.
+  bool get _typedUndecided => _undecidedWords.contains(nameKey(query));
 
   /// 「這一天沒有這項服事」 is offered.
   bool get offersRemove => !offDay && !_searching;
@@ -364,7 +408,7 @@ class PickList {
   /// 新增同工), or a name this once. Whether the picker is done.
   bool useTyped({bool asStaff = false}) {
     final name = query.trim();
-    if (name.isEmpty || _selected.contains(name)) return false;
+    if (name.isEmpty || _selected.contains(name) || _typedUndecided) return false;
     return _choose(name, guest: !asStaff, staff: asStaff);
   }
 
@@ -556,6 +600,7 @@ class PickList {
     ];
     final typedIsKnown =
         typed.isEmpty ||
+        _typedUndecided ||
         onDayListed.contains(typed) ||
         onDayOthers.contains(typed) ||
         rest.contains(typed) ||

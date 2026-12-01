@@ -457,6 +457,15 @@ describe('服事表 (rosters)', () => {
     );
   });
 
+  it('待定（先空著）記在那一項上：排得到那天的人寫，同工不能', async () => {
+    const day = {
+      type: 'sunday', dateKey: '2030-01-06', events: [],
+      duties: [{ role: '司琴', people: [], uids: {}, undecided: true }],
+    };
+    await assertSucceeds(setDoc(doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-06_sunday`), day));
+    await assertFails(setDoc(doc(as(MEMBER_A), `churches/${A}/rosters/2030-01-06_sunday`), day));
+  });
+
   it('聚會負責人可以刪自己負責的，不能刪別的', async () => {
     await seed(`churches/${A}/rosters/del-sunday`, { type: 'sunday' });
     await seed(`churches/${A}/rosters/del-youth`, { type: 'youth' });

@@ -133,9 +133,28 @@ bool monthArranged(Iterable<Roster> days, Arranges arranges) {
     if (day.noService) continue;
     for (final d in day.duties) {
       if (!arranges.has(d.role)) continue;
-      if (d.people.isEmpty) return false;
+      // 待定 (先空著) is left so on purpose.
+      if (d.people.isEmpty && !d.undecided) return false;
       any = true;
     }
   }
   return any;
 }
+
+/// 空格: of [days], a month of a service, the cells with nobody on them
+/// that [arranges] covers, from [today] on, in order: by day, then as
+/// [duties] are across the table. A duty off a day (這一天沒有這項服事),
+/// a day with no meeting, and 待定 (先空著) are none.
+List<({Roster day, String role})> emptyCells(
+  Iterable<Roster> days,
+  List<String> duties,
+  Arranges arranges, {
+  required Day today,
+}) => [
+  for (final day in days)
+    if (!day.noService && !day.day.isBefore(today))
+      for (final role in duties)
+        if (arranges.has(role))
+          if (day.duties.where((d) => d.role == role).firstOrNull case final d? when d.people.isEmpty && !d.undecided)
+            (day: day, role: role),
+];
