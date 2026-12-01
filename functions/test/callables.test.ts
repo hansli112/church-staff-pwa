@@ -378,7 +378,8 @@ describe('askSwap', () => {
       decided(r, () => asked(r, (day, list) => {
         const id = `${r.request.withDateKey}_sunday`;
         const to = r.request.with;
-        return swapFields(day.duty, 'me', list, { to, withDateKey: r.request.withDateKey, id, duties: r.rosters[id] }, to in r.members);
+        return swapFields(day.duty, 'me', { dateKey: day.dateKey, duties: list }, { to, withDateKey: r.request.withDateKey, id, duties: r.rosters[id] }, to in r.members,
+          { from: r.unavailable?.me, to: r.unavailable?.[to] });
       }), (doc) => assert.deepEqual(fields(doc, r.after.request), expected(r.after.request))));
   }
 });

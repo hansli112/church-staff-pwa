@@ -1163,6 +1163,43 @@
       },
       "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "p1", "withDateKey": "2026-11-15" },
       "refused": "notFound"
+    },
+    {
+      "why": "not one who cannot serve my day, which they would come to",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "unavailable": { "hao": [{ "from": "2026-11-08", "to": "2026-11-08" }] },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15" },
+      "refused": "unknown",
+      "detail": "away"
+    },
+    {
+      "why": "nor on a day I cannot serve, which I would go to",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "unavailable": { "me": [{ "from": "2026-11-15", "to": "2026-11-15" }] },
+      "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15" },
+      "refused": "unknown"
     }
   ],
   "answerSwap": [

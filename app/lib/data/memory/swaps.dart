@@ -86,6 +86,32 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
     ];
   }
 
+  Future<List<SwapCandidate>> swapCandidates(Roster roster, String duty) async {
+    _b.requireNetwork();
+    final (:me, :saved) = _asking(roster, duty);
+    final members = _b.members[churchId]!;
+    final rosters = _b.rosters[churchId]!.values;
+    return [
+      for (final p in swapPartners(
+        rosters,
+        saved,
+        duty,
+        me: me.uid,
+        today: _b.churches[churchId]!.timeZone.today(_b.clock()),
+        // As functions/src/swaps.ts: one of the 同工 without an account
+        // could never answer.
+        noAccount: {
+          for (final r in rosters)
+            for (final d in r.duties)
+              for (final uid in d.uids.values)
+                if (!members.containsKey(uid)) uid,
+        },
+        unavailable: _b.unavailable[churchId] ?? const {},
+      ))
+        (uid: p.uid, name: p.name, day: p.day.day),
+    ];
+  }
+
   Future<int> askCover(Roster roster, String duty, {String? to}) async {
     var asked = 0;
     await _b.write(() {
@@ -151,6 +177,12 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       // As functions/src/swaps.ts askSwap: one of the 同工 without an
       // account could never answer.
       if (!_b.members[churchId]!.containsKey(uid)) throw const CloudException(CloudErrorCode.notFound);
+      // Nor one who cannot serve my day, nor on a day I cannot serve.
+      final away = _b.unavailable[churchId] ?? const {};
+      if (away[uid]?.on(saved.day) != null) {
+        throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.away);
+      }
+      if (away[me.uid]?.on(theirs.day) != null) throw const CloudException(CloudErrorCode.unknown);
       _keep(request);
     });
   }

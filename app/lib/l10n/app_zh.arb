@@ -2575,7 +2575,7 @@
   "@swapAskedSwap": {"placeholders": {"name": {"type": "String"}}},
   "swapPickTitle": "和誰交換{duty}？",
   "@swapPickTitle": {"placeholders": {"duty": {"type": "String"}}},
-  "swapNoDays": "之後沒有別人排這項服事",
+  "swapNoDays": "之後沒有人能和你換",
   "swapPendingCover": "已請人代，還沒有人接手",
   "swapPendingSwap": "已請「{name}」交換，還沒有回應",
   "@swapPendingSwap": {"placeholders": {"name": {"type": "String"}}},

@@ -1125,7 +1125,7 @@
   "swapAskedCover": "{count, plural, =1{Asked 1 team member; you'll hear when someone takes it} other{Asked {count} team members; you'll hear when someone takes it}}",
   "swapAskedSwap": "Asked {name}; you swap once they accept",
   "swapPickTitle": "Swap {duty} with whom?",
-  "swapNoDays": "Nobody else is on this role later",
+  "swapNoDays": "Nobody can swap with you later",
   "swapPendingCover": "Asked for a cover; nobody has taken it yet",
   "swapPendingSwap": "Asked {name} to swap; no answer yet",
   "swapWithdraw": "Take back",

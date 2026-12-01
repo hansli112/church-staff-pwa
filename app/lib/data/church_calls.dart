@@ -121,6 +121,30 @@ final class CoverCandidates extends ChurchCall<List<CoverCandidate>> {
   ];
 }
 
+/// One 和別週交換 may ask: their ID and name, and their day.
+typedef SwapCandidate = ({String uid, String name, Day day});
+
+/// A read: whom 和別週交換 may ask, which the app cannot work out itself:
+/// it cannot read the others' 不能服事的日子.
+final class SwapCandidates extends ChurchCall<List<SwapCandidate>> {
+  const SwapCandidates(this.roster, this.duty);
+  final Roster roster;
+  final String duty;
+
+  @override
+  String get callable => 'swapCandidates';
+
+  @override
+  Map<String, Object?> get data => {'serviceId': roster.type, 'dateKey': roster.day.key, 'duty': duty};
+
+  @override
+  List<SwapCandidate> answer(Map<String, Object?> data) => [
+    for (final p in (data['people'] as List?) ?? const [])
+      if (p case {'uid': final String uid, 'name': final String name, 'dateKey': final String key})
+        if (Day.tryParse(key) case final day?) (uid: uid, name: name, day: day),
+  ];
+}
+
 final class AskSwap extends _Write {
   const AskSwap(this.roster, this.duty, this.other, this.uid);
   final Roster roster;
@@ -530,8 +554,15 @@ extension ChurchCalls on ChurchData {
   /// would ask, the ones away that day left out.
   Future<List<CoverCandidate>> coverCandidates(Roster roster, String duty) => run(CoverCandidates(roster, duty));
 
+  /// Whom 和別週交換 may ask for my [duty] on [roster]: who is on it on the
+  /// service's days from tomorrow on, soonest first ([swapPartners]), but
+  /// not one who cannot serve my day, nor on a day I cannot serve.
+  Future<List<SwapCandidate>> swapCandidates(Roster roster, String duty) => run(SwapCandidates(roster, duty));
+
   /// 和別週交換: my [duty] on [roster] for [uid]'s on [other], a day of the
-  /// same service from tomorrow on. Asks them alone.
+  /// same service from tomorrow on. Asks them alone: refused
+  /// ([CloudReason.away]) when they cannot serve my day, and when I cannot
+  /// serve theirs.
   Future<void> askSwap(Roster roster, String duty, Roster other, String uid) => run(AskSwap(roster, duty, other, uid));
 
   /// 我來 or 接受 ([yes]), or 不方便, to request [id], by one it asks. A

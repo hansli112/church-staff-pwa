@@ -9,6 +9,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/staff_order.dart';
 import 'package:martha/domain/swap.dart';
 import 'package:martha/state/session.dart';
 
@@ -427,5 +428,85 @@ void main() {
     await settle(tester);
     expect(find.text('對方那天不能服事，請找別人'), findsOneWidget);
     expect(requests(b), isEmpty);
+  });
+
+  testWidgets('找一位同工代 lists them as picking does: by 同工排序, the rest by name, those on another duty that day last', (
+    tester,
+  ) async {
+    final b = church();
+    for (final (uid, name) in [('ting', '陳以婷'), ('ling', '吳美玲')]) {
+      b.addMember(
+        'grace',
+        Member(
+          uid: uid,
+          name: name,
+          zones: const [
+            Zone(serviceType: 'sunday', duties: ['司琴', '招待']),
+          ],
+        ),
+      );
+    }
+    final day = Roster.idFor('sunday', Day(2026, 10, 4));
+    b.rosters['grace']![day] = b.rosters['grace']![day]!.copyWith(
+      duties: [
+        for (final d in b.rosters['grace']![day]!.duties)
+          d.role == '招待' ? d.copyWith(people: [...d.people, '陳以婷'], uids: {...d.uids, '陳以婷': 'ting'}) : d,
+      ],
+    );
+    b.staffOrders['grace']!['sunday'] = StaffOrder({
+      '司琴': ['陳以婷', '吳美玲'],
+    });
+    b.notify();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-04');
+    await tester.tap(onMine('司琴', '我不行'));
+    await settle(tester);
+    await tester.tap(find.text('找一位同工代'));
+    await settle(tester);
+    final sheet = find.ancestor(of: find.text('10月4日的司琴請誰代？'), matching: find.byType(ListSection));
+    double top(String name) => tester.getTopLeft(find.descendant(of: sheet, matching: find.text(name))).dy;
+    expect(top('吳美玲'), lessThan(top('張雅雨')));
+    expect(top('張雅雨'), lessThan(top('陳以婷')));
+  });
+
+  testWidgets('和別週交換 leaves out one who cannot serve my day, and a day I cannot serve', (tester) async {
+    final b = church();
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 25))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 25),
+      duties: const [
+        Duty(role: '司琴', people: ['周主恩'], uids: {'周主恩': 'host'}),
+      ],
+    );
+    b.unavailable['grace'] = {'mei': const UnavailableDays().add(Day(2026, 10, 25), Day(2026, 10, 25))};
+    b.notify();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-04');
+    await myRow(tester, '司琴');
+    await tester.tap(find.text('和別週交換'));
+    await settle(tester);
+    expect(find.text('和誰交換司琴？'), findsOneWidget);
+    expect(find.text('張雅雨'), findsOneWidget);
+    expect(find.text('周主恩'), findsNothing, reason: 'I cannot serve 10/25');
+
+    b.unavailable['grace'] = {
+      ...b.unavailable['grace']!,
+      'yu': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4)),
+    };
+    await tester.tap(find.text('張雅雨'));
+    await settle(tester);
+    expect(find.text('對方那天不能服事，請找別人'), findsOneWidget);
+    expect(requests(b), isEmpty);
+  });
+
+  testWidgets('和別週交換 with everyone on later days unable to: nobody to swap with', (tester) async {
+    final b = church();
+    b.unavailable['grace'] = {'yu': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4))};
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-04');
+    await myRow(tester, '司琴');
+    await tester.tap(find.text('和別週交換'));
+    await settle(tester);
+    expect(find.text('之後沒有人能和你換'), findsOneWidget);
   });
 }

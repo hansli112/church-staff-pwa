@@ -3883,7 +3883,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get swapNoDays => '앞으로 이 담당에 배정된 다른 사람이 없어요';
+  String get swapNoDays => '앞으로 교환할 수 있는 사람이 없어요';
 
   @override
   String get swapPendingCover => '대신 봉사를 부탁했어요. 아직 맡은 사람이 없어요.';
