@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/staff_order.dart';
 import 'package:martha/domain/swap.dart';
 
 /// The rows functions/test/swaps.test.ts runs too: both sides must agree.
@@ -20,6 +21,14 @@ List<Duty> _duties(Object? list) => [
     ),
 ];
 
+/// Who is away, as a row has it: uid → spans.
+Map<String, UnavailableDays> _away(Object? away) => {
+  for (final MapEntry(:key, :value) in (away as Map).entries)
+    key as String: [
+      for (final s in value as List) UnavailableSpan(Day.parse(s['from'] as String), Day.parse(s['to'] as String)),
+    ].fold(const UnavailableDays(), (days, s) => days.add(s.from, s.to)),
+};
+
 void main() {
   group('coverAsked', () {
     for (final r in _rows('coverAsked')) {
@@ -35,13 +44,7 @@ void main() {
               ],
             ),
         ];
-        final away = {
-          for (final MapEntry(:key, :value) in (r['away'] as Map).entries)
-            key as String: [
-              for (final s in value as List)
-                UnavailableSpan(Day.parse(s['from'] as String), Day.parse(s['to'] as String)),
-            ].fold(const UnavailableDays(), (days, s) => days.add(s.from, s.to)),
-        };
+        final away = _away(r['away']);
         final roster = Roster(
           type: r['service'] as String,
           day: Day.parse(r['dateKey'] as String),
@@ -111,10 +114,27 @@ void main() {
       ),
     ];
 
-    test("those on the duty on the service's later days, soonest first, but one without an account", () {
-      final partners = swapPartners(rosters, mine, '司琴', me: 'wang', today: Day(2026, 11, 7), noAccount: const {'lin'});
-      expect([for (final p in partners) (p.day.day.day, p.uid)], [(8, 'office'), (22, 'hao'), (29, 'mei')]);
-    });
+    for (final r in _rows('swapPartners')) {
+      test(r['why'] as String, () {
+        final days = [
+          for (final d in r['rosters'] as List)
+            Roster(type: d['service'] as String, day: Day.parse(d['dateKey'] as String), duties: _duties(d['duties'])),
+        ];
+        final mine = days.firstWhere((d) => d.type == r['service'] && d.day.key == r['dateKey']);
+        final partners = swapPartners(
+          days,
+          mine,
+          r['duty'] as String,
+          me: r['me'] as String,
+          today: Day.parse(r['today'] as String),
+          noAccount: {...(r['noAccount'] as List).cast<String>()},
+          unavailable: _away(r['away']),
+        );
+        expect([
+          for (final p in partners) [p.day.day.key, p.uid],
+        ], r['partners']);
+      });
+    }
 
     test('each one offered could take it', () {
       for (final p in swapPartners(rosters, mine, '司琴', me: 'wang', today: Day(2026, 11, 1))) {
@@ -133,4 +153,33 @@ void main() {
       }
     });
   });
+
+  test(
+    "找一位同工代 lists them as the picker does: by the duty's 同工排序, the rest by name, those on another duty that day last",
+    () {
+      final roster = Roster(
+        type: 'sunday',
+        day: Day(2026, 11, 15),
+        duties: const [
+          Duty(role: '司琴', people: ['王小明'], uids: {'王小明': 'wang'}),
+          Duty(role: '招待', people: ['李美玉', '張行政'], uids: {'李美玉': 'mei', '張行政': 'office'}),
+        ],
+      );
+      final order = StaffOrder({
+        '司琴': ['張行政', '趙青', '李美玉'],
+      });
+      final people = [
+        (uid: 'hao', name: '陳志豪'),
+        (uid: 'mei', name: '李美玉'),
+        (uid: 'office', name: '張行政'),
+        (uid: 'wu', name: '吳美玉'),
+        (uid: 'zhao', name: '趙青'),
+      ];
+      expect([for (final p in coverOrder(people, roster, '司琴', order)) p.uid], ['zhao', 'wu', 'hao', 'office', 'mei']);
+      expect(
+        [for (final p in coverOrder(people, roster, '司琴', StaffOrder())) p.uid],
+        ['wu', 'zhao', 'hao', 'office', 'mei'],
+      );
+    },
+  );
 }

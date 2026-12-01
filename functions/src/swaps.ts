@@ -19,6 +19,7 @@ import { mayOversee, overseersOf, sees } from './overseers.js';
 import { powersOf } from './powers.js';
 import { notifyMembers, type PushDeps, type PushMessage } from './push.js';
 import { quietUntil } from './heldPushes.js';
+import { isEvent } from './eventRosters.js';
 import { duties as dutiesOf, names, serviceNames } from './rosters.js';
 import { dateKeyIn, earliestDay, timeZoneOf, timeZonesAt } from './timeZones.js';
 
@@ -102,6 +103,49 @@ export function stillHolds(kind: SwapKind, duty: string, from: string, to: strin
   if (!onDuty(list, duty, from)) return false;
   if (kind === 'cover') return true;
   return !!to && onDuty(other, duty, to) && !onDuty(list, duty, to) && !onDuty(other, duty, from);
+}
+
+/** A day of a service as [swapPartners] reads it. */
+interface ServiceDay {
+  type: unknown;
+  dateKey: unknown;
+  duties: unknown;
+}
+
+/**
+ * Whom 和別週交換 may ask for [me]'s [duty] on [dateKey] of [serviceId]
+ * (testdata/swaps.json, swapPartners): who is bound to it on the
+ * service's [days] after [today], soonest first; but not a day [me] is on
+ * it already, one on [me]'s day already, one without an account
+ * ([hasAccount] false), who could never answer, one [away] on [me]'s day,
+ * which they would come to, nor a day [me] is away on, which [me] would go
+ * to. Each could take it ([stillHolds]).
+ */
+export function swapPartners(
+  days: ServiceDay[],
+  serviceId: string,
+  dateKey: string,
+  duty: string,
+  me: string,
+  today: string,
+  hasAccount: (uid: string) => boolean,
+  unavailable: Record<string, Spans> = {},
+) {
+  const mine = days.find((d) => d.type === serviceId && d.dateKey === dateKey)?.duties;
+  const later = days
+    .filter((d): d is ServiceDay & { dateKey: string } =>
+      d.type === serviceId && typeof d.dateKey === 'string' && d.dateKey > today && d.dateKey !== dateKey
+      && !onDuty(d.duties, duty, me) && !away(unavailable[me], d.dateKey))
+    .sort((a, b) => (a.dateKey < b.dateKey ? -1 : a.dateKey > b.dateKey ? 1 : 0));
+  return later.flatMap((d) => {
+    const on = dutiesOf(d.duties).find((x) => x.role === duty);
+    if (!on) return [];
+    return names(on.people).flatMap((name) => {
+      const uid = ((on.uids ?? {}) as Record<string, unknown>)[name];
+      if (typeof uid !== 'string' || uid === me || !hasAccount(uid) || onDuty(mine, duty, uid) || away(unavailable[uid], dateKey)) return [];
+      return [{ uid, name, dateKey: d.dateKey }];
+    });
+  });
 }
 
 const requests = (deps: Pick<Deps, 'db'>, cid: string) => deps.db.collection(`churches/${cid}/swapRequests`);
@@ -379,6 +423,32 @@ export async function coverCandidates(deps: Deps, caller: Caller | null, data: u
   return { people: free.map((uid) => ({ uid, name: named.get(uid) ?? '' })).filter((p) => p.name) };
 }
 
+/** Everyone's 不能服事的日子 in [unavailable] (unavailable/{uid}), by uid. */
+const spansOf = (unavailable: FirebaseFirestore.QuerySnapshot) =>
+  Object.fromEntries(unavailable.docs.map((d) => [d.id, d.get('spans') as Spans | undefined ?? []]));
+
+/**
+ * 和別週交換 (#92): whom the caller may ask to swap their duty on `data`'s
+ * day with, as `{ people: [{ uid, name, dateKey }] }`: [swapPartners] of
+ * the service's days from tomorrow on. The app cannot read the others'
+ * 不能服事的日子 itself.
+ */
+export async function swapCandidates(deps: Deps, caller: Caller | null, data: unknown) {
+  const a = await asker(deps, caller, data);
+  if (Object.keys(a.input).some((k) => !['churchId', 'serviceId', 'dateKey', 'duty'].includes(k))) fail('invalid-argument', 'unknown');
+  const [days, members, unavailable] = await Promise.all([
+    deps.db.collection(`churches/${a.cid}/rosters`).where('type', '==', a.serviceId).where('dateKey', '>', a.today).get(),
+    deps.db.collection(`churches/${a.cid}/members`).get(),
+    deps.db.collection(`churches/${a.cid}/unavailable`).get(),
+  ]);
+  const accounts = new Set(members.docs.map((m) => m.id));
+  const mine = { type: a.serviceId, dateKey: a.dateKey, duties: a.roster.get('duties') };
+  const later = days.docs.filter((d) => !isEvent(d)).map((d) => ({ type: d.get('type'), dateKey: d.get('dateKey'), duties: d.get('duties') }));
+  return {
+    people: swapPartners([mine, ...later], a.serviceId, a.dateKey, a.duty, a.caller.uid, a.today, (uid) => accounts.has(uid), spansOf(unavailable)),
+  };
+}
+
 /**
  * 和別週交換 (#92): the caller's duty on `data`'s day, for `data.with`'s
  * on `data.withDateKey` of the same service, from tomorrow on. Asks that
@@ -392,29 +462,44 @@ export async function askSwap(deps: Deps & PushDeps, caller: Caller | null, data
       || Object.keys(a.input).some((k) => !['churchId', 'serviceId', 'dateKey', 'duty', 'with', 'withDateKey'].includes(k))) {
     fail('invalid-argument', 'unknown');
   }
-  const [other, them] = await Promise.all([
+  const [other, them, theirSpans, mySpans] = await Promise.all([
     rosterOf(deps, a.cid, `${withDateKey}_${a.serviceId}`).get(),
     deps.db.doc(`churches/${a.cid}/members/${to}`).get(),
+    deps.db.doc(`churches/${a.cid}/unavailable/${to}`).get(),
+    deps.db.doc(`churches/${a.cid}/unavailable/${a.caller.uid}`).get(),
   ]);
-  const ref = await a.create(swapFields(a.duty, a.caller.uid, a.roster.get('duties'), { to, withDateKey, id: other.id, duties: other.get('duties') }, them.exists));
+  const ref = await a.create(swapFields(
+    a.duty,
+    a.caller.uid,
+    { dateKey: a.dateKey, duties: a.roster.get('duties') },
+    { to, withDateKey, id: other.id, duties: other.get('duties') },
+    them.exists,
+    { from: mySpans.get('spans') as Spans | undefined, to: theirSpans.get('spans') as Spans | undefined },
+  ));
   await sendOrHold(deps, a.church, ref);
   return { id: ref.id };
 }
 
 /**
- * What 交換 keeps of [from]'s [duty] on the day of [list] for [other].to's
- * on [other]'s day: refused unless it holds ([stillHolds]), and for one of
- * the 同工 without an account ([member] false), who could never answer.
+ * What 交換 keeps of [from]'s [duty] on [mine] (its day and duties) for
+ * [other].to's on [other]'s day: refused unless it holds ([stillHolds]),
+ * for one of the 同工 without an account ([member] false), who could never
+ * answer, and by their 不能服事的日子 ([spans]) for one who cannot serve
+ * [mine]'s day (detail `away`), or when [from] cannot serve theirs
+ * ([swapPartners] lists neither).
  */
 export function swapFields(
   duty: string,
   from: string,
-  list: unknown,
+  mine: { dateKey: string; duties: unknown },
   other: { to: string; withDateKey: string; id: string; duties: unknown },
   member: boolean,
+  spans: { from?: Spans; to?: Spans } = {},
 ) {
-  if (!stillHolds('swap', duty, from, other.to, list, other.duties)) fail('failed-precondition', 'unknown');
+  if (!stillHolds('swap', duty, from, other.to, mine.duties, other.duties)) fail('failed-precondition', 'unknown');
   if (!member) fail('not-found', 'notFound');
+  if (away(spans.to, mine.dateKey)) fail('failed-precondition', 'unknown', 'away');
+  if (away(spans.from, other.withDateKey)) fail('failed-precondition', 'unknown');
   return { kind: 'swap', to: other.to, toName: nameOn(other.duties, duty, other.to), toDateKey: other.withDateKey, toRosterId: other.id };
 }
 

@@ -24,6 +24,7 @@ class MemoryChurchData extends _MemoryChurchBase
       NotifyPlanned(:final serviceType) => notifyPlanned(serviceType),
       AskCover(:final roster, :final duty, :final to) => askCover(roster, duty, to: to),
       CoverCandidates(:final roster, :final duty) => coverCandidates(roster, duty),
+      SwapCandidates(:final roster, :final duty) => swapCandidates(roster, duty),
       AskSwap(:final roster, :final duty, :final other, :final uid) => askSwap(roster, duty, other, uid),
       AnswerSwap(:final id, :final yes) => answerSwap(id, yes: yes),
       UndoSwap(:final id) => undoSwap(id),

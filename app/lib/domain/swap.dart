@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'day.dart';
 import 'models.dart';
+import 'staff_order.dart';
 
 /// 請人代: whoever on the list says 我來 takes it. 交換: one person, on
 /// another day, says 接受 and the two trade.
@@ -164,8 +165,10 @@ typedef SwapPartner = ({Roster day, String name, String uid});
 /// 和別週交換: whom [me], on [duty] of [roster], may ask to swap with: who
 /// is on it on the service's days after [today], soonest first, but on a
 /// day [me] is on it already, one on [roster] already, or one without an
-/// account ([noAccount]), who could never answer. Each could take it
-/// ([swapStillHolds]).
+/// account ([noAccount]), who could never answer. Nor, by their 不能服事的
+/// 日子 ([unavailable]), one who cannot serve [roster]'s day, which they
+/// would come to, nor a day [me] cannot serve, which [me] would go to.
+/// Each could take it ([swapStillHolds]).
 List<SwapPartner> swapPartners(
   Iterable<Roster> rosters,
   Roster roster,
@@ -173,18 +176,51 @@ List<SwapPartner> swapPartners(
   required String me,
   required Day today,
   Set<String> noAccount = const {},
+  Map<String, UnavailableDays> unavailable = const {},
 }) {
   final days = [
     for (final r in rosters)
-      if (!r.isEvent && r.type == roster.type && r.day.isAfter(today) && r.id != roster.id && !isOnDuty(r, duty, me)) r,
+      if (!r.isEvent &&
+          r.type == roster.type &&
+          r.day.isAfter(today) &&
+          r.id != roster.id &&
+          !isOnDuty(r, duty, me) &&
+          unavailable[me]?.on(r.day) == null)
+        r,
   ]..sort((a, b) => a.day.compareTo(b.day));
   return [
     for (final r in days)
       if (r.duties.where((d) => d.role == duty).firstOrNull case final d?)
         for (final name in d.people)
-          if (d.uids[name] case final uid? when uid != me && !noAccount.contains(uid) && !isOnDuty(roster, duty, uid))
+          if (d.uids[name] case final uid?
+              when uid != me &&
+                  !noAccount.contains(uid) &&
+                  !isOnDuty(roster, duty, uid) &&
+                  unavailable[uid]?.on(roster.day) == null)
             (day: r, name: name, uid: uid),
   ];
+}
+
+/// 找一位同工代's [people] for [duty] on [roster] as 選人 lists the duty's
+/// list (PickList): by its 同工排序 ([order]), those it does not rank after,
+/// by name; those on another duty of [roster] (同一場) last, in the same
+/// order.
+List<({String uid, String name})> coverOrder(
+  Iterable<({String uid, String name})> people,
+  Roster roster,
+  String duty,
+  StaffOrder order,
+) {
+  final ranking = order.rankingOf(duty);
+  final rank = {for (var i = ranking.length - 1; i >= 0; i--) ranking[i]: i};
+  int busy(String uid) => roster.dutiesOf(uid: uid).any((d) => d != duty) ? 1 : 0;
+  final keyed = [for (final p in people) (p: p, busy: busy(p.uid), rank: rank[p.name.trim()] ?? ranking.length)];
+  keyed.sort((a, b) {
+    if (a.busy != b.busy) return a.busy.compareTo(b.busy);
+    if (a.rank != b.rank) return a.rank.compareTo(b.rank);
+    return a.p.name.compareTo(b.p.name);
+  });
+  return [for (final k in keyed) k.p];
 }
 
 /// Whether [request] can still be taken: [from] is still on the duty of

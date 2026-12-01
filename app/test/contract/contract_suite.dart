@@ -1791,6 +1791,22 @@ void contractTests(Future<ContractWorld> Function() open) {
           );
       expect(days.firstWhere((x) => x.id == his.id).duties.single.people, ['李美玉']);
     });
+
+    test('和別週交換: whom it may ask; not one who cannot serve my day', () async {
+      final (g, mine, his) = await pianists();
+      await w.signIn(Grace.meiEmail);
+      final people = await g.church.swapCandidates(mine, '司琴');
+      expect([for (final p in people) (p.uid, p.name, p.day)], [(g.editor, '林同工', his.day)]);
+
+      await w.signIn(Grace.editorEmail);
+      await g.church.saveUnavailable(const UnavailableDays().add(mine.day, mine.day), since: null);
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.swapCandidates(mine, '司琴'), isEmpty);
+      await expectLater(
+        g.church.askSwap(mine, '司琴', his, g.editor),
+        fails(CloudErrorCode.unknown, reason: CloudReason.away),
+      );
+    });
   });
 
   group('申請加入 (#88)', () {

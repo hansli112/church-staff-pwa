@@ -10,9 +10,10 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show CoverCandidate, WarmUp;
+import '../../data/backend.dart' show CoverCandidate, SwapCandidate, WarmUp;
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/staff_order.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -169,12 +170,18 @@ Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, 
 }
 
 /// 找一位同工代: whom, among those [askCover] would ask (only the backend
-/// knows them: the list and who is away), then asked alone.
+/// knows them: the list and who is away), in the order 選人 lists them
+/// ([coverOrder]), then asked alone.
 Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   final l10n = L10n.of(context);
   List<CoverCandidate>? people;
   await _asking(context, ref, _askKey(roster, duty), () async {
-    people = await ref.churchData.coverCandidates(roster, duty);
+    final found = await ref.churchData.coverCandidates(roster, duty);
+    // Its 同工排序, read once unless already on hand; without it, by name.
+    final order =
+        ref.read(staffOrderProvider(roster.type)).value ??
+        await ref.churchData.staffOrder(roster.type).first.catchError((_) => StaffOrder());
+    people = coverOrder(found, roster, duty, order);
   });
   final found = people;
   if (found == null || !context.mounted) return;
@@ -203,21 +210,19 @@ Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String 
   });
 }
 
-/// 和別週交換: whom, among those on [duty] on the service's later days,
+/// 和別週交換: whom, among those on [duty] on the service's later days
+/// (only the backend knows who of them, or I, is away: [swapPartners]),
 /// then asked.
 Future<void> _askSwap(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   final l10n = L10n.of(context);
   final today = ref.read(todayProvider);
-  final me = ref.read(uidProvider)!;
-  final people = swapPartners(
-    ref.read(savedRostersProvider).value ?? const <Roster>[],
-    roster,
-    duty,
-    me: me,
-    today: today,
-    noAccount: ref.read(noAccountProvider),
-  );
-  final picked = await showAppSheet<SwapPartner>(
+  List<SwapCandidate>? found;
+  await _asking(context, ref, _askKey(roster, duty), () async {
+    found = await ref.churchData.swapCandidates(roster, duty);
+  });
+  final people = found;
+  if (people == null || !context.mounted) return;
+  final picked = await showAppSheet<SwapCandidate>(
     context,
     expand: people.length > 6,
     builder: (context) => SafeArea(
@@ -232,7 +237,7 @@ Future<void> _askSwap(BuildContext context, WidgetRef ref, Roster roster, String
                     for (final p in people)
                       ListRow(
                         title: p.name,
-                        value: dayLabel(l10n, p.day.day, today),
+                        value: dayLabel(l10n, p.day, today),
                         onTap: () => Navigator.pop(context, p),
                       ),
                   ],
@@ -243,7 +248,7 @@ Future<void> _askSwap(BuildContext context, WidgetRef ref, Roster roster, String
   );
   if (picked == null || !context.mounted) return;
   await _asking(context, ref, _askKey(roster, duty), () async {
-    await ref.churchData.askSwap(roster, duty, picked.day, picked.uid);
+    await ref.churchData.askSwap(roster, duty, Roster(type: roster.type, day: picked.day), picked.uid);
     ref.read(telemetryProvider).logEvent('swap_ask', {'kind': 'swap'});
     if (context.mounted) showToast(context, l10n.swapAskedSwap(picked.name));
   });

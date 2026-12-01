@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { answerSwap, askCover, askSwap, coverAsked, coverCandidates, sendSwapPushes, stillHolds, undoSwap, voidStaleSwaps, withdrawSwap } from '../src/swaps.js';
+import { answerSwap, askCover, askSwap, coverAsked, coverCandidates, sendSwapPushes, stillHolds, swapCandidates, swapPartners, undoSwap, voidStaleSwaps, withdrawSwap } from '../src/swaps.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow, type SentPush } from './support.js';
 
 /** The rows app/test/domain/swaps_test.dart runs too: both sides must agree. */
@@ -19,6 +19,16 @@ describe('coverAsked (testdata/swaps.json)', () => {
 describe('stillHolds (testdata/swaps.json)', () => {
   for (const r of rules.stillHolds) {
     test(r.why, () => assert.equal(stillHolds(r.kind, r.duty, r.from, r.to, r.duties, r.other), r.holds));
+  }
+});
+
+describe('swapPartners (testdata/swaps.json)', () => {
+  for (const r of rules.swapPartners) {
+    test(r.why, () => {
+      const days = r.rosters.map((d: { service: string; dateKey: string; duties: unknown }) => ({ type: d.service, dateKey: d.dateKey, duties: d.duties }));
+      const partners = swapPartners(days, r.service, r.dateKey, r.duty, r.me, r.today, (uid) => !r.noAccount.includes(uid), r.away);
+      assert.deepEqual(partners.map((p) => [p.dateKey, p.uid]), r.partners);
+    });
   }
 });
 
@@ -399,6 +409,28 @@ describe('找一位同工代 (askCover with to)', () => {
 });
 
 describe('和別週交換 (askSwap)', () => {
+  const partners = (uid = 'wang') => swapCandidates(deps, caller(uid), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' });
+
+  test('whom to pick: who is on it on later days, by day; only for my own duty', async () => {
+    await church();
+    await day('2026-11-29', [duty('司琴', ['李美玉'])]);
+    await day('2026-11-01', [duty('司琴', ['李美玉'])]);
+    assert.deepEqual(await partners(), { people: [{ uid: 'hao', name: '陳志豪', dateKey: '2026-11-22' }, { uid: 'mei', name: '李美玉', dateKey: '2026-11-29' }] });
+    await rejectsWith(partners('mei'), 'unknown');
+  });
+
+  test('not one who cannot serve my day, nor a day I cannot serve', async () => {
+    await church();
+    await day('2026-11-29', [duty('司琴', ['李美玉'])]);
+    await db.doc('churches/C1/unavailable/hao').set({ spans: [{ from: '2026-11-15', to: '2026-11-15', note: '' }] });
+    await db.doc('churches/C1/unavailable/wang').set({ spans: [{ from: '2026-11-29', to: '2026-11-29', note: '' }] });
+    assert.deepEqual(await partners(), { people: [] });
+    await assert.rejects(swap(), (e: { details?: { detail?: string } }) => e.details?.detail === 'away');
+    await rejectsWith(swap('wang', { with: 'mei', withDateKey: '2026-11-29' }), 'unknown');
+    assert.equal((await db.collection('churches/C1/swapRequests').get()).size, 0);
+    assert.deepEqual(said(), []);
+  });
+
   test('not with one of the 同工 without an account, who could never answer', async () => {
     await church();
     await day('2026-11-22', [{ role: '司琴', people: ['黃鎮台'], uids: { 黃鎮台: 'old-huang' } }]);
