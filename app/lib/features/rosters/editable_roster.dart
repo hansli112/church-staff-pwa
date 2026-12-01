@@ -37,6 +37,7 @@ class EditableRoster extends ConsumerWidget {
     this.whenEmpty,
     this.arranges = const Arranges.all(),
     this.onEditEvents,
+    this.onEditTheme,
     this.onAddDuty,
   });
 
@@ -55,6 +56,10 @@ class EditableRoster extends ConsumerWidget {
   /// Opens 特別活動 from the day's tags, or from 「＋ 特別活動」 where it
   /// has none; null for who may not change them.
   final VoidCallback? onEditEvents;
+
+  /// Opens the 每週主題's sheet from its line, or from 「＋ 主題」 beside
+  /// the tags where it has none; null for who may not change it.
+  final VoidCallback? onEditTheme;
 
   /// 新增服事項目, the list's last row; null for who may add none.
   final VoidCallback? onAddDuty;
@@ -76,40 +81,39 @@ class EditableRoster extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
             child: Text(title, style: AppText.title2),
           ),
-        // The 每週主題, the first line under the date; tapped, 特別活動.
+        // The 每週主題, the first line under the date; tapped, its sheet.
         if (shown.theme case final theme?)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.l, 2, Space.l, 0),
             child: Semantics(
-              button: onEditEvents != null,
-              hint: onEditEvents == null ? null : l10n.events,
+              button: onEditTheme != null,
+              hint: onEditTheme == null ? null : l10n.eventTheme,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: ready ? onEditEvents : null,
+                onTap: ready ? onEditTheme : null,
                 child: DayTheme(theme, style: AppText.body),
               ),
             ),
           ),
-        if (shown.tags.isNotEmpty || onEditEvents != null)
+        if (shown.tags.isNotEmpty || onEditEvents != null || (shown.theme == null && onEditTheme != null))
           Padding(
             // Space.s less at the sides, given back inside: the tags line
             // up with the title, the ink reaches a little past them.
             padding: const EdgeInsets.fromLTRB(Space.l - Space.s, Space.xs, Space.l - Space.s, 0),
-            // The tags open what they say; with none, 「＋ 特別活動」 does.
-            child: Semantics(
-              button: onEditEvents != null,
-              hint: onEditEvents == null || shown.tags.isEmpty ? null : l10n.events,
-              child: InkWell(
-                onTap: ready ? onEditEvents : null,
-                borderRadius: BorderRadius.circular(Radii.s),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: Space.minTap(Theme.of(context).platform)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
+            child: Wrap(
+              children: [
+                // With none yet, 「＋ 主題」 first, its own sheet.
+                if (shown.theme == null && onEditTheme != null)
+                  _UnderDate(onTap: ready ? onEditTheme : null, child: _AddTag(l10n.eventTheme)),
+                // The tags open what they say; with none, 「＋ 特別活動」 does.
+                if (shown.tags.isNotEmpty || onEditEvents != null)
+                  Semantics(
+                    button: onEditEvents != null,
+                    hint: onEditEvents == null || shown.tags.isEmpty ? null : l10n.events,
+                    child: _UnderDate(
+                      onTap: ready ? onEditEvents : null,
                       child: shown.tags.isEmpty
-                          ? const _AddEventTag()
+                          ? _AddTag(l10n.events)
                           : Wrap(
                               spacing: Space.xs,
                               runSpacing: Space.xs,
@@ -119,8 +123,7 @@ class EditableRoster extends ConsumerWidget {
                             ),
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
           ),
         ListSection(
@@ -153,9 +156,36 @@ class EditableRoster extends ConsumerWidget {
   }
 }
 
-/// Where a day has no 特別活動 yet: a grey tag to add one.
-class _AddEventTag extends StatelessWidget {
-  const _AddEventTag();
+/// What under the date opens a sheet: at least a tap high, its ink a
+/// little past what it shows.
+class _UnderDate extends StatelessWidget {
+  const _UnderDate({required this.onTap, required this.child});
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.s),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: Space.minTap(Theme.of(context).platform)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+          child: Align(widthFactor: 1, alignment: AlignmentDirectional.centerStart, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// A grey tag to add what [label] says: 「＋ 主題」 where a day has no
+/// 每週主題, 「＋ 特別活動」 where it has no 特別活動.
+class _AddTag extends StatelessWidget {
+  const _AddTag(this.label);
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +199,7 @@ class _AddEventTag extends StatelessWidget {
         children: [
           Icon(Symbols.add_rounded, size: 16, color: c.secondaryLabel),
           const SizedBox(width: 2),
-          Text(L10n.of(context).events, style: style),
+          Text(label, style: style),
         ],
       ),
     );

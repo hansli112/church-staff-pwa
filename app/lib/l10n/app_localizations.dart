@@ -1096,11 +1096,41 @@ abstract class L10n {
   /// **'灰'**
   String get colorNameGrey;
 
-  /// A day's 每週主題: first in the 特別活動 sheet's color row, a pill for one with no color, shown as plain words under the date
+  /// A day's 每週主題: 「＋ 主題」 beside 「＋ 特別活動」 under the date on the day's page, for one with none; shown as plain words under the date. Also the colour menu's choice in 匯入 for a 特別活動 with no colour
   ///
   /// In zh, this message translates to:
   /// **'主題'**
   String get eventTheme;
+
+  /// The 每週主題 sheet's title: the day (月日) and 主題
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}的主題'**
+  String themeOf(String date);
+
+  /// Greyed in the 每週主題 sheet's empty field
+  ///
+  /// In zh, this message translates to:
+  /// **'新年感恩、受難節…'**
+  String get themeHint;
+
+  /// No description provided for @deleteTheme.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除主題'**
+  String get deleteTheme;
+
+  /// No description provided for @themeUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新主題'**
+  String get themeUpdated;
+
+  /// No description provided for @themeDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已刪除主題'**
+  String get themeDeleted;
 
   /// No description provided for @name.
   ///

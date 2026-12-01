@@ -2081,6 +2081,77 @@ void main() {
     });
   });
 
+  testWidgets(
+    '390 wide, five Sundays, names of three: a theme of 9 or 10 set from the date fits its head, the names whole',
+    (
+      tester,
+    ) async {
+      final b = withDuties(['司會', '司琴', '招待', '音控', '投影']);
+      const themes = {
+        1: '新年新心：更新而變化',
+        15: '鹽和光：活出影響力',
+        22: '不要憂慮：天父看顧',
+        29: '主禱文：願你的國降臨',
+      };
+      for (final d in [1, 8, 15, 22, 29]) {
+        final day = Day(2026, 11, d);
+        b.rosters['grace']![Roster.idFor('sunday', day)] = Roster(
+          type: 'sunday',
+          day: day,
+          events: [
+            if (themes[d] case final t?) EventTag(name: t, color: null),
+            if (d == 22) const EventTag(name: '聖餐', color: 0),
+          ],
+          duties: const [
+            Duty(role: '司會', people: ['陳志豪'], uids: {'陳志豪': 'hao'}),
+            Duty(role: '招待', people: ['李美玉', '陳志豪'], uids: {'李美玉': 'mei', '陳志豪': 'hao'}),
+          ],
+        );
+      }
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+
+      Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
+      await tester.tap(head(8));
+      await settle(tester);
+      await tester.tap(find.text('主題'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), '新年感恩：數算主恩');
+      await tester.tap(find.text('完成').last);
+      await settle(tester);
+      expect(b.rosters['grace']![Roster.idFor('sunday', Day(2026, 11, 8))]!.events, const [
+        EventTag(name: '新年感恩：數算主恩', color: null),
+      ]);
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+
+      for (final d in [1, 8, 15, 22, 29]) {
+        final rect = tester.getRect(head(d));
+        expect(rect.right, lessThanOrEqualTo(390), reason: '11/$d on the screen');
+        final theme = find.descendant(of: head(d), matching: find.text(d == 8 ? '新年感恩：數算主恩' : themes[d]!));
+        expect(theme, findsOneWidget, reason: '11/$d');
+        expect(tester.getRect(theme).right, lessThanOrEqualTo(rect.right), reason: 'inside its head');
+        expect(tester.widget<Text>(theme).maxLines, d == 22 ? 1 : 2, reason: 'with 聖餐 one line, else two');
+      }
+      final heights = {
+        for (final d in [1, 8, 15, 22, 29]) tester.getRect(head(d)).height,
+      };
+      expect(heights, hasLength(1), reason: 'every head as tall');
+      for (final name in tester.renderObjectList<RenderParagraph>(find.text('陳志豪'))) {
+        expect(name.didExceedMaxLines, isFalse);
+        expect(
+          name.size.width,
+          greaterThanOrEqualTo(name.getMaxIntrinsicWidth(double.infinity) - 0.5),
+          reason: 'whole',
+        );
+      }
+    },
+  );
+
   testWidgets('a date opens its day', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);

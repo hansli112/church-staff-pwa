@@ -566,6 +566,23 @@ class L10nZh extends L10n {
   String get eventTheme => '主題';
 
   @override
+  String themeOf(String date) {
+    return '$date的主題';
+  }
+
+  @override
+  String get themeHint => '新年感恩、受難節…';
+
+  @override
+  String get deleteTheme => '刪除主題';
+
+  @override
+  String get themeUpdated => '已更新主題';
+
+  @override
+  String get themeDeleted => '已刪除主題';
+
+  @override
   String get name => '名字';
 
   @override
@@ -4691,6 +4708,23 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get eventTheme => '主题';
+
+  @override
+  String themeOf(String date) {
+    return '$date的主题';
+  }
+
+  @override
+  String get themeHint => '新年感恩、受难节…';
+
+  @override
+  String get deleteTheme => '删除主题';
+
+  @override
+  String get themeUpdated => '已更新主题';
+
+  @override
+  String get themeDeleted => '已删除主题';
 
   @override
   String get name => '名字';
