@@ -45,12 +45,6 @@ final _waitingForZoneProvider = Provider.autoDispose<int>((ref) {
   return members.where((m) => m.waitsForZone(services)).length;
 });
 
-/// Whether what the rows above my days come from has been read, so 首頁
-/// shows them together with my days. Each started listening only once my
-/// days were shown, so on every open 填不能服事的日子 and the like came a
-/// moment later and pushed my days down. Read from this phone's copy, so
-/// not long to wait; one that cannot be read does not hold up the page.
-/// Not what is fetched over the network each time (首頁連結's text, 認領).
 /// The events I serve at, by the rosters ahead, for 首頁's 活動: worked
 /// out when those change, not on every build of 首頁. Not
 /// servedAtProvider: watched by 首頁, it rebuilt during a church switch's
@@ -65,6 +59,12 @@ final _homeServedAtProvider = Provider.autoDispose<Set<String>>((ref) {
   };
 });
 
+/// Whether what the rows above my days come from has been read, so 首頁
+/// shows them together with my days. Each started listening only once my
+/// days were shown, so on every open 填不能服事的日子 and the like came a
+/// moment later and pushed my days down. Read from this phone's copy, so
+/// not long to wait; one that cannot be read does not hold up the page.
+/// Not what is fetched over the network each time (首頁連結's text, 認領).
 final _homeReadProvider = Provider.autoDispose<bool>((ref) {
   bool read(AsyncValue<Object?> v) => (v.hasValue || v.hasError) && !v.isReloading;
   final me = ref.watch(meProvider).value;
