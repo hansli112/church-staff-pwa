@@ -662,7 +662,9 @@ final appStageProvider = Provider<AppStage>((ref) {
   if (user.value!.mustVerify) return AppStage.unverified;
   final memberships = ref.watch(membershipsProvider);
   if (!memberships.hasValue) {
-    return memberships.hasError ? AppStage.noChurch : AppStage.loading;
+    if (memberships.hasError) return AppStage.noChurch;
+    ref.watch(churchWarmUpProvider);
+    return AppStage.loading;
   }
   // Just signed in, and holding the none from while signed out: the new
   // account's are still coming in. Welcome flashed on a first sign-in.

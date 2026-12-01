@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:martha/data/backend.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
@@ -82,4 +85,68 @@ void main() {
     expect(container.read(currentChurchIdProvider), 'hope');
     expect(ids, everyElement('hope'));
   });
+
+  group('while my memberships are still coming in', () {
+    Future<(ProviderContainer, StreamController<List<Membership>>)> opening(_Asked backend, String? picked) async {
+      final memberships = StreamController<List<Membership>>();
+      addTearDown(memberships.close);
+      final container = ProviderContainer(
+        overrides: [
+          ...await testOverrides(backend, savedPrefs: {'selected_church': ?picked}),
+          membershipsProvider.overrideWith((ref) => memberships.stream),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(appStageProvider, (_, _) {});
+      await pumpEventQueue();
+      return (container, memberships);
+    }
+
+    test('the church picked last on this phone is asked for already, then opens', () async {
+      final backend = _Asked();
+      seededChurch(into: backend);
+      final (container, memberships) = await opening(backend, 'grace');
+      expect(container.read(appStageProvider), AppStage.loading);
+      expect(backend.asked, contains('grace'));
+
+      memberships.add(await backend.memberships.watchMine(container.read(uidProvider)!).first);
+      await pumpEventQueue();
+      expect(container.read(currentChurchIdProvider), 'grace');
+      expect(container.read(appStageProvider), AppStage.ready);
+    });
+
+    test('one I have left is only asked for: the memberships pick the church', () async {
+      final backend = _Asked();
+      seededChurch(into: backend);
+      final (container, memberships) = await opening(backend, 'gone');
+      expect(backend.asked, contains('gone'));
+      expect(container.read(appStageProvider), AppStage.loading);
+
+      memberships.add(await backend.memberships.watchMine(container.read(uidProvider)!).first);
+      await pumpEventQueue();
+      expect(container.read(currentChurchIdProvider), 'grace');
+      expect(container.read(appStageProvider), AppStage.ready);
+    });
+
+    test('with none picked on this phone, nothing is asked for before them', () async {
+      final backend = _Asked();
+      seededChurch(into: backend);
+      final (container, _) = await opening(backend, null);
+      expect(container.read(appStageProvider), AppStage.loading);
+      expect(backend.asked, isEmpty);
+    });
+  });
+}
+
+/// Records which churches' data is asked for.
+class _Asked extends MemoryBackend {
+  _Asked() : super(clock: testClock);
+
+  final asked = <String>[];
+
+  @override
+  ChurchData church(String churchId) {
+    asked.add(churchId);
+    return super.church(churchId);
+  }
 }

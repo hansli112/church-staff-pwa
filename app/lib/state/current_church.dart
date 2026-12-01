@@ -44,6 +44,9 @@ final selectedChurchProvider = NotifierProvider<SelectedChurch, String?>(
 ///
 /// The church found that way stays for the account: closed later, it shows
 /// its closed page (with 復原), not the next church in its place.
+///
+/// While the memberships are still coming in, [churchWarmUpProvider]
+/// reads the church picked last ahead.
 final currentChurchIdProvider = Provider<String?>((ref) {
   final memberships = ref.watch(membershipsProvider).value;
   if (memberships == null || memberships.isEmpty) return null;
@@ -61,6 +64,26 @@ final currentChurchIdProvider = Provider<String?>((ref) {
       ..churchId = id;
   }
   return id;
+});
+
+/// While my memberships are still coming in (from the server, on a phone
+/// whose copy of them is gone), the church picked last on this phone, and
+/// my member doc in it, are asked for already, so they are on their way
+/// with the memberships instead of asked for after them. Only asked for:
+/// [currentChurchIdProvider] still picks by the memberships, so a church I
+/// have left is refused here and nothing shows it, and another account's
+/// pick is gone with sign-out ([SelectedChurch.forget]).
+final churchWarmUpProvider = Provider.autoDispose<void>((ref) {
+  final uid = ref.watch(uidProvider);
+  final id = ref.watch(selectedChurchProvider);
+  if (uid == null || id == null) return;
+  final church = ref.watch(backendProvider).church(id);
+  final reads = [church.church().listen(null, onError: (_) {}), church.member(uid).listen(null, onError: (_) {})];
+  ref.onDispose(() {
+    for (final read in reads) {
+      read.cancel();
+    }
+  });
 });
 
 /// The church [currentChurchIdProvider] found for an account that picked
