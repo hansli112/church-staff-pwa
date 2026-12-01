@@ -37,6 +37,7 @@ Roster withPeople(
   required StaffOrder order,
   Set<String> guestNames = const {},
   Map<String, String> groupIds = const {},
+  bool undecided = false,
 }) {
   final previous = roster.duties.where((d) => d.role == role).firstOrNull;
   final cleaned = <String>[];
@@ -57,6 +58,8 @@ Roster withPeople(
     groups: {
       for (final name in sorted) name: ?groupOf(name),
     },
+    // 先空著: 待定 on purpose, only while nobody is on it.
+    undecided: undecided && sorted.isEmpty,
   );
   final exists = roster.duties.any((d) => d.role == role);
   return roster.copyWith(

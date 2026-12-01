@@ -125,6 +125,7 @@ class RosterActions {
     List<String>? ranking,
     Map<String, String> newIds = const {},
     Map<String, String> groupIds = const {},
+    bool undecided = false,
     RosterVia via = RosterVia.app,
   }) {
     final order = orderOf(roster);
@@ -137,6 +138,7 @@ class RosterActions {
       order: afterOrder,
       guestNames: guestNames,
       groupIds: groupIds,
+      undecided: undecided,
     );
     if (ranking == null || order == afterOrder) return _dutyWrite(roster, next, role, via: via);
     if (roster.isEvent) throw StateError('Event rosters have no staff order');
@@ -161,12 +163,20 @@ class RosterActions {
 
   /// Per uid, what they already serve around [r]'s day (#90): the other
   /// days of its month, the church's last weeks too once read, and
-  /// elsewhere on the day.
-  Map<String, ServingAround> servingAroundOf(Roster r) => servingAround(
-    r,
-    [...?_ref.read(recentRostersProvider).value, ..._saved],
-    nameOf: (o) => o.forEvent?.title ?? _services.byId(o.type)?.name ?? o.type,
-  );
+  /// elsewhere on the day; and the weeks running before it they served at
+  /// its service (前 N 週都有服事), back as far as is read: [recentWeeks]
+  /// before today once those are, else from today.
+  Map<String, ServingAround> servingAroundOf(Roster r) {
+    final recent = _ref.read(recentRostersProvider).value;
+    final today = _ref.read(todayProvider);
+    return servingAround(
+      r,
+      [...?recent, ..._saved],
+      nameOf: (o) => o.forEvent?.title ?? _services.byId(o.type)?.name ?? o.type,
+      service: r.isEvent ? null : _services.byId(r.type),
+      since: recent == null ? today : today.addDays(-7 * recentWeeks),
+    );
+  }
 
   /// Reuses only already arranged, unbound names in this service and duty.
   /// Explicit staff order is respected; no order is learned from rosters.

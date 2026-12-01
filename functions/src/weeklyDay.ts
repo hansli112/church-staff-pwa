@@ -30,6 +30,8 @@ export interface WeeklyDuty {
   people: Person[];
   /** Someone on it when the month's picture was shared is not now. */
   changed?: true;
+  /** 待定 on purpose (先空著): nobody on it, and none is looked for. */
+  undecided?: true;
 }
 
 export interface WeeklyServiceDay {
@@ -84,6 +86,7 @@ export function weeklyDay({
         duty: role,
         people: people.map((name): Person => ({ name, uid: !groups[name] && members.has(uids[name]) ? uids[name] : null })),
         ...(picture && changedSince(picture, day, role, now) ? { changed: true as const } : {}),
+        ...(duty?.undecided === true && people.length === 0 ? { undecided: true as const } : {}),
       };
     }),
   };
@@ -100,7 +103,8 @@ function noServiceOf(roster: Data): { noService: boolean; noServiceReason?: stri
 
 /**
  * A day's duties in order: the service's [listed] 服事項目, each whether on
- * the roster or not (n8n prints one with nobody as 待定), then those on
+ * the roster or not (n8n prints one with nobody as 待定, marked
+ * [WeeklyDuty.undecided] when left so on purpose), then those on
  * the roster ([onRoster]) no longer the service's, while someone is on one,
  * as saved. Each with the roster's duty of it, the first, if it has one.
  */

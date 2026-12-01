@@ -3409,6 +3409,21 @@ class L10nZh extends L10n {
   }
 
   @override
+  String pickerWeeksRunning(int count) {
+    return '前 $count 週都有服事';
+  }
+
+  @override
+  String pickerNotFilled(String names) {
+    return '$names還沒填不能服事的日子';
+  }
+
+  @override
+  String planEmptyCells(int count) {
+    return '$count 格空著';
+  }
+
+  @override
   String pickerSameDay(String what) {
     return '同一天：$what';
   }
@@ -7449,6 +7464,21 @@ class L10nZhHans extends L10nZh {
   @override
   String pickerMonthCount(int count) {
     return '这个月另有 $count 次事奉';
+  }
+
+  @override
+  String pickerWeeksRunning(int count) {
+    return '前 $count 周都有事奉';
+  }
+
+  @override
+  String pickerNotFilled(String names) {
+    return '$names还没填不能事奉的日子';
+  }
+
+  @override
+  String planEmptyCells(int count) {
+    return '$count 格空着';
   }
 
   @override

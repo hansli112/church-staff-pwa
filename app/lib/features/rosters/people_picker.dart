@@ -21,6 +21,7 @@ class PickerResult extends DutyPick {
     this.removeDuty = false,
     this.swapDay = false,
     this.removeFutureGuest,
+    super.undecided,
   });
 
   /// A name arranged this once, to take off the days ahead too
@@ -53,10 +54,15 @@ class PickerResult extends DutyPick {
 /// closing it any other way after a change, asks to discard it
 /// ([UnsavedChanges]).
 class PeoplePicker extends StatefulWidget {
-  const PeoplePicker({super.key, required this.list});
+  const PeoplePicker({super.key, required this.list, this.onNotFilled});
 
   /// Who is listed and what picking there changes: one per opening.
   final PickList list;
+
+  /// Opens 不能服事的日子 over the picker, from the last line naming those
+  /// on the list who have not filled theirs in ([PickList.notFilled]);
+  /// null, that line is not shown.
+  final Future<void> Function()? onNotFilled;
 
   @override
   State<PeoplePicker> createState() => _PeoplePickerState();
@@ -134,8 +140,18 @@ class _PeoplePickerState extends State<PeoplePicker> {
   Widget _rows(L10n l10n, AppColors c) {
     final rows = _list.rows;
     final initial = _list.initial;
+    final notFilled = widget.onNotFilled == null ? const <String>[] : _list.notFilled;
     final entries = <(String, Widget Function(int index))>[
       for (final r in rows) (r.key, (i) => _row(r, i, l10n, c)),
+      // 還沒填不能服事的日子: one grey line for them all, under the names.
+      if (notFilled.isNotEmpty)
+        (
+          'not-filled',
+          (_) => _NotFilled(
+            text: l10n.pickerNotFilled(notFilled.join(l10n.listSeparator)),
+            onTap: widget.onNotFilled!,
+          ),
+        ),
       if (_list.offersSwap || _list.offersLeaveEmpty || _list.offersRemove)
         ('gap', (_) => const SizedBox(height: Space.l)),
       if (_list.offersSwap)
@@ -155,9 +171,10 @@ class _PeoplePickerState extends State<PeoplePicker> {
             leading: const Icon(Symbols.person_off_rounded),
             // Done at once: nothing further to open.
             chevron: false,
+            // 待定 on purpose: no longer an empty cell to fill.
             onTap: () => Navigator.pop(
               context,
-              PickerResult(people: const [], ranking: _list.ranking, takeOffList: _list.takeOffList),
+              PickerResult(people: const [], ranking: _list.ranking, takeOffList: _list.takeOffList, undecided: true),
             ),
           ),
         ),
@@ -220,6 +237,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
             span.note.isEmpty ? l10n.pickerUnavailable : l10n.pickerUnavailableBecause(span.note),
           if (n.sameService.isNotEmpty) l10n.pickerSameService(n.sameService.join(l10n.listSeparator)),
           if (n.inMonth > 0) l10n.pickerMonthCount(n.inMonth),
+          if (n.weeksRunning > 0) l10n.pickerWeeksRunning(n.weeksRunning),
           for (final o in n.sameDay) l10n.pickerSameDay('${o.name} ${o.duties.join(l10n.listSeparator)}'),
         ].join(' · ');
 
@@ -277,6 +295,41 @@ class _PeoplePickerState extends State<PeoplePicker> {
       semanticLabel: l10n.pickerTakeOff(r.name),
       onAction: () => setState(() => _list.unlist(r.name)),
       child: row,
+    );
+  }
+}
+
+/// The last line of the names, grey: who on the duty's list has not filled
+/// in their 不能服事的日子; tapped, they are all there to see.
+class _NotFilled extends StatelessWidget {
+  const _NotFilled({required this.text, required this.onTap});
+
+  final String text;
+  final Future<void> Function() onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Material(
+      color: c.surfaceRaised,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: Space.minTap(Theme.of(context).platform)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(text, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+                ),
+                const SizedBox(width: Space.xs),
+                Icon(Symbols.chevron_right_rounded, size: 18, color: c.tertiaryLabel),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

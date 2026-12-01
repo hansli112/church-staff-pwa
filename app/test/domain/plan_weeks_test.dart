@@ -20,6 +20,26 @@ void main() {
       expect(planDuties(sunday, days, const Arranges.only({'司琴', '敬拜'})), ['司琴', '敬拜']);
     });
 
+    test(
+      '空格: the cells I arrange from today on with nobody, by day then column; 待定, 沒有聚會, a duty off the day are none',
+      () {
+        const mei = ['李美玉'];
+        final days = [
+          day(12, 6, const [Duty(role: '司琴'), Duty(role: '招待')]),
+          day(12, 13, const [Duty(role: '司琴', people: mei), Duty(role: '招待'), Duty(role: '司會')]),
+          day(12, 20, const [Duty(role: '司琴', undecided: true), Duty(role: '招待', people: mei)]),
+          day(12, 27, const [Duty(role: '司琴')]).copyWith(noService: true),
+        ];
+        List<String> gaps(Arranges a) => [
+          for (final g in emptyCells(days, ['司會', '司琴', '招待'], a, today: Day(2026, 12, 10)))
+            '${g.day.day.day} ${g.role}',
+        ];
+        expect(gaps(const Arranges.all()), ['13 司會', '13 招待']);
+        expect(gaps(const Arranges.only({'司琴'})), isEmpty);
+        expect(monthArranged([days[2]], const Arranges.all()), isTrue, reason: '待定 is arranged');
+      },
+    );
+
     test('a month is 已排好 when every duty I arrange on each of its days has someone', () {
       const mei = ['李美玉'];
       final full = [
@@ -288,6 +308,46 @@ void main() {
         nameOf: (_) => '主日崇拜',
       );
       expect(around, isEmpty);
+    });
+
+    test('前 N 週都有服事: weeks running before the day at its service, 沒有聚會 passed over, back to the days read', () {
+      final piano = [on('司琴', '美玉', 'mei')];
+      final here = day(12, 20, const []);
+      final around = servingAround(
+        here,
+        [
+          day(12, 13, [on('招待', '美玉', 'mei'), on('司琴', '志豪', 'hao')]),
+          day(12, 6, piano).copyWith(noService: true, duties: const []),
+          day(11, 29, piano),
+          day(11, 22, [...piano, on('招待', '志豪', 'hao')]),
+          day(11, 15, piano),
+          // Not that service: no week of it.
+          day(11, 14, [on('司會', '志豪', 'hao')], type: 'youth'),
+          day(11, 8, piano),
+          // 11/1 nobody saved: nobody served.
+          day(10, 25, piano),
+          // After the day: not before it.
+          day(12, 27, [on('司琴', '志豪', 'hao')]),
+        ],
+        nameOf: (_) => '主日崇拜',
+        service: sunday,
+        since: Day(2026, 10, 1),
+      );
+      expect(around['mei']!.weeksRunning, 5, reason: '12/13 to 11/8, 12/6 passed over; 11/1 none');
+      expect(around['hao']!.weeksRunning, 1, reason: 'not on 11/29');
+      final read = servingAround(
+        here,
+        [day(12, 13, piano), day(12, 6, piano)],
+        nameOf: (_) => '',
+        service: sunday,
+        since: Day(2026, 12, 1),
+      );
+      expect(read['mei']!.weeksRunning, 2, reason: 'no further back than read');
+      expect(
+        servingAround(here, [day(12, 13, piano)], nameOf: (_) => '')['mei']!.weeksRunning,
+        0,
+        reason: 'no service given',
+      );
     });
   });
 }

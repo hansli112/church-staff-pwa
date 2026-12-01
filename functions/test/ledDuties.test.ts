@@ -44,6 +44,27 @@ test("a duty's 負責人 arranges the duties they lead, and only those", async (
   assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), after.duties);
 });
 
+test('待定 (先空著) on a duty they lead is kept; on one they do not, changing it is refused', async () => {
+  await church();
+  const before = day([duty('司會'), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  const after = day([duty('司會'), { ...duty('司琴'), undecided: true }]);
+  await editLedDuties(deps, caller('lead'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: after }, via: 'app' });
+  assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), after.duties);
+  await rejectsWith(
+    editLedDuties(deps, caller('lead'), {
+      churchId: 'C1', before: { [ID]: before }, after: { [ID]: after }, via: 'app',
+    }),
+    'conflict',
+  );
+  await rejectsWith(
+    editLedDuties(deps, caller('lead'), {
+      churchId: 'C1', before: { [ID]: after }, after: { [ID]: day([{ ...duty('司會'), undecided: true }, after.duties[1]]) }, via: 'app',
+    }),
+    'permissionDenied',
+  );
+});
+
 test('a day changed meanwhile is refused with conflict, not overwritten', async () => {
   await church();
   const shown = day([duty('司琴')]);

@@ -3414,6 +3414,21 @@ class L10nJa extends L10n {
   }
 
   @override
+  String pickerWeeksRunning(int count) {
+    return '前の$count週ずっと奉仕';
+  }
+
+  @override
+  String pickerNotFilled(String names) {
+    return '$namesは奉仕できない日をまだ入力していません';
+  }
+
+  @override
+  String planEmptyCells(int count) {
+    return '空き$count件';
+  }
+
+  @override
   String pickerSameDay(String what) {
     return '同じ日：$what';
   }

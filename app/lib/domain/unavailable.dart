@@ -197,6 +197,20 @@ unavailableOverview(
   return (off: off, unsent: unsent, free: free);
 }
 
+/// Of [people] ([pickableFor]), by uid, who has not filled in their
+/// 不能服事的日子 for [month] (its first day): as [unavailableOverview]'s
+/// 還沒填, no day from [today] on, but not sent through [month] itself.
+Set<String> notFilledFor(
+  Iterable<Member> people,
+  Map<String, UnavailableDays> everyone,
+  Map<String, Day> through, {
+  required Day month,
+  required Day today,
+}) => {
+  for (final m in people)
+    if ((everyone[m.uid]?.since(today).isEmpty ?? true) && !filledThrough(through[m.uid], month)) m.uid,
+};
+
 /// Sent through [through] (送出 or 都可以服事, the first of the last month
 /// sent) fills the months up to [to]: none of them after it
 /// (testdata/church_rules.json, filledThrough).

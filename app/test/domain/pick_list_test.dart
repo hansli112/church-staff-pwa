@@ -54,6 +54,8 @@ PickList pickList({
   List<String> guestSuggestions = const [],
   bool onePerson = false,
   bool canSwapDay = false,
+  Set<String> undecidedWords = const {},
+  Set<String> notFilled = const {},
 }) => PickList(
   roster: roster ?? day([duty]),
   duty: duty,
@@ -66,6 +68,8 @@ PickList pickList({
   guestSuggestions: guestSuggestions,
   onePerson: onePerson,
   canSwapDay: canSwapDay,
+  undecidedWords: undecidedWords,
+  notFilled: notFilled,
 );
 
 /// The rows as text: a header as `# section`, a name as its name, ticked
@@ -329,6 +333,32 @@ void main() {
     });
   });
 
+  group('排太多', () {
+    test('前 N 週都有服事 from 4 weeks running; fewer, nothing', () {
+      final list = pickList(
+        around: const {
+          'hao': ServingAround(weeksRunning: 6),
+          'an': ServingAround(weeksRunning: 3),
+        },
+      );
+      expect(list.notesOf('小豪')!.weeksRunning, 6);
+      expect(list.notesOf('安安'), isNull);
+    });
+  });
+
+  group('還沒填不能服事的日子', () {
+    test('those on the duty\'s list who have not, in its order; nobody else; not while searching', () {
+      final list = pickList(
+        order: StaffOrder().withRanking('司琴', ['雨晴', '美玉', '小豪', '安安']),
+        notFilled: const {'mei', 'yu', 'lin'},
+      );
+      expect(list.notFilled, ['雨晴', '美玉'], reason: '林恩 is not on the list');
+      list.query = '美';
+      expect(list.notFilled, isEmpty);
+      expect(pickList().notFilled, isEmpty);
+    });
+  });
+
   group('a duty of one', () {
     test('a tap puts them there in place of whoever was, and is done', () {
       final list = pickList(
@@ -350,7 +380,7 @@ void main() {
   });
 
   group('at the end', () {
-    test('和別週交換 before anything is picked; 先空著 with someone on it; not while searching', () {
+    test('和別週交換 before anything is picked, not while searching; 先空著 searching too', () {
       final list = pickList(
         duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
         canSwapDay: true,
@@ -359,14 +389,36 @@ void main() {
       list.tap(row(list, '小豪'));
       expect(list.offersSwap, isFalse);
       list.query = '美';
-      expect((list.offersLeaveEmpty, list.offersRemove), (false, false));
+      expect((list.offersLeaveEmpty, list.offersRemove), (true, false), reason: '先空著 stays while searching');
     });
 
     test('a duty off the day: 先空著 puts it back, nothing to remove or swap', () {
       final list = pickList(roster: day(const []), canSwapDay: true);
       expect(list.offDay, isTrue);
       expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (false, true, false));
-      expect(pickList().offersLeaveEmpty, isFalse, reason: 'nobody on it');
+    });
+
+    test('an empty cell offers 先空著, to mark it 待定; one 待定 already does not', () {
+      expect(pickList().offersLeaveEmpty, isTrue);
+      final held = pickList(duty: const Duty(role: '司琴', undecided: true));
+      expect(held.offersLeaveEmpty, isFalse);
+      held.query = '美';
+      expect(held.offersLeaveEmpty, isFalse);
+      held.query = '';
+      held.pickSeveral();
+      held.tap(row(held, '小豪'));
+      expect(held.offersLeaveEmpty, isTrue, reason: 'someone picked: 先空著 takes them off again');
+    });
+
+    test('「待定」 typed is no name to arrange: 先空著 is there instead', () {
+      final list = pickList(undecidedWords: const {'待定', 'TBD'});
+      for (final typed in ['待定', ' tbd ']) {
+        list.query = typed;
+        expect(shown(list).where((r) => r.startsWith('+')), isEmpty, reason: typed);
+        expect(list.offersLeaveEmpty, isTrue);
+        expect(list.useTyped(), isFalse);
+        expect(list.people, isEmpty);
+      }
     });
   });
 }

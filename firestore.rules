@@ -454,6 +454,9 @@ service cloud.firestore {
       }
 
       match /rosters/{rosterId} {
+        // Each duty's own fields (people, uids, groups, undecided for 待定)
+        // are past what rules can read in a list: editLedDuties checks a
+        // duty 負責人's, and whoever writes here may write any duty.
         allow read: if isMember(cid);
 
         // A service's day. Editors must hold both the old and new service's

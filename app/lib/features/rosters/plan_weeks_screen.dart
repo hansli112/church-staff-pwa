@@ -943,7 +943,22 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _monthBar(l10n, months, at, earlier),
+            _monthBar(
+              l10n,
+              months,
+              at,
+              earlier,
+              // 空格: only where I arrange; 表格 has none.
+              gaps: view || at == null
+                  ? const []
+                  : emptyCells(
+                      daysOf(at),
+                      planMonthDuties(service, daysOf(at), arranges, today: today),
+                      arranges,
+                      today: today,
+                    ),
+              swapDays: swapDays,
+            ),
             Expanded(
               child: at == null
                   ? _monthTable(context, null, const [], const [], ahead, swapDays)
@@ -1185,12 +1200,27 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         final lift = _lift;
         return lift?.to?.id == day.id && lift?.role == role || _flash.contains(_cellId(day, role));
       },
-      onTap: (duty) => pickPeople(context, ref, day, duty, via: RosterVia.plan, swapDays: swapDays),
+      onTap: (duty) => _pick(day, duty, swapDays),
       onLift: (cell, d) => _liftStart(page, cell, day, role, d),
       alone: alone,
       onSwap: swapDays.any((d) => canSwapDuty(role, day, d))
           ? (duty) => pickDayToSwap(context, ref, day, duty, swapDays, via: RosterVia.plan)
           : null,
+    );
+  }
+
+  /// The picker for [duty] on [day], as a cell's tap opens it: its last
+  /// line opens 不能服事的日子 over it.
+  Future<void> _pick(Roster day, Duty duty, List<Roster> swapDays) {
+    final type = _type;
+    return pickPeople(
+      context,
+      ref,
+      day,
+      duty,
+      via: RosterVia.plan,
+      swapDays: swapDays,
+      showUnavailable: () => _showUnavailable(type, ref.read(todayProvider).firstOfMonth),
     );
   }
 
@@ -1386,17 +1416,35 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// ‹ 2026年12月 ›, as 分享成圖片 has it: the months with days of [months],
   /// [at] shown; before the first, [earlier], the month gone by before
   /// them with a roster; nothing after the last.
-  Widget _monthBar(L10n l10n, List<Day> months, Day? shown, Day? earlier) => ValueListenableBuilder(
+  /// Under the month's name, [gaps] (空格) of [shown]: 「N 格空著 ›」, the
+  /// first one's picker a tap away; none while it turns, or with none.
+  Widget _monthBar(
+    L10n l10n,
+    List<Day> months,
+    Day? shown,
+    Day? earlier, {
+    List<({Roster day, String role})> gaps = const [],
+    List<Roster> swapDays = const [],
+  }) => ValueListenableBuilder(
     valueListenable: _turningTo,
     builder: (context, turningTo, _) {
       final at = turningTo ?? shown;
       final prev = at == null ? null : planMonthBack(months, at, earlier: earlier);
       final next = at == null ? null : planMonthStep(months, at, 1);
-      return _monthRow(l10n, at, prev, next);
+      final still = (turningTo == null || turningTo == shown) && _going == null;
+      return _monthRow(l10n, at, prev, next, gaps: still ? gaps : const [], swapDays: swapDays);
     },
   );
 
-  Widget _monthRow(L10n l10n, Day? at, Day? prev, Day? next) {
+  Widget _monthRow(
+    L10n l10n,
+    Day? at,
+    Day? prev,
+    Day? next, {
+    List<({Roster day, String role})> gaps = const [],
+    List<Roster> swapDays = const [],
+  }) {
+    final c = AppColors.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -1408,14 +1456,47 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         Flexible(
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 160),
-            child: Text(
-              switch (_going ?? at) {
-                null => '',
-                final month => DateFormat.yMMMM().format(month.midnight),
-              },
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              style: AppText.headline,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  switch (_going ?? at) {
+                    null => '',
+                    final month => DateFormat.yMMMM().format(month.midnight),
+                  },
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: AppText.headline,
+                ),
+                if (gaps.isNotEmpty)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(Radii.s),
+                    onTap: () {
+                      final first = gaps.first;
+                      unawaited(_pick(first.day, first.day.duties.firstWhere((d) => d.role == first.role), swapDays));
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 28),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.s),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                l10n.planEmptyCells(gaps.length),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.footnote.copyWith(color: c.secondaryLabel),
+                              ),
+                            ),
+                            Icon(Symbols.chevron_right_rounded, size: 16, color: c.tertiaryLabel),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -2017,6 +2098,9 @@ class _DutyCell extends StatelessWidget {
           ),
           child: duty == null
               ? Text('—', style: AppText.subheadline.copyWith(color: c.tertiaryLabel))
+              // 先空著: 待定 on purpose, no open place to fill.
+              : people.isEmpty && duty.undecided
+              ? Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel))
               : people.isEmpty
               ? _EmptySlot(wide: alone)
               : _People(this.people, keyOf: people.length > 1 ? nameKey : null),

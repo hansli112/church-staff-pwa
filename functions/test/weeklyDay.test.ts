@@ -60,4 +60,25 @@ describe('weeklyDay', () => {
       }],
     });
   });
+
+  test('待定 (先空著) is sent as nobody, marked undecided; a duty with people, or empty and not marked, is not', () => {
+    const sent = weeklyDay({
+      service: { id: 'sunday', name: '主日崇拜', duties: ['司琴', '司會', '招待'] },
+      day: '2026-11-29',
+      roster: {
+        duties: [
+          { role: '司琴', people: [], uids: {}, undecided: true },
+          { role: '司會', people: ['路人'], uids: {}, undecided: true },
+          { role: '招待', people: [], uids: {} },
+        ],
+      },
+      shared: undefined,
+      members: new Set(),
+    });
+    assert.deepEqual(sent.duties, [
+      { duty: '司琴', people: [], undecided: true },
+      { duty: '司會', people: [{ name: '路人', uid: null }] },
+      { duty: '招待', people: [] },
+    ]);
+  });
 });

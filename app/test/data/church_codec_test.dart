@@ -34,6 +34,34 @@ void main() {
     );
   });
 
+  test('待定 (先空著) goes and comes back on its duty; a duty with people, or one not marked, writes none', () {
+    final day = Roster(
+      type: 'sunday',
+      day: Day(2026, 12, 27),
+      duties: const [
+        Duty(role: '司琴', undecided: true),
+        Duty(role: '招待'),
+      ],
+    );
+    final json = rosterToJson(day);
+    final duties = (json['duties'] as List).cast<Map<String, Object?>>();
+    expect(duties[0]['undecided'], isTrue);
+    expect(duties[1].containsKey('undecided'), isFalse);
+    expect(rosterFromJson(json), day);
+    final named = rosterFromJson({
+      'type': 'sunday',
+      'dateKey': '2026-12-27',
+      'duties': [
+        {
+          'role': '司琴',
+          'people': ['美玉'],
+          'undecided': true,
+        },
+      ],
+    })!;
+    expect(named.duties.single.undecided, isFalse, reason: 'someone is on it');
+  });
+
   test(
     "an open church with a logo keeps room for it before its URL is looked up; a closed one's is never looked up",
     () {
