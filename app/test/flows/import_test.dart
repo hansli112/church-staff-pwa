@@ -594,7 +594,7 @@ void main() {
     await tester.tap(find.text('聖餐').first);
     await settle(tester);
     await tester.enterText(find.byType(TextField), '浸禮');
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byType(DropdownButtonFormField<int?>));
     await settle(tester);
     await tapText(tester, '紫');
     expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard went for the colours, and stays away');

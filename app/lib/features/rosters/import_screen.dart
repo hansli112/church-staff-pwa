@@ -197,6 +197,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<_ImportEdit?> _edit({
     required String title,
     required List<_ImportField> fields,
+    bool colors = false,
     int? color,
     bool removable = false,
   }) async {
@@ -204,7 +205,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final result = await _during(
       () => showAppSheet<_ImportEdit>(
         context,
-        builder: (_) => _ImportEditor(title: title, fields: fields, color: color, removable: removable),
+        builder: (_) => _ImportEditor(title: title, fields: fields, colors: colors, color: color, removable: removable),
       ),
     );
     return mounted && _sameDraft(key) && _ready ? result : null;
@@ -280,16 +281,22 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (event is! Map) return _editJson();
     final color = event['color'];
     final result = await _edit(
+      colors: true,
       title: eventIndex == null ? L10n.of(context).importAddEventAction : L10n.of(context).importEditEvent,
       fields: [_ImportField(L10n.of(context).eventName, event['name'] is String ? event['name'] as String : '')],
-      color: color is int && color >= 0 && color < EventColors.count ? color : 0,
+      // None on one there: the day's 每週主題.
+      color: color is int && color >= 0 && color < EventColors.count
+          ? color
+          : color == null && eventIndex != null
+          ? null
+          : 0,
       removable: eventIndex != null,
     );
     if (result == null) return;
     if (result.remove) {
       _session.removeEvent(index, eventIndex!);
     } else {
-      _session.putEvent(index, eventIndex, name: result.values.single, color: result.color ?? 0);
+      _session.putEvent(index, eventIndex, name: result.values.single, color: result.color);
     }
   }
 
@@ -588,13 +595,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               // Only ever what is wrong with it.
               subtitle: wrong('event/${i + 1}'),
               subtitleAlert: true,
-              leading:
-                  event is Map &&
-                      event['color'] is int &&
-                      (event['color'] as int) >= 0 &&
-                      (event['color'] as int) < EventColors.count
-                  ? Tag.event(context, ' ', event['color'] as int)
-                  : null,
+              leading: switch (event is Map ? event['color'] : false) {
+                final int color when color >= 0 && color < EventColors.count => Tag.event(context, ' ', color),
+                // A 每週主題.
+                null => Tag.event(context, ' ', null),
+                _ => null,
+              },
               onTap: enabled ? () => _editEvent(index, row, i) : null,
             ),
         ListRow(
@@ -607,6 +613,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   List<Widget> _diffRows(ImportChange change, L10n l10n) {
+    // A 特別活動 with none is a 每週主題.
+    String colorName(int? color) => color == null ? l10n.eventTheme : eventColorName(l10n, color);
     final before = change.before;
     final after = change.after;
     final rows = <Widget>[];
@@ -652,8 +660,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ListRow(
           title: old == null ? l10n.importAddEvent(event.name) : l10n.importChangeEvent(event.name),
           subtitle: old == null
-              ? eventColorName(l10n, event.color)
-              : l10n.importChangedColor(eventColorName(l10n, old.color), eventColorName(l10n, event.color)),
+              ? colorName(event.color)
+              : l10n.importChangedColor(colorName(old.color), colorName(event.color)),
         ),
       );
     }
@@ -794,9 +802,18 @@ class _ImportEdit {
 }
 
 class _ImportEditor extends StatefulWidget {
-  const _ImportEditor({required this.title, required this.fields, this.color, this.removable = false});
+  const _ImportEditor({
+    required this.title,
+    required this.fields,
+    this.colors = false,
+    this.color,
+    this.removable = false,
+  });
   final String title;
   final List<_ImportField> fields;
+
+  /// A 特別活動's: its colour, or 主題 (none), picked under its name.
+  final bool colors;
   final int? color;
   final bool removable;
 
@@ -868,15 +885,16 @@ class _ImportEditorState extends State<_ImportEditor> {
                                 : null,
                           ),
                         ),
-                      if (_color != null)
+                      if (widget.colors)
                         Padding(
                           padding: const EdgeInsets.only(bottom: Space.m),
-                          child: DropdownButtonFormField<int>(
+                          child: DropdownButtonFormField<int?>(
                             // The keyboard goes, not left over the colours.
                             onTap: () => FocusScope.of(context).unfocus(),
                             initialValue: _color,
                             decoration: InputDecoration(labelText: l10n.importColor),
                             items: [
+                              DropdownMenuItem(value: null, child: Text(l10n.eventTheme)),
                               for (var i = 0; i < EventColors.count; i++)
                                 DropdownMenuItem(value: i, child: Text(eventColorName(l10n, i))),
                             ],

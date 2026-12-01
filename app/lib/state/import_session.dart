@@ -242,10 +242,10 @@ class ImportSession extends Notifier<ImportDraft> {
   void removeDuty(int index, int at) => _change(index, (row) => row['duties'] = _list(row, 'duties')..removeAt(at));
 
   /// 特別活動 [at] of row [index] (null: a new one, last) is [name] in
-  /// [color].
-  void putEvent(int index, int? at, {required String name, required int color}) => _change(index, (row) {
+  /// [color]; none, the day's 每週主題.
+  void putEvent(int index, int? at, {required String name, required int? color}) => _change(index, (row) {
     final events = _list(row, 'events');
-    _put(events, at, {'name': name.trim(), 'color': color});
+    _put(events, at, {'name': name.trim(), 'color': ?color});
     row['events'] = events;
   });
 

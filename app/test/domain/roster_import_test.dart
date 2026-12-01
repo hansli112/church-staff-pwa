@@ -98,7 +98,7 @@ void main() {
       {'name': '聖餐', 'color': 0.0},
       {'name': '聖餐', 'color': -1},
       {'name': '聖餐', 'color': 6},
-      {'name': '聖餐'},
+      // None is a 每週主題 now: see export_test.
       {'name': '聖餐', 'color': 0, 'argb': 1},
     ]) {
       final p = plan([
