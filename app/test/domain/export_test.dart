@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/export.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/roster_import.dart';
 import 'package:martha/domain/staff_order.dart';
 
 void main() {
@@ -331,5 +332,47 @@ void main() {
       exportFileName(const Church(id: 'g', name: '恩典堂', timeZone: ChurchTimeZone.losAngeles), at),
       'martha-恩典堂-2026-10-03.zip',
     );
+  });
+
+  test('a 每週主題 goes out with no colour and comes back in from it the same: colourless, first', () {
+    final rosters = [
+      Roster(
+        type: 'sunday',
+        day: Day(2026, 10, 4),
+        duties: const [
+          Duty(role: '司琴', people: ['李美玉']),
+        ],
+        events: const [
+          EventTag(name: '聖餐', color: 0),
+          EventTag(name: '恩典夠用', color: null),
+        ],
+      ),
+    ];
+    final j = jsonDecode(jsonEncode(exportJson(snapshot(rosters: rosters), at))) as Map<String, dynamic>;
+    final out = (j['rosters'] as List).single as Map<String, dynamic>;
+    expect(out['events'], [
+      {'name': '聖餐', 'color': 0},
+      {'name': '恩典夠用'},
+    ]);
+    final plan = planImport(
+      rows: [
+        {
+          'date': out['date'],
+          'duties': [
+            for (final d in out['duties'] as List) {'role': d['duty'], 'people': d['people']},
+          ],
+          'events': out['events'],
+        },
+      ],
+      service: sunday,
+      members: snapshot().members,
+      saved: const [],
+      order: StaffOrder(),
+      today: Day(2026, 10, 1),
+      mode: ImportMode.replace,
+    );
+    expect(plan.report.errors, isEmpty);
+    expect(plan.rosters.single.events, const [EventTag(name: '恩典夠用', color: null), EventTag(name: '聖餐', color: 0)]);
+    expect(plan.report.unknownEvents.map((e) => e.name), ['聖餐'], reason: 'a theme is never a common one');
   });
 }

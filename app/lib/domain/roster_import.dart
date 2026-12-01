@@ -360,21 +360,26 @@ ImportPlan planImport({
     final events = row['events'];
     if (events is List) {
       final incoming = [
-        for (final e in events) EventTag(name: (e['name'] as String).trim(), color: e['color'] as int),
+        // No colour: the day's 每週主題, as exported.
+        for (final e in events) EventTag(name: (e['name'] as String).trim(), color: e['color'] as int?),
       ];
       for (final event in incoming) {
-        if (!service.events.any((e) => e.name == event.name) && !report.unknownEvents.contains(event)) {
+        if (!event.isTheme &&
+            !service.events.any((e) => e.name == event.name) &&
+            !report.unknownEvents.contains(event)) {
           report.unknownEvents.add(event);
         }
       }
       roster = roster.copyWith(
-        events: mode == ImportMode.replace
-            ? incoming
-            : [
-                for (final e in roster.events) incoming.where((next) => next.name == e.name).firstOrNull ?? e,
-                for (final e in incoming)
-                  if (!roster.events.any((old) => old.name == e.name)) e,
-              ],
+        events: themesFirst(
+          mode == ImportMode.replace
+              ? incoming
+              : [
+                  for (final e in roster.events) incoming.where((next) => next.name == e.name).firstOrNull ?? e,
+                  for (final e in incoming)
+                    if (!roster.events.any((old) => old.name == e.name)) e,
+                ],
+        ),
       );
     }
     imported.add(roster);
@@ -451,7 +456,10 @@ List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
           errors.add(ImportIssue(ImportIssueCode.eventName, args: args));
         }
         final color = event['color'];
-        if (color is! int || color < 0 || color > 5) errors.add(ImportIssue(ImportIssueCode.eventColor, args: args));
+        // None is a 每週主題; one given is one of the six.
+        if (color != null && (color is! int || color < 0 || color > 5)) {
+          errors.add(ImportIssue(ImportIssueCode.eventColor, args: args));
+        }
       }
     }
   }
