@@ -424,3 +424,24 @@ test('build-kind preflight is read-only for supported generated JavaScript outpu
   fingerprint(web, '--check-build');
   assert.deepEqual(artifacts(web), before);
 });
+
+test('fonts drop the Material Symbols styles the app never draws with, keeping Rounded', (t) => {
+  const web = fixture(t);
+  const dir = join(web, 'assets/packages/material_symbols_icons/lib/fonts');
+  mkdirSync(dir, { recursive: true });
+  const family = (style) => ({
+    family: `packages/material_symbols_icons/MaterialSymbols${style}`,
+    fonts: [{ asset: `packages/material_symbols_icons/lib/fonts/MaterialSymbols${style}.ttf` }],
+  });
+  for (const style of ['Outlined', 'Rounded', 'Sharp']) writeFileSync(join(dir, `MaterialSymbols${style}.ttf`), style);
+  writeFileSync(join(web, 'assets/FontManifest.json'), JSON.stringify(['Outlined', 'Rounded', 'Sharp'].map(family)));
+  const fonts = join(root, 'scripts/fingerprint-fonts.mjs');
+  execFileSync(process.execPath, [fonts, web]);
+  const manifest = JSON.parse(readFileSync(join(web, 'assets/FontManifest.json'), 'utf8'));
+  assert.deepEqual(manifest.map((f) => f.family), ['packages/material_symbols_icons/MaterialSymbolsRounded']);
+  const rounded = manifest[0].fonts[0].asset.split('/').pop();
+  assert.deepEqual(readdirSync(dir), [rounded]);
+  // A second run (a predeploy cut short and run again) changes nothing.
+  execFileSync(process.execPath, [fonts, web]);
+  assert.deepEqual(readdirSync(dir), [rounded]);
+});
