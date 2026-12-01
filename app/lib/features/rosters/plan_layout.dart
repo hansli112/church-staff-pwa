@@ -286,21 +286,22 @@ abstract final class DayHeadLayout {
 // Who is in a cell.
 
 /// How many duties someone has at the day's 聚會, two or more
-/// ([ShownName.atOnce]): a small circle right after their name, [gap]
-/// from it. Nothing is held back for it: it takes the cell's end padding
-/// as far as [spare], and the name is cut short past what is left.
+/// ([ShownName.atOnce]): a small grey number raised after their name,
+/// [gap] from it, as a footnote's mark. Nothing is held back for it: it
+/// takes the cell's end padding as far as [spare], which a digit fits at
+/// the phone's own text size; past that the name gives way.
 abstract final class AtOnceCount {
-  static const gap = 3.0;
+  static const gap = 1.0;
 
   /// How much of the cell's end padding it may take: a name with it fits
-  /// a column as wide as the names alone ([ColumnWidths]) more often.
+  /// a column as wide as the names alone ([ColumnWidths]).
   static const spare = Space.s;
 
-  /// As wide and tall as it is at [scaler], one digit in it.
-  static double sizeAt(TextScaler scaler) => math.max(16, scaler.scale(11) * 16 / 11);
+  /// Its look, but for its colour.
+  static const style = TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w600);
 
-  /// What it takes beside a name, [gap] with it.
-  static double widthAt(TextScaler scaler) => gap + sizeAt(scaler);
+  /// What [count] takes beside a name, [gap] with it.
+  static double widthOf(TextRuler ruler, int count) => gap + ruler.size('$count', style).width;
 }
 
 /// One name in a cell as it is drawn: [text] (broken at its spaces to fit,
@@ -363,14 +364,16 @@ class PeopleLayout {
     final (:shown, :more) = twoNames(people);
     final spare = _spare(people);
     final nameWidth = width - _monthPadding.horizontal;
-    // Beside a count: the end padding as far as [AtOnceCount.spare], the
-    // rest of the name's room after the circle.
-    final countRoom = nameWidth + AtOnceCount.spare - AtOnceCount.widthAt(ruler.scaler);
     var height = _monthPadding.vertical + border + _nameGap * math.max(0, shown.length - 1);
     final names = <NameLayout>[];
     for (final n in shown) {
       final counted = n.atOnce != null;
-      final room = counted ? countRoom : nameWidth;
+      // Beside a count: the end padding as far as [AtOnceCount.spare], the
+      // rest of the name's room after the number.
+      final room = switch (n.atOnce) {
+        final count? => nameWidth + AtOnceCount.spare - AtOnceCount.widthOf(ruler, count),
+        null => nameWidth,
+      };
       final text = ruler.wrap(n.name, styleOf(n), room);
       final maxLines = counted ? '\n'.allMatches(text).length + 1 : null;
       names.add(NameLayout(n, text, maxLines: maxLines, softWrap: true, cut: counted));

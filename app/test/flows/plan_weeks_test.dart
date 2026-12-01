@@ -1360,7 +1360,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('on two duties at one 聚會: how many, in a circle after the name, in each', () {
+  group('on two duties at one 聚會: how many, a small number raised after the name, in each', () {
     // 10/4: 李美玉 on 司琴 and 招待.
     Finder countIn(String role, int date, String n) => find.descendant(of: cell(role, date), matching: find.text(n));
 
@@ -1383,13 +1383,12 @@ void main() {
         for (final role in ['司琴', '招待']) {
           expect(countIn(role, 4, '2'), findsOneWidget, reason: role);
           final name = tester.getRect(find.descendant(of: cell(role, 4), matching: find.text('李美玉')));
-          final circle = tester.getRect(
-            find.ancestor(of: countIn(role, 4, '2'), matching: find.byType(DecoratedBox)).first,
-          );
-          expect(circle.size, const Size(16, 16));
-          expect(circle.left - name.right, moreOrLessEquals(3, epsilon: 0.5), reason: 'right after her name');
-          expect(circle.center.dy, moreOrLessEquals(name.center.dy, epsilon: 1));
-          expect(circle.right, lessThanOrEqualTo(tester.getRect(cell(role, 4)).right), reason: 'inside the cell');
+          final number = tester.getRect(countIn(role, 4, '2'));
+          expect(number.height, 11, reason: '11 points');
+          expect(number.left - name.right, moreOrLessEquals(1, epsilon: 0.5), reason: 'right after her name');
+          expect(number.top, greaterThanOrEqualTo(name.top));
+          expect(number.center.dy, lessThan(name.center.dy), reason: 'raised');
+          expect(number.right, lessThanOrEqualTo(tester.getRect(cell(role, 4)).right), reason: 'inside the cell');
           expect(
             tester.widget<Semantics>(cell(role, 4)).properties.value,
             contains('李美玉, 這天有 2 項服事'),
@@ -1407,7 +1406,7 @@ void main() {
       });
     }
 
-    testWidgets('four Sundays still fit 390 wide: the circle widens no column', (tester) async {
+    testWidgets('four Sundays still fit 390 wide: the number widens no column', (tester) async {
       // Six duties: a duty a row, October's four Sundays across.
       await pumpApp(tester, withDuties(sixDuties));
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -1423,12 +1422,12 @@ void main() {
       for (final role in ['司琴', '招待']) {
         expect(shownOn(role, 4, '李美玉'), findsOneWidget, reason: role);
         expect(countIn(role, 4, '2'), findsOneWidget, reason: role);
-        final circle = tester.getRect(countIn(role, 4, '2'));
-        expect(circle.right, lessThanOrEqualTo(tester.getRect(cell(role, 4)).right), reason: role);
+        final number = tester.getRect(countIn(role, 4, '2'));
+        expect(number.right, lessThanOrEqualTo(tester.getRect(cell(role, 4)).right), reason: role);
       }
     });
 
-    testWidgets('on one duty here and one at another 聚會 that day: no circle', (tester) async {
+    testWidgets('on one duty here and one at another 聚會 that day: no number', (tester) async {
       final b = seededChurch();
       b.rosters['grace']![Roster.idFor('youth', Day(2026, 10, 11))] = Roster(
         type: 'youth',
@@ -1443,7 +1442,7 @@ void main() {
       expect(countIn('招待', 11, '2'), findsNothing);
     });
 
-    testWidgets('one who cannot serve that day: grey, and the circle still', (tester) async {
+    testWidgets('one who cannot serve that day: grey, and the number still', (tester) async {
       final b = seededChurch();
       b.unavailable['grace'] = {'mei': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4))};
       await pumpApp(tester, b);
@@ -1454,7 +1453,58 @@ void main() {
       expect(countIn('招待', 4, '2'), findsOneWidget);
     });
 
-    testWidgets('a name cut short keeps its circle', (tester) async {
+    testWidgets('five Sundays, five duties, as narrow as a phone 390 wide: a three-character name on two whole', (
+      tester,
+    ) async {
+      // November: five Sundays; five duties, a day a row. 李美玉 on 司琴
+      // and 招待 on 11/8.
+      final b = withDuties(['司會', '司琴', '招待', '音控', '投影']);
+      final id = Roster.idFor('sunday', Day(2026, 11, 8));
+      b.rosters['grace']![id] = Roster(
+        type: 'sunday',
+        day: Day(2026, 11, 8),
+        duties: const [
+          Duty(role: '司會', people: ['林同工'], uids: {'林同工': 'editor'}),
+          Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          Duty(role: '招待', people: ['陳志豪', '李美玉'], uids: {'陳志豪': 'hao', '李美玉': 'mei'}),
+          Duty(role: '音控'),
+          Duty(role: '投影'),
+        ],
+      );
+      await pumpApp(tester, b);
+      // The test's font sets the dates' 30 and 週日 14 wider than a phone
+      // does (74, not 60), and a digit 11 wide, not 7: 410 here is about
+      // as tight for a name and its number as a phone 390 wide (67 a
+      // column here, 66 there). The circle before it cut her short here.
+      tester.view.physicalSize = const Size(410 * 3, 844 * 3);
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+      Finder nov(String role) => find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == '$role, 11月8日 週日',
+      );
+      for (final role in ['司會', '司琴', '招待', '音控', '投影']) {
+        final r = tester.getRect(nov(role));
+        expect(r.right, lessThanOrEqualTo(410.5), reason: role);
+        expect(r.width, lessThan(68), reason: 'about as narrow as on a phone');
+      }
+      for (final role in ['司琴', '招待']) {
+        final text = find.descendant(of: nov(role), matching: find.text('李美玉'));
+        final name = tester.renderObject<RenderParagraph>(text);
+        expect(name.didExceedMaxLines, isFalse, reason: '$role: not cut short');
+        expect(name.text.toPlainText(), '李美玉');
+        expect(
+          tester.getRect(text).width,
+          greaterThanOrEqualTo(name.getMaxIntrinsicWidth(double.infinity)),
+          reason: '$role: all three characters',
+        );
+        final number = tester.getRect(find.descendant(of: nov(role), matching: find.text('2')));
+        expect(number.right, lessThanOrEqualTo(tester.getRect(nov(role)).right), reason: '$role: inside the cell');
+      }
+    });
+
+    testWidgets('a name too long for any column: cut short as ever, its number kept', (tester) async {
       final b = seededChurch(
         extra: const [Member(uid: 'long', name: 'Bartholomew Montgomery-Fitzgerald')],
       );
@@ -1470,8 +1520,8 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters/plan/sunday');
       for (final role in ['司會', '司琴']) {
-        final circle = tester.getRect(countIn(role, 11, '2'));
-        expect(circle.right, lessThanOrEqualTo(tester.getRect(cell(role, 11)).right), reason: role);
+        final number = tester.getRect(countIn(role, 11, '2'));
+        expect(number.right, lessThanOrEqualTo(tester.getRect(cell(role, 11)).right), reason: role);
       }
     });
   });

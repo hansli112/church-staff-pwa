@@ -156,21 +156,33 @@ void main() {
     });
 
     test('a count takes the end padding first: a name that fits with it stays whole', () {
-      // 45 wide: with the circle, 64, past the 60 of the names; but the
-      // circle takes the end padding.
+      // 45 wide: with the number, 57; within the 60 of the names, the
+      // number in the end padding.
       final layout = measure([name('Abc', atOnce: 2), name('Defg')]);
       expect(layout.spare, AtOnceCount.spare);
       expect(layout.padding.resolve(TextDirection.ltr), const EdgeInsets.fromLTRB(Space.s, Space.s, 0, Space.s));
       expect(layout.names.first.text, 'Abc');
       expect(
         ruler.size('Abc', PeopleLayout.nameStyle).width,
-        lessThanOrEqualTo(width - Space.s * 2 + AtOnceCount.spare - AtOnceCount.widthAt(TextScaler.noScaling)),
+        lessThanOrEqualTo(width - Space.s * 2 + AtOnceCount.spare - AtOnceCount.widthOf(ruler, 2)),
       );
       // The others keep off the padding it takes, and are not cut short.
       expect(layout.names.last.cut, isFalse);
     });
 
-    test('past what is left, the name is cut short on its lines, not wrapped onto more', () {
+    test('the number takes the end padding: a name is cut short only by what it needs past it', () {
+      // The number is 12 wide here (a digit of the test's font is as wide
+      // as it is tall), 4 past the end padding; a phone's digit fits it.
+      final past = AtOnceCount.widthOf(ruler, 2) - AtOnceCount.spare;
+      expect(past, 4);
+      // 60 wide in a room of 64: whole, the number after it.
+      final whole = PeopleLayout.measured([name('Abcd', atOnce: 2)], ruler: ruler, width: 80);
+      expect((whole.names.single.text, whole.names.single.maxLines), ('Abcd', 1));
+      expect(
+        ruler.size('Abcd', PeopleLayout.nameStyle).width,
+        lessThanOrEqualTo(80 - Space.s * 2 + AtOnceCount.spare - AtOnceCount.widthOf(ruler, 2)),
+      );
+      // In a room of 60, 4 short: cut on its line, not wrapped onto more.
       final layout = measure([name('Abcd', atOnce: 2)]);
       expect((layout.names.single.text, layout.names.single.maxLines, layout.names.single.cut), ('Abcd', 1, true));
       expect(layout.height, Space.s * 2 + nameLine());

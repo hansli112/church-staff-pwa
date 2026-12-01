@@ -1802,7 +1802,7 @@ class _DateCell extends StatelessWidget {
 }
 
 /// How many duties someone has at the day's 聚會, two or more
-/// ([ShownName.atOnce]): a small grey circle right after their name, as
+/// ([ShownName.atOnce]): a small grey number raised after their name, as
 /// [AtOnceCount] measures it. Only on 安排服事.
 class _Count extends StatelessWidget {
   const _Count(this.count);
@@ -1810,21 +1810,13 @@ class _Count extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final size = AtOnceCount.sizeAt(MediaQuery.textScalerOf(context));
-    return Container(
-      constraints: BoxConstraints(minWidth: size, minHeight: size, maxHeight: size),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(size / 2)),
-      child: Text(
-        '$count',
-        maxLines: 1,
-        textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false),
-        style: TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w600, color: c.secondaryLabel),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    '$count',
+    maxLines: 1,
+    softWrap: false,
+    textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false),
+    style: AtOnceCount.style.copyWith(color: AppColors.of(context).secondaryLabel),
+  );
 }
 
 /// 沒有聚會 in a month's table.
@@ -2161,7 +2153,7 @@ class _Dashes extends CustomPainter {
 /// two along a month), the count of more after the second or under it.
 /// Mine in bold, in the accent (表格); greyed, who marked the day as one
 /// they cannot serve (#91), or all of them when [grey] (a day gone by); on
-/// two duties or more at the day's 聚會, a [_Count] after the name, kept
+/// two duties or more at the day's 聚會, a [_Count] raised after the name, kept
 /// when it is cut short.
 class _People extends StatelessWidget {
   const _People(this.layout, {this.keyOf, this.grey = false});
@@ -2191,9 +2183,8 @@ class _People extends StatelessWidget {
       },
     );
 
-    // Level with the name's first line.
-    final scaler = MediaQuery.textScalerOf(context);
-    final countTop = math.max(0.0, (scaler.scale(style.fontSize!) * style.height! - AtOnceCount.sizeAt(scaler)) / 2);
+    // Raised: its top at the top of the name's first line's letters.
+    final countTop = MediaQuery.textScalerOf(context).scale(2);
     Widget line(NameLayout n) => switch (n.name.atOnce) {
       final count? => Row(
         mainAxisSize: MainAxisSize.min,
