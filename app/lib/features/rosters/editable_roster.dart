@@ -11,13 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/models.dart';
+import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import 'duty_people.dart';
 import 'duty_picking.dart';
 import 'future_changes.dart';
-import 'roster_card.dart';
 
 /// Whether what editing [roster] reads is loaded; watching it keeps it so.
 bool _editingReady(WidgetRef ref, Roster roster) =>
@@ -65,6 +65,7 @@ class EditableRoster extends ConsumerWidget {
     // name's menu opens, what I asked for (#92).
     ref.watch(unavailableDaysProvider);
     ref.watch(myOpenSwapRequestsProvider);
+    final shown = watchShownCard(ref, roster);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -73,7 +74,7 @@ class EditableRoster extends ConsumerWidget {
           child: Text(title, style: AppText.title2),
         ),
         // The 每週主題, the first line under the date; tapped, 特別活動.
-        if (roster.events.theme case final theme?)
+        if (shown.theme case final theme?)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.l, 2, Space.l, 0),
             child: Semantics(
@@ -86,7 +87,7 @@ class EditableRoster extends ConsumerWidget {
               ),
             ),
           ),
-        if (roster.events.tags.isNotEmpty || onEditEvents != null)
+        if (shown.tags.isNotEmpty || onEditEvents != null)
           Padding(
             // Space.s less at the sides, given back inside: the tags line
             // up with the title, the ink reaches a little past them.
@@ -94,7 +95,7 @@ class EditableRoster extends ConsumerWidget {
             // The tags open what they say; with none, 「＋ 特別活動」 does.
             child: Semantics(
               button: onEditEvents != null,
-              hint: onEditEvents == null || roster.events.tags.isEmpty ? null : l10n.events,
+              hint: onEditEvents == null || shown.tags.isEmpty ? null : l10n.events,
               child: InkWell(
                 onTap: ready ? onEditEvents : null,
                 borderRadius: BorderRadius.circular(Radii.s),
@@ -104,13 +105,13 @@ class EditableRoster extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: roster.events.tags.isEmpty
+                      child: shown.tags.isEmpty
                           ? const _AddEventTag()
                           : Wrap(
                               spacing: Space.xs,
                               runSpacing: Space.xs,
                               children: [
-                                for (final e in roster.events.tags) Tag.event(context, e.name, e.color),
+                                for (final e in shown.tags) Tag.event(context, e.name, e.color),
                               ],
                             ),
                     ),
@@ -121,7 +122,7 @@ class EditableRoster extends ConsumerWidget {
           ),
         ListSection(
           children: [
-            for (final duty in shownDuties(ref, roster))
+            for (final duty in shown.duties)
               SwipeAction(
                 key: ValueKey('${roster.id}/${duty.role}'),
                 label: l10n.remove,
@@ -133,7 +134,7 @@ class EditableRoster extends ConsumerWidget {
                     () => ref.read(rosterActionsProvider).removeDuty(roster, duty.role),
                   ),
                 ),
-                child: _DutyRow(roster: roster, duty: duty, editable: arranges.has(duty.role)),
+                child: _DutyRow(roster: roster, shown: duty, editable: arranges.has(duty.role)),
               ),
             if (onAddDuty != null && (roster.duties.isNotEmpty || whenEmpty == null))
               ListRow(
@@ -180,10 +181,12 @@ class _AddEventTag extends StatelessWidget {
 }
 
 class _DutyRow extends ConsumerWidget {
-  const _DutyRow({required this.roster, required this.duty, this.editable = true});
+  const _DutyRow({required this.roster, required this.shown, this.editable = true});
 
   final Roster roster;
-  final Duty duty;
+  final ShownDuty shown;
+
+  Duty get duty => shown.duty;
 
   /// False for a duty someone else arranges: it only shows.
   final bool editable;
@@ -233,7 +236,7 @@ class _DutyRow extends ConsumerWidget {
                         style: AppText.body.copyWith(color: c.secondaryLabel),
                       )
                     : Text.rich(
-                        TextSpan(children: dutyPeopleSpans(context, duty, groupIds: churchSmallGroupIds(ref))),
+                        TextSpan(children: dutyPeopleSpans(context, shown)),
                         style: AppText.body,
                       ),
               ),

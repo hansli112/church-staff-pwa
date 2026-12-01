@@ -10,6 +10,7 @@ import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/shown_roster.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -78,7 +79,7 @@ class RosterDayScreen extends ConsumerWidget {
         children: [
           if (!past && !roster.noService) DayAsks(roster: roster),
           if (roster.noService) ...[
-            _NoService(title: title, reason: roster.noServiceReason),
+            _NoService(title: title, reason: shownRoster(roster, on: RosterSurface.card).reason),
             if (canEdit && wholeDay && !past)
               ListSection(
                 children: [
@@ -237,7 +238,7 @@ class _NoService extends StatelessWidget {
   const _NoService({required this.title, required this.reason});
 
   final String title;
-  final String reason;
+  final String? reason;
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +261,7 @@ class _NoService extends StatelessWidget {
                   Icon(Symbols.event_busy_rounded, size: 32, color: c.secondaryLabel),
                   const SizedBox(height: 6),
                   Text(L10n.of(context).noService, style: AppText.headline),
-                  if (reason.isNotEmpty) ...[
+                  if (reason case final reason?) ...[
                     const SizedBox(height: 2),
                     Text(
                       reason,

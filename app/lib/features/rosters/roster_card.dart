@@ -7,7 +7,7 @@ import '../../core/design/components.dart';
 import '../../core/perf.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/models.dart';
-import '../../domain/schedule.dart';
+import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import 'day_block.dart';
@@ -63,14 +63,6 @@ class RosterCard extends ConsumerWidget {
   }
 }
 
-/// [roster]'s duties in its service's 服事項目 order (a saved day keeps the
-/// order it was saved in); an event's as saved.
-List<Duty> shownDuties(WidgetRef ref, Roster roster) {
-  if (roster.isEvent) return roster.duties;
-  final template = ref.watch(servicesProvider.select((s) => s.value?.byId(roster.type)?.duties));
-  return template == null ? roster.duties : dutiesInOrder(roster, template);
-}
-
 /// The content of a roster day: date, event tags, then each duty and its
 /// people. My own name is bold so I find it at a glance; the accent colour
 /// stays for actions and status.
@@ -115,20 +107,18 @@ class RosterDayView extends ConsumerWidget {
   /// said at the end of the row.
   final Map<String, String> asked;
 
-  bool _isMe(Duty duty, String name) => highlightUid != null && duty.uids[name] == highlightUid;
-
   /// [row] of [duty], a button to [onMyDuty] when I am on it, ending with
   /// the request I have out for it, if any.
-  Widget _myDuty(BuildContext context, Duty duty, Widget row) {
+  Widget _myDuty(BuildContext context, ShownDuty duty, Widget row) {
     final tap = onMyDuty;
-    if (tap == null || !duty.people.any((n) => _isMe(duty, n))) return row;
+    if (tap == null || !duty.mine) return row;
     final c = AppColors.of(context);
     final out = asked[duty.role];
     return Semantics(
       button: true,
       hint: L10n.of(context).swapMenu,
       child: InkWell(
-        onTap: () => tap(duty),
+        onTap: () => tap(duty.duty),
         borderRadius: BorderRadius.circular(Radii.s),
         child: Row(
           children: [
@@ -147,7 +137,7 @@ class RosterDayView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = AppColors.of(context);
     final l10n = L10n.of(context);
-    final groupIds = churchSmallGroupIds(ref);
+    final shown = watchShownCard(ref, roster, me: highlightUid);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
       child: Material(
@@ -187,12 +177,12 @@ class RosterDayView extends ConsumerWidget {
                               ],
                             ],
                           ),
-                          if (roster.events.theme case final theme?)
+                          if (shown.theme case final theme?)
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
                               child: DayTheme(theme, style: themeStyle),
                             ),
-                          if (roster.events.tags case final tags when tags.isNotEmpty) ...[
+                          if (shown.tags case final tags when tags.isNotEmpty) ...[
                             const SizedBox(height: Space.xs),
                             Wrap(
                               spacing: Space.xs,
@@ -214,7 +204,7 @@ class RosterDayView extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: Space.s),
-                if (roster.noService)
+                if (shown.noService)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
@@ -228,7 +218,7 @@ class RosterDayView extends ConsumerWidget {
                         const SizedBox(width: Space.s),
                         Expanded(
                           child: Text(
-                            noServiceLine(l10n, roster.offReason),
+                            noServiceLine(l10n, shown.reason),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.body.copyWith(color: c.secondaryLabel),
@@ -238,7 +228,7 @@ class RosterDayView extends ConsumerWidget {
                     ),
                   )
                 else
-                  for (final duty in shownDuties(ref, roster))
+                  for (final duty in shown.duties)
                     _myDuty(
                       context,
                       duty,
@@ -266,15 +256,7 @@ class RosterDayView extends ConsumerWidget {
                                       ),
                                     )
                                   : Text.rich(
-                                      TextSpan(
-                                        children: dutyPeopleSpans(
-                                          context,
-                                          duty,
-                                          groupIds: groupIds,
-                                          styleOf: (name) =>
-                                              _isMe(duty, name) ? const TextStyle(fontWeight: FontWeight.w700) : null,
-                                        ),
-                                      ),
+                                      TextSpan(children: dutyPeopleSpans(context, duty)),
                                       style: AppText.body.copyWith(color: past ? c.secondaryLabel : null),
                                     ),
                             ),
