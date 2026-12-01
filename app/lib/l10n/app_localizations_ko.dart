@@ -3175,6 +3175,47 @@ class L10nKo extends L10n {
   String get planWholeTable => '봉사표 전체 보기';
 
   @override
+  String get serveCountsTitle => '사람별 봉사 횟수';
+
+  @override
+  String serveCountsMonths(String from, String to) {
+    return '$from~$to';
+  }
+
+  @override
+  String get serveCountsAll => '모든 예배와 행사';
+
+  @override
+  String serveCountsDays(int days) {
+    return '$days일';
+  }
+
+  @override
+  String serveCountsWeeks(int weeks) {
+    return '$weeks주 연속';
+  }
+
+  @override
+  String serveCountsTwice(int duties, int days, String more) {
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties건, 두 가지 이상인 날 $days일',
+        'other': '$duties건, 두 가지인 날 $days일',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serveCountsBoth(String weeks, String twice) {
+    return '$weeks, $twice';
+  }
+
+  @override
+  String get serveCountsNone => '아직 배정된 사람이 없어요';
+
+  @override
   String get attendanceRemindSent => '알렸어요';
 
   @override

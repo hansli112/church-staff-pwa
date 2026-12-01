@@ -3171,6 +3171,47 @@ class L10nZh extends L10n {
   String get planWholeTable => '看整張服事表';
 
   @override
+  String get serveCountsTitle => '每人排了幾次';
+
+  @override
+  String serveCountsMonths(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get serveCountsAll => '所有聚會和活動';
+
+  @override
+  String serveCountsDays(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String serveCountsWeeks(int weeks) {
+    return '連續 $weeks 週';
+  }
+
+  @override
+  String serveCountsTwice(int duties, int days, String more) {
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties 項，有 $days 天排兩項以上',
+        'other': '$duties 項，有 $days 天排兩項',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serveCountsBoth(String weeks, String twice) {
+    return '$weeks，$twice';
+  }
+
+  @override
+  String get serveCountsNone => '還沒有人排';
+
+  @override
   String get attendanceRemindSent => '已提醒';
 
   @override
@@ -7227,6 +7268,47 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get planWholeTable => '看整张事奉表';
+
+  @override
+  String get serveCountsTitle => '每人排了几次';
+
+  @override
+  String serveCountsMonths(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get serveCountsAll => '所有聚会和活动';
+
+  @override
+  String serveCountsDays(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String serveCountsWeeks(int weeks) {
+    return '连续 $weeks 周';
+  }
+
+  @override
+  String serveCountsTwice(int duties, int days, String more) {
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties 项，有 $days 天排两项以上',
+        'other': '$duties 项，有 $days 天排两项',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serveCountsBoth(String weeks, String twice) {
+    return '$weeks，$twice';
+  }
+
+  @override
+  String get serveCountsNone => '还没有人排';
 
   @override
   String get attendanceRemindSent => '已提醒';

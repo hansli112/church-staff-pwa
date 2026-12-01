@@ -3176,6 +3176,47 @@ class L10nJa extends L10n {
   String get planWholeTable => '奉仕表全体を見る';
 
   @override
+  String get serveCountsTitle => '一人ずつの奉仕回数';
+
+  @override
+  String serveCountsMonths(String from, String to) {
+    return '$from〜$to';
+  }
+
+  @override
+  String get serveCountsAll => 'すべての集会と行事';
+
+  @override
+  String serveCountsDays(int days) {
+    return '$days日';
+  }
+
+  @override
+  String serveCountsWeeks(int weeks) {
+    return '$weeks週連続';
+  }
+
+  @override
+  String serveCountsTwice(int duties, int days, String more) {
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties件、2件以上の日が$days日',
+        'other': '$duties件、2件の日が$days日',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serveCountsBoth(String weeks, String twice) {
+    return '$weeks、$twice';
+  }
+
+  @override
+  String get serveCountsNone => 'まだ誰も入っていません';
+
+  @override
   String get attendanceRemindSent => '知らせました';
 
   @override

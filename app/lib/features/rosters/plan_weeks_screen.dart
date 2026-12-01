@@ -31,6 +31,7 @@ import 'format.dart';
 import 'no_service.dart';
 import 'plan_layout.dart';
 import 'roster_image.dart';
+import 'serve_counts_sheet.dart';
 
 /// 安排服事 (#90): one service's days a month at a time, a row a duty I
 /// arrange and a column a day, ‹ › (or a swipe, when the days fit) to the
@@ -374,7 +375,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   }
 
   /// The menu, in the order arranging goes: 不能服事的日子 (#91), whose
-  /// 通知同工填 asks from [from], the first month being arranged; photo
+  /// 通知同工填 asks from [from], the first month being arranged; 每人排了幾次
+  /// from the month [shown] (showServeCounts); photo
   /// import, for a roster already on paper; 分享成圖片, once arranged, of
   /// the month [shown]. Below a divider, for who arranges some duties only,
   /// the whole roster to look at (表格). Each says only what it does.
@@ -389,6 +391,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       icon: const Icon(Symbols.more_horiz_rounded),
       onSelected: (v) => switch (v) {
         'unavailable' => _showUnavailable(type, from),
+        'counts' => showServeCounts(context, shown: shown),
         'photo' => _saveFirst().then((ok) {
           if (ok && mounted) context.push('/rosters/import/$type');
         }),
@@ -398,6 +401,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       },
       itemBuilder: (_) => [
         PopupMenuItem(value: 'unavailable', child: Text(l10n.unavailableOverviewTitle)),
+        PopupMenuItem(value: 'counts', child: Text(l10n.serveCountsTitle)),
         PopupMenuItem(value: 'photo', child: Text(l10n.photoImportAction)),
         PopupMenuItem(value: 'image', child: Text(l10n.rosterShareImage)),
         if (some) ...[
