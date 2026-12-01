@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/design/balanced_text.dart';
+import 'package:martha/core/design/phrases.dart';
 
 /// Where [text]'s lines end when laid out [width] wide, in the test font,
 /// where every character is as wide as the font is tall.
@@ -92,6 +93,33 @@ void main() {
   testWidgets('on one line, the comma stays', (tester) async {
     await pumpAt(tester, 300);
     expect(find.text(empty), findsOneWidget);
+  });
+
+  testWidgets('drawn before the phrase models arrive, text breaks by phrase once they do', (tester) async {
+    PhraseModel.debugUnload();
+    addTearDown(PhraseModel.load);
+    String shown() => tester.widget<Text>(find.byType(Text)).data!;
+    await tester.pumpWidget(
+      Localizations(
+        locale: const Locale('zh', 'TW'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(
+              width: 190,
+              child: BalancedText(empty, style: TextStyle(fontSize: 10)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(shown(), isNot(contains('⁠')));
+    await tester.runAsync(PhraseModel.load);
+    await tester.pump();
+    await tester.pump();
+    expect(shown(), contains('⁠'));
   });
 
   test('only commas that end a line go', () {

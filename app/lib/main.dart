@@ -64,8 +64,11 @@ Future<void> main() async {
           ),
         )
       : null;
+  // Not waited for: BalancedText breaks by phrase once they arrive. On an
+  // iPhone (the JS build) the part held up the first frame.
+  unawaited(PhraseModel.load());
   final env = Env.current;
-  final (prefs, backend, build, _, _) = await (
+  final (prefs, backend, build, _) = await (
     prefsRead,
     env.usesFirebase
         ? _firebase(env)
@@ -78,7 +81,6 @@ Future<void> main() async {
           ),
     env == Env.demo ? Future<AppBuild?>.value() : AppBuild.read(),
     loadAppFont(),
-    PhraseModel.load(),
   ).wait;
 
   // The website's videos (tools/e2e/record.mjs): the showcase church's

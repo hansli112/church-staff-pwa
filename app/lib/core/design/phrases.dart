@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+
 import 'balanced_text.dart' show keepQuotesWhole;
 import 'phrase_code_native.dart' if (dart.library.js_interop) 'phrase_code_web.dart' as models;
 
@@ -33,16 +35,24 @@ class PhraseModel {
 
   /// Fetches the models: on the web a part of their own (some 100 KB),
   /// downloaded alongside the rest of startup rather than in the app's first
-  /// download. Should it fail (offline, or a deploy replaced the part), there
-  /// is no model and lines break by punctuation alone.
+  /// download, and not waited for: text drawn before they arrive breaks by
+  /// punctuation, and breaks by phrase once they do ([loaded]). Should it
+  /// fail (offline, or a deploy replaced the part), there is no model and
+  /// lines break by punctuation alone.
   static Future<void> load() async {
     try {
       await models.loadPhraseModels();
-      _loaded = true;
+      _loaded.value = true;
     } catch (_) {}
   }
 
-  static var _loaded = false;
+  /// Whether the models are in, for text drawn before they were.
+  static ValueListenable<bool> get loaded => _loaded;
+  static final _loaded = ValueNotifier(false);
+
+  /// Back to before [load], for a test of text drawn before it.
+  @visibleForTesting
+  static void debugUnload() => _loaded.value = false;
 
   static PhraseModel get zhHant => _zhHant ??= PhraseModel._(models.zhHantModel, _zhHantTerms);
   static PhraseModel get zhHans => _zhHans ??= PhraseModel._(models.zhHansModel, _zhHansTerms);
@@ -50,7 +60,7 @@ class PhraseModel {
   static PhraseModel? _zhHant, _zhHans, _ja;
 
   /// The model for [locale]'s language; null where words are spaced.
-  static PhraseModel? of(Locale? locale) => !_loaded
+  static PhraseModel? of(Locale? locale) => !_loaded.value
       ? null
       : switch (locale?.languageCode) {
           'zh' when locale!.scriptCode == 'Hant' => zhHant,
