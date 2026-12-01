@@ -5596,6 +5596,54 @@ abstract class L10n {
   /// **'看整張服事表'**
   String get planWholeTable;
 
+  /// 安排服事's ⋯ menu item, and the title of the sheet it opens: in the months picked, how many days each person serves across every service and event, most first
+  ///
+  /// In zh, this message translates to:
+  /// **'每人排了幾次'**
+  String get serveCountsTitle;
+
+  /// The last choice on serveCountsTitle: the three months together. to is the last month's short name (3月, Mar); from the first's, without what follows the number where the name is a number (1, not 1月), so 1–3月 but Jan–Mar
+  ///
+  /// In zh, this message translates to:
+  /// **'{from}–{to}'**
+  String serveCountsMonths(String from, String to);
+
+  /// Header over the list on serveCountsTitle: the counts take in every service and event
+  ///
+  /// In zh, this message translates to:
+  /// **'所有聚會和活動'**
+  String get serveCountsAll;
+
+  /// On serveCountsTitle, after a name: how many days they serve in the months picked
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天'**
+  String serveCountsDays(int days);
+
+  /// Under a name on serveCountsTitle: they serve this many weeks in a row (4 or more)
+  ///
+  /// In zh, this message translates to:
+  /// **'連續 {weeks} 週'**
+  String serveCountsWeeks(int weeks);
+
+  /// Under a name on serveCountsTitle: how many duties they hold, and on how many days two of them (more is true when some day has three or more). A fact, not a warning: 會前禱告 and 奉獻教導 are often one person's
+  ///
+  /// In zh, this message translates to:
+  /// **'{more, select, true{{duties} 項，有 {days} 天排兩項以上} other{{duties} 項，有 {days} 天排兩項}}'**
+  String serveCountsTwice(int duties, int days, String more);
+
+  /// Under a name on serveCountsTitle with both: serveCountsWeeks, then serveCountsTwice
+  ///
+  /// In zh, this message translates to:
+  /// **'{weeks}，{twice}'**
+  String serveCountsBoth(String weeks, String twice);
+
+  /// serveCountsTitle when nobody serves in the months picked
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有人排'**
+  String get serveCountsNone;
+
   /// Toast after 提醒
   ///
   /// In zh, this message translates to:

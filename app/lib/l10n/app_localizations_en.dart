@@ -3339,6 +3339,65 @@ class L10nEn extends L10n {
   String get planWholeTable => 'See whole schedule';
 
   @override
+  String get serveCountsTitle => 'How often each serves';
+
+  @override
+  String serveCountsMonths(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get serveCountsAll => 'All services and events';
+
+  @override
+  String serveCountsDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serveCountsWeeks(int weeks) {
+    return '$weeks weeks in a row';
+  }
+
+  @override
+  String serveCountsTwice(int duties, int days, String more) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp2 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties duties, 2 or more on $_temp0',
+        'other': '$duties duties, 2 on $_temp1',
+      },
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String serveCountsBoth(String weeks, String twice) {
+    return '$weeks · $twice';
+  }
+
+  @override
+  String get serveCountsNone => 'No one arranged yet';
+
+  @override
   String get attendanceRemindSent => 'Reminded';
 
   @override
