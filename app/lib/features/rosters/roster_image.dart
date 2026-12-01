@@ -434,7 +434,16 @@ class _DayLabel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(DateFormat.MMMd().format(day.day.midnight), style: const TextStyle(fontWeight: FontWeight.w600)),
-        for (final e in day.events)
+        // The 每週主題, about nine characters a line, two at most.
+        if (day.events.theme case final theme?)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: AppText.footnote.fontSize! * 9),
+              child: DayTheme(theme, style: AppText.footnote, maxLines: 2),
+            ),
+          ),
+        for (final e in day.events.tags)
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
             child: Tag.event(context, e.name, e.color),

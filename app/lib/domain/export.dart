@@ -176,7 +176,7 @@ Map<String, Object?> exportJson(ChurchSnapshot s, DateTime exportedAt) => {
             {'duty': d.role, 'people': d.people, 'uids': d.uids, if (d.groups.isNotEmpty) 'groups': d.groups},
         ],
         'events': [
-          for (final e in r.events) {'name': e.name, 'color': e.color},
+          for (final e in r.events) {'name': e.name, 'color': ?e.color},
         ],
       },
   ],

@@ -478,13 +478,16 @@ List<String> mutedToJson(Set<NotificationKind> muted) => [
     if (muted.contains(k)) k.name,
 ];
 
-EventTag? _event(Object? raw) {
+/// A 特別活動; one with no color, a day's 每週主題. A service's always has
+/// one: [missing] is what it reads as there.
+EventTag? _event(Object? raw, {int? missing}) {
   if (raw is! Map || raw['name'] is! String) return null;
   final color = raw['color'];
-  return EventTag(name: raw['name'] as String, color: color is int ? color : 0);
+  return EventTag(name: raw['name'] as String, color: color is int ? color : missing);
 }
 
-Json _eventToJson(EventTag e) => {'name': e.name, 'color': e.color};
+/// No color for a 每週主題: older app versions read it as the first.
+Json _eventToJson(EventTag e) => {'name': e.name, 'color': ?e.color};
 
 Service serviceFromJson(Json data) =>
     Service(
@@ -494,7 +497,7 @@ Service serviceFromJson(Json data) =>
       duties: _strings(data['duties']),
       events: [
         if (data['events'] is List)
-          for (final e in data['events'] as List<dynamic>) ?_event(e),
+          for (final e in data['events'] as List<dynamic>) ?_event(e, missing: 0),
       ],
       manyDuties: data['manyDuties'] is List ? _strings(data['manyDuties']) : null,
     ).meetingOn(

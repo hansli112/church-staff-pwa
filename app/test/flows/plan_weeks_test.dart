@@ -1657,6 +1657,95 @@ void main() {
     expect(said(november), '1|週日|聖餐|+2', reason: 'past two, the first and how many more');
   });
 
+  group('a 每週主題: the first line under the date, plain, the day’s tags after it', () {
+    const theme = EventTag(name: '恩典夠用', color: null);
+    const long = EventTag(name: '凡勞苦擔重擔的人可以到我這裡來', color: null);
+
+    /// [b] with October 4th's 特別活動 [events].
+    void fourth(MemoryBackend b, List<EventTag> events) {
+      final day = savedDay(b, 4);
+      b.rosters['grace']![day.id] = day.copyWith(events: events);
+    }
+
+    String said(WidgetTester tester, Finder date) =>
+        tester.widgetList<Text>(find.descendant(of: date, matching: find.byType(Text))).map((t) => t.data).join('|');
+
+    testWidgets('a month’s table: 12 points, regular, under the weekday', (tester) async {
+      final b = seededChurch();
+      fourth(b, const [EventTag(name: '聖餐', color: 0), theme]);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(said(tester, date(4)), '4|週日|恩典夠用|聖餐');
+      final style = tester.widget<Text>(find.descendant(of: date(4), matching: find.text('恩典夠用'))).style!;
+      expect(style.fontSize, 12);
+      expect(style.fontWeight, FontWeight.w400);
+    });
+
+    testWidgets('one duty’s list of days: in the weekday’s place, the tags after it', (tester) async {
+      const worship = Ministry(id: 'worship', name: '敬拜團');
+      final b = seededChurch(
+        extra: [
+          staffMei.withIdentities(const [DutyLead('sunday', '司琴')]),
+        ],
+        as: staffMei,
+      );
+      b.ministries['grace'] = const MinistrySettings(ministries: [worship], ids: ['worship']);
+      fourth(b, const [EventTag(name: '聖餐', color: 0), theme]);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(said(tester, date(4)), '4|恩典夠用|聖餐');
+    });
+
+    testWidgets('a day a column: alone up to two lines; with tags one, the tags the next; the heads no taller', (
+      tester,
+    ) async {
+      final b = withDuties(sixDuties);
+      fourth(b, const [EventTag(name: '聖餐', color: 0), EventTag(name: '洗禮', color: 3)]);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      final twoTags = tester.getRect(date(4)).height;
+
+      fourth(b, const [EventTag(name: '聖餐', color: 0), EventTag(name: '洗禮', color: 3), long]);
+      b.notify();
+      await settle(tester);
+      expect(said(tester, date(4)), startsWith('4|週日|${long.name}|聖餐'));
+      final first = find.descendant(of: date(4), matching: find.text(long.name));
+      expect(tester.widget<Text>(first).style!.fontSize, 12);
+      expect(tester.widget<Text>(first).maxLines, 1);
+      expect(tester.getRect(date(4)).height, twoTags, reason: 'within the two lines');
+
+      fourth(b, const [long]);
+      b.notify();
+      await settle(tester);
+      expect(said(tester, date(4)), '4|週日|${long.name}');
+      expect(tester.widget<Text>(find.descendant(of: date(4), matching: find.text(long.name))).maxLines, 2);
+      expect(tester.getRect(date(4)).height, twoTags, reason: 'alone, on the two lines');
+    });
+
+    testWidgets('分享成圖片: 13 points, at most two lines, over the tags', (tester) async {
+      final b = seededChurch();
+      fourth(b, const [EventTag(name: '聖餐', color: 0), theme]);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+      await settle(tester);
+      await tester.tap(find.text('分享成圖片'));
+      await settle(tester);
+      final picture = find.byType(RosterImage);
+      final shown = find.descendant(of: picture, matching: find.text('恩典夠用'));
+      expect(tester.widget<Text>(shown).style!.fontSize, 13);
+      expect(tester.widget<Text>(shown).maxLines, 2);
+      expect(
+        tester.getRect(shown).bottom,
+        lessThanOrEqualTo(tester.getRect(find.descendant(of: picture, matching: find.text('聖餐'))).top),
+      );
+      expect(
+        tester.getRect(shown).top,
+        greaterThanOrEqualTo(tester.getRect(find.descendant(of: picture, matching: find.text('10月4日'))).bottom),
+      );
+    });
+  });
+
   testWidgets('a date opens its day', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);

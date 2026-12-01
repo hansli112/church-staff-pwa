@@ -568,6 +568,9 @@ class L10nJa extends L10n {
   String get colorNameGrey => 'グレー';
 
   @override
+  String get eventTheme => 'テーマ';
+
+  @override
   String get name => '名前';
 
   @override

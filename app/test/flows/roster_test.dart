@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:martha/core/design/components.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/state/providers.dart';
@@ -1125,6 +1126,90 @@ void main() {
       await tapText(tester, '聖餐');
       await tapText(tester, '完成');
       expect(savedDay(b, 4).events, isEmpty);
+    });
+
+    testWidgets('主題 in the colour row makes a 每週主題: no colour, this day only, before the day’s tags', (
+      tester,
+    ) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      await tapText(tester, '聖餐');
+      await tapText(tester, '新增特別活動');
+      final pill = find.text('主題');
+      expect(pill, findsOneWidget, reason: 'first in the colour row');
+      expect(
+        tester.getRect(pill).right,
+        lessThan(tester.getRect(find.bySemanticsLabel('紅')).left),
+      );
+      await tester.enterText(find.byType(TextField), '恩典夠用');
+      await tapText(tester, '主題');
+      await tapText(tester, '完成');
+      expect(savedDay(b, 4).events, const [EventTag(name: '恩典夠用', color: null), EventTag(name: '聖餐', color: 0)]);
+      expect(b.services['grace']!.byId('sunday')!.events.map((e) => e.name), ['聖餐'], reason: 'not a common one');
+    });
+
+    testWidgets('the 每週主題 is the first line under the date, plain, outside the tags; tapped, 特別活動 opens', (
+      tester,
+    ) async {
+      final b = seededChurch();
+      final day = savedDay(b, 4);
+      b.rosters['grace']![day.id] = day.copyWith(
+        events: const [
+          EventTag(name: '聖餐', color: 0),
+          EventTag(name: '恩典夠用', color: null),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      final theme = find.text('恩典夠用');
+      final style = tester.widget<Text>(theme).style!;
+      expect(style.fontSize, 17);
+      expect(style.fontWeight, FontWeight.w400);
+      expect(tester.getRect(theme).bottom, lessThanOrEqualTo(tester.getRect(find.text('聖餐')).top));
+      expect(tester.getRect(theme).top, greaterThan(tester.getRect(find.textContaining('10月4日').first).bottom - 1));
+      expect(
+        find.ancestor(of: theme, matching: find.byType(Tag)),
+        findsNothing,
+        reason: 'no chip',
+      );
+      await tapText(tester, '恩典夠用');
+      expect(find.text('新增特別活動'), findsOneWidget, reason: 'the sheet');
+      await tapText(tester, '恩典夠用');
+      await tapText(tester, '完成');
+      expect(savedDay(b, 4).events, const [EventTag(name: '聖餐', color: 0)], reason: 'removed there');
+    });
+
+    testWidgets('a day with only a 每週主題 still has 「＋ 特別活動」 under it', (tester) async {
+      final b = seededChurch();
+      final day = savedDay(b, 4);
+      b.rosters['grace']![day.id] = day.copyWith(events: const [EventTag(name: '恩典夠用', color: null)]);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      expect(tester.getRect(find.text('恩典夠用')).bottom, lessThanOrEqualTo(tester.getRect(find.text('特別活動')).top));
+    });
+
+    testWidgets('who only sees the day, and the 服事表 card, have the 每週主題 first under the date', (tester) async {
+      final b = seededChurch(as: staffHao);
+      final day = savedDay(b, 4);
+      b.rosters['grace']![day.id] = day.copyWith(
+        events: const [
+          EventTag(name: '聖餐', color: 0),
+          EventTag(name: '恩典夠用', color: null),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters');
+      var theme = find.text('恩典夠用');
+      expect(tester.widget<Text>(theme).style!.fontSize, 15);
+      expect(tester.widget<Text>(theme).maxLines, 1);
+      expect(tester.getRect(theme).bottom, lessThanOrEqualTo(tester.getRect(find.text('聖餐')).top));
+      expect(find.ancestor(of: theme, matching: find.byType(Tag)), findsNothing);
+
+      await go(tester, '/rosters/sunday/2026-10-04');
+      theme = find.text('恩典夠用');
+      expect(tester.widget<Text>(theme).style!.fontSize, 17);
+      expect(tester.getRect(theme).bottom, lessThanOrEqualTo(tester.getRect(find.text('聖餐')).top));
     });
 
     testWidgets('staff only see the tags', (tester) async {

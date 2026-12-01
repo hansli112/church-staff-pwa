@@ -2027,20 +2027,24 @@ String eventColorName(L10n l10n, int? i) => switch (i) {
 
 /// The [EventColors] as a row of dots, the picked one ringed in black;
 /// tapped, picked. [grey]: a grey one first, for none (null), as a 行事曆
-/// 活動 with no color of its own.
+/// 活動 with no color of its own. [greyLabel]: that one a pill saying so
+/// instead, as 主題 is for a day's 特別活動.
 class ColorDots extends StatelessWidget {
-  const ColorDots({super.key, required this.selected, required this.onPick, this.grey = false});
+  const ColorDots({super.key, required this.selected, required this.onPick, this.grey = false, this.greyLabel});
 
   final int? selected;
   final ValueChanged<int?> onPick;
   final bool grey;
+  final String? greyLabel;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     return Wrap(
       children: [
-        if (grey)
+        if (greyLabel case final label? when grey)
+          _ColorPill(label: label, selected: selected == null, onTap: () => onPick(null))
+        else if (grey)
           _ColorDot(
             index: null,
             label: eventColorName(l10n, null),
@@ -2050,6 +2054,56 @@ class ColorDots extends StatelessWidget {
         for (var i = 0; i < EventColors.count; i++)
           _ColorDot(index: i, label: eventColorName(l10n, i), selected: selected == i, onTap: () => onPick(i)),
       ],
+    );
+  }
+}
+
+/// The first of [ColorDots] as words: 主題, no color, ringed as a dot is.
+class _ColorPill extends StatelessWidget {
+  const _ColorPill({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 28,
+        child: SizedBox(
+          height: 44,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: c.fill,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: selected ? c.label : c.tertiaryLabel, width: selected ? 3 : 1),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: AppText.footnote.copyWith(fontWeight: FontWeight.w600, color: c.secondaryLabel, height: 1),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -2152,6 +2206,24 @@ class NameTitle extends StatelessWidget {
   }
 }
 
+/// A day's 每週主題 (a 特別活動 with no color): plain words, no tag, the
+/// first line under its date, cut short past [maxLines].
+class DayTheme extends StatelessWidget {
+  const DayTheme(this.theme, {super.key, required this.style, this.maxLines = 1});
+
+  final String theme;
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    theme,
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
+    style: style.copyWith(fontWeight: FontWeight.w400, color: AppColors.of(context).secondaryLabel),
+  );
+}
+
 /// A small colored label: special events, "my service" badges.
 class Tag extends StatelessWidget {
   const Tag({
@@ -2161,8 +2233,11 @@ class Tag extends StatelessWidget {
     required this.foreground,
   });
 
-  factory Tag.event(BuildContext context, String label, int color) {
-    final colors = EventColors.of(context, color);
+  /// A 特別活動 in its color; with none (a 每週主題, as the 特別活動 sheet
+  /// lists it), grey.
+  factory Tag.event(BuildContext context, String label, int? color) {
+    final c = AppColors.of(context);
+    final colors = color == null ? (bg: c.fill, fg: c.secondaryLabel) : EventColors.of(context, color);
     return Tag(label: label, background: colors.bg, foreground: colors.fg);
   }
 

@@ -85,7 +85,11 @@ class RosterDayView extends ConsumerWidget {
     this.asked = const {},
     this.past = false,
     this.noted = false,
+    this.themeStyle = AppText.subheadline,
   });
+
+  /// The day's 每週主題's: 15 points on a card, 17 on the day's page.
+  final TextStyle themeStyle;
 
   /// The day has a 備註: a small icon by the title says so, to open it.
   final bool noted;
@@ -182,13 +186,18 @@ class RosterDayView extends ConsumerWidget {
                               ],
                             ],
                           ),
-                          if (roster.events.isNotEmpty) ...[
+                          if (roster.events.theme case final theme?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: DayTheme(theme, style: themeStyle),
+                            ),
+                          if (roster.events.tags case final tags when tags.isNotEmpty) ...[
                             const SizedBox(height: Space.xs),
                             Wrap(
                               spacing: Space.xs,
                               runSpacing: Space.xs,
                               children: [
-                                for (final e in roster.events) Tag.event(context, e.name, e.color),
+                                for (final e in tags) Tag.event(context, e.name, e.color),
                               ],
                             ),
                           ],

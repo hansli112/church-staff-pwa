@@ -576,6 +576,9 @@ class L10nEn extends L10n {
   String get colorNameGrey => 'Grey';
 
   @override
+  String get eventTheme => 'Theme';
+
+  @override
   String get name => 'Name';
 
   @override

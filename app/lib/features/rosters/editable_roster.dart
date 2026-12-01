@@ -72,7 +72,21 @@ class EditableRoster extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
           child: Text(title, style: AppText.title2),
         ),
-        if (roster.events.isNotEmpty || onEditEvents != null)
+        // The 每週主題, the first line under the date; tapped, 特別活動.
+        if (roster.events.theme case final theme?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, 2, Space.l, 0),
+            child: Semantics(
+              button: onEditEvents != null,
+              hint: onEditEvents == null ? null : l10n.events,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: ready ? onEditEvents : null,
+                child: DayTheme(theme, style: AppText.body),
+              ),
+            ),
+          ),
+        if (roster.events.tags.isNotEmpty || onEditEvents != null)
           Padding(
             // Space.s less at the sides, given back inside: the tags line
             // up with the title, the ink reaches a little past them.
@@ -80,7 +94,7 @@ class EditableRoster extends ConsumerWidget {
             // The tags open what they say; with none, 「＋ 特別活動」 does.
             child: Semantics(
               button: onEditEvents != null,
-              hint: onEditEvents == null || roster.events.isEmpty ? null : l10n.events,
+              hint: onEditEvents == null || roster.events.tags.isEmpty ? null : l10n.events,
               child: InkWell(
                 onTap: ready ? onEditEvents : null,
                 borderRadius: BorderRadius.circular(Radii.s),
@@ -90,13 +104,13 @@ class EditableRoster extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: roster.events.isEmpty
+                      child: roster.events.tags.isEmpty
                           ? const _AddEventTag()
                           : Wrap(
                               spacing: Space.xs,
                               runSpacing: Space.xs,
                               children: [
-                                for (final e in roster.events) Tag.event(context, e.name, e.color),
+                                for (final e in roster.events.tags) Tag.event(context, e.name, e.color),
                               ],
                             ),
                     ),

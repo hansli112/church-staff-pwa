@@ -168,6 +168,7 @@ class EventRosterScreen extends ConsumerWidget {
               RosterDayView(
                 roster: roster,
                 title: eventDaysLabel(l10n, roster, today),
+                themeStyle: AppText.body,
                 highlightUid: ref.watch(uidProvider),
               ),
             // Kept with the roster, so once it is saved.

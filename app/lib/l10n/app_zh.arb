@@ -386,6 +386,8 @@
   "colorName5": "紫",
   "colorNameGrey": "灰",
   "@colorNameGrey": {"description": "A 行事曆 活動 with no color of its own: the first of its color dots, as it looks with none"},
+  "eventTheme": "主題",
+  "@eventTheme": {"description": "A day's 每週主題: first in the 特別活動 sheet's color row, a pill for one with no color, shown as plain words under the date"},
   "name": "名字",
   "nameSaved": "已更新名字",
   "language": "語言",

@@ -1,8 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/models.dart';
 
 void main() {
+  test('a 每週主題 is a 特別活動 with no colour: none is written, and one with none reads as a theme', () {
+    final json = {
+      'type': 'sunday',
+      'dateKey': '2026-10-04',
+      'duties': <Object>[],
+      'events': [
+        {'name': '恩典夠用'},
+        {'name': '聖餐', 'color': 0},
+      ],
+    };
+    final roster = rosterFromJson(json)!;
+    expect(roster.events, const [EventTag(name: '恩典夠用', color: null), EventTag(name: '聖餐', color: 0)]);
+    expect(roster.events.first.isTheme, isTrue);
+    expect(rosterToJson(roster)['events'], json['events']);
+  });
+
   test(
     "an open church with a logo keeps room for it before its URL is looked up; a closed one's is never looked up",
     () {

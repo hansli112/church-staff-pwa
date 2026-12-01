@@ -9,7 +9,8 @@ import '../../l10n/app_localizations.dart';
 
 /// Special-event tags for one day: tick the service's common ones, or add
 /// one for this day only from the list's last row (新增特別活動). The
-/// common ones are set on the service's page.
+/// common ones are set on the service's page. 主題, first of the colors,
+/// makes the day's 每週主題: no color, words under the date.
 class EventSheet extends StatefulWidget {
   const EventSheet({super.key, required this.options, required this.selected});
 
@@ -26,7 +27,9 @@ class _EventSheetState extends State<EventSheet> {
 
   /// Typing a new one: the last row is a field, the colours under it.
   bool _adding = false;
-  int _color = 0;
+
+  /// Null: 主題.
+  int? _color = 0;
 
   @override
   void dispose() {
@@ -98,7 +101,7 @@ class _EventSheetState extends State<EventSheet> {
                     onPressed: () {
                       // Typed but not entered yet: meant all the same.
                       if (_name.text.trim().isNotEmpty) _addTyped();
-                      Navigator.pop(context, _selected);
+                      Navigator.pop(context, themesFirst(_selected));
                     },
                   ),
                 ],
@@ -136,7 +139,12 @@ class _EventSheetState extends State<EventSheet> {
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-                            child: ColorDots(selected: _color, onPick: (i) => setState(() => _color = i!)),
+                            child: ColorDots(
+                              grey: true,
+                              greyLabel: l10n.eventTheme,
+                              selected: _color,
+                              onPick: (i) => setState(() => _color = i),
+                            ),
                           ),
                         ],
                       ],

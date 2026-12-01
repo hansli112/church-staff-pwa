@@ -1102,6 +1102,12 @@ abstract class L10n {
   /// **'灰'**
   String get colorNameGrey;
 
+  /// A day's 每週主題: first in the 特別活動 sheet's color row, a pill for one with no color, shown as plain words under the date
+  ///
+  /// In zh, this message translates to:
+  /// **'主題'**
+  String get eventTheme;
+
   /// No description provided for @name.
   ///
   /// In zh, this message translates to:

@@ -492,7 +492,8 @@ class Member {
   );
 }
 
-/// A colored label on one day's roster: 聖餐, 浸禮, 特會…
+/// A colored label on one day's roster: 聖餐, 浸禮, 特會… One with no
+/// color is the day's 每週主題: words under its date, not a tag.
 @immutable
 class EventTag {
   const EventTag({required this.name, required this.color});
@@ -500,14 +501,43 @@ class EventTag {
   final String name;
 
   /// One of [EventColors]; stored as its index so dark mode can pick its own
-  /// shade.
-  final int color;
+  /// shade. Null: a 每週主題, only ever on one day, never a service's.
+  final int? color;
+
+  bool get isTheme => color == null;
 
   @override
   bool operator ==(Object other) => other is EventTag && other.name == name && other.color == color;
 
   @override
   int get hashCode => Object.hash(name, color);
+}
+
+/// A day's 特別活動 with its 每週主題 first, the rest in their saved order.
+List<EventTag> themesFirst(Iterable<EventTag> events) => [
+  for (final e in events)
+    if (e.isTheme) e,
+  for (final e in events)
+    if (!e.isTheme) e,
+];
+
+/// A day's 特別活動 as shown: its 每週主題, the first line under the date,
+/// then the colored tags.
+extension DayEvents on List<EventTag> {
+  /// The 每週主題, or null; two (as an older day may have) on one line.
+  String? get theme {
+    final themes = [
+      for (final e in this)
+        if (e.isTheme) e.name,
+    ];
+    return themes.isEmpty ? null : themes.join(' · ');
+  }
+
+  /// The colored ones, in their saved order.
+  List<EventTag> get tags => [
+    for (final e in this)
+      if (!e.isTheme) e,
+  ];
 }
 
 /// Whether [after] is [before] with duty [from] renamed [to] in place and

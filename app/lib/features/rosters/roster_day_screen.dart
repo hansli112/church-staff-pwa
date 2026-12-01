@@ -96,6 +96,7 @@ class RosterDayScreen extends ConsumerWidget {
             RosterDayView(
               roster: roster,
               title: title,
+              themeStyle: AppText.body,
               highlightUid: ref.watch(uidProvider),
               // Mine to ask about only from today on, and not an event's.
               onMyDuty: roster.isEvent || roster.day.isBefore(today)

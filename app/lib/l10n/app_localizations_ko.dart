@@ -569,6 +569,9 @@ class L10nKo extends L10n {
   String get colorNameGrey => '회색';
 
   @override
+  String get eventTheme => '주제';
+
+  @override
   String get name => '이름';
 
   @override

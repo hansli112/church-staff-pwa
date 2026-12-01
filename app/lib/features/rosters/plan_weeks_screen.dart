@@ -1719,6 +1719,35 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 ({List<T> shown, int more}) _twoOrCount<T>(List<T> all) =>
     all.length <= 2 ? (shown: all, more: 0) : (shown: [all.first], more: all.length - 1);
 
+/// Under a date in the table, a day with a 每週主題: the theme first,
+/// plain; alone, on up to two lines; with tags, one, and the tags the
+/// next: the first in its color, and how many more. [tag] draws one.
+List<Widget> _themeLines(
+  BuildContext context,
+  String theme,
+  List<EventTag> tags,
+  Widget Function(EventTag) tag,
+) {
+  final style = AppText.caption;
+  if (tags.isEmpty) return [DayTheme(theme, style: style, maxLines: 2)];
+  return [
+    DayTheme(theme, style: style),
+    if (tags.length == 1)
+      tag(tags.single)
+    else
+      Row(
+        children: [
+          Flexible(child: tag(tags.first)),
+          Text(
+            ' +${tags.length - 1}',
+            maxLines: 1,
+            style: style.copyWith(fontWeight: FontWeight.w600, color: AppColors.of(context).secondaryLabel),
+          ),
+        ],
+      ),
+  ];
+}
+
 /// Who a cell names: everyone up to two, past two the first two and how
 /// many more. A drag moves one person, so a cell shows two to hold.
 ({List<String> shown, int more}) _twoNames(List<String> all) =>
@@ -1795,12 +1824,13 @@ class _DateCell extends StatelessWidget {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final day = roster.day;
-    final events = roster.events;
+    final events = roster.events.tags;
+    final theme = roster.events.theme;
     Text event(EventTag tag, {int lines = 1}) => Text(
       tag.name,
       maxLines: lines,
       overflow: TextOverflow.ellipsis,
-      style: eventStyle.copyWith(color: EventColors.of(context, tag.color).fg),
+      style: eventStyle.copyWith(color: EventColors.of(context, tag.color ?? 0).fg),
     );
     return Semantics(
       button: true,
@@ -1828,7 +1858,9 @@ class _DateCell extends StatelessWidget {
                   height: dayHeight,
                 ),
               ),
-              if (events.isEmpty)
+              if (theme != null)
+                ..._themeLines(context, theme, events, event)
+              else if (events.isEmpty)
                 Text(
                   DateFormat.E().format(day.midnight),
                   maxLines: 1,
@@ -1967,11 +1999,16 @@ class _DayHead extends StatelessWidget {
     final room = width - padding.horizontal;
     var events = 0.0;
     for (final day in days) {
-      final h = switch (_twoOrCount(day.events)) {
-        (shown: [], more: _) => 0.0,
-        // One alone may take both lines.
-        (shown: [final one], more: 0) => ruler.size(one.name, eventStyle, maxWidth: room, maxLines: 2).height,
-        _ => ruler.size('+', eventStyle).height * 2,
+      final h = switch ((day.events.theme, day.events.tags)) {
+        // A 每週主題 alone may take both lines; with tags, one, theirs the other.
+        (final theme?, []) => ruler.size(theme, AppText.caption, maxWidth: room, maxLines: 2).height,
+        (_?, _) => ruler.size('+', AppText.caption).height + ruler.size('+', eventStyle).height,
+        (null, final tags) => switch (_twoOrCount(tags)) {
+          (shown: [], more: _) => 0.0,
+          // One alone may take both lines.
+          (shown: [final one], more: 0) => ruler.size(one.name, eventStyle, maxWidth: room, maxLines: 2).height,
+          _ => ruler.size('+', eventStyle).height * 2,
+        },
       };
       events = math.max(events, h);
     }
@@ -1991,12 +2028,13 @@ class _DayHead extends StatelessWidget {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final day = roster.day;
-    final events = roster.events;
+    final events = roster.events.tags;
+    final theme = roster.events.theme;
     Text event(EventTag tag, {int lines = 1}) => Text(
       tag.name,
       maxLines: lines,
       overflow: TextOverflow.ellipsis,
-      style: eventStyle.copyWith(color: EventColors.of(context, tag.color).fg),
+      style: eventStyle.copyWith(color: EventColors.of(context, tag.color ?? 0).fg),
     );
     return Semantics(
       button: true,
@@ -2038,7 +2076,9 @@ class _DayHead extends StatelessWidget {
                   ),
                 ],
               ),
-              if (_twoOrCount(events) case (:final shown, :final more)) ...[
+              if (theme != null)
+                ..._themeLines(context, theme, events, event)
+              else if (_twoOrCount(events) case (:final shown, :final more)) ...[
                 // One alone may take both lines; with a count under it, one.
                 for (final tag in shown) event(tag, lines: shown.length == 1 && more == 0 ? 2 : 1),
                 if (more > 0) Text('+$more', maxLines: 1, style: eventStyle.copyWith(color: c.secondaryLabel)),

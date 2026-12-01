@@ -79,7 +79,12 @@ bool validServiceShape(Service service) {
   final many = service.manyDuties;
   return duties.toSet().length == duties.length &&
       names.toSet().length == names.length &&
-      service.events.every((e) => e.color >= 0 && e.color <= 5) &&
+      service.events.every(
+        (e) => switch (e.color) {
+          final c? => c >= 0 && c <= 5,
+          null => false,
+        },
+      ) &&
       (many == null || (many.toSet().length == many.length && many.every(duties.contains)));
 }
 
