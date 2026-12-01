@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/calendar.dart';
@@ -130,6 +131,23 @@ void main() {
       expect(findDay('10月4日'), findsOneWidget);
     });
 
+    testWidgets('services read, the days not yet: still the one second from opening', (tester) async {
+      final services = Completer<void>();
+      final rosters = Completer<void>();
+      await pumpApp(tester, seededChurch(as: staffMei), overrides: [servicesHeld(services), rostersHeld(rosters)]);
+      await open(tester, '/rosters');
+      await wait(tester, const Duration(milliseconds: 600));
+      services.complete();
+      await wait(tester, const Duration(milliseconds: 300));
+      expect(spinner, findsNothing);
+      await wait(tester, const Duration(milliseconds: 250));
+      expect(spinner, findsOneWidget, reason: 'at 1.15s: a second from opening, not from the services');
+      rosters.complete();
+      await settle(tester);
+      expect(spinner, findsNothing);
+      expect(findDay('10月4日'), findsOneWidget);
+    });
+
     testWidgets('read within the second: no spinner ever', (tester) async {
       final gate = Completer<void>();
       await pumpApp(tester, seededChurch(as: staffMei), overrides: [rostersHeld(gate)]);
@@ -196,6 +214,26 @@ void main() {
         expect(spinner, findsNothing);
       }
       expect(agendaEvent('同工會'), findsOneWidget);
+    });
+  });
+  group('平台後台', () {
+    testWidgets('never read: blank for a second, then a spinner; then the costs', (tester) async {
+      final b = seededChurch()
+        ..fundingCosts = const [
+          CostItem(name: '雲端', amount: 300, currency: Currency.twd, per: CostPeriod.month),
+        ];
+      b.auth.operators.add('pastor');
+      await pumpApp(tester, b);
+      final held = b.backOfficeReadsHeld = Completer();
+      await open(tester, '/admin/funding');
+      await wait(tester, const Duration(milliseconds: 500));
+      expect(spinner, findsNothing);
+      await wait(tester, const Duration(seconds: 1));
+      expect(spinner, findsOneWidget);
+      held.complete();
+      await settle(tester);
+      expect(spinner, findsNothing);
+      expect(find.text('雲端'), findsOneWidget);
     });
   });
 }
