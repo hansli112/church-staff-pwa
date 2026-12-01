@@ -1,13 +1,14 @@
 import type { DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 import { isChurchOpen } from './access.js';
-import { onWeeks, weekdayOf } from './attendance.js';
+import { meetsOn, weekdayOf } from './attendance.js';
 import { calendarAccess, eventDetails, inZone, type CalDeps } from './calendar.js';
 import { isEvent } from './eventRosters.js';
 import { loggable } from './redact.js';
-import { duties as dutiesOf, keptServices, names } from './rosters.js';
+import { duties as dutiesOf, keptServices } from './rosters.js';
 import { dateKeyIn, instantOf, instantOfTime, nextDay, timeZoneOf, wallClock, type ChurchTimeZone } from './timeZones.js';
 import { notify, weeklyOf } from './webhook.js';
+import { uidsOf, weeklyDay, type WeeklyService } from './weeklyDay.js';
 
 /**
  * 每週服事表 (`roster.weekly`): once a week, on the day and at the hour an
@@ -21,27 +22,12 @@ import { notify, weeklyOf } from './webhook.js';
  * later the same day, sends nothing twice.
  */
 
-interface ServiceDoc {
-  id: string;
-  name?: string;
+interface ServiceDoc extends WeeklyService {
   weekday?: number;
   weekdays?: number[];
   every?: number;
   startsOn?: string;
   monthWeeks?: number[];
-  duties?: unknown;
-}
-
-/** One name on a duty: a uid when it is someone with an account, else null (no account, a 小組, a name typed). */
-interface Person {
-  name: string;
-  uid: string | null;
-}
-
-/** A name in a shared picture (shareSnapshots), as the app writes it. */
-interface SharedName {
-  name: string;
-  id?: string;
 }
 
 /** Every hour: each church whose 每週服事表 is due now gets it. Returns how many went. */
@@ -123,85 +109,11 @@ export async function weeklyDetails(deps: CalDeps, church: DocumentSnapshot, fro
   return {
     from,
     to,
-    services: shown.map(({ day, service, roster }) => {
-      const noService = roster?.get('noService') === true;
-      // Why, written with 沒有聚會; only while it has none.
-      const reason = noService ? roster?.get('noServiceReason') : undefined;
-      const noServiceReason = typeof reason === 'string' && reason.trim() ? reason.trim() : undefined;
-      const onRoster = dutiesOf(roster?.get('duties'));
-      const listed = Array.isArray(service.duties) ? service.duties.filter((d): d is string => typeof d === 'string') : [];
-      // A duty on the roster no longer the service's, while someone is on it.
-      const extra = onRoster.map((d) => d.role as string).filter((r, i, all) => !listed.includes(r) && all.indexOf(r) === i);
-      const snapshot = noService ? undefined : snapshots.get(`${service.id}_${day.slice(0, 7)}`);
-      return {
-        date: day,
-        serviceId: service.id,
-        serviceName: service.name ?? '',
-        noService,
-        ...(noServiceReason ? { noServiceReason } : {}),
-        events: tagsOf(roster?.get('events')),
-        duties: [...listed, ...extra]
-          .map((role) => {
-            const duty = onRoster.find((d) => d.role === role);
-            const people = duty ? names(duty.people) : [];
-            if (!listed.includes(role) && people.length === 0) return null;
-            const uids = duty ? uidsOf(duty) : {};
-            const groups = duty ? groupsOf(duty) : {};
-            return {
-              duty: role,
-              people: people.map((name): Person => ({ name, uid: !groups[name] && members.has(uids[name]) ? uids[name] : null })),
-              ...(snapshot && changedSince(snapshot, day, role, people.map((name) => ({
-                name,
-                id: groups[name] ? `group:${groups[name]}` : uids[name],
-              })))
-                ? { changed: true }
-                : {}),
-            };
-          })
-          .filter((d) => d !== null),
-      };
-    }),
+    services: shown.map(({ day, service, roster }) =>
+      weeklyDay({ service, day, roster: roster?.data(), shared: snapshots.get(`${service.id}_${day.slice(0, 7)}`)?.data(), members }),
+    ),
     calendar: await calendarOn(deps, cid, timeZone, from, to),
   };
-}
-
-/** Whether [service] meets on [day] by its days and weeks (聚會時間). */
-function meetsOn(service: ServiceDoc, day: string) {
-  const weekdays = Array.isArray(service.weekdays) && service.weekdays.length ? service.weekdays : [service.weekday];
-  return weekdays.includes(weekdayOf(day)) && onWeeks(service, day);
-}
-
-const uidsOf = (d: { uids?: unknown }): Record<string, string> =>
-  d.uids && typeof d.uids === 'object' && !Array.isArray(d.uids)
-    ? Object.fromEntries(Object.entries(d.uids as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''))
-    : {};
-
-const groupsOf = (d: { groups?: unknown }): Record<string, string> =>
-  d.groups && typeof d.groups === 'object' && !Array.isArray(d.groups)
-    ? Object.fromEntries(Object.entries(d.groups as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'))
-    : {};
-
-/** A roster's 特別活動, by name. */
-const tagsOf = (v: unknown) =>
-  (Array.isArray(v) ? v : []).map((e) => (e as { name?: unknown })?.name).filter((n): n is string => typeof n === 'string');
-
-/**
- * Whether [role] on [day] is not as the picture [snapshot] showed it: someone
- * on it then is not now, as 分享成圖片 marks 換人 and 拿掉
- * (app/lib/domain/share_changes.dart). A cell filled in or someone added
- * beside is no change; a day or duty the picture did not have is not
- * compared.
- */
-function changedSince(snapshot: DocumentSnapshot, day: string, role: string, now: SharedName[]) {
-  const duties = snapshot.get('duties');
-  if (!Array.isArray(duties) || !duties.includes(role)) return false;
-  const days = snapshot.get('days');
-  const shared = (Array.isArray(days) ? days : []).find((d) => d?.date === day);
-  if (!shared) return false;
-  const cell = (Array.isArray(shared.duties) ? shared.duties : []).find((d: { role?: unknown }) => d?.role === role);
-  const then = (Array.isArray(cell?.people) ? cell.people : []).filter((p: SharedName) => typeof p?.name === 'string') as SharedName[];
-  const who = (p: SharedName) => (typeof p.id === 'string' ? p.id : `name:${p.name}`);
-  return then.some((p) => !now.some((q) => who(q) === who(p) || q.name === p.name));
 }
 
 /** The calendar's events on [from] to [to] in order, as calendar notices give them; none without a calendar. */

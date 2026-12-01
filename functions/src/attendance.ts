@@ -188,8 +188,17 @@ export function pausesOf(d: DocumentSnapshot | undefined): Pause[] {
 type Service = { id: string; name?: string; weekday?: number; weekdays?: number[]; enabled?: boolean } & Weeks;
 
 /** The days service [s] meets: its `weekdays` when it meets on several, else its `weekday`. */
-const weekdaysOf = (s: Service): number[] =>
+const weekdaysOf = (s: Pick<Service, 'weekday' | 'weekdays'>): number[] =>
   Array.isArray(s.weekdays) && s.weekdays.length > 0 ? s.weekdays : typeof s.weekday === 'number' ? [s.weekday] : [];
+
+/**
+ * Whether service [s] meets on [day] by its 聚會時間 alone: on one of its
+ * weekdays, on its weeks. Its rosters are not asked: a day saved off them
+ * is the caller's to add. The app's Service.meetsOn is the same
+ * (testdata/weekly_roster.json, meets).
+ */
+export const meetsOn = (s: Pick<Service, 'weekday' | 'weekdays'> & Weeks, day: string) =>
+  weekdaysOf(s).includes(weekdayOf(day)) && onWeeks(s, day);
 
 /**
  * From this day on a service is asked every time it meets, roster or not
