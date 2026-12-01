@@ -1369,6 +1369,43 @@ void main() {
     expect(find.byType(TableView), findsOneWidget, reason: 'its days were read while the page was open');
   });
 
+  testWidgets('switching services keeps the month shown, both ways; a one duty’s list still starts from today', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    b.setServices('grace', [
+      sundayService,
+      youthService.copyWith(duties: ['司會', '司琴']),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    Future<void> to(String name) async {
+      await tester.tap(find.descendant(of: find.byType(SegmentedButton<String>), matching: find.text(name)));
+      await settle(tester);
+    }
+
+    await tester.tap(find.byTooltip('下個月'));
+    await settle(tester);
+    await tester.fling(find.bySemanticsLabel('司琴, 11月8日 週日'), const Offset(-200, 0), 800);
+    await settle(tester);
+    expect(find.text('2026年12月'), findsOneWidget);
+
+    await to('青年崇拜');
+    expect(find.text('2026年12月'), findsOneWidget, reason: 'the month looked at, not the one it opens at');
+    expect(find.bySemanticsLabel('司琴, 12月5日 週六'), findsOneWidget);
+    await tester.tap(find.byTooltip('下個月'));
+    await settle(tester);
+    await to('主日崇拜');
+    expect(find.text('2027年1月'), findsOneWidget, reason: 'back again, the month turned to there');
+    expect(find.bySemanticsLabel(RegExp(r'^司琴, (2027年)?1月3日 週日$')), findsOneWidget);
+
+    b.setServices('grace', [sundayService, youthService]);
+    await settle(tester);
+    await to('青年崇拜');
+    expect(find.text('2027年1月'), findsNothing, reason: 'one duty: a list from today on');
+    expect(find.textContaining('10月'), findsWidgets);
+  });
+
   testWidgets('switching between a service whose days fit and one whose do not keeps the table whole', (
     tester,
   ) async {

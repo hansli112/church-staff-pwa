@@ -908,10 +908,11 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   selected: {_type},
                   onSelectionChanged: (v) {
                     _turningTo.value = null;
+                    // The month looked at stays (_month): the other's table
+                    // opens at it when it has days then.
                     setState(() {
                       _type = v.first;
                       _months = _monthsAtATime;
-                      _month = null;
                     });
                   },
                 ),
@@ -943,8 +944,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     List<Roster> ahead,
     Day? earlier,
   ) {
-    // From the month it opens at, or one gone by 顯示上個月 went back to.
-    final start = planMonthShown(all, _month, today: today) ?? thisMonth;
+    // From the month it opens at, or one gone by 顯示上個月 went back to;
+    // not one ahead another service's table was at.
+    final gone = _month != null && _month!.isBefore(thisMonth) ? _month : null;
+    final start = planMonthShown(all, gone, today: today) ?? thisMonth;
     List<PlanMonth> through(int count) => [
       for (final m in all)
         if (!m.month.isBefore(start) && m.month.isBefore(addMonths(thisMonth, count))) m,
