@@ -259,13 +259,13 @@ void main() {
       expect(list.newStaff, {'林恩x'});
     });
 
-    test('a search for nobody else: 沒有結果, even under one on the day by that name', () {
+    test('沒有結果 only when nothing is listed: not under one on the day found by name', () {
       final list = pickList()..query = '美玉';
       expect(shown(list), ['# serves', '美玉']);
       final onDay = pickList(
         duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
       )..query = '美玉';
-      expect(shown(onDay), ['# serves', '✓美玉', '沒有 美玉']);
+      expect(shown(onDay), ['# serves', '✓美玉']);
       list.query = 'zz';
       expect(shown(list), ['+一次 zz']);
       list.useTyped();

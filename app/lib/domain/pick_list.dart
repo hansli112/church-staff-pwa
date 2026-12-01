@@ -647,7 +647,10 @@ class PickList {
       rows.add(PickTyped('typed-staff', typed, asStaff: true));
     }
     if (!typedIsKnown) rows.add(PickTyped('typed', typed));
+    // Nothing listed at all: those on the day count, found by the search.
     if (searching &&
+        onDayListed.isEmpty &&
+        onDayOthers.isEmpty &&
         rest.isEmpty &&
         others.isEmpty &&
         guests.isEmpty &&
