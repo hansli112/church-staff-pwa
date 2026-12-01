@@ -512,12 +512,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                           ListSection(
                             header: l10n.planAskWaiting(overview.unsent.length),
                             children: [
-                              for (final m in overview.unsent)
-                                ListRow(
-                                  title: m.name,
-                                  chevron: fillFor(m, pending: false) != null,
-                                  onTap: fillFor(m, pending: false),
-                                ),
+                              // Days someone else marked for them, under their name: still theirs to fill.
+                              for (final (:member, :off) in overview.unsent)
+                                off.isEmpty
+                                    ? ListRow(
+                                        title: member.name,
+                                        chevron: fillFor(member, pending: false) != null,
+                                        onTap: fillFor(member, pending: false),
+                                      )
+                                    : offRow(member, off),
                             ],
                           ),
                         if (overview.noAccount.isNotEmpty)

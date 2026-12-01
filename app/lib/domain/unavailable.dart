@@ -201,13 +201,15 @@ List<({Day from, Day to, String note, bool clash})> unavailableInMonths(
 /// has days they cannot serve from [today] on, with every stretch of them
 /// however far ahead, cut to start [today], [clash] as
 /// [unavailableInMonths] has it with [days]; of the rest, who has not sent
-/// theirs through this month ([through], by uid), and who has, free. Those
-/// of [noAccount] (沒有帳號的同工 [pickableFor] too) on their own, each
-/// with their days the same way, if any: nobody asks them, so none has
-/// sent. Each in its list's order.
+/// theirs through this month ([through], by uid), and who has, free. One
+/// whose days from [today] on someone else marked, none of their own, has
+/// not filled theirs in: 還沒填 still, those days with them. Those of
+/// [noAccount] (沒有帳號的同工 [pickableFor] too) on their own, each with
+/// their days the same way, if any: nobody asks them, so none has sent.
+/// Each in its list's order.
 ({
   List<({Member member, List<({Day from, Day to, String note, bool clash})> off})> off,
-  List<Member> unsent,
+  List<({Member member, List<({Day from, Day to, String note, bool clash})> off})> unsent,
   List<Member> free,
   List<({Member member, List<({Day from, Day to, String note, bool clash})> off})> noAccount,
 })
@@ -226,15 +228,17 @@ unavailableOverview(
     to: Day(9999, 12, 31),
   );
   final off = <({Member member, List<({Day from, Day to, String note, bool clash})> off})>[];
-  final (unsent, free) = (<Member>[], <Member>[]);
+  final unsent = <({Member member, List<({Day from, Day to, String note, bool clash})> off})>[];
+  final free = <Member>[];
   for (final m in people) {
     final mine = offOf(m);
-    if (mine.isNotEmpty) {
+    final sent = filledThrough(through[m.uid], today.firstOfMonth);
+    if (!sent && !_ownFrom(everyone[m.uid], today)) {
+      unsent.add((member: m, off: mine));
+    } else if (mine.isNotEmpty) {
       off.add((member: m, off: mine));
-    } else if (through[m.uid] case final sent? when !sent.isBefore(today.firstOfMonth)) {
-      free.add(m);
     } else {
-      unsent.add(m);
+      free.add(m);
     }
   }
   return (off: off, unsent: unsent, free: free, noAccount: [for (final m in noAccount) (member: m, off: offOf(m))]);
@@ -242,7 +246,9 @@ unavailableOverview(
 
 /// Of [people] ([pickableFor]), by uid, who has not filled in their
 /// 不能服事的日子 for [month] (its first day): as [unavailableOverview]'s
-/// 還沒填, no day from [today] on, but not sent through [month] itself.
+/// 還沒填, no day of their own from [today] on, and not sent through
+/// [month] itself. Days someone else marked for them (an admin's, 行政's)
+/// are not theirs sent: they may have more.
 Set<String> notFilledFor(
   Iterable<Member> people,
   Map<String, UnavailableDays> everyone,
@@ -251,8 +257,12 @@ Set<String> notFilledFor(
   required Day today,
 }) => {
   for (final m in people)
-    if ((everyone[m.uid]?.since(today).isEmpty ?? true) && !filledThrough(through[m.uid], month)) m.uid,
+    if (!_ownFrom(everyone[m.uid], today) && !filledThrough(through[m.uid], month)) m.uid,
 };
+
+/// Whether [days] has a stretch from [today] on that its owner marked, not
+/// someone else for them.
+bool _ownFrom(UnavailableDays? days, Day today) => days?.since(today).spans.any((s) => s.by == null) ?? false;
 
 /// Sent through [through] (送出 or 都可以服事, the first of the last month
 /// sent) fills the months up to [to]: none of them after it

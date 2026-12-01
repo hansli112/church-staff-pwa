@@ -1,6 +1,11 @@
 import 'day.dart';
 import 'models.dart';
 
+/// From how many weeks in a row serving is said: under a name in the
+/// picker (前 N 週都有服事) and in 每人排了幾次 (連續 N 週). One number for
+/// both, so the two never disagree on what is a lot.
+const longRunWeeks = 4;
+
 /// What someone already serves around a day, for the picker (#90): their
 /// other duties in its own service, how many other services and events in
 /// its month, anywhere in the church, and what else on that day.

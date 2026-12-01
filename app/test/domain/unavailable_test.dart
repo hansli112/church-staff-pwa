@@ -139,6 +139,31 @@ void main() {
     expect([o.off.length, o.unsent.length, o.free.length], [0, 0, 0]);
   });
 
+  test('the overview keeps one with only days an admin marked for them as 還沒填, those days with them', () {
+    const wu = Member(uid: 'wu', name: '吳宗翰');
+    const zheng = Member(uid: 'zheng', name: '鄭家豪');
+    const lin = Member(uid: 'lin', name: '林建宏');
+    final today = Day(2026, 12, 1);
+    UnavailableDays marked(Day d) => UnavailableDays([UnavailableSpan(d, d, by: 'admin', byName: '王牧師')]);
+    final o = unavailableOverview(
+      const [wu, zheng, lin],
+      {
+        'wu': marked(Day(2027, 1, 17)),
+        'zheng': UnavailableDays([
+          UnavailableSpan(Day(2027, 1, 10), Day(2027, 1, 10), note: '出差'),
+          UnavailableSpan(Day(2027, 1, 17), Day(2027, 1, 17), by: 'admin', byName: '王牧師'),
+        ]),
+        'lin': marked(Day(2027, 1, 24)),
+      },
+      {'lin': Day(2026, 12, 1)},
+      const [],
+      today: today,
+    );
+    expect([for (final u in o.unsent) (u.member.uid, u.off.length)], [('wu', 1)]);
+    expect([for (final f in o.off) f.member.uid], ['zheng', 'lin'], reason: 'their own days, or sent theirs');
+    expect(o.free, isEmpty);
+  });
+
   test('asked of me: sent once sent through the last month asked; waiting until it is over', () {
     final at = DateTime.utc(2026, 11, 20, 9);
     final asked = UnavailableAsked(at: at, from: Day(2026, 12, 1), to: Day(2027, 1, 1));
@@ -256,5 +281,23 @@ void main() {
       today: Day(2026, 12, 1),
     );
     expect(notFilled, {'none', 'dec'});
+  });
+
+  test('還沒填 still, with only days an admin marked for them: those are not theirs sent', () {
+    Member m(String uid) => Member(uid: uid, name: uid);
+    final notFilled = notFilledFor(
+      [m('marked'), m('both')],
+      {
+        'marked': UnavailableDays([UnavailableSpan(Day(2027, 1, 3), Day(2027, 1, 3), by: 'admin', byName: '王牧師')]),
+        'both': UnavailableDays([
+          UnavailableSpan(Day(2027, 1, 3), Day(2027, 1, 3), by: 'admin', byName: '王牧師'),
+          UnavailableSpan(Day(2027, 1, 17), Day(2027, 1, 17)),
+        ]),
+      },
+      const {},
+      month: Day(2027, 1, 1),
+      today: Day(2026, 12, 1),
+    );
+    expect(notFilled, {'marked'});
   });
 }

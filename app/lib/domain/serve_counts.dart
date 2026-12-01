@@ -6,10 +6,8 @@ library;
 import 'day.dart';
 import 'models.dart';
 import 'plan_weeks.dart' show addMonths;
+import 'serving_around.dart' show longRunWeeks;
 import 'shown_roster.dart';
-
-/// From how many weeks in a row serving says so (連續 N 週).
-const longRunWeeks = 4;
 
 /// One person's count in [serveCounts].
 class ServeCount {

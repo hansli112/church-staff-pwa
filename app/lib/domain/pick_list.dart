@@ -23,9 +23,6 @@ class PickNotes {
     this.weeksRunning = 0,
   });
 
-  /// From this many weeks running, 前 N 週都有服事 is said.
-  static const manyWeeks = 4;
-
   /// 這天不行: the stretch of 不能服事的日子 the day is in (#91).
   final UnavailableSpan? unavailable;
 
@@ -39,7 +36,7 @@ class PickNotes {
   final List<({String name, List<String> duties})> sameDay;
 
   /// 前 N 週都有服事: the weeks running before the day they served, from
-  /// [manyWeeks]; 0 for fewer.
+  /// [longRunWeeks]; 0 for fewer.
   final int weeksRunning;
 
   bool get isEmpty =>
@@ -198,7 +195,7 @@ class PickList {
         ],
         inMonth: a?.inMonth ?? 0,
         sameDay: a?.sameDay ?? const [],
-        weeksRunning: (a?.weeksRunning ?? 0) >= PickNotes.manyWeeks ? a!.weeksRunning : 0,
+        weeksRunning: (a?.weeksRunning ?? 0) >= longRunWeeks ? a!.weeksRunning : 0,
       );
       if (!notes.isEmpty) _notes[m.name] = notes;
       if (unavailable.containsKey(m.uid)) cannotServe.add(m.name);

@@ -46,6 +46,7 @@ PickList pickList({
   Roster? roster,
   Duty duty = piano,
   List<Member>? members,
+  List<PendingMember> pending = const [],
   StaffOrder? order,
   DutyRights rights = const DutyRights(),
   Map<String, UnavailableDays> unavailable = const {},
@@ -59,7 +60,7 @@ PickList pickList({
 }) => PickList(
   roster: roster ?? day([duty]),
   duty: duty,
-  staff: Staff(members ?? [mei, hao, an, yu, lin, bo]),
+  staff: Staff(members ?? [mei, hao, an, yu, lin, bo], pending: pending),
   order: order ?? StaffOrder(),
   rights: rights,
   unavailableDays: unavailable,
@@ -179,6 +180,25 @@ void main() {
       expect(list.notesOf('安安'), isNull, reason: 'only this duty');
       expect(row(list, '小豪').notes, same(h));
       expect(list.cannotServe, {'美玉'});
+    });
+
+    test('這天不行 for one without an account too, on days someone marked for them', () {
+      final list = pickList(
+        pending: [
+          const PendingMember(
+            id: 'p1',
+            name: '張豪子',
+            zones: [
+              Zone(serviceType: 'sunday', duties: ['司琴']),
+            ],
+          ),
+        ],
+        unavailable: {
+          'p1': UnavailableDays([UnavailableSpan(sunday, sunday, note: '回高雄', by: 'admin', byName: '王牧師')]),
+        },
+      );
+      expect(list.notesOf('張豪子')!.unavailable!.note, '回高雄');
+      expect(list.cannotServe, {'張豪子'});
     });
   });
 

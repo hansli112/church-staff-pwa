@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/serve_counts.dart';
+import 'package:martha/domain/serving_around.dart' show longRunWeeks;
 
 // 每人排了幾次: who serves how many days in the months picked, across
 // every service and event. Sundays of January 2027: 3, 10, 17, 24, 31.
@@ -200,6 +201,16 @@ void main() {
     ]);
     // Each two days; 陳志玲 three duties.
     expect([for (final c in counts) c.name], ['陳志玲', '沈豪文', '周志玲']);
+  });
+
+  test('a 待定 cell (先空著) is nobody serving', () {
+    final counts = january([
+      sunday(Day(2027, 1, 3), [
+        on('司會', {'林豪佳': 'lin'}),
+        const Duty(role: '司琴', people: [], undecided: true),
+      ]),
+    ]);
+    expect([for (final c in counts) (c.name, c.days, c.duties)], [('林豪佳', 1, 1)]);
   });
 
   group('the months to pick', () {

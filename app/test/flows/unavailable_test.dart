@@ -967,10 +967,16 @@ void main() {
 
       await tester.tap(find.descendant(of: find.byType(BottomSheet).last, matching: find.byTooltip('返回')));
       await settle(tester);
+      final waiting = find.widgetWithText(ListSection, '還沒填・3 位');
       expect(
-        find.descendant(of: find.widgetWithText(ListSection, '有不行的日子・1 位'), matching: find.text('李美玉')),
+        find.descendant(of: waiting, matching: find.text('李美玉')),
         findsOneWidget,
-        reason: 'back on the overview, with her day',
+        reason: 'back on the overview: kept for her is not hers sent, so 還沒填 still',
+      );
+      expect(
+        find.descendant(of: waiting, matching: findShown('10/18（日） 不行：出國')),
+        findsOneWidget,
+        reason: 'with her day',
       );
       await tester.tap(inSheet('林小恩'));
       await settle(tester);
