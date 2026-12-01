@@ -306,9 +306,12 @@ class _Amounts extends StatelessWidget {
     final c = AppColors.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
+    // The button's text, in the app's font (its own style takes the place
+    // of the theme's, family and all), and measured as it is drawn.
+    final textStyle = AppText.headline.copyWith(fontFamily: appFontFamily);
     double widthOf(SupportItem item) {
       final text = TextPainter(
-        text: TextSpan(text: label(item), style: AppText.headline),
+        text: TextSpan(text: label(item), style: textStyle),
         textScaler: scaler,
         textDirection: direction,
         maxLines: 1,
@@ -349,7 +352,7 @@ class _Amounts extends StatelessWidget {
                         disabledForegroundColor: c.accent,
                         minimumSize: const Size.fromHeight(50),
                         padding: const EdgeInsets.all(Space.s),
-                        textStyle: AppText.headline,
+                        textStyle: textStyle,
                       ),
                       child: item.id == asking
                           ? Semantics(

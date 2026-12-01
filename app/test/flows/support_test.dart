@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -422,6 +423,8 @@ void main() {
       final b = tester.getRect(find.widgetWithText(FilledButton, plan150));
       expect(a.top == b.top, sideBySide);
       expect(tester.takeException(), isNull);
+      // Drawn in the app's font, which is what is measured (Android here).
+      expect(tester.renderObject<RenderParagraph>(find.text(plan60)).text.style?.fontFamily, 'Martha Latin');
     });
   }
 

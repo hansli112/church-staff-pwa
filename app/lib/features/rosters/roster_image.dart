@@ -320,7 +320,9 @@ class RosterImage extends StatelessWidget {
           );
           // A duty's row: the cell's padding, the line under it and its most lines of names
           // (one at least); the duty's own name is smaller.
-          final body = AppText.body.copyWith(color: c.label);
+          // In the app's font, as the rest of the app (Martha Latin on
+          // Android, the system's on iOS): AppText has no family of its own.
+          final body = theme.textTheme.bodyLarge!.copyWith(color: c.label);
           final scaler = MediaQuery.textScalerOf(context);
           double linesHigh(int n) {
             final p = TextPainter(
@@ -354,7 +356,7 @@ class RosterImage extends StatelessWidget {
             child: child,
           );
           return DefaultTextStyle(
-            style: AppText.body.copyWith(color: c.label),
+            style: body,
             child: Container(
               color: c.surface,
               padding: const EdgeInsets.all(Space.l),
