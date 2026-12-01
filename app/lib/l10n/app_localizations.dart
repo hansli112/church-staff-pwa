@@ -6394,6 +6394,30 @@ abstract class L10n {
   /// **'{days} 不行'**
   String planAskDaysOff(String days);
 
+  /// 安排服事's ⋯ menu item, first, and the title of the sheet it opens: everyone who can be picked for the service, by whether they have days they cannot serve from today on, have not sent theirs, or are free
+  ///
+  /// In zh, this message translates to:
+  /// **'不能服事的日子'**
+  String get unavailableOverviewTitle;
+
+  /// Header on unavailableOverviewTitle over who has days they cannot serve from today on
+  ///
+  /// In zh, this message translates to:
+  /// **'有不行的日子・{count} 位'**
+  String unavailableOverviewOff(int count);
+
+  /// Header on unavailableOverviewTitle over who sent theirs through this month or later and has no day from today on they cannot serve; each row says planAskAllFree
+  ///
+  /// In zh, this message translates to:
+  /// **'都可以・{count} 位'**
+  String unavailableOverviewFree(int count);
+
+  /// planAskDaysOff with the reason they wrote, on unavailableOverviewTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 不行：{note}'**
+  String planAskDaysOffBecause(String days, String note);
+
   /// Under a name yet to fill on the round sheet (planAskRoundTitle): they sent their days only through [month], a month of those asked
   ///
   /// In zh, this message translates to:
@@ -6412,7 +6436,7 @@ abstract class L10n {
   /// **'{date}（{weekday}）'**
   String planAskDayWeekday(String date, String weekday);
 
-  /// Under a name in planAskFilledHeader: answered, and no day at all of the months asked marked, for any service
+  /// Under a name in planAskFilledHeader (or unavailableOverviewFree, from today on): answered, and no day at all of the months asked marked, for any service
   ///
   /// In zh, this message translates to:
   /// **'都可以'**

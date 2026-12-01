@@ -384,23 +384,22 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     });
   }
 
-  /// The menu, in the order arranging goes: 通知同工填 (#91) from [from],
-  /// the first month being arranged, greyed with nobody on a list to ask;
-  /// photo import, for a roster already on paper; 分享成圖片, once
-  /// arranged, of the month [shown]. Below a divider, for who arranges some
-  /// duties only, the whole roster to look at (表格). Each says only what
-  /// it does.
+  /// The menu, in the order arranging goes: 不能服事的日子 (#91), whose
+  /// 通知同工填 asks from [from], the first month being arranged; photo
+  /// import, for a roster already on paper; 分享成圖片, once arranged, of
+  /// the month [shown]. Below a divider, for who arranges some duties only,
+  /// the whole roster to look at (表格). Each says only what it does.
   Widget _menu(L10n l10n, Day from, Day shown) {
     final type = _type;
     final some = !ref.watch(arrangesProvider(type)).all;
-    // How far each sent theirs read ahead too, for the months' sheet to
-    // say who has filled them.
-    final canAsk = ref.watch(fillAskProvider(type)).asked.isNotEmpty;
+    // How far each sent theirs read ahead too, for 不能服事的日子 and the
+    // months' sheet to say who has filled them.
+    ref.watch(fillAskProvider(type));
     return PopupMenuButton<String>(
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: const Icon(Symbols.more_horiz_rounded),
       onSelected: (v) => switch (v) {
-        'ask' => _askUnavailable(type, from),
+        'unavailable' => _showUnavailable(type, from),
         'photo' => _saveFirst().then((ok) {
           if (ok && mounted) context.push('/rosters/import/$type');
         }),
@@ -409,7 +408,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         _ => null,
       },
       itemBuilder: (_) => [
-        PopupMenuItem(value: 'ask', enabled: canAsk && !_telling, child: Text(l10n.planAskUnavailable)),
+        PopupMenuItem(value: 'unavailable', child: Text(l10n.unavailableOverviewTitle)),
         PopupMenuItem(value: 'photo', child: Text(l10n.photoImportAction)),
         PopupMenuItem(value: 'image', child: Text(l10n.rosterShareImage)),
         if (some) ...[
@@ -418,6 +417,114 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ],
       ],
     );
+  }
+
+  /// 不能服事的日子 (#91), from ⋯: everyone [type] is picked from
+  /// (pickableFor), whether asked or not, by who cannot serve from today on,
+  /// every stretch however far ahead with its reason, those this service
+  /// meets on in bold red; who has not sent theirs through this month; and
+  /// who is free. Under them 請同工填不能服事日, greyed with nobody to ask or
+  /// while asking, gives way to [_askUnavailable] from [from].
+  Future<void> _showUnavailable(String type, Day from) async {
+    final ask = await showAppSheet<bool>(
+      context,
+      backgroundColor: AppColors.of(context).background,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final l10n = L10n.of(context);
+          final fill = ref.watch(fillAskProvider(type));
+          final today = ref.watch(todayProvider);
+          final service = ref.watch(servicesProvider).value?.byId(type);
+          final thisMonth = today.firstOfMonth;
+          // The days this service meets on, as the table has them.
+          final days = service == null
+              ? const <Roster>[]
+              : [
+                  for (final m in planMonths(
+                    service: service,
+                    saved: ref.watch(savedRostersProvider).value ?? const <Roster>[],
+                    today: today,
+                    month: thisMonth,
+                    months: monthsThroughNextYear(thisMonth, today: today),
+                  ))
+                    ...m.days,
+                ];
+          final overview = unavailableOverview(
+            fill.pickable,
+            ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{},
+            fill.through,
+            days,
+            today: today,
+          );
+          Widget offRow(Member m, List<({Day from, Day to, String note, bool clash})> off) {
+            final notes = {
+              for (final s in off)
+                if (s.note.isNotEmpty) s.note,
+            };
+            final said = _daysOffParts(
+              l10n,
+              off,
+              notes.isEmpty
+                  ? l10n.planAskDaysOff
+                  : (days) => l10n.planAskDaysOffBecause(days, notes.join(l10n.listSeparator)),
+            );
+            return ListRow(title: m.name, subtitle: said.text, subtitleParts: said.parts, chevron: false);
+          }
+
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetBar(
+                  title: l10n.unavailableOverviewTitle,
+                  cancel: false,
+                  actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context))],
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (overview.off.isNotEmpty)
+                          ListSection(
+                            header: l10n.unavailableOverviewOff(overview.off.length),
+                            children: [for (final (:member, :off) in overview.off) offRow(member, off)],
+                          ),
+                        if (overview.unsent.isNotEmpty)
+                          ListSection(
+                            header: l10n.planAskWaiting(overview.unsent.length),
+                            children: [
+                              for (final m in overview.unsent) ListRow(title: m.name, chevron: false),
+                            ],
+                          ),
+                        if (overview.free.isNotEmpty)
+                          ListSection(
+                            header: l10n.unavailableOverviewFree(overview.free.length),
+                            children: [
+                              for (final m in overview.free)
+                                ListRow(title: m.name, subtitle: l10n.planAskAllFree, chevron: false),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Always in reach, however many are listed.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+                  child: PrimaryButton(
+                    label: l10n.planAskUnavailable,
+                    onPressed: fill.asked.isEmpty || _telling ? null : () => Navigator.pop(context, true),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (ask == true && mounted) await _askUnavailable(type, from);
   }
 
   /// 通知同工填 (#91): which months, the months from [from] (the table's
@@ -530,20 +637,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               text: text,
               parts: [(text: text, strong: false)],
             );
-            // The days set in where [template] has them.
-            ({String text, List<({String text, bool strong})> parts}) withDays(String Function(String days) template) {
-              const mark = '\u0000';
-              final [before, after] = template(mark).split(mark);
-              final parts = [
-                (text: before, strong: false),
-                for (final (i, s) in off.indexed) ...[
-                  if (i > 0) (text: l10n.listSeparator, strong: false),
-                  (text: _offLabel(l10n, s.from, s.to), strong: s.clash),
-                ],
-                (text: after, strong: false),
-              ];
-              return (text: parts.map((p) => p.text).join(), parts: parts);
-            }
+            ({String text, List<({String text, bool strong})> parts}) withDays(String Function(String days) template) =>
+                _daysOffParts(l10n, off, template);
 
             if (fill.partly[m.uid] case final through?) {
               final month = monthsLabel(l10n, through, through);
@@ -613,8 +708,29 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     await _tell(() => ref.read(rosterActionsProvider).remindUnavailable(type, from: from, to: to));
   }
 
+  /// [off] set in where [template] has its days, a stretch each
+  /// ([_offLabel]), those that [clash] strong.
+  static ({String text, List<({String text, bool strong})> parts}) _daysOffParts(
+    L10n l10n,
+    List<({Day from, Day to, String note, bool clash})> off,
+    String Function(String days) template,
+  ) {
+    const mark = '\u0000';
+    final [before, after] = template(mark).split(mark);
+    final parts = [
+      (text: before, strong: false),
+      for (final (i, s) in off.indexed) ...[
+        if (i > 0) (text: l10n.listSeparator, strong: false),
+        (text: _offLabel(l10n, s.from, s.to), strong: s.clash),
+      ],
+      (text: after, strong: false),
+    ];
+    return (text: parts.map((p) => p.text).join(), parts: parts);
+  }
+
   /// A stretch one cannot serve, as 誰填了 says it: 1/2（六）, or
-  /// 1/26（一）–1/28（三）; its reason only where people are picked.
+  /// 1/26（一）–1/28（三）; its reason only where people are picked and on
+  /// 不能服事的日子.
   static String _offLabel(L10n l10n, Day from, Day to) {
     // The one-letter weekday (六, 土) where no two of the week's are alike;
     // else (S, T in English) the short one.

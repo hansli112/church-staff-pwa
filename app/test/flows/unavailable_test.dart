@@ -366,10 +366,7 @@ void main() {
     await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
     await go(tester, '/rosters/plan/sunday');
 
-    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-    await settle(tester);
-    await tester.tap(find.text('請同工填不能服事日'));
-    await settle(tester);
+    await openAskMonths(tester);
     expect(find.text('要問哪幾個月？'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^2027年12月')), findsOneWidget, reason: 'all of next year');
     expect(find.bySemanticsLabel(RegExp('^2028年1月')), findsNothing);
@@ -394,10 +391,7 @@ void main() {
     await settle(tester);
     expect(b.unavailableAsked['grace'], isNull, reason: 'nothing until confirmed');
 
-    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-    await settle(tester);
-    await tester.tap(find.text('請同工填不能服事日'));
-    await settle(tester);
+    await openAskMonths(tester);
     await tester.tap(find.bySemanticsLabel(RegExp('^2026年12月')).last);
     await settle(tester);
     await tester.tap(find.bySemanticsLabel(RegExp('^2026年11月')).last);
@@ -437,10 +431,7 @@ void main() {
     }
     b.notify();
     await settle(tester);
-    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-    await settle(tester);
-    await tester.tap(find.text('請同工填不能服事日'));
-    await settle(tester);
+    await openAskMonths(tester);
     expect(find.bySemanticsLabel('2026年10月, 已排好'), findsOneWidget);
     expect(find.bySemanticsLabel('2026年11月, 開始'), findsOneWidget);
   });
@@ -627,10 +618,7 @@ void main() {
       await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
       await go(tester, '/rosters/plan/sunday');
       Future<void> openMonths() async {
-        await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-        await settle(tester);
-        await tester.tap(find.text('請同工填不能服事日'));
-        await settle(tester);
+        await openAskMonths(tester);
       }
 
       Future<void> pickTo(String month) async {
@@ -697,10 +685,7 @@ void main() {
       };
       await pumpApp(tester, b);
       await go(tester, '/rosters/plan/sunday');
-      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-      await settle(tester);
-      await tester.tap(find.text('請同工填不能服事日'));
-      await settle(tester);
+      await openAskMonths(tester);
       await tester.tap(find.bySemanticsLabel(RegExp('^2026年11月')).last);
       await settle(tester);
       await tester.tap(find.text('10月到11月・1 位還沒填'));
@@ -741,10 +726,7 @@ void main() {
     };
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
-    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-    await settle(tester);
-    await tester.tap(find.text('請同工填不能服事日'));
-    await settle(tester);
+    await openAskMonths(tester);
     await tester.tap(find.text('10月・都填好了'));
     await settle(tester);
     final filled = find.widgetWithText(ListSection, '填好了・2 位');
@@ -762,10 +744,7 @@ void main() {
     b.unavailableSentThrough['grace'] = {'mei': Day(2026, 11, 1), 'hao': Day(2026, 10, 1)};
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
-    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-    await settle(tester);
-    await tester.tap(find.text('請同工填不能服事日'));
-    await settle(tester);
+    await openAskMonths(tester);
     expect(find.text('10月・都填好了'), findsOneWidget);
     expect(tester.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, '通知 10月')).onPressed, isNull);
     await tester.tap(find.bySemanticsLabel(RegExp('^2026年12月')).last);
@@ -780,18 +759,16 @@ void main() {
     expect((asked['hao']!.from, asked['hao']!.to), (Day(2026, 11, 1), Day(2026, 12, 1)));
   });
 
-  testWidgets('通知同工填 on its way: asked once; the menu greys it till it is done', (tester) async {
+  testWidgets('通知同工填 on its way: asked once; the sheet greys it till it is done', (tester) async {
     final b = seededChurch(as: editor);
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
-    Future<PopupMenuItem<String>> askItem() async {
-      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
-      await settle(tester);
-      final item = tester.widget<PopupMenuItem<String>>(find.widgetWithText(PopupMenuItem<String>, '請同工填不能服事日'));
-      return item;
+    Future<PrimaryButton> askButton() async {
+      await openOverview(tester);
+      return tester.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, '請同工填不能服事日'));
     }
 
-    expect((await askItem()).enabled, isTrue);
+    expect((await askButton()).onPressed, isNotNull);
     await tester.tap(find.text('請同工填不能服事日'));
     await settle(tester);
     await tester.tap(find.text('通知 10月'));
@@ -799,18 +776,18 @@ void main() {
     b.writeHeld = Completer<void>();
     await tester.tap(find.text('通知'));
     await settle(tester);
-    expect((await askItem()).enabled, isFalse, reason: 'one on its way');
-    await tester.tapAt(const Offset(10, 10));
+    expect((await askButton()).onPressed, isNull, reason: 'one on its way');
+    await tester.tap(find.text('完成').last);
     await settle(tester);
 
     b.writeHeld!.complete();
     b.writeHeld = null;
     await settle(tester);
     expect(find.text('已通知 2 位同工'), findsOneWidget);
-    expect((await askItem()).enabled, isTrue);
+    expect((await askButton()).onPressed, isNotNull);
   });
 
-  testWidgets('with nobody on the lists to ask, 通知 is greyed', (tester) async {
+  testWidgets('with nobody on the lists to ask, 不能服事的日子 still opens; 請同工填 is greyed', (tester) async {
     final b = seededChurch(as: editor);
     final people = b.members['grace']!;
     for (final uid in [...people.keys]) {
@@ -821,10 +798,153 @@ void main() {
 
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
+    expect(
+      tester.widget<PopupMenuItem<String>>(find.widgetWithText(PopupMenuItem<String>, '不能服事的日子')).enabled,
+      isTrue,
+    );
+    await tester.tap(find.text('不能服事的日子'));
+    await settle(tester);
+    expect(
+      find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: find.text('林同工')),
+      findsOneWidget,
+      reason: 'who arranges can pick themself',
+    );
+    expect(tester.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, '請同工填不能服事日')).onPressed, isNull);
     await tester.tap(find.text('請同工填不能服事日'));
     await settle(tester);
     expect(find.text('要問哪幾個月？'), findsNothing, reason: 'greyed: nothing opens');
   });
+
+  testWidgets('⋯ opens 不能服事的日子 first, before what arranging does', (tester) async {
+    await pumpApp(tester, seededChurch(as: editor));
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+    await settle(tester);
+    double at(String text) => tester.getTopLeft(find.text(text)).dy;
+    final ys = [at('不能服事的日子'), at('從照片匯入'), at('分享成圖片')];
+    expect(ys, orderedEquals([...ys]..sort()));
+    expect(find.text('請同工填不能服事日'), findsNothing, reason: 'in the sheet now');
+  });
+
+  testWidgets(
+    '不能服事的日子: everyone who can be picked, by who cannot serve from today on, with the days and why, '
+    'who has not sent this month, who is free; no months to pick',
+    (tester) async {
+      final b = seededChurch(as: editor);
+      b.unavailableSentThrough['grace'] = {
+        'hao': Day(2026, 10, 1),
+        // Sent through a month gone by: not this one.
+        'editor': Day(2026, 9, 1),
+      };
+      b.unavailable['grace'] = {
+        // 10/14 to 10/16 has no Sunday: grey. 2028 is past the months
+        // arranged: still said. 9/20 is gone by.
+        'mei': const UnavailableDays()
+            .add(Day(2026, 9, 20), Day(2026, 9, 20))
+            .add(_oct(11), _oct(11), note: '出國')
+            .add(_oct(14), _oct(16))
+            .add(_oct(24), _oct(25), note: '出國')
+            .add(Day(2028, 3, 1), Day(2028, 3, 1)),
+        'hao': const UnavailableDays().add(Day(2026, 9, 27), Day(2026, 9, 27)),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await openOverview(tester);
+
+      expect(find.text('要問哪幾個月？'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(BottomSheet), matching: findShownContaining('10月')),
+        findsNothing,
+        reason: 'no months: from today on',
+      );
+      final off = find.widgetWithText(ListSection, '有不行的日子・1 位');
+      const said = '10/11（日）、10/14（三）–10/16（五）、10/24（六）–10/25（日）、3/1（三） 不行：出國';
+      expect(find.descendant(of: off, matching: find.text('李美玉')), findsOneWidget);
+      expect(
+        find.descendant(of: off, matching: findShown(said)),
+        findsOneWidget,
+        reason: 'not sent, still said',
+      );
+      expect(strong(tester, said), ['10/11（日）', '10/24（六）–10/25（日）'], reason: 'the Sundays, the dash too');
+      expect(strongColor(tester, said), AppColors.light.destructive);
+      expect(
+        find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: find.text('林同工')),
+        findsOneWidget,
+        reason: 'sent only a month gone by',
+      );
+      final free = find.widgetWithText(ListSection, '都可以・1 位');
+      expect(
+        find.descendant(of: free, matching: find.text('陳志豪')),
+        findsOneWidget,
+        reason: 'his day is gone by',
+      );
+      expect(find.descendant(of: free, matching: find.text('都可以')), findsOneWidget);
+      Finder inSheet(String name) => find.descendant(of: find.byType(BottomSheet), matching: find.text(name));
+      expect(inSheet('John Chen'), findsNothing, reason: 'on no list of 主日崇拜');
+      expect(inSheet('王牧師'), findsNothing, reason: 'on the table, on no list');
+
+      await tester.tap(find.text('完成').last);
+      await settle(tester);
+      expect(find.text('有不行的日子・1 位'), findsNothing);
+    },
+  );
+
+  testWidgets('a section with nobody in it is left out', (tester) async {
+    final b = seededChurch(as: editor);
+    b.unavailableSentThrough['grace'] = {'hao': Day(2026, 10, 1), 'mei': Day(2026, 12, 1), 'editor': Day(2026, 10, 1)};
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await openOverview(tester);
+    expect(find.text('都可以・3 位'), findsOneWidget);
+    expect(findShownContaining('有不行的日子'), findsNothing);
+    expect(findShownContaining('還沒填'), findsNothing);
+  });
+
+  testWidgets('請同工填不能服事日 under it opens the months to ask, and 誰填了 from there as before', (tester) async {
+    final b = seededChurch(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await openOverview(tester);
+    expect(find.text('還沒填・3 位'), findsOneWidget);
+    await tester.tap(find.text('請同工填不能服事日'));
+    await settle(tester);
+    expect(find.text('還沒填・3 位'), findsNothing, reason: 'the sheet gives way');
+    expect(find.text('要問哪幾個月？'), findsOneWidget);
+    await tester.tap(find.text('10月・2 位還沒填'));
+    await settle(tester);
+    expect(find.text('10月不能服事的日子'), findsOneWidget);
+  });
+
+  testWidgets('who arranges nothing has no 不能服事的日子 on 表格', (tester) async {
+    await pumpApp(tester, seededChurch(as: staffMei));
+    await go(tester, '/rosters/table/sunday');
+    expect(find.byIcon(Symbols.more_horiz_rounded), findsNothing);
+    expect(find.text('不能服事的日子'), findsNothing);
+  });
+}
+
+/// 安排服事's ⋯ → 不能服事的日子.
+Future<void> openOverview(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+  await settle(tester);
+  await tester.tap(find.text('不能服事的日子'));
+  await settle(tester);
+}
+
+/// 安排服事's ⋯ → 不能服事的日子 → 請同工填不能服事日: the months to ask.
+Future<void> openAskMonths(WidgetTester tester) async {
+  await openOverview(tester);
+  await tester.tap(find.text('請同工填不能服事日'));
+  await settle(tester);
+}
+
+/// The color of the bold parts of the rich text shown as [whole].
+Color? strongColor(WidgetTester tester, String whole) {
+  final text = tester.widget<Text>(find.byWidgetPredicate((w) => w is Text && w.textSpan?.toPlainText() == whole));
+  return {
+    for (final span in (text.textSpan! as TextSpan).children!)
+      if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) span.style?.color,
+  }.single;
 }
 
 /// The parts of the rich text shown as [whole] set in bold.

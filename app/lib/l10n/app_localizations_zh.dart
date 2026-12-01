@@ -3669,6 +3669,24 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get unavailableOverviewTitle => '不能服事的日子';
+
+  @override
+  String unavailableOverviewOff(int count) {
+    return '有不行的日子・$count 位';
+  }
+
+  @override
+  String unavailableOverviewFree(int count) {
+    return '都可以・$count 位';
+  }
+
+  @override
+  String planAskDaysOffBecause(String days, String note) {
+    return '$days 不行：$note';
+  }
+
+  @override
   String planAskPartly(String month) {
     return '只填到 $month';
   }
@@ -7674,6 +7692,24 @@ class L10nZhHans extends L10nZh {
   @override
   String planAskDaysOff(String days) {
     return '$days 不行';
+  }
+
+  @override
+  String get unavailableOverviewTitle => '不能事奉的日子';
+
+  @override
+  String unavailableOverviewOff(int count) {
+    return '有不行的日子・$count 位';
+  }
+
+  @override
+  String unavailableOverviewFree(int count) {
+    return '都可以・$count 位';
+  }
+
+  @override
+  String planAskDaysOffBecause(String days, String note) {
+    return '$days 不行：$note';
   }
 
   @override

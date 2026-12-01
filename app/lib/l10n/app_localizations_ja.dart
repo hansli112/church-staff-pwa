@@ -3673,6 +3673,24 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get unavailableOverviewTitle => '奉仕できない日';
+
+  @override
+  String unavailableOverviewOff(int count) {
+    return '不可の日あり・$count人';
+  }
+
+  @override
+  String unavailableOverviewFree(int count) {
+    return 'すべて可・$count人';
+  }
+
+  @override
+  String planAskDaysOffBecause(String days, String note) {
+    return '$days は不可：$note';
+  }
+
+  @override
   String planAskPartly(String month) {
     return '$monthまで入力済み';
   }

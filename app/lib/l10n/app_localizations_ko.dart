@@ -3672,6 +3672,24 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get unavailableOverviewTitle => '봉사할 수 없는 날';
+
+  @override
+  String unavailableOverviewOff(int count) {
+    return '안 되는 날 있음 · $count명';
+  }
+
+  @override
+  String unavailableOverviewFree(int count) {
+    return '모두 가능 · $count명';
+  }
+
+  @override
+  String planAskDaysOffBecause(String days, String note) {
+    return '$days 불가: $note';
+  }
+
+  @override
   String planAskPartly(String month) {
     return '$month까지 입력';
   }

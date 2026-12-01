@@ -118,11 +118,18 @@ class UnavailableDays {
   String toString() => 'UnavailableDays($spans)';
 }
 
-/// Whom 通知同工填 tells (#91): everyone but [me] on the list of a duty of
-/// [serviceType] that [arranges] covers.
-List<Member> askedToFill(Iterable<Member> members, String serviceType, Arranges arranges, String me) => [
+/// Whom 安排服事 picks from for [serviceType] (#91): everyone on the list
+/// of a duty of it that [arranges] covers, who arranges too; the picker has
+/// them first, the rest only by searching.
+List<Member> pickableFor(Iterable<Member> members, String serviceType, Arranges arranges) => [
   for (final m in members)
-    if (m.uid != me && m.zones.any((z) => z.serviceType == serviceType && z.duties.any(arranges.has))) m,
+    if (m.zones.any((z) => z.serviceType == serviceType && z.duties.any(arranges.has))) m,
+];
+
+/// Whom 通知同工填 tells (#91): [pickableFor] but [me].
+List<Member> askedToFill(Iterable<Member> members, String serviceType, Arranges arranges, String me) => [
+  for (final m in pickableFor(members, serviceType, arranges))
+    if (m.uid != me) m,
 ];
 
 /// Who of [everyone] cannot serve on [roster]'s days, by uid, with the
@@ -151,6 +158,44 @@ List<({Day from, Day to, String note, bool clash})> unavailableInMonths(
         clash: days.any((r) => !r.noService && !r.lastDay.isBefore(s.from) && !s.to.isBefore(r.day)),
       ),
 ];
+
+/// 不能服事的日子 (#91) from 安排服事's ⋯: of [people] ([pickableFor]), who
+/// has days they cannot serve from [today] on, with every stretch of them
+/// however far ahead, cut to start [today], [clash] as
+/// [unavailableInMonths] has it with [days]; of the rest, who has not sent
+/// theirs through this month ([through], by uid), and who has, free. Each
+/// in [people]'s order.
+({
+  List<({Member member, List<({Day from, Day to, String note, bool clash})> off})> off,
+  List<Member> unsent,
+  List<Member> free,
+})
+unavailableOverview(
+  Iterable<Member> people,
+  Map<String, UnavailableDays> everyone,
+  Map<String, Day> through,
+  Iterable<Roster> days, {
+  required Day today,
+}) {
+  final off = <({Member member, List<({Day from, Day to, String note, bool clash})> off})>[];
+  final (unsent, free) = (<Member>[], <Member>[]);
+  for (final m in people) {
+    final mine = unavailableInMonths(
+      everyone[m.uid] ?? const UnavailableDays(),
+      days,
+      from: today,
+      to: Day(9999, 12, 31),
+    );
+    if (mine.isNotEmpty) {
+      off.add((member: m, off: mine));
+    } else if (through[m.uid] case final sent? when !sent.isBefore(today.firstOfMonth)) {
+      free.add(m);
+    } else {
+      unsent.add(m);
+    }
+  }
+  return (off: off, unsent: unsent, free: free);
+}
 
 /// Sent through [through] (送出 or 都可以服事, the first of the last month
 /// sent) fills the months up to [to]: none of them after it
