@@ -58,7 +58,8 @@ Future<Map<String, Object>> phonePrefs() async {
   return {for (final k in prefs.getKeys()) k: prefs.get(k)!};
 }
 
-/// Pumps the whole app on [backend], phone-sized.
+/// Pumps the whole app on [backend], phone-sized, and settles it unless
+/// not [settled].
 Future<void> pumpApp(
   WidgetTester tester,
   MemoryBackend backend, {
@@ -69,6 +70,7 @@ Future<void> pumpApp(
   Duration phoneOffset = const Duration(hours: 8),
   ChurchTimeZone phoneTimeZone = ChurchTimeZone.taipei,
   Map<String, Object> savedPrefs = const {},
+  bool settled = true,
 }) async {
   // VM deferred snapshots use real async work, not the widget test's fake
   // clock. Download delays/failures are injected at loadPageLibraryProvider;
@@ -97,7 +99,8 @@ Future<void> pumpApp(
       child: const MarthaApp(),
     ),
   );
-  await settle(tester);
+  // Not settled, for a test that looks at the app's first second.
+  if (settled) await settle(tester);
 }
 
 /// Pumps a single widget inside the app theme and localizations.

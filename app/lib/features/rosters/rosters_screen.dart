@@ -24,6 +24,11 @@ final selectedServiceProvider = NotifierProvider<SelectedService, String?>(
   SelectedService.new,
 );
 
+/// The one spinner 服事表 shows while it waits for its services, my member
+/// doc, then a service's days: moved from one wait to the next, it keeps
+/// counting the same second.
+final _waiting = GlobalKey();
+
 /// The 服事表 tab: upcoming days of one service at a time, with a switch
 /// between services when it shows more than one. A member sees the
 /// services they are a 同工 of; admins and roster editors see every
@@ -70,7 +75,7 @@ class RostersScreen extends ConsumerWidget {
         ],
       ),
       body: settings.when(
-        loading: () => const SizedBox.shrink(),
+        loading: () => DelayedSpinner(key: _waiting),
         error: (_, _) => ErrorRetry(
           message: l10n.loadFailed,
           onRetry: () => ref.invalidate(servicesProvider),
@@ -88,7 +93,7 @@ class RostersScreen extends ConsumerWidget {
           if (meValue.hasError) {
             return ErrorRetry(message: l10n.loadFailed, onRetry: () => ref.invalidate(meProvider));
           }
-          if (me == null) return const SizedBox.shrink();
+          if (me == null) return DelayedSpinner(key: _waiting);
           if (shown == null) return EmptyState(icon: Symbols.group_rounded, message: l10n.noZoneYet);
           return Column(
             children: [
@@ -153,7 +158,7 @@ class ServiceRosterList extends ConsumerWidget {
         );
     return ids.when(
       skipLoadingOnReload: true,
-      loading: () => const SizedBox.shrink(),
+      loading: () => DelayedSpinner(key: _waiting),
       error: (_, _) => ErrorRetry(
         message: l10n.loadFailed,
         onRetry: () => ref.invalidate(savedRostersProvider),

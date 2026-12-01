@@ -24,6 +24,7 @@ import 'balanced_text.dart';
 import 'tokens.dart';
 
 export 'balanced_text.dart';
+export 'delayed_spinner.dart';
 
 /// The one primary action of a screen.
 class PrimaryButton extends StatelessWidget {

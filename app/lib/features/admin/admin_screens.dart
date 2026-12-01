@@ -283,7 +283,8 @@ class _ReadNotice extends StatelessWidget {
 }
 
 /// A [SavedRead]'s page: [builder] once there is an answer to show,
-/// kept or new; until then a spinner, or the error with a retry.
+/// kept or new; until then nothing, a spinner after a second, or the
+/// error with a retry.
 class _SavedView<T> extends StatelessWidget {
   const _SavedView({required this.value, required this.onRetry, required this.builder});
 
@@ -298,7 +299,7 @@ class _SavedView<T> extends StatelessWidget {
       return ErrorRetry(message: errorText(L10n.of(context), value.error!), onRetry: onRetry);
     }
     final saved = value.value;
-    if (value.hasError || saved == null) return const Center(child: CircularProgressIndicator.adaptive());
+    if (value.hasError || saved == null) return const DelayedSpinner();
     return builder(saved);
   }
 }

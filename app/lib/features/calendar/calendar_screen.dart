@@ -249,7 +249,7 @@ class CalendarScreen extends ConsumerWidget {
         ]),
       ),
       body: switch (settings) {
-        null => const SizedBox.shrink(),
+        null => const DelayedSpinner(),
         CalendarSettings(connected: false) => EmptyState(
           icon: Symbols.calendar_month_rounded,
           message: l10n.calNotConnected,
@@ -498,7 +498,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     // or a month with nothing on (a picked day says so itself).
     final Widget? instead = events.when(
       skipLoadingOnReload: true,
-      loading: () => const CircularProgressIndicator.adaptive(),
+      loading: () => const DelayedSpinner(),
       error: (e, _) => ErrorRetry(
         message: e is CloudException && e.reason == CloudReason.reconnect
             ? l10n.calNeedsReconnectStaff

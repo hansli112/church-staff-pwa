@@ -135,13 +135,13 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: mine.when(
         skipLoadingOnReload: true,
-        loading: () => const SizedBox.shrink(),
+        loading: () => const DelayedSpinner(),
         error: (_, _) => ErrorRetry(
           message: l10n.loadFailed,
           onRetry: () => ref.invalidate(savedRostersProvider),
         ),
         data: (list) {
-          if (!ref.watch(_homeReadProvider)) return const SizedBox.shrink();
+          if (!ref.watch(_homeReadProvider)) return const DelayedSpinner();
           perfMark('home-visible');
           final claims = ref.watch(pendingClaimsProvider).value ?? const [];
           final gettingStarted = ref.watch(gettingStartedProvider);
