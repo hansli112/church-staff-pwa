@@ -1,0 +1,661 @@
+/// 選人清單: who the picker lists for a duty on a day, in which section and
+/// order, with what is said under each name; and what picking there
+/// changes (#82, #90, #91, 服事交給小組).
+library;
+
+import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
+
+import 'event_roster.dart' show servesAnywhere;
+import 'models.dart';
+import 'serving_around.dart';
+import 'staff.dart';
+import 'staff_order.dart';
+import 'text.dart' show nameKey;
+
+/// What is said under a member's name: why they may not be the one to
+/// pick. Empty, nothing.
+class PickNotes {
+  const PickNotes({this.unavailable, this.sameService = const [], this.inMonth = 0, this.sameDay = const []});
+
+  /// 這天不行: the stretch of 不能服事的日子 the day is in (#91).
+  final UnavailableSpan? unavailable;
+
+  /// 同一場: their other duties at the same service (#90).
+  final List<String> sameService;
+
+  /// 這個月另有 N 次 ([ServingAround.inMonth]).
+  final int inMonth;
+
+  /// 同一天: elsewhere on the day, and their duties there.
+  final List<({String name, List<String> duties})> sameDay;
+
+  bool get isEmpty => unavailable == null && sameService.isEmpty && inMonth == 0 && sameDay.isEmpty;
+}
+
+/// A section of the picker, under its header.
+enum PickSection {
+  /// 這項服事: on the duty that day, its list, 新增同工.
+  serves,
+
+  /// 其他同工: everyone else in the church.
+  others,
+
+  /// 全部同工: everyone, while nobody serves the duty yet.
+  everyone,
+
+  /// 臨時排過的人.
+  guests,
+
+  /// 小組 (服事交給小組).
+  groups,
+}
+
+/// What tapping a name picks.
+enum PickKind {
+  /// One on the duty's list.
+  listed,
+
+  /// A 同工 off the duty's list: picking may put them on it.
+  member,
+
+  /// A name typed as 新增同工.
+  added,
+
+  /// A name arranged this once (臨時排的名字).
+  guest,
+
+  /// A 小組.
+  group,
+}
+
+/// One row of the picker. [key] tells it from the others, kept across
+/// searches and picks.
+sealed class PickRow {
+  const PickRow(this.key);
+  final String key;
+}
+
+/// A section's header.
+final class PickHeader extends PickRow {
+  const PickHeader(super.key, this.section);
+  final PickSection section;
+}
+
+/// A name to pick: a 同工, a guest, a 小組.
+final class PickName extends PickRow {
+  const PickName(
+    super.key,
+    this.name,
+    this.kind, {
+    this.checked = false,
+    this.notes,
+    this.member,
+    this.groupId,
+    this.groupCount = 0,
+    this.part,
+    this.swipesOff = false,
+  });
+
+  final String name;
+  final PickKind kind;
+
+  /// Picked.
+  final bool checked;
+
+  /// Said under the name, for a 同工; null for nothing.
+  final PickNotes? notes;
+
+  /// The 同工, for [PickKind.member].
+  final Member? member;
+
+  /// The 小組's id and how many are in it, for [PickKind.group].
+  final String? groupId;
+  final int groupCount;
+
+  /// Where it drags within, for a name on the duty's list that drags: the
+  /// run of rows sharing it. Null, it does not drag.
+  final int? part;
+
+  /// Swiped to the end, taken off the duty's list.
+  final bool swipesOff;
+}
+
+/// A name typed nobody has: made a 同工 ([asStaff], 新增同工) or used this
+/// once.
+final class PickTyped extends PickRow {
+  const PickTyped(super.key, this.name, {this.asStaff = false});
+  final String name;
+  final bool asStaff;
+}
+
+/// Nothing found for [typed].
+final class PickNoResults extends PickRow {
+  const PickNoResults(super.key, this.typed);
+  final String typed;
+}
+
+/// A 小組 a duty can be given to, with how many are in it.
+typedef PickGroup = ({String id, String name, int count});
+
+/// The 選人清單 for one duty on one day, from the picker's opening to its
+/// closing: one per opening, changed by what is picked there.
+///
+/// Like self-host it lists first the people who serve this duty here, in
+/// staff order: those on the day, then those free, those on another duty
+/// at the same service (同一場), those who cannot serve the day (這天不行),
+/// last. A search over the whole church (part of a name, any width or
+/// case) shows everyone else under 其他同工; everyone is there from the
+/// start while nobody serves the duty yet. Then 臨時排過的人, and the 小組:
+/// those on the duty, or found by a search; a 聚會's roster offers only its
+/// own (and any on the duty already), an event's every one.
+class PickList {
+  PickList({
+    required Roster roster,
+    required Duty duty,
+    required Staff staff,
+    required StaffOrder order,
+    this.rights = const DutyRights(),
+    Map<String, UnavailableDays> unavailableDays = const {},
+    Map<String, ServingAround> around = const {},
+    Iterable<SmallGroupDetails> smallGroups = const [],
+    List<String> guestSuggestions = const [],
+    this.onePerson = false,
+    bool canSwapDay = false,
+  }) : role = duty.role,
+       serviceType = roster.isEvent ? null : roster.type,
+       initial = duty.people,
+       initialGuests = {
+         for (final name in duty.people)
+           if (!duty.uids.containsKey(name) && duty.groupOf(name) == null) name,
+       },
+       initialGroups = {for (final name in duty.people) name: ?duty.groupOf(name)},
+       offDay = !roster.duties.any((d) => d.role == duty.role),
+       _staff = staff,
+       _guestSuggestions = guestSuggestions {
+    _canSwapDay = canSwapDay && !offDay;
+    final members = staff.all;
+    final unavailable = unavailableOn(roster, unavailableDays);
+    for (final m in members) {
+      final a = around[m.uid];
+      final notes = PickNotes(
+        unavailable: unavailable[m.uid],
+        sameService: [
+          for (final d in a?.here ?? const <String>[])
+            if (d != role) d,
+        ],
+        inMonth: a?.inMonth ?? 0,
+        sameDay: a?.sameDay ?? const [],
+      );
+      if (!notes.isEmpty) _notes[m.name] = notes;
+      if (unavailable.containsKey(m.uid)) cannotServe.add(m.name);
+      if (a?.here.any((d) => d != role) ?? false) _busy.add(m.name);
+    }
+    final groupsOnDuty = {for (final name in duty.people) ?duty.groupOf(name)};
+    groups = [
+      for (final g in smallGroups)
+        if (roster.isEvent || g.service == roster.type || groupsOnDuty.contains(g.id))
+          (id: g.id, name: g.name, count: members.where((m) => m.smallGroups.contains(g.id)).length),
+    ];
+    _groupsOnDay = {
+      for (final g in groups)
+        if (initialGroups[g.name] == g.id) g.name,
+    };
+    final servingSet = <String>{};
+    final serving = <String>[];
+    final others = <Member>[];
+    for (final m in members) {
+      final name = m.name.trim();
+      if (name.isEmpty) continue;
+      final type = serviceType;
+      if (type == null ? servesAnywhere(m, role) : m.serves(type, role)) {
+        if (servingSet.add(name)) serving.add(name);
+        (_servingMembers[name] ??= []).add(m);
+      } else {
+        others.add(m);
+      }
+    }
+    serving.sort();
+    _serving = _servingAtOpen = order.orderedCandidates(role, serving);
+    others.sort((a, b) => a.name.compareTo(b.name));
+    _others = others;
+    _selected = [...initial];
+    _guests = {...initialGuests};
+    _groups = {...initialGroups};
+    _tapReplaces = onePerson && initial.length < 2;
+  }
+
+  /// The duty.
+  final String role;
+
+  /// The service, or null for an event's roster: then whoever serves the
+  /// duty in any service is on its list.
+  final String? serviceType;
+
+  /// Who is on the duty as it opened.
+  final List<String> initial;
+
+  /// Those of [initial] arranged this once (臨時排的名字).
+  final Set<String> initialGuests;
+
+  /// The 小組 on the duty as it opened: name → id.
+  final Map<String, String> initialGroups;
+
+  /// The duty is not on the day (taken off it): 先空著 puts it back with
+  /// nobody yet.
+  final bool offDay;
+
+  /// What picking may change besides who is on the day.
+  final DutyRights rights;
+
+  /// The duty takes one person: a tap puts them there in place of whoever
+  /// was, and is done.
+  final bool onePerson;
+
+  /// Who marked the day as one they cannot serve (#91), by name.
+  final Set<String> cannotServe = {};
+
+  /// The 小組 the duty can be given to, in the church's order.
+  late final List<PickGroup> groups;
+
+  late final bool _canSwapDay;
+  final Staff _staff;
+  final List<String> _guestSuggestions;
+  final _notes = <String, PickNotes>{};
+  final _busy = <String>{};
+
+  /// The 小組 on the day as it opened that are listed under 小組, by name:
+  /// ticked there, not among those on the day.
+  late final Set<String> _groupsOnDay;
+
+  late final List<String> _selected;
+  late final Set<String> _guests;
+
+  /// The 小組 picked, name → id.
+  late final Map<String, String> _groups;
+
+  /// Typed as 新增同工, in the order typed; unticked, still listed.
+  final _newStaff = <String>{};
+  late bool _tapReplaces;
+  late List<String> _serving;
+
+  /// The duty's list as it opened, to tell a new order from a dragged-back
+  /// one.
+  late final List<String> _servingAtOpen;
+  late final List<Member> _others;
+
+  /// Who serves the duty here, by name, for taking them off the list.
+  final _servingMembers = <String, List<Member>>{};
+  final _grant = <Member>[];
+  final _takeOff = <Member>[];
+  List<String>? _ranking;
+
+  /// What is searched for.
+  String query = '';
+
+  /// What is said under [name], a 同工's: null for nothing.
+  PickNotes? notesOf(String name) => _notes[name];
+
+  /// One tap picks a name and is done: a duty of one, until 「選取」.
+  bool get tapReplaces => _tapReplaces;
+
+  /// 「選取」: ticks several this once.
+  void pickSeveral() => _tapReplaces = false;
+
+  /// 「選取」 is offered until something changed, for a duty of one: a tap
+  /// there is done already.
+  bool get offersSelect => _tapReplaces && !changed;
+
+  /// Who is picked.
+  List<String> get people => _selected;
+
+  /// The new staff order for the duty, only if it changed.
+  List<String>? get ranking => _ranking;
+
+  /// Picked and put on the duty's list here.
+  List<Member> get putOnList => [
+    for (final m in _grant)
+      if (_selected.contains(m.name)) m,
+  ];
+
+  /// Taken off the duty's list.
+  List<Member> get takeOffList => _takeOff;
+
+  /// Those picked arranged this once.
+  Set<String> get guestNames => _guests.intersection(_selected.toSet());
+
+  /// Those picked typed as 新增同工.
+  Set<String> get newStaff => _newStaff.intersection(_selected.toSet());
+
+  /// The 小組 picked, name → id.
+  Map<String, String> get groupIds => {
+    for (final e in _groups.entries)
+      if (_selected.contains(e.key)) e.key: e.value,
+  };
+
+  /// Whether closing without 完成 would lose something: who is picked,
+  /// or the duty's list or its order.
+  bool get changed =>
+      !setEquals(_selected.toSet(), initial.toSet()) ||
+      !setEquals(guestNames, initialGuests) ||
+      !mapEquals(groupIds, initialGroups) ||
+      (_ranking != null && !listEquals(_ranking, _servingAtOpen)) ||
+      _grant.isNotEmpty ||
+      _takeOff.isNotEmpty;
+
+  /// 「和別週交換」 is offered: only before anyone is picked here, as a swap
+  /// does not keep picks.
+  bool get offersSwap => _canSwapDay && !_searching && listEquals(_selected, initial);
+
+  /// 「先空著」 is offered: someone on it as it opened, or it is off the day.
+  bool get offersLeaveEmpty => (initial.isNotEmpty || offDay) && !_searching;
+
+  /// 「這一天沒有這項服事」 is offered.
+  bool get offersRemove => !offDay && !_searching;
+
+  bool get _searching => nameKey(query).isNotEmpty;
+
+  /// Swiped, a name on the list comes off it.
+  bool get _swipesOff => rights.putsOnList || rights.takesOffList;
+
+  /// [row] tapped. Whether the picker is done: a duty of one, picked.
+  bool tap(PickName row) => switch (row.kind) {
+    PickKind.listed => _choose(row.name),
+    PickKind.member => _pickOther(row.member!),
+    PickKind.added => _choose(row.name, staff: true),
+    PickKind.guest => _choose(row.name, guest: true),
+    PickKind.group => _choose(row.name, group: row.groupId),
+  };
+
+  /// The name searched for, picked as typed: a 同工 to add ([asStaff],
+  /// 新增同工), or a name this once. Whether the picker is done.
+  bool useTyped({bool asStaff = false}) {
+    final name = query.trim();
+    if (name.isEmpty || _selected.contains(name)) return false;
+    return _choose(name, guest: !asStaff, staff: asStaff);
+  }
+
+  /// Swiped off the list: [name] listed with everyone else, still picked
+  /// for this day.
+  void unlist(String name) => _unlist(name);
+
+  void _toggle(String name, {bool guest = false, bool staff = false, String? group}) {
+    if (_selected.remove(name)) {
+      _guests.remove(name);
+      _groups.remove(name);
+      // Put on the list by being picked here: unpicked, off it again.
+      if (_grant.any((m) => m.name == name)) _unlist(name);
+    } else {
+      _selected.add(name);
+      if (guest) _guests.add(name);
+      if (staff) _newStaff.add(name);
+      if (group != null) _groups[name] = group;
+    }
+  }
+
+  /// For a duty of one, [name] in place of whoever was there, and done;
+  /// otherwise, or [name] ticked already, picked or unpicked. [group]: the
+  /// 小組's id, for one.
+  bool _choose(String name, {bool guest = false, bool staff = false, String? group}) {
+    if (!_tapReplaces || _selected.contains(name)) {
+      _toggle(name, guest: guest, staff: staff, group: group);
+      return false;
+    }
+    _selected
+      ..clear()
+      ..add(name);
+    _guests.clear();
+    _newStaff.clear();
+    _groups.clear();
+    if (guest) _guests.add(name);
+    if (staff) _newStaff.add(name);
+    if (group != null) _groups[name] = group;
+    return true;
+  }
+
+  bool _pickOther(Member m) {
+    if (_swipesOff && _takeOff.contains(m)) {
+      // Swiped off the list and tapped again: back on it, and picked.
+      _takeOff.remove(m);
+      _putOnList(m);
+      if (!_selected.contains(m.name)) return _choose(m.name);
+      return false;
+    }
+    if (_selected.contains(m.name)) return _choose(m.name);
+    // Remembered for the duty only if they are one of the service's 同工;
+    // someone helping out is scheduled this once (#82), and shows on the
+    // service's page to be added as a 同工.
+    if (rights.putsOnList && m.zoneTypes.contains(serviceType)) {
+      _grant.add(m);
+      _putOnList(m);
+    }
+    return _choose(m.name);
+  }
+
+  /// Puts [m] last on the duty's list, and its staff order with it.
+  void _putOnList(Member m) {
+    (_servingMembers[m.name] ??= []).add(m);
+    _serving = [..._serving, m.name];
+    if (rights.reorders || rights.putsOnList) _ranking = _serving;
+  }
+
+  /// Takes [name] off the duty's list, and its staff order: listed with
+  /// everyone else again.
+  void _unlist(String name) {
+    for (final m in _servingMembers.remove(name) ?? const <Member>[]) {
+      // Put on the list in this picker: never written, so nothing to undo.
+      if (!_grant.remove(m)) _takeOff.add(m);
+      if (!_others.contains(m)) _others.add(m);
+    }
+    _others.sort((a, b) => a.name.compareTo(b.name));
+    _serving = [
+      for (final n in _serving)
+        if (n != name) n,
+    ];
+    // The staff order is the whole service's: not a 事工 leader's to write.
+    if (rights.reorders || rights.putsOnList) _ranking = _serving;
+  }
+
+  /// A row of [rows] dragged from [from] to before [to], kept within its
+  /// part of the list. The names of that part take their places in the
+  /// duty's order in their new order; everyone else keeps theirs.
+  void reorder(List<PickRow> rows, int from, int to) {
+    int? partOf(PickRow r) => r is PickName ? r.part : null;
+    final part = partOf(rows[from]);
+    if (part == null) return;
+    final first = rows.indexWhere((e) => partOf(e) == part);
+    final last = rows.lastIndexWhere((e) => partOf(e) == part);
+    final at = (to > from ? to - 1 : to).clamp(first, last);
+    final names = [for (final e in rows.sublist(first, last + 1)) (e as PickName).name];
+    names.insert(at - first, names.removeAt(from - first));
+    final moved = names.toSet();
+    final next = names.iterator;
+    _serving = _ranking = [
+      for (final n in _serving)
+        if (moved.contains(n)) (next..moveNext()).current else n,
+    ];
+  }
+
+  /// Folded search keys, computed once per name rather than on every
+  /// keystroke for the whole church.
+  final _keys = <String, String>{};
+
+  bool _matches(String name, String query) =>
+      query.isEmpty || _keys.putIfAbsent(name, () => nameKey(name)).contains(query);
+
+  /// Who is on the duty that day, as it opened: listed first, so the ticks
+  /// are in sight. Fixed while it is open; a tap moves no row.
+  late final _onDay = initial.toSet();
+
+  /// The rows as things stand, searched for [query]: the sections, their
+  /// headers, and a name typed nobody has. Ends with what is offered at
+  /// the end ([offersSwap], [offersLeaveEmpty], [offersRemove]) left out.
+  List<PickRow> get rows {
+    final q = nameKey(query);
+    final servingSet = _serving.toSet();
+    bool listed(String n) => servingSet.contains(n) && !initialGuests.contains(n);
+    // On the day and on the list, in its order (they move with a drag);
+    // then those on the day this once.
+    final onDayListed = [
+      for (final n in _serving)
+        if (_onDay.contains(n) && listed(n) && _matches(n, q)) n,
+    ];
+    final onDayOthers = [
+      for (final n in initial)
+        if (!listed(n) && !_groupsOnDay.contains(n) && _matches(n, q)) n,
+    ];
+    final rest = [
+      for (final n in _serving)
+        if (_matches(n, q) && !_onDay.contains(n)) n,
+    ];
+    final available = [
+      for (final n in rest)
+        if (!cannotServe.contains(n) && !_busy.contains(n)) n,
+    ];
+    final busy = [
+      for (final n in rest)
+        if (!cannotServe.contains(n) && _busy.contains(n)) n,
+    ];
+    final unavailable = [
+      for (final n in rest)
+        if (cannotServe.contains(n)) n,
+    ];
+    final searching = q.isNotEmpty;
+    // Nobody serves this duty yet (a new church): offer everyone rather
+    // than an empty list that only a search would fill. Otherwise those
+    // found and picked: ticked where they were, the search cleared.
+    final everyone = searching || _serving.isEmpty;
+    final othersFound = [
+      for (final m in _others)
+        if (!servingSet.contains(m.name) &&
+            !_onDay.contains(m.name) &&
+            (everyone ? _matches(m.name, q) : _selected.contains(m.name)))
+          m,
+    ];
+    // Those who cannot serve the day after the rest.
+    final others = [
+      for (final m in othersFound)
+        if (!cannotServe.contains(m.name)) m,
+      for (final m in othersFound)
+        if (cannotServe.contains(m.name)) m,
+    ];
+    final typed = query.trim();
+    // Guests are an explicit separate choice, even when a member shares a name.
+    final guests = <String>{
+      ..._guestSuggestions,
+      ..._guests,
+      for (final n in _selected)
+        if (!_serving.contains(n) &&
+            !_others.any((m) => m.name == n) &&
+            !_newStaff.contains(n) &&
+            !_groups.containsKey(n))
+          n,
+    }.where((n) => _matches(n, q) && !_onDay.contains(n)).toList();
+    final added = [
+      for (final n in _newStaff)
+        if (_matches(n, q)) n,
+    ];
+    // Searched for; otherwise those on the day as it opened, and any
+    // picked since, ticked.
+    final groupsFound = [
+      for (final g in groups)
+        if (searching ? _matches(g.name, q) : _groupsOnDay.contains(g.name) || _groups[g.name] == g.id) g,
+    ];
+    final typedIsKnown =
+        typed.isEmpty ||
+        onDayListed.contains(typed) ||
+        onDayOthers.contains(typed) ||
+        rest.contains(typed) ||
+        others.any((m) => m.name == typed) ||
+        guests.contains(typed) ||
+        groupsFound.any((g) => g.name == typed) ||
+        _newStaff.contains(typed) ||
+        _selected.contains(typed);
+
+    // Ticking several, whoever may change the list's order drags it by the
+    // handles: each part of it within itself, the day's people too.
+    final drags = !_tapReplaces && !searching && (rights.putsOnList || rights.reorders);
+    bool on(String n) => _selected.contains(n);
+    final rows = <PickRow>[];
+    void listRow(String n, int part) => rows.add(
+      PickName(
+        'serves/$n',
+        n,
+        PickKind.listed,
+        checked: on(n),
+        notes: _notes[n],
+        part: drags ? part : null,
+        swipesOff: _swipesOff,
+      ),
+    );
+    PickName guestRow(String n, {String at = 'guest'}) => PickName('$at/$n', n, PickKind.guest, checked: on(n));
+    if (onDayListed.isNotEmpty || onDayOthers.isNotEmpty || rest.isNotEmpty || added.isNotEmpty) {
+      rows.add(const PickHeader('h/serves', PickSection.serves));
+      for (final n in onDayListed) {
+        listRow(n, 0);
+      }
+      // One of those on the day off the duty's list: a name arranged this
+      // once, or another 同工.
+      for (final n in onDayOthers) {
+        final m = _others.where((m) => m.name == n).firstOrNull;
+        rows.add(
+          m != null && !initialGuests.contains(n)
+              ? PickName('day/$n', n, PickKind.member, checked: on(n), notes: _notes[n], member: m)
+              : guestRow(n, at: 'day'),
+        );
+      }
+      for (final n in available) {
+        listRow(n, 1);
+      }
+      for (final n in busy) {
+        listRow(n, 2);
+      }
+      for (final n in unavailable) {
+        listRow(n, 3);
+      }
+      // 新增同工 here: on the list once saved.
+      for (final n in added) {
+        rows.add(PickName('new/$n', n, PickKind.added, checked: on(n)));
+      }
+    }
+    if (others.isNotEmpty) {
+      // Nobody serves it yet: everyone, not 「other」 than nobody.
+      rows.add(PickHeader('h/others', _serving.isEmpty ? PickSection.everyone : PickSection.others));
+      for (final m in others) {
+        rows.add(
+          PickName('other/${m.uid}', m.name, PickKind.member, checked: on(m.name), notes: _notes[m.name], member: m),
+        );
+      }
+    }
+    if (guests.isNotEmpty) {
+      rows.add(const PickHeader('h/guests', PickSection.guests));
+      for (final name in guests) {
+        rows.add(guestRow(name));
+      }
+    }
+    // 服事交給小組: the whole 小組, picked as a person is.
+    if (groupsFound.isNotEmpty) {
+      rows.add(const PickHeader('h/groups', PickSection.groups));
+      for (final g in groupsFound) {
+        rows.add(
+          PickName('group/${g.id}', g.name, PickKind.group, checked: on(g.name), groupId: g.id, groupCount: g.count),
+        );
+      }
+    }
+    // Nobody in the church by that name, however written: adding would
+    // refuse it.
+    if (!typedIsKnown && rights.addsStaff && !_staff.hasName(typed)) {
+      rows.add(PickTyped('typed-staff', typed, asStaff: true));
+    }
+    if (!typedIsKnown) rows.add(PickTyped('typed', typed));
+    if (searching &&
+        rest.isEmpty &&
+        others.isEmpty &&
+        guests.isEmpty &&
+        added.isEmpty &&
+        groupsFound.isEmpty &&
+        typedIsKnown) {
+      rows.add(PickNoResults('none', typed));
+    }
+    return rows;
+  }
+}
