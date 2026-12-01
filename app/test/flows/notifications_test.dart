@@ -132,6 +132,45 @@ void main() {
     expect(find.text('同工加入'), findsNothing);
   });
 
+  testWidgets("every service's 服事表異動: admins and 行政 hear them; a whole church's 牧者 once turned on (2026-12-01)", (
+    tester,
+  ) async {
+    bool on(String title) => tester
+        .widget<Switch>(find.descendant(of: find.widgetWithText(SwitchRow, title), matching: find.byType(Switch)))
+        .value;
+    Future<void> open(Member as, {List<Member> extra = const []}) async {
+      await pumpApp(tester, seededChurch(as: as, extra: extra));
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
+      await settle(tester);
+    }
+
+    await open(pastor);
+    expect(on('每個聚會的服事表異動'), isTrue);
+    await open(office, extra: [office]);
+    expect(on('每個聚會的服事表異動'), isTrue);
+    await open(editor);
+    expect(find.text('每個聚會的服事表異動'), findsNothing, reason: "one service's 負責人 hears of its own, as before");
+
+    // As the backend leaves one just made a 牧者 (onPastorMade).
+    const lin = Member(
+      uid: 'lin',
+      name: '林牧師',
+      identities: [PastorIdentity(null)],
+      groups: {Group.pastors},
+      mutedNotifications: {NotificationKind.rosterOversight},
+    );
+    final b = seededChurch(as: lin, extra: [lin]);
+    await pumpApp(tester, b);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
+    await settle(tester);
+    expect(find.text('管理員'), findsNothing, reason: 'no admin');
+    expect(find.text('同工加入'), findsNothing);
+    expect(on('每個聚會的服事表異動'), isFalse);
+    await tester.tap(find.text('每個聚會的服事表異動'));
+    await settle(tester);
+    expect(b.members['grace']!['lin']!.mutedNotifications, isEmpty);
+  });
+
   group('turned on the first time, while the phone asks', () {
     bool shownOn(WidgetTester tester, String title) => tester
         .widget<Switch>(find.descendant(of: find.widgetWithText(SwitchRow, title), matching: find.byType(Switch)))

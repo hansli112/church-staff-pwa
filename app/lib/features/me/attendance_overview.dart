@@ -284,6 +284,8 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       note: r.day == null ? null : attendanceNoteText(r.value),
       value: r.day == null ? null : attendanceValue(l10n, r.value, nameOf),
       onTap: switch (r.day) {
+        // A whole church's 牧者 sees a 其他聚會's 人數, and fills in none.
+        final _? when ref.watch(fillsAttendanceProvider(r.group.group)) != true => null,
         final day? => () {
           // Filled in, the week stays, though the page would open on another now.
           setState(() => _sunday = sunday);
@@ -310,7 +312,10 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     final l10n = L10n.of(context);
     final attendance = ref.churchData.attendance;
     final latest = <String, ({String name, Day day})>{};
+    final me = ref.read(meProvider).value;
     for (final r in week.rows) {
+      // Only theirs to fill in: a whole church's 牧者 asks for no 其他聚會's.
+      if (me == null || !me.writesAttendance(r.group.group)) continue;
       if (r.day case final day? when day != week.today && r.value == null) {
         if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
         latest[r.group.group.key] = (name: r.group.name, day: day);

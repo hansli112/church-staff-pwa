@@ -65,7 +65,9 @@ void main() {
       expect(b.members['grace']!['mei']!.identities, const [ServiceLead('sunday'), OfficeIdentity()]);
     });
 
-    testWidgets("a pastor of some services leads them; a whole church's is an admin", (tester) async {
+    testWidgets("a pastor of some services leads them; a whole church's every one, no admin (2026-12-01)", (
+      tester,
+    ) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/me/members/mei');
@@ -80,7 +82,28 @@ void main() {
       await tapText(tester, '全教會');
       final mei = b.members['grace']!['mei']!;
       expect(mei.identities, const [PastorIdentity(null)]);
-      expect(mei.role, Role.admin, reason: 'what the rules and older apps read');
+      expect(mei.role, Role.staff);
+      expect(mei.groups, {Group.pastors}, reason: 'what the rules read');
+      expect(mei.mutedNotifications, {
+        NotificationKind.rosterOversight,
+      }, reason: "every service's 服事表異動, off until turned on");
+      expect(find.text('排每個聚會的服事表、加入和移出它們的同工，看所有聚會的人數'), findsNothing, reason: 'the name alone');
+    });
+
+    testWidgets("a whole church's 牧者 leads every service from 設定, and gives no 身分", (tester) async {
+      const lin = Member(uid: 'lin', name: '林牧師', identities: [PastorIdentity(null)], groups: {Group.pastors});
+      final b = seededChurch(as: lin, extra: [lin]);
+      await pumpApp(tester, b);
+      await go(tester, '/me');
+      expect(find.text('管理教會'), findsNothing);
+      expect(find.text('邀請'), findsNothing);
+      expect(find.text('我負責的'), findsOneWidget);
+      expect(find.text('主日崇拜'), findsOneWidget);
+      expect(find.text('青年崇拜'), findsOneWidget, reason: 'every service, those made later too');
+      await go(tester, '/me/groups/service/youth');
+      expect(find.text('林牧師'), findsWidgets, reason: 'among its 負責人, as 牧者');
+      await go(tester, '/me/members/mei');
+      expect(find.text('新增身分'), findsNothing, reason: "身分 are an admin's to give");
     });
 
     testWidgets('加入聚會 adds a service, and writes the flattened zoneTypes', (tester) async {

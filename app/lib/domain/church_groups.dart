@@ -55,10 +55,13 @@ class ChurchGroups {
   };
 
   /// The groups [me] leads, as 負責人, 牧者 or 小組長: services, then 事工,
-  /// then 小組.
+  /// then 小組. A whole church's 牧者, every service, in the church's order.
   List<NamedGroup> ledBy(Member me) => [
-    for (final id in me.leadTypes)
-      if (_services.byId(id) case final s?) (group: ServiceGroup(id), name: s.name),
+    if (me.groups.contains(Group.pastors))
+      for (final s in _services.services) (group: ServiceGroup(s.id), name: s.name)
+    else
+      for (final id in me.leadTypes)
+        if (_services.byId(id) case final s?) (group: ServiceGroup(id), name: s.name),
     for (final id in me.leadMinistries)
       if (_ministries.byId(id) != null) (group: MinistryGroup(id), name: _ministries.nameOf(id)),
     for (final g in _smallGroups)

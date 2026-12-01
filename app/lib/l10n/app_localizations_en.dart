@@ -740,6 +740,10 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get canPastorChurch =>
+      'Arranges every service\'s schedules, adds or removes their team members, and sees all attendance';
+
+  @override
   String canMinistryLead(String ministry) {
     return 'Runs $ministry\'s events and arranges their schedules';
   }
@@ -1230,6 +1234,9 @@ class L10nEn extends L10n {
 
   @override
   String get notifRosterChange => 'Schedule changes';
+
+  @override
+  String get notifRosterOversight => 'Schedule changes in every service';
 
   @override
   String get notifRosterChangeSub =>

@@ -335,16 +335,16 @@ class AttendanceWeek {
 /// A group and its 人數 filled in.
 typedef AttendanceOf = ({AttendanceGroup group, AttendanceRecord record});
 
-/// The groups 人數總覽 lists for me with their 人數: every one, for admins
-/// and 行政; a service's and its 小組', for its 負責人 and 牧者 (#95). Null
-/// until all are read.
+/// The groups 人數總覽 lists for me with their 人數: every one, for admins,
+/// 行政 and a whole church's 牧者; a service's and its 小組', for its
+/// 負責人 and 牧者 (#95). Null until all are read.
 final _overviewRecordsProvider = Provider.autoDispose<List<AttendanceOf>?>((ref) {
   final me = ref.watch(meProvider).value;
   if (me == null || !me.seesAttendanceOverview) return const [];
   final out = <AttendanceOf>[];
   var read = true;
   for (final g in ref.watch(attendanceGroupsProvider)) {
-    if (!me.writesAttendance(g.group)) continue;
+    if (!me.readsAttendance(g.group)) continue;
     switch (ref.watch(attendanceProvider(g.group.key)).value) {
       case final record?:
         out.add((group: g, record: record));

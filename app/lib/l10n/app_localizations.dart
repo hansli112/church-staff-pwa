@@ -1372,7 +1372,7 @@ abstract class L10n {
   /// **'負責人'**
   String get identityLead;
 
-  /// What an admin (or a whole church's pastor) can do; one sentence
+  /// What an admin can do; one sentence
   ///
   /// In zh, this message translates to:
   /// **'什麼都能管'**
@@ -1389,6 +1389,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'排{service}的服事表、加入和移出它的同工'**
   String canServiceLead(String service);
+
+  /// What a whole church's pastor can do (2026-12-01: every service's lead, sees all attendance; no admin); one sentence
+  ///
+  /// In zh, this message translates to:
+  /// **'排每個聚會的服事表、加入和移出它們的同工，看所有聚會的人數'**
+  String get canPastorChurch;
 
   /// What a ministry's lead can do; one sentence
   ///
@@ -2139,6 +2145,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'服事表異動'**
   String get notifRosterChange;
+
+  /// Notification switch, for admins, 行政 and a whole church's pastor: any change to any service's roster, by anyone
+  ///
+  /// In zh, this message translates to:
+  /// **'每個聚會的服事表異動'**
+  String get notifRosterOversight;
 
   /// No description provided for @notifRosterChangeSub.
   ///

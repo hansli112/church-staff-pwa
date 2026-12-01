@@ -7,14 +7,22 @@ extension MemberPowers on Member {
   /// In [group]: admins hold every one, 行政 both (as the rules read them).
   bool inGroup(Group group) => isAdmin || groups.contains(group);
 
+  /// Whether this member leads service [id], as its 負責人 or 牧者: a
+  /// whole church's 牧者 (the pastors group) every one, those made later
+  /// too (2026-12-01).
+  bool leadsService(String id) => groups.contains(Group.pastors) || leadTypes.contains(id);
+
+  /// Whether this member leads any service ([leadsService]).
+  bool get leadsAnyService => groups.contains(Group.pastors) || leadTypes.isNotEmpty;
+
   /// Whether the 服事表 tab shows this member every service, not only
-  /// their 牧區: admins and 行政.
-  bool get seesAllServices => inGroup(Group.rosterEditors);
+  /// their 牧區: admins, 行政 and a whole church's 牧者.
+  bool get seesAllServices => inGroup(Group.rosterEditors) || inGroup(Group.pastors);
 
   /// Whether this member may edit all of a [serviceType] roster: admins,
   /// 行政 and its 負責人 or 牧者 (testdata/church_rules.json,
   /// rosterEditing).
-  bool canEditRosters(String serviceType) => inGroup(Group.rosterEditors) || leadTypes.contains(serviceType);
+  bool canEditRosters(String serviceType) => inGroup(Group.rosterEditors) || leadsService(serviceType);
 
   /// [canEditRosters], of a service among [serviceIds], those the church
   /// has had (settings/services `ids`: one taken off the list keeps its
@@ -30,7 +38,7 @@ extension MemberPowers on Member {
   /// 行政, and the 負責人 of a service (and its 牧者), a 事工 (its events')
   /// or a duty.
   bool get arrangesRosters =>
-      inGroup(Group.rosterEditors) || leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadDuties.isNotEmpty;
+      inGroup(Group.rosterEditors) || leadsAnyService || leadMinistries.isNotEmpty || leadDuties.isNotEmpty;
 
   /// Whether this member keeps someone else's 不能服事的日子 (#91;
   /// testdata/church_rules.json unavailableWriting): admins and 行政
@@ -39,7 +47,7 @@ extension MemberPowers on Member {
   /// their own.
   bool writesUnavailableFor({required bool pending}) =>
       inGroup(Group.rosterEditors) ||
-      (pending && (leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadDuties.isNotEmpty));
+      (pending && (leadsAnyService || leadMinistries.isNotEmpty || leadDuties.isNotEmpty));
 
   /// The duties this member arranges on a day of [serviceType] (null: an
   /// event's, none) without editing all of it, as their 負責人; through
@@ -53,7 +61,7 @@ extension MemberPowers on Member {
   /// Whether this member leads [group]: a service as its 負責人 or 牧者, a
   /// 事工, or a 小組 as its 小組長.
   bool leadsGroup(ChurchGroup group) => switch (group) {
-    ServiceGroup(:final id) => leadTypes.contains(id),
+    ServiceGroup(:final id) => leadsService(id),
     MinistryGroup(:final id) => leadMinistries.contains(id),
     SmallGroup(:final id) => leadSmallGroups.contains(id),
     GatheringGroup() => false,
@@ -65,7 +73,7 @@ extension MemberPowers on Member {
       isAdmin ||
       leadsGroup(group) ||
       switch (group) {
-        SmallGroup(:final service?) => leadTypes.contains(service),
+        SmallGroup(:final service?) => leadsService(service),
         _ => false,
       };
 
@@ -74,8 +82,7 @@ extension MemberPowers on Member {
   /// (testdata/church_rules.json, smallGroupEditing): admins any; a
   /// service's 負責人 and 牧者 those in it.
   bool mayEditSmallGroup(String? before, String? after) =>
-      isAdmin ||
-      ((before != null || after != null) && [before, after].every((s) => s == null || leadTypes.contains(s)));
+      isAdmin || ((before != null || after != null) && [before, after].every((s) => s == null || leadsService(s)));
 
   /// Whether this member may set when 小組 [group] meets, and nothing else
   /// of it (testdata/church_rules.json, smallGroupScheduling): who may
@@ -95,6 +102,11 @@ extension MemberPowers on Member {
   /// (人數總覽, #93): admins and 行政.
   bool get overseesAttendance => inGroup(Group.rosterEditors);
 
+  /// Whether this member sees every group's 人數 (人數總覽): who puts them
+  /// together, and a whole church's 牧者, who fills in only those of the
+  /// services and their 小組 (2026-12-01).
+  bool get seesAllAttendance => overseesAttendance || inGroup(Group.pastors);
+
   /// Whether this member fills in the 人數 of [group], and sets when it
   /// meets and who else fills them in (testdata/church_rules.json,
   /// attendanceAccess, `manages`): admins and 行政 any, a 其他聚會's too; a
@@ -108,10 +120,12 @@ extension MemberPowers on Member {
 
   /// Whether 人數總覽 lists anything for them (#95): every group for
   /// admins and 行政; a service's and its 小組' for its 負責人 and 牧者.
-  bool get seesAttendanceOverview => overseesAttendance || leadTypes.isNotEmpty;
+  bool get seesAttendanceOverview => seesAllAttendance || leadsAnyService;
 
-  /// Whether this member sees the 人數 of [group]: who fills them in.
-  bool readsAttendance(ChurchGroup group, [List<String> fillers = const []]) => fillsAttendance(group, fillers);
+  /// Whether this member sees the 人數 of [group]: who fills them in, and
+  /// who sees every group's ([seesAllAttendance]).
+  bool readsAttendance(ChurchGroup group, [List<String> fillers = const []]) =>
+      fillsAttendance(group, fillers) || (group is! MinistryGroup && seesAllAttendance);
 
   /// The group keys whose 人數 this member is reminded of, at 21:00 and on
   /// 首頁 (testdata/church_rules.json, attendanceReminded): a service's as
@@ -199,7 +213,7 @@ extension MemberPowers on Member {
   /// 負責人, its own; not a duty's 負責人, whose duty is no group's
   /// (functions/src/powers.ts, makesEvents).
   bool get makesEvents =>
-      inGroup(Group.calendarEditors) || leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadSmallGroups.isNotEmpty;
+      inGroup(Group.calendarEditors) || leadsAnyService || leadMinistries.isNotEmpty || leadSmallGroups.isNotEmpty;
 
   /// Whether this member sees the church's member list: admins, 行政 and
   /// whoever leads something.

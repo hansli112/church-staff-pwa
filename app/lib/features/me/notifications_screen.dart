@@ -65,6 +65,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         l10n.notifRosterChangeSub,
       ),
       (NotificationKind.swap, l10n.notifSwap, l10n.notifSwapSub),
+      // Every service's 服事表異動, for whoever hears of them all: admins,
+      // 行政 and a whole church's 牧者, theirs off until turned on
+      // (2026-12-01).
+      if (me.seesAllServices) (NotificationKind.rosterOversight, l10n.notifRosterOversight, null),
       // 回報人數 (#85): for whoever is asked, while the church has it on.
       if (ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null)) && me.remindedAttendance.isNotEmpty)
         (

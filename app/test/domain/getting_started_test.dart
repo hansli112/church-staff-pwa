@@ -212,8 +212,20 @@ void main() {
   test('an admin is shown only what an admin does: the rest is part of it', () {
     final pastor = admin.withIdentities(const [AdminIdentity(), ServiceLead('sunday'), OfficeIdentity()]);
     expect(of(pastor).map((g) => g.identity), [const AdminIdentity()]);
-    final wholeChurch = admin.withIdentities(const [PastorIdentity(null)]);
-    expect(of(wholeChurch).map((g) => g.identity), [const PastorIdentity(null)]);
+  });
+
+  test("a whole church's 牧者, no admin, adds the 同工 of every service and plans its weeks (2026-12-01)", () {
+    final pastor = admin.withIdentities(const [PastorIdentity(null)]);
+    expect(pastor.isAdmin, isFalse);
+    expect(
+      [for (final s in of(pastor).single.steps) (s.step, s.group)],
+      [
+        (StartStep.addStaff, const ServiceGroup('sunday')),
+        (StartStep.planWeeks, const ServiceGroup('sunday')),
+        (StartStep.addStaff, const ServiceGroup('youth')),
+        (StartStep.planWeeks, const ServiceGroup('youth')),
+      ],
+    );
   });
 
   test("a service's 負責人 adds its 同工, then plans its weeks", () {

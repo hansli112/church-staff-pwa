@@ -214,7 +214,9 @@
     { "why": "and one in the old permission groups 行政", "doc": {"role": "staff", "groups": ["roster-editors", "calendar-editors"]}, "identities": [{"kind": "office"}] },
     { "why": "the 身分 stored are read as they are", "doc": {"role": "staff", "identities": [{"kind": "lead", "service": "sunday"}], "leadTypes": ["sunday"]}, "identities": [{"kind": "lead", "service": "sunday"}] },
     { "why": "role admin is 管理員 though the 身分 stored leave it out", "doc": {"role": "admin", "identities": [{"kind": "lead", "service": "sunday"}], "leadTypes": ["sunday"]}, "identities": [{"kind": "admin"}, {"kind": "lead", "service": "sunday"}] },
-    { "why": "a whole church's 牧者 is role admin, and no 管理員 besides", "doc": {"role": "admin", "identities": [{"kind": "pastor"}]}, "identities": [{"kind": "pastor"}] },
+    { "why": "a whole church's 牧者 is in the pastors group, no 管理員 (2026-12-01)", "doc": {"role": "staff", "groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "identities": [{"kind": "pastor"}] },
+    { "why": "one from before, still role admin until moved over (functions/scripts/migrate-pastors.ts), is a 管理員 too", "doc": {"role": "admin", "identities": [{"kind": "pastor"}]}, "identities": [{"kind": "admin"}, {"kind": "pastor"}] },
+    { "why": "the pastors group alone is a whole church's 牧者, not 行政", "doc": {"role": "staff", "groups": ["pastors"]}, "identities": [{"kind": "pastor"}] },
     { "why": "a 小組長 an app from before #85 saved without it still leads", "doc": {"role": "staff", "identities": [{"kind": "lead", "service": "sunday"}], "leadTypes": ["sunday"], "leadSmallGroups": ["joy"]}, "identities": [{"kind": "lead", "service": "sunday"}, {"kind": "lead", "smallGroup": "joy"}] },
     { "why": "and a 負責人 on a doc from before 身分, by what the rules read", "doc": {"role": "staff", "leadTypes": ["sunday"], "leadMinistries": ["worship"]}, "identities": [{"kind": "lead", "service": "sunday"}, {"kind": "lead", "ministry": "worship"}] },
     { "why": "a 牧者 of some services leads them as that, not as their 負責人 too", "doc": {"role": "staff", "identities": [{"kind": "pastor", "services": ["sunday"]}], "leadTypes": ["sunday"]}, "identities": [{"kind": "pastor", "services": ["sunday"]}] },
@@ -223,7 +225,10 @@
   ],
   "identityProjection": [
     { "why": "管理員 is role admin", "role": "staff", "identities": [{"kind": "admin"}], "out": {"role": "admin", "groups": [], "identities": [{"kind": "admin"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
-    { "why": "so is a whole church's 牧者", "role": "staff", "identities": [{"kind": "pastor"}], "out": {"role": "admin", "groups": [], "identities": [{"kind": "pastor"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
+    { "why": "a whole church's 牧者 is not: they lead every service, as the pastors group (2026-12-01)", "role": "staff", "identities": [{"kind": "pastor"}], "out": {"role": "staff", "groups": ["pastors"], "identities": [{"kind": "pastor"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
+    { "why": "an admin made a whole church's 牧者 alone is an admin no more", "role": "admin", "identities": [{"kind": "pastor"}], "out": {"role": "staff", "groups": ["pastors"], "identities": [{"kind": "pastor"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
+    { "why": "管理員 and a whole church's 牧者 both", "role": "staff", "identities": [{"kind": "admin"}, {"kind": "pastor"}], "out": {"role": "admin", "groups": ["pastors"], "identities": [{"kind": "admin"}, {"kind": "pastor"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
+    { "why": "行政 and a whole church's 牧者 both", "role": "staff", "identities": [{"kind": "office"}, {"kind": "pastor"}], "out": {"role": "staff", "groups": ["roster-editors", "calendar-editors", "pastors"], "identities": [{"kind": "office"}, {"kind": "pastor"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
     { "why": "管理員 taken away, an admin is a 同工", "role": "admin", "identities": [], "out": {"role": "staff", "groups": [], "identities": [], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
     { "why": "an old 小組長 (role leader) keeps the role", "role": "leader", "identities": [{"kind": "lead", "smallGroup": "joy"}], "out": {"role": "leader", "groups": [], "identities": [{"kind": "lead", "smallGroup": "joy"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": ["joy"], "leadDuties": []} },
     { "why": "行政 is both permission groups, held once", "role": "staff", "identities": [{"kind": "office"}, {"kind": "office"}], "out": {"role": "staff", "groups": ["roster-editors", "calendar-editors"], "identities": [{"kind": "office"}], "leadTypes": [], "leadMinistries": [], "leadSmallGroups": [], "leadDuties": []} },
@@ -254,7 +259,11 @@
     { "why": "an old 小組長 (role leader) edits nothing", "role": "leader", "groups": [], "zoneTypes": ["sunday"], "leadTypes": [], "leadMinistries": [], "roster": "sunday", "may": false },
     { "why": "a service the church never had (it has sunday and youth): nobody edits its rosters, an admin neither", "role": "admin", "groups": [], "zoneTypes": [], "leadTypes": [], "leadMinistries": [], "roster": "retreat", "may": false },
     { "why": "nor 行政", "role": "staff", "groups": ["roster-editors", "calendar-editors"], "zoneTypes": [], "leadTypes": [], "leadMinistries": [], "roster": "retreat", "may": false },
-    { "why": "nor one who leads it by that ID", "role": "staff", "groups": [], "zoneTypes": [], "leadTypes": ["retreat"], "leadMinistries": [], "roster": "retreat", "may": false }
+    { "why": "nor one who leads it by that ID", "role": "staff", "groups": [], "zoneTypes": [], "leadTypes": ["retreat"], "leadMinistries": [], "roster": "retreat", "may": false },
+    { "why": "a whole church's 牧者 edits every service's rosters, as each one's 負責人 (2026-12-01)", "role": "staff", "groups": ["pastors"], "zoneTypes": [], "leadTypes": [], "leadMinistries": [], "roster": "youth", "may": true },
+    { "why": "and every service's own events' rosters", "role": "staff", "groups": ["pastors"], "zoneTypes": [], "leadTypes": [], "leadMinistries": [], "roster": "event", "eventGroup": "service:youth", "may": true },
+    { "why": "not the church's events'", "role": "staff", "groups": ["pastors"], "zoneTypes": [], "leadTypes": [], "leadMinistries": [], "roster": "event", "may": false },
+    { "why": "nor a service the church never had", "role": "staff", "groups": ["pastors"], "zoneTypes": [], "leadTypes": [], "leadMinistries": [], "roster": "retreat", "may": false }
   ],
   "memberListReading": [
     { "why": "an admin reads the member list", "member": {"role": "admin"}, "reads": true },
@@ -264,7 +273,8 @@
     { "why": "a duty's 負責人 does", "member": {"leadDuties": ["sunday/攝影"]}, "reads": true },
     { "why": "a 小組長 does", "member": {"leadSmallGroups": ["joy"]}, "reads": true },
     { "why": "a 同工 who leads nothing does not", "member": {}, "reads": false },
-    { "why": "nor calendar-editors alone", "member": {"groups": ["calendar-editors"]}, "reads": false }
+    { "why": "nor calendar-editors alone", "member": {"groups": ["calendar-editors"]}, "reads": false },
+    { "why": "a whole church's 牧者 does, as a 負責人", "member": {"groups": ["pastors"]}, "reads": true }
   ],
   "ledDuties": [
     { "why": "a duty's 負責人 changes the duty it leads", "roles": ["司琴"], "before": [{"role": "司會", "people": ["老王"], "uids": {}}, {"role": "司琴", "people": [], "uids": {}}], "after": [{"role": "司會", "people": ["老王"], "uids": {}}, {"role": "司琴", "people": ["美玉"], "uids": {}}], "beforeEvents": [], "afterEvents": [], "may": true },
@@ -293,7 +303,10 @@
     { "why": "a 小組長 adds or takes out a 同工 of their 小組 (#85)", "caller": {"leadSmallGroups": ["joy"]}, "target": {}, "group": {"smallGroup": "joy", "service": "sunday"}, "may": true },
     { "why": "and the 負責人 of its service", "caller": {"leadTypes": ["sunday"]}, "target": {}, "group": {"smallGroup": "joy", "service": "sunday"}, "may": true },
     { "why": "not another 小組's", "caller": {"leadSmallGroups": ["peace"]}, "target": {}, "group": {"smallGroup": "joy", "service": "sunday"}, "may": false },
-    { "why": "nor a 小組長 whose 身分 an older app left off: they still hold it", "caller": {"leadTypes": ["sunday"]}, "target": {"leadSmallGroups": ["joy"]}, "group": {"service": "sunday"}, "may": false }
+    { "why": "nor a 小組長 whose 身分 an older app left off: they still hold it", "caller": {"leadTypes": ["sunday"]}, "target": {"leadSmallGroups": ["joy"]}, "group": {"service": "sunday"}, "may": false },
+    { "why": "a whole church's 牧者 adds or takes out a 同工 of any service", "caller": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "target": {}, "group": {"service": "youth"}, "may": true },
+    { "why": "and of any 小組", "caller": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "target": {}, "group": {"smallGroup": "joy", "service": "sunday"}, "may": true },
+    { "why": "but not someone who holds a 身分", "caller": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "target": {"identities": [{"kind": "lead", "ministry": "worship"}]}, "group": {"service": "sunday"}, "may": false }
   ],
   "dutyListEditing": [
     { "why": "an admin edits any duty's list", "caller": {"role": "admin"}, "service": "youth", "duty": "司會", "may": true },
@@ -305,7 +318,8 @@
     { "why": "nor the same duty in another service", "caller": {"leadDuties": ["sunday/司琴"]}, "service": "youth", "duty": "司琴", "may": false },
     { "why": "a 事工's 負責人 none: a 事工 links no duty (2026-11-26)", "caller": {"leadMinistries": ["worship"]}, "service": "sunday", "duty": "司琴", "may": false },
     { "why": "行政 any duty's too: they arrange every roster and order its staff (2026-11-19)", "caller": {"groups": ["roster-editors", "calendar-editors"]}, "service": "sunday", "duty": "司琴", "may": true },
-    { "why": "a 同工 edits none", "caller": {}, "service": "sunday", "duty": "司琴", "may": false }
+    { "why": "a 同工 edits none", "caller": {}, "service": "sunday", "duty": "司琴", "may": false },
+    { "why": "a whole church's 牧者 any service's duties'", "caller": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "service": "youth", "duty": "司會", "may": true }
   ],
   "eventWriting": [
     { "why": "行政 and admins make any event, the church's or a group's", "member": {"groups": ["calendar-editors"]}, "before": null, "after": "", "may": true },
@@ -319,7 +333,10 @@
     { "why": "nor takes the church's for its own", "member": {"leadMinistries": ["worship"]}, "before": "", "after": "ministry:worship", "may": false },
     { "why": "a 同工 who leads nothing writes no event", "member": {}, "before": null, "after": "service:sunday", "may": false },
     { "why": "a 小組長 makes their 小組's events (#85)", "member": {"leadSmallGroups": ["joy"]}, "before": null, "after": "small:joy", "may": true },
-    { "why": "and changes them, not another 小組's", "member": {"leadSmallGroups": ["joy"]}, "before": "small:peace", "after": "small:peace", "may": false }
+    { "why": "and changes them, not another 小組's", "member": {"leadSmallGroups": ["joy"]}, "before": "small:peace", "after": "small:peace", "may": false },
+    { "why": "a whole church's 牧者 makes any service's events", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "before": null, "after": "service:youth", "may": true },
+    { "why": "not the church's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "before": null, "after": "", "may": false },
+    { "why": "nor a 事工's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "before": "ministry:worship", "after": "ministry:worship", "may": false }
   ],
   "smallGroupEditing": [
     { "why": "an admin opens a 小組 in any service", "member": {"role": "admin"}, "before": null, "after": "youth", "may": true },
@@ -328,7 +345,9 @@
     { "why": "not in another service", "member": {"leadTypes": ["sunday"]}, "before": null, "after": "youth", "may": false },
     { "why": "nor moves one out of theirs", "member": {"leadTypes": ["sunday"]}, "before": "sunday", "after": "youth", "may": false },
     { "why": "a 小組長 does not change their 小組 itself", "member": {"leadSmallGroups": ["joy"]}, "before": "sunday", "after": "sunday", "may": false },
-    { "why": "行政 does not either", "member": {"groups": ["roster-editors", "calendar-editors"]}, "before": null, "after": "sunday", "may": false }
+    { "why": "行政 does not either", "member": {"groups": ["roster-editors", "calendar-editors"]}, "before": null, "after": "sunday", "may": false },
+    { "why": "a whole church's 牧者 opens one in any service", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "before": null, "after": "youth", "may": true },
+    { "why": "and moves one between services", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "before": "sunday", "after": "youth", "may": true }
   ],
   "smallGroupScheduling": [
     { "why": "a 小組長 sets when their 小組 meets", "member": {"leadSmallGroups": ["joy"]}, "smallGroup": "joy", "service": "sunday", "may": true },
@@ -354,7 +373,10 @@
     { "why": "an admin, a 其他聚會's", "member": {"role": "admin"}, "group": "gathering:kids", "writes": true, "reads": true },
     { "why": "行政 too", "member": {"groups": ["roster-editors", "calendar-editors"]}, "group": "gathering:kids", "writes": true, "reads": true },
     { "why": "not a service's 負責人: a 其他聚會 is no service's", "member": {"leadTypes": ["sunday"]}, "group": "gathering:kids", "writes": false, "reads": false },
-    { "why": "who is asked to fill in a 其他聚會's", "member": {}, "filler": true, "group": "gathering:kids", "writes": true, "reads": true, "manages": false }
+    { "why": "who is asked to fill in a 其他聚會's", "member": {}, "filler": true, "group": "gathering:kids", "writes": true, "reads": true, "manages": false },
+    { "why": "a whole church's 牧者 fills in and reads every service's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "service:youth", "writes": true, "reads": true },
+    { "why": "and every 小組's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "small:joy", "smallGroupService": "sunday", "writes": true, "reads": true },
+    { "why": "and reads a 其他聚會's, which no 負責人 fills in (人數總覽)", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "gathering:kids", "writes": false, "reads": true }
   ],
   "attendanceReminded": [
     { "why": "a service's 負責人 is reminded of its 人數", "member": {"leadTypes": ["sunday"]}, "group": "service:sunday", "reminded": true },
@@ -365,7 +387,8 @@
     { "why": "nor an admin", "member": {"role": "admin"}, "group": "service:sunday", "reminded": false },
     { "why": "who is asked to fill them in is", "member": {}, "filler": true, "group": "service:sunday", "reminded": true },
     { "why": "a 其他聚會's too, and only them: it has no 負責人", "member": {"role": "admin"}, "group": "gathering:kids", "reminded": false },
-    { "why": "theirs", "member": {}, "filler": true, "group": "gathering:kids", "reminded": true }
+    { "why": "theirs", "member": {}, "filler": true, "group": "gathering:kids", "reminded": true },
+    { "why": "nor a whole church's 牧者", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "service:sunday", "reminded": false }
   ],
   "attendanceDue": [
     { "why": "a service meets on its weekday when that day has a roster", "meets": {"weekday": 7, "roster": true}, "since": "2026-10-01", "day": "2026-10-18", "due": true },
@@ -436,7 +459,8 @@
     { "why": "a 事工's 負責人 does", "member": {"leadMinistries": ["worship"]}, "reads": true },
     { "why": "a duty's 負責人 does", "member": {"leadDuties": ["sunday/攝影"]}, "reads": true },
     { "why": "a 小組長 arranges no roster, so does not", "member": {"leadSmallGroups": ["joy"]}, "reads": false },
-    { "why": "nor does a 同工", "member": {}, "reads": false }
+    { "why": "nor does a 同工", "member": {}, "reads": false },
+    { "why": "a whole church's 牧者 does", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "reads": true }
   ],
   "unavailableWriting": [
     { "why": "everyone keeps their own", "member": {}, "target": "self", "writes": true },
@@ -449,7 +473,9 @@
     { "why": "a duty's 負責人 too", "member": {"leadDuties": ["sunday/攝影"]}, "target": "pending", "writes": true },
     { "why": "not a 小組長, who arranges no roster", "member": {"leadSmallGroups": ["joy"]}, "target": "pending", "writes": false },
     { "why": "nor a 同工", "member": {}, "target": "pending", "writes": false },
-    { "why": "nor a 同工 anyone else's", "member": {}, "target": "member", "writes": false }
+    { "why": "nor a 同工 anyone else's", "member": {}, "target": "member", "writes": false },
+    { "why": "a whole church's 牧者 one's without an account, as a 負責人", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "target": "pending", "writes": true },
+    { "why": "not one's with an account", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "target": "member", "writes": false }
   ],
   "askedToFill": [
     { "why": "a service's 負責人 asks everyone on its duties' lists but themself", "caller": {"uid": "lead", "leadTypes": ["sunday"]}, "service": "sunday", "members": [{"uid": "lead", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, {"uid": "pianist", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, {"uid": "usher", "zones": [{"serviceType": "sunday", "duties": ["招待"]}]}, {"uid": "youth", "zones": [{"serviceType": "youth", "duties": ["司琴"]}]}, {"uid": "nothing", "zones": [{"serviceType": "sunday", "duties": []}]}], "asked": ["pianist", "usher"] },

@@ -59,6 +59,11 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
         zones: after.zones,
         identities: after.identities,
         smallGroups: after.smallGroups,
+        // As functions/src/triggers.ts onPastorMade: every service's
+        // 服事表異動 off for one just made a whole church's 牧者.
+        mutedNotifications: after.pastorOnly && !current.pastorOnly
+            ? {...current.mutedNotifications, NotificationKind.rosterOversight}
+            : null,
       );
     });
   }

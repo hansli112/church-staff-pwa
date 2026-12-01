@@ -40,11 +40,9 @@ sealed class Identity {
 
   Map<String, Object?> toJson();
 
-  /// Whether it makes its holder an admin: 管理員, or a whole church's 牧者.
-  bool get makesAdmin => switch (this) {
-    AdminIdentity() || PastorIdentity(services: null) => true,
-    _ => false,
-  };
+  /// Whether it makes its holder an admin: 管理員 alone. A whole church's
+  /// 牧者 leads every service instead (2026-12-01).
+  bool get makesAdmin => this is AdminIdentity;
 }
 
 /// 管理員: everything.
@@ -75,8 +73,10 @@ final class OfficeIdentity extends Identity {
   int get hashCode => 'office'.hashCode;
 }
 
-/// 牧者, of the whole church ([services] null: as an admin) or of some
-/// services (as their 負責人). Shown as 牧者 wherever they serve.
+/// 牧者, of the whole church ([services] null: as the 負責人 of every
+/// service, those made later too, seeing every group's 人數; the pastors
+/// group) or of some services (as their 負責人). Shown as 牧者 wherever
+/// they serve.
 final class PastorIdentity extends Identity {
   const PastorIdentity(this.services);
 

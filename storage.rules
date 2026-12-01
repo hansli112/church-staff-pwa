@@ -40,7 +40,7 @@ service firebase.storage {
     // that roster, and a file no note keeps goes after a day.
     function arrangesSome(cid) {
       let m = firestore.get(memberDoc(cid)).data;
-      return isAdmin(cid) || (isMember(cid) && ('roster-editors' in m.get('groups', [])
+      return isAdmin(cid) || (isMember(cid) && ('roster-editors' in m.get('groups', []) || 'pastors' in m.get('groups', [])
         || m.get('leadTypes', []).size() > 0 || m.get('leadMinistries', []).size() > 0
         || m.get('leadSmallGroups', []).size() > 0));
     }

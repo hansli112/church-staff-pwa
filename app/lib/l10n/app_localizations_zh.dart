@@ -724,6 +724,9 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get canPastorChurch => '排每個聚會的服事表、加入和移出它們的同工，看所有聚會的人數';
+
+  @override
   String canMinistryLead(String ministry) {
     return '管$ministry的活動，排它們的服事';
   }
@@ -1187,6 +1190,9 @@ class L10nZh extends L10n {
 
   @override
   String get notifRosterChange => '服事表異動';
+
+  @override
+  String get notifRosterOversight => '每個聚會的服事表異動';
 
   @override
   String get notifRosterChangeSub => '你被排進或移出服事時。晚上 10 點後的異動，早上 7 點才通知。';
@@ -4845,6 +4851,9 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
+  String get canPastorChurch => '排每个聚会的事奉表、加入和移出它们的同工，看所有聚会的人数';
+
+  @override
   String canMinistryLead(String ministry) {
     return '管$ministry的活动，排它们的事奉';
   }
@@ -5308,6 +5317,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get notifRosterChange => '事奉表变动';
+
+  @override
+  String get notifRosterOversight => '每个聚会的事奉表变动';
 
   @override
   String get notifRosterChangeSub => '你被排入或移出事奉时。晚上 10 点后的变动，早上 7 点才通知。';

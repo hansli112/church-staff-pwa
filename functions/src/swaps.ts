@@ -128,14 +128,14 @@ async function readable(deps: Pick<Deps, 'db'>, cid: string, r: FirebaseFirestor
 
 /**
  * Who heard a request taken, or a cover nobody took, before anyone else
- * oversaw the roster: the service's 負責人 and 牧者 (`leadTypes`), and the
+ * oversaw the roster: the service's 負責人 and 牧者 (`leadTypes`, the pastors group), and the
  * duty's 負責人 (`leadDuties`); with none, 行政 and the admins. Still told
  * as 找人代／交換 (`swap`), so their switch holds.
  */
 function leadsOf(members: DocumentSnapshot[], serviceId: string, duty: string) {
   const leads = members.filter((m) => {
     const p = powersOf(m.data() ?? {});
-    return strings(m.get('leadTypes')).includes(serviceId) || p.ledDuties(serviceId).has(duty);
+    return p.leadsService(serviceId) || p.ledDuties(serviceId).has(duty);
   });
   const who = leads.length > 0 ? leads : members.filter((m) => powersOf(m.data() ?? {}).inGroup('roster-editors'));
   return who.map((m) => m.id);

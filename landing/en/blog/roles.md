@@ -9,7 +9,7 @@ In Martha, sit, what someone can do depends on their **Church role**. Most team 
 ## The church roles
 
 - **Admin:** Gives church roles, changes the church’s settings, and removes team members from the church. An admin can also do whatever the other roles can.
-- **Pastor:** When you give it, you pick **Pastor of**. Pick **Whole church**, and they’re the same as an admin. Pick services, and they’re a lead of those services.
+- **Pastor:** When you give it, you pick **Pastor of**. Pick **Whole church**, and they lead every service (ones added later too) and see all attendance, but can’t give church roles or change settings. Pick services, and they’re a lead of those services.
 - **Office:** Arranges every schedule, for services and events, edits every event on the Calendar, and sees all attendance. They can also change the name, services, roles and small groups of any team member who isn’t an admin. They can’t give church roles, remove team members, or change settings.
 - **Service lead:** Arranges that service’s schedule, changes who is on the lists for its roles, adds and removes its team members, and can add small groups to it.
 - **Ministry lead:** Adds and edits the ministry’s events on the Calendar, and arranges their schedules. For example, the decorating team lead.
@@ -45,4 +45,4 @@ A service, ministry or role can have several leads, all with the same permission
 
 Tapped it by mistake? Tap **Undo** to bring it back.
 
-On your own page, you can’t remove the last church role that makes you an admin (**Admin** or **Whole church pastor**). To hand it over, give the other person **Admin** first, then ask them to remove yours.
+On your own page, you can’t remove your last **Admin**. To hand it over, give the other person **Admin** first, then ask them to remove yours.

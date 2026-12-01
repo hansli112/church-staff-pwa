@@ -586,6 +586,37 @@ void main() {
       expect(find.text('今天已經提醒過了'), findsOneWidget);
     });
 
+    testWidgets("a whole church's 牧者 sees every group's from 我負責的, a 其他聚會's only to read (2026-12-01)", (
+      tester,
+    ) async {
+      const lin = Member(uid: 'lin', name: '林牧師', identities: [PastorIdentity(null)], groups: {Group.pastors});
+      final b = church(as: lin);
+      b.members['grace']!['lin'] = lin;
+      b.attendance['grace']!['service:youth'] = const AttendanceRecord(time: MeetingTime());
+      b.gatherings['grace'] = {
+        'meal': Gathering(
+          id: 'meal',
+          name: '長者共餐',
+          time: MeetingTime(weekday: DateTime.wednesday, startsOn: Day(2026, 10, 7)),
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me');
+      expect(find.text('管理教會'), findsNothing);
+      await tester.scrollUntilVisible(find.text('回報人數'), 200, scrollable: find.byType(Scrollable).last);
+      await tapText(tester, '回報人數');
+      expect(find.byType(Switch), findsNothing);
+      expect(find.text('新增其他聚會'), findsNothing, reason: 'admins and 行政 set those');
+      expect(inRow('青年崇拜', '未填'), findsOneWidget, reason: 'every service');
+      expect(inRow('喜樂小組', '未填'), findsOneWidget, reason: 'and their 小組');
+      expect(inRow('長者共餐', '未填'), findsOneWidget, reason: 'a 其他聚會 too, to see');
+      await tapText(tester, '長者共餐');
+      expect(find.text('填寫人數'), findsNothing, reason: "行政's to fill in");
+      await tapText(tester, '提醒');
+      expect(b.attendanceReminders['grace']!['small:joy']!.told, ['hao']);
+      expect(b.attendanceReminders['grace']!['gathering:meal'], isNull, reason: 'not theirs to ask for');
+    });
+
     testWidgets('提醒 shows it is asking, and cannot be asked twice meanwhile', (tester) async {
       final b = church();
       await pumpApp(tester, b);

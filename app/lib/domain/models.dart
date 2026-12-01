@@ -107,9 +107,13 @@ class Church {
 enum Role { admin, leader, staff, member }
 
 /// Edit permissions, orthogonal to [Role]. An admin holds all of them.
+/// 行政 is [rosterEditors] and [calendarEditors]; a whole church's 牧者
+/// [pastors]: the 負責人 of every service, those made later too, who sees
+/// every group's 人數 (2026-12-01).
 enum Group {
   rosterEditors('roster-editors'),
-  calendarEditors('calendar-editors');
+  calendarEditors('calendar-editors'),
+  pastors('pastors');
 
   const Group(this.id);
 
@@ -259,17 +263,22 @@ class Member {
   final int reminderDays;
   final DateTime? joinedAt;
 
-  /// 管理員, or a whole church's 牧者: role admin, as the rules read it.
+  /// 管理員: role admin, as the rules read it.
   bool get isAdmin => role == Role.admin;
 
   /// Their 身分 (#82), with what the rules grant them shown as one when no
   /// stored one says so: an admin is 管理員, the old permission groups
-  /// 行政 (a member doc from before them, or one an older backend made an
-  /// admin of; testdata/church_rules.json, memberIdentities).
+  /// 行政, the pastors group a whole church's 牧者 (a member doc from
+  /// before them, or one an older backend made an admin of;
+  /// testdata/church_rules.json, memberIdentities).
   List<Identity> get identities => [
     if (isAdmin && !_identities.any((i) => i.makesAdmin)) const AdminIdentity(),
-    if (!isAdmin && groups.isNotEmpty && !_identities.contains(const OfficeIdentity())) const OfficeIdentity(),
+    if (!isAdmin &&
+        (groups.contains(Group.rosterEditors) || groups.contains(Group.calendarEditors)) &&
+        !_identities.contains(const OfficeIdentity()))
+      const OfficeIdentity(),
     ..._identities,
+    if (groups.contains(Group.pastors) && !_identities.contains(const PastorIdentity(null))) const PastorIdentity(null),
   ];
 
   /// The services they lead, as 負責人 or 牧者; stored as `leadTypes` for
@@ -310,13 +319,22 @@ class Member {
     },
   ];
 
+  /// A whole church's 牧者 and neither 管理員 nor 行政: who hears of every
+  /// service's 服事表異動 only once they turn it on (2026-12-01;
+  /// functions/src/identities.ts pastorOnly).
+  bool get pastorOnly => groups.contains(Group.pastors) && !isAdmin && !groups.contains(Group.rosterEditors);
+
   /// Whether they lead anything, so pick people and add 同工.
   bool get leads =>
-      leadTypes.isNotEmpty || leadMinistries.isNotEmpty || leadSmallGroups.isNotEmpty || leadDuties.isNotEmpty;
+      groups.contains(Group.pastors) ||
+      leadTypes.isNotEmpty ||
+      leadMinistries.isNotEmpty ||
+      leadSmallGroups.isNotEmpty ||
+      leadDuties.isNotEmpty;
 
   /// This member holding [next] as their 身分, with what the rules and
-  /// older apps read set to match: 管理員 and a whole church's 牧者 are
-  /// role admin, 行政 the two permission groups.
+  /// older apps read set to match: 管理員 is role admin, 行政 the two
+  /// permission groups, a whole church's 牧者 the pastors group.
   Member withIdentities(List<Identity> next) {
     final admin = next.any((i) => i.makesAdmin);
     return Member(
@@ -324,7 +342,10 @@ class Member {
       name: name,
       email: email,
       role: admin ? Role.admin : (role == Role.admin ? Role.staff : role),
-      groups: next.contains(const OfficeIdentity()) ? const {Group.rosterEditors, Group.calendarEditors} : const {},
+      groups: {
+        if (next.contains(const OfficeIdentity())) ...{Group.rosterEditors, Group.calendarEditors},
+        if (next.contains(const PastorIdentity(null))) Group.pastors,
+      },
       zones: zones,
       identities: [
         ...{...next},

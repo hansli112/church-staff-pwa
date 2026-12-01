@@ -362,6 +362,18 @@ describe('同工 (members)', () => {
     );
   });
 
+  it('全教會牧者是 pastors 群組，只有管理員給得了（2026-12-01）', async () => {
+    const uid = 'make-pastor';
+    await seed(`churches/${A}/members/${uid}`, memberDoc(uid, 'staff'));
+    const pastor = { groups: ['pastors'], identities: [{ kind: 'pastor' }] };
+    await assertFails(updateDoc(doc(as(OFFICE_A), `churches/${A}/members/${uid}`), pastor));
+    await assertFails(updateDoc(doc(as(uid), `churches/${A}/members/${uid}`), pastor));
+    await assertSucceeds(updateDoc(doc(as(ADMIN_A), `churches/${A}/members/${uid}`), pastor));
+    // A 牧者 gives no 身分 and changes no settings: no admin.
+    await assertFails(updateDoc(doc(as(uid), `churches/${A}/members/${MEMBER_A}`), { identities: [{ kind: 'office' }] }));
+    await assertFails(setDoc(doc(as(uid), `churches/${A}/settings/services`), { services: [], ids: ['sunday', 'youth'] }));
+  });
+
   it('管理員不能寫不存在的角色、群組、牧區，也不能改 uid', async () => {
     const ref = doc(as(ADMIN_A), `churches/${A}/members/${MEMBER_A}`);
     await assertFails(updateDoc(ref, { role: 'owner' }));

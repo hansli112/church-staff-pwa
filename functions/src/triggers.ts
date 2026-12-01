@@ -5,7 +5,7 @@ import { CHURCH_ID, isChurchOpen } from './access.js';
 import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
 import { runEach, strings, type Deps } from './common.js';
 import { leaveFamilies } from './family.js';
-import { identitiesOf, identitiesWrite, renamedDuty, sameIdentity, type Identity } from './identities.js';
+import { identitiesOf, identitiesWrite, pastorOnly, renamedDuty, sameIdentity, type Identity } from './identities.js';
 import type { NamedIdentity, Words } from './languages.js';
 import { ministriesOf } from './ministries.js';
 import { forgetNotificationsFrom } from './notificationList.js';
@@ -225,6 +225,18 @@ export async function onIdentitiesGiven(
     body: w.identityGiven(given.map(named)),
     link: '/home',
   }));
+}
+
+/**
+ * A member made a whole church's 牧者, neither 管理員 nor 行政
+ * ([pastorOnly]): every service's 服事表異動 (`rosterOversight`) muted
+ * until they turn it on (設定 → 通知). Only as they become one: what
+ * they chose since stays. Returns whether it muted it.
+ */
+export async function onPastorMade(deps: Pick<Deps, 'db'>, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
+  if (!after.exists || !pastorOnly(after.data()!) || (before.exists && pastorOnly(before.data()!))) return false;
+  await after.ref.update({ 'notificationPrefs.muted': FieldValue.arrayUnion('rosterOversight') });
+  return true;
 }
 
 export type LogoDeps = Deps & { bucket: Pick<ReturnType<Storage['bucket']>, 'file' | 'getFiles'> };

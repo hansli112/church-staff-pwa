@@ -1,15 +1,15 @@
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
-import { strings, type Deps } from './common.js';
-import { dutyKey } from './identities.js';
+import type { Deps } from './common.js';
+import { dutyKey, PASTORS } from './identities.js';
 import { groupOf, powersOf, type MemberFields } from './powers.js';
 
 /**
  * Who oversees a roster (`rosterOversight`): told of its 服事表異動, of a
  * 找人代／交換 on it, of someone on it leaving the church. On a service's
- * day: the admins (a whole church's 牧者 too), 行政, the service's 負責人
- * and 牧者 (`leadTypes`), all of it; a duty's 負責人 (`leadDuties`), that
- * duty's lines alone. On an event's roster: the admins, 行政, and its
+ * day: the admins, 行政, the service's 負責人 and 牧者 (`leadTypes`; a
+ * whole church's 牧者, the pastors group, every service's), all of it; a
+ * duty's 負責人 (`leadDuties`), that duty's lines alone. On an event's roster: the admins, 行政, and its
  * group's 負責人 (a 小組's 小組長). One place decides it: whom, and which
  * lines each sees.
  */
@@ -28,7 +28,7 @@ export function sightOf(m: MemberFields, of: Overseen): Sight | null {
   const p = powersOf(m);
   if (p.inGroup('roster-editors')) return 'all';
   if (of.serviceId !== null) {
-    if (strings(m.leadTypes).includes(of.serviceId)) return 'all';
+    if (p.leadsService(of.serviceId)) return 'all';
     const led = p.ledDuties(of.serviceId);
     return led.size ? led : null;
   }
@@ -61,6 +61,7 @@ export async function overseersIn(deps: Pick<Deps, 'db'>, cid: string, of: Overs
 export async function mayOversee(deps: Pick<Deps, 'db'>, cid: string, of: Overseen, duties: string[] = []) {
   const members = deps.db.collection(`churches/${cid}/members`);
   const queries = [members.where('role', '==', 'admin'), members.where('groups', 'array-contains', 'roster-editors')];
+  if (of.serviceId !== null || groupOf(of.group ?? '')?.kind === 'service') queries.push(members.where('groups', 'array-contains', PASTORS));
   if (of.serviceId !== null) {
     queries.push(members.where('leadTypes', 'array-contains', of.serviceId));
     const keys = [...new Set(duties)].map((d) => dutyKey(of.serviceId!, d));

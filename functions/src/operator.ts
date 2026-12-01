@@ -109,7 +109,8 @@ export async function adminTransferAdmin(deps: Deps, caller: Caller | null, data
 }
 
 /**
- * Takes away what makes a member admin: 管理員, and a whole church's 牧者.
+ * Takes away what makes a member admin: 管理員 (a whole church's 牧者 is
+ * no admin since 2026-12-01).
  * Their other 身分 stay. Never the church's last admin. Returns what it
  * took, for [adminTransferAdmin] to give back.
  */

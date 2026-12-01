@@ -105,13 +105,17 @@ describe('operator back office', () => {
 
     await db.doc('churches/C1/members/bob').update({ role: 'admin', identities: [{ kind: 'pastor' }, { kind: 'office' }], leadTypes: [] });
     const { removed } = await adminRevokeAdmin(deps, op, { churchId: 'C1', uid: 'bob' });
-    assert.equal((await db.doc('churches/C1/members/bob').get()).get('role'), 'staff', 'a whole church\'s 牧者 is an admin too');
-    assert.deepEqual(removed, [{ kind: 'pastor' }]);
-    // 復原 gives back what was taken, not 管理員 in its place.
+    // A whole church's 牧者 from before 2026-12-01, still role admin: an admin as 管理員, which goes; the 牧者 stays.
+    const revoked = await db.doc('churches/C1/members/bob').get();
+    assert.equal(revoked.get('role'), 'staff');
+    assert.deepEqual(revoked.get('identities'), [{ kind: 'pastor' }, { kind: 'office' }]);
+    assert.deepEqual(revoked.get('groups'), ['roster-editors', 'calendar-editors', 'pastors']);
+    assert.deepEqual(removed, [{ kind: 'admin' }]);
+    // 復原 gives back what was taken.
     await adminTransferAdmin(deps, op, { churchId: 'C1', uid: 'bob', identities: removed });
     const back = await db.doc('churches/C1/members/bob').get();
     assert.equal(back.get('role'), 'admin');
-    assert.deepEqual(back.get('identities'), [{ kind: 'pastor' }, { kind: 'office' }]);
+    assert.deepEqual(back.get('identities'), [{ kind: 'admin' }, { kind: 'pastor' }, { kind: 'office' }]);
     await rejectsWith(
       adminTransferAdmin(deps, op, { churchId: 'C1', uid: 'bob', identities: [{ kind: 'office' }] }),
       'unknown',

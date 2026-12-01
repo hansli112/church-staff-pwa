@@ -97,7 +97,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 身分（`identities` 裡的一項） | 存法 | 能做什麼 |
 |---|---|---|
 | 管理員 | `{kind: 'admin'}`，`role: 'admin'` | 全部 |
-| 全教會 牧者 | `{kind: 'pastor'}`，`role: 'admin'` | 等於管理員 |
+| 全教會 牧者 | `{kind: 'pastor'}`，`groups` 有 `pastors` | 每個聚會的負責人（之後新增的聚會也算），另外看得到所有群組的人數（其他聚會只看不填）；不能給身分、改設定、邀請、允許申請加入、合併和移除同工，不收管理員的推播；「每個聚會的服事表異動」預設關（2026-12-01，以前是 `role: 'admin'`，見下面的轉換） |
 | 某幾個聚會的 牧者（「主日崇拜、青年崇拜 牧者」） | `{kind: 'pastor', services: [...]}`，那幾個進 `leadTypes` | 等於那幾個聚會的負責人 |
 | 行政 | `{kind: 'office'}`，`groups` 是 `roster-editors` 和 `calendar-editors` | 排所有服事表（含活動的）、改所有活動、改每個服事項目的名單（2026-11-19 起）；改管理員以外的同工的名字、聚會和小組（`renameMember`、`setGroupMember`，2026-11-23 起）；不能給身分、合併、移除同工，不能改設定 |
 | 聚會負責人 | `{kind: 'lead', service}`，進 `leadTypes` | 排那個聚會的服事表、加入和移出它的同工、改它每個服事項目的名單 |
@@ -105,8 +105,9 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 服事項目的負責人（「主日崇拜攝影 負責人」） | `{kind: 'dutyLead', service, duty}`，進 `leadDuties`（`<聚會 ID>/<服事項目>`；聚會 ID 沒有 `/`）。舊版 App 不認得這一種，不會當成聚會負責人 | 排那個聚會的這一項（經 `editLedDuties`）、改它的名單；活動的服事表不排（2026-11-26） |
 | 小組長 | `{kind: 'lead', smallGroup}`，進 `leadSmallGroups` | 管那個小組的活動、回報人數、設小組什麼時候聚會、加入和移出它的同工（#85） |
 
-- `identities` 是同工頁顯示和編輯的；規則讀不到裡面，所以 App 同時寫攤平的 `role`、`groups`、`leadTypes`、`leadMinistries`、`leadSmallGroups`、`leadDuties`（`Member.withIdentities`），舊版 App 也照舊讀 `role` 和 `groups`。只有管理員能寫這些欄位。沒有 `identities` 的舊資料：`role: 'admin'` 算管理員，`roster-editors` 算行政。
-- 只有管理員（含全教會的牧者）能給身分。行政可以加入、移出管理員以外的任何人；負責人只能加入、移出自己群組的一般同工（沒有身分、不是管理員、不在權限群組的；`setGroupMember`，規則在 `testdata/church_rules.json` 的 `groupMembership`），看得到全教會的同工名單。教會至少要有一位 `role: 'admin'`。
+- `identities` 是同工頁顯示和編輯的；規則讀不到裡面，所以 App 同時寫攤平的 `role`、`groups`（行政是 `roster-editors` 和 `calendar-editors`，全教會的牧者是 `pastors`）、`leadTypes`、`leadMinistries`、`leadSmallGroups`、`leadDuties`（`Member.withIdentities`），舊版 App 也照舊讀 `role` 和 `groups`。只有管理員能寫這些欄位。沒有 `identities` 的舊資料：`role: 'admin'` 算管理員，`roster-editors`、`calendar-editors` 算行政，`pastors` 算全教會的牧者。全教會的牧者不寫進 `leadTypes`：規則、後端（`functions/src/powers.ts` 的 `leadsService`）和 App（`Member.leadsService`）看 `pastors` 群組，當成每個聚會的負責人，所以新增聚會不用改同工資料；誰收某個聚會的服事表異動（`functions/src/overseers.ts`）也另外查 `groups` 有 `pastors` 的。舊版 App 讀不懂 `pastors`，全教會的牧者在舊版只是一般同工。
+- 2026-12-01 前全教會的牧者是 `role: 'admin'`。還是這樣的（`identities` 有全教會牧者、沒有管理員）讀起來是「管理員」加「全教會 牧者」，規則也照樣當管理員；用 `functions/scripts/migrate-pastors.ts` 轉一次（預設只列出，`--apply` 才寫）：照他的身分重寫 `role`、`groups`、`leadTypes`（`withIdentities`），`notificationPrefs.muted` 加上 `rosterOversight`；轉完會沒有 `role: 'admin'` 的教會整間不轉，列出來。同時有管理員身分的不動。規則上線後要馬上跑。之後新給的由 App 和後端照新的方式寫；成為全教會的牧者（又不是管理員或行政）時，後端（`onPastorMade`）把 `rosterOversight` 加進 `muted`，本人可以在「設定 → 通知」打開。
+- 只有管理員能給身分。行政可以加入、移出管理員以外的任何人；負責人只能加入、移出自己群組的一般同工（沒有身分、不是管理員、不在權限群組的；`setGroupMember`，規則在 `testdata/church_rules.json` 的 `groupMembership`），看得到全教會的同工名單。教會至少要有一位 `role: 'admin'`。
 - `role` 另外的 `leader`、`staff`、`member` 是舊的身分標示，不再顯示；`leader` 的同工在轉換時變成他那幾個小組的小組長。
 - 小組（#85）屬於一個聚會，由管理員或那個聚會的負責人、牧者開、改名、刪除，也由他們指派小組長，可以好幾位（常是夫妻一起帶，2026-11-26；經 `editSmallGroup`，規則在 `testdata/church_rules.json` 的 `smallGroupEditing`）。小組長只能設小組什麼時候聚會（`smallGroupScheduling`）。改小組或換小組長時帶上畫面上看到的樣子，有人先改過就拒絕（衝突），復原也一樣，不會蓋掉別人的。開小組的人可以排那個聚會的小組順序（`editSmallGroup` 的 `order`，要列出那個聚會現在全部的小組，不然算衝突）；比對「畫面上看到的樣子」時不看順序，舊版 App 不會因為別人排過就被拒絕。小組的同工（`smallGroups`）由管理員、小組長和那個聚會的負責人加、移；沒有帳號的組員不記。刪除小組時小組長和同工都移出，填過的人數留著。
 - `zones`：同工屬於的聚會（程式裡叫 zone，畫面上只說「○○的同工」，#94），每個帶他在那裡的服事項目，可以是空的。服事項目的名單就是這些：誰的 `zones` 裡那個聚會有這項，誰就在名單上。聚會的同工從這裡來；安排服事表時選了不是這個聚會同工的人，只排這一次，不會加進來（#82）。服事表分頁顯示自己的牧區、負責的聚會和負責的服事項目所在的聚會，admin 和行政看全部；這只是讓畫面清爽，規則照樣讓所有同工讀所有服事表。
@@ -128,18 +129,18 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 改回報人數的開關（`attendanceSince`） | admin |
 | 關掉、打開申請加入（`joinRequestsClosed`，只能是 `true` 或拿掉） | admin |
 | 讀申請加入 | admin；寫入都是後端 |
-| 讀 member | 本人、admin、行政、負責人（`leadTypes`、`leadMinistries`、`leadSmallGroups` 或 `leadDuties` 不是空的） |
+| 讀 member | 本人、admin、行政、負責人（`leadTypes`、`leadMinistries`、`leadSmallGroups` 或 `leadDuties` 不是空的，或 `groups` 有 `pastors`） |
 | 讀待認領同工 | admin、行政、負責人；只有 admin 能刪，其他寫入都是後端 |
 | 加入教會（建立 member） | 只有 Cloud Functions（邀請、管理員允許申請加入） |
-| 改 member | admin（不能改 `uid`、不能把自己降級）；本人只能改 `notificationPrefs`。改到 `notificationPrefs` 時，`muted` 只能是 `reminder`、`rosterChange`、`memberLeft`、`attendance`、`joinRequest`、`identity`、`swap`、`memberJoined`、`family`、`rosterOversight`（管理的人收的服事表異動、找人代／交換、同工退出；App 還沒有開關），`reminderTiming` 只能是 `weekly`、`dayBefore`、`both`，`reminderHour` 只能是 6–22 的整數，`reminderDays` 只能是 1–14 的整數。只檢查這次改到的欄位，因為從 self-host 搬來的可能有舊的種類，App 也是一次寫一個欄位 |
+| 改 member | admin（不能改 `uid`、不能把自己降級）；本人只能改 `notificationPrefs`。改到 `notificationPrefs` 時，`muted` 只能是 `reminder`、`rosterChange`、`memberLeft`、`attendance`、`joinRequest`、`identity`、`swap`、`memberJoined`、`family`、`rosterOversight`（管理的人收的服事表異動、找人代／交換、同工退出；App 的開關「每個聚會的服事表異動」給管理員、行政和全教會的牧者，2026-12-01），`reminderTiming` 只能是 `weekly`、`dayBefore`、`both`，`reminderHour` 只能是 6–22 的整數，`reminderDays` 只能是 1–14 的整數。只檢查這次改到的欄位，因為從 self-host 搬來的可能有舊的種類，App 也是一次寫一個欄位 |
 | 刪 member | admin 刪別人；非 admin 可以自己退出。admin 要先被別的 admin 降級才能走 |
 | 讀服事表、排序、設定 | 同工 |
-| 寫服事表、排序 | admin、行政（任何已設定的聚會別）；聚會負責人和牧者（只限 `leadTypes` 裡的聚會別，移動時新舊聚會別都要有）。服事項目的負責人不能直接寫，經 `editLedDuties` 只改他負責的那幾項：其他服事項目、特別活動不能動，不能刪整天；還沒存過的那天可以照範本建立，但要有他的服事項目、其他服事項目要沒有人（`testdata/church_rules.json` 的 `ledDuties`） |
+| 寫服事表、排序 | admin、行政（任何已設定的聚會別）；全教會的牧者（`pastors`，任何已設定的聚會別）；聚會負責人和牧者（只限 `leadTypes` 裡的聚會別，移動時新舊聚會別都要有）。服事項目的負責人不能直接寫，經 `editLedDuties` 只改他負責的那幾項：其他服事項目、特別活動不能動，不能刪整天；還沒存過的那天可以照範本建立，但要有他的服事項目、其他服事項目要沒有人（`testdata/church_rules.json` 的 `ledDuties`） |
 | 讀、寫分享成圖片的上次那張（`shareSnapshots`） | 能排那個聚會的人（`Member.arranges`）：admin、行政、聚會負責人和牧者（`leadTypes`），和那個聚會服事項目的負責人（`leadDuties` 有 `<聚會別>/…`）；聚會要是教會設定過的。不能刪 |
 | 寫活動的服事表 | admin、行政，和活動所屬群組的負責人（服事表的 `group`，由後端照活動寫；App 建立時帶活動的，之後改不了）。服事項目的負責人不排活動的服事表。一般服事表和活動的服事表不能互相改過去；取消了的不能再改，只能刪 |
-| 讀、寫回報人數（`attendance`，#85） | 照 `testdata/church_rules.json` 的 `attendanceAccess`：admin 和行政全部，其他聚會也是（行政做週報要看、要代填，#93）；聚會的負責人和牧者那個聚會和底下的小組；小組長自己的小組；`fillers` 裡的人那個群組（只能填人數，用 `fillers` 查自己要填哪些）。可以補填、改、清掉；暫停、聚會時間、負責回報由前面那批人設。聯合小組寫別的小組那天，經後端（`fillAttendanceTogether`） |
-| 讀不能服事的日子（`unavailable`，#91） | 本人讀自己的；排服事表的人（admin、行政、`leadTypes`、`leadMinistries` 或 `leadDuties` 不是空的）讀全部：他們選人時可以選全教會的人，所以看得到每個人的。小組長不算 |
-| 寫不能服事的日子 | 經後端（`saveUnavailableDays`），規則不讓 App 直接寫（管理員也一樣）：本人自己的；管理員、行政任何人的；其他排服事表的人只有沒有帳號的同工的（`unavailableWriting`） |
+| 讀、寫回報人數（`attendance`，#85） | 照 `testdata/church_rules.json` 的 `attendanceAccess`：admin 和行政全部，其他聚會也是（行政做週報要看、要代填，#93）；聚會的負責人和牧者那個聚會和底下的小組（全教會的牧者每個聚會和小組，其他聚會只讀）；小組長自己的小組；`fillers` 裡的人那個群組（只能填人數，用 `fillers` 查自己要填哪些）。可以補填、改、清掉；暫停、聚會時間、負責回報由前面那批人設。聯合小組寫別的小組那天，經後端（`fillAttendanceTogether`） |
+| 讀不能服事的日子（`unavailable`，#91） | 本人讀自己的；排服事表的人（admin、行政、全教會的牧者、`leadTypes`、`leadMinistries` 或 `leadDuties` 不是空的）讀全部：他們選人時可以選全教會的人，所以看得到每個人的。小組長不算 |
+| 寫不能服事的日子 | 經後端（`saveUnavailableDays`），規則不讓 App 直接寫（管理員也一樣）：本人自己的；管理員、行政任何人的；其他排服事表的人（全教會的牧者也是）只有沒有帳號的同工的（`unavailableWriting`） |
 | 讀找人代／交換（`swapRequests`，#92） | 問的人、被問的人（請人代的 `asked`、交換的 `to`）；寫入都是後端 |
 | 讀家人（`households`） | `people` 或 `invited` 裡的人（App 用 `array-contains` 自己的 uid 查），和管理員（同工頁用 `array-contains` 那個人查）；寫入都是後端 |
 | 讀小組 | 同工；寫只有 Cloud Functions（`editSmallGroup`） |
@@ -154,7 +155,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 - 一個群組的回報人數可以關掉一段時間：在 `pauses` 加一段從那天起、到 `9999-12-31` 的暫停；打開時那段的結束改成那天（同一天開關就拿掉），關掉的那幾週一直不算未填。
 - 什麼時候要填：聚會從 2026-11-26（`EVERY_MEETING_FROM`、`everyMeetingFrom`）起，照聚會設定的星期幾（好幾天的每一天）和哪幾週（隔週、每月第幾個），每次都要填，不管有沒有服事表；那天的服事表標了「沒有聚會」（`noService`）就不用；不在那幾週、但那天存了服事表的照樣要填。那天之前照舊：那天有服事表才要填，設了每週（`everyWeek`）的從它的 `startsOn` 起每週都要。小組和其他聚會照它們的聚會時間：每週或隔週（從 `startsOn` 算），或每月第幾個 `weekday`（`monthWeeks`）；`startsOn` 之前不算，所以剛設好的不會有一排之前的未填。沒設星期幾的不提醒。暫停的期間不算（`testdata/church_rules.json` 的 `attendanceDue`）。
 - 提醒：每小時跑一次，教會當地 21:00 那次給還沒人填的群組推播：聚會當天一次，隔天還沒填再一次（「還沒填」，#93），之後不再推（`functions/src/attendance.ts`）。聚會給它的負責人（`lead` 身分；牧者看得到人數、能填，但不提醒，`testdata/church_rules.json` 的 `attendanceReminded`），小組給小組長，再加上那個群組 `fillers` 裡的人；其他聚會只給 `fillers`。首頁的「填寫人數」也只給會被提醒的人。有人填了、按了「這次沒聚會」、或和別的小組一起聚會了就不推。點推播直接開那次聚會的填寫畫面（`/home?fill=<群組>&day=<dateKey>`）。同工可以在「設定 → 通知」關掉「回報人數提醒」（`attendance`）。
-- 人數總覽（#93、#95）：在「設定」→「回報人數」頁（回報人數開著時）。管理員和行政看全部群組；聚會負責人和牧者從「我負責的」進去，只看自己的聚會和它的小組（能填人數的群組，`writesAttendance`）。一次一週，星期日到星期六，最早到回報人數開始那週（最多 12 週前），打開是最近一個有人填過的週。每個聚會一區（那個聚會和它的小組），其他聚會一區放最後；每次聚會一列，寫人數、「未填」或「沒聚會」，區裡照日期由舊到新、同一天聚會在小組前，沒聚會的在後面；今天的有人填了才列；這週還沒到的聚會列最後，寫聚會時間，沒設聚會時間的小組寫「還沒設聚會時間」，暫停中（回報人數關掉，或舊版設的暫停）不列。最上面寫還有幾個未填或都填好了，不加總人數。管理員和行政在最下面看到每個其他聚會和它的聚會時間（這週不聚會的也找得到），和「新增其他聚會」。未填的那列有「提醒」，推給和自動提醒同一批人，同一個群組一天一次，能填那個群組人數的人都能按（`remindAttendance`、`attendanceAsks`）。點一列開那一次的填寫畫面，行政也能代填；畫面最下面到那個群組的人數頁。
+- 人數總覽（#93、#95）：在「設定」→「回報人數」頁（回報人數開著時）。管理員和行政看全部群組；全教會的牧者從「我負責的」進去，也看全部群組，其他聚會只看、不能點開填，「提醒」也不問其他聚會；聚會負責人和牧者從「我負責的」進去，只看自己的聚會和它的小組（能填人數的群組，`writesAttendance`）。一次一週，星期日到星期六，最早到回報人數開始那週（最多 12 週前），打開是最近一個有人填過的週。每個聚會一區（那個聚會和它的小組），其他聚會一區放最後；每次聚會一列，寫人數、「未填」或「沒聚會」，區裡照日期由舊到新、同一天聚會在小組前，沒聚會的在後面；今天的有人填了才列；這週還沒到的聚會列最後，寫聚會時間，沒設聚會時間的小組寫「還沒設聚會時間」，暫停中（回報人數關掉，或舊版設的暫停）不列。最上面寫還有幾個未填或都填好了，不加總人數。管理員和行政在最下面看到每個其他聚會和它的聚會時間（這週不聚會的也找得到），和「新增其他聚會」。未填的那列有「提醒」，推給和自動提醒同一批人，同一個群組一天一次，能填那個群組人數的人都能按（`remindAttendance`、`attendanceAsks`）。點一列開那一次的填寫畫面，行政也能代填；畫面最下面到那個群組的人數頁。
 - 聯合小組（#93）：填小組人數時可以勾「和其他小組一起」：同一個聚會、那天也要聚會、還沒人填的小組。總人數記在填的小組（`together`），勾到的那天記成「和○○小組一起」（`with`），不算未填、不提醒；不蓋掉已經填好的（`togetherFilled`）。之後取消勾選的會清掉，除非那組自己改填過；被勾到的小組長可以直接改成自己的人數。聚會合併不用這個，用「這次沒聚會」加備註。
 - 首頁：會被提醒的人，最近兩週（含今天）每一次還沒人填的聚會各一列「填寫人數」，填了才消失，不會因為下一次聚會到了就不見。管理員和行政有未填時多一列「聚會人數・還有 N 個未填」（最近兩週、不含今天），點了到人數總覽。
 - 群組頁列最近 12 週要填的聚會：填了的寫人數，「這次沒聚會」的寫「沒聚會」，沒人填的寫「未填」，不當成 0；點了可以補填或改。

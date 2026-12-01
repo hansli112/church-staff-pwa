@@ -725,6 +725,9 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get canPastorChurch => '모든 예배의 봉사표를 편집하고 멤버를 추가하거나 뺄 수 있으며, 모든 인원 기록을 볼 수 있어요';
+
+  @override
   String canMinistryLead(String ministry) {
     return '$ministry의 활동을 관리하고 그 봉사를 배정';
   }
@@ -1188,6 +1191,9 @@ class L10nKo extends L10n {
 
   @override
   String get notifRosterChange => '봉사표 변경';
+
+  @override
+  String get notifRosterOversight => '모든 예배의 봉사표 변경';
 
   @override
   String get notifRosterChangeSub => '내가 봉사에 배정되거나 빠졌을 때. 밤 10시 이후의 변경은 아침 7시에 알려요.';

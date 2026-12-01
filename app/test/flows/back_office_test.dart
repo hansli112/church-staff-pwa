@@ -285,25 +285,30 @@ void main() {
     expect(button('李美玉', '取消管理員'), findsNothing);
   });
 
-  testWidgets('復原 of 取消管理員, even before it is through, gives back a whole church\'s 牧者', (tester) async {
-    final b = seededChurch(
-      extra: const [
-        Member(uid: 'lin', name: '林牧師', role: Role.admin, identities: [PastorIdentity(null)]),
-      ],
-    );
-    await openGrace(tester, b);
+  testWidgets(
+    '復原 of 取消管理員, even before it is through, gives back what was taken: a 牧者 from before 2026-12-01 keeps being one',
+    (
+      tester,
+    ) async {
+      final b = seededChurch(
+        extra: const [
+          Member(uid: 'lin', name: '林牧師', role: Role.admin, identities: [PastorIdentity(null)]),
+        ],
+      );
+      await openGrace(tester, b);
 
-    final held = b.adminChangeHeld = Completer();
-    await tester.tap(button('林牧師', '取消管理員'));
-    await settle(tester);
-    await tester.tap(find.text('復原'));
-    await settle(tester);
-    expect(button('林牧師', '取消管理員'), findsOneWidget);
-    held.complete();
-    b.adminChangeHeld = null;
-    await settle(tester);
-    expect(b.memberOf('grace', 'lin')!.identities, [const PastorIdentity(null)]);
-  });
+      final held = b.adminChangeHeld = Completer();
+      await tester.tap(button('林牧師', '取消管理員'));
+      await settle(tester);
+      await tester.tap(find.text('復原'));
+      await settle(tester);
+      expect(button('林牧師', '取消管理員'), findsOneWidget);
+      held.complete();
+      b.adminChangeHeld = null;
+      await settle(tester);
+      expect(b.memberOf('grace', 'lin')!.identities, [const AdminIdentity(), const PastorIdentity(null)]);
+    },
+  );
 
   testWidgets('a change the backend refuses goes back, saying why', (tester) async {
     final b = seededChurch();

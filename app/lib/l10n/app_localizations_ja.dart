@@ -724,6 +724,9 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get canPastorChurch => 'すべての集会の奉仕表を編集し、メンバーを加えたり外したりでき、すべての人数の記録を見られる';
+
+  @override
   String canMinistryLead(String ministry) {
     return '$ministryの活動を管理し、その奉仕を組む';
   }
@@ -1187,6 +1190,9 @@ class L10nJa extends L10n {
 
   @override
   String get notifRosterChange => '奉仕表の変更';
+
+  @override
+  String get notifRosterOversight => 'すべての集会の奉仕表の変更';
 
   @override
   String get notifRosterChangeSub => '奉仕に入ったり外れたりしたとき。夜10時以降の変更は朝7時に届きます。';

@@ -83,13 +83,27 @@ service cloud.firestore {
         || (isMember(cid) && name in member(cid).get('groups', []));
     }
 
+    // A whole church's 牧者 (the pastors group, 2026-12-01): the 負責人 of
+    // every service, those made later too, and sees every group's 人數.
+    // No admin: settings, 身分 and the member list's managing stay
+    // isAdmin().
+    function leadsEveryService(cid) {
+      return inGroup(cid, 'pastors');
+    }
+
+    // Leads service [type], as its 負責人 or 牧者 (leadTypes), or every one.
+    function leadsService(cid, type) {
+      return leadsEveryService(cid) || type in member(cid).get('leadTypes', []);
+    }
+
     // Leads something (#82): a service, as its 負責人 or 牧者, a 事工, a
     // 小組 or a duty (leadDuties).
     // Leads pick people for rosters and add 同工 to their group, so they
     // read the member list as 行政 and admins do.
     function isLead(cid) {
       return isMember(cid)
-        && (member(cid).get('leadTypes', []).size() > 0 || member(cid).get('leadMinistries', []).size() > 0
+        && ('pastors' in member(cid).get('groups', [])
+            || member(cid).get('leadTypes', []).size() > 0 || member(cid).get('leadMinistries', []).size() > 0
             || member(cid).get('leadSmallGroups', []).size() > 0 || member(cid).get('leadDuties', []).size() > 0);
     }
 
@@ -103,14 +117,14 @@ service cloud.firestore {
     // and the 負責人 of a service (and its 牧者), a 事工 (its events') or a
     // duty. They may pick anyone in the church, so they see everyone's.
     function arrangesRosters(cid) {
-      return inGroup(cid, 'roster-editors')
+      return inGroup(cid, 'roster-editors') || leadsEveryService(cid)
         || (isMember(cid) && (member(cid).get('leadTypes', []).size() > 0 || member(cid).get('leadMinistries', []).size() > 0
             || member(cid).get('leadDuties', []).size() > 0));
     }
 
     function hasValidGroups() {
       return !('groups' in request.resource.data)
-        || request.resource.data.groups.hasOnly(['roster-editors', 'calendar-editors']);
+        || request.resource.data.groups.hasOnly(['roster-editors', 'calendar-editors', 'pastors']);
     }
 
     function hasValidRole() {
@@ -204,7 +218,7 @@ service cloud.firestore {
     // (editLedDuties).
     function canEditRosterType(cid, type) {
       return type in serviceTypes(cid) && (inGroup(cid, 'roster-editors')
-        || type in member(cid).get('leadTypes', []));
+        || leadsService(cid, type));
     }
 
     // Arranges some of service [type]'s days (Member.arranges): who edits
@@ -222,7 +236,7 @@ service cloud.firestore {
     function arrangesEvent(cid, data) {
       let g = data.get('group', '');
       return inGroup(cid, 'roster-editors')
-        || (g.matches('service:.+') && g.split(':')[1] in member(cid).get('leadTypes', []))
+        || (g.matches('service:.+') && leadsService(cid, g.split(':')[1]))
         || (g.matches('ministry:.+') && g.split(':')[1] in member(cid).get('leadMinistries', []))
         || (g.matches('small:.+') && g.split(':')[1] in member(cid).get('leadSmallGroups', []));
     }
@@ -231,8 +245,8 @@ service cloud.firestore {
     // `gathering:<id>` (其他聚會) (testdata/church_rules.json,
     // attendanceAccess, as functions/src/powers.ts writesAttendance): admins
     // and 行政 any (人數總覽, #93); a service's 負責人 and 牧者 its own and
-    // its 小組'; a 小組長 their 小組's. They also set when it meets and who
-    // else fills them in.
+    // its 小組' (a whole church's 牧者 every service's); a 小組長 their
+    // 小組's. They also set when it meets and who else fills them in.
     function writesAttendance(cid, key) {
       let kind = key.split(':')[0];
       let id = key.split(':')[1];
@@ -240,9 +254,15 @@ service cloud.firestore {
       let small = /databases/$(database)/documents/churches/$(cid)/smallGroups/$(id);
       return isMember(cid) && key.matches('(service|small|gathering):[A-Za-z0-9_-]{1,64}')
         && (inGroup(cid, 'roster-editors')
-          || (kind == 'service' && id in leads)
+          || (kind == 'service' && (id in leads || leadsEveryService(cid)))
           || (kind == 'small' && (id in member(cid).get('leadSmallGroups', [])
-              || (exists(small) && get(small).data.get('service', '') in leads))));
+              || (exists(small) && (leadsEveryService(cid) || get(small).data.get('service', '') in leads)))));
+    }
+
+    // Who sees group [key]'s 人數 besides who fills them in (powers.ts
+    // seesAllAttendance): a whole church's 牧者, every group's (人數總覽).
+    function seesAllAttendance(cid, key) {
+      return isMember(cid) && leadsEveryService(cid) && key.matches('(service|small|gathering):[A-Za-z0-9_-]{1,64}');
     }
 
     // Who fills in and sees group [key]'s 人數 (powers.ts fillsAttendance):
@@ -510,7 +530,7 @@ service cloud.firestore {
       // its rosters: `everyWeek`, `every` 2 from `startsOn`, or
       // `monthWeeks` of each month.
       match /attendance/{key} {
-        allow read: if writesAttendance(cid, key)
+        allow read: if writesAttendance(cid, key) || seesAllAttendance(cid, key)
           || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []));
         allow create, update: if writesAttendance(cid, key)
           && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'every', 'startsOn', 'monthWeeks'])
@@ -531,7 +551,7 @@ service cloud.firestore {
               || request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers']));
 
         match /days/{day} {
-          allow read: if fillsAttendance(cid, key);
+          allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key);
           allow create, update: if fillsAttendance(cid, key) && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.resource.data.keys().hasOnly(['count', 'note', 'none', 'by', 'updatedAt'])
             && request.resource.data.get('by', '') == request.auth.uid

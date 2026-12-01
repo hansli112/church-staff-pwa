@@ -8,7 +8,7 @@
  */
 
 import { strings } from './common.js';
-import { dutyOfKey, identitiesOf } from './identities.js';
+import { dutyOfKey, identitiesOf, PASTORS } from './identities.js';
 
 /** The member fields what they may do is worked out from. */
 export interface MemberFields {
@@ -83,12 +83,21 @@ export function powersOf(m: MemberFields) {
   /** Admin, or in permission group [g] (行政 is both). */
   const inGroup = (g: 'roster-editors' | 'calendar-editors') => admin || groups.includes(g);
 
+  /** A whole church's 牧者: the 負責人 of every service, those made later too (2026-12-01). */
+  const everyService = groups.includes(PASTORS);
+
+  /** Whether they lead service [id], as its 負責人 or 牧者. */
+  const leadsService = (id: string) => everyService || services.includes(id);
+
+  /** Whether they lead any service. */
+  const leadsAnyService = everyService || services.length > 0;
+
   /** Whether they lead [g] itself: its 負責人 or 牧者, or a 小組's 小組長. */
   const leads = (g: ChurchGroup) =>
-    g.kind === 'service' ? services.includes(g.id) : g.kind === 'ministry' ? ministries.includes(g.id) : smallGroups.includes(g.id);
+    g.kind === 'service' ? leadsService(g.id) : g.kind === 'ministry' ? ministries.includes(g.id) : smallGroups.includes(g.id);
 
   /** Whether they lead [g] or, for a 小組, the service it is in. */
-  const manages = (g: ChurchGroup) => leads(g) || (g.kind === 'small' && g.service !== null && services.includes(g.service));
+  const manages = (g: ChurchGroup) => leads(g) || (g.kind === 'small' && g.service !== null && leadsService(g.service));
 
   /** Whether they write every event, whoever's: admins and calendar-editors (行政). */
   const writesAnyEvent = inGroup('calendar-editors');
@@ -96,6 +105,7 @@ export function powersOf(m: MemberFields) {
   const self = {
     admin,
     inGroup,
+    leadsService,
     leads,
     manages,
     writesAnyEvent,
@@ -114,14 +124,14 @@ export function powersOf(m: MemberFields) {
     plain: identities.length === 0,
 
     /** Whether they make any events: admins, 行政, and whoever leads a group, its own (Member.makesEvents). */
-    makesEvents: writesAnyEvent || services.length > 0 || ministries.length > 0 || smallGroups.length > 0,
+    makesEvents: writesAnyEvent || leadsAnyService || ministries.length > 0 || smallGroups.length > 0,
 
     /**
      * Whether they arrange any roster, and so see everyone's 不能服事的日子
      * (#91, unavailableReading): admins, 行政, and the 負責人 of a service
      * (its 牧者 too), a 事工 or a duty.
      */
-    arrangesRosters: inGroup('roster-editors') || services.length > 0 || ministries.length > 0 || duties.length > 0,
+    arrangesRosters: inGroup('roster-editors') || leadsAnyService || ministries.length > 0 || duties.length > 0,
 
     /**
      * Whether they keep the 不能服事的日子 of [target] (unavailableWriting):
@@ -130,10 +140,10 @@ export function powersOf(m: MemberFields) {
      * have nobody to keep theirs.
      */
     writesUnavailable: (target: 'self' | 'member' | 'pending') =>
-      target === 'self' || inGroup('roster-editors') || (target === 'pending' && (services.length > 0 || ministries.length > 0 || duties.length > 0)),
+      target === 'self' || inGroup('roster-editors') || (target === 'pending' && (leadsAnyService || ministries.length > 0 || duties.length > 0)),
 
     /** Whether they edit the rosters of service [type]: admins, 行政, and its 負責人 and 牧者. */
-    editsRosters: (type: string) => inGroup('roster-editors') || services.includes(type),
+    editsRosters: (type: string) => inGroup('roster-editors') || leadsService(type),
 
     /**
      * Whether they may change an event of group [before] (null: none yet)
@@ -156,7 +166,7 @@ export function powersOf(m: MemberFields) {
      */
     mayEditSmallGroup(before: string | null, after: string | null) {
       if (admin) return true;
-      return (before !== null || after !== null) && [before, after].every((s) => s === null || services.includes(s));
+      return (before !== null || after !== null) && [before, after].every((s) => s === null || leadsService(s));
     },
 
     /**
@@ -191,6 +201,13 @@ export function powersOf(m: MemberFields) {
     overseesAttendance: inGroup('roster-editors'),
 
     /**
+     * Whether they see every group's 人數 (人數總覽): who puts them together,
+     * and a whole church's 牧者, who fills in only the services' and their
+     * 小組' (2026-12-01).
+     */
+    seesAllAttendance: inGroup('roster-editors') || everyService,
+
+    /**
      * Whether they fill in the 人數 of [group], and set when it meets and
      * who else fills them in (attendanceAccess): admins and 行政 any, a
      * 其他聚會's too; a service's 負責人 and 牧者 its own and its 小組'; a
@@ -204,8 +221,9 @@ export function powersOf(m: MemberFields) {
     fillsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
       self.writesAttendance(group) || (group.kind !== 'ministry' && typeof m.uid === 'string' && fillers.includes(m.uid)),
 
-    /** Whether they see the 人數 of [group]: who fills them in. */
-    readsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) => self.fillsAttendance(group, fillers),
+    /** Whether they see the 人數 of [group]: who fills them in, and who sees every group's. */
+    readsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
+      self.fillsAttendance(group, fillers) || (group.kind !== 'ministry' && self.seesAllAttendance),
 
     /**
      * Whether they are reminded of the 人數 of [group] (attendanceReminded):

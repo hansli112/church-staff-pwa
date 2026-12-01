@@ -52,13 +52,37 @@ const key = (i: Identity) => JSON.stringify(i);
 
 export const sameIdentity = (a: Identity, b: Identity) => key(a) === key(b);
 
-/** Whether [i] makes its holder an admin: 管理員, or a whole church's 牧者. */
-export const makesAdmin = (i: Identity) => i.kind === 'admin' || (i.kind === 'pastor' && i.services === undefined);
+/** Whether [i] makes its holder an admin: 管理員 alone (a whole church's 牧者 no more, 2026-12-01). */
+export const makesAdmin = (i: Identity) => i.kind === 'admin';
+
+/**
+ * Whether [i] is a whole church's 牧者: the 負責人 of every service, those
+ * made later too, who sees every group's 人數 (the pastors group).
+ */
+export const pastorOfAll = (i: Identity) => i.kind === 'pastor' && i.services === undefined;
+
+/** The permission group a whole church's 牧者 is in (firestore.rules hasValidGroups). */
+export const PASTORS = 'pastors';
+
+/** 行政's permission groups. */
+export const OFFICE_GROUPS = ['roster-editors', 'calendar-editors'];
+
+/**
+ * Whether member doc [m] is a whole church's 牧者 and neither 管理員 nor
+ * 行政: who hears of every service's 服事表異動 (`rosterOversight`) only
+ * once they turn it on (2026-12-01). An admin or 行政 who is one too hears
+ * of them, as the others of their kind.
+ */
+export function pastorOnly(m: Record<string, unknown>) {
+  const held = identitiesOf(m);
+  return held.some(pastorOfAll) && !held.some((i) => i.kind === 'admin' || i.kind === 'office');
+}
 
 /**
  * The 身分 member doc [m] holds, as the app reads it (Member.identities):
- * those stored, with 管理員 for role admin and 行政 for the old permission
- * groups when none says so, and a lead of what `leadTypes`,
+ * those stored, with 管理員 for role admin, 行政 for the old permission
+ * groups and a whole church's 牧者 for the pastors group when none says
+ * so, and a lead of what `leadTypes`,
  * `leadMinistries` and `leadSmallGroups` say they lead when none does (a
  * doc from before 身分, or a 小組長 an app from before #85 dropped).
  */
@@ -69,8 +93,11 @@ export function identitiesOf(m: Record<string, unknown>): Identity[] {
     stored.some((i) => (i.kind === 'lead' && 'service' in i && i.service === id) || (i.kind === 'pastor' && (i.services ?? []).includes(id)));
   return [
     ...(admin && !stored.some(makesAdmin) ? [{ kind: 'admin' } as const] : []),
-    ...(!admin && strings(m.groups).length > 0 && !stored.some((i) => i.kind === 'office') ? [{ kind: 'office' } as const] : []),
+    ...(!admin && strings(m.groups).some((g) => OFFICE_GROUPS.includes(g)) && !stored.some((i) => i.kind === 'office')
+      ? [{ kind: 'office' } as const]
+      : []),
     ...stored,
+    ...(strings(m.groups).includes(PASTORS) && !stored.some(pastorOfAll) ? [{ kind: 'pastor' } as const] : []),
     ...strings(m.leadTypes)
       .filter((s) => !leadsService(s))
       .map((service) => ({ kind: 'lead', service }) as const),
@@ -91,8 +118,8 @@ export function identitiesOf(m: Record<string, unknown>): Identity[] {
 
 /**
  * Member doc [m] holding [next] as their 身分: the fields to write, with
- * what the rules read set to match. 管理員 and a whole church's 牧者 are
- * role admin, 行政 the two permission groups.
+ * what the rules read set to match. 管理員 is role admin, 行政 the two
+ * permission groups, a whole church's 牧者 the pastors group.
  */
 export function withIdentities(m: Record<string, unknown>, next: Identity[]) {
   const identities = [...new Map(next.map((i) => [key(i), i])).values()];
@@ -101,7 +128,7 @@ export function withIdentities(m: Record<string, unknown>, next: Identity[]) {
   const each = (f: (i: Identity) => string[]) => [...new Set(identities.flatMap(f))];
   return {
     role,
-    groups: identities.some((i) => i.kind === 'office') ? ['roster-editors', 'calendar-editors'] : [],
+    groups: [...(identities.some((i) => i.kind === 'office') ? OFFICE_GROUPS : []), ...(identities.some(pastorOfAll) ? [PASTORS] : [])],
     identities,
     leadTypes: each((i) => (i.kind === 'lead' && 'service' in i ? [i.service] : i.kind === 'pastor' ? (i.services ?? []) : [])),
     leadMinistries: each((i) => ('ministry' in i ? [i.ministry] : [])),

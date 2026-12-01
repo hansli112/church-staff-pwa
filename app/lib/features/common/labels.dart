@@ -57,7 +57,8 @@ String identityCan(
 }) {
   String service(String id) => services?.byId(id)?.name ?? id;
   return switch (i) {
-    AdminIdentity() || PastorIdentity(services: null) => l10n.canAdmin,
+    AdminIdentity() => l10n.canAdmin,
+    PastorIdentity(services: null) => l10n.canPastorChurch,
     OfficeIdentity() => l10n.canOffice,
     PastorIdentity(services: final ids?) => l10n.canServiceLead(_serviceNames(l10n, ids, services)),
     ServiceLead(service: final id) => l10n.canServiceLead(service(id)),

@@ -462,6 +462,7 @@ export const onIdentitiesGiven = onDocumentUpdatedWithAuthContext(
   { region: REGION, document: 'churches/{cid}/members/{uid}' },
   async (event) => {
     if (!event.data) return;
+    await triggers.onPastorMade(deps(), event.params.cid, event.data.before, event.data.after);
     await triggers.onIdentitiesGiven(pushDeps(), event.params.cid, event.data.before, event.data.after, triggers.editorOf(event));
   },
 );
