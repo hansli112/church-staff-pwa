@@ -3867,7 +3867,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get swapNoDays => 'この先、この担当に入っている人はいません';
+  String get swapNoDays => 'この先、交換できる人はいません';
 
   @override
   String get swapPendingCover => '代わりを頼んでいます。まだ引き受けた人はいません。';

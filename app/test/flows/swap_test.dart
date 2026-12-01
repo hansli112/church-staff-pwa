@@ -498,4 +498,15 @@ void main() {
     expect(find.text('對方那天不能服事，請找別人'), findsOneWidget);
     expect(requests(b), isEmpty);
   });
+
+  testWidgets('和別週交換 with everyone on later days unable to: nobody to swap with', (tester) async {
+    final b = church();
+    b.unavailable['grace'] = {'yu': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4))};
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-04');
+    await myRow(tester, '司琴');
+    await tester.tap(find.text('和別週交換'));
+    await settle(tester);
+    expect(find.text('之後沒有人能和你換'), findsOneWidget);
+  });
 }

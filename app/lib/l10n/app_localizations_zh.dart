@@ -3863,7 +3863,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get swapNoDays => '之後沒有別人排這項服事';
+  String get swapNoDays => '之後沒有人能和你換';
 
   @override
   String get swapPendingCover => '已請人代，還沒有人接手';
@@ -7990,7 +7990,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get swapNoDays => '之后没有别人排这项事奉';
+  String get swapNoDays => '之后没有人能和你换';
 
   @override
   String get swapPendingCover => '已请人代，还没有人接手';

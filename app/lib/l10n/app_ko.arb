@@ -1120,7 +1120,7 @@
   "swapAskedCover": "멤버 {count}명에게 부탁했어요. 누군가 맡으면 알려 드릴게요.",
   "swapAskedSwap": "{name} 님에게 요청했어요. 수락하면 교환돼요.",
   "swapPickTitle": "{duty}을(를) 누구와 교환할까요?",
-  "swapNoDays": "앞으로 이 담당에 배정된 다른 사람이 없어요",
+  "swapNoDays": "앞으로 교환할 수 있는 사람이 없어요",
   "swapPendingCover": "대신 봉사를 부탁했어요. 아직 맡은 사람이 없어요.",
   "swapPendingSwap": "{name} 님에게 교환을 요청했어요. 아직 답이 없어요.",
   "swapWithdraw": "취소",

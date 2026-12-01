@@ -197,9 +197,9 @@ class PickList {
         sameDay: a?.sameDay ?? const [],
         weeksRunning: (a?.weeksRunning ?? 0) >= longRunWeeks ? a!.weeksRunning : 0,
       );
-      if (!notes.isEmpty) _notes[m.name] = notes;
-      if (unavailable.containsKey(m.uid)) cannotServe.add(m.name);
-      if (a?.here.any((d) => d != role) ?? false) _busy.add(m.name);
+      if (!notes.isEmpty) _notes[m.name.trim()] = notes;
+      if (unavailable.containsKey(m.uid)) cannotServe.add(m.name.trim());
+      if (a?.here.any((d) => d != role) ?? false) _busy.add(m.name.trim());
     }
     final groupsOnDuty = {for (final name in duty.people) ?duty.groupOf(name)};
     groups = [
@@ -569,9 +569,9 @@ class PickList {
     // Those who cannot serve the day after the rest.
     final others = [
       for (final m in othersFound)
-        if (!cannotServe.contains(m.name)) m,
+        if (!cannotServe.contains(m.name.trim())) m,
       for (final m in othersFound)
-        if (cannotServe.contains(m.name)) m,
+        if (cannotServe.contains(m.name.trim())) m,
     ];
     final typed = query.trim();
     // Guests are an explicit separate choice, even when a member shares a name.
@@ -658,7 +658,14 @@ class PickList {
       rows.add(PickHeader('h/others', _serving.isEmpty ? PickSection.everyone : PickSection.others));
       for (final m in others) {
         rows.add(
-          PickName('other/${m.uid}', m.name, PickKind.member, checked: on(m.name), notes: _notes[m.name], member: m),
+          PickName(
+            'other/${m.uid}',
+            m.name,
+            PickKind.member,
+            checked: on(m.name),
+            notes: _notes[m.name.trim()],
+            member: m,
+          ),
         );
       }
     }

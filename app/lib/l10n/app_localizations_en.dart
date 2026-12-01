@@ -4135,7 +4135,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get swapNoDays => 'Nobody else is on this role later';
+  String get swapNoDays => 'Nobody can swap with you later';
 
   @override
   String get swapPendingCover => 'Asked for a cover; nobody has taken it yet';

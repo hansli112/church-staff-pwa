@@ -1120,7 +1120,7 @@
   "swapAskedCover": "已请 {count} 位同工代，有人接手会通知你",
   "swapAskedSwap": "已请“{name}”交换，对方接受才换",
   "swapPickTitle": "和谁交换{duty}？",
-  "swapNoDays": "之后没有别人排这项事奉",
+  "swapNoDays": "之后没有人能和你换",
   "swapPendingCover": "已请人代，还没有人接手",
   "swapPendingSwap": "已请“{name}”交换，还没有回应",
   "swapWithdraw": "收回",

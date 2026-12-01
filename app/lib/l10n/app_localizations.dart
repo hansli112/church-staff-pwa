@@ -6679,7 +6679,7 @@ abstract class L10n {
   /// No description provided for @swapNoDays.
   ///
   /// In zh, this message translates to:
-  /// **'之後沒有別人排這項服事'**
+  /// **'之後沒有人能和你換'**
   String get swapNoDays;
 
   /// No description provided for @swapPendingCover.

@@ -182,6 +182,24 @@ void main() {
       expect(list.cannotServe, {'美玉'});
     });
 
+    test('a name kept with spaces around it: its notes and its place as anyone else', () {
+      final list = pickList(
+        members: [
+          member('mei', ' 美玉 ', duties: ['司琴']),
+          member('hao', '小豪 ', duties: ['司琴']),
+          an,
+        ],
+        unavailable: {'mei': off(sunday, sunday, note: '出國')},
+        around: const {
+          'hao': ServingAround(here: ['司琴', '音控']),
+        },
+      );
+      expect(list.notesOf('美玉')!.unavailable!.note, '出國');
+      expect(list.notesOf('小豪')!.sameService, ['音控']);
+      expect(list.cannotServe, {'美玉'});
+      expect(shown(list), ['# serves', '安安', '小豪', '美玉']);
+    });
+
     test('這天不行 for one without an account too, on days someone marked for them', () {
       final list = pickList(
         pending: [

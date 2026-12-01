@@ -1120,7 +1120,7 @@
   "swapAskedCover": "{count}人のメンバーに頼みました。引き受けた人がいたら通知します。",
   "swapAskedSwap": "{name}さんに頼みました。受けてもらえたら交換します。",
   "swapPickTitle": "{duty}を誰と交換しますか？",
-  "swapNoDays": "この先、この担当に入っている人はいません",
+  "swapNoDays": "この先、交換できる人はいません",
   "swapPendingCover": "代わりを頼んでいます。まだ引き受けた人はいません。",
   "swapPendingSwap": "{name}さんに交換を頼んでいます。まだ返事はありません。",
   "swapWithdraw": "取り下げる",
