@@ -10,10 +10,4 @@ void main() {
     expect(themesFirst([communion, theme, baptism]), [theme, communion, baptism]);
     expect(themesFirst([baptism, communion]), [baptism, communion]);
   });
-
-  test('the theme is the one with no colour; the rest are the tags', () {
-    expect([communion, theme, baptism].theme, '恩典夠用');
-    expect([communion, baptism].theme, isNull);
-    expect([communion, theme, baptism].tags, [communion, baptism]);
-  });
 }

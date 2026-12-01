@@ -521,25 +521,6 @@ List<EventTag> themesFirst(Iterable<EventTag> events) => [
     if (!e.isTheme) e,
 ];
 
-/// A day's 特別活動 as shown: its 每週主題, the first line under the date,
-/// then the colored tags.
-extension DayEvents on List<EventTag> {
-  /// The 每週主題, or null; two (as an older day may have) on one line.
-  String? get theme {
-    final themes = [
-      for (final e in this)
-        if (e.isTheme) e.name,
-    ];
-    return themes.isEmpty ? null : themes.join(' · ');
-  }
-
-  /// The colored ones, in their saved order.
-  List<EventTag> get tags => [
-    for (final e in this)
-      if (!e.isTheme) e,
-  ];
-}
-
 /// Whether [after] is [before] with duty [from] renamed [to] in place and
 /// nothing else changed: what functions/src/serviceSettings.ts takes
 /// (testdata/church_rules.json, dutyRename).

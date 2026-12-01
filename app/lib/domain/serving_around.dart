@@ -52,14 +52,6 @@ Map<String, ServingAround> servingAround(
   };
 }
 
-/// Per uid, how many duties at [roster] they are on, those on two or more
-/// (安排服事's count after their name): [ServingAround.here], the picker's
-/// 同一場. By account only: no name without one, no 小組.
-Map<String, int> dutiesAtOnce(Roster roster) => {
-  for (final uid in _uidsOn(roster))
-    if (roster.dutiesOf(uid: uid).length case final n when n > 1) uid: n,
-};
-
 /// Who is on [r], by uid: those still listed on their duty.
 Set<String> _uidsOn(Roster r) => {
   for (final d in r.duties)

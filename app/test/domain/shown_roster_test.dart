@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/shown_roster.dart';
-import 'package:martha/domain/unavailable.dart';
 
 Roster sunday(List<Duty> duties, {List<EventTag> events = const [], bool noService = false, String reason = ''}) =>
     Roster(
