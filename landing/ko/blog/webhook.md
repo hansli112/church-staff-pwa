@@ -253,6 +253,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
       "serviceId": "prayer",
       "serviceName": "기도회",
       "noService": true,
+      "noServiceReason": "연합 기도회",
       "events": [],
       "duties": [{ "duty": "반주", "people": [] }]
     },
@@ -289,7 +290,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
 ```
 
 - 정한 요일, 시간(교회 시간대)에 한 번 보내요. `from`은 보낸 날이고 `to`는 6일 뒤예요.
-- `services`는 날짜순이고, 체크한 예배의 예배일마다 하나씩이에요. 그날 예배가 없으면 `noService`가 `true`예요.
+- `services`는 날짜순이고, 체크한 예배의 예배일마다 하나씩이에요. 그날 예배가 없으면 `noService`가 `true`예요. 사유를 적었다면 `noServiceReason`도 있어요.
 - `events`는 그날의 특별 순서예요.
 - `people`이 비어 있으면 미정이에요. `uid`는 마르다의 쉼표 계정이고, 계정이 없는 멤버, 소그룹, 직접 입력한 이름은 `null`이에요.
 - `changed: true`는 그달에 마지막으로 "이미지로 공유"한 봉사표와 비교해서 누군가 바뀌었거나 빠진 담당이에요. 그달에 아직 공유하지 않았다면 표시하지 않아요.

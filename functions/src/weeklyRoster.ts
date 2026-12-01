@@ -125,6 +125,9 @@ export async function weeklyDetails(deps: CalDeps, church: DocumentSnapshot, fro
     to,
     services: shown.map(({ day, service, roster }) => {
       const noService = roster?.get('noService') === true;
+      // Why, written with 沒有聚會; only while it has none.
+      const reason = noService ? roster?.get('noServiceReason') : undefined;
+      const noServiceReason = typeof reason === 'string' && reason.trim() ? reason.trim() : undefined;
       const onRoster = dutiesOf(roster?.get('duties'));
       const listed = Array.isArray(service.duties) ? service.duties.filter((d): d is string => typeof d === 'string') : [];
       // A duty on the roster no longer the service's, while someone is on it.
@@ -135,6 +138,7 @@ export async function weeklyDetails(deps: CalDeps, church: DocumentSnapshot, fro
         serviceId: service.id,
         serviceName: service.name ?? '',
         noService,
+        ...(noServiceReason ? { noServiceReason } : {}),
         events: tagsOf(roster?.get('events')),
         duties: [...listed, ...extra]
           .map((role) => {

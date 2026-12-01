@@ -42,6 +42,9 @@ abstract final class TextLimits {
 
   /// A day's 備註 on its roster.
   static const rosterNote = 500;
+
+  /// Why a day has no meeting (沒有聚會的原因).
+  static const noServiceReason = 30;
 }
 
 /// Limits whose unit is the same everywhere: URLs in UTF-16 code units,

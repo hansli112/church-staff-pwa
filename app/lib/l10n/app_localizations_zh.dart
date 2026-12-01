@@ -3964,6 +3964,20 @@ class L10nZh extends L10n {
   String get restoreService => '恢復聚會';
 
   @override
+  String get noServiceReason => '原因';
+
+  @override
+  String get noServiceReasonTitle => '沒有聚會的原因';
+
+  @override
+  String get noServiceReasonHint => '過年暫停、聯合聚會…';
+
+  @override
+  String noServiceBecause(String reason) {
+    return '沒有聚會・$reason';
+  }
+
+  @override
   String get servicesHoldToMove => '按住拖曳排序，服事表照這個順序';
 
   @override
@@ -7973,6 +7987,20 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get restoreService => '恢复聚会';
+
+  @override
+  String get noServiceReason => '原因';
+
+  @override
+  String get noServiceReasonTitle => '没有聚会的原因';
+
+  @override
+  String get noServiceReasonHint => '过年暂停、联合聚会…';
+
+  @override
+  String noServiceBecause(String reason) {
+    return '没有聚会・$reason';
+  }
 
   @override
   String get servicesHoldToMove => '按住拖动排序，服事表按这个顺序';

@@ -6856,6 +6856,30 @@ abstract class L10n {
   /// **'恢復聚會'**
   String get restoreService;
 
+  /// A day with no meeting: the row above 恢復聚會 that says why, and the sheet that writes it
+  ///
+  /// In zh, this message translates to:
+  /// **'原因'**
+  String get noServiceReason;
+
+  /// No description provided for @noServiceReasonTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有聚會的原因'**
+  String get noServiceReasonTitle;
+
+  /// No description provided for @noServiceReasonHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'過年暫停、聯合聚會…'**
+  String get noServiceReasonHint;
+
+  /// 沒有聚會 with why, on one line (the card on 服事表, a day a row on 安排服事); each language its own joiner
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有聚會・{reason}'**
+  String noServiceBecause(String reason);
+
   /// Under 聚會 in 聚會與事工, two or more: held, a row moves; the 服事表 tab lists services in this order
   ///
   /// In zh, this message translates to:

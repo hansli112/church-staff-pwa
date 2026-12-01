@@ -439,6 +439,24 @@ describe('服事表 (rosters)', () => {
     await assertFails(setDoc(ref, { type: 'sunday', dateKey: '2030-13-05' }));
   });
 
+  it('沒有聚會的原因：排得到那天的人寫，要是字串，最多 30 字（規則擋 120 個 UTF-16 單位）', async () => {
+    const ref = doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-06_sunday`);
+    const day = { type: 'sunday', dateKey: '2030-01-06', duties: [], events: [], noService: true };
+    await assertSucceeds(setDoc(ref, { ...day, noServiceReason: '過年暫停' }));
+    await assertSucceeds(setDoc(ref, { ...day, noServiceReason: 'x'.repeat(120) }));
+    await assertFails(setDoc(ref, { ...day, noServiceReason: 'x'.repeat(121) }));
+    await assertFails(setDoc(ref, { ...day, noServiceReason: 3 }));
+    await assertSucceeds(setDoc(ref, day));
+    await assertFails(
+      setDoc(doc(as(MEMBER_A), `churches/${A}/rosters/2030-01-06_sunday`), { ...day, noServiceReason: '聯合聚會' }),
+    );
+    await assertFails(
+      setDoc(doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-05_youth`), {
+        ...day, type: 'youth', dateKey: '2030-01-05', noServiceReason: '聯合聚會',
+      }),
+    );
+  });
+
   it('聚會負責人可以刪自己負責的，不能刪別的', async () => {
     await seed(`churches/${A}/rosters/del-sunday`, { type: 'sunday' });
     await seed(`churches/${A}/rosters/del-youth`, { type: 'youth' });

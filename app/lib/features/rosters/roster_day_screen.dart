@@ -19,6 +19,7 @@ import 'editable_roster.dart';
 import 'event_sheet.dart';
 import 'format.dart';
 import 'future_changes.dart';
+import 'no_service.dart';
 import 'roster_card.dart';
 import 'roster_note.dart';
 import 'swap_asking.dart';
@@ -77,10 +78,15 @@ class RosterDayScreen extends ConsumerWidget {
         children: [
           if (!past && !roster.noService) DayAsks(roster: roster),
           if (roster.noService) ...[
-            _NoService(title: title),
+            _NoService(title: title, reason: roster.noServiceReason),
             if (canEdit && wholeDay && !past)
               ListSection(
                 children: [
+                  ListRow(
+                    title: l10n.noServiceReason,
+                    value: roster.noServiceReason.isEmpty ? null : roster.noServiceReason,
+                    onTap: () => _reason(context, ref, roster),
+                  ),
                   ListRow(
                     title: l10n.restoreService,
                     tinted: true,
@@ -162,6 +168,21 @@ class RosterDayScreen extends ConsumerWidget {
     );
   }
 
+  /// 沒有聚會的原因, written in its sheet; emptied, none.
+  Future<void> _reason(BuildContext context, WidgetRef ref, Roster roster) async {
+    final l10n = L10n.of(context);
+    final typed = await showAppSheet<String>(
+      context,
+      builder: (context) => NoServiceReasonSheet(initial: roster.noServiceReason),
+    );
+    if (typed == null || !context.mounted || typed.trim() == roster.noServiceReason) return;
+    await runWithUndo(
+      context,
+      l10n.saved,
+      () => ref.read(rosterActionsProvider).setNoServiceReason(roster, typed),
+    );
+  }
+
   /// Adds a duty to [roster]: one of [suggestions], or, with [any], one
   /// typed in.
   Future<void> _addDuty(
@@ -210,11 +231,13 @@ class RosterDayScreen extends ConsumerWidget {
   }
 }
 
-/// A day with no meeting: its date, and 沒有聚會 where its duties were.
+/// A day with no meeting: its date, and 沒有聚會 where its duties were,
+/// why under it.
 class _NoService extends StatelessWidget {
-  const _NoService({required this.title});
+  const _NoService({required this.title, required this.reason});
 
   final String title;
+  final String reason;
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +260,14 @@ class _NoService extends StatelessWidget {
                   Icon(Symbols.event_busy_rounded, size: 32, color: c.secondaryLabel),
                   const SizedBox(height: 6),
                   Text(L10n.of(context).noService, style: AppText.headline),
+                  if (reason.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      reason,
+                      textAlign: TextAlign.center,
+                      style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -20,6 +20,20 @@ void main() {
     expect(rosterToJson(roster)['events'], json['events']);
   });
 
+  test('沒有聚會的原因 goes and comes back with the day; none, or a day with a meeting, writes none', () {
+    final off = Roster(type: 'sunday', day: Day(2026, 12, 27), noService: true, noServiceReason: '過年暫停');
+    final json = rosterToJson(off);
+    expect(json['noServiceReason'], '過年暫停');
+    expect(rosterFromJson(json), off);
+    expect(rosterToJson(off.copyWith(noServiceReason: '')).containsKey('noServiceReason'), isFalse);
+    expect(rosterToJson(off.copyWith(noService: false)).containsKey('noServiceReason'), isFalse);
+    expect(
+      rosterFromJson({'type': 'sunday', 'dateKey': '2026-12-27', 'noServiceReason': '過年暫停'})!.noServiceReason,
+      '',
+      reason: 'only while the day has no meeting',
+    );
+  });
+
   test(
     "an open church with a logo keeps room for it before its URL is looked up; a closed one's is never looked up",
     () {

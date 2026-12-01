@@ -321,6 +321,95 @@ void main() {
       expect(find.text('沒有聚會'), findsOneWidget);
       expect(find.text('恢復聚會'), findsNothing);
     });
+
+    testWidgets('原因: written in its sheet, trimmed, shown under 沒有聚會; 恢復聚會 clears it', (tester) async {
+      final b = seededChurch(as: pastor);
+      b.rosters['grace']!['2026-10-04_sunday'] = Roster(type: 'sunday', day: Day(2026, 10, 4), noService: true);
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      final reasonRow = find.widgetWithText(ListRow, '原因');
+      expect(reasonRow, findsOneWidget);
+      expect(
+        tester.getTopLeft(reasonRow).dy,
+        lessThan(tester.getTopLeft(find.widgetWithText(ListRow, '恢復聚會')).dy),
+        reason: 'first in the group, then 恢復聚會',
+      );
+      await tester.tap(reasonRow);
+      await settle(tester);
+      expect(find.text('沒有聚會的原因'), findsOneWidget);
+      final field = find.byType(TextField);
+      expect(tester.widget<TextField>(field).maxLength, 30);
+      expect(tester.widget<TextField>(field).decoration!.hintText, '過年暫停、聯合聚會…');
+      await tester.enterText(field, '  過年暫停  ');
+      await tapText(tester, '完成');
+      expect(b.rosters['grace']!['2026-10-04_sunday']!.noServiceReason, '過年暫停');
+      expect(find.text('過年暫停'), findsNWidgets(2), reason: 'under 沒有聚會, and as the row’s value');
+
+      // Again, emptied: none.
+      await tester.tap(reasonRow);
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), ' ');
+      await tapText(tester, '完成');
+      expect(b.rosters['grace']!['2026-10-04_sunday']!.noServiceReason, '');
+      expect(find.text('過年暫停'), findsNothing);
+
+      await tester.tap(reasonRow);
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), '聯合聚會');
+      await tapText(tester, '完成');
+      await tapText(tester, '恢復聚會');
+      final back = b.rosters['grace']!['2026-10-04_sunday']!;
+      expect((back.noService, back.noServiceReason), (false, ''), reason: '恢復聚會 clears why too');
+    });
+
+    testWidgets('staff see why, with nothing to change; the 服事表 card says it after 沒有聚會', (tester) async {
+      final b = seededChurch(as: staffMei);
+      b.rosters['grace']!['2026-10-04_sunday'] = Roster(
+        type: 'sunday',
+        day: Day(2026, 10, 4),
+        noService: true,
+        noServiceReason: '聯合聚會',
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      expect(find.text('聯合聚會'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, '原因'), findsNothing);
+      await go(tester, '/rosters');
+      expect(find.text('沒有聚會・聯合聚會'), findsOneWidget);
+      expect(find.text('沒有聚會'), findsNothing);
+    });
+
+    test('nobody who cannot mark 沒有聚會 writes why, nor more than 30 characters of it', () async {
+      final b = seededChurch(as: staffMei);
+      final off = Roster(type: 'sunday', day: Day(2026, 10, 4), noService: true);
+      b.rosters['grace']!['2026-10-04_sunday'] = off;
+      final staff = b.church('grace');
+      final why = off.copyWith(noServiceReason: '過年暫停');
+      await expectLater(
+        staff.saveRosters(
+          RosterChange(before: {off.id: off}, after: {off.id: why}),
+          by: staffMei,
+        ),
+        throwsA(isA<CloudException>()),
+      );
+      b.auth.signInAs('pastor@example.com', uid: pastor.uid, name: pastor.name);
+      final admin = b.church('grace');
+      await expectLater(
+        admin.saveRosters(
+          RosterChange(
+            before: {off.id: off},
+            after: {off.id: off.copyWith(noServiceReason: '過' * 31)},
+          ),
+          by: pastor,
+        ),
+        throwsA(isA<CloudException>()),
+      );
+      await admin.saveRosters(
+        RosterChange(before: {off.id: off}, after: {off.id: why}),
+        by: pastor,
+      );
+      expect(b.rosters['grace']!['2026-10-04_sunday']!.noServiceReason, '過年暫停');
+    });
   });
 
   group('arranging', () {

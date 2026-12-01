@@ -3967,6 +3967,20 @@ class L10nKo extends L10n {
   String get restoreService => '모임 되돌리기';
 
   @override
+  String get noServiceReason => '사유';
+
+  @override
+  String get noServiceReasonTitle => '모임이 없는 사유';
+
+  @override
+  String get noServiceReasonHint => '명절 휴무, 연합 예배…';
+
+  @override
+  String noServiceBecause(String reason) {
+    return '모임 없음 · $reason';
+  }
+
+  @override
   String get servicesHoldToMove => '길게 눌러 순서 변경. 봉사표도 이 순서를 따릅니다';
 
   @override

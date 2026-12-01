@@ -619,6 +619,9 @@ Roster? rosterFromJson(Json data) {
         for (final e in data['events'] as List<dynamic>) ?_event(e),
     ],
     noService: data['noService'] == true,
+    noServiceReason: data['noService'] == true && data['noServiceReason'] is String
+        ? (data['noServiceReason'] as String).trim()
+        : '',
   );
 }
 
@@ -658,6 +661,7 @@ Json rosterToJson(Roster r) => {
   ],
   'events': [for (final e in r.events) _eventToJson(e)],
   if (r.noService) 'noService': true,
+  'noServiceReason': ?r.offReason,
 };
 
 Invite inviteFromJson(String code, Json data) => Invite(

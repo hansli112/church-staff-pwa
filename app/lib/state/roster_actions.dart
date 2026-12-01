@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/event_roster.dart';
+import '../domain/limits.dart';
 import '../domain/models.dart';
 import '../domain/roster_edit.dart';
 import '../domain/roster_import.dart';
@@ -297,12 +298,21 @@ class RosterActions {
   }
 
   /// 這天沒有聚會 ([off]), its people taken off (and told), or 恢復聚會:
-  /// its duties back, with nobody on them.
+  /// its duties back, with nobody on them, and why there was none gone.
   ChurchWrite setNoService(Roster roster, bool off) {
     final next = roster.copyWith(
       noService: off,
+      noServiceReason: off ? null : '',
       duties: off ? [for (final d in roster.duties) Duty(role: d.role, people: const [])] : null,
     );
+    return _writes.rosters(RosterChange(before: {roster.id: _persisted(roster)}, after: {next.id: next}));
+  }
+
+  /// Why a day with no meeting has none (沒有聚會的原因): trimmed, cut to
+  /// [TextLimits.noServiceReason] characters; empty for none.
+  ChurchWrite setNoServiceReason(Roster roster, String reason) {
+    final next = roster.copyWith(noServiceReason: cutText(reason, TextLimits.noServiceReason));
+    if (next == roster) return (done: Future<void>.value(), undo: () async {});
     return _writes.rosters(RosterChange(before: {roster.id: _persisted(roster)}, after: {next.id: next}));
   }
 

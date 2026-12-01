@@ -22,6 +22,7 @@ import 'package:martha/features/rosters/roster_image.dart';
 import 'package:martha/state/export.dart';
 import 'package:martha/state/session.dart';
 
+import 'package:martha/features/rosters/no_service.dart';
 import 'package:martha/features/rosters/people_picker.dart';
 import 'package:martha/features/rosters/plan_weeks_screen.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
@@ -161,7 +162,7 @@ class _Saver implements FileSaver {
 }
 
 void main() {
-  testWidgets('a day with no meeting is 沒有聚會 across its row, nothing to pick, and left out of the picture', (
+  testWidgets('a day with no meeting is 沒有聚會 and why across its row, nothing to pick, and in the picture', (
     tester,
   ) async {
     final saver = _Saver();
@@ -171,19 +172,20 @@ void main() {
       day: Day(2026, 10, 11),
       duties: const [Duty(role: '司琴')],
       noService: true,
+      noServiceReason: '過年暫停',
     );
     await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
     await go(tester, '/rosters/plan/sunday');
-    expect(find.text('沒有聚會'), findsOneWidget);
+    expect(find.text('沒有聚會・過年暫停'), findsOneWidget);
     // Along its day's row from its first duty, level with its date.
     final (words, date) = (
-      tester.getRect(find.text('沒有聚會')),
+      tester.getRect(find.text('沒有聚會・過年暫停')),
       tester.getRect(find.bySemanticsLabel(RegExp('^打開.*10月11日'))),
     );
     expect(words.left, greaterThanOrEqualTo(date.right - 1));
     expect(words.top, inInclusiveRange(date.top, date.top + Space.m));
     expect(cell('司琴', 11), findsNothing, reason: 'nothing to pick');
-    await tester.tap(find.text('沒有聚會'));
+    await tester.tap(find.text('沒有聚會・過年暫停'));
     await settle(tester);
     expect(find.text('恢復聚會'), findsOneWidget, reason: 'its day opens, where it is undone');
     Navigator.of(tester.element(find.text('恢復聚會'))).pop();
@@ -193,13 +195,30 @@ void main() {
     await tester.tap(find.text('分享成圖片'));
     await settle(tester);
     final picture = find.byType(RosterImage);
-    expect(find.descendant(of: picture, matching: find.text('10月11日')), findsNothing);
+    expect(
+      find.descendant(of: picture, matching: find.text('10月11日')),
+      findsOneWidget,
+      reason: 'kept, as 沒有聚會',
+    );
     expect(find.descendant(of: picture, matching: find.text('10月4日')), findsOneWidget);
+    final block = find.descendant(of: picture, matching: find.byType(NoServiceBlock));
+    expect(block, findsOneWidget);
+    expect(find.descendant(of: block, matching: find.bySemanticsLabel('沒有聚會・過年暫停')), findsOneWidget);
+    // Under 10/11's date, from the first duty's row to the last's.
+    final (head, first, last) = (
+      tester.getRect(find.descendant(of: picture, matching: find.text('10月11日'))),
+      tester.getRect(find.descendant(of: picture, matching: find.text('司會'))),
+      tester.getRect(find.descendant(of: picture, matching: find.text('招待'))),
+    );
+    final area = tester.getRect(block);
+    expect(area.left, lessThanOrEqualTo(head.left));
+    expect(area.top, lessThanOrEqualTo(first.top));
+    expect(area.bottom, greaterThanOrEqualTo(last.bottom));
   });
 
-  group('a duty a row: 沒有聚會 in its day’s column, level with the names across the first duty’s row', () {
+  group('a duty a row: 沒有聚會 one block down its day’s column, a card in its middle', () {
     /// Six duties, 10/11 沒有聚會, two on 10/4's 司會 so its row is tall.
-    MemoryBackend noServiceWeek() {
+    MemoryBackend noServiceWeek({String reason = ''}) {
       final b = withDuties(sixDuties);
       final sunday = b.rosters['grace']!;
       final four = sunday['2026-10-04_sunday']!;
@@ -213,38 +232,65 @@ void main() {
         day: Day(2026, 10, 11),
         duties: const [Duty(role: '司琴')],
         noService: true,
+        noServiceReason: reason,
       );
       return b;
     }
 
-    for (final (width, language, words) in [
-      (390.0, const Locale('zh', 'TW'), '沒有聚會'),
-      (390.0, const Locale('en'), 'No service'),
-      (1200.0, const Locale('zh', 'TW'), '沒有聚會'),
+    /// The cells of [role] across the days, left to right.
+    List<Rect> rowOf(WidgetTester tester, String role) {
+      final row = find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('$role, '));
+      return [for (var i = 0; i < row.evaluate().length; i++) tester.getRect(row.at(i))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+    }
+
+    for (final (width, language, label, reason) in [
+      (390.0, const Locale('zh', 'TW'), '沒有聚會', ''),
+      (390.0, const Locale('zh', 'TW'), '沒有聚會・過年暫停', '過年暫停'),
+      (390.0, const Locale('en'), 'No service · Joint service', 'Joint service'),
+      (1200.0, const Locale('zh', 'TW'), '沒有聚會', ''),
     ]) {
-      testWidgets('$language, ${width.toInt()} wide', (tester) async {
-        await pumpApp(tester, noServiceWeek(), deviceLocales: [language]);
+      testWidgets('$language, ${width.toInt()} wide${reason.isEmpty ? '' : ', with why'}', (tester) async {
+        await pumpApp(tester, noServiceWeek(reason: reason), deviceLocales: [language]);
         tester.view.physicalSize = Size(width, 844) * tester.view.devicePixelRatio;
         await settle(tester);
         await go(tester, '/rosters/plan/sunday');
-        // Broken at its space if the column is narrow (No／service).
-        final shown = tester.getRect(find.textContaining(RegExp('^${words.replaceAll(' ', r'\s')}\$')));
-        final duty = tester.getRect(find.text('司會'));
-        final next = tester.getRect(find.text('司琴'));
+        final block = find.byType(NoServiceBlock);
+        expect(block, findsOneWidget, reason: 'one block, merged over its rows');
+        final area = tester.getRect(block);
+        final (first, last) = (rowOf(tester, '司會'), rowOf(tester, '燈光'));
+        expect(area.top, moreOrLessEquals(first.first.top, epsilon: 1), reason: 'from the first duty’s row');
+        expect(area.bottom, moreOrLessEquals(last.first.bottom, epsilon: 1), reason: 'to the last’s');
+        expect(area.left, moreOrLessEquals(first[0].right, epsilon: 1), reason: 'in 10/11’s column');
+        expect(area.right, moreOrLessEquals(first[1].left, epsilon: 1), reason: 'up to 10/18’s');
+
+        final card = find.descendant(of: block, matching: find.bySemanticsLabel(label));
+        expect(card, findsOneWidget);
+        expect(tester.getRect(card).center.dy, moreOrLessEquals(area.center.dy, epsilon: 1), reason: 'in its middle');
+        expect(tester.getRect(card).center.dx, moreOrLessEquals(area.center.dx, epsilon: 1));
+        if (language.languageCode == 'zh') {
+          // Down, a character a line; why in a column to its left.
+          final words = tester.getRect(find.text('沒\n有\n聚\n會'));
+          expect(words.height, greaterThan(words.width * 3));
+          if (reason.isNotEmpty) {
+            expect(tester.getRect(find.text('過\n年\n暫\n停')).right, lessThanOrEqualTo(words.left));
+          }
+        } else {
+          expect(find.descendant(of: block, matching: find.text('No service')), findsOneWidget);
+          expect(find.descendant(of: block, matching: find.text(reason)), findsOneWidget);
+        }
+        // The rows no taller for it.
+        for (final role in sixDuties) {
+          expect(rowOf(tester, role).first.height, lessThanOrEqualTo(64), reason: '$role’s row');
+        }
+
+        await tester.tap(block);
+        await settle(tester);
         expect(
-          shown.center.dy,
-          moreOrLessEquals(duty.center.dy, epsilon: 1),
-          reason: 'level with its row, not at its top',
+          find.text(language.languageCode == 'zh' ? '恢復聚會' : 'Restore service'),
+          findsOneWidget,
+          reason: 'its day opens, where it is undone',
         );
-        expect(shown.bottom, lessThan(next.top), reason: 'inside the first duty’s row');
-        final row = find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('司會, '));
-        final cells = [for (var i = 0; i < row.evaluate().length; i++) tester.getRect(row.at(i))];
-        final four = cells.reduce((a, b) => a.left < b.left ? a : b);
-        final eighteen = cells.where((r) => r.left > four.right).reduce((a, b) => a.left < b.left ? a : b);
-        expect(shown.left, greaterThanOrEqualTo(four.right), reason: 'in 10/11’s column');
-        expect(shown.right, lessThanOrEqualTo(eighteen.left), reason: 'not over 10/18’s');
-        expect(shown.top, greaterThanOrEqualTo(four.top));
-        expect(shown.bottom, lessThanOrEqualTo(four.bottom));
       });
     }
   });

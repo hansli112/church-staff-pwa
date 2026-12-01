@@ -299,6 +299,13 @@ service cloud.firestore {
             && request.resource.data.name.size() <= 160);
     }
 
+    // 沒有聚會的原因 on a service's day: text, at most 30 characters
+    // (TextLimits.noServiceReason), here in UTF-16 code units × 4.
+    function validNoServiceReason() {
+      return request.resource.data.get('noServiceReason', '') is string
+        && request.resource.data.get('noServiceReason', '').size() <= 120;
+    }
+
     function hasValidDateKey() {
       return !('dateKey' in request.resource.data)
         || (request.resource.data.dateKey is string
@@ -453,10 +460,10 @@ service cloud.firestore {
         // zone. An admin may repair an unknown type to a configured one;
         // nobody can write a new unknown type. Never an event's roster.
         allow create: if !isEventRoster(request.resource.data) && !rosterId.matches('ev_.*')
-          && hasValidDateKey() && appVia()
+          && hasValidDateKey() && appVia() && validNoServiceReason()
           && canEditRosterType(cid, request.resource.data.get('type', ''));
         allow update: if !isEventRoster(request.resource.data) && !isEventRoster(resource.data)
-          && hasValidDateKey() && appVia()
+          && hasValidDateKey() && appVia() && validNoServiceReason()
           && canEditRosterType(cid, request.resource.data.get('type', ''))
           && (isAdmin(cid) || canEditRosterType(cid, resource.data.get('type', '')));
         allow delete: if !isEventRoster(resource.data)

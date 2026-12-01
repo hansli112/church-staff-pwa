@@ -4218,6 +4218,20 @@ class L10nEn extends L10n {
   String get restoreService => 'Restore service';
 
   @override
+  String get noServiceReason => 'Reason';
+
+  @override
+  String get noServiceReasonTitle => 'Why there’s no service';
+
+  @override
+  String get noServiceReasonHint => 'Holiday break, joint service…';
+
+  @override
+  String noServiceBecause(String reason) {
+    return 'No service · $reason';
+  }
+
+  @override
   String get servicesHoldToMove => 'Hold and drag to reorder. Rosters follow this order.';
 
   @override

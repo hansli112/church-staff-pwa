@@ -13,6 +13,7 @@ import '../../state/providers.dart';
 import 'day_block.dart';
 import 'duty_people.dart';
 import 'format.dart';
+import 'no_service.dart';
 
 /// Counts card builds, so tests can check that a change rebuilds only the
 /// card it touched.
@@ -217,10 +218,22 @@ class RosterDayView extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Symbols.event_busy_rounded, size: 20, color: c.secondaryLabel),
+                        // At the top of the first line: body's line is 22, the icon 20.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Icon(Symbols.event_busy_rounded, size: 20, color: c.secondaryLabel),
+                        ),
                         const SizedBox(width: Space.s),
-                        Text(l10n.noService, style: AppText.body.copyWith(color: c.secondaryLabel)),
+                        Expanded(
+                          child: Text(
+                            noServiceLine(l10n, roster.offReason),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body.copyWith(color: c.secondaryLabel),
+                          ),
+                        ),
                       ],
                     ),
                   )

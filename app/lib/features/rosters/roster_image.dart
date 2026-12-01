@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/export.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
+import 'no_service.dart';
 
 /// Opens the picture of [serviceType]'s roster in [month] (its first day),
 /// the months around it a tap away, to share: the duties I arrange, or
@@ -140,9 +142,9 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
         for (final r
             in planMonths(service: service, saved: saved, today: month, month: month, months: 1).firstOrNull?.days ??
                 const <Roster>[])
-          // A day gone by that nobody arranged is no row of empty cells;
-          // a day with no meeting, none at all.
-          if (!r.noService && (!r.day.isBefore(today) || savedIds.contains(r.id))) r,
+          // A day gone by that nobody arranged is no row of empty cells; a
+          // day with no meeting is kept, as 沒有聚會 down its column.
+          if (!r.day.isBefore(today) || savedIds.contains(r.id)) r,
     ];
     final duties = service == null ? const <String>[] : planDuties(service, days, arranges);
     final title = l10n.rosterImageTitle(service?.name ?? '', monthName);
@@ -316,6 +318,41 @@ class RosterImage extends StatelessWidget {
             padding: EdgeInsetsDirectional.fromSTEB(first ? 0 : Space.m, Space.s, 0, Space.s),
             child: child,
           );
+          // A duty's row: the cell's padding, the line under it and its most lines of names
+          // (one at least); the duty's own name is smaller.
+          final body = AppText.body.copyWith(color: c.label);
+          final scaler = MediaQuery.textScalerOf(context);
+          double linesHigh(int n) {
+            final p = TextPainter(
+              text: TextSpan(text: List.filled(n, '國').join('\n'), style: body),
+              textScaler: scaler,
+              textDirection: Directionality.of(context),
+            )..layout();
+            final h = p.height;
+            p.dispose();
+            return h;
+          }
+
+          final heights = [
+            for (final duty in duties)
+              Space.s * 2 +
+                  line.width +
+                  linesHigh(
+                    [
+                      1,
+                      for (final day in days)
+                        if (!day.noService)
+                          (day.duties.where((d) => d.role == duty).firstOrNull?.people.length ?? 0) +
+                              (changes?.at(day, duty)?.removed.length ?? 0),
+                    ].reduce(math.max),
+                  ),
+          ];
+          Widget row(double height, Widget child) => Container(
+            height: height,
+            alignment: AlignmentDirectional.topStart,
+            decoration: BoxDecoration(border: Border(bottom: line)),
+            child: child,
+          );
           return DefaultTextStyle(
             style: AppText.body.copyWith(color: c.label),
             child: Container(
@@ -331,6 +368,9 @@ class RosterImage extends StatelessWidget {
                     // A duty a row and a day a column (2026-11-19): a month
                     // is 4 or 5 days, so as many duties as a church has
                     // make it longer, not wider, and it reads on a phone.
+                    // The duties' rows are measured, not left to the table,
+                    // so that a day with no meeting is one block down them
+                    // all (沒有聚會, with why).
                     Table(
                       defaultColumnWidth: const IntrinsicColumnWidth(),
                       defaultVerticalAlignment: TableCellVerticalAlignment.top,
@@ -342,27 +382,58 @@ class RosterImage extends StatelessWidget {
                             for (final day in days) cell(_DayLabel(day)),
                           ],
                         ),
-                        for (final duty in duties)
+                        if (duties.isNotEmpty)
                           TableRow(
-                            decoration: BoxDecoration(border: Border(bottom: line)),
                             children: [
-                              cell(
-                                first: true,
-                                Text(
-                                  duty,
-                                  style: AppText.footnote.copyWith(
-                                    color: c.secondaryLabel,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final (i, duty) in duties.indexed)
+                                    row(
+                                      heights[i],
+                                      cell(
+                                        first: true,
+                                        Text(
+                                          duty,
+                                          style: AppText.footnote.copyWith(
+                                            color: c.secondaryLabel,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               for (final day in days)
-                                cell(
-                                  _Names(
-                                    day.duties.where((d) => d.role == duty).firstOrNull?.people ?? const [],
-                                    changes?.at(day, duty),
+                                if (day.noService)
+                                  Padding(
+                                    // Off the names before it.
+                                    padding: const EdgeInsetsDirectional.only(start: Space.s),
+                                    child: DecoratedBox(
+                                      position: DecorationPosition.foreground,
+                                      decoration: BoxDecoration(border: Border(bottom: line)),
+                                      child: NoServiceBlock(
+                                        reason: day.offReason ?? '',
+                                        height: heights.fold<double>(0, (a, b) => a + b),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final (i, duty) in duties.indexed)
+                                        row(
+                                          heights[i],
+                                          cell(
+                                            _Names(
+                                              day.duties.where((d) => d.role == duty).firstOrNull?.people ?? const [],
+                                              changes?.at(day, duty),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                ),
                             ],
                           ),
                       ],

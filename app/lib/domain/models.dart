@@ -927,6 +927,7 @@ class Roster {
     this.saved = true,
     this.forEvent,
     this.noService = false,
+    this.noServiceReason = '',
   });
 
   /// Document ID: one roster per service per day.
@@ -959,6 +960,14 @@ class Roster {
   /// kept, greyed, rather than gone, so it does not look missed.
   final bool noService;
 
+  /// Why there is no meeting (過年暫停、聯合聚會), at most
+  /// [TextLimits.noServiceReason] characters; empty for none. Only read
+  /// while [noService]: 恢復聚會 clears it.
+  final String noServiceReason;
+
+  /// [noServiceReason] while the day has no meeting, or null.
+  String? get offReason => noService && noServiceReason.isNotEmpty ? noServiceReason : null;
+
   bool get isEvent => forEvent != null;
 
   /// The last day it is on: an event's last, a service's only.
@@ -971,6 +980,7 @@ class Roster {
     bool? saved,
     RosterEvent? forEvent,
     bool? noService,
+    String? noServiceReason,
   }) => Roster(
     type: type,
     day: day ?? this.day,
@@ -979,6 +989,7 @@ class Roster {
     saved: saved ?? this.saved,
     forEvent: forEvent ?? this.forEvent,
     noService: noService ?? this.noService,
+    noServiceReason: noServiceReason ?? this.noServiceReason,
   );
 
   /// Duties explicitly bound to [uid]. Unbound names are guests, never a
@@ -1020,6 +1031,7 @@ class Roster {
       other.saved == saved &&
       other.forEvent == forEvent &&
       other.noService == noService &&
+      other.noServiceReason == noServiceReason &&
       listEquals(other.duties, duties) &&
       listEquals(other.events, events);
 
@@ -1030,6 +1042,7 @@ class Roster {
     saved,
     forEvent,
     noService,
+    noServiceReason,
     Object.hashAll(duties),
     Object.hashAll(events),
   );

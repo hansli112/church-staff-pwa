@@ -27,6 +27,8 @@ export const TEXT_LIMITS = {
   unavailableNote: 30,
   /** A day's 備註 on its roster. */
   rosterNote: 500,
+  /** Why a day has no meeting (沒有聚會的原因, roster `noServiceReason`). */
+  noServiceReason: 30,
 } as const;
 
 /** URLs in UTF-16 code units, services as a count. */

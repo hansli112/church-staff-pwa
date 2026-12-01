@@ -3968,6 +3968,20 @@ class L10nJa extends L10n {
   String get restoreService => '集会を戻す';
 
   @override
+  String get noServiceReason => '理由';
+
+  @override
+  String get noServiceReasonTitle => '集会なしの理由';
+
+  @override
+  String get noServiceReasonHint => '年末年始のお休み、合同集会…';
+
+  @override
+  String noServiceBecause(String reason) {
+    return '集会なし・$reason';
+  }
+
+  @override
   String get servicesHoldToMove => '長押しで並べ替え。奉仕表もこの順に並びます';
 
   @override

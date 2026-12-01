@@ -253,6 +253,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
       "serviceId": "prayer",
       "serviceName": "祈祷会",
       "noService": true,
+      "noServiceReason": "合同祈祷会",
       "events": [],
       "duties": [{ "duty": "奏楽", "people": [] }]
     },
@@ -289,7 +290,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
 ```
 
 - 設定した曜日・時間（教会のタイムゾーン）に1回送ります。`from` は送った日、`to` はその6日後です。
-- `services` は日付順で、チェックした集会の集会日ごとに1件です。その日に集会がないときは `noService` が `true` です。
+- `services` は日付順で、チェックした集会の集会日ごとに1件です。その日に集会がないときは `noService` が `true` です。理由が書かれていれば `noServiceReason` もあります。
 - `events` はその日の特別行事です。
 - `people` が空なら未定です。`uid` はマルタ、ひと休みのアカウントで、アカウントのないメンバー・小グループ・手入力の名前は `null` です。
 - `changed: true` は、その月に最後に「画像で共有」した奉仕表と比べて、だれかが入れ替わったか外れた担当です。その月にまだ共有していなければ付きません。

@@ -253,6 +253,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
       "serviceId": "prayer",
       "serviceName": "禱告會",
       "noService": true,
+      "noServiceReason": "聯合禱告",
       "events": [],
       "duties": [{ "duty": "司琴", "people": [] }]
     },
@@ -289,7 +290,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 ```
 
 - 在設定的那天、那個時間（教會時區）送一次。`from` 是送出那天，`to` 是 6 天後。
-- `services` 照日期排，勾了的聚會每個聚會日一筆。那天沒有聚會時，`noService` 是 `true`。
+- `services` 照日期排，勾了的聚會每個聚會日一筆。那天沒有聚會時，`noService` 是 `true`；寫了原因的，另有 `noServiceReason`。
 - `events` 是那天的特別活動。
 - `people` 是空的就是待定。`uid` 是馬大別忙的帳號；沒有帳號的同工、小組和手打的名字是 `null`。
 - `changed: true` 表示這一項跟那個月最近一次「分享成圖片」的名單比，有人被換掉或拿掉。那個月還沒分享過就不標。

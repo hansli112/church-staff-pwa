@@ -57,6 +57,7 @@ async function rosters(cid = 'C1') {
     duties: [{ role: '司琴', people: [], uids: {} }],
     events: [],
     noService: true,
+    noServiceReason: '聯合禱告',
   });
   // Last week's and next week's are not in it.
   for (const day of ['2026-11-22', '2026-12-06']) {
@@ -172,6 +173,7 @@ describe('每週服事表', () => {
           serviceId: 'prayer',
           serviceName: '禱告會',
           noService: true,
+          noServiceReason: '聯合禱告',
           events: [],
           duties: [{ duty: '司琴', people: [] }],
         },

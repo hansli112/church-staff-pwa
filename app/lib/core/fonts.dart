@@ -181,6 +181,7 @@ const _rosterKeys = {
   'noService',
   'noServiceDay',
   'restoreService',
+  'noServiceReason',
 };
 
 const _churchInfoKeys = {

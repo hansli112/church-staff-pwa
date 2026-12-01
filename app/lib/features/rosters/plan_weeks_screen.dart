@@ -27,6 +27,7 @@ import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import 'duty_picking.dart';
 import 'format.dart';
+import 'no_service.dart';
 import 'roster_image.dart';
 
 /// 安排服事 (#90): one service's days a month at a time, a row a duty I
@@ -1166,7 +1167,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Space.s),
                         child: Text(
-                          L10n.of(context).noService,
+                          noServiceLine(L10n.of(context), day.offReason),
                           softWrap: false,
                           overflow: TextOverflow.visible,
                           style: AppText.subheadline.copyWith(color: c.secondaryLabel),
@@ -1440,10 +1441,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // look; and each duty's name, at the start of its row or the top of
         // its column.
         final wrapped = <(String, bool), String>{};
-        // 沒有聚會 down a day's column, broken at its space as names are.
-        final noService = byDuty
-            ? ruler.wrap(L10n.of(context).noService, _noServiceStyle, nameWidth)
-            : L10n.of(context).noService;
         // The one looking, in bold (表格): it may wrap sooner.
         bool bold(Roster day, Duty duty, String name) =>
             widget.readOnly && me != null && !day.day.isBefore(today) && duty.uids[name] == me;
@@ -1460,11 +1457,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // each name, the space between them, the count, the cell's padding.
         double people(Roster day, String role) {
           final duty = day.duties.where((d) => d.role == role).firstOrNull;
-          if (day.noService) {
-            // 沒有聚會, in the first duty's cell across a day's column.
-            if (!byDuty || role != duties.first) return 0;
-            return padding.vertical + line.width + ruler.size(noService, _noServiceStyle, maxWidth: nameWidth).height;
-          }
+          // 沒有聚會 runs on over its row, or is one block down its column:
+          // no row taller for it.
+          if (day.noService) return 0;
           if (duty == null) return 0;
           final (:shown, :more) = _twoNames(duty.people);
           // The line under the cell is inside it too.
@@ -1554,23 +1549,22 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               ? (days[at.column - 1], duties[at.row - 1])
               : (days[at.row - 1], duties[at.column - 1]);
           if (day.noService) {
-            // 沒有聚會 in the day's first cell, where names are in the cells
-            // beside it: a day a row, at its top, running on over the rest
-            // of its row; a day a column, level with the names across the
-            // first duty's row. Nothing to pick or drop on; tapping opens the
-            // day, where it is undone.
+            // A day a row: 沒有聚會 and why in the day's first cell, at its
+            // top, running on over the rest of its row. (A day a column is
+            // one block, merged in [cellBuilder].) Nothing to pick or drop
+            // on; tapping opens the day, where it is undone.
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _openDay(day),
               child: Container(
                 padding: padding,
-                alignment: byDuty ? AlignmentDirectional.centerStart : AlignmentDirectional.topStart,
+                alignment: AlignmentDirectional.topStart,
                 decoration: BoxDecoration(border: Border(bottom: line)),
                 child: role != duties.first
                     ? null
                     : Text(
-                        noService,
-                        softWrap: byDuty,
+                        noServiceLine(L10n.of(context), day.offReason),
+                        softWrap: false,
                         overflow: TextOverflow.visible,
                         style: _noServiceStyle.copyWith(color: c.secondaryLabel),
                       ),
@@ -1644,7 +1638,16 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               padding: i == down ? const TableSpanPadding(trailing: Space.xl) : null,
             ),
             columnBuilder: (i) => TableSpan(extent: FixedTableSpanExtent(i == 0 ? startWidth : cellWidth)),
-            cellBuilder: (context, at) => TableViewCell(child: cellAt(at)),
+            cellBuilder: (context, at) => switch (byDuty && at.row > 0 && at.column > 0 ? days[at.column - 1] : null) {
+              // A day a column with no meeting: one block from its first
+              // duty's row to its last, its rows no taller for it.
+              final day? when day.noService => TableViewCell(
+                rowMergeStart: 1,
+                rowMergeSpan: down,
+                child: NoServiceBlock(reason: day.offReason ?? '', onTap: () => _openDay(day)),
+              ),
+              _ => TableViewCell(child: cellAt(at)),
+            },
           ),
         );
         if (cols.fits && month != null) table = PagerSwipe(child: table);

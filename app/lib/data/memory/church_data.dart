@@ -159,6 +159,10 @@ abstract class _MemoryChurchBase implements ChurchData {
   void _requireRosterWrite(Roster r) {
     final saved = _b.rosters[churchId]![r.id];
     if (!appMayWriteRoster(saved, r)) throw const CloudException(CloudErrorCode.permissionDenied);
+    // 沒有聚會的原因, as firestore.rules bound it (at most 30 characters).
+    if (!withinTextLimit(r.noServiceReason, TextLimits.noServiceReason)) {
+      throw const CloudException(CloudErrorCode.permissionDenied);
+    }
     if (!r.isEvent) return _requireRosterEditor(r.type);
     _requireEventRosterEditor((saved ?? r).forEvent!.group);
   }
