@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/components.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/pick_list.dart';
 import '../../domain/roster_edit.dart';
 import '../../domain/roster_news.dart';
 import '../../l10n/app_localizations.dart';
@@ -35,84 +36,27 @@ Future<void> pickPeople(
   RosterVia via = RosterVia.app,
   List<Roster> swapDays = const [],
 }) async {
-  final staff = ref.read(staffProvider).requireValue;
-  final members = staff.all;
-  final order = ref.read(rosterActionsProvider).orderOf(roster);
-  final l10n = L10n.of(context);
-  final around = ref.read(rosterActionsProvider).servingAroundOf(roster);
-  final unavailable = unavailableOn(roster, ref.read(unavailableDaysProvider).value ?? const {});
-  final notes = <String, String>{
-    for (final m in members)
-      if ([
-            if (unavailable[m.uid] case final span?)
-              span.note.isEmpty ? l10n.pickerUnavailable : l10n.pickerUnavailableBecause(span.note),
-            if (around[m.uid] case final a?) ...[
-              if ([
-                    for (final d in a.here)
-                      if (d != duty.role) d,
-                  ]
-                  case final elsewhere when elsewhere.isNotEmpty)
-                l10n.pickerSameService(elsewhere.join(l10n.listSeparator)),
-              if (a.inMonth > 0) l10n.pickerMonthCount(a.inMonth),
-              for (final o in a.sameDay) l10n.pickerSameDay('${o.name} ${o.duties.join(l10n.listSeparator)}'),
-            ],
-          ]
-          case final lines when lines.isNotEmpty)
-        m.name: lines.join(' · '),
-  };
-  final unavailableNames = {
-    for (final m in members)
-      if (unavailable.containsKey(m.uid)) m.name,
-  };
-  final busyNames = {
-    for (final m in members)
-      if (around[m.uid]?.here.any((d) => d != duty.role) ?? false) m.name,
-  };
   // Read now, not in the sheet's builder: it builds again on every layout
   // (the keyboard, a turn), and this page can be gone by then (a back, a
-  // link), its ref with it.
+  // link), its ref with it. One list for the opening, kept across builds.
   final actions = ref.read(rosterActionsProvider);
-  final guestSuggestions = actions.guestSuggestions(roster.isEvent ? null : roster.type, duty.role);
-  final onePerson = actions.takesOnePerson(roster, duty.role);
-  final rights = ref.read(dutyPickingProvider).rightsOn(roster, duty.role);
-  final absent = !roster.duties.any((d) => d.role == duty.role);
-  // 服事交給小組, in the church's order, with how many are in each: a
-  // 聚會's own 小組 on its day (and any on the duty already), every 小組 on
-  // an event's.
-  final groupsOnDuty = {for (final name in duty.people) ?duty.groupOf(name)};
-  final groups = <PickerGroup>[
-    for (final g in ref.read(smallGroupsProvider).value ?? const <SmallGroupDetails>[])
-      if (roster.isEvent || g.service == roster.type || groupsOnDuty.contains(g.id))
-        (id: g.id, name: g.name, count: members.where((m) => m.smallGroups.contains(g.id)).length),
-  ];
+  final list = PickList(
+    roster: roster,
+    duty: duty,
+    staff: ref.read(staffProvider).requireValue,
+    order: actions.orderOf(roster),
+    rights: ref.read(dutyPickingProvider).rightsOn(roster, duty.role),
+    unavailableDays: ref.read(unavailableDaysProvider).value ?? const {},
+    around: actions.servingAroundOf(roster),
+    smallGroups: ref.read(smallGroupsProvider).value ?? const [],
+    guestSuggestions: actions.guestSuggestions(roster.isEvent ? null : roster.type, duty.role),
+    onePerson: actions.takesOnePerson(roster, duty.role),
+    canSwapDay: swapDays.any((d) => canSwapDuty(duty.role, roster, d)),
+  );
   final result = await showAppSheet<PickerResult>(
     context,
     expand: true,
-    builder: (_) => PeoplePicker(
-      serviceType: roster.isEvent ? null : roster.type,
-      duty: duty.role,
-      initial: duty.people,
-      initialGuests: {
-        for (final name in duty.people)
-          if (!duty.uids.containsKey(name) && duty.groupOf(name) == null) name,
-      },
-      initialGroups: {
-        for (final name in duty.people) name: ?duty.groupOf(name),
-      },
-      smallGroups: groups,
-      guestSuggestions: guestSuggestions,
-      staff: staff,
-      order: order,
-      rights: rights,
-      // Not on the day: picking puts it back (安排服事's 「—」).
-      canRemove: !absent,
-      offDay: absent,
-      canSwapDay: !absent && swapDays.any((d) => canSwapDuty(duty.role, roster, d)),
-      onePerson: onePerson,
-      notes: notes,
-      busy: busyNames,
-      unavailable: unavailableNames,
-    ),
+    builder: (_) => PeoplePicker(list: list),
   );
   if (result != null && context.mounted) {
     if (result.removeFutureGuest case final name?) {
@@ -120,7 +64,7 @@ Future<void> pickPeople(
     } else if (result.swapDay) {
       await pickDayToSwap(context, ref, roster, duty, swapDays, via: via);
     } else {
-      await _savePicked(context, ref, roster, duty, result, via, unavailable: unavailableNames);
+      await _savePicked(context, ref, roster, duty, result, via, unavailable: list.cannotServe);
     }
   }
 }

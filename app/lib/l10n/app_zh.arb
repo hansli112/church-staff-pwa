@@ -293,14 +293,6 @@
       }
     }
   },
-  "pickerNoResults": "找不到「{query}」",
-  "@pickerNoResults": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
   "pickerSearchHint": "搜尋所有同工",
   "pickerSearchHintGroups": "搜尋同工或小組",
   "@pickerSearchHintGroups": {"description": "The people picker's search field when the church has 小組, which can be picked for a duty too"},

@@ -468,11 +468,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String pickerNoResults(String query) {
-    return '‘$query’ 검색 결과가 없어요';
-  }
-
-  @override
   String get pickerSearchHint => '모든 멤버 검색';
 
   @override

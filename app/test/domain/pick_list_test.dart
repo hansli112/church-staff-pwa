@@ -1,0 +1,372 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/models.dart';
+import 'package:martha/domain/pick_list.dart';
+import 'package:martha/domain/serving_around.dart';
+import 'package:martha/domain/staff.dart';
+import 'package:martha/domain/staff_order.dart';
+
+// 選人清單: who the picker lists for a duty on a day, where and in which
+// order, with what is said under each name.
+
+Member member(
+  String uid,
+  String name, {
+  List<String> duties = const [],
+  String service = 'sunday',
+  Set<String> groups = const {},
+}) => Member(
+  uid: uid,
+  name: name,
+  zones: [Zone(serviceType: service, duties: duties)],
+  smallGroups: groups,
+);
+
+final sunday = Day(2026, 11, 1);
+
+Roster day(List<Duty> duties, {String type = 'sunday'}) => Roster(type: type, day: sunday, duties: duties);
+
+Roster event(List<Duty> duties) => Roster(
+  type: 'event',
+  day: sunday,
+  duties: duties,
+  forEvent: RosterEvent(eventId: 'e', title: '聖誕晚會', lastDay: sunday),
+);
+
+const piano = Duty(role: '司琴', people: []);
+
+final mei = member('mei', '美玉', duties: ['司琴']);
+final hao = member('hao', '小豪', duties: ['司琴']);
+final an = member('an', '安安', duties: ['司琴']);
+final yu = member('yu', '雨晴', duties: ['司琴']);
+final lin = member('lin', '林恩');
+final bo = member('bo', '柏宇');
+
+PickList pickList({
+  Roster? roster,
+  Duty duty = piano,
+  List<Member>? members,
+  StaffOrder? order,
+  DutyRights rights = const DutyRights(),
+  Map<String, UnavailableDays> unavailable = const {},
+  Map<String, ServingAround> around = const {},
+  List<SmallGroupDetails> smallGroups = const [],
+  List<String> guestSuggestions = const [],
+  bool onePerson = false,
+  bool canSwapDay = false,
+}) => PickList(
+  roster: roster ?? day([duty]),
+  duty: duty,
+  staff: Staff(members ?? [mei, hao, an, yu, lin, bo]),
+  order: order ?? StaffOrder(),
+  rights: rights,
+  unavailableDays: unavailable,
+  around: around,
+  smallGroups: smallGroups,
+  guestSuggestions: guestSuggestions,
+  onePerson: onePerson,
+  canSwapDay: canSwapDay,
+);
+
+/// The rows as text: a header as `# section`, a name as its name, ticked
+/// with `✓`.
+List<String> shown(PickList list) => [
+  for (final r in list.rows)
+    switch (r) {
+      PickHeader(:final section) => '# ${section.name}',
+      PickName(:final name, :final checked) => checked ? '✓$name' : name,
+      PickTyped(:final name, :final asStaff) => asStaff ? '+同工 $name' : '+一次 $name',
+    },
+];
+
+PickName row(PickList list, String name) => list.rows.whereType<PickName>().firstWhere((r) => r.name == name);
+
+UnavailableDays off(Day from, Day to, {String note = ''}) => const UnavailableDays().add(from, to, note: note);
+
+void main() {
+  group('建議', () {
+    test('those on the duty here, in staff order; the rest of the church only when searched', () {
+      final list = pickList(
+        order: StaffOrder({
+          '司琴': ['雨晴', '美玉'],
+        }),
+      );
+      expect(shown(list), ['# serves', '雨晴', '美玉', '安安', '小豪']);
+    });
+
+    test('those on the day first, ticked, in the staff order; then the free, 同一場, 這天不行', () {
+      final list = pickList(
+        duty: const Duty(role: '司琴', people: ['小豪'], uids: {'小豪': 'hao'}),
+        order: StaffOrder({
+          '司琴': ['美玉', '小豪', '安安', '雨晴'],
+        }),
+        around: const {
+          'mei': ServingAround(here: ['音控']),
+        },
+        unavailable: {'an': off(sunday, sunday)},
+      );
+      expect(shown(list), ['# serves', '✓小豪', '雨晴', '美玉', '安安']);
+      expect([for (final r in list.rows.whereType<PickName>()) r.part], [null, null, null, null], reason: 'no drag');
+    });
+
+    test('drags each part within itself, for whoever may reorder, ticking several', () {
+      final list = pickList(
+        duty: const Duty(role: '司琴', people: ['小豪'], uids: {'小豪': 'hao'}),
+        rights: const DutyRights(reorders: true),
+        around: const {
+          'mei': ServingAround(here: ['音控']),
+        },
+        unavailable: {'an': off(sunday, sunday)},
+      );
+      expect(
+        [for (final r in list.rows.whereType<PickName>()) (r.name, r.part)],
+        [('小豪', 0), ('雨晴', 1), ('美玉', 2), ('安安', 3)],
+      );
+      expect(
+        pickList(onePerson: true, rights: const DutyRights(reorders: true)).rows.whereType<PickName>().first.part,
+        isNull,
+        reason: 'one at a time, a tap picks',
+      );
+    });
+
+    test('an event roster lists whoever serves the duty in any service', () {
+      final other = member('ru', '如意', duties: ['司琴'], service: 'youth');
+      final list = pickList(roster: event(const [piano]), members: [mei, other, lin]);
+      expect(list.serviceType, isNull);
+      expect(shown(list), ['# serves', '如意', '美玉']);
+    });
+
+    test('a name on the day off the list: a 同工 picks as one, a guest as a guest', () {
+      final list = pickList(
+        duty: const Duty(role: '司琴', people: ['林恩', '王牧師'], uids: {'林恩': 'lin'}),
+        members: [mei, lin],
+      );
+      expect(shown(list), ['# serves', '✓林恩', '✓王牧師', '美玉']);
+      expect(row(list, '林恩').kind, PickKind.member);
+      expect(row(list, '王牧師').kind, PickKind.guest);
+      expect(list.initialGuests, {'王牧師'});
+    });
+  });
+
+  group('what is said under a name', () {
+    test('這天不行, with why; 同一場 but not this duty; 這個月另有 N 次; 同一天', () {
+      final list = pickList(
+        unavailable: {
+          'mei': off(sunday, sunday, note: '出國'),
+          'lin': off(Day(2026, 11, 2), Day(2026, 11, 3)),
+        },
+        around: const {
+          'hao': ServingAround(
+            here: ['司琴', '音控'],
+            inMonth: 2,
+            sameDay: [
+              (name: '青年崇拜', duties: ['領詩']),
+            ],
+          ),
+          'an': ServingAround(here: ['司琴']),
+        },
+      );
+      expect(list.notesOf('美玉')!.unavailable!.note, '出國');
+      expect(list.notesOf('林恩'), isNull, reason: 'another day');
+      final h = list.notesOf('小豪')!;
+      expect(h.sameService, ['音控']);
+      expect(h.inMonth, 2);
+      expect(h.sameDay.single.name, '青年崇拜');
+      expect(list.notesOf('安安'), isNull, reason: 'only this duty');
+      expect(row(list, '小豪').notes, same(h));
+      expect(list.cannotServe, {'美玉'});
+    });
+  });
+
+  group('其他同工', () {
+    test('found by a search, any width or case; those who cannot serve last', () {
+      final list = pickList(
+        members: [mei, member('x', 'Amy'), member('y', 'amber'), member('z', 'Ann')],
+        unavailable: {'x': off(sunday, sunday)},
+      )..query = 'Ａm';
+      expect(shown(list), ['# others', 'amber', 'Amy', '+一次 Ａm']);
+    });
+
+    test('everyone from the start while nobody serves the duty', () {
+      final list = pickList(members: [lin, bo], unavailable: {'bo': off(sunday, sunday)});
+      expect(shown(list), ['# everyone', '林恩', '柏宇']);
+    });
+
+    test('picked, a 同工 of the service goes on the list for whoever may put them there; unpicked, off again', () {
+      final list = pickList(rights: const DutyRights(putsOnList: true))..query = '林';
+      expect(list.tap(row(list, '林恩')), isFalse);
+      expect(list.putOnList, [lin]);
+      list.query = '';
+      expect(shown(list), ['# serves', '安安', '小豪', '美玉', '雨晴', '✓林恩']);
+      expect(list.ranking, ['安安', '小豪', '美玉', '雨晴', '林恩']);
+      list.tap(row(list, '林恩'));
+      expect(list.putOnList, isEmpty);
+      expect(list.changed, isFalse, reason: 'back as it opened');
+    });
+
+    test('picked without the right: ticked under 其他同工 once the search is cleared', () {
+      final list = pickList()..query = '林';
+      list.tap(row(list, '林恩'));
+      list.query = '';
+      expect(shown(list), ['# serves', '安安', '小豪', '美玉', '雨晴', '# others', '✓林恩']);
+      expect(list.putOnList, isEmpty);
+    });
+  });
+
+  group('the duty\'s list', () {
+    test('swiped off: listed with everyone else, still picked', () {
+      final list = pickList(
+        duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
+        rights: const DutyRights(takesOffList: true),
+      );
+      expect(row(list, '美玉').swipesOff, isTrue);
+      list.unlist('美玉');
+      expect(list.takeOffList, [mei]);
+      expect(shown(list).take(2), ['# serves', '✓美玉']);
+      expect(row(list, '美玉').kind, PickKind.member);
+      expect(list.people, ['美玉']);
+    });
+
+    test('a drag moves a name within its part, and writes the order', () {
+      final list = pickList(rights: const DutyRights(reorders: true));
+      list.reorder(list.rows, 4, 1);
+      expect(shown(list), ['# serves', '雨晴', '安安', '小豪', '美玉']);
+      expect(list.ranking, ['雨晴', '安安', '小豪', '美玉']);
+    });
+  });
+
+  group('臨時排過的人', () {
+    test('names arranged before, and one typed this once', () {
+      final list = pickList(guestSuggestions: ['王牧師']);
+      expect(shown(list).sublist(5), ['# guests', '王牧師']);
+      list.query = '陳';
+      expect(shown(list), ['+一次 陳']);
+      expect(list.useTyped(), isFalse);
+      list.query = '';
+      expect(shown(list).sublist(5), ['# guests', '王牧師', '✓陳']);
+      expect(list.guestNames, {'陳'});
+    });
+
+    test('新增同工 only for whoever adds them, and a name nobody has however written', () {
+      final list = pickList(rights: const DutyRights(addsStaff: true))..query = '陳';
+      expect(shown(list), ['+同工 陳', '+一次 陳']);
+      list.query = ' 林恩x';
+      expect(shown(list), ['+同工 林恩x', '+一次 林恩x']);
+      list.useTyped(asStaff: true);
+      list.query = '';
+      expect(shown(list), ['# serves', '安安', '小豪', '美玉', '雨晴', '✓林恩x']);
+      expect(list.newStaff, {'林恩x'});
+    });
+
+    test('every search lists something, whoever picks, on any roster; a blank one is no search', () {
+      // Without any rights (a 事工負責人, say), on an event's roster: still
+      // the name as typed.
+      final noRights = pickList(roster: event(const [piano]))..query = 'zz';
+      expect(shown(noRights), ['+一次 zz']);
+      final blank = pickList()..query = ' 　 ';
+      expect(shown(blank), ['# serves', '安安', '小豪', '美玉', '雨晴']);
+    });
+
+    test('one on the day found by name: listed, and nothing under them', () {
+      final list = pickList()..query = '美玉';
+      expect(shown(list), ['# serves', '美玉']);
+      final onDay = pickList(
+        duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
+      )..query = '美玉';
+      expect(shown(onDay), ['# serves', '✓美玉']);
+      list.query = 'zz';
+      expect(shown(list), ['+一次 zz']);
+      list.useTyped();
+      list.query = 'zz';
+      expect(shown(list), ['# guests', '✓zz']);
+    });
+  });
+
+  group('小組', () {
+    const joy = SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday');
+    const hope = SmallGroupDetails(id: 'hope', name: '盼望小組', service: 'sunday');
+    const youth = SmallGroupDetails(id: 'yth', name: '青年小組', service: 'youth');
+    final members = [
+      mei,
+      member('a', 'A', groups: {'joy'}),
+      member('b', 'B', groups: {'joy', 'yth'}),
+    ];
+
+    test('a 聚會 offers its own; an event every one; with how many are in it', () {
+      expect(pickList(members: members, smallGroups: [joy, youth, hope]).groups, [
+        (id: 'joy', name: '喜樂小組', count: 2),
+        (id: 'hope', name: '盼望小組', count: 0),
+      ]);
+      expect(
+        [
+          for (final g in pickList(roster: event(const [piano]), members: members, smallGroups: [joy, youth]).groups)
+            g.id,
+        ],
+        ['joy', 'yth'],
+      );
+    });
+
+    test('another 聚會\'s already on the duty is offered too', () {
+      const duty = Duty(role: '司琴', people: ['青年小組'], groups: {'青年小組': 'yth'});
+      final list = pickList(duty: duty, members: members, smallGroups: [joy, youth]);
+      expect([for (final g in list.groups) g.id], ['joy', 'yth']);
+      expect(list.initialGroups, {'青年小組': 'yth'});
+      expect(list.initialGuests, isEmpty);
+    });
+
+    test('listed only when on the duty, or searched for', () {
+      const duty = Duty(role: '司琴', people: ['喜樂小組'], groups: {'喜樂小組': 'joy'});
+      final list = pickList(duty: duty, members: members, smallGroups: [joy, hope]);
+      expect(shown(list), ['# serves', '美玉', '# groups', '✓喜樂小組']);
+      list.query = '盼望';
+      expect(shown(list), ['# groups', '盼望小組', '+一次 盼望']);
+      final h = row(list, '盼望小組');
+      expect((h.groupId, h.groupCount), ('hope', 0));
+      list.tap(h);
+      list.query = '';
+      expect(shown(list), ['# serves', '美玉', '# groups', '✓喜樂小組', '✓盼望小組']);
+      expect(list.groupIds, {'喜樂小組': 'joy', '盼望小組': 'hope'});
+    });
+  });
+
+  group('a duty of one', () {
+    test('a tap puts them there in place of whoever was, and is done', () {
+      final list = pickList(
+        duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
+        onePerson: true,
+      );
+      expect(list.offersSelect, isTrue);
+      expect(list.tap(row(list, '小豪')), isTrue);
+      expect(list.people, ['小豪']);
+    });
+
+    test('「選取」 ticks several', () {
+      final list = pickList(onePerson: true)..pickSeveral();
+      expect(list.tap(row(list, '小豪')), isFalse);
+      expect(list.tap(row(list, '美玉')), isFalse);
+      expect(list.people, ['小豪', '美玉']);
+      expect(list.offersSelect, isFalse);
+    });
+  });
+
+  group('at the end', () {
+    test('和別週交換 before anything is picked; 先空著 with someone on it; not while searching', () {
+      final list = pickList(
+        duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
+        canSwapDay: true,
+      );
+      expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (true, true, true));
+      list.tap(row(list, '小豪'));
+      expect(list.offersSwap, isFalse);
+      list.query = '美';
+      expect((list.offersLeaveEmpty, list.offersRemove), (false, false));
+    });
+
+    test('a duty off the day: 先空著 puts it back, nothing to remove or swap', () {
+      final list = pickList(roster: day(const []), canSwapDay: true);
+      expect(list.offDay, isTrue);
+      expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (false, true, false));
+      expect(pickList().offersLeaveEmpty, isFalse, reason: 'nobody on it');
+    });
+  });
+}

@@ -928,12 +928,6 @@ abstract class L10n {
   /// **'臨時排「{name}」'**
   String pickerOnce(String name);
 
-  /// No description provided for @pickerNoResults.
-  ///
-  /// In zh, this message translates to:
-  /// **'找不到「{query}」'**
-  String pickerNoResults(String query);
-
   /// No description provided for @pickerSearchHint.
   ///
   /// In zh, this message translates to:
