@@ -70,7 +70,7 @@ class RostersScreen extends ConsumerWidget {
         ],
       ),
       body: settings.when(
-        loading: () => const SizedBox.shrink(),
+        loading: () => const DelayedSpinner(),
         error: (_, _) => ErrorRetry(
           message: l10n.loadFailed,
           onRetry: () => ref.invalidate(servicesProvider),
@@ -153,7 +153,7 @@ class ServiceRosterList extends ConsumerWidget {
         );
     return ids.when(
       skipLoadingOnReload: true,
-      loading: () => const SizedBox.shrink(),
+      loading: () => const DelayedSpinner(),
       error: (_, _) => ErrorRetry(
         message: l10n.loadFailed,
         onRetry: () => ref.invalidate(savedRostersProvider),
