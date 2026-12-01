@@ -18,7 +18,7 @@ import '../../domain/models.dart';
 import '../../domain/plan_weeks.dart';
 import '../../domain/roster_edit.dart';
 import '../../domain/roster_news.dart';
-import '../../domain/serving_around.dart';
+import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/plan_draft.dart';
 import '../../state/plan_past.dart';
@@ -1107,16 +1107,26 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return _table(context, months, duties, ahead, onEarlier: back == null ? null : () => unawaited(_showMonth(back)));
   }
 
-  /// Who is on [role] on [day] but marked it as a day they cannot serve
-  /// (#91), by name.
-  Set<String> _unavailableNames(Roster day, String role, Map<String, UnavailableDays> everyone) {
-    final duty = day.duties.where((d) => d.role == role).firstOrNull;
-    if (duty == null || everyone.isEmpty) return const {};
-    final unavailable = unavailableOn(day, everyone);
-    return {
-      for (final name in duty.people)
-        if (unavailable.containsKey(duty.uids[name])) name,
-    };
+  /// What each day shows in the table, worked out once a build: a day
+  /// gone by its names alone ([RosterSurface.gone]); in 表格 my own
+  /// ([RosterSurface.table]); a day to arrange, how many duties and who
+  /// cannot serve it ([RosterSurface.arranging]), [everyone]'s 不能服事的日子.
+  ShownRoster Function(Roster day) _shownDays({
+    required Day today,
+    required Map<String, UnavailableDays> everyone,
+    required String? me,
+  }) {
+    final shown = Map<Roster, ShownRoster>.identity();
+    return (day) => shown[day] ??= shownRoster(
+      day,
+      on: day.day.isBefore(today)
+          ? RosterSurface.gone
+          : widget.readOnly
+          ? RosterSurface.table
+          : RosterSurface.arranging,
+      unavailable: everyone,
+      me: me,
+    );
   }
 
   /// Widths measured, by text and look: the names barely change between
@@ -1209,6 +1219,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ? const <String, UnavailableDays>{}
         : ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
     final me = ref.watch(uidProvider);
+    final shownOf = _shownDays(today: today, everyone: everyone, me: me);
     final days = [for (final m in months) ...m.days];
     // Those a held cell or 和別週交換 may go to: none gone by.
     final laid = _laid[null] ??= _Laid();
@@ -1283,13 +1294,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           return Material(
             color: c.surface,
             child: _DateCell(
-              roster: day,
+              shown: shownOf(day),
               today: today,
               border: line,
               onTap: () => _openDay(day),
             ),
           );
-        case final Roster day when day.noService:
+        case final Roster day when shownOf(day).noService:
           // 沒有聚會 across the row, from the first duty's cell, on the
           // table's own white: the cells after it paint nothing over it.
           // Nothing to pick or drop on; tapping opens the day, where it is
@@ -1306,7 +1317,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Space.s),
                         child: Text(
-                          noServiceLine(L10n.of(context), day.offReason),
+                          noServiceLine(L10n.of(context), shownOf(day).reason),
                           softWrap: false,
                           overflow: TextOverflow.visible,
                           style: AppText.subheadline.copyWith(color: c.secondaryLabel),
@@ -1316,12 +1327,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             ),
           );
         case final Roster day when widget.readOnly || day.day.isBefore(today):
-          return _ViewCell(roster: day, role: role!, today: today, border: line, me: me);
+          return _ViewCell(roster: day, role: role!, shown: shownOf(day).duty(role), today: today, border: line);
         case final Roster day:
           return _DutyCell(
             key: _keyOf(day, role!),
             roster: day,
             role: role,
+            shown: shownOf(day).duty(role),
             today: today,
             border: line,
             looks: _looks,
@@ -1336,8 +1348,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               final lift = _lift;
               return lift?.to?.id == day.id && lift?.role == role || _flash.contains(_cellId(day, role));
             },
-            unavailable: _unavailableNames(day, role, everyone),
-            counts: _countsOn(day, role),
             onTap: (duty) => pickPeople(context, ref, day, duty, via: RosterVia.plan, swapDays: shown),
             onLift: (cell, d) => _liftStart(null, cell, day, role, d),
             alone: duties.length == 1,
@@ -1526,6 +1536,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ? const <String, UnavailableDays>{}
         : ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
     final me = ref.watch(uidProvider);
+    final shownOf = _shownDays(today: today, everyone: everyone, me: me);
     final platform = Theme.of(context).platform;
     // This month's own, not the one beside it while it turns.
     final laid = _laid[month] ??= _Laid();
@@ -1581,15 +1592,11 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // look; and each duty's name, at the start of its row or the top of
         // its column.
         final wrapped = <(String, bool, bool), String>{};
-        // The one looking, in bold (表格): it may wrap sooner.
-        bool bold(Roster day, Duty duty, String name) =>
-            widget.readOnly && me != null && !day.day.isBefore(today) && duty.uids[name] == me;
-        // On more duties that day, a day to arrange: a [_Count] after the
-        // name, in the cell's end padding as far as it goes; the name has
-        // the rest, cut short past it ([_People.spare]).
+        // The one looking, in bold (表格): it may wrap sooner. On more
+        // duties that day, a day to arrange: a [_Count] after the name, in
+        // the cell's end padding as far as it goes; the name has the rest,
+        // cut short past it ([_People.spare]).
         final countRoom = nameWidth + _Count.spare - _Count.widthAt(MediaQuery.textScalerOf(context));
-        bool counted(Roster day, String role, String name) =>
-            !widget.readOnly && !day.day.isBefore(today) && _countsOn(day, role).containsKey(name);
         TextStyle look(bool bold) =>
             bold ? AppText.subheadline.copyWith(fontWeight: FontWeight.w700) : AppText.subheadline;
         String shownName(String name, bool bold, bool counted) =>
@@ -1603,17 +1610,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         // How tall who is on [role] that day is, as [_People] draws them:
         // each name, the space between them, the count, the cell's padding.
         double people(Roster day, String role) {
-          final duty = day.duties.where((d) => d.role == role).firstOrNull;
-          // 沒有聚會 runs on over its row, or is one block down its column:
-          // no row taller for it.
-          if (day.noService) return 0;
+          // 沒有聚會 runs on over its row, or is one block down its column
+          // (no duty shows): no row taller for it.
+          final duty = shownOf(day).duty(role);
           if (duty == null) return 0;
           final (:shown, :more) = _twoNames(duty.people);
           // The line under the cell is inside it too.
           var h = padding.vertical + line.width + _nameGap * (shown.length - 1);
-          for (final name in shown) {
-            final b = bold(day, duty, name);
-            final k = counted(day, role, name);
+          for (final ShownName(:name, mine: b, :atOnce) in shown) {
+            final k = atOnce != null;
             final shownAs = shownName(name, b, k);
             h += k
                 ? ruler.size(shownAs, look(b), maxWidth: countRoom, maxLines: _lineCount(shownAs)).height
@@ -1625,7 +1630,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
         final least = Space.minTap(platform) + Space.s;
         final headHeight = laid.pinnedTop = byDuty
-            ? _DayHead.heightFor(ruler, days, cellWidth)
+            ? _DayHead.heightFor(ruler, days.map(shownOf), cellWidth)
             : (duties
                           .map((r) => ruler.size(dutyNames[r]!, _headStyle, maxWidth: cellWidth - Space.s * 2).height)
                           .fold(0.0, math.max) +
@@ -1647,15 +1652,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 for (final day in days)
                   [
                     least,
-                    _DayHead.heightFor(ruler, [day], dateWidth),
+                    _DayHead.heightFor(ruler, [shownOf(day)], dateWidth),
                     for (final role in duties) people(day, role),
                   ].reduce(math.max).ceilToDouble(),
               ];
         ruler.dispose();
-        String Function(String) shownOn(Roster day, String role) {
-          final duty = day.duties.where((d) => d.role == role).firstOrNull;
-          return (name) => wrapped[(name, duty != null && bold(day, duty, name), counted(day, role, name))] ?? name;
-        }
+        String shownOn(ShownName n) => wrapped[(n.name, n.mine, n.atOnce != null)] ?? n.name;
 
         Widget cellAt(TableVicinity at) {
           if (at.row == 0 && at.column == 0) {
@@ -1671,7 +1673,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             // Over the cells scrolled under it, with its own ink.
             return Material(
               color: c.surface,
-              child: _DayHead(roster: day, today: today, border: line, onTap: () => _openDay(day)),
+              child: _DayHead(shown: shownOf(day), today: today, border: line, onTap: () => _openDay(day)),
             );
           }
           if (at.row == 0) {
@@ -1699,7 +1701,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           final (day, role) = byDuty
               ? (days[at.column - 1], duties[at.row - 1])
               : (days[at.row - 1], duties[at.column - 1]);
-          if (day.noService) {
+          if (shownOf(day).noService) {
             // A day a row: 沒有聚會 and why in the day's first cell, at its
             // top, running on over the rest of its row. (A day a column is
             // one block, merged in [cellBuilder].) Nothing to pick or drop
@@ -1714,7 +1716,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 child: role != duties.first
                     ? null
                     : Text(
-                        noServiceLine(L10n.of(context), day.offReason),
+                        noServiceLine(L10n.of(context), shownOf(day).reason),
                         softWrap: false,
                         overflow: TextOverflow.visible,
                         style: _noServiceStyle.copyWith(color: c.secondaryLabel),
@@ -1726,25 +1728,26 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             return _ViewCell(
               roster: day,
               role: role,
+              shown: shownOf(day).duty(role),
               today: today,
               border: line,
-              me: me,
               lines: 2,
               top: !byDuty,
-              shownAs: shownOn(day, role),
+              shownAs: shownOn,
             );
           }
           return _DutyCell(
             key: _keyOf(day, role),
             roster: day,
             role: role,
+            shown: shownOf(day).duty(role),
             today: today,
             border: line,
             looks: _looks,
             fade: _faded,
             lines: 2,
             top: !byDuty,
-            shownAs: shownOn(day, role),
+            shownAs: shownOn,
             nameKey: (name) => _nameKeyOf(day, role, name),
             // While someone is held, only the days of their duty they can
             // go to stay.
@@ -1756,8 +1759,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               final lift = _lift;
               return lift?.to?.id == day.id && lift?.role == role || _flash.contains(_cellId(day, role));
             },
-            unavailable: _unavailableNames(day, role, everyone),
-            counts: _countsOn(day, role),
             onTap: (duty) => pickPeople(context, ref, day, duty, via: RosterVia.plan, swapDays: swapDays),
             onLift: (cell, d) => _liftStart(month, cell, day, role, d),
             alone: false,
@@ -1793,10 +1794,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             cellBuilder: (context, at) => switch (byDuty && at.row > 0 && at.column > 0 ? days[at.column - 1] : null) {
               // A day a column with no meeting: one block from its first
               // duty's row to its last, its rows no taller for it.
-              final day? when day.noService => TableViewCell(
+              final day? when shownOf(day).noService => TableViewCell(
                 rowMergeStart: 1,
                 rowMergeSpan: down,
-                child: NoServiceBlock(reason: day.offReason ?? '', onTap: () => _openDay(day)),
+                child: NoServiceBlock(reason: shownOf(day).reason ?? '', onTap: () => _openDay(day)),
               ),
               _ => TableViewCell(child: cellAt(at)),
             },
@@ -1905,7 +1906,7 @@ List<Widget> _themeLines(
 
 /// Who a cell names: everyone up to two, past two the first two and how
 /// many more. A drag moves one person, so a cell shows two to hold.
-({List<String> shown, int more}) _twoNames(List<String> all) =>
+({List<T> shown, int more}) _twoNames<T>(List<T> all) =>
     all.length <= 2 ? (shown: all, more: 0) : (shown: all.take(2).toList(), more: all.length - 2);
 
 /// A duty's name over its column along a day's row.
@@ -1963,13 +1964,13 @@ class _DateCell extends StatelessWidget {
       scale.scale(dayStyle.fontSize!) * dayHeight + scale.scale(eventStyle.fontSize!) * eventStyle.height! * 2 + 1;
 
   const _DateCell({
-    required this.roster,
+    required this.shown,
     required this.today,
     required this.border,
     required this.onTap,
   });
 
-  final Roster roster;
+  final ShownRoster shown;
   final Day today;
   final BorderSide border;
   final VoidCallback onTap;
@@ -1978,9 +1979,9 @@ class _DateCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final day = roster.day;
-    final events = roster.events.tags;
-    final theme = roster.events.theme;
+    final day = shown.roster.day;
+    final events = shown.tags;
+    final theme = shown.theme;
     Text event(EventTag tag, {int lines = 1}) => Text(
       tag.name,
       maxLines: lines,
@@ -2005,7 +2006,7 @@ class _DateCell extends StatelessWidget {
                 '${day.day}',
                 maxLines: 1,
                 style: dayStyle.copyWith(
-                  color: roster.noService || day.isBefore(today)
+                  color: shown.noService || day.isBefore(today)
                       ? c.secondaryLabel
                       : day == today
                       ? c.accent
@@ -2040,19 +2041,8 @@ const _nameGap = 6.0;
 /// How many lines [text] is, at its breaks.
 int _lineCount(String text) => '\n'.allMatches(text).length + 1;
 
-/// Who of [day]'s [role] is on two duties or more at it ([dutiesAtOnce]):
-/// name → how many.
-Map<String, int> _countsOn(Roster day, String role) {
-  final duty = day.duties.where((d) => d.role == role).firstOrNull;
-  if (duty == null || duty.people.isEmpty) return const {};
-  final at = dutiesAtOnce(day);
-  if (at.isEmpty) return const {};
-  return {
-    for (final name in duty.people) name: ?at[duty.uids[name]],
-  };
-}
-
-/// How many duties someone has at the day's 聚會, two or more ([_countsOn]):
+/// How many duties someone has at the day's 聚會, two or more
+/// ([ShownName.atOnce]):
 /// a small grey circle right after their name, [_Count.gap] from it. Only
 /// on 安排服事, and nothing is held back for it.
 class _Count extends StatelessWidget {
@@ -2203,11 +2193,11 @@ class _DayHead extends StatelessWidget {
 
   /// How tall the heads of [days] are, [width] wide: the date's line and
   /// the most lines of 特別活動 under any of them.
-  static double heightFor(_Ruler ruler, Iterable<Roster> days, double width) {
+  static double heightFor(_Ruler ruler, Iterable<ShownRoster> days, double width) {
     final room = width - padding.horizontal;
     var events = 0.0;
     for (final day in days) {
-      final h = switch ((day.events.theme, day.events.tags)) {
+      final h = switch ((day.theme, day.tags)) {
         // A 每週主題 alone may take both lines; with tags, one, theirs the other.
         (final theme?, []) => ruler.size(theme, AppText.caption, maxWidth: room, maxLines: 2).height,
         (_?, _) => ruler.size('+', AppText.caption).height + ruler.size('+', eventStyle).height,
@@ -2224,9 +2214,9 @@ class _DayHead extends StatelessWidget {
     return (padding.vertical + date + events + 1).ceilToDouble();
   }
 
-  const _DayHead({required this.roster, required this.today, required this.border, required this.onTap});
+  const _DayHead({required this.shown, required this.today, required this.border, required this.onTap});
 
-  final Roster roster;
+  final ShownRoster shown;
   final Day today;
   final BorderSide border;
   final VoidCallback onTap;
@@ -2235,9 +2225,9 @@ class _DayHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final day = roster.day;
-    final events = roster.events.tags;
-    final theme = roster.events.theme;
+    final day = shown.roster.day;
+    final events = shown.tags;
+    final theme = shown.theme;
     Text event(EventTag tag, {int lines = 1}) => Text(
       tag.name,
       maxLines: lines,
@@ -2265,7 +2255,7 @@ class _DayHead extends StatelessWidget {
                     '${day.day}',
                     maxLines: 1,
                     style: dayStyle.copyWith(
-                      color: roster.noService || day.isBefore(today)
+                      color: shown.noService || day.isBefore(today)
                           ? c.secondaryLabel
                           : day == today
                           ? c.accent
@@ -2318,8 +2308,7 @@ class _DutyCell extends StatelessWidget {
     required this.onLift,
     required this.alone,
     required this.onSwap,
-    this.unavailable = const {},
-    this.counts = const {},
+    required this.shown,
     this.lines = 1,
     this.top = false,
     this.nameKey,
@@ -2328,9 +2317,11 @@ class _DutyCell extends StatelessWidget {
 
   final Roster roster;
 
-  /// Who is on it and on more duties at the day's 聚會, and how many
-  /// ([_countsOn]).
-  final Map<String, int> counts;
+  /// [role] on the day as it shows ([RosterSurface.arranging]): who is on
+  /// it, how many duties at the day's 聚會 those on two or more have, who
+  /// marked the day as one they cannot serve (#91, greyed). Null: the day
+  /// has no such duty.
+  final ShownDuty? shown;
 
   /// How many lines a name may take: two along a month's narrow columns.
   final int lines;
@@ -2338,7 +2329,7 @@ class _DutyCell extends StatelessWidget {
   /// Each name as a month's table measured it, broken at its spaces
   /// ([_Ruler.wrap]), on as many lines as that takes; null, cut short
   /// past [lines].
-  final String Function(String name)? shownAs;
+  final String Function(ShownName name)? shownAs;
 
   /// At the top of the cell, level with the date starting a day's row;
   /// else down its middle.
@@ -2347,9 +2338,6 @@ class _DutyCell extends StatelessWidget {
   /// Each of several names' key, to find the one held or dropped on.
   final GlobalKey Function(String name)? nameKey;
 
-  /// Who is on it but marked the day as one they cannot serve (#91): their
-  /// names are greyed.
-  final Set<String> unavailable;
   final String role;
   final Day today;
   final BorderSide border;
@@ -2382,8 +2370,9 @@ class _DutyCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final duty = roster.duties.where((d) => d.role == role).firstOrNull;
-    final people = duty?.people ?? const <String>[];
+    final duty = shown?.duty;
+    final people = shown?.people ?? const <ShownName>[];
+    final counted = people.any((p) => p.atOnce != null);
     // Read out whole, though only two show.
     final text = duty == null
         ? '—'
@@ -2392,9 +2381,9 @@ class _DutyCell extends StatelessWidget {
               : [
                   for (final n in people)
                     [
-                      n,
-                      if (unavailable.contains(n)) l10n.pickerUnavailable,
-                      if (counts[n] case final count?) l10n.planDutiesThatDay(count),
+                      n.name,
+                      if (n.unavailable) l10n.pickerUnavailable,
+                      if (n.atOnce case final count?) l10n.planDutiesThatDay(count),
                     ].join(', '),
                 ].join(l10n.listSeparator));
     return Semantics(
@@ -2420,7 +2409,7 @@ class _DutyCell extends StatelessWidget {
               child: Container(
                 // A [_Count] may take the end's padding ([_People.spare]).
                 padding: switch (_cellPadding(top: top, lines: lines)) {
-                  final p when counts.isEmpty => p,
+                  final p when !counted => p,
                   final p => EdgeInsetsDirectional.fromSTEB(p.left, p.top, p.right - _Count.spare, p.bottom),
                 },
                 alignment: switch (duty) {
@@ -2443,9 +2432,7 @@ class _DutyCell extends StatelessWidget {
               ? _EmptySlot(wide: alone)
               : _People(
                   people,
-                  unavailable: unavailable,
-                  counts: counts,
-                  spare: counts.isEmpty ? 0 : _Count.spare,
+                  spare: counted ? _Count.spare : 0,
                   lines: lines,
                   shownAs: shownAs,
                   keyOf: people.length > 1 ? nameKey : null,
@@ -2463,9 +2450,9 @@ class _ViewCell extends StatelessWidget {
   const _ViewCell({
     required this.roster,
     required this.role,
+    required this.shown,
     required this.today,
     required this.border,
-    required this.me,
     this.lines = 1,
     this.top = false,
     this.shownAs,
@@ -2473,15 +2460,18 @@ class _ViewCell extends StatelessWidget {
 
   final Roster roster;
   final String role;
+
+  /// [role] on the day as it shows ([RosterSurface.table], my own marked;
+  /// [RosterSurface.gone]); null, the day has no such duty.
+  final ShownDuty? shown;
   final Day today;
   final BorderSide border;
-  final String? me;
 
   /// As [_DutyCell.lines].
   final int lines;
 
   /// As [_DutyCell.shownAs].
-  final String Function(String name)? shownAs;
+  final String Function(ShownName name)? shownAs;
 
   /// As [_DutyCell.top].
   final bool top;
@@ -2490,30 +2480,29 @@ class _ViewCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final duty = roster.duties.where((d) => d.role == role).firstOrNull;
-    final people = duty?.people ?? const <String>[];
+    final duty = shown?.duty;
+    final people = shown?.people ?? const <ShownName>[];
     final gone = roster.day.isBefore(today);
-    final mine = {
-      for (final n in people)
-        if (!gone && me != null && duty!.uids[n] == me) n,
-    };
+    final mine = shown?.mine ?? false;
     return Semantics(
       label: '$role, ${dayLabel(l10n, roster.day, today)}',
-      value: duty == null ? '—' : (people.isEmpty ? l10n.nobodyYet : people.join(l10n.listSeparator)),
-      selected: mine.isNotEmpty,
+      value: duty == null
+          ? '—'
+          : (people.isEmpty ? l10n.nobodyYet : [for (final n in people) n.name].join(l10n.listSeparator)),
+      selected: mine,
       excludeSemantics: true,
       child: Container(
         padding: _cellPadding(top: top, lines: lines),
         alignment: top ? AlignmentDirectional.topStart : AlignmentDirectional.centerStart,
         decoration: BoxDecoration(
-          color: mine.isEmpty ? null : c.accentSoft,
+          color: mine ? c.accentSoft : null,
           border: Border(bottom: border),
         ),
         child: switch (duty) {
           null => Text('—', style: AppText.subheadline.copyWith(color: c.tertiaryLabel)),
           _ when people.isEmpty && gone => null,
           _ when people.isEmpty => Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
-          _ => _People(people, own: mine, lines: lines, grey: gone, shownAs: shownAs),
+          _ => _People(people, lines: lines, grey: gone, shownAs: shownAs),
         },
       ),
     );
@@ -2588,30 +2577,26 @@ class _Dashes extends CustomPainter {
 class _People extends StatelessWidget {
   const _People(
     this.people, {
-    this.unavailable = const {},
-    this.own = const {},
     this.lines = 1,
     this.keyOf,
     this.grey = false,
     this.shownAs,
-    this.counts = const {},
     this.spare = 0,
   });
 
-  final List<String> people;
+  /// Each with its marks ([ShownName]): mine in bold, in the accent (表格);
+  /// greyed, who marked the day as one they cannot serve (#91); on two
+  /// duties or more at the day's 聚會, a [_Count] after the name, kept when
+  /// it is cut short.
+  final List<ShownName> people;
 
-  /// Those of [people] on two duties or more at the day's 聚會, and how
-  /// many ([_countsOn]): a [_Count] after the name, kept when it is cut
-  /// short.
-  final Map<String, int> counts;
-
-  /// The cell's end padding given to [counts]' [_Count]s ([_Count.spare]):
-  /// the other names keep off it.
+  /// The cell's end padding given to the [_Count]s ([_Count.spare]): the
+  /// other names keep off it.
   final double spare;
 
   /// As [_DutyCell.shownAs]: with it, a little space between the names, to
   /// tell one from the next when either takes two lines.
-  final String Function(String name)? shownAs;
+  final String Function(ShownName name)? shownAs;
 
   /// All of them greyed: a day gone by.
   final bool grey;
@@ -2620,33 +2605,25 @@ class _People extends StatelessWidget {
   /// Each name's key, to find it on screen.
   final GlobalKey Function(String name)? keyOf;
 
-  /// Those of [people] who are the one looking (表格): in bold, in the
-  /// accent.
-  final Set<String> own;
-
-  /// Those of [people] greyed: they marked the day as one they cannot
-  /// serve (#91).
-  final Set<String> unavailable;
-
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final style = AppText.subheadline.copyWith(color: grey ? c.secondaryLabel : c.label);
     final wrap = shownAs;
-    Widget text(String name) {
-      final shown = wrap?.call(name) ?? name;
+    Widget text(ShownName name) {
+      final shown = wrap?.call(name) ?? name.name;
       // With a [_Count], as many lines as it was measured to, cut short
       // past them rather than broken inside a word.
-      final cut = wrap == null || counts.containsKey(name);
+      final cut = wrap == null || name.atOnce != null;
       return Text(
         shown,
-        key: keyOf?.call(name),
+        key: keyOf?.call(name.name),
         maxLines: wrap == null ? lines : (cut ? _lineCount(shown) : null),
         softWrap: wrap != null || lines > 1,
         overflow: cut ? TextOverflow.ellipsis : null,
         style: switch (name) {
-          _ when own.contains(name) => style.copyWith(color: c.accent, fontWeight: FontWeight.w700),
-          _ when unavailable.contains(name) => style.copyWith(color: c.secondaryLabel),
+          ShownName(mine: true) => style.copyWith(color: c.accent, fontWeight: FontWeight.w700),
+          ShownName(unavailable: true) => style.copyWith(color: c.secondaryLabel),
           _ => style,
         },
       );
@@ -2655,7 +2632,7 @@ class _People extends StatelessWidget {
     // Level with the name's first line.
     final scaler = MediaQuery.textScalerOf(context);
     final countTop = math.max(0.0, (scaler.scale(style.fontSize!) * style.height! - _Count.sizeAt(scaler)) / 2);
-    Widget line(String name) => switch (counts[name]) {
+    Widget line(ShownName name) => switch (name.atOnce) {
       final n? => Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2895,7 +2872,7 @@ class _LiftedCell extends StatelessWidget {
             height: lift.size.height,
             padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
             alignment: AlignmentDirectional.centerStart,
-            child: _People([lift.person]),
+            child: _People([ShownName(lift.person)]),
           ),
         ),
       ),
