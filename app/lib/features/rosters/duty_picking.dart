@@ -71,10 +71,17 @@ Future<void> pickPeople(
             today: ref.read(todayProvider),
           ),
   );
+  // Which day it is for, under the duty's name: from a cell of a month,
+  // nothing else in the sheet says.
+  final day = dayLabel(l10n, roster.day, ref.read(todayProvider));
   final result = await showAppSheet<PickerResult>(
     context,
     expand: true,
-    builder: (_) => PeoplePicker(list: list, onNotFilled: fill == null ? null : showUnavailable),
+    builder: (_) => PeoplePicker(
+      list: list,
+      day: day,
+      onNotFilled: fill == null ? null : showUnavailable,
+    ),
   );
   if (result != null && context.mounted) {
     if (result.removeFutureGuest case final name?) {

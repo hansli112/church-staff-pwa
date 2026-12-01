@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart'
     show
@@ -1647,10 +1648,19 @@ Future<bool> _askFromBelow(
 /// the middle, [actions] trailing, the last the one that keeps what was
 /// done (完成, 儲存). Every sheet with a form or a choice to confirm has one.
 class SheetBar extends StatelessWidget {
-  const SheetBar({super.key, required this.title, this.cancel = true, this.leading, required this.actions})
-    : assert(leading == null || cancel, 'leading takes 取消\'s place: leave cancel as it is');
+  const SheetBar({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.cancel = true,
+    this.leading,
+    required this.actions,
+  }) : assert(leading == null || cancel, 'leading takes 取消\'s place: leave cancel as it is');
 
   final String title;
+
+  /// Under [title], smaller and grey: what it is of (選人: the day).
+  final String? subtitle;
   final bool cancel;
 
   /// In place of 取消, on the leading side.
@@ -1661,16 +1671,39 @@ class SheetBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
-      // As tall as its buttons.
+      // As tall as its buttons; with [subtitle], as its two lines need at
+      // large text.
       child: SizedBox(
-        height: 50,
+        height: switch (subtitle) {
+          null => 50,
+          _ => math.max(
+            50,
+            MediaQuery.textScalerOf(context).scale(17) * 1.3 +
+                MediaQuery.textScalerOf(context).scale(13) * 1.3 +
+                Space.xs,
+          ),
+        },
         child: NavigationToolbar(
           leading:
               leading ??
               (cancel
                   ? SecondaryButton(label: L10n.of(context).cancel, onPressed: () => Navigator.pop(context))
                   : null),
-          middle: Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+          middle: switch (subtitle) {
+            null => Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+            final sub => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  sub,
+                  style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          },
           trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
           middleSpacing: Space.s,
         ),

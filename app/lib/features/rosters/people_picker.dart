@@ -54,10 +54,14 @@ class PickerResult extends DutyPick {
 /// closing it any other way after a change, asks to discard it
 /// ([UnsavedChanges]).
 class PeoplePicker extends StatefulWidget {
-  const PeoplePicker({super.key, required this.list, this.onNotFilled});
+  const PeoplePicker({super.key, required this.list, this.day, this.onNotFilled});
 
   /// Who is listed and what picking there changes: one per opening.
   final PickList list;
+
+  /// The day it is for, under the duty's name: opened from a table, or a
+  /// cell of a month, nothing else says which.
+  final String? day;
 
   /// Opens 不能服事的日子 over the picker, from the last line naming those
   /// on the list who have not filled theirs in ([PickList.notFilled]);
@@ -107,6 +111,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
           // Nothing is saved until 完成.
           SheetBar(
             title: _list.role,
+            subtitle: widget.day,
             actions: [
               _list.offersSelect
                   ? SecondaryButton(

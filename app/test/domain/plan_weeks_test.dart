@@ -40,6 +40,22 @@ void main() {
       },
     );
 
+    test('空格 by day: how many under each date, none for a day with none', () {
+      const mei = ['李美玉'];
+      final days = [
+        day(12, 6, const [Duty(role: '司琴'), Duty(role: '招待')]),
+        day(12, 13, const [Duty(role: '司琴', people: mei), Duty(role: '招待'), Duty(role: '司會')]),
+        day(12, 20, const [Duty(role: '司琴', undecided: true), Duty(role: '招待', people: mei)]),
+        day(12, 27, const [Duty(role: '司琴')]),
+      ];
+      final byDay = emptyCellsByDay(days, ['司會', '司琴', '招待'], const Arranges.all(), today: Day(2026, 12, 10));
+      expect(byDay, {Day(2026, 12, 13): 2, Day(2026, 12, 27): 1}, reason: '12/6 gone by; 12/20 待定 and filled');
+      expect(
+        emptyCellsByDay(days, ['司會', '司琴', '招待'], const Arranges.only({'司琴'}), today: Day(2026, 12, 10)),
+        {Day(2026, 12, 27): 1},
+      );
+    });
+
     test('a month is 已排好 when every duty I arrange on each of its days has someone', () {
       const mei = ['李美玉'];
       final full = [
