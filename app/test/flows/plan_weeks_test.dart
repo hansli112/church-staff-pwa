@@ -51,19 +51,6 @@ const sixDuties = ['司會', '司琴', '招待', '音控', '投影', '燈光'];
 MemoryBackend withDuties(List<String> duties, {List<int> weekdays = const [DateTime.sunday]}) =>
     seededChurch()..setServices('grace', [sundayService.copyWith(duties: duties, weekdays: weekdays), youthService]);
 
-/// [b] with 王牧師 on 10/4's 司琴 for 李美玉, who is then on one duty
-/// there: no count after her name to widen the columns.
-MemoryBackend oneEach(MemoryBackend b) {
-  final id = Roster.idFor('sunday', Day(2026, 10, 4));
-  final day = b.rosters['grace']![id]!;
-  b.rosters['grace']![id] = day.copyWith(
-    duties: [
-      for (final d in day.duties) d.role == '司琴' ? const Duty(role: '司琴', people: ['王牧師'], uids: {'王牧師': 'pastor'}) : d,
-    ],
-  );
-  return b;
-}
-
 /// The cell of [role] on October [date].
 Finder cell(String role, int date) => find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == '$role, 10月$date日 週日',
@@ -1018,7 +1005,7 @@ void main() {
   testWidgets('five Sundays fit a phone, three-character names whole; a longer one on two lines, not cut', (
     tester,
   ) async {
-    final b = oneEach(withDuties(sixDuties));
+    final b = withDuties(sixDuties);
     final id = Roster.idFor('sunday', Day(2026, 11, 8));
     b.rosters['grace']![id] = Roster(
       type: 'sunday',
@@ -1049,7 +1036,7 @@ void main() {
   });
 
   testWidgets('five duties fit across a phone a day a row', (tester) async {
-    await pumpApp(tester, oneEach(withDuties(['司會', '司琴', '招待', '音控', '投影'])));
+    await pumpApp(tester, withDuties(['司會', '司琴', '招待', '音控', '投影']));
     // As five Sundays: 440 here is a phone's 390.
     tester.view.physicalSize = const Size(440 * 3, 844 * 3);
     await settle(tester);
@@ -1104,7 +1091,7 @@ void main() {
   });
 
   testWidgets('a column is as wide as its names: a long one widens them all', (tester) async {
-    final b = oneEach(withDuties(sixDuties));
+    final b = withDuties(sixDuties);
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     final narrow = tester.getRect(cell('司會', 11)).width;
@@ -1438,6 +1425,27 @@ void main() {
         expect(find.byType(PeoplePicker), findsOneWidget);
       });
     }
+
+    testWidgets('four Sundays still fit 390 wide: the circle widens no column', (tester) async {
+      // Six duties: a duty a row, October's four Sundays across.
+      await pumpApp(tester, withDuties(sixDuties));
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+      final row = find.byWidgetPredicate(
+        (w) => w is Semantics && (w.properties.label?.startsWith('司琴, 10月') ?? false),
+      );
+      expect(row, findsNWidgets(4));
+      for (var i = 0; i < 4; i++) {
+        expect(tester.getRect(row.at(i)).right, lessThanOrEqualTo(390.5), reason: 'no day cut at the edge');
+      }
+      for (final role in ['司琴', '招待']) {
+        expect(shownOn(role, 4, '李美玉'), findsOneWidget, reason: role);
+        expect(countIn(role, 4, '2'), findsOneWidget, reason: role);
+        final circle = tester.getRect(countIn(role, 4, '2'));
+        expect(circle.right, lessThanOrEqualTo(tester.getRect(cell(role, 4)).right), reason: role);
+      }
+    });
 
     testWidgets('on one duty here and one at another 聚會 that day: no circle', (tester) async {
       final b = seededChurch();

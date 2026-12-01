@@ -1016,18 +1016,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     for (final head in heads) {
       widest = math.max(widest, measure(head, dutyStyle, 2));
     }
-    // A name on more duties that day with its [_Count] after it, where
-    // there is one: a day to arrange.
-    final count = _Count.widthAt(scaler);
-    final today = ref.read(todayProvider);
+    // The names alone: a [_Count] after one makes do in its own cell
+    // ([_DutyCell.counts]), widening no column.
     final names = <double>[
       for (final day in days)
         for (final d in day.duties)
           if (duties.contains(d.role))
-            if (widget.readOnly || day.day.isBefore(today) ? const <String, int>{} : _countsOn(day, d.role)
-                case final counts)
-              for (final name in _twoNames(d.people).shown)
-                measure(name, nameStyle, lines) + (counts.containsKey(name) ? count : 0),
+            for (final name in _twoNames(d.people).shown) measure(name, nameStyle, lines),
     ]..sort();
     // As wide as most of them: the longest tenth are cut short rather than
     // every column widened for them.
@@ -1454,17 +1449,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         bool bold(Roster day, Duty duty, String name) =>
             widget.readOnly && me != null && !day.day.isBefore(today) && duty.uids[name] == me;
         // On more duties that day, a day to arrange: a [_Count] after the
-        // name, which has that much less room.
-        final countWidth = _Count.widthAt(MediaQuery.textScalerOf(context));
+        // name, in the cell's end padding as far as it goes; the name has
+        // the rest, cut short past it ([_People.spare]).
+        final countRoom = nameWidth + _Count.spare - _Count.widthAt(MediaQuery.textScalerOf(context));
         bool counted(Roster day, String role, String name) =>
             !widget.readOnly && !day.day.isBefore(today) && _countsOn(day, role).containsKey(name);
         TextStyle look(bool bold) =>
             bold ? AppText.subheadline.copyWith(fontWeight: FontWeight.w700) : AppText.subheadline;
-        String shownName(String name, bool bold, bool counted) => wrapped[(name, bold, counted)] ??= ruler.wrap(
-          name,
-          look(bold),
-          nameWidth - (counted ? countWidth : 0),
-        );
+        String shownName(String name, bool bold, bool counted) =>
+            wrapped[(name, bold, counted)] ??= ruler.wrap(name, look(bold), counted ? countRoom : nameWidth);
         final dutyNames = {
           for (final role in duties)
             role: byDuty
@@ -1485,7 +1478,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           for (final name in shown) {
             final b = bold(day, duty, name);
             final k = counted(day, role, name);
-            h += ruler.size(shownName(name, b, k), look(b), maxWidth: nameWidth - (k ? countWidth : 0)).height;
+            final shownAs = shownName(name, b, k);
+            h += k
+                ? ruler.size(shownAs, look(b), maxWidth: countRoom, maxLines: _lineCount(shownAs)).height
+                : ruler.size(shownAs, look(b), maxWidth: nameWidth).height;
           }
           if (more > 0) h += ruler.size('+$more', AppText.subheadline).height;
           return h;
@@ -1905,6 +1901,9 @@ class _DateCell extends StatelessWidget {
 /// Between two people in a month's cell.
 const _nameGap = 6.0;
 
+/// How many lines [text] is, at its breaks.
+int _lineCount(String text) => '\n'.allMatches(text).length + 1;
+
 /// Who of [day]'s [role] is on two duties or more at it ([dutiesAtOnce]):
 /// name → how many.
 Map<String, int> _countsOn(Roster day, String role) {
@@ -1926,6 +1925,10 @@ class _Count extends StatelessWidget {
   final int count;
 
   static const gap = 3.0;
+
+  /// How much of the cell's end padding it may take: a name with it fits
+  /// a column as wide as the names alone ([_columnWidth]) more often.
+  static const spare = Space.s;
 
   /// As wide and tall as it is at [scaler], one digit in it.
   static double sizeAt(TextScaler scaler) => math.max(16, scaler.scale(11) * 16 / 11);
@@ -2279,7 +2282,11 @@ class _DutyCell extends StatelessWidget {
               // A duty taken off the day: tapped, it is put back.
               onTap: () => onTap(duty ?? Duty(role: role)),
               child: Container(
-                padding: _cellPadding(top: top, lines: lines),
+                // A [_Count] may take the end's padding ([_People.spare]).
+                padding: switch (_cellPadding(top: top, lines: lines)) {
+                  final p when counts.isEmpty => p,
+                  final p => EdgeInsetsDirectional.fromSTEB(p.left, p.top, p.right - _Count.spare, p.bottom),
+                },
                 alignment: switch (duty) {
                   null when top => Alignment.topCenter,
                   null => Alignment.center,
@@ -2302,6 +2309,7 @@ class _DutyCell extends StatelessWidget {
                   people,
                   unavailable: unavailable,
                   counts: counts,
+                  spare: counts.isEmpty ? 0 : _Count.spare,
                   lines: lines,
                   shownAs: shownAs,
                   keyOf: people.length > 1 ? nameKey : null,
@@ -2451,6 +2459,7 @@ class _People extends StatelessWidget {
     this.grey = false,
     this.shownAs,
     this.counts = const {},
+    this.spare = 0,
   });
 
   final List<String> people;
@@ -2459,6 +2468,10 @@ class _People extends StatelessWidget {
   /// many ([_countsOn]): a [_Count] after the name, kept when it is cut
   /// short.
   final Map<String, int> counts;
+
+  /// The cell's end padding given to [counts]' [_Count]s ([_Count.spare]):
+  /// the other names keep off it.
+  final double spare;
 
   /// As [_DutyCell.shownAs]: with it, a little space between the names, to
   /// tell one from the next when either takes two lines.
@@ -2484,18 +2497,25 @@ class _People extends StatelessWidget {
     final c = AppColors.of(context);
     final style = AppText.subheadline.copyWith(color: grey ? c.secondaryLabel : c.label);
     final wrap = shownAs;
-    Widget text(String name) => Text(
-      wrap?.call(name) ?? name,
-      key: keyOf?.call(name),
-      maxLines: wrap == null ? lines : null,
-      softWrap: wrap != null || lines > 1,
-      overflow: wrap == null ? TextOverflow.ellipsis : null,
-      style: switch (name) {
-        _ when own.contains(name) => style.copyWith(color: c.accent, fontWeight: FontWeight.w700),
-        _ when unavailable.contains(name) => style.copyWith(color: c.secondaryLabel),
-        _ => style,
-      },
-    );
+    Widget text(String name) {
+      final shown = wrap?.call(name) ?? name;
+      // With a [_Count], as many lines as it was measured to, cut short
+      // past them rather than broken inside a word.
+      final cut = wrap == null || counts.containsKey(name);
+      return Text(
+        shown,
+        key: keyOf?.call(name),
+        maxLines: wrap == null ? lines : (cut ? _lineCount(shown) : null),
+        softWrap: wrap != null || lines > 1,
+        overflow: cut ? TextOverflow.ellipsis : null,
+        style: switch (name) {
+          _ when own.contains(name) => style.copyWith(color: c.accent, fontWeight: FontWeight.w700),
+          _ when unavailable.contains(name) => style.copyWith(color: c.secondaryLabel),
+          _ => style,
+        },
+      );
+    }
+
     // Level with the name's first line.
     final scaler = MediaQuery.textScalerOf(context);
     final countTop = math.max(0.0, (scaler.scale(style.fontSize!) * style.height! - _Count.sizeAt(scaler)) / 2);
@@ -2511,6 +2531,11 @@ class _People extends StatelessWidget {
             child: _Count(n),
           ),
         ],
+      ),
+      // Kept off the end padding a [_Count] beside it may take.
+      null when spare > 0 => Padding(
+        padding: EdgeInsetsDirectional.only(end: spare),
+        child: text(name),
       ),
       null => text(name),
     };
