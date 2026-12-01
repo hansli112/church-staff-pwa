@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
 import { backfillSentThrough } from '../scripts/backfill-sent-through.js';
+import { mergePending } from '../src/claim.js';
+import { onPendingMemberDeleted } from '../src/pendingMembers.js';
 import { onMemberDeleted } from '../src/triggers.js';
 import { askUnavailable, remindUnavailable, saveUnavailableDays, sendUnavailableDays } from '../src/unavailable.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
@@ -243,6 +245,74 @@ describe('saveUnavailableDays', () => {
     await rejectsWith(save(Array(101).fill(day)), 'unknown');
     await save([{ ...day, note: '一'.repeat(30) }]);
     await rejectsWith(save([day], 'stranger'), 'permissionDenied');
+  });
+});
+
+describe('替人填 (saveUnavailableDays with uid)', () => {
+  const day = (d: string, note = '') => ({ from: d, to: d, note });
+  const spansOf = async (uid: string) => (await db.doc(`churches/C1/unavailable/${uid}`).get()).get('spans');
+
+  /** 恩典堂 with 行政 辦公室 and 張豪子 (p1), who has no account. */
+  async function withOffice() {
+    await church();
+    await db.doc('churches/C1/members/office').set({ uid: 'office', name: '辦公室', role: 'staff', groups: ['roster-editors', 'calendar-editors'] });
+    await db.doc('churches/C1/pendingMembers/p1').set({ name: '張豪子', zones: [{ serviceType: 'sunday', duties: ['司琴'] }] });
+  }
+
+  test("行政 keeps a member's, as written by them; the member's next change over a stale view is refused, then theirs", async () => {
+    await withOffice();
+    const mine = await saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [day('2026-12-06', '出差')], since: null });
+    const theirs = await saveUnavailableDays(deps, caller('office'), {
+      churchId: 'C1', uid: 'mei', spans: [day('2026-12-06', '出差'), day('2026-12-13')], since: mine.updatedAt,
+    });
+    assert.ok(theirs.updatedAt > mine.updatedAt);
+    assert.deepEqual(await spansOf('mei'), [day('2026-12-06', '出差'), { ...day('2026-12-13'), by: 'office', byName: '辦公室' }]);
+    // 美玉 still had the page open from before.
+    await rejectsWith(saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [day('2026-12-20')], since: mine.updatedAt }), 'conflict');
+    await saveUnavailableDays(deps, caller('mei'), {
+      churchId: 'C1', spans: [day('2026-12-06', '出差'), day('2026-12-13', '回南部')], since: theirs.updatedAt,
+    });
+    assert.deepEqual(await spansOf('mei'), [day('2026-12-06', '出差'), day('2026-12-13', '回南部')], 'changed by her: hers');
+    assert.equal((await db.doc('churches/C1/unavailable/mei').get()).get('sentThrough'), undefined, 'kept for her is not sent');
+  });
+
+  test('an older app sends no since: kept over whatever is there', async () => {
+    await withOffice();
+    await saveUnavailableDays(deps, caller('office'), { churchId: 'C1', uid: 'mei', spans: [day('2026-12-13')], since: null });
+    await saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [day('2026-12-20')] });
+    assert.deepEqual(await spansOf('mei'), [day('2026-12-20')]);
+  });
+
+  test("a service's 負責人 keeps one's without an account, not a member's", async () => {
+    await withOffice();
+    await saveUnavailableDays(deps, caller('lead'), { churchId: 'C1', uid: 'p1', spans: [day('2027-01-31')], since: null });
+    assert.deepEqual(await spansOf('p1'), [{ ...day('2027-01-31'), by: 'lead', byName: 'lead' }]);
+    await rejectsWith(saveUnavailableDays(deps, caller('lead'), { churchId: 'C1', uid: 'mei', spans: [day('2027-01-31')], since: null }), 'permissionDenied');
+    await rejectsWith(saveUnavailableDays(deps, caller('hao'), { churchId: 'C1', uid: 'p1', spans: [], since: null }), 'permissionDenied');
+    await rejectsWith(saveUnavailableDays(deps, caller('office'), { churchId: 'C1', uid: 'nobody', spans: [], since: null }), 'notFound');
+    await rejectsWith(saveUnavailableDays(deps, caller('office'), { churchId: 'C1', uid: 'p1', spans: [], since: '1' }), 'unknown');
+  });
+
+  test('merged into a member, their days become hers, joined with her own; deleted, they go', async () => {
+    await withOffice();
+    await db.doc('churches/C1/members/admin').set({ uid: 'admin', name: '管理員', role: 'admin' });
+    await db.doc('churches/C1/unavailable/mei').set({ spans: [day('2027-01-30', '出國')], sentThrough: '2027-01' });
+    await db.doc('churches/C1/unavailable/p1').set({ spans: [{ ...day('2027-01-31'), by: 'lead' }, { ...day('2027-02-14'), by: 'lead' }] });
+    await mergePending(deps, caller('admin'), { churchId: 'C1', pendingId: 'p1', uid: 'mei' });
+    const mei = await db.doc('churches/C1/unavailable/mei').get();
+    assert.deepEqual(mei.get('spans'), [
+      { from: '2027-01-30', to: '2027-01-31', note: '出國' },
+      { ...day('2027-02-14'), by: 'lead' },
+    ]);
+    assert.equal(mei.get('sentThrough'), '2027-01', 'what she sent stays');
+    assert.equal((await db.doc('churches/C1/unavailable/p1').get()).exists, false);
+
+    await db.doc('churches/C1/pendingMembers/p2').set({ name: '蔡志翰' });
+    await db.doc('churches/C1/unavailable/p2').set({ spans: [day('2027-01-31')] });
+    const p2 = await db.doc('churches/C1/pendingMembers/p2').get();
+    await p2.ref.delete();
+    await onPendingMemberDeleted(deps, 'C1', p2);
+    assert.equal((await db.doc('churches/C1/unavailable/p2').get()).exists, false);
   });
 });
 

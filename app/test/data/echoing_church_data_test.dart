@@ -492,7 +492,10 @@ void main() {
   });
 
   test('a calendar event or my 不能服事的日子 count as saving while on their way', () async {
-    final saving = data.saveUnavailable(UnavailableDays([UnavailableSpan(Day(2026, 10, 11), Day(2026, 10, 11))]));
+    final saving = data.saveUnavailable(
+      UnavailableDays([UnavailableSpan(Day(2026, 10, 11), Day(2026, 10, 11))]),
+      since: null,
+    );
     await pumpEventQueue();
     expect(data.saving, isTrue);
     await saving;

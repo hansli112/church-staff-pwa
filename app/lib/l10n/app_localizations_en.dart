@@ -3914,6 +3914,22 @@ class L10nEn extends L10n {
   }
 
   @override
+  String unavailableOverviewNoAccount(int count) {
+    return 'No account · $count';
+  }
+
+  @override
+  String unavailableBy(String name) {
+    return 'Marked by $name';
+  }
+
+  @override
+  String get unavailableChanged => 'Someone just changed these. Showing the latest.';
+
+  @override
+  String get unavailableHintFor => 'Tap a day to mark it, or drag across several.';
+
+  @override
   String unavailableOverviewFree(int count) {
     return 'Free every day · $count';
   }

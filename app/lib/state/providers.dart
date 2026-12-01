@@ -412,10 +412,14 @@ final unavailableSentThroughProvider = StreamProvider.autoDispose<Map<String, Da
 /// how far each sent theirs ([through], by uid); who can be picked
 /// ([pickable], pickableFor), for 不能服事的日子.
 class FillAsk {
-  const FillAsk({this.asked = const [], this.pickable = const [], this.through = const {}});
+  const FillAsk({this.asked = const [], this.pickable = const [], this.noAccount = const [], this.through = const {}});
 
   final List<Member> asked;
   final List<Member> pickable;
+
+  /// Those of [pickable]'s kind without an account (沒有帳號的同工), as
+  /// members: theirs are kept by whoever arranges.
+  final List<Member> noAccount;
   final Map<String, Day> through;
 
   /// 誰填了 for the months [from] to [to].
@@ -430,9 +434,12 @@ final fillAskProvider = Provider.autoDispose.family<FillAsk, String>((ref, servi
   if (me == null) return FillAsk(through: through);
   final members = ref.watch(membersProvider).value ?? const <Member>[];
   final arranges = ref.watch(arrangesProvider(serviceType));
+  final pending = ref.watch(pendingMembersProvider).value ?? const <PendingMember>[];
+  final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
   return FillAsk(
     asked: askedToFill(members, serviceType, arranges, me.uid),
     pickable: pickableFor(members, serviceType, arranges),
+    noAccount: pickableFor([for (final p in pending) p.asMember(smallGroups)], serviceType, arranges),
     through: through,
   );
 });

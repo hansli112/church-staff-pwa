@@ -21,21 +21,52 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     return {...?_b.unavailable[churchId]};
   }, equals: mapEquals);
 
-  /// As functions/src/unavailable.ts keeps them.
-  Future<void> saveUnavailable(UnavailableDays days) async {
+  /// As functions/src/unavailable.ts keeps them (unavailableSave): the
+  /// caller's own, or [uid]'s for one who may; over what was kept at
+  /// [since] only; a stretch as it was stays whoever wrote it, any other is
+  /// the caller's.
+  Future<DateTime> saveUnavailable(UnavailableDays days, {String? uid, required DateTime? since}) async {
+    late DateTime at;
     await _b.write(() {
       final me = _b.requireMember(churchId);
       if (days.spans.length > Limits.unavailableSpans ||
           days.spans.any((s) => s.to.isBefore(s.from) || !withinTextLimit(s.note, TextLimits.unavailableNote))) {
         throw const CloudException(CloudErrorCode.unknown);
       }
+      final owner = uid ?? me.uid;
+      final self = owner == me.uid;
+      final pending = !self && _b.members[churchId]?[owner] == null;
+      if (pending && _b.pendingMembers[churchId]?[owner] == null) throw const CloudException(CloudErrorCode.notFound);
+      if (!self && !me.writesUnavailableFor(pending: pending)) {
+        throw const CloudException(CloudErrorCode.permissionDenied);
+      }
+      final theirs = _b.unavailable[churchId] ??= {};
+      final before = theirs[owner];
+      if (since?.millisecondsSinceEpoch != before?.updatedAt?.millisecondsSinceEpoch) {
+        throw const CloudException(CloudErrorCode.conflict);
+      }
+      final now = _b.clock();
+      final was = before?.updatedAt;
+      at = was != null && !now.isAfter(was) ? was.add(const Duration(milliseconds: 1)) : now;
+      // The stretch kept before that [s] is, as it was.
+      UnavailableSpan? same(UnavailableSpan s) =>
+          before?.spans.where((w) => w.from == s.from && w.to == s.to && w.note == s.note.trim()).firstOrNull;
       // As keptSpans: each note trimmed, in order of their first day.
-      (_b.unavailable[churchId] ??= {})[me.uid] = UnavailableDays(
+      theirs[owner] = UnavailableDays(
         [
-          for (final s in days.spans) UnavailableSpan(s.from, s.to, note: s.note.trim()),
+          for (final s in days.spans)
+            UnavailableSpan(
+              s.from,
+              s.to,
+              note: s.note.trim(),
+              by: same(s) == null ? (self ? null : me.uid) : same(s)!.by,
+              byName: same(s) == null ? (self ? '' : me.name) : same(s)!.byName,
+            ),
         ]..sort((a, b) => a.from.compareTo(b.from)),
+        at,
       );
     });
+    return at;
   }
 
   Future<void> sendUnavailable() => _b.write(() {

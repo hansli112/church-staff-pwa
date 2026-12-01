@@ -6,13 +6,21 @@ library;
 import 'day.dart';
 import 'models.dart';
 
-/// [from] to [to], both in, with what the member wrote about it.
+/// [from] to [to], both in, with what the member wrote about it; [by]
+/// who marked it when someone else did (admins and 行政 for anyone, those
+/// who arrange for one without an account), null when they did themself,
+/// and [byName] their name then, for the owner's page.
+/// Who wrote it is not what it is: two stretches are the same days with the
+/// same note, whoever wrote them, and a change leaves who wrote it to the
+/// backend (testdata/callables.json, saveUnavailable).
 class UnavailableSpan {
-  const UnavailableSpan(this.from, this.to, {this.note = ''});
+  const UnavailableSpan(this.from, this.to, {this.note = '', this.by, this.byName = ''});
 
   final Day from;
   final Day to;
   final String note;
+  final String? by;
+  final String byName;
 
   bool covers(Day day) => !day.isBefore(from) && !to.isBefore(day);
 
@@ -24,14 +32,18 @@ class UnavailableSpan {
   int get hashCode => Object.hash(from, to, note);
 
   @override
-  String toString() => '$from–$to${note.isEmpty ? '' : ' $note'}';
+  String toString() => '$from–$to${note.isEmpty ? '' : ' $note'}${by == null ? '' : ' ($by)'}';
 }
 
-/// A member's 不能服事的日子: stretches in order, none touching another.
+/// A member's 不能服事的日子: stretches in order, none touching another;
+/// [updatedAt] when the backend last kept them (null: never, or not yet
+/// known), which a change says it was made over. Not part of what they
+/// are.
 class UnavailableDays {
-  const UnavailableDays([this.spans = const []]);
+  const UnavailableDays([this.spans = const [], this.updatedAt]);
 
   final List<UnavailableSpan> spans;
+  final DateTime? updatedAt;
 
   bool get isEmpty => spans.isEmpty;
 
@@ -80,8 +92,8 @@ class UnavailableDays {
         if (s.to.isBefore(a) || b.isBefore(s.from))
           s
         else ...[
-          if (s.from.isBefore(a)) UnavailableSpan(s.from, a.addDays(-1), note: s.note),
-          if (s.to.isAfter(b)) UnavailableSpan(b.addDays(1), s.to, note: s.note),
+          if (s.from.isBefore(a)) UnavailableSpan(s.from, a.addDays(-1), note: s.note, by: s.by, byName: s.byName),
+          if (s.to.isAfter(b)) UnavailableSpan(b.addDays(1), s.to, note: s.note, by: s.by, byName: s.byName),
         ],
     ]);
   }
@@ -94,14 +106,40 @@ class UnavailableDays {
 
   /// [span] with [note] in place of its own.
   UnavailableDays noted(UnavailableSpan span, String note) => UnavailableDays([
-    for (final s in spans) s == span ? UnavailableSpan(s.from, s.to, note: note.trim()) : s,
+    for (final s in spans) s == span ? UnavailableSpan(s.from, s.to, note: note.trim(), by: s.by, byName: s.byName) : s,
   ]);
 
   /// What still matters on [today]: stretches over before it are gone.
   UnavailableDays since(Day today) => UnavailableDays([
     for (final s in spans)
       if (!s.to.isBefore(today)) s,
-  ]);
+  ], updatedAt);
+
+  /// These and [other]'s as one person's, as the backend joins those of
+  /// one without an account into the member who claims them
+  /// (functions/src/unavailable.ts joinedSpans): in order, those that
+  /// overlap or touch made one, with the first note that says something,
+  /// by whoever wrote it when both were someone else's, else their own; at
+  /// most [limit], the earliest.
+  UnavailableDays joined(UnavailableDays other, {required int limit}) {
+    final all = [...spans, ...other.spans]..sort((a, b) => a.from.compareTo(b.from));
+    final out = <UnavailableSpan>[];
+    for (final s in all) {
+      final last = out.lastOrNull;
+      if (last != null && !last.to.addDays(1).isBefore(s.from)) {
+        out.last = UnavailableSpan(
+          last.from,
+          s.to.isAfter(last.to) ? s.to : last.to,
+          note: last.note.isNotEmpty ? last.note : s.note,
+          by: last.by != null && s.by != null ? last.by : null,
+          byName: last.by != null && s.by != null ? last.byName : '',
+        );
+      } else {
+        out.add(s);
+      }
+    }
+    return UnavailableDays(out.take(limit).toList(), updatedAt);
+  }
 
   static List<UnavailableSpan> _sorted(List<UnavailableSpan> spans) => spans..sort((a, b) => a.from.compareTo(b.from));
 
@@ -163,12 +201,15 @@ List<({Day from, Day to, String note, bool clash})> unavailableInMonths(
 /// has days they cannot serve from [today] on, with every stretch of them
 /// however far ahead, cut to start [today], [clash] as
 /// [unavailableInMonths] has it with [days]; of the rest, who has not sent
-/// theirs through this month ([through], by uid), and who has, free. Each
-/// in [people]'s order.
+/// theirs through this month ([through], by uid), and who has, free. Those
+/// of [noAccount] (沒有帳號的同工 [pickableFor] too) on their own, each
+/// with their days the same way, if any: nobody asks them, so none has
+/// sent. Each in its list's order.
 ({
   List<({Member member, List<({Day from, Day to, String note, bool clash})> off})> off,
   List<Member> unsent,
   List<Member> free,
+  List<({Member member, List<({Day from, Day to, String note, bool clash})> off})> noAccount,
 })
 unavailableOverview(
   Iterable<Member> people,
@@ -176,16 +217,18 @@ unavailableOverview(
   Map<String, Day> through,
   Iterable<Roster> days, {
   required Day today,
+  Iterable<Member> noAccount = const [],
 }) {
+  List<({Day from, Day to, String note, bool clash})> offOf(Member m) => unavailableInMonths(
+    everyone[m.uid] ?? const UnavailableDays(),
+    days,
+    from: today,
+    to: Day(9999, 12, 31),
+  );
   final off = <({Member member, List<({Day from, Day to, String note, bool clash})> off})>[];
   final (unsent, free) = (<Member>[], <Member>[]);
   for (final m in people) {
-    final mine = unavailableInMonths(
-      everyone[m.uid] ?? const UnavailableDays(),
-      days,
-      from: today,
-      to: Day(9999, 12, 31),
-    );
+    final mine = offOf(m);
     if (mine.isNotEmpty) {
       off.add((member: m, off: mine));
     } else if (through[m.uid] case final sent? when !sent.isBefore(today.firstOfMonth)) {
@@ -194,7 +237,7 @@ unavailableOverview(
       unsent.add(m);
     }
   }
-  return (off: off, unsent: unsent, free: free);
+  return (off: off, unsent: unsent, free: free, noAccount: [for (final m in noAccount) (member: m, off: offOf(m))]);
 }
 
 /// Sent through [through] (送出 or 都可以服事, the first of the last month

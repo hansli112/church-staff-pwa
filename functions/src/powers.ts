@@ -116,6 +116,22 @@ export function powersOf(m: MemberFields) {
     /** Whether they make any events: admins, 行政, and whoever leads a group, its own (Member.makesEvents). */
     makesEvents: writesAnyEvent || services.length > 0 || ministries.length > 0 || smallGroups.length > 0,
 
+    /**
+     * Whether they arrange any roster, and so see everyone's 不能服事的日子
+     * (#91, unavailableReading): admins, 行政, and the 負責人 of a service
+     * (its 牧者 too), a 事工 or a duty.
+     */
+    arrangesRosters: inGroup('roster-editors') || services.length > 0 || ministries.length > 0 || duties.length > 0,
+
+    /**
+     * Whether they keep the 不能服事的日子 of [target] (unavailableWriting):
+     * their own (`self`); admins and 行政 anyone's (`member`); whoever else
+     * arranges a roster only those without an account (`pending`), who
+     * have nobody to keep theirs.
+     */
+    writesUnavailable: (target: 'self' | 'member' | 'pending') =>
+      target === 'self' || inGroup('roster-editors') || (target === 'pending' && (services.length > 0 || ministries.length > 0 || duties.length > 0)),
+
     /** Whether they edit the rosters of service [type]: admins, 行政, and its 負責人 and 牧者. */
     editsRosters: (type: string) => inGroup('roster-editors') || services.includes(type),
 

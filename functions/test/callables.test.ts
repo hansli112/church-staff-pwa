@@ -12,7 +12,7 @@ import { joinerName, keptZoneTypes, newStaff } from '../src/invites.js';
 import { joinAnswer } from '../src/joinRequests.js';
 import { renameWrite } from '../src/renames.js';
 import { askerName, answerOf, coverFields, noneOpen, swapFields, takenBy } from '../src/swaps.js';
-import { askWrites, keptSpans, sendWrite } from '../src/unavailable.js';
+import { askWrites, sendWrite, unavailableSave } from '../src/unavailable.js';
 import { dutyWrite, groupMemberWrite, namedStaff } from '../src/groupMembers.js';
 import { emailKey } from '../src/pendingMembers.js';
 import { powersOf } from '../src/powers.js';
@@ -218,7 +218,13 @@ describe('answerJoinRequest', () => {
 
 describe('saveUnavailable', () => {
   for (const r of rows('saveUnavailable')) {
-    test(r.why, () => decided(r, () => keptSpans(r.spans), (spans) => assert.deepEqual(spans, r.after.spans)));
+    test(r.why, () =>
+      decided(r, () => {
+        const uid = r.request?.uid ?? 'me';
+        const owner = uid === 'me' ? { uid, pending: false } : r.member ? { uid, pending: false } : r.pending ? { uid, pending: true } : null;
+        const before = r.before ? { spans: r.before.spans, updatedAt: r.before.updatedAt ?? null } : null;
+        return unavailableSave({ name: '我', ...(r.caller ?? {}), uid: 'me' }, owner, before, { spans: r.spans, since: r.request?.since ?? null });
+      }, (spans) => assert.deepEqual(spans, r.after.spans)));
   }
 });
 

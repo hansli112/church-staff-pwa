@@ -567,9 +567,12 @@ service cloud.firestore {
       }
 
       // 不能服事的日子 (#91): the stretches of days a member cannot serve
-      // (`spans`, each {from, to, note}). Whoever arranges rosters reads
-      // them; the member writes their own through saveUnavailableDays,
-      // which checks inside the list as rules cannot, and sends them
+      // (`spans`, each {from, to, note}, and `by` whoever else marked it).
+      // Whoever arranges rosters reads them, those of 同工 without an
+      // account (a pendingMembers ID) too. Only saveUnavailableDays writes
+      // them, which checks inside the list as rules cannot: the member
+      // their own, admins and 行政 anyone's, whoever else arranges only
+      // those without an account (unavailableWriting). The member sends them
       // through sendUnavailableDays (sentAt, and sentThrough: the last month
       // sent). What 請同工填 asked of each (asked) is the backend's too.
       match /unavailable/{uid} {

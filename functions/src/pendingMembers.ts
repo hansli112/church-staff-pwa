@@ -5,6 +5,7 @@ import { FieldValue, type BulkWriter, type DocumentSnapshot } from 'firebase-adm
 
 import { dropAsksFor } from './claimAsks.js';
 import { leaveFamilies } from './family.js';
+import { dropUnavailable } from './unavailable.js';
 import type { Caller, Deps } from './common.js';
 
 /**
@@ -91,6 +92,8 @@ export async function onPendingMemberDeleted(deps: Pick<Deps, 'db'>, cid: string
   await dropAsksFor(deps, cid, pending.id);
   // Claimed, they are in their families as themselves already.
   await leaveFamilies(deps, cid, pending.id);
+  // Claimed or merged, they were moved first (moveUnavailable).
+  await dropUnavailable(deps, cid, pending.id);
   const hash = pending.get('emailHash') as string | null;
   if (!hash) return false;
   const ref = indexOf(deps, hash);

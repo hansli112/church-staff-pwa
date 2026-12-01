@@ -215,9 +215,15 @@ final class RemindUnavailable extends ChurchCall<int> {
   int answer(Map<String, Object?> data) => _count(data['people']);
 }
 
-final class SaveUnavailable extends _Write {
-  const SaveUnavailable(this.days);
+/// Keeps [days] as the 不能服事的日子 of [uid] (null: the caller's own),
+/// made over what was kept at [since] (null: nothing yet): refused
+/// ([CloudErrorCode.conflict]) once someone kept them since. Answers when
+/// it kept them, for the next change to be made over.
+final class SaveUnavailable extends ChurchCall<DateTime> {
+  const SaveUnavailable(this.days, {this.uid, required this.since});
   final UnavailableDays days;
+  final String? uid;
+  final DateTime? since;
 
   @override
   String get callable => 'saveUnavailableDays';
@@ -227,7 +233,13 @@ final class SaveUnavailable extends _Write {
     'spans': [
       for (final s in days.spans) {'from': s.from.key, 'to': s.to.key, 'note': s.note},
     ],
+    'uid': ?uid,
+    'since': since?.millisecondsSinceEpoch,
   };
+
+  @override
+  DateTime answer(Map<String, Object?> data) =>
+      DateTime.fromMillisecondsSinceEpoch((data['updatedAt'] as num?)?.toInt() ?? 0);
 }
 
 final class SendUnavailable extends _Write {
@@ -541,10 +553,14 @@ extension ChurchCalls on ChurchData {
   Future<int> askUnavailable(String serviceType, {required Day from, required Day to}) =>
       run(AskUnavailable(serviceType, from: from, to: to));
 
-  /// Keeps [days] as the caller's own 不能服事的日子 (#91): no one else
-  /// writes them. At most [Limits.unavailableSpans] stretches, each note at
-  /// most [TextLimits.unavailableNote] characters.
-  Future<void> saveUnavailable(UnavailableDays days) => run(SaveUnavailable(days));
+  /// Keeps [days] as the caller's own 不能服事的日子 (#91), or [uid]'s for
+  /// one who may (Member.writesUnavailableFor): what someone else marks
+  /// says it was them. Made over what was kept at [since] (null: nothing
+  /// yet), refused ([CloudErrorCode.conflict]) once someone kept them
+  /// since. At most [Limits.unavailableSpans] stretches, each note at most
+  /// [TextLimits.unavailableNote] characters. When it kept them.
+  Future<DateTime> saveUnavailable(UnavailableDays days, {String? uid, required DateTime? since}) =>
+      run(SaveUnavailable(days, uid: uid, since: since));
 
   /// Keeps that the caller sent theirs now (送出, or 都可以服事): through
   /// the last month they were asked, or any later they sent through before.

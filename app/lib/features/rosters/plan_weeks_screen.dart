@@ -26,6 +26,7 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
+import '../me/unavailable_screen.dart' show UnavailableFillSheet;
 import 'duty_picking.dart';
 import 'format.dart';
 import 'no_service.dart';
@@ -444,8 +445,22 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             fill.through,
             days,
             today: today,
+            noAccount: fill.noAccount,
           );
-          Widget offRow(Member m, List<({Day from, Day to, String note, bool clash})> off) {
+          final me = ref.watch(meProvider).value;
+          // Theirs to keep: anyone's for admins and 行政, those without an account for whoever arranges.
+          VoidCallback? fillFor(Member m, {required bool pending}) =>
+              me == null || !me.writesUnavailableFor(pending: pending)
+              ? null
+              : () async {
+                  final closed = await showAppSheet<bool>(
+                    context,
+                    backgroundColor: AppColors.of(context).background,
+                    builder: (_) => UnavailableFillSheet(uid: m.uid, name: m.name, month: from),
+                  );
+                  if (closed == true && context.mounted) Navigator.pop(context);
+                };
+          Widget offRow(Member m, List<({Day from, Day to, String note, bool clash})> off, {bool pending = false}) {
             final notes = {
               for (final s in off)
                 if (s.note.isNotEmpty) s.note,
@@ -458,7 +473,14 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                   ? l10n.planAskDaysOff
                   : (days) => l10n.planAskDaysOffBecause(days, notes.join(l10n.listSeparator)),
             );
-            return ListRow(title: m.name, subtitle: said.text, subtitleParts: said.parts, chevron: false);
+            final onTap = fillFor(m, pending: pending);
+            return ListRow(
+              title: m.name,
+              subtitle: said.text,
+              subtitleParts: said.parts,
+              chevron: onTap != null,
+              onTap: onTap,
+            );
           }
 
           return SafeArea(
@@ -485,7 +507,26 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                           ListSection(
                             header: l10n.planAskWaiting(overview.unsent.length),
                             children: [
-                              for (final m in overview.unsent) ListRow(title: m.name, chevron: false),
+                              for (final m in overview.unsent)
+                                ListRow(
+                                  title: m.name,
+                                  chevron: fillFor(m, pending: false) != null,
+                                  onTap: fillFor(m, pending: false),
+                                ),
+                            ],
+                          ),
+                        if (overview.noAccount.isNotEmpty)
+                          ListSection(
+                            header: l10n.unavailableOverviewNoAccount(overview.noAccount.length),
+                            children: [
+                              for (final (:member, :off) in overview.noAccount)
+                                off.isEmpty
+                                    ? ListRow(
+                                        title: member.name,
+                                        chevron: fillFor(member, pending: true) != null,
+                                        onTap: fillFor(member, pending: true),
+                                      )
+                                    : offRow(member, off, pending: true),
                             ],
                           ),
                         if (overview.free.isNotEmpty)
@@ -493,7 +534,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                             header: l10n.unavailableOverviewFree(overview.free.length),
                             children: [
                               for (final m in overview.free)
-                                ListRow(title: m.name, subtitle: l10n.planAskAllFree, chevron: false),
+                                ListRow(
+                                  title: m.name,
+                                  subtitle: l10n.planAskAllFree,
+                                  chevron: fillFor(m, pending: false) != null,
+                                  onTap: fillFor(m, pending: false),
+                                ),
                             ],
                           ),
                       ],
