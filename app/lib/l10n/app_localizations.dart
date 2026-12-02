@@ -2758,24 +2758,6 @@ abstract class L10n {
   /// **'結束'**
   String get calEnd;
 
-  /// No description provided for @calLengthMinutes.
-  ///
-  /// In zh, this message translates to:
-  /// **'{minutes} 分鐘'**
-  String calLengthMinutes(int minutes);
-
-  /// No description provided for @calLengthHours.
-  ///
-  /// In zh, this message translates to:
-  /// **'{hours} 小時'**
-  String calLengthHours(int hours);
-
-  /// No description provided for @calLengthHoursMinutes.
-  ///
-  /// In zh, this message translates to:
-  /// **'{hours} 小時 {minutes} 分鐘'**
-  String calLengthHoursMinutes(int hours, int minutes);
-
   /// No description provided for @calDelete.
   ///
   /// In zh, this message translates to:

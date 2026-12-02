@@ -149,7 +149,7 @@ void main() {
     expect((events.single.id, events.single.title), ('meeting', '同工會'));
   });
 
-  testWidgets('a long address takes one line in the day list; the editor rows are as tall as any other', (
+  testWidgets('a long address takes one line in the day list; the editor rows are as tall as any other, 開始 and 結束 52', (
     tester,
   ) async {
     final b = seededChurch();
@@ -191,7 +191,8 @@ void main() {
         )
         .height;
     final row = rowOf('刪除活動');
-    expect([rowOf('整天'), rowOf('開始'), rowOf('結束')], [row, row, row]);
+    expect(rowOf('整天'), row);
+    expect([rowOf('開始'), rowOf('結束')], [52, 52], reason: 'apart, a little taller than the others');
     final duplicate = tester.widget<ListRow>(
       find.ancestor(of: find.text('複製活動'), matching: find.byType(ListRow)).first,
     );

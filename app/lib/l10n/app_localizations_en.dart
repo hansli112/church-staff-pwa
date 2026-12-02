@@ -1626,27 +1626,6 @@ class L10nEn extends L10n {
   String get calEnd => 'Ends';
 
   @override
-  String calLengthMinutes(int minutes) {
-    return '$minutes min';
-  }
-
-  @override
-  String calLengthHours(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours hours',
-      one: '1 hour',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String calLengthHoursMinutes(int hours, int minutes) {
-    return '$hours hr $minutes min';
-  }
-
-  @override
   String get calDelete => 'Delete event';
 
   @override
