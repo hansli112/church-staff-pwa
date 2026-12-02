@@ -19,10 +19,9 @@
 // deferred page (管理後台, 教會資訊, …) it never opened says 載入失敗.
 // Loose fonts in assets/ are left as they are. Nothing is deleted when any
 // release's manifest cannot be read.
-import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-
-const releasePattern = /^[0-9a-f]{20}$/;
+import { archivedReleases, bundleOf, isArchived, isBundleName, isMainEntryName, isProject, isReleaseId, releasesDir as releasesOf } from './web-archive.mjs';
 
 /** The release [origin] serves now; null when it has none yet. */
 async function liveRelease(origin, project) {
@@ -36,7 +35,7 @@ async function liveRelease(origin, project) {
   // Before any release, the `**` rewrite answers it with the app page.
   if (!response.ok || !/json/.test(response.headers.get('content-type') ?? '')) return null;
   const p = await response.json().catch(() => null);
-  if (!p || !/^[0-9a-f]{20}$/.test(p.id ?? '')) throw new Error(`${url} is not a release pointer`);
+  if (!p || !isReleaseId(p.id)) throw new Error(`${url} is not a release pointer`);
   if (p.project !== project) throw new Error(`${url} is project ${p.project}'s release, not ${project}'s`);
   return p.id;
 }
@@ -50,7 +49,7 @@ async function run() {
     else if (rest[i] in options && rest[i + 1] !== undefined) options[rest[i]] = rest[i + 1];
     else throw new Error(`unknown option: ${rest[i]}`);
   }
-  if (!archive || !/^[a-z][a-z0-9-]{0,62}$/.test(project ?? '')) {
+  if (!archive || !isProject(project)) {
     throw new Error('usage: prune-web-archive.mjs <archive> --project <id> [--keep-days N] [--keep N] [--now ISO]');
   }
   const keepDays = Number(options['--keep-days']);
@@ -59,9 +58,9 @@ async function run() {
   if (!(keepDays >= 0) || !Number.isInteger(keepCount) || keepCount < 1 || Number.isNaN(now)) throw new Error('invalid --keep-days, --keep or --now');
 
   const history = join(archive, project);
-  const releasesDir = join(history, 'releases');
+  const releasesDir = releasesOf(history);
   const live = options['--live'] ? await liveRelease(options['--live'], project) : null;
-  if (live && !existsSync(join(releasesDir, live, 'release-manifest.json'))) {
+  if (live && !isArchived(history, live)) {
     throw new Error([
       `release ${live}, live on ${options['--live']}, is not in the archive (${releasesDir}).`,
       'Deploying would take it and every older release off Hosting; tabs still running them would get the app page for their files.',
@@ -72,18 +71,7 @@ async function run() {
   if (!existsSync(releasesDir)) return;
 
   // Read every manifest before deleting anything.
-  const releases = readdirSync(releasesDir, { withFileTypes: true }).map((entry) => {
-    if (!entry.isDirectory() || !releasePattern.test(entry.name)) throw new Error(`unsupported archived release: ${entry.name}`);
-    const path = join(releasesDir, entry.name, 'release-manifest.json');
-    let manifest;
-    try {
-      manifest = JSON.parse(readFileSync(path, 'utf8'));
-      if (!Array.isArray(manifest.files) || manifest.files.some((f) => typeof f?.url !== 'string')) throw new Error();
-    } catch {
-      throw new Error(`unreadable release manifest: ${entry.name}`);
-    }
-    return { id: entry.name, packaged: statSync(path).mtimeMs, urls: manifest.files.map((f) => f.url) };
-  }).sort((a, b) => b.packaged - a.packaged);
+  const releases = archivedReleases(history);
 
   const cutoff = now - keepDays * 86400000;
   const kept = releases.filter((r, i) => i < keepCount || r.packaged >= cutoff || r.id === live);
@@ -91,14 +79,14 @@ async function run() {
   if (!dropped.length) return;
 
   const used = new Set(kept.flatMap((r) => r.urls));
-  const bundlesUsed = new Set([...used].map((url) => /^\/asset-bundles\/([0-9a-f]{10})\//.exec(url)?.[1]).filter(Boolean));
+  const bundlesUsed = new Set([...used].map(bundleOf).filter(Boolean));
   let removed = 0;
   for (const r of dropped) {
     rmSync(join(releasesDir, r.id), { recursive: true, force: true });
     removed++;
   }
   for (const name of readdirSync(history)) {
-    if (/^main\.dart\./.test(name) && statSync(join(history, name)).isFile() && !used.has(`/${name}`)) {
+    if (isMainEntryName(name) && statSync(join(history, name)).isFile() && !used.has(`/${name}`)) {
       rmSync(join(history, name));
       removed++;
     }
@@ -106,7 +94,7 @@ async function run() {
   const bundles = join(history, 'asset-bundles');
   if (existsSync(bundles)) {
     for (const name of readdirSync(bundles)) {
-      if (/^[0-9a-f]{10}$/.test(name) && !bundlesUsed.has(name)) {
+      if (isBundleName(name) && !bundlesUsed.has(name)) {
         rmSync(join(bundles, name), { recursive: true, force: true });
         removed++;
       }

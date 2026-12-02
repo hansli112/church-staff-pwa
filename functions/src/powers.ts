@@ -7,8 +7,10 @@
  * fields themselves.
  */
 
+import type { CollectionReference, DocumentSnapshot } from 'firebase-admin/firestore';
+
 import { strings } from './common.js';
-import { dutyOfKey, identitiesOf, PASTORS } from './identities.js';
+import { dutyKey, dutyOfKey, identitiesOf, PASTORS } from './identities.js';
 
 /** The member fields what they may do is worked out from. */
 export interface MemberFields {
@@ -71,6 +73,60 @@ export function attendanceGroupOf(key: unknown, smallGroupService: string | null
 export const isEventGroup = (value: unknown): value is string => value === '' || groupOf(value) !== null;
 
 export type Powers = ReturnType<typeof powersOf>;
+
+/**
+ * One Firestore query on a church's members, the fields [powersOf] reads
+ * being what it asks about. Who *may* hold a power is read by these, and
+ * then asked [powersOf] one by one: a way to hold a power gets its query
+ * here, beside the judging, so a notification never skips those who hold
+ * it by the new way.
+ */
+export interface MemberQuery {
+  field: 'role' | 'groups' | 'leadTypes' | 'leadMinistries' | 'leadSmallGroups' | 'leadDuties';
+  op: '==' | 'array-contains' | 'array-contains-any';
+  value: string | string[];
+}
+
+/** Those who may edit rosters of any service (`editsRosters`' [inGroup]): admins and 行政. */
+export const mayEditAnyRoster = (): MemberQuery[] => [
+  { field: 'role', op: '==', value: 'admin' },
+  { field: 'groups', op: 'array-contains', value: 'roster-editors' },
+];
+
+/** Those who may lead [g] ([Powers.leads]): a service's also its 牧者, a whole church's. */
+export function mayLead(g: ChurchGroup): MemberQuery[] {
+  if (g.kind === 'service') {
+    return [
+      { field: 'groups', op: 'array-contains', value: PASTORS },
+      { field: 'leadTypes', op: 'array-contains', value: g.id },
+    ];
+  }
+  return [{ field: g.kind === 'ministry' ? 'leadMinistries' : 'leadSmallGroups', op: 'array-contains', value: g.id }];
+}
+
+/** Those who may lead any of [duties] of [service] ([Powers.ledDuties]), asked in batches Firestore takes. */
+export function mayLeadDuties(service: string, duties: string[]): MemberQuery[] {
+  const keys = [...new Set(duties)].map((d) => dutyKey(service, d));
+  const out: MemberQuery[] = [];
+  for (let i = 0; i < keys.length; i += 30) out.push({ field: 'leadDuties', op: 'array-contains-any', value: keys.slice(i, i + 30) });
+  return out;
+}
+
+/** Those who may be reminded of [group]'s 人數 by what they lead ([Powers.remindedOfAttendance]; its `fillers` are asked by uid). */
+export function mayBeRemindedOfAttendance(group: AttendanceGroup): MemberQuery[] {
+  if (group.kind === 'service') return [{ field: 'leadTypes', op: 'array-contains', value: group.id }];
+  if (group.kind === 'small') return [{ field: 'leadSmallGroups', op: 'array-contains', value: group.id }];
+  return [];
+}
+
+/** The members of [members] any of [queries] finds, each once. */
+export async function findMembers(members: CollectionReference, queries: MemberQuery[]): Promise<DocumentSnapshot[]> {
+  const found = new Map<string, DocumentSnapshot>();
+  for (const q of await Promise.all(queries.map((q) => members.where(q.field, q.op, q.value).get()))) {
+    for (const d of q.docs) found.set(d.id, d);
+  }
+  return [...found.values()];
+}
 
 /** What of a service its 負責人 and 牧者 change: its duties (serviceDutyEditing). */
 const SERVICE_DUTY_KEYS = new Set(['duties', 'manyDuties']);
