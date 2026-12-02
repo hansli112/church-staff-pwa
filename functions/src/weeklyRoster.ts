@@ -1,13 +1,14 @@
-import type { DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
-import { isChurchOpen } from './access.js';
+import { churchAccess, isChurchOpen } from './access.js';
 import { meetsOn, weekdayOf } from './attendance.js';
 import { calendarAccess, eventDetails, inZone, type CalDeps } from './calendar.js';
+import { fail, type Caller } from './common.js';
 import { isEvent } from './eventRosters.js';
 import { loggable } from './redact.js';
 import { duties as dutiesOf, keptServices } from './rosters.js';
 import { dateKeyIn, instantOf, instantOfTime, nextDay, timeZoneOf, wallClock, type ChurchTimeZone } from './timeZones.js';
-import { notify, weeklyOf } from './webhook.js';
+import { notify, settingsRef, weeklyOf } from './webhook.js';
 import { uidsOf, weeklyDay, type WeeklyService } from './weeklyDay.js';
 
 /**
@@ -20,6 +21,9 @@ import { uidsOf, weeklyDay, type WeeklyService } from './weeklyDay.js';
  * one due now is marked sent for the day (`weeklySentOn`, its date on the
  * church's clock) before it goes, so a run repeated, or the hour moved
  * later the same day, sends nothing twice.
+ *
+ * 立即發送 ([sendWeeklyNow]) sends the same now, from today, and leaves
+ * `weeklySentOn` alone: that day's still goes at its hour.
  */
 
 interface ServiceDoc extends WeeklyService {
@@ -64,6 +68,39 @@ async function sendIfDue(deps: CalDeps, cid: string, settings: QueryDocumentSnap
   });
   if (!claimed) return false;
   return (await notify(deps, church, 'roster.weekly', details)) !== null;
+}
+
+/** How long one 立即發送 may be on its way: past this, another may go even if it never came back. */
+const SENDING_MS = 30_000;
+
+/**
+ * 立即發送 (admins): `roster.weekly` now, the 7 days from today on the
+ * church's clock with the services set; returns how it went. Refused
+ * ([unknown]) with 每週服事表 off or no URL, and ([conflict]) while one
+ * is on its way (`weeklyNowAt`, cleared once it is back).
+ */
+export async function sendWeeklyNow(deps: CalDeps, caller: Caller | null, data: unknown) {
+  const { church } = await churchAccess(deps, caller, data, 'admin');
+  const ref = settingsRef(deps, church.id);
+  const now = deps.now();
+  const settings = await deps.db.runTransaction(async (tx) => {
+    const current = await tx.get(ref);
+    if (!current.get('url') || current.get('events.weekly') !== true) return 'off' as const;
+    const since = current.get('weeklyNowAt') as Timestamp | undefined;
+    if (since && now.getTime() - since.toMillis() < SENDING_MS) return 'sending' as const;
+    tx.update(ref, { weeklyNowAt: Timestamp.fromDate(now) });
+    return current;
+  });
+  if (settings === 'off') fail('failed-precondition', 'unknown');
+  if (settings === 'sending') fail('aborted', 'conflict');
+  try {
+    const details = await weeklyDetails(deps, church, dateKeyIn(timeZoneOf(church), now), weeklyOf(settings).skip);
+    const result = await notify(deps, church, 'roster.weekly', details);
+    if (!result) fail('failed-precondition', 'unknown');
+    return result;
+  } finally {
+    await ref.update({ weeklyNowAt: FieldValue.delete() }).catch(() => {});
+  }
 }
 
 /** What `roster.weekly` says: [from] and the 6 days after it, the services but [skip]. */

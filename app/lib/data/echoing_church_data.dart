@@ -783,6 +783,9 @@ class _EchoingWebhook implements WebhookData {
 
   @override
   Future<WebhookDelivery> test() => _inner.test();
+
+  @override
+  Future<WebhookDelivery> sendWeekly() => _inner.sendWeekly();
 }
 
 /// Invites, counted as [EchoingChurchData.saving].

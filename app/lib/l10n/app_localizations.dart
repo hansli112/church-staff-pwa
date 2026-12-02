@@ -3538,6 +3538,24 @@ abstract class L10n {
   /// **'每週把接下來 7 天的服事表送到 Webhook 網址'**
   String get webhookWeeklyFooter;
 
+  /// Row at the bottom of the 每週服事表 page: sends roster.weekly once now
+  ///
+  /// In zh, this message translates to:
+  /// **'立即發送'**
+  String get webhookWeeklySendNow;
+
+  /// Under the 立即發送 row
+  ///
+  /// In zh, this message translates to:
+  /// **'現在送一次接下來 7 天的服事表，每週的照常送'**
+  String get webhookWeeklySendNowFooter;
+
+  /// Toast when 立即發送 is refused because one is still on its way (another admin pressed it)
+  ///
+  /// In zh, this message translates to:
+  /// **'已經在送了，等一下再按'**
+  String get webhookWeeklySendBusy;
+
   /// Row on the 每週服事表 page: the weekday it goes, and its sheet's title
   ///
   /// In zh, this message translates to:

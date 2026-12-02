@@ -1486,6 +1486,10 @@ class _FirestoreWebhook implements WebhookData {
   @override
   Future<WebhookDelivery> test() async =>
       webhookDeliveryFromJson(await _c._call('webhookTest')) ?? const WebhookDelivery(ok: false);
+
+  @override
+  Future<WebhookDelivery> sendWeekly() async =>
+      webhookDeliveryFromJson(await _c._call('sendWeeklyNow')) ?? const WebhookDelivery(ok: false);
 }
 
 /// [RosterNoteData] of a [FirestoreChurchData]: the note through

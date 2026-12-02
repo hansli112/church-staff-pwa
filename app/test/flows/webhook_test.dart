@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/domain/models.dart';
 
 import '../support/harness.dart';
@@ -197,6 +198,45 @@ void main() {
       b.webhooks['grace']!.weekly,
       const WeeklyRoster(on: true, weekday: DateTime.friday, hour: 8, skip: ['youth']),
     );
+  });
+
+  testWidgets('立即發送: once while it is on its way, the result as 傳送測試 says it; only with 每週服事表 on', (tester) async {
+    final b = seededChurch()
+      ..webhooks['grace'] = const WebhookSettings(url: hook, weekly: WeeklyRoster(on: true))
+      ..webhookSecrets['grace'] = 'whsec_existing';
+    await pumpApp(tester, b);
+    await go(tester, '/me/webhook/weekly');
+    expect(findShown('現在送一次接下來 7 天的服事表，每週的照常送'), findsOneWidget);
+
+    b.webhookSendHeld = Completer();
+    await tapText(tester, '立即發送');
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(findShown('立即發送').last);
+    await tester.pump();
+    b.webhookSendHeld!.complete();
+    b.webhookSendHeld = null;
+    await settle(tester);
+    expect(b.webhookSent, [('grace', 'roster.weekly')], reason: 'pressed twice, sent once');
+    expect(find.text('成功'), findsOneWidget);
+    expect(b.webhooks['grace']!.weekly, const WeeklyRoster(on: true), reason: 'the weekly one as it was');
+
+    b.webhookAnswer = const WebhookDelivery(ok: false, status: 302, error: WebhookDeliveryError.http);
+    await tapText(tester, '立即發送');
+    expect(findShown('對方回應 302'), findsOneWidget);
+    b.webhookAnswer = const WebhookDelivery(ok: false, error: WebhookDeliveryError.timeout);
+    await tapText(tester, '立即發送');
+    expect(findShown('逾時'), findsOneWidget);
+
+    final busy = b.webhookSendHeld = Completer();
+    await tapText(tester, '立即發送');
+    busy.completeError(const CloudException(CloudErrorCode.conflict));
+    await settle(tester);
+    expect(findShown('已經在送了，等一下再按'), findsOneWidget, reason: 'another admin pressed it');
+    b.webhookSendHeld = null;
+
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    expect(find.text('立即發送'), findsNothing, reason: 'off');
   });
 
   testWidgets('saving the URL or a switch keeps 每週服事表 as it was', (tester) async {

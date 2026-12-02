@@ -2069,6 +2069,15 @@ class L10nEn extends L10n {
   String get webhookWeeklyFooter => 'Sends the next 7 days\' schedules to the webhook URL every week';
 
   @override
+  String get webhookWeeklySendNow => 'Send now';
+
+  @override
+  String get webhookWeeklySendNowFooter => 'Sends the next 7 days\' schedules once now; the weekly one still goes';
+
+  @override
+  String get webhookWeeklySendBusy => 'Already sending. Try again in a moment';
+
+  @override
   String get webhookWeeklyDay => 'Day';
 
   @override

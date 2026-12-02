@@ -1960,6 +1960,15 @@ class L10nZh extends L10n {
   String get webhookWeeklyFooter => '每週把接下來 7 天的服事表送到 Webhook 網址';
 
   @override
+  String get webhookWeeklySendNow => '立即發送';
+
+  @override
+  String get webhookWeeklySendNowFooter => '現在送一次接下來 7 天的服事表，每週的照常送';
+
+  @override
+  String get webhookWeeklySendBusy => '已經在送了，等一下再按';
+
+  @override
   String get webhookWeeklyDay => '哪一天';
 
   @override
@@ -6102,6 +6111,15 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get webhookWeeklyFooter => '每周把接下来 7 天的服事表发送到 Webhook 网址';
+
+  @override
+  String get webhookWeeklySendNow => '立即发送';
+
+  @override
+  String get webhookWeeklySendNowFooter => '现在发送一次接下来 7 天的服事表，每周的照常发送';
+
+  @override
+  String get webhookWeeklySendBusy => '已经在发送了，等一下再按';
 
   @override
   String get webhookWeeklyDay => '哪一天';

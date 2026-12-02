@@ -8,8 +8,8 @@ import type { CalDeps, OAuthConfig } from '../src/calendar.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal } from '../src/sealing.js';
 import { webhookSave } from '../src/webhook.js';
-import { sendWeeklyRosters } from '../src/weeklyRoster.js';
-import { caller, clearFirestore, db, deps, fakeFetch, rejectsWith, seedChurch, setNow, type SeenRequest } from './support.js';
+import { sendWeeklyNow, sendWeeklyRosters } from '../src/weeklyRoster.js';
+import { caller, clearFirestore, db, deps, fakeFetch, rejectsWith, seedChurch, setNow, type FakeResponse, type SeenRequest } from './support.js';
 
 const HOOK = 'https://n8n.example/webhook/abc';
 const key = randomBytes(32).toString('base64');
@@ -18,8 +18,8 @@ const config: OAuthConfig = { clientId: '', clientSecret: '', redirectUri: '', a
 /** Monday 23 November 2026, 19:00 in Taipei. */
 const MONDAY_7PM = new Date('2026-11-23T19:00:00+08:00');
 
-function weeklyDeps(events = memoryGoogle().google) {
-  const f = fakeFetch({ [HOOK]: { status: 200 } });
+function weeklyDeps(events = memoryGoogle().google, answer: FakeResponse = { status: 200 }) {
+  const f = fakeFetch({ [HOOK]: answer });
   const d: CalDeps = { ...deps, fetch: f.fetch, secretKey: key, google: events, config };
   const bodies = () => f.requests.filter((r: SeenRequest) => r.headers['x-martha-event'] === 'roster.weekly').map((r) => JSON.parse(r.body));
   return { d, requests: f.requests, bodies };
@@ -299,5 +299,94 @@ describe('每週服事表', () => {
     await webhookSave(d, caller('pastor'), { churchId: 'C3', url: null });
     assert.equal(await sendWeeklyRosters(d), 0);
     assert.equal(requests.length, 0);
+  });
+});
+
+describe('立即發送', () => {
+  const now = (d: CalDeps, who = 'pastor', cid = 'C1') => sendWeeklyNow(d, caller(who), { churchId: cid });
+  const hook = async (cid = 'C1') => (await db.doc(`churches/${cid}/settings/webhook`).get()).data()!;
+
+  test('the same 7 days from today on the church clock, whatever the day and hour; the delivery comes back', async () => {
+    await church();
+    await rosters();
+    const { d, bodies } = weeklyDeps();
+    await weekly(d, 'C1', { weekday: 5, hour: 8, skip: ['prayer'] });
+    // Tuesday 24 November, 10:00 in Taipei: not the set day or hour.
+    setNow(new Date('2026-11-24T10:00:00+08:00'));
+    assert.deepEqual(await now(d), { ok: true, status: 200, error: null });
+    const body = bodies()[0];
+    assert.equal(body.action, 'weekly');
+    assert.equal(body.from, '2026-11-24');
+    assert.equal(body.to, '2026-11-30');
+    assert.deepEqual(body.services.map((s: { serviceId: string }) => s.serviceId), ['sunday'], 'skip as set');
+    const last = (await hook()).lastDelivery;
+    assert.equal(last.event, 'roster.weekly');
+    assert.equal(last.ok, true);
+  });
+
+  test('a failure comes back as it went: an HTTP status or a timeout', async () => {
+    await church();
+    const moved = weeklyDeps(undefined, { redirect: 'https://elsewhere.example/' });
+    await weekly(moved.d);
+    assert.deepEqual(await now(moved.d), { ok: false, status: 302, error: 'http' });
+    const slow = weeklyDeps(undefined, { delayMs: 6000 });
+    assert.deepEqual(await now(slow.d), { ok: false, status: null, error: 'timeout' });
+  });
+
+  test("leaves the weekly one alone: that day's still goes at its hour", async () => {
+    await church();
+    const { d, requests } = weeklyDeps();
+    await weekly(d);
+    setNow(new Date('2026-11-23T09:00:00+08:00'));
+    await now(d);
+    assert.equal((await hook()).weeklySentOn, undefined);
+    setNow(MONDAY_7PM);
+    assert.equal(await sendWeeklyRosters(d), 1);
+    assert.equal(requests.length, 2);
+  });
+
+  test('admins of that church only', async () => {
+    await church();
+    await church('C2');
+    const { d, requests } = weeklyDeps();
+    await weekly(d);
+    await weekly(d, 'C2');
+    await rejectsWith(now(d, 'mei'), 'permissionDenied');
+    await rejectsWith(sendWeeklyNow(d, null, { churchId: 'C1' }), 'permissionDenied');
+    await db.doc('churches/C2/members/pastor').delete();
+    await rejectsWith(now(d, 'pastor', 'C2'), 'permissionDenied');
+    assert.equal(requests.length, 0);
+  });
+
+  test('switched off or without a URL: refused, nothing sent', async () => {
+    await church();
+    await church('C2');
+    const { d, requests } = weeklyDeps();
+    await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true, roster: true, weekly: false } });
+    await rejectsWith(now(d), 'unknown');
+    await rejectsWith(now(d, 'pastor', 'C2'), 'unknown');
+    assert.equal(requests.length, 0);
+  });
+
+  test('pressed again while one is on its way: refused, one sent; once it is back, again', async () => {
+    await church();
+    const { d, requests } = weeklyDeps(undefined, { status: 200, delayMs: 300 });
+    await weekly(d);
+    const first = now(d);
+    while (requests.length === 0) await new Promise((r) => setTimeout(r, 10));
+    await rejectsWith(now(d), 'conflict');
+    assert.equal((await first).ok, true);
+    assert.equal(requests.length, 1);
+    assert.equal((await now(d)).ok, true);
+    assert.equal(requests.length, 2);
+  });
+
+  test('one that never came back does not hold it for good', async () => {
+    await church();
+    const { d, requests } = weeklyDeps();
+    await weekly(d);
+    await db.doc('churches/C1/settings/webhook').update({ weeklyNowAt: Timestamp.fromMillis(Date.parse('2026-11-23T18:59:00+08:00')) });
+    assert.equal((await now(d)).ok, true);
+    assert.equal(requests.length, 1);
   });
 });

@@ -519,6 +519,11 @@ abstract interface class WebhookData {
 
   /// Sends a test notice now.
   Future<WebhookDelivery> test();
+
+  /// 立即發送: 每週服事表 now, the 7 days from today, without touching the
+  /// weekly one. Refused ([CloudErrorCode.unknown]) while it is off or there
+  /// is no URL, and ([CloudErrorCode.conflict]) while one is on its way.
+  Future<WebhookDelivery> sendWeekly();
 }
 
 /// 備註 of each day's roster, and its files.
