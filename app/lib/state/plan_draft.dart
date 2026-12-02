@@ -23,8 +23,8 @@ class PlanDraftState {
   final bool saving;
 }
 
-/// What 完成 leaves once saved: [people], the 同工 通知 would tell (通知 N
-/// 位同工？), counted before saving; [tell] sends.
+/// What 完成 leaves once saved: [people], how many of the 同工 通知 would
+/// tell (通知 N 位同工), counted before saving; [tell] sends.
 ///
 /// With [people], [tell] tells them and who oversees the days, saying how
 /// many it told, or throws. With none, it tells, quietly, only who oversees
@@ -134,16 +134,9 @@ class PlanDraft extends Notifier<PlanDraftState> {
     state = const PlanDraftState();
   }
 
-  /// 完成 for the services the page switches between ([types]): whom 通知
-  /// would tell counted first (RosterActions.wouldNotifyPlanned), then what
-  /// waits [save]d, throwing as it does. Counted before saving, from what
-  /// the app has: the backend may not have read the days just saved, nor
-  /// those saved here before (docs/design.md). Nobody is told until
-  /// [PlanFinish.tell]. What waits to be told is read as loaded: the page
-  /// keeps plannedWaitingProvider of each of [types] (and the members, the
-  /// pending ones and the days) watched while open.
-  Future<PlanFinish> finish(Set<String> types) async {
-    final actions = ref.read(rosterActionsProvider);
+  /// What 完成 would leave told, from what waits and what was saved here
+  /// before, as (days before, days after, roster IDs by service).
+  ({Map<String, Roster?> before, Map<String, Roster?> after, Map<String, List<String>> ids}) _toSave() {
     final change = this.change;
     // What was saved here before (for a date or 照片匯入) too: the backend
     // may not have read those days yet either.
@@ -155,11 +148,37 @@ class PlanDraft extends Notifier<PlanDraftState> {
       final of = ids.putIfAbsent(r.type, () => []);
       if (!of.contains(r.id)) of.add(r.id);
     }
-    final (:people, :waiting) = actions.wouldNotifyPlanned(types, before: before, after: after);
-    final told = {...waiting, ...ids.keys};
+    return (before: before, after: after, ids: ids);
+  }
+
+  /// Whom 通知 would tell now for [types], by name, nothing saved: for ⋯'s
+  /// 「通知 N 位同工」. Read as [finish] reads it.
+  List<String> wouldTell(Set<String> types) {
+    final (:before, :after, ids: _) = _toSave();
+    return ref.read(rosterActionsProvider).wouldNotifyPlanned(types, before: before, after: after).names;
+  }
+
+  /// 完成, or ⋯'s 通知, for the services the page switches between
+  /// ([types]): whom 通知 would tell counted first
+  /// (RosterActions.wouldNotifyPlanned), then what waits [save]d, throwing
+  /// as it does. Counted before saving, from what the app has: the backend
+  /// may not have read the days just saved, nor those saved here before
+  /// (docs/design.md). Nobody is told until [PlanFinish.tell]. What waits
+  /// to be told is read as loaded: the page keeps plannedWaitingProvider of
+  /// each of [types] (and the members, the pending ones and the days)
+  /// watched while open. With [told], what was saved here is no longer
+  /// counted after: ⋯'s 通知 stays on the page, and tells them now.
+  Future<PlanFinish> finish(Set<String> types, {bool told = false}) async {
+    final actions = ref.read(rosterActionsProvider);
+    final (:before, :after, :ids) = _toSave();
+    final (:names, :waiting) = actions.wouldNotifyPlanned(types, before: before, after: after);
+    final people = names.length;
+    final tell = {...waiting, ...ids.keys};
+    final session = _session;
     await save();
+    if (told && ref.mounted && session == _session) _savedHere.clear();
     if (people == 0) return (people: 0, tell: () => _tellOverseers(actions, ids));
-    return (people: people, tell: () => _tellPlanned(actions, told, ids));
+    return (people: people, tell: () => _tellPlanned(actions, tell, ids));
   }
 
   static bool _same(Roster? a, Roster? b) => a?.copyWith(saved: true) == b?.copyWith(saved: true);

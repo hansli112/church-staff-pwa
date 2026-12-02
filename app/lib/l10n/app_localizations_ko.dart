@@ -3457,10 +3457,12 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get planNotNow => '나중에';
+  String get planNotifyNow => '알리기';
 
   @override
-  String get planNotifyNow => '알리기';
+  String planNotifyAction(int count) {
+    return '$count명에게 알리기';
+  }
 
   @override
   String planNotified(int count) {

@@ -133,9 +133,18 @@ Future<void> finish(WidgetTester tester) async {
   await settle(tester);
 }
 
-/// 通知 N 位同工？ answered 通知.
+/// 「通知 N 位同工」, as 完成's 已儲存 offers it, or the menu does.
+final offered = find.textContaining(RegExp(r'^通知 \d+ 位同工$'));
+
+/// 完成's 「已儲存　通知 N 位同工」 tapped.
 Future<void> notify(WidgetTester tester) async {
-  await tester.tap(find.text('通知').last);
+  await tester.tap(offered);
+  await settle(tester);
+}
+
+/// The toast gone by itself, untapped.
+Future<void> letToastGo(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 6));
   await settle(tester);
 }
 
@@ -507,10 +516,10 @@ void main() {
     expect(telemetry.named('roster_edit'), [
       {'via': 'plan'},
     ], reason: 'saved at once, together');
-    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'one person on two days');
-    expect(find.text('先不要'), findsOneWidget);
+    expect(path(tester), '/rosters', reason: '完成 asks nothing and goes');
+    expect(find.text('已儲存'), findsOneWidget);
+    expect(find.text('通知 1 位同工'), findsOneWidget, reason: 'one person on two days');
     expect(telemetry.named('roster_notify'), isEmpty, reason: 'not before 通知');
-    expect(path(tester), '/rosters/plan/sunday', reason: 'asked over the table');
     await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget);
     expect(telemetry.named('roster_notify'), [
@@ -570,7 +579,7 @@ void main() {
     await tester.tap(find.text('完成'));
     await settle(tester);
     expect(path(tester), '/rosters');
-    expect(find.text('先不要'), findsNothing);
+    expect(offered, findsNothing);
     expect(find.textContaining('已通知'), findsNothing);
     expect(b.told, isEmpty, reason: 'nothing changed here');
   });
@@ -594,7 +603,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '林小恩');
     await finish(tester);
-    expect(find.text('先不要'), findsNothing, reason: 'none of the 同工 to ask about');
+    expect(offered, findsNothing, reason: 'none of the 同工 to tell');
     expect(path(tester), '/rosters');
     expect(peopleOn(b, 11, '司琴'), ['林小恩']);
     expect(b.told, ['sunday'], reason: 'who oversees the day hears');
@@ -618,20 +627,19 @@ void main() {
     await pick(tester, '司會', 18, '林同工');
     await finish(tester);
     expect(peopleOn(b, 18, '司會'), ['林同工']);
-    expect(find.text('先不要'), findsNothing, reason: 'nobody else to tell');
+    expect(offered, findsNothing, reason: 'nobody else to tell');
     expect(path(tester), '/rosters');
     expect(b.told, ['sunday']);
   });
 
-  testWidgets('先不要 tells nobody, then or later; the next 完成 asks about them too', (tester) async {
+  testWidgets('通知 left untapped tells nobody, then or later; the next 完成 offers them too', (tester) async {
     final b = seededChurch(into: NotifyingBackend());
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '李美玉');
     await finish(tester);
-    expect(find.text('通知 1 位同工？'), findsOneWidget);
-    await tester.tap(find.text('先不要'));
-    await settle(tester);
+    expect(find.text('通知 1 位同工'), findsOneWidget);
+    await letToastGo(tester);
     expect(path(tester), '/rosters');
     expect((b as NotifyingBackend).told, isEmpty, reason: 'not even who oversees it');
     expect(peopleOn(b, 11, '司琴'), ['李美玉'], reason: 'saved, shown as it is');
@@ -653,26 +661,61 @@ void main() {
     await tester.tap(find.text('完成').last);
     await settle(tester);
     await finish(tester);
-    expect(find.text('通知 2 位同工？'), findsOneWidget, reason: 'the one not told before, and the one now');
+    expect(find.text('通知 2 位同工'), findsOneWidget, reason: 'the one not told before, and the one now');
     await notify(tester);
     expect(waiting(b), isEmpty);
   });
 
-  testWidgets('tapped beside 通知 N 位同工？: neither, it stays, saved; 完成 asks again', (tester) async {
-    final b = seededChurch();
-    await pumpApp(tester, b);
-    await go(tester, '/rosters/plan/sunday');
-    await pick(tester, '司琴', 11, '李美玉');
-    await finish(tester);
-    await tester.tapAt(const Offset(8, 8));
-    await settle(tester);
-    expect(find.text('先不要'), findsNothing);
-    expect(path(tester), '/rosters/plan/sunday');
-    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
-    expect(waiting(b), {'mei'});
-    await finish(tester);
-    expect(find.text('通知 1 位同工？'), findsOneWidget);
-  });
+  testWidgets(
+    '⋯ offers 通知 N 位同工 first while someone waits; asked with their names, 取消 tells nobody, 通知 saves and tells, staying',
+    (
+      tester,
+    ) async {
+      final b = seededChurch(into: NotifyingBackend());
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+      await settle(tester);
+      expect(offered, findsNothing, reason: 'nobody to tell');
+      await tester.tapAt(const Offset(8, 8));
+      await settle(tester);
+
+      await pick(tester, '司琴', 11, '李美玉');
+      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+      await settle(tester);
+      final items = find.byType(PopupMenuItem<String>);
+      expect(
+        find.descendant(of: items.first, matching: find.text('通知 1 位同工')),
+        findsOneWidget,
+        reason: 'first',
+      );
+      await tester.tap(find.text('通知 1 位同工'));
+      await settle(tester);
+      expect(find.text('通知 1 位同工？'), findsOneWidget);
+      expect(find.text('李美玉'), findsWidgets, reason: 'whom');
+      await tester.tap(find.text('取消'));
+      await settle(tester);
+      expect((b as NotifyingBackend).told, isEmpty);
+      expect(peopleOn(b, 11, '司琴'), isEmpty, reason: 'not saved either');
+      expect(path(tester), '/rosters/plan/sunday');
+
+      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+      await settle(tester);
+      await tester.tap(find.text('通知 1 位同工'));
+      await settle(tester);
+      await tester.tap(find.text('通知').last);
+      await settle(tester);
+      expect(peopleOn(b, 11, '司琴'), ['李美玉'], reason: 'saved first');
+      expect(b.told, ['sunday']);
+      expect(waiting(b), isEmpty);
+      expect(find.text('已通知 1 位同工'), findsOneWidget);
+      expect(path(tester), '/rosters/plan/sunday', reason: 'still arranging');
+
+      await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+      await settle(tester);
+      expect(offered, findsNothing, reason: 'all told');
+    },
+  );
 
   testWidgets('what waits put back as it was: nobody left to tell, nothing asked', (tester) async {
     final b = seededChurch();
@@ -680,8 +723,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '李美玉');
     await finish(tester);
-    await tester.tap(find.text('先不要'));
-    await settle(tester);
+    await letToastGo(tester);
     expect(waiting(b), {'mei'});
 
     await go(tester, '/rosters/plan/sunday');
@@ -694,7 +736,7 @@ void main() {
     await settle(tester);
     expect(shownOn('司琴', 11, '李美玉'), findsNothing);
     await finish(tester);
-    expect(find.text('先不要'), findsNothing, reason: 'on and off again');
+    expect(offered, findsNothing, reason: 'on and off again');
     expect(path(tester), '/rosters');
   });
 
@@ -706,7 +748,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await finish(tester);
-    expect(find.text('先不要'), findsNothing);
+    expect(offered, findsNothing);
   });
 
   testWidgets('a duty’s 負責人 is asked only about the duties they lead', (tester) async {
@@ -737,12 +779,12 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await finish(tester);
-    expect(find.text('先不要'), findsNothing, reason: 'not a duty she leads');
+    expect(offered, findsNothing, reason: 'not a duty she leads');
 
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '陳志豪');
     await finish(tester);
-    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'only 司琴');
+    expect(find.text('通知 1 位同工'), findsOneWidget, reason: 'only 司琴');
     await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget, reason: 'as many as asked about');
     expect(waiting(b), {'john'}, reason: 'his 招待 still waits for whoever arranges it');
@@ -766,7 +808,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '林小恩');
     await finish(tester);
-    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'her family hears of her');
+    expect(find.text('通知 1 位同工'), findsOneWidget, reason: 'her family hears of her');
     await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget);
   });
@@ -781,7 +823,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     await finish(tester);
-    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'saved here, not told');
+    expect(find.text('通知 1 位同工'), findsOneWidget, reason: 'saved here, not told');
   });
 
   testWidgets('leaving with changes not saved asks first: 放棄變更 drops them, 繼續編輯 stays', (tester) async {
@@ -836,7 +878,7 @@ void main() {
 
     await go(tester, '/rosters/plan/sunday');
     await finish(tester);
-    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: 'nothing changed now, someone waiting');
+    expect(find.text('通知 1 位同工'), findsOneWidget, reason: 'nothing changed now, someone waiting');
     await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget);
     expect(waiting(b), isEmpty);
@@ -2427,9 +2469,7 @@ void main() {
     b.writeHeld = null;
     await settle(tester);
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
-    expect(find.text('通知 1 位同工？'), findsOneWidget, reason: '完成 was pressed: it still asks');
-    await tester.tap(find.text('先不要'));
-    await settle(tester);
+    expect(find.text('通知 1 位同工'), findsOneWidget, reason: '完成 was pressed: it still offers');
     expect(path(tester), '/rosters');
   });
 
@@ -2460,7 +2500,7 @@ void main() {
     await pick(tester, '司琴', 11, '李美玉');
     await finish(tester);
     expect(path(tester), '/rosters/plan/sunday');
-    expect(find.text('先不要'), findsNothing, reason: 'nothing asked: not saved');
+    expect(offered, findsNothing, reason: 'nothing offered: not saved');
     expect(shownOn('司琴', 11, '李美玉'), findsOneWidget);
     expect(find.textContaining('網路'), findsOneWidget, reason: 'says why');
     backend.saveError = null;

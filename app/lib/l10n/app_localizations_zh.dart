@@ -3453,10 +3453,12 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get planNotNow => '先不要';
+  String get planNotifyNow => '通知';
 
   @override
-  String get planNotifyNow => '通知';
+  String planNotifyAction(int count) {
+    return '通知 $count 位同工';
+  }
 
   @override
   String planNotified(int count) {
@@ -7597,10 +7599,12 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get planNotNow => '先不要';
+  String get planNotifyNow => '通知';
 
   @override
-  String get planNotifyNow => '通知';
+  String planNotifyAction(int count) {
+    return '通知 $count 位同工';
+  }
 
   @override
   String planNotified(int count) {
