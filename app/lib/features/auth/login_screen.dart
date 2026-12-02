@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
+import '../../core/where_it_opens.dart';
 import '../../data/backend.dart';
 import '../../deep_link.dart';
 import '../../env.dart';
@@ -74,7 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// to sign in. Its answer, if it comes, still signs in.
   bool _inBrowser = false;
 
-  static bool get _browserTabs => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get _browserTabs => runsOnAndroidApp;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -293,10 +293,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ? null
           : () => _run(_auth.signInWithApple, apple: true, inBrowser: _browserTabs, event: 'login', method: 'apple'),
     );
-    final applePlatform =
-        !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
     if (!google) return [apple];
-    return applePlatform ? [apple, googleButton] : [googleButton, apple];
+    return runsOnApple ? [apple, googleButton] : [googleButton, apple];
   }
 
   /// The address to open in the phone's browser: the page sign-in leads to

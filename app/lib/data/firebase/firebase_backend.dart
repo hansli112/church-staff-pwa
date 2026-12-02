@@ -12,6 +12,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/languages.dart';
+import '../../core/where_it_opens.dart';
 import '../../domain/day.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
@@ -363,8 +364,7 @@ class FirebaseAuthGateway implements AuthGateway {
   /// iOS and macOS sign in with Apple natively; the web and Android go
   /// through Apple's page, which needs the Services ID in Firebase
   /// (docs/firebase-setup.md, Sign in with Apple).
-  static bool get _applePlatform =>
-      !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
+  static bool get _applePlatform => runsOnApple;
 
   @override
   bool get offersApple => _applePlatform || const bool.fromEnvironment('APPLE_SIGN_IN');

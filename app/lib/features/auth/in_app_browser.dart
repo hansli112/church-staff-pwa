@@ -1,3 +1,5 @@
+import '../../core/where_it_opens.dart';
+
 /// The app whose built-in browser [userAgent] is: Google's sign-in policy
 /// turns such browsers away (403 disallowed_useragent), and on an iPhone
 /// they cannot add the page to the home screen. Null for a browser of its
@@ -17,8 +19,8 @@ String? inAppBrowser(String userAgent) {
 bool isInAppBrowser(String userAgent, {required bool standalone}) {
   if (standalone) return false;
   if (inAppBrowser(userAgent) != null) return true;
-  if (userAgent.contains('Android')) return RegExp(r';\s*wv\b').hasMatch(userAgent);
-  return RegExp('iPhone|iPad|iPod').hasMatch(userAgent) && !userAgent.contains('Safari/');
+  if (isAndroidUserAgent(userAgent)) return isAndroidWebView(userAgent);
+  return isIosUserAgent(userAgent) && !userAgent.contains('Safari/');
 }
 
 /// The page in Chrome, from an Android app's built-in browser: an intent

@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/tokens.dart';
 import '../../core/links.dart';
+import '../../core/where_it_opens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/session.dart';
 import '../../state/web_page.dart';
@@ -22,7 +23,7 @@ final _inAppBrowserCounted = Provider<bool>((ref) {
   final ua = ref.read(userAgentProvider);
   ref.read(telemetryProvider).logEvent('in_app_browser', {
     'app': inAppBrowser(ua) ?? 'other',
-    'os': ua.contains('Android') ? 'android' : 'ios',
+    'os': isAndroidUserAgent(ua) ? 'android' : 'ios',
   });
   return true;
 });
@@ -65,7 +66,7 @@ class _OpenOutsideState extends ConsumerState<OpenOutside> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final android = ref.watch(userAgentProvider).contains('Android');
+    final android = isAndroidUserAgent(ref.watch(userAgentProvider));
     final copy = _PillButton(label: l10n.copyPageUrl, onPressed: _copy);
     return Container(
       padding: const EdgeInsets.all(Space.m),

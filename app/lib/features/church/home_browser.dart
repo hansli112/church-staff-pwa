@@ -1,3 +1,4 @@
+import '../../core/where_it_opens.dart';
 import '../auth/in_app_browser.dart';
 
 /// The phone's platform, including embedded browsers that need an external one.
@@ -11,10 +12,10 @@ enum HomeGuide { safariIphone, safariIpad, chromeIos, chromeAndroid, firefoxIos,
 /// No guide is needed in a store app, on a computer, or when already installed.
 AddToHome? addToHomeFor(String userAgent, {required bool standalone, required int touchPoints}) {
   if (standalone) return null;
-  if (RegExp('iPhone|iPad|iPod').hasMatch(userAgent)) return AddToHome.ios;
+  if (isIosUserAgent(userAgent)) return AddToHome.ios;
   // An iPad asks for the desktop site, as a Mac with a touch screen.
   if (isHomeIpad(userAgent, touchPoints: touchPoints)) return AddToHome.ios;
-  if (userAgent.contains('Android')) return AddToHome.android;
+  if (isAndroidUserAgent(userAgent)) return AddToHome.android;
   return null;
 }
 
@@ -24,7 +25,7 @@ bool isHomeIpad(String userAgent, {required int touchPoints}) =>
 /// Check branded browsers before Chrome/Safari, whose tokens they also carry.
 /// This is a best effort; the guide also lets the reader choose a browser.
 HomeBrowser homeBrowserFor(String userAgent, AddToHome platform) {
-  if (inAppBrowser(userAgent) != null || RegExp(r';\s*wv\b').hasMatch(userAgent)) return HomeBrowser.inApp;
+  if (inAppBrowser(userAgent) != null || isAndroidWebView(userAgent)) return HomeBrowser.inApp;
   if (RegExp(r'EdgiOS/|EdgA/|Edg/').hasMatch(userAgent)) return HomeBrowser.edge;
   if (RegExp(r'FxiOS/|Firefox/').hasMatch(userAgent)) return HomeBrowser.firefox;
   if (platform == AddToHome.android && userAgent.contains('SamsungBrowser/')) return HomeBrowser.samsung;
