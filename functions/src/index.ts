@@ -207,6 +207,7 @@ export const webhookSave = callable(webhook.webhookSave, hookDeps);
 export const webhookRotateSecret = callable(webhook.webhookRotateSecret, hookDeps);
 export const webhookSecret = callable(webhook.webhookSecret, hookDeps);
 export const webhookTest = callable(webhook.webhookTest, hookDeps);
+export const sendWeeklyNow = callable(weeklyRoster.sendWeeklyNow, calDeps);
 
 // 自助搬家 (self-serve move from self-host)
 const moveDeps = (): move.MoveDeps => ({ ...deps(), bucket: bucket() });

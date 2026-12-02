@@ -56,6 +56,7 @@ test('each function lists the secrets its dependencies read, and no others', () 
     webhookRotateSecret: webhook,
     webhookSecret: webhook,
     webhookTest: webhook,
+    sendWeeklyNow: calendar,
     ecpayStart: ecpay,
     ecpayNotify: ecpay,
     onMemberDeleted: calendar,

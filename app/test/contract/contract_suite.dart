@@ -2087,12 +2087,28 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('立即發送: only with 每週服事表 on; how it went is the last delivery', () async {
+      final g = await Grace.open(w);
+      const url = 'https://127.0.0.1:9/hook';
+      await expectLater(g.church.webhook.sendWeekly(), fails(CloudErrorCode.unknown), reason: 'nothing set up');
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, roster: true)));
+      await expectLater(g.church.webhook.sendWeekly(), fails(CloudErrorCode.unknown), reason: '每週服事表 off');
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, weekly: WeeklyRoster(on: true))));
+      final delivery = await g.church.webhook.sendWeekly();
+      final last = (await g.church.webhook.watch().first)!.lastDelivery!;
+      expect(
+        (last.ok, last.status, last.error, last.event),
+        (delivery.ok, delivery.status, delivery.error, 'roster.weekly'),
+      );
+    });
+
     test('is the admins\' alone', () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.webhook.watch().first, denied());
       await expectLater(g.church.save(const WebhookSetting(WebhookSettings(url: 'https://hook.example/x'))), denied());
       await expectLater(g.church.webhook.test(), denied());
+      await expectLater(g.church.webhook.sendWeekly(), denied());
       await expectLater(g.church.webhook.secret(), denied());
       await expectLater(g.church.webhook.rotateSecret(), denied());
     });
