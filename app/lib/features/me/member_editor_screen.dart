@@ -15,6 +15,7 @@ import '../../state/shown_changes.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import 'identity_section.dart';
+import 'unavailable_screen.dart' show UnavailableFillSheet, unavailableDaysSummary;
 import 'no_account_picker.dart';
 import 'service_staff.dart';
 import '../rosters/future_changes.dart';
@@ -243,6 +244,7 @@ class MemberEditorScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          if (!self) _UnavailableRow(uid: uid, name: member.name),
           if (admin) _FamiliesSection(id: uid, name: member.name),
           if (!mergeFirst) ?merge,
           if (admin && !self)
@@ -258,6 +260,38 @@ class MemberEditorScreen extends ConsumerWidget {
           const SizedBox(height: 32),
         ],
       ),
+    );
+  }
+}
+
+/// 不能服事的日子 kept for them: the days from today on, and tapped, the
+/// sheet that keeps them, the one 安排服事's ⋯ opens for them. Whoever sees
+/// this page may keep them (admin, 行政); not on one's own page, where
+/// they have theirs.
+class _UnavailableRow extends ConsumerWidget {
+  const _UnavailableRow({required this.uid, required this.name});
+
+  final String uid;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context);
+    final today = ref.watch(todayProvider);
+    final days = ref.watch(unavailableDaysProvider.select((v) => v.value?[uid]));
+    final said = days == null ? '' : unavailableDaysSummary(l10n, days, today);
+    return ListSection(
+      children: [
+        ListRow(
+          title: l10n.memberUnavailable,
+          subtitle: said.isEmpty ? null : said,
+          onTap: () => showAppSheet<bool>(
+            context,
+            backgroundColor: AppColors.of(context).background,
+            builder: (_) => UnavailableFillSheet(uid: uid, name: name, month: today.firstOfMonth),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -4,7 +4,7 @@ import 'package:martha/domain/models.dart';
 import 'package:martha/domain/serve_counts.dart';
 import 'package:martha/domain/serving_around.dart' show longRunWeeks;
 
-// 每人排了幾次: who serves how many days in the months picked, across
+// 排了幾次: who serves how many days in the months picked, across
 // every service and event. Sundays of January 2027: 3, 10, 17, 24, 31.
 
 Duty on(String role, Map<String, String> people) => Duty(

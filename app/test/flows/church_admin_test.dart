@@ -274,6 +274,39 @@ void main() {
       expect(find.byIcon(Symbols.edit_rounded), findsNothing);
     });
 
+    testWidgets(
+      "a member's page has 不能服事的日子 under 加入聚會, the days kept on it, tapped the sheet that keeps them for her; "
+      "not on one's own page",
+      (tester) async {
+        final b = seededChurch();
+        b.unavailable['grace'] = {
+          'mei': UnavailableDays([UnavailableSpan(Day(2026, 10, 18), Day(2026, 10, 18))], DateTime(2026, 9, 30)),
+        };
+        await pumpApp(tester, b);
+        await go(tester, '/me/members');
+        await tapText(tester, '李美玉');
+        double at(String text) => tester.getTopLeft(find.text(text).last).dy;
+        expect(at('加入聚會'), lessThan(at('不能服事的日子')));
+        await scrollTo(tester, '移除同工');
+        expect(at('不能服事的日子'), lessThan(at('移除同工')));
+        expect(find.textContaining('10月18日'), findsOneWidget, reason: 'what is kept, under it');
+        await tapText(tester, '不能服事的日子');
+        expect(find.text('完成'), findsOneWidget, reason: 'the sheet 安排服事 ⋯ opens for her');
+        await tapText(tester, '完成');
+        expect(find.text('加入聚會'), findsOneWidget, reason: 'back on her page');
+
+        await go(tester, '/me/members/pastor');
+        expect(find.text('不能服事的日子'), findsNothing, reason: 'his own is under 設定');
+      },
+    );
+
+    testWidgets("行政 see 不能服事的日子 on a member's page too", (tester) async {
+      await pumpApp(tester, seededChurch(as: office, extra: [office]));
+      await go(tester, '/me/members');
+      await tapText(tester, '李美玉');
+      expect(find.text('不能服事的日子'), findsOneWidget);
+    });
+
     testWidgets('removing uses undo, and commits after the window', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);

@@ -202,7 +202,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('分享成圖片'));
+    await tester.tap(find.text('分享圖片'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(
@@ -305,14 +305,44 @@ void main() {
     }
   });
 
-  testWidgets('⋯ 分享成圖片: a month of the roster as a picture, the months around it a tap away', (tester) async {
+  testWidgets('⋯ each item has an icon before a short name, set in groups by dividers: 看, then 匯入 and 分享', (
+    tester,
+  ) async {
+    await pumpApp(tester, seededChurch());
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+    await settle(tester);
+    final items = find.byType(PopupMenuItem<String>);
+    expect(items, findsNWidgets(4));
+    final expected = [
+      (Symbols.event_busy_rounded, '不能服事的日子'),
+      (Symbols.bar_chart_rounded, '排了幾次'),
+      (Symbols.photo_camera_rounded, '照片匯入'),
+      (Symbols.ios_share_rounded, '分享圖片'),
+    ];
+    for (var i = 0; i < expected.length; i++) {
+      final (icon, text) = expected[i];
+      expect(
+        find.descendant(of: items.at(i), matching: find.byIcon(icon)),
+        findsOneWidget,
+        reason: text,
+      );
+      expect(find.descendant(of: items.at(i), matching: find.text(text)), findsOneWidget);
+    }
+    final dividers = find.byType(PopupMenuDivider);
+    expect(dividers, findsOneWidget, reason: 'between 排了幾次 and 照片匯入');
+    expect(tester.getTopLeft(dividers).dy, greaterThan(tester.getTopLeft(find.text('排了幾次')).dy));
+    expect(tester.getTopLeft(dividers).dy, lessThan(tester.getTopLeft(find.text('照片匯入')).dy));
+  });
+
+  testWidgets('⋯ 分享圖片: a month of the roster as a picture, the months around it a tap away', (tester) async {
     final saver = _Saver();
     final b = seededChurch();
     await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('分享成圖片'));
+    await tester.tap(find.text('分享圖片'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年10月')), findsOneWidget);
@@ -359,7 +389,7 @@ void main() {
     expect(kept.month.duties, ['司會', '司琴', '招待']);
   });
 
-  group('分享成圖片 marks what changed since the month was last shared', () {
+  group('分享圖片 marks what changed since the month was last shared', () {
     /// [b] with October as it is now shared on 9月20日.
     void sharedOctober(MemoryBackend b) {
       final days = [savedDay(b, 4), savedDay(b, 11)];
@@ -377,7 +407,7 @@ void main() {
       await go(tester, '/rosters/plan/sunday');
       await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
       await settle(tester);
-      await tester.tap(find.text('分享成圖片'));
+      await tester.tap(find.text('分享圖片'));
       await settle(tester);
       return find.byType(RosterImage);
     }
@@ -458,12 +488,12 @@ void main() {
     });
   });
 
-  testWidgets('分享成圖片 of a month half gone: its arranged days gone by are in it, the empty ones not', (tester) async {
+  testWidgets('分享圖片 of a month half gone: its arranged days gone by are in it, the empty ones not', (tester) async {
     await pumpApp(tester, seededChurch(clock: () => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 20, 1))));
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('分享成圖片'));
+    await tester.tap(find.text('分享圖片'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年10月')), findsOneWidget);
@@ -1836,18 +1866,18 @@ void main() {
     /// What is under October [day]'s date in the table.
     Finder under(int day, String text) => find.descendant(of: date(day), matching: find.text(text));
 
-    testWidgets('「N 格空著」 under each date, none under the month; 先空著 there is 待定, no longer counted', (
+    testWidgets('「空 N 格」 under each date, none under the month; 先空著 there is 待定, no longer counted', (
       tester,
     ) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/plan/sunday');
       // 10/11 司琴; 10/18 and 10/25 not saved, nobody on any of the three.
-      expect(find.text('7 格空著'), findsNothing, reason: 'no line under the month');
-      expect(find.descendant(of: date(4), matching: find.textContaining('格空著')), findsNothing);
-      expect(under(11, '1 格空著'), findsOneWidget);
-      expect(under(18, '3 格空著'), findsOneWidget);
-      expect(under(25, '3 格空著'), findsOneWidget);
+      expect(find.text('空 7 格'), findsNothing, reason: 'no line under the month');
+      expect(find.descendant(of: date(4), matching: find.textContaining('空 ')), findsNothing);
+      expect(under(11, '空 1 格'), findsOneWidget);
+      expect(under(18, '空 3 格'), findsOneWidget);
+      expect(under(25, '空 3 格'), findsOneWidget);
       await tester.tap(cell('司琴', 11));
       await settle(tester);
       expect(find.byType(PeoplePicker), findsOneWidget);
@@ -1858,7 +1888,7 @@ void main() {
       );
       await tester.tap(find.text('先空著'));
       await settle(tester);
-      expect(find.descendant(of: date(11), matching: find.textContaining('格空著')), findsNothing);
+      expect(find.descendant(of: date(11), matching: find.textContaining('空 ')), findsNothing);
       expect(find.descendant(of: cell('司琴', 11), matching: find.text('待定')), findsOneWidget);
       expect(find.descendant(of: cell('司琴', 11), matching: find.byIcon(Symbols.add_rounded)), findsNothing);
       await finish(tester);
@@ -1879,10 +1909,10 @@ void main() {
       await tester.tap(find.text('先空著'));
       await settle(tester);
       expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsOneWidget);
-      expect(under(18, '2 格空著'), findsOneWidget);
+      expect(under(18, '空 2 格'), findsOneWidget);
       await pick(tester, '司琴', 18, '李美玉');
       expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsNothing);
-      expect(under(18, '2 格空著'), findsOneWidget, reason: '司會 招待');
+      expect(under(18, '空 2 格'), findsOneWidget, reason: '司會 招待');
     });
 
     testWidgets('all filled or 待定: nothing said', (tester) async {
@@ -1900,7 +1930,7 @@ void main() {
       }
       await pumpApp(tester, b);
       await go(tester, '/rosters/plan/sunday');
-      expect(find.textContaining('格空著'), findsNothing);
+      expect(find.textContaining('空 '), findsNothing);
     });
 
     testWidgets('turning the month by a swipe: the count is under the new month\'s dates as it slides in', (
@@ -1916,7 +1946,7 @@ void main() {
         find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月1日 週日'),
         findsOneWidget,
       );
-      expect(find.text('3 格空著'), findsWidgets, reason: 'November, nothing saved: three a day, while it slides');
+      expect(find.text('空 3 格'), findsWidgets, reason: 'November, nothing saved: three a day, while it slides');
       await settle(tester);
     });
 
@@ -1975,13 +2005,13 @@ void main() {
         // What is on screen whole: a column cut at the edge says the table
         // goes on sideways, and scrolls there.
         bool whole(Finder f) => tester.getRect(f).right <= 390.5;
-        final all = '${duties.length} 格空著';
+        final all = '空 ${duties.length} 格';
         var heads = 0;
         for (final d in [1, 8, 15, 22, 29]) {
           final head = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
           if (head.evaluate().isEmpty || !whole(head)) continue;
           heads++;
-          final text = find.descendant(of: head, matching: find.text(d == 8 ? '2 格空著' : all));
+          final text = find.descendant(of: head, matching: find.text(d == 8 ? '空 2 格' : all));
           expect(text, findsOneWidget, reason: '11/$d');
           expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse, reason: '11/$d');
           expect(
@@ -2123,9 +2153,9 @@ void main() {
     String said(Finder date) =>
         tester.widgetList<Text>(find.descendant(of: date, matching: find.byType(Text))).map((t) => t.data).join('|');
     expect(said(date(4)), '4|週日|聖餐');
-    expect(said(date(11)), '11|週日|1 格空著', reason: '空格 last');
-    expect(said(date(18)), '18|週日|Thanksgiving Service|3 格空著', reason: 'one, on two lines if it needs them');
-    expect(said(date(25)), '25|週日|聖餐|洗禮|3 格空著', reason: 'each a line of its own');
+    expect(said(date(11)), '11|週日|空 1 格', reason: '空格 last');
+    expect(said(date(18)), '18|週日|Thanksgiving Service|空 3 格', reason: 'one, on two lines if it needs them');
+    expect(said(date(25)), '25|週日|聖餐|洗禮|空 3 格', reason: 'each a line of its own');
     expect(tester.getRect(date(18)).width, narrow, reason: 'a long one is cut short, the column not widened');
     final long = tester.renderObject<RenderParagraph>(
       find.descendant(of: date(18), matching: find.text('Thanksgiving Service')),
@@ -2135,7 +2165,7 @@ void main() {
     await tester.tap(find.byTooltip('下個月'));
     await settle(tester);
     final november = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月1日 週日');
-    expect(said(november), '1|週日|聖餐|+2|3 格空著', reason: 'past two, the first and how many more');
+    expect(said(november), '1|週日|聖餐|+2|空 3 格', reason: 'past two, the first and how many more');
   });
 
   group('a 每週主題: the first line under the date, plain, the day’s tags after it', () {
@@ -2203,14 +2233,14 @@ void main() {
       expect(tester.getRect(date(4)).height, twoTags, reason: 'alone, on the two lines');
     });
 
-    testWidgets('分享成圖片: 13 points, at most two lines, over the tags', (tester) async {
+    testWidgets('分享圖片: 13 points, at most two lines, over the tags', (tester) async {
       final b = seededChurch();
       fourth(b, const [EventTag(name: '聖餐', color: 0), theme]);
       await pumpApp(tester, b);
       await go(tester, '/rosters/plan/sunday');
       await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
       await settle(tester);
-      await tester.tap(find.text('分享成圖片'));
+      await tester.tap(find.text('分享圖片'));
       await settle(tester);
       final picture = find.byType(RosterImage);
       final shown = find.descendant(of: picture, matching: find.text('恩典夠用'));
@@ -2302,7 +2332,7 @@ void main() {
     ('a day a row', ['司會', '司琴', '招待', '音控', '投影']),
     ('a duty a row', sixDuties),
   ]) {
-    testWidgets('390 wide, five Sundays, $layout: a theme, a 特別活動 and 「N 格空著」 under one date, '
+    testWidgets('390 wide, five Sundays, $layout: a theme, a 特別活動 and 「空 N 格」 under one date, '
         'inside its head, the names of three whole', (tester) async {
       // Every Sunday of November has a theme and two cells nobody is on;
       // 11/8 has 聖餐 too, and three-character names on the rest.
@@ -2333,14 +2363,14 @@ void main() {
       Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
       final rect = tester.getRect(head(8));
       expect(rect.right, lessThanOrEqualTo(390.5), reason: '11/8 on the screen');
-      for (final text in ['鹽和光：活出影響力', '聖餐', '2 格空著']) {
+      for (final text in ['鹽和光：活出影響力', '聖餐', '空 2 格']) {
         final f = find.descendant(of: head(8), matching: find.text(text));
         expect(f, findsOneWidget, reason: text);
         final r = tester.getRect(f);
         expect(r.right, lessThanOrEqualTo(rect.right + 0.5), reason: '$text inside its head');
         expect(r.bottom, lessThanOrEqualTo(rect.bottom + 0.5), reason: '$text not below its head');
       }
-      for (final text in ['聖餐', '2 格空著']) {
+      for (final text in ['聖餐', '空 2 格']) {
         final p = tester.renderObject<RenderParagraph>(find.descendant(of: head(8), matching: find.text(text)));
         expect(p.didExceedMaxLines, isFalse, reason: '$text whole');
       }

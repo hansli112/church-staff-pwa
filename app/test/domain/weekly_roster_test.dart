@@ -36,7 +36,7 @@ void main() {
         expect(shown.theme, app['theme'], reason: 'theme');
         expect([for (final t in shown.tags) t.name], app['tags'], reason: 'tags');
 
-        // 分享成圖片 of the month, its rows as planDuties makes them.
+        // 分享圖片 of the month, its rows as planDuties makes them.
         final shared = switch (r['shared']) {
           final Map<String, dynamic> s => ShareSnapshot(
             month: SharedMonth.fromJson({...s, 'type': service.id, 'month': day.key.substring(0, 7)})!,

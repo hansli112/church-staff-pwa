@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1356,7 +1357,7 @@ class L10nJa extends L10n {
   String get photoImport => '写真から読み込み';
 
   @override
-  String get photoImportAction => '写真から読み込む';
+  String get photoImportAction => '写真読み込み';
 
   @override
   String get photoIntro => '奉仕表を撮るかアップロードすると AI が読み取ります';
@@ -3199,7 +3200,7 @@ class L10nJa extends L10n {
   String get planWholeTable => '奉仕表全体を見る';
 
   @override
-  String get serveCountsTitle => '一人ずつの奉仕回数';
+  String get serveCountsTitle => '奉仕回数';
 
   @override
   String serveCountsMonths(String from, String to) {
@@ -3221,13 +3222,10 @@ class L10nJa extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties件、2件以上の日が$days日',
-        'other': '$duties件、2件の日が$days日',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties件、2件以上の日が$days日',
+      'other': '$duties件、2件の日が$days日',
+    });
     return '$_temp0';
   }
 
@@ -3589,6 +3587,9 @@ class L10nJa extends L10n {
   String get unavailableTitle => '奉仕できない日';
 
   @override
+  String get memberUnavailable => '奉仕できない日';
+
+  @override
   String get unavailableHint => '日をタップして印をつけます。なぞると数日まとめて。奉仕を割り当てる人だけが見られます。';
 
   @override
@@ -3645,7 +3646,7 @@ class L10nJa extends L10n {
 
   @override
   String swapNotDone(String why) {
-    return '$whyため、交換しませんでした';
+    return '$whyため、交換できません';
   }
 
   @override
@@ -3657,7 +3658,7 @@ class L10nJa extends L10n {
   String get planAskUnavailable => '奉仕できない日の入力を依頼';
 
   @override
-  String get rosterShareImage => '画像で共有';
+  String get rosterShareImage => '画像を共有';
 
   @override
   String rosterImageTitle(String service, String month) {
@@ -3782,11 +3783,6 @@ class L10nJa extends L10n {
   @override
   String unavailableOverviewNoAccount(int count) {
     return 'アカウントなし・$count人';
-  }
-
-  @override
-  String unavailableBy(String name) {
-    return '$nameさんが入力';
   }
 
   @override

@@ -2437,7 +2437,7 @@ abstract class L10n {
   /// Item in 安排服事's menu (⋯) that opens photo import: says what it makes, a roster from a photo
   ///
   /// In zh, this message translates to:
-  /// **'從照片匯入'**
+  /// **'照片匯入'**
   String get photoImportAction;
 
   /// Top of 照片匯入: what it does, who reads the photo
@@ -5653,7 +5653,7 @@ abstract class L10n {
   /// 安排服事's ⋯ menu item, and the title of the sheet it opens: in the months picked, how many days each person serves across every service and event, most first
   ///
   /// In zh, this message translates to:
-  /// **'每人排了幾次'**
+  /// **'排了幾次'**
   String get serveCountsTitle;
 
   /// The last choice on serveCountsTitle: the three months together. to is the last month's short name (3月, Mar); from the first's, without what follows the number where the name is a number (1, not 1月), so 1–3月 but Jan–Mar
@@ -6109,7 +6109,7 @@ abstract class L10n {
   /// 安排服事, orange under each date of the month's table: how many cells of that day I arrange have nobody and are not 待定. Short: it sits in a column about four characters wide
   ///
   /// In zh, this message translates to:
-  /// **'{count} 格空著'**
+  /// **'空 {count} 格'**
   String planEmptyCells(int count);
 
   /// No description provided for @pickerSameDay.
@@ -6268,6 +6268,12 @@ abstract class L10n {
   /// **'不能服事的日子'**
   String get unavailableTitle;
 
+  /// A row on 管理教會 › 同工 › one member (admin, 行政): opens the sheet that keeps their 不能服事的日子 for them, the days from today on under it
+  ///
+  /// In zh, this message translates to:
+  /// **'不能服事的日子'**
+  String get memberUnavailable;
+
   /// Under the month on the page of days a member can't serve
   ///
   /// In zh, this message translates to:
@@ -6361,7 +6367,7 @@ abstract class L10n {
   /// Toast when a held name is let go on a day a trade cannot go to: swapAway, then that nothing changed
   ///
   /// In zh, this message translates to:
-  /// **'{why}，沒有交換'**
+  /// **'{why}，換不了'**
   String swapNotDone(String why);
 
   /// Toast after picking someone who marked the day as one they can't serve
@@ -6379,7 +6385,7 @@ abstract class L10n {
   /// Menu on 安排服事: a month of the service's roster as a picture to send to a group chat
   ///
   /// In zh, this message translates to:
-  /// **'分享成圖片'**
+  /// **'分享圖片'**
   String get rosterShareImage;
 
   /// Title on the roster picture: the service's name and the month
@@ -6555,12 +6561,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'沒有帳號・{count} 位'**
   String unavailableOverviewNoAccount(int count);
-
-  /// On one's own 不能服事的日子 page, under a stretch someone else (an admin, 行政) marked for them: who
-  ///
-  /// In zh, this message translates to:
-  /// **'{name}填的'**
-  String unavailableBy(String name);
 
   /// Toast when 不能服事的日子 kept for someone (or one's own) were changed by someone else meanwhile: the change was not kept, and the latest now shows to change again
   ///
