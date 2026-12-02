@@ -14,6 +14,7 @@ import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/pick_list.dart';
 import '../../domain/roster_edit.dart';
+import '../../domain/swap_rule.dart';
 import '../../domain/roster_news.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -148,7 +149,7 @@ Future<void> pickDayToSwap(
       title: l10n.swapWith(duty.role),
       targets: targets,
       today: today,
-      away: (t) => dutySwapAway(duty.role, roster, t.roster, unavailable),
+      away: (t) => SwapRule(unavailable).awayOnDuty(duty.role, roster, t.roster),
     ),
   );
   if (target == null || !context.mounted) return;
@@ -187,7 +188,7 @@ Future<void> _swapOne(
       title: l10n.swapWith(duty.role),
       targets: targets,
       today: today,
-      away: (t) => personSwapAway(duty.role, SwapSide(roster, person), t, unavailable),
+      away: (t) => SwapRule(unavailable).awayOnPerson(duty.role, SwapSide(roster, person), t),
     ),
   );
   if (target == null || !context.mounted) return;

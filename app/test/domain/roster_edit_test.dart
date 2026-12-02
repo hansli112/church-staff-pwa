@@ -3,6 +3,7 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/roster_edit.dart';
 import 'package:martha/domain/staff_order.dart';
+import 'package:martha/domain/swap_rule.dart';
 
 Roster day(int d, Map<String, List<String>> duties) => Roster(
   type: 'sunday',
@@ -199,8 +200,8 @@ void main() {
       final empty = day(18, {'招待': []});
       final moved = personSwapOn('招待', from, '小明', empty);
       expect((moved?.roster.day.day, moved?.person), (18, null));
-      expect(canSwapPersonTo('招待', from, '志豪', to), isTrue);
-      expect(canSwapPersonTo('招待', from, '志豪', empty), isTrue);
+      expect(const SwapRule({}).canPersonSwapTo('招待', from, '志豪', to), isTrue);
+      expect(const SwapRule({}).canPersonSwapTo('招待', from, '志豪', empty), isTrue);
     });
 
     test('not onto someone already on it here, a day they are on, the same day, or a day with no meeting', () {
@@ -212,11 +213,22 @@ void main() {
       final there = day(18, {
         '招待': ['志豪'],
       });
-      expect(canSwapPersonTo('招待', from, '志豪', there), isFalse, reason: 'on it there already');
-      expect(canSwapPersonTo('招待', from, '志豪', from), isFalse);
-      expect(canSwapPersonTo('招待', from, '志豪', day(25, {'招待': []}).copyWith(noService: true)), isFalse);
-      expect(canSwapPersonTo('招待', from, '阿德', day(25, {'招待': []})), isFalse, reason: 'not on it here');
-      expect(canSwapPersonTo('招待', from, '志豪', day(25, {'司會': []})), isFalse, reason: 'no such duty there');
+      expect(const SwapRule({}).canPersonSwapTo('招待', from, '志豪', there), isFalse, reason: 'on it there already');
+      expect(const SwapRule({}).canPersonSwapTo('招待', from, '志豪', from), isFalse);
+      expect(
+        const SwapRule({}).canPersonSwapTo('招待', from, '志豪', day(25, {'招待': []}).copyWith(noService: true)),
+        isFalse,
+      );
+      expect(
+        const SwapRule({}).canPersonSwapTo('招待', from, '阿德', day(25, {'招待': []})),
+        isFalse,
+        reason: 'not on it here',
+      );
+      expect(
+        const SwapRule({}).canPersonSwapTo('招待', from, '志豪', day(25, {'司會': []})),
+        isFalse,
+        reason: 'no such duty there',
+      );
     });
   });
   group('swap a whole duty (#90)', () {
@@ -288,55 +300,6 @@ void main() {
       );
       expect(canSwapDuty('招待', day(4, {'招待': []}), day(11, {'招待': []})), isFalse);
       expect(canSwapDuty('招待', day(4, {'招待': []}), from), isFalse, reason: 'the same day');
-    });
-  });
-  group('a trade lands nobody on a day they cannot serve (#169)', () {
-    // 志豪 cannot serve the 11th, 美玉 the 4th; 阿德 typed in, no account.
-    final away = {
-      'u1': const UnavailableDays().add(Day(2026, 10, 11), Day(2026, 10, 11), note: '回高雄'),
-      'u2': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4)),
-    };
-    Roster on(int d, List<String> names) => Roster(
-      type: 'sunday',
-      day: Day(2026, 10, d),
-      duties: [
-        Duty(role: '招待', people: names, uids: {for (final n in names) n: ?ids[n == '阿德' ? '' : n]}),
-      ],
-    );
-    String said(List<SwapAway> list) => list.map((a) => '${a.name} ${a.day.day} ${a.note}'.trim()).join(' / ');
-
-    test('one person: whoever goes to a day they cannot serve, either way', () {
-      final a = on(4, ['志豪']);
-      expect(said(personSwapAway('招待', SwapSide(a, '志豪'), SwapSide(on(11, ['小明']), '小明'), away)), '志豪 11 回高雄');
-      expect(said(personSwapAway('招待', SwapSide(a, '志豪'), SwapSide(on(18, ['美玉']), '美玉'), away)), '美玉 4');
-      expect(said(personSwapAway('招待', SwapSide(a, '志豪'), SwapSide(on(18, ['小明']), '小明'), away)), '');
-      expect(
-        said(personSwapAway('招待', SwapSide(a, '志豪'), SwapSide(on(11, []), null), away)),
-        '志豪 11 回高雄',
-        reason: 'moved to a day nobody is on',
-      );
-    });
-
-    test('a name with no account has no days it cannot serve', () {
-      final a = on(4, ['阿德']);
-      expect(personSwapAway('招待', SwapSide(a, '阿德'), SwapSide(on(11, ['小明']), '小明'), away), isEmpty);
-    });
-
-    test('the whole duty: everyone on either side, each to the other day', () {
-      expect(said(dutySwapAway('招待', on(4, ['志豪', '小明']), on(11, ['美玉', '阿德']), away)), '志豪 11 回高雄 / 美玉 4');
-      expect(dutySwapAway('招待', on(4, ['小明']), on(18, ['阿德']), away), isEmpty);
-    });
-
-    test('dragged: a day stays open while anyone there, or nobody, can be traded with', () {
-      final from = on(4, ['小明']);
-      expect(
-        canSwapPersonTo('招待', from, '小明', on(11, ['美玉']), unavailable: away),
-        isFalse,
-        reason: '美玉 cannot the 4th',
-      );
-      expect(canSwapPersonTo('招待', from, '小明', on(11, ['美玉', '阿德']), unavailable: away), isTrue, reason: '阿德 can');
-      expect(canSwapPersonTo('招待', on(4, ['志豪']), '志豪', on(11, []), unavailable: away), isFalse);
-      expect(canSwapPersonTo('招待', from, '小明', on(11, ['美玉'])), isTrue, reason: 'without them known, as before');
     });
   });
 }

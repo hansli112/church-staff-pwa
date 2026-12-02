@@ -12,6 +12,7 @@ import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
 import '../domain/serving_around.dart';
 import '../domain/staff_order.dart';
+import '../domain/swap_rule.dart';
 import 'church_writes.dart';
 import 'providers.dart';
 import 'session.dart';
@@ -333,9 +334,15 @@ class RosterActions {
     return _writes.rosters(RosterChange(before: {roster.id: _persisted(roster)}, after: {next.id: next}));
   }
 
+  /// A trade never puts anyone on a day they cannot serve (#169), however
+  /// it was started; with their days not loaded yet, nothing is known.
+  SwapRule get _swapRule => SwapRule(_ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{});
+
   /// Swaps two people in [role] in one batch; undo puts both days' [role]
-  /// back, also in one batch.
+  /// back, also in one batch. Throws [SwapRefused] for a trade the rule
+  /// does not allow.
   ChurchWrite swap(String role, SwapSide a, SwapSide b, {RosterVia via = RosterVia.app}) {
+    _swapRule.checkPerson(role, a, b);
     final (a2, b2) = swapPeople(role, a, b, nameIds: _nameIds, order: _order(a.roster.type));
     return _pairWrite(role, (a.roster, a2), (b.roster, b2), via: via);
   }
@@ -344,6 +351,7 @@ class RosterActions {
   /// [swap]. Made in 安排服事 ([via] `plan`, #90), nobody is told until
   /// 通知同工.
   ChurchWrite swapDuty(String role, Roster a, Roster b, {RosterVia via = RosterVia.app}) {
+    _swapRule.checkDuty(role, a, b);
     final (a2, b2) = withDutySwapped(role, a, b);
     return _pairWrite(role, (a, a2), (b, b2), via: via);
   }
@@ -537,6 +545,7 @@ class RosterActions {
 /// and the last weeks' rosters, which editing does without until read.
 final eventEditingProvider = Provider.autoDispose<bool>((ref) {
   ref.watch(recentRostersProvider);
+  ref.watch(unavailableDaysProvider);
   final services = ref.watch(servicesProvider);
   final loaded = [
     services,
@@ -553,6 +562,9 @@ final eventEditingProvider = Provider.autoDispose<bool>((ref) {
 /// too, but editing does without them until read.
 final rosterEditingProvider = Provider.autoDispose.family<bool, String>((ref, type) {
   ref.watch(recentRostersProvider);
+  // Kept loaded for the swap rule, which waits for nothing: with their
+  // days unknown a trade is as 選人 is.
+  ref.watch(unavailableDaysProvider);
   final loaded = [
     ref.watch(servicesProvider),
     ref.watch(savedRostersProvider),
