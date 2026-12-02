@@ -377,7 +377,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     });
   }
 
-  /// The menu, in the order arranging goes: 不能服事的日子 (#91), whose
+  /// The menu, in the order arranging goes: first, while any of the 同工
+  /// put on or taken off is not told yet, 通知 N 位同工 ([_notifyNow]);
+  /// 不能服事的日子 (#91), whose
   /// 通知同工填 asks from [from], the first month being arranged; 每人排了幾次
   /// from the month [shown] (showServeCounts); photo
   /// import, for a roster already on paper; 分享成圖片, once arranged, of
@@ -393,6 +395,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: const Icon(Symbols.more_horiz_rounded),
       onSelected: (v) => switch (v) {
+        'notify' => _notifyNow(),
         'unavailable' => _unavailable.show(type, from),
         'counts' => showServeCounts(context, shown: shown),
         'photo' => _saveFirst().then((ok) {
@@ -403,6 +406,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         _ => null,
       },
       itemBuilder: (_) => [
+        if (_draft?.wouldTell(_types).length case final people? when people > 0) ...[
+          PopupMenuItem(
+            value: 'notify',
+            child: Text(l10n.planNotifyAction(people), style: TextStyle(color: AppColors.of(context).accent)),
+          ),
+          const PopupMenuDivider(),
+        ],
         PopupMenuItem(value: 'unavailable', child: Text(l10n.unavailableOverviewTitle)),
         PopupMenuItem(value: 'counts', child: Text(l10n.serveCountsTitle)),
         PopupMenuItem(value: 'photo', child: Text(l10n.photoImportAction)),
@@ -415,12 +425,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     );
   }
 
-  /// 完成: what was changed here saved, then, with anyone to tell (put on
-  /// or taken off here, now or before, and not told yet), 通知 N 位同工？
-  /// Back either way; 通知 tells them behind it, a failure said where it
-  /// went, with 重試. 先不要 tells nobody: they hear with a later 完成, or
-  /// not. With none of the 同工 to tell, it asks nothing and goes, who
-  /// oversees the days told behind it ([PlanDraft.finish]).
+  /// 完成: what was changed here saved, and back, asking nothing. With
+  /// any of the 同工 to tell (put on or taken off here, now or before, and
+  /// not told yet), 「已儲存」 offers 通知 N 位同工: tapped, it tells them
+  /// behind it, a failure said where it went, with 重試; left, nobody is
+  /// told (⋯ or a later 完成 offers it again). With none of the 同工 to
+  /// tell, who oversees the days is told behind it ([PlanDraft.finish]).
   /// Not saved (offline, or a day someone else changed meanwhile), it
   /// stays, everything still on it, and says why.
   Future<void> _finish() async {
@@ -436,27 +446,46 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       return;
     }
     if (!mounted) return;
-    // Back pressed while saving: 完成 goes anyway, once asked.
+    // Back pressed while saving: 完成 goes anyway.
     _leaveWhenSaved = false;
     final l10n = L10n.of(context);
+    _leaving = true;
+    context.pop();
     if (finish.people == 0) {
       unawaited(finish.tell());
-      _leaving = true;
-      context.pop();
       return;
     }
-    final tell = await askChoice(
-      context,
-      title: l10n.planNotifyAsk(finish.people),
-      yes: l10n.planNotifyNow,
-      no: l10n.planNotNow,
-    );
-    // Tapped beside it: neither, so it stays, saved; 完成 asks again.
-    if (!mounted || tell == null) return;
     void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
-    _leaving = true;
-    if (tell) send();
-    context.pop();
+    if (!toasts.mounted) return;
+    showToast(toasts, l10n.saved, action: (label: l10n.planNotifyAction(finish.people), onPressed: send));
+  }
+
+  /// ⋯'s 通知 N 位同工: asked first, their names under it; 通知 saves what
+  /// waits and tells them, staying here. 取消 saves nothing.
+  Future<void> _notifyNow() async {
+    final draft = _draft;
+    if (draft == null || _leaving || ref.read(planDraftProvider).saving) return;
+    final names = draft.wouldTell(_types);
+    if (names.isEmpty) return;
+    final l10n = L10n.of(context);
+    final ok = await askChoice(
+      context,
+      title: l10n.planNotifyAsk(names.length),
+      message: names.join(l10n.listSeparator),
+      yes: l10n.planNotifyNow,
+      no: l10n.cancel,
+    );
+    if (ok != true || !mounted) return;
+    final toasts = _toasts;
+    final PlanFinish finish;
+    try {
+      finish = await draft.finish(_types, told: true);
+    } catch (e) {
+      _saveFailed(e);
+      return;
+    }
+    void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
+    send();
   }
 
   /// Back pressed while saving for a date or 照片匯入: gone once saved,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/state/providers.dart';
@@ -1258,7 +1259,13 @@ void main() {
         final style = tester.widget<Text>(theme).style!;
         expect(style.fontSize, 17);
         expect(style.fontWeight, FontWeight.w400);
-        expect(tester.getRect(theme).bottom, lessThanOrEqualTo(tester.getRect(find.text('聖餐')).top));
+        final tag = tester.getRect(find.text('聖餐'));
+        expect(
+          tester.getRect(theme).center.dy,
+          closeTo(tag.center.dy, 1),
+          reason: 'the tags on its line, not one more',
+        );
+        expect(tester.getRect(theme).right, lessThan(tag.left));
         expect(tester.getRect(theme).top, greaterThan(tester.getRect(find.textContaining('10月4日').first).bottom - 1));
         expect(
           find.ancestor(of: theme, matching: find.byType(Tag)),
@@ -1354,13 +1361,47 @@ void main() {
       expect(find.text('10月4日的主題'), findsNothing);
     });
 
-    testWidgets('a day with only a 每週主題 still has 「＋ 特別活動」 under it', (tester) async {
+    testWidgets('a day with only a 每週主題 has 「＋ 特別活動」 beside it', (tester) async {
       final b = seededChurch();
       final day = savedDay(b, 4);
       b.rosters['grace']![day.id] = day.copyWith(events: const [EventTag(name: '恩典夠用', color: null)]);
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-04');
-      expect(tester.getRect(find.text('恩典夠用')).bottom, lessThanOrEqualTo(tester.getRect(find.text('特別活動')).top));
+      final theme = tester.getRect(find.text('恩典夠用'));
+      final add = tester.getRect(find.text('特別活動'));
+      expect(theme.center.dy, closeTo(add.center.dy, 1));
+      expect(theme.right, lessThan(add.left));
+      await tapText(tester, '特別活動');
+      expect(find.text('新增特別活動'), findsOneWidget);
+    });
+
+    testWidgets('390 wide, a long 每週主題 ends in 「…」 and the tags stay whole on its line', (tester) async {
+      final b = seededChurch();
+      final day = savedDay(b, 4);
+      const long = '新年感恩：數算主恩，一路走來都是恩典';
+      b.rosters['grace']![day.id] = day.copyWith(
+        events: const [
+          EventTag(name: long, color: null),
+          EventTag(name: '聖餐', color: 0),
+          EventTag(name: '浸禮', color: 4),
+        ],
+      );
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      final theme = find.text(long);
+      expect(tester.widget<Text>(theme).maxLines, 1);
+      expect(tester.widget<Text>(theme).overflow, TextOverflow.ellipsis);
+      final line = tester.getRect(theme);
+      for (final name in ['聖餐', '浸禮']) {
+        final tag = tester.getRect(find.text(name));
+        expect(tag.center.dy, closeTo(line.center.dy, 1), reason: '$name on the theme’s line');
+        expect(tag.right, lessThanOrEqualTo(390 - Space.s), reason: '$name whole');
+        expect(tag.left, greaterThan(line.right));
+      }
+      expect(tester.takeException(), isNull);
+      await tapText(tester, '浸禮');
+      expect(find.text('新增特別活動'), findsOneWidget, reason: 'the tags still open 特別活動');
     });
 
     testWidgets('who only sees the day, and the 服事表 card, have the 每週主題 first under the date', (tester) async {

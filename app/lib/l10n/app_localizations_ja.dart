@@ -3452,10 +3452,12 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get planNotNow => '今はしない';
+  String get planNotifyNow => '通知する';
 
   @override
-  String get planNotifyNow => '通知する';
+  String planNotifyAction(int count) {
+    return '$count人に通知';
+  }
 
   @override
   String planNotified(int count) {

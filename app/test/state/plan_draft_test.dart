@@ -82,6 +82,20 @@ void main() {
     expect(finish.people, 1, reason: 'counted from what the app has');
   });
 
+  test('wouldTell names whom 通知 would tell, saving nothing; once ⋯ has told them, nobody', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    expect(draft(c).wouldTell(const {'sunday'}), isEmpty);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    expect(draft(c).wouldTell(const {'sunday'}), ['李美玉']);
+    expect(peopleOn(b, 11, '司琴'), isEmpty, reason: 'nothing saved');
+
+    final finish = await draft(c).finish(const {'sunday'}, told: true);
+    await finish.tell();
+    await pumpEventQueue();
+    expect(draft(c).wouldTell(const {'sunday'}), isEmpty, reason: 'told: not counted again from what was saved here');
+  });
+
   test('saving shows while 完成 saves, and not once it has', () async {
     final b = seededChurch();
     final c = await opened(b);

@@ -389,15 +389,15 @@ class RosterActions {
     return notice;
   }
 
-  /// 安排服事's 完成, before saving (#90): how many [notifyPlanned] would
-  /// tell for [types] once the days are saved [before] → [after]
+  /// 安排服事's 完成, before saving (#90): whom [notifyPlanned] would tell,
+  /// by name ([names]), for [types] once the days are saved [before] → [after]
   /// (plannedToTell): the 同工 whose duties I arrange changed. Counted from
   /// what the app has, since the backend may not have read the days yet;
   /// [waiting], the services with changes already waiting to be told.
   /// Read as loaded, not waited for: plannedWaitingProvider of each of
   /// [types], the members, the pending ones and the days are to be watched
   /// by the caller already.
-  ({int people, Set<String> waiting}) wouldNotifyPlanned(
+  ({List<String> names, Set<String> waiting}) wouldNotifyPlanned(
     Set<String> types, {
     required Map<String, Roster?> before,
     required Map<String, Roster?> after,
@@ -408,15 +408,16 @@ class RosterActions {
         if (value.isNotEmpty) key,
     };
     final me = _ref.read(meProvider).value;
-    if (me == null) return (people: 0, waiting: waiting);
+    if (me == null) return (names: const <String>[], waiting: waiting);
     final members = _ref.read(membersProvider).value ?? const <Member>[];
+    final pending = _ref.read(pendingMembersProvider).value ?? const <PendingMember>[];
     final groupMembers = <String, Set<String>>{};
     for (final m in members) {
       for (final g in m.smallGroups) {
         (groupMembers[g] ??= {}).add(m.uid);
       }
     }
-    final people = plannedToTell(
+    final ids = plannedToTell(
       before: before,
       after: after,
       waiting: [for (final w in waits.values) ...w],
@@ -426,13 +427,14 @@ class RosterActions {
       // Of the 同工 without an account, those whose family hears of them
       // count, unless only I would.
       unreachable: {
-        for (final p in _ref.read(pendingMembersProvider).value ?? const <PendingMember>[])
+        for (final p in pending)
           if (p.heardBy.difference({me.uid}).isEmpty) p.id,
       },
       me: me.uid,
       today: _ref.read(todayProvider),
-    ).length;
-    return (people: people, waiting: waiting);
+    );
+    final names = {for (final m in members) m.uid: m.name, for (final p in pending) p.id: p.name};
+    return (names: [for (final id in ids) names[id] ?? id], waiting: waiting);
   }
 
   /// 安排服事's 完成: [change], what waited there, saved now.

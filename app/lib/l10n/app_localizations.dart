@@ -6052,23 +6052,23 @@ abstract class L10n {
   /// **'安排{duty}'**
   String planWeeksTitleOne(String duty);
 
-  /// Asked once 安排服事's 完成 has saved, when [count] people put on or taken off there are not told yet; the answers are planNotNow and planNotifyNow
+  /// Asked from 安排服事's ⋯ 「通知 N 位同工」 (planNotifyAction), the names under it, when [count] people put on or taken off there are not told yet; the answers are cancel and planNotifyNow
   ///
   /// In zh, this message translates to:
   /// **'通知 {count} 位同工？'**
   String planNotifyAsk(int count);
-
-  /// planNotifyAsk's answer that tells nobody now; they hear with a later 完成
-  ///
-  /// In zh, this message translates to:
-  /// **'先不要'**
-  String get planNotNow;
 
   /// No description provided for @planNotifyNow.
   ///
   /// In zh, this message translates to:
   /// **'通知'**
   String get planNotifyNow;
+
+  /// 安排服事: the action on 完成's 已儲存 toast, and the ⋯ menu's first item, while [count] people put on or taken off are not told yet; the menu's asks planNotifyAsk first
+  ///
+  /// In zh, this message translates to:
+  /// **'通知 {count} 位同工'**
+  String planNotifyAction(int count);
 
   /// No description provided for @planNotified.
   ///

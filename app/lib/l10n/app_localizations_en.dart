@@ -3652,10 +3652,18 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get planNotNow => 'Not Now';
+  String get planNotifyNow => 'Notify';
 
   @override
-  String get planNotifyNow => 'Notify';
+  String planNotifyAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notify $count People',
+      one: 'Notify 1 Person',
+    );
+    return '$_temp0';
+  }
 
   @override
   String planNotified(int count) {
