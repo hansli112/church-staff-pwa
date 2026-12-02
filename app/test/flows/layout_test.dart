@@ -60,7 +60,7 @@ void main() {
           GoRouter.of(tester.element(find.byType(Scaffold).first)).go(page);
           await settle(tester);
           expect(tester.takeException(), isNull, reason: page);
-          if (language != AppLanguage.zhHant) expect(find.text('服事表'), findsNothing, reason: page);
+          if (language != AppLanguage.zhHant) expect(find.text('行事曆'), findsNothing, reason: page);
         }
       });
     }
