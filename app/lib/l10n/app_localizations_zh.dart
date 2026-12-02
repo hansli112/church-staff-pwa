@@ -1314,6 +1314,9 @@ class L10nZh extends L10n {
   String get eventRosterEmpty => '還沒有服事項目';
 
   @override
+  String get addEventStaff => '加同工';
+
+  @override
   String get copyDuties => '沿用其他活動';
 
   @override
@@ -5467,6 +5470,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get eventRosterEmpty => '还没有服事项目';
+
+  @override
+  String get addEventStaff => '添加同工';
 
   @override
   String get copyDuties => '沿用其他活动';

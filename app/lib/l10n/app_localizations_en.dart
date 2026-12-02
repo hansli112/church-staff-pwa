@@ -1366,6 +1366,9 @@ class L10nEn extends L10n {
   String get eventRosterEmpty => 'No roles yet';
 
   @override
+  String get addEventStaff => 'Add team members';
+
+  @override
   String get copyDuties => 'Copy from another event';
 
   @override

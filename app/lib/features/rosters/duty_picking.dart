@@ -21,6 +21,7 @@ import '../../state/roster_actions.dart';
 import '../../state/church_writes.dart';
 import '../../state/duty_pick.dart';
 import '../common/errors.dart';
+import 'event_staff.dart';
 import 'format.dart';
 import 'future_changes.dart';
 import 'people_picker.dart';
@@ -58,7 +59,8 @@ Future<void> pickPeople(
     around: actions.servingAroundOf(roster),
     smallGroups: ref.read(smallGroupsProvider).value ?? const [],
     guestSuggestions: actions.guestSuggestions(roster.isEvent ? null : roster.type, duty.role),
-    onePerson: actions.takesOnePerson(roster, duty.role),
+    // An event's 同工 are everyone who comes, whatever it had before.
+    onePerson: !(roster.isEvent && isEventStaffDuty(duty.role)) && actions.takesOnePerson(roster, duty.role),
     canSwapDay: swapDays.any((d) => canSwapDuty(duty.role, roster, d)),
     // 「待定」 typed is 先空著, not a name: this language's, and 待定 itself,
     // as an import reads it.

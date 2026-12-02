@@ -453,68 +453,6 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                  child: TextField(
-                    controller: _location,
-                    onTap: _closePicker,
-                    decoration: InputDecoration(hintText: l10n.calLocation),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
-                  child: TextField(
-                    controller: _description,
-                    onTap: _closePicker,
-                    decoration: InputDecoration(hintText: l10n.calDescription),
-                    keyboardType: TextInputType.multiline,
-                    minLines: 2,
-                    maxLines: 6,
-                  ),
-                ),
-                // Its choices open under it, as 開始 and 結束's pickers do: a
-                // sheet over the sheet lost track of the event. Its colors
-                // below, one row of dots, as a 特別活動's.
-                ListSection(
-                  children: [
-                    // Said with one to give it to as well: whose it is
-                    // tells who else may change it.
-                    if (widget.groups.isNotEmpty) ...[
-                      ListRow(
-                        title: l10n.eventGroup,
-                        value: widget.groups.where((g) => g.key == _group).firstOrNull?.label,
-                        chevron: false,
-                        onTap: widget.groups.length > 1 ? () => _toggle(_Picker.group) : null,
-                      ),
-                      if (_open == _Picker.group)
-                        for (final (i, g) in widget.groups.indexed)
-                          ListRow(
-                            key: i == widget.groups.length - 1 ? _pickerKeys[_Picker.group] : null,
-                            title: g.label,
-                            selected: g.key == _group,
-                            onTap: () => setState(() {
-                              _group = g.key;
-                              _open = null;
-                            }),
-                          ),
-                    ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s),
-                      child: ColorDots(
-                        grey: true,
-                        selected: _opened.copyWith(colorId: () => _colorId).color,
-                        onPick: (c) => setState(() {
-                          // From the color it opened with: back to it, Google's
-                          // own shade is kept.
-                          _colorId = _opened.withColor(c).colorId;
-                          _open = null;
-                        }),
-                      ),
-                    ),
-                  ],
-                ),
-                // Above the times, in sight as the editor opens.
-                EventRosterRow(event: _edited, onOpen: _openRoster),
                 ListSection(
                   children: [
                     SwitchRow(
@@ -585,6 +523,69 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                   ],
                 ),
                 if (!_times.allDay) const ChurchClockNotice(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                  child: TextField(
+                    controller: _location,
+                    onTap: _closePicker,
+                    decoration: InputDecoration(hintText: l10n.calLocation),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                  child: TextField(
+                    controller: _description,
+                    onTap: _closePicker,
+                    decoration: InputDecoration(hintText: l10n.calDescription),
+                    keyboardType: TextInputType.multiline,
+                    minLines: 2,
+                    maxLines: 6,
+                  ),
+                ),
+                // Its choices open under it, as 開始 and 結束's pickers do: a
+                // sheet over the sheet lost track of the event. Its colors
+                // below, one row of dots, as a 特別活動's.
+                ListSection(
+                  children: [
+                    // Said with one to give it to as well: whose it is
+                    // tells who else may change it.
+                    if (widget.groups.isNotEmpty) ...[
+                      ListRow(
+                        title: l10n.eventGroup,
+                        value: widget.groups.where((g) => g.key == _group).firstOrNull?.label,
+                        chevron: false,
+                        onTap: widget.groups.length > 1 ? () => _toggle(_Picker.group) : null,
+                      ),
+                      if (_open == _Picker.group)
+                        for (final (i, g) in widget.groups.indexed)
+                          ListRow(
+                            key: i == widget.groups.length - 1 ? _pickerKeys[_Picker.group] : null,
+                            title: g.label,
+                            selected: g.key == _group,
+                            onTap: () => setState(() {
+                              _group = g.key;
+                              _open = null;
+                            }),
+                          ),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.s),
+                      child: ColorDots(
+                        grey: true,
+                        selected: _opened.copyWith(colorId: () => _colorId).color,
+                        onPick: (c) => setState(() {
+                          // From the color it opened with: back to it, Google's
+                          // own shade is kept.
+                          _colorId = _opened.withColor(c).colorId;
+                          _open = null;
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+                // Last of the fields, the times above it: the name's keyboard
+                // leaves them in sight as the editor opens.
+                EventRosterRow(event: _edited, onOpen: _openRoster),
                 if (widget.event?.id != null)
                   ListSection(
                     children: [

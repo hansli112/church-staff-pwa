@@ -74,7 +74,7 @@ void main() {
       expect(find.text('司琴'), findsNothing, reason: 'not the service\'s empty duties');
       fail = false;
       await tapText(tester, '重試');
-      expect(find.text('李美玉'), findsWidgets);
+      expect(findShown('李美玉'), findsWidgets);
     });
 
     testWidgets('who arranges: what editing reads fails, the roster says so with 重試, not just grey buttons', (
@@ -150,7 +150,7 @@ void main() {
       await tapText(tester, '服事表');
       expect(find.text('主日崇拜'), findsOneWidget);
       expect(find.text('青年崇拜'), findsOneWidget);
-      expect(find.text('林同工'), findsWidgets);
+      expect(findShown('林同工'), findsWidgets);
       // 10/18 is not saved: the template shows with nobody yet.
       await tester.scrollUntilVisible(findDay('10月18日'), 300);
       expect(find.text('待定'), findsWidgets);
@@ -205,7 +205,7 @@ void main() {
 
       await tapText(tester, '之前的服事表');
       expect(findDay('9月27日'), findsOneWidget);
-      expect(find.text('上週的司會'), findsOneWidget);
+      expect(findShown('上週的司會'), findsOneWidget);
       expect(findDay('10月4日'), findsOneWidget, reason: 'the days ahead stay');
 
       await tapText(tester, '之前的服事表');
@@ -216,9 +216,9 @@ void main() {
       expect(find.text('沒有之前的服事表了'), findsOneWidget);
       expect(find.text('之前的服事表'), findsNothing);
 
-      await tester.tap(find.text('上週的司會'));
+      await tester.tap(findShown('上週的司會'));
       await settle(tester);
-      expect(find.text('上週的司會'), findsOneWidget);
+      expect(findShown('上週的司會'), findsOneWidget);
       expect(find.byType(EditableRoster), findsNothing, reason: 'even an admin only looks at a past day');
       expect(find.text('新增服事項目'), findsNothing);
     });
@@ -235,7 +235,7 @@ void main() {
       b.rosters['grace']![r.id] = r;
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-09-27');
-      expect(find.text('上週的司會'), findsOneWidget);
+      expect(findShown('上週的司會'), findsOneWidget);
       expect(find.byType(EditableRoster), findsNothing);
 
       await go(tester, '/rosters/sunday/2026-09-20');
@@ -259,8 +259,8 @@ void main() {
       await pumpApp(tester, seededChurch(as: staffMei));
       await go(tester, '/rosters/sunday/2026-10-04');
       expect(find.text('新增服事項目'), findsNothing);
-      expect(find.textContaining('陳志豪', findRichText: true), findsOneWidget);
-      await tester.tap(find.textContaining('陳志豪', findRichText: true));
+      expect(findShownContaining('陳志豪'), findsOneWidget);
+      await tester.tap(findShownContaining('陳志豪'));
       await settle(tester);
       expect(find.text('交換'), findsNothing);
     });
@@ -421,8 +421,8 @@ void main() {
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '招待');
       expect(find.text('建議'), findsOneWidget);
-      final hao = tester.getTopLeft(find.text('陳志豪').last).dy;
-      final mei = tester.getTopLeft(find.text('李美玉').last).dy;
+      final hao = tester.getTopLeft(findShown('陳志豪').last).dy;
+      final mei = tester.getTopLeft(findShown('李美玉').last).dy;
       expect(mei < hao, isTrue, reason: 'on the day: first, though staff order puts 陳志豪 first');
       expect(find.text('John Chen'), findsNothing, reason: 'does not serve 招待');
 
@@ -655,7 +655,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '美玉');
       await settle(tester);
       expect(
-        find.descendant(of: find.byType(PeoplePicker), matching: find.text('李美玉')),
+        find.descendant(of: find.byType(PeoplePicker), matching: findShown('李美玉')),
         findsOneWidget,
         reason: 'off the list, still in the church',
       );
@@ -719,7 +719,7 @@ void main() {
       await tapText(tester, 'John Chen');
       await go(tester, '/rosters/sunday/2026-10-04');
       await tapText(tester, '司琴');
-      final mei = tester.getTopLeft(find.text('李美玉').last).dy;
+      final mei = tester.getTopLeft(findShown('李美玉').last).dy;
       final john = tester.getTopLeft(find.text('John Chen').last).dy;
       expect(mei < john, isTrue);
     });
@@ -761,7 +761,7 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).autofocus, isFalse);
       expect(
         tester.getTopLeft(find.byType(TextField)).dy,
-        lessThan(tester.getTopLeft(find.text('李美玉').last).dy),
+        lessThan(tester.getTopLeft(findShown('李美玉').last).dy),
       );
     });
 
@@ -901,7 +901,7 @@ void main() {
     testWidgets('the names on a duty open its picker, as the rest of the row does', (tester) async {
       await pumpApp(tester, seededChurch());
       await go(tester, '/rosters/sunday/2026-10-04');
-      await tester.tap(find.textContaining('陳志豪'));
+      await tester.tap(findShownContaining('陳志豪'));
       await settle(tester);
       expect(find.text('建議'), findsOneWidget);
     });
@@ -953,19 +953,19 @@ void main() {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-11');
-      expect(find.text('林同工'), findsNothing);
+      expect(findShown('林同工'), findsNothing);
       b.writeDelay = const Duration(seconds: 3);
       await tapText(tester, '司會');
       await tapText(tester, '林同工');
       expect(peopleOn(b, 11, '司會'), isNot(contains('林同工')), reason: 'not written yet');
-      expect(find.text('林同工'), findsOneWidget);
+      expect(findShown('林同工'), findsOneWidget);
       expect(find.text('儲存中…'), findsOneWidget);
       expect(find.text('已更新司會'), findsNothing);
 
       await tester.pump(const Duration(seconds: 3));
       await settle(tester);
       expect(peopleOn(b, 11, '司會'), contains('林同工'));
-      expect(find.text('林同工'), findsOneWidget);
+      expect(findShown('林同工'), findsOneWidget);
       expect(find.text('儲存中…'), findsNothing);
       expect(find.text('已更新司會'), findsOneWidget);
     });
@@ -978,10 +978,10 @@ void main() {
       b.failNextWrite = Exception('offline');
       await tapText(tester, '司會');
       await tapText(tester, '林同工');
-      expect(find.text('林同工'), findsOneWidget);
+      expect(findShown('林同工'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await settle(tester);
-      expect(find.text('林同工'), findsNothing);
+      expect(findShown('林同工'), findsNothing);
       expect(find.text('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
     });
 
@@ -1100,7 +1100,7 @@ void main() {
       // 李美玉 already serves 招待 on 10/4, so 10/11 offers nobody to swap
       // with; draft weeks offer an empty slot.
       final sheet = find.byType(BottomSheet);
-      expect(find.descendant(of: sheet, matching: find.text('李美玉')), findsNothing);
+      expect(find.descendant(of: sheet, matching: findShown('李美玉')), findsNothing);
       await tester.tap(find.descendant(of: sheet, matching: find.text('待定')).first);
       await settle(tester);
 

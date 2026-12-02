@@ -14,7 +14,9 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../calendar/calendar_screen.dart';
 import '../common/errors.dart';
+import 'duty_picking.dart';
 import 'editable_roster.dart';
+import 'event_staff.dart';
 import 'format.dart';
 import 'future_changes.dart';
 import 'roster_card.dart';
@@ -60,6 +62,7 @@ void openEventRoster(BuildContext context, CalendarEvent e) =>
 /// The row on a calendar event to its roster: 安排服事 for those who may
 /// arrange it, with how many serve once it has a roster, a new event not
 /// yet saved too; for everyone else 服事表 and how many serve, to look.
+/// With only 同工 on it (加同工), 同工 and how many, for both.
 /// Nothing once the event is over: only rosters still to come are loaded.
 /// [onOpen] opens it, closing the sheet first; null while it cannot.
 class EventRosterRow extends ConsumerWidget {
@@ -86,7 +89,11 @@ class EventRosterRow extends ConsumerWidget {
     return ListSection(
       children: [
         ListRow(
-          title: arranges ? l10n.arrangeEventRoster : l10n.eventRoster,
+          title: roster != null && hasOnlyEventStaff(roster)
+              ? l10n.groupStaff
+              : arranges
+              ? l10n.arrangeEventRoster
+              : l10n.eventRoster,
           leading: Icon(arranges ? Symbols.person_add_alt_rounded : Symbols.people_rounded),
           value: roster == null ? null : l10n.eventRosterPeople(people.length),
           onTap: onOpen,
@@ -162,6 +169,7 @@ class EventRosterScreen extends ConsumerWidget {
                         // event's duties to start from, not on top of its own.
                         copies: whole,
                         onCopy: whole && ready ? () => _copyDuties(context, ref, roster) : null,
+                        onAddStaff: whole && ready ? () => _addStaff(context, ref, roster) : null,
                       )
                     : EmptyState(message: l10n.eventRosterEmpty),
               )
@@ -206,6 +214,10 @@ class EventRosterScreen extends ConsumerWidget {
     if (!any && !suggestions.contains(name)) return;
     await runWithUndo(context, l10n.dutyUpdated(name), () => ref.read(rosterActionsProvider).addDuty(roster, name));
   }
+
+  /// 加同工: picks the people who come, as the people of one duty, 同工.
+  Future<void> _addStaff(BuildContext context, WidgetRef ref, Roster roster) =>
+      pickPeople(context, ref, roster, Duty(role: L10n.of(context).groupStaff));
 
   /// 沿用: adds the duties of an earlier event's roster, without its people.
   Future<void> _copyDuties(BuildContext context, WidgetRef ref, Roster roster) async {
@@ -262,12 +274,15 @@ class EventRosterScreen extends ConsumerWidget {
 /// An event's roster with no duties yet: what it says, and the two ways to
 /// start, one filled and one plain, not two links alike.
 class _StartRoster extends StatefulWidget {
-  const _StartRoster({required this.onAdd, required this.copies, this.onCopy});
+  const _StartRoster({required this.onAdd, required this.copies, this.onCopy, this.onAddStaff});
 
   /// Null, as [onCopy], while what they write with loads.
   final VoidCallback? onAdd;
   final bool copies;
   final Future<void> Function()? onCopy;
+
+  /// 加同工, for who arranges the whole of it; null while it loads.
+  final VoidCallback? onAddStaff;
 
   @override
   State<_StartRoster> createState() => _StartRosterState();
@@ -289,7 +304,7 @@ class _StartRosterState extends State<_StartRoster> {
 
   @override
   Widget build(BuildContext context) {
-    final _StartRoster(:onAdd, :copies, :onCopy) = widget;
+    final _StartRoster(:onAdd, :copies, :onCopy, :onAddStaff) = widget;
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     return Padding(
@@ -314,6 +329,8 @@ class _StartRosterState extends State<_StartRoster> {
               expand: true,
               onPressed: onCopy == null || _copying ? null : () => _copy(onCopy),
             ),
+            const SizedBox(height: Space.s),
+            SecondaryButton(label: l10n.addEventStaff, expand: true, onPressed: onAddStaff),
           ],
         ],
       ),

@@ -1314,6 +1314,9 @@ class L10nJa extends L10n {
   String get eventRosterEmpty => '担当はまだありません';
 
   @override
+  String get addEventStaff => 'メンバーを追加';
+
+  @override
   String get copyDuties => 'ほかの行事からコピー';
 
   @override

@@ -22,10 +22,12 @@ Future<void> tapText(WidgetTester tester, String text) async {
 }
 
 TextSpan shownName(WidgetTester tester, String name) {
-  final text = tester.widget<RichText>(find.text(name, findRichText: true));
+  final text = tester.widget<RichText>(
+    find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').contains(name)),
+  );
   TextSpan? found;
   text.text.visitChildren((span) {
-    if (span is TextSpan && span.text == name) found = span;
+    if (span is TextSpan && span.text?.replaceAll('\u2060', '') == name) found = span;
     return true;
   });
   return found!;
