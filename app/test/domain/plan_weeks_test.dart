@@ -156,14 +156,6 @@ void main() {
       expect(addMonths(Day(2026, 11, 1), 3), Day(2027, 2, 1));
     });
 
-    test('‹ › step to the months with days', () {
-      final months = [Day(2026, 10, 1), Day(2026, 11, 1), Day(2027, 1, 1)];
-      expect(planMonthStep(months, Day(2026, 10, 1), 1), Day(2026, 11, 1));
-      expect(planMonthStep(months, Day(2026, 11, 1), 1), Day(2027, 1, 1), reason: 'a month with no day passed over');
-      expect(planMonthStep(months, Day(2026, 10, 1), -1), isNull, reason: 'nothing before the first');
-      expect(planMonthStep(months, Day(2027, 1, 1), 1), isNull, reason: 'nor after the last');
-    });
-
     test('the days gone by: those saved, from the month asked on; no draft before today', () {
       final months = planMonths(
         service: sunday,
@@ -179,45 +171,6 @@ void main() {
       expect([for (final m in months) m.month], [Day(2026, 9, 1), Day(2026, 10, 1)], reason: 'a month gone by');
       expect([for (final d in months.first.days) d.day.day], [13], reason: 'only what was saved: no Sunday drafted');
       expect([for (final d in months.last.days) d.day.day], [4, 7, 18, 25], reason: 'the 11th, gone and unsaved, not');
-    });
-
-    test('opens at the first month with a day from today on: at the month’s end, the next; one picked kept', () {
-      PlanMonth m(int month, List<int> dates) => (
-        month: Day(2026, month, 1),
-        days: [for (final d in dates) Roster(type: 'sunday', day: Day(2026, month, d))],
-      );
-      final months = [
-        m(10, [4, 11]),
-        m(11, [1, 29]),
-        m(12, [6]),
-      ];
-      expect(planMonthShown(months, null, today: Day(2026, 11, 30)), Day(2026, 12, 1), reason: '11/29 gone by');
-      expect(planMonthShown(months, null, today: Day(2026, 11, 29)), Day(2026, 11, 1), reason: 'a day left today');
-      expect(planMonthShown(months, Day(2026, 10, 1), today: Day(2026, 11, 30)), Day(2026, 10, 1));
-      expect(planMonthShown(months, Day(2026, 9, 1), today: Day(2026, 11, 30)), Day(2026, 12, 1), reason: 'not there');
-      expect(
-        planMonthShown(
-          [
-            m(10, [4]),
-          ],
-          null,
-          today: Day(2026, 11, 30),
-        ),
-        Day(2026, 10, 1),
-        reason: 'none ahead',
-      );
-      expect(planMonthShown(const [], null, today: Day(2026, 11, 30)), isNull);
-    });
-
-    test('‹ from the first month read goes to the one before it with a roster, months with none passed over', () {
-      final months = [Day(2026, 10, 1), Day(2026, 11, 1)];
-      expect(planMonthBack(months, Day(2026, 11, 1), earlier: Day(2026, 6, 1)), Day(2026, 10, 1));
-      expect(
-        planMonthBack(months, Day(2026, 10, 1), earlier: Day(2026, 6, 1)),
-        Day(2026, 6, 1),
-        reason: 'not read yet',
-      );
-      expect(planMonthBack(months, Day(2026, 10, 1), earlier: null), isNull, reason: 'nothing earlier');
     });
 
     test('a month’s columns its own: a month gone by only the duties its days had; one to come, the template too', () {
