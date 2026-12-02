@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3440,10 +3439,13 @@ class L10nEn extends L10n {
       other: '$days days',
       one: '1 day',
     );
-    String _temp2 = intl.Intl.selectLogic(more, {
-      'true': '$duties duties, 2 or more on $_temp0',
-      'other': '$duties duties, 2 on $_temp1',
-    });
+    String _temp2 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties duties, 2 or more on $_temp0',
+        'other': '$duties duties, 2 on $_temp1',
+      },
+    );
     return '$_temp2';
   }
 

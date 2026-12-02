@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3263,10 +3262,13 @@ class L10nKo extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(more, {
-      'true': '$duties건, 두 가지 이상인 날 $days일',
-      'other': '$duties건, 두 가지인 날 $days일',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties건, 두 가지 이상인 날 $days일',
+        'other': '$duties건, 두 가지인 날 $days일',
+      },
+    );
     return '$_temp0';
   }
 
