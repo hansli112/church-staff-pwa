@@ -270,13 +270,14 @@ class _MemoryWebhook implements WebhookData {
     return _send(hook, 'ping');
   }
 
-  /// The sendWeeklyNow function. Answers at once, so never one on its way.
+  /// The sendWeeklyNow function, held by [MemoryBackend.webhookSendHeld].
   @override
   Future<WebhookDelivery> sendWeekly() async {
     _c._functionAdmin();
     final hook = _c._b.webhooks[_c.churchId];
     if (hook == null || !hook.weekly.on) throw const CloudException(CloudErrorCode.unknown);
-    return _send(hook, 'roster.weekly');
+    await _c._b.webhookSendHeld?.future;
+    return _send(_c._b.webhooks[_c.churchId] ?? hook, 'roster.weekly');
   }
 
   WebhookDelivery _send(WebhookSettings hook, String event) {

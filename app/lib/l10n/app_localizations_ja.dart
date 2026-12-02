@@ -1961,6 +1961,15 @@ class L10nJa extends L10n {
   String get webhookWeeklyFooter => '毎週、この先 7 日間の奉仕表を Webhook URL に送ります';
 
   @override
+  String get webhookWeeklySendNow => '今すぐ送信';
+
+  @override
+  String get webhookWeeklySendNowFooter => 'この先 7 日間の奉仕表を今 1 回送ります。毎週の送信はそのままです';
+
+  @override
+  String get webhookWeeklySendBusy => '送信中です。少し待ってからもう一度押してください';
+
+  @override
   String get webhookWeeklyDay => '曜日';
 
   @override

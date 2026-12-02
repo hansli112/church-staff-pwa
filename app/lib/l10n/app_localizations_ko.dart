@@ -1962,6 +1962,15 @@ class L10nKo extends L10n {
   String get webhookWeeklyFooter => '매주 앞으로 7일간의 봉사표를 Webhook 주소로 보내요';
 
   @override
+  String get webhookWeeklySendNow => '지금 보내기';
+
+  @override
+  String get webhookWeeklySendNowFooter => '앞으로 7일간의 봉사표를 지금 한 번 보내요. 매주 보내는 건 그대로예요';
+
+  @override
+  String get webhookWeeklySendBusy => '이미 보내는 중이에요. 잠시 후 다시 눌러 주세요';
+
+  @override
   String get webhookWeeklyDay => '요일';
 
   @override

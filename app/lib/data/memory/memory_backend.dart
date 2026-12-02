@@ -279,6 +279,10 @@ class MemoryBackend implements Backend {
   /// slow network. Completing it with an error fails them.
   Completer<void>? writeHeld;
 
+  /// Scripted: while set, 立即發送 waits for this to complete, as the
+  /// notice on its way does. Completing it with an error fails it.
+  Completer<void>? webhookSendHeld;
+
   /// Scripted: while set, adding or taking out 家人 waits for this to
   /// complete, as on a slow network or a cold start.
   Completer<void>? familyHeld;

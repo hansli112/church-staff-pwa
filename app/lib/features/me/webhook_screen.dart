@@ -472,9 +472,59 @@ class WeeklyRosterScreen extends ConsumerWidget {
                     ),
                 ],
               ),
+            const _SendNow(),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// 立即發送: 每週服事表 once now; not again until it is back. The result as
+/// 傳送測試 says it.
+class _SendNow extends ConsumerStatefulWidget {
+  const _SendNow();
+
+  @override
+  ConsumerState<_SendNow> createState() => _SendNowState();
+}
+
+class _SendNowState extends ConsumerState<_SendNow> {
+  bool _sending = false;
+
+  Future<void> _send() async {
+    final l10n = L10n.of(context);
+    setState(() => _sending = true);
+    try {
+      final r = await ref.churchData.webhook.sendWeekly();
+      if (mounted) showToast(context, deliveryText(l10n, r));
+    } on CloudException catch (e) {
+      if (mounted) {
+        showToast(context, e.code == CloudErrorCode.conflict ? l10n.webhookWeeklySendBusy : errorText(l10n, e));
+      }
+    } catch (e) {
+      if (mounted) showToast(context, errorText(l10n, e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return ListSection(
+      footer: l10n.webhookWeeklySendNowFooter,
+      children: [
+        ListRow(
+          title: l10n.webhookWeeklySendNow,
+          tinted: true,
+          chevron: false,
+          trailing: _sending
+              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : null,
+          onTap: _sending ? null : _send,
+        ),
+      ],
     );
   }
 }
