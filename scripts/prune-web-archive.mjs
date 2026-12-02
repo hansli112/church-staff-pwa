@@ -5,7 +5,14 @@
 // entries, deferred chunks and asset bundles their manifests name.
 //
 //   node scripts/prune-web-archive.mjs .firebase/web-assets --project <id>
-//     [--keep-days 14] [--keep 10] [--now <ISO time>]
+//     [--keep-days 14] [--keep 10] [--now <ISO time>] [--live <site origin>]
+//
+// --live: the site the deploy goes to. The release it serves now
+// (release.json) must be in the archive, or this stops before anything is
+// deleted: the deploy would take it, and every release before it, off
+// Hosting, and tabs still running one would get the app page for its files
+// (#170: the archive had been made again from nothing). It is always kept.
+// A site with no release.json yet is fine; one that cannot be read is not.
 //
 // What an older release loses: an installed app last opened before then
 // boots its cached shell once, then the latest; in that one session a
@@ -17,9 +24,26 @@ import { join } from 'node:path';
 
 const releasePattern = /^[0-9a-f]{20}$/;
 
-function run() {
+/** The release [origin] serves now; null when it has none yet. */
+async function liveRelease(origin, project) {
+  const url = new URL('/release.json', origin).href;
+  let response;
+  try {
+    response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  } catch (error) {
+    throw new Error(`cannot read ${url} (${error.cause?.code ?? error.message}), so cannot tell whether the release live there is archived. Deploy when it can be read.`);
+  }
+  // Before any release, the `**` rewrite answers it with the app page.
+  if (!response.ok || !/json/.test(response.headers.get('content-type') ?? '')) return null;
+  const p = await response.json().catch(() => null);
+  if (!p || !/^[0-9a-f]{20}$/.test(p.id ?? '')) throw new Error(`${url} is not a release pointer`);
+  if (p.project !== project) throw new Error(`${url} is project ${p.project}'s release, not ${project}'s`);
+  return p.id;
+}
+
+async function run() {
   const [archive, ...rest] = process.argv.slice(2);
-  const options = { '--keep-days': '14', '--keep': '10', '--now': new Date().toISOString() };
+  const options = { '--keep-days': '14', '--keep': '10', '--now': new Date().toISOString(), '--live': '' };
   let project;
   for (let i = 0; i < rest.length; i += 2) {
     if (rest[i] === '--project') project = rest[i + 1];
@@ -36,6 +60,15 @@ function run() {
 
   const history = join(archive, project);
   const releasesDir = join(history, 'releases');
+  const live = options['--live'] ? await liveRelease(options['--live'], project) : null;
+  if (live && !existsSync(join(releasesDir, live, 'release-manifest.json'))) {
+    throw new Error([
+      `release ${live}, live on ${options['--live']}, is not in the archive (${releasesDir}).`,
+      'Deploying would take it and every older release off Hosting; tabs still running them would get the app page for their files.',
+      'Put it back first, from another checkout\'s .firebase/web-assets or from the site itself:',
+      `  node scripts/restore-web-archive.mjs ${archive} --project ${project} --origin ${options['--live']}`,
+    ].join('\n'));
+  }
   if (!existsSync(releasesDir)) return;
 
   // Read every manifest before deleting anything.
@@ -53,7 +86,7 @@ function run() {
   }).sort((a, b) => b.packaged - a.packaged);
 
   const cutoff = now - keepDays * 86400000;
-  const kept = releases.filter((r, i) => i < keepCount || r.packaged >= cutoff);
+  const kept = releases.filter((r, i) => i < keepCount || r.packaged >= cutoff || r.id === live);
   const dropped = releases.filter((r) => !kept.includes(r));
   if (!dropped.length) return;
 
@@ -83,7 +116,7 @@ function run() {
 }
 
 try {
-  run();
+  await run();
 } catch (error) {
   console.error(`prune-web-archive: ${error.message}`);
   process.exitCode = 1;

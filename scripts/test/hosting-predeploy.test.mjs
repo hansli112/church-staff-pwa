@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -42,7 +43,7 @@ function deployment(t) {
 function predeploy(dir) {
   return execFileSync('bash', [join(dir, 'scripts/hosting-predeploy.sh')], {
     encoding: 'utf8',
-    env: { ...process.env, GCLOUD_PROJECT: 'test-martha-dev', SUPPORT_PAYMENTS: 'off' },
+    env: { ...process.env, GCLOUD_PROJECT: 'test-martha-dev', SUPPORT_PAYMENTS: 'off', WEB_LIVE_ORIGIN: '' },
   });
 }
 
@@ -86,7 +87,7 @@ test('font processing must succeed before any JS hash is published or archived',
   writeFileSync(join(web, 'assets/FontManifest.json'), '{malformed');
   const result = spawnSync('bash', [join(dir, 'scripts/hosting-predeploy.sh')], {
     encoding: 'utf8',
-    env: { ...process.env, GCLOUD_PROJECT: 'test-martha-dev' },
+    env: { ...process.env, GCLOUD_PROJECT: 'test-martha-dev', WEB_LIVE_ORIGIN: '' },
   });
   assert.notEqual(result.status, 0);
   assert.equal(existsSync(join(web, 'main.dart.d3e18322f0.js')), false);
@@ -106,4 +107,29 @@ test('Hosting CLI packages a wasm build with versioned wasm and module entries',
   const release = JSON.parse(readFileSync(join(web, 'release.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(join(web, release.manifest.slice(1)), 'utf8'));
   assert.ok(manifest.files.some((f) => f.url === '/main.dart.b108204f3a.mjs'));
+});
+
+test('a release live on the site but not in the archive stops the deploy before the build is changed', async (t) => {
+  // #170: the archive had been made again from nothing, and a deploy took
+  // every older release off Hosting.
+  const { dir, web } = deployment(t);
+  const id = 'f'.repeat(20);
+  const server = createServer((request, response) => {
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ schema: 1, project: 'test-martha-dev', id, metadata: `/releases/${id}/release.json`, manifest: `/releases/${id}/release-manifest.json`, manifestSha256: '0'.repeat(64) }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const result = await new Promise((resolve) => {
+    execFile('bash', [join(dir, 'scripts/hosting-predeploy.sh')], {
+      encoding: 'utf8',
+      env: { ...process.env, GCLOUD_PROJECT: 'test-martha-dev', SUPPORT_PAYMENTS: 'off', WEB_LIVE_ORIGIN: `http://127.0.0.1:${server.address().port}` },
+    }, (error, stdout, stderr) => resolve({ status: error ? error.code : 0, stderr }));
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, new RegExp(`release ${id}, live on`));
+  assert.match(result.stderr, /restore-web-archive\.mjs/);
+  assert.match(readFileSync(join(web, 'index.html'), 'utf8'), /flutter_bootstrap/);
+  assert.equal(existsSync(join(web, 'app.html')), false);
+  assert.equal(existsSync(join(web, 'release.json')), false);
 });

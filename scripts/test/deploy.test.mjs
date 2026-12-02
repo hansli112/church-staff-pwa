@@ -63,7 +63,7 @@ GCLOUD_PROJECT="$1" bash "$root/scripts/hosting-predeploy.sh"
 function deploy(dir, environment, main, extra = {}) {
   return spawnSync('bash', [join(dir, 'scripts/deploy.sh'), environment, '--only', 'hosting'], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_MAIN: main, SUPPORT_PAYMENTS: 'off', ...extra },
+    env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_MAIN: main, SUPPORT_PAYMENTS: 'off', WEB_LIVE_ORIGIN: '', ...extra },
   });
 }
 
