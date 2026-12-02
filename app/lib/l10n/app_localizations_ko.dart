@@ -1533,21 +1533,6 @@ class L10nKo extends L10n {
   String get calEnd => '종료';
 
   @override
-  String calLengthMinutes(int minutes) {
-    return '$minutes분';
-  }
-
-  @override
-  String calLengthHours(int hours) {
-    return '$hours시간';
-  }
-
-  @override
-  String calLengthHoursMinutes(int hours, int minutes) {
-    return '$hours시간 $minutes분';
-  }
-
-  @override
   String get calDelete => '행사 삭제';
 
   @override

@@ -558,7 +558,6 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                       thisYear: widget.thisYear,
                       day: _times.endDay,
                       time: _times.allDay ? null : _wheel(_times.endTime),
-                      note: _times.allDay ? null : _length(l10n, _times.end.difference(_times.start)),
                       dayOpen: _open == _Picker.endDay,
                       timeOpen: _open == _Picker.endTime,
                       onDay: () => _toggle(_Picker.endDay),
@@ -624,7 +623,6 @@ class _WhenRow extends StatelessWidget {
     required this.timeOpen,
     required this.onDay,
     required this.onTime,
-    this.note,
   });
 
   final String title;
@@ -637,9 +635,6 @@ class _WhenRow extends StatelessWidget {
   final bool timeOpen;
   final VoidCallback onDay;
   final VoidCallback onTime;
-
-  /// Under the title: how long the event is, on 結束.
-  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -698,34 +693,30 @@ class _WhenRow extends StatelessWidget {
         ),
       ),
     );
+    // Taller than other rows, so 開始's and 結束's pills are apart; the
+    // title centered beside them. No length under 結束: the
+    // times tell it, as on the iPhone's Calendar (2026-12-02).
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.m),
-      child: Row(
-        children: [
-          // How long, small under 結束: beside it, the day and time had
-          // no room and went on two lines (2026-11-19). Both still fit a
-          // row as tall as any other.
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(title, style: AppText.body),
-              if (note != null) Text(note!, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
-            ],
-          ),
-          const SizedBox(width: Space.s),
-          // With large text the time goes under the day.
-          Expanded(
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: Space.xs,
-              children: [
-                chip(date, dayOpen, onDay),
-                if (time != null) chip(time!.format(context), timeOpen, onTime, width: timeWidth),
-              ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _whenRowHeight),
+        child: Row(
+          children: [
+            Text(title, style: AppText.body),
+            const SizedBox(width: Space.s),
+            // With large text the time goes under the day.
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: Space.xs,
+                children: [
+                  chip(date, dayOpen, onDay),
+                  if (time != null) chip(time!.format(context), timeOpen, onTime, width: timeWidth),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -733,16 +724,8 @@ class _WhenRow extends StatelessWidget {
 
 enum _Picker { group, startDay, startTime, endDay, endTime }
 
-/// How long an event is, on 結束.
-String _length(L10n l10n, Duration x) {
-  final h = x.inHours;
-  final m = x.inMinutes % 60;
-  return h == 0
-      ? l10n.calLengthMinutes(m)
-      : m == 0
-      ? l10n.calLengthHours(h)
-      : l10n.calLengthHoursMinutes(h, m);
-}
+/// 開始's and 結束's rows' height.
+const _whenRowHeight = 52.0;
 
 /// A month to pick a day from, in place under its row: one tap picks it.
 /// Typing a date is not offered: 10/18/2026 reads the other way in some

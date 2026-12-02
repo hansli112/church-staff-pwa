@@ -481,6 +481,31 @@ void main() {
     expect(b.calendarEvents['grace']!.single.start, DateTime.utc(2027, 10, 5, 19, 30));
   });
 
+  testWidgets('開始 and 結束 are rows 52 tall, their titles centered, with no length', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await openNewEvent(tester);
+    await tester.enterText(find.byType(TextField).first, '禱告會');
+    await tester.pump();
+    for (final title in ['開始', '結束']) {
+      final row = find.ancestor(
+        of: find.text(title),
+        matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_WhenRow'),
+      );
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(52), reason: '$title has room');
+      expect(
+        tester.getCenter(find.text(title)).dy,
+        moreOrLessEquals(tester.getCenter(row).dy, epsilon: 0.5),
+        reason: '$title centered in its row',
+      );
+    }
+    expect(find.textContaining('小時', findRichText: true), findsNothing, reason: 'no length under 結束');
+    expect(find.textContaining('分鐘', findRichText: true), findsNothing);
+  });
+
   testWidgets('time wheels open in place; an end before the start ends the next day', (tester) async {
     final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
     b.connectCalendar('grace', calendarName: '教會行事曆');
@@ -489,7 +514,6 @@ void main() {
     await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '禱告會');
     await tester.pump();
-    expect(find.textContaining('1 小時 30 分鐘', findRichText: true), findsOneWidget, reason: 'how long, beside 結束');
 
     // 7:30 to 9:00 in the evening. The start's wheels first, then the
     // end's, which start from the end.
@@ -503,7 +527,7 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.byType(CupertinoDatePicker), findsOneWidget);
     await turn(tester, '00', 6);
-    expect(find.textContaining('2 小時', findRichText: true), findsOneWidget);
+    expect(find.textContaining('9:30'), findsOneWidget);
 
     // Back to 6 o'clock, before the start: the next day.
     await turn(tester, '09', -3);

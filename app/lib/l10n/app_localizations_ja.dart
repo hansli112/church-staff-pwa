@@ -1532,21 +1532,6 @@ class L10nJa extends L10n {
   String get calEnd => '終了';
 
   @override
-  String calLengthMinutes(int minutes) {
-    return '$minutes分';
-  }
-
-  @override
-  String calLengthHours(int hours) {
-    return '$hours時間';
-  }
-
-  @override
-  String calLengthHoursMinutes(int hours, int minutes) {
-    return '$hours時間$minutes分';
-  }
-
-  @override
   String get calDelete => '行事を削除';
 
   @override
