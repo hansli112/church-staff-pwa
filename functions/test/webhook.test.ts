@@ -6,7 +6,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 
 import { purgeDeletedChurches } from '../src/church.js';
 import { seal, unseal } from '../src/sealing.js';
-import { notify, webhookRotateSecret, webhookSave, webhookSecret, webhookTest, type WebhookDeps } from '../src/webhook.js';
+import { notify, notifyCalendar, sendDigests, sendQueued, webhookRotateSecret, webhookSave, webhookSecret, webhookTest, type WebhookDeps } from '../src/webhook.js';
 import { caller, clearFirestore, db, deps, fakeFetch, purgeDeps, rejectsWith, seedChurch, setNow, type FakeResponse } from './support.js';
 
 const HOOK = 'https://n8n.example/webhook/abc';
@@ -225,5 +225,123 @@ describe('delivering', () => {
     await purgeDeletedChurches(purgeDeps);
     assert.equal(await settings('Old'), undefined);
     assert.equal(await sealed('Old'), undefined);
+  });
+});
+
+describe('每天一則', () => {
+  const saveDaily = (d: WebhookDeps, extra: Record<string, unknown> = { digestHour: 21 }) =>
+    webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true, roster: true }, ...extra });
+  const queuedRoster = () =>
+    db.doc('webhookOutbox/C1/rosterChanges/r1').set({
+      date: '2026-10-04', serviceId: 'sunday', serviceName: '主日崇拜', eventId: null, title: null,
+      duties: [{ duty: '司琴', added: ['志豪'], removed: [] }], actorUid: 'mei', actorName: '美玉', via: 'app', at: Timestamp.now(),
+    });
+  const calendarQueue = async () => (await db.collection('webhookOutbox/C1/calendarChanges').get()).size;
+
+  test('the hour is kept, 立即 is none, other hours are refused, an older app keeps it', async () => {
+    await church();
+    const { d } = hookDeps();
+    await saveDaily(d);
+    assert.equal((await settings())!.digestHour, 21);
+    await webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true, roster: true } });
+    assert.equal((await settings())!.digestHour, 21, 'an app without it keeps it');
+    await saveDaily(d, { digestHour: null });
+    assert.equal('digestHour' in (await settings())!, false);
+    for (const digestHour of [5, 23, 21.5, '21']) await rejectsWith(saveDaily(d, { digestHour }), 'unknown');
+  });
+
+  test('calendar changes wait for the hour and go with the roster changes as one notice', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await saveDaily(d);
+    assert.equal(await notifyCalendar(d, 'C1', 'created', { id: 'e1', title: '小組聚會' }), null);
+    setNow(new Date('2026-10-04T10:05:00+08:00'));
+    assert.equal(await notifyCalendar(d, 'C1', 'deleted', { id: 'e2', title: '同工會' }), null);
+    await queuedRoster();
+    assert.equal(requests.length, 0);
+    assert.equal(await sendQueued(d), 0, 'the 5-minute run leaves them');
+    setNow(new Date('2026-10-04T20:00:00+08:00'));
+    assert.equal(await sendDigests(d), 0, 'not yet');
+    setNow(new Date('2026-10-04T21:00:00+08:00'));
+    assert.equal(await sendDigests(d), 1);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].headers['x-martha-event'], 'digest.daily');
+    const body = JSON.parse(requests[0].body);
+    assert.equal(body.action, 'daily');
+    assert.equal(body.calendar.count, 2);
+    assert.deepEqual(
+      body.calendar.changes.map((c: { action: string; id: string }) => [c.action, c.id]),
+      [['created', 'e1'], ['deleted', 'e2']],
+    );
+    assert.equal(body.roster.count, 1);
+    assert.equal(body.roster.changes[0].serviceName, '主日崇拜');
+    assert.equal(await calendarQueue(), 0);
+    assert.equal((await db.collection('webhookOutbox/C1/rosterChanges').get()).size, 0);
+    assert.equal(await sendDigests(d), 0, 'once a day');
+  });
+
+  test('nothing changed, nothing sent', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await saveDaily(d);
+    setNow(new Date('2026-10-04T21:00:00+08:00'));
+    assert.equal(await sendDigests(d), 0);
+    assert.equal(requests.length, 0);
+  });
+
+  test('a change after the hour waits for tomorrow', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await saveDaily(d);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1' });
+    setNow(new Date('2026-10-04T21:00:00+08:00'));
+    await sendDigests(d);
+    await notifyCalendar(d, 'C1', 'updated', { id: 'e1' });
+    setNow(new Date('2026-10-04T21:30:00+08:00'));
+    assert.equal(await sendDigests(d), 0);
+    setNow(new Date('2026-10-05T21:00:00+08:00'));
+    assert.equal(await sendDigests(d), 1);
+    assert.equal(JSON.parse(requests[1].body).calendar.count, 1);
+  });
+
+  test('立即 sends each calendar change at once, as before', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await saveDaily(d, {});
+    assert.ok(await notifyCalendar(d, 'C1', 'created', { id: 'e1' }));
+    assert.deepEqual(requests.map((r) => r.headers['x-martha-event']), ['calendar.created']);
+  });
+
+  test('a group that is off is not queued, and one turned off after is left out', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await saveDaily(d, { digestHour: 21, events: { calendar: false, roster: true } });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1' });
+    assert.equal(await calendarQueue(), 0);
+    await queuedRoster();
+    await saveDaily(d, { digestHour: 21, events: { calendar: true, roster: false } });
+    setNow(new Date('2026-10-04T21:00:00+08:00'));
+    assert.equal(await sendDigests(d), 0, 'only roster changes queued, and roster is off');
+    assert.equal(requests.length, 0);
+  });
+
+  test('turning it back to 立即 sends what is left with the next 5-minute run', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await saveDaily(d);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1' });
+    await saveDaily(d, { digestHour: null });
+    assert.equal(await sendQueued(d), 1);
+    assert.equal(requests[0].headers['x-martha-event'], 'digest.daily');
+    assert.equal(await calendarQueue(), 0);
+  });
+
+  test('turning webhooks off forgets what was waiting', async () => {
+    await church();
+    const { d } = hookDeps();
+    await saveDaily(d);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1' });
+    await webhookSave(d, caller('pastor'), { churchId: 'C1', url: null });
+    assert.equal(await calendarQueue(), 0);
   });
 });

@@ -8,7 +8,7 @@ import { fail, type Caller, type Deps } from './common.js';
 import { isEventGroup, powersOf } from './powers.js';
 import { cancelWithEvent, followEdit, followSeriesGroup, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
 import { seal, unseal } from './sealing.js';
-import { notify, type WebhookDeps } from './webhook.js';
+import { notifyCalendar, type WebhookDeps } from './webhook.js';
 import { dateKeyIn, instantOf, instantOfTime, LOCAL_TIME, localIso, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { loggable } from './redact.js';
 import { eventActingAs, logEventWrite } from './usage.js';
@@ -576,7 +576,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     const group = (notice.event.group as string | undefined) ?? '';
     logEventWrite(churchId, me.caller.uid, notice.action, group, eventActingAs(me.powers, group));
     // After Google has it. A webhook failure is recorded, never thrown.
-    await notify(deps, me.church, `calendar.${notice.action}`, eventDetails(notice.event, {
+    await notifyCalendar(deps, me.church, notice.action, eventDetails(notice.event, {
       actorUid: me.caller.uid,
       actorName: (me.member.get('name') as string | undefined) || null,
     }));

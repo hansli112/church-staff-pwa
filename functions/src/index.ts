@@ -514,6 +514,16 @@ export const sendRosterChanges = using(
     }),
 );
 
+// 每天一則: each church's that is due this hour on its clock.
+export const sendWebhookDigests = using(
+  hookDeps,
+  { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei' },
+  (opts, make) =>
+    onSchedule(opts, async () => {
+      await webhook.sendDigests(make());
+    }),
+);
+
 // 每週服事表: each church's that is due this hour on its clock. Calendar
 // deps: it lists the week's events too.
 export const sendWeeklyRosters = using(

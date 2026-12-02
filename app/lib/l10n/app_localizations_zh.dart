@@ -1970,6 +1970,23 @@ class L10nZh extends L10n {
   String get webhookWeeklyHour => '時間';
 
   @override
+  String get webhookWhen => '什麼時候送通知';
+
+  @override
+  String get webhookWhenNow => '立即';
+
+  @override
+  String webhookWhenDaily(String hour) {
+    return '每天 $hour';
+  }
+
+  @override
+  String get webhookWhenNowFooter => '有異動幾分鐘內就送';
+
+  @override
+  String get webhookWhenDailyFooter => '一天的異動合成一則，在這個時間送';
+
+  @override
   String get webhookWeeklyServices => '哪幾個聚會';
 
   @override
@@ -6123,6 +6140,23 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get webhookWeeklyHour => '时间';
+
+  @override
+  String get webhookWhen => '什么时候发通知';
+
+  @override
+  String get webhookWhenNow => '立即';
+
+  @override
+  String webhookWhenDaily(String hour) {
+    return '每天 $hour';
+  }
+
+  @override
+  String get webhookWhenNowFooter => '有变动几分钟内就发';
+
+  @override
+  String get webhookWhenDailyFooter => '一天的变动合成一条，在这个时间发';
 
   @override
   String get webhookWeeklyServices => '哪几个聚会';

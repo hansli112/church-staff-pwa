@@ -1523,6 +1523,7 @@ class WebhookSettings {
     this.calendar = false,
     this.roster = false,
     this.weekly = const WeeklyRoster(),
+    this.digestHour,
     this.lastDelivery,
   });
 
@@ -1536,6 +1537,12 @@ class WebhookSettings {
 
   /// 每週服事表: the next 7 days' rosters, once a week.
   final WeeklyRoster weekly;
+
+  /// 什麼時候送通知: null is 立即, each calendar change as it happens and
+  /// roster changes every few minutes; else the hour
+  /// ([ReminderHours.first] to [ReminderHours.last], the church's clock)
+  /// the day's changes go as one notice.
+  final int? digestHour;
   final WebhookDelivery? lastDelivery;
 
   WebhookSettings copyWith({String? url, bool? calendar, bool? roster, WeeklyRoster? weekly}) => WebhookSettings(
@@ -1543,12 +1550,29 @@ class WebhookSettings {
     calendar: calendar ?? this.calendar,
     roster: roster ?? this.roster,
     weekly: weekly ?? this.weekly,
+    digestHour: digestHour,
+    lastDelivery: lastDelivery,
+  );
+
+  /// These settings sent at [hour] each day, or 立即 when null.
+  WebhookSettings sentAt(int? hour) => WebhookSettings(
+    url: url,
+    calendar: calendar,
+    roster: roster,
+    weekly: weekly,
+    digestHour: hour,
     lastDelivery: lastDelivery,
   );
 
   /// These settings, with [delivery] the last notice sent.
-  WebhookSettings withDelivery(WebhookDelivery? delivery) =>
-      WebhookSettings(url: url, calendar: calendar, roster: roster, weekly: weekly, lastDelivery: delivery);
+  WebhookSettings withDelivery(WebhookDelivery? delivery) => WebhookSettings(
+    url: url,
+    calendar: calendar,
+    roster: roster,
+    weekly: weekly,
+    digestHour: digestHour,
+    lastDelivery: delivery,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -1557,10 +1581,11 @@ class WebhookSettings {
       other.calendar == calendar &&
       other.roster == roster &&
       other.weekly == weekly &&
+      other.digestHour == digestHour &&
       other.lastDelivery == lastDelivery;
 
   @override
-  int get hashCode => Object.hash(url, calendar, roster, weekly, lastDelivery);
+  int get hashCode => Object.hash(url, calendar, roster, weekly, digestHour, lastDelivery);
 }
 
 /// 每週服事表 (`roster.weekly`): whether the webhook gets the next 7 days'

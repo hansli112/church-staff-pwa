@@ -2087,6 +2087,21 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('什麼時候送通知: each day at an hour, or 立即; not an hour off the list', () async {
+      final g = await Grace.open(w);
+      const url = 'https://127.0.0.1:9/hook';
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, calendar: true, digestHour: 21)));
+      expect((await g.church.webhook.watch().first)!.digestHour, 21);
+      await g.church.save(const WebhookSetting(WebhookSettings(url: url, calendar: true)));
+      expect((await g.church.webhook.watch().first)!.digestHour, isNull, reason: '立即');
+      for (final hour in [5, 23]) {
+        await expectLater(
+          g.church.save(WebhookSetting(WebhookSettings(url: url, digestHour: hour))),
+          fails(CloudErrorCode.unknown),
+        );
+      }
+    });
+
     test('立即發送: only with 每週服事表 on; how it went is the last delivery', () async {
       final g = await Grace.open(w);
       const url = 'https://127.0.0.1:9/hook';

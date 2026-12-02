@@ -6,7 +6,7 @@ import { churchAccess, isChurchOpen } from './access.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { LIMITS } from './limits.js';
 import { seal, unseal } from './sealing.js';
-import { timeZoneOf } from './timeZones.js';
+import { dateKeyIn, timeZoneOf, wallClock } from './timeZones.js';
 import { loggable } from './redact.js';
 import type { Via } from './rosterNews.js';
 
@@ -28,8 +28,13 @@ import type { Via } from './rosterNews.js';
  *   wiring gives as `secretKey`. No client reads or writes it; admins read
  *   it through [webhookSecret]. One a church typed before secrets were
  *   always made here is kept and read the same way.
- * - webhookOutbox/{cid}/rosterChanges/{id}: roster changes not sent yet.
- *   Backend only.
+ * - webhookOutbox/{cid}/rosterChanges/{id}, .../calendarChanges/{id}:
+ *   roster and calendar changes not sent yet. Backend only.
+ *
+ * 每天一則 (`digestHour` in the settings): instead of a notice per calendar
+ * change and one per 5 minutes of roster changes, both are kept in the
+ * outbox and go as one `digest.daily` at that hour on the church's clock
+ * (sendDigests); nothing changed, nothing sent.
  *
  * Each notice is signed: X-Martha-Signature is `sha256=` and the hex
  * HMAC-SHA256 of `<X-Martha-Timestamp>.<body>`, so a receiver can check it
@@ -45,10 +50,11 @@ export type WebhookEvent =
   | 'calendar.updated'
   | 'calendar.deleted'
   | 'roster.changed'
-  | 'roster.weekly';
+  | 'roster.weekly'
+  | 'digest.daily';
 export type EventGroup = 'calendar' | 'roster' | 'weekly';
 export const groupOf = (event: WebhookEvent): EventGroup | null =>
-  event === 'ping' ? null : event === 'roster.weekly' ? 'weekly' : event.startsWith('calendar.') ? 'calendar' : 'roster';
+  event === 'ping' || event === 'digest.daily' ? null : event === 'roster.weekly' ? 'weekly' : event.startsWith('calendar.') ? 'calendar' : 'roster';
 
 /**
  * 每週服事表 (`roster.weekly`, weeklyRoster.ts): on [weekday] (1 Monday …
@@ -80,6 +86,12 @@ const isWeekly = (v: unknown): v is Weekly => {
 export const weeklyOf = (settings: DocumentSnapshot): Weekly => {
   const w = settings.get('weekly');
   return isWeekly(w) ? { weekday: w.weekday, hour: w.hour, skip: w.skip } : WEEKLY_DEFAULT;
+};
+
+/** The church's 每天一則 hour (6–22 on its clock, as [WEEKLY_HOURS]), or null: changes go out as they happen. */
+export const digestHourOf = (settings: DocumentSnapshot): number | null => {
+  const h = settings.get('digestHour');
+  return Number.isInteger(h) && h >= WEEKLY_HOURS.first && h <= WEEKLY_HOURS.last ? (h as number) : null;
 };
 
 /** Roster changes are batched: at most this many are listed in one notice. */
@@ -122,7 +134,7 @@ async function storeSecret(deps: WebhookDeps, cid: string, secret: string) {
  */
 export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data: unknown) {
   const { cid } = await churchAccess(deps, caller, data, 'admin');
-  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown };
+  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown; digestHour?: unknown };
   if (input.url === null) {
     await forgetWebhook(deps, cid);
     return { secret: null };
@@ -131,6 +143,8 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
     fail('invalid-argument', 'unknown', 'notHttps');
   }
   if (input.weekly !== undefined && !isWeekly(input.weekly)) fail('invalid-argument', 'unknown');
+  const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= WEEKLY_HOURS.first && (h as number) <= WEEKLY_HOURS.last;
+  if (input.digestHour !== undefined && input.digestHour !== null && !hourOk(input.digestHour)) fail('invalid-argument', 'unknown');
   const settings = settingsRef(deps, cid);
   const current = await settings.get();
   let generated: string | null = null;
@@ -141,12 +155,17 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
   // Apps from before 每週服事表 send neither: what was set stays.
   const weeklyOn = input.events?.weekly === undefined ? current.get('events.weekly') === true : input.events.weekly === true;
   const weekly = input.weekly === undefined ? weeklyOf(current) : (input.weekly as Weekly);
+  // Apps from before 每天一則 send no digestHour: what was set stays; null is 立即.
+  const digestHour = input.digestHour === undefined ? digestHourOf(current) : (input.digestHour as number | null);
   await settings.set({
     url: input.url.trim(),
     events: { calendar: input.events?.calendar === true, roster: input.events?.roster === true, weekly: weeklyOn },
     weekly: { weekday: weekly.weekday, hour: weekly.hour, skip: weekly.skip },
     // The church's day it last went: once a week, whatever is saved since.
     ...(current.get('weeklySentOn') ? { weeklySentOn: current.get('weeklySentOn') } : {}),
+    // 每天一則: the hour it goes, and the church's day it last did.
+    ...(digestHour !== null ? { digestHour } : {}),
+    ...(current.get('digestSentOn') ? { digestSentOn: current.get('digestSentOn') } : {}),
     lastDelivery: current.get('lastDelivery') ?? null,
     updatedAt: Timestamp.fromDate(deps.now()),
   });
@@ -318,44 +337,157 @@ export async function queue(deps: Deps, church: ChurchRef, id: string, change: Q
   return true;
 }
 
+/** A calendar change as `digest.daily` lists it: what the event notice says, and when. */
+export type QueuedCalendarChange = { action: 'created' | 'updated' | 'deleted'; at: string } & Record<string, unknown>;
+
+/**
+ * Tells [church]'s webhook of a calendar change ([action], `calendar.<action>`
+ * with [details]): at once, or, if the church has 每天一則 on and would get
+ * calendar notices, kept in the outbox for its `digest.daily`. Never throws.
+ */
+export async function notifyCalendar(
+  deps: WebhookDeps,
+  church: ChurchRef,
+  action: QueuedCalendarChange['action'],
+  details: Record<string, unknown>,
+): Promise<Delivery | null> {
+  try {
+    const doc = await churchDoc(deps, church);
+    const settings = await wanted(deps, doc, `calendar.${action}`);
+    if (settings && digestHourOf(settings) !== null) {
+      await outboxRef(deps, doc.id)
+        .collection('calendarChanges')
+        .doc(randomUUID())
+        .set({ action, details, at: Timestamp.fromDate(deps.now()) });
+      return null;
+    }
+    return await deliver(deps, doc, `calendar.${action}`, details);
+  } catch (e) {
+    console.error(`webhook calendar.${action} for ${typeof church === 'string' ? church : church.id} failed`, loggable(e));
+    return null;
+  }
+}
+
+const byTime = (a: QueryDocumentSnapshot, b: QueryDocumentSnapshot) =>
+  (a.get('at') as Timestamp).toMillis() - (b.get('at') as Timestamp).toMillis();
+
+const rosterChangesOf = (docs: QueryDocumentSnapshot[]) =>
+  [...docs]
+    .sort(byTime)
+    .map((d) => d.data())
+    .map((c): QueuedRosterChange => ({
+      date: c.date,
+      serviceId: c.serviceId,
+      serviceName: c.serviceName,
+      eventId: c.eventId ?? null,
+      title: c.title ?? null,
+      duties: c.duties,
+      actorUid: c.actorUid,
+      actorName: c.actorName,
+      via: c.via,
+    }));
+
+const rosterBody = (changes: QueuedRosterChange[]) => ({
+  count: changes.length,
+  imported: changes.some((c) => c.via === 'import'),
+  changes: changes.slice(0, MAX_LISTED),
+  more: Math.max(0, changes.length - MAX_LISTED),
+});
+
+async function deleteAll(deps: Deps, docs: QueryDocumentSnapshot[]) {
+  const w = deps.db.bulkWriter();
+  for (const d of docs) void w.delete(d.ref);
+  await w.close();
+}
+
+interface Queued {
+  roster: QueryDocumentSnapshot[];
+  calendar: QueryDocumentSnapshot[];
+}
+
+/** Every church's outbox: its roster and calendar changes not sent yet. */
+async function queuedByChurch(deps: Deps) {
+  const byChurch = new Map<string, Queued>();
+  for (const kind of ['roster', 'calendar'] as const) {
+    for (const d of (await deps.db.collectionGroup(`${kind}Changes`).get()).docs) {
+      const cid = d.ref.parent.parent?.id;
+      if (!cid || d.ref.parent.parent?.parent.id !== 'webhookOutbox') continue;
+      const entry = byChurch.get(cid) ?? { roster: [], calendar: [] };
+      entry[kind].push(d);
+      byChurch.set(cid, entry);
+    }
+  }
+  return byChurch;
+}
+
 /**
  * Every 5 minutes: one `roster.changed` notice per church with queued
  * changes, oldest first, then those changes are deleted. A closed church's
- * or a switched-off outbox is emptied without sending.
+ * or a switched-off outbox is emptied without sending. A church with 每天一則
+ * on is left alone until its hour ([sendDigests]); one that turned it off
+ * with calendar changes still queued gets them with its roster changes as
+ * one `digest.daily`.
  */
 export async function sendQueued(deps: WebhookDeps) {
-  const queued = await deps.db.collectionGroup('rosterChanges').get();
-  const byChurch = new Map<string, QueryDocumentSnapshot[]>();
-  for (const d of queued.docs) {
-    const cid = d.ref.parent.parent?.id;
-    if (cid && d.ref.parent.parent?.parent.id === 'webhookOutbox') byChurch.set(cid, [...(byChurch.get(cid) ?? []), d]);
-  }
   let sent = 0;
-  for (const [cid, docs] of byChurch) {
-    const changes = docs
-      .map((d) => d.data())
-      .sort((a, b) => (a.at as Timestamp).toMillis() - (b.at as Timestamp).toMillis())
-      .map((c): QueuedRosterChange => ({
-        date: c.date,
-        serviceId: c.serviceId,
-        serviceName: c.serviceName,
-        eventId: c.eventId ?? null,
-        title: c.title ?? null,
-        duties: c.duties,
-        actorUid: c.actorUid,
-        actorName: c.actorName,
-        via: c.via,
-      }));
-    const result = await notify(deps, cid, 'roster.changed', {
-      count: changes.length,
-      imported: changes.some((c) => c.via === 'import'),
-      changes: changes.slice(0, MAX_LISTED),
-      more: Math.max(0, changes.length - MAX_LISTED),
-    });
+  for (const [cid, queued] of await queuedByChurch(deps)) {
+    const settings = await settingsRef(deps, cid).get();
+    if (digestHourOf(settings) !== null) continue;
+    const result = queued.calendar.length
+      ? await sendDigest(deps, cid, queued)
+      : await notify(deps, cid, 'roster.changed', rosterBody(rosterChangesOf(queued.roster)));
     if (result) sent++;
-    const w = deps.db.bulkWriter();
-    for (const d of docs) void w.delete(d.ref);
-    await w.close();
+    await deleteAll(deps, [...queued.roster, ...queued.calendar]);
+  }
+  return sent;
+}
+
+/** One `digest.daily`: the calendar changes and roster changes, each if its group is on; null when there is nothing to say. */
+async function sendDigest(deps: WebhookDeps, cid: string, queued: Queued) {
+  const settings = await settingsRef(deps, cid).get();
+  const calendar = settings.get('events.calendar') === true ? [...queued.calendar].sort(byTime) : [];
+  const roster = settings.get('events.roster') === true ? rosterChangesOf(queued.roster) : [];
+  if (!calendar.length && !roster.length) return null;
+  const listed = calendar.map((d) => ({
+    action: d.get('action'),
+    at: (d.get('at') as Timestamp).toDate().toISOString(),
+    ...(d.get('details') as Record<string, unknown>),
+  }));
+  return notify(deps, cid, 'digest.daily', {
+    calendar: { count: listed.length, changes: listed.slice(0, MAX_LISTED), more: Math.max(0, listed.length - MAX_LISTED) },
+    roster: rosterBody(roster),
+  });
+}
+
+/**
+ * Every hour: each church with 每天一則 at this hour on its clock gets what
+ * changed since the last one as one `digest.daily`, then it is deleted.
+ * Marked for the church's day (`digestSentOn`) before it goes, so a repeated
+ * run sends nothing twice. Returns how many went.
+ */
+export async function sendDigests(deps: WebhookDeps) {
+  let sent = 0;
+  for (const [cid, queued] of await queuedByChurch(deps)) {
+    try {
+      const church = await deps.db.doc(`churches/${cid}`).get();
+      const settings = await settingsRef(deps, cid).get();
+      const hour = digestHourOf(settings);
+      const timeZone = timeZoneOf(church);
+      const now = deps.now();
+      const today = dateKeyIn(timeZone, now);
+      if (hour === null || wallClock(timeZone, now.getTime()).getUTCHours() !== hour || settings.get('digestSentOn') === today) continue;
+      const claimed = await deps.db.runTransaction(async (tx) => {
+        const current = await tx.get(settings.ref);
+        if (!current.exists || current.get('digestSentOn') === today) return false;
+        tx.update(settings.ref, { digestSentOn: today });
+        return true;
+      });
+      if (!claimed) continue;
+      if (await sendDigest(deps, cid, queued)) sent++;
+      await deleteAll(deps, [...queued.roster, ...queued.calendar]);
+    } catch (e) {
+      console.error(`webhook digest for ${cid} failed`, loggable(e));
+    }
   }
   return sent;
 }
