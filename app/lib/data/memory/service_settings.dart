@@ -38,21 +38,23 @@ mixin _MemoryServiceSettings on _MemoryChurchBase {
     required Service after,
     ({String from, String to})? dutyRename,
   }) async {
-    if (before.id != after.id) throw ArgumentError('service id cannot change');
     await _b.write(() {
-      // Admins anything; its 負責人 and 牧者 its duties (serviceDutyEditing).
-      if (!_b.requireMember(churchId).editsService(before.id, before.changesTo(after))) {
-        throw const CloudException(CloudErrorCode.permissionDenied);
-      }
-      if (![before, after].every((s) => validServiceShape(s) && validServiceTime(s))) {
+      // As functions/src/serviceSettings.ts (testdata/callables.json,
+      // editService): what may be saved at all, then who may, then whether
+      // it was changed since.
+      final me = _b.requireMember(churchId);
+      if (before.id != after.id ||
+          ![before, after].every(_savableService) ||
+          (dutyRename != null && !_renamesDuty(before, after, dutyRename))) {
         throw const CloudException(CloudErrorCode.unknown);
+      }
+      // Admins anything; its 負責人 and 牧者 its duties (serviceDutyEditing).
+      if (!me.editsService(before.id, before.changesTo(after))) {
+        throw const CloudException(CloudErrorCode.permissionDenied);
       }
       final settings = _b.services[churchId]!;
       if (settings.byId(before.id) != before) throw const CloudException(CloudErrorCode.conflict);
       if (dutyRename case final rename?) {
-        if (!validDutyRename(before: before.duties, after: after.duties, from: rename.from, to: rename.to)) {
-          throw const CloudException(CloudErrorCode.unknown);
-        }
         final orders = _b.staffOrders[churchId]!;
         final order = orders[before.id];
         if (order?.rankingsByRole.containsKey(rename.to) ?? false) throw const CloudException(CloudErrorCode.conflict);
@@ -113,3 +115,25 @@ mixin _MemoryServiceSettings on _MemoryChurchBase {
     });
   }
 }
+
+/// Whether [service] may be saved as editService takes it (functions/src/
+/// serviceSettings.ts service): a name, duties and 特別活動 that are not
+/// blank, weekdays from Monday to Sunday in order, and its 聚會時間 and
+/// shape ([validServiceTime], [validServiceShape]).
+bool _savableService(Service service) =>
+    service.name.trim().isNotEmpty &&
+    service.duties.every((d) => d.trim().isNotEmpty) &&
+    service.events.every((e) => e.name.trim().isNotEmpty) &&
+    (service.manyDuties ?? const []).every((d) => d.trim().isNotEmpty) &&
+    service.weekdays.every((d) => d >= DateTime.monday && d <= DateTime.sunday) &&
+    service.weekdays.indexed.every((e) => e.$1 == 0 || e.$2 > service.weekdays[e.$1 - 1]) &&
+    validServiceShape(service) &&
+    validServiceTime(service);
+
+/// Whether [after] is [before] with duty [rename.from] named [rename.to] in
+/// place, its 多人服事 with it (functions/src/serviceSettings.ts rename).
+bool _renamesDuty(Service before, Service after, ({String from, String to}) rename) =>
+    rename.from.trim().isNotEmpty &&
+    rename.to.trim().isNotEmpty &&
+    validDutyRename(before: before.duties, after: after.duties, from: rename.from, to: rename.to) &&
+    listEquals(after.manyDuties, before.withDutyRenamed(rename.from, rename.to).manyDuties);

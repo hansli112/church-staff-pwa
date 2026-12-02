@@ -27,8 +27,9 @@ extension ServiceChanges on Service {
 
   /// The keys of a service in settings/services that [after] holds
   /// differently: what editService checks the caller may change
-  /// (testdata/church_rules.json serviceDutyEditing; functions/src/serviceSettings.ts
-  /// changedKeys).
+  /// (testdata/church_rules.json serviceDutyEditing). functions/src/serviceSettings.ts
+  /// changedKeys holds every key it has, `enabled` too, which a [Service]
+  /// has not: testdata/callables.json editService has a row for each.
   Set<String> changesTo(Service after) => {
     if (name != after.name) 'name',
     if (weekdays.first != after.weekdays.first) 'weekday',

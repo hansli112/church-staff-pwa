@@ -1,5 +1,5 @@
 {
-  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps the 不能服事的日子 `spans` of their own, or with `request.uid` them (their `member` doc, or `pending`, without an account), over `before` (what is kept, `updatedAt` in milliseconds), refused unless `request.since` is when that was kept (null: nothing yet); `after.spans` with `by` who wrote each one someone else did; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts).",
+  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps the 不能服事的日子 `spans` of their own, or with `request.uid` them (their `member` doc, or `pending`, without an account), over `before` (what is kept, `updatedAt` in milliseconds), refused unless `request.since` is when that was kept (null: nothing yet); `after.spans` with `by` who wrote each one someone else did; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts). editService: a service's 負責人, 牧者 or an admin (`caller`) saves service `baseService` as `after` (the fields it changes, null: left off), over `before` (fields changed from baseService; the church's list has it so) and `stored` (fields changed from `before`: what the church has, when someone has saved since; else `before`), renaming duty `dutyRename` in it when it says so (functions/src/serviceSettings.ts parseServiceEdit, serviceEditPermitted, serviceEditCurrent; the memory backend compareAndSetService): what may be saved at all (unknown), then who may by the keys it changes (permissionDenied), then whether it was changed since (conflict); `after` saved when none refuses it. Where the app cannot say it (`app` false: a service turned off, weekdays out of order) only functions run it. The moves a renamed duty makes (the 同工's duties, their 負責人 and the staff order) are not rows here (functions/test/serviceSettings.test.ts). webhookSave: an admin (`caller`) sets the webhook as `request` says (functions/src/webhook.ts webhookSet; the memory backend's saveWebhook), over `stored` (the webhook settings the church has: events.weekly, weekly, digestHour), or turns it off with a null URL (`after` null); else `after` is what is kept. An older app leaves out events.weekly, weekly or digestHour, which stay as `stored` has them (`app` false: the app always says them). renameChurch: an admin renames the church to `request.name`, `after.name` trimmed (functions/src/church.ts renameChurch).",
   "services": [
     { "id": "sunday", "name": "主日", "duties": ["司琴", "招待"] },
     { "id": "youth", "name": "青年", "duties": ["敬拜"] }
@@ -11,6 +11,7 @@
     "light": { "name": "光鹽小組", "service": "youth" },
     "blank": { "name": "", "service": "youth" }
   },
+  "baseService": {"id": "sunday", "name": "主日崇拜", "weekday": 7, "enabled": true, "duties": ["司會", "司琴", "招待"], "events": [{"name": "聖餐", "color": 0}, {"name": "浸禮", "color": 4}], "manyDuties": ["招待"]},
   "setGroupMember": [
     {
       "why": "a service's 負責人 adds a member as one of its 同工, with the duties they serve",
@@ -1329,6 +1330,539 @@
       },
       "request": { "op": "answerSwap", "id": "r1", "yes": true },
       "refused": "unknown"
+    }
+  ],
+  "editService": [
+    {
+      "why": "an admin changes anything: its name",
+      "caller": {"role": "admin"},
+      "after": {"name": "主日聚會"}
+    },
+    {
+      "why": "its 聚會時間",
+      "caller": {"role": "admin"},
+      "after": {"weekday": 6}
+    },
+    {
+      "why": "its weekdays",
+      "caller": {"role": "admin"},
+      "after": {"weekday": 6, "weekdays": [6, 7]}
+    },
+    {
+      "why": "every other week",
+      "caller": {"role": "admin"},
+      "after": {"every": 2, "startsOn": "2026-11-29"}
+    },
+    {
+      "why": "some weeks of each month",
+      "caller": {"role": "admin"},
+      "after": {"monthWeeks": [1, 3]}
+    },
+    {
+      "why": "its 常用特別活動",
+      "caller": {"role": "admin"},
+      "after": {"events": []}
+    },
+    {
+      "why": "its duties and 多人服事 both",
+      "caller": {"role": "admin"},
+      "after": {"duties": ["司會", "招待"], "manyDuties": ["招待"]}
+    },
+    {
+      "why": "a service's 負責人 its duties: add, rename, reorder, delete",
+      "caller": {"leadTypes": ["sunday"]},
+      "after": {"duties": ["司琴", "司會", "招待", "音控"]}
+    },
+    {
+      "why": "and which of them take several people",
+      "caller": {"leadTypes": ["sunday"]},
+      "after": {"manyDuties": ["司會", "招待"]}
+    },
+    {
+      "why": "a duty taken off goes from 多人服事 with it",
+      "caller": {"leadTypes": ["sunday"]},
+      "after": {"duties": ["司會", "司琴"], "manyDuties": []}
+    },
+    {
+      "why": "its 牧者 too",
+      "caller": {"identities": [{"kind": "pastor", "services": ["sunday"]}], "leadTypes": ["sunday"]},
+      "after": {"manyDuties": ["司會"]}
+    },
+    {
+      "why": "a whole church's 牧者 any service's duties",
+      "caller": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]},
+      "before": {"id": "youth", "name": "青年崇拜", "weekday": 6, "duties": ["敬拜"], "events": [], "manyDuties": null},
+      "after": {"duties": ["敬拜", "司琴"]}
+    },
+    {
+      "why": "not its name",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"name": "主日聚會"}
+    },
+    {
+      "why": "nor when it meets: its weekday",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"weekday": 6}
+    },
+    {
+      "why": "its weekdays",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"weekday": 6, "weekdays": [6, 7]}
+    },
+    {
+      "why": "every other week",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"every": 2, "startsOn": "2026-11-29"}
+    },
+    {
+      "why": "some weeks of each month",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"monthWeeks": [2]}
+    },
+    {
+      "why": "nor its 常用特別活動",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"events": []}
+    },
+    {
+      "why": "nor anything else along with its duties",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"duties": ["司會"], "manyDuties": [], "name": "主日聚會"}
+    },
+    {
+      "why": "nor take it off the list (the app cannot say it)",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "app": false,
+      "after": {"enabled": false}
+    },
+    {
+      "why": "nor another service's duties",
+      "caller": {"leadTypes": ["sunday"]},
+      "before": {"id": "youth", "name": "青年崇拜", "weekday": 6, "duties": ["敬拜"], "events": [], "manyDuties": null},
+      "refused": "permissionDenied",
+      "after": {"duties": ["敬拜", "司琴"]}
+    },
+    {
+      "why": "a whole church's 牧者 not its name",
+      "caller": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]},
+      "refused": "permissionDenied",
+      "after": {"name": "主日聚會"}
+    },
+    {
+      "why": "行政 none: they arrange rosters, not set services up",
+      "caller": {"groups": ["roster-editors", "calendar-editors"]},
+      "refused": "permissionDenied",
+      "after": {"duties": ["司會"], "manyDuties": []}
+    },
+    {
+      "why": "a duty's 負責人 none, not even that duty",
+      "caller": {"leadDuties": ["sunday/司琴"]},
+      "refused": "permissionDenied",
+      "after": {"duties": ["司會", "招待"], "manyDuties": []}
+    },
+    {
+      "why": "a 事工's 負責人 none",
+      "caller": {"leadMinistries": ["worship"]},
+      "refused": "permissionDenied",
+      "after": {"duties": ["司會"], "manyDuties": []}
+    },
+    {
+      "why": "a 同工 none",
+      "caller": {},
+      "refused": "permissionDenied",
+      "after": {"duties": ["司會"], "manyDuties": []}
+    },
+    {
+      "why": "an admin takes a service off the list (the app cannot say it)",
+      "caller": {"role": "admin"},
+      "app": false,
+      "after": {"enabled": false}
+    },
+    {
+      "why": "changed by someone since: conflict, whoever may",
+      "caller": {"role": "admin"},
+      "stored": {"duties": ["司琴", "司會", "招待"]},
+      "refused": "conflict",
+      "after": {"name": "主日聚會"}
+    },
+    {
+      "why": "a 負責人's too",
+      "caller": {"leadTypes": ["sunday"]},
+      "stored": {"name": "別人改過"},
+      "refused": "conflict",
+      "after": {"duties": ["司會"], "manyDuties": []}
+    },
+    {
+      "why": "who may is looked at before whether it changed",
+      "caller": {"leadTypes": ["sunday"]},
+      "stored": {"name": "別人改過"},
+      "refused": "permissionDenied",
+      "after": {"name": "主日聚會"}
+    },
+    {
+      "why": "another service than it was is none",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"id": "youth"}
+    },
+    {
+      "why": "a duty twice is not saved",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"duties": ["司會", "司會"], "manyDuties": []}
+    },
+    {
+      "why": "nor a blank duty",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"duties": ["司會", " "], "manyDuties": []}
+    },
+    {
+      "why": "nor a blank name",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"name": " "}
+    },
+    {
+      "why": "nor a 特別活動 twice",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"events": [{"name": "聖餐", "color": 0}, {"name": "聖餐", "color": 1}]}
+    },
+    {
+      "why": "nor one of a color past the sixth",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"events": [{"name": "聖餐", "color": 6}]}
+    },
+    {
+      "why": "nor 多人服事 of a duty it has not",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "after": {"manyDuties": ["音控"]}
+    },
+    {
+      "why": "what may be saved is looked at before who may",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "unknown",
+      "after": {"duties": ["司會", "司會"], "manyDuties": []}
+    },
+    {
+      "why": "weekdays out of order (the app puts them in order)",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "app": false,
+      "after": {"weekday": 7, "weekdays": [7, 6]}
+    },
+    {
+      "why": "a weekday past the seventh (the app holds it to the seventh)",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "app": false,
+      "after": {"weekday": 8}
+    },
+    {
+      "why": "a duty renamed goes where it was, its 多人服事 with it",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "招待", "to": "接待"},
+      "after": {"duties": ["司會", "司琴", "接待"], "manyDuties": ["接待"]}
+    },
+    {
+      "why": "by an admin too, along with anything else",
+      "caller": {"role": "admin"},
+      "dutyRename": {"from": "司會", "to": "主持"},
+      "after": {"name": "主日聚會", "duties": ["主持", "司琴", "招待"]}
+    },
+    {
+      "why": "not as another of its duties",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "司會", "to": "司琴"},
+      "refused": "unknown",
+      "after": {"duties": ["司琴", "司琴", "招待"], "manyDuties": ["招待"]}
+    },
+    {
+      "why": "not when the duties are not as renamed",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "招待", "to": "接待"},
+      "refused": "unknown",
+      "after": {"duties": ["司會", "司琴", "音控"], "manyDuties": ["招待"]}
+    },
+    {
+      "why": "nor with its 多人服事 left under the old name",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "招待", "to": "接待"},
+      "refused": "unknown",
+      "after": {"duties": ["司會", "司琴", "接待"]}
+    },
+    {
+      "why": "nor a duty it has not",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "音控", "to": "攝影"},
+      "refused": "unknown",
+      "after": {"duties": ["司會", "司琴", "招待"]}
+    },
+    {
+      "why": "nor to a blank name",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "司會", "to": " "},
+      "refused": "unknown",
+      "after": {"duties": [" ", "司琴", "招待"]}
+    },
+    {
+      "why": "what is renamed is looked at before who may",
+      "caller": {"leadTypes": ["sunday"]},
+      "dutyRename": {"from": "司會", "to": "司琴"},
+      "refused": "unknown",
+      "after": {"name": "主日聚會", "duties": ["司琴", "司琴", "招待"]}
+    }
+  ],
+  "webhookSave": [
+    {
+      "why": "an admin sets where it goes, which events and when",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": true, "weekly": true}, "weekly": {"weekday": 5, "hour": 8, "skip": ["youth"]}, "digestHour": 9},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": true, "weekly": true}, "weekly": {"weekday": 5, "hour": 8, "skip": ["youth"]}, "digestHour": 9}
+    },
+    {
+      "why": "the URL is kept trimmed",
+      "caller": {"role": "admin"},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null},
+      "request": {"url": "  https://n8n.example/webhook/abc ", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "no 每天一則 hour is 立即",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "any hour of the day: the first",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 0},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 0}
+    },
+    {
+      "why": "the last",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 23},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 23}
+    },
+    {
+      "why": "not one past it",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 24}
+    },
+    {
+      "why": "nor before it",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": -1}
+    },
+    {
+      "why": "nor a part of an hour (the app has whole hours)",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "app": false,
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 9.5}
+    },
+    {
+      "why": "每週服事表 at the earliest hour of the reminders",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 6, "skip": []}, "digestHour": null},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 6, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "and the latest",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 7, "hour": 22, "skip": []}, "digestHour": null},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 7, "hour": 22, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "not before it",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 5, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "nor after it",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 23, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "not on a day before Monday",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 0, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "nor after Sunday",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 8, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "it may leave out as many services as a church has",
+      "caller": {"role": "admin"},
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18", "s19"]}, "digestHour": null},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18", "s19"]}, "digestHour": null}
+    },
+    {
+      "why": "not more",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18", "s19", "s20"]}, "digestHour": null}
+    },
+    {
+      "why": "nor leave out a service with no name",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": [""]}, "digestHour": null}
+    },
+    {
+      "why": "nor one with too long a one",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}, "digestHour": null}
+    },
+    {
+      "why": "an http URL is not taken",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "detail": "notHttps",
+      "request": {"url": "http://n8n.example/hook", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "nor one with no host",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "detail": "notHttps",
+      "request": {"url": "https://", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "nor something that is no URL",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "detail": "notHttps",
+      "request": {"url": "n8n.example", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "nor a blank one",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "detail": "notHttps",
+      "request": {"url": "  ", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "nor one past the limit",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "detail": "notHttps",
+      "request": {"url": "https://n8n.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "a null URL turns webhooks off",
+      "caller": {"role": "admin"},
+      "after": null,
+      "request": {"url": null}
+    },
+    {
+      "why": "only admins",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "a 同工 none",
+      "caller": {},
+      "refused": "permissionDenied",
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "an older app says no events.weekly: it stays as it was",
+      "caller": {"role": "admin"},
+      "stored": {"events": {"weekly": true}},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": false, "roster": true, "weekly": true}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null},
+      "app": false,
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": false, "roster": true}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null}
+    },
+    {
+      "why": "no weekly: when it goes stays",
+      "caller": {"role": "admin"},
+      "stored": {"weekly": {"weekday": 3, "hour": 10, "skip": ["youth"]}},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 3, "hour": 10, "skip": ["youth"]}, "digestHour": null},
+      "app": false,
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "digestHour": null}
+    },
+    {
+      "why": "no weekly and none set: Monday 19:00",
+      "caller": {"role": "admin"},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null},
+      "app": false,
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}}
+    },
+    {
+      "why": "no digestHour: the hour stays",
+      "caller": {"role": "admin"},
+      "stored": {"digestHour": 7},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": 7},
+      "app": false,
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}}
+    },
+    {
+      "why": "an hour set that is not one is as none",
+      "caller": {"role": "admin"},
+      "stored": {"digestHour": 24},
+      "after": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}, "digestHour": null},
+      "app": false,
+      "request": {"url": "https://n8n.example/webhook/abc", "events": {"calendar": true, "roster": false, "weekly": false}, "weekly": {"weekday": 1, "hour": 19, "skip": []}}
+    }
+  ],
+  "renameChurch": [
+    {
+      "why": "an admin renames the church, trimmed",
+      "caller": {"role": "admin"},
+      "request": {"name": "  恩典堂  "},
+      "after": {"name": "恩典堂"}
+    },
+    {
+      "why": "to the longest it may be",
+      "caller": {"role": "admin"},
+      "request": {"name": "恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩"},
+      "after": {"name": "恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩"}
+    },
+    {
+      "why": "not longer",
+      "caller": {"role": "admin"},
+      "request": {"name": "恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩恩"},
+      "refused": "unknown"
+    },
+    {
+      "why": "nor none",
+      "caller": {"role": "admin"},
+      "request": {"name": "   "},
+      "refused": "unknown"
+    },
+    {
+      "why": "only admins",
+      "caller": {"leadTypes": ["sunday"]},
+      "request": {"name": "恩典堂"},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a 同工 none",
+      "caller": {},
+      "request": {"name": "恩典堂"},
+      "refused": "permissionDenied"
     }
   ]
 }

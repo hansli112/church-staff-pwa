@@ -94,10 +94,15 @@ Future<void> _check(
     return;
   }
   await call();
-  final want = _doc(r['after'])!;
-  if (compare != null) return compare(written(), want);
-  _expectAfter(written(), want, r['why'] as String);
+  final want = _doc(r['after']);
+  if (compare != null) return compare(written(), want ?? const {});
+  _expectAfter(written(), want!, r['why'] as String);
 }
+
+/// [doc] with [patch] over it: a null field is left off.
+Map<String, dynamic> _patched(Map<String, dynamic> doc, Map<String, dynamic>? patch) => {
+  for (final MapEntry(:key, :value) in {...doc, ...?patch}.entries) key: ?value,
+};
 
 /// Them as written: the member, else the pending member.
 Map<String, dynamic> _them(MemoryBackend b) => switch (b.members[_cid]!['them']) {
@@ -610,6 +615,95 @@ void main() {
       }
     });
   }
+
+  group('editService', () {
+    for (final r in _rows('editService')) {
+      // Rows only the functions run: the app cannot say what they say.
+      if (r['app'] == false) continue;
+      test(r['why'] as String, () async {
+        final before = _patched(_doc(_table['baseService'])!, _doc(r['before']));
+        final after = _patched(before, _doc(r['after']));
+        final stored = _patched(before, _doc(r['stored']));
+        final b = _church(r);
+        final id = before['id'] as String;
+        final listed = b.services[_cid]!;
+        b.services[_cid] = ServiceSettings(
+          services: [for (final s in listed.services) s.id == id ? serviceFromJson(stored) : s],
+          ids: listed.ids,
+        );
+        final rename = _doc(r['dutyRename']);
+        final call = b
+            .church(_cid)
+            .compareAndSetService(
+              before: serviceFromJson(before),
+              after: serviceFromJson(after),
+              dutyRename: rename == null ? null : (from: rename['from'] as String, to: rename['to'] as String),
+            );
+        if (r['refused'] case final String refused) {
+          await expectLater(call, throwsA(isA<CloudException>().having((e) => e.code.name, 'reason', refused)));
+          return;
+        }
+        await call;
+        expect(b.services[_cid]!.byId(id), serviceFromJson(after), reason: r['why'] as String);
+      });
+    }
+  });
+
+  group('webhookSave', () {
+    for (final r in _rows('webhookSave')) {
+      if (r['app'] == false) continue;
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        final ask = _doc(r['request'])!;
+        final events = _doc(ask['events']);
+        final weekly = _doc(ask['weekly']);
+        final hook = ask['url'] == null
+            ? null
+            : WebhookSettings(
+                url: ask['url'] as String,
+                calendar: events!['calendar'] == true,
+                roster: events['roster'] == true,
+                weekly: WeeklyRoster(
+                  on: events['weekly'] == true,
+                  weekday: weekly!['weekday'] as int,
+                  hour: weekly['hour'] as int,
+                  skip: (weekly['skip'] as List).cast<String>(),
+                ),
+                digestHour: ask['digestHour'] as int?,
+              );
+        await _check(
+          r,
+          () => b.church(_cid).save(WebhookSetting(hook)),
+          () => switch (b.webhooks[_cid]) {
+            null => {'webhook': null},
+            final w => {
+              'webhook': {
+                'url': w.url,
+                'events': {'calendar': w.calendar, 'roster': w.roster, 'weekly': w.weekly.on},
+                'weekly': {'weekday': w.weekly.weekday, 'hour': w.weekly.hour, 'skip': w.weekly.skip},
+                'digestHour': w.digestHour,
+              },
+            },
+          },
+          compare: (written, want) => expect(written['webhook'], r['after'], reason: r['why'] as String),
+        );
+      });
+    }
+  });
+
+  group('renameChurch', () {
+    for (final r in _rows('renameChurch')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        final name = (_doc(r['request'])!)['name'] as String;
+        await _check(
+          r,
+          () => b.church(_cid).run(RenameChurch(name)),
+          () => {'name': b.churches[_cid]!.name},
+        );
+      });
+    }
+  });
 }
 
 /// A church as a swap row [r] has it: its members, rosters (of `sunday`,
