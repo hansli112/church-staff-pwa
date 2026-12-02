@@ -1,14 +1,12 @@
 // Packages a strict app release after fingerprint-web. The archive is
 // additive and project-scoped: never rotate away a published boot/chunk URL
 // (scripts/prune-web-archive.mjs drops releases after 14 days).
-import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Script } from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { archivedIds, isProject, releasePaths, releasePointer, sha256 as sha } from './web-archive.mjs';
 
-const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const releasePattern = /^[0-9a-f]{20}$/;
 function tree(dir, prefix = '') {
   const out = [];
   for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
@@ -30,7 +28,7 @@ function immutableWrite(path, bytes) {
 }
 function run() {
   const [web, archiveFlag, archive, projectFlag, project] = process.argv.slice(2);
-  if (!web || archiveFlag !== '--archive' || !archive || projectFlag !== '--project' || !/^[a-z][a-z0-9-]{0,62}$/.test(project ?? '')) {
+  if (!web || archiveFlag !== '--archive' || !archive || projectFlag !== '--project' || !isProject(project)) {
     throw new Error('usage: release-web.mjs <web> --archive <dir> --project <id>');
   }
   if (readFileSync(join(web, '.web-assets-project'), 'utf8') !== project) throw new Error('release build belongs to another project');
@@ -73,10 +71,10 @@ function run() {
   ];
   // Identity includes the unbound inputs; binding a release URL into its own
   // HTML/bootstrap would otherwise make the content hash self-referential.
-  const identity = sha(JSON.stringify({ project, html, bootstrap, files: [...shared, ...local].map((file) => [file.path, sha(file.bytes), file.optional, file.engine ?? false]), packager: sha(readFileSync(fileURLToPath(import.meta.url))), worker: sha(readFileSync(join(web, 'martha_app_sw.js'))) }));
+  const identity = sha(JSON.stringify({ project, html, bootstrap, files: [...shared, ...local].map((file) => [file.path, sha(file.bytes), file.optional, file.engine ?? false]), packager: sha(readFileSync(fileURLToPath(import.meta.url))), format: sha(readFileSync(fileURLToPath(new URL('./web-archive.mjs', import.meta.url)))), worker: sha(readFileSync(join(web, 'martha_app_sw.js'))) }));
   const id = identity.slice(0, 20);
-  const prefix = `releases/${id}/`;
-  const metadata = { schema: 1, project, id, metadata: `/${prefix}release.json` };
+  const { prefix, shell, bootstrap: bootstrapUrl, metadata: metadataUrl } = releasePaths(id);
+  const metadata = { schema: 1, project, id, metadata: metadataUrl };
   const boundHtml = html
     .replace('<head>', `<head><script>/*martha-boot*/window.marthaBootRelease=Object.freeze(${JSON.stringify(metadata)});</script>`)
     .replaceAll('src="flutter_bootstrap.js"', `src="/${prefix}flutter_bootstrap.js"`)
@@ -95,15 +93,15 @@ function run() {
   const files = [
     ...shared.map((file) => ({ ...file, url: `/${file.path}` })),
     ...local.map((file) => ({ ...file, url: `/${prefix}${file.path}` })),
-    { url: `/${prefix}app.html`, bytes: Buffer.from(boundHtml), optional: false },
-    { url: `/${prefix}flutter_bootstrap.js`, bytes: Buffer.from(finalBootstrap), optional: false },
+    { url: shell, bytes: Buffer.from(boundHtml), optional: false },
+    { url: bootstrapUrl, bytes: Buffer.from(finalBootstrap), optional: false },
   ];
   const manifest = {
-    schema: 1, project, id, identity, shell: `/${prefix}app.html`, bootstrap: `/${prefix}flutter_bootstrap.js`,
+    schema: 1, project, id, identity, shell, bootstrap: bootstrapUrl,
     files: files.map(({ url, bytes, optional, engine }) => ({ url, sha256: sha(bytes), size: bytes.length, optional, ...(engine ? { engine: true } : {}) })),
   };
   const manifestBytes = Buffer.from(JSON.stringify(manifest));
-  const pointer = { ...metadata, manifest: `/${prefix}release-manifest.json`, manifestSha256: sha(manifestBytes) };
+  const pointer = releasePointer({ project, id, manifestBytes });
   const releaseFiles = [...files.filter((file) => file.url.startsWith(`/${prefix}`)),
     { url: pointer.manifest, bytes: manifestBytes }, { url: metadata.metadata, bytes: Buffer.from(JSON.stringify(pointer)) }];
   const history = join(archive, project);
@@ -118,10 +116,8 @@ function run() {
     immutableWrite(join(web, file.url.slice(1)), file.bytes);
     immutableWrite(join(history, file.url.slice(1)), file.bytes);
   }
-  const historical = join(history, 'releases');
-  for (const entry of readdirSync(historical, { withFileTypes: true })) {
-    if (!releasePattern.test(entry.name) || !entry.isDirectory()) throw new Error('unsupported archived release');
-    for (const file of tree(join(historical, entry.name), `releases/${entry.name}/`)) immutableWrite(join(web, file.path), file.bytes);
+  for (const archived of archivedIds(history)) {
+    for (const file of tree(join(history, 'releases', archived), `releases/${archived}/`)) immutableWrite(join(web, file.path), file.bytes);
   }
   writeFileSync(inputPath, html);
   writeFileSync(join(web, 'app.html'), boundHtml);

@@ -9,14 +9,10 @@
 //
 // Every file is checked against the release's manifest before any is
 // written; a file already archived must be the same.
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const releaseFile = (url, id) => /^\/main\.dart(?:\.js_\d+\.part)?\.[0-9a-f]{10}\.(?:js|wasm|mjs)$/.test(url) ||
-  /^\/asset-bundles\/[0-9a-f]{10}\/assets\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+$/.test(url) ||
-  (url.startsWith(`/releases/${id}/`) && /^[A-Za-z0-9_.\/-]+$/.test(url) && !url.includes('/../'));
+import { isProject, isReleaseFileUrl, parseManifest, parsePointer, sha256 as sha } from './web-archive.mjs';
 
 async function download(origin, url) {
   const response = await fetch(new URL(url, origin), { cache: 'no-store', signal: AbortSignal.timeout(60000) });
@@ -33,22 +29,17 @@ async function run() {
   }
   const project = options['--project'];
   const origin = options['--origin'];
-  if (!archive || !/^[a-z][a-z0-9-]{0,62}$/.test(project ?? '') || !origin) {
+  if (!archive || !isProject(project) || !origin) {
     throw new Error('usage: restore-web-archive.mjs <archive> --project <id> --origin <site origin>');
   }
   const pointerBytes = await download(origin, '/release.json');
-  const p = JSON.parse(pointerBytes);
-  if (p?.schema !== 1 || !/^[0-9a-f]{20}$/.test(p.id ?? '') || p.manifest !== `/releases/${p.id}/release-manifest.json` ||
-      p.metadata !== `/releases/${p.id}/release.json`) throw new Error(`${origin}/release.json is not a release pointer`);
-  if (p.project !== project) throw new Error(`${origin} serves project ${p.project}'s release, not ${project}'s`);
+  const p = parsePointer(pointerBytes, project, `${origin}/release.json`);
   const manifestBytes = await download(origin, p.manifest);
-  if (sha(manifestBytes) !== p.manifestSha256) throw new Error(`${p.manifest} does not match release.json`);
-  const manifest = JSON.parse(manifestBytes);
-  if (manifest.id !== p.id || !Array.isArray(manifest.files)) throw new Error(`${p.manifest} is not release ${p.id}'s manifest`);
+  const manifest = parseManifest(manifestBytes, p);
 
   const files = [];
   for (const file of manifest.files) {
-    if (typeof file?.url !== 'string' || !releaseFile(file.url, p.id)) throw new Error(`unexpected file in the manifest: ${file?.url}`);
+    if (typeof file?.url !== 'string' || !isReleaseFileUrl(file.url, p.id)) throw new Error(`unexpected file in the manifest: ${file?.url}`);
     const bytes = await download(origin, file.url);
     if (sha(bytes) !== file.sha256 || (file.size != null && bytes.length !== file.size)) {
       throw new Error(`${file.url} is not what release ${p.id} published (is the release still live?)`);
