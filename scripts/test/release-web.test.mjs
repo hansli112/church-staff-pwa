@@ -18,6 +18,7 @@ function fixture(t, { wasm = false } = {}) {
   mkdirSync(join(web, 'canvaskit'));
   writeFileSync(join(web, 'assets/FontManifest.json'), '[]');
   writeFileSync(join(web, 'assets/AssetManifest.bin'), 'manifest');
+  writeFileSync(join(web, 'assets/AssetManifest.bin.json'), '"bWFuaWZlc3Q="');
   writeFileSync(join(web, 'icons/Icon-192.png'), 'icon');
   writeFileSync(join(web, 'favicon.png'), 'favicon');
   writeFileSync(join(web, 'manifest.json'), '{}');
@@ -75,4 +76,19 @@ test('each browser caches only the main entry it ran, and the wasm renderer stay
   // its cross-origin isolation would break the Google sign-in popup.
   assert.equal(options.config.forceSingleThreadedSkwasm, true);
   assert.equal(options.config.canvasKitBaseUrl, `/releases/${release.id}/canvaskit/`);
+});
+
+test('the asset manifest the web app reads is installed with the release, so an image never resolves against a missing one', (t) => {
+  // On the web, Flutter reads AssetManifest.bin.json, not AssetManifest.bin.
+  // Left optional, a release booted from the worker's cache fetched it from
+  // Hosting, which answers a release no longer published with the app's
+  // HTML: 「JSON Parse error: Unrecognized token '<'」 while resolving an image.
+  const { dir, web } = fixture(t);
+  const release = packageRelease(web, join(dir, 'archive'));
+  const manifest = JSON.parse(readFileSync(join(web, release.manifest.slice(1)), 'utf8'));
+  for (const name of ['AssetManifest.bin.json', 'AssetManifest.bin', 'FontManifest.json']) {
+    const file = manifest.files.find((f) => f.url.endsWith(`/assets/${name}`));
+    assert.ok(file, name);
+    assert.equal(file.optional, false, name);
+  }
 });

@@ -13,6 +13,22 @@ web="$root/app/build/web"
 # fonts. Fingerprinting/snapshotting still happens only after font rewriting.
 node "$root/scripts/fingerprint-web.mjs" "$web" --check-build
 
+if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
+  origin="https://marthasit.com"
+else
+  origin="https://${GCLOUD_PROJECT:-marthasit-dev}.web.app"
+fi
+
+# Releases older than 14 days (the newest 10 always stay) leave the archive,
+# or every deploy uploads every release ever published
+# (scripts/prune-web-archive.mjs says what an old app loses). It stops the
+# deploy if the release the site serves now is not in the archive, which
+# this deploy would otherwise take off Hosting with every one before it;
+# before anything in the build is changed.
+# WEB_LIVE_ORIGIN= (empty) skips that, for a site that is not this one.
+live="${WEB_LIVE_ORIGIN-$origin}"
+node "$root/scripts/prune-web-archive.mjs" "$root/.firebase/web-assets" --project "$GCLOUD_PROJECT" ${live:+--live "$live"}
+
 # Only a fresh Flutter build has its shell in index.html; a second run must
 # not move the landing page over it.
 if grep -q flutter_bootstrap "$web/index.html"; then
@@ -27,10 +43,6 @@ node "$root/scripts/firebase-preload.mjs" "$web" "$root/app/.dart_tool/package_c
 # with an old cached font (scripts/fingerprint-fonts.mjs).
 node "$root/scripts/fingerprint-fonts.mjs" "$web"
 
-# Releases older than 14 days (the newest 10 always stay) leave the archive,
-# or every deploy uploads every release ever published
-# (scripts/prune-web-archive.mjs says what an old app loses).
-node "$root/scripts/prune-web-archive.mjs" "$root/.firebase/web-assets" --project "$GCLOUD_PROJECT"
 
 # Hash JS and snapshot assets only after build-time asset rewriting. Keep
 # the retained releases' immutable JS/asset bundles and loose fonts in the
@@ -40,11 +52,6 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
   --archive "$root/.firebase/web-assets" --project "$GCLOUD_PROJECT"
 
 # The website, built from landing/ (scripts/build-site.mjs).
-if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
-  origin="https://marthasit.com"
-else
-  origin="https://${GCLOUD_PROJECT:-marthasit-dev}.web.app"
-fi
 [ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
 # 線上支持 (ECPay) on the support page: off unless the deploy asks for it,
 # e.g. SUPPORT_PAYMENTS=on scripts/deploy.sh dev --only hosting. Turn it on
