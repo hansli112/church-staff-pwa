@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
-import { fail, type Caller, type Deps } from './common.js';
+import { fail, isHttps, type Caller, type Deps } from './common.js';
 import { cutText, LIMITS, TEXT_LIMITS } from './limits.js';
 import { dateKeyIn, instantOf, nextDay, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 
@@ -31,15 +31,6 @@ export interface LinkContent {
 
 export type FetchResult = { ok: true; content: LinkContent } | { ok: false; error: FetchError; status?: number };
 type PublishedResult = { ok: true; content: LinkContent & { source: string; fetchedAt: number } } | Extract<FetchResult, { ok: false }>;
-
-const isHttps = (url: string) => {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && !!u.hostname;
-  } catch {
-    return false;
-  }
-};
 
 /** The one source contract: a dated JSON summary and its original HTTPS link. */
 export function parseContent(raw: unknown): LinkContent | null {

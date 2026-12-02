@@ -49,6 +49,7 @@ mixin _MemoryChurch on _MemoryChurchBase {
         weekly.weekday > DateTime.sunday ||
         !ReminderHours.valid(weekly.hour) ||
         weekly.skip.length > Limits.services ||
+        weekly.skip.any((s) => s.isEmpty || s.length > 100) ||
         (digestHour != null && !DigestHours.valid(digestHour))) {
       throw const CloudException(CloudErrorCode.unknown);
     }

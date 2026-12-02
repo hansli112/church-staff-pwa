@@ -199,7 +199,8 @@ enum ReminderTiming {
 
 /// The hours a member may be reminded at, on the church's clock, and the
 /// one unless they pick another. Matches REMINDER_HOURS in
-/// functions/src/notifications.ts and firestore.rules.
+/// functions/src/notifications.ts and firestore.rules; webhookSave's
+/// 每週服事表 hour is held to it by testdata/callables.json.
 abstract final class ReminderHours {
   static const first = 6;
   static const last = 22;
@@ -210,7 +211,8 @@ abstract final class ReminderHours {
 
 /// The hours 什麼時候送通知 may go at: every hour of the church's day, since
 /// what takes a webhook is mostly a system, not someone asleep. Matches
-/// DIGEST_HOURS in functions/src/webhook.ts.
+/// DIGEST_HOURS in functions/src/webhook.ts; testdata/callables.json
+/// (webhookSave) has the rows at both ends.
 abstract final class DigestHours {
   static const first = 0;
   static const last = 23;

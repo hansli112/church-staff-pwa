@@ -3,7 +3,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 import { churchAccess, isChurchOpen } from './access.js';
-import { fail, type Caller, type Deps } from './common.js';
+import { fail, isHttps, type Caller, type Deps } from './common.js';
 import { LIMITS } from './limits.js';
 import { seal, unseal } from './sealing.js';
 import { dateKeyIn, timeZoneOf, wallClock } from './timeZones.js';
@@ -116,17 +116,56 @@ export const signature = (secret: string, timestamp: string, body: string) =>
 
 const newSecret = () => `whsec_${randomBytes(24).toString('base64url')}`;
 
-const isHttps = (url: string) => {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && !!u.hostname;
-  } catch {
-    return false;
-  }
-};
-
 async function storeSecret(deps: WebhookDeps, cid: string, secret: string) {
   await secretRef(deps, cid).set({ secret: seal(secret, deps.secretKey), updatedAt: Timestamp.fromDate(deps.now()) });
+}
+
+/** What webhookSave keeps when an older app does not say: the church's settings as they stand. */
+export interface WebhookKept { weeklyOn: boolean; weekly: Weekly; digestHour: number | null }
+
+export const webhookKept = (settings: DocumentSnapshot): WebhookKept => ({
+  weeklyOn: settings.get('events.weekly') === true,
+  weekly: weeklyOf(settings),
+  digestHour: digestHourOf(settings),
+});
+
+/** What webhookSave sets: the URL and events, when 每週服事表 goes, and 每天一則's hour (null: 立即). */
+export interface WebhookSet {
+  url: string;
+  events: { calendar: boolean; roster: boolean; weekly: boolean };
+  weekly: Weekly;
+  digestHour: number | null;
+}
+
+const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= DIGEST_HOURS.first && (h as number) <= DIGEST_HOURS.last;
+
+/**
+ * What webhookSave sets for [data], or null for a null URL (webhooks off,
+ * the secret forgotten): an https URL, a 每週服事表 and 每天一則 hour in
+ * range. What an older app leaves out stays as it was ([kept], read only
+ * when needed). The app's memory backend decides the same
+ * (testdata/callables.json, webhookSave).
+ */
+export function webhookSet(data: unknown, kept: () => WebhookKept): WebhookSet | null {
+  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown; digestHour?: unknown };
+  if (input.url === null) return null;
+  if (typeof input.url !== 'string' || input.url.length > LIMITS.url || !isHttps(input.url.trim())) {
+    fail('invalid-argument', 'unknown', 'notHttps');
+  }
+  if (input.weekly !== undefined && !isWeekly(input.weekly)) fail('invalid-argument', 'unknown');
+  if (input.digestHour !== undefined && input.digestHour !== null && !hourOk(input.digestHour)) fail('invalid-argument', 'unknown');
+  const current = kept();
+  // Apps from before 每週服事表 send neither: what was set stays.
+  const weeklyOn = input.events?.weekly === undefined ? current.weeklyOn : input.events.weekly === true;
+  const weekly = input.weekly === undefined ? current.weekly : (input.weekly as Weekly);
+  // Apps from before 每天一則 send no digestHour: what was set stays; null is 立即.
+  const digestHour = input.digestHour === undefined ? current.digestHour : (input.digestHour as number | null);
+  return {
+    url: input.url.trim(),
+    events: { calendar: input.events?.calendar === true, roster: input.events?.roster === true, weekly: weeklyOn },
+    weekly: { weekday: weekly.weekday, hour: weekly.hour, skip: weekly.skip },
+    digestHour,
+  };
 }
 
 /**
@@ -136,33 +175,23 @@ async function storeSecret(deps: WebhookDeps, cid: string, secret: string) {
  */
 export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data: unknown) {
   const { cid } = await churchAccess(deps, caller, data, 'admin');
-  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown; digestHour?: unknown };
-  if (input.url === null) {
+  const settings = settingsRef(deps, cid);
+  const current = await settings.get();
+  const set = webhookSet(data, () => webhookKept(current));
+  if (set === null) {
     await forgetWebhook(deps, cid);
     return { secret: null };
   }
-  if (typeof input.url !== 'string' || input.url.length > LIMITS.url || !isHttps(input.url.trim())) {
-    fail('invalid-argument', 'unknown', 'notHttps');
-  }
-  if (input.weekly !== undefined && !isWeekly(input.weekly)) fail('invalid-argument', 'unknown');
-  const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= DIGEST_HOURS.first && (h as number) <= DIGEST_HOURS.last;
-  if (input.digestHour !== undefined && input.digestHour !== null && !hourOk(input.digestHour)) fail('invalid-argument', 'unknown');
-  const settings = settingsRef(deps, cid);
-  const current = await settings.get();
   let generated: string | null = null;
   if (!(await secretRef(deps, cid).get()).exists) {
     generated = newSecret();
     await storeSecret(deps, cid, generated);
   }
-  // Apps from before 每週服事表 send neither: what was set stays.
-  const weeklyOn = input.events?.weekly === undefined ? current.get('events.weekly') === true : input.events.weekly === true;
-  const weekly = input.weekly === undefined ? weeklyOf(current) : (input.weekly as Weekly);
-  // Apps from before 每天一則 send no digestHour: what was set stays; null is 立即.
-  const digestHour = input.digestHour === undefined ? digestHourOf(current) : (input.digestHour as number | null);
+  const { digestHour } = set;
   await settings.set({
-    url: input.url.trim(),
-    events: { calendar: input.events?.calendar === true, roster: input.events?.roster === true, weekly: weeklyOn },
-    weekly: { weekday: weekly.weekday, hour: weekly.hour, skip: weekly.skip },
+    url: set.url,
+    events: set.events,
+    weekly: set.weekly,
     // The church's day it last went: once a week, whatever is saved since.
     ...(current.get('weeklySentOn') ? { weeklySentOn: current.get('weeklySentOn') } : {}),
     // 每天一則: the hour it goes, and the church's day it last did.

@@ -67,6 +67,16 @@ export type Reason =
   | 'unavailable'
   | 'unknown';
 
+/** Whether [url] is an https URL with a host. */
+export const isHttps = (url: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && !!u.hostname;
+  } catch {
+    return false;
+  }
+};
+
 export function fail(code: FunctionsErrorCode, reason: Reason, detail?: unknown): never {
   throw new HttpsError(code, reason, { reason, detail: detail ?? null });
 }

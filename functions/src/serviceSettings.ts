@@ -5,7 +5,7 @@ import { weekdayOf } from './attendance.js';
 import { fail, id, record, serverTime, type Caller, type Deps } from './common.js';
 import { givenBy, identitiesOf, renamedDuty, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
-import { powersOf } from './powers.js';
+import { powersOf, type Powers } from './powers.js';
 import { withZones, zonesOf } from './staff.js';
 
 interface Service {
@@ -146,6 +146,36 @@ function changedKeys(before: Service, after: Service): string[] {
   return [...keys].filter((k) => !isDeepStrictEqual(before[k as keyof Service], after[k as keyof Service]));
 }
 
+/** What an editService call asks: [before] saved as [after], duty [rename]d in it when it says so. */
+export interface ServiceEdit { before: Service; after: Service; rename?: DutyRename }
+
+/**
+ * What editService is asked, as it is allowed to be: a service saved as
+ * another of the same ID, and the duty it renames. The app's memory backend
+ * refuses what is not as this does (testdata/callables.json, editService).
+ */
+export function parseServiceEdit(data: unknown): ServiceEdit {
+  const input = record(data);
+  if (Object.keys(input).some((k) => !['churchId', 'before', 'after', 'dutyRename'].includes(k))) fail('invalid-argument', 'unknown');
+  const before = service(input.before);
+  const after = service(input.after);
+  if (before.id !== after.id) fail('invalid-argument', 'unknown');
+  return { before, after, rename: rename(input.dutyRename, before, after) };
+}
+
+/**
+ * Whether [powers] may save [edit], as the keys it changes say
+ * (serviceDutyEditing): admins anything; its 負責人 and 牧者 only its duties.
+ */
+export function serviceEditPermitted(powers: Powers, edit: ServiceEdit) {
+  if (!powers.editsService(edit.before.id, changedKeys(edit.before, edit.after))) fail('permission-denied', 'permissionDenied');
+}
+
+/** Whether [stored], the service of that ID in the church's list (none: not there), is still what [edit] starts from. */
+export function serviceEditCurrent(edit: ServiceEdit, stored: Service | undefined) {
+  if (!isDeepStrictEqual(stored, edit.before)) fail('aborted', 'conflict');
+}
+
 /**
  * Edits one configured service; saved roster wording is never rewritten
  * here. Admins anything; a service's 負責人 and 牧者 only its duties and
@@ -153,12 +183,8 @@ function changedKeys(before: Service, after: Service): string[] {
  */
 export async function editService(deps: Deps, caller: Caller | null, data: unknown) {
   const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
-  const input = record(data);
-  if (Object.keys(input).some((k) => !['churchId', 'before', 'after', 'dutyRename'].includes(k))) fail('invalid-argument', 'unknown');
-  const before = service(input.before);
-  const after = service(input.after);
-  if (before.id !== after.id) fail('invalid-argument', 'unknown');
-  const dutyRename = rename(input.dutyRename, before, after);
+  const edit = parseServiceEdit(data);
+  const { before, after, rename: dutyRename } = edit;
   await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`churches/${cid}/settings/services`);
     const [church, editor, settings] = await tx.getAll(
@@ -167,14 +193,12 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
     // Serialize authorization with all writes, not just the initial callable check.
     if (!editor.exists) fail('permission-denied', 'permissionDenied');
     if (!isChurchOpen(church)) churchClosed();
-    if (!powersOf({ ...editor.data(), uid: editor.id }).editsService(before.id, changedKeys(before, after))) {
-      fail('permission-denied', 'permissionDenied');
-    }
+    serviceEditPermitted(powersOf({ ...editor.data(), uid: editor.id }), edit);
     const services = settings.get('services') as Service[] | undefined;
     const ids = settings.get('ids') as string[] | undefined;
     if (!Array.isArray(services) || services.length < 1 || services.length > LIMITS.services
         || !Array.isArray(ids) || ids.length > 100) fail('failed-precondition', 'unknown', 'invalidServiceSettings');
-    if (!isDeepStrictEqual(services.find((s) => s.id === before.id), before)) fail('aborted', 'conflict');
+    serviceEditCurrent(edit, services.find((s) => s.id === before.id));
     if (dutyRename) {
       const [members, pending, order] = await Promise.all([
         tx.get(deps.db.collection(`churches/${cid}/members`)),

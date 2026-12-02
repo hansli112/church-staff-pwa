@@ -6,11 +6,14 @@ import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { askWrite, candidateOf } from '../src/claimAsks.js';
 import { claimWrite, mergeWrite, type TakeWrite } from '../src/claim.js';
-import { fail } from '../src/common.js';
+import { fail, text } from '../src/common.js';
 import { familyAdd, familyAnswer, familyRemove, heardBy, household, householdRemove, type Household } from '../src/family.js';
 import { joinerName, keptZoneTypes, newStaff } from '../src/invites.js';
 import { joinAnswer } from '../src/joinRequests.js';
+import { TEXT_LIMITS } from '../src/limits.js';
 import { renameWrite } from '../src/renames.js';
+import { parseServiceEdit, serviceEditCurrent, serviceEditPermitted } from '../src/serviceSettings.js';
+import { webhookKept, webhookSet } from '../src/webhook.js';
 import { askerName, answerOf, coverFields, noneOpen, swapFields, takenBy } from '../src/swaps.js';
 import { askWrites, sendWrite, unavailableSave } from '../src/unavailable.js';
 import { dutyWrite, groupMemberWrite, namedStaff } from '../src/groupMembers.js';
@@ -409,5 +412,58 @@ describe('answerSwap', () => {
         for (const [id, duties] of Object.entries((r.after.rosters ?? {}) as Record<string, unknown>)) assert.deepEqual(rosters[id], duties, id);
       });
     });
+  }
+});
+
+/** [doc] with [patch] over it: a null field is left off. */
+function patched(doc: Doc, patch: Doc | undefined) {
+  const out: Doc = structuredClone(doc);
+  for (const [k, v] of Object.entries(patch ?? {})) {
+    if (v === null) delete out[k];
+    else out[k] = v;
+  }
+  return out;
+}
+
+describe('editService', () => {
+  for (const r of rows('editService')) {
+    test(r.why, () => {
+      const before = patched(table.baseService, r.before);
+      const after = patched(before, r.after);
+      const stored = patched(before, r.stored);
+      const powers = powersOf(r.caller);
+      decided(r, () => {
+        const edit = parseServiceEdit({ churchId: 'C1', before, after, ...(r.dutyRename && { dutyRename: r.dutyRename }) });
+        serviceEditPermitted(powers, edit);
+        serviceEditCurrent(edit, stored as never);
+        return edit;
+      }, (edit) => assert.deepEqual(edit.after, after));
+    });
+  }
+});
+
+describe('webhookSave', () => {
+  for (const r of rows('webhookSave')) {
+    test(r.why, () =>
+      decided(r, () => {
+        if (!powersOf(r.caller).admin) fail('permission-denied', 'permissionDenied');
+        const stored = r.stored ?? {};
+        const settings = {
+          get: (k: string) => k.split('.').reduce((v: any, key) => v?.[key], stored),
+        } as unknown as DocumentSnapshot;
+        return webhookSet(r.request, () => webhookKept(settings));
+      }, (set) => assert.deepEqual(set, r.after)),
+    );
+  }
+});
+
+describe('renameChurch', () => {
+  for (const r of rows('renameChurch')) {
+    test(r.why, () =>
+      decided(r, () => {
+        if (!powersOf(r.caller).admin) fail('permission-denied', 'permissionDenied');
+        return { name: text(r.request.name, TEXT_LIMITS.churchName) };
+      }, (written) => assert.deepEqual(written, r.after)),
+    );
   }
 });
