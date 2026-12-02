@@ -40,7 +40,10 @@ mixin _MemoryServiceSettings on _MemoryChurchBase {
   }) async {
     if (before.id != after.id) throw ArgumentError('service id cannot change');
     await _b.write(() {
-      _requireAdmin();
+      // Admins anything; its 負責人 and 牧者 its duties (serviceDutyEditing).
+      if (!_b.requireMember(churchId).editsService(before.id, before.changesTo(after))) {
+        throw const CloudException(CloudErrorCode.permissionDenied);
+      }
       if (![before, after].every((s) => validServiceShape(s) && validServiceTime(s))) {
         throw const CloudException(CloudErrorCode.unknown);
       }

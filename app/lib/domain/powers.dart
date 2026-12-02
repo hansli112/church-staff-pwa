@@ -209,6 +209,18 @@ extension MemberPowers on Member {
   /// their duties, 常用特別活動 and when they meet. Admins only.
   bool get editsServiceSettings => isAdmin;
 
+  /// Whether this member may save a change to service [serviceId] that
+  /// changes [changes], its keys in settings/services that differ
+  /// (testdata/church_rules.json, serviceDutyEditing): admins anything;
+  /// its 負責人 and 牧者 only its duties and which take several people
+  /// (2026-12-02).
+  bool editsService(String serviceId, Set<String> changes) =>
+      isAdmin || (leadsService(serviceId) && changes.every(_serviceDutyKeys.contains));
+
+  /// Whether this member adds, renames, reorders and deletes the duties of
+  /// service [serviceId], and sets 多人服事 ([editsService]).
+  bool editsServiceDuties(String serviceId) => editsService(serviceId, _serviceDutyKeys);
+
   /// Whether this member may make events: admins, 行政 and a group's
   /// 負責人, its own; not a duty's 負責人, whose duty is no group's
   /// (functions/src/powers.ts, makesEvents).
@@ -269,3 +281,6 @@ class DutyRights {
   /// Takes a name arranged this once off the days ahead too (之後都不排).
   final bool dropsFutureGuests;
 }
+
+/// What of a service its 負責人 and 牧者 change (serviceDutyEditing).
+const _serviceDutyKeys = {'duties', 'manyDuties'};

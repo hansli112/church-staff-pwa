@@ -16,6 +16,36 @@ const _sunday = Service(
 );
 
 void main() {
+  group('changesTo', () {
+    test("a duty's changes are the duties' and 多人服事's (serviceDutyEditing)", () {
+      expect(_sunday.changesTo(_sunday), isEmpty);
+      expect(_sunday.changesTo(_sunday.withDuty('攝影')), {'duties'});
+      expect(_sunday.changesTo(_sunday.withoutDuty('招待')), {'duties', 'manyDuties'});
+      expect(_sunday.changesTo(_sunday.withDutyRenamed('司會', '主持')), {'duties'});
+      expect(_sunday.changesTo(_sunday.withMany('司會', true, now: const ['招待'])), {'manyDuties'});
+    });
+
+    test('anything else is named as settings/services keys it', () {
+      expect(_sunday.changesTo(_sunday.copyWith(name: '主日聚會')), {'name'});
+      expect(_sunday.changesTo(_sunday.copyWith(events: const [])), {'events'});
+      expect(_sunday.changesTo(_sunday.copyWith(weekdays: [DateTime.saturday])), {'weekday'});
+      expect(
+        _sunday.changesTo(_sunday.copyWith(weekdays: [DateTime.saturday, DateTime.sunday])),
+        {'weekday', 'weekdays'},
+      );
+      expect(
+        _sunday.changesTo(_sunday.meetingOn(const [DateTime.sunday], monthWeeks: const [1])),
+        {'monthWeeks'},
+      );
+      expect(
+        _sunday.changesTo(
+          _sunday.meetingOn(const [DateTime.sunday], every: 2, startsOn: Day(2026, 11, 29)),
+        ),
+        {'every', 'startsOn'},
+      );
+    });
+  });
+
   group('duties', () {
     test('one added goes last; one it has already leaves it as it is', () {
       expect(_sunday.withDuty('音控').duties, ['司會', '司琴', '招待', '音控']);

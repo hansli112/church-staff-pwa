@@ -5,6 +5,7 @@ import { weekdayOf } from './attendance.js';
 import { fail, id, record, serverTime, type Caller, type Deps } from './common.js';
 import { givenBy, identitiesOf, renamedDuty, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
+import { powersOf } from './powers.js';
 import { withZones, zonesOf } from './staff.js';
 
 interface Service {
@@ -139,9 +140,19 @@ export function validDutyRename(before: string[], after: string[], from: string,
     && isDeepStrictEqual(after, before.map((d) => d === from ? to : d));
 }
 
-/** Edits one configured service; saved roster wording is never rewritten here. */
+/** The keys of a service that [before] and [after] hold differently. */
+function changedKeys(before: Service, after: Service): string[] {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...keys].filter((k) => !isDeepStrictEqual(before[k as keyof Service], after[k as keyof Service]));
+}
+
+/**
+ * Edits one configured service; saved roster wording is never rewritten
+ * here. Admins anything; a service's 負責人 and 牧者 only its duties and
+ * 多人服事 (serviceDutyEditing, 2026-12-02).
+ */
 export async function editService(deps: Deps, caller: Caller | null, data: unknown) {
-  const { cid, caller: c } = await churchAccess(deps, caller, data, 'admin');
+  const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
   const input = record(data);
   if (Object.keys(input).some((k) => !['churchId', 'before', 'after', 'dutyRename'].includes(k))) fail('invalid-argument', 'unknown');
   const before = service(input.before);
@@ -150,13 +161,15 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
   const dutyRename = rename(input.dutyRename, before, after);
   await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`churches/${cid}/settings/services`);
-    const [church, admin, settings] = await tx.getAll(
+    const [church, editor, settings] = await tx.getAll(
       deps.db.doc(`churches/${cid}`), deps.db.doc(`churches/${cid}/members/${c.uid}`), ref,
     );
     // Serialize authorization with all writes, not just the initial callable check.
-    if (!admin.exists) fail('permission-denied', 'permissionDenied');
+    if (!editor.exists) fail('permission-denied', 'permissionDenied');
     if (!isChurchOpen(church)) churchClosed();
-    if (admin.get('role') !== 'admin') fail('permission-denied', 'permissionDenied');
+    if (!powersOf({ ...editor.data(), uid: editor.id }).editsService(before.id, changedKeys(before, after))) {
+      fail('permission-denied', 'permissionDenied');
+    }
     const services = settings.get('services') as Service[] | undefined;
     const ids = settings.get('ids') as string[] | undefined;
     if (!Array.isArray(services) || services.length < 1 || services.length > LIMITS.services

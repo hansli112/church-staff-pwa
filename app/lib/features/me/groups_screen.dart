@@ -458,7 +458,7 @@ class ServicePartScreen extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           switch (part) {
-            ServicePart.duties => serviceDutiesSliver(context, ref, service, admin: editsSettings),
+            ServicePart.duties => serviceDutiesSliver(context, ref, service, admin: me.editsServiceDuties(serviceId)),
             ServicePart.events => serviceEventsSliver(context, ref, service, admin: editsSettings),
             ServicePart.smallGroups => _SmallGroupsSection(
               service: serviceId,
