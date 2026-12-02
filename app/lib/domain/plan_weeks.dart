@@ -72,33 +72,6 @@ List<PlanMonth> planMonths({
   return [for (final MapEntry(key: m, value: inMonth) in byMonth.entries) (month: m, days: inMonth)];
 }
 
-/// How many months from [from] (a first day) through [to]'s.
-int monthsThrough(Day from, Day to) => (to.year - from.year) * 12 + to.month - from.month + 1;
-
-/// The month 安排服事 shows of [months]: [picked] while it is one of them,
-/// else the first with a day from [today] on (this month, or the next
-/// once this one has no day left; the months gone by are a ‹ away), else
-/// the last.
-Day? planMonthShown(List<PlanMonth> months, Day? picked, {required Day today}) {
-  if (picked != null && months.any((m) => m.month == picked)) return picked;
-  final ahead = months.where((m) => m.days.any((d) => !d.day.isBefore(today))).firstOrNull;
-  return (ahead ?? months.lastOrNull)?.month;
-}
-
-/// The month [step] on from [shown] among [months] (‹ ›, or a swipe),
-/// passing over months with no day; null past either end.
-Day? planMonthStep(List<Day> months, Day shown, int step) {
-  final from = months.indexOf(shown);
-  final at = from + step;
-  return from < 0 || at < 0 || at >= months.length ? null : months[at];
-}
-
-/// The month ‹ goes to from [shown]: the one before it of [months], or
-/// from the first, [earlier], the month before them with a roster saved,
-/// to be read (null when there is none).
-Day? planMonthBack(List<Day> months, Day shown, {required Day? earlier}) =>
-    planMonthStep(months, shown, -1) ?? (months.firstOrNull == shown ? earlier : null);
-
 /// Whether a month of the table runs a duty a row and a day a column:
 /// when the [duties] shown outnumber its [days]. The fewer go across, so
 /// more of them fit the screen's width; else a day a row, as a 負責人 with
