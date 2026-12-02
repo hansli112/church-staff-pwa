@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -89,15 +90,37 @@ class L10nEn extends L10n {
   String get signInWithEmail => 'Sign in with email';
 
   @override
-  String inAppBrowserNote(String app) {
-    return 'Google sign-in doesn’t work inside $app. Open this page in Safari or Chrome, or sign in with email.';
-  }
-
-  @override
   String get copyPageUrl => 'Copy link';
 
   @override
   String get pageUrlCopied => 'Link copied. Paste it into Safari or Chrome to open.';
+
+  @override
+  String get openInSafariTitle => 'To use the web version, open this in Safari';
+
+  @override
+  String get openInChromeTitle => 'To use the web version, open this in Chrome';
+
+  @override
+  String get openOutsideMenu => 'Tap “⋯” at the top right';
+
+  @override
+  String get openOutsideChoose => 'Choose “Open in external browser”';
+
+  @override
+  String get openOutsideNotFound => 'Can’t find it?';
+
+  @override
+  String get openInChrome => 'Open in Chrome';
+
+  @override
+  String get signInWithEmailHere => 'Sign in with email here';
+
+  @override
+  String get getAppOnPhone => 'On a phone, use the app';
+
+  @override
+  String get orSignInOnWeb => 'Or sign in on the web';
 
   @override
   String get loginTagline =>
@@ -3397,13 +3420,10 @@ class L10nEn extends L10n {
       other: '$days days',
       one: '1 day',
     );
-    String _temp2 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties duties, 2 or more on $_temp0',
-        'other': '$duties duties, 2 on $_temp1',
-      },
-    );
+    String _temp2 = intl.Intl.selectLogic(more, {
+      'true': '$duties duties, 2 or more on $_temp0',
+      'other': '$duties duties, 2 on $_temp1',
+    });
     return '$_temp2';
   }
 

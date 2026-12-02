@@ -12,10 +12,10 @@ import '../../domain/limits.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
-import '../../state/web_page.dart';
+import '../church/get_the_app.dart';
 import '../church/links.dart';
 import '../common/errors.dart';
-import 'in_app_browser.dart';
+import 'open_outside.dart';
 
 /// Sign-in. Google and, where the build offers it, Apple (App Store 4.8)
 /// are two white buttons of one size, each with its own mark as its maker's
@@ -24,11 +24,18 @@ import 'in_app_browser.dart';
 ///
 /// Self-host showed a username/password form first and had no Google
 /// sign-in. Here the form only appears when asked for.
+///
+/// In a phone's browser the app comes first, the web's sign-in under it.
+/// In an app's built-in browser, which Google's sign-in turns away, the way
+/// out to the phone's browser takes Google's place.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.from});
+  const LoginScreen({super.key, this.from, this.email = false});
 
   /// Where sign-in continues to. An invite link names its church here.
   final String? from;
+
+  /// Opens on the email form.
+  final bool email;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -37,7 +44,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 enum _Mode { choose, signIn, register }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  _Mode _mode = _Mode.choose;
+  late _Mode _mode = widget.email ? _Mode.signIn : _Mode.choose;
   bool _busy = false;
 
   /// The Apple button shows the spinner while Apple's sheet is up; the
@@ -207,6 +214,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// One group, centred: icon, name, the verse under it, then the sign-in
   /// buttons. Scrolls when large text needs the room.
   Widget _choose(L10n l10n, AppColors c) {
+    final store = ref.watch(storeToOfferProvider);
+    final inApp = ref.watch(inAppBrowserProvider);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.xxl),
@@ -217,23 +226,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Center(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: Image.asset('assets/icons/app.png', width: 88, height: 88, excludeFromSemantics: true),
+                child: Image.asset(
+                  'assets/icons/app.png',
+                  width: store == null ? 88 : 72,
+                  height: store == null ? 88 : 72,
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
             const SizedBox(height: Space.m),
             BalancedText(l10n.appName, style: AppText.largeTitle),
             const SizedBox(height: Space.m),
             _verse(l10n, c),
-            const SizedBox(height: Space.xxl),
+            if (store == null)
+              const SizedBox(height: Space.xxl)
+            else ...[
+              const SizedBox(height: Space.xl),
+              PrimaryButton(label: l10n.getAppFrom(store.label), onPressed: () => openStore(ref, store, 'login')),
+              const SizedBox(height: Space.s),
+              BalancedText(l10n.getAppOnPhone, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+              const SizedBox(height: Space.xl),
+              _OrOnTheWeb(label: l10n.orSignInOnWeb),
+              const SizedBox(height: Space.m),
+            ],
             if (_invitedTo() case final church?) ...[
               BalancedText(l10n.loginInvitedTo(church), style: AppText.headline),
               const SizedBox(height: Space.m),
             ],
-            if (inAppBrowser(ref.watch(userAgentProvider)) case final app?) ...[
-              _InAppBrowserNote(app: app, url: _pageToOpen()),
+            if (inApp) ...[
+              OpenOutside(url: _pageToOpen()),
               const SizedBox(height: Space.m),
             ],
-            for (final button in _providerButtons(l10n)) ...[button, const SizedBox(height: Space.s)],
+            for (final button in _providerButtons(l10n, google: !inApp)) ...[button, const SizedBox(height: Space.s)],
             SecondaryButton(
               label: l10n.signInWithEmail,
               expand: true,
@@ -246,8 +270,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  List<Widget> _providerButtons(L10n l10n) {
-    final google = _SignInButton(
+  /// Google's left out where it is turned away ([google] false).
+  List<Widget> _providerButtons(L10n l10n, {bool google = true}) {
+    final googleButton = _SignInButton(
       label: l10n.signInWithGoogle,
       markSize: 20,
       mark: (size) => Image.asset('assets/icons/google_g.png', width: size, height: size, excludeFromSemantics: true),
@@ -257,7 +282,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ? null
           : () => _run(_auth.signInWithGoogle, inBrowser: _browserTabs, event: 'login', method: 'google'),
     );
-    if (!_auth.offersApple) return [google];
+    if (!_auth.offersApple) return [if (google) googleButton];
     final apple = _SignInButton(
       label: l10n.signInWithApple,
       markSize: 22,
@@ -270,7 +295,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
     final applePlatform =
         !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
-    return applePlatform ? [apple, google] : [google, apple];
+    if (!google) return [apple];
+    return applePlatform ? [apple, googleButton] : [googleButton, apple];
   }
 
   /// The address to open in the phone's browser: the page sign-in leads to
@@ -469,36 +495,24 @@ class _SignInButton extends StatelessWidget {
   }
 }
 
-/// Inside LINE, Facebook or Instagram, whose built-in browsers Google's
-/// sign-in policy turns away: the way out is the phone's browser, with
-/// [url] to paste there.
-class _InAppBrowserNote extends StatelessWidget {
-  const _InAppBrowserNote({required this.app, required this.url});
+/// 或在網頁登入, between two rules: the app above, the web's sign-in below.
+class _OrOnTheWeb extends StatelessWidget {
+  const _OrOnTheWeb({required this.label});
 
-  final String app;
-  final String url;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    return Container(
-      padding: const EdgeInsets.all(Space.m),
-      decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(Radii.m)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BalancedText(l10n.inAppBrowserNote(app), textAlign: TextAlign.start, style: AppText.subheadline),
-          const SizedBox(height: Space.s),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: SecondaryButton(
-              label: l10n.copyPageUrl,
-              onPressed: () => copyText(context, url, copied: l10n.pageUrlCopied),
-            ),
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        Expanded(child: Container(height: 1, color: c.separator)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: Text(label, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+        ),
+        Expanded(child: Container(height: 1, color: c.separator)),
+      ],
     );
   }
 }

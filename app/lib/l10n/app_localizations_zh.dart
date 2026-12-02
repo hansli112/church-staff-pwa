@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -89,15 +90,37 @@ class L10nZh extends L10n {
   String get signInWithEmail => '用 email 登入';
 
   @override
-  String inAppBrowserNote(String app) {
-    return '在 $app 裡不能用 Google 登入。請用 Safari 或 Chrome 打開這個網頁，或用 email 登入。';
-  }
-
-  @override
   String get copyPageUrl => '複製連結';
 
   @override
   String get pageUrlCopied => '已複製連結，貼到 Safari 或 Chrome 打開';
+
+  @override
+  String get openInSafariTitle => '要用網頁版，請改用 Safari 打開';
+
+  @override
+  String get openInChromeTitle => '要用網頁版，請改用 Chrome 打開';
+
+  @override
+  String get openOutsideMenu => '點右上角「⋯」';
+
+  @override
+  String get openOutsideChoose => '選「在外部瀏覽器開啟」';
+
+  @override
+  String get openOutsideNotFound => '找不到的話';
+
+  @override
+  String get openInChrome => '用 Chrome 打開';
+
+  @override
+  String get signInWithEmailHere => '在這裡用 email 登入';
+
+  @override
+  String get getAppOnPhone => '手機上請用 App';
+
+  @override
+  String get orSignInOnWeb => '或在網頁登入';
 
   @override
   String get loginTagline => '馬大！馬大！你為許多的事思慮煩擾，\n但是不可少的只有一件；\n馬利亞已經選擇那上好的福分，\n是不能奪去的。';
@@ -1171,11 +1194,7 @@ class L10nZh extends L10n {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '天',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
     return '$_temp0';
   }
 
@@ -3216,13 +3235,10 @@ class L10nZh extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties 項，有 $days 天排兩項以上',
-        'other': '$duties 項，有 $days 天排兩項',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties 項，有 $days 天排兩項以上',
+      'other': '$duties 項，有 $days 天排兩項',
+    });
     return '$_temp0';
   }
 
@@ -4244,15 +4260,37 @@ class L10nZhHans extends L10nZh {
   String get signInWithEmail => '用邮箱登录';
 
   @override
-  String inAppBrowserNote(String app) {
-    return '在 $app 里不能用 Google 登录。请用 Safari 或 Chrome 打开这个网页，或用邮箱登录。';
-  }
-
-  @override
   String get copyPageUrl => '复制链接';
 
   @override
   String get pageUrlCopied => '已复制链接，粘贴到 Safari 或 Chrome 打开';
+
+  @override
+  String get openInSafariTitle => '要用网页版，请改用 Safari 打开';
+
+  @override
+  String get openInChromeTitle => '要用网页版，请改用 Chrome 打开';
+
+  @override
+  String get openOutsideMenu => '点右上角“⋯”';
+
+  @override
+  String get openOutsideChoose => '选“在外部浏览器打开”';
+
+  @override
+  String get openOutsideNotFound => '找不到的话';
+
+  @override
+  String get openInChrome => '用 Chrome 打开';
+
+  @override
+  String get signInWithEmailHere => '在这里用邮箱登录';
+
+  @override
+  String get getAppOnPhone => '手机上请用 App';
+
+  @override
+  String get orSignInOnWeb => '或在网页登录';
 
   @override
   String get loginTagline => '马大！马大！你为许多的事思虑烦扰，\n但是不可少的只有一件；\n马利亚已经选择那上好的福分，\n是不能夺去的。';
@@ -5326,11 +5364,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '天',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
     return '$_temp0';
   }
 
@@ -7371,13 +7405,10 @@ class L10nZhHans extends L10nZh {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties 项，有 $days 天排两项以上',
-        'other': '$duties 项，有 $days 天排两项',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties 项，有 $days 天排两项以上',
+      'other': '$duties 项，有 $days 天排两项',
+    });
     return '$_temp0';
   }
 

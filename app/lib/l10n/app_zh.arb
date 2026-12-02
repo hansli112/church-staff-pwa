@@ -33,16 +33,21 @@
     "description": "Apple’s own title for the Sign in with Apple button, as Apple localizes it"
   },
   "signInWithEmail": "用 email 登入",
-  "inAppBrowserNote": "在 {app} 裡不能用 Google 登入。請用 Safari 或 Chrome 打開這個網頁，或用 email 登入。",
-  "@inAppBrowserNote": {
-    "placeholders": {
-      "app": {
-        "type": "String"
-      }
-    }
-  },
   "copyPageUrl": "複製連結",
   "pageUrlCopied": "已複製連結，貼到 Safari 或 Chrome 打開",
+  "openInSafariTitle": "要用網頁版，請改用 Safari 打開",
+  "openInChromeTitle": "要用網頁版，請改用 Chrome 打開",
+  "openOutsideMenu": "點右上角「⋯」",
+  "@openOutsideMenu": {"description": "Inside an app’s built-in browser (Instagram, Facebook, LINE…): the first step to open the page in the phone’s own browser"},
+  "openOutsideChoose": "選「在外部瀏覽器開啟」",
+  "@openOutsideChoose": {"description": "The menu item to choose; its wording differs from app to app"},
+  "openOutsideNotFound": "找不到的話",
+  "@openOutsideNotFound": {"description": "Before the copy-link button, when the menu item is not there"},
+  "openInChrome": "用 Chrome 打開",
+  "signInWithEmailHere": "在這裡用 email 登入",
+  "getAppOnPhone": "手機上請用 App",
+  "@getAppOnPhone": {"description": "Under the download button on the sign-in page in a phone’s browser"},
+  "orSignInOnWeb": "或在網頁登入",
   "loginTagline": "馬大！馬大！你為許多的事思慮煩擾，\n但是不可少的只有一件；\n馬利亞已經選擇那上好的福分，\n是不能奪去的。",
   "loginTaglineSource": "路加福音 10:41–42（和合本）",
   "loginInvitedTo": "受邀加入〈{church}〉",

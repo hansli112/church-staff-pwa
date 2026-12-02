@@ -187,6 +187,9 @@ class FakeUrlLauncher extends Fake with MockPlatformInterfaceMixin implements Ur
   /// How each of [opened] was opened.
   final modes = <PreferredLaunchMode>[];
 
+  /// The web window each of [opened] was opened in (null: the default).
+  final windows = <String?>[];
+
   /// How many times the app closed the browser sheet it opened.
   var closed = 0;
 
@@ -197,6 +200,7 @@ class FakeUrlLauncher extends Fake with MockPlatformInterfaceMixin implements Ur
   Future<bool> launchUrl(String url, LaunchOptions options) async {
     opened.add(url);
     modes.add(options.mode);
+    windows.add(options.webOnlyWindowName);
     return true;
   }
 

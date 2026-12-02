@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -89,15 +90,37 @@ class L10nJa extends L10n {
   String get signInWithEmail => 'メールでログイン';
 
   @override
-  String inAppBrowserNote(String app) {
-    return '$app の中では Google でログインできません。Safari か Chrome でこのページを開くか、メールでログインしてください。';
-  }
-
-  @override
   String get copyPageUrl => 'リンクをコピー';
 
   @override
   String get pageUrlCopied => 'リンクをコピーしました。Safari か Chrome に貼り付けて開いてください。';
+
+  @override
+  String get openInSafariTitle => 'Web版は Safari で開いてください';
+
+  @override
+  String get openInChromeTitle => 'Web版は Chrome で開いてください';
+
+  @override
+  String get openOutsideMenu => '右上の「⋯」をタップ';
+
+  @override
+  String get openOutsideChoose => '「外部ブラウザで開く」を選ぶ';
+
+  @override
+  String get openOutsideNotFound => '見つからないときは';
+
+  @override
+  String get openInChrome => 'Chrome で開く';
+
+  @override
+  String get signInWithEmailHere => 'ここでメールでログイン';
+
+  @override
+  String get getAppOnPhone => 'スマホではアプリをお使いください';
+
+  @override
+  String get orSignInOnWeb => 'またはWebでログイン';
 
   @override
   String get loginTagline => '「マルタ、マルタ、\nあなたは多くのことに思い悩み、心を乱している。\nしかし、必要なことはただ一つだけである。\nマリアは良い方を選んだ。\nそれを取り上げてはならない。」';
@@ -3221,13 +3244,10 @@ class L10nJa extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties件、2件以上の日が$days日',
-        'other': '$duties件、2件の日が$days日',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties件、2件以上の日が$days日',
+      'other': '$duties件、2件の日が$days日',
+    });
     return '$_temp0';
   }
 

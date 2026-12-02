@@ -280,4 +280,42 @@ void main() {
     expect(inviteChurchId(Uri.parse('/c/grace/join')), isNull);
     expect(inviteChurchId(Uri.parse('/welcome/join/ABC')), isNull);
   });
+
+  group('getAppFirst: a church link before signing in, in a phone’s browser', () {
+    String? first(String at, String? location, {bool offerApp = true}) =>
+        getAppFirst(Uri.parse(at), location, offerApp: offerApp);
+    final login = '/login?from=${e('$invite?openExternalBrowser=1')}';
+    final getApp = '/get-app?from=${e('$invite?openExternalBrowser=1')}';
+
+    test('signing in to open an invite or a church URL is /get-app, which stays', () {
+      expect(first(invite, login), getApp);
+      expect(first('/c/other', '/login?from=${e('/c/other')}'), '/get-app?from=${e('/c/other')}');
+      expect(first(getApp, null), isNull);
+    });
+
+    test('a page that is no church’s link signs in, at /login', () {
+      expect(first('/home', '/login?from=${e('/home')}'), '/login?from=${e('/home')}');
+      expect(first('/login', null), isNull);
+    });
+
+    test('not offering the app (a computer, 用網頁版 chosen), /get-app is /login', () {
+      expect(first(invite, login, offerApp: false), login);
+      expect(first(getApp, null, offerApp: false), login);
+    });
+
+    test('the email form asked for stays at /login', () {
+      final email = '/login?from=${e(invite)}&email=1';
+      expect(first(email, null), isNull);
+    });
+
+    test('other pages and stages are left alone', () {
+      expect(first(invite, '/loading?from=${e(invite)}'), '/loading?from=${e(invite)}');
+      expect(first('/home', null), isNull);
+    });
+
+    test('signed out, /get-app is a page to wait on; signed in, it goes on to the link', () {
+      expect(go(signedOut, getApp), stay);
+      expect(journey([signedOut, noChurch], getApp).at, '$invite?openExternalBrowser=1');
+    });
+  });
 }
