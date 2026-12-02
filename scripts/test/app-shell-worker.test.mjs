@@ -27,12 +27,11 @@ function release(letter, { wasm = false, kit = false } = {}) {
   const pointer = { schema: 1, project: 'demo-martha', id, metadata: `/releases/${id}/release.json`, manifest: `/releases/${id}/release-manifest.json`, manifestSha256: sha(manifestBytes) };
   return { id, pointer, manifest, responses: new Map([...source.map(([url, body]) => [origin + url, body]), [origin + pointer.metadata, JSON.stringify(pointer)], [origin + pointer.manifest, manifestBytes]]) };
 }
-function worker(a, { clientUrl = origin + '/me' } = {}) {
+function worker(a, { clientUrl = origin + '/me', stores = new Map() } = {}) {
   const listeners = {};
   const requests = [];
   const responses = new Map(a.responses);
   responses.set(origin + '/release.json', JSON.stringify(a.pointer));
-  const stores = new Map();
   const key = (request) => new URL(typeof request === 'string' ? request : request.url, origin).href;
   const caches = { async open(name) {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -219,4 +218,22 @@ test('an update downloads the engine this browser runs, not every engine and its
   w.setOffline();
   assert.equal(await (await w.request('/home', true)).text(), `<html>${b.id}</html>`);
   assert.equal(await (await w.request(ran(b, /skwasm\.wasm$/))).text(), `skwasm.wasm ${b.id}`);
+});
+
+test('a worker the browser has just started again serves the release from its cache, not Hosting\'s app page', async () => {
+  // Browsers stop an idle worker and start it again for the next request;
+  // what it knew of its releases is then only in its caches. Hosting
+  // answers a release no longer published with the app's HTML (the `**`
+  // rewrite), which the app took for its asset manifest.
+  const a = release('a');
+  const first = worker(a);
+  await first.message('INIT', { boot: a.pointer, used: [] });
+  const again = worker(a, { stores: first.stores });
+  for (const file of a.manifest.files) again.responses.set(origin + file.url, '<!DOCTYPE html><html>app</html>');
+  const entry = a.manifest.files.find((f) => !f.optional && /^\/main\.dart\./.test(f.url)).url;
+  assert.equal(await (await again.request(entry)).text(), `entry ${a.id}`);
+  assert.ok(!again.requests.includes(origin + entry), 'from the cache, not the network');
+  // Not a release's file: left to the network as it was.
+  assert.equal(await again.request('/api/calendar'), null);
+  assert.equal((await again.request('/main.dart.0123456789.js')).status, 404);
 });

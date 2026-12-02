@@ -250,6 +250,9 @@ self.addEventListener('message', (event) => {
   event.waitUntil(task.then((result) => port.postMessage(result), (error) => port.postMessage({ ok: false, error: error.message })));
 });
 
+// Where a release's files can be (as manifest() allows them).
+const releasePath = (path) => /^\/main\.dart(?:\.js_\d+\.part)?\.[0-9a-f]{10}\.(?:js|wasm|mjs)$/.test(path) ||
+  /^\/asset-bundles\/[0-9a-f]{10}\/assets\//.test(path) || /^\/releases\/[0-9a-f]{20}\//.test(path);
 const appRoute = (path) => /^\/(?:home|rosters|calendar|me|login|welcome|join|create|account|admin)(?:\/|$)/.test(path) || /^\/c\/[^/]+(?:\/(?:home|rosters|calendar|me|join)(?:\/|$)|\/?$)/.test(path);
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -276,7 +279,11 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== origin) return;
   const navigation = request.mode === 'navigate' && appRoute(url.pathname);
-  const staticAsset = !url.search && !url.hash && [...releases.values()].some((release) => release.manifest.files.some((file) => file.url === url.pathname));
+  // Decided by its address alone: a worker the browser has just started
+  // again knows its releases only once loadState has read them, and one
+  // let through would get Hosting's app page for a release no longer
+  // published. Whether it is one of theirs is checked below.
+  const staticAsset = !url.search && !url.hash && releasePath(url.pathname);
   if (!navigation && !staticAsset) return;
   // What the app opens next is the release staged by then: a page never
   // changes under someone, and nobody has to go to 關於 to get a new version.
