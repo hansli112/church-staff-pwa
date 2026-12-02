@@ -12,5 +12,6 @@
   "GOOGLE_SERVER_CLIENT_ID": "",
   "GOOGLE_IOS_CLIENT_ID": "",
   "FCM_VAPID_KEY": "",
+  "APPLE_SIGN_IN": "",
   "WEB_ORIGIN": "https://marthasit-dev.web.app"
 }
