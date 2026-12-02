@@ -6346,6 +6346,24 @@ abstract class L10n {
   /// **'這天不行：{note}'**
   String pickerUnavailableBecause(String note);
 
+  /// Under a week in 和別週交換 that a trade cannot go to (#169): who would serve a day they marked as one they cannot, and that day
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} {day}不行'**
+  String swapAway(String name, String day);
+
+  /// swapAway with the reason they gave
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} {day}不行：{note}'**
+  String swapAwayBecause(String name, String day, String note);
+
+  /// Toast when a held name is let go on a day a trade cannot go to: swapAway, then that nothing changed
+  ///
+  /// In zh, this message translates to:
+  /// **'{why}，沒有交換'**
+  String swapNotDone(String why);
+
   /// Toast after picking someone who marked the day as one they can't serve
   ///
   /// In zh, this message translates to:

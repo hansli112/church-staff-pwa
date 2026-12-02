@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'day.dart';
 import 'models.dart';
 import 'staff_order.dart';
+import 'stand_in.dart' show unavailableSpanOn;
 
 /// Name → uid for members whose name is unique in the church.
 ///
@@ -188,9 +189,51 @@ SwapSide? personSwapOn(String role, Roster from, String person, Roster to, {Stri
     _personTargets(role, from, person, to).where((s) => s.person == at).firstOrNull;
 
 /// Whether [person], on [role] on [from], can land anywhere on [to]
-/// ([personSwapOn]).
-bool canSwapPersonTo(String role, Roster from, String person, Roster to) =>
-    _personTargets(role, from, person, to).isNotEmpty;
+/// ([personSwapOn]): with [unavailable] known, somewhere that sends nobody
+/// to a day they cannot serve ([personSwapAway], #169).
+bool canSwapPersonTo(
+  String role,
+  Roster from,
+  String person,
+  Roster to, {
+  Map<String, UnavailableDays> unavailable = const {},
+}) => _personTargets(
+  role,
+  from,
+  person,
+  to,
+).any((s) => personSwapAway(role, SwapSide(from, person), s, unavailable).isEmpty);
+
+/// One a trade would put on a day they marked as one they cannot serve
+/// (#169): [name] on [day], with the reason they gave, if any.
+typedef SwapAway = ({String name, Day day, String note});
+
+/// Who [role]'s trade of [from] with [to] puts on a day they cannot
+/// serve: [from]'s person on [to]'s day, then [to]'s on [from]'s. Only
+/// members count: a name typed in has no 不能服事的日子. The same rule as
+/// 選人's 這天不行 (unavailableSpanOn).
+List<SwapAway> personSwapAway(String role, SwapSide from, SwapSide to, Map<String, UnavailableDays> unavailable) => [
+  ?_away(role, from.roster, from.person, to.roster, unavailable),
+  ?_away(role, to.roster, to.person, from.roster, unavailable),
+];
+
+/// [personSwapAway] for trading the whole of [role] (withDutySwapped):
+/// everyone on it on [a] on [b]'s day, then everyone on [b] on [a]'s.
+List<SwapAway> dutySwapAway(String role, Roster a, Roster b, Map<String, UnavailableDays> unavailable) {
+  List<String> on(Roster r) => r.duties.where((d) => d.role == role).firstOrNull?.people ?? const [];
+  return [
+    for (final p in on(a)) ?_away(role, a, p, b, unavailable),
+    for (final p in on(b)) ?_away(role, b, p, a, unavailable),
+  ];
+}
+
+SwapAway? _away(String role, Roster here, String? person, Roster there, Map<String, UnavailableDays> unavailable) {
+  if (person == null) return null;
+  final uid = here.duties.where((d) => d.role == role).firstOrNull?.uids[person];
+  if (uid == null) return null;
+  final span = unavailableSpanOn(there, uid, unavailable);
+  return span == null ? null : (name: person, day: there.day, note: span.note);
+}
 
 List<SwapSide> _personTargets(String role, Roster from, String person, Roster to) {
   if (from.noService || to.noService) return const [];

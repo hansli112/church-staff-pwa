@@ -3629,6 +3629,21 @@ class L10nZh extends L10n {
   }
 
   @override
+  String swapAway(String name, String day) {
+    return '$name $day不行';
+  }
+
+  @override
+  String swapAwayBecause(String name, String day, String note) {
+    return '$name $day不行：$note';
+  }
+
+  @override
+  String swapNotDone(String why) {
+    return '$why，沒有交換';
+  }
+
+  @override
   String dutyUpdatedUnavailable(String duty, String names) {
     return '已更新$duty · $names這天不行';
   }
@@ -7766,6 +7781,21 @@ class L10nZhHans extends L10nZh {
   @override
   String pickerUnavailableBecause(String note) {
     return '这天不行：$note';
+  }
+
+  @override
+  String swapAway(String name, String day) {
+    return '$name $day不行';
+  }
+
+  @override
+  String swapAwayBecause(String name, String day, String note) {
+    return '$name $day不行：$note';
+  }
+
+  @override
+  String swapNotDone(String why) {
+    return '$why，没有交换';
   }
 
   @override
