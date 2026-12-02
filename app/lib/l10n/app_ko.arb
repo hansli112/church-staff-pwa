@@ -396,6 +396,7 @@
   "arrangeEventRoster": "봉사 배정",
   "eventNameFirst": "먼저 이름을 입력하세요",
   "eventRosterEmpty": "아직 담당이 없어요",
+  "addEventStaff": "멤버 추가",
   "copyDuties": "다른 행사에서 가져오기",
   "copyDutiesHeader": "어느 행사의 담당을 가져올까요?",
   "copyDutiesNone": "아직 다른 행사의 봉사표가 없어요",

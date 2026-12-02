@@ -1316,6 +1316,9 @@ class L10nKo extends L10n {
   String get eventRosterEmpty => '아직 담당이 없어요';
 
   @override
+  String get addEventStaff => '멤버 추가';
+
+  @override
   String get copyDuties => '다른 행사에서 가져오기';
 
   @override

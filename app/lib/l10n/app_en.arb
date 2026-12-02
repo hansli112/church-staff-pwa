@@ -396,6 +396,7 @@
   "arrangeEventRoster": "Arrange serving",
   "eventNameFirst": "Enter a name first",
   "eventRosterEmpty": "No roles yet",
+  "addEventStaff": "Add team members",
   "copyDuties": "Copy from another event",
   "copyDutiesHeader": "Copy roles from which event?",
   "copyDutiesNone": "No other event schedules yet",

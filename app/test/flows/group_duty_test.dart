@@ -94,7 +94,7 @@ void main() {
     // The day shows its name, the 小組's icon after it.
     final icon = find.byIcon(Symbols.groups_rounded);
     expect(icon, findsOneWidget);
-    final name = find.textContaining('喜樂小組', findRichText: true).first;
+    final name = findShownContaining('喜樂小組').first;
     expect(tester.getCenter(icon).dx, greaterThan(tester.getTopLeft(name).dx));
   });
 

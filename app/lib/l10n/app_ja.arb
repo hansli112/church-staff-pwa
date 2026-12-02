@@ -396,6 +396,7 @@
   "arrangeEventRoster": "奉仕を割り当てる",
   "eventNameFirst": "先に名前を入力してください",
   "eventRosterEmpty": "担当はまだありません",
+  "addEventStaff": "メンバーを追加",
   "copyDuties": "ほかの行事からコピー",
   "copyDutiesHeader": "どの行事の担当をコピーしますか",
   "copyDutiesNone": "ほかの行事の奉仕表はまだありません",

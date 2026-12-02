@@ -506,6 +506,36 @@ void main() {
     expect(find.textContaining('分鐘', findRichText: true), findsNothing);
   });
 
+  testWidgets('a new event: name, times, place, description, group and colors, then 安排服事; the keyboard leaves '
+      'the name and 開始 and 結束 in sight', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    final b = seededChurch();
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await openNewEvent(tester);
+    // The phone's keyboard, as it opens over the name.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+    addTearDown(tester.view.resetViewInsets);
+    await settle(tester);
+
+    double top(String text) => tester.getRect(find.text(text)).top;
+    final name = tester.getRect(find.byType(TextField).first);
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(3), reason: 'name, place, description');
+    final order = [name.top, top('整天'), top('開始'), top('結束'), tester.getRect(fields.at(1)).top];
+    expect(order, orderedEquals([...order]..sort()), reason: 'name, then the times, then the place');
+    expect(tester.getRect(fields.at(1)).top, lessThan(tester.getRect(fields.at(2)).top), reason: 'place, description');
+    expect(tester.getRect(fields.at(2)).top, lessThan(top('屬於')), reason: 'description, then 屬於 and colors');
+    expect(top('屬於'), lessThan(top('安排服事')), reason: '安排服事 last');
+
+    final aboveKeyboard = (852 - 336).toDouble();
+    for (final text in ['開始', '結束']) {
+      expect(tester.getRect(find.text(text)).bottom, lessThan(aboveKeyboard), reason: '$text above the keyboard');
+    }
+    expect(name.bottom, lessThan(aboveKeyboard));
+  });
+
   testWidgets('time wheels open in place; an end before the start ends the next day', (tester) async {
     final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
     b.connectCalendar('grace', calendarName: '教會行事曆');

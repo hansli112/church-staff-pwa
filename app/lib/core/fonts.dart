@@ -171,6 +171,8 @@ const _rosterKeys = {
   'eventRoster',
   'eventRosterPeople',
   'eventRosterEmpty',
+  'addEventStaff',
+  'groupStaff',
   'dutyCount',
   'edit',
   'addDuty',

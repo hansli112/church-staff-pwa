@@ -2362,6 +2362,12 @@ abstract class L10n {
   /// **'還沒有服事項目'**
   String get eventRosterEmpty;
 
+  /// No description provided for @addEventStaff.
+  ///
+  /// In zh, this message translates to:
+  /// **'加同工'**
+  String get addEventStaff;
+
   /// No description provided for @copyDuties.
   ///
   /// In zh, this message translates to:

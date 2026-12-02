@@ -396,6 +396,7 @@
   "arrangeEventRoster": "安排服事",
   "eventNameFirst": "请先输入名称",
   "eventRosterEmpty": "还没有服事项目",
+  "addEventStaff": "添加同工",
   "copyDuties": "沿用其他活动",
   "copyDutiesHeader": "沿用哪一场的服事项目",
   "copyDutiesNone": "还没有其他活动的服事表",

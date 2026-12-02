@@ -110,7 +110,7 @@ void main() {
     await myRow(tester, '司琴');
     await tester.tap(find.text('和別週交換'));
     await settle(tester);
-    await tester.tap(find.text('張雅雨'));
+    await tester.tap(findShown('張雅雨'));
     await settle(tester);
     expect(requests(b), isEmpty, reason: 'still on its way');
 
@@ -131,7 +131,7 @@ void main() {
     final b = church();
     await pumpApp(tester, b);
     await go(tester, '/rosters/sunday/2026-10-18');
-    expect(find.text('張雅雨'), findsOneWidget);
+    expect(findShown('張雅雨'), findsOneWidget);
     expect(find.text('你的服事'), findsNothing);
     await go(tester, '/rosters/sunday/2026-09-27');
     expect(find.text('你的服事'), findsNothing);
@@ -166,7 +166,7 @@ void main() {
     await tester.tap(find.text('和別週交換'));
     await settle(tester);
     expect(find.text('和誰交換司琴？'), findsOneWidget);
-    await tester.tap(find.text('張雅雨'));
+    await tester.tap(findShown('張雅雨'));
     await settle(tester);
     expect(find.text('已請「張雅雨」交換，對方接受才換'), findsOneWidget);
     final r = requests(b).single;
@@ -330,7 +330,7 @@ void main() {
     final b = church(as: editor);
     await pumpApp(tester, b);
     await go(tester, '/rosters/sunday/2026-10-04');
-    await tester.tap(find.text('林同工'));
+    await tester.tap(findShown('林同工'));
     await settle(tester);
     final picker = find.byType(PeoplePicker);
     expect(
@@ -365,7 +365,7 @@ void main() {
     await tester.tap(find.text('找一位同工代'));
     await settle(tester);
     expect(find.text('10月4日的司琴請誰代？'), findsOneWidget);
-    await tester.tap(find.text('張雅雨'));
+    await tester.tap(findShown('張雅雨'));
     await settle(tester);
     expect(find.text('已請「張雅雨」代，對方按「我來」才換'), findsOneWidget);
     final r = requests(b).single;
@@ -411,7 +411,7 @@ void main() {
     await tester.tap(find.text('找一位同工代'));
     await settle(tester);
     expect(find.text('名單上沒有別人可以問'), findsOneWidget);
-    expect(find.text('張雅雨'), findsNothing);
+    expect(findShown('張雅雨'), findsNothing);
     expect(requests(b), isEmpty);
   });
 
@@ -424,7 +424,7 @@ void main() {
     await tester.tap(find.text('找一位同工代'));
     await settle(tester);
     b.unavailable['grace'] = {'yu': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4))};
-    await tester.tap(find.text('張雅雨'));
+    await tester.tap(findShown('張雅雨'));
     await settle(tester);
     expect(find.text('對方那天不能服事，請找別人'), findsOneWidget);
     expect(requests(b), isEmpty);
@@ -486,14 +486,14 @@ void main() {
     await tester.tap(find.text('和別週交換'));
     await settle(tester);
     expect(find.text('和誰交換司琴？'), findsOneWidget);
-    expect(find.text('張雅雨'), findsOneWidget);
+    expect(findShown('張雅雨'), findsOneWidget);
     expect(find.text('周主恩'), findsNothing, reason: 'I cannot serve 10/25');
 
     b.unavailable['grace'] = {
       ...b.unavailable['grace']!,
       'yu': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4)),
     };
-    await tester.tap(find.text('張雅雨'));
+    await tester.tap(findShown('張雅雨'));
     await settle(tester);
     expect(find.text('對方那天不能服事，請找別人'), findsOneWidget);
     expect(requests(b), isEmpty);

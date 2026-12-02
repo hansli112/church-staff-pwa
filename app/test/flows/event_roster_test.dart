@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -229,12 +230,97 @@ void main() {
     expect(saved.forEvent!.recurringEventId, 'pray');
   });
 
-  testWidgets('安排服事 sits above the times in the editor, in sight as it opens', (tester) async {
+  testWidgets('安排服事 is the editor\'s last field, under the times', (tester) async {
     await pumpApp(tester, church());
     await go(tester, '/calendar');
     await tapText(tester, '聖誕晚會');
     expect(find.text('編輯活動'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('安排服事')).dy, lessThan(tester.getTopLeft(find.text('開始')).dy));
+    expect(tester.getTopLeft(find.text('安排服事')).dy, greaterThan(tester.getTopLeft(find.text('開始')).dy));
+  });
+
+  testWidgets('加同工 picks several at once and keeps them as one duty, 同工', (tester) async {
+    final b = church(as: office);
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '聖誕晚會');
+    await tapText(tester, '安排服事');
+    expect(find.text('加同工'), findsOneWidget);
+    await tapText(tester, '加同工');
+    expect(find.text('同工'), findsOneWidget, reason: 'the picker is for 同工');
+    await tapText(tester, '李美玉');
+    await tapText(tester, '陳志豪');
+    expect(b.rosters['grace']!.containsKey('ev_xmas'), isFalse, reason: 'nothing saved until 完成');
+    await tapText(tester, '完成');
+    final duty = b.rosters['grace']!['ev_xmas']!.duties.single;
+    expect(duty.role, '同工');
+    expect(duty.people, ['李美玉', '陳志豪']);
+    expect(duty.uids, {'李美玉': 'mei', '陳志豪': 'hao'}, reason: 'seen and told like any duty\'s people');
+    expect(find.text('加同工'), findsNothing, reason: 'it has a roster now');
+  });
+
+  testWidgets('with only 同工 on it, the event says 同工 and how many', (tester) async {
+    final b = church(
+      as: office,
+      saved: partyRoster(const [
+        Duty(role: '同工', people: ['李美玉', '陳志豪'], uids: {'李美玉': 'mei', '陳志豪': 'hao'}),
+      ]),
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '聖誕晚會');
+    expect(find.text('同工'), findsOneWidget);
+    expect(find.text('2 人'), findsOneWidget);
+    expect(find.text('安排服事'), findsNothing);
+  });
+
+  testWidgets('with a duty besides 同工, the event says 安排服事 again', (tester) async {
+    await pumpApp(
+      tester,
+      church(
+        as: office,
+        saved: partyRoster(const [
+          Duty(role: '同工', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+          Duty(role: '主持'),
+        ]),
+      ),
+    );
+    await go(tester, '/calendar');
+    await tapText(tester, '聖誕晚會');
+    expect(find.text('安排服事'), findsOneWidget);
+    expect(find.text('1 人'), findsOneWidget);
+    expect(find.text('同工'), findsNothing);
+  });
+
+  testWidgets('a line breaks between names, never inside one', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    const names = ['陳志玲', '林豪佳', '沈豪文', '呂惠君', '高怡心', '潘惠豪', '謝志涵'];
+    await pumpApp(
+      tester,
+      church(
+        as: office,
+        saved: partyRoster([
+          Duty(role: '同工', people: names, uids: {for (final n in names) n: 'u$n'}),
+        ]),
+      ),
+    );
+    await go(tester, '/rosters/event/xmas');
+    final line = find.byWidgetPredicate(
+      (w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').startsWith(names.first),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(line);
+    final plain = paragraph.text.toPlainText();
+    final tops = <int>{};
+    for (final name in names) {
+      final start = plain.indexOf(name.characters.join('\u2060'));
+      expect(start, greaterThanOrEqualTo(0), reason: name);
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + name.length * 2 - 1),
+      );
+      final rows = {for (final b in boxes) b.top.round()};
+      expect(rows, hasLength(1), reason: '$name on one line');
+      tops.addAll(rows);
+    }
+    expect(tops.length, greaterThan(1), reason: 'seven names take more than a line, so the test breaks some');
   });
 
   testWidgets('安排服事 on a new event with no name yet goes back to the name, marked, and says so', (tester) async {

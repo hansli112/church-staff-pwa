@@ -28,6 +28,11 @@ Set<String> _churchSmallGroupIds(WidgetRef ref) => ref
     .split('\u0000')
     .toSet();
 
+/// [name] with an invisible WORD JOINER (U+2060) between its characters,
+/// spaces too: a line breaks between names, not inside one. A name longer
+/// than the line still breaks where it must.
+String keepNameWhole(String name) => name.characters.join('\u2060');
+
 /// [duty]'s people as a line: each name, mine in bold, and after a 小組
 /// given the duty its icon, so the names still start where every other
 /// row's do.
@@ -38,7 +43,7 @@ List<InlineSpan> dutyPeopleSpans(BuildContext context, ShownDuty duty) {
     for (final (i, name) in duty.people.indexed) ...[
       if (i > 0) TextSpan(text: l10n.listSeparator),
       TextSpan(
-        text: name.name,
+        text: keepNameWhole(name.name),
         style: name.mine ? const TextStyle(fontWeight: FontWeight.w700) : null,
       ),
       if (name.smallGroup)
