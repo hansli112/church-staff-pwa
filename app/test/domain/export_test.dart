@@ -91,6 +91,7 @@ void main() {
       url: 'https://n8n.example/hook',
       calendar: true,
       weekly: WeeklyRoster(on: true, weekday: DateTime.sunday, hour: 8, skip: ['youth']),
+      digestHour: 21,
     ),
     attendance: attendance,
   );
@@ -194,6 +195,7 @@ void main() {
       expect(j['webhook'], {
         'url': 'https://n8n.example/hook',
         'events': {'calendar': true, 'roster': false, 'weekly': true},
+        'digestHour': 21,
         'weekly': {
           'weekday': 7,
           'hour': 8,

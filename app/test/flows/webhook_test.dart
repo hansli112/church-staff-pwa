@@ -10,6 +10,9 @@ import '../support/harness.dart';
 import '../support/seed.dart';
 
 Future<void> tapText(WidgetTester tester, String text) async {
+  if (findShown(text).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(findShown(text), 300, scrollable: find.byType(Scrollable).first);
+  }
   await tester.ensureVisible(findShown(text).last);
   await tester.pump();
   await tester.tap(findShown(text).last);
@@ -249,6 +252,34 @@ void main() {
     expect(find.text('週日 晚上 9 點'), findsOneWidget);
     await tapText(tester, '服事表異動');
     expect(b.webhooks['grace']!.weekly, weekly);
+  });
+
+  testWidgets('什麼時候送通知: 立即 until a daily hour is picked; picking 立即 again takes it off', (tester) async {
+    final b = seededChurch()
+      ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true, roster: true)
+      ..webhookSecrets['grace'] = 'whsec_existing';
+    await pumpApp(tester, b);
+    await go(tester, '/me/webhook');
+    expect(find.text('什麼時候送通知'), findsOneWidget);
+    expect(find.text('立即'), findsOneWidget);
+    expect(find.text('有異動幾分鐘內就送'), findsOneWidget);
+
+    await tapText(tester, '什麼時候送通知');
+    expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: '立即 ticked');
+    expect(findShown('每天 早上 6 點'), findsOneWidget);
+    await tapText(tester, '每天 晚上 9 點');
+    expect(b.webhooks['grace']!.digestHour, 21);
+    expect(find.text('一天的異動合成一則，在這個時間送'), findsOneWidget);
+    expect(find.text('每天 晚上 9 點'), findsOneWidget);
+
+    await tapText(tester, '服事表異動');
+    expect(b.webhooks['grace']!.digestHour, 21, reason: 'a switch keeps it');
+
+    await tapText(tester, '什麼時候送通知');
+    expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: '9 點 ticked');
+    expect(findShown('每天 晚上 10 點'), findsOneWidget);
+    await tapText(tester, '立即');
+    expect(b.webhooks['grace']!.digestHour, isNull);
   });
 
   testWidgets('only admins see it', (tester) async {

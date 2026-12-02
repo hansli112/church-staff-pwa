@@ -1975,6 +1975,23 @@ class L10nJa extends L10n {
   String get webhookWeeklyHour => '時間';
 
   @override
+  String get webhookWhen => '送信のタイミング';
+
+  @override
+  String get webhookWhenNow => 'すぐ';
+
+  @override
+  String webhookWhenDaily(String hour) {
+    return '毎日 $hour';
+  }
+
+  @override
+  String get webhookWhenNowFooter => '変更は数分以内に送ります';
+
+  @override
+  String get webhookWhenDailyFooter => '1日の変更を1件にまとめて、この時間に送ります';
+
+  @override
   String get webhookWeeklyServices => 'どの集会';
 
   @override

@@ -184,6 +184,21 @@ class _ConfiguredState extends ConsumerState<_Configured> {
     }
   }
 
+  Future<void> _pickWhen() async {
+    final hook = widget.hook;
+    final l10n = L10n.of(context);
+    final picked = await showAppSheet<_When>(
+      context,
+      builder: (context) => _WhenSheet(title: l10n.webhookWhen, hour: hook.digestHour),
+    );
+    if (picked == null || picked.hour == hook.digestHour || !mounted) return;
+    try {
+      await _church.save(WebhookSetting(hook.sentAt(picked.hour)));
+    } catch (e) {
+      if (mounted) showToast(context, errorText(l10n, e));
+    }
+  }
+
   Future<void> _editUrl() async {
     final l10n = L10n.of(context);
     final url = await promptText(context, title: l10n.webhookUrl, hint: 'https://', initial: widget.hook.url);
@@ -312,7 +327,6 @@ class _ConfiguredState extends ConsumerState<_Configured> {
             ),
             SwitchRow(
               title: l10n.webhookRoster,
-              subtitle: l10n.webhookRosterHint,
               value: hook.roster,
               onChanged: (v) => _save(roster: v),
             ),
@@ -322,6 +336,10 @@ class _ConfiguredState extends ConsumerState<_Configured> {
               onTap: () => context.push('/me/webhook/weekly'),
             ),
           ],
+        ),
+        ListSection(
+          footer: hook.digestHour == null ? l10n.webhookWhenNowFooter : l10n.webhookWhenDailyFooter,
+          children: [ListRow(title: l10n.webhookWhen, value: digestWhen(l10n, hook.digestHour), onTap: _pickWhen)],
         ),
         ListSection(
           footer: l10n.webhookSecretFooter,
@@ -390,6 +408,54 @@ String deliveryText(L10n l10n, WebhookDelivery d) {
 /// 週一 晚上 7 點: when 每週服事表 goes.
 String weeklyWhen(L10n l10n, WeeklyRoster w) =>
     l10n.webhookWeeklyWhen(weeklyDay(l10n, w.weekday), hourLabel(l10n, w.hour));
+
+/// 立即 or 每天 晚上 9 點: when notices go, as the 什麼時候送通知 row says it.
+String digestWhen(L10n l10n, int? hour) =>
+    hour == null ? l10n.webhookWhenNow : l10n.webhookWhenDaily(hourLabel(l10n, hour));
+
+/// What the 什麼時候送通知 sheet closes with: [hour] null is 立即.
+class _When {
+  const _When(this.hour);
+
+  final int? hour;
+}
+
+/// 立即, then 每天 and each hour the duty reminders may go at, the current
+/// one ticked; the one tapped closes it.
+class _WhenSheet extends StatelessWidget {
+  const _WhenSheet({required this.title, required this.hour});
+
+  final String title;
+  final int? hour;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetBar(title: title, actions: const []),
+          Flexible(
+            child: SingleChildScrollView(
+              child: ListSection(
+                children: [
+                  for (final h in <int?>[null, for (var h = ReminderHours.first; h <= ReminderHours.last; h++) h])
+                    ListRow(
+                      title: digestWhen(l10n, h),
+                      selected: h == hour,
+                      onTap: () => Navigator.pop(context, _When(h)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// A weekday as 每週服事表's day is said.
 String weeklyDay(L10n l10n, int weekday) => l10n.webhookWeeklyWeekday(weekdayLabel(l10n, weekday));

@@ -3568,6 +3568,36 @@ abstract class L10n {
   /// **'時間'**
   String get webhookWeeklyHour;
 
+  /// Row on the 串接 page: when its notices go, 立即 or each day at an hour; and its sheet's title
+  ///
+  /// In zh, this message translates to:
+  /// **'什麼時候送通知'**
+  String get webhookWhen;
+
+  /// No description provided for @webhookWhenNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即'**
+  String get webhookWhenNow;
+
+  /// 每天 and an hour (hourEvening…): one option of 什麼時候送通知, and its row's value
+  ///
+  /// In zh, this message translates to:
+  /// **'每天 {hour}'**
+  String webhookWhenDaily(String hour);
+
+  /// No description provided for @webhookWhenNowFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'有異動幾分鐘內就送'**
+  String get webhookWhenNowFooter;
+
+  /// No description provided for @webhookWhenDailyFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'一天的異動合成一則，在這個時間送'**
+  String get webhookWhenDailyFooter;
+
   /// Header over the services the 每週服事表 lists, each ticked or not
   ///
   /// In zh, this message translates to:

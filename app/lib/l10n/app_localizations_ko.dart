@@ -1976,6 +1976,23 @@ class L10nKo extends L10n {
   String get webhookWeeklyHour => '시간';
 
   @override
+  String get webhookWhen => '보내는 시점';
+
+  @override
+  String get webhookWhenNow => '바로';
+
+  @override
+  String webhookWhenDaily(String hour) {
+    return '매일 $hour';
+  }
+
+  @override
+  String get webhookWhenNowFooter => '변경은 몇 분 안에 보내요';
+
+  @override
+  String get webhookWhenDailyFooter => '하루의 변경을 하나로 묶어 이 시간에 보내요';
+
+  @override
   String get webhookWeeklyServices => '어떤 예배';
 
   @override

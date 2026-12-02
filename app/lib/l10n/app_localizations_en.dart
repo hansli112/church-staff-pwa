@@ -2077,6 +2077,23 @@ class L10nEn extends L10n {
   String get webhookWeeklyHour => 'Time';
 
   @override
+  String get webhookWhen => 'When to send';
+
+  @override
+  String get webhookWhenNow => 'Right away';
+
+  @override
+  String webhookWhenDaily(String hour) {
+    return 'Daily, $hour';
+  }
+
+  @override
+  String get webhookWhenNowFooter => 'Changes are sent within a few minutes';
+
+  @override
+  String get webhookWhenDailyFooter => 'A day\'s changes are sent as one notice at this time';
+
+  @override
   String get webhookWeeklyServices => 'Which services';
 
   @override

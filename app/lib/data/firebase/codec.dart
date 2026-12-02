@@ -369,6 +369,10 @@ WebhookSettings? webhookFromJson(Json? data) {
             if (s is String) s,
       ],
     ),
+    digestHour: switch (data['digestHour']) {
+      final int h when ReminderHours.valid(h) => h,
+      _ => null,
+    },
     lastDelivery: webhookDeliveryFromJson(data['lastDelivery']),
   );
 }
@@ -380,6 +384,7 @@ Json webhookSaveToJson(WebhookSettings? hook) {
     'url': hook?.url,
     'events': {'calendar': hook?.calendar ?? false, 'roster': hook?.roster ?? false, 'weekly': weekly.on},
     'weekly': weeklyRosterToJson(weekly),
+    'digestHour': hook?.digestHour,
   };
 }
 

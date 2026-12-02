@@ -41,14 +41,15 @@ mixin _MemoryChurch on _MemoryChurchBase {
       });
       return;
     }
-    final WebhookSettings(:url, :weekly) = hook;
+    final WebhookSettings(:url, :weekly, :digestHour) = hook;
     if (url.length > Limits.url || !ChurchLink.validUrl(url)) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.notHttps);
     }
     if (weekly.weekday < DateTime.monday ||
         weekly.weekday > DateTime.sunday ||
         !ReminderHours.valid(weekly.hour) ||
-        weekly.skip.length > Limits.services) {
+        weekly.skip.length > Limits.services ||
+        (digestHour != null && !ReminderHours.valid(digestHour))) {
       throw const CloudException(CloudErrorCode.unknown);
     }
     await _b.write(() {
@@ -289,6 +290,7 @@ class _MemoryWebhook implements WebhookData {
       calendar: hook.calendar,
       roster: hook.roster,
       weekly: hook.weekly,
+      digestHour: hook.digestHour,
       lastDelivery: delivery,
     );
     _c._b.notify();
