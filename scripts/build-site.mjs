@@ -116,7 +116,7 @@ export const LANGUAGES = {
     operator: '本服务由个人运营。',
     languages: '语言',
     blogTitle: '教学文章｜马大别忙',
-    blogDescription: '马大别忙的使用教学：建立教会、邀请同工、安排事奉表。',
+    blogDescription: '马大别忙的使用教学：建立教会、邀请同工、安排服事表。',
     blogLead: '马大别忙怎么用，一篇讲一件事。',
     postTitle: (title) => `${title}｜马大别忙`,
     date: zhDate,

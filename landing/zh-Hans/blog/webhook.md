@@ -1,10 +1,10 @@
 ---
 title: 对接其他系统：把变动转到 LINE 群组
 date: 2026-11-30
-description: 行事历或事奉表有变动时，马大别忙把内容发送到你的 Webhook 网址。这篇用 n8n 接收、验证签名，再转到 LINE 群组。
+description: 行事历或服事表有变动时，马大别忙把内容发送到你的 Webhook 网址。这篇用 n8n 接收、验证签名，再转到 LINE 群组。
 ---
 
-行事历或事奉表有变动时，马大别忙可以把变动的内容发送到一个网址。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。
+行事历或服事表有变动时，马大别忙可以把变动的内容发送到一个网址。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。
 
 这篇用 n8n 示范，从建立接收网址、验证通知是马大别忙发的，到把消息发进 LINE 群组。只有管理员能设置。
 
@@ -31,8 +31,8 @@ Test URL 只有在编辑界面点了监听时才收得到，关掉就没了。�
 粘贴刚才的网址，选要发送哪些变动，点「保存」。
 
 - **行事历变动**：在马大别忙添加、修改、删除活动。直接在 Google 日历改的不会发送。
-- **事奉表变动**：几分钟内的变动合并成一条，大约每 5 分钟发送一次。
-- **每周事奉表**：点进去打开，选哪一天、几点、哪几个聚会，到时候发送一次接下来 7 天的事奉表。
+- **服事表变动**：几分钟内的变动合并成一条，大约每 5 分钟发送一次。
+- **每周服事表**：点进去打开，选哪一天、几点、哪几个聚会，到时候发送一次接下来 7 天的服事表。
 
 ![填好网址、打开两个开关](shot:webhook-setup)
 
@@ -144,7 +144,7 @@ if (event === 'roster.changed') {
 return [{ json: { text } }];
 ```
 
-![Code 节点把事奉表变动整理成一段文字](/media/zh-Hans/n8n-code.jpg)
+![Code 节点把服事表变动整理成一段文字](/media/zh-Hans/n8n-code.jpg)
 
 发到 LINE 群组要用 LINE 官方账号的 Messaging API（LINE Notify 已经停止服务）。先在 LINE Developers 建一个 Messaging API channel，取得 Channel access token，把官方账号拉进群组，再拿到群组 ID。
 
@@ -204,7 +204,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 - 全天的活动是 `YYYY-MM-DD`，`end` 是最后一天（包含当天）。
 - 删除时发的是删除前的活动。
 
-### 事奉表
+### 服事表
 
 ```json
 {
@@ -233,10 +233,10 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 ```
 
 - `changes` 从旧到新，一条最多 200 笔。`more` 是没列出来的笔数，没超过就是 `0`；`count` 是全部的笔数。
-- 活动的事奉表，`serviceId` 是 `null`，`eventId` 和 `title` 是那个活动。
+- 活动的服事表，`serviceId` 是 `null`，`eventId` 和 `title` 是那个活动。
 - `via` 是怎么改的，例如 `app`（直接编辑）、`swap`（换班）、`claim`（认领）、`import`（导入）。
 
-### 每周事奉表
+### 每周服事表
 
 ```json
 {
@@ -309,7 +309,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 
 - 用的是 Production URL，而且 workflow 已经发布了吗？
 - 对应的开关有打开吗？直接在 Google 日历改的活动不会发送。
-- 事奉表变动要等几分钟才会发出。
+- 服事表变动要等几分钟才会发出。
 
 **时间差了几个小时**
 

@@ -318,9 +318,9 @@ const zhHant: Words = {
 const zhHans: Words = {
   shortDate: zhHant.shortDate,
   dateWithWeekday: (k) => `${zhHans.shortDate(k)}（周${ZH_WEEKDAYS[weekday(k)]}）`,
-  weekReminder: (name) => `平安${name ? ` ${name}` : ''}，这周的事奉`,
-  tomorrowReminder: (name) => `平安${name ? ` ${name}` : ''}，明天的事奉`,
-  daysAheadReminder: (name, days) => `平安${name ? ` ${name}` : ''}，${days} 天后的事奉`,
+  weekReminder: (name) => `平安${name ? ` ${name}` : ''}，这周的服事`,
+  tomorrowReminder: (name) => `平安${name ? ` ${name}` : ''}，明天的服事`,
+  daysAheadReminder: (name, days) => `平安${name ? ` ${name}` : ''}，${days} 天后的服事`,
   dutyLine: zhHant.dutyLine,
   groupDuty: zhHant.groupDuty,
   datedDutyLine: zhHant.datedDutyLine,
@@ -329,11 +329,11 @@ const zhHans: Words = {
   putOn: (day, duties) => `你被排入 ${day}：${duties.join('、')}`,
   takenOff: (day, duties) => `你被移出 ${day}：${duties.join('、')}`,
   noService: (day) => `${day} 没有聚会`,
-  planned: (service, on, off) => [`${service}的事奉排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
+  planned: (service, on, off) => [`${service}的服事排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
   familyAsked: (name) => `“${name}”想加你为家人`,
   familyPutOn: (who, day, duties) => `“${who}”被排入 ${day}：${duties.join('、')}`,
   familyTakenOff: (who, day, duties) => `“${who}”被移出 ${day}：${duties.join('、')}`,
-  familyPlanned: (who, service, on, off) => [`“${who}”的${service}事奉排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
+  familyPlanned: (who, service, on, off) => [`“${who}”的${service}服事排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
   familyLine: (who, line) => `${who}：${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.map((x) => `“${x}”`).join('、')}改了 ${day}` : `${day} 有变动`;
@@ -352,7 +352,7 @@ const zhHans: Words = {
     return n > names.length ? `${named}等 ${n} 人加入了教会` : `${named}加入了教会`;
   },
   memberLeft: (name) => (name ? `“${name}”退出了教会` : '有人退出了教会'),
-  claimAsked: (name, pending) => `“${name}”说自己是事奉表上的“${pending}”`,
+  claimAsked: (name, pending) => `“${name}”说自己是服事表上的“${pending}”`,
   identityGiven: (given) =>
     `你现在是${given
       .map(
@@ -370,7 +370,7 @@ const zhHans: Words = {
   attendanceTitle: '填写人数',
   attendanceBody: (group, day) => `“${group}”${day}的聚会有几个人？`,
   attendanceAgainBody: (group, day) => `“${group}”${day}的聚会人数还没填`,
-  askUnavailable: (from, to) => `请填 ${months(from, to, (m) => `${m} 月`, '到 ')}不能事奉的日子`,
+  askUnavailable: (from, to) => `请填 ${months(from, to, (m) => `${m} 月`, '到 ')}不能服事的日子`,
   coverAsked: (name, day, line) => `“${name}”想请你代 ${day}${line}`,
   swapAsked: (name, theirDay, yourDay, line) => `“${name}”想用 ${theirDay}和你交换 ${yourDay}${line}`,
   swapDeclined: (name, day, line) => `“${name}”不方便和你交换 ${day}${line}`,

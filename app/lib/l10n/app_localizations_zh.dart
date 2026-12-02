@@ -4159,7 +4159,7 @@ class L10nZhHans extends L10nZh {
   String get tabHome => '首页';
 
   @override
-  String get tabRosters => '事奉表';
+  String get tabRosters => '服事表';
 
   @override
   String get tabCalendar => '行事历';
@@ -4286,7 +4286,7 @@ class L10nZhHans extends L10nZh {
   String get yourFullName => '你的全名';
 
   @override
-  String get yourNameFooter => '显示在事奉表上，建议用全名';
+  String get yourNameFooter => '显示在服事表上，建议用全名';
 
   @override
   String get signIn => '登录';
@@ -4452,13 +4452,13 @@ class L10nZhHans extends L10nZh {
   String get switchChurch => '切换教会';
 
   @override
-  String get myServicesTitle => '我接下来的事奉';
+  String get myServicesTitle => '我接下来的服事';
 
   @override
-  String get noUpcomingServices => '接下来没有你的事奉';
+  String get noUpcomingServices => '接下来没有你的服事';
 
   @override
-  String get viewRosters => '看事奉表';
+  String get viewRosters => '看服事表';
 
   @override
   String get gettingStarted => '开始使用';
@@ -4473,7 +4473,7 @@ class L10nZhHans extends L10nZh {
   String get gettingStartedServices => '设置聚会';
 
   @override
-  String get gettingStartedServicesBody => '星期几、要安排哪些事奉';
+  String get gettingStartedServicesBody => '星期几、要安排哪些服事';
 
   @override
   String get nobodyYet => '待定';
@@ -4507,20 +4507,20 @@ class L10nZhHans extends L10nZh {
 
   @override
   String dutyCount(int count) {
-    return '$count 项事奉';
+    return '$count 项服事';
   }
 
   @override
-  String get addDuty => '添加事奉项目';
+  String get addDuty => '添加服事项目';
 
   @override
   String get addDutyFirst => '添加项目';
 
   @override
-  String get dutyName => '事奉项目名称';
+  String get dutyName => '服事项目名称';
 
   @override
-  String get removeDuty => '这一天没有这项事奉';
+  String get removeDuty => '这一天没有这项服事';
 
   @override
   String dutyRemoved(String duty) {
@@ -4603,7 +4603,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get pickerAddStaffDetail => '之后加入，就接得到排好的事奉';
+  String get pickerAddStaffDetail => '之后加入，就接得到排好的服事';
 
   @override
   String pickerOnce(String name) {
@@ -4877,19 +4877,19 @@ class L10nZhHans extends L10nZh {
   String get canAdmin => '什么都能管';
 
   @override
-  String get canOffice => '排所有事奉表、改所有活动和同工，不能给身份、改设置';
+  String get canOffice => '排所有服事表、改所有活动和同工，不能给身份、改设置';
 
   @override
   String canServiceLead(String service) {
-    return '排$service的事奉表、加入和移出它的同工';
+    return '排$service的服事表、加入和移出它的同工';
   }
 
   @override
-  String get canPastorChurch => '排每个聚会的事奉表、加入和移出它们的同工，看所有聚会的人数';
+  String get canPastorChurch => '排每个聚会的服事表、加入和移出它们的同工，看所有聚会的人数';
 
   @override
   String canMinistryLead(String ministry) {
-    return '管$ministry的活动，排它们的事奉';
+    return '管$ministry的活动，排它们的服事';
   }
 
   @override
@@ -4915,7 +4915,7 @@ class L10nZhHans extends L10nZh {
   String get groupsTitle => '聚会与事工';
 
   @override
-  String get groupsSub => '事奉项目、负责人、同工';
+  String get groupsSub => '服事项目、负责人、同工';
 
   @override
   String get ministries => '事工';
@@ -4933,7 +4933,7 @@ class L10nZhHans extends L10nZh {
   String get dutyOthers => '其他人';
 
   @override
-  String get dutyTakesMany => '多人事奉';
+  String get dutyTakesMany => '多人服事';
 
   @override
   String get deleteMinistry => '删除事工';
@@ -4970,7 +4970,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String groupCandidates(String group) {
-    return '排过$group的事奉，还不是同工';
+    return '排过$group的服事，还不是同工';
   }
 
   @override
@@ -5033,7 +5033,7 @@ class L10nZhHans extends L10nZh {
   String get addGroupStaff => '加入同工';
 
   @override
-  String get zones => '所属聚会与事奉';
+  String get zones => '所属聚会与服事';
 
   @override
   String get removeMember => '移除同工';
@@ -5111,7 +5111,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String deleteServiceArranged(int count) {
-    return '已经排好的 $count 天事奉表会一起删除';
+    return '已经排好的 $count 天服事表会一起删除';
   }
 
   @override
@@ -5126,7 +5126,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get templateDuties => '事奉项目';
+  String get templateDuties => '服事项目';
 
   @override
   String get commonEvents => '常用特别活动';
@@ -5170,7 +5170,7 @@ class L10nZhHans extends L10nZh {
   String get deleteAccountTitle => '删除你的账号？';
 
   @override
-  String get deleteAccountBody => '你会退出所有教会，账号与个人资料会被删除且无法恢复。事奉表上的名字会保留。';
+  String get deleteAccountBody => '你会退出所有教会，账号与个人资料会被删除且无法恢复。服事表上的名字会保留。';
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -5268,7 +5268,7 @@ class L10nZhHans extends L10nZh {
   String get statsActiveUsers => '7 天内打开过的人';
 
   @override
-  String get statsChurchesEditing => '7 天内改过事奉表的教会';
+  String get statsChurchesEditing => '7 天内改过服事表的教会';
 
   @override
   String get statsNone => '还没有统计数据';
@@ -5277,18 +5277,18 @@ class L10nZhHans extends L10nZh {
   String get statsMoreInConsole => '使用行为与错误详情在 Firebase console';
 
   @override
-  String get notifReminder => '事奉提醒';
+  String get notifReminder => '服事提醒';
 
   @override
-  String get notifReminderWeeklySub => '每周一，列出这周的事奉';
+  String get notifReminderWeeklySub => '每周一，列出这周的服事';
 
   @override
   String notifReminderDayBeforeSub(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '事奉前 $days 天提醒你',
-      one: '事奉前一天提醒你',
+      other: '服事前 $days 天提醒你',
+      one: '服事前一天提醒你',
     );
     return '$_temp0';
   }
@@ -5298,8 +5298,8 @@ class L10nZhHans extends L10nZh {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '每周一，和事奉前 $days 天',
-      one: '每周一，和事奉前一天',
+      other: '每周一，和服事前 $days 天',
+      one: '每周一，和服事前一天',
     );
     return '$_temp0';
   }
@@ -5311,7 +5311,7 @@ class L10nZhHans extends L10nZh {
   String get notifReminderWeekly => '每周一';
 
   @override
-  String get notifReminderDaysLead => '事奉前';
+  String get notifReminderDaysLead => '服事前';
 
   @override
   String notifReminderDaysTrail(int days) {
@@ -5350,13 +5350,13 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get notifRosterChange => '事奉表变动';
+  String get notifRosterChange => '服事表变动';
 
   @override
-  String get notifRosterOversight => '每个聚会的事奉表变动';
+  String get notifRosterOversight => '每个聚会的服事表变动';
 
   @override
-  String get notifRosterChangeSub => '你被排入或移出事奉时。晚上 10 点后的变动，早上 7 点才通知。';
+  String get notifRosterChangeSub => '你被排入或移出服事时。晚上 10 点后的变动，早上 7 点才通知。';
 
   @override
   String get notifMemberJoined => '同工加入';
@@ -5380,10 +5380,10 @@ class L10nZhHans extends L10nZh {
   String get notifEnable => '开启通知';
 
   @override
-  String get notifAskTitle => '被排到事奉时通知你';
+  String get notifAskTitle => '被排到服事时通知你';
 
   @override
-  String get notifAskBody => '事奉表有变动时也会通知，每周一晚上提醒这周的事奉';
+  String get notifAskBody => '服事表有变动时也会通知，每周一晚上提醒这周的服事';
 
   @override
   String get notifAskLater => '稍后再说';
@@ -5409,7 +5409,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get staffDuties => '事奉项目';
+  String get staffDuties => '服事项目';
 
   @override
   String get joinService => '加入聚会';
@@ -5438,10 +5438,10 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get eventRosterGone => '找不到这个活动的事奉表';
+  String get eventRosterGone => '找不到这个活动的服事表';
 
   @override
-  String get eventRoster => '事奉表';
+  String get eventRoster => '服事表';
 
   @override
   String eventRosterPeople(int count) {
@@ -5449,26 +5449,26 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get arrangeEventRoster => '安排事奉';
+  String get arrangeEventRoster => '安排服事';
 
   @override
   String get eventNameFirst => '请先输入名称';
 
   @override
-  String get eventRosterEmpty => '还没有事奉项目';
+  String get eventRosterEmpty => '还没有服事项目';
 
   @override
   String get copyDuties => '沿用其他活动';
 
   @override
-  String get copyDutiesHeader => '沿用哪一场的事奉项目';
+  String get copyDutiesHeader => '沿用哪一场的服事项目';
 
   @override
-  String get copyDutiesNone => '还没有其他活动的事奉表';
+  String get copyDutiesNone => '还没有其他活动的服事表';
 
   @override
   String dutiesCopied(int count) {
-    return '已加入 $count 个事奉项目';
+    return '已加入 $count 个服事项目';
   }
 
   @override
@@ -5480,7 +5480,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get welcomeWaitBody => '管理员把你加进聚会后，就能看到事奉表了。';
+  String get welcomeWaitBody => '管理员把你加进聚会后，就能看到服事表了。';
 
   @override
   String get waitsForZone => '还没设置所属聚会';
@@ -5494,7 +5494,7 @@ class L10nZhHans extends L10nZh {
   String get inviteZones => '加入后成为这些聚会的同工';
 
   @override
-  String get inviteZonesFooter => '不选的话，对方加入后看不到事奉表，要等你把他加进聚会。';
+  String get inviteZonesFooter => '不选的话，对方加入后看不到服事表，要等你把他加进聚会。';
 
   @override
   String get photoImport => '照片导入';
@@ -5503,7 +5503,7 @@ class L10nZhHans extends L10nZh {
   String get photoImportAction => '从照片导入';
 
   @override
-  String get photoIntro => '拍下或上传事奉表，AI 自动识别';
+  String get photoIntro => '拍下或上传服事表，AI 自动识别';
 
   @override
   String photoRemaining(int count) {
@@ -5543,7 +5543,7 @@ class L10nZhHans extends L10nZh {
   String get importPreview => '预览';
 
   @override
-  String get importApply => '应用到事奉表';
+  String get importApply => '应用到服事表';
 
   @override
   String importConfirmNamesFirst(int count) {
@@ -5586,7 +5586,7 @@ class L10nZhHans extends L10nZh {
   String get importAmbiguous => '不确定是哪一位（没有关联账号）';
 
   @override
-  String get importUnknownDuties => '这个聚会没有这些事奉项目';
+  String get importUnknownDuties => '这个聚会没有这些服事项目';
 
   @override
   String get importPastDays => '已经过去的日期，没有导入';
@@ -5836,7 +5836,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get addToHomeIntro => '下次点主屏幕的图标，就能打开事奉表';
+  String get addToHomeIntro => '下次点主屏幕的图标，就能打开服事表';
 
   @override
   String addToHomeBrowserGuide(String device, String browser) {
@@ -5954,7 +5954,7 @@ class L10nZhHans extends L10nZh {
   String get addToHomePhoneOnly => '请用手机打开教会网址，再添加到主屏幕';
 
   @override
-  String get addToHomeNotificationsAfter => '从主屏幕打开后，在“设置”开启通知，就能收到事奉通知';
+  String get addToHomeNotificationsAfter => '从主屏幕打开后，在“设置”开启通知，就能收到服事通知';
 
   @override
   String get addToHomeIosShare => '共享';
@@ -5979,7 +5979,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get addToHomeCardBody => '一点就打开，也收得到事奉通知';
+  String get addToHomeCardBody => '一点就打开，也收得到服事通知';
 
   @override
   String get addToHomeCardHide => '不再显示';
@@ -6089,19 +6089,19 @@ class L10nZhHans extends L10nZh {
   String get webhookCalendarHint => '添加、修改、删除活动';
 
   @override
-  String get webhookRoster => '事奉表变动';
+  String get webhookRoster => '服事表变动';
 
   @override
   String get webhookRosterHint => '几分钟内的变动合并成一条';
 
   @override
-  String get webhookWeekly => '每周事奉表';
+  String get webhookWeekly => '每周服事表';
 
   @override
   String get webhookWeeklyOff => '未开启';
 
   @override
-  String get webhookWeeklyFooter => '每周把接下来 7 天的事奉表发送到 Webhook 网址';
+  String get webhookWeeklyFooter => '每周把接下来 7 天的服事表发送到 Webhook 网址';
 
   @override
   String get webhookWeeklyDay => '哪一天';
@@ -6123,7 +6123,7 @@ class L10nZhHans extends L10nZh {
   String get webhookWeeklyServices => '哪几个聚会';
 
   @override
-  String get webhookFooter => '行事历或事奉表有变动时，马大别忙把变动的内容发送到这个网址，也可以每周发送一次事奉表。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。';
+  String get webhookFooter => '行事历或服事表有变动时，马大别忙把变动的内容发送到这个网址，也可以每周发送一次服事表。用 n8n、Make 这类工具接收，就能转到 LINE 群组或其他地方。';
 
   @override
   String get webhookGuide => '设置教程';
@@ -6202,7 +6202,7 @@ class L10nZhHans extends L10nZh {
   String get exported => '已导出';
 
   @override
-  String get exportCsvFile => '事奉表.csv';
+  String get exportCsvFile => '服事表.csv';
 
   @override
   String get exportCsvDate => '日期';
@@ -6211,7 +6211,7 @@ class L10nZhHans extends L10nZh {
   String get exportCsvService => '聚会/活动';
 
   @override
-  String get exportCsvRole => '事奉项目';
+  String get exportCsvRole => '服事项目';
 
   @override
   String get exportCsvPeople => '同工';
@@ -6220,7 +6220,7 @@ class L10nZhHans extends L10nZh {
   String get errMoveInvalid => '这不是迁移文件，请确认选对了文件';
 
   @override
-  String get errMoveTooLarge => '同工超过 2,000 位或事奉表超过 20,000 份，无法自动迁移。请到 GitHub 的 church-staff-pwa 提交 issue。';
+  String get errMoveTooLarge => '同工超过 2,000 位或服事表超过 20,000 份，无法自动迁移。请到 GitHub 的 church-staff-pwa 提交 issue。';
 
   @override
   String get moveFromSelfHost => '从旧版迁移过来';
@@ -6249,7 +6249,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get moveRosters => '事奉表';
+  String get moveRosters => '服事表';
 
   @override
   String moveRostersCount(int count) {
@@ -6263,7 +6263,7 @@ class L10nZhHans extends L10nZh {
   String get moveWhoAmI => '你在旧版是哪一位？';
 
   @override
-  String get moveWhoAmIFooter => '选你自己，旧版的事奉和小组就会接到这个账号。没选的话，旧版的你会变成另一位还没登录的同工。';
+  String get moveWhoAmIFooter => '选你自己，旧版的服事和小组就会接到这个账号。没选的话，旧版的你会变成另一位还没登录的同工。';
 
   @override
   String get moveCreate => '创建教会并迁移过来';
@@ -6287,16 +6287,16 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get claimBody => '你之前的事奉资料已经搬到马大别忙了';
+  String get claimBody => '你之前的服事资料已经搬到马大别忙了';
 
   @override
   String claimByNameTitle(String name) {
-    return '事奉表上的“$name”是你吗？';
+    return '服事表上的“$name”是你吗？';
   }
 
   @override
   String claimByNameBody(String name) {
-    return '是的话，“$name”的事奉和所属聚会都会接过来';
+    return '是的话，“$name”的服事和所属聚会都会接过来';
   }
 
   @override
@@ -6317,7 +6317,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String claimByNameDone(String name) {
-    return '已接上“$name”的事奉';
+    return '已接上“$name”的服事';
   }
 
   @override
@@ -6338,7 +6338,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get pendingDeleteBody => '对方就不能用邮箱认领了。事奉表上的名字会保留。';
+  String get pendingDeleteBody => '对方就不能用邮箱认领了。服事表上的名字会保留。';
 
   @override
   String get pendingDeleted => '已删除';
@@ -6347,10 +6347,10 @@ class L10nZhHans extends L10nZh {
   String get pendingRenamed => '已改名';
 
   @override
-  String get claimAskEntry => '事奉表上已经有你了吗？';
+  String get claimAskEntry => '服事表上已经有你了吗？';
 
   @override
-  String get claimAskPick => '事奉表上哪一位是你？';
+  String get claimAskPick => '服事表上哪一位是你？';
 
   @override
   String claimAskTitle(String name) {
@@ -6359,7 +6359,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String claimAskBody(String name) {
-    return '管理员确认后，“$name”的事奉和所属聚会就会接过来';
+    return '管理员确认后，“$name”的服事和所属聚会就会接过来';
   }
 
   @override
@@ -6372,7 +6372,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String claimAsksCount(int count) {
-    return '$count 位说自己在事奉表上';
+    return '$count 位说自己在服事表上';
   }
 
   @override
@@ -6400,7 +6400,7 @@ class L10nZhHans extends L10nZh {
   String get mergePending => '合并没有账号的同工';
 
   @override
-  String get mergePendingFooter => '原本就在事奉表上的话，合并后会接上原本的事奉';
+  String get mergePendingFooter => '原本就在服事表上的话，合并后会接上原本的服事';
 
   @override
   String get mergePendingPick => '选一位没有账号的同工';
@@ -6590,10 +6590,10 @@ class L10nZhHans extends L10nZh {
   String get importEditDate => '编辑日期';
 
   @override
-  String get importEditDuty => '编辑事奉项目';
+  String get importEditDuty => '编辑服事项目';
 
   @override
-  String get importDutyLabel => '事奉项目';
+  String get importDutyLabel => '服事项目';
 
   @override
   String get importPeopleLines => '名字（每行一人）';
@@ -6605,7 +6605,7 @@ class L10nZhHans extends L10nZh {
   String get importEditEvent => '编辑特别活动';
 
   @override
-  String get importConflict => '事奉表已更改，请重新检查差异后再应用';
+  String get importConflict => '服事表已更改，请重新检查差异后再应用';
 
   @override
   String get importScopeChanged => '教会或账号已切换，请重新导入';
@@ -6622,7 +6622,7 @@ class L10nZhHans extends L10nZh {
   String get importDateMissing => '点这里选';
 
   @override
-  String get importFixDuty => '修正事奉项目';
+  String get importFixDuty => '修正服事项目';
 
   @override
   String get importPeopleArrayHint => 'people 请填人名数组';
@@ -6697,12 +6697,12 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importAddConfiguredDuty(String role) {
-    return '添加事奉项目：$role';
+    return '添加服事项目：$role';
   }
 
   @override
   String importUnconfiguredDuty(String role) {
-    return '未设置的事奉项目：$role';
+    return '未设置的服事项目：$role';
   }
 
   @override
@@ -6745,12 +6745,12 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importIssueDutyFields(int index) {
-    return '第 $index 个事奉项目只支持 role、people';
+    return '第 $index 个服事项目只支持 role、people';
   }
 
   @override
   String importIssueRole(int index) {
-    return '第 $index 个 role 请填不重复的事奉项目名称';
+    return '第 $index 个 role 请填不重复的服事项目名称';
   }
 
   @override
@@ -6849,10 +6849,10 @@ class L10nZhHans extends L10nZh {
   String get rosterShowMore => '显示更多';
 
   @override
-  String get rosterShowPrevious => '之前的事奉表';
+  String get rosterShowPrevious => '之前的服事表';
 
   @override
-  String get rosterNoEarlier => '没有之前的事奉表了';
+  String get rosterNoEarlier => '没有之前的服事表了';
 
   @override
   String get pickerGuestNames => '临时排过的人';
@@ -6864,7 +6864,7 @@ class L10nZhHans extends L10nZh {
   String get serviceSyncOriginalEvent => '原本的特别活动';
 
   @override
-  String get serviceSyncOriginalDuty => '原本的事奉项目';
+  String get serviceSyncOriginalDuty => '原本的服事项目';
 
   @override
   String serviceFutureSyncTitle(String from, String to) {
@@ -6873,17 +6873,17 @@ class L10nZhHans extends L10nZh {
 
   @override
   String serviceFutureSyncSaved(int count) {
-    return '已同步 $count 份未来事奉表';
+    return '已同步 $count 份未来服事表';
   }
 
   @override
-  String get serviceSyncFutureRosters => '同步未来事奉表';
+  String get serviceSyncFutureRosters => '同步未来服事表';
 
   @override
-  String get rosterFutureChangesNone => '没有需要更改的未来事奉表';
+  String get rosterFutureChangesNone => '没有需要更改的未来服事表';
 
   @override
-  String get rosterFutureChangesFooter => '只更改明天起已保存的事奉表';
+  String get rosterFutureChangesFooter => '只更改明天起已保存的服事表';
 
   @override
   String get rosterFutureChangesConflict => '已有同名项目，请先调整';
@@ -6896,12 +6896,12 @@ class L10nZhHans extends L10nZh {
 
   @override
   String rosterRemoveFutureGuestTitle(String name) {
-    return '之后的事奉表都不排“$name”';
+    return '之后的服事表都不排“$name”';
   }
 
   @override
   String rosterFutureGuestRemoved(int count) {
-    return '已从 $count 天的事奉表拿掉';
+    return '已从 $count 天的服事表拿掉';
   }
 
   @override
@@ -6921,7 +6921,7 @@ class L10nZhHans extends L10nZh {
   String get errOfflineReadOnly => '离线中，联网后才能保存';
 
   @override
-  String get errTooManyChanges => '一次最多改 500 份事奉表，请分几次改';
+  String get errTooManyChanges => '一次最多改 500 份服事表，请分几次改';
 
   @override
   String get undoDone => '已撤销';
@@ -6996,7 +6996,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get timeZoneChangeBody => '活动时间会按新时区显示，事奉表的日期不变';
+  String get timeZoneChangeBody => '活动时间会按新时区显示，服事表的日期不变';
 
   @override
   String timeZoneChange(String city) {
@@ -7158,7 +7158,7 @@ class L10nZhHans extends L10nZh {
   String get photoAiTitle => '用 AI 识别照片';
 
   @override
-  String get photoAiBody => '照片和同工名单会送到 Google 的 Gemini，识别成事奉表。Google 不会用这些内容训练 AI。';
+  String get photoAiBody => '照片和同工名单会送到 Google 的 Gemini，识别成服事表。Google 不会用这些内容训练 AI。';
 
   @override
   String get photoAiAgree => '同意并继续';
@@ -7341,7 +7341,7 @@ class L10nZhHans extends L10nZh {
   String get rosterTable => '表格';
 
   @override
-  String get planWholeTable => '看整张事奉表';
+  String get planWholeTable => '看整张服事表';
 
   @override
   String get serveCountsTitle => '每人排了几次';
@@ -7438,7 +7438,7 @@ class L10nZhHans extends L10nZh {
   String get errRemindedToday => '今天已经提醒过了';
 
   @override
-  String get errCoverAway => '对方那天不能事奉，请找别人';
+  String get errCoverAway => '对方那天不能服事，请找别人';
 
   @override
   String get errTogetherFilled => '选的小组那天已经填了人数';
@@ -7578,10 +7578,10 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get planWeeksAction => '安排事奉';
+  String get planWeeksAction => '安排服事';
 
   @override
-  String get planWeeksTitle => '安排事奉';
+  String get planWeeksTitle => '安排服事';
 
   @override
   String get planShowPreviousMonth => '显示上个月';
@@ -7619,17 +7619,17 @@ class L10nZhHans extends L10nZh {
 
   @override
   String pickerMonthCount(int count) {
-    return '这个月另有 $count 次事奉';
+    return '这个月另有 $count 次服事';
   }
 
   @override
   String pickerWeeksRunning(int count) {
-    return '前 $count 周都有事奉';
+    return '前 $count 周都有服事';
   }
 
   @override
   String pickerNotFilled(String names) {
-    return '$names还没填不能事奉的日子';
+    return '$names还没填不能服事的日子';
   }
 
   @override
@@ -7644,7 +7644,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String planDutiesThatDay(int count) {
-    return '这天有 $count 项事奉';
+    return '这天有 $count 项服事';
   }
 
   @override
@@ -7658,7 +7658,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get gettingStartedArrange => '安排事奉表';
+  String get gettingStartedArrange => '安排服事表';
 
   @override
   String get gettingStartedArrangeBody => '几周一起排，排完再一次通知同工';
@@ -7673,7 +7673,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String gettingStartedPlan(String service) {
-    return '排$service的事奉';
+    return '排$service的服事';
   }
 
   @override
@@ -7729,10 +7729,10 @@ class L10nZhHans extends L10nZh {
   String get addAnotherLead => '再加一位负责人';
 
   @override
-  String get unavailableTitle => '不能事奉的日子';
+  String get unavailableTitle => '不能服事的日子';
 
   @override
-  String get unavailableHint => '点一天标记，拖过去可以一次标好几天。\n只有排事奉的人看得到。';
+  String get unavailableHint => '点一天标记，拖过去可以一次标好几天。\n只有排服事的人看得到。';
 
   @override
   String get unavailableMarked => '不行的日子';
@@ -7744,7 +7744,7 @@ class L10nZhHans extends L10nZh {
   String get unavailableNoteHint => '选填，例如出国';
 
   @override
-  String get unavailableNoteFooter => '原因选填，排事奉的人选人时看得到';
+  String get unavailableNoteFooter => '原因选填，排服事的人选人时看得到';
 
   @override
   String get unavailableAddNote => '写原因';
@@ -7753,7 +7753,7 @@ class L10nZhHans extends L10nZh {
   String get unavailableServing => '这几天你已经被排到';
 
   @override
-  String get unavailableServingFooter => '排事奉的人会看到你这天不行';
+  String get unavailableServingFooter => '排服事的人会看到你这天不行';
 
   @override
   String unavailableServedTitle(String day, String duties) {
@@ -7782,7 +7782,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get planAskUnavailable => '请同工填不能事奉日';
+  String get planAskUnavailable => '请同工填不能服事日';
 
   @override
   String get rosterShareImage => '分享为图片';
@@ -7832,7 +7832,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String planAskConfirm(int count, String months) {
-    return '要通知 $count 位同工填 $months不能事奉的日子吗？';
+    return '要通知 $count 位同工填 $months不能服事的日子吗？';
   }
 
   @override
@@ -7844,13 +7844,13 @@ class L10nZhHans extends L10nZh {
   String get planAskSend => '通知';
 
   @override
-  String get homeUnavailableAsked => '填不能事奉的日子';
+  String get homeUnavailableAsked => '填不能服事的日子';
 
   @override
   String get unavailableSend => '提交';
 
   @override
-  String get unavailableAllFree => '都可以事奉';
+  String get unavailableAllFree => '都可以服事';
 
   @override
   String get unavailableSent => '已提交';
@@ -7882,7 +7882,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String planAskRoundTitle(String months) {
-    return '$months不能事奉的日子';
+    return '$months不能服事的日子';
   }
 
   @override
@@ -7901,7 +7901,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get unavailableOverviewTitle => '不能事奉的日子';
+  String get unavailableOverviewTitle => '不能服事的日子';
 
   @override
   String unavailableOverviewOff(int count) {
@@ -7961,13 +7961,13 @@ class L10nZhHans extends L10nZh {
   String get notifSwap => '找人代／交换';
 
   @override
-  String get notifSwapSub => '找人代、交换、填不能事奉的日子';
+  String get notifSwapSub => '找人代、交换、填不能服事的日子';
 
   @override
   String get swapMenu => '找人代／交换';
 
   @override
-  String get myDutyHere => '你的事奉';
+  String get myDutyHere => '你的服事';
 
   @override
   String get swapAskCover => '我不行';
@@ -8096,7 +8096,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get swapStatusVoided => '这个请求已经不算了：事奉表改过，或日子已经过了';
+  String get swapStatusVoided => '这个请求已经不算了：服事表改过，或日子已经过了';
 
   @override
   String get swapStatusDeclined => '你说了不方便';
@@ -8136,7 +8136,7 @@ class L10nZhHans extends L10nZh {
   String get familyWaiting => '等对方接受';
 
   @override
-  String get familyFooter => '家人的事奉会列在你的首页。没有账号的家人被排到事奉时，也通知你。';
+  String get familyFooter => '家人的服事会列在你的首页。没有账号的家人被排到服事时，也通知你。';
 
   @override
   String familyMoveOutLabel(String name) {
@@ -8187,7 +8187,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get myFamilyServicesTitle => '我和家人接下来的事奉';
+  String get myFamilyServicesTitle => '我和家人接下来的服事';
 
   @override
   String serviceDutyCount(int count) {
@@ -8279,14 +8279,14 @@ class L10nZhHans extends L10nZh {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$leads都可以新增、修改这些活动，排它们的事奉',
-      one: '$leads可以新增、修改这些活动，排它们的事奉',
+      other: '$leads都可以新增、修改这些活动，排它们的服事',
+      one: '$leads可以新增、修改这些活动，排它们的服事',
     );
     return '$_temp0';
   }
 
   @override
-  String get ministryOnceLeadsEvents => '指派之后，负责人可以新增、修改这些活动，排它们的事奉';
+  String get ministryOnceLeadsEvents => '指派之后，负责人可以新增、修改这些活动，排它们的服事';
 
   @override
   String get addAnotherSmallGroupLead => '再加一位小组长';
