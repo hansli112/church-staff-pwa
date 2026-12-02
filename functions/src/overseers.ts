@@ -1,8 +1,7 @@
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
 import type { Deps } from './common.js';
-import { dutyKey, PASTORS } from './identities.js';
-import { groupOf, powersOf, type MemberFields } from './powers.js';
+import { findMembers, groupOf, mayEditAnyRoster, mayLead, mayLeadDuties, powersOf, type ChurchGroup, type MemberFields } from './powers.js';
 
 /**
  * Who oversees a roster (`rosterOversight`): told of its 服事表異動, of a
@@ -59,19 +58,10 @@ export async function overseersIn(deps: Pick<Deps, 'db'>, cid: string, of: Overs
 
 /** The members of church [cid] who may oversee [of] ([overseersIn]'s), each once. */
 export async function mayOversee(deps: Pick<Deps, 'db'>, cid: string, of: Overseen, duties: string[] = []) {
-  const members = deps.db.collection(`churches/${cid}/members`);
-  const queries = [members.where('role', '==', 'admin'), members.where('groups', 'array-contains', 'roster-editors')];
-  if (of.serviceId !== null || groupOf(of.group ?? '')?.kind === 'service') queries.push(members.where('groups', 'array-contains', PASTORS));
-  if (of.serviceId !== null) {
-    queries.push(members.where('leadTypes', 'array-contains', of.serviceId));
-    const keys = [...new Set(duties)].map((d) => dutyKey(of.serviceId!, d));
-    for (let i = 0; i < keys.length; i += 30) queries.push(members.where('leadDuties', 'array-contains-any', keys.slice(i, i + 30)));
-  } else {
-    const g = groupOf(of.group ?? '');
-    const field = g?.kind === 'service' ? 'leadTypes' : g?.kind === 'ministry' ? 'leadMinistries' : g ? 'leadSmallGroups' : null;
-    if (g && field) queries.push(members.where(field, 'array-contains', g.id));
-  }
-  const found = new Map<string, DocumentSnapshot>();
-  for (const q of await Promise.all(queries.map((q) => q.get()))) for (const d of q.docs) found.set(d.id, d);
-  return [...found.values()];
+  const g: ChurchGroup | null = of.serviceId !== null ? { kind: 'service', id: of.serviceId } : groupOf(of.group ?? '');
+  return findMembers(deps.db.collection(`churches/${cid}/members`), [
+    ...mayEditAnyRoster(),
+    ...(g ? mayLead(g) : []),
+    ...(of.serviceId !== null ? mayLeadDuties(of.serviceId, duties) : []),
+  ]);
 }

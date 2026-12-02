@@ -3,7 +3,7 @@ import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
-import { attendanceGroupOf, powersOf, type ChurchGroup } from './powers.js';
+import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type ChurchGroup } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { keptServices } from './rosters.js';
 import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
@@ -99,11 +99,10 @@ export function attendanceDue(meets: Meets, state: AttendanceState, day: string)
   return Math.floor((dayMs(day) - dayMs(meets.startsOn)) / WEEK_MS) % every === 0;
 }
 
-/** A group that may meet on a day: its key, its name, the member field naming who leads it (none: a 其他聚會), and when it meets. */
+/** A group that may meet on a day: its key, its name, and when it meets. */
 interface Due {
   key: string;
   name: string;
-  leads: { field: 'leadTypes' | 'leadSmallGroups'; id: string } | null;
   meets: Meets;
 }
 
@@ -158,15 +157,13 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
   );
   if (filled.exists) return null;
   if (!attendanceDue(g.meets, { since, pauses: pausesOf(state) }, day)) return null;
-  const leads = g.leads
-    ? await deps.db.collection(`churches/${cid}/members`).where(g.leads.field, 'array-contains', g.leads.id).get()
-    : null;
   const group = attendanceGroupOf(g.key)!;
+  const leads = await findMembers(deps.db.collection(`churches/${cid}/members`), mayBeRemindedOfAttendance(group));
   const fillers = fillersOf(state);
   const asked = await (fillers.length
     ? deps.db.getAll(...fillers.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)))
     : []);
-  return [...new Set([...(leads?.docs ?? []), ...asked.filter((m) => m.exists)]
+  return [...new Set([...leads, ...asked.filter((m) => m.exists)]
     .filter((m) => powersOf({ ...m.data(), uid: m.id }).remindedOfAttendance(group, fillers))
     .map((m) => m.id))];
 }
@@ -264,7 +261,6 @@ async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Pr
     ...meetingServices.map((s, i) => ({
       key: `service:${s.id}`,
       name: s.name ?? '',
-      leads: { field: 'leadTypes' as const, id: s.id },
       // 沒有聚會 (noService): no 人數 to fill in.
       meets: serviceMeets(weekdaysOf(s), rosters[i].exists, states[i]?.data(), s, rosters[i].get('noService') === true),
     })),
@@ -272,13 +268,11 @@ async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Pr
     ...smallGroups.docs.filter((g) => kept.some((s) => s.id === g.get('service'))).map((g) => ({
       key: `small:${g.id}`,
       name: (g.get('name') as string | undefined) ?? '',
-      leads: { field: 'leadSmallGroups' as const, id: g.id },
       meets: meetsOf(g),
     })),
     ...gatherings.docs.map((g) => ({
       key: `gathering:${g.id}`,
       name: (g.get('name') as string | undefined) ?? '',
-      leads: null,
       meets: meetsOf(g),
     })),
   ];
