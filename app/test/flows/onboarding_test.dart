@@ -510,7 +510,7 @@ void main() {
     expect(find.text('教會資訊'), findsWidgets, reason: 'back in 設定');
   });
 
-  testWidgets('in LINE’s built-in browser, sign-in says to open the page in Safari or Chrome', (tester) async {
+  testWidgets('in LINE’s built-in browser, sign-in says how to open the page in Safari', (tester) async {
     const line =
         'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari Line/14.16.0';
     await pumpApp(
@@ -518,9 +518,10 @@ void main() {
       MemoryBackend(clock: testClock),
       overrides: [userAgentProvider.overrideWithValue(line)],
     );
-    expect(findShown('在 LINE 裡不能用 Google 登入。請用 Safari 或 Chrome 打開這個網頁，或用 email 登入。'), findsOneWidget);
+    expect(findShown('要用網頁版，請改用 Safari 打開'), findsOneWidget);
     expect(findShown('複製連結'), findsOneWidget);
-    expect(findShown('使用 Google 登入'), findsOneWidget, reason: 'still offered');
+    expect(find.text('使用 Google 登入'), findsNothing, reason: 'Google turns it away');
+    expect(findShown('用 email 登入'), findsOneWidget);
   });
 
   testWidgets('the address to copy out of LINE is the invite link, not the sign-in page', (tester) async {
@@ -538,7 +539,7 @@ void main() {
     final out = captureOutbox(tester);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/c/$cid/join/LINE2026?openExternalBrowser=1');
     await settle(tester);
-    await tapText(tester, '用網頁版');
+    expect(find.text('用網頁版'), findsNothing, reason: 'it would only meet Google’s refusal');
     await tapText(tester, '複製連結');
     expect(out.copied.single, endsWith('/c/$cid/join/LINE2026?openExternalBrowser=1'));
   });

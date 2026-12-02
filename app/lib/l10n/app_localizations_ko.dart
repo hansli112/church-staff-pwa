@@ -90,15 +90,37 @@ class L10nKo extends L10n {
   String get signInWithEmail => '이메일로 로그인';
 
   @override
-  String inAppBrowserNote(String app) {
-    return '$app에서는 Google 로그인을 할 수 없어요. Safari나 Chrome에서 이 페이지를 열거나 이메일로 로그인해 주세요.';
-  }
-
-  @override
   String get copyPageUrl => '링크 복사';
 
   @override
   String get pageUrlCopied => '링크를 복사했어요. Safari나 Chrome에 붙여넣어 열어 주세요.';
+
+  @override
+  String get openInSafariTitle => '웹 버전은 Safari에서 열어 주세요';
+
+  @override
+  String get openInChromeTitle => '웹 버전은 Chrome에서 열어 주세요';
+
+  @override
+  String get openOutsideMenu => '오른쪽 위 ‘⋯’를 탭하세요';
+
+  @override
+  String get openOutsideChoose => '‘외부 브라우저에서 열기’를 선택하세요';
+
+  @override
+  String get openOutsideNotFound => '찾을 수 없다면';
+
+  @override
+  String get openInChrome => 'Chrome에서 열기';
+
+  @override
+  String get signInWithEmailHere => '여기서 이메일로 로그인';
+
+  @override
+  String get getAppOnPhone => '휴대폰에서는 앱을 사용해 주세요';
+
+  @override
+  String get orSignInOnWeb => '또는 웹에서 로그인';
 
   @override
   String get loginTagline =>

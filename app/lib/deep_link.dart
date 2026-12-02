@@ -40,7 +40,7 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
 
   /// A page that only waits for the next stage (loading, signing in,
   /// verifying the email), never somewhere to come back to.
-  bool waiting() => at('/loading') || at('/login') || at('/verify');
+  bool waiting() => at('/loading') || at('/login') || at('/get-app') || at('/verify');
 
   /// Away from the page asked for (an invite link, a deep link), which goes
   /// along in `from` so they land there once signed in.
@@ -60,7 +60,7 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
     case AppStage.loading:
       return at('/loading') ? _stay : away('/loading');
     case AppStage.signedOut:
-      return at('/login') ? _stay : away('/login');
+      return at('/login') || at('/get-app') ? _stay : away('/login');
     case AppStage.unverified:
       if (at('/verify') || at('/account')) return _stay;
       return away('/verify');
@@ -94,6 +94,23 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
       }
       return _stay;
   }
+}
+
+/// Signing in to open a church's link (an invite link, a church URL) on a
+/// phone's browser offers the app first ([offerApp]), on a page of its own,
+/// `/get-app`, which GA4 counts apart from signing in; `/login` otherwise.
+/// [location] is where [resolveLink] goes from [at], null staying there;
+/// this is where to go instead, null still staying.
+String? getAppFirst(Uri at, String? location, {required bool offerApp}) {
+  final to = location == null ? at : Uri.parse(location);
+  if (to.path != '/login' && to.path != '/get-app') return location;
+  final from = appLocation(to.queryParameters['from']);
+  final link = from == null ? null : Uri.parse(from);
+  final church = link != null && (churchUrlId(link) != null || inviteChurchId(link) != null);
+  // Asked for the email form: signing in here was chosen.
+  final page = offerApp && church && !to.queryParameters.containsKey('email') ? '/get-app' : '/login';
+  if (to.path == page) return location;
+  return to.replace(path: page).toString();
 }
 
 /// The church ID of a church URL (`/c/ID`), or null.

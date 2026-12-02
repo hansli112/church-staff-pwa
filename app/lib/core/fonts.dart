@@ -244,7 +244,7 @@ Set<String>? _initialKeys(Uri location, [int depth = 0]) {
     final destination = to == null ? null : Uri.tryParse(to);
     return destination == null ? _startupKeys : _initialKeys(destination, depth + 1);
   }
-  if (const {'/login', '/loading', '/verify'}.contains(location.path)) {
+  if (const {'/login', '/get-app', '/loading', '/verify'}.contains(location.path)) {
     final from = appLocation(location.queryParameters['from']);
     final destination = from == null ? null : Uri.tryParse(from);
     return destination == null ? _startupKeys : _initialKeys(destination, depth + 1);

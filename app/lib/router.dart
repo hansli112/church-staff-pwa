@@ -109,14 +109,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         final notification = target.notification;
         if (notification != null) unawaited(markTappedSeen(ref, church, notification));
       }
-      return target.location;
+      // In a phone's browser, before signing in, a church's link offers
+      // the app first.
+      return getAppFirst(state.uri, target.location, offerApp: ref.read(storeToOfferProvider) != null);
     },
     routes: [
       page('/loading', (_) => const LoadingScreen(), fade: true),
       page(
         '/login',
+        (s) => LoginScreen(from: s.uri.queryParameters['from'], email: s.uri.queryParameters.containsKey('email')),
+        fade: true,
+      ),
+      // Before signing in, the app first for a church's link in a phone's
+      // browser (getAppFirst).
+      page(
+        '/get-app',
         (s) => GetTheAppFirst(
           link: s.uri.queryParameters['from'],
+          signingIn: true,
           child: LoginScreen(from: s.uri.queryParameters['from']),
         ),
         fade: true,

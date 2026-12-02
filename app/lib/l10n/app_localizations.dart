@@ -256,12 +256,6 @@ abstract class L10n {
   /// **'用 email 登入'**
   String get signInWithEmail;
 
-  /// No description provided for @inAppBrowserNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'在 {app} 裡不能用 Google 登入。請用 Safari 或 Chrome 打開這個網頁，或用 email 登入。'**
-  String inAppBrowserNote(String app);
-
   /// No description provided for @copyPageUrl.
   ///
   /// In zh, this message translates to:
@@ -273,6 +267,60 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已複製連結，貼到 Safari 或 Chrome 打開'**
   String get pageUrlCopied;
+
+  /// No description provided for @openInSafariTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要用網頁版，請改用 Safari 打開'**
+  String get openInSafariTitle;
+
+  /// No description provided for @openInChromeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要用網頁版，請改用 Chrome 打開'**
+  String get openInChromeTitle;
+
+  /// Inside an app’s built-in browser (Instagram, Facebook, LINE…): the first step to open the page in the phone’s own browser
+  ///
+  /// In zh, this message translates to:
+  /// **'點右上角「⋯」'**
+  String get openOutsideMenu;
+
+  /// The menu item to choose; its wording differs from app to app
+  ///
+  /// In zh, this message translates to:
+  /// **'選「在外部瀏覽器開啟」'**
+  String get openOutsideChoose;
+
+  /// Before the copy-link button, when the menu item is not there
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到的話'**
+  String get openOutsideNotFound;
+
+  /// No description provided for @openInChrome.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 Chrome 打開'**
+  String get openInChrome;
+
+  /// No description provided for @signInWithEmailHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'在這裡用 email 登入'**
+  String get signInWithEmailHere;
+
+  /// Under the download button on the sign-in page in a phone’s browser
+  ///
+  /// In zh, this message translates to:
+  /// **'手機上請用 App'**
+  String get getAppOnPhone;
+
+  /// No description provided for @orSignInOnWeb.
+  ///
+  /// In zh, this message translates to:
+  /// **'或在網頁登入'**
+  String get orSignInOnWeb;
 
   /// No description provided for @loginTagline.
   ///

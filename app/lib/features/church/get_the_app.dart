@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../deep_link.dart';
+import '../../env.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_build.dart';
 import '../../state/device_flag.dart';
 import '../../state/providers.dart';
+import '../../state/session.dart';
+import '../auth/open_outside.dart';
 import 'add_to_home.dart';
 import 'church_logo.dart';
 import 'links.dart';
@@ -29,15 +33,37 @@ final storeToOfferProvider = Provider<AppStore?>((ref) {
   };
 });
 
+/// Opens [store]'s page for the app, counted (GA4 `get_app`) with the
+/// [page] it was opened from.
+void openStore(WidgetRef ref, AppStore store, String page) {
+  ref.read(telemetryProvider).logEvent('get_app', {'store': store.name, 'page': page});
+  openLink(store.page, mode: LaunchMode.externalApplication);
+}
+
 /// A church's link opened in a phone's browser (an invite link, a church
 /// URL) offers the app first: the web version is hard to use on a phone.
 /// The link opens the app once it is installed. [link] is the page opened,
 /// a path; any other page goes straight to [child].
+///
+/// [signingIn]: shown before signing in (`/get-app`), where 用網頁版 goes on
+/// to sign in. In an app's built-in browser, which Google's sign-in turns
+/// away, it shows the way out to the phone's browser instead, and email.
 class GetTheAppFirst extends ConsumerWidget {
-  const GetTheAppFirst({super.key, required this.link, required this.child});
+  const GetTheAppFirst({super.key, required this.link, required this.child, this.signingIn = false});
 
   final String? link;
   final Widget child;
+  final bool signingIn;
+
+  /// 用網頁版 on this phone from now on, counted (GA4 `use_web`); before
+  /// signing in, on to sign in, with email when [email].
+  void _useWeb(BuildContext context, WidgetRef ref, String location, {bool email = false}) {
+    ref.read(telemetryProvider).logEvent('use_web', {'via': email ? 'email' : 'button'});
+    ref.read(webChosenProvider.notifier).mark();
+    if (signingIn) {
+      context.go(Uri(path: '/login', queryParameters: {'from': location, if (email) 'email': '1'}).toString());
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,6 +87,9 @@ class GetTheAppFirst extends ConsumerWidget {
     }
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
+    // The way out of a built-in browser takes room: a smaller icon.
+    final outside = signingIn && ref.watch(inAppBrowserProvider);
+    final icon = outside ? 72.0 : 88.0;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -72,11 +101,11 @@ class GetTheAppFirst extends ConsumerWidget {
               children: [
                 Center(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.asset('assets/icons/app.png', width: 88, height: 88, excludeFromSemantics: true),
+                    borderRadius: BorderRadius.circular(outside ? 16 : 20),
+                    child: Image.asset('assets/icons/app.png', width: icon, height: icon, excludeFromSemantics: true),
                   ),
                 ),
-                const SizedBox(height: Space.l),
+                SizedBox(height: outside ? Space.m : Space.l),
                 // Room for the name while it loads, so the buttons stay put.
                 Opacity(
                   opacity: name == null ? 0 : 1,
@@ -88,20 +117,31 @@ class GetTheAppFirst extends ConsumerWidget {
                 const SizedBox(height: Space.xl),
                 PrimaryButton(
                   label: l10n.getAppFrom(store.label),
-                  onPressed: () => openLink(store.page, mode: LaunchMode.externalApplication),
+                  onPressed: () => openStore(ref, store, 'get_app'),
                 ),
                 const SizedBox(height: Space.s),
                 BalancedText(
                   code != null ? l10n.getAppThenInvite : l10n.getAppThenChurch,
                   style: AppText.footnote.copyWith(color: c.secondaryLabel),
                 ),
-                const SizedBox(height: Space.xl),
-                Center(
-                  child: TextButton(
-                    onPressed: () => ref.read(webChosenProvider.notifier).mark(),
-                    child: Text(l10n.useWebVersion),
+                if (outside) ...[
+                  const SizedBox(height: Space.xl),
+                  OpenOutside(url: '${Env.current.webOrigin}$location'),
+                  const SizedBox(height: Space.s),
+                  SecondaryButton(
+                    label: l10n.signInWithEmailHere,
+                    expand: true,
+                    onPressed: () => _useWeb(context, ref, location, email: true),
                   ),
-                ),
+                ] else ...[
+                  const SizedBox(height: Space.xl),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => _useWeb(context, ref, location),
+                      child: Text(l10n.useWebVersion),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
