@@ -224,8 +224,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 }
 
-/// [hour] (0–23) as a reminder's time is said: 早上 8 點, 中午 12 點, 晚上 7 點.
+/// [hour] (0–23) as a time is said: 早上 8 點, 中午 12 點, 晚上 7 點, 凌晨 12 點.
 String hourLabel(L10n l10n, int hour) => switch (hour) {
+  0 => l10n.hourMidnight,
+  < 6 => l10n.hourDawn(hour),
   < 12 => l10n.hourMorning(hour),
   12 => l10n.hourNoon,
   < 18 => l10n.hourAfternoon(hour - 12),

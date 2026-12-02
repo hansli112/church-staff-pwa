@@ -266,6 +266,8 @@ void main() {
 
     await tapText(tester, '什麼時候送通知');
     expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: '立即 ticked');
+    expect(findShown('每天 凌晨 12 點'), findsOneWidget);
+    expect(findShown('每天 凌晨 5 點'), findsOneWidget);
     expect(findShown('每天 早上 6 點'), findsOneWidget);
     await tapText(tester, '每天 晚上 9 點');
     expect(b.webhooks['grace']!.digestHour, 21);
@@ -277,7 +279,8 @@ void main() {
 
     await tapText(tester, '什麼時候送通知');
     expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: '9 點 ticked');
-    expect(findShown('每天 晚上 10 點'), findsOneWidget);
+    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getCenter(find.byIcon(Symbols.check_rounded)).dy, inInclusiveRange(0, screen), reason: 'opens scrolled to the ticked row');
     await tapText(tester, '立即');
     expect(b.webhooks['grace']!.digestHour, isNull);
   });

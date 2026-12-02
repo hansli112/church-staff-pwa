@@ -367,6 +367,8 @@
   "notifReminderTimeFooter": "両方選べます。日数は{first}〜{last}日",
   "notifReminderHour": "時間",
   "hourMorning": "午前{hour}時",
+  "hourMidnight": "午前0時",
+  "hourDawn": "午前{hour}時",
   "hourNoon": "正午",
   "hourAfternoon": "午後{hour}時",
   "hourEvening": "午後{hour}時",

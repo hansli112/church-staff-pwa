@@ -1215,6 +1215,14 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get hourMidnight => '午前0時';
+
+  @override
+  String hourDawn(int hour) {
+    return '午前$hour時';
+  }
+
+  @override
   String get hourNoon => '正午';
 
   @override

@@ -370,7 +370,7 @@ WebhookSettings? webhookFromJson(Json? data) {
       ],
     ),
     digestHour: switch (data['digestHour']) {
-      final int h when ReminderHours.valid(h) => h,
+      final int h when DigestHours.valid(h) => h,
       _ => null,
     },
     lastDelivery: webhookDeliveryFromJson(data['lastDelivery']),

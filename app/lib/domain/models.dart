@@ -208,6 +208,16 @@ abstract final class ReminderHours {
   static bool valid(Object? hour) => hour is int && hour >= first && hour <= last;
 }
 
+/// The hours 什麼時候送通知 may go at: every hour of the church's day, since
+/// what takes a webhook is mostly a system, not someone asleep. Matches
+/// DIGEST_HOURS in functions/src/webhook.ts.
+abstract final class DigestHours {
+  static const first = 0;
+  static const last = 23;
+
+  static bool valid(Object? hour) => hour is int && hour >= first && hour <= last;
+}
+
 /// How many days before a duty a member may be reminded, and the number
 /// unless they pick another. Matches REMINDER_DAYS in
 /// functions/src/notifications.ts and firestore.rules.
@@ -1540,7 +1550,7 @@ class WebhookSettings {
 
   /// 什麼時候送通知: null is 立即, each calendar change as it happens and
   /// roster changes every few minutes; else the hour
-  /// ([ReminderHours.first] to [ReminderHours.last], the church's clock)
+  /// ([DigestHours.first] to [DigestHours.last], the church's clock)
   /// the day's changes go as one notice.
   final int? digestHour;
   final WebhookDelivery? lastDelivery;

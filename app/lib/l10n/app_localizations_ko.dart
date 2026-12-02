@@ -1216,6 +1216,14 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get hourMidnight => '자정 12시';
+
+  @override
+  String hourDawn(int hour) {
+    return '새벽 $hour시';
+  }
+
+  @override
   String get hourNoon => '낮 12시';
 
   @override
