@@ -98,10 +98,10 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 身分（`identities` 裡的一項） | 存法 | 能做什麼 |
 |---|---|---|
 | 管理員 | `{kind: 'admin'}`，`role: 'admin'` | 全部 |
-| 全教會 牧者 | `{kind: 'pastor'}`，`groups` 有 `pastors` | 每個聚會的負責人（之後新增的聚會也算），另外看得到所有群組的人數（其他聚會只看不填）；不能給身分、改設定、邀請、允許申請加入、合併和移除同工，不收管理員的推播；「每個聚會的服事表異動」預設關（2026-12-01，以前是 `role: 'admin'`，見下面的轉換） |
+| 全教會 牧者 | `{kind: 'pastor'}`，`groups` 有 `pastors` | 每個聚會的負責人（之後新增的聚會也算，所以也改每個聚會的服事項目），另外看得到所有群組的人數（其他聚會只看不填）；不能給身分、改其他設定、邀請、允許申請加入、合併和移除同工，不收管理員的推播；「每個聚會的服事表異動」預設關（2026-12-01，以前是 `role: 'admin'`，見下面的轉換） |
 | 某幾個聚會的 牧者（「主日崇拜、青年崇拜 牧者」） | `{kind: 'pastor', services: [...]}`，那幾個進 `leadTypes` | 等於那幾個聚會的負責人 |
 | 行政 | `{kind: 'office'}`，`groups` 是 `roster-editors` 和 `calendar-editors` | 排所有服事表（含活動的）、改所有活動、改每個服事項目的名單（2026-11-19 起）；改管理員以外的同工的名字、聚會和小組（`renameMember`、`setGroupMember`，2026-11-23 起）；不能給身分、合併、移除同工，不能改設定 |
-| 聚會負責人 | `{kind: 'lead', service}`，進 `leadTypes` | 排那個聚會的服事表、加入和移出它的同工、改它每個服事項目的名單 |
+| 聚會負責人 | `{kind: 'lead', service}`，進 `leadTypes` | 排那個聚會的服事表、加入和移出它的同工、改它每個服事項目的名單；新增、改名、排序、刪除它的服事項目，設多人服事（經 `editService`，2026-12-02） |
 | 事工負責人 | `{kind: 'lead', ministry}`，進 `leadMinistries` | 新增、修改事工的活動，排它們的服事表（2026-11-26 起事工不連服事項目） |
 | 服事項目的負責人（「主日崇拜攝影 負責人」） | `{kind: 'dutyLead', service, duty}`，進 `leadDuties`（`<聚會 ID>/<服事項目>`；聚會 ID 沒有 `/`）。舊版 App 不認得這一種，不會當成聚會負責人 | 排那個聚會的這一項（經 `editLedDuties`）、改它的名單；活動的服事表不排（2026-11-26） |
 | 小組長 | `{kind: 'lead', smallGroup}`，進 `leadSmallGroups` | 管那個小組的活動、回報人數、設小組什麼時候聚會、加入和移出它的同工（#85） |
@@ -145,7 +145,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 讀找人代／交換（`swapRequests`，#92） | 問的人、被問的人（請人代的 `asked`、交換的 `to`）；寫入都是後端 |
 | 讀家人（`households`） | `people` 或 `invited` 裡的人（App 用 `array-contains` 自己的 uid 查），和管理員（同工頁用 `array-contains` 那個人查）；寫入都是後端 |
 | 讀小組 | 同工；寫只有 Cloud Functions（`editSmallGroup`） |
-| 寫設定 | admin；`services` 的 `ids` 只增不減，不能刪；`calendar`、`linkContent`、`webhook`、`smallGroups`、`shared` 只有 Cloud Functions 能寫。服事項目改名要連同工的牧區與同工排序一起改，經 `editService`（比對改名前的那一個聚會，其他聚會照現在的保留；超過 500 筆寫入整筆拒絕） |
+| 寫設定 | admin；`services` 的 `ids` 只增不減，不能刪；`calendar`、`linkContent`、`webhook`、`smallGroups`、`shared` 只有 Cloud Functions 能寫。服事項目改名要連同工的牧區與同工排序一起改，經 `editService`（比對改名前的那一個聚會，其他聚會照現在的保留；超過 500 筆寫入整筆拒絕）。`editService` 也給聚會負責人和牧者（全教會的牧者每個聚會）改自己聚會的 `duties` 和 `manyDuties`：新增、改名、排序、刪除服事項目、多人服事；後端比對前後哪些欄位變了，除了這兩個以外有變（名稱、聚會時間、常用特別活動、刪除聚會），或不是他負責的聚會，一律拒絕；改名連帶改的同工牧區、同工排序、那一項的負責人也只動那個聚會的（`testdata/church_rules.json` 的 `serviceDutyEditing`，2026-12-02）。規則逐筆擋不住，所以負責人不能直接寫 `settings/services`。指派服事項目的負責人照舊只有管理員 |
 | 讀寫 `users/{uid}` | 本人（限上列欄位，`fcm` 最多 50 支裝置）；刪除由 Cloud Functions 處理 |
 | 讀 `users/{uid}/notifications` | 只有本人；寫入只有後端 |
 
@@ -173,7 +173,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 
 ## 交給 Cloud Functions 的（M2）
 
-規則做不到的檢查都放在後端：建立教會（email 已驗證）、邀請加入、帳號刪除、平台後台（改名、設為／取消管理員、停用）、服事項目改名（`editService`，連同那一項的負責人）、服事項目的負責人排服事表（`editLedDuties`）、負責人加入和移出群組的同工（`setGroupMember`）、改服事項目的名單（`setDuty`）。
+規則做不到的檢查都放在後端：建立教會（email 已驗證）、邀請加入、帳號刪除、平台後台（改名、設為／取消管理員、停用）、改單一聚會（`editService`：管理員全部，聚會負責人和牧者只有自己聚會的服事項目；服事項目改名連同那一項的負責人）、服事項目的負責人排服事表（`editLedDuties`）、負責人加入和移出群組的同工（`setGroupMember`）、改服事項目的名單（`setDuty`）。
 
 行事曆連接完成時（`calendarCallback`），在向 Google 換 token 前後都重新確認這位仍是這間啟用中教會的管理員；中途被降級、移除或教會停用，就撤銷剛拿到的授權、不寫入。連接中的 `calendarStates/{state}` 帶後端專用的 `exchanging`，避免同一個 state 被用兩次。
 

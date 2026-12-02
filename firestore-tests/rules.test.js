@@ -969,6 +969,28 @@ describe('設定 (settings)', () => {
     await assertFails(deleteDoc(ref));
   });
 
+  it('聚會負責人改自己聚會的服事項目要經 editService，不能直接寫 settings/services（2026-12-02）', async () => {
+    // 規則逐筆擋不住「只改自己那個聚會的 duties」，所以直接寫一律只有管理員；後端驗權（serviceDutyEditing）。
+    const all = services(['sunday', 'youth']);
+    for (const uid of [EDITOR_A, OFFICE_A, MEMBER_A]) {
+      await assertFails(setDoc(doc(as(uid), `churches/${A}/settings/services`), all));
+      await assertFails(updateDoc(doc(as(uid), `churches/${A}/settings/services`), { services: all.services }));
+    }
+    // 也不能自己給自己服事項目的負責人（身分只有管理員給）。
+    await assertFails(
+      updateDoc(doc(as(EDITOR_A), `churches/${A}/members/${EDITOR_A}`), {
+        identities: [{ kind: 'lead', service: 'sunday' }, { kind: 'dutyLead', service: 'sunday', duty: '司琴' }],
+        leadDuties: ['sunday/司琴'],
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(as(EDITOR_A), `churches/${A}/members/${MEMBER_A}`), {
+        identities: [{ kind: 'dutyLead', service: 'sunday', duty: '司琴' }],
+        leadDuties: ['sunday/司琴'],
+      }),
+    );
+  });
+
   it('聚會可以刪到一個都不剩，ids 留著', async () => {
     const ref = doc(as(ADMIN_A), `churches/${A}/settings/services`);
     await assertSucceeds(setDoc(ref, { services: [], ids: ['sunday', 'youth', 'prayer'] }));

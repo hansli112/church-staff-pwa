@@ -72,6 +72,9 @@ export const isEventGroup = (value: unknown): value is string => value === '' ||
 
 export type Powers = ReturnType<typeof powersOf>;
 
+/** What of a service its 負責人 and 牧者 change: its duties (serviceDutyEditing). */
+const SERVICE_DUTY_KEYS = new Set(['duties', 'manyDuties']);
+
 export function powersOf(m: MemberFields) {
   const admin = m.role === 'admin';
   const groups = strings(m.groups);
@@ -141,6 +144,15 @@ export function powersOf(m: MemberFields) {
      */
     writesUnavailable: (target: 'self' | 'member' | 'pending') =>
       target === 'self' || inGroup('roster-editors') || (target === 'pending' && (leadsAnyService || ministries.length > 0 || duties.length > 0)),
+
+    /**
+     * Whether they may save a change to service [service] that changes
+     * [changes], its keys in settings/services that differ
+     * (serviceDutyEditing): admins anything; its 負責人 and 牧者 only its
+     * duties and which take several people (2026-12-02).
+     */
+    editsService: (service: string, changes: Iterable<string>) =>
+      admin || (leadsService(service) && [...changes].every((k) => SERVICE_DUTY_KEYS.has(k))),
 
     /** Whether they edit the rosters of service [type]: admins, 行政, and its 負責人 and 牧者. */
     editsRosters: (type: string) => inGroup('roster-editors') || leadsService(type),

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'day.dart';
 import 'limits.dart';
 import 'models.dart';
@@ -22,6 +24,23 @@ extension ServiceChanges on Service {
               if (d != name) d,
           ],
   );
+
+  /// The keys of a service in settings/services that [after] holds
+  /// differently: what editService checks the caller may change
+  /// (testdata/church_rules.json serviceDutyEditing; functions/src/serviceSettings.ts
+  /// changedKeys).
+  Set<String> changesTo(Service after) => {
+    if (name != after.name) 'name',
+    if (weekdays.first != after.weekdays.first) 'weekday',
+    if (weekdays.length > 1 || after.weekdays.length > 1)
+      if (!listEquals(weekdays, after.weekdays)) 'weekdays',
+    if (every != after.every) 'every',
+    if (startsOn != after.startsOn) 'startsOn',
+    if (!listEquals(monthWeeks, after.monthWeeks)) 'monthWeeks',
+    if (!listEquals(duties, after.duties)) 'duties',
+    if (!listEquals(events, after.events)) 'events',
+    if (!listEquals(manyDuties, after.manyDuties)) 'manyDuties',
+  };
 
   /// With duty [from] named [to] in its place, its 多人服事 with it
   /// (validDutyRename).

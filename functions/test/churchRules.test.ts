@@ -141,6 +141,12 @@ describe('dutyListEditing', () => {
   }
 });
 
+describe('serviceDutyEditing', () => {
+  for (const r of rows('serviceDutyEditing')) {
+    test(r.why, () => assert.equal(powersOf(r.caller).editsService(r.service, r.changes), r.may));
+  }
+});
+
 describe('eventWriting', () => {
   for (const r of rows('eventWriting')) test(r.why, () => assert.equal(powersOf(r.member).mayWriteEvent(r.before, r.after), r.may));
 });

@@ -271,3 +271,78 @@ test('可以排好幾位 is kept on the service, and goes with a duty renamed', 
   await editService(deps, caller('admin'), { churchId: 'C1', before: many, after: renamed, dutyRename: { from: '司會', to: '主持' } });
   assert.deepEqual((await db.doc('churches/C1/settings/services').get()).get('services'), [renamed, youth]);
 });
+
+test("a service's 負責人 and 牧者 change its duties and 多人服事, and nothing else of any service (2026-12-02)", async () => {
+  await church();
+  await db.doc('churches/C1/members/staff').update({ identities: [{ kind: 'lead', service: 'sunday' }], leadTypes: ['sunday'] });
+  // Add, reorder, delete, 多人服事: all as one save of its duties.
+  const added = { ...sunday, duties: ['司琴', '司會', '攝影'], manyDuties: ['攝影'] };
+  await editService(deps, caller('staff'), { churchId: 'C1', before: sunday, after: added });
+  assert.deepEqual((await db.doc('churches/C1/settings/services').get()).get('services'), [added, youth]);
+  for (const after of [
+    { ...added, name: '改名' },
+    { ...added, weekday: 6 },
+    { ...added, weekday: 6, weekdays: [6, 7] },
+    { ...added, weekday: 3, every: 2, startsOn: '2026-11-25' },
+    { ...added, monthWeeks: [1] },
+    { ...added, events: [] },
+    { ...added, enabled: false },
+    { ...added, duties: ['司琴', '攝影'], name: '連名字一起改' },
+  ]) {
+    await rejectsWith(editService(deps, caller('staff'), { churchId: 'C1', before: added, after }), 'permissionDenied');
+  }
+  // Not another service's.
+  await rejectsWith(editService(deps, caller('staff'), {
+    churchId: 'C1', before: youth, after: { ...youth, duties: ['敬拜', '司琴'] },
+  }), 'permissionDenied');
+  assert.deepEqual((await db.doc('churches/C1/settings/services').get()).get('services'), [added, youth]);
+  // A whole church's 牧者 any service's duties, not its name.
+  await db.doc('churches/C1/members/staff').update({ identities: [{ kind: 'pastor' }], groups: ['pastors'], leadTypes: [] });
+  const youthMore = { ...youth, duties: ['敬拜', '司琴'] };
+  await editService(deps, caller('staff'), { churchId: 'C1', before: youth, after: youthMore });
+  await rejectsWith(editService(deps, caller('staff'), {
+    churchId: 'C1', before: youthMore, after: { ...youthMore, name: '改名' },
+  }), 'permissionDenied');
+  assert.deepEqual((await db.doc('churches/C1/settings/services').get()).get('services'), [added, youthMore]);
+});
+
+test("行政, a duty's 負責人 and a 同工 change no service's duties", async () => {
+  await church();
+  const input = { churchId: 'C1', before: sunday, after: { ...sunday, duties: ['司會', '司琴', '攝影'] } };
+  for (const fields of [
+    { groups: ['roster-editors', 'calendar-editors'], identities: [{ kind: 'office' }] },
+    { identities: [{ kind: 'dutyLead', service: 'sunday', duty: '司琴' }], leadDuties: ['sunday/司琴'] },
+    { identities: [{ kind: 'lead', ministry: 'worship' }], leadMinistries: ['worship'] },
+    { identities: [{ kind: 'lead', service: 'youth' }], leadTypes: ['youth'] },
+    { identities: [] },
+  ]) {
+    await db.doc('churches/C1/members/staff').update({ groups: [], leadTypes: [], leadDuties: [], leadMinistries: [], ...fields });
+    await rejectsWith(editService(deps, caller('staff'), input), 'permissionDenied');
+  }
+  assert.deepEqual((await db.doc('churches/C1/settings/services').get()).get('services'), [sunday, youth]);
+});
+
+test("a 負責人's duty rename moves only that service's 同工, 同工排序 and the duty's 負責人", async () => {
+  await church();
+  await db.doc('churches/C1/members/staff').update({ identities: [{ kind: 'lead', service: 'sunday' }], leadTypes: ['sunday'] });
+  const zones = [
+    { serviceType: 'sunday', duties: ['司會'], smallGroups: [] },
+    { serviceType: 'youth', duties: ['司會'], smallGroups: [] },
+  ];
+  await db.doc('churches/C1/members/admin').update({
+    zones, zoneTypes: ['sunday', 'youth'],
+    identities: [{ kind: 'admin' }, { kind: 'dutyLead', service: 'sunday', duty: '司會' }, { kind: 'dutyLead', service: 'youth', duty: '司會' }],
+    leadDuties: ['sunday/司會', 'youth/司會'],
+  });
+  await db.doc('churches/C1/staff_orders/sunday').set({ roles: { 司會: ['admin'] } });
+  await db.doc('churches/C1/staff_orders/youth').set({ roles: { 司會: ['admin'] } });
+  await editService(deps, caller('staff'), {
+    churchId: 'C1', before: sunday, after: { ...sunday, duties: ['主持', '司琴'] }, dutyRename: { from: '司會', to: '主持' },
+  });
+  const admin = await db.doc('churches/C1/members/admin').get();
+  assert.deepEqual(admin.get('zones'), [{ ...zones[0], duties: ['主持'] }, zones[1]]);
+  assert.deepEqual(admin.get('leadDuties'), ['sunday/主持', 'youth/司會']);
+  assert.equal(admin.get('role'), 'admin');
+  assert.deepEqual((await db.doc('churches/C1/staff_orders/sunday').get()).get('roles'), { 主持: ['admin'] });
+  assert.deepEqual((await db.doc('churches/C1/staff_orders/youth').get()).get('roles'), { 司會: ['admin'] });
+});

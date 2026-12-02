@@ -351,8 +351,9 @@ Widget serviceBasicsSection(BuildContext context, WidgetRef ref, Service service
 }
 
 /// A service's 服事項目 (#94), one level, in the order its rosters have
-/// them: each with who is on its list, opening its page. An admin drags
-/// them in order, swipes one away and adds one.
+/// them: each with who is on its list, opening its page. An admin, or
+/// the service's 負責人 or 牧者 ([admin]), drags them in order, swipes one
+/// away and adds one (serviceDutyEditing).
 Widget serviceDutiesSliver(BuildContext context, WidgetRef ref, Service service, {required bool admin}) {
   final l10n = L10n.of(context);
   final members = ref.watch(staffProvider).value?.all ?? const <Member>[];
@@ -493,7 +494,9 @@ class _DutyScreenState extends ConsumerState<DutyScreen> {
     if (me == null || service == null || members == null || !service.duties.contains(duty)) {
       return unreadPage(context, ref, [meProvider, servicesProvider, staffProvider]);
     }
-    final admin = me.editsServiceSettings;
+    // Its name, 多人服事 and deleting it: admins, and the service's 負責人
+    // and 牧者 (serviceDutyEditing).
+    final admin = me.editsServiceDuties(service.id);
     // What 多人服事 shows until it is set.
     if (admin) ref.watch(recentRostersProvider);
     final edits = me.editsDutyList(service.id, duty);

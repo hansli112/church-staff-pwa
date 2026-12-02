@@ -208,17 +208,16 @@ void main() {
     expect(savedDay(b, 4), arranged);
   });
 
-  testWidgets("a service's 負責人 reads its settings, and changes none of them (#94)", (tester) async {
+  testWidgets("a service's 負責人 reads its settings, and changes none of them but its duties (#94, #181)", (
+    tester,
+  ) async {
     await pumpApp(tester, seededChurch(as: editor));
     await go(tester, '/me/groups/service/sunday');
     expect(find.text('聚會名稱'), findsOneWidget);
     expect(find.text('啟用'), findsNothing);
     await tapText(tester, '聚會名稱');
     expect(find.byType(TextField), findsNothing);
-    await go(tester, '/me/groups/service/sunday/duties');
-    expect(find.text('司琴'), findsOneWidget);
-    expect(find.text('新增服事項目'), findsNothing);
-    expect(find.textContaining('左滑刪除'), findsNothing);
+    // Its duties they do change (#181, groups_test).
     await go(tester, '/me/groups/service/sunday/events');
     expect(find.text('聖餐'), findsOneWidget);
     expect(find.text('新增特別活動'), findsNothing);

@@ -189,7 +189,6 @@ void main() {
     await go(tester, '/me/groups/service/sunday');
     await tapText(tester, '服事項目');
     await tapText(tester, '招待');
-    expect(find.text('服事項目名稱'), findsNothing);
     await tapText(tester, 'John Chen');
     expect(b.members['grace']!['john']!.serves('sunday', '招待'), isTrue);
     await tapText(tester, '陳志豪');
@@ -504,6 +503,39 @@ void main() {
     await tapText(tester, '陳志豪');
     expect(b.members['grace']!['hao']!.identities, const [DutyLead('sunday', '司琴')]);
     expect(findShown('李美玉、陳志豪都可以排主日崇拜的司琴，也可以改這一項的名單'), findsOneWidget);
+  });
+
+  testWidgets("a service's 負責人 adds, orders, renames and deletes its duties, and sets 多人服事 (2026-12-02)", (
+    tester,
+  ) async {
+    final b = seededChurch(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday/duties');
+    expect(findShown('按住拖曳排序，左滑刪除'), findsWidgets);
+    await tapText(tester, '新增服事項目');
+    await tester.enterText(find.byType(TextField), '音控');
+    await tapText(tester, '儲存');
+    expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '司琴', '招待', '音控']);
+    await dragRow(tester, '司會', 1);
+    expect(b.services['grace']!.byId('sunday')!.duties, ['司琴', '司會', '招待', '音控']);
+
+    await tapText(tester, '招待');
+    expect(find.text('服事項目名稱'), findsOneWidget);
+    expect(find.text('多人服事'), findsOneWidget);
+    expect(find.text('刪除'), findsOneWidget);
+    expect(find.text('指派負責人'), findsNothing, reason: 'a 身分 is the admin\'s to give');
+  });
+
+  testWidgets("行政 and a duty's 負責人 read a service's duties, changing none", (tester) async {
+    await pumpApp(tester, seededChurch(as: office, extra: [office]));
+    await go(tester, '/me/groups/service/sunday/duties');
+    expect(find.text('司琴'), findsOneWidget);
+    expect(find.text('新增服事項目'), findsNothing);
+    expect(find.textContaining('左滑刪除'), findsNothing);
+    await tapText(tester, '招待');
+    expect(find.text('服事項目名稱'), findsNothing);
+    expect(find.text('多人服事'), findsNothing);
+    expect(find.text('刪除'), findsNothing);
   });
 
   testWidgets("a service's 負責人 assigns no duty's 負責人", (tester) async {

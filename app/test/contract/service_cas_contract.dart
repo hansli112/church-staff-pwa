@@ -68,6 +68,45 @@ void serviceCasContractTests(Future<ContractWorld> Function() open) {
     expect((await g.church.services().first).byId('sunday'), sunday);
   });
 
+  test("a service's 負責人 changes its duties and 多人服事, nothing else and no other service's", () async {
+    final g = await Grace.open(await open());
+    await g.w.signIn(Grace.editorEmail);
+    final more = sunday.copyWith(duties: ['司琴', '司會', '招待', '攝影'], manyDuties: ['招待']);
+    await g.church.compareAndSetService(before: sunday, after: more);
+    expect((await g.church.services().first).byId('sunday'), more);
+    for (final next in [more.copyWith(name: '主日聚會'), more.copyWith(events: const [])]) {
+      await expectLater(
+        g.church.compareAndSetService(before: more, after: next),
+        fails(CloudErrorCode.permissionDenied),
+      );
+    }
+    await expectLater(
+      g.church.compareAndSetService(
+        before: youth,
+        after: youth.copyWith(duties: ['司會', '攝影']),
+      ),
+      fails(CloudErrorCode.permissionDenied),
+    );
+    final renamed = more.copyWith(duties: ['司琴', '主持', '招待', '攝影']);
+    await g.church.compareAndSetService(before: more, after: renamed, dutyRename: (from: '司會', to: '主持'));
+    expect((await g.church.member(g.editor).first)!.zones.single.duties, ['主持']);
+    final settings = await g.church.services().first;
+    expect(settings.byId('sunday'), renamed);
+    expect(settings.byId('youth'), youth);
+  });
+
+  test("a 同工 changes no service's duties", () async {
+    final g = await Grace.open(await open());
+    await g.w.signIn(Grace.meiEmail);
+    await expectLater(
+      g.church.compareAndSetService(
+        before: sunday,
+        after: sunday.copyWith(duties: ['司會', '司琴', '招待', '攝影']),
+      ),
+      fails(CloudErrorCode.permissionDenied),
+    );
+  });
+
   test('a list of services saved already, sent again as its answer was lost, is saved', () async {
     final g = await Grace.open(await open());
     await g.church.compareAndSetServiceList(before: const [sunday, youth], after: const [youth, sunday]);

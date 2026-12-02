@@ -295,6 +295,18 @@ void main() {
     }
   });
 
+  group('serviceDutyEditing', () {
+    for (final r in _rows('serviceDutyEditing')) {
+      test(r['why'] as String, () {
+        final caller = _member('caller', r['caller'] as Map<String, dynamic>);
+        expect(
+          caller.editsService(r['service'] as String, {...(r['changes'] as List).cast<String>()}),
+          r['may'],
+        );
+      });
+    }
+  });
+
   group('eventWriting', () {
     for (final r in _rows('eventWriting')) {
       test(r['why'] as String, () {
