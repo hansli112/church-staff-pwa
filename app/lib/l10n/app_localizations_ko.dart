@@ -3637,6 +3637,21 @@ class L10nKo extends L10n {
   }
 
   @override
+  String swapAway(String name, String day) {
+    return '$name은(는) $day에 안 돼요';
+  }
+
+  @override
+  String swapAwayBecause(String name, String day, String note) {
+    return '$name은(는) $day에 안 돼요: $note';
+  }
+
+  @override
+  String swapNotDone(String why) {
+    return '$why 그래서 바꾸지 않았어요';
+  }
+
+  @override
   String dutyUpdatedUnavailable(String duty, String names) {
     return '$duty을(를) 바꿨어요 · $names은(는) 이날 안 돼요';
   }

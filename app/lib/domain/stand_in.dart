@@ -13,10 +13,15 @@ import 'staff_order.dart';
 /// who cannot serve the day (這天不行, #91) last.
 enum Standing { free, sameService, cannotServe }
 
+/// The stretch of [uid]'s 不能服事的日子 in [unavailable] that falls on
+/// [roster]'s days; null when they can serve it.
+UnavailableSpan? unavailableSpanOn(Roster roster, String uid, Map<String, UnavailableDays> unavailable) =>
+    unavailable[uid]?.during(roster.day, roster.lastDay);
+
 /// Whether [uid], by their 不能服事的日子 in [unavailable], cannot serve
 /// [roster]'s days.
 bool cannotServeOn(Roster roster, String uid, Map<String, UnavailableDays> unavailable) =>
-    unavailable[uid]?.during(roster.day, roster.lastDay) != null;
+    unavailableSpanOn(roster, uid, unavailable) != null;
 
 /// 能接的人 for [duty] on [roster].
 class StandIns {

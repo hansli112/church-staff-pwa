@@ -3638,6 +3638,21 @@ class L10nJa extends L10n {
   }
 
   @override
+  String swapAway(String name, String day) {
+    return '$nameは$dayは不可';
+  }
+
+  @override
+  String swapAwayBecause(String name, String day, String note) {
+    return '$nameは$dayは不可：$note';
+  }
+
+  @override
+  String swapNotDone(String why) {
+    return '$whyため、交換しませんでした';
+  }
+
+  @override
   String dutyUpdatedUnavailable(String duty, String names) {
     return '$dutyを更新しました・$namesはこの日は不可';
   }

@@ -3875,6 +3875,21 @@ class L10nEn extends L10n {
   }
 
   @override
+  String swapAway(String name, String day) {
+    return '$name can\'t serve $day';
+  }
+
+  @override
+  String swapAwayBecause(String name, String day, String note) {
+    return '$name can\'t serve $day: $note';
+  }
+
+  @override
+  String swapNotDone(String why) {
+    return '$why, so nothing was swapped';
+  }
+
+  @override
   String dutyUpdatedUnavailable(String duty, String names) {
     return 'Updated $duty · $names can\'t serve this day';
   }

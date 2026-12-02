@@ -129,6 +129,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   // screen, again as the table scrolls under a still finger.
   _Lift? _lift;
   OverlayEntry? _liftView;
+
+  /// One let go where a trade cannot go (#169), on its way back, till it
+  /// is.
+  OverlayEntry? _returning;
   EdgeDraggingAutoScroller? _scroller;
   final _cellKeys = <String, GlobalKey>{};
   Set<String> _flash = const {};
@@ -180,6 +184,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     _liftView
       ?..remove()
       ..dispose();
+    _endReturn();
     _flashTimer?.cancel();
     _cells.dispose();
     _turningTo.dispose();
@@ -222,16 +227,37 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   Roster _current(Day? page, Roster day) =>
       (_laid[page]?.shown ?? const <Roster>[]).firstWhere((d) => d.id == day.id, orElse: () => day);
 
+  /// Where [person] on [role] on [day] is held from: the cell, or of
+  /// several, their line of it. Null when it is not on screen.
+  Rect? _liftedRect(BuildContext? cell, Roster day, String role, String person) {
+    if (cell == null || !cell.mounted) return null;
+    final whole = _globalRect(cell);
+    if ((day.duties.where((x) => x.role == role).firstOrNull?.people.length ?? 0) <= 1) return whole;
+    final at = _nameKeys['${_cellId(day, role)}/$person']?.currentContext;
+    if (at == null || !at.mounted) return whole;
+    final name = _globalRect(at);
+    return Rect.fromLTRB(whole.left, name.top - Space.xs, whole.right, name.bottom + Space.xs);
+  }
+
+  void _endReturn() {
+    _returning
+      ?..remove()
+      ..dispose();
+    _returning = null;
+  }
+
+  /// Everyone's 不能服事的日子 known, by uid: a trade that puts someone on
+  /// a day they cannot serve is not made by dragging (#169).
+  Map<String, UnavailableDays> get _daysOff =>
+      ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
+
   void _liftStart(Day? page, BuildContext cell, Roster day, String role, LongPressStartDetails d) {
     _liftEnd(drop: false);
+    _endReturn();
     // One person at a time: of several, the one held.
     final person = _nameAt(day, role, d.globalPosition);
     if (person == null) return;
-    var lifted = _globalRect(cell);
-    if (day.duties.firstWhere((x) => x.role == role).people.length > 1) {
-      final name = _globalRect(_nameKeyOf(day, role, person).currentContext!);
-      lifted = Rect.fromLTRB(lifted.left, name.top - Space.xs, lifted.right, name.bottom + Space.xs);
-    }
+    final lifted = _liftedRect(cell, day, role, person)!;
     final table = _globalRect(Scrollable.of(cell, axis: Axis.vertical).context);
     final laid = _laid[page] ??= _Laid();
     final lift = _Lift(
@@ -338,10 +364,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       }
     }
     if (to?.roster.id == lift.to?.id && to?.person == lift.toPerson) return;
-    if (to != null) Haptics.selection();
+    // Somewhere it would put someone on a day they cannot serve: not lit,
+    // and said over the one held (#169).
+    final away = to == null
+        ? const <SwapAway>[]
+        : personSwapAway(lift.role, SwapSide(_current(lift.page, lift.from), lift.person), to, _daysOff);
+    if (to != null && away.isEmpty) Haptics.selection();
     lift
       ..to = to?.roster
-      ..toPerson = to?.person;
+      ..toPerson = to?.person
+      ..away = away;
+    _liftView?.markNeedsBuild();
     _looks.changed();
   }
 
@@ -352,18 +385,30 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     if (lift == null) return;
     _scroller?.stopAutoScroll();
     _scroller = null;
-    _liftView
-      ?..remove()
-      ..dispose();
+    final view = _liftView;
     _liftView = null;
     _lift = null;
     _looks.changed();
     _fade(in_: false);
-    if (!drop || lift.to == null) return;
     // As they are now: either may have changed while it was held.
-    final (from, to) = (_current(lift.page, lift.from), _current(lift.page, lift.to!));
-    final side = personSwapOn(lift.role, from, lift.person, to, at: lift.toPerson);
-    if (side == null) return;
+    final from = _current(lift.page, lift.from);
+    final to = drop && lift.to != null ? _current(lift.page, lift.to!) : null;
+    final side = to == null ? null : personSwapOn(lift.role, from, lift.person, to, at: lift.toPerson);
+    final away = side == null
+        ? const <SwapAway>[]
+        : personSwapAway(lift.role, SwapSide(from, lift.person), side, _daysOff);
+    if (away.isNotEmpty) {
+      // Let go where they cannot go (#169): back where it was held from,
+      // and why nothing changed.
+      _returnHome(view, lift, from);
+      final l10n = L10n.of(context);
+      showToast(context, l10n.swapNotDone(swapAwayText(l10n, away, why: false)));
+      return;
+    }
+    view
+      ?..remove()
+      ..dispose();
+    if (side == null || to == null) return;
     if (!await swapPerson(context, ref, lift.role, SwapSide(from, lift.person), side, via: RosterVia.plan) ||
         !mounted) {
       return;
@@ -375,6 +420,29 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       _flash = const {};
       _looks.changed();
     });
+  }
+
+  /// [view], the one held, goes back over where it was held from on
+  /// [from], then goes; at once with Reduce Motion, or with it gone from
+  /// the screen meanwhile.
+  void _returnHome(OverlayEntry? view, _Lift lift, Roster from) {
+    if (view == null) return;
+    final home = _liftedRect(_cellKeys[_cellId(from, lift.role)]?.currentContext, from, lift.role, lift.person);
+    if (_still || home == null) {
+      view
+        ..remove()
+        ..dispose();
+      return;
+    }
+    _endReturn();
+    _returning = view;
+    lift
+      ..away = const []
+      ..home = home.topLeft + lift.grab
+      ..onHome = () {
+        if (_returning == view) _endReturn();
+      };
+    view.markNeedsBuild();
   }
 
   /// The menu, in the order arranging goes: 不能服事的日子 (#91), whose
@@ -854,11 +922,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       // stay.
       faded: () {
         final lift = _lift ?? _lastLift;
-        return lift != null && (lift.role != role || !canSwapPersonTo(role, lift.from, lift.person, day));
+        return lift != null &&
+            (lift.role != role || !canSwapPersonTo(role, lift.from, lift.person, day, unavailable: _daysOff));
       },
       lit: () {
         final lift = _lift;
-        return lift?.to?.id == day.id && lift?.role == role || _flash.contains(_cellId(day, role));
+        return lift?.to?.id == day.id && lift?.role == role && lift!.away.isEmpty ||
+            _flash.contains(_cellId(day, role));
       },
       onTap: (duty) => _pick(day, duty, swapDays),
       onLift: (cell, d) => _liftStart(page, cell, day, role, d),
@@ -2015,6 +2085,13 @@ class _Lift {
   Offset at;
   Roster? to;
   String? toPerson;
+
+  /// Who letting go here would put on a day they cannot serve (#169).
+  List<SwapAway> away = const [];
+
+  /// Let go where it cannot go: where it goes back to, and what then.
+  Offset? home;
+  VoidCallback? onHome;
 }
 
 /// A table as last laid out, for a cell held in it: the days it may go
@@ -2067,24 +2144,77 @@ class _LiftedCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final topLeft = overlay.globalToLocal(lift.at - lift.grab);
-    return Positioned(
-      left: topLeft.dx,
-      top: topLeft.dy,
-      child: IgnorePointer(
-        child: Material(
-          color: c.surfaceRaised,
-          elevation: 8,
-          borderRadius: BorderRadius.circular(Radii.s),
-          child: Container(
-            width: lift.size.width,
-            height: lift.size.height,
-            padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-            alignment: AlignmentDirectional.centerStart,
-            child: _People(PeopleLayout.inLine([ShownName(lift.person)])),
-          ),
-        ),
+    final card = Material(
+      color: c.surfaceRaised,
+      elevation: 8,
+      borderRadius: BorderRadius.circular(Radii.s),
+      child: Container(
+        width: lift.size.width,
+        height: lift.size.height,
+        padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+        alignment: AlignmentDirectional.centerStart,
+        child: _People(PeopleLayout.inLine([ShownName(lift.person)])),
       ),
+    );
+    Widget at(Offset finger) {
+      final topLeft = overlay.globalToLocal(finger - lift.grab);
+      final width = overlay.size.width;
+      final away = lift.away;
+      return Stack(
+        children: [
+          Positioned(left: topLeft.dx, top: topLeft.dy, child: card),
+          // Who cannot serve which day, over it: there, letting go
+          // changes nothing (#169).
+          if (away.isNotEmpty)
+            Positioned(
+              left: Space.m,
+              right: Space.m,
+              bottom: overlay.size.height - topLeft.dy + Space.s,
+              child: Align(
+                alignment: Alignment(
+                  width <= 2 * Space.m
+                      ? 0
+                      : ((topLeft.dx + lift.size.width / 2 - Space.m) / (width - 2 * Space.m) * 2 - 1).clamp(-1, 1),
+                  0,
+                ),
+                child: _AwaySaid(swapAwayText(L10n.of(context), away)),
+              ),
+            ),
+        ],
+      );
+    }
+
+    final home = lift.home;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: home == null
+            ? at(lift.at)
+            : TweenAnimationBuilder<Offset>(
+                tween: Tween(begin: lift.at, end: home),
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                onEnd: lift.onHome,
+                builder: (context, finger, _) => at(finger),
+              ),
+      ),
+    );
+  }
+}
+
+/// Over the one held, where letting go would put someone on a day they
+/// cannot serve: who, and which day.
+class _AwaySaid extends StatelessWidget {
+  const _AwaySaid(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+      decoration: BoxDecoration(color: c.label, borderRadius: BorderRadius.circular(Radii.s)),
+      child: Text(text, style: AppText.footnote.copyWith(color: c.background)),
     );
   }
 }

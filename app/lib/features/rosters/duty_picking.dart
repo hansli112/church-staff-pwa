@@ -6,8 +6,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/pick_list.dart';
@@ -136,10 +138,16 @@ Future<void> pickDayToSwap(
       if (canSwapDuty(duty.role, roster, d)) SwapSide(d, onIt(d)),
   ];
   final today = ref.read(todayProvider);
+  final unavailable = ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
   final target = await showAppSheet<SwapSide>(
     context,
     expand: targets.length > 6,
-    builder: (context) => SwapSheet(title: l10n.swapWith(duty.role), targets: targets, today: today),
+    builder: (context) => SwapSheet(
+      title: l10n.swapWith(duty.role),
+      targets: targets,
+      today: today,
+      away: (t) => dutySwapAway(duty.role, roster, t.roster, unavailable),
+    ),
   );
   if (target == null || !context.mounted) return;
   await swapDutyDays(context, ref, duty.role, roster, target.roster, via: via);
@@ -169,10 +177,16 @@ Future<void> _swapOne(
   if (person == null || !context.mounted) return;
   final targets = swapTargets(days, roster, duty.role, person);
   final today = ref.read(todayProvider);
+  final unavailable = ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
   final target = await showAppSheet<SwapSide>(
     context,
     expand: targets.length > 6,
-    builder: (context) => SwapSheet(title: l10n.swapWith(duty.role), targets: targets, today: today),
+    builder: (context) => SwapSheet(
+      title: l10n.swapWith(duty.role),
+      targets: targets,
+      today: today,
+      away: (t) => personSwapAway(duty.role, SwapSide(roster, person), t, unavailable),
+    ),
   );
   if (target == null || !context.mounted) return;
   await swapPerson(context, ref, duty.role, SwapSide(roster, person), target, via: via);
@@ -320,28 +334,53 @@ Future<void> _savePick(
   );
 }
 
+/// 「王牧師 10月4日不行」: who a trade would put on a day they cannot serve
+/// (#169), and that day; with the reason they gave, when [why] and there
+/// is one.
+String swapAwayText(L10n l10n, List<SwapAway> away, {bool why = true}) => [
+  for (final a in away)
+    if (why && a.note.isNotEmpty)
+      l10n.swapAwayBecause(a.name, DateFormat.MMMd().format(a.day.midnight), a.note)
+    else
+      l10n.swapAway(a.name, DateFormat.MMMd().format(a.day.midnight)),
+].join(l10n.dotSeparator);
+
 /// Which day to move or trade a duty to: [targets], each with who is on
-/// it there.
+/// it there. One that [away] says would put someone on a day they cannot
+/// serve (#169) is grey, says who and which day, and is not taken; those
+/// come after the rest, as 這天不行 does in 選人.
 class SwapSheet extends StatelessWidget {
   const SwapSheet({
     super.key,
     required this.title,
     required this.targets,
     required this.today,
+    this.away,
   });
 
   final String title;
   final List<SwapSide> targets;
   final Day today;
+  final List<SwapAway> Function(SwapSide)? away;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final c = AppColors.of(context);
     if (targets.isEmpty) {
       return SafeArea(
         child: SizedBox(height: 200, child: EmptyState(message: l10n.swapNone)),
       );
     }
+    final each = [for (final t in targets) (t, away?.call(t) ?? const <SwapAway>[])];
+    final open = [
+      for (final e in each)
+        if (e.$2.isEmpty) e,
+    ];
+    final shut = [
+      for (final e in each)
+        if (e.$2.isNotEmpty) e,
+    ];
     return SafeArea(
       child: ListView(
         shrinkWrap: true,
@@ -349,12 +388,23 @@ class SwapSheet extends StatelessWidget {
           ListSection(
             header: title,
             children: [
-              for (final t in targets)
-                ListRow(
-                  title: t.person ?? l10n.emptySlot,
-                  value: dayLabel(l10n, t.roster.day, today),
-                  onTap: () => Navigator.pop(context, t),
-                ),
+              for (final (t, away) in [...open, ...shut])
+                if (away.isEmpty)
+                  ListRow(
+                    title: t.person ?? l10n.emptySlot,
+                    value: dayLabel(l10n, t.roster.day, today),
+                    onTap: () => Navigator.pop(context, t),
+                  )
+                else
+                  ColoredBox(
+                    color: c.fill,
+                    child: ListRow(
+                      title: t.person ?? l10n.emptySlot,
+                      value: dayLabel(l10n, t.roster.day, today),
+                      subtitle: swapAwayText(l10n, away),
+                      dimmed: true,
+                    ),
+                  ),
             ],
           ),
         ],
