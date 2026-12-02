@@ -280,7 +280,11 @@ void main() {
     await tapText(tester, '什麼時候送通知');
     expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: '9 點 ticked');
     final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    expect(tester.getCenter(find.byIcon(Symbols.check_rounded)).dy, inInclusiveRange(0, screen), reason: 'opens scrolled to the ticked row');
+    expect(
+      tester.getCenter(find.byIcon(Symbols.check_rounded)).dy,
+      inInclusiveRange(0, screen),
+      reason: 'opens scrolled to the ticked row',
+    );
     await tapText(tester, '立即');
     expect(b.webhooks['grace']!.digestHour, isNull);
   });
