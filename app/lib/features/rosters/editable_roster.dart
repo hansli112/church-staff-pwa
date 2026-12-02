@@ -82,49 +82,68 @@ class EditableRoster extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
             child: Text(title, style: AppText.title2),
           ),
-        // The 每週主題, the first line under the date; tapped, its sheet.
-        if (shown.theme case final theme?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.l, 2, Space.l, 0),
-            child: Semantics(
-              button: onEditTheme != null,
-              hint: onEditTheme == null ? null : l10n.eventTheme,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: ready ? onEditTheme : null,
-                child: DayTheme(theme, style: AppText.body),
-              ),
-            ),
-          ),
-        if (shown.tags.isNotEmpty || onEditEvents != null || (shown.theme == null && onEditTheme != null))
+        // Under the date, one line: the 每週主題 (tapped, its sheet), cut
+        // short with 「…」 where it is long, and the tags whole after it.
+        // With no theme, 「＋ 主題」 and the tags.
+        if (shown.theme != null ||
+            shown.tags.isNotEmpty ||
+            onEditEvents != null ||
+            (shown.theme == null && onEditTheme != null))
           Padding(
             // Space.s less at the sides, given back inside: the tags line
             // up with the title, the ink reaches a little past them.
             padding: const EdgeInsets.fromLTRB(Space.l - Space.s, Space.xs, Space.l - Space.s, 0),
-            child: Wrap(
-              children: [
-                // With none yet, 「＋ 主題」 first, its own sheet.
-                if (shown.theme == null && onEditTheme != null)
-                  _UnderDate(onTap: ready ? onEditTheme : null, child: _AddTag(l10n.eventTheme)),
-                // The tags open what they say; with none, 「＋ 特別活動」 does.
-                if (shown.tags.isNotEmpty || onEditEvents != null)
-                  Semantics(
-                    button: onEditEvents != null,
-                    hint: onEditEvents == null || shown.tags.isEmpty ? null : l10n.events,
-                    child: _UnderDate(
-                      onTap: ready ? onEditEvents : null,
-                      child: shown.tags.isEmpty
-                          ? _AddTag(l10n.events)
-                          : Wrap(
-                              spacing: Space.xs,
-                              runSpacing: Space.xs,
-                              children: [
-                                for (final e in shown.tags) Tag.event(context, e.name, e.color),
-                              ],
-                            ),
-                    ),
-                  ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tags = shown.tags.isNotEmpty || onEditEvents != null
+                    ? Semantics(
+                        button: onEditEvents != null,
+                        hint: onEditEvents == null || shown.tags.isEmpty ? null : l10n.events,
+                        child: _UnderDate(
+                          onTap: ready ? onEditEvents : null,
+                          child: shown.tags.isEmpty
+                              ? _AddTag(l10n.events)
+                              : Wrap(
+                                  spacing: Space.xs,
+                                  runSpacing: Space.xs,
+                                  children: [
+                                    for (final e in shown.tags) Tag.event(context, e.name, e.color),
+                                  ],
+                                ),
+                        ),
+                      )
+                    : null;
+                if (shown.theme case final theme?) {
+                  return Row(
+                    children: [
+                      Flexible(
+                        child: Semantics(
+                          button: onEditTheme != null,
+                          hint: onEditTheme == null ? null : l10n.eventTheme,
+                          child: _UnderDate(
+                            onTap: ready ? onEditTheme : null,
+                            child: DayTheme(theme, style: AppText.body),
+                          ),
+                        ),
+                      ),
+                      // The tags keep at least a third of the line for the theme.
+                      if (tags != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: constraints.maxWidth * 2 / 3),
+                          child: tags,
+                        ),
+                    ],
+                  );
+                }
+                return Wrap(
+                  children: [
+                    // With none yet, 「＋ 主題」 first, its own sheet.
+                    if (onEditTheme != null)
+                      _UnderDate(onTap: ready ? onEditTheme : null, child: _AddTag(l10n.eventTheme)),
+                    ?tags,
+                  ],
+                );
+              },
             ),
           ),
         ListSection(
