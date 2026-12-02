@@ -821,7 +821,7 @@ void main() {
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
     double at(String text) => tester.getTopLeft(find.text(text)).dy;
-    final ys = [at('不能服事的日子'), at('從照片匯入'), at('分享成圖片')];
+    final ys = [at('不能服事的日子'), at('照片匯入'), at('分享圖片')];
     expect(ys, orderedEquals([...ys]..sort()));
     expect(find.text('請同工填不能服事日'), findsNothing, reason: 'in the sheet now');
   });
@@ -1006,26 +1006,30 @@ void main() {
       expect(find.descendant(of: none, matching: findShown('10/11（日） 不行')), findsOneWidget);
     });
 
-    testWidgets('on her own page, a day someone kept for her says who; she changes it as her own', (tester) async {
-      final b = seededChurch(as: staffMei);
-      b.unavailable['grace'] = {
-        'mei': UnavailableDays([
-          UnavailableSpan(_oct(18), _oct(18), note: '出國', by: 'pastor', byName: '王牧師'),
-        ], DateTime(2026, 9, 30)),
-      };
-      await pumpApp(tester, b);
-      await go(tester, '/me');
-      await tester.tap(find.text('不能服事的日子'));
-      await settle(tester);
-      expect(find.text('出國 · 王牧師填的'), findsOneWidget);
-      await tester.tap(find.text('出國 · 王牧師填的'));
-      await settle(tester);
-      await tester.enterText(find.byType(TextField), '回南部');
-      await tester.tap(find.text('儲存'));
-      await settle(tester);
-      expect(meisDays(b)!.spans.single.by, isNull, reason: 'changed by her: hers');
-      expect(find.text('回南部'), findsOneWidget);
-    });
+    testWidgets(
+      'on her own page, a day someone kept for her reads as any: the reason, not who; she changes it as her own',
+      (tester) async {
+        final b = seededChurch(as: staffMei);
+        b.unavailable['grace'] = {
+          'mei': UnavailableDays([
+            UnavailableSpan(_oct(18), _oct(18), note: '出國', by: 'pastor', byName: '王牧師'),
+          ], DateTime(2026, 9, 30)),
+        };
+        await pumpApp(tester, b);
+        await go(tester, '/me');
+        await tester.tap(find.text('不能服事的日子'));
+        await settle(tester);
+        expect(find.text('出國'), findsOneWidget);
+        expect(find.textContaining('王牧師填的'), findsNothing, reason: 'who kept it is not said');
+        await tester.tap(find.text('出國'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField), '回南部');
+        await tester.tap(find.text('儲存'));
+        await settle(tester);
+        expect(meisDays(b)!.spans.single.by, isNull, reason: 'changed by her: hers');
+        expect(find.text('回南部'), findsOneWidget);
+      },
+    );
 
     testWidgets('kept by someone else meanwhile: not written over; theirs show, to change again', (tester) async {
       final b = seededChurch(as: staffMei);

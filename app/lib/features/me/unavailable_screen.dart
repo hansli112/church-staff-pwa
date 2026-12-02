@@ -363,16 +363,10 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
                       for (final span in days.spans)
                         ListRow(
                           title: _spanLabel(span, today),
-                          // Not written yet: said on the row, not only under the list. One someone else
-                          // marked for me says who.
-                          subtitle: switch ([
-                            if (span.note.isNotEmpty) span.note,
-                            if (span.by != null && span.byName.isNotEmpty) l10n.unavailableBy(span.byName),
-                          ]) {
-                            [] => l10n.unavailableAddNote,
-                            final said => said.join(l10n.dotSeparator),
-                          },
-                          subtitleAction: span.note.isEmpty && (span.by == null || span.byName.isEmpty),
+                          // Not written yet: said on the row, not only under the list. Who
+                          // marked it is not: one someone else marked for me reads as any.
+                          subtitle: span.note.isEmpty ? l10n.unavailableAddNote : span.note,
+                          subtitleAction: span.note.isEmpty,
                           chevron: false,
                           trailing: RowButton(
                             label: l10n.delete,
@@ -491,6 +485,11 @@ String _spanLabel(UnavailableSpan span, Day today) {
   final f = thisYear ? DateFormat.MMMd : DateFormat.yMMMd;
   return '${day(span.from, f)} – ${day(span.to, f)}';
 }
+
+/// The days in [days] from [today] on, one stretch after another, for a row
+/// to say what is kept: 「12月13日、12月24日 – 12月26日」 (empty: none).
+String unavailableDaysSummary(L10n l10n, UnavailableDays days, Day today) =>
+    days.since(today).spans.map((s) => _spanLabel(s, today)).join(l10n.listSeparator);
 
 /// [name]'s 不能服事的日子 ([uid]), kept for them from 安排服事's ⋯ by an
 /// admin or 行政 (anyone's), or by whoever arranges (one without an

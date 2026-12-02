@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1171,11 +1172,7 @@ class L10nZh extends L10n {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '天',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
     return '$_temp0';
   }
 
@@ -1356,7 +1353,7 @@ class L10nZh extends L10n {
   String get photoImport => '照片匯入';
 
   @override
-  String get photoImportAction => '從照片匯入';
+  String get photoImportAction => '照片匯入';
 
   @override
   String get photoIntro => '拍下或上傳服事表，AI 自動辨識';
@@ -3194,7 +3191,7 @@ class L10nZh extends L10n {
   String get planWholeTable => '看整張服事表';
 
   @override
-  String get serveCountsTitle => '每人排了幾次';
+  String get serveCountsTitle => '排了幾次';
 
   @override
   String serveCountsMonths(String from, String to) {
@@ -3216,13 +3213,10 @@ class L10nZh extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties 項，有 $days 天排兩項以上',
-        'other': '$duties 項，有 $days 天排兩項',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties 項，有 $days 天排兩項以上',
+      'other': '$duties 項，有 $days 天排兩項',
+    });
     return '$_temp0';
   }
 
@@ -3486,7 +3480,7 @@ class L10nZh extends L10n {
 
   @override
   String planEmptyCells(int count) {
-    return '$count 格空著';
+    return '空 $count 格';
   }
 
   @override
@@ -3584,6 +3578,9 @@ class L10nZh extends L10n {
   String get unavailableTitle => '不能服事的日子';
 
   @override
+  String get memberUnavailable => '不能服事的日子';
+
+  @override
   String get unavailableHint => '點一天標記，拖過去可以一次標好幾天。\n只有排服事的人看得到。';
 
   @override
@@ -3640,7 +3637,7 @@ class L10nZh extends L10n {
 
   @override
   String swapNotDone(String why) {
-    return '$why，沒有交換';
+    return '$why，換不了';
   }
 
   @override
@@ -3652,7 +3649,7 @@ class L10nZh extends L10n {
   String get planAskUnavailable => '請同工填不能服事日';
 
   @override
-  String get rosterShareImage => '分享成圖片';
+  String get rosterShareImage => '分享圖片';
 
   @override
   String rosterImageTitle(String service, String month) {
@@ -3778,11 +3775,6 @@ class L10nZh extends L10n {
   @override
   String unavailableOverviewNoAccount(int count) {
     return '沒有帳號・$count 位';
-  }
-
-  @override
-  String unavailableBy(String name) {
-    return '$name填的';
   }
 
   @override
@@ -5326,11 +5318,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '天',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
     return '$_temp0';
   }
 
@@ -5511,7 +5499,7 @@ class L10nZhHans extends L10nZh {
   String get photoImport => '照片导入';
 
   @override
-  String get photoImportAction => '从照片导入';
+  String get photoImportAction => '照片导入';
 
   @override
   String get photoIntro => '拍下或上传服事表，AI 自动识别';
@@ -7349,7 +7337,7 @@ class L10nZhHans extends L10nZh {
   String get planWholeTable => '看整张服事表';
 
   @override
-  String get serveCountsTitle => '每人排了几次';
+  String get serveCountsTitle => '排了几次';
 
   @override
   String serveCountsMonths(String from, String to) {
@@ -7371,13 +7359,10 @@ class L10nZhHans extends L10nZh {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties 项，有 $days 天排两项以上',
-        'other': '$duties 项，有 $days 天排两项',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties 项，有 $days 天排两项以上',
+      'other': '$duties 项，有 $days 天排两项',
+    });
     return '$_temp0';
   }
 
@@ -7641,7 +7626,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String planEmptyCells(int count) {
-    return '$count 格空着';
+    return '空 $count 格';
   }
 
   @override
@@ -7739,6 +7724,9 @@ class L10nZhHans extends L10nZh {
   String get unavailableTitle => '不能服事的日子';
 
   @override
+  String get memberUnavailable => '不能服事的日子';
+
+  @override
   String get unavailableHint => '点一天标记，拖过去可以一次标好几天。\n只有排服事的人看得到。';
 
   @override
@@ -7795,7 +7783,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String swapNotDone(String why) {
-    return '$why，没有交换';
+    return '$why，换不了';
   }
 
   @override
@@ -7807,7 +7795,7 @@ class L10nZhHans extends L10nZh {
   String get planAskUnavailable => '请同工填不能服事日';
 
   @override
-  String get rosterShareImage => '分享为图片';
+  String get rosterShareImage => '分享图片';
 
   @override
   String rosterImageTitle(String service, String month) {
@@ -7933,11 +7921,6 @@ class L10nZhHans extends L10nZh {
   @override
   String unavailableOverviewNoAccount(int count) {
     return '没有账号・$count 位';
-  }
-
-  @override
-  String unavailableBy(String name) {
-    return '$name填的';
   }
 
   @override

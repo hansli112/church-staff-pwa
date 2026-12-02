@@ -1007,7 +1007,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
     });
 
-    test('分享成圖片 keeps the last picture of a month, for whoever arranges the service', () async {
+    test('分享圖片 keeps the last picture of a month, for whoever arranges the service', () async {
       final g = await Grace.open(w);
       await g.church.putMember(
         (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('youth', '司會')]),

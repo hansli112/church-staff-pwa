@@ -12,7 +12,7 @@ import 'package:martha/domain/models.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
-// 安排服事's ⋯ 每人排了幾次. Today is Thursday 1 October 2026; the seeded
+// 安排服事's ⋯ 排了幾次. Today is Thursday 1 October 2026; the seeded
 // Sundays: 10/4 林同工 司會, 李美玉 司琴 and 招待, 陳志豪 招待; 10/11
 // 王牧師 司會, 李美玉 招待.
 
@@ -55,7 +55,7 @@ Future<void> open(WidgetTester tester) async {
   await go(tester, '/rosters/plan/sunday');
   await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
   await settle(tester);
-  await tester.tap(find.text('每人排了幾次'));
+  await tester.tap(find.text('排了幾次'));
   await settle(tester);
 }
 
@@ -69,7 +69,7 @@ Finder person(String name) => find.descendant(of: list, matching: find.text(name
 Finder row(String name) => find.ancestor(of: person(name), matching: find.byType(InkWell)).first;
 
 void main() {
-  testWidgets('⋯ 每人排了幾次: days each serves across services and events, most first; '
+  testWidgets('⋯ 排了幾次: days each serves across services and events, most first; '
       'a line only for weeks in a row or two duties a day', (tester) async {
     await pumpApp(tester, church());
     await open(tester);

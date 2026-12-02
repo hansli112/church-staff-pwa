@@ -445,14 +445,35 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     view.markNeedsBuild();
   }
 
+  /// One item of [_menu]: its icon, then what it does; [accent] for the one
+  /// that tells people.
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String text, {bool accent = false}) {
+    final colors = AppColors.of(context);
+    final color = accent ? colors.accent : null;
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: color ?? colors.secondaryLabel),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text, style: TextStyle(color: color)),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// The menu, in the order arranging goes: first, while any of the 同工
   /// put on or taken off is not told yet, 通知 N 位同工 ([_notifyNow]);
   /// 不能服事的日子 (#91), whose
-  /// 通知同工填 asks from [from], the first month being arranged; 每人排了幾次
+  /// 通知同工填 asks from [from], the first month being arranged; 排了幾次
   /// from the month [shown] (showServeCounts); photo
   /// import, for a roster already on paper; 分享成圖片, once arranged, of
   /// the month [shown]. Below a divider, for who arranges some duties only,
-  /// the whole roster to look at (表格). Each says only what it does.
+  /// the whole roster to look at (表格). Each has an icon and says only what
+  /// it does; dividers set apart telling, what to look at before arranging,
+  /// and import and sharing.
   Widget _menu(L10n l10n, Day from, Day shown) {
     final type = _type;
     final some = !ref.watch(arrangesProvider(type)).all;
@@ -475,19 +496,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       },
       itemBuilder: (_) => [
         if (_draft?.wouldTell(_types).length case final people? when people > 0) ...[
-          PopupMenuItem(
-            value: 'notify',
-            child: Text(l10n.planNotifyAction(people), style: TextStyle(color: AppColors.of(context).accent)),
-          ),
+          _menuItem('notify', Symbols.send_rounded, l10n.planNotifyAction(people), accent: true),
           const PopupMenuDivider(),
         ],
-        PopupMenuItem(value: 'unavailable', child: Text(l10n.unavailableOverviewTitle)),
-        PopupMenuItem(value: 'counts', child: Text(l10n.serveCountsTitle)),
-        PopupMenuItem(value: 'photo', child: Text(l10n.photoImportAction)),
-        PopupMenuItem(value: 'image', child: Text(l10n.rosterShareImage)),
+        _menuItem('unavailable', Symbols.event_busy_rounded, l10n.unavailableOverviewTitle),
+        _menuItem('counts', Symbols.bar_chart_rounded, l10n.serveCountsTitle),
+        const PopupMenuDivider(),
+        _menuItem('photo', Symbols.photo_camera_rounded, l10n.photoImportAction),
+        _menuItem('image', Symbols.ios_share_rounded, l10n.rosterShareImage),
         if (some) ...[
           const PopupMenuDivider(),
-          PopupMenuItem(value: 'table', child: Text(l10n.planWholeTable)),
+          _menuItem('table', Symbols.table_rows_rounded, l10n.planWholeTable),
         ],
       ],
     );

@@ -74,7 +74,7 @@ void main() {
         ),
         on: RosterSurface.arranging,
       );
-      expect(DayHeadLayout.lines(day, empty: '2 格空著').map(describe), ['theme 感恩 ×1', 'tag 聖餐 ×1', 'empty 2 格空著 ×2']);
+      expect(DayHeadLayout.lines(day, empty: '空 2 格').map(describe), ['theme 感恩 ×1', 'tag 聖餐 ×1', 'empty 空 2 格 ×2']);
       expect(DayHeadLayout.lines(day).map(describe), ['theme 感恩 ×1', 'tag 聖餐 ×1']);
     });
 

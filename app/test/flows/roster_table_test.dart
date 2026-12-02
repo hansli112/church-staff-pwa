@@ -68,7 +68,7 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing, reason: 'only to look at');
     expect(path(tester), '/rosters/table/sunday');
 
-    await tester.tap(find.byTooltip('分享成圖片'));
+    await tester.tap(find.byTooltip('分享圖片'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(
@@ -126,7 +126,7 @@ void main() {
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
     double at(String text) => tester.getTopLeft(find.text(text)).dy;
-    final ys = [at('不能服事的日子'), at('從照片匯入'), at('分享成圖片'), at('看整張服事表')];
+    final ys = [at('不能服事的日子'), at('照片匯入'), at('分享圖片'), at('看整張服事表')];
     expect(ys, orderedEquals([...ys]..sort()), reason: 'before arranging, while, after; then to look at');
     await tapText(tester, '看整張服事表');
     expect(path(tester), '/rosters/table/sunday');

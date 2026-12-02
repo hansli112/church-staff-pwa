@@ -9,7 +9,7 @@ import 'package:martha/features/rosters/roster_image.dart';
 
 import '../support/harness.dart';
 
-// 分享成圖片 draws in the app's font: on Android its Latin and digits in
+// 分享圖片 draws in the app's font: on Android its Latin and digits in
 // Martha Latin, not Roboto; on iOS the system's text font.
 
 void main() {

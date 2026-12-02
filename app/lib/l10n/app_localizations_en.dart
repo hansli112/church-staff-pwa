@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1420,7 +1421,7 @@ class L10nEn extends L10n {
   String get photoImport => 'Import from photo';
 
   @override
-  String get photoImportAction => 'Import from photo';
+  String get photoImportAction => 'Photo import';
 
   @override
   String get photoIntro => 'Take or upload a photo of your schedule and AI reads it';
@@ -3357,7 +3358,7 @@ class L10nEn extends L10n {
   String get planWholeTable => 'See whole schedule';
 
   @override
-  String get serveCountsTitle => 'How often each serves';
+  String get serveCountsTitle => 'Times served';
 
   @override
   String serveCountsMonths(String from, String to) {
@@ -3397,13 +3398,10 @@ class L10nEn extends L10n {
       other: '$days days',
       one: '1 day',
     );
-    String _temp2 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties duties, 2 or more on $_temp0',
-        'other': '$duties duties, 2 on $_temp1',
-      },
-    );
+    String _temp2 = intl.Intl.selectLogic(more, {
+      'true': '$duties duties, 2 or more on $_temp0',
+      'other': '$duties duties, 2 on $_temp1',
+    });
     return '$_temp2';
   }
 
@@ -3825,6 +3823,9 @@ class L10nEn extends L10n {
   String get unavailableTitle => 'Days I can\'t serve';
 
   @override
+  String get memberUnavailable => 'Days they can\'t serve';
+
+  @override
   String get unavailableHint =>
       'Tap a day to mark it, or drag across several. Only those who arrange serving see them.';
 
@@ -3882,7 +3883,7 @@ class L10nEn extends L10n {
 
   @override
   String swapNotDone(String why) {
-    return '$why, so nothing was swapped';
+    return '$why, can\'t swap';
   }
 
   @override
@@ -3894,7 +3895,7 @@ class L10nEn extends L10n {
   String get planAskUnavailable => 'Ask for days they can\'t serve';
 
   @override
-  String get rosterShareImage => 'Share as image';
+  String get rosterShareImage => 'Share image';
 
   @override
   String rosterImageTitle(String service, String month) {
@@ -4037,11 +4038,6 @@ class L10nEn extends L10n {
   @override
   String unavailableOverviewNoAccount(int count) {
     return 'No account · $count';
-  }
-
-  @override
-  String unavailableBy(String name) {
-    return 'Marked by $name';
   }
 
   @override

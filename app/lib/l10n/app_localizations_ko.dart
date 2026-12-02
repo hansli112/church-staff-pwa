@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1357,7 +1358,7 @@ class L10nKo extends L10n {
   String get photoImport => '사진으로 가져오기';
 
   @override
-  String get photoImportAction => '사진으로 가져오기';
+  String get photoImportAction => '사진 가져오기';
 
   @override
   String get photoIntro => '봉사표를 찍거나 올리면 AI가 읽어 들여요';
@@ -3198,7 +3199,7 @@ class L10nKo extends L10n {
   String get planWholeTable => '봉사표 전체 보기';
 
   @override
-  String get serveCountsTitle => '사람별 봉사 횟수';
+  String get serveCountsTitle => '봉사 횟수';
 
   @override
   String serveCountsMonths(String from, String to) {
@@ -3220,13 +3221,10 @@ class L10nKo extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties건, 두 가지 이상인 날 $days일',
-        'other': '$duties건, 두 가지인 날 $days일',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties건, 두 가지 이상인 날 $days일',
+      'other': '$duties건, 두 가지인 날 $days일',
+    });
     return '$_temp0';
   }
 
@@ -3588,6 +3586,9 @@ class L10nKo extends L10n {
   String get unavailableTitle => '봉사할 수 없는 날';
 
   @override
+  String get memberUnavailable => '봉사할 수 없는 날';
+
+  @override
   String get unavailableHint => '날짜를 눌러 표시하고, 끌면 여러 날을 한 번에 표시해요. 봉사를 배정하는 사람만 볼 수 있어요.';
 
   @override
@@ -3644,7 +3645,7 @@ class L10nKo extends L10n {
 
   @override
   String swapNotDone(String why) {
-    return '$why 그래서 바꾸지 않았어요';
+    return '$why 바꿀 수 없어요';
   }
 
   @override
@@ -3656,7 +3657,7 @@ class L10nKo extends L10n {
   String get planAskUnavailable => '봉사할 수 없는 날 입력 요청';
 
   @override
-  String get rosterShareImage => '이미지로 공유';
+  String get rosterShareImage => '이미지 공유';
 
   @override
   String rosterImageTitle(String service, String month) {
@@ -3781,11 +3782,6 @@ class L10nKo extends L10n {
   @override
   String unavailableOverviewNoAccount(int count) {
     return '계정 없음 · $count명';
-  }
-
-  @override
-  String unavailableBy(String name) {
-    return '$name님이 입력';
   }
 
   @override

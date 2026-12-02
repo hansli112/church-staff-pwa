@@ -122,7 +122,7 @@ void main() {
     expect(find.text('王牧師 10月4日不行：開會'), findsOneWidget, reason: 'said under the finger');
     await gesture.up();
     await settle(tester);
-    expect(findShown('王牧師 10月4日不行，沒有交換'), findsOneWidget);
+    expect(findShown('王牧師 10月4日不行，換不了'), findsOneWidget);
     expect(shownOn('司會', 4, '林同工'), findsOneWidget);
     expect(shownOn('司會', 11, '王牧師'), findsOneWidget);
     expect(find.text('王牧師 10月4日不行：開會'), findsNothing, reason: 'gone once let go');
@@ -154,7 +154,7 @@ void main() {
     await tester.pump();
     await gesture.up();
     await settle(tester);
-    expect(findShown('王牧師 10月4日不行，沒有交換'), findsOneWidget);
+    expect(findShown('王牧師 10月4日不行，換不了'), findsOneWidget);
     expect(shownOn('招待', 4, '陳志豪'), findsOneWidget);
 
     final again = await hold(tester, shownOn('招待', 4, '陳志豪'), shownOn('招待', 18, '林同工'));
