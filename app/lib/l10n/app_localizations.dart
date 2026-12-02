@@ -2200,6 +2200,18 @@ abstract class L10n {
   /// **'早上 {hour} 點'**
   String hourMorning(int hour);
 
+  /// Midnight, hour 0 (only the 什麼時候送通知 menu goes this early)
+  ///
+  /// In zh, this message translates to:
+  /// **'凌晨 12 點'**
+  String get hourMidnight;
+
+  /// An hour from 1 to 5 in the small hours (hour is 1–5)
+  ///
+  /// In zh, this message translates to:
+  /// **'凌晨 {hour} 點'**
+  String hourDawn(int hour);
+
   /// Twelve noon
   ///
   /// In zh, this message translates to:

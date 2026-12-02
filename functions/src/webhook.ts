@@ -69,6 +69,8 @@ export interface Weekly {
 
 /** The hours it may go at, as the duty reminders' (notifications.ts REMINDER_HOURS); Monday 19:00 until set. */
 export const WEEKLY_HOURS = { first: 6, last: 22 } as const;
+/** The hours 每天一則 may go at: the whole day, since what takes a webhook is mostly a system (DigestHours in models.dart). */
+export const DIGEST_HOURS = { first: 0, last: 23 } as const;
 export const WEEKLY_DEFAULT: Weekly = { weekday: 1, hour: 19, skip: [] };
 
 const isWeekly = (v: unknown): v is Weekly => {
@@ -88,10 +90,10 @@ export const weeklyOf = (settings: DocumentSnapshot): Weekly => {
   return isWeekly(w) ? { weekday: w.weekday, hour: w.hour, skip: w.skip } : WEEKLY_DEFAULT;
 };
 
-/** The church's 每天一則 hour (6–22 on its clock, as [WEEKLY_HOURS]), or null: changes go out as they happen. */
+/** The church's 每天一則 hour (0–23 on its clock, as [DIGEST_HOURS]), or null: changes go out as they happen. */
 export const digestHourOf = (settings: DocumentSnapshot): number | null => {
   const h = settings.get('digestHour');
-  return Number.isInteger(h) && h >= WEEKLY_HOURS.first && h <= WEEKLY_HOURS.last ? (h as number) : null;
+  return Number.isInteger(h) && h >= DIGEST_HOURS.first && h <= DIGEST_HOURS.last ? (h as number) : null;
 };
 
 /** Roster changes are batched: at most this many are listed in one notice. */
@@ -143,7 +145,7 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
     fail('invalid-argument', 'unknown', 'notHttps');
   }
   if (input.weekly !== undefined && !isWeekly(input.weekly)) fail('invalid-argument', 'unknown');
-  const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= WEEKLY_HOURS.first && (h as number) <= WEEKLY_HOURS.last;
+  const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= DIGEST_HOURS.first && (h as number) <= DIGEST_HOURS.last;
   if (input.digestHour !== undefined && input.digestHour !== null && !hourOk(input.digestHour)) fail('invalid-argument', 'unknown');
   const settings = settingsRef(deps, cid);
   const current = await settings.get();

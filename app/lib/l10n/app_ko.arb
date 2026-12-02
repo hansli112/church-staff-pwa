@@ -367,6 +367,8 @@
   "notifReminderTimeFooter": "둘 다 고를 수 있어요. {first}~{last}일",
   "notifReminderHour": "시간",
   "hourMorning": "오전 {hour}시",
+  "hourMidnight": "자정 12시",
+  "hourDawn": "새벽 {hour}시",
   "hourNoon": "낮 12시",
   "hourAfternoon": "오후 {hour}시",
   "hourEvening": "저녁 {hour}시",

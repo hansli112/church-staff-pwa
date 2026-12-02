@@ -238,7 +238,7 @@ describe('每天一則', () => {
     });
   const calendarQueue = async () => (await db.collection('webhookOutbox/C1/calendarChanges').get()).size;
 
-  test('the hour is kept, 立即 is none, other hours are refused, an older app keeps it', async () => {
+  test('the hour is kept, any hour of the day, 立即 is none, others are refused, an older app keeps it', async () => {
     await church();
     const { d } = hookDeps();
     await saveDaily(d);
@@ -247,7 +247,11 @@ describe('每天一則', () => {
     assert.equal((await settings())!.digestHour, 21, 'an app without it keeps it');
     await saveDaily(d, { digestHour: null });
     assert.equal('digestHour' in (await settings())!, false);
-    for (const digestHour of [5, 23, 21.5, '21']) await rejectsWith(saveDaily(d, { digestHour }), 'unknown');
+    for (const digestHour of [0, 3, 23]) {
+      await saveDaily(d, { digestHour });
+      assert.equal((await settings())!.digestHour, digestHour, 'any hour of the day');
+    }
+    for (const digestHour of [-1, 24, 21.5, '21']) await rejectsWith(saveDaily(d, { digestHour }), 'unknown');
   });
 
   test('calendar changes wait for the hour and go with the roster changes as one notice', async () => {

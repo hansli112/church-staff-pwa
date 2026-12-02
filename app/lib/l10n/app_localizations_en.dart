@@ -1259,6 +1259,14 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get hourMidnight => '12 midnight';
+
+  @override
+  String hourDawn(int hour) {
+    return '$hour a.m.';
+  }
+
+  @override
   String get hourNoon => '12 noon';
 
   @override

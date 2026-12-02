@@ -367,6 +367,8 @@
   "notifReminderTimeFooter": "可以两个都选。天数 {first} 到 {last}",
   "notifReminderHour": "时间",
   "hourMorning": "早上 {hour} 点",
+  "hourMidnight": "凌晨 12 点",
+  "hourDawn": "凌晨 {hour} 点",
   "hourNoon": "中午 12 点",
   "hourAfternoon": "下午 {hour} 点",
   "hourEvening": "晚上 {hour} 点",

@@ -1215,6 +1215,14 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get hourMidnight => '凌晨 12 點';
+
+  @override
+  String hourDawn(int hour) {
+    return '凌晨 $hour 點';
+  }
+
+  @override
   String get hourNoon => '中午 12 點';
 
   @override
@@ -5407,6 +5415,14 @@ class L10nZhHans extends L10nZh {
   @override
   String hourMorning(int hour) {
     return '早上 $hour 点';
+  }
+
+  @override
+  String get hourMidnight => '凌晨 12 点';
+
+  @override
+  String hourDawn(int hour) {
+    return '凌晨 $hour 点';
   }
 
   @override

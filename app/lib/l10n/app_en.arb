@@ -367,6 +367,8 @@
   "notifReminderTimeFooter": "You can pick both. {first} to {last} days.",
   "notifReminderHour": "Time",
   "hourMorning": "{hour} a.m.",
+  "hourMidnight": "12 midnight",
+  "hourDawn": "{hour} a.m.",
   "hourNoon": "12 noon",
   "hourAfternoon": "{hour} p.m.",
   "hourEvening": "{hour} p.m.",

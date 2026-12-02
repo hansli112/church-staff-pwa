@@ -420,16 +420,36 @@ class _When {
   final int? hour;
 }
 
-/// 立即, then 每天 and each hour the duty reminders may go at, the current
-/// one ticked; the one tapped closes it.
-class _WhenSheet extends StatelessWidget {
+/// 立即, then 每天 and each of the 24 hours ([DigestHours]), the current one
+/// ticked; the one tapped closes it. Opens scrolled to the ticked row, at the
+/// top when it is 立即.
+class _WhenSheet extends StatefulWidget {
   const _WhenSheet({required this.title, required this.hour});
 
   final String title;
   final int? hour;
 
   @override
+  State<_WhenSheet> createState() => _WhenSheetState();
+}
+
+class _WhenSheetState extends State<_WhenSheet> {
+  final _ticked = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.hour == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _ticked.currentContext;
+      if (row != null) Scrollable.ensureVisible(row, alignment: 0.5);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final title = widget.title;
+    final hour = widget.hour;
     final l10n = L10n.of(context);
     return SafeArea(
       child: Column(
@@ -441,8 +461,9 @@ class _WhenSheet extends StatelessWidget {
             child: SingleChildScrollView(
               child: ListSection(
                 children: [
-                  for (final h in <int?>[null, for (var h = ReminderHours.first; h <= ReminderHours.last; h++) h])
+                  for (final h in <int?>[null, for (var h = DigestHours.first; h <= DigestHours.last; h++) h])
                     ListRow(
+                      key: h == hour ? _ticked : null,
                       title: digestWhen(l10n, h),
                       selected: h == hour,
                       onTap: () => Navigator.pop(context, _When(h)),
