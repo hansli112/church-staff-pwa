@@ -167,6 +167,13 @@
         "destination": "/ko/features.html"
       },
       {
+        "source": "/client-error",
+        "function": {
+          "functionId": "logClientError",
+          "region": "asia-east1"
+        }
+      },
+      {
         "source": "/support/pay",
         "function": {
           "functionId": "ecpayStart",

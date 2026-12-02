@@ -79,10 +79,17 @@
       animation: splash-spin 0.9s linear infinite;
     }
     @keyframes splash-spin { to { transform: rotate(360deg); } }
+    /* 重新整理, once it has not started in time: the app's PrimaryButton. */
+    #splash .reload {
+      margin-top: 8px; min-width: 200px; height: 50px; padding: 0 24px;
+      border: 0; border-radius: 12px; background: #1F5FD1; color: #fff;
+      font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
+    }
     @media (prefers-color-scheme: dark) {
       #splash { background: #000; color: #fff; }
       #splash .note { color: #AEAEB2; }
       #splash .spin { border-color: #38383A; border-top-color: #6EA2FF; }
+      #splash .reload { background: #6EA2FF; color: #00194A; }
     }
     @media (prefers-reduced-motion: reduce) {
       #splash .spin { animation: none; }
@@ -186,6 +193,75 @@
     window.addEventListener('flutter-first-frame', function () {
       setTimeout(function () { var s = document.getElementById('splash'); if (s) s.remove(); }, 20000);
     });
+  </script>
+  <script>/*martha-splash-timeout*/
+    // A page that never draws: main() waits for the Firebase JS SDK
+    // (www.gstatic.com) before runApp, and one blocked or hanging keeps the
+    // spinner up for good (#154). Counted from here, not from the first
+    // frame, which never comes then. Once drawn, the app's own loading page
+    // has its own limit. The failure goes to logClientError through this
+    // site (firebase.json's /client-error), as the SDK may be what failed.
+    (function () {
+      var limit = 20000;
+      var words = {
+        'zh-Hant': ['載入失敗', '重新整理'],
+        'zh-Hans': ['加载失败', '刷新'],
+        en: ['Couldn’t load', 'Reload'],
+        ja: ['読み込めませんでした', '再読み込み'],
+        ko: ['불러오지 못했어요', '새로고침']
+      };
+      var first = null;
+      function heard(e) {
+        if (first !== null || !e) return;
+        var r = e.reason || e.error;
+        first = String((r && r.message) || r || e.message || '');
+      }
+      window.addEventListener('error', heard);
+      window.addEventListener('unhandledrejection', heard);
+      function report() {
+        if (!window.fetch) return;
+        var message = 'The app did not start within 20 s';
+        var boot = window.marthaBootRelease;
+        var data = {
+          message: message,
+          stack: String(new Error(message).stack || ''),
+          screen: 'splash',
+          during: first ? first.slice(0, 200) : undefined,
+          fatal: true,
+          agent: String(navigator.userAgent || '').slice(0, 300),
+          version: boot && boot.id
+        };
+        try {
+          fetch('/client-error', {
+            method: 'POST', keepalive: true, credentials: 'omit',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: data })
+          }).catch(function () {});
+        } catch (e) {}
+      }
+      function stop() {
+        var splash = document.getElementById('splash');
+        var spin = splash && splash.querySelector('.spin');
+        // Gone, or a page the server already stopped (churchPage.ts).
+        if (!spin) return;
+        // A hidden tab is slowed down, and may still be starting.
+        if (document.hidden) { timer = setTimeout(stop, limit); return; }
+        var w = words[document.documentElement.lang] || words.en;
+        spin.remove();
+        var note = splash.querySelector('.note');
+        if (note) note.textContent = w[0];
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'reload';
+        button.textContent = w[1];
+        button.addEventListener('click', function () { location.reload(); });
+        splash.appendChild(button);
+        splash.setAttribute('role', 'alert');
+        report();
+      }
+      var timer = setTimeout(stop, limit);
+      window.addEventListener('flutter-first-frame', function () { clearTimeout(timer); });
+    })();
   </script>
   <script src="martha_app.js"></script>
   <script src="flutter_bootstrap.js" async></script>
