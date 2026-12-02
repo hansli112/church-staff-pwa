@@ -5,6 +5,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/roster_edit.dart';
+import 'package:martha/domain/swap_rule.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/roster_actions.dart';
 
@@ -203,6 +204,25 @@ void main() {
     );
     expect(savedDay(b, 4), first);
     expect(savedDay(b, 11), newer);
+  });
+
+  test('a swap that sends someone to a day they cannot serve is refused whoever asks (#169)', () async {
+    final b = seededChurch();
+    final first = savedDay(b, 4);
+    final second = savedDay(b, 11);
+    b.unavailable['grace'] = {
+      'mei': const UnavailableDays().add(Day(2026, 10, 11), Day(2026, 10, 11), note: '回高雄'),
+    };
+    final (_, actions) = await open(b);
+    await pumpEventQueue();
+
+    expect(
+      () => actions.swap('司琴', SwapSide(first, '李美玉'), SwapSide(second, null)),
+      throwsA(isA<SwapRefused>()),
+    );
+    expect(() => actions.swapDuty('司琴', first, second), throwsA(isA<SwapRefused>()));
+    expect(savedDay(b, 4), first);
+    expect(savedDay(b, 11), second);
   });
 
   test('adding duties refuses a stale baseline instead of losing a newer event tag', () async {

@@ -17,6 +17,7 @@ import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/plan_weeks.dart';
 import '../../domain/roster_edit.dart';
+import '../../domain/swap_rule.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
@@ -248,8 +249,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
 
   /// Everyone's 不能服事的日子 known, by uid: a trade that puts someone on
   /// a day they cannot serve is not made by dragging (#169).
-  Map<String, UnavailableDays> get _daysOff =>
-      ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
+  SwapRule get _swapRule => SwapRule(ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{});
 
   void _liftStart(Day? page, BuildContext cell, Roster day, String role, LongPressStartDetails d) {
     _liftEnd(drop: false);
@@ -348,12 +348,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   void _retarget() {
     final lift = _lift;
     if (lift == null) return;
-    SwapSide? to;
+    SwapDrop? drop;
     if (lift.bounds.contains(lift.at)) {
       for (final day in lift.laid.shown) {
         final cell = _cellKeys[_cellId(day, lift.role)]?.currentContext;
         if (cell == null || !_globalRect(cell).contains(lift.at)) continue;
-        to = personSwapOn(
+        drop = _swapRule.drop(
           lift.role,
           _current(lift.page, lift.from),
           lift.person,
@@ -363,12 +363,11 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         break;
       }
     }
+    final to = drop?.side;
     if (to?.roster.id == lift.to?.id && to?.person == lift.toPerson) return;
     // Somewhere it would put someone on a day they cannot serve: not lit,
     // and said over the one held (#169).
-    final away = to == null
-        ? const <SwapAway>[]
-        : personSwapAway(lift.role, SwapSide(_current(lift.page, lift.from), lift.person), to, _daysOff);
+    final away = drop?.away ?? const <SwapAway>[];
     if (to != null && away.isEmpty) Haptics.selection();
     lift
       ..to = to?.roster
@@ -393,10 +392,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // As they are now: either may have changed while it was held.
     final from = _current(lift.page, lift.from);
     final to = drop && lift.to != null ? _current(lift.page, lift.to!) : null;
-    final side = to == null ? null : personSwapOn(lift.role, from, lift.person, to, at: lift.toPerson);
-    final away = side == null
-        ? const <SwapAway>[]
-        : personSwapAway(lift.role, SwapSide(from, lift.person), side, _daysOff);
+    final landing = to == null ? null : _swapRule.drop(lift.role, from, lift.person, to, at: lift.toPerson);
+    final side = landing?.side;
+    final away = landing?.away ?? const <SwapAway>[];
     if (away.isNotEmpty) {
       // Let go where they cannot go (#169): back where it was held from,
       // and why nothing changed.
@@ -970,8 +968,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       // stay.
       faded: () {
         final lift = _lift ?? _lastLift;
-        return lift != null &&
-            (lift.role != role || !canSwapPersonTo(role, lift.from, lift.person, day, unavailable: _daysOff));
+        return lift != null && (lift.role != role || !_swapRule.canPersonSwapTo(role, lift.from, lift.person, day));
       },
       lit: () {
         final lift = _lift;
