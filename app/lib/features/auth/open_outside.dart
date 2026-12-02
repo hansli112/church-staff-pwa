@@ -84,15 +84,15 @@ class _OpenOutsideState extends ConsumerState<OpenOutside> {
               runSpacing: Space.s,
               alignment: WrapAlignment.spaceBetween,
               children: [
-                _PillButton(label: l10n.openInChrome, icon: Symbols.open_in_new, onPressed: _chrome),
+                _PillButton(label: l10n.openInChrome, icon: Symbols.open_in_new_rounded, onPressed: _chrome),
                 copy,
               ],
             ),
           ] else ...[
             const SizedBox(height: Space.s),
-            _Step(icon: Symbols.more_horiz, text: l10n.openOutsideMenu),
+            _Step(icon: Symbols.more_horiz_rounded, text: l10n.openOutsideMenu),
             const SizedBox(height: Space.s),
-            _Step(icon: Symbols.open_in_new, text: l10n.openOutsideChoose),
+            _Step(icon: Symbols.open_in_new_rounded, text: l10n.openOutsideChoose),
             const SizedBox(height: Space.s),
             Wrap(
               spacing: Space.s,
