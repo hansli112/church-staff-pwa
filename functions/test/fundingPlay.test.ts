@@ -67,6 +67,35 @@ describe('Google tells us about a payment', () => {
     assert.equal(await received(), 96); // US$3 × 32
   });
 
+  test('a plan change\'s free credit period is not a payment, the first real charge after it is', async () => {
+    const sub = { notificationType: 1, purchaseToken: 's1', subscriptionId: 'supporter_monthly_plus' };
+    const notice = { packageName: 'app.marthasit', subscriptionNotification: sub };
+    const subscription = (orderId: string) => ({
+      [`${API}/purchases/subscriptionsv2/tokens/s1`]: {
+        body: { lineItems: [{ productId: 'supporter_monthly_plus', latestSuccessfulOrderId: orderId }] },
+      },
+    });
+    const credit = withGoogle({
+      ...subscription('GPA.3'),
+      [`${API}/orders/GPA.3`]: {
+        body: {
+          orderId: 'GPA.3',
+          state: 'PROCESSED',
+          createTime: '2026-10-06T00:00:00Z',
+          lineItems: [{ productId: 'supporter_monthly_plus', subscriptionDetails: { offerPhaseDetails: { prorationPeriodDetails: {} } } }],
+          total: { currencyCode: 'MYR' },
+          developerRevenueInBuyerCurrency: { currencyCode: 'MYR' },
+        },
+      },
+    });
+    await playNotification(credit, notice, NOW);
+    assert.equal(await funding(), undefined);
+
+    const charge = withGoogle({ ...subscription('GPA.4'), [`${API}/orders/GPA.4`]: order('GPA.4', '3', 0, 'USD') });
+    await playNotification(charge, { ...notice, subscriptionNotification: { ...sub, notificationType: 4 } }, NOW);
+    assert.equal(await received(), 96); // US$3 × 32
+  });
+
   test('test purchases are left out', async () => {
     const d = withGoogle({
       [`${API}/purchases/products/tip_small/tokens/t1`]: { body: { orderId: 'GPA.1', purchaseState: 0, purchaseType: 0 } },

@@ -67,11 +67,17 @@ async function recordOrder(deps: Deps, token: string, orderId: string, published
     // Not settled yet: throwing makes Pub/Sub deliver the notice again.
     throw new Error(`Play order ${orderId} has no revenue yet`);
   }
+  const amount = amountOf(revenue);
+  if (amount <= 0) {
+    // A plan change with time proration opens a free credit period: no money moved.
+    logger.info('Play order without money; not counted', { orderId });
+    return;
+  }
   await recordPayment(deps, {
     id: `google_${orderId}`,
     store: 'google',
     productId: ((order.lineItems as { productId?: string }[] | undefined) ?? [])[0]?.productId ?? '',
-    amount: amountOf(revenue),
+    amount,
     currency: revenue.currencyCode,
     at: typeof order.createTime === 'string' ? new Date(order.createTime) : deps.now(),
   });
