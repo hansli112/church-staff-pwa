@@ -168,7 +168,7 @@ Future<Backend> _firebase(Env env) async {
   // Not on Windows: cloud_firestore throws this synchronously when
   // defaultTargetPlatform is windows (6.10.0's firestore.dart), and on web
   // that platform comes from the browser's UA, so every Windows browser threw
-  // before runApp and sat on the splash (#156). Nothing this line does is
+  // before runApp and sat on the splash (#119). Nothing this line does is
   // worth the app not starting, so it is also wrapped.
   if (defaultTargetPlatform != TargetPlatform.windows) {
     try {
