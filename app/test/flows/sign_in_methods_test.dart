@@ -133,7 +133,7 @@ void main() {
       await tapText(tester, '連結 Apple 帳號');
       expect(findShown('已連結 Apple 帳號'), findsOneWidget);
       expect(find.text('Apple'), findsOneWidget);
-      expect(find.text('x7f9d2@privaterelay.appleid.com'), findsOneWidget);
+      expect(find.textContaining('privaterelay'), findsNothing, reason: 'Apple’s hidden address is not shown');
       expect(find.text('連結 Apple 帳號'), findsNothing, reason: 'one Apple ID at a time');
       expect(find.text('連結 Google 帳號'), findsOneWidget);
 

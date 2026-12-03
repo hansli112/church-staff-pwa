@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/telemetry.dart';
 import '../data/backend.dart' show AuthUser;
+import '../domain/apple_relay.dart';
 import '../domain/limits.dart';
 import '../domain/models.dart';
 import 'providers.dart';
@@ -20,7 +21,9 @@ final telemetryProvider = Provider<Telemetry>((ref) => const NoTelemetry());
 UserProfile firstProfile(AuthUser user) => UserProfile(
   uid: user.uid,
   name: cutText(
-    user.displayName?.trim().isNotEmpty == true ? user.displayName! : user.email.split('@').first,
+    user.displayName?.trim().isNotEmpty == true
+        ? user.displayName!
+        : (isAppleRelayEmail(user.email) ? '' : user.email.split('@').first),
     TextLimits.profileName,
   ),
   email: user.email,

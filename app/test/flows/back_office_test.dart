@@ -434,4 +434,19 @@ void main() {
     await settle(tester);
     expect(button('李美玉', '設為管理員'), findsOneWidget);
   });
+
+  testWidgets("a member's Apple relay address is left out of the list; a real email stays", (tester) async {
+    final b = seededChurch();
+    final cid = b.churches.keys.single;
+    b.members[cid]!['mei'] = const Member(
+      uid: 'mei',
+      name: '李美玉',
+      email: 'q7x2mbd9kz@privaterelay.appleid.com',
+    );
+    b.members[cid]!['pastor'] = const Member(uid: 'pastor', name: '王牧師', role: Role.admin, email: 'pastor@gmail.com');
+    await openGrace(tester, b);
+    expect(find.text('李美玉'), findsOneWidget);
+    expect(find.textContaining('privaterelay'), findsNothing);
+    expect(find.text('pastor@gmail.com'), findsOneWidget);
+  });
 }
