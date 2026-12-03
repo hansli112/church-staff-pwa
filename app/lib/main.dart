@@ -164,6 +164,18 @@ Future<Backend> _firebase(Env env) async {
   // them offline) scan each document of the collection without an index;
   // with this the SDK builds the indexes it finds worth it, on this phone.
   // After the emulator settings: this starts Firestore.
-  unawaited(firestore.persistentCacheIndexManager()?.enableIndexAutoCreation().catchError((Object _) {}));
+  //
+  // Not on Windows: cloud_firestore throws this synchronously when
+  // defaultTargetPlatform is windows (6.10.0's firestore.dart), and on web
+  // that platform comes from the browser's UA, so every Windows browser threw
+  // before runApp and sat on the splash (#156). Nothing this line does is
+  // worth the app not starting, so it is also wrapped.
+  if (defaultTargetPlatform != TargetPlatform.windows) {
+    try {
+      unawaited(firestore.persistentCacheIndexManager()?.enableIndexAutoCreation().catchError((Object _) {}));
+    } on UnimplementedError {
+      // No index manager on this platform after all.
+    }
+  }
   return FirebaseBackend(functions: functions);
 }
