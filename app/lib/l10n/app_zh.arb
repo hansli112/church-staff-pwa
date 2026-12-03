@@ -2386,6 +2386,8 @@
   "planNotifyNow": "通知",
   "planNotifyAction": "通知 {count} 位同工",
   "@planNotifyAction": {"description": "安排服事: the action on 完成's 已儲存 toast, and the ⋯ menu's first item, while [count] people put on or taken off are not told yet; the menu's asks planNotifyAsk first", "placeholders": {"count": {"type": "int"}}},
+  "planUndoTip": "復原（{shortcut}）",
+  "@planUndoTip": {"description": "安排服事: the tooltip of the 復原 button beside ⋯, with its keyboard shortcut ([shortcut]: ⌘Z on Apple, Ctrl+Z elsewhere); read out as just 復原", "placeholders": {"shortcut": {"type": "String", "example": "Ctrl+Z"}}},
   "planNotified": "已通知 {count} 位同工",
   "@planNotified": {"placeholders": {"count": {"type": "int"}}},
   "planNotifiedLater": "早上 7 點會通知 {count} 位同工",

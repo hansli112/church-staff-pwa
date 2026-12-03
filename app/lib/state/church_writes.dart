@@ -61,7 +61,8 @@ class ChurchWrites {
   }
 
   /// Writes [change]. Undo writes [undo]'s change, built when undoing, or
-  /// [change] reversed; it throws to refuse.
+  /// [change] reversed; it throws to refuse. Waiting in 安排服事, undo takes
+  /// back the step instead, as the 復原 button does.
   ///
   /// Made in 安排服事 while it is open, it waits there instead
   /// ([PlanDraft]), and so does its undo; a new 服事順序 it brings is saved
@@ -71,14 +72,16 @@ class ChurchWrites {
     if (!draft.holds(change)) return _sent(change, undo: undo);
     final order = change.staffOrder;
     final ordered = order == null ? null : _sent(RosterChange(before: const {}, after: const {}, staffOrder: order));
-    draft.add(change);
+    final step = draft.add(change, order: ordered?.undo);
     return (
       done: ordered?.done ?? Future<void>.value(),
+      // The same step the 復原 button takes back (PlanDraft.undoStep): only
+      // while it is the last, and once, however it is taken back.
       undo: () async {
         final draft = _ref.read(planDraftProvider.notifier);
-        // Saved or dropped since, with the page: nothing here to undo.
+        if (step != null) return draft.undoById(step);
+        // No day changed (a 服事順序 alone): only that goes back.
         if (!draft.holding) throw const CloudException(CloudErrorCode.conflict);
-        draft.add(undo == null ? change.reversed : undo());
         await ordered?.undo();
       },
     );

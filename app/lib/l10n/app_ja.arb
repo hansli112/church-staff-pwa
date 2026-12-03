@@ -1032,6 +1032,7 @@
   "planNotifyAsk": "{count}人に通知しますか？",
   "planNotifyNow": "通知する",
   "planNotifyAction": "{count}人に通知",
+  "planUndoTip": "元に戻す（{shortcut}）",
   "planNotified": "{count}人に通知しました",
   "planNotifiedLater": "朝7時に{count}人に通知します",
   "planOpenDay": "{day}を開く",

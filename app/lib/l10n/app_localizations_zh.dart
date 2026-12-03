@@ -3513,6 +3513,11 @@ class L10nZh extends L10n {
   }
 
   @override
+  String planUndoTip(String shortcut) {
+    return '復原（$shortcut）';
+  }
+
+  @override
   String planNotified(int count) {
     return '已通知 $count 位同工';
   }
@@ -7721,6 +7726,11 @@ class L10nZhHans extends L10nZh {
   @override
   String planNotifyAction(int count) {
     return '通知 $count 位同工';
+  }
+
+  @override
+  String planUndoTip(String shortcut) {
+    return '撤销（$shortcut）';
   }
 
   @override

@@ -3518,6 +3518,11 @@ class L10nJa extends L10n {
   }
 
   @override
+  String planUndoTip(String shortcut) {
+    return '元に戻す（$shortcut）';
+  }
+
+  @override
   String planNotified(int count) {
     return '$count人に通知しました';
   }

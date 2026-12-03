@@ -1032,6 +1032,7 @@
   "planNotifyAsk": "{count}명에게 알릴까요?",
   "planNotifyNow": "알리기",
   "planNotifyAction": "{count}명에게 알리기",
+  "planUndoTip": "실행 취소 ({shortcut})",
   "planNotified": "{count}명에게 알렸어요",
   "planNotifiedLater": "오전 7시에 {count}명에게 알려요",
   "planOpenDay": "{day} 열기",

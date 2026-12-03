@@ -1032,6 +1032,7 @@
   "planNotifyAsk": "{count, plural, =1{Notify 1 person?} other{Notify {count} people?}}",
   "planNotifyNow": "Notify",
   "planNotifyAction": "{count, plural, =1{Notify 1 Person} other{Notify {count} People}}",
+  "planUndoTip": "Undo ({shortcut})",
   "planNotified": "{count, plural, =1{Notified 1 person} other{Notified {count} people}}",
   "planNotifiedLater": "{count, plural, =1{1 person will be notified at 7 AM} other{{count} people will be notified at 7 AM}}",
   "planOpenDay": "Open {day}",

@@ -6178,6 +6178,12 @@ abstract class L10n {
   /// **'通知 {count} 位同工'**
   String planNotifyAction(int count);
 
+  /// 安排服事: the tooltip of the 復原 button beside ⋯, with its keyboard shortcut ([shortcut]: ⌘Z on Apple, Ctrl+Z elsewhere); read out as just 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'復原（{shortcut}）'**
+  String planUndoTip(String shortcut);
+
   /// No description provided for @planNotified.
   ///
   /// In zh, this message translates to:

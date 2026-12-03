@@ -3,6 +3,7 @@
 /// once, or 放棄變更 drops it; then whom 通知 would tell, and telling them.
 library;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/backend.dart';
@@ -15,12 +16,28 @@ import 'roster_actions.dart';
 typedef DraftDay = ({Roster? before, Roster? after});
 
 /// 安排服事 as it is: the days changed and not saved ([days], by roster
-/// ID), and whether they are being saved now ([saving]).
+/// ID), whether they are being saved now ([saving]), and how many steps
+/// can be taken back ([steps]).
 class PlanDraftState {
-  const PlanDraftState({this.days = const {}, this.saving = false});
+  const PlanDraftState({this.days = const {}, this.saving = false, this.steps = 0});
 
   final Map<String, DraftDay> days;
   final bool saving;
+  final int steps;
+
+  /// Whether a step can be taken back now: not while saving.
+  bool get canUndo => steps > 0 && !saving;
+}
+
+/// One step taken here: [change] as it was made, the days waiting just
+/// before it ([days]), and what takes a 服事順序 it brought back ([order]).
+class _Step {
+  _Step(this.id, this.change, this.days);
+
+  final int id;
+  final RosterChange change;
+  final Map<String, DraftDay> days;
+  Future<void> Function()? order;
 }
 
 /// What 完成 leaves once saved: [people], how many of the 同工 通知 would
@@ -39,6 +56,19 @@ typedef PlanFinish = ({int people, Future<PlannedNotice> Function() tell});
 /// 照片匯入), for 完成 ([finish]) to count.
 class PlanDraft extends Notifier<PlanDraftState> {
   bool _holding = false;
+
+  /// Every step taken here since the page opened or last saved, the last on
+  /// top: 復原 (the button, ⌘Z, or a toast's) takes the top one back.
+  final _steps = <_Step>[];
+  int _stepIds = 0;
+
+  /// The steps taken back, so a toast's 復原 for one does nothing twice.
+  final _undone = <int>{};
+
+  void _clearSteps() {
+    _steps.clear();
+    _undone.clear();
+  }
 
   /// Whether 安排服事 is open, its changes waiting here.
   bool get holding => _holding;
@@ -62,9 +92,13 @@ class PlanDraft extends Notifier<PlanDraftState> {
     if (_holders++ == 0) {
       _session++;
       _savedHere.clear();
+      _clearSteps();
     }
     _holding = true;
   }
+
+  PlanDraftState _next({Map<String, DraftDay>? days, bool? saving}) =>
+      PlanDraftState(days: days ?? state.days, saving: saving ?? state.saving, steps: _steps.length);
 
   /// Which opening of 安排服事 this is: a save that ends once it has gone,
   /// or opened again, leaves the next one alone.
@@ -78,12 +112,15 @@ class PlanDraft extends Notifier<PlanDraftState> {
     _holding = false;
     _session++;
     _savedHere.clear();
+    _clearSteps();
     state = const PlanDraftState();
   }
 
   /// [change] on top of what waits: each day keeps what is saved, takes
   /// what [change] leaves, and is no change once the two are the same.
-  void add(RosterChange change) {
+  /// Returns the step it makes, for [undoStep] to take back, or null when
+  /// nothing changes. [order] takes back a 服事順序 it brought.
+  int? add(RosterChange change, {Future<void> Function()? order}) {
     final next = {...state.days};
     for (final MapEntry(key: id, value: after) in change.after.entries) {
       final before = next.containsKey(id) ? next[id]!.before : change.before[id];
@@ -93,7 +130,40 @@ class PlanDraft extends Notifier<PlanDraftState> {
         next[id] = (before: before, after: after);
       }
     }
-    state = PlanDraftState(days: next, saving: state.saving);
+    if (mapEquals(next, state.days)) return null;
+    final step = _Step(++_stepIds, change, state.days)..order = order;
+    _steps.add(step);
+    state = _next(days: next);
+    return step.id;
+  }
+
+  /// Whether the step [id] is the last one, so that it can be taken back.
+  bool isLast(int id) => _steps.isNotEmpty && _steps.last.id == id;
+
+  /// Takes back the last step: the days as they were before it, and a
+  /// 服事順序 it brought. Returns what it was, for the page to show, or null
+  /// with none (or while saving).
+  Future<RosterChange?> undoStep() async {
+    if (_steps.isEmpty || state.saving) return null;
+    final step = _steps.removeLast();
+    _undone.add(step.id);
+    state = _next(days: step.days);
+    await step.order?.call();
+    return step.change;
+  }
+
+  /// A toast's 復原 for the step [id]: takes it back while it is still the
+  /// last; already taken back, nothing to do; under newer steps or gone
+  /// with the page, refused.
+  Future<void> undoById(int id) async {
+    if (!_holding) throw const CloudException(CloudErrorCode.conflict);
+    if (!_steps.any((s) => s.id == id)) {
+      // Taken back by the button, or saved since: nothing more to take.
+      if (_undone.contains(id)) return;
+      throw const CloudException(CloudErrorCode.conflict);
+    }
+    if (!isLast(id)) throw const CloudException(CloudErrorCode.conflict);
+    await undoStep();
   }
 
   /// Everything waiting as one change to save, made in 安排服事; null
@@ -107,7 +177,10 @@ class PlanDraft extends Notifier<PlanDraftState> {
         );
 
   /// Whatever waits dropped: the days as saved.
-  void discard() => state = PlanDraftState(saving: state.saving);
+  void discard() {
+    _clearSteps();
+    state = PlanDraftState(saving: state.saving);
+  }
 
   /// What waits saved now, nobody told: kept as saved here, and dropped
   /// from what waits (it shows as saved). Nothing waiting, nothing to do.
@@ -118,11 +191,11 @@ class PlanDraft extends Notifier<PlanDraftState> {
     if (change == null) return;
     assert(!state.saving, 'saved twice at once');
     final session = _session;
-    state = PlanDraftState(days: state.days, saving: true);
+    state = _next(saving: true);
     try {
       await ref.read(rosterActionsProvider).savePlanned(change);
     } catch (_) {
-      if (ref.mounted && session == _session) state = PlanDraftState(days: state.days);
+      if (ref.mounted && session == _session) state = _next(saving: false);
       rethrow;
     }
     // Gone meanwhile ([release]), or opened again: nothing of it to keep.
@@ -131,6 +204,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
       final first = _savedHere.containsKey(key) ? _savedHere[key]!.before : change.before[key];
       _savedHere[key] = (before: first, after: value);
     }
+    _clearSteps();
     state = const PlanDraftState();
   }
 

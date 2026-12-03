@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, HardwareKeyboard, KeyEvent, KeyDownEvent, KeyRepeatEvent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -145,6 +148,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       _draft = draft;
     }
     PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
+    if (!widget.readOnly) HardwareKeyboard.instance.addHandler(_onKey);
   }
 
   /// A font has come (on the web, a language's or a name's, after the page
@@ -161,6 +165,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   @override
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _scroller?.stopAutoScroll();
     _liftView
       ?..remove()
@@ -391,13 +396,84 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         !mounted) {
       return;
     }
+    _flashCells({_cellId(from, lift.role), _cellId(to, lift.role)});
+  }
+
+  /// [cells] light up for a moment: just traded, or just taken back.
+  void _flashCells(Set<String> cells) {
     _flashTimer?.cancel();
-    _flash = {_cellId(from, lift.role), _cellId(to, lift.role)};
+    _flash = cells;
     _looks.changed();
     _flashTimer = Timer(_flashFor, () {
       _flash = const {};
       _looks.changed();
     });
+  }
+
+  /// The month the table shows, null in a list of one duty.
+  Day? _tableMonth;
+
+  /// 復原, from its button or ⌘Z: the last step taken back, the table
+  /// turned to its month if it is on another, those cells lit, 已復原 said.
+  Future<void> _undo() async {
+    final draft = _draft;
+    if (draft == null || _lift != null) return;
+    final change = await draft.undoStep();
+    if (change == null || !mounted) return;
+    final cells = <String>{};
+    Day? month;
+    for (final MapEntry(key: id, value: now) in change.after.entries) {
+      final was = change.before[id];
+      final day = (now ?? was)?.day;
+      if (day == null) continue;
+      month ??= day.firstOfMonth;
+      List<Duty> dutiesOf(Roster? r) => r?.duties ?? const [];
+      for (final role in {...dutiesOf(now).map((d) => d.role), ...dutiesOf(was).map((d) => d.role)}) {
+        List<String> people(Roster? r) => dutiesOf(r).where((d) => d.role == role).firstOrNull?.people ?? const [];
+        if (!listEquals(people(now), people(was))) cells.add('$id/$role');
+      }
+    }
+    if (month != null && _tableMonth != null && _tableMonth != month) {
+      await _showMonth(month);
+      if (!mounted) return;
+    }
+    _flashCells(cells);
+    showToast(context, L10n.of(context).undoDone);
+  }
+
+  /// ⌘Z (Ctrl+Z off Apple's): one step back, except where it is for
+  /// something else: typed in, or another page or sheet open over this.
+  ///
+  /// Listens to the keyboard itself, not through focus: once a sheet has
+  /// closed, focus is no longer on this page's own.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    if (event.logicalKey != LogicalKeyboardKey.keyZ || !mounted) return false;
+    final keys = HardwareKeyboard.instance;
+    final apple = const {TargetPlatform.iOS, TargetPlatform.macOS}.contains(Theme.of(context).platform);
+    if ((apple ? !keys.isMetaPressed : !keys.isControlPressed) || keys.isShiftPressed || keys.isAltPressed) {
+      return false;
+    }
+    if (openAppSheets.value > 0 || ModalRoute.of(context)?.isCurrent != true) return false;
+    if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return false;
+    }
+    if (!ref.read(planDraftProvider).canUndo) return true;
+    unawaited(_undo());
+    return true;
+  }
+
+  /// 復原 beside ⋯: grey, not hidden, with nothing to take back.
+  Widget _undoButton(L10n l10n, {required bool enabled}) {
+    final apple = const {TargetPlatform.iOS, TargetPlatform.macOS}.contains(Theme.of(context).platform);
+    return Tooltip(
+      message: l10n.planUndoTip(apple ? '⌘Z' : 'Ctrl+Z'),
+      excludeFromSemantics: true,
+      child: IconButton(
+        icon: Icon(Symbols.undo_rounded, semanticLabel: l10n.undo),
+        onPressed: enabled ? _undo : null,
+      ),
+    );
   }
 
   /// [view], the one held, goes back over where it was held from on
@@ -650,6 +726,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     if (!view) ref.watch(pendingMembersProvider);
     final unsaved = !view && ref.watch(planDraftProvider.select((d) => d.days.isNotEmpty));
     final saving = !view && ref.watch(planDraftProvider.select((d) => d.saving));
+    final canUndo = !view && ref.watch(planDraftProvider.select((d) => d.canUndo));
 
     // A read failed with nothing to show: said, with 重試, not an empty table.
     final failed = view
@@ -660,6 +737,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     List<String> duties = const [];
     // The month shown, for 分享成圖片 to open at.
     var shown = thisMonth;
+    _tableMonth = null;
     if (failed) {
       body = ErrorRetry(
         message: l10n.loadFailed,
@@ -696,6 +774,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         final months = window.months;
         final at = window.month;
         shown = window.shown;
+        _tableMonth = window.month;
         final swapDays = window.swapDays;
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -767,7 +846,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                     ),
                 ]
               : savingActions([
-                  if (service != null && arranges.any) _menu(l10n, thisMonth, shown),
+                  if (service != null && arranges.any) ...[
+                    _undoButton(l10n, enabled: canUndo),
+                    _menu(l10n, thisMonth, shown),
+                  ],
                   MediaQuery.withClampedTextScaling(
                     maxScaleFactor: 1.5,
                     child: TextButton(

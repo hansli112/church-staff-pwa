@@ -1032,6 +1032,7 @@
   "planNotifyAsk": "通知 {count} 位同工？",
   "planNotifyNow": "通知",
   "planNotifyAction": "通知 {count} 位同工",
+  "planUndoTip": "撤销（{shortcut}）",
   "planNotified": "已通知 {count} 位同工",
   "planNotifiedLater": "早上 7 点会通知 {count} 位同工",
   "planOpenDay": "打开 {day}",

@@ -67,6 +67,75 @@ void main() {
     expect(b.planned['grace'], isEmpty);
   });
 
+  test('復原 takes back one step at a time, down to when the page opened', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    expect(c.read(planDraftProvider).canUndo, isFalse);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    draft(c).add(onPiano(b, 4, '王小明', 'ming'));
+    draft(c).add(onPiano(b, 11, '陳志豪', 'hao'));
+    expect(c.read(planDraftProvider).days, hasLength(2));
+    expect(c.read(planDraftProvider).canUndo, isTrue);
+
+    final back = await draft(c).undoStep();
+    expect(back!.after.keys, [savedDay(b, 11).id], reason: 'what was taken back, for the page to show');
+    expect(c.read(planDraftProvider).days[savedDay(b, 11).id]!.after!.duties[1].people, ['李美玉']);
+    await draft(c).undoStep();
+    expect(c.read(planDraftProvider).days.keys, [savedDay(b, 11).id]);
+    await draft(c).undoStep();
+    expect(c.read(planDraftProvider).days, isEmpty, reason: 'all the way');
+    expect(c.read(planDraftProvider).canUndo, isFalse);
+    expect(await draft(c).undoStep(), isNull, reason: 'nothing left to take back');
+  });
+
+  test('saved, the steps are gone; dropped or the page gone, too', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    draft(c).add(onPiano(b, 4, '王小明', 'ming'));
+    await draft(c).save();
+    expect(c.read(planDraftProvider).canUndo, isFalse);
+    expect(await draft(c).undoStep(), isNull);
+    expect(peopleOn(b, 11, '司琴'), ['李美玉'], reason: 'what was saved stays');
+
+    draft(c).add(onPiano(b, 4, '陳志豪', 'hao'));
+    expect(c.read(planDraftProvider).canUndo, isTrue);
+    draft(c).discard();
+    expect(c.read(planDraftProvider).canUndo, isFalse);
+
+    draft(c).add(onPiano(b, 4, '陳志豪', 'hao'));
+    draft(c).release();
+    expect(c.read(planDraftProvider).canUndo, isFalse);
+  });
+
+  test('a day changed back to as saved leaves the draft, and a step back brings it again', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    final there = onPiano(b, 11, '李美玉', 'mei');
+    draft(c).add(there);
+    draft(c).add(there.reversed);
+    expect(c.read(planDraftProvider).days, isEmpty, reason: 'same as saved: no change');
+    expect(c.read(planDraftProvider).canUndo, isTrue);
+
+    await draft(c).undoStep();
+    expect(c.read(planDraftProvider).days[savedDay(b, 11).id]!.after!.duties[1].people, ['李美玉']);
+    await draft(c).undoStep();
+    expect(c.read(planDraftProvider).days, isEmpty);
+  });
+
+  test('a toast’s 復原 takes back its step only while it is the last, and only once', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    final first = draft(c).add(onPiano(b, 11, '李美玉', 'mei'))!;
+    final second = draft(c).add(onPiano(b, 4, '王小明', 'ming'))!;
+    await expectLater(draft(c).undoById(first), throwsA(isA<CloudException>()), reason: 'a newer one is on top');
+    await draft(c).undoStep();
+    await draft(c).undoById(second);
+    expect(c.read(planDraftProvider).days, hasLength(1), reason: 'the button had taken it back: not twice');
+    await draft(c).undoById(first);
+    expect(c.read(planDraftProvider).days, isEmpty);
+  });
+
   test('a day saved here before (for a date) still counts once the backend has not read it', () async {
     final b = seededChurch();
     final c = await opened(b);

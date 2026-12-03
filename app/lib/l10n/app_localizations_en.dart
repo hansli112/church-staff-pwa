@@ -3724,6 +3724,11 @@ class L10nEn extends L10n {
   }
 
   @override
+  String planUndoTip(String shortcut) {
+    return 'Undo ($shortcut)';
+  }
+
+  @override
   String planNotified(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

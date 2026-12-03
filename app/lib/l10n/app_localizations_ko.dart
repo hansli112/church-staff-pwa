@@ -3517,6 +3517,11 @@ class L10nKo extends L10n {
   }
 
   @override
+  String planUndoTip(String shortcut) {
+    return '실행 취소 ($shortcut)';
+  }
+
+  @override
   String planNotified(int count) {
     return '$count명에게 알렸어요';
   }
