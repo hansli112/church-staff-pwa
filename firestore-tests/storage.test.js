@@ -44,6 +44,7 @@ before(async () => {
     await setDoc(doc(db, 'churches/A/members/lead-a'), { uid: 'lead-a', role: 'staff', leadMinistries: ['worship'] });
     await setDoc(doc(db, 'churches/A/members/office-a'), { uid: 'office-a', role: 'staff', groups: ['roster-editors'] });
     await setDoc(doc(db, 'churches/A/members/sunday-lead-a'), { uid: 'sunday-lead-a', role: 'staff', leadTypes: ['sunday'] });
+    await setDoc(doc(db, 'churches/A/members/duty-lead-a'), { uid: 'duty-lead-a', role: 'staff', leadDuties: ['sunday/司琴'] });
     await setDoc(doc(db, 'churches/A/members/group-lead-a'), { uid: 'group-lead-a', role: 'staff', leadSmallGroups: ['g1'] });
     await setDoc(doc(db, 'churches/S/members/admin-s'), { uid: 'admin-s', role: 'admin' });
   });
@@ -137,6 +138,10 @@ describe('備註的檔案', () => {
   it('聚會負責人、小組長也能上傳', async () => {
     await assertSucceeds(uploadBytes(ref(storageAs('sunday-lead-a'), path('t')), png, pdf('sunday-lead-a')));
     await assertSucceeds(uploadBytes(ref(storageAs('group-lead-a'), path('g')), png, pdf('group-lead-a')));
+  });
+
+  it('服事項目的負責人也能上傳（2026-12-03）', async () => {
+    await assertSucceeds(uploadBytes(ref(storageAs('duty-lead-a'), path('du')), png, pdf('duty-lead-a')));
   });
 
   it('傳上去的檔案不能被換掉，連上傳的人也不行', async () => {
