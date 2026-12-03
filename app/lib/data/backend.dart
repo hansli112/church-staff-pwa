@@ -111,8 +111,8 @@ enum AuthErrorCode {
   needsLink,
 
   /// Linking: that Google or Apple account is already an account of its
-  /// own, one in a church or asking to join one (or, where the app cannot
-  /// take it over, any).
+  /// own, one in a church or asking to join one (or any, when Firebase
+  /// gives the app no way to show it holds that account).
   credentialInUse,
   tooManyRequests,
   network,
@@ -150,15 +150,16 @@ abstract interface class AuthGateway {
   /// When that Google account is already an account of its own (signed in
   /// with by mistake, say), and that account is empty, in no church and
   /// asking to join none, it is deleted and the Google account linked here
-  /// (functions/src/account.ts, adoptLink). Otherwise, or where the app
+  /// (functions/src/account.ts, adoptLink). Otherwise, or when the app
   /// cannot show the backend it holds that Google account,
   /// [AuthErrorCode.credentialInUse]: accounts are not merged.
   Future<void> linkGoogle();
 
   /// As [linkGoogle], with the Apple account the person signs in with; only
-  /// where [offersApple]. Its email may be Apple's relay address. Only the
-  /// web takes an empty account over: on a phone, Firebase keeps Apple's
-  /// ID token to itself.
+  /// where [offersApple]. Its email may be Apple's relay address. On a
+  /// phone, where Firebase keeps Apple's ID token to itself, the app shows
+  /// it holds the account by signing in to it aside, on a second
+  /// FirebaseApp, with the credential Firebase's error came back with.
   Future<void> linkApple();
 
   /// Stops [method] signing in to this account. Never the last one: the

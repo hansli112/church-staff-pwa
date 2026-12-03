@@ -62,14 +62,37 @@ export type LinkProvider = 'apple.com' | 'google.com';
  */
 export type ProviderTokenCheck = (provider: LinkProvider, idToken: string) => Promise<{ sub: string }>;
 
-export type AdoptDeps = Deps & { auth: Auth; checkToken: ProviderTokenCheck };
+/**
+ * Checks [token] is a Firebase ID token of this project, and gives the
+ * account it is for and the provider it signed in with (admin
+ * verifyIdToken). Throws when it is not.
+ */
+export type FirebaseTokenCheck = (token: string) => Promise<{ uid: string; signInProvider: string }>;
+
+export type AdoptDeps = Deps & { auth: Auth; checkToken: ProviderTokenCheck; checkFirebaseToken: FirebaseTokenCheck };
+
+/** [FirebaseTokenCheck] with [auth]'s verifyIdToken. */
+export const firebaseTokens =
+  (auth: Auth): FirebaseTokenCheck =>
+  async (token) => {
+    const decoded = await auth.verifyIdToken(token);
+    return { uid: decoded.uid, signInProvider: decoded.firebase.sign_in_provider };
+  };
+
+type AuthUser = Awaited<ReturnType<Auth['getUser']>>;
 
 /**
  * Links a Google or Apple account to the caller's although it is already an
  * account of its own (credential-already-in-use): signed in that way by
- * mistake, say, before signing in the usual way. The app sends the ID token
- * the failed link came back with, which shows the caller holds that Google
- * or Apple account.
+ * mistake, say, before signing in the usual way. The app shows the caller
+ * holds that Google or Apple account with one of:
+ *
+ * - idToken: the provider's own ID token the failed link came back with
+ *   (the web), or the one Google's picker gave the app.
+ * - firebaseIdToken: on a phone, where Firebase keeps the provider's token
+ *   to itself, the app signs in to that other account with the credential
+ *   the failed link came back with, on a second FirebaseApp, and sends that
+ *   account's Firebase ID token. It must have signed in with [provider].
  *
  * Only an empty account goes: in no church and asking to join none. Its
  * users/{uid} and 通知列表 go with it, then the Auth user, and only then is
@@ -78,17 +101,51 @@ export type AdoptDeps = Deps & { auth: Auth; checkToken: ProviderTokenCheck };
  */
 export async function adoptLink(deps: AdoptDeps, caller: Caller | null, data: unknown) {
   const c = requireCaller(caller);
-  const { provider, idToken } = (data ?? {}) as { provider?: unknown; idToken?: unknown };
-  if ((provider !== 'apple.com' && provider !== 'google.com') || typeof idToken !== 'string' || idToken.length > 8192) {
+  const { provider, idToken, firebaseIdToken } = (data ?? {}) as {
+    provider?: unknown;
+    idToken?: unknown;
+    firebaseIdToken?: unknown;
+  };
+  const token = typeof idToken === 'string' ? idToken : firebaseIdToken;
+  if (
+    (provider !== 'apple.com' && provider !== 'google.com') ||
+    (idToken === undefined) === (firebaseIdToken === undefined) ||
+    typeof token !== 'string' ||
+    token.length > 8192
+  ) {
     fail('invalid-argument', 'unknown');
   }
-  let sub: string;
-  try {
-    ({ sub } = await deps.checkToken(provider, idToken));
-  } catch {
-    fail('permission-denied', 'permissionDenied');
-  }
   const { auth, db } = deps;
+
+  // Whom on [provider] the token shows the caller to be, and the account
+  // that signs in that way, if any.
+  let sub: string;
+  let other: AuthUser | null = null;
+  if (typeof idToken === 'string') {
+    try {
+      ({ sub } = await deps.checkToken(provider, idToken));
+    } catch {
+      fail('permission-denied', 'permissionDenied');
+    }
+    try {
+      other = await auth.getUserByProviderUid(provider, sub);
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'auth/user-not-found') throw e;
+    }
+  } else {
+    let checked: { uid: string; signInProvider: string };
+    try {
+      checked = await deps.checkFirebaseToken(token);
+    } catch {
+      fail('permission-denied', 'permissionDenied');
+    }
+    if (checked.signInProvider !== provider || checked.uid === c.uid) fail('permission-denied', 'permissionDenied');
+    other = await auth.getUser(checked.uid).catch(() => null);
+    const held = other?.providerData.find((p) => p.providerId === provider);
+    if (!held) fail('permission-denied', 'permissionDenied');
+    sub = held.uid;
+  }
+
   const me = await auth.getUser(c.uid);
   const mine = me.providerData.find((p) => p.providerId === provider);
   if (mine) {
@@ -97,12 +154,6 @@ export async function adoptLink(deps: AdoptDeps, caller: Caller | null, data: un
     fail('failed-precondition', 'conflict');
   }
 
-  let other: Awaited<ReturnType<Auth['getUser']>> | null = null;
-  try {
-    other = await auth.getUserByProviderUid(provider, sub);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'auth/user-not-found') throw e;
-  }
   const theirs = other?.providerData.find((p) => p.providerId === provider);
   if (other) {
     const [members, asked] = await Promise.all([

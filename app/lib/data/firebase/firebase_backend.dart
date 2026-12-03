@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fa;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -68,6 +69,7 @@ class FirebaseBackend implements Backend {
     FirebaseFunctions? functions,
     FirebaseStorage? storage,
     bool serverReads = false,
+    this.authEmulator = false,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now,
        _auth = auth ?? fa.FirebaseAuth.instance,
@@ -79,6 +81,10 @@ class FirebaseBackend implements Backend {
 
   final fa.FirebaseAuth _auth;
   final FirebaseFirestore _db;
+
+  /// Whether Auth is the emulator's: the second FirebaseApp a phone signs
+  /// in on to take an account over (adoptLink) must use it too.
+  final bool authEmulator;
   final FirebaseFunctions _functions;
   final FirebaseStorage _storage;
 
@@ -99,7 +105,8 @@ class FirebaseBackend implements Backend {
   @override
   late final AuthGateway auth = FirebaseAuthGateway(
     _auth,
-    adopt: (provider, idToken) => _calls.call('adoptLink', {'provider': provider, 'idToken': idToken}),
+    adopt: (data) => _calls.call('adoptLink', data),
+    signInAside: (credential) => _idTokenAside(_auth.app, credential, emulator: authEmulator),
   );
 
   @override
@@ -154,13 +161,24 @@ class FirebaseBackend implements Backend {
 // ---------------------------------------------------------------- auth
 
 class FirebaseAuthGateway implements AuthGateway {
-  FirebaseAuthGateway(this._auth, {Future<Object?> Function(String provider, String idToken)? adopt}) : _adopt = adopt;
+  FirebaseAuthGateway(
+    this._auth, {
+    Future<Object?> Function(Map<String, Object?> data)? adopt,
+    Future<String?> Function(fa.AuthCredential credential)? signInAside,
+  }) : _adopt = adopt,
+       _signInAside = signInAside;
 
   final fa.FirebaseAuth _auth;
 
-  /// Has the backend link the Google or Apple account [idToken] is for to
-  /// this one, deleting the empty account it signs in to (adoptLink).
-  final Future<Object?> Function(String provider, String idToken)? _adopt;
+  /// Has the backend link the Google or Apple account the token in `data`
+  /// shows to this one, deleting the empty account it signs in to
+  /// (adoptLink).
+  final Future<Object?> Function(Map<String, Object?> data)? _adopt;
+
+  /// Signs in with a credential elsewhere than [_auth], leaving this
+  /// account signed in, and gives the Firebase ID token of the account it
+  /// signs in to ([_idTokenAside]).
+  final Future<String?> Function(fa.AuthCredential credential)? _signInAside;
 
   /// A sign-in method waiting to be linked once the user signs in the way
   /// their account already uses (account-exists-with-different-credential).
@@ -347,11 +365,14 @@ class FirebaseAuthGateway implements AuthGateway {
   /// signed-in account.
   ///
   /// When that account is already an account of its own, the backend takes
-  /// it over if it is empty, given its ID token: from Firebase's error on
-  /// the web (firebase_auth_web's getFirebaseAuthException copies it from
-  /// the JS SDK's credentialFromError), else [held]. On a phone Firebase's
-  /// error carries only a handle to the credential, kept natively, so
-  /// Apple there, and Google through the browser, stay refused.
+  /// it over if it is empty, given proof the person holds it: the
+  /// provider's ID token from Firebase's error on the web
+  /// (firebase_auth_web's getFirebaseAuthException copies it from the JS
+  /// SDK's credentialFromError), else [held] (Google's own picker). On a
+  /// phone Firebase's error carries only a handle to the credential, kept
+  /// natively (Apple, and Google through the browser): signed in with that
+  /// on a second FirebaseApp ([_signInAside]), the other account's Firebase
+  /// ID token is the proof.
   Future<void> _link(String provider, Future<fa.UserCredential> Function() link, {String? Function()? held}) async {
     try {
       await link();
@@ -360,9 +381,30 @@ class FirebaseAuthGateway implements AuthGateway {
         final credential = e.credential;
         final idToken = (credential is fa.OAuthCredential ? credential.idToken : null) ?? held?.call();
         final adopt = _adopt;
-        if (idToken == null || adopt == null) throw const AuthException(AuthErrorCode.credentialInUse);
+        if (adopt == null) throw const AuthException(AuthErrorCode.credentialInUse);
         try {
-          await adopt(provider, idToken);
+          if (idToken != null) {
+            await adopt({'provider': provider, 'idToken': idToken});
+          } else {
+            final aside = _signInAside;
+            // The native handle: firebase_auth's credentialsMap (iOS) or
+            // authCredentials (Android), shared by every FirebaseApp.
+            if (kIsWeb || aside == null || credential == null || credential.token == null) {
+              throw const AuthException(AuthErrorCode.credentialInUse);
+            }
+            final String? firebaseIdToken;
+            try {
+              firebaseIdToken = await aside(credential);
+            } on fa.FirebaseAuthException catch (a) {
+              if (a.code == 'network-request-failed') throw _translate(a);
+              throw const AuthException(AuthErrorCode.credentialInUse);
+            } on FirebaseException {
+              // The second app would not start, say.
+              throw const AuthException(AuthErrorCode.credentialInUse);
+            }
+            if (firebaseIdToken == null) throw const AuthException(AuthErrorCode.credentialInUse);
+            await adopt({'provider': provider, 'firebaseIdToken': firebaseIdToken});
+          }
         } on CloudException catch (c) {
           // Offline, say: said as such.
           if (c.code == CloudErrorCode.unavailable) rethrow;
@@ -2471,4 +2513,37 @@ class FirebaseCloudApi implements CloudApi {
     'memory': ?memory,
     'version': ?version,
   });
+}
+
+/// Name of the FirebaseApp [_idTokenAside] signs in on.
+const _asideApp = 'adopt';
+
+/// Signs in with [credential] on a FirebaseApp of its own, configured as
+/// [main], and gives the Firebase ID token of the account it signs in to;
+/// the account signed in on [main] stays signed in. That app is signed out
+/// and deleted after, whatever happens.
+///
+/// For a credential Firebase's error on a phone gives only a handle to:
+/// firebase_auth keeps it in a map shared by every FirebaseApp
+/// (FLTFirebaseAuthPlugin.credentialsMap on iOS,
+/// FlutterFirebaseAuthPlugin.authCredentials on Android).
+Future<String?> _idTokenAside(FirebaseApp main, fa.AuthCredential credential, {required bool emulator}) async {
+  // One left behind by an attempt cut short is used as it is.
+  final app =
+      Firebase.apps.where((a) => a.name == _asideApp).firstOrNull ??
+      await Firebase.initializeApp(name: _asideApp, options: main.options);
+  final auth = fa.FirebaseAuth.instanceFor(app: app);
+  try {
+    if (emulator) await auth.useAuthEmulator(emulatorHost, EmulatorPorts.auth);
+    if (auth.currentUser != null) await auth.signOut();
+    final result = await auth.signInWithCredential(credential);
+    return await result.user?.getIdToken();
+  } finally {
+    try {
+      await auth.signOut();
+    } catch (_) {}
+    try {
+      await app.delete();
+    } catch (_) {}
+  }
 }

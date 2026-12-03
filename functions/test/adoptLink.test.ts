@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { adoptLink, providerTokens, type ProviderTokenCheck } from '../src/account.js';
+import { adoptLink, firebaseTokens, providerTokens, type ProviderTokenCheck } from '../src/account.js';
 import { auth, caller, clearFirestore, db, deps, rejectsWith, seedChurch } from './support.js';
 
 /** Takes `<provider>|<sub>` as a valid token for that provider; anything else is refused. */
@@ -10,7 +10,41 @@ const checkToken: ProviderTokenCheck = async (provider, idToken) => {
   if (p !== provider || !sub) throw new Error('bad token');
   return { sub };
 };
-const adopt = { ...deps, auth, checkToken };
+const adopt = { ...deps, auth, checkToken, checkFirebaseToken: firebaseTokens(auth) };
+
+/**
+ * A Firebase ID token for the account [sub] signs in to with [provider], as
+ * the phone gets on its second FirebaseApp: the Auth emulator takes an
+ * unsigned provider token.
+ */
+async function signedInWith(provider: string, sub: string) {
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const res = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=fake`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      postBody: `id_token=${encodeURIComponent(JSON.stringify({ sub }))}&providerId=${provider}`,
+      requestUri: 'http://localhost',
+      returnSecureToken: true,
+    }),
+  });
+  const body = (await res.json()) as { idToken?: string; localId?: string };
+  assert.ok(body.idToken, JSON.stringify(body));
+  return { token: body.idToken, uid: body.localId! };
+}
+
+/** A Firebase ID token of [uid]'s, signed in with a custom token: no provider. */
+async function customTokenOf(uid: string) {
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const res = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token: await auth.createCustomToken(uid), returnSecureToken: true }),
+  });
+  const body = (await res.json()) as { idToken?: string };
+  assert.ok(body.idToken, JSON.stringify(body));
+  return body.idToken;
+}
 
 let n = 0;
 
@@ -105,6 +139,75 @@ describe('adoptLink', () => {
   test('needs sign-in and a provider it knows', async () => {
     await rejectsWith(adoptLink(adopt, null, { provider: 'apple.com', idToken: 'apple.com|x' }), 'permissionDenied');
     await rejectsWith(adoptLink(adopt, caller('someone'), { provider: 'password', idToken: 'x' }), 'unknown');
+  });
+});
+
+describe('adoptLink with the Firebase ID token of the other account (phones)', () => {
+  test('an empty Apple account goes and its Apple ID links to the caller', async () => {
+    const empty = await appleAccount('apple-p1');
+    await db.doc(`users/${empty}`).set({ name: '' });
+    await db.doc(`users/${empty}/notifications/n1`).set({ title: 't' });
+    const me = await googleAccount('google-p1');
+    const { token, uid } = await signedInWith('apple.com', 'apple-p1');
+    assert.equal(uid, empty);
+
+    await adoptLink(adopt, caller(me), { provider: 'apple.com', firebaseIdToken: token });
+
+    await assert.rejects(auth.getUser(empty));
+    assert.equal((await db.doc(`users/${empty}`).get()).exists, false);
+    assert.equal((await db.doc(`users/${empty}/notifications/n1`).get()).exists, false);
+    assert.deepEqual(await providersOf(me), ['apple.com:apple-p1', 'google.com:google-p1']);
+  });
+
+  test('a Google account through the browser works the same', async () => {
+    const empty = await googleAccount('google-p2');
+    const me = await appleAccount('apple-p2');
+    const { token } = await signedInWith('google.com', 'google-p2');
+    await adoptLink(adopt, caller(me), { provider: 'google.com', firebaseIdToken: token });
+    await assert.rejects(auth.getUser(empty));
+    assert.deepEqual(await providersOf(me), ['apple.com:apple-p2', 'google.com:google-p2']);
+  });
+
+  test('an account in a church stays, and nothing is linked', async () => {
+    const other = await appleAccount('apple-p3');
+    await seedChurch('C1', { alice: 'admin', [other]: 'staff' });
+    const me = await googleAccount('google-p3');
+    const { token } = await signedInWith('apple.com', 'apple-p3');
+    await rejectsWith(adoptLink(adopt, caller(me), { provider: 'apple.com', firebaseIdToken: token }), 'conflict');
+    assert.ok(await auth.getUser(other));
+    assert.deepEqual(await providersOf(me), ['google.com:google-p3']);
+  });
+
+  test('a token signed in another way than the provider being linked is refused', async () => {
+    const other = await appleAccount('apple-p4');
+    const me = await googleAccount('google-p4');
+    const { token } = await signedInWith('apple.com', 'apple-p4');
+    await rejectsWith(adoptLink(adopt, caller(me), { provider: 'google.com', firebaseIdToken: token }), 'permissionDenied');
+    await rejectsWith(
+      adoptLink(adopt, caller(me), { provider: 'apple.com', firebaseIdToken: await customTokenOf(other) }),
+      'permissionDenied',
+    );
+    assert.ok(await auth.getUser(other));
+    assert.deepEqual(await providersOf(me), ['google.com:google-p4']);
+  });
+
+  test("the caller's own token, or one that is no token, is refused", async () => {
+    const me = await appleAccount('apple-p5');
+    const { token, uid } = await signedInWith('apple.com', 'apple-p5');
+    assert.equal(uid, me);
+    await rejectsWith(adoptLink(adopt, caller(me), { provider: 'apple.com', firebaseIdToken: token }), 'permissionDenied');
+    await rejectsWith(adoptLink(adopt, caller(me), { provider: 'apple.com', firebaseIdToken: 'nope' }), 'permissionDenied');
+    assert.ok(await auth.getUser(me));
+  });
+
+  test('takes one token, not both or neither', async () => {
+    const me = await googleAccount('google-p6');
+    const { token } = await signedInWith('apple.com', 'apple-p6');
+    await rejectsWith(
+      adoptLink(adopt, caller(me), { provider: 'apple.com', idToken: 'apple.com|apple-p6', firebaseIdToken: token }),
+      'unknown',
+    );
+    await rejectsWith(adoptLink(adopt, caller(me), { provider: 'apple.com' }), 'unknown');
   });
 });
 

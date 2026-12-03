@@ -177,5 +177,5 @@ Future<Backend> _firebase(Env env) async {
       // No index manager on this platform after all.
     }
   }
-  return FirebaseBackend(functions: functions);
+  return FirebaseBackend(functions: functions, authEmulator: env == Env.emulator);
 }
