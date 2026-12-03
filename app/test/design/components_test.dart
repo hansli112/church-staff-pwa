@@ -1,11 +1,15 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/core/design/tokens.dart';
+import 'package:martha/core/languages.dart';
 import 'package:martha/features/dev/component_gallery.dart';
+import 'package:martha/l10n/app_localizations.dart';
 
 import '../support/harness.dart';
 
@@ -438,6 +442,61 @@ void main() {
       await tester.pump();
       expect(seen, ['王', '']);
     });
+  });
+
+  // 安排服事's 完成: 「已儲存」 offering 通知 N 位同工, the longest action a
+  // toast has, at 360 and 390 wide with a two-digit count (#197). On
+  // Android's Martha Latin, so a Latin label is as wide as on a phone;
+  // Chinese, Japanese and Korean are a square each, as their fonts draw them.
+  group('toast with a long action, one line', () {
+    for (final width in [360.0, 390.0]) {
+      for (final language in AppLanguage.values) {
+        testWidgets('${language.tag}, ${width.toInt()} wide', (tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.android;
+          try {
+            await tester.runAsync(loadAppFont);
+            late L10n l10n;
+            await pumpWidgetInApp(
+              tester,
+              Builder(
+                builder: (context) {
+                  l10n = L10n.of(context);
+                  return TextButton(
+                    onPressed: () => showToast(
+                      context,
+                      l10n.saved,
+                      action: (label: l10n.planNotifyAction(88), onPressed: () {}),
+                    ),
+                    child: const Text('go'),
+                  );
+                },
+              ),
+              platform: TargetPlatform.android,
+              language: language,
+            );
+            tester.view.physicalSize = Size(width * 3, 800 * 3);
+            await tester.pump();
+            await tester.tap(find.text('go'));
+            await tester.pumpAndSettle();
+            final (saved, action) = (
+              tester.getRect(find.text(l10n.saved)),
+              tester.getRect(find.text(l10n.planNotifyAction(88))),
+            );
+            expect(action.left, greaterThan(saved.right), reason: 'beside it, not under it');
+            expect(action.center.dy, moreOrLessEquals(saved.center.dy, epsilon: 2), reason: 'on the same line');
+            for (final text in [l10n.saved, l10n.planNotifyAction(88)]) {
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find.descendant(of: find.text(text), matching: find.byType(RichText)),
+              );
+              expect(paragraph.size.height, lessThan(paragraph.text.style!.fontSize! * 2), reason: '$text in one line');
+              expect(paragraph.didExceedMaxLines, isFalse, reason: '$text not cut');
+            }
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+          }
+        });
+      }
+    }
   });
 
   group('gallery', () {

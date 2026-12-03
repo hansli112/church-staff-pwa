@@ -519,6 +519,27 @@ void main() {
     );
   });
 
+  for (final width in [360.0, 390.0]) {
+    testWidgets('完成\'s 「已儲存　通知 N 位同工」 is one line, ${width.toInt()} wide (#197)', (tester) async {
+      await pumpApp(tester, seededChurch());
+      tester.view.physicalSize = Size(width, 844) * tester.view.devicePixelRatio;
+      await settle(tester);
+      await go(tester, '/rosters/plan/sunday');
+      await pick(tester, '司琴', 11, '李美玉');
+      await finish(tester);
+      final (saved, action) = (tester.getRect(find.text('已儲存')), tester.getRect(offered));
+      expect(action.left, greaterThan(saved.right), reason: 'beside it, not under it');
+      expect(action.center.dy, moreOrLessEquals(saved.center.dy, epsilon: 2), reason: 'on the same line');
+      expect(tester.getSize(find.byType(SnackBar)).height, lessThan(64), reason: 'one row high');
+      for (final text in [find.text('已儲存'), offered]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: 'not cut');
+      }
+    });
+  }
+
   testWidgets('a cell picks its people on screen; 完成 saves them all, asks, and 通知 tells each once, going back', (
     tester,
   ) async {

@@ -101,6 +101,11 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      // An action wider than a quarter of the toast (Material's default)
+      // went under its message, two lines for a few words: 「已儲存」 and
+      // 通知 N 位同工 on a phone (#197). Beside it while the message keeps
+      // half.
+      actionOverflowThreshold: 0.5,
       backgroundColor: brightness == Brightness.dark ? c.surfaceRaised : const Color(0xFF2C2C2E),
       contentTextStyle: AppText.subheadline.copyWith(fontFamily: appFontFamily, color: Colors.white),
       actionTextColor: AppColors.dark.accent,
