@@ -54,9 +54,55 @@ void main() {
     expect(b.auth.currentUser!.email, 'mei.old@yahoo.com', reason: 'the account’s own email stays');
   });
 
-  testWidgets('a Google account that is an account of its own is not linked, and says why', (tester) async {
+  testWidgets('a Google account that is an account of its own, in a church, is not linked, and says why', (
+    tester,
+  ) async {
     final b = MemoryBackend(clock: testClock);
     b.auth.signInAs('mei@gmail.com', uid: 'gmail-mei');
+    b.addChurch('希望堂', id: 'hope');
+    b.addMember('hope', const Member(uid: 'gmail-mei', name: '李美玉'));
+    await b.auth.signOut();
+    await registered(b, 'mei.old@yahoo.com');
+    await pumpApp(tester, b);
+    await go(tester, '/account/sign-in');
+
+    b.auth.googleAccount = 'mei@gmail.com';
+    await tapText(tester, '連結 Google 帳號');
+    expect(findShownContaining('這個帳號已經註冊過馬大別忙'), findsOneWidget);
+    expect(b.auth.currentUser!.signIns.map((s) => s.method), [SignInMethod.password]);
+    expect(b.members['hope']!.containsKey('gmail-mei'), isTrue);
+  });
+
+  testWidgets('a Google account signed up with by mistake, in no church, goes, and links here instead', (
+    tester,
+  ) async {
+    final b = MemoryBackend(clock: testClock);
+    b.auth.signInAs('mei@gmail.com', uid: 'gmail-mei');
+    b.users['gmail-mei'] = const UserProfile(uid: 'gmail-mei', name: '', email: 'mei@gmail.com');
+    await b.auth.signOut();
+    final uid = await registered(b, 'mei.old@yahoo.com');
+    await pumpApp(tester, b);
+    await go(tester, '/account/sign-in');
+
+    b.auth.googleAccount = 'mei@gmail.com';
+    await tapText(tester, '連結 Google 帳號');
+    expect(findShown('已連結 Google 帳號'), findsOneWidget);
+    expect(find.text('mei@gmail.com'), findsOneWidget);
+    expect(find.text('連結 Google 帳號'), findsNothing);
+    expect(b.users.containsKey('gmail-mei'), isFalse, reason: 'the empty account’s profile goes with it');
+
+    await b.auth.signOut();
+    await b.auth.signInWithGoogle();
+    expect(b.auth.currentUser!.uid, uid);
+  });
+
+  testWidgets('a Google account asking to join a church is not taken over', (tester) async {
+    final b = MemoryBackend(clock: testClock);
+    b.auth.signInAs('mei@gmail.com', uid: 'gmail-mei');
+    b.addChurch('希望堂', id: 'hope');
+    b.joinRequests['hope'] = {
+      'gmail-mei': JoinRequest(uid: 'gmail-mei', name: '李美玉', email: 'mei@gmail.com', note: '', createdAt: testNow),
+    };
     await b.auth.signOut();
     await registered(b, 'mei.old@yahoo.com');
     await pumpApp(tester, b);
@@ -143,10 +189,31 @@ void main() {
       expect(b.auth.currentUser!.email, 'mei.old@yahoo.com', reason: 'the account’s own email stays');
     });
 
-    testWidgets('an Apple ID that is an account of its own is not linked, and says why', (tester) async {
+    testWidgets('an Apple ID signed up with by mistake, in no church, goes, and links here instead', (tester) async {
+      final b = MemoryBackend(clock: testClock)..auth.offersApple = true;
+      b.auth.appleAccount = 'x7f9d2@privaterelay.appleid.com';
+      await b.auth.signInWithApple();
+      await b.auth.signOut();
+      final uid = await registered(b, 'mei.old@yahoo.com');
+      await pumpApp(tester, b);
+      await go(tester, '/account/sign-in');
+
+      await tapText(tester, '連結 Apple 帳號');
+      expect(findShown('已連結 Apple 帳號'), findsOneWidget);
+      expect(find.text('Apple'), findsOneWidget);
+      expect(find.text('連結 Apple 帳號'), findsNothing);
+
+      await b.auth.signOut();
+      await b.auth.signInWithApple();
+      expect(b.auth.currentUser!.uid, uid);
+    });
+
+    testWidgets('an Apple ID that is an account of its own, in a church, is not linked, and says why', (tester) async {
       final b = MemoryBackend(clock: testClock)..auth.offersApple = true;
       b.auth.appleAccount = 'mei@icloud.com';
       await b.auth.signInWithApple();
+      b.addChurch('希望堂', id: 'hope');
+      b.addMember('hope', Member(uid: b.auth.currentUser!.uid, name: '李美玉'));
       await b.auth.signOut();
       await registered(b, 'mei.old@yahoo.com');
       await pumpApp(tester, b);

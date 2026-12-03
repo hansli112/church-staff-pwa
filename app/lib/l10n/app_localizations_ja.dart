@@ -243,6 +243,14 @@ class L10nJa extends L10n {
   String get welcomeBody => '教会の管理者に招待リンクをもらってください';
 
   @override
+  String signedInWith(String method) {
+    return '$method でログイン中';
+  }
+
+  @override
+  String get switchAccount => '別のアカウントでログイン';
+
+  @override
   String get createChurch => '新しい教会を作成';
 
   @override

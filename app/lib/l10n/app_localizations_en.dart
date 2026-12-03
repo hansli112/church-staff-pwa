@@ -245,6 +245,14 @@ class L10nEn extends L10n {
   String get welcomeBody => 'Ask your church’s admin for an invite link';
 
   @override
+  String signedInWith(String method) {
+    return 'Signed in with $method';
+  }
+
+  @override
+  String get switchAccount => 'Use another account';
+
+  @override
   String get createChurch => 'Create a church';
 
   @override

@@ -244,6 +244,14 @@ class L10nKo extends L10n {
   String get welcomeBody => '교회 관리자에게 초대 링크를 요청해 주세요';
 
   @override
+  String signedInWith(String method) {
+    return '$method(으)로 로그인됨';
+  }
+
+  @override
+  String get switchAccount => '다른 계정으로 로그인';
+
+  @override
   String get createChurch => '새 교회 만들기';
 
   @override

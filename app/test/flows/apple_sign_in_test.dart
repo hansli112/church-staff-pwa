@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:martha/core/languages.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 
 import '../support/harness.dart';
@@ -71,6 +72,34 @@ void main() {
     final user = b.users.values.single;
     expect(user.email, 'x7f9d2@privaterelay.appleid.com');
     expect(user.name, '王小明');
+  });
+
+  testWidgets('the welcome page says Apple signed in, and 換個帳號登入 signs out at once', (tester) async {
+    final b = MemoryBackend(clock: testClock)
+      ..auth.offersApple = true
+      ..auth.appleAccount = 'x7f9d2@privaterelay.appleid.com';
+    await pumpApp(tester, b);
+    await tapText(tester, '透過 Apple 登入');
+    expect(find.text('加入你的教會'), findsOneWidget);
+    expect(findShown('目前用 Apple 登入'), findsOneWidget);
+
+    await tapText(tester, '換個帳號登入');
+    expect(b.auth.currentUser, isNull);
+    expect(find.text('使用 Google 登入'), findsOneWidget, reason: 'back to sign-in, nothing asked');
+  });
+
+  testWidgets('the welcome page names an email account by its email, a Google one as Google', (tester) async {
+    final b = MemoryBackend(clock: testClock);
+    await b.auth.registerWithEmail('美玉', 'mei.old@yahoo.com', 'secret123', AppLanguage.zhHant);
+    b.auth.verify('mei.old@yahoo.com');
+    await b.auth.reload();
+    await pumpApp(tester, b);
+    expect(findShown('目前用 mei.old@yahoo.com 登入'), findsOneWidget);
+
+    await b.auth.signOut();
+    await b.auth.signInWithGoogle();
+    await settle(tester);
+    expect(findShown('目前用 Google 登入'), findsOneWidget);
   });
 
   testWidgets('closing Apple’s sheet leaves sign-in as it was, with no error', (tester) async {

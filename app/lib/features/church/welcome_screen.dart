@@ -46,6 +46,7 @@ class WelcomeScreen extends ConsumerWidget {
     final c = AppColors.of(context);
     // 加入 on moved data is the way in then; an invite link, the other one.
     final claiming = (ref.watch(pendingClaimsProvider).value ?? const []).isNotEmpty;
+    final signedInWith = ref.watch(authUserProvider.select((u) => u.value?.signedInWith ?? ''));
     return Scaffold(
       // Centered on the whole screen, not the part under the bar.
       extendBodyBehindAppBar: true,
@@ -80,6 +81,16 @@ class WelcomeScreen extends ConsumerWidget {
                     expand: true,
                     onPressed: () => context.push('/welcome/create'),
                   ),
+                  // Signed in with Apple or Google by mistake, a new account
+                  // where the person has one already: its way in, and out.
+                  if (signedInWith.isNotEmpty) ...[
+                    const SizedBox(height: Space.xl),
+                    BalancedText(
+                      l10n.signedInWith(signedInWith),
+                      style: AppText.footnote.copyWith(color: c.secondaryLabel),
+                    ),
+                  ],
+                  SecondaryButton(label: l10n.switchAccount, expand: true, onPressed: () => signOut(ref)),
                 ],
               ],
             ),

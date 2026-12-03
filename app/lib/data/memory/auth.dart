@@ -1,7 +1,11 @@
 part of 'memory_backend.dart';
 
 class MemoryAuth implements AuthGateway {
-  MemoryAuth();
+  /// [forgetEmpty] deletes the data of account uid if it is empty, in no
+  /// church and asking to join none, and says whether it was.
+  MemoryAuth({bool Function(String uid)? forgetEmpty}) : _forgetEmpty = forgetEmpty ?? ((_) => false);
+
+  final bool Function(String uid) _forgetEmpty;
 
   /// Accounts by their own email. [password] is empty when they have none.
   final _accounts = <String, ({String uid, String password, bool verified, String name})>{};
@@ -93,9 +97,19 @@ class MemoryAuth implements AuthGateway {
     final email = googleAccount;
     if (email == null) throw const AuthException(AuthErrorCode.cancelled);
     final owner = _googleOwner(email) ?? (_accounts.containsKey(email) ? email : null);
-    if (owner != null && owner != me) throw const AuthException(AuthErrorCode.credentialInUse);
+    if (owner != null && owner != me) _takeOver(owner);
     _google[me] = email;
     _set(_user(me));
+  }
+
+  /// As adoptLink (functions/src/account.ts): [owner]'s account, which a
+  /// Google or Apple account being linked signs in to, goes if it is empty;
+  /// otherwise [AuthErrorCode.credentialInUse].
+  void _takeOver(String owner) {
+    if (!_forgetEmpty(_accounts[owner]!.uid)) throw const AuthException(AuthErrorCode.credentialInUse);
+    _accounts.remove(owner);
+    _google.remove(owner);
+    appleIds.remove(owner);
   }
 
   @override
@@ -105,7 +119,7 @@ class MemoryAuth implements AuthGateway {
     final email = appleAccount;
     if (email == null) throw const AuthException(AuthErrorCode.cancelled);
     final owner = _appleOwner(email) ?? (_accounts.containsKey(email) ? email : null);
-    if (owner != null && owner != me) throw const AuthException(AuthErrorCode.credentialInUse);
+    if (owner != null && owner != me) _takeOver(owner);
     appleIds[me] = email;
     _set(_user(me));
   }

@@ -53,7 +53,7 @@ part 'cloud.dart';
 /// imitated: those answers are scripted through the fields below.
 class MemoryBackend implements Backend {
   MemoryBackend({DateTime Function()? clock}) : clock = clock ?? DateTime.now {
-    auth = MemoryAuth();
+    auth = MemoryAuth(forgetEmpty: _forgetEmpty);
     profiles = _Profiles(this);
     memberships = _Memberships(this);
     cloud = MemoryCloud(this);
@@ -204,6 +204,18 @@ class MemoryBackend implements Backend {
   /// 家人 per church, by ID (functions/src/family.ts).
   final households = <String, Map<String, Household>>{};
   var _familyIds = 0;
+
+  /// As adoptLink (functions/src/account.ts): [uid]'s profile and
+  /// notifications go, if it is in no church and asking to join none.
+  bool _forgetEmpty(String uid) {
+    if (members.values.any((m) => m.containsKey(uid)) || joinRequests.values.any((r) => r.containsKey(uid))) {
+      return false;
+    }
+    users.remove(uid);
+    notifications.remove(uid);
+    notify();
+    return true;
+  }
 
   /// How [uid]'s request to church [cid] stands now.
   JoinRequestState? joinRequestState(String cid, String uid) => joinRequests[cid]?[uid]?.stateAt(clock());

@@ -74,6 +74,8 @@
   "verifyResent": "다시 보냈어요",
   "welcomeTitle": "교회에 가입하기",
   "welcomeBody": "교회 관리자에게 초대 링크를 요청해 주세요",
+  "signedInWith": "{method}(으)로 로그인됨",
+  "switchAccount": "다른 계정으로 로그인",
   "createChurch": "새 교회 만들기",
   "signOut": "로그아웃",
   "churchName": "교회 이름",

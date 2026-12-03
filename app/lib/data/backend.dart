@@ -70,6 +70,16 @@ class AuthUser {
   /// Every way it signs in, oldest first.
   final List<SignIn> signIns;
 
+  /// What 「目前用 … 登入」 names: the email of an account that signs in
+  /// with a password, else Google or Apple, whichever it first signed in
+  /// with. Empty for an account with no way in at all.
+  String get signedInWith => switch (signIns.firstOrNull?.method) {
+    SignInMethod.password => email,
+    SignInMethod.google => 'Google',
+    SignInMethod.apple => 'Apple',
+    null => email,
+  };
+
   /// Google and Apple accounts count as verified; only password accounts
   /// must click the link in the verification email.
   bool get verified => emailVerified || !usesPassword;
@@ -100,7 +110,9 @@ enum AuthErrorCode {
   /// that way next links the pending sign-in method to it.
   needsLink,
 
-  /// Linking: that Google or Apple account is already an account of its own.
+  /// Linking: that Google or Apple account is already an account of its
+  /// own, one in a church or asking to join one (or, where the app cannot
+  /// take it over, any).
   credentialInUse,
   tooManyRequests,
   network,
@@ -133,13 +145,20 @@ abstract interface class AuthGateway {
   Future<void> signInWithEmail(String email, String password);
 
   /// Links the Google account the person picks to the signed-in one, so
-  /// either signs in to it, whatever its email. [AuthErrorCode.credentialInUse]
-  /// when that Google account is already an account of its own: this
-  /// version does not merge accounts.
+  /// either signs in to it, whatever its email.
+  ///
+  /// When that Google account is already an account of its own (signed in
+  /// with by mistake, say), and that account is empty, in no church and
+  /// asking to join none, it is deleted and the Google account linked here
+  /// (functions/src/account.ts, adoptLink). Otherwise, or where the app
+  /// cannot show the backend it holds that Google account,
+  /// [AuthErrorCode.credentialInUse]: accounts are not merged.
   Future<void> linkGoogle();
 
   /// As [linkGoogle], with the Apple account the person signs in with; only
-  /// where [offersApple]. Its email may be Apple's relay address.
+  /// where [offersApple]. Its email may be Apple's relay address. Only the
+  /// web takes an empty account over: on a phone, Firebase keeps Apple's
+  /// ID token to itself.
   Future<void> linkApple();
 
   /// Stops [method] signing in to this account. Never the last one: the

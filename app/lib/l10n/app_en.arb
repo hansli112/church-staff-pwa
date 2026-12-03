@@ -74,6 +74,8 @@
   "verifyResent": "Sent again",
   "welcomeTitle": "Join your church",
   "welcomeBody": "Ask your church’s admin for an invite link",
+  "signedInWith": "Signed in with {method}",
+  "switchAccount": "Use another account",
   "createChurch": "Create a church",
   "signOut": "Sign out",
   "churchName": "Church name",

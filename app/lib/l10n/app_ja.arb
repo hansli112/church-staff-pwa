@@ -74,6 +74,8 @@
   "verifyResent": "再送しました",
   "welcomeTitle": "教会に参加する",
   "welcomeBody": "教会の管理者に招待リンクをもらってください",
+  "signedInWith": "{method} でログイン中",
+  "switchAccount": "別のアカウントでログイン",
   "createChurch": "新しい教会を作成",
   "signOut": "ログアウト",
   "churchName": "教会名",

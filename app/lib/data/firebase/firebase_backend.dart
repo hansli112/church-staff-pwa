@@ -97,7 +97,10 @@ class FirebaseBackend implements Backend {
   final DateTime Function() clock;
 
   @override
-  late final AuthGateway auth = FirebaseAuthGateway(_auth);
+  late final AuthGateway auth = FirebaseAuthGateway(
+    _auth,
+    adopt: (provider, idToken) => _calls.call('adoptLink', {'provider': provider, 'idToken': idToken}),
+  );
 
   @override
   late final ProfileRepository profiles = _Profiles(_db, _auth, connectivity);
@@ -151,9 +154,13 @@ class FirebaseBackend implements Backend {
 // ---------------------------------------------------------------- auth
 
 class FirebaseAuthGateway implements AuthGateway {
-  FirebaseAuthGateway(this._auth);
+  FirebaseAuthGateway(this._auth, {Future<Object?> Function(String provider, String idToken)? adopt}) : _adopt = adopt;
 
   final fa.FirebaseAuth _auth;
+
+  /// Has the backend link the Google or Apple account [idToken] is for to
+  /// this one, deleting the empty account it signs in to (adoptLink).
+  final Future<Object?> Function(String provider, String idToken)? _adopt;
 
   /// A sign-in method waiting to be linked once the user signs in the way
   /// their account already uses (account-exists-with-different-credential).
@@ -312,26 +319,61 @@ class FirebaseAuthGateway implements AuthGateway {
   Future<void> linkGoogle() async {
     final user = _auth.currentUser;
     if (user == null) return;
-    await _link(() => _google(user.linkWithCredential, user.linkWithProvider, user.linkWithPopup));
+    // Google's own picker gives its ID token here; Firebase's error does
+    // not on a phone.
+    String? picked;
+    await _link(
+      'google.com',
+      () => _google(
+        (credential) {
+          if (credential is fa.OAuthCredential) picked = credential.idToken;
+          return user.linkWithCredential(credential);
+        },
+        user.linkWithProvider,
+        user.linkWithPopup,
+      ),
+      held: () => picked,
+    );
   }
 
   @override
   Future<void> linkApple() async {
     final user = _auth.currentUser;
     if (user == null) return;
-    await _link(() => _appleSheet(user.linkWithProvider, user.linkWithPopup));
+    await _link('apple.com', () => _appleSheet(user.linkWithProvider, user.linkWithPopup));
   }
 
-  /// Links what [link] signs in with to the signed-in account.
-  Future<void> _link(Future<fa.UserCredential> Function() link) async {
+  /// Links what [link] signs in with, a [provider] account, to the
+  /// signed-in account.
+  ///
+  /// When that account is already an account of its own, the backend takes
+  /// it over if it is empty, given its ID token: from Firebase's error on
+  /// the web (firebase_auth_web's getFirebaseAuthException copies it from
+  /// the JS SDK's credentialFromError), else [held]. On a phone Firebase's
+  /// error carries only a handle to the credential, kept natively, so
+  /// Apple there, and Google through the browser, stay refused.
+  Future<void> _link(String provider, Future<fa.UserCredential> Function() link, {String? Function()? held}) async {
     try {
       await link();
     } on fa.FirebaseAuthException catch (e) {
-      // Already an account of its own, or another account's email.
-      if (e.code == 'credential-already-in-use' || e.code == 'email-already-in-use') {
+      if (e.code == 'credential-already-in-use') {
+        final credential = e.credential;
+        final idToken = (credential is fa.OAuthCredential ? credential.idToken : null) ?? held?.call();
+        final adopt = _adopt;
+        if (idToken == null || adopt == null) throw const AuthException(AuthErrorCode.credentialInUse);
+        try {
+          await adopt(provider, idToken);
+        } on CloudException catch (c) {
+          // Offline, say: said as such.
+          if (c.code == CloudErrorCode.unavailable) rethrow;
+          throw const AuthException(AuthErrorCode.credentialInUse);
+        }
+      } else if (e.code == 'email-already-in-use') {
+        // Another account's email.
         throw const AuthException(AuthErrorCode.credentialInUse);
+      } else {
+        throw _translate(e);
       }
-      throw _translate(e);
     }
     await _reload();
   }

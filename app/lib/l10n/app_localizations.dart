@@ -544,6 +544,18 @@ abstract class L10n {
   /// **'請教會的管理員給你邀請連結'**
   String get welcomeBody;
 
+  /// No description provided for @signedInWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前用 {method} 登入'**
+  String signedInWith(String method);
+
+  /// No description provided for @switchAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'換個帳號登入'**
+  String get switchAccount;
+
   /// No description provided for @createChurch.
   ///
   /// In zh, this message translates to:

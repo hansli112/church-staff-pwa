@@ -243,6 +243,14 @@ class L10nZh extends L10n {
   String get welcomeBody => '請教會的管理員給你邀請連結';
 
   @override
+  String signedInWith(String method) {
+    return '目前用 $method 登入';
+  }
+
+  @override
+  String get switchAccount => '換個帳號登入';
+
+  @override
   String get createChurch => '建立新教會';
 
   @override
@@ -4444,6 +4452,14 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get welcomeBody => '请向教会的管理员要邀请链接';
+
+  @override
+  String signedInWith(String method) {
+    return '当前用 $method 登录';
+  }
+
+  @override
+  String get switchAccount => '换个账号登录';
 
   @override
   String get createChurch => '创建新教会';

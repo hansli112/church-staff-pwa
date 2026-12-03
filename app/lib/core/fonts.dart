@@ -90,6 +90,8 @@ const _startupKeys = {
   'welcomeBody',
   'welcomeAskedToJoin',
   'createChurch',
+  'signedInWith',
+  'switchAccount',
   'signOut',
   'churchName',
   'createChurchVerifyFirst',

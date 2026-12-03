@@ -74,6 +74,8 @@
   "verifyResent": "已重新发送",
   "welcomeTitle": "加入你的教会",
   "welcomeBody": "请向教会的管理员要邀请链接",
+  "signedInWith": "当前用 {method} 登录",
+  "switchAccount": "换个账号登录",
   "createChurch": "创建新教会",
   "signOut": "退出登录",
   "churchName": "教会名称",

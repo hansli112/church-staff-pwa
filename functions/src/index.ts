@@ -291,6 +291,8 @@ export const answerJoinRequest = callable(joinRequests.answerJoinRequest, pushDe
 
 // Account
 export const deleteAccount = callable(account.deleteAccount, () => ({ ...deps(), auth: getAuth() }));
+const providerTokens = account.providerTokens(process.env.GCLOUD_PROJECT ?? '');
+export const adoptLink = callable(account.adoptLink, () => ({ ...deps(), auth: getAuth(), checkToken: providerTokens }));
 
 // Platform operator
 export const adminSearchChurches = callable(operator.adminSearchChurches);

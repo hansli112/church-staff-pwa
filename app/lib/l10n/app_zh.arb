@@ -113,6 +113,15 @@
   "verifyResent": "已重寄",
   "welcomeTitle": "加入你的教會",
   "welcomeBody": "請教會的管理員給你邀請連結",
+  "signedInWith": "目前用 {method} 登入",
+  "@signedInWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "switchAccount": "換個帳號登入",
   "createChurch": "建立新教會",
   "signOut": "登出",
   "churchName": "教會名稱",
