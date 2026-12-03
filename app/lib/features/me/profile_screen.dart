@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
+import '../../domain/apple_relay.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
@@ -36,7 +37,8 @@ class ProfileScreen extends ConsumerWidget {
                 value: profile?.name ?? me?.name,
                 onTap: () => context.push('/me/profile/name'),
               ),
-              if (profile != null) ListRow(title: l10n.email, value: profile.email),
+              if (profile != null && shownEmail(profile.email).isNotEmpty)
+                ListRow(title: l10n.email, value: profile.email),
             ],
           ),
           ListSection(
@@ -130,14 +132,16 @@ class _NameScreenState extends ConsumerState<NameScreen> {
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _save(profile),
           ),
-          const SizedBox(height: Space.s),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.m),
-            child: Text(
-              profile.email,
-              style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+          if (shownEmail(profile.email).isNotEmpty) ...[
+            const SizedBox(height: Space.s),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m),
+              child: Text(
+                profile.email,
+                style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: Space.l),
           PrimaryButton(
             label: l10n.save,

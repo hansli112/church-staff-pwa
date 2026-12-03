@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
 import '../../state/support.dart';
 import '../../env.dart';
+import '../../domain/apple_relay.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -52,7 +53,7 @@ class SettingsScreen extends ConsumerWidget {
               ListRow(
                 leading: Avatar(profile?.name ?? me?.name ?? ''),
                 title: profile?.name ?? me?.name ?? '',
-                subtitle: profile?.email,
+                subtitle: profile == null || shownEmail(profile.email).isEmpty ? null : profile.email,
                 trailing: supporter
                     ? Tag(
                         label: l10n.supporterBadge,

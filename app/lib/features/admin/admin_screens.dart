@@ -12,6 +12,7 @@ import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
 import '../../data/admin_codec.dart';
 import '../../data/backend.dart';
+import '../../domain/apple_relay.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
@@ -430,7 +431,7 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
   /// the server's list, not a kept one.
   Widget _adminRow(L10n l10n, Member m, {required bool fresh}) => ListRow(
     title: m.name,
-    subtitle: m.email,
+    subtitle: shownEmail(m.email).isEmpty ? null : m.email,
     trailing: RowButton(
       label: _isAdmin(m) ? l10n.adminRevokeAdmin : l10n.adminMakeAdmin,
       onPressed: fresh ? () => _setAdmin(m, admin: !_isAdmin(m)) : null,
@@ -490,7 +491,11 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
                 for (final m in saved.value)
                   // A church keeps one admin: theirs is not taken away here.
                   if (_isAdmin(m) && saved.value.where(_isAdmin).length == 1)
-                    ListRow(title: m.name, subtitle: m.email, value: l10n.roleAdmin)
+                    ListRow(
+                      title: m.name,
+                      subtitle: shownEmail(m.email).isEmpty ? null : m.email,
+                      value: l10n.roleAdmin,
+                    )
                   else
                     _adminRow(l10n, m, fresh: saved.fresh),
               ],

@@ -162,7 +162,7 @@ class MemoryAuth implements AuthGateway {
       _applePending = true;
       throw AuthException(AuthErrorCode.needsLink, email);
     }
-    _accounts[email] = (uid: 'u${_next++}', password: '', verified: true, name: appleName ?? email.split('@').first);
+    _accounts[email] = (uid: 'u${_next++}', password: '', verified: true, name: appleName ?? '');
     appleIds[email] = email;
     _signedIn(email);
   }

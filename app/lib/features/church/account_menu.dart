@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/tokens.dart';
+import '../../domain/apple_relay.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
@@ -28,7 +29,7 @@ class AccountMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final email = ref.watch(authUserProvider.select((u) => u.value?.email ?? ''));
+    final email = ref.watch(authUserProvider.select((u) => shownEmail(u.value?.email ?? '')));
     return PopupMenuButton<_AccountAction>(
       icon: const Icon(Symbols.account_circle_rounded),
       tooltip: l10n.account,

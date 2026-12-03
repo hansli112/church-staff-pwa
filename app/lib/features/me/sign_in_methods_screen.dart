@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
+import '../../domain/apple_relay.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
@@ -73,7 +74,7 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     final ok = await confirmDestructive(
       context,
       title: l10n.unlinkTitle(_name(l10n, s.method)),
-      message: l10n.unlinkBody(s.email),
+      message: shownEmail(s.email).isEmpty ? null : l10n.unlinkBody(s.email),
       action: l10n.unlink,
     );
     if (!ok || !mounted) return;
@@ -103,7 +104,7 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
                 ListRow(
                   leading: _mark(s.method),
                   title: _name(l10n, s.method),
-                  subtitle: s.email.isEmpty ? null : s.email,
+                  subtitle: shownEmail(s.email).isEmpty ? null : s.email,
                   // Never the last way in.
                   trailing: signIns.length < 2
                       ? null
