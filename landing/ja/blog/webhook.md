@@ -255,6 +255,8 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
       "noService": true,
       "noServiceReason": "合同祈祷会",
       "events": [],
+      "theme": null,
+      "specialEvents": [],
       "duties": [{ "duty": "奏楽", "people": [] }]
     },
     {
@@ -262,7 +264,9 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
       "serviceId": "sunday",
       "serviceName": "主日礼拝",
       "noService": false,
-      "events": ["聖餐"],
+      "events": ["感謝主日", "聖餐"],
+      "theme": "感謝主日",
+      "specialEvents": ["聖餐"],
       "duties": [
         { "duty": "司会", "people": [{ "name": "林 恵", "uid": "u1" }] },
         { "duty": "奏楽", "people": [] },
@@ -291,7 +295,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
 
 - 設定した曜日・時間（教会のタイムゾーン）に1回送ります。`from` は送った日、`to` はその6日後です。
 - `services` は日付順で、チェックした集会の集会日ごとに1件です。その日に集会がないときは `noService` が `true` です。理由が書かれていれば `noServiceReason` もあります。
-- `events` はその日の特別行事です。
+- `theme` はその日のメッセージのテーマで、ない場合は `null` です。`specialEvents` はその日の特別行事です。`events` は両方をまとめたもの（テーマが先頭）で、すでに使っている連携のために残してあります。新しく作る連携では `theme` と `specialEvents` を使ってください。
 - `people` が空なら未定です。`uid` はマルタ、ひと休みのアカウントで、アカウントのないメンバー・小グループ・手入力の名前は `null` です。
 - `changed: true` は、その月に最後に「画像を共有」した奉仕表と比べて、だれかが入れ替わったか外れた担当です。その月にまだ共有していなければ付きません。
 - `undecided: true` は、担当を決める人が「空けておく」を選んだ担当です（`people` は空です）。

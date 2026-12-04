@@ -255,6 +255,8 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
       "noService": true,
       "noServiceReason": "연합 기도회",
       "events": [],
+      "theme": null,
+      "specialEvents": [],
       "duties": [{ "duty": "반주", "people": [] }]
     },
     {
@@ -262,7 +264,9 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
       "serviceId": "sunday",
       "serviceName": "주일예배",
       "noService": false,
-      "events": ["성찬"],
+      "events": ["감사 주일", "성찬"],
+      "theme": "감사 주일",
+      "specialEvents": ["성찬"],
       "duties": [
         { "duty": "사회", "people": [{ "name": "임은혜", "uid": "u1" }] },
         { "duty": "반주", "people": [] },
@@ -291,7 +295,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
 
 - 정한 요일, 시간(교회 시간대)에 한 번 보내요. `from`은 보낸 날이고 `to`는 6일 뒤예요.
 - `services`는 날짜순이고, 체크한 예배의 예배일마다 하나씩이에요. 그날 예배가 없으면 `noService`가 `true`예요. 사유를 적었다면 `noServiceReason`도 있어요.
-- `events`는 그날의 특별 순서예요.
+- `theme`는 그날의 설교 주제이고, 없으면 `null`이에요. `specialEvents`는 그날의 특별 순서예요. `events`는 둘을 함께 담고(주제가 맨 앞), 이미 쓰는 연동을 위해 남겨 두었어요. 새로 만드는 연동은 `theme`와 `specialEvents`를 쓰세요.
 - `people`이 비어 있으면 미정이에요. `uid`는 마르다의 쉼표 계정이고, 계정이 없는 멤버, 소그룹, 직접 입력한 이름은 `null`이에요.
 - `changed: true`는 그달에 마지막으로 "이미지로 공유"한 봉사표와 비교해서 누군가 바뀌었거나 빠진 담당이에요. 그달에 아직 공유하지 않았다면 표시하지 않아요.
 - `undecided: true`는 봉사를 짜는 사람이 "비워 두기"를 고른 담당이에요(`people`은 비어 있어요).

@@ -40,7 +40,12 @@ export interface WeeklyServiceDay {
   serviceName: string;
   noService: boolean;
   noServiceReason?: string;
+  /** Every name on the day's 特別活動 list as saved, its 每週主題 first: kept for receivers built on it; see [theme] and [specialEvents]. */
   events: string[];
+  /** 每週主題 (信息主題): the roster's entries with no colour, two joined by ' · ' as the app shows them; null for none. */
+  theme: string | null;
+  /** 特別活動 only (those with a colour), as saved. */
+  specialEvents: string[];
   duties: WeeklyDuty[];
 }
 
@@ -77,6 +82,7 @@ export function weeklyDay({
     noService,
     ...(noServiceReason ? { noServiceReason } : {}),
     events: tagNames(roster?.events),
+    ...themeAndSpecialEvents(roster?.events),
     duties: dutiesInOrder(service.duties, roster?.duties).map(({ role, duty }) => {
       const people = duty ? names(duty.people) : [];
       const uids = duty ? uidsOf(duty) : {};
@@ -119,10 +125,22 @@ function dutiesInOrder(listed: unknown, onRoster: unknown) {
 
 /**
  * A roster's 特別活動, by name, as saved: its 每週主題 (one with no colour)
- * among them, first as the app saves it, not told apart.
+ * among them, first as the app saves it, not told apart (the webhook's
+ * `events`; [themeAndSpecialEvents] tells them apart).
  */
 const tagNames = (v: unknown) =>
   (Array.isArray(v) ? v : []).map((e) => (e as { name?: unknown })?.name).filter((n): n is string => typeof n === 'string');
+
+/**
+ * A roster's `events` told apart: its 每週主題 (no colour; two, as an older
+ * day may have, joined by ' · ' as app/lib/domain/shown_roster.dart does) and
+ * its 特別活動 (with a colour), by name as saved. One with no name is neither.
+ */
+function themeAndSpecialEvents(v: unknown): { theme: string | null; specialEvents: string[] } {
+  const named = (Array.isArray(v) ? v : []).filter((e): e is { name: string; color?: unknown } => typeof (e as { name?: unknown })?.name === 'string');
+  const theme = named.filter((e) => e.color == null).map((e) => e.name);
+  return { theme: theme.length ? theme.join(' · ') : null, specialEvents: named.filter((e) => e.color != null).map((e) => e.name) };
+}
 
 /** A duty's names bound to an account, to its uid. */
 export const uidsOf = (d: { uids?: unknown }): Record<string, string> =>

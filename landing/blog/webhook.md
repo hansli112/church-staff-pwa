@@ -255,6 +255,8 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
       "noService": true,
       "noServiceReason": "聯合禱告",
       "events": [],
+      "theme": null,
+      "specialEvents": [],
       "duties": [{ "duty": "司琴", "people": [] }]
     },
     {
@@ -262,7 +264,9 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
       "serviceId": "sunday",
       "serviceName": "主日崇拜",
       "noService": false,
-      "events": ["聖餐"],
+      "events": ["感恩主日", "聖餐"],
+      "theme": "感恩主日",
+      "specialEvents": ["聖餐"],
       "duties": [
         { "duty": "司會", "people": [{ "name": "林思恩", "uid": "u1" }] },
         { "duty": "司琴", "people": [] },
@@ -291,7 +295,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 
 - 在設定的那天、那個時間（教會時區）送一次。`from` 是送出那天，`to` 是 6 天後。
 - `services` 照日期排，勾了的聚會每個聚會日一筆。那天沒有聚會時，`noService` 是 `true`；寫了原因的，另有 `noServiceReason`。
-- `events` 是那天的特別活動。
+- `theme` 是那天的信息主題，沒有就是 `null`。`specialEvents` 是那天的特別活動。`events` 把兩者併在一起（主題排第一），給舊的串接用，新的串接請用 `theme` 和 `specialEvents`。
 - `people` 是空的就是待定。`uid` 是馬大別忙的帳號；沒有帳號的同工、小組和手打的名字是 `null`。
 - `changed: true` 表示這一項跟那個月最近一次「分享圖片」的名單比，有人被換掉或拿掉。那個月還沒分享過就不標。
 - `undecided: true` 表示這一項排的人按了「先空著」，故意留空（`people` 是空的）。

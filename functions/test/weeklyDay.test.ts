@@ -20,6 +20,8 @@ describe('weeklyDay (testdata/weekly_roster.json)', () => {
           duties: sent.duties.map((d) => d.duty),
           changed: sent.duties.filter((d) => d.changed).map((d) => d.duty),
           events: sent.events,
+          theme: sent.theme,
+          specialEvents: sent.specialEvents,
         },
         { noService: r.noService, reason: r.reason, ...r.webhook },
       );
@@ -49,6 +51,8 @@ describe('weeklyDay', () => {
       serviceName: '主日崇拜',
       noService: false,
       events: [],
+      theme: null,
+      specialEvents: [],
       duties: [{
         duty: '招待',
         people: [

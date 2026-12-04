@@ -49,7 +49,7 @@ async function rosters(cid = 'C1') {
       { role: '司琴', people: [], uids: {} },
       { role: '招待', people: ['洪志傑', '周志玲'], uids: { 洪志傑: 'hung', 周志玲: 'chou' } },
     ],
-    events: [{ name: '聖餐', color: 1 }],
+    events: [{ name: '感恩主日' }, { name: '聖餐', color: 1 }],
   });
   await db.doc(`churches/${cid}/rosters/2026-11-25_prayer`).set({
     type: 'prayer',
@@ -175,6 +175,8 @@ describe('每週服事表', () => {
           noService: true,
           noServiceReason: '聯合禱告',
           events: [],
+          theme: null,
+          specialEvents: [],
           duties: [{ duty: '司琴', people: [] }],
         },
         {
@@ -182,7 +184,9 @@ describe('每週服事表', () => {
           serviceId: 'sunday',
           serviceName: '主日崇拜',
           noService: false,
-          events: ['聖餐'],
+          events: ['感恩主日', '聖餐'],
+          theme: '感恩主日',
+          specialEvents: ['聖餐'],
           duties: [
             { duty: '司會', people: [{ name: '吳志誠', uid: 'wu' }] },
             { duty: '司琴', people: [] },
@@ -270,13 +274,15 @@ describe('每週服事表', () => {
     await weekly(d);
     await sendWeeklyRosters(d);
     assert.deepEqual(bodies()[0].services, [
-      { date: '2026-11-25', serviceId: 'prayer', serviceName: '禱告會', noService: false, events: [], duties: [{ duty: '司琴', people: [] }] },
+      { date: '2026-11-25', serviceId: 'prayer', serviceName: '禱告會', noService: false, events: [], theme: null, specialEvents: [], duties: [{ duty: '司琴', people: [] }] },
       {
         date: '2026-11-29',
         serviceId: 'sunday',
         serviceName: '主日崇拜',
         noService: false,
         events: [],
+        theme: null,
+        specialEvents: [],
         duties: [
           { duty: '司會', people: [] },
           { duty: '司琴', people: [] },
