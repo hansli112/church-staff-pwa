@@ -15,6 +15,7 @@ import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/my_events.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
 import '../../state/providers.dart';
@@ -123,22 +124,6 @@ final shownCalendarFilterProvider = Provider<String>((ref) {
   return ref.read(calendarFilterProvider.notifier).first;
 });
 
-/// Whether [filter] shows [e] for [me]. 跟我有關的: the church's events, my
-/// groups' (the services and 小組 I am in or lead, the 事工 I lead), and
-/// those whose roster has me ([servedAt], event ids).
-bool calendarShows(String filter, CalendarEvent e, Member? me, Set<String> servedAt) => switch (filter) {
-  'all' => true,
-  'mine' =>
-    e.group == null ||
-        servedAt.contains(e.id) ||
-        (me != null &&
-            switch (ChurchGroup.parse(e.group!)) {
-              final g? => me.isIn(g) || me.leadsGroup(g),
-              null => false,
-            }),
-  final group => e.group == group,
-};
-
 /// Every event's roster, read once: for 跟我有關的 in a month gone by,
 /// which the rosters still to come do not cover.
 final _eventRostersProvider = FutureProvider<List<Roster>>((ref) {
@@ -152,10 +137,7 @@ final servedAtProvider = Provider.family<Set<String>, bool>((ref, past) {
   final uid = ref.watch(uidProvider);
   final mine = ref.watch(mySmallGroupsProvider);
   final rosters = [...?ref.watch(savedRostersProvider).value, if (past) ...?ref.watch(_eventRostersProvider).value];
-  return {
-    for (final r in rosters)
-      if (r.forEvent case final e? when uid != null && r.duties.any((d) => holds(d, uid, mine))) e.eventId,
-  };
+  return uid == null ? const {} : servedAt(rosters, uid, mine);
 });
 
 /// 行事曆: the church's Google Calendar month by month, a month grid above
@@ -792,8 +774,3 @@ String eventWhen(L10n l10n, CalendarEvent e) {
   if (e.allDay) return '${day.format(e.start)} – ${day.format(e.lastDay.midnight)}';
   return '${day.format(e.start)} ${time.format(e.start)} – ${day.format(e.end)} ${time.format(e.end)}';
 }
-
-/// Whether [uid] holds [d]: by name, or through one of [smallGroups]
-/// (服事交給小組) still on it.
-bool holds(Duty d, String uid, Set<String> smallGroups) =>
-    d.uids.containsValue(uid) || d.groups.entries.any((g) => d.people.contains(g.key) && smallGroups.contains(g.value));
