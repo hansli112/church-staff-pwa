@@ -1251,9 +1251,15 @@ void contractTests(Future<ContractWorld> Function() open) {
         denied(),
         reason: 'no 服事項目 named yet',
       );
+      expect(
+        await g.church.attendance.watchFillerDuties('service:sunday').first,
+        isEmpty,
+        reason: 'any 同工 reads it, not refused while none is named: a refused read never listens again',
+      );
       await w.signIn(Grace.editorEmail);
       await g.church.attendance.saveFillers('service:sunday', const [], duties: const ['招待']);
       await w.signIn(Grace.meiEmail);
+      expect(await g.church.attendance.watchFillerDuties('service:sunday').first, ['招待']);
       final named = await g.church.attendance.watch('service:sunday').firstWhere((r) => r.fillerDuties.isNotEmpty);
       expect(named.fillerDuties, ['招待'], reason: 'any 同工 reads which are named');
       await g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(80));

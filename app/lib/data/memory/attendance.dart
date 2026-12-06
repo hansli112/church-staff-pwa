@@ -25,6 +25,13 @@ class _MemoryAttendance implements AttendanceData {
   });
 
   @override
+  Stream<List<String>> watchFillerDuties(String key) => _c._b.watch(() {
+    _c._b.requireMember(_c.churchId);
+    if (!key.startsWith('service:')) return const <String>[];
+    return _c._b.attendance[_c.churchId]?[key]?.fillerDuties ?? const <String>[];
+  }, equals: listEquals);
+
+  @override
   Stream<Set<String>> mine() => _c._b.watch(() {
     final me = _c._b.requireMember(_c.churchId).uid;
     return {

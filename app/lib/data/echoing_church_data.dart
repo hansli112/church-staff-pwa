@@ -639,6 +639,9 @@ class _EchoingAttendance implements AttendanceData {
   Stream<AttendanceRecord> watch(String key, {Day? from}) => _d._echoedAt(_inner.watch(key, from: from), _at(key));
 
   @override
+  Stream<List<String>> watchFillerDuties(String key) => _inner.watchFillerDuties(key);
+
+  @override
   Stream<Set<String>> mine() => _inner.mine();
 
   @override

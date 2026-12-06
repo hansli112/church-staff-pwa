@@ -539,13 +539,15 @@ service cloud.firestore {
       // are fillAttendanceTogether's, which checks the others.
       // Who else fills them in (`fillers`, 負責回報) finds the groups that
       // ask them, a query on `fillers`. A service may ask those on a 服事項目
-      // of the day too (`fillerDuties`, namesFillerDuties). A service's 聚會時間 when not by
+      // of the day too (`fillerDuties`, namesFillerDuties): a service's doc is read by
+      // every member (not a refused listener, which never listens again), its days by
+      // those it names. A service's 聚會時間 when not by
       // its rosters: `everyWeek`, `every` 2 from `startsOn`, or
       // `monthWeeks` of each month.
       match /attendance/{key} {
         allow read: if writesAttendance(cid, key) || seesAllAttendance(cid, key)
           || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []))
-          || (isMember(cid) && key.matches('service:.+') && resource.data.get('fillerDuties', []).size() > 0);
+          || (isMember(cid) && key.matches('service:.+'));
         allow create, update: if writesAttendance(cid, key)
           && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'every', 'startsOn', 'monthWeeks'])
           && request.resource.data.get('pauses', []) is list

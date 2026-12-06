@@ -1698,6 +1698,17 @@ class _FirestoreAttendance implements AttendanceData {
     (group, days) => group.copyWith(days: days),
   ).translated();
 
+  @override
+  Stream<List<String>> watchFillerDuties(String key) => key.startsWith('service:')
+      ? _c
+            ._col('attendance')
+            .doc(key)
+            .live()
+            .map((s) => attendanceFillerDutiesFromJson(s.data()))
+            .distinct(listEquals)
+            .translated()
+      : Stream.value(const <String>[]);
+
   /// Group [key]'s days, from [from] on: named by day (yyyy-MM-dd), so in
   /// order by name.
   Query<Json> _attendanceDays(String key, Day? from) {

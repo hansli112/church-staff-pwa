@@ -38,6 +38,12 @@ final _recentRostersProvider = StreamProvider.autoDispose<List<Roster>>((ref) {
   return openChurch(ref).rosters(from: today.addDays(-7 * attendanceWeeks));
 });
 
+/// The 服事項目 service [key] names, read alone (not [attendanceProvider],
+/// which a 同工 who fills in nothing of it is refused).
+final _fillerDutiesProvider = StreamProvider.autoDispose.family<List<String>, String>(
+  (ref, key) => openChurch(ref).attendance.watchFillerDuties(key),
+);
+
 /// The services that ask those on one of their 服事項目 to fill in a day's
 /// 人數 (AttendanceRecord.fillerDuties), and the days of [attendanceWeeks]
 /// back I am on one of them, from the rosters. Only a service I am on some
@@ -53,7 +59,7 @@ final myDutyFillsProvider = Provider.autoDispose<Map<String, Set<Day>>>((ref) {
   final out = <String, Set<Day>>{};
   for (final id in mine) {
     final key = ServiceGroup(id).key;
-    final roles = ref.watch(attendanceProvider(key).select((r) => r.value?.fillerDuties)) ?? const <String>[];
+    final roles = ref.watch(_fillerDutiesProvider(key)).value ?? const <String>[];
     if (roles.isEmpty) continue;
     final days = {
       for (final r in rosters)
