@@ -5080,6 +5080,18 @@ abstract class L10n {
   /// **'近期活動'**
   String get homeUpcomingEvents;
 
+  /// Right of 我接下來的服事 on 首頁, when there are more than five: opens 全部服事
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部'**
+  String get homeServicesViewAll;
+
+  /// The page 查看全部 opens: every service of mine from today, by month
+  ///
+  /// In zh, this message translates to:
+  /// **'全部服事'**
+  String get allServicesTitle;
+
   /// No description provided for @linkErrNotToday.
   ///
   /// In zh, this message translates to:
@@ -7198,11 +7210,11 @@ abstract class L10n {
   /// **'沒有聚會・{reason}'**
   String noServiceBecause(String reason);
 
-  /// Under 聚會 in 聚會與事工, two or more: held, a row moves; the 服事表 tab lists services in this order
+  /// Small words under a list put in order by holding a row (聚會, 小組, 其他聚會), two or more
   ///
   /// In zh, this message translates to:
-  /// **'按住拖曳排序，服事表照這個順序'**
-  String get servicesHoldToMove;
+  /// **'按住拖曳排序'**
+  String get holdToReorder;
 
   /// A role in a service as one name, e.g. 主日崇拜攝影 (主日崇拜攝影 負責人)
   ///

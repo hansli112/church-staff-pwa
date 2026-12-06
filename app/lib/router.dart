@@ -19,6 +19,7 @@ import 'features/church/join_screen.dart';
 import 'features/church/welcome_screen.dart';
 import 'features/dev/component_gallery.dart';
 import 'features/home/getting_started.dart';
+import 'features/home/all_services_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/notification_list_screen.dart';
 import 'features/me/about_screen.dart';
@@ -196,7 +197,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   day: s.uri.queryParameters['day'],
                   child: const HomeScreen(),
                 ),
-                routes: [page('notifications', (_) => const NotificationListScreen())],
+                routes: [
+                  page('notifications', (_) => const NotificationListScreen()),
+                  page('services', (_) => const AllServicesScreen()),
+                ],
               ),
             ],
           ),

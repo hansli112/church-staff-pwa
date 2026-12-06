@@ -3022,6 +3022,12 @@ class L10nEn extends L10n {
   String get homeUpcomingEvents => 'Upcoming events';
 
   @override
+  String get homeServicesViewAll => 'See All';
+
+  @override
+  String get allServicesTitle => 'All services';
+
+  @override
   String get linkErrNotToday => 'The source hasn’t posted today’s content yet';
 
   @override
@@ -4465,7 +4471,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get servicesHoldToMove => 'Hold and drag to reorder. Rosters follow this order.';
+  String get holdToReorder => 'Hold and drag to reorder';
 
   @override
   String dutyLeadName(String service, String duty) {

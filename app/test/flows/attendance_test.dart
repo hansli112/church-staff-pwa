@@ -910,6 +910,8 @@ void main() {
       await go(tester, '/me/groups/service/sunday/small-groups');
       double at(String text) => tester.getTopLeft(find.text(text).first).dy;
       expect(at('平安小組'), greaterThan(at('喜樂小組')), reason: 'by name, never placed');
+      await scrollToShow(tester, find.text('按住拖曳排序'));
+      expect(find.text('按住拖曳排序'), findsOneWidget, reason: 'two or more, and mine to put in order');
       await dragRow(tester, '平安小組', -1);
       expect(b.smallGroups['grace']!['peace']!.order, 0);
       expect(b.smallGroups['grace']!['joy']!.order, 1);
@@ -931,6 +933,7 @@ void main() {
       expect(find.text('兒童學習天地'), findsOneWidget, reason: 'all of them');
       double at(String text) => tester.getTopLeft(find.text(text).last).dy;
       expect(at('兒童學習天地'), lessThan(at('長者共餐')));
+      expect(find.text('按住拖曳排序'), findsOneWidget);
       await dragRow(tester, '長者共餐', -1);
       expect([b.gatherings['grace']!['meal']!.order, b.gatherings['grace']!['kids']!.order], [0, 1]);
       expect(at('長者共餐'), lessThan(at('兒童學習天地')));
@@ -949,6 +952,15 @@ void main() {
       await go(tester, '/me/groups/service/sunday/small-groups');
       expect(tester.getTopLeft(find.text('平安小組')).dy, lessThan(tester.getTopLeft(find.text('喜樂小組')).dy));
       expect(find.byIcon(Symbols.drag_handle_rounded), findsNothing);
+      expect(find.text('按住拖曳排序'), findsNothing, reason: 'nothing to drag');
+    });
+
+    testWidgets('one 小組 alone has no 按住拖曳排序', (tester) async {
+      final b = withJoy(withAttendance(seededChurch(clock: eveningOf(Day(2026, 10, 11)))));
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/sunday/small-groups');
+      expect(find.text('喜樂小組'), findsOneWidget);
+      expect(find.text('按住拖曳排序'), findsNothing);
     });
 
     testWidgets('who is asked fills them in from 首頁, and sets nothing else', (tester) async {

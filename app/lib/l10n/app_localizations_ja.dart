@@ -2874,6 +2874,12 @@ class L10nJa extends L10n {
   String get homeUpcomingEvents => '近日の行事';
 
   @override
+  String get homeServicesViewAll => 'すべて見る';
+
+  @override
+  String get allServicesTitle => 'すべての奉仕';
+
+  @override
   String get linkErrNotToday => '取得元に今日の内容がまだありません';
 
   @override
@@ -4184,7 +4190,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get servicesHoldToMove => '長押しで並べ替え。奉仕表もこの順に並びます';
+  String get holdToReorder => '長押しで並べ替え';
 
   @override
   String dutyLeadName(String service, String duty) {
