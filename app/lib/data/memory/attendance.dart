@@ -53,7 +53,8 @@ class _MemoryAttendance implements AttendanceData {
         (value.count == null ||
             value.count! < 0 ||
             value.count! > Limits.attendanceCount ||
-            !withinTextLimit(value.note, TextLimits.attendanceNote))) {
+            !withinTextLimit(value.note, TextLimits.attendanceNote) ||
+            !attendanceExtrasFit(value.count!, newcomers: value.newcomers, decisions: value.decisions))) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
   }

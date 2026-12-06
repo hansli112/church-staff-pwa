@@ -418,6 +418,28 @@ describe('人數總覽: asked again, 提醒, 每週都填人數 (#93)', () => {
     assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get()).get('note'), note);
   });
 
+  test('聯合小組: 新朋友 and 決志 are kept, whole numbers within the count', async () => {
+    await church();
+    const id = await joy();
+    const { id: peace } = await editSmallGroup(deps, caller('sundayLead'), {
+      churchId: 'C1', op: 'save', group: { name: '平安小組', service: 'sunday', weekday: 5, every: 1 }, leads: ['mei'],
+    });
+    const fill = (more: object) => fillAttendanceTogether(deps, caller('joyLead'), {
+      churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 30, together: [`small:${peace}`], ...more,
+    });
+    await rejectsWith(fill({ newcomers: 31 }), 'unknown');
+    await rejectsWith(fill({ decisions: -1 }), 'unknown');
+    await rejectsWith(fill({ newcomers: 1.5 }), 'unknown');
+    await rejectsWith(fill({ newcomers: '3' }), 'unknown');
+    await rejectsWith(fill({ none: true, newcomers: 1 }), 'unknown');
+    await fill({ newcomers: 3, decisions: 0 });
+    const day = await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get();
+    assert.deepEqual([day.get('newcomers'), day.get('decisions')], [3, 0]);
+    await fill({});
+    const again = await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get();
+    assert.deepEqual([again.get('newcomers'), again.get('decisions')], [undefined, undefined]);
+  });
+
   test('聯合小組: never over one filled in, one of another service or not meeting that day, nor by another', async () => {
     await church();
     const id = await joy();
@@ -510,6 +532,10 @@ describe('負責回報, 聚會時間 and 其他聚會', () => {
       const read = () => db.doc('churches/C1/attendance/service:sunday/days/2026-10-18').get();
       await fill('mei', '2026-10-18');
       assert.deepEqual([(await read()).get('count'), (await read()).get('note'), (await read()).get('by')], [80, '多一些', 'mei']);
+      await fill('mei', '2026-10-18', { count: 80, newcomers: 3, decisions: 1 });
+      assert.deepEqual([(await read()).get('newcomers'), (await read()).get('decisions')], [3, 1]);
+      await rejectsWith(fill('mei', '2026-10-18', { count: 80, newcomers: 81 }), 'unknown');
+      await rejectsWith(fill('mei', '2026-10-18', { none: true, decisions: 1 }), 'unknown');
       await fill('mei', '2026-10-18', { none: true });
       assert.deepEqual([(await read()).get('none'), (await read()).get('count')], [true, undefined]);
       await rejectsWith(fill('pastor', '2026-10-18'), 'permissionDenied');

@@ -3274,6 +3274,30 @@ class L10nZh extends L10n {
   String get attendanceNote => '備註';
 
   @override
+  String get attendanceNewcomersField => '新朋友';
+
+  @override
+  String get attendanceDecisionsField => '決志';
+
+  @override
+  String attendanceNewcomers(int count) {
+    return '新朋友 $count';
+  }
+
+  @override
+  String attendanceDecisions(int count) {
+    return '決志 $count';
+  }
+
+  @override
+  String get attendanceExtrasOver => '不能多於人數';
+
+  @override
+  String attendanceNoDuty(String duties) {
+    return '這天沒排$duties';
+  }
+
+  @override
   String get attendanceNoMeeting => '這次沒聚會';
 
   @override
@@ -7582,6 +7606,30 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get attendanceNote => '备注';
+
+  @override
+  String get attendanceNewcomersField => '新朋友';
+
+  @override
+  String get attendanceDecisionsField => '决志';
+
+  @override
+  String attendanceNewcomers(int count) {
+    return '新朋友 $count';
+  }
+
+  @override
+  String attendanceDecisions(int count) {
+    return '决志 $count';
+  }
+
+  @override
+  String get attendanceExtrasOver => '不能多于人数';
+
+  @override
+  String attendanceNoDuty(String duties) {
+    return '这天没排$duties';
+  }
 
   @override
   String get attendanceNoMeeting => '这次没聚会';

@@ -84,6 +84,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
         if (group != null) attendanceHistoryProvider(group.group.key),
       ]);
     }
+    final nobodyOn = ref.watch(dutiesWithNobodyProvider);
     final fillsAll = me.fillsAttendance(group.group, record.fillers);
     final writes = fillsAll || onDuty != null;
     bool fillsOn(Day day) => fillsAll || (onDuty?.contains(day) ?? false);
@@ -154,8 +155,19 @@ class GroupAttendanceScreen extends ConsumerWidget {
                   ListRow(
                     title: dayLabel(l10n, day, today),
                     dimmed: record.days[day]?.none ?? false,
-                    value: attendanceValue(l10n, record.days[day], nameOf),
-                    subtitle: attendanceTogetherText(l10n, record.days[day], nameOf),
+                    value: attendanceValue(
+                      l10n,
+                      record.days[day],
+                      nameOf,
+                      nobodyOn: record.days[day] == null ? nobodyOn(group.group.key, record, day) : const [],
+                    ),
+                    subtitle: switch ([
+                      ?attendanceExtrasText(l10n, record.days[day]),
+                      ?attendanceTogetherText(l10n, record.days[day], nameOf),
+                    ]) {
+                      [] => null,
+                      final parts => parts.join(l10n.dotSeparator),
+                    },
                     note: attendanceNoteText(record.days[day]),
                     onTap: fillsOn(day) ? () => fillAttendance(context, ref, group, day, record.days[day]) : null,
                   ),
@@ -297,12 +309,29 @@ String Function(String key) attendanceGroupName(WidgetRef ref) {
 
 /// What a meeting has, as its row says it: 120 人, 沒聚會, 和珍珠小組一起
 /// (聯合小組, #93), or 未填, never 0.
-String attendanceValue(L10n l10n, AttendanceDay? d, String Function(String key) nameOf) => switch (d) {
+/// Not filled in, with nobody on the 服事項目 it asks ([nobodyOn]): 這天沒排招待.
+String attendanceValue(
+  L10n l10n,
+  AttendanceDay? d,
+  String Function(String key) nameOf, {
+  List<String> nobodyOn = const [],
+}) => switch (d) {
   AttendanceDay(withGroup: final host?) => l10n.attendanceWith(nameOf(host)),
   AttendanceDay(none: true) => l10n.attendanceNone,
   AttendanceDay(:final count?) => l10n.attendanceCount(count),
+  _ when nobodyOn.isNotEmpty => l10n.attendanceNoDuty(nobodyOn.join(l10n.listSeparator)),
   _ => l10n.attendanceMissing,
 };
+
+/// 新朋友 3 · 決志 1, after the date on a row: only those told, more than 0;
+/// null if none.
+String? attendanceExtrasText(L10n l10n, AttendanceDay? d) {
+  final parts = [
+    if ((d?.newcomers ?? 0) > 0) l10n.attendanceNewcomers(d!.newcomers!),
+    if ((d?.decisions ?? 0) > 0) l10n.attendanceDecisions(d!.decisions!),
+  ];
+  return parts.isEmpty ? null : parts.join(l10n.dotSeparator);
+}
 
 /// 聚會人數.csv in [l10n]'s words, its 人數 as the rows say them.
 AttendanceCsvWords attendanceCsvWords(L10n l10n) => AttendanceCsvWords(
@@ -395,19 +424,63 @@ class _FillSheet extends StatefulWidget {
 class _FillSheetState extends State<_FillSheet> {
   late final _count = TextEditingController(text: widget.was?.count?.toString() ?? '');
   late final _note = TextEditingController(text: widget.was?.note ?? '');
+  late final _newcomers = TextEditingController(text: widget.was?.newcomers?.toString() ?? '');
+  late final _decisions = TextEditingController(text: widget.was?.decisions?.toString() ?? '');
   late final _together = {...?widget.was?.together};
 
   @override
   void dispose() {
     _count.dispose();
     _note.dispose();
+    _newcomers.dispose();
+    _decisions.dispose();
     super.dispose();
+  }
+
+  /// A number of [field], null if left empty.
+  int? _extra(TextEditingController field) => int.tryParse(field.text.trim());
+
+  /// Whether [field] has more than the count: 新朋友 and 決志 are of those who came.
+  bool _over(TextEditingController field) {
+    final (n, count) = (_extra(field), _value);
+    return n != null && count != null && n > count;
   }
 
   int? get _value => switch (int.tryParse(_count.text.trim())) {
     final n? when n >= 0 && n <= Limits.attendanceCount => n,
     _ => null,
   };
+
+  Widget _extraFields(BuildContext context, List<(TextEditingController, String)> fields, L10n l10n) {
+    Widget field((TextEditingController, String) f) => TextField(
+      controller: f.$1,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+      decoration: InputDecoration(
+        labelText: f.$2,
+        errorText: _over(f.$1) ? l10n.attendanceExtrasOver : null,
+        errorMaxLines: 2,
+      ),
+      onChanged: (_) => setState(() {}),
+    );
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 28;
+    return stacked
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, f) in fields.indexed) ...[if (i > 0) const SizedBox(height: Space.s), field(f)],
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, f) in fields.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.s),
+                Expanded(child: field(f)),
+              ],
+            ],
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -417,6 +490,8 @@ class _FillSheetState extends State<_FillSheet> {
       changed: () =>
           _count.text.trim() != (widget.was?.count?.toString() ?? '') ||
           _note.text.trim() != (widget.was?.note ?? '') ||
+          _extra(_newcomers) != widget.was?.newcomers ||
+          _extra(_decisions) != widget.was?.decisions ||
           !setEquals(_together, {...?widget.was?.together}),
       child: SafeArea(
         child: Column(
@@ -428,11 +503,17 @@ class _FillSheetState extends State<_FillSheet> {
               actions: [
                 SecondaryButton(
                   label: l10n.save,
-                  onPressed: count == null
+                  onPressed: count == null || _over(_newcomers) || _over(_decisions)
                       ? null
                       : () => Navigator.pop(
                           context,
-                          AttendanceDay.count(count, note: _note.text.trim(), together: [..._together]),
+                          AttendanceDay.count(
+                            count,
+                            note: _note.text.trim(),
+                            together: [..._together],
+                            newcomers: _extra(_newcomers),
+                            decisions: _extra(_decisions),
+                          ),
                         ),
                 ),
               ],
@@ -478,6 +559,18 @@ class _FillSheetState extends State<_FillSheet> {
                             ],
                             decoration: InputDecoration(labelText: l10n.attendanceCountField),
                             onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: Space.s),
+                          // 新朋友 and 決志: optional, of the count; side by side
+                          // while they fit, one above the other at the largest
+                          // type.
+                          _extraFields(
+                            context,
+                            [
+                              (_newcomers, l10n.attendanceNewcomersField),
+                              (_decisions, l10n.attendanceDecisionsField),
+                            ],
+                            l10n,
                           ),
                         ],
                       ),

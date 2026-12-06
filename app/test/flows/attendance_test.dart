@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -437,6 +438,165 @@ void main() {
     await tester.pump();
     await tapText(tester, '儲存');
     expect(b.attendance['grace']!['service:sunday']!.days[Day(2026, 10, 4)], const AttendanceDay.count(120));
+  });
+
+  group('新朋友、決志、這天沒排招待 (2026-12-06)', () {
+    /// 10/4 at 21:30, 主日崇拜's 人數 not yet filled in: opens its sheet from 首頁.
+    Future<MemoryBackend> openSheet(WidgetTester tester, {double textScale = 1}) async {
+      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
+      await pumpApp(tester, b, textScale: textScale);
+      await go(tester, '/home');
+      await tester.tap(find.text('主日崇拜').first);
+      await settle(tester);
+      return b;
+    }
+
+    Future<void> enter(WidgetTester tester, String label, String text) async {
+      await tester.enterText(find.widgetWithText(TextField, label), text);
+      await tester.pump();
+    }
+
+    testWidgets('the sheet takes 新朋友 and 決志 under 人數, each optional, and keeps them', (tester) async {
+      final b = await openSheet(tester);
+      await enter(tester, '人數', '86');
+      await enter(tester, '新朋友', '3');
+      await enter(tester, '決志', '1');
+      await tapText(tester, '儲存');
+      expect(
+        b.attendance['grace']!['service:sunday']!.days[Day(2026, 10, 4)],
+        const AttendanceDay.count(86, newcomers: 3, decisions: 1),
+      );
+    });
+
+    testWidgets('left empty they are not stored: only 人數 is asked', (tester) async {
+      final b = await openSheet(tester);
+      await enter(tester, '人數', '86');
+      await tapText(tester, '儲存');
+      expect(b.attendance['grace']!['service:sunday']!.days[Day(2026, 10, 4)], const AttendanceDay.count(86));
+    });
+
+    testWidgets('more than 人數 says how to fix it and cannot be saved', (tester) async {
+      await openSheet(tester);
+      await enter(tester, '人數', '86');
+      await enter(tester, '新朋友', '87');
+      expect(find.text('不能多於人數'), findsOneWidget);
+      expect(tester.widget<SecondaryButton>(find.widgetWithText(SecondaryButton, '儲存')).onPressed, isNull);
+      await enter(tester, '決志', '90');
+      expect(find.text('不能多於人數'), findsNWidgets(2));
+      await enter(tester, '新朋友', '86');
+      await enter(tester, '決志', '0');
+      expect(find.text('不能多於人數'), findsNothing);
+      expect(tester.widget<SecondaryButton>(find.widgetWithText(SecondaryButton, '儲存')).onPressed, isNotNull);
+    });
+
+    testWidgets('both fields keep their labels at the largest type, in the narrowest phone', (tester) async {
+      await openSheet(tester, textScale: 2);
+      expect(find.widgetWithText(TextField, '新朋友'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '決志'), findsOneWidget);
+      await enter(tester, '人數', '86');
+      await enter(tester, '新朋友', '100');
+      expect(find.text('不能多於人數'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('the error is shown whole on a 390 wide phone at type ×$scale', (tester) async {
+        await openSheet(tester, textScale: scale);
+        tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+        await tester.pump();
+        await enter(tester, '人數', '86');
+        await enter(tester, '新朋友', '100');
+        await enter(tester, '決志', '100');
+        for (final e in tester.widgetList<Text>(find.text('不能多於人數'))) {
+          expect(tester.renderObject<RenderParagraph>(find.byWidget(e)).didExceedMaxLines, isFalse);
+        }
+        expect(find.text('不能多於人數'), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a row says 新朋友 and 決志 after the date, only those above 0', (tester) async {
+      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 11))));
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(
+          days: {
+            Day(2026, 10, 4): const AttendanceDay.count(86, newcomers: 3, decisions: 1),
+            Day(2026, 10, 11): const AttendanceDay.count(70, newcomers: 0, decisions: 2),
+          },
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/sunday/attendance');
+      expect(findShownContaining('新朋友 3 · 決志 1'), findsOneWidget);
+      expect(findShown('決志 2'), findsOneWidget, reason: '新朋友 0 is left out');
+      expect(findShownContaining('新朋友 0'), findsNothing);
+    });
+
+    testWidgets('the 人數總覽 row says them after the date; none filled in, nothing', (tester) async {
+      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 11))));
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(
+          days: {Day(2026, 10, 4): const AttendanceDay.count(86, newcomers: 3, decisions: 1)},
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await tester.tap(find.byTooltip('上一週'));
+      await settle(tester);
+      expect(findShownContaining('新朋友 3 · 決志 1'), findsOneWidget);
+      expect(findShownContaining('新朋友'), findsOneWidget, reason: 'only the one with a number');
+    });
+
+    /// 主日崇拜 asks 招待 and 司事; 10/4 has 陳志豪 on 招待, 10/11 nobody.
+    MemoryBackend dutyChurch({List<String> fillers = const []}) {
+      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 11))));
+      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 11))] = Roster(
+        type: 'sunday',
+        day: Day(2026, 10, 11),
+        duties: const [
+          Duty(role: '招待', people: []),
+          Duty(role: '司琴', people: ['李美玉']),
+        ],
+      );
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(fillerDuties: const ['招待', '司事'], fillers: fillers),
+      };
+      return b;
+    }
+
+    testWidgets('未填 reads 這天沒排招待、司事 where none of the duties it asks has anyone', (tester) async {
+      await pumpApp(tester, dutyChurch());
+      await go(tester, '/me/groups/service/sunday/attendance');
+      expect(findShown('這天沒排招待、司事'), findsOneWidget, reason: '10/11');
+      expect(find.text('未填'), findsOneWidget, reason: '10/4 has a 招待 on it');
+      await go(tester, '/me/attendance');
+      await tester.tap(find.byTooltip('下一週'));
+      await settle(tester);
+      expect(findShown('這天沒排招待、司事'), findsOneWidget);
+    });
+
+    testWidgets('someone on a duty that day, or a person asked by name, keeps it 未填', (tester) async {
+      final named = dutyChurch(fillers: ['mei']);
+      await pumpApp(tester, named);
+      await go(tester, '/me/groups/service/sunday/attendance');
+      expect(findShownContaining('這天沒排'), findsNothing, reason: 'a person was asked by name');
+      expect(find.text('未填'), findsWidgets);
+    });
+
+    testWidgets('a day with a 招待 on it is 未填', (tester) async {
+      final b = dutyChurch();
+      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 11))] = Roster(
+        type: 'sunday',
+        day: Day(2026, 10, 11),
+        duties: const [
+          Duty(role: '招待', people: ['陳志豪']),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/sunday/attendance');
+      expect(findShownContaining('這天沒排'), findsNothing);
+      expect(find.text('未填'), findsWidgets);
+    });
   });
 
   group('人數總覽 (#93)', () {

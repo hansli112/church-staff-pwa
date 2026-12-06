@@ -703,6 +703,20 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertSucceeds(deleteDoc(day(EDITOR_A, 'service:sunday', '2030-10-06')));
   });
 
+  it('新朋友、決志：選填的 0 到人數的整數，不能多於人數，這次沒聚會不能有', async () => {
+    const d = '2030-12-01';
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 86, newcomers: 3, decisions: 1, by: EDITOR_A }));
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: 5, decisions: 0, by: EDITOR_A }));
+    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, decisions: 2, by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: 6, by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, decisions: 6, by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: -1, by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: 1.5, by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, decisions: '1', by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { none: true, newcomers: 1, by: EDITOR_A }));
+    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { none: true, decisions: 1, by: EDITOR_A }));
+  });
+
   it('暫停：一串期間，最多 50 段；負責人可以設，同工不行', async () => {
     const pause = (uid) => doc(as(uid), `churches/${A}/attendance/service:sunday`);
     await assertSucceeds(setDoc(pause(EDITOR_A), { pauses: [{ from: '2030-07-01', until: '2030-09-01' }] }));
