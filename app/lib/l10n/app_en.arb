@@ -467,6 +467,7 @@
   "calNoEvents": "No events this month",
   "calNoEventsFiltered": "No “{filter}” events this month",
   "calShowAllEvents": "Show all events",
+  "calNoEventsMine": "No events related to me this month",
   "calNoEventsThatDay": "No events this day",
   "calAllDay": "All day",
   "calGoogleOnly": "Change this event in Google Calendar",

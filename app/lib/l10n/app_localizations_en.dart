@@ -1645,6 +1645,9 @@ class L10nEn extends L10n {
   String get calShowAllEvents => 'Show all events';
 
   @override
+  String get calNoEventsMine => 'No events related to me this month';
+
+  @override
   String get calNoEventsThatDay => 'No events this day';
 
   @override

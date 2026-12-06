@@ -467,6 +467,7 @@
   "calNoEvents": "今月の行事はありません",
   "calNoEventsFiltered": "今月は「{filter}」の行事はありません",
   "calShowAllEvents": "すべての行事を表示",
+  "calNoEventsMine": "今月は自分に関係ある行事はありません",
   "calNoEventsThatDay": "この日の行事はありません",
   "calAllDay": "終日",
   "calGoogleOnly": "この行事は Google カレンダーで変更してください",

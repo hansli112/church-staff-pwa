@@ -2788,6 +2788,12 @@ abstract class L10n {
   /// **'顯示全部活動'**
   String get calShowAllEvents;
 
+  /// calNoEventsFiltered for the 跟我有關的 filter, without the doubled 的
+  ///
+  /// In zh, this message translates to:
+  /// **'這個月沒有跟我有關的活動'**
+  String get calNoEventsMine;
+
   /// Under a day picked on the month grid, when no event covers it
   ///
   /// In zh, this message translates to:

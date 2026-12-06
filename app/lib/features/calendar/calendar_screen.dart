@@ -527,7 +527,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
         };
         if (name != null && all.isNotEmpty) {
           return EmptyState(
-            message: l10n.calNoEventsFiltered(name),
+            message: filter == 'mine' ? l10n.calNoEventsMine : l10n.calNoEventsFiltered(name),
             actionLabel: l10n.calShowAllEvents,
             onAction: () => ref.read(calendarFilterProvider.notifier).pick('all'),
           );

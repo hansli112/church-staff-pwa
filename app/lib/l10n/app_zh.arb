@@ -950,6 +950,8 @@
   },
   "calShowAllEvents": "顯示全部活動",
   "@calShowAllEvents": { "description": "Button under calNoEventsFiltered: picks the 全部 filter" },
+  "calNoEventsMine": "這個月沒有跟我有關的活動",
+  "@calNoEventsMine": { "description": "calNoEventsFiltered for the 跟我有關的 filter, without the doubled 的" },
   "calNoEventsThatDay": "這天沒有活動",
   "@calNoEventsThatDay": { "description": "Under a day picked on the month grid, when no event covers it" },
   "calAllDay": "整天",

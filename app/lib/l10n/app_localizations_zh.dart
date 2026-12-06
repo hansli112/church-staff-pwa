@@ -1551,6 +1551,9 @@ class L10nZh extends L10n {
   String get calShowAllEvents => '顯示全部活動';
 
   @override
+  String get calNoEventsMine => '這個月沒有跟我有關的活動';
+
+  @override
   String get calNoEventsThatDay => '這天沒有活動';
 
   @override
@@ -5773,6 +5776,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calShowAllEvents => '显示全部活动';
+
+  @override
+  String get calNoEventsMine => '这个月没有跟我有关的活动';
 
   @override
   String get calNoEventsThatDay => '这天没有活动';

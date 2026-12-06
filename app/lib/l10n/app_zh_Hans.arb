@@ -467,6 +467,7 @@
   "calNoEvents": "这个月没有活动",
   "calNoEventsFiltered": "这个月没有“{filter}”的活动",
   "calShowAllEvents": "显示全部活动",
+  "calNoEventsMine": "这个月没有跟我有关的活动",
   "calNoEventsThatDay": "这天没有活动",
   "calAllDay": "全天",
   "calGoogleOnly": "这个活动要到 Google 日历修改",

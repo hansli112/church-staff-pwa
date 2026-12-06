@@ -73,7 +73,7 @@ void main() {
     b.calendarEvents['grace']!.removeWhere((e) => e.group != 'service:youth');
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    expect(find.text('這個月沒有「跟我有關的」的活動'), findsOneWidget);
+    expect(find.text('這個月沒有跟我有關的活動'), findsOneWidget);
     expect(find.text('這個月沒有活動'), findsNothing);
     expect(find.text('青年團契'), findsNothing);
     expect(find.text('清除篩選'), findsNothing);

@@ -1551,6 +1551,9 @@ class L10nJa extends L10n {
   String get calShowAllEvents => 'すべての行事を表示';
 
   @override
+  String get calNoEventsMine => '今月は自分に関係ある行事はありません';
+
+  @override
   String get calNoEventsThatDay => 'この日の行事はありません';
 
   @override
