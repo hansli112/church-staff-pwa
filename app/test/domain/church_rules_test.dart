@@ -95,7 +95,7 @@ void main() {
                 startsOn: Day.parse(before['startsOn'] as String),
                 monthWeeks: [...?(before['monthWeeks'] as List?)?.cast<int>()],
               );
-        expect(gatheringTimeOk(time, was: was), r['gathering']);
+        expect(gatheringTimeOk(time, was: was, restored: r['restored'] == true), r['gathering']);
       });
     }
   });

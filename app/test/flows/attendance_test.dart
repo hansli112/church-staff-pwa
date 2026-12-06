@@ -1413,6 +1413,24 @@ void main() {
     expect(b.gatherings['grace'], isEmpty);
     expect(find.text('已刪除「長者共餐」'), findsOneWidget);
   });
+
+  testWidgets('復原 brings back one kept off its weekday from before, its 聚會時間 as it was', (tester) async {
+    final b = withAttendance(seededChurch());
+    // 2026-12-08 is a Tuesday, kept from before the day had to be on it.
+    final time = MeetingTime(weekday: DateTime.monday, every: 2, startsOn: Day(2026, 12, 8));
+    b.gatherings['grace'] = {'meal': Gathering(id: 'meal', name: '長者共餐', time: time)};
+    await pumpApp(tester, b);
+    await go(tester, '/me/attendance/gathering/meal');
+    await tester.scrollUntilVisible(find.text('刪除這個聚會'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '刪除這個聚會');
+    await settle(tester);
+    expect(b.gatherings['grace'], isEmpty);
+
+    await tapText(tester, '復原');
+    await settle(tester);
+    expect(b.gatherings['grace']!['meal']?.name, '長者共餐');
+    expect(b.gatherings['grace']!['meal']?.time, time, reason: 'its day not moved onto its weekday');
+  });
 }
 
 /// The title's color in the row that shows [value].

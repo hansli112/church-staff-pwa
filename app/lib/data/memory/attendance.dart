@@ -129,8 +129,10 @@ class _MemoryAttendance implements AttendanceData {
   }
 
   /// As firestore.rules keeps a gathering's 聚會時間 (gatheringTimeOk).
-  void _requireValidTime(MeetingTime? time, {MeetingTime? was}) {
-    if (time != null && !gatheringTimeOk(time, was: was)) throw const CloudException(CloudErrorCode.permissionDenied);
+  void _requireValidTime(MeetingTime? time, {MeetingTime? was, bool restored = false}) {
+    if (time != null && !gatheringTimeOk(time, was: was, restored: restored)) {
+      throw const CloudException(CloudErrorCode.permissionDenied);
+    }
   }
 
   Map<String, Gathering> get _gatherings => _c._b.gatherings.putIfAbsent(_c.churchId, () => {});
@@ -150,7 +152,9 @@ class _MemoryAttendance implements AttendanceData {
     if (name.isEmpty || !withinTextLimit(name, TextLimits.profileName)) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
-    _requireValidTime(gathering.time, was: _gatherings[gathering.id]?.time);
+    // An ID that is not there: one deleted, made again as it was by 復原.
+    final restored = gathering.id.isNotEmpty && !_gatherings.containsKey(gathering.id);
+    _requireValidTime(gathering.time, was: _gatherings[gathering.id]?.time, restored: restored);
     final id = gathering.id.isEmpty ? 'gathering${++_c._b._gatheringIds}' : gathering.id;
     await _c._b.write(
       () => _gatherings[id] = Gathering(id: id, name: name, time: gathering.time, order: _gatherings[id]?.order),
