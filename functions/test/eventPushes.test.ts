@@ -17,15 +17,18 @@ const config: OAuthConfig = {
 /**
  * 活動推播 (2026-12-04): a new ministry event tells that ministry's 同工
  * and 負責人 but not who made it; cancelling it also tells the people with
- * an account on its roster, each once. Only ministries' events.
+ * an account on its roster, each once. Only ministries' events. A 事工's
+ * 同工 are those with it in `ministryStaff` (2026-12-06).
  */
 async function setup() {
   await clearFirestore();
   setNow(new Date('2026-12-05T10:00:00+08:00'));
   await seedChurch('C1', { pastor: 'admin', editor: 'staff', mina: 'staff', joe: 'staff', lead: 'staff', server: 'staff', other: 'staff' });
-  await db.doc('churches/C1/members/editor').update({ groups: ['calendar-editors'], ministries: ['m1'] });
-  await db.doc('churches/C1/members/mina').update({ ministries: ['m1'] });
-  await db.doc('churches/C1/members/joe').update({ ministries: ['m2'] });
+  await db.doc('churches/C1/members/editor').update({ groups: ['calendar-editors'], ministryStaff: ['m1'] });
+  await db.doc('churches/C1/members/mina').update({ ministryStaff: ['m1'] });
+  await db.doc('churches/C1/members/joe').update({ ministryStaff: ['m2'] });
+  // The 事工 field from before 2026-11-26, no longer read (#22).
+  await db.doc('churches/C1/members/other').update({ ministries: ['m1'] });
   await db.doc('churches/C1/members/lead').update({ leadMinistries: ['m1'] });
   for (const uid of ['editor', 'mina', 'joe', 'lead', 'server', 'other']) await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
   const google = memoryGoogle([]).google;

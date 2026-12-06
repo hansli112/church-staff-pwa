@@ -19,15 +19,14 @@ export const ministryOf = (group: string | undefined) => (group?.startsWith('min
 
 /**
  * Who is in ministry [ministryId] of church [cid]: its 同工 and its 負責人
- * (uids; those without an account are not told). This is the one place that
- * reads the ministry's 同工 (#22): `members/{uid}.ministries` (ministry IDs,
- * as `smallGroups` is for a 小組) and `leadMinistries`. Change it when the
- * field is somewhere else.
+ * (uids; those without an account are not told): `members/{uid}.ministryStaff`
+ * (ministry IDs, as `smallGroups` is for a 小組, 2026-12-06) and
+ * `leadMinistries`. The old `ministries` field is not read.
  */
 export async function ministryPeople(db: Firestore, cid: string, ministryId: string): Promise<string[]> {
   const members = db.collection(`churches/${cid}/members`);
   const found = await Promise.all([
-    members.where('ministries', 'array-contains', ministryId).get(),
+    members.where('ministryStaff', 'array-contains', ministryId).get(),
     members.where('leadMinistries', 'array-contains', ministryId).get(),
   ]);
   return [...new Set(found.flatMap((q) => q.docs.map((d) => d.id)))];
