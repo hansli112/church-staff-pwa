@@ -24,11 +24,13 @@ MeetingTime? meetingTimeOf(MeetingTime t) {
 
 /// Whether [t] is a 其他聚會's 聚會時間, as firestore.rules keeps
 /// gatherings: a weekday 1 to 7 if any, every 1 or 2, monthWeeks the first
-/// four, once each. Not on a day it meets, nor monthWeeks without a weekday
-/// (a 小組's must).
+/// four, once each, a [MeetingTime.startsOn] only with a weekday and on it
+/// (as a 小組's). Not monthWeeks without a weekday (a 小組's must).
 bool gatheringTimeOk(MeetingTime t) {
   final weekday = t.weekday;
   if (weekday != null && (weekday < 1 || weekday > 7)) return false;
+  final start = t.startsOn;
+  if (start != null && (weekday == null || start.weekday != weekday)) return false;
   return (t.every == 1 || t.every == 2) && _weeksOk(t.monthWeeks);
 }
 
