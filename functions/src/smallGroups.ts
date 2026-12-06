@@ -221,17 +221,19 @@ async function orderSmallGroups(deps: Deps, access: ChurchAccess, input: Record<
   return {};
 }
 
-/** What a 小組 is, as the app sends it, checked. */
-function smallGroupFields(g: Record<string, unknown>) {
-  const service = g.service;
-  if (typeof service !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(service)) fail('invalid-argument', 'unknown');
-  const out: Record<string, unknown> = { name: text(g.name, TEXT_LIMITS.profileName), service };
+/**
+ * A 小組's 聚會時間 as the app sends it, checked: `{ weekday?, every?, monthWeeks?, startsOn? }`,
+ * or null when it is not one. The app's meetingTimeOf (domain/meeting_time.dart) is the same;
+ * both run `meetingTime` in testdata/church_rules.json.
+ */
+export function meetingTimeFields(g: Record<string, unknown>): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
   if (g.weekday !== undefined && g.weekday !== null) {
-    if (!Number.isInteger(g.weekday) || (g.weekday as number) < 1 || (g.weekday as number) > 7) fail('invalid-argument', 'unknown');
+    if (!Number.isInteger(g.weekday) || (g.weekday as number) < 1 || (g.weekday as number) > 7) return null;
     out.weekday = g.weekday;
   }
   if (g.every !== undefined && g.every !== null) {
-    if (g.every !== 1 && g.every !== 2) fail('invalid-argument', 'unknown');
+    if (g.every !== 1 && g.every !== 2) return null;
     out.every = g.every;
   }
   // Those weeks of each month (第 1、3 個週五) instead of every [every].
@@ -239,16 +241,27 @@ function smallGroupFields(g: Record<string, unknown>) {
     const weeks = g.monthWeeks;
     if (!Array.isArray(weeks) || weeks.length > LIMITS.monthWeeks || new Set(weeks).size !== weeks.length
         || weeks.some((w) => !Number.isInteger(w) || w < 1 || w > LIMITS.monthWeeks) || out.weekday === undefined) {
-      fail('invalid-argument', 'unknown');
+      return null;
     }
     if (weeks.length > 0) out.monthWeeks = [...(weeks as number[])].sort((a, b) => a - b);
   }
   if (g.startsOn !== undefined && g.startsOn !== null) {
     // A day it meets: on its weekday.
     if (typeof g.startsOn !== 'string' || !DAY.test(g.startsOn) || out.weekday === undefined
-        || weekdayOf(g.startsOn) !== out.weekday) fail('invalid-argument', 'unknown');
+        || weekdayOf(g.startsOn) !== out.weekday) return null;
     out.startsOn = g.startsOn;
   }
+  return out;
+}
+
+/** What a 小組 is, as the app sends it, checked. */
+function smallGroupFields(g: Record<string, unknown>) {
+  const service = g.service;
+  if (typeof service !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(service)) fail('invalid-argument', 'unknown');
+  const out: Record<string, unknown> = { name: text(g.name, TEXT_LIMITS.profileName), service };
+  const time = meetingTimeFields(g);
+  if (time === null) fail('invalid-argument', 'unknown');
+  Object.assign(out, time);
   return out;
 }
 

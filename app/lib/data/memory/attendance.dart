@@ -128,13 +128,9 @@ class _MemoryAttendance implements AttendanceData {
     );
   }
 
+  /// As firestore.rules keeps a gathering's 聚會時間 (gatheringTimeOk).
   void _requireValidTime(MeetingTime? time) {
-    if (time != null &&
-        (!(time.every == 1 || time.every == 2) ||
-            time.monthWeeks.length > Limits.monthWeeks ||
-            time.monthWeeks.any((w) => w < 1 || w > Limits.monthWeeks))) {
-      throw const CloudException(CloudErrorCode.permissionDenied);
-    }
+    if (time != null && !gatheringTimeOk(time)) throw const CloudException(CloudErrorCode.permissionDenied);
   }
 
   Map<String, Gathering> get _gatherings => _c._b.gatherings.putIfAbsent(_c.churchId, () => {});

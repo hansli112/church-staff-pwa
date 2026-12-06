@@ -10,6 +10,7 @@ import '../../domain/day.dart';
 import '../../domain/event_roster.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
+import '../../domain/meeting_time.dart';
 import '../../domain/models.dart';
 import '../../domain/service_changes.dart';
 import '../../domain/share_changes.dart';

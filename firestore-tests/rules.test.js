@@ -684,6 +684,17 @@ describe('attendanceAccess (testdata/church_rules.json)', () => {
   });
 });
 
+// 其他聚會的聚會時間：和 App、functions 共用 testdata/church_rules.json 的 meetingTime（gathering 欄）。
+describe('meetingTime (testdata/church_rules.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).meetingTime;
+  rows.forEach((r, i) => {
+    it(r.why, async () => {
+      const write = setDoc(doc(as(ADMIN_A), `churches/${A}/gatherings/mt-${i}`), { name: 'g', ...r.time });
+      await (r.gathering ? assertSucceeds(write) : assertFails(write));
+    });
+  });
+});
+
 // 誰讀得到一個聚會的人數，含服事項目（負責回報）：和 App、functions 共用 attendanceFillersOn 的 mayRead。
 // 照服事項目填人數走 fillAttendanceByDuty（functions），fillsOn 不在這裡跑。
 describe('attendanceFillersOn (testdata/church_rules.json)', () => {

@@ -20,15 +20,8 @@ mixin _MemorySmallGroups on _MemoryChurchBase {
     final me = _b.functionAccess(churchId)!;
     // As smallGroupWrite: what it is, then whether it is there, who may,
     // over what, in which service, over whom, and its 小組長.
-    // A day it meets: on its weekday. Those weeks of each month, the first four.
-    if (group.startsOn case final start? when group.weekday == null || start.weekday != group.weekday) {
-      throw const CloudException(CloudErrorCode.unknown);
-    }
-    if (group.monthWeeks.length > Limits.monthWeeks ||
-        group.monthWeeks.toSet().length != group.monthWeeks.length ||
-        group.monthWeeks.any((w) => w < 1 || w > Limits.monthWeeks)) {
-      throw const CloudException(CloudErrorCode.unknown);
-    }
+    // Its 聚會時間: as meetingTimeOf.
+    if (meetingTimeOf(group.time) == null) throw const CloudException(CloudErrorCode.unknown);
     final name = group.name.trim();
     if (name.isEmpty || !withinTextLimit(name, TextLimits.profileName)) {
       throw const CloudException(CloudErrorCode.unknown);
@@ -93,16 +86,19 @@ mixin _MemorySmallGroups on _MemoryChurchBase {
   }
 
   /// [g] as the backend keeps it: when it meets only with a weekday.
-  SmallGroupDetails _stored(SmallGroupDetails g) => SmallGroupDetails(
-    id: g.id,
-    name: g.name.trim(),
-    service: g.service,
-    weekday: g.weekday,
-    every: g.weekday == null || g.monthWeeks.isNotEmpty ? 1 : g.every,
-    startsOn: g.weekday == null ? null : g.startsOn,
-    monthWeeks: g.weekday == null ? const [] : ([...g.monthWeeks]..sort()),
-    order: g.order,
-  );
+  SmallGroupDetails _stored(SmallGroupDetails g) {
+    final t = meetingTimeOf(g.time) ?? g.time;
+    return SmallGroupDetails(
+      id: g.id,
+      name: g.name.trim(),
+      service: g.service,
+      weekday: t.weekday,
+      every: t.every,
+      startsOn: t.startsOn,
+      monthWeeks: t.monthWeeks,
+      order: g.order,
+    );
+  }
 
   Future<void> orderSmallGroups(String service, List<String> ids) async {
     final me = _b.functionAccess(churchId)!;
