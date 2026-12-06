@@ -2306,6 +2306,12 @@
       "after": {"text": "7:30 到", "files": []}
     },
     {
+      "why": "a service the church never had: not even an admin",
+      "caller": {"role": "admin"},
+      "request": {"rosterId": "2026-11-22_nowhere", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
       "why": "a service's 負責人 on a day of it",
       "caller": {"leadTypes": ["sunday"]},
       "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},

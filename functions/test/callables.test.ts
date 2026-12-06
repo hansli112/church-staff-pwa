@@ -458,7 +458,7 @@ describe('saveRosterNote', () => {
         const note = rosterNoteOf({ churchId: 'C1', rosterId: ask.rosterId, text: ask.text, files: ask.files.map((f: Doc) => ({ ...f, url: 'u' })) });
         const doc = r.rosters?.[ask.rosterId];
         const roster = { exists: doc !== undefined, get: (k: string) => doc?.[k] } as unknown as Snap;
-        noteLastDay(powersOf(r.caller), note, note.service ? null : eventDayOf(roster), new Date('2026-11-01T00:00:00Z'));
+        noteLastDay(powersOf(r.caller), note, services.ids, note.service ? null : eventDayOf(roster), new Date('2026-11-01T00:00:00Z'));
         return { text: note.text, files: note.files.map((f) => ({ id: f.id, name: f.name })) };
       }, (kept) => assert.deepEqual(kept, { text: r.after.text, files: r.after.files }));
     });

@@ -151,7 +151,7 @@ export async function accessIn(tx: Transaction, deps: Deps, a: ChurchAccess, ...
  * Every service ID the church has ever had (firestore.rules serviceTypes):
  * settings/services `ids` only grows.
  */
-async function serviceTypes(deps: Deps, cid: string) {
+export async function serviceTypes(deps: Deps, cid: string) {
   const doc = await deps.db.doc(`churches/${cid}/settings/services`).get();
   return (doc.get('ids') as string[] | undefined) ?? [];
 }
