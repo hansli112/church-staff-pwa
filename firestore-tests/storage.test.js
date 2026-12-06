@@ -144,6 +144,20 @@ describe('備註的檔案', () => {
     await assertSucceeds(uploadBytes(ref(storageAs('duty-lead-a'), path('du')), png, pdf('duty-lead-a')));
   });
 
+  // 誰能上傳：和 App 共用 testdata/church_rules.json 的 noteUploading。
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).noteUploading;
+  rows.forEach((r, i) => {
+    it(`noteUploading: ${r.why}`, async () => {
+      const uid = `uploader-${i}`;
+      const m = r.member;
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), `churches/A/members/${uid}`), { uid, role: 'staff', ...m });
+      });
+      const upload = uploadBytes(ref(storageAs(uid), path(`nu${i}`)), png, pdf(uid));
+      await (r.uploads ? assertSucceeds(upload) : assertFails(upload));
+    });
+  });
+
   it('傳上去的檔案不能被換掉，連上傳的人也不行', async () => {
     await assertSucceeds(uploadBytes(ref(storageAs('lead-a'), path('r')), png, pdf('lead-a')));
     await assertFails(uploadBytes(ref(storageAs('lead-a'), path('r')), png, pdf('lead-a')));

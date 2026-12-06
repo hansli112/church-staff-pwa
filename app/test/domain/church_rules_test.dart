@@ -222,6 +222,15 @@ void main() {
     }
   });
 
+  group('noteUploading', () {
+    for (final r in _rows('noteUploading')) {
+      test(
+        r['why'] as String,
+        () => expect(_member('u', r['member'] as Map<String, dynamic>).uploadsNoteFiles, r['uploads']),
+      );
+    }
+  });
+
   group('unavailableWriting', () {
     for (final r in _rows('unavailableWriting')) {
       test(r['why'] as String, () {
