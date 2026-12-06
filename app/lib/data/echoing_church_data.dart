@@ -253,6 +253,14 @@ class EchoingChurchData implements ChurchData {
       SetGroupMember(:final uid, :final group, :final member, :final duties, :final smallGroups) => _Echo(
         members: {uid: (m) => m.inGroupAs(group, member: member, duties: duties, smallGroups: smallGroups)},
       ),
+      SetMinistryColor(:final id, :final color) => _Echo(
+        at: {
+          _ministriesAt: _Change<MinistrySettings>(
+            (settings) => settings.withColor(id, color),
+            (settings) => settings.ministries.every((m) => m.id != id) || settings.colorOf(id) == color,
+          ),
+        },
+      ),
       SetDuty(:final uid, :final serviceType, :final duty, :final on) => _Echo(
         members: {uid: (m) => on ? m.withDuty(serviceType, duty) : m.withoutDuty(serviceType, duty)},
         pending: {uid: (p) => on ? p?.withDuty(serviceType, duty) : p?.withoutDuty(serviceType, duty)},
@@ -374,7 +382,7 @@ class EchoingChurchData implements ChurchData {
       if (!_shows(echo, 'ministries', listEquals(server.ministries, after), arrived)) continue;
       shown = shown.withMinistries(after);
     }
-    return shown;
+    return _changedAt(shown, server, _ministriesAt, arrived);
   });
 
   @override
@@ -581,7 +589,7 @@ class _Echo {
   /// Each 同工 without an account deleted.
   final Set<String> pendingGone;
 
-  /// The rest it changes, by where it shows: [_churchAt], [_smallGroupsAt]
+  /// The rest it changes, by where it shows: [_churchAt], [_ministriesAt] (a 事工's color), [_smallGroupsAt]
   /// (their order), [_gatheringsAt], [_notesAt], [_webhookAt], [_linkAt], or a
   /// group's 人數 at `('attendance', key)`.
   final Map<Object, _Change<Object?>> at;
@@ -592,6 +600,7 @@ class _Echo {
 
 const _churchAt = 'church';
 const _smallGroupsAt = 'smallGroups';
+const _ministriesAt = 'ministries';
 const _gatheringsAt = 'gatherings';
 const _notesAt = 'notes';
 const _webhookAt = 'webhook';

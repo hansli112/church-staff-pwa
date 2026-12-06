@@ -132,6 +132,13 @@ class ChurchWrites {
     (data) => data.compareAndSetMinistries(before: after, after: before),
   );
 
+  /// Gives 事工 [id] the color [after] (顏色 on its page), by its 負責人 or an
+  /// admin; undo gives it [before] again.
+  ChurchWrite ministryColor(String id, {required int before, required int after}) => _reversible(
+    (data) => data.setMinistryColor(id, after),
+    (data) => data.setMinistryColor(id, before),
+  );
+
   /// 加為同工 ([member] true) or 移出 [group], by its 負責人 or an admin; undo
   /// does the opposite, a service's 同工 coming back with the duties and
   /// 小組 they had there.

@@ -20,6 +20,27 @@ void main() {
     expect(rosterToJson(roster)['events'], json['events']);
   });
 
+  test("a 事工's color goes and comes back; none, or one out of range, reads as none", () {
+    const s = MinistrySettings(
+      ministries: [
+        Ministry(id: 'a', name: '敬拜團', color: 3),
+        Ministry(id: 'b', name: '多媒體'),
+      ],
+      ids: ['a', 'b'],
+    );
+    final json = ministrySettingsToJson(s);
+    expect((json['ministries']! as List)[1], {'id': 'b', 'name': '多媒體'});
+    expect(ministrySettingsFromJson(json).ministries, s.ministries);
+    final odd = ministrySettingsFromJson({
+      'ministries': [
+        {'id': 'a', 'name': '敬拜團', 'color': 9},
+        {'id': 'b', 'name': '多媒體', 'color': '1'},
+      ],
+      'ids': ['a', 'b'],
+    });
+    expect(odd.ministries.map((m) => m.color), [null, null]);
+  });
+
   test('沒有聚會的原因 goes and comes back with the day; none, or a day with a meeting, writes none', () {
     final off = Roster(type: 'sunday', day: Day(2026, 12, 27), noService: true, noServiceReason: '過年暫停');
     final json = rosterToJson(off);

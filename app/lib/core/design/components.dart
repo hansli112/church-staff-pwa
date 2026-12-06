@@ -2065,28 +2065,43 @@ String eventColorName(L10n l10n, int? i) => switch (i) {
   _ => l10n.colorName5,
 };
 
+/// A small dot in one of the [EventColors] (a 事工's, by its name in a list).
+class ColorSwatchDot extends StatelessWidget {
+  const ColorSwatchDot(this.index, {super.key, this.size = 12});
+
+  final int index;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = EventColors.of(context, index);
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: colors.bg,
+          shape: BoxShape.circle,
+          border: Border.all(color: colors.fg),
+        ),
+      ),
+    );
+  }
+}
+
 /// The [EventColors] as a row of dots, the picked one ringed in black;
-/// tapped, picked. [grey]: a grey one first, for none (null), as a 行事曆
-/// 活動 with no color of its own.
+/// tapped, picked.
 class ColorDots extends StatelessWidget {
-  const ColorDots({super.key, required this.selected, required this.onPick, this.grey = false});
+  const ColorDots({super.key, required this.selected, required this.onPick});
 
   final int? selected;
   final ValueChanged<int?> onPick;
-  final bool grey;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     return Wrap(
       children: [
-        if (grey)
-          _ColorDot(
-            index: null,
-            label: eventColorName(l10n, null),
-            selected: selected == null,
-            onTap: () => onPick(null),
-          ),
         for (var i = 0; i < EventColors.count; i++)
           _ColorDot(index: i, label: eventColorName(l10n, i), selected: selected == i, onTap: () => onPick(i)),
       ],

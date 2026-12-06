@@ -413,7 +413,15 @@ class _AgendaState extends ConsumerState<_Agenda> {
       for (final e in events.value ?? const <CalendarEvent>[])
         if (calendarShows(filter, e, me, servedAt)) e,
     ];
-    final grid = MonthGrid(month: shownMonth, today: today, events: loaded, selected: selected, onSelect: _select);
+    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
+    final grid = MonthGrid(
+      month: shownMonth,
+      today: today,
+      events: loaded,
+      selected: selected,
+      onSelect: _select,
+      ministries: ministries,
+    );
 
     Widget row(CalendarEvent e, {Key? key, Widget? leading}) {
       final place = e.location?.trim() ?? '';
@@ -488,7 +496,9 @@ class _AgendaState extends ConsumerState<_Agenda> {
                 row(
                   e,
                   key: i == 0 && d == todayRow ? _todayRow : null,
-                  leading: i == 0 ? dayBlock(d, today, color: e.color) : const SizedBox(width: DateBlock.minWidth),
+                  leading: i == 0
+                      ? dayBlock(d, today, color: ministries.colorOfGroup(e.group))
+                      : const SizedBox(width: DateBlock.minWidth),
                 ),
           ],
         ),

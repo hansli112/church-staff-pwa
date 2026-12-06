@@ -306,6 +306,18 @@ final class SetGroupMember extends _Write {
   };
 }
 
+final class SetMinistryColor extends _Write {
+  const SetMinistryColor(this.id, this.color);
+  final String id;
+  final int color;
+
+  @override
+  String get callable => 'setMinistryColor';
+
+  @override
+  Map<String, Object?> get data => {'id': id, 'color': color};
+}
+
 final class AddByName extends ChurchCall<String> {
   const AddByName(this.name, this.serviceType);
   final String name;
@@ -613,6 +625,10 @@ extension ChurchCalls on ChurchData {
     List<String> duties = const [],
     List<String> smallGroups = const [],
   }) => run(SetGroupMember(uid, group, member: member, duties: duties, smallGroups: smallGroups));
+
+  /// Gives 事工 [id] its [color] (0-5), by its 負責人 or an admin; changes
+  /// nothing else of it.
+  Future<void> setMinistryColor(String id, int color) => run(SetMinistryColor(id, color));
 
   /// 加入同工 by [name]: someone who does not use the app, made one of
   /// [serviceType]'s 同工 without an account (a pending member, no email),

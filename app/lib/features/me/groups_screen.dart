@@ -115,6 +115,10 @@ class GroupsScreen extends ConsumerWidget {
                   ListRow(
                     title: m.name,
                     subtitle: ministryLine(l10n, m, members),
+                    leading: switch (ministries?.colorOf(m.id)) {
+                      final c? => ColorSwatchDot(c),
+                      null => null,
+                    },
                     onTap: () => context.push('/me/groups/ministry/${m.id}'),
                   ),
                 ListRow(
@@ -151,7 +155,7 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
     l10n.saved,
     () => ref.read(churchWritesProvider).ministries(before, [
       ...before,
-      Ministry(id: id, name: name),
+      Ministry(id: id, name: name, color: settings.nextColor()),
     ]),
   );
   if (!ok || !context.mounted) return;
@@ -509,6 +513,7 @@ class GroupScreen extends ConsumerWidget {
       MinistryGroup(:final id) => ministries?.byId(id),
       _ => null,
     };
+    final ministryColor = ministry == null ? 0 : ministries?.colorOf(ministry.id) ?? 0;
     final small = switch (group) {
       SmallGroup(:final id) => smallGroups.byId(id),
       _ => null,
@@ -650,6 +655,30 @@ class GroupScreen extends ConsumerWidget {
                         another: leaders.isNotEmpty,
                       ),
                     ),
+                ],
+              ),
+            ),
+          // Its 負責人 and admins pick the color its events show.
+          if (ministry != null && (admin || isLead(me)))
+            box(
+              ListSection(
+                children: [
+                  ListRow(
+                    title: l10n.eventColor,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ColorSwatchDot(ministryColor),
+                        const SizedBox(width: Space.s),
+                        Text(
+                          eventColorName(l10n, ministryColor),
+                          style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+                        ),
+                      ],
+                    ),
+                    chevron: true,
+                    onTap: () => _pickColor(context, ref, ministry, ministryColor),
+                  ),
                 ],
               ),
             ),
@@ -925,6 +954,32 @@ class GroupScreen extends ConsumerWidget {
     await _replace(context, ref, ministry, ministry.copyWith(name: name), l10n.saved);
   }
 
+  /// 顏色: six dots in a sheet, one tap applies it and closes the sheet.
+  Future<void> _pickColor(BuildContext context, WidgetRef ref, Ministry ministry, int current) async {
+    final l10n = L10n.of(context);
+    final picked = await showAppSheet<int>(
+      context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SheetBar(title: l10n.eventColor, cancel: false, actions: const []),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+              child: ColorDots(selected: current, onPick: (i) => Navigator.pop(context, i)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+    await runWithUndo(
+      context,
+      l10n.saved,
+      () => ref.read(churchWritesProvider).ministryColor(ministry.id, before: current, after: picked),
+    );
+  }
+
   Future<void> _delete(BuildContext context, WidgetRef ref, Ministry ministry) async {
     final before = ref.read(ministriesProvider).value?.ministries;
     if (before == null) return;
@@ -1062,6 +1117,7 @@ class MinistryEvents extends ConsumerWidget {
     final ready = ref.watch(calendarSettingsProvider).value?.ready ?? false;
     if (!ready) return const SizedBox.shrink();
     final me = ref.watch(meProvider).value;
+    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final group = MinistryGroup(ministry.id).key;
     final today = ref.watch(todayProvider);
     final now = ref.watch(churchTimeZoneProvider).clock(ref.watch(clockProvider)());
@@ -1079,7 +1135,7 @@ class MinistryEvents extends ConsumerWidget {
         for (final e in events)
           ListRow(
             // As 首頁's 近期活動: one already under way is on today.
-            leading: dayBlock(e.day.isBefore(today) ? today : e.day, today, color: e.color),
+            leading: dayBlock(e.day.isBefore(today) ? today : e.day, today, color: ministries.colorOf(ministry.id)),
             title: e.title,
             subtitle: [
               dayBesideBlock(l10n, e.day.isBefore(today) ? today : e.day, today),

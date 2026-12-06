@@ -270,7 +270,14 @@ MinistrySettings ministrySettingsFromJson(Json? data) => MinistrySettings(
       for (final m in data!['ministries'] as List<dynamic>)
         if (m is Map && m['id'] is String && m['name'] is String)
           // `duties` and `addedIn`, saved before 2026-11-26, mean nothing now.
-          Ministry(id: m['id'] as String, name: m['name'] as String),
+          Ministry(
+            id: m['id'] as String,
+            name: m['name'] as String,
+            color: switch (m['color']) {
+              final int c when c >= 0 && c < Ministry.colorCount => c,
+              _ => null,
+            },
+          ),
   ],
   ids: _strings(data?['ids']),
 );
@@ -281,6 +288,7 @@ Json ministrySettingsToJson(MinistrySettings s) => {
       {
         'id': m.id,
         'name': m.name,
+        'color': ?m.color,
       },
   ],
   'ids': s.ids,
@@ -754,10 +762,6 @@ CalendarEvent? calendarEventFromJson(Object? raw) {
         _ => null,
       },
       googleOnly: raw['googleOnly'] == true,
-      colorId: switch (raw['colorId']) {
-        final String c when c.isNotEmpty => c,
-        _ => null,
-      },
     );
   } on FormatException {
     return null;
@@ -778,8 +782,6 @@ Json calendarEventToJson(CalendarEvent e) {
     'description': ?e.description,
     // Whose it is (#84): '' the church's.
     'group': e.group ?? '',
-    // Null: grey, none of its own.
-    'colorId': e.colorId,
   };
 }
 

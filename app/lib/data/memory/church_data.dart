@@ -44,6 +44,7 @@ class MemoryChurchData extends _MemoryChurchBase
         duties: duties,
         smallGroups: smallGroups,
       ),
+      SetMinistryColor(:final id, :final color) => setMinistryColor(id, color),
       AddByName(:final name, :final serviceType) => addByName(name, serviceType),
       SetDuty(:final uid, :final serviceType, :final duty, on: true) => grantDuty(uid, serviceType, duty),
       SetDuty(:final uid, :final serviceType, :final duty, on: false) => revokeDuty(uid, serviceType, duty),

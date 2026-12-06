@@ -179,19 +179,27 @@ final class SmallGroupLead extends Identity {
 /// ([DutyLead]).
 @immutable
 class Ministry {
-  const Ministry({required this.id, required this.name});
+  const Ministry({required this.id, required this.name, this.color});
 
   /// Stable; never reused (settings/ministries `ids`).
   final String id;
   final String name;
 
-  Ministry copyWith({String? name}) => Ministry(id: id, name: name ?? this.name);
+  /// How many colors a 事工 can take: the six of `EventColors`.
+  static const colorCount = 6;
+
+  /// Its color, an index of `EventColors` (2026-12-06). Null for one made
+  /// before colors: [MinistrySettings.colorOf] gives it a stable one.
+  final int? color;
+
+  Ministry copyWith({String? name, int? color}) =>
+      Ministry(id: id, name: name ?? this.name, color: color ?? this.color);
 
   @override
-  bool operator ==(Object other) => other is Ministry && other.id == id && other.name == name;
+  bool operator ==(Object other) => other is Ministry && other.id == id && other.name == name && other.color == color;
 
   @override
-  int get hashCode => Object.hash(id, name);
+  int get hashCode => Object.hash(id, name, color);
 }
 
 /// What someone arranges of a roster (#82): all of it, or only some of
@@ -241,6 +249,42 @@ class MinistrySettings {
 
   /// The name of 事工 [id]; [id] for one gone.
   String nameOf(String id) => byId(id)?.name ?? id;
+
+  /// The color of 事工 [id] (an index of `EventColors`); null for one gone.
+  /// One without its own takes one from where its ID sits in [ids], so it
+  /// keeps the same until it is picked.
+  int? colorOf(String id) {
+    final m = byId(id);
+    if (m == null) return null;
+    return m.color ?? (ids.indexOf(id).clamp(0, ids.length) % Ministry.colorCount);
+  }
+
+  /// The color an event of [group] ([ChurchGroup.key]) shows in: its 事工's.
+  /// Null grey: the whole church's, or a service's or 小組's.
+  int? colorOfGroup(String? group) {
+    const prefix = 'ministry:';
+    if (group == null || !group.startsWith(prefix)) return null;
+    return colorOf(group.substring(prefix.length));
+  }
+
+  /// The color for a new 事工: the first no other has, else the least used.
+  int nextColor() {
+    final used = List.filled(Ministry.colorCount, 0);
+    for (final m in ministries) {
+      used[colorOf(m.id)!]++;
+    }
+    var best = 0;
+    for (var i = 1; i < used.length; i++) {
+      if (used[i] < used[best]) best = i;
+    }
+    return best;
+  }
+
+  /// With 事工 [id] in color [color].
+  MinistrySettings withColor(String id, int color) => MinistrySettings(
+    ministries: [for (final m in ministries) m.id == id ? m.copyWith(color: color) : m],
+    ids: ids,
+  );
 
   MinistrySettings withMinistries(List<Ministry> next) => MinistrySettings(
     ministries: next,

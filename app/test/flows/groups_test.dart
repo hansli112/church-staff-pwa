@@ -118,6 +118,68 @@ void main() {
     expect(find.text('多媒體'), findsWidgets, reason: 'the new event is its');
   });
 
+  testWidgets('a new 事工 gets a color no other has; the list shows each 事工 with its dot (2026-12-06)', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [
+        Ministry(id: 'worship', name: '敬拜團', color: 0),
+        Ministry(id: 'media', name: '多媒體', color: 1),
+      ],
+      ids: ['worship', 'media'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(find.text('新增事工'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.byType(ColorSwatchDot), findsNWidgets(2));
+    await tapText(tester, '新增事工');
+    await tester.enterText(find.byType(TextField), '關懷事工');
+    await tapText(tester, '儲存');
+    final made = b.ministries['grace']!.ministries.last;
+    expect(made.name, '關懷事工');
+    expect(made.color, 2, reason: 'the first one not used yet');
+  });
+
+  testWidgets('an admin picks a 事工 its color: one tap applies it, 復原 gives the old one back (2026-12-06)', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [Ministry(id: 'media', name: '多媒體', color: 0)],
+      ids: ['media'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/ministry/media');
+    expect(find.text('顏色'), findsOneWidget);
+    await tapText(tester, '顏色');
+    await tester.tap(find.bySemanticsLabel('藍'));
+    await settle(tester);
+    expect(b.ministries['grace']!.ministries.single.color, 4);
+    expect(find.text('藍'), findsOneWidget, reason: 'sheet closed, the row names it');
+    await tester.tap(find.text('復原'));
+    await settle(tester);
+    expect(b.ministries['grace']!.ministries.single.color, 0);
+  });
+
+  testWidgets("a 事工's 負責人 picks its color; anyone else has no 顏色 row (2026-12-06)", (tester) async {
+    final lead = staffHao.withIdentities(const [MinistryLead('media')]);
+    final b = seededChurch(as: lead, extra: [lead]);
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [
+        Ministry(id: 'media', name: '多媒體', color: 0),
+        Ministry(id: 'care', name: '關懷事工', color: 1),
+      ],
+      ids: ['media', 'care'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/ministry/media');
+    await tapText(tester, '顏色');
+    await tester.tap(find.bySemanticsLabel('綠'));
+    await settle(tester);
+    expect(b.ministries['grace']!.ministries.first.color, 3);
+    await go(tester, '/me/groups/ministry/care');
+    expect(find.text('顏色'), findsNothing, reason: 'not its 負責人');
+  });
+
   testWidgets('a 事工 made with its 負責人 left for later says what one will do', (tester) async {
     final b = seededChurch();
     b.connectCalendar('grace', calendarName: '教會行事曆');

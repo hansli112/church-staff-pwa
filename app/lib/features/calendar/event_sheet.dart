@@ -280,7 +280,6 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   late final _description = TextEditingController(text: plainDescription(widget.event?.description ?? ''));
   late EventTimes _times = EventTimes.of(widget.event, initialDay: widget.initialDay);
   late String? _group = widget.initialGroup;
-  late String? _colorId = widget.event?.colorId;
 
   /// The picker open under 屬於, 開始 or 結束, at most one, as in the
   /// iPhone's Calendar: it opens in place, with the keyboard put away.
@@ -347,7 +346,6 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
     recurringEventId: widget.event?.recurringEventId,
     originalStart: widget.event?.originalStart,
     group: _group,
-    colorId: _colorId,
   );
 
   void _save() {
@@ -377,8 +375,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
         edited.allDay != e.allDay ||
         (edited.location ?? '') != (e.location ?? '') ||
         (edited.description ?? '') != (e.description ?? '') ||
-        edited.group != e.group ||
-        edited.colorId != e.colorId;
+        edited.group != e.group;
   }
 
   /// Whether [_edited] can be saved.
@@ -568,19 +565,6 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                             }),
                           ),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s),
-                      child: ColorDots(
-                        grey: true,
-                        selected: _opened.copyWith(colorId: () => _colorId).color,
-                        onPick: (c) => setState(() {
-                          // From the color it opened with: back to it, Google's
-                          // own shade is kept.
-                          _colorId = _opened.withColor(c).colorId;
-                          _open = null;
-                        }),
-                      ),
-                    ),
                   ],
                 ),
                 // Last of the fields, the times above it: the name's keyboard
