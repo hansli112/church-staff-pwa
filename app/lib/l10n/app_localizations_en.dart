@@ -3592,6 +3592,14 @@ class L10nEn extends L10n {
   }
 
   @override
+  String attendanceInfoLabel(String name) {
+    return '$name reporting settings';
+  }
+
+  @override
+  String get attendanceRemindSetup => 'Settings';
+
+  @override
   String get attendanceTogether => 'Met together with';
 
   @override

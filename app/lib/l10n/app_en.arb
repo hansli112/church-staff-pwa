@@ -991,6 +991,8 @@
   "attendanceRemindSent": "Reminded",
   "attendanceRemindNobody": "No one to remind; contact them directly",
   "attendanceRemindSomeNobody": "Reminded. No one to remind for {names}; contact them directly.",
+  "attendanceInfoLabel": "{name} reporting settings",
+  "attendanceRemindSetup": "Settings",
   "attendanceTogether": "Met together with",
   "attendanceWith": "With {name}",
   "attendanceOf": "{name} attendance",

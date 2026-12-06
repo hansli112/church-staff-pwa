@@ -3381,6 +3381,14 @@ class L10nJa extends L10n {
   }
 
   @override
+  String attendanceInfoLabel(String name) {
+    return '$nameの報告設定';
+  }
+
+  @override
+  String get attendanceRemindSetup => '設定';
+
+  @override
   String get attendanceTogether => '一緒に集まった小グループ';
 
   @override

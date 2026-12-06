@@ -694,7 +694,7 @@ void main() {
       expect(csv, isNot(contains('青年崇拜')));
     });
 
-    testWidgets("a row opens that meeting's 填寫人數, with no row to the group's 人數 page", (tester) async {
+    testWidgets("a row opens that meeting's 填寫人數", (tester) async {
       final b = church();
       await pumpApp(tester, b);
       await go(tester, '/me/attendance');
@@ -706,7 +706,68 @@ void main() {
       expect(findShown('都填好了'), findsOneWidget, reason: 'the week stays, though it would open on the next now');
 
       await tapText(tester, '喜樂小組');
-      expect(find.text('喜樂小組的聚會人數'), findsNothing, reason: 'filling in, nothing to look up');
+      expect(find.text('喜樂小組的聚會人數'), findsNothing, reason: 'the row itself opens no 人數 page');
+    });
+
+    /// The ⓘ of the row titled [title]: 回報設定, to its 人數 page.
+    Finder info(String title) => find.byTooltip('$title回報設定');
+
+    testWidgets('who manages a group has an ⓘ on its row, to its 人數 page; the row still fills in', (tester) async {
+      final b = church();
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      expect(find.byIcon(Symbols.info_rounded), findsWidgets);
+      expect(inRow('喜樂小組', '未填'), findsOneWidget);
+      final size = tester.getSize(info('喜樂小組'));
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+
+      await tester.tap(info('喜樂小組'));
+      await settle(tester);
+      expect(find.text('喜樂小組的聚會人數'), findsOneWidget);
+      expect(find.text('填寫人數'), findsNothing);
+
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).pop();
+      await settle(tester);
+      await tapText(tester, '喜樂小組');
+      expect(find.text('填寫人數'), findsOneWidget, reason: 'the rest of the row fills in');
+      expect(find.text('喜樂小組的聚會人數'), findsNothing);
+    });
+
+    testWidgets('who does not manage a group has no ⓘ on its row, which stays as it was', (tester) async {
+      const lin = Member(uid: 'lin', name: '林牧師', identities: [PastorIdentity(null)], groups: {Group.pastors});
+      final b = church(as: lin);
+      b.members['grace']!['lin'] = lin;
+      b.gatherings['grace'] = {
+        'meal': Gathering(
+          id: 'meal',
+          name: '長者共餐',
+          time: MeetingTime(weekday: DateTime.wednesday, startsOn: Day(2026, 10, 7)),
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      expect(inRow('長者共餐', '未填'), findsOneWidget);
+      expect(info('長者共餐'), findsNothing, reason: "a 其他聚會's is for admins and 行政 to set");
+      expect(info('喜樂小組'), findsOneWidget, reason: "a 牧者 manages its service's 小組");
+    });
+
+    testWidgets('提醒 with nobody to ask for a group offers 設定, to its 人數 page', (tester) async {
+      final b = church();
+      b.gatherings['grace'] = {
+        'meal': Gathering(
+          id: 'meal',
+          name: '長者共餐',
+          time: MeetingTime(weekday: DateTime.wednesday, startsOn: Day(2026, 10, 7)),
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await tapText(tester, '提醒');
+      expect(findShown('已提醒。長者共餐沒有可以提醒的人，請直接聯絡。'), findsOneWidget);
+      await tester.tap(find.widgetWithText(SnackBarAction, '設定'));
+      await settle(tester);
+      expect(find.text('長者共餐的聚會人數'), findsOneWidget);
     });
 
     testWidgets("a service's 負責人 finds its 人數 and its 小組' under 我負責的, and reminds them (#95)", (tester) async {

@@ -32,8 +32,9 @@ import 'unread_page.dart';
 /// into the bulletin by eye: how many are still 未填, with one 提醒 for
 /// them all, not added up, as people come to more than one; each service,
 /// then its 小組, in the church's order, the 其他聚會 last, where admins
-/// and 行政 add one, and 編輯 them all. A row opens its 填寫人數, which
-/// opens the group's 人數 page. Below, an admin turns it on (#85), from
+/// and 行政 add one, and 編輯 them all. A row opens its 填寫人數; its ⓘ, for
+/// who manages the group, its 人數 page, to set who fills it in
+/// (2026-12-06). Below, an admin turns it on (#85), from
 /// today, or off: with it off, that is all there is.
 class AttendanceOverviewScreen extends ConsumerStatefulWidget {
   const AttendanceOverviewScreen({super.key});
@@ -283,6 +284,14 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       },
       note: r.day == null ? null : attendanceNoteText(r.value),
       value: r.day == null ? null : attendanceValue(l10n, r.value, nameOf),
+      // ⓘ for who manages it: its 人數 page, where 負責回報 is set, as the
+      // 提醒's 設定 goes. The rest of the row fills in.
+      trailing: r.day != null && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
+          ? _InfoButton(
+              label: l10n.attendanceInfoLabel(r.group.name),
+              onPressed: () => context.push(attendancePage(r.group.group)),
+            )
+          : null,
       onTap: switch (r.day) {
         // A whole church's 牧者 sees a 其他聚會's 人數, and fills in none.
         final d? when ref.watch(fillsAttendanceOnProvider((group: r.group.group, day: d))) != true => null,
@@ -311,14 +320,14 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
   Future<void> _remind(BuildContext context, AttendanceWeek week) async {
     final l10n = L10n.of(context);
     final attendance = ref.churchData.attendance;
-    final latest = <String, ({String name, Day day})>{};
+    final latest = <String, ({ChurchGroup group, String name, Day day})>{};
     final me = ref.read(meProvider).value;
     for (final r in week.rows) {
       // Only theirs to fill in: a whole church's 牧者 asks for no 其他聚會's.
       if (me == null || !me.writesAttendance(r.group.group)) continue;
       if (r.day case final day? when day != week.today && r.value == null) {
         if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
-        latest[r.group.group.key] = (name: r.group.name, day: day);
+        latest[r.group.group.key] = (group: r.group.group, name: r.group.name, day: day);
       }
     }
     // Each on its own: one already reminded today does not stop the rest.
@@ -329,20 +338,61 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         for (final MapEntry(:key, :value) in latest.entries)
           attendance
               .remind(key, value.day)
-              .then<Object>((told) => told > 0 ? true : value.name, onError: (Object e) => e),
+              .then<Object>(
+                (told) => told > 0 ? true : (group: value.group, name: value.name),
+                onError: (Object e) => e,
+              ),
       ]);
     } finally {
       if (mounted) setState(() => _reminding = false);
     }
     if (!context.mounted) return;
-    final nobody = results.whereType<String>().toList();
-    final failed = results.where((r) => r is! bool && r is! String).toList();
-    showToast(context, switch (results.contains(true)) {
-      true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(nobody.join(l10n.listSeparator)),
+    final nobody = results.whereType<({ChurchGroup group, String name})>().toList();
+    final failed = results.where((r) => r is! bool && r is! ({ChurchGroup group, String name})).toList();
+    final message = switch (results.contains(true)) {
+      true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(
+        nobody.map((n) => n.name).join(l10n.listSeparator),
+      ),
       true => l10n.attendanceRemindSent,
       false when failed.isNotEmpty => saveErrorText(l10n, failed.first),
       false => l10n.attendanceRemindNobody,
-    });
+    };
+    // Nobody to ask: 設定 goes to the first such group's 人數 page, to set
+    // who fills it in. Only groups they write are asked, so theirs to set.
+    final setup = failed.isNotEmpty && !results.contains(true) ? null : nobody.firstOrNull;
+    // The toast outlives this page, which may be left by then.
+    final router = GoRouter.of(context);
+    showToast(
+      context,
+      message,
+      action: setup == null
+          ? null
+          : (label: l10n.attendanceRemindSetup, onPressed: () => router.push(attendancePage(setup.group))),
+    );
+  }
+}
+
+/// The ⓘ at the end of a 人數總覽 row, to the group's 人數 page: a tap
+/// target of its own, [label] for screen readers.
+class _InfoButton extends StatelessWidget {
+  const _InfoButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    return IconButton(
+      tooltip: label,
+      onPressed: onPressed,
+      icon: Icon(Symbols.info_rounded, size: 22, color: AppColors.of(context).secondaryLabel),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        minimumSize: Size.square(Space.minTap(platform)),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
   }
 }
 
