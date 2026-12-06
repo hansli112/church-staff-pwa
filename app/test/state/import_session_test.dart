@@ -54,6 +54,21 @@ void main() {
     expect(plan(c).changes.values.single.before, newer);
   });
 
+  test('a kept change is left as saved, still listed, and loading new rows forgets it', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    session(c).load(_rows);
+    final item = ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '司琴');
+    session(c).setKept([item], kept: true);
+    expect(plan(c).changes, isEmpty);
+    expect(plan(c).proposed, hasLength(1), reason: 'still listed, to tick again');
+    session(c).setKept([item], kept: false);
+    expect(plan(c).changes, hasLength(1));
+    session(c).setKept([item], kept: true);
+    session(c).load(_rows);
+    expect(c.read(importSessionProvider('sunday')).keep, isEmpty);
+  });
+
   test('switching account drops the draft and says so', () async {
     final b = seededChurch();
     final c = await opened(b);

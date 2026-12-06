@@ -959,6 +959,43 @@ void main() {
     expect(peopleOn(b, 11, '招待'), ['陳志豪']);
   });
 
+  testWidgets('a change left clear keeps what is saved; 全選 and 取消全選 do a day at once', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['李美玉'],
+          },
+          {
+            'role': '招待',
+            'people': ['陳志豪'],
+          },
+        ],
+      },
+    ]);
+    await tester.scrollUntilVisible(find.text('取消全選'), 300);
+    expect(find.bySemanticsLabel('套用司琴的變更'), findsOneWidget);
+    await tapText(tester, '司琴：待定 → 李美玉');
+    expect(find.text('司琴：待定'), findsOneWidget);
+    expect(find.text('保留原本的'), findsOneWidget);
+    await tapText(tester, '全選');
+    expect(find.text('保留原本的'), findsNothing);
+    await tapText(tester, '取消全選');
+    expect(find.text('保留原本的'), findsNWidgets(2));
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '套用到服事表')).onPressed, isNull);
+    await tapText(tester, '全選');
+    await tapText(tester, '司琴：待定 → 李美玉');
+    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 11, '司琴'), isEmpty);
+    expect(peopleOn(b, 11, '招待'), ['陳志豪']);
+    expect(find.text('服事表已變更，請重新檢查差異後再套用'), findsNothing);
+  });
+
   testWidgets('used-up photos say when they come back', (tester) async {
     final b = seededChurch();
     b.photosUsed['grace'] = 30;

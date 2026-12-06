@@ -2676,8 +2676,27 @@ class L10nJa extends L10n {
   }
 
   @override
+  String importKeepRowKept(String role, String name) {
+    return '$role：$name';
+  }
+
+  @override
+  String get importKeepOriginal => '元のまま';
+
+  @override
+  String get importSelectAll => 'すべて選択';
+
+  @override
+  String get importDeselectAll => 'すべての選択を解除';
+
+  @override
+  String importKeepToggleLabel(String name) {
+    return '$nameの変更を適用';
+  }
+
+  @override
   String importDiff(String date) {
-    return '適用後の差分・$date';
+    return '適用する変更・$date';
   }
 
   @override

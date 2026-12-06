@@ -41,6 +41,7 @@ class ImportDraft {
     this.scopeChanged = false,
     this.fromPhotos = false,
     this.events = const [],
+    this.keep = const {},
   });
 
   /// The rows in the documented JSON format, each a decoded JSON value.
@@ -69,6 +70,10 @@ class ImportDraft {
   /// The calendar events read off the same photos, as edited (行事曆活動).
   final List<DraftEvent> events;
 
+  /// What the person kept as it is saved, not taking the photo's: a duty by
+  /// its role or a 特別活動 by its name, in a day.
+  final Set<ImportItem> keep;
+
   /// Every name on the rows, trimmed.
   Set<String> get names => {
     for (final row in rows)
@@ -88,6 +93,7 @@ class ImportDraft {
     bool clearError = false,
     bool? fromPhotos,
     List<DraftEvent>? events,
+    Set<ImportItem>? keep,
   }) => ImportDraft(
     rows: rows ?? this.rows,
     loaded: loaded ?? this.loaded,
@@ -97,6 +103,7 @@ class ImportDraft {
     scopeChanged: scopeChanged && !clearError && error == null,
     fromPhotos: fromPhotos ?? this.fromPhotos,
     events: events ?? this.events,
+    keep: keep ?? this.keep,
   );
 }
 
@@ -206,6 +213,7 @@ class ImportSession extends Notifier<ImportDraft> {
       people: const {},
       clearError: true,
       fromPhotos: fromPhotos,
+      keep: const {},
       events: [
         for (final json in fromPhotos ? calendarEvents : const [])
           if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
@@ -337,6 +345,10 @@ class ImportSession extends Notifier<ImportDraft> {
   /// Takes 特別活動 [at] off row [index].
   void removeEvent(int index, int at) => _change(index, (row) => row['events'] = _list(row, 'events')..removeAt(at));
 
+  /// [items] kept as they are saved, or taken from the photo again.
+  void setKept(Iterable<ImportItem> items, {required bool kept}) =>
+      state = state.copyWith(keep: kept ? {...state.keep, ...items} : state.keep.difference(items.toSet()));
+
   void choose(String name, ImportPersonChoice choice) =>
       state = state.copyWith(people: {...state.people, name: choice});
 
@@ -442,7 +454,7 @@ class ImportSession extends Notifier<ImportDraft> {
   ChurchWrite apply(ImportPlan shown) {
     final write = ref
         .read(rosterActionsProvider)
-        .applyImport(serviceType, state.rows, people: state.people, preview: shown);
+        .applyImport(serviceType, state.rows, people: state.people, keep: state.keep, preview: shown);
     final telemetry = ref.read(telemetryProvider);
     final method = state.fromPhotos ? 'photo' : 'text';
     // Counted once written (GA4), by where the rows came from: photos go
@@ -473,7 +485,7 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
     ..watch(staffOrderProvider(serviceType))
     ..watch(todayProvider);
   if (!draft.loaded || !ready) return null;
-  return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people);
+  return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people, keep: draft.keep);
 });
 
 /// Whose events I may make ([ChurchGroup.key], null the church's) from an

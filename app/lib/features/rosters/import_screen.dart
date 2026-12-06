@@ -576,9 +576,21 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   /// One imported day, what is wrong with it ([issues]) said where it is:
   /// tapped, it is fixed there.
-  Widget _inputRow(int index, Map<dynamic, dynamic> row, List<ImportIssue> issues, L10n l10n) {
+  Widget _inputRow(
+    int index,
+    Map<dynamic, dynamic> row,
+    List<ImportIssue> issues,
+    ImportPlan plan,
+    Set<ImportItem> keep,
+    L10n l10n,
+  ) {
     final rawDate = row['date'];
     final day = rawDate is String ? Day.tryParse(rawDate) : null;
+    // What is saved on this day, shown in place of what the photo says for
+    // the duties and events kept as they are.
+    final saved = day == null ? null : plan.proposed.values.where((c) => c.after.day == day).firstOrNull?.before;
+    bool kept(ImportItemKind kind, Object? name) =>
+        day != null && name is String && keep.contains(ImportItem(day, kind, name.trim()));
     final duties = row['duties'];
     final events = row['events'];
     final enabled = _ready && !_busy;
@@ -611,7 +623,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               title: duty is Map && duty['role'] is String ? duty['role'] as String : l10n.importFixDuty,
               subtitle:
                   wrong('duty/${i + 1}') ??
-                  (duty is Map && duty['people'] is List
+                  (duty is Map && kept(ImportItemKind.duty, duty['role'])
+                      ? _savedNames(
+                          saved?.duties.where((d) => d.role == (duty['role'] as String).trim()).firstOrNull,
+                          l10n,
+                        )
+                      : duty is Map && duty['people'] is List
                       ? (duty['people'] as List<dynamic>).isEmpty
                             ? l10n.nobodyYet
                             : (duty['people'] as List<dynamic>).join(l10n.listSeparator)
@@ -631,7 +648,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               // Only ever what is wrong with it.
               subtitle: wrong('event/${i + 1}'),
               subtitleAlert: true,
-              leading: switch (event is Map ? event['color'] : false) {
+              leading: switch (_eventColor(
+                event,
+                saved,
+                kept(ImportItemKind.event, event is Map ? event['name'] : null),
+              )) {
                 final int color when color >= 0 && color < EventColors.count => Tag.event(context, ' ', color),
                 // A 每週主題.
                 null => Tag.event(context, ' ', null),
@@ -648,66 +669,127 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
   }
 
-  List<Widget> _diffRows(ImportChange change, L10n l10n) {
+  /// Who is on [duty] as saved, for a duty of the photo kept as it is.
+  String _savedNames(Duty? duty, L10n l10n) =>
+      duty == null || duty.people.isEmpty ? l10n.nobodyYet : duty.people.join(l10n.listSeparator);
+
+  /// The colour an input row's 特別活動 shows: as saved when [kept] and
+  /// saved on the day, else what the photo says (`null` a 每週主題, any
+  /// other non-colour a mistake to fix).
+  Object? _eventColor(Object? event, Roster? saved, bool kept) {
+    if (event is! Map) return false;
+    final name = event['name'];
+    if (kept && name is String) {
+      final old = saved?.events.where((e) => e.name == name.trim()).firstOrNull;
+      if (old != null) return old.color;
+    }
+    return event['color'];
+  }
+
+  /// The circle ticking a row, the same for a day's change and a photo's
+  /// event; [label] is what screen readers say it ticks.
+  Widget _tick({required bool on, required VoidCallback? onTap, String? label}) {
+    final c = AppColors.of(context);
+    final circle = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Icon(
+            on ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
+            fill: on ? 1 : 0,
+            color: on ? c.accent : c.tertiaryLabel,
+            size: 24,
+          ),
+        ),
+      ),
+    );
+    return label == null
+        ? circle
+        : Semantics(label: label, checked: on, button: true, excludeSemantics: true, onTap: onTap, child: circle);
+  }
+
+  /// One day's changes, each with a circle: ticked takes the photo's, left
+  /// clear keeps what is saved. The button at the heading does the day's.
+  Widget _diffSection(ImportChange change, Set<ImportItem> keep, L10n l10n) {
+    final rows = importDiffRows(change.before, change.after);
+    final header = l10n.importDiff(dayLabel(l10n, change.after.day, ref.read(todayProvider)));
+    if (rows.isEmpty) {
+      return ListSection(
+        header: header,
+        children: [ListRow(title: l10n.importNoChange)],
+      );
+    }
+    final enabled = _ready && !_busy;
+    final allTicked = rows.every((r) => !keep.contains(r.item));
+    return ListSection(
+      header: header,
+      headerAction: (
+        label: allTicked ? l10n.importDeselectAll : l10n.importSelectAll,
+        onPressed: () {
+          if (enabled) _session.setKept([for (final r in rows) r.item], kept: allTicked);
+        },
+      ),
+      children: [for (final row in rows) _diffRow(row, keep.contains(row.item), l10n)],
+    );
+  }
+
+  Widget _diffRow(ImportDiffRow row, bool kept, L10n l10n) {
     // A 特別活動 with none is a 每週主題.
     String colorName(int? color) => color == null ? l10n.eventTheme : eventColorName(l10n, color);
-    final before = change.before;
-    final after = change.after;
-    final rows = <Widget>[];
-    for (final duty in before?.duties ?? const <Duty>[]) {
-      if (!after.duties.any((d) => d.role == duty.role)) {
-        rows.add(
-          ListRow(
-            title: l10n.importRemoveDuty(
-              duty.role,
-              duty.people.isEmpty ? l10n.nobodyYet : duty.people.join(l10n.listSeparator),
-            ),
-          ),
-        );
+    String names(Duty? duty) =>
+        duty == null || duty.people.isEmpty ? l10n.nobodyYet : duty.people.join(l10n.listSeparator);
+    final item = row.item;
+    final String title;
+    String? subtitle;
+    if (item.kind == ImportItemKind.duty) {
+      final old = row.oldDuty;
+      final now = row.newDuty;
+      if (kept) {
+        title = l10n.importKeepRowKept(item.name, names(old));
+        subtitle = l10n.importKeepOriginal;
+      } else if (now == null) {
+        title = l10n.importRemoveDuty(item.name, names(old));
+      } else {
+        title = old == null
+            ? l10n.importAddDuty(item.name, names(now))
+            : l10n.importChangeDuty(item.name, names(old), names(now));
+        subtitle = [
+          for (final name in now.people)
+            now.uids.containsKey(name) ? l10n.importMemberIdentity(name) : l10n.importGuestIdentity(name),
+        ].join(l10n.listSeparator);
+      }
+    } else {
+      final old = row.oldEvent;
+      final now = row.newEvent;
+      if (kept) {
+        title = old == null ? item.name : l10n.importKeepRowKept(item.name, colorName(old.color));
+        subtitle = l10n.importKeepOriginal;
+      } else if (now == null) {
+        title = l10n.importRemoveEvent(item.name);
+      } else {
+        title = old == null ? l10n.importAddEvent(item.name) : l10n.importChangeEvent(item.name);
+        subtitle = old == null
+            ? colorName(now.color)
+            : l10n.importChangedColor(colorName(old.color), colorName(now.color));
       }
     }
-    for (final duty in after.duties) {
-      final old = before?.duties.where((d) => d.role == duty.role).firstOrNull;
-      if (old == duty) continue;
-      final names = duty.people.isEmpty ? l10n.nobodyYet : duty.people.join(l10n.listSeparator);
-      rows.add(
-        ListRow(
-          title: old == null
-              ? l10n.importAddDuty(duty.role, names)
-              : l10n.importChangeDuty(
-                  duty.role,
-                  old.people.isEmpty ? l10n.nobodyYet : old.people.join(l10n.listSeparator),
-                  names,
-                ),
-          subtitle: [
-            for (final name in duty.people)
-              duty.uids.containsKey(name) ? l10n.importMemberIdentity(name) : l10n.importGuestIdentity(name),
-          ].join(l10n.listSeparator),
-        ),
-      );
-    }
-    for (final event in before?.events ?? const <EventTag>[]) {
-      if (!after.events.any((e) => e.name == event.name)) rows.add(ListRow(title: l10n.importRemoveEvent(event.name)));
-    }
-    for (final event in after.events) {
-      final old = before?.events.where((e) => e.name == event.name).firstOrNull;
-      if (old == event) continue;
-      rows.add(
-        ListRow(
-          title: old == null ? l10n.importAddEvent(event.name) : l10n.importChangeEvent(event.name),
-          subtitle: old == null
-              ? colorName(event.color)
-              : l10n.importChangedColor(colorName(old.color), colorName(event.color)),
-        ),
-      );
-    }
-    return rows.isEmpty ? [ListRow(title: l10n.importNoChange)] : rows;
+    final enabled = _ready && !_busy;
+    void toggle() => _session.setKept([item], kept: !kept);
+    return ListRow(
+      title: title,
+      subtitle: subtitle,
+      leading: _tick(on: !kept, label: l10n.importKeepToggleLabel(item.name), onTap: enabled ? toggle : null),
+      chevron: false,
+      onTap: enabled ? toggle : null,
+    );
   }
 
   /// One event read off the photo: a circle to tick it, the rest opens it.
   /// With no day read, the circle opens it too: it needs one first.
   Widget _eventRow(ImportEventRow row, L10n l10n) {
-    final c = AppColors.of(context);
     final enabled = _ready && !_busy;
     final event = row.event;
     final calendar = event.toCalendar();
@@ -722,22 +804,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         title: event.title,
         subtitle: subtitle,
         subtitleAlert: calendar == null,
-        leading: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        leading: _tick(
+          on: row.checked,
           onTap: !enabled
               ? null
               : calendar == null
               ? () => _editCalendarEvent(row.index)
               : () => _session.tickCalendarEvent(row.index, !row.checked),
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s),
-            child: Icon(
-              row.checked ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
-              fill: row.checked ? 1 : 0,
-              color: row.checked ? c.accent : c.tertiaryLabel,
-              size: 24,
-            ),
-          ),
         ),
         chevron: false,
         onTap: enabled ? () => _editCalendarEvent(row.index) : null,
@@ -836,7 +909,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 ),
               for (final (i, row) in draft.rows.indexed)
                 if (row is Map)
-                  _inputRow(i, row, report.errors[i + 1] ?? const [], l10n)
+                  _inputRow(i, row, report.errors[i + 1] ?? const [], plan, draft.keep, l10n)
                 else
                   ListSection(
                     header: l10n.importRow(i + 1),
@@ -850,11 +923,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                       ),
                     ],
                   ),
-              for (final change in plan.changes.values)
-                ListSection(
-                  header: l10n.importDiff(dayLabel(l10n, change.after.day, ref.read(todayProvider))),
-                  children: _diffRows(change, l10n),
-                ),
+              for (final change in plan.proposed.values) _diffSection(change, draft.keep, l10n),
               if (events.isNotEmpty)
                 ListSection(
                   header: l10n.importEventsHeader(eventsTicked),
