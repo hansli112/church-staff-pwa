@@ -6,6 +6,7 @@ import 'package:martha/core/languages.dart';
 import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/meeting_time.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/service_changes.dart';
 
@@ -51,6 +52,51 @@ void main() {
     expect(rules.keys, [for (final l in AppLanguage.values) l.tag]);
     for (final l in AppLanguage.values) {
       expect([for (final s in defaultServices[l]!) serviceToJson(s)], rules[l.tag], reason: l.tag);
+    }
+  });
+
+  // Not through meetingTimeFromJson: it drops the weeks it does not know first.
+  group('meetingTime', () {
+    for (final r in _rows('meetingTime')) {
+      test(r['why'] as String, () {
+        final t = r['time'] as Map<String, dynamic>;
+        final startsOn = t['startsOn'] as String?;
+        final day = startsOn == null ? null : Day.tryParse(startsOn);
+        // A day that is not a date cannot be a Day: the app never has one.
+        if (startsOn != null && day == null) {
+          expect(r['smallGroup'], isNull, reason: 'not a date');
+          expect(r['gathering'], false, reason: 'not a date');
+          return;
+        }
+        final time = MeetingTime(
+          weekday: t['weekday'] as int?,
+          every: t['every'] as int? ?? 1,
+          startsOn: day,
+          monthWeeks: [...?(t['monthWeeks'] as List?)?.cast<int>()],
+        );
+        final kept = meetingTimeOf(time);
+        expect(
+          kept == null
+              ? null
+              : {
+                  if (kept.weekday != null) 'weekday': kept.weekday,
+                  if (kept.every != 1) 'every': kept.every,
+                  if (kept.monthWeeks.isNotEmpty) 'monthWeeks': kept.monthWeeks,
+                  if (kept.startsOn != null) 'startsOn': kept.startsOn.toString(),
+                },
+          r['smallGroup'],
+        );
+        final before = r['before'] as Map<String, dynamic>?;
+        final was = before == null
+            ? null
+            : MeetingTime(
+                weekday: before['weekday'] as int?,
+                every: before['every'] as int? ?? 1,
+                startsOn: Day.parse(before['startsOn'] as String),
+                monthWeeks: [...?(before['monthWeeks'] as List?)?.cast<int>()],
+              );
+        expect(gatheringTimeOk(time, was: was), r['gathering']);
+      });
     }
   });
 

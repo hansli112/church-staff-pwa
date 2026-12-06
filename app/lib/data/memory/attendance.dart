@@ -128,13 +128,9 @@ class _MemoryAttendance implements AttendanceData {
     );
   }
 
-  void _requireValidTime(MeetingTime? time) {
-    if (time != null &&
-        (!(time.every == 1 || time.every == 2) ||
-            time.monthWeeks.length > Limits.monthWeeks ||
-            time.monthWeeks.any((w) => w < 1 || w > Limits.monthWeeks))) {
-      throw const CloudException(CloudErrorCode.permissionDenied);
-    }
+  /// As firestore.rules keeps a gathering's 聚會時間 (gatheringTimeOk).
+  void _requireValidTime(MeetingTime? time, {MeetingTime? was}) {
+    if (time != null && !gatheringTimeOk(time, was: was)) throw const CloudException(CloudErrorCode.permissionDenied);
   }
 
   Map<String, Gathering> get _gatherings => _c._b.gatherings.putIfAbsent(_c.churchId, () => {});
@@ -154,7 +150,7 @@ class _MemoryAttendance implements AttendanceData {
     if (name.isEmpty || !withinTextLimit(name, TextLimits.profileName)) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
-    _requireValidTime(gathering.time);
+    _requireValidTime(gathering.time, was: _gatherings[gathering.id]?.time);
     final id = gathering.id.isEmpty ? 'gathering${++_c._b._gatheringIds}' : gathering.id;
     await _c._b.write(
       () => _gatherings[id] = Gathering(id: id, name: name, time: gathering.time, order: _gatherings[id]?.order),

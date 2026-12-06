@@ -966,7 +966,8 @@ class _MeetsSheetState extends State<_MeetsSheet> {
         had.weekday == t.weekday &&
         had.every == t.every &&
         setEquals({...had.monthWeeks}, {...t.monthWeeks}) &&
-        (had.startsOn == null || !had.startsOn!.isAfter(t.startsOn ?? first));
+        // (not from a day off its weekday: that one is picked again)
+        (had.startsOn == null || (had.startsOn!.weekday == weekday && !had.startsOn!.isAfter(t.startsOn ?? first)));
     final MeetingTime picked = switch (_repeat) {
       _Repeat.monthly => MeetingTime(
         weekday: weekday,

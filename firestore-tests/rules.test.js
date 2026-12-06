@@ -684,6 +684,32 @@ describe('attendanceAccess (testdata/church_rules.json)', () => {
   });
 });
 
+// 其他聚會的聚會時間：和 App、functions 共用 testdata/church_rules.json 的 meetingTime（gathering 欄）。
+describe('meetingTime (testdata/church_rules.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).meetingTime;
+  rows.forEach((r, i) => {
+    it(r.why, async () => {
+      // One from before is already there, kept as it was.
+      if (r.before) await seed(`churches/${A}/gatherings/mt-${i}`, { name: 'g', ...r.before });
+      const write = setDoc(doc(as(ADMIN_A), `churches/${A}/gatherings/mt-${i}`), { name: 'g', ...r.time });
+      await (r.gathering ? assertSucceeds(write) : assertFails(write));
+    });
+  });
+
+  it('a gathering kept off its weekday from before: renamed and placed in the order, saved', async () => {
+    const old = { name: 'g', weekday: 1, every: 2, startsOn: '2026-12-08' };
+    await seed(`churches/${A}/gatherings/mt-old`, old);
+    const g = doc(as(ADMIN_A), `churches/${A}/gatherings/mt-old`);
+    await assertSucceeds(updateDoc(g, { name: 'renamed' }));
+    await assertSucceeds(updateDoc(g, { order: 3 }));
+    // Its weekday changed and its day not: still off it.
+    await assertFails(updateDoc(g, { weekday: 3 }));
+    await assertFails(updateDoc(g, { weekday: 3, startsOn: '2026-12-08' }));
+    // 2026-12-08 is a Tuesday: its weekday put there.
+    await assertSucceeds(updateDoc(g, { weekday: 2 }));
+  });
+});
+
 // 誰讀得到一個聚會的人數，含服事項目（負責回報）：和 App、functions 共用 attendanceFillersOn 的 mayRead。
 // 照服事項目填人數走 fillAttendanceByDuty（functions），fillsOn 不在這裡跑。
 describe('attendanceFillersOn (testdata/church_rules.json)', () => {

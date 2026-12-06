@@ -11,6 +11,7 @@ import { unreadCount } from '../src/notificationList.js';
 import { standing } from '../src/joinRequests.js';
 import { ledChangeAllowed } from '../src/ledDuties.js';
 import { LANGUAGES, words } from '../src/languages.js';
+import { meetingTimeFields } from '../src/smallGroups.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
 import { dutiesByUid, holdersOf } from '../src/rosters.js';
 import { validDutyRename, validServiceShape, validServiceTime } from '../src/serviceSettings.js';
@@ -39,6 +40,12 @@ describe('serviceShape', () => {
 describe('serviceTime', () => {
   for (const r of rows('serviceTime')) {
     test(r.why, () => assert.equal(validServiceTime(r.weekdays, r.every, r.startsOn, r.monthWeeks), r.ok));
+  }
+});
+
+describe('meetingTime', () => {
+  for (const r of rows('meetingTime')) {
+    test(r.why, () => assert.deepEqual(meetingTimeFields(r.time), r.smallGroup));
   }
 });
 
