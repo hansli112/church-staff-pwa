@@ -299,63 +299,18 @@ void main() {
     expect(back.duties.single.people, ['李美玉']);
   });
 
-  testWidgets("an event's color is one tap on its row of dots; a shade Google gave stays as Google has it", (
-    tester,
-  ) async {
+  testWidgets("an event has no color of its own to pick; its 事工's color is its color", (tester) async {
     final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
     b.connectCalendar('grace', calendarName: '教會行事曆');
     b.calendarEvents['grace'] = [
       CalendarEvent(id: 'a', title: '同工會', start: DateTime(2026, 10, 9, 19), end: DateTime(2026, 10, 9, 21)),
-      // 鼠尾草綠, made in Google.
-      CalendarEvent(
-        id: 'b',
-        title: '洗禮班',
-        start: DateTime(2026, 10, 17, 10),
-        end: DateTime(2026, 10, 17, 12),
-        colorId: '2',
-      ),
     ];
     await pumpApp(tester, b);
     await go(tester, '/calendar');
-    CalendarEvent saved(String id) => b.calendarEvents['grace']!.firstWhere((e) => e.id == id);
-
     await tapText(tester, '同工會');
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('灰')).flagsCollection.isSelected,
-      Tristate.isTrue,
-      reason: 'none of its own',
-    );
-    await tester.tap(find.bySemanticsLabel('藍'));
-    await tester.pump();
-    await tapText(tester, '儲存');
-    expect(saved('a').colorId, '7', reason: "Google's 孔雀藍");
-    expect(saved('a').color, 4);
-
-    await tapText(tester, '洗禮班');
-    expect(tester.getSemantics(find.bySemanticsLabel('綠')).flagsCollection.isSelected, Tristate.isTrue);
-    // Red, then back to green: as it was.
-    await tester.tap(find.bySemanticsLabel('紅'));
-    await tester.pump();
-    await tester.tap(find.bySemanticsLabel('綠'));
-    await tester.pump();
-    await tester.enterText(find.byType(TextField).first, '洗禮課');
-    await tester.pump();
-    await tapText(tester, '儲存');
-    expect(saved('b').colorId, '2', reason: 'still 鼠尾草綠, not made 羅勒綠');
-
-    await tapText(tester, '洗禮課');
-    await tester.tap(find.bySemanticsLabel('灰'));
-    await tester.pump();
-    await tapText(tester, '儲存');
-    expect(saved('b').colorId, isNull);
-
-    // A new one, in its color from the start.
-    await openNewEvent(tester);
-    await tester.enterText(find.byType(TextField).first, '詩班練習');
-    await tester.tap(find.bySemanticsLabel('紫'));
-    await tester.pump();
-    await tapText(tester, '儲存');
-    expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '詩班練習').color, 5);
+    for (final name in ['灰', '紅', '橘', '黃', '綠', '藍', '紫']) {
+      expect(find.bySemanticsLabel(name), findsNothing, reason: name);
+    }
   });
 
   testWidgets('renaming a three-day event keeps its three days', (tester) async {

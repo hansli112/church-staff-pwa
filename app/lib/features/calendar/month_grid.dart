@@ -22,6 +22,7 @@ class MonthGrid extends StatelessWidget {
     required this.events,
     required this.selected,
     required this.onSelect,
+    this.ministries = const MinistrySettings(),
   });
 
   /// Any day of the month on screen.
@@ -32,6 +33,9 @@ class MonthGrid extends StatelessWidget {
   final List<CalendarEvent> events;
   final Day? selected;
   final ValueChanged<Day> onSelect;
+
+  /// Whose colors the bars take (an event shows its 事工's).
+  final MinistrySettings ministries;
 
   /// How tall the grid is for a month of six weeks, the most a month takes,
   /// at this text size. Events do not change it.
@@ -173,7 +177,9 @@ class _Week extends StatelessWidget {
                     top: m.lanesTop + bar.lane * m.laneHeight,
                     height: m.laneHeight - _Metrics.hairline,
                     child: IgnorePointer(
-                      child: ExcludeSemantics(child: _Bar(bar: bar)),
+                      child: ExcludeSemantics(
+                        child: _Bar(bar: bar, color: grid.ministries.colorOfGroup(bar.event.group)),
+                      ),
                     ),
                   ),
                 for (final MapEntry(key: col, value: n) in week.hidden.entries)
@@ -202,16 +208,17 @@ class _Week extends StatelessWidget {
 }
 
 /// An event's name on its days, square where it carries on into the next
-/// or previous week. Bars take the event's own color, or else the surface.
+/// or previous week. Bars take their 事工's color, or else the surface.
 class _Bar extends StatelessWidget {
-  const _Bar({required this.bar});
+  const _Bar({required this.bar, required this.color});
 
   final MonthBar bar;
+  final int? color;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final own = switch (bar.event.color) {
+    final own = switch (color) {
       final i? => EventColors.of(context, i),
       null => null,
     };

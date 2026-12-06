@@ -81,7 +81,6 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
             location: event.location,
             description: event.description,
             group: event.group,
-            colorId: event.colorId,
           )
         : event;
     await _c._b.write(() {

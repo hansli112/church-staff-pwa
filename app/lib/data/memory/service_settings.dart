@@ -16,6 +16,21 @@ mixin _MemoryServiceSettings on _MemoryChurchBase {
     });
   }
 
+  /// As functions/src/ministries.ts setMinistryColor: an admin, or the
+  /// 事工's 負責人.
+  Future<void> setMinistryColor(String id, int color) async {
+    await _b.write(() {
+      final me = _b.requireMember(churchId);
+      if (color < 0 || color >= Ministry.colorCount) throw const CloudException(CloudErrorCode.unknown);
+      if (!me.isAdmin && !me.leadMinistries.contains(id)) {
+        throw const CloudException(CloudErrorCode.permissionDenied);
+      }
+      final current = _b.ministries[churchId] ?? const MinistrySettings();
+      if (current.ministries.every((m) => m.id != id)) throw const CloudException(CloudErrorCode.notFound);
+      _b.ministries[churchId] = current.withColor(id, color);
+    });
+  }
+
   @override
   Future<void> compareAndSetServiceList({required List<Service> before, required List<Service> after}) async {
     _requireAdmin();

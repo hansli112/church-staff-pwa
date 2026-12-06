@@ -833,6 +833,19 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.compareAndSetMinistries(before: const [], after: const [worship]), denied());
     });
 
+    test("a 事工's color is set by its 負責人 or an admin, and nobody else (2026-12-06)", () async {
+      final g = await withWorship();
+      await g.church.setMinistryColor('worship', 3);
+      expect((await g.church.ministries().first).colorOf('worship'), 3);
+      await g.church.putMember((await g.church.member(g.mei).first)!.withIdentities(const [MinistryLead('worship')]));
+      await w.signIn(Grace.meiEmail);
+      await g.church.setMinistryColor('worship', 5);
+      expect((await g.church.ministries().first).colorOf('worship'), 5);
+      await expectLater(g.church.setMinistryColor('worship', 6), fails(CloudErrorCode.unknown));
+      await w.signIn(Grace.editorEmail);
+      await expectLater(g.church.setMinistryColor('worship', 1), denied());
+    });
+
     test("a duty's 負責人 arranges only the duties they lead", () async {
       final g = await Grace.open(w);
       await g.church.putMember(

@@ -826,7 +826,11 @@ class FirestoreChurchData implements ChurchData {
       _asMap(await _calls.call(name, {'churchId': churchId, ...data}));
 
   @override
-  Future<R> run<R>(ChurchCall<R> call) async => call.answer(await _call(call.callable, call.data));
+  Future<R> run<R>(ChurchCall<R> call) async {
+    // The backend changes it, in a 負責人's name: read it itself, not the copy.
+    if (call is SetMinistryColor) _changesSettings(const ['ministries']);
+    return call.answer(await _call(call.callable, call.data));
+  }
 
   String? _logoVersion;
   String? _logoUrl;
@@ -1474,10 +1478,9 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
 
   @override
   Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf}) async {
+    // No color goes with it (2026-12-06): an event shows its 事工's, and
+    // the backend leaves the one Google has as it is.
     final json = calendarEventToJson(event);
-    // Its color only when picked here: an event read from a month cached
-    // before colors came has none, and saying so would take Google's off.
-    if (event.colorId == (previous?.colorId)) json.remove('colorId');
     final d = await _c._call('calendarWrite', {
       'op': 'upsert',
       'event': json,

@@ -96,6 +96,7 @@ class HomeScreen extends ConsumerWidget {
     final church = ref.watch(churchProvider).value;
     final mine = ref.watch(servingWithFamilyProvider);
     final services = ref.watch(servicesProvider).value;
+    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final today = ref.watch(todayProvider);
     final link = ref.watch(shownChurchLinkProvider);
     // A sourced link with nothing for today says so; it never falls back.
@@ -285,7 +286,11 @@ class HomeScreen extends ConsumerWidget {
                       ListRow(
                         // One already under way is on today, without the time it
                         // started: that would read as today's.
-                        leading: dayBlock(underway ? today : event.day, today, color: event.color),
+                        leading: dayBlock(
+                          underway ? today : event.day,
+                          today,
+                          color: ministries.colorOfGroup(event.group),
+                        ),
                         title: event.title,
                         subtitle: [
                           dayBesideBlock(l10n, underway ? today : event.day, today),
