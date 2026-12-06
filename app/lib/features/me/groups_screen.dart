@@ -1009,6 +1009,7 @@ class _SmallGroupsSectionState extends ConsumerState<_SmallGroupsSection> {
     }
     return ReorderableSection<SmallGroupDetails>(
       items: widget.smallGroups,
+      footer: widget.smallGroups.length > 1 ? l10n.holdToReorder : null,
       keyOf: (g) => g.id,
       row: row,
       onReorder: (next) async {

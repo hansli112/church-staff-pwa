@@ -2862,6 +2862,12 @@ class L10nKo extends L10n {
   String get homeUpcomingEvents => '다가오는 행사';
 
   @override
+  String get homeServicesViewAll => '모두 보기';
+
+  @override
+  String get allServicesTitle => '전체 봉사';
+
+  @override
   String get linkErrNotToday => '출처에 아직 오늘 내용이 없어요';
 
   @override
@@ -4172,7 +4178,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get servicesHoldToMove => '길게 눌러 순서 변경. 봉사표도 이 순서를 따릅니다';
+  String get holdToReorder => '길게 눌러 순서 변경';
 
   @override
   String dutyLeadName(String service, String duty) {

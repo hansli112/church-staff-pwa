@@ -2858,6 +2858,12 @@ class L10nZh extends L10n {
   String get homeUpcomingEvents => '近期活動';
 
   @override
+  String get homeServicesViewAll => '查看全部';
+
+  @override
+  String get allServicesTitle => '全部服事';
+
+  @override
   String get linkErrNotToday => '來源還沒有今天的內容';
 
   @override
@@ -4169,7 +4175,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get servicesHoldToMove => '按住拖曳排序，服事表照這個順序';
+  String get holdToReorder => '按住拖曳排序';
 
   @override
   String dutyLeadName(String service, String duty) {
@@ -7074,6 +7080,12 @@ class L10nZhHans extends L10nZh {
   String get homeUpcomingEvents => '近期活动';
 
   @override
+  String get homeServicesViewAll => '查看全部';
+
+  @override
+  String get allServicesTitle => '全部服事';
+
+  @override
   String get linkErrNotToday => '来源还没有提供今天的内容';
 
   @override
@@ -8385,7 +8397,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get servicesHoldToMove => '按住拖动排序，服事表按这个顺序';
+  String get holdToReorder => '按住拖动排序';
 
   @override
   String dutyLeadName(String service, String duty) {

@@ -366,6 +366,7 @@ class GatheringsScreen extends ConsumerWidget {
         slivers: [
           ReorderableSection<Gathering>(
             items: gatherings,
+            footer: gatherings.length > 1 ? l10n.holdToReorder : null,
             keyOf: (g) => g.id,
             row: (g) => ListRow(
               title: g.name,

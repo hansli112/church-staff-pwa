@@ -26,14 +26,13 @@ import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import '../me/turn_on_notifications.dart';
 import '../common/calendar_read_notice.dart';
+import 'all_services_screen.dart';
 import 'church_link_card.dart';
 import 'getting_started.dart';
 import 'notification_list_screen.dart';
 import '../rosters/format.dart';
 import '../../domain/upcoming_events.dart';
 import '../rosters/day_block.dart';
-import '../rosters/event_roster_screen.dart';
-import '../rosters/rosters_screen.dart';
 import '../rosters/swap_asking.dart';
 
 /// For admins: how many members are a 同工 of no service yet, so their
@@ -117,12 +116,17 @@ class HomeScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     // Only with events to show.
     final servedAt = calendarReady ? ref.watch(_homeServedAtProvider) : const <String>{};
+    // Not those already among my days above (2026-12-06).
+    final shownEvents = {
+      for (final s in mine.value?.take(homeServicesShown) ?? const <FamilyServing>[])
+        if (s.service.roster.forEvent case final e?) e.eventId,
+    };
     final activities = [
       for (final e in upcomingEvents([
         for (final state in activityStates)
           if (!state.hasError) state.value ?? const <CalendarEvent>[],
       ], now: now))
-        if (calendarShows('mine', e, me, servedAt)) e,
+        if (calendarShows('mine', e, me, servedAt) && !shownEvents.contains(e.id)) e,
     ];
     final activityError = activityStates.any((state) => state.hasError);
     final activityLoading = activityStates.any((state) => state.isLoading);
@@ -245,31 +249,11 @@ class HomeScreen extends ConsumerWidget {
               else
                 ListSection(
                   header: hasFamily ? l10n.myFamilyServicesTitle : l10n.myServicesTitle,
+                  headerAction: list.length > homeServicesShown
+                      ? (label: l10n.homeServicesViewAll, onPressed: () => context.push('/home/services'))
+                      : null,
                   children: [
-                    for (final (:service, :who) in list.take(20))
-                      ListRow(
-                        leading: dayBlock(service.roster.day, today),
-                        trailing: who == null ? null : _FamilyName(who.name),
-                        chevron: true,
-                        title: service.roster.forEvent?.title ?? services?.byId(service.roster.type)?.name ?? '',
-                        subtitle: [
-                          // An event over several days says both; the block shows the first.
-                          service.roster.isEvent && service.roster.lastDay != service.roster.day
-                              ? eventDaysLabel(l10n, service.roster, today)
-                              : dayBesideBlock(l10n, service.roster.day, today),
-                          service.duties.join(l10n.listSeparator),
-                        ].where((t) => t.isNotEmpty).join(' · '),
-                        onTap: () {
-                          if (service.roster.forEvent case final e?) {
-                            context.push('/rosters/event/${e.eventId}');
-                            return;
-                          }
-                          ref.read(selectedServiceProvider.notifier).select(service.roster.type);
-                          context.push(
-                            '/rosters/${service.roster.type}/${service.roster.day.key}',
-                          );
-                        },
-                      ),
+                    for (final serving in list.take(homeServicesShown)) MyServiceRow(serving),
                   ],
                 ),
               if (upcoming)
@@ -369,26 +353,6 @@ class _FamilyAskRowState extends ConsumerState<_FamilyAskRow> {
             onPressed: _busy ? null : () => _answer(yes: true),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Whose a day of my family's is, on 首頁: their name in a tinted pill.
-class _FamilyName extends StatelessWidget {
-  const _FamilyName(this.name);
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 2),
-      decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(Radii.m)),
-      child: Text(
-        name,
-        style: AppText.subheadline.copyWith(color: c.accent, fontWeight: FontWeight.w500),
       ),
     );
   }
