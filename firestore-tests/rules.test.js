@@ -282,15 +282,15 @@ describe('同工 (members)', () => {
     const ref = (db) => doc(db, `churches/${A}/members/to-lead`);
     const identities = [{ kind: 'lead', service: 'sunday' }, { kind: 'lead', ministry: 'worship' }];
     await assertSucceeds(
-      updateDoc(ref(as(ADMIN_A)), { identities, leadTypes: ['sunday'], leadMinistries: ['worship'], ministries: ['worship'] }),
+      updateDoc(ref(as(ADMIN_A)), { identities, leadTypes: ['sunday'], leadMinistries: ['worship'], ministryStaff: ['worship'] }),
     );
     await assertFails(updateDoc(ref(as(ADMIN_A)), { leadTypes: ['kids'] }), 'not a service of this church');
     await assertFails(updateDoc(ref(as(ADMIN_A)), { leadMinistries: ['band'] }), 'no such 事工');
-    await assertFails(updateDoc(ref(as(ADMIN_A)), { ministries: ['band'] }));
+    await assertFails(updateDoc(ref(as(ADMIN_A)), { ministryStaff: ['band'] }));
     await assertFails(updateDoc(ref(as(ADMIN_A)), { identities: 'admin' }));
     await assertFails(updateDoc(ref(as(EDITOR_A)), { leadTypes: ['sunday'] }), 'a lead grants no lead');
     await assertFails(updateDoc(ref(as('to-lead')), { leadTypes: ['youth'] }), 'nor oneself');
-    await assertFails(updateDoc(ref(as('to-lead')), { ministries: [] }));
+    await assertFails(updateDoc(ref(as('to-lead')), { ministryStaff: [] }));
     await assertSucceeds(updateDoc(ref(as(ADMIN_A)), {
       identities: [{ kind: 'dutyLead', service: 'sunday', duty: '攝影' }], leadDuties: ['sunday/攝影'],
     }));

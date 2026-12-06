@@ -659,6 +659,7 @@ Member _joined(MemoryBackend b, String cid, PendingMember p, {required String ui
       role: p.role,
       zones: p.zones,
       smallGroups: {...named, ...p.smallGroups},
+      ministryStaff: p.ministryStaff,
       mutedNotifications: p.mutedNotifications,
       joinedAt: b.clock(),
     ),
@@ -678,6 +679,7 @@ Member _absorb(Member m, PendingMember p, {Set<String> named = const {}}) =>
     _withClaimedLeads(m, p, named: named).copyWith(
       mutedNotifications: {...m.mutedNotifications, ...p.mutedNotifications},
       smallGroups: {...m.smallGroups, ...named, ...p.smallGroups},
+      ministryStaff: {...m.ministryStaff, ...p.ministryStaff},
       zones: [
         for (final type in {...m.zoneTypes, for (final z in p.zones) z.serviceType})
           Zone(

@@ -30,6 +30,7 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
       groups: p.groups,
       zones: p.zones,
       smallGroups: p.smallGroups,
+      ministryStaff: p.ministryStaff,
       mutedNotifications: p.mutedNotifications,
     );
     _b.notify();

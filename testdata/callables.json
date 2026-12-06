@@ -1,9 +1,10 @@
 {
-  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps the 不能服事的日子 `spans` of their own, or with `request.uid` them (their `member` doc, or `pending`, without an account), over `before` (what is kept, `updatedAt` in milliseconds), refused unless `request.since` is when that was kept (null: nothing yet); `after.spans` with `by` who wrote each one someone else did; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts). editService: a service's 負責人, 牧者 or an admin (`caller`) saves service `baseService` as `after` (the fields it changes, null: left off), over `before` (fields changed from baseService; the church's list has it so) and `stored` (fields changed from `before`: what the church has, when someone has saved since; else `before`), renaming duty `dutyRename` in it when it says so (functions/src/serviceSettings.ts parseServiceEdit, serviceEditPermitted, serviceEditCurrent; the memory backend compareAndSetService): what may be saved at all (unknown), then who may by the keys it changes (permissionDenied), then whether it was changed since (conflict); `after` saved when none refuses it. Where the app cannot say it (`app` false: a service turned off, weekdays out of order) only functions run it. The moves a renamed duty makes (the 同工's duties, their 負責人 and the staff order) are not rows here (functions/test/serviceSettings.test.ts). webhookSave: an admin (`caller`) sets the webhook as `request` says (functions/src/webhook.ts webhookSet; the memory backend's saveWebhook), over `stored` (the webhook settings the church has: events.weekly, weekly, digestHour), or turns it off with a null URL (`after` null); else `after` is what is kept. An older app leaves out events.weekly, weekly or digestHour, which stay as `stored` has them (`app` false: the app always says them). renameChurch: an admin renames the church to `request.name`, `after.name` trimmed (functions/src/church.ts renameChurch).",
+  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services`, `ministries` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps the 不能服事的日子 `spans` of their own, or with `request.uid` them (their `member` doc, or `pending`, without an account), over `before` (what is kept, `updatedAt` in milliseconds), refused unless `request.since` is when that was kept (null: nothing yet); `after.spans` with `by` who wrote each one someone else did; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts). editService: a service's 負責人, 牧者 or an admin (`caller`) saves service `baseService` as `after` (the fields it changes, null: left off), over `before` (fields changed from baseService; the church's list has it so) and `stored` (fields changed from `before`: what the church has, when someone has saved since; else `before`), renaming duty `dutyRename` in it when it says so (functions/src/serviceSettings.ts parseServiceEdit, serviceEditPermitted, serviceEditCurrent; the memory backend compareAndSetService): what may be saved at all (unknown), then who may by the keys it changes (permissionDenied), then whether it was changed since (conflict); `after` saved when none refuses it. Where the app cannot say it (`app` false: a service turned off, weekdays out of order) only functions run it. The moves a renamed duty makes (the 同工's duties, their 負責人 and the staff order) are not rows here (functions/test/serviceSettings.test.ts). webhookSave: an admin (`caller`) sets the webhook as `request` says (functions/src/webhook.ts webhookSet; the memory backend's saveWebhook), over `stored` (the webhook settings the church has: events.weekly, weekly, digestHour), or turns it off with a null URL (`after` null); else `after` is what is kept. An older app leaves out events.weekly, weekly or digestHour, which stay as `stored` has them (`app` false: the app always says them). renameChurch: an admin renames the church to `request.name`, `after.name` trimmed (functions/src/church.ts renameChurch).",
   "services": [
     { "id": "sunday", "name": "主日", "duties": ["司琴", "招待"] },
     { "id": "youth", "name": "青年", "duties": ["敬拜"] }
   ],
+  "ministries": [{ "id": "worship", "name": "敬拜團" }, { "id": "media", "name": "影音" }],
   "smallGroups": {
     "joy": { "name": "喜樂小組", "service": "sunday" },
     "joy2": { "name": "喜樂小組", "service": "sunday" },
@@ -166,6 +167,82 @@
         ],
         "zoneTypes": ["sunday", "youth"]
       }
+    },
+    {
+      "why": "a 事工's 負責人 adds a member as one of its 同工",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "member": { "zones": [], "zoneTypes": [], "ministryStaff": [] },
+      "request": { "ministry": "worship", "member": true },
+      "after": { "ministryStaff": ["worship"], "zones": [] }
+    },
+    {
+      "why": "adding to a 事工 keeps the others they are in, and is the same twice",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [], "ministryStaff": ["media", "worship"] },
+      "request": { "ministry": "worship", "member": true },
+      "after": { "ministryStaff": ["media", "worship"] }
+    },
+    {
+      "why": "taken out of a 事工, they stay in the others",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [], "ministryStaff": ["media", "worship"] },
+      "request": { "ministry": "worship", "member": false },
+      "after": { "ministryStaff": ["media"] }
+    },
+    {
+      "why": "a 事工's 同工 are not a service's: its zones are left as they were",
+      "caller": { "role": "admin" },
+      "member": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }], "zoneTypes": ["sunday"] },
+      "request": { "ministry": "worship", "member": true },
+      "after": { "ministryStaff": ["worship"], "zones": [{ "serviceType": "sunday", "duties": ["司琴"], "smallGroups": [] }], "zoneTypes": ["sunday"] }
+    },
+    {
+      "why": "office staff move anyone into a 事工",
+      "caller": { "groups": ["roster-editors"] },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "ministry": "media", "member": true },
+      "after": { "ministryStaff": ["media"] }
+    },
+    {
+      "why": "one without an account is added to a 事工 the same way",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "pending": { "role": "staff", "zones": [], "zoneTypes": [], "smallGroups": [] },
+      "request": { "ministry": "worship", "member": true },
+      "after": { "ministryStaff": ["worship"] }
+    },
+    {
+      "why": "not by the 負責人 of another 事工",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "ministry": "media", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not by a service's 負責人, who lead no 事工",
+      "caller": { "leadTypes": ["sunday"] },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "ministry": "worship", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not someone who holds a 身分, by a 事工's 負責人",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "member": { "zones": [], "zoneTypes": [], "identities": [{ "kind": "lead", "ministry": "media" }], "leadMinistries": ["media"] },
+      "request": { "ministry": "worship", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not to a 事工 the church does not have",
+      "caller": { "role": "admin" },
+      "member": { "zones": [], "zoneTypes": [] },
+      "request": { "ministry": "gone", "member": true },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a 事工 is looked at before whom: for no one",
+      "caller": { "role": "admin" },
+      "request": { "ministry": "worship", "member": true },
+      "refused": "notFound"
     }
   ],
   "setDuty": [
@@ -327,9 +404,64 @@
       "names": { "members": ["陳小華"] },
       "request": { "name": "陳小華", "service": "sunday" },
       "refused": "permissionDenied"
+    },
+    {
+      "why": "a 事工's 負責人 adds someone without an account, one of that 事工's 同工 and no service's",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "request": { "name": "陳小華", "ministry": "worship" },
+      "after": { "name": "陳小華", "role": "staff", "groups": [], "zones": [], "zoneTypes": [], "smallGroups": [], "ministryStaff": ["worship"], "muted": [] }
+    },
+    {
+      "why": "not by the 負責人 of another 事工",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "request": { "name": "陳小華", "ministry": "media" },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not to a 事工 the church does not have",
+      "caller": { "role": "admin" },
+      "request": { "name": "陳小華", "ministry": "gone" },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "nor a 事工's under a name someone in the church has",
+      "caller": { "identities": [{ "kind": "lead", "ministry": "worship" }], "leadMinistries": ["worship"] },
+      "names": { "members": ["陳小華"] },
+      "request": { "name": "陳小華", "ministry": "worship" },
+      "refused": "duplicateName"
+    },
+    {
+      "why": "a 小組's 負責人 adds someone without an account to it, in that 小組 and no service",
+      "caller": { "leadSmallGroups": ["joy"], "identities": [{ "kind": "lead", "smallGroup": "joy" }] },
+      "request": { "name": "陳小華", "smallGroup": "joy" },
+      "after": { "name": "陳小華", "role": "staff", "zones": [], "zoneTypes": [], "smallGroups": ["joy"], "ministryStaff": [], "muted": [] }
+    },
+    {
+      "why": "a service's 負責人 adds one to a 小組 of it",
+      "caller": { "leadTypes": ["sunday"] },
+      "request": { "name": "陳小華", "smallGroup": "hope" },
+      "after": { "smallGroups": ["hope"], "zones": [] }
+    },
+    {
+      "why": "not to a 小組 of another service",
+      "caller": { "leadTypes": ["sunday"] },
+      "request": { "name": "陳小華", "smallGroup": "light" },
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not to a 小組 closed",
+      "caller": { "role": "admin" },
+      "request": { "name": "陳小華", "smallGroup": "gone" },
+      "refused": "permissionDenied"
     }
   ],
   "claimPending": [
+    {
+      "why": "new to the church: they join in the 事工 their pending member was a 同工 of",
+      "email": "mei@example.com",
+      "pending": { "name": "李美玉", "email": "mei@example.com", "role": "staff", "zones": [], "zoneTypes": [], "smallGroups": [], "ministryStaff": ["worship"] },
+      "after": { "name": "李美玉", "role": "staff", "identities": [], "zones": [], "ministryStaff": ["worship"] }
+    },
     {
       "why": "new to the church: they join as the pending member, in the 小組 its zones name",
       "email": "mei@example.com",
@@ -530,6 +662,13 @@
     }
   ],
   "mergePending": [
+    {
+      "why": "merged, they are a 同工 of the 事工 of both",
+      "caller": { "role": "admin" },
+      "member": { "name": "美玉", "role": "staff", "zones": [], "zoneTypes": [], "ministryStaff": ["media"] },
+      "pending": { "name": "李美玉", "email": "li@example.com", "role": "staff", "zones": [], "zoneTypes": [], "ministryStaff": ["worship", "media"] },
+      "after": { "ministryStaff": ["media", "worship"] }
+    },
     {
       "why": "an admin merges one into a member who joined under another email",
       "caller": { "role": "admin" },

@@ -28,6 +28,7 @@ type Doc = Record<string, any>;
 const rows = (name: string) => table[name] as Doc[];
 
 const services = { services: table.services, ids: table.services.map((s: Doc) => s.id) };
+const ministries = { ministries: table.ministries };
 const smallGroups = Object.entries(table.smallGroups as Record<string, Doc>);
 const small = (id: string | undefined) => (id === undefined ? undefined : (table.smallGroups as Record<string, Doc>)[id]);
 const byName = smallGroupsByName(
@@ -55,7 +56,7 @@ function written(doc: Doc, update: Doc) {
   return out;
 }
 
-const sets = new Set(['smallGroups', 'muted']);
+const sets = new Set(['smallGroups', 'ministryStaff', 'muted']);
 
 /** Those fields of [doc] that [after] says. */
 function fields(doc: Doc, after: Doc) {
@@ -86,7 +87,7 @@ describe('setGroupMember', () => {
         const t = them(r);
         const update = groupMemberWrite(
           powersOf(r.caller),
-          { them: t, services, small: small(r.request.smallGroup) },
+          { them: t, services, small: small(r.request.smallGroup), ministries },
           { duties: [], smallGroups: [], ...r.request },
         );
         return written(t!.doc, update);
@@ -113,7 +114,7 @@ describe('addByName', () => {
       check(r, () =>
         namedStaff(
           powersOf(r.caller),
-          { services, names: [...(r.names?.members ?? []), ...(r.names?.pending ?? [])] },
+          { services, ministries, small: small(r.request.smallGroup), names: [...(r.names?.members ?? []), ...(r.names?.pending ?? [])] },
           r.request,
         ),
       ),

@@ -285,7 +285,8 @@ class ImportSession extends Notifier<ImportDraft> {
   /// as picking someone for a duty does. Done once the church's list has
   /// them, the rows' [name] theirs: until then, busy, so nobody adds them
   /// twice.
-  Future<void> addStaff(String name) => _repair(() => ref.read(staffActionsProvider).add(name, serviceType));
+  Future<void> addStaff(String name) =>
+      _repair(() => ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType)));
 
   /// The members [name] could be: same name, or what it may shorten.
   List<Member> candidates(String name) {

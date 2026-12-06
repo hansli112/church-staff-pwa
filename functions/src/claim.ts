@@ -231,6 +231,7 @@ function mergedMember(member: Doc, pending: Doc, byName: ByName) {
       ...small.identities,
     ]),
     smallGroups: union(member.smallGroups, union(small.smallGroups, pending.smallGroups)),
+    ministryStaff: union(member.ministryStaff, pending.ministryStaff),
     ...withZones(mergeZones(member.zones, pending.zones)),
     // Merge opt-outs, never reset a current preference to a pending default.
     // Updating this field alone also preserves any other current preferences.
@@ -252,6 +253,7 @@ function joinedMember(pending: Doc, who: Who, byName: ByName) {
       ...small.identities,
     ]),
     smallGroups: union(small.smallGroups, pending.smallGroups),
+    ministryStaff: union(pending.ministryStaff, []),
     ...withZones(zonesOf(pending)),
     notificationPrefs: pending.notificationPrefs ?? { muted: [] },
   };

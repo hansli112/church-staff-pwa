@@ -59,6 +59,7 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
         zones: after.zones,
         identities: after.identities,
         smallGroups: after.smallGroups,
+        ministryStaff: after.ministryStaff,
         // As functions/src/triggers.ts onPastorMade: every service's
         // 服事表異動 off for one just made a whole church's 牧者.
         mutedNotifications: after.pastorOnly && !current.pastorOnly
@@ -84,14 +85,19 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
         ServiceGroup(:final id) => _b.services[churchId]!.byId(id),
         MinistryGroup() || SmallGroup() || GatheringGroup() => null,
       };
+      final ministry = switch (group) {
+        MinistryGroup(:final id) => _b.ministries[churchId]?.byId(id),
+        _ => null,
+      };
       final small = switch (group) {
         SmallGroup(:final id) => _b.smallGroups[churchId]?[id],
         _ => null,
       };
       final known = switch (group) {
         ServiceGroup() => service != null,
-        // A 事工 has no 同工 of its own (#94), nor a 其他聚會.
-        MinistryGroup() || GatheringGroup() => throw const CloudException(CloudErrorCode.unknown),
+        MinistryGroup() => ministry != null,
+        // A 其他聚會 has no 同工 of its own.
+        GatheringGroup() => throw const CloudException(CloudErrorCode.unknown),
         SmallGroup() => small != null,
       };
       if (!known) throw const CloudException(CloudErrorCode.permissionDenied);
@@ -115,6 +121,7 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       // One without an account may be in a 小組 by the name their move kept.
       _b.pendingMembers[churchId]![uid] = pending.copyWith(
         smallGroups: next.smallGroups,
+        ministryStaff: next.ministryStaff,
         zones: [
           for (final z in next.zones)
             if (small != null && !member && z.serviceType == small.service)
@@ -133,18 +140,34 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
 
   /// Pending member [p] as setGroupMember and setDuty read them: their own
   /// 小組 by ID, those their move named left in their zones.
-  static Member _pendingAsTarget(PendingMember p) =>
-      Member(uid: p.id, name: p.name, role: p.role, groups: p.groups, zones: p.zones, smallGroups: p.smallGroups);
+  static Member _pendingAsTarget(PendingMember p) => Member(
+    uid: p.id,
+    name: p.name,
+    role: p.role,
+    groups: p.groups,
+    zones: p.zones,
+    smallGroups: p.smallGroups,
+    ministryStaff: p.ministryStaff,
+  );
 
-  Future<String> addByName(String name, String serviceType) async {
+  Future<String> addByName(String name, ChurchGroup group) async {
     var id = '';
     await _b.write(() {
       // As functions/src/groupMembers.ts addByName.
       final me = _b.requireMember(churchId);
       final named = _text(name, TextLimits.profileName);
-      if (_b.services[churchId]!.byId(serviceType) == null || !me.addsStaffTo(ServiceGroup(serviceType))) {
-        throw const CloudException(CloudErrorCode.permissionDenied);
-      }
+      final known = switch (group) {
+        ServiceGroup(:final id) => _b.services[churchId]!.byId(id) != null,
+        MinistryGroup(:final id) => _b.ministries[churchId]?.byId(id) != null,
+        SmallGroup(:final id) => _b.smallGroups[churchId]?[id] != null,
+        GatheringGroup() => throw const CloudException(CloudErrorCode.unknown),
+      };
+      // A 小組 as its service's lead sees it: [mayMove] reads its service.
+      final of = switch (group) {
+        SmallGroup(:final id) => _b.smallGroups[churchId]?[id]?.group ?? group,
+        _ => group,
+      };
+      if (!known || !me.addsStaffTo(of)) throw const CloudException(CloudErrorCode.permissionDenied);
       final key = nameKey(named);
       final pending = _b.pendingMembers[churchId] ??= {};
       if ([
@@ -157,7 +180,9 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       pending[id] = PendingMember(
         id: id,
         name: named,
-        zones: [Zone(serviceType: serviceType)],
+        zones: [if (group is ServiceGroup) Zone(serviceType: group.id)],
+        smallGroups: {if (group is SmallGroup) group.id},
+        ministryStaff: {if (group is MinistryGroup) group.id},
       );
     });
     return id;

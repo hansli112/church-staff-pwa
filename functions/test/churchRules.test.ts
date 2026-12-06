@@ -131,7 +131,11 @@ describe('unavailableWriting', () => {
 
 describe('groupMembership', () => {
   const group = (g: Row): ChurchGroup =>
-    g.smallGroup ? { kind: 'small', id: g.smallGroup, service: g.service } : { kind: 'service', id: g.service };
+    g.smallGroup
+      ? { kind: 'small', id: g.smallGroup, service: g.service }
+      : g.ministry
+        ? { kind: 'ministry', id: g.ministry }
+        : { kind: 'service', id: g.service };
   for (const r of rows('groupMembership')) test(r.why, () => assert.equal(powersOf(r.caller).mayMove(r.target, group(r.group)), r.may));
 });
 

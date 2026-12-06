@@ -37,6 +37,10 @@ MemoryBackend _church(
     'services': services,
     'ids': [for (final s in services) s['id']],
   });
+  b.ministries[_cid] = ministrySettingsFromJson({
+    'ministries': _table['ministries'],
+    'ids': [for (final m in (_table['ministries'] as List).cast<Map<String, dynamic>>()) m['id']],
+  });
   b.smallGroups[_cid] = {
     for (final MapEntry(:key, :value) in (_table['smallGroups'] as Map<String, dynamic>).entries)
       key: smallGroupFromJson(key, Map<String, dynamic>.from(value as Map)),
@@ -64,7 +68,7 @@ Map<String, dynamic> _pendingFields(PendingMember p) => {
   'muted': mutedToJson(p.mutedNotifications),
 };
 
-const _sets = {'smallGroups', 'muted'};
+const _sets = {'smallGroups', 'ministryStaff', 'muted'};
 
 Object? _comparable(String key, Object? v) => _sets.contains(key) ? ([...(v as List).cast<String>()]..sort()) : v;
 
@@ -136,6 +140,13 @@ void _addHouseholds(MemoryBackend b, Map<String, dynamic> r) {
   };
 }
 
+/// The group a row's request names: a service, a 事工 or a 小組.
+ChurchGroup _askedGroup(Map<String, dynamic> ask) => switch (ask) {
+  {'service': final String id} => ServiceGroup(id),
+  {'ministry': final String id} => MinistryGroup(id),
+  _ => SmallGroup(ask['smallGroup'] as String),
+};
+
 /// The first day of month [key] (`YYYY-MM`).
 Day _month(Object? key) => Day.parse('$key-01');
 
@@ -145,9 +156,7 @@ void main() {
       test(r['why'] as String, () async {
         final b = _church(r);
         final ask = r['request'] as Map<String, dynamic>;
-        final ChurchGroup group = ask['service'] is String
-            ? ServiceGroup(ask['service'] as String)
-            : SmallGroup(ask['smallGroup'] as String);
+        final group = _askedGroup(ask);
         await _check(
           r,
           () => b
@@ -192,7 +201,7 @@ void main() {
         var id = '';
         await _check(
           r,
-          () async => id = await b.church(_cid).run(AddByName(ask['name'] as String, ask['service'] as String)),
+          () async => id = await b.church(_cid).run(AddByName(ask['name'] as String, _askedGroup(ask))),
           () => _pendingFields(b.pendingMembers[_cid]![id]!),
         );
       });

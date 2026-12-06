@@ -137,8 +137,8 @@ class GroupsScreen extends ConsumerWidget {
   }
 }
 
-/// 新增事工 on 聚會與事工: named, its 負責人 assigned, then its page, where
-/// its events are made. 取消 leaves the 負責人 for its page too.
+/// 新增事工 on 聚會與事工: named, then its page, where its 負責人, 同工 and
+/// events are made (2026-12-06).
 Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings settings) async {
   final l10n = L10n.of(context);
   final name = await promptText(
@@ -158,10 +158,7 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
       Ministry(id: id, name: name, color: settings.nextColor()),
     ]),
   );
-  if (!ok || !context.mounted) return;
-  final members = ref.read(membersProvider).value ?? const <Member>[];
-  await assignLead(context, ref, MinistryLead(id), l10n.identityLeadOf(name), members);
-  if (context.mounted) unawaited(context.push('/me/groups/ministry/$id'));
+  if (ok && context.mounted) unawaited(context.push('/me/groups/ministry/$id'));
 }
 
 /// A fresh 事工 ID that was never used in this church.
@@ -481,8 +478,8 @@ class ServicePartScreen extends ConsumerWidget {
 /// One group's page (#82, #94). A service's: its name and weekday, its
 /// 負責人, then a row each opening its 服事項目, 常用特別活動, 小組 (#85),
 /// 同工 (and those who served it without being one) and 人數. A 事工's:
-/// its name, its 負責人 and its events on the calendar; it has no 同工 of
-/// its own. A 小組's, managed also by its service's 負責人: when it meets,
+/// its name, its 負責人, its events on the calendar and its 同工 (2026-12-06).
+/// A 小組's, managed also by its service's 負責人: when it meets,
 /// its 小組長 (as many as it has), its 人數 and its 同工. Admins assign and
 /// 移出 a 負責人 here; a 牧者 only on their own page.
 class GroupScreen extends ConsumerWidget {
@@ -729,9 +726,9 @@ class GroupScreen extends ConsumerWidget {
             )
           else ...[
             if (attendance != null) ?_attendanceSection(context, ref, attendance),
-            // A 小組's, one row opening them; a 事工's are those on its
-            // duties' lists (#94).
-            if (small != null) box(_smallGroupStaff(context, ref, me, members, small, name, staff)),
+            // A 小組's or a 事工's, one row opening them.
+            if (small != null || ministry != null)
+              box(_groupStaff(context, ref, me, everyone!, members, group, name, staff)),
           ],
           if (admin && service != null)
             box(
@@ -782,19 +779,19 @@ class GroupScreen extends ConsumerWidget {
     );
   }
 
-  /// A 小組's 同工 as one row (2026-11-27): their names and how many,
-  /// opening them to tick; greyed for who may not move them.
-  Widget _smallGroupStaff(
+  /// A 小組's or a 事工's 同工 as one row (2026-11-27): their names and how
+  /// many, opening them to tick; greyed for who may not move them.
+  Widget _groupStaff(
     BuildContext context,
     WidgetRef ref,
     Member me,
+    Staff everyone,
     List<Member> members,
-    SmallGroupDetails small,
+    ChurchGroup group,
     String name,
     List<Member> staff,
   ) {
     final l10n = L10n.of(context);
-    final group = small.group;
     final (staff: _, :addable, candidates: _) = _groupPeople(ref, me, members, group);
     return ListSection(
       children: [
@@ -804,28 +801,31 @@ class GroupScreen extends ConsumerWidget {
           subtitleLines: 1,
           value: l10n.groupStaffCount(staff.length),
           // Opens for who only reads them too: each greyed, nothing to add.
-          onTap: () => _pickSmallGroupStaff(context, ref, me, members, small, name, staff, addable),
+          onTap: () => _pickGroupStaff(context, ref, me, everyone, group, name, staff, addable),
         ),
       ],
     );
   }
 
-  /// Its 同工 ticked first, then its service's others; anyone else this
-  /// lead may add by the search. Saved on 完成, all at once.
-  Future<void> _pickSmallGroupStaff(
+  /// Its 同工 ticked first, then (a 小組's) its service's others; anyone else
+  /// this lead may add by the search, someone new by name too. Saved on
+  /// 完成, all at once.
+  Future<void> _pickGroupStaff(
     BuildContext context,
     WidgetRef ref,
     Member me,
-    List<Member> members,
-    SmallGroupDetails small,
+    Staff everyone,
+    ChurchGroup group,
     String name,
     List<Member> staff,
     List<Member> addable,
   ) async {
     final l10n = L10n.of(context);
-    final group = small.group;
-    final service = ServiceGroup(small.service);
-    final serviceName = ref.read(servicesProvider).value?.byId(small.service)?.name;
+    final service = switch (group) {
+      SmallGroup(:final service?) => ServiceGroup(service),
+      _ => null,
+    };
+    final serviceName = service == null ? null : ref.read(servicesProvider).value?.byId(service.id)?.name;
     final picked = await pickStaff(
       context,
       title: l10n.groupStaffTitle(name),
@@ -833,16 +833,18 @@ class GroupScreen extends ConsumerWidget {
       staff: staff,
       movable: (m) => me.mayMove(m, group),
       sections: [
-        (
-          header: serviceName == null ? null : l10n.groupStaffTitle(serviceName),
-          people: [
-            for (final m in addable)
-              if (m.isIn(service)) m,
-          ],
-          subtitles: const {},
-        ),
+        if (service != null)
+          (
+            header: serviceName == null ? null : l10n.groupStaffTitle(serviceName),
+            people: [
+              for (final m in addable)
+                if (m.isIn(service)) m,
+            ],
+            subtitles: const {},
+          ),
       ],
       searched: addable,
+      byName: me.addsStaffTo(group) ? everyone : null,
     );
     if (picked == null || !context.mounted) return;
     await saveGroupStaff(context, ref, group, name, [
@@ -850,7 +852,7 @@ class GroupScreen extends ConsumerWidget {
         if (!picked.uids.contains(m.uid) && me.mayMove(m, group)) (who: m, member: false, duties: const []),
       for (final m in addable)
         if (picked.uids.contains(m.uid)) (who: m, member: true, duties: const []),
-    ]);
+    ], names: picked.names);
   }
 
   /// Changes [small] to [next], refused once someone else changed it.

@@ -97,4 +97,15 @@ void main() {
       {'hope'},
     );
   });
+
+  test('put in or taken out of a 事工, they stay in the others and in their 小組', () {
+    const member = Member(uid: 'mei', name: '李美玉', smallGroups: {'joy'}, ministryStaff: {'worship'});
+    final both = member.inGroupAs(const MinistryGroup('media'), member: true);
+    expect(both.ministryStaff, {'worship', 'media'});
+    expect(both.isIn(const MinistryGroup('media')), isTrue);
+    expect(both.isIn(const MinistryGroup('other')), isFalse);
+    final out = both.inGroupAs(const MinistryGroup('worship'), member: false);
+    expect(out.ministryStaff, {'media'});
+    expect(out.smallGroups, {'joy'});
+  });
 }

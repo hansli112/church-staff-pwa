@@ -26,7 +26,7 @@ const media = MinistrySettings(
 );
 
 void main() {
-  testWidgets('an admin makes a 事工 on 聚會與事工 and names its 負責人, searched; its page has its events (#82)', (
+  testWidgets('an admin makes a 事工 on 聚會與事工 by its name only; its page has its events, 負責人 and 同工 (#82)', (
     tester,
   ) async {
     final b = seededChurch();
@@ -39,26 +39,62 @@ void main() {
     await tester.enterText(find.byType(TextField), '多媒體');
     await tapText(tester, '儲存');
 
-    // Its 負責人 next, searched for.
-    expect(find.text('李美玉'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, '志豪');
-    await settle(tester);
-    expect(find.text('李美玉'), findsNothing);
-    await tapText(tester, '陳志豪');
     final ministry = b.ministries['grace']!.ministries.single;
     expect(ministry.name, '多媒體');
-    expect(b.members['grace']!['hao']!.leadMinistries, [ministry.id]);
-
+    expect(b.members['grace']!.values.expand((m) => m.leadMinistries), isEmpty, reason: 'no 負責人 asked for');
+    expect(find.text('李美玉'), findsNothing, reason: 'no list of people to pick a 負責人 from');
     expect(find.text('多媒體'), findsWidgets, reason: 'its page opened');
     expect(find.text('活動'), findsOneWidget);
-    expect(findShown('陳志豪可以新增、修改這些活動，排它們的服事'), findsOneWidget);
-    expect(find.text('再加一位負責人'), findsOneWidget, reason: 'one is enough, more are possible');
-    expect(find.text('同工'), findsNothing, reason: 'a 事工 has no 同工 of its own (#94)');
+    expect(find.text('指派負責人'), findsOneWidget);
+    expect(findShown('指派之後，負責人可以新增、修改這些活動，排它們的服事'), findsOneWidget);
     expect(find.text('服事項目'), findsNothing, reason: 'it links no duties');
+    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('0 人'), findsOneWidget, reason: 'its 同工, none yet');
+  });
 
-    await go(tester, '/me/groups');
-    await tester.scrollUntilVisible(find.text('多媒體'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.text('陳志豪'), findsOneWidget, reason: 'who leads it, under it');
+  testWidgets("a 事工's 同工 are ticked from its page, and 新增同工 adds one without an account", (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = media;
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/ministry/media');
+    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '0 人');
+    await tester.enterText(find.byType(TextField).last, '美玉');
+    await settle(tester);
+    await tapText(tester, '李美玉');
+    await tester.enterText(find.byType(TextField).last, '王小明');
+    await settle(tester);
+    await tapText(tester, '新增「王小明」');
+    await tapText(tester, '完成');
+    expect(b.members['grace']!['mei']!.ministryStaff, {'media'});
+    final added = b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明');
+    expect(added.ministryStaff, {'media'});
+    expect(added.zones, isEmpty);
+  });
+
+  testWidgets("a 事工's 負責人 adds 同工 by name; a 小組's 小組長 too", (tester) async {
+    final b = seededChurch(as: staffHao);
+    b.ministries['grace'] = media;
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media'), SmallGroupLead('joy')]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/ministry/media');
+    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '0 人');
+    await tester.enterText(find.byType(TextField).last, '王小明');
+    await settle(tester);
+    await tapText(tester, '新增「王小明」');
+    await tapText(tester, '完成');
+    expect(b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明').ministryStaff, {'media'});
+
+    await go(tester, '/me/groups/small/joy');
+    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '0 人');
+    await tester.enterText(find.byType(TextField).last, '陳小華');
+    await settle(tester);
+    await tapText(tester, '新增「陳小華」');
+    await tapText(tester, '完成');
+    expect(b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '陳小華').smallGroups, {'joy'});
   });
 
   testWidgets('every 事工 is listed on 聚會與事工, those from before that linked duties too', (tester) async {
@@ -178,22 +214,6 @@ void main() {
     expect(b.ministries['grace']!.ministries.first.color, 3);
     await go(tester, '/me/groups/ministry/care');
     expect(find.text('顏色'), findsNothing, reason: 'not its 負責人');
-  });
-
-  testWidgets('a 事工 made with its 負責人 left for later says what one will do', (tester) async {
-    final b = seededChurch();
-    b.connectCalendar('grace', calendarName: '教會行事曆');
-    await pumpApp(tester, b);
-    await go(tester, '/me');
-    await tapText(tester, '聚會與事工');
-    await tester.scrollUntilVisible(find.text('新增事工'), 200, scrollable: find.byType(Scrollable).last);
-    await tapText(tester, '新增事工');
-    await tester.enterText(find.byType(TextField), '關懷事工');
-    await tapText(tester, '儲存');
-    await tester.tapAt(const Offset(10, 10));
-    await settle(tester);
-    expect(find.text('指派負責人'), findsOneWidget, reason: 'on its page, not asked again');
-    expect(findShown('指派之後，負責人可以新增、修改這些活動，排它們的服事'), findsOneWidget);
   });
 
   testWidgets("a duty's 負責人 puts anyone on the list of their duty, who becomes the service's 同工 (#94)", (tester) async {

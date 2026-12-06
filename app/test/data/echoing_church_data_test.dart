@@ -260,7 +260,7 @@ void main() {
   });
 
   test('a 同工 without an account put on a duty, or taken off, shows at once', () async {
-    final id = await data.addByName('王小明', 'sunday');
+    final id = await data.addByName('王小明', const ServiceGroup('sunday'));
     final pending = Seen(data.pendingMembers());
     await pumpEventQueue();
     expect(pending.last.single.id, id);
@@ -461,7 +461,7 @@ void main() {
   });
 
   test('a 同工 without an account deleted goes at once', () async {
-    final id = await data.addByName('王小明', 'sunday');
+    final id = await data.addByName('王小明', const ServiceGroup('sunday'));
     final pending = Seen(data.pendingMembers());
     await pumpEventQueue();
     expect(pending.last.map((p) => p.id), [id]);

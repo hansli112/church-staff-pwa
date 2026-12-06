@@ -250,6 +250,7 @@ class Member {
     this.zones = const [],
     List<Identity> identities = const [],
     this.smallGroups = const {},
+    this.ministryStaff = const {},
     this.mutedNotifications = const {},
     this.reminderTiming = ReminderTiming.weekly,
     this.reminderHour = ReminderHours.usual,
@@ -267,6 +268,9 @@ class Member {
 
   /// The 小組 this member is one of (#85).
   final Set<String> smallGroups;
+
+  /// The 事工 this member is a 同工 of (2026-12-06), as `ministryStaff`.
+  final Set<String> ministryStaff;
   final Set<NotificationKind> mutedNotifications;
   final ReminderTiming reminderTiming;
 
@@ -365,6 +369,7 @@ class Member {
         ...{...next},
       ],
       smallGroups: smallGroups,
+      ministryStaff: ministryStaff,
       mutedNotifications: mutedNotifications,
       reminderTiming: reminderTiming,
       reminderHour: reminderHour,
@@ -411,19 +416,20 @@ class Member {
       setEquals(groups, other.groups) &&
       listEquals(zones, other.zones) &&
       listEquals(identities, other.identities) &&
-      setEquals(smallGroups, other.smallGroups);
+      setEquals(smallGroups, other.smallGroups) &&
+      setEquals(ministryStaff, other.ministryStaff);
 
-  /// Whether this member is a 同工 of [group]: of the service, or of the
-  /// 小組. A 事工 has no 同工 of its own (#94), only its 負責人.
+  /// Whether this member is a 同工 of [group]: of the service, the 事工 or
+  /// the 小組.
   bool isIn(ChurchGroup group) => switch (group) {
     ServiceGroup(:final id) => zoneTypes.contains(id),
     SmallGroup(:final id) => smallGroups.contains(id),
-    MinistryGroup() || GatheringGroup() => false,
+    MinistryGroup(:final id) => ministryStaff.contains(id),
+    GatheringGroup() => false,
   };
 
   /// This member added to [group] ([member] true; a service with [duties]
-  /// and [smallGroups]) or taken out, as setGroupMember writes it; a 事工
-  /// has no 同工 of its own (#94).
+  /// and [smallGroups]) or taken out, as setGroupMember writes it.
   Member inGroupAs(
     ChurchGroup group, {
     required bool member,
@@ -439,7 +445,10 @@ class Member {
               Zone(serviceType: id, duties: duties, smallGroups: smallGroups),
       ],
     ),
-    MinistryGroup() || GatheringGroup() => this,
+    MinistryGroup(:final id) => copyWith(
+      ministryStaff: member ? {...ministryStaff, id} : ({...ministryStaff}..remove(id)),
+    ),
+    GatheringGroup() => this,
     // Their own 小組, not [smallGroups] (what one new to a service is in there).
     SmallGroup(:final id) => copyWith(
       smallGroups: member ? {...this.smallGroups, id} : ({...this.smallGroups}..remove(id)),
@@ -506,6 +515,7 @@ class Member {
     List<Zone>? zones,
     List<Identity>? identities,
     Set<String>? smallGroups,
+    Set<String>? ministryStaff,
     Set<NotificationKind>? mutedNotifications,
     ReminderTiming? reminderTiming,
     int? reminderHour,
@@ -519,6 +529,7 @@ class Member {
     zones: zones ?? this.zones,
     identities: identities ?? _identities,
     smallGroups: smallGroups ?? this.smallGroups,
+    ministryStaff: ministryStaff ?? this.ministryStaff,
     mutedNotifications: mutedNotifications ?? this.mutedNotifications,
     reminderTiming: reminderTiming ?? this.reminderTiming,
     reminderHour: reminderHour ?? this.reminderHour,
@@ -1627,6 +1638,7 @@ class PendingMember {
     this.groups = const {},
     this.zones = const [],
     this.smallGroups = const {},
+    this.ministryStaff = const {},
     this.mutedNotifications = const {},
     this.heardBy = const {},
   });
@@ -1641,6 +1653,9 @@ class PendingMember {
   /// The 小組 they were put in here, by ID, besides those [zones] name
   /// from the move.
   final Set<String> smallGroups;
+
+  /// The 事工 they were put in here as a 同工 of, by ID.
+  final Set<String> ministryStaff;
   final Set<NotificationKind> mutedNotifications;
 
   /// Who hears of them, by uid: those with an account in their families
@@ -1662,6 +1677,7 @@ class PendingMember {
       role: role,
       groups: groups,
       zones: zones,
+      ministryStaff: ministryStaff,
       smallGroups: {
         ...smallGroups,
         for (final z in zones)
@@ -1678,18 +1694,24 @@ class PendingMember {
   PendingMember withoutDuty(String serviceType, String duty) =>
       copyWith(zones: asMember(const []).withoutDuty(serviceType, duty).zones);
 
-  PendingMember copyWith({String? name, List<Zone>? zones, Set<String>? smallGroups, Set<String>? heardBy}) =>
-      PendingMember(
-        id: id,
-        name: name ?? this.name,
-        email: email,
-        role: role,
-        groups: groups,
-        zones: zones ?? this.zones,
-        smallGroups: smallGroups ?? this.smallGroups,
-        mutedNotifications: mutedNotifications,
-        heardBy: heardBy ?? this.heardBy,
-      );
+  PendingMember copyWith({
+    String? name,
+    List<Zone>? zones,
+    Set<String>? smallGroups,
+    Set<String>? ministryStaff,
+    Set<String>? heardBy,
+  }) => PendingMember(
+    id: id,
+    name: name ?? this.name,
+    email: email,
+    role: role,
+    groups: groups,
+    zones: zones ?? this.zones,
+    smallGroups: smallGroups ?? this.smallGroups,
+    ministryStaff: ministryStaff ?? this.ministryStaff,
+    mutedNotifications: mutedNotifications,
+    heardBy: heardBy ?? this.heardBy,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -1701,6 +1723,7 @@ class PendingMember {
       setEquals(other.groups, groups) &&
       listEquals(other.zones, zones) &&
       setEquals(other.smallGroups, smallGroups) &&
+      setEquals(other.ministryStaff, ministryStaff) &&
       setEquals(other.mutedNotifications, mutedNotifications) &&
       setEquals(other.heardBy, heardBy);
 
@@ -1713,6 +1736,7 @@ class PendingMember {
     Object.hashAll(groups),
     Object.hashAll(zones),
     Object.hashAllUnordered(smallGroups),
+    Object.hashAllUnordered(ministryStaff),
     Object.hashAllUnordered(mutedNotifications),
     Object.hashAllUnordered(heardBy),
   );
