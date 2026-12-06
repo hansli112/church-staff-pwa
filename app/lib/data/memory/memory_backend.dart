@@ -340,6 +340,9 @@ class MemoryBackend implements Backend {
   bool photoPlatformOpen = true;
   List<dynamic> recognized = const [];
 
+  /// The calendar events photos are read as, beside [recognized].
+  List<dynamic> recognizedEvents = const [];
+
   /// Scripted: photo recognition answers once this completes.
   Future<void>? recognizing;
 

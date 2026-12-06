@@ -12,6 +12,7 @@ import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/photo_events.dart';
 import '../../domain/roster_import.dart';
 import '../../domain/staff.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,6 +21,8 @@ import '../../state/import_session.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../../state/session.dart';
+import '../calendar/calendar_screen.dart' show eventWhen;
+import '../calendar/event_sheet.dart' show editImportEvent;
 import '../common/errors.dart';
 import 'format.dart';
 
@@ -313,16 +316,34 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   Future<void> _apply(ImportPlan shown) => _during(() => _applyShown(shown));
 
+  /// The photo's events the person ticked, as they are now.
+  List<ImportEvent> get _ticked => [
+    for (final row in ref.read(importEventsProvider(widget.serviceType)))
+      if (row.checked) row.event,
+  ];
+
+  /// Whether [shown] has no days to write, but is clear of what is wrong
+  /// with them: only events are imported.
+  bool _eventsOnly(ImportPlan shown) =>
+      shown.rosters.isEmpty && shown.report.badRows.isEmpty && shown.report.unresolved.isEmpty && _ticked.isNotEmpty;
+
   Future<void> _applyShown(ImportPlan shown) async {
     final l10n = L10n.of(context);
-    if (!_ready || _busy || !shown.canApply) return;
+    final eventsOnly = _eventsOnly(shown);
+    if (!_ready || _busy || !(shown.canApply || eventsOnly)) return;
     final key = _session.draftKey;
+    // Taken before the roster is written: the day count and the ticks as
+    // the person saw them.
+    final events = _ticked;
     setState(() => _applying = true);
     try {
-      final write = _session.apply(shown);
-      await write.done;
+      final write = eventsOnly ? null : _session.apply(shown);
+      await write?.done;
+      // Only once the days are written; the calendar's permission is checked
+      // for each, and those that did not get there are said.
+      final failed = events.isEmpty ? const <String>[] : await _session.createEvents(events);
       Future<void> Function()? forget;
-      if (ref.read(meProvider).value?.editsServiceSettings ?? false) {
+      if (!eventsOnly && (ref.read(meProvider).value?.editsServiceSettings ?? false)) {
         // Goes on after this page closes: one that fails only means a
         // search next time, so it is recorded, not shown.
         final telemetry = ref.read(telemetryProvider);
@@ -331,13 +352,28 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         forget = remembered.undo;
       }
       if (!(mounted && _sameDraft(key))) return;
+      final made = events.length - failed.length;
+      final days = shown.rosters.length;
+      final done = switch ((eventsOnly, made)) {
+        (true, 0) => null,
+        (true, _) => l10n.importAppliedEvents(made),
+        (false, 0) when events.isEmpty || failed.length == events.length => l10n.importApplied(days),
+        _ => l10n.importAppliedBoth(days, made),
+      };
+      final text = [
+        ?done,
+        if (failed.isNotEmpty) l10n.importEventsFailed(failed.join(l10n.listSeparator)),
+      ].join('\n');
+      // Events are not undone: the days' 復原 only takes the days back.
       showToast(
         context,
-        l10n.importApplied(shown.rosters.length),
-        onUndo: () async {
-          await write.undo();
-          await forget?.call();
-        },
+        text,
+        onUndo: write == null
+            ? null
+            : () async {
+                await write.undo();
+                await forget?.call();
+              },
       );
       Navigator.of(context).pop();
     } on CloudException catch (error) {
@@ -668,6 +704,60 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return rows.isEmpty ? [ListRow(title: l10n.importNoChange)] : rows;
   }
 
+  /// One event read off the photo: a circle to tick it, the rest opens it.
+  /// With no day read, the circle opens it too: it needs one first.
+  Widget _eventRow(ImportEventRow row, L10n l10n) {
+    final c = AppColors.of(context);
+    final enabled = _ready && !_busy;
+    final event = row.event;
+    final calendar = event.toCalendar();
+    final subtitle = row.duplicate
+        ? l10n.importEventOnCalendar
+        : calendar == null
+        ? l10n.importEventNoDate
+        : [dayLabel(l10n, event.day!, ref.read(todayProvider)), eventWhen(l10n, calendar)].join(l10n.dotSeparator);
+    return Semantics(
+      checked: row.checked,
+      child: ListRow(
+        title: event.title,
+        subtitle: subtitle,
+        subtitleAlert: calendar == null,
+        leading: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: !enabled
+              ? null
+              : calendar == null
+              ? () => _editCalendarEvent(row.index)
+              : () => _session.tickCalendarEvent(row.index, !row.checked),
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s),
+            child: Icon(
+              row.checked ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
+              fill: row.checked ? 1 : 0,
+              color: row.checked ? c.accent : c.tertiaryLabel,
+              size: 24,
+            ),
+          ),
+        ),
+        chevron: false,
+        onTap: enabled ? () => _editCalendarEvent(row.index) : null,
+      ),
+    );
+  }
+
+  Future<void> _editCalendarEvent(int index) async {
+    final events = ref.read(importEventsProvider(widget.serviceType));
+    if (index >= events.length) return;
+    final key = _session.draftKey;
+    final result = await _during(() => editImportEvent(context, ref, events[index].event));
+    if (result == null || !mounted || !_sameDraft(key) || !_ready) return;
+    if (result.drop) {
+      _session.dropCalendarEvent(index);
+    } else {
+      _session.editCalendarEvent(index, result.event!);
+    }
+  }
+
   Widget _preview(ImportPlan plan, ImportDraft draft, L10n l10n) {
     final report = plan.report;
     final editsSettings = ref.watch(meProvider).value?.editsServiceSettings ?? false;
@@ -685,6 +775,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       for (final MapEntry(key: row, value: issues) in report.errors.entries)
         for (final issue in issues) (row, _placeOf(issue)),
     }.length;
+    final events = ref.watch(importEventsProvider(widget.serviceType));
+    final eventsTicked = events.where((e) => e.checked).length;
+    final eventsOnly = _eventsOnly(plan);
     return Column(
       children: [
         Expanded(
@@ -762,6 +855,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   header: l10n.importDiff(dayLabel(l10n, change.after.day, ref.read(todayProvider))),
                   children: _diffRows(change, l10n),
                 ),
+              if (events.isNotEmpty)
+                ListSection(
+                  header: l10n.importEventsHeader(eventsTicked),
+                  children: [for (final row in events) _eventRow(row, l10n)],
+                ),
             ],
           ),
         ),
@@ -775,9 +873,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   ? l10n.importFixFirst(toFix)
                   : report.unresolved.isNotEmpty
                   ? l10n.importConfirmNamesFirst(report.unresolved.length)
-                  : l10n.importApply,
+                  : eventsTicked == 0
+                  ? l10n.importApply
+                  : eventsOnly
+                  ? l10n.importApplyEvents(eventsTicked)
+                  : l10n.importApplyBoth(plan.rosters.length, eventsTicked),
               busy: _busy,
-              onPressed: _ready && plan.canApply ? () => _apply(plan) : null,
+              onPressed: _ready && (plan.canApply || eventsOnly) ? () => _apply(plan) : null,
             ),
           ),
         ),

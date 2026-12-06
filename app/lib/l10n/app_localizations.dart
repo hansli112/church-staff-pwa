@@ -2626,6 +2626,60 @@ abstract class L10n {
   /// **'已匯入 {count} 天'**
   String importApplied(int count);
 
+  /// No description provided for @importEventsHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'活動　已選 {count} 個'**
+  String importEventsHeader(int count);
+
+  /// No description provided for @importEventOnCalendar.
+  ///
+  /// In zh, this message translates to:
+  /// **'行事曆已有'**
+  String get importEventOnCalendar;
+
+  /// No description provided for @importEventNoDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有讀到日期'**
+  String get importEventNoDate;
+
+  /// No description provided for @importSkipEvent.
+  ///
+  /// In zh, this message translates to:
+  /// **'不匯入這個活動'**
+  String get importSkipEvent;
+
+  /// No description provided for @importApplyBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **'匯入 {days} 天、{events} 個活動'**
+  String importApplyBoth(int days, int events);
+
+  /// No description provided for @importApplyEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'匯入 {events} 個活動'**
+  String importApplyEvents(int events);
+
+  /// No description provided for @importAppliedBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **'已匯入 {days} 天、{events} 個活動'**
+  String importAppliedBoth(int days, int events);
+
+  /// No description provided for @importAppliedEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'已匯入 {events} 個活動'**
+  String importAppliedEvents(int events);
+
+  /// No description provided for @importEventsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有匯入：{names}'**
+  String importEventsFailed(String names);
+
   /// No description provided for @importNothing.
   ///
   /// In zh, this message translates to:

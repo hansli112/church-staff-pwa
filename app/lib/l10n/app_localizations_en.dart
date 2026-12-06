@@ -1559,6 +1559,81 @@ class L10nEn extends L10n {
   }
 
   @override
+  String importEventsHeader(int count) {
+    return 'Events · $count selected';
+  }
+
+  @override
+  String get importEventOnCalendar => 'Already on the calendar';
+
+  @override
+  String get importEventNoDate => 'No date found';
+
+  @override
+  String get importSkipEvent => 'Don\'t import this event';
+
+  @override
+  String importApplyBoth(int days, int events) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      events,
+      locale: localeName,
+      other: '$events events',
+      one: '1 event',
+    );
+    return 'Import $_temp0, $_temp1';
+  }
+
+  @override
+  String importApplyEvents(int events) {
+    String _temp0 = intl.Intl.pluralLogic(
+      events,
+      locale: localeName,
+      other: '$events events',
+      one: '1 event',
+    );
+    return 'Import $_temp0';
+  }
+
+  @override
+  String importAppliedBoth(int days, int events) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      events,
+      locale: localeName,
+      other: '$events events',
+      one: '1 event',
+    );
+    return 'Imported $_temp0, $_temp1';
+  }
+
+  @override
+  String importAppliedEvents(int events) {
+    String _temp0 = intl.Intl.pluralLogic(
+      events,
+      locale: localeName,
+      other: '$events events',
+      one: '1 event',
+    );
+    return 'Imported $_temp0';
+  }
+
+  @override
+  String importEventsFailed(String names) {
+    return 'Not imported: $names';
+  }
+
+  @override
   String get importNothing => 'No upcoming dates found in the photo';
 
   @override

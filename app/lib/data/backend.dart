@@ -582,13 +582,25 @@ abstract interface class ShareSnapshotData {
   Future<void> keep(SharedMonth month);
 }
 
+/// What photos of a paper roster were read as: the roster's rows (JSON
+/// objects), and the 行事曆活動 on the same sheet (JSON objects too:
+/// `title`, `date`, `endDate`, `startTime`, `endTime`, `allDay`, `notes`,
+/// `confidence`), none when the backend does not read them yet.
+class PhotoRecognition {
+  const PhotoRecognition({required this.rows, this.calendarEvents = const []});
+
+  final List<dynamic> rows;
+  final List<dynamic> calendarEvents;
+}
+
 /// Reading rosters from photos (匯入).
 abstract interface class PhotoData {
   /// Photos the church may still recognize this month.
   Future<PhotoQuota> quota();
 
-  /// Recognizes photos of a paper roster into import rows (JSON objects).
-  Future<List<dynamic>> recognize(String serviceType, List<PhotoInput> images);
+  /// Recognizes photos of a paper roster into import rows and calendar
+  /// events.
+  Future<PhotoRecognition> recognize(String serviceType, List<PhotoInput> images);
 
   /// The prompt [recognize] gives the AI, for an editor to use with
   /// an AI of their own. Counts no photo.

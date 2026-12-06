@@ -1,0 +1,166 @@
+import 'package:flutter/foundation.dart';
+
+import 'day.dart';
+import 'event_times.dart';
+import 'models.dart';
+
+/// A 行事曆活動 read off a roster's photo, before it is on the calendar
+/// (匯入): the title, when it was read to be, and whose it will be. A day
+/// the photo did not give is null.
+@immutable
+class ImportEvent {
+  const ImportEvent({
+    required this.title,
+    this.day,
+    this.lastDay,
+    this.startTime,
+    this.endTime,
+    this.allDay = true,
+    this.notes = '',
+    this.low = false,
+    this.group,
+  });
+
+  /// One recognized item (a JSON object: `title`, `date`, `endDate`,
+  /// `startTime`, `endTime`, `allDay`, `notes`, `confidence`), or null for
+  /// what is not one or has no title. A time given makes it timed, unless
+  /// the photo says all day.
+  static ImportEvent? fromJson(Object? json, {String? group}) {
+    if (json is! Map || json['title'] is! String || (json['title'] as String).trim().isEmpty) return null;
+    final day = Day.tryParse(json['date'] is String ? json['date'] as String : null);
+    final last = Day.tryParse(json['endDate'] is String ? json['endDate'] as String : null);
+    final start = _clock(json['startTime']);
+    return ImportEvent(
+      title: (json['title'] as String).trim(),
+      day: day,
+      lastDay: day != null && last != null && last.isAfter(day) ? last : null,
+      startTime: start,
+      endTime: start == null ? null : _clock(json['endTime']),
+      allDay: start == null || json['allDay'] == true,
+      notes: json['notes'] is String ? (json['notes'] as String).trim() : '',
+      low: json['confidence'] == 'low',
+      group: group,
+    );
+  }
+
+  static ClockTime? _clock(Object? text) {
+    final m = text is String ? RegExp(r'^\s*(\d{1,2}):(\d{2})\s*$').firstMatch(text) : null;
+    if (m == null) return null;
+    final (hour, minute) = (int.parse(m[1]!), int.parse(m[2]!));
+    return hour < 24 && minute < 60 ? (hour: hour, minute: minute) : null;
+  }
+
+  final String title;
+
+  /// The first day, null when the photo gave none.
+  final Day? day;
+
+  /// The last day of one that runs several, else null.
+  final Day? lastDay;
+  final ClockTime? startTime;
+  final ClockTime? endTime;
+  final bool allDay;
+  final String notes;
+
+  /// Read without much confidence, or a whole row's merged special day.
+  final bool low;
+
+  /// Whose it will be ([ChurchGroup.key]), null the whole church's.
+  final String? group;
+
+  bool get hasDate => day != null;
+
+  ImportEvent copyWith({
+    String? title,
+    Day? day,
+    Day? lastDay,
+    bool clearLastDay = false,
+    ClockTime? startTime,
+    ClockTime? endTime,
+    bool? allDay,
+    String? Function()? group,
+  }) => ImportEvent(
+    title: title ?? this.title,
+    day: day ?? this.day,
+    lastDay: clearLastDay ? null : lastDay ?? this.lastDay,
+    startTime: startTime ?? this.startTime,
+    endTime: endTime ?? this.endTime,
+    allDay: allDay ?? this.allDay,
+    notes: notes,
+    low: low,
+    group: group == null ? this.group : group(),
+  );
+
+  /// This, with the day, times, name and group of [edited], a calendar
+  /// event as the editor made it; the photo's notes and confidence stay.
+  ImportEvent withCalendar(CalendarEvent edited) {
+    final first = edited.day;
+    final last = edited.lastDay;
+    return ImportEvent(
+      title: edited.title,
+      day: first,
+      lastDay: last.isAfter(first) ? last : null,
+      startTime: edited.allDay ? null : (hour: edited.start.hour, minute: edited.start.minute),
+      endTime: edited.allDay ? null : (hour: edited.end.hour, minute: edited.end.minute),
+      allDay: edited.allDay,
+      notes: notes,
+      low: low,
+      group: edited.group,
+    );
+  }
+
+  /// The event as the calendar keeps it, null while it has no day. Timed
+  /// with no end: an hour long; an end not after the start counts as that
+  /// too.
+  CalendarEvent? toCalendar() {
+    final first = day;
+    if (first == null) return null;
+    final last = lastDay ?? first;
+    if (allDay) {
+      return CalendarEvent(
+        title: title,
+        start: first.midnight,
+        end: last.addDays(1).midnight,
+        allDay: true,
+        description: notes.isEmpty ? null : notes,
+        group: group,
+      );
+    }
+    final s = startTime ?? (hour: 19, minute: 30);
+    final start = DateTime.utc(first.year, first.month, first.day, s.hour, s.minute);
+    var end = endTime == null
+        ? start.add(const Duration(hours: 1))
+        : DateTime.utc(last.year, last.month, last.day, endTime!.hour, endTime!.minute);
+    if (!end.isAfter(start)) end = start.add(const Duration(hours: 1));
+    return CalendarEvent(
+      title: title,
+      start: start,
+      end: end,
+      description: notes.isEmpty ? null : notes,
+      group: group,
+    );
+  }
+
+  /// Whether the calendar has it already: [existing] has an event that
+  /// starts the same day with the same title, spaces at the ends aside.
+  bool onCalendar(Iterable<CalendarEvent> existing) =>
+      day != null && existing.any((e) => e.day == day && e.title.trim() == title.trim());
+
+  /// The months it covers, as [monthKey]s: where to look for [onCalendar].
+  List<String> get months => toCalendar()?.months ?? const [];
+
+  /// Whether it is ticked before the person touches it: it has a day, it
+  /// was read with confidence, and the calendar has no such event yet.
+  bool checkedAtFirst({required bool duplicate}) => hasDate && !low && !duplicate;
+}
+
+/// Whose a photo's events are before the person picks: the whole church's
+/// when they may make that, else their service's own group, else the only
+/// one they may, else the first. [keys] are [NamedGroup]'s [ChurchGroup.key]s
+/// they may make events for, null the church's; null when none.
+({String? key})? importEventGroup(List<String?> keys, {required String serviceGroup}) {
+  if (keys.isEmpty) return null;
+  if (keys.contains(null)) return (key: null);
+  if (keys.contains(serviceGroup)) return (key: serviceGroup);
+  return (key: keys.first);
+}

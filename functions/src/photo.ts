@@ -44,11 +44,14 @@ export interface GeminiImage {
   data: string;
 }
 
-/** Calls Gemini; returns the parsed JSON array and the tokens it used. */
+/**
+ * Calls Gemini; returns the parsed roster rows, the calendar events (行事曆活動)
+ * it found on the same photos, and the tokens it used.
+ */
 export type Gemini = (
   prompt: string,
   images: GeminiImage[],
-) => Promise<{ rows: unknown[]; inputTokens: number; outputTokens: number }>;
+) => Promise<{ rows: unknown[]; calendarEvents?: unknown[]; inputTokens: number; outputTokens: number }>;
 
 /** A church's photos are counted by its own months; the platform's budget by UTC+8's. */
 const monthKey = (d: Date, timeZone: ChurchTimeZone) => dateKeyIn(timeZone, d).slice(0, 7);
@@ -76,16 +79,33 @@ interface Service {
   events?: { name: string; color: number }[];
 }
 
+/** Added to the prompt when the same photos may also carry 行事曆活動. */
+const CALENDAR_PROMPT = [
+  '## 行事曆活動 calendarEvents',
+  '格子裡有人名的是服事，放 rows；沒有人名、像活動名稱的格子（退修會、受洗、聖誕崇拜、愛宴）是行事曆活動，放 calendarEvents。每一項只放一邊，不重複。',
+  '每個活動：{"title":"活動名稱","date":"2026-07-04","endDate":"2026-07-05","startTime":"19:30","endTime":"21:00","allDay":false,"notes":"","confidence":"high"}。',
+  'date 是活動第一天 YYYY-MM-DD，看不出日期填 null；endDate 是最後一天，單日活動省略；startTime、endTime 是 24 小時制 HH:mm，沒寫就省略；沒寫時間的活動 allDay 填 true。',
+  '欄位標題帶時間（例如「週五 19:30」那一欄）的活動，用那個時間。格子裡自己寫了別的日期（例如「7/12 野餐」），用格子裡的日期，不用該列的日期。',
+  '整列合併、橫跨全列的特別日（例如「家有囍事」「全教會禁食禱告」），放 calendarEvents，confidence 填 "low"，date 用那一列的日期。',
+  '節期標籤（降臨節第一主日、復活節、聖餐主日）是服事表的特別活動，放 rows 的 events，不放 calendarEvents。',
+  '表格下方的備註、腳註、說明文字不是活動，略過。看不清楚或沒把握的活動 confidence 填 "low"，否則 "high"。',
+  '沒有行事曆活動時 calendarEvents 填 []。',
+];
+
 /** The prompt, built from the church's live settings on every call. */
-export function buildPrompt(opts: { service: Service; names: string[]; today: string }) {
-  const { service, names, today } = opts;
+export function buildPrompt(opts: { service: Service; names: string[]; today: string; calendar?: boolean }) {
+  const { service, names, today, calendar = false } = opts;
   const roles = (service.duties ?? []).map((d) => `- ${d}`).join('\n');
   const events = JSON.stringify(service.events ?? []);
   return [
-    `把「${service.name}」的服事表照片轉成 JSON。只輸出 JSON 陣列，不加 Markdown 或說明文字。`,
+    calendar
+      ? `把「${service.name}」的服事表照片轉成 JSON 物件 {"rows":[...],"calendarEvents":[...]}，不加 Markdown 或說明文字。rows 是服事表各日，calendarEvents 是照片上的行事曆活動。`
+      : `把「${service.name}」的服事表照片轉成 JSON。只輸出 JSON 陣列，不加 Markdown 或說明文字。`,
     '照原文辨識，不要翻譯：英文、日文、韓文或其他語言的服事表，服事項目、人名、活動都照照片上的文字輸出。',
     '## 只要這些',
-    '日期、服事項目、人名、活動。其他不要輸出。逐格讀取，不要漏掉看得見的服事項目或人名。',
+    calendar
+      ? '日期、服事項目、人名、特別活動、行事曆活動。其他不要輸出。逐格讀取，不要漏掉看得見的服事項目或人名。'
+      : '日期、服事項目、人名、活動。其他不要輸出。逐格讀取，不要漏掉看得見的服事項目或人名。',
     '## 服事項目',
     '教會目前的服事項目（參考，不是白名單）：',
     roles,
@@ -101,9 +121,14 @@ export function buildPrompt(opts: { service: Service; names: string[]; today: st
     `教會常用活動：${events}。名稱完全相同時使用該 color；其他活動照原文抄，color 填 4。`,
     '沒有活動時可省略 events。',
     '## 格式',
-    '[{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}]',
+    calendar
+      ? 'rows 每個元素：{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}'
+      : '[{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}]',
     `date 一定是 YYYY-MM-DD。標題沒寫年份時，今天是 ${today}，選照片月份離今天最近的年份。`,
-    '每列必須有 date 和 duties 陣列；同一天只出現一次；不輸出其他欄位。',
+    calendar
+      ? '每列必須有 date 和 duties 陣列；同一天只出現一次；rows 不輸出其他欄位。'
+      : '每列必須有 date 和 duties 陣列；同一天只出現一次；不輸出其他欄位。',
+    ...(calendar ? CALENDAR_PROMPT : []),
   ].join('\n');
 }
 
@@ -115,7 +140,12 @@ async function rosterEditorAccess(deps: Deps, caller: Caller | null, data: unkno
 }
 
 /** [buildPrompt] for one of the church's services, from its settings and members now. */
-async function churchPrompt(deps: Deps, { cid, church }: Pick<ChurchAccess, 'cid' | 'church'>, type: string) {
+async function churchPrompt(
+  deps: Deps,
+  { cid, church }: Pick<ChurchAccess, 'cid' | 'church'>,
+  type: string,
+  calendar = false,
+) {
   const [settings, members] = await Promise.all([
     deps.db.doc(`churches/${cid}/settings/services`).get(),
     deps.db.collection(`churches/${cid}/members`).select('name').get(),
@@ -126,6 +156,7 @@ async function churchPrompt(deps: Deps, { cid, church }: Pick<ChurchAccess, 'cid
     service,
     names: members.docs.map((m) => m.get('name') as string).filter(Boolean),
     today: dateKeyIn(timeZoneOf(church), deps.now()),
+    calendar,
   });
 }
 
@@ -172,7 +203,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   });
 
   try {
-    const prompt = await churchPrompt(deps, { cid, church }, type);
+    const prompt = await churchPrompt(deps, { cid, church }, type, true);
     const result = await deps.gemini(prompt, images);
     const cost = (result.inputTokens * PRICE_PER_M.input + result.outputTokens * PRICE_PER_M.output) / 1e6;
     await budgetRef.set(
@@ -180,7 +211,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
       { merge: true },
     );
     const usage = await usageRef.get();
-    return { rows: result.rows, remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
+    return { rows: result.rows, calendarEvents: result.calendarEvents ?? [], remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
   } catch (e) {
     await usageRef.set({ photos: FieldValue.increment(-1) }, { merge: true });
     throw e;
@@ -219,21 +250,42 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
         responseMimeType: 'application/json',
         maxOutputTokens: 16384,
         responseSchema: {
-          type: 'ARRAY',
-          items: {
-            type: 'OBJECT', required: ['date', 'duties'],
-            properties: {
-              date: { type: 'STRING', description: 'YYYY-MM-DD' },
-              duties: {
-                type: 'ARRAY', items: {
-                  type: 'OBJECT', required: ['role', 'people'],
-                  properties: { role: { type: 'STRING' }, people: { type: 'ARRAY', items: { type: 'STRING' } } },
+          type: 'OBJECT', required: ['rows', 'calendarEvents'],
+          properties: {
+            rows: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT', required: ['date', 'duties'],
+                properties: {
+                  date: { type: 'STRING', description: 'YYYY-MM-DD' },
+                  duties: {
+                    type: 'ARRAY', items: {
+                      type: 'OBJECT', required: ['role', 'people'],
+                      properties: { role: { type: 'STRING' }, people: { type: 'ARRAY', items: { type: 'STRING' } } },
+                    },
+                  },
+                  events: {
+                    type: 'ARRAY', items: {
+                      type: 'OBJECT', required: ['name', 'color'],
+                      properties: { name: { type: 'STRING' }, color: { type: 'INTEGER', minimum: 0, maximum: 5 } },
+                    },
+                  },
                 },
               },
-              events: {
-                type: 'ARRAY', items: {
-                  type: 'OBJECT', required: ['name', 'color'],
-                  properties: { name: { type: 'STRING' }, color: { type: 'INTEGER', minimum: 0, maximum: 5 } },
+            },
+            calendarEvents: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT', required: ['title', 'confidence'],
+                properties: {
+                  title: { type: 'STRING' },
+                  date: { type: 'STRING', nullable: true, description: 'YYYY-MM-DD, first day' },
+                  endDate: { type: 'STRING', nullable: true, description: 'YYYY-MM-DD, last day' },
+                  startTime: { type: 'STRING', nullable: true, description: 'HH:mm' },
+                  endTime: { type: 'STRING', nullable: true, description: 'HH:mm' },
+                  allDay: { type: 'BOOLEAN' },
+                  notes: { type: 'STRING' },
+                  confidence: { type: 'STRING', enum: ['high', 'low'] },
                 },
               },
             },
@@ -281,15 +333,19 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
       usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
     };
     const text = (payload.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
-    let rows: unknown;
+    let parsed: unknown;
     try {
-      rows = JSON.parse(text);
+      parsed = JSON.parse(text);
     } catch {
       fail('internal', 'unknown', 'unparseable');
     }
+    // The object the schema asks for; a bare array is rows alone.
+    const rows = Array.isArray(parsed) ? parsed : (parsed as { rows?: unknown } | null)?.rows;
     if (!Array.isArray(rows)) fail('internal', 'unknown', 'unparseable');
+    const found = Array.isArray(parsed) ? [] : (parsed as { calendarEvents?: unknown }).calendarEvents;
     return {
       rows,
+      calendarEvents: Array.isArray(found) ? found : [],
       inputTokens: payload.usageMetadata?.promptTokenCount ?? 0,
       outputTokens: payload.usageMetadata?.candidatesTokenCount ?? 0,
     };

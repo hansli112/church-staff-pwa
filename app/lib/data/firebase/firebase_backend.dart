@@ -1657,14 +1657,18 @@ class _FirestorePhotos implements PhotoData {
   }
 
   @override
-  Future<List<dynamic>> recognize(String serviceType, List<PhotoInput> images) async {
+  Future<PhotoRecognition> recognize(String serviceType, List<PhotoInput> images) async {
     final d = await _c._call('recognizeRoster', {
       'serviceType': serviceType,
       'images': [
         for (final i in images) {'mimeType': i.mimeType, 'data': base64Encode(i.bytes)},
       ],
     });
-    return d['rows'] as List<dynamic>? ?? const [];
+    return PhotoRecognition(
+      rows: d['rows'] as List<dynamic>? ?? const [],
+      // Not there from a backend that does not read events yet.
+      calendarEvents: d['calendarEvents'] as List<dynamic>? ?? const [],
+    );
   }
 
   @override
