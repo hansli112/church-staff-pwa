@@ -411,6 +411,19 @@
     { "why": "a duty held through a 小組 is nobody's here", "duties": [{ "role": "招待", "people": ["喜樂小組"], "uids": {}, "groups": { "喜樂小組": "joy" } }], "roles": ["招待"], "holders": [] },
     { "why": "no duty named, nobody", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "mei" } }], "roles": [], "holders": [] }
   ],
+  "attendanceFillersOn": [
+    { "why": "on a 服事項目 the service names, one fills in that day's 人數", "member": {}, "group": "service:sunday", "fillerDuties": ["招待"], "rosterDay": "2030-10-06", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "u" } }], "day": "2030-10-06", "fillsOn": true, "mayRead": true },
+    { "why": "but not another day's", "member": {}, "group": "service:sunday", "fillerDuties": ["招待"], "rosterDay": "2030-10-06", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "u" } }], "day": "2030-10-13", "fillsOn": false, "mayRead": true },
+    { "why": "nor on a duty it does not name", "member": {}, "group": "service:sunday", "fillerDuties": ["司事"], "rosterDay": "2030-10-06", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "u" } }], "day": "2030-10-06", "fillsOn": false, "mayRead": true },
+    { "why": "nor once taken off the duty", "member": {}, "group": "service:sunday", "fillerDuties": ["招待"], "rosterDay": "2030-10-06", "duties": [{ "role": "招待", "people": ["阿宏"], "uids": { "小美": "u", "阿宏": "hong" } }], "day": "2030-10-06", "fillsOn": false, "mayRead": true },
+    { "why": "a service naming a 服事項目 is read by every 同工, on it or not", "member": {}, "group": "service:sunday", "fillerDuties": ["招待"], "fillsOn": false, "mayRead": true },
+    { "why": "naming none, the duty is nothing", "member": {}, "group": "service:sunday", "rosterDay": "2030-10-06", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "u" } }], "day": "2030-10-06", "fillsOn": false, "mayRead": false },
+    { "why": "only a service names 服事項目", "member": {}, "group": "small:joy", "smallGroupService": "sunday", "fillerDuties": ["招待"], "rosterDay": "2030-10-06", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "u" } }], "day": "2030-10-06", "fillsOn": false, "mayRead": false },
+    { "why": "one asked by name fills in every day's", "member": {}, "filler": true, "group": "service:sunday", "fillerDuties": ["招待"], "day": "2030-10-13", "fillsOn": true, "mayRead": true },
+    { "why": "the 負責人 too", "member": {"leadTypes": ["sunday"]}, "group": "service:sunday", "day": "2030-10-13", "fillsOn": true, "mayRead": true },
+    { "why": "a whole church's 牧者 reads a 其他聚會's and fills in none", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "gathering:kids", "day": "2030-10-06", "fillsOn": false, "mayRead": true },
+    { "why": "a 同工 asked nothing, nothing", "member": {}, "group": "service:sunday", "day": "2030-10-06", "fillsOn": false, "mayRead": false }
+  ],
   "attendanceReminded": [
     { "why": "a service's 負責人 is reminded of its 人數", "member": {"leadTypes": ["sunday"]}, "group": "service:sunday", "reminded": true },
     { "why": "its 牧者 is not, and only sees them", "member": {"identities": [{"kind": "pastor", "services": ["sunday"]}]}, "group": "service:sunday", "reminded": false },

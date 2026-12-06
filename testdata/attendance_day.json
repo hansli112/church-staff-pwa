@@ -1,0 +1,38 @@
+{
+  "_": [
+    "One meeting's 人數 (AttendanceDay): which may be saved. Each row is the day's values only, not how one is sent:",
+    "functions/test/attendance.test.ts parses it with attendanceDayOf, app/test/domain/attendance_extras_test.dart",
+    "checks validAttendanceDay and the codec's call payload, firestore-tests/rules.test.js writes it straight with `by`.",
+    "`note` may be {repeat, times}: that text so many times. `app: false`: the app's AttendanceDay cannot hold it",
+    "(not a whole number, a string, none with more). `rules: false`: firestore.rules counts a note in UTF-16 and lets",
+    "4 times as many through (2000); how many characters is the app's and the functions' to hold."
+  ],
+  "days": [
+    { "why": "這次沒聚會", "day": { "none": true }, "valid": true },
+    { "why": "0 people", "day": { "count": 0 }, "valid": true },
+    { "why": "a count with a note", "day": { "count": 30, "note": "一起烤肉" }, "valid": true },
+    { "why": "up to 100000", "day": { "count": 100000 }, "valid": true },
+    { "why": "not above 100000", "day": { "count": 100001 }, "valid": false },
+    { "why": "not below 0", "day": { "count": -1 }, "valid": false },
+    { "why": "a whole number", "day": { "count": 2.5 }, "valid": false, "app": false },
+    { "why": "a count, or 這次沒聚會", "day": {}, "valid": false, "app": false },
+    { "why": "這次沒聚會 has no count", "day": { "none": true, "count": 3 }, "valid": false, "app": false },
+    { "why": "這次沒聚會 has no 新朋友", "day": { "none": true, "newcomers": 1 }, "valid": false, "app": false },
+    { "why": "這次沒聚會 has no 決志", "day": { "none": true, "decisions": 1 }, "valid": false, "app": false },
+    { "why": "新朋友 and 決志 within the count", "day": { "count": 86, "newcomers": 3, "decisions": 1 }, "valid": true },
+    { "why": "新朋友 as many as came, 決志 0", "day": { "count": 5, "newcomers": 5, "decisions": 0 }, "valid": true },
+    { "why": "決志 alone", "day": { "count": 5, "decisions": 2 }, "valid": true },
+    { "why": "新朋友 not more than came", "day": { "count": 5, "newcomers": 6 }, "valid": false },
+    { "why": "決志 not more than came", "day": { "count": 5, "decisions": 6 }, "valid": false },
+    { "why": "none of 0 above 0", "day": { "count": 0, "newcomers": 1 }, "valid": false },
+    { "why": "新朋友 not below 0", "day": { "count": 5, "newcomers": -1 }, "valid": false },
+    { "why": "決志 not below 0", "day": { "count": 5, "decisions": -1 }, "valid": false },
+    { "why": "新朋友 a whole number", "day": { "count": 5, "newcomers": 1.5 }, "valid": false, "app": false },
+    { "why": "決志 a number", "day": { "count": 5, "decisions": "1" }, "valid": false, "app": false },
+    { "why": "a note of 500 characters", "day": { "count": 3, "note": { "repeat": "禱", "times": 500 } }, "valid": true },
+    { "why": "an emoji is one character", "day": { "count": 3, "note": { "repeat": "👍🏽", "times": 500 } }, "valid": true },
+    { "why": "not 501", "day": { "count": 3, "note": { "repeat": "禱", "times": 501 } }, "valid": false, "rules": false },
+    { "why": "2000 letters are 2000 characters", "day": { "count": 3, "note": { "repeat": "x", "times": 2000 } }, "valid": false, "rules": false },
+    { "why": "nor 2001 in UTF-16", "day": { "count": 3, "note": { "repeat": "x", "times": 2001 } }, "valid": false }
+  ]
+}

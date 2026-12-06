@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { churchAccess } from '../src/access.js';
-import { attendanceDue, serviceMeets } from '../src/attendance.js';
+import { attendanceDue, onDutyFillers, serviceMeets } from '../src/attendance.js';
 
 import { identitiesOf, withIdentities, type Identity } from '../src/identities.js';
 import { mapMember } from '../src/importer.js';
@@ -181,6 +181,21 @@ describe('attendanceAccess', () => {
 describe('dutyFillers', () => {
   for (const r of rows('dutyFillers')) {
     test(r.why, () => assert.deepEqual(holdersOf(r.duties, r.roles).sort(), r.holders));
+  }
+});
+
+describe('attendanceFillersOn', () => {
+  for (const r of rows('attendanceFillersOn')) {
+    test(r.why, () => {
+      const group = attendanceGroupOf(r.group, r.smallGroupService ?? null)!;
+      const powers = powersOf({ ...r.member, uid: 'u' });
+      // fillAttendanceByDuty takes who is on the duty that day; the rest is fillsAttendance's.
+      const day = r.day ?? '2030-10-06';
+      const duties = r.rosterDay === day ? r.duties : undefined;
+      const fillsOn = powers.fillsAttendance(group, r.filler ? ['u'] : [])
+        || onDutyFillers(group, r.fillerDuties ?? [], duties).includes('u');
+      assert.equal(fillsOn, r.fillsOn, 'fillsOn');
+    });
   }
 });
 

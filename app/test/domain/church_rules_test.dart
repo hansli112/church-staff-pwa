@@ -34,6 +34,17 @@ Member _member(String uid, Map<String, dynamic> f) => Member(
   ],
 );
 
+/// A roster's duties as row [v] has them.
+List<Duty> _duties(Object? v) => [
+  for (final d in (v as List).cast<Map<String, dynamic>>())
+    Duty(
+      role: d['role'] as String,
+      people: (d['people'] as List).cast<String>(),
+      uids: (d['uids'] as Map).cast<String, String>(),
+      groups: ((d['groups'] ?? const {}) as Map).cast<String, String>(),
+    ),
+];
+
 void main() {
   test("a new church starts with the default services, in its maker's language", () {
     final rules = _rules['defaultServices'] as Map<String, dynamic>;
@@ -358,17 +369,30 @@ void main() {
   group('dutyFillers', () {
     for (final r in _rows('dutyFillers')) {
       test(r['why'] as String, () {
-        final duties = [
-          for (final d in (r['duties'] as List).cast<Map<String, dynamic>>())
-            Duty(
-              role: d['role'] as String,
-              people: (d['people'] as List).cast<String>(),
-              uids: (d['uids'] as Map).cast<String, String>(),
-              groups: ((d['groups'] ?? const {}) as Map).cast<String, String>(),
-            ),
-        ];
+        final duties = _duties(r['duties']);
         final holders = dutyHolders(duties, (r['roles'] as List).cast<String>()).toList()..sort();
         expect(holders, r['holders']);
+      });
+    }
+  });
+
+  group('attendanceFillersOn', () {
+    for (final r in _rows('attendanceFillersOn')) {
+      test(r['why'] as String, () {
+        final m = _member('u', r['member'] as Map<String, dynamic>);
+        final group = switch (ChurchGroup.parse(r['group'] as String)!) {
+          SmallGroup(:final id) => SmallGroup(id, service: r['smallGroupService'] as String?),
+          final g => g,
+        };
+        final fillers = AttendanceFillers(
+          group,
+          fillers: [if (r['filler'] == true) m.uid],
+          fillerDuties: _strings(r['fillerDuties'] ?? const []),
+          duties: {if (r['rosterDay'] != null) Day.parse(r['rosterDay'] as String): _duties(r['duties'])},
+        );
+        final day = Day.parse(r['day'] as String? ?? '2030-10-06');
+        expect(fillers.fillsOn(m, day), r['fillsOn'], reason: 'fillsOn');
+        expect(fillers.mayRead(m), r['mayRead'], reason: 'mayRead');
       });
     }
   });

@@ -212,18 +212,24 @@ abstract class _MemoryChurchBase implements ChurchData {
   }
 
   /// As [_requireAttendanceWriter], or one the group asked to (fillers), or,
-  /// a service's [day], one on a duty it names (fillerDuties).
+  /// a service's [day], one on a duty it names that day (fillerDuties):
+  /// AttendanceFillers.fillsOn; without a [day], every day's only.
   void _requireAttendanceFiller(String key, [Day? day]) {
     final group = _group(key);
     final record = _b.attendance[churchId]?[key];
     final me = _b.requireMember(churchId);
     if (group == null) throw const CloudException(CloudErrorCode.permissionDenied);
-    if (me.fillsAttendance(group, record?.fillers ?? const <String>[])) return;
-    if (group is ServiceGroup && day != null && record != null && record.fillerDuties.isNotEmpty) {
-      final duties = _b.rosters[churchId]?[Roster.idFor(group.id, day)]?.duties ?? const <Duty>[];
-      if (dutyHolders(duties, record.fillerDuties).contains(me.uid)) return;
+    final fillers = AttendanceFillers(
+      group,
+      fillers: record?.fillers ?? const [],
+      fillerDuties: record?.fillerDuties ?? const [],
+      duties: day == null || group is! ServiceGroup
+          ? null
+          : {day: _b.rosters[churchId]?[Roster.idFor(group.id, day)]?.duties ?? const <Duty>[]},
+    );
+    if (!(day == null ? fillers.fillsEveryDay(me) : fillers.fillsOn(me, day))) {
+      throw const CloudException(CloudErrorCode.permissionDenied);
     }
-    throw const CloudException(CloudErrorCode.permissionDenied);
   }
 
   /// Who sees everyone's 不能服事的日子 (firestore.rules arrangesRosters).

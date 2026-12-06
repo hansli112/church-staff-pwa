@@ -1,0 +1,271 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/domain/attendance_week.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/models.dart';
+
+/// 回報人數 came on 10/1; Sunday 10/11 is today, as in test/flows/attendance_test.dart.
+final since = Day(2026, 10, 1);
+final today = Day(2026, 10, 11);
+
+/// 主日崇拜, on Sundays with a roster on [rosters], none on [off].
+AttendanceGroup sunday({Set<Day> rosters = const {}, Set<Day> off = const {}}) => (
+  group: const ServiceGroup('sunday'),
+  name: '主日崇拜',
+  meetsOn: (Day day, {MeetingTime? time}) => serviceMeets(
+    const [DateTime.sunday],
+    roster: rosters.contains(day),
+    noService: off.contains(day),
+    time: time,
+  ),
+);
+
+/// 青年崇拜, on Saturdays, never with a roster.
+AttendanceGroup youth() => (
+  group: const ServiceGroup('youth'),
+  name: '青年崇拜',
+  meetsOn: (Day day, {MeetingTime? time}) => serviceMeets(const [DateTime.saturday], roster: false, time: time),
+);
+
+AttendanceGroup small(SmallGroupDetails g) =>
+    (group: g.group, name: g.name, meetsOn: (Day _, {MeetingTime? time}) => g.meets);
+
+/// 喜樂小組 and 平安小組 of 主日崇拜, on Fridays.
+const joy = SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday', weekday: DateTime.friday);
+const peace = SmallGroupDetails(id: 'peace', name: '平安小組', service: 'sunday', weekday: DateTime.friday);
+
+/// Every other Wednesday from 10/21.
+final hope = SmallGroupDetails(
+  id: 'hope',
+  name: '盼望小組',
+  service: 'sunday',
+  weekday: DateTime.wednesday,
+  every: 2,
+  startsOn: Day(2026, 10, 21),
+);
+
+/// 10/4 has 陳志豪 on 招待; 10/11 nobody, 李美玉 on 司琴.
+final dutyDays = {
+  Day(2026, 10, 4): const [
+    Duty(role: '招待', people: ['陳志豪'], uids: {'陳志豪': 'hao'}),
+  ],
+  Day(2026, 10, 11): const [
+    Duty(role: '招待', people: []),
+    Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+  ],
+};
+
+AttendanceFillers fillersOf(ChurchGroup group, AttendanceRecord record) => AttendanceFillers(
+  group,
+  fillers: record.fillers,
+  fillerDuties: record.fillerDuties,
+  duties: group is ServiceGroup ? dutyDays : const {},
+);
+
+void main() {
+  group('這天沒排招待 (2026-12-06): a row 未填 says the 服事項目 it asks nobody is on', () {
+    final service = sunday(rosters: {Day(2026, 10, 4), Day(2026, 10, 11)});
+    List<String>? nobodyOn(AttendanceRecord record, Day day, {bool withFillers = true}) => attendanceWeek(
+      [(group: service, record: record)],
+      sunday: weekOf(day),
+      since: since,
+      today: today,
+      fillersOf: withFillers ? fillersOf : null,
+    ).rows.where((r) => r.day == day).single.nobodyOn;
+
+    test('none of the duties it asks has anyone: all it asks', () {
+      expect(nobodyOn(const AttendanceRecord(fillerDuties: ['招待', '司事']), Day(2026, 10, 11)), ['招待', '司事']);
+    });
+
+    test('a day with a 招待 on it is 未填', () {
+      expect(nobodyOn(const AttendanceRecord(fillerDuties: ['招待', '司事']), Day(2026, 10, 4)), isEmpty);
+    });
+
+    test('a person asked by name keeps it 未填', () {
+      expect(
+        nobodyOn(const AttendanceRecord(fillerDuties: ['招待', '司事'], fillers: ['mei']), Day(2026, 10, 11)),
+        isEmpty,
+      );
+    });
+
+    test('someone on a duty it asks that day keeps it 未填', () {
+      expect(nobodyOn(const AttendanceRecord(fillerDuties: ['司琴']), Day(2026, 10, 11)), isEmpty);
+    });
+
+    test('naming no 服事項目, nothing', () {
+      expect(nobodyOn(const AttendanceRecord(), Day(2026, 10, 11)), isEmpty);
+    });
+
+    test('filled in, nothing', () {
+      final record = AttendanceRecord(
+        fillerDuties: const ['招待', '司事'],
+        days: {Day(2026, 10, 11): const AttendanceDay.count(80)},
+      );
+      expect(nobodyOn(record, Day(2026, 10, 11)), isEmpty);
+    });
+
+    test('without who fills it in (the rosters not read), nothing', () {
+      expect(
+        nobodyOn(const AttendanceRecord(fillerDuties: ['招待', '司事']), Day(2026, 10, 11), withFillers: false),
+        isEmpty,
+      );
+    });
+
+    test('a 小組 names none', () {
+      final week = attendanceWeek(
+        [
+          (group: small(joy), record: const AttendanceRecord(fillerDuties: ['招待'])),
+        ],
+        sunday: weekOf(Day(2026, 10, 9)),
+        since: since,
+        today: today,
+        fillersOf: fillersOf,
+      );
+      expect(week.rows.single.nobodyOn, isEmpty);
+    });
+  });
+
+  group('pauses', () {
+    test("an older app's pause asks for nothing and leaves nothing 未填; 回報人數 is off", () {
+      final record = AttendanceRecord(
+        pauses: [AttendancePause(from: Day(2026, 10, 1), until: Day(2026, 11, 1))],
+      );
+      final day = Day(2026, 10, 9);
+      expect(attendanceDays(small(joy), since: since, record: record, today: day), isEmpty);
+      expect(attendanceMissing(small(joy), since: since, record: record, today: day), isEmpty);
+      expect(record.pauseOn(day), isNotNull);
+    });
+
+    test('off for a break, and on: the weeks between stay asked for nothing; one long over goes', () {
+      final day = Day(2026, 10, 16);
+      final off = AttendanceRecord(
+        pauses: [
+          AttendancePause(from: Day(2026, 1, 2), until: Day(2026, 2, 6)),
+          AttendancePause.off(Day(2026, 10, 9)),
+        ],
+      );
+      expect(attendanceDays(small(joy), since: since, record: off, today: day), [Day(2026, 10, 2)]);
+      expect(attendanceMissing(small(joy), since: since, record: off, today: day), isEmpty);
+
+      final on = pausesTurned(off, on: true, today: day);
+      expect(on, [AttendancePause(from: Day(2026, 10, 9), until: day)]);
+      expect(
+        attendanceDays(
+          small(joy),
+          since: since,
+          record: AttendanceRecord(pauses: on),
+          today: day,
+        ),
+        [
+          day,
+          Day(2026, 10, 2),
+        ],
+      );
+
+      expect(pausesTurned(AttendanceRecord(pauses: on), on: false, today: day).last, AttendancePause.off(day));
+    });
+
+    test('turned off and on the same day, the pause goes', () {
+      final record = AttendanceRecord(pauses: [AttendancePause.off(today)]);
+      expect(pausesTurned(record, on: true, today: today), isEmpty);
+    });
+  });
+
+  group('人數總覽 (#93, #95): a week', () {
+    final service = sunday(rosters: {Day(2026, 10, 4), Day(2026, 10, 11)});
+    final pausedPeace = (
+      group: small(peace),
+      record: AttendanceRecord(
+        pauses: [AttendancePause(from: Day(2026, 10, 1), until: Day(2026, 11, 1))],
+      ),
+    );
+
+    test('a week all filled in says so, a 聯合小組 says with whom, and 沒聚會 is listed', () {
+      final records = <AttendanceOf>[
+        (group: service, record: AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)})),
+        (
+          group: youth(),
+          record: AttendanceRecord(
+            time: const MeetingTime(),
+            days: {Day(2026, 10, 10): const AttendanceDay.none()},
+          ),
+        ),
+        (
+          group: small(joy),
+          record: AttendanceRecord(
+            days: {
+              Day(2026, 10, 9): const AttendanceDay.count(30, together: ['small:peace']),
+            },
+          ),
+        ),
+        (
+          group: small(peace),
+          record: AttendanceRecord(days: {Day(2026, 10, 9): const AttendanceDay.joined('small:joy')}),
+        ),
+      ];
+      final week = attendanceWeek(records, sunday: Day(2026, 10, 4), since: since, today: today);
+      expect(week.missing, 0);
+      expect(week.reported, isTrue);
+      expect(
+        [for (final r in week.rows) (r.group.name, r.day, r.value)],
+        [
+          ('主日崇拜', Day(2026, 10, 4), const AttendanceDay.count(120)),
+          ('青年崇拜', Day(2026, 10, 10), const AttendanceDay.none()),
+          ('喜樂小組', Day(2026, 10, 9), const AttendanceDay.count(30, together: ['small:peace'])),
+          ('平安小組', Day(2026, 10, 9), const AttendanceDay.joined('small:joy')),
+        ],
+      );
+      expect(
+        attendanceOverviewWeeks(records, since: since, today: today).opens,
+        today,
+        reason: "today's week",
+      );
+    });
+
+    test('a break marked ahead opens no week; this week lists only who still meets in it', () {
+      final records = <AttendanceOf>[
+        (
+          group: service,
+          record: AttendanceRecord(
+            days: {Day(2026, 10, 4): const AttendanceDay.count(120), today: const AttendanceDay.none()},
+          ),
+        ),
+        (group: small(joy), record: const AttendanceRecord()),
+        pausedPeace,
+        (group: small(hope), record: const AttendanceRecord()),
+      ];
+      expect(
+        attendanceOverviewWeeks(records, since: since, today: today),
+        (first: Day(2026, 9, 27), last: today, opens: Day(2026, 10, 4)),
+        reason: "this week's only 沒聚會 is no one filling in",
+      );
+      final week = attendanceWeek(records, sunday: today, since: since, today: today);
+      expect(week.reported, isFalse);
+      expect(
+        [for (final r in week.rows) (r.group.name, r.day, r.value, r.next)],
+        [
+          ('主日崇拜', today, const AttendanceDay.none(), null),
+          ('喜樂小組', null, null, Day(2026, 10, 16)),
+        ],
+        reason: '盼望小組 meets next week; 平安小組 is on a break',
+      );
+    });
+
+    test("with only today's still to fill in, a week is neither 未填 nor 都填好了, and opens", () {
+      final records = <AttendanceOf>[
+        (group: service, record: AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)})),
+      ];
+      final week = attendanceWeek(records, sunday: today, since: since, today: today);
+      expect([for (final r in week.rows) (r.day, r.value)], [(today, null)]);
+      expect(week.missing, 0);
+      expect(week.waiting, isTrue);
+      expect(week.reported, isFalse);
+      expect(attendanceOverviewWeeks(records, since: since, today: today).opens, today);
+    });
+
+    test('opens on the week before with some still 未填, though today is still to fill in', () {
+      final records = <AttendanceOf>[(group: service, record: const AttendanceRecord())];
+      expect(attendanceWeek(records, sunday: Day(2026, 10, 4), since: since, today: today).missing, 1);
+      expect(attendanceOverviewWeeks(records, since: since, today: today).opens, Day(2026, 10, 4));
+    });
+  });
+}

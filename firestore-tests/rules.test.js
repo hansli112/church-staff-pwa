@@ -684,37 +684,55 @@ describe('attendanceAccess (testdata/church_rules.json)', () => {
   });
 });
 
+// 誰讀得到一個聚會的人數，含服事項目（負責回報）：和 App、functions 共用 attendanceFillersOn 的 mayRead。
+// 照服事項目填人數走 fillAttendanceByDuty（functions），fillsOn 不在這裡跑。
+describe('attendanceFillersOn (testdata/church_rules.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).attendanceFillersOn;
+  rows.forEach((r, i) => {
+    it(r.why, async () => {
+      const uid = `afo-${i}`;
+      const m = r.member;
+      await seed(`churches/${A}/members/${uid}`, memberDoc(uid, m.role ?? 'staff', m.groups, undefined, {
+        types: m.leadTypes, ministries: m.leadMinistries, smallGroups: m.leadSmallGroups, duties: m.leadDuties,
+      }));
+      const [kind, id] = r.group.split(':');
+      if (kind === 'small') await seed(`churches/${A}/smallGroups/${id}`, { name: id, service: r.smallGroupService });
+      if (kind === 'gathering') await seed(`churches/${A}/gatherings/${id}`, { name: id, weekday: 7, every: 1 });
+      await seed(`churches/${A}/attendance/${r.group}`, { fillers: r.filler ? [uid] : [], fillerDuties: r.fillerDuties ?? [] });
+      await seed(`churches/${A}/attendance/${r.group}/days/2030-11-01`, { count: 1, by: 'x' });
+      const read = getDocs(collection(as(uid), `churches/${A}/attendance/${r.group}/days`));
+      await (r.mayRead ? assertSucceeds(read) : assertFails(read));
+    });
+  });
+});
+
+// 一天的人數能不能存：和 App、functions 共用 testdata/attendance_day.json。
+// 備註字數的列（rules: false）不在這裡跑：rules 數 UTF-16，放寬 4 倍，字數由 App 和 functions 管。
+describe('attendance days (testdata/attendance_day.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/attendance_day.json', import.meta.url), 'utf8')).days;
+  rows.forEach((r, i) => {
+    if (r.rules === false) return;
+    it(r.why, async () => {
+      const note = typeof r.day.note === 'object' ? r.day.note.repeat.repeat(r.day.note.times) : r.day.note;
+      const data = { ...r.day, ...(note === undefined ? {} : { note }), by: EDITOR_A };
+      const day = doc(as(EDITOR_A), `churches/${A}/attendance/service:sunday/days/2031-01-${String(i + 1).padStart(2, '0')}`);
+      await (r.valid ? assertSucceeds(setDoc(day, data)) : assertFails(setDoc(day, data)));
+    });
+  });
+});
+
 describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
   const day = (uid, key, d) => doc(as(uid), `churches/${A}/attendance/${key}/days/${d}`);
 
-  it('人數、這次沒聚會：寫的人記自己，人數是 0 到 100000 的整數，備註有上限', async () => {
+  it('人數、這次沒聚會：寫的人記自己，日子是日期，沒有別的欄位；能刪（能存哪些值見上面的 testdata）', async () => {
     await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-06'), { none: true, by: EDITOR_A }));
     await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-13'), { count: 0, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, by: ADMIN_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: -1, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 2.5, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { none: true, count: 3, by: EDITOR_A }));
     // 備註最多 500 字；rules 數 UTF-16，放寬 4 倍，字數由 App 和 functions 管。
-    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-27'), { count: 3, note: '禱'.repeat(500), by: EDITOR_A }));
     await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', '2030-11-03'), { count: 3, note: 'x'.repeat(2000), by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, note: 'x'.repeat(2001), by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', 'tomorrow'), { count: 3, by: EDITOR_A }));
     await assertFails(setDoc(day(EDITOR_A, 'service:sunday', '2030-10-20'), { count: 3, by: EDITOR_A, extra: 1 }));
     await assertSucceeds(deleteDoc(day(EDITOR_A, 'service:sunday', '2030-10-06')));
-  });
-
-  it('新朋友、決志：選填的 0 到人數的整數，不能多於人數，這次沒聚會不能有', async () => {
-    const d = '2030-12-01';
-    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 86, newcomers: 3, decisions: 1, by: EDITOR_A }));
-    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: 5, decisions: 0, by: EDITOR_A }));
-    await assertSucceeds(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, decisions: 2, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: 6, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, decisions: 6, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: -1, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, newcomers: 1.5, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { count: 5, decisions: '1', by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { none: true, newcomers: 1, by: EDITOR_A }));
-    await assertFails(setDoc(day(EDITOR_A, 'service:sunday', d), { none: true, decisions: 1, by: EDITOR_A }));
   });
 
   it('暫停：一串期間，最多 50 段；負責人可以設，同工不行', async () => {

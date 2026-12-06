@@ -71,23 +71,20 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final group = ref.watch(attendanceGroupsProvider).where((g) => g.group.key == this.group.key).firstOrNull;
     final record = group == null ? null : ref.watch(attendanceHistoryProvider(group.group.key)).value;
-    // On a 服事項目 it names, some day: reads and fills in those days.
-    final onDuty = group == null ? null : ref.watch(myDutyFillsProvider)[group.group.key];
-    if (since == null ||
-        me == null ||
-        group == null ||
-        record == null ||
-        !(me.readsAttendance(group.group, record.fillers) || onDuty != null)) {
+    // Who fills it in: on a 服事項目 it names, some day, reads it and fills
+    // in those days.
+    final fillersOf = ref.watch(attendanceFillersProvider);
+    final fills = group == null || record == null ? null : fillersOf(group.group, record);
+    if (since == null || me == null || group == null || record == null || !(fills?.showsAsMine(me) ?? false)) {
       return unreadPage(context, ref, [
         churchProvider,
         meProvider,
         if (group != null) attendanceHistoryProvider(group.group.key),
       ]);
     }
-    final nobodyOn = ref.watch(dutiesWithNobodyProvider);
-    final fillsAll = me.fillsAttendance(group.group, record.fillers);
-    final writes = fillsAll || onDuty != null;
-    bool fillsOn(Day day) => fillsAll || (onDuty?.contains(day) ?? false);
+    final fillsAll = fills!.fillsEveryDay(me);
+    final writes = fills.fillsSomeDay(me);
+    bool fillsOn(Day day) => fills.fillsOn(me, day);
     final manages = me.writesAttendance(group.group);
     final gathering = switch (group.group) {
       GatheringGroup(:final id) => ref.watch(gatheringsProvider).value?.where((g) => g.id == id).firstOrNull,
@@ -159,7 +156,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
                       l10n,
                       record.days[day],
                       nameOf,
-                      nobodyOn: record.days[day] == null ? nobodyOn(group.group.key, record, day) : const [],
+                      nobodyOn: record.days[day] == null ? fills.nobodyOn(day) : const [],
                     ),
                     subtitle: switch ([
                       ?attendanceExtrasText(l10n, record.days[day]),
