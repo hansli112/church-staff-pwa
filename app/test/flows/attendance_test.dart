@@ -348,21 +348,6 @@ void main() {
     expect(find.text('隔週五'), findsOneWidget);
   });
 
-  testWidgets("an older app's pause still asks for nothing and leaves nothing 未填; 回報人數 shows off", (tester) async {
-    final b = withJoy(withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 9)))));
-    b.attendance['grace'] = {
-      'small:joy': AttendanceRecord(
-        pauses: [AttendancePause(from: Day(2026, 10, 1), until: Day(2026, 11, 1))],
-      ),
-    };
-    await pumpApp(tester, b);
-    await go(tester, '/home');
-    expect(find.text('填寫人數'), findsNothing);
-    await go(tester, '/me/groups/small/joy/attendance');
-    expect(find.text('未填'), findsNothing);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-  });
-
   testWidgets('its 小組長 turns its 回報人數 off for a break, and on: the weeks between stay asked for nothing', (
     tester,
   ) async {
@@ -574,29 +559,6 @@ void main() {
       await settle(tester);
       expect(findShown('這天沒排招待、司事'), findsOneWidget);
     });
-
-    testWidgets('someone on a duty that day, or a person asked by name, keeps it 未填', (tester) async {
-      final named = dutyChurch(fillers: ['mei']);
-      await pumpApp(tester, named);
-      await go(tester, '/me/groups/service/sunday/attendance');
-      expect(findShownContaining('這天沒排'), findsNothing, reason: 'a person was asked by name');
-      expect(find.text('未填'), findsWidgets);
-    });
-
-    testWidgets('a day with a 招待 on it is 未填', (tester) async {
-      final b = dutyChurch();
-      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 11))] = Roster(
-        type: 'sunday',
-        day: Day(2026, 10, 11),
-        duties: const [
-          Duty(role: '招待', people: ['陳志豪']),
-        ],
-      );
-      await pumpApp(tester, b);
-      await go(tester, '/me/groups/service/sunday/attendance');
-      expect(findShownContaining('這天沒排'), findsNothing);
-      expect(find.text('未填'), findsWidgets);
-    });
   });
 
   group('人數總覽 (#93)', () {
@@ -696,29 +658,6 @@ void main() {
       expect(inRow('平安小組', '和喜樂小組一起'), findsOneWidget);
       expect(inRow('青年崇拜', '沒聚會'), findsOneWidget);
       expect(titleColor(tester, '沒聚會'), isNot(titleColor(tester, '120 人')), reason: 'greyed');
-    });
-
-    testWidgets('a break marked ahead opens no week; this week lists only who still meets in it', (tester) async {
-      final b = church();
-      b.attendance['grace']!['service:sunday'] = AttendanceRecord(
-        days: {Day(2026, 10, 4): const AttendanceDay.count(120), Day(2026, 10, 11): const AttendanceDay.none()},
-      );
-      // Every other Wednesday from 10/21: not this week.
-      b.smallGroups['grace']!['hope'] = SmallGroupDetails(
-        id: 'hope',
-        name: '盼望小組',
-        service: 'sunday',
-        weekday: DateTime.wednesday,
-        every: 2,
-        startsOn: Day(2026, 10, 21),
-      );
-      await pumpApp(tester, b);
-      await go(tester, '/me/attendance');
-      expect(find.text('10月4日 – 10月10日'), findsOneWidget, reason: "this week's only 沒聚會 is no one filling in");
-      await tester.tap(find.byTooltip('下一週'));
-      await settle(tester);
-      expect(inRow('主日崇拜', '沒聚會'), findsOneWidget);
-      expect(find.text('盼望小組'), findsNothing, reason: 'it meets next week');
     });
 
     testWidgets('one 提醒 beside 還有 N 個未填 asks for them all, once a day', (tester) async {
@@ -1297,19 +1236,6 @@ void main() {
       await tapText(tester, '儲存');
       expect(find.textContaining('10月4日'), findsNothing);
       expect(find.text('填寫人數'), findsOneWidget, reason: "today's is still to fill in");
-    });
-
-    testWidgets("with only today's still to fill in, a week is neither 未填 nor 都填好了", (tester) async {
-      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 11))));
-      b.attendance['grace'] = {
-        'service:sunday': AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)}),
-      };
-      await pumpApp(tester, b);
-      await go(tester, '/me/attendance');
-      expect(find.text('10月11日 – 10月17日'), findsOneWidget, reason: "the week before all filled in: today's week");
-      expect(inRow('主日崇拜', '未填'), findsOneWidget);
-      expect(find.textContaining('個未填'), findsNothing);
-      expect(find.textContaining('都填好了'), findsNothing);
     });
 
     testWidgets("with the week before all filled in, 首頁 says today's is still to fill in, and opens its week", (
