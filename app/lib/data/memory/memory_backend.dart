@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 import '../../core/languages.dart';
 import '../../domain/day.dart';
 import '../../domain/event_roster.dart';
+import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';

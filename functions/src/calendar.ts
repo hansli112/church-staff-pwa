@@ -5,7 +5,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, type Caller, type Deps } from './common.js';
-import { isEventGroup, powersOf } from './powers.js';
+import { isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministryOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import type { PushDeps } from './push.js';
 import { cancelWithEvent, followEdit, followSeriesGroup, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
@@ -428,6 +428,63 @@ const span = (v: unknown): Span | null => {
   return { start: o.start, end: typeof o.end === 'string' ? o.end : undefined };
 };
 
+/** An event as the app sends it to be saved, read: what Google is given, apart from the church's clock. */
+export interface EventWrite {
+  title: string;
+  /** As the app sent them, still to be put on the church's clock (fromApp). */
+  start: string;
+  end: string;
+  allDay: boolean;
+  location?: string;
+  description?: string;
+  /** Left out (undefined): an edit keeps whose it is, a new event is the church's. */
+  group?: string;
+  /** null clears Google's color; left out keeps what it has. */
+  colorId?: string | null;
+}
+
+/**
+ * [e] as an event to save, or null when it is not one: a title (cut to 200
+ * once trimmed) and a start and an end, a group that is '' or a group's key,
+ * a color of one or two digits. Location and description are cut to 300
+ * and 4000, and dropped when not text. The same rows run in the app's
+ * memory backend (testdata/event_writes.json, eventWrite).
+ */
+export function eventWriteOf(e: Partial<CalendarEvent> | null | undefined): EventWrite | null {
+  if (!e || typeof e.title !== 'string' || !e.title.trim() || typeof e.start !== 'string' || typeof e.end !== 'string') return null;
+  if (e.group !== undefined && !isEventGroup(e.group)) return null;
+  if (e.colorId !== undefined && e.colorId !== null && (typeof e.colorId !== 'string' || !/^[0-9]{1,2}$/.test(e.colorId))) return null;
+  return {
+    title: e.title.trim().slice(0, 200),
+    start: e.start,
+    end: e.end,
+    allDay: e.allDay === true,
+    location: typeof e.location === 'string' ? e.location.slice(0, 300) : undefined,
+    description: typeof e.description === 'string' ? e.description.slice(0, 4000) : undefined,
+    ...(e.group !== undefined ? { group: e.group } : {}),
+    ...(e.colorId !== undefined ? { colorId: e.colorId } : {}),
+  };
+}
+
+/** Whether a day of an event that was [before]'s is given to another group: [group] left out gives nothing. */
+export const dayChangesGroup = (before: string, group: string | undefined): group is string => group !== undefined && group !== before;
+
+/**
+ * Whether the other days of a recurring event go with a day given to
+ * [group] (重複活動照系列存): the day is given away (dayChangesGroup), the
+ * series is not that group's already, and the caller may write the series
+ * as Google has it, [seriesGroup] (null: not read, or cancelled), as well as
+ * the day. Otherwise only the day is given (testdata/event_writes.json, seriesFollows).
+ */
+export function seriesFollows(
+  powers: Pick<Powers, 'mayWriteEvent'>,
+  seriesGroup: string | null,
+  before: string,
+  group: string | undefined,
+): boolean {
+  return dayChangesGroup(before, group) && seriesGroup !== null && seriesGroup !== group && powers.mayWriteEvent(seriesGroup, group);
+}
+
 /** More months than this and a write drops the church's whole cache instead. */
 const MAX_CLEARED_MONTHS = 12;
 
@@ -500,18 +557,13 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     spans.push(span(input.event), span(before));
     notice = { action: 'deleted', event: before ?? { ...input.event, id: input.eventId } };
   } else if (input.op === 'upsert') {
-    const e = input.event;
-    if (!e || typeof e.title !== 'string' || !e.title.trim() || typeof e.start !== 'string' || typeof e.end !== 'string') {
-      fail('invalid-argument', 'unknown');
-    }
-    const allDay = e.allDay === true;
-    if (e.group !== undefined && !isEventGroup(e.group)) fail('invalid-argument', 'unknown');
-    if (e.colorId !== undefined && e.colorId !== null && (typeof e.colorId !== 'string' || !/^[0-9]{1,2}$/.test(e.colorId))) {
-      fail('invalid-argument', 'unknown');
-    }
+    const write = eventWriteOf(input.event);
+    if (!write) fail('invalid-argument', 'unknown');
+    const e = input.event as Partial<CalendarEvent>;
+    const allDay = write.allDay;
     // Left out (an older app, which knows no groups), an edit keeps whose
     // it is and a new event is the church's.
-    const group = e.group;
+    const group = write.group;
     const before = typeof e.id === 'string' && (!editor || group !== undefined) ? await groupNow(e.id) : null;
     if (!editor) may(before?.group ?? null, group ?? before?.group ?? '');
     // Undoing a delete takes the cancelled roster along: only one of an
@@ -523,14 +575,14 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     // As Google gives it back; the app and the webhook get it on the church's clock.
     const saved = await inGoogle(deps.google.upsert(token, calendarId, {
       id: typeof e.id === 'string' ? e.id : undefined,
-      title: e.title.trim().slice(0, 200),
-      start: fromApp(e.start, allDay, timeZone),
-      end: fromApp(e.end, allDay, timeZone),
+      title: write.title,
+      start: fromApp(write.start, allDay, timeZone),
+      end: fromApp(write.end, allDay, timeZone),
       allDay,
-      location: typeof e.location === 'string' ? e.location.slice(0, 300) : undefined,
-      description: typeof e.description === 'string' ? e.description.slice(0, 4000) : undefined,
+      location: write.location,
+      description: write.description,
       ...(group !== undefined ? { group } : {}),
-      ...(e.colorId !== undefined ? { colorId: e.colorId } : {}),
+      ...(write.colorId !== undefined ? { colorId: write.colorId } : {}),
     }));
     // A day of a recurring event given to another group: the series goes
     // with it (重複活動照系列存), so its other days not changed on their
@@ -539,14 +591,14 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     // its other days are someone else's.
     const series = saved.recurringEventId;
     let seriesMoved = false;
-    if (series && group !== undefined && group !== (before?.group ?? '')) {
+    if (series && dayChangesGroup(before?.group ?? '', group)) {
       // The day is saved: not finding out whose the series is leaves it.
       const whole = await deps.google.get(token, calendarId, series).catch((err: unknown) => {
         console.error(`event ${churchId}/${series}: series not read, only the day given`, loggable(err));
         return null;
       });
       const seriesGroup = whole && !whole.cancelled ? (whole.group ?? '') : null;
-      if (seriesGroup !== null && seriesGroup !== group && me.powers.mayWriteEvent(seriesGroup, group)) {
+      if (seriesFollows(me.powers, seriesGroup, before?.group ?? '', group)) {
         await deps.google.setGroup(token, calendarId, series, group);
         seriesMoved = true;
       }
