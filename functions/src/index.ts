@@ -49,6 +49,7 @@ import * as fundingPlay from './fundingPlay.js';
 import * as invites from './invites.js';
 import * as joinRequests from './joinRequests.js';
 import * as joinedPushes from './joinedPushes.js';
+import * as nightHold from './nightHold.js';
 import * as ledDuties from './ledDuties.js';
 import { memoryGoogle } from './memoryGoogle.js';
 import * as move from './move.js';
@@ -109,7 +110,7 @@ const hookDeps = withSecrets<webhook.WebhookDeps>([sealKey], () => ({ ...deps(),
 const offline = process.env.FUNCTIONS_EMULATOR === 'true' && process.env.GCLOUD_PROJECT?.startsWith('demo-');
 const google = offline ? memoryGoogle().google : calendar.googleApi();
 const calDeps = withSecrets<calendar.CalDeps>([oauthClientId, oauthClientSecret, sealKey], () => ({
-  ...hookDeps.make(),
+  ...withPush(hookDeps.make()),
   google,
   config: {
     clientId: oauthClientId.value(),
@@ -199,6 +200,14 @@ export const sendJoinedPushes = onSchedule(
   { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei' },
   async () => {
     await joinedPushes.sendJoinedPushes(pushDeps());
+  },
+);
+
+// What the quiet hours held (22:00 to 7:00), at 7:00.
+export const sendHeldNotifications = onSchedule(
+  { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei' },
+  async () => {
+    await nightHold.sendHeldNotifications(pushDeps());
   },
 );
 

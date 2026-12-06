@@ -2170,40 +2170,34 @@ abstract class L10n {
   /// **'{days, plural, =1{每週一，和服事前一天} other{每週一，和服事前 {days} 天}}'**
   String notifReminderBothSub(int days);
 
-  /// No description provided for @notifReminderTime.
-  ///
-  /// In zh, this message translates to:
-  /// **'哪一天提醒'**
-  String get notifReminderTime;
-
   /// No description provided for @notifReminderWeekly.
   ///
   /// In zh, this message translates to:
   /// **'每週一'**
   String get notifReminderWeekly;
 
-  /// Choice row under 哪一天提醒: the words before the days field (服事前 [3] 天); may be empty
+  /// Choice row in the 服事提醒 group: the words before the days field (服事前 [3] 天); may be empty
   ///
   /// In zh, this message translates to:
   /// **'服事前'**
   String get notifReminderDaysLead;
 
-  /// Choice row under 哪一天提醒: the words after the days field (服事前 [3] 天)
+  /// Choice row in the 服事提醒 group: the words after the days field (服事前 [3] 天)
   ///
   /// In zh, this message translates to:
   /// **'{days, plural, other{天}}'**
   String notifReminderDaysTrail(int days);
 
-  /// Under the 哪一天提醒 choices: both may be on; the days allowed
+  /// Footer of the 服事提醒 group: both may be on; the days allowed
   ///
   /// In zh, this message translates to:
   /// **'可以兩個都選。天數 {first} 到 {last}'**
   String notifReminderTimeFooter(int first, int last);
 
-  /// Row under 哪一天提醒: the hour reminders come at, on the church's clock
+  /// Row in the 服事提醒 group: the hour reminders come at, on the church's clock
   ///
   /// In zh, this message translates to:
-  /// **'時間'**
+  /// **'提醒時間'**
   String get notifReminderHour;
 
   /// An hour from 6 to 11 in the morning
@@ -2257,7 +2251,7 @@ abstract class L10n {
   /// No description provided for @notifRosterChangeSub.
   ///
   /// In zh, this message translates to:
-  /// **'你被排進或移出服事時。晚上 10 點後的異動，早上 7 點才通知。'**
+  /// **'你被排進或移出服事時'**
   String get notifRosterChangeSub;
 
   /// Notification switch: someone joined by invite
@@ -6741,6 +6735,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'找人代、交換、填不能服事的日子'**
   String get notifSwapSub;
+
+  /// No description provided for @notifEvent.
+  ///
+  /// In zh, this message translates to:
+  /// **'活動'**
+  String get notifEvent;
+
+  /// No description provided for @notifEventSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增或取消活動時'**
+  String get notifEventSub;
+
+  /// Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)
+  ///
+  /// In zh, this message translates to:
+  /// **'晚上 10 點後的通知，會在隔天早上 7 點送出'**
+  String get notifNightHold;
 
   /// On one's own name on a roster (#92)
   ///

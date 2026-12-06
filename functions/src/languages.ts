@@ -104,6 +104,9 @@ export interface Words {
 
   /** Roster changes (rosterNewsPeople.ts). [day] is the short date and the service's name; put on and taken off read alike. */
   eventMoved(title: string, day: string): string;
+  /** A ministry's new event, and its cancelling: written apart, not as one 異動. */
+  eventAdded(title: string, day: string): string;
+  eventCancelled(title: string, day: string): string;
   putOn(day: string, duties: string[]): string;
   takenOff(day: string, duties: string[]): string;
   /** [day] (date and service) has no meeting: the people who were on it. */
@@ -242,6 +245,8 @@ const zhHant: Words = {
   lineSeparator: '\n',
   // A name the church typed sits in 「」: no space to judge between it and Chinese.
   eventMoved: (title, day) => `「${title}」改到 ${day}`,
+  eventAdded: (title, day) => `新增了 ${day}「${title}」`,
+  eventCancelled: (title, day) => `${day}「${title}」取消了`,
   putOn: (day, duties) => `你被排進 ${day}：${duties.join('、')}`,
   takenOff: (day, duties) => `你被移出 ${day}：${duties.join('、')}`,
   noService: (day) => `${day} 沒有聚會`,
@@ -326,6 +331,8 @@ const zhHans: Words = {
   datedDutyLine: zhHant.datedDutyLine,
   lineSeparator: '\n',
   eventMoved: (title, day) => `“${title}”改到 ${day}`,
+  eventAdded: (title, day) => `新增了 ${day}“${title}”`,
+  eventCancelled: (title, day) => `${day}“${title}”取消了`,
   putOn: (day, duties) => `你被排入 ${day}：${duties.join('、')}`,
   takenOff: (day, duties) => `你被移出 ${day}：${duties.join('、')}`,
   noService: (day) => `${day} 没有聚会`,
@@ -410,6 +417,8 @@ const en: Words = {
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
   eventMoved: (title, day) => `${title} moved to ${day}`,
+  eventAdded: (title, day) => `New event: ${title}, ${day}`,
+  eventCancelled: (title, day) => `${title} on ${day} was canceled`,
   putOn: (day, duties) => `You’re on ${day}: ${duties.join(', ')}`,
   takenOff: (day, duties) => `You’re no longer on ${day}: ${duties.join(', ')}`,
   noService: (day) => `No service on ${day}`,
@@ -497,6 +506,8 @@ const ja: Words = {
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
   eventMoved: (title, day) => `${title}の日程が${day}に変更されました`,
+  eventAdded: (title, day) => `${day}に「${title}」が追加されました`,
+  eventCancelled: (title, day) => `${day}の「${title}」は中止になりました`,
   putOn: (day, duties) => `${day}の担当になりました：${duties.join('、')}`,
   takenOff: (day, duties) => `${day}の担当から外れました：${duties.join('、')}`,
   noService: (day) => `${day}は集会なしになりました`,
@@ -579,6 +590,8 @@ const ko: Words = {
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
   eventMoved: (title, day) => `${title} 일정 변경: ${day}`,
+  eventAdded: (title, day) => `${day} “${title}” 일정이 추가됐어요`,
+  eventCancelled: (title, day) => `${day} “${title}” 일정이 취소됐어요`,
   putOn: (day, duties) => `${day} 봉사에 배정됐어요: ${duties.join(', ')}`,
   takenOff: (day, duties) => `${day} 봉사에서 빠졌어요: ${duties.join(', ')}`,
   noService: (day) => `${day} 모임이 없어요`,

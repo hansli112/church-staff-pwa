@@ -1191,9 +1191,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get notifReminderTime => '哪一天提醒';
-
-  @override
   String get notifReminderWeekly => '每週一';
 
   @override
@@ -1215,7 +1212,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get notifReminderHour => '時間';
+  String get notifReminderHour => '提醒時間';
 
   @override
   String hourMorning(int hour) {
@@ -1250,7 +1247,7 @@ class L10nZh extends L10n {
   String get notifRosterOversight => '每個聚會的服事表異動';
 
   @override
-  String get notifRosterChangeSub => '你被排進或移出服事時。晚上 10 點後的異動，早上 7 點才通知。';
+  String get notifRosterChangeSub => '你被排進或移出服事時';
 
   @override
   String get notifMemberJoined => '同工加入';
@@ -3892,6 +3889,15 @@ class L10nZh extends L10n {
   String get notifSwapSub => '找人代、交換、填不能服事的日子';
 
   @override
+  String get notifEvent => '活動';
+
+  @override
+  String get notifEventSub => '新增或取消活動時';
+
+  @override
+  String get notifNightHold => '晚上 10 點後的通知，會在隔天早上 7 點送出';
+
+  @override
   String get swapMenu => '找人代／交換';
 
   @override
@@ -5407,9 +5413,6 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get notifReminderTime => '哪一天提醒';
-
-  @override
   String get notifReminderWeekly => '每周一';
 
   @override
@@ -5431,7 +5434,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get notifReminderHour => '时间';
+  String get notifReminderHour => '提醒时间';
 
   @override
   String hourMorning(int hour) {
@@ -5466,7 +5469,7 @@ class L10nZhHans extends L10nZh {
   String get notifRosterOversight => '每个聚会的服事表变动';
 
   @override
-  String get notifRosterChangeSub => '你被排入或移出服事时。晚上 10 点后的变动，早上 7 点才通知。';
+  String get notifRosterChangeSub => '你被排入或移出服事时';
 
   @override
   String get notifMemberJoined => '同工加入';
@@ -8106,6 +8109,15 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get notifSwapSub => '找人代、交换、填不能服事的日子';
+
+  @override
+  String get notifEvent => '活动';
+
+  @override
+  String get notifEventSub => '新增或取消活动时';
+
+  @override
+  String get notifNightHold => '晚上 10 点后的通知，会在隔天早上 7 点送出';
 
   @override
   String get swapMenu => '找人代／交换';

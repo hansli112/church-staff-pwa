@@ -1234,9 +1234,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get notifReminderTime => 'Remind me on';
-
-  @override
   String get notifReminderWeekly => 'Mondays';
 
   @override
@@ -1259,7 +1256,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get notifReminderHour => 'Time';
+  String get notifReminderHour => 'Reminder time';
 
   @override
   String hourMorning(int hour) {
@@ -1294,8 +1291,7 @@ class L10nEn extends L10n {
   String get notifRosterOversight => 'Schedule changes in every service';
 
   @override
-  String get notifRosterChangeSub =>
-      'When you’re added to or removed from serving. Changes after 10 p.m. wait until 7 a.m.';
+  String get notifRosterChangeSub => 'When you’re added to or removed from serving';
 
   @override
   String get notifMemberJoined => 'Team member joined';
@@ -4155,6 +4151,15 @@ class L10nEn extends L10n {
 
   @override
   String get notifSwapSub => 'Covering, swapping, and days you can’t serve';
+
+  @override
+  String get notifEvent => 'Events';
+
+  @override
+  String get notifEventSub => 'When an event is added or canceled';
+
+  @override
+  String get notifNightHold => 'Notifications after 10 p.m. are sent at 7 a.m. the next day';
 
   @override
   String get swapMenu => 'Find a cover or swap';

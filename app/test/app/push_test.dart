@@ -73,6 +73,7 @@ void main() {
     expect(b.members['grace']!['pastor']!.mutedNotifications, {
       NotificationKind.rosterChange,
       NotificationKind.swap,
+      NotificationKind.event,
       NotificationKind.rosterOversight,
       NotificationKind.memberJoined,
       NotificationKind.memberLeft,
@@ -101,10 +102,11 @@ void main() {
     await settle(tester);
     expect(push.asked, 1);
     final on = tester.widgetList<Switch>(find.byType(Switch)).map((s) => s.value);
-    expect(on, [true, false, false, false, false, false, false], reason: 'the others showed off, and stay off');
+    expect(on, [true, false, false, false, false, false, false, false], reason: 'the others showed off, and stay off');
     expect(b.members['grace']!['pastor']!.mutedNotifications, {
       NotificationKind.rosterChange,
       NotificationKind.swap,
+      NotificationKind.event,
       NotificationKind.rosterOversight,
       NotificationKind.memberJoined,
       NotificationKind.memberLeft,
@@ -134,6 +136,7 @@ void main() {
     expect(b.members['grace']!['pastor']!.mutedNotifications, {
       NotificationKind.rosterChange,
       NotificationKind.swap,
+      NotificationKind.event,
       NotificationKind.rosterOversight,
       NotificationKind.memberJoined,
       NotificationKind.memberLeft,
