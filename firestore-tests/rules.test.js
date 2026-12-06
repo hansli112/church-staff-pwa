@@ -484,6 +484,17 @@ describe('服事表 (rosters)', () => {
     await assertSucceeds(deleteDoc(doc(as(EDITOR_A), `churches/${A}/rosters/del-sunday`)));
     await assertFails(deleteDoc(doc(as(EDITOR_A), `churches/${A}/rosters/del-youth`)));
   });
+
+  it('刪除的聚會（還在 ids）留下的服事表，管理員刪得掉，同工不能（#121）', async () => {
+    await seed(`churches/${A}/settings/services`, { services: [{ id: 'sunday', name: 'sunday' }], ids: ['sunday', 'youth'] });
+    try {
+      await seed(`churches/${A}/rosters/2030-01-05_youth`, { type: 'youth', dateKey: '2030-01-05', duties: [] });
+      await assertFails(deleteDoc(doc(as(MEMBER_A), `churches/${A}/rosters/2030-01-05_youth`)));
+      await assertSucceeds(deleteDoc(doc(as(ADMIN_A), `churches/${A}/rosters/2030-01-05_youth`)));
+    } finally {
+      await seed(`churches/${A}/settings/services`, services(['sunday', 'youth']));
+    }
+  });
 });
 
 // 誰能安排服事表：和 App、functions 共用 testdata/church_rules.json 的 rosterEditing。

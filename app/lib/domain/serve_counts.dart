@@ -50,14 +50,20 @@ class ServeCount {
 /// end of [to]'s, most days first, then most duties, then as first seen.
 /// A person by account, else by the name typed; a 小組 given a duty is not
 /// one. A day with no meeting counts nothing; an event's roster counts on
-/// its first day.
-List<ServeCount> serveCounts(Iterable<Roster> rosters, {required Day from, required Day to}) {
+/// its first day. Not a service deleted from [services]: its rosters stay
+/// saved, out of sight.
+List<ServeCount> serveCounts(
+  Iterable<Roster> rosters, {
+  required ServiceSettings services,
+  required Day from,
+  required Day to,
+}) {
   final start = from.firstOfMonth;
   final end = addMonths(to.firstOfMonth, 1);
   final people = <String, _Tally>{};
   final inOrder = [
     for (final r in rosters)
-      if (!r.day.isBefore(start) && r.day.isBefore(end)) r,
+      if (!r.day.isBefore(start) && r.day.isBefore(end) && services.shows(r)) r,
   ]..sort((a, b) => a.day.compareTo(b.day));
   for (final roster in inOrder) {
     for (final duty in shownRoster(roster, on: RosterSurface.picture).duties) {

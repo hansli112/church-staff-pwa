@@ -125,6 +125,23 @@ describe('reading a roster change', () => {
     assert.equal((await queued()).length, 1);
   });
 
+  test("a deleted service's day tells nothing: changed or deleted, its rosters are out of sight (#121)", async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
+    const before = { pushes: pushed.length, queued: (await queued()).length };
+    // Deleted: off the list, its ID kept.
+    await db.doc('churches/C1/settings/services').set({ services: [], ids: ['sunday'] });
+    assert.equal(await write('C1', '2026-10-11', [duty('司琴', ['志豪'])]), null, 'changed');
+    const ref = db.doc('churches/C1/rosters/2026-10-11_sunday');
+    const was = await ref.get();
+    await ref.delete();
+    assert.equal(await onRosterWritten(triggerDeps(), 'C1', was, await ref.get(), 'pastor', 'gone'), null, 'deleted');
+    await told();
+    assert.equal(pushed.length, before.pushes);
+    assert.equal((await queued()).length, before.queued);
+  });
+
   test("a past day is the church's", async () => {
     await church();
     // Saturday 19:00 in Taipei is still Saturday 4:00 in Los Angeles, and

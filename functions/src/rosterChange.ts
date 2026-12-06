@@ -59,6 +59,8 @@ export async function readRosterChange(
     editedBy ? deps.db.doc(`churches/${cid}/members/${editedBy}`).get() : null,
   ]);
   if (!isChurchOpen(church) || day.lastDay < dateKeyIn(timeZoneOf(church), deps.now())) return null;
+  // Nor a deleted service's: its rosters stay saved, out of sight (#121).
+  if (!day.event && !services(day.serviceId!)) return null;
   return {
     ...diff,
     church,

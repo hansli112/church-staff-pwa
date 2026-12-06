@@ -76,12 +76,13 @@ class CsvWords {
 }
 
 /// Rosters oldest first; on one day, in the order of the services, then
-/// events'. Not an event's roster cancelled with its event.
+/// events'. Not an event's roster cancelled with its event, nor a deleted
+/// service's: they stay saved for 復原, out of sight.
 List<Roster> _ordered(ChurchSnapshot s) {
   final rank = {for (final (i, svc) in s.services.services.indexed) svc.id: i};
   return [
     for (final r in s.rosters)
-      if (!(r.forEvent?.cancelled ?? false)) r,
+      if (!(r.forEvent?.cancelled ?? false) && s.services.shows(r)) r,
   ]..sort((a, b) {
     final byDay = a.day.compareTo(b.day);
     int of(Roster r) => r.isEvent ? 1000 : rank[r.type] ?? 999;
