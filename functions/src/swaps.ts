@@ -651,6 +651,42 @@ async function tellFrom(deps: PushDeps, church: DocumentSnapshot, r: FirebaseFir
 }
 
 /**
+ * Who asked, [me], taking back request [req]: its new status, `withdrawn`;
+ * refused unless they asked it and it is still open.
+ */
+export function withdrawOf(me: string, req: Record<string, unknown>) {
+  if (req.from !== me) fail('permission-denied', 'permissionDenied');
+  if (req.status !== 'open') fail('failed-precondition', 'unknown', 'swapClosed');
+  return 'withdrawn';
+}
+
+/**
+ * The taker, [me], undoing request [req] at [now] (milliseconds), the duties
+ * of its day (`roster`) and for 交換 of the other's (`other`) read: the
+ * duties as they go back, and what the request becomes, `open` (請人代 with
+ * nobody asked by name: it asks the others again) or `declined`. Refused
+ * unless they took it, within [UNDO_MS] (that long exactly is still in
+ * time), and the duties are as taking left them.
+ */
+export function undoOf(me: string, req: Record<string, unknown>, now: number, read: { roster: unknown; other: unknown }) {
+  if (req.taker !== me) fail('permission-denied', 'permissionDenied');
+  const took = (req.answeredAt as Timestamp | undefined)?.toMillis() ?? 0;
+  if (req.status !== 'taken' || now - took > UNDO_MS) fail('failed-precondition', 'unknown', 'swapClosed');
+  const [duty, from] = [String(req.duty), String(req.from)];
+  // As taking left them: the taker where who asked was, and for 交換 who
+  // asked on the other day.
+  const asLeft = req.kind === 'cover'
+    ? onDuty(read.roster, duty, me) && !onDuty(read.roster, duty, from)
+    : stillHolds('swap', duty, me, from, read.roster, read.other);
+  if (!asLeft) fail('failed-precondition', 'conflict');
+  return {
+    roster: replacedOnDuty(read.roster, duty, me, from, String(req.fromName ?? '')),
+    other: req.kind === 'swap' ? replacedOnDuty(read.other, duty, from, me, String(req.takerName ?? '')) : null,
+    then: req.kind === 'cover' && !req.to ? ('open' as const) : ('declined' as const),
+  };
+}
+
+/**
  * 復原 of taking request `data.id`, by whoever took it, within [UNDO_MS]
  * and while the rosters are still as it left them: they go back. 請人代 is
  * open again and asks the others once more; 交換 ends as if they had said
@@ -668,21 +704,17 @@ export async function undoSwap(deps: Deps & PushDeps, caller: Caller | null, dat
     const r = await requestIn(tx, deps, a.cid, input);
     const req = r.data()!;
     if (req.taker !== me) fail('permission-denied', 'permissionDenied');
-    const at = (req.answeredAt as Timestamp | undefined)?.toMillis() ?? 0;
-    if (req.status !== 'taken' || deps.now().getTime() - at > UNDO_MS) fail('failed-precondition', 'unknown', 'swapClosed');
     const roster = await tx.get(rosterOf(deps, a.cid, req.rosterId));
     const other = req.kind === 'swap' ? await tx.get(rosterOf(deps, a.cid, req.toRosterId)) : null;
-    // As taking left them: the taker where who asked was, and for 交換 who
-    // asked on the other day.
-    const asLeft = req.kind === 'cover'
-      ? onDuty(roster.get('duties'), req.duty, me) && !onDuty(roster.get('duties'), req.duty, req.from)
-      : stillHolds('swap', req.duty, me, req.from, roster.get('duties'), other?.get('duties'));
-    if (!asLeft) fail('failed-precondition', 'conflict');
-    trade(tx, req.duty, roster, other, { uid: me, name: req.takerName }, { uid: req.from, name: req.fromName });
+    const undone = undoOf(me, req, deps.now().getTime(), { roster: roster.get('duties'), other: other?.get('duties') });
+    const write = (d: DocumentSnapshot, duties: unknown) =>
+      tx.update(d.ref, { duties, via: 'swap', updatedAt: FieldValue.serverTimestamp() });
+    write(roster, undone.roster);
+    if (other) write(other, undone.other);
     const gone = { taker: FieldValue.delete(), takerName: FieldValue.delete(), leadsAt: FieldValue.delete(), leadsTold: FieldValue.delete() };
     const waiting = req.fromAt instanceof Timestamp;
     // 請人代 opens again for the others; one person asked ends as if they had said 不方便.
-    tx.update(r.ref, req.kind === 'cover' && !req.to
+    tx.update(r.ref, undone.then === 'open'
       ? { ...gone, status: 'open', answeredAt: FieldValue.delete(), passed: FieldValue.arrayUnion(me), fromAt: null }
       : { ...gone, status: 'declined', answeredAt: Timestamp.fromDate(deps.now()) });
     return { req, ref: r.ref, waiting };
@@ -714,9 +746,7 @@ export async function withdrawSwap(deps: Deps, caller: Caller | null, data: unkn
   const a = await churchAccess(deps, caller, data, 'member');
   await deps.db.runTransaction(async (tx) => {
     const r = await requestIn(tx, deps, a.cid, input);
-    if (r.get('from') !== a.caller.uid) fail('permission-denied', 'permissionDenied');
-    if (r.get('status') !== 'open') fail('failed-precondition', 'unknown', 'swapClosed');
-    tx.update(r.ref, { status: 'withdrawn' });
+    tx.update(r.ref, { status: withdrawOf(a.caller.uid, r.data()!) });
   });
   return {};
 }

@@ -14,7 +14,9 @@ import { TEXT_LIMITS } from '../src/limits.js';
 import { renameWrite } from '../src/renames.js';
 import { parseServiceEdit, serviceEditCurrent, serviceEditPermitted } from '../src/serviceSettings.js';
 import { webhookKept, webhookSet } from '../src/webhook.js';
-import { askerName, answerOf, coverFields, noneOpen, swapFields, takenBy } from '../src/swaps.js';
+import { askerName, answerOf, coverFields, noneOpen, swapFields, takenBy, undoOf, withdrawOf } from '../src/swaps.js';
+import { eventDayOf, noteLastDay, rosterNoteOf } from '../src/rosterNotes.js';
+import { Timestamp, type DocumentSnapshot as Snap } from 'firebase-admin/firestore';
 import { askWrites, sendWrite, unavailableSave } from '../src/unavailable.js';
 import { dutyWrite, groupMemberWrite, namedStaff } from '../src/groupMembers.js';
 import { emailKey } from '../src/pendingMembers.js';
@@ -412,6 +414,53 @@ describe('answerSwap', () => {
         assert.deepEqual(fields(doc, r.after.request), expected(r.after.request));
         for (const [id, duties] of Object.entries((r.after.rosters ?? {}) as Record<string, unknown>)) assert.deepEqual(rosters[id], duties, id);
       });
+    });
+  }
+});
+
+describe('withdrawSwap', () => {
+  for (const r of rows('withdrawSwap')) {
+    test(r.why, () => {
+      const req = r.requests[r.request.id];
+      decided(r, () => ({ ...req, status: withdrawOf('me', req) }),
+        (doc) => assert.deepEqual(fields(doc, r.after.request), expected(r.after.request)));
+    });
+  }
+});
+
+describe('undoSwap', () => {
+  for (const r of rows('undoSwap')) {
+    test(r.why, () => {
+      const req = { ...r.requests[r.request.id] };
+      const rosters = structuredClone(r.rosters);
+      // Taken [takenAgo] seconds before now, when the row says.
+      if (r.request.takenAgo !== undefined) req.answeredAt = Timestamp.fromMillis(Date.parse('2026-11-01T00:00:00Z') - r.request.takenAgo * 1000);
+      decided(r, () => {
+        const undone = undoOf('me', req, Date.parse('2026-11-01T00:00:00Z'), { roster: rosters[req.rosterId], other: rosters[req.toRosterId] });
+        rosters[req.rosterId] = undone.roster;
+        if (undone.other) rosters[req.toRosterId] = undone.other;
+        const { taker, takerName, ...kept } = req;
+        return undone.then === 'open' ? { ...kept, status: 'open', passed: [...req.passed, 'me'] } : { ...kept, status: 'declined' };
+      }, (doc) => {
+        assert.deepEqual(fields(doc, r.after.request), expected(r.after.request));
+        for (const [id, duties] of Object.entries((r.after.rosters ?? {}) as Record<string, unknown>)) assert.deepEqual(rosters[id], duties, id);
+      });
+    });
+  }
+});
+
+describe('saveRosterNote', () => {
+  for (const r of rows('saveRosterNote')) {
+    test(r.why, () => {
+      decided(r, () => {
+        const ask = r.request;
+        // Files as the app sends them: with the address Storage gave.
+        const note = rosterNoteOf({ churchId: 'C1', rosterId: ask.rosterId, text: ask.text, files: ask.files.map((f: Doc) => ({ ...f, url: 'u' })) });
+        const doc = r.rosters?.[ask.rosterId];
+        const roster = { exists: doc !== undefined, get: (k: string) => doc?.[k] } as unknown as Snap;
+        noteLastDay(powersOf(r.caller), note, note.service ? null : eventDayOf(roster), new Date('2026-11-01T00:00:00Z'));
+        return { text: note.text, files: note.files.map((f) => ({ id: f.id, name: f.name })) };
+      }, (kept) => assert.deepEqual(kept, { text: r.after.text, files: r.after.files }));
     });
   }
 });

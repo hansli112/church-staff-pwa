@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../domain/family.dart';
 import '../../domain/getting_started.dart';
 import '../../domain/models.dart';
+import '../../domain/my_events.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/attendance.dart';
@@ -18,7 +19,6 @@ import '../../state/providers.dart';
 import '../church/add_to_home.dart';
 import '../church/church_logo.dart';
 import '../church/claims.dart';
-import '../calendar/calendar_screen.dart';
 import '../calendar/event_sheet.dart';
 import '../me/attendance.dart';
 import '../me/no_account_picker.dart';
@@ -52,10 +52,7 @@ final _homeServedAtProvider = Provider.autoDispose<Set<String>>((ref) {
   final uid = ref.watch(uidProvider);
   if (uid == null) return const {};
   final myGroups = ref.watch(mySmallGroupsProvider);
-  return {
-    for (final r in ref.watch(savedRostersProvider).value ?? const <Roster>[])
-      if (r.forEvent case final e? when r.duties.any((d) => holds(d, uid, myGroups))) e.eventId,
-  };
+  return servedAt(ref.watch(savedRostersProvider).value ?? const <Roster>[], uid, myGroups);
 });
 
 /// Whether what the rows above my days come from has been read, so 首頁

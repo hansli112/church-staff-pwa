@@ -1,5 +1,5 @@
 {
-  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services`, `ministries` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps the 不能服事的日子 `spans` of their own, or with `request.uid` them (their `member` doc, or `pending`, without an account), over `before` (what is kept, `updatedAt` in milliseconds), refused unless `request.since` is when that was kept (null: nothing yet); `after.spans` with `by` who wrote each one someone else did; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts). editService: a service's 負責人, 牧者 or an admin (`caller`) saves service `baseService` as `after` (the fields it changes, null: left off), over `before` (fields changed from baseService; the church's list has it so) and `stored` (fields changed from `before`: what the church has, when someone has saved since; else `before`), renaming duty `dutyRename` in it when it says so (functions/src/serviceSettings.ts parseServiceEdit, serviceEditPermitted, serviceEditCurrent; the memory backend compareAndSetService): what may be saved at all (unknown), then who may by the keys it changes (permissionDenied), then whether it was changed since (conflict); `after` saved when none refuses it. Where the app cannot say it (`app` false: a service turned off, weekdays out of order) only functions run it. The moves a renamed duty makes (the 同工's duties, their 負責人 and the staff order) are not rows here (functions/test/serviceSettings.test.ts). webhookSave: an admin (`caller`) sets the webhook as `request` says (functions/src/webhook.ts webhookSet; the memory backend's saveWebhook), over `stored` (the webhook settings the church has: events.weekly, weekly, digestHour), or turns it off with a null URL (`after` null); else `after` is what is kept. An older app leaves out events.weekly, weekly or digestHour, which stay as `stored` has them (`app` false: the app always says them). renameChurch: an admin renames the church to `request.name`, `after.name` trimmed (functions/src/church.ts renameChurch).",
+  "about": "What a callable decides, whole: from the documents it reads and what it is asked, the fields it writes or the reason it refuses. The app's memory backend (app/lib/data/memory, standing in for the Cloud Functions) and functions/src must decide alike; app/test/data/callables_test.dart runs every row through the memory backend, functions/test/callables.test.ts through the functions' decisions. Add a row here, not to one side. Every row is in a church with `services`, `ministries` and `smallGroups` (by ID) below. `caller`: the member doc of who calls (uid me); `member` and `pending`: the member doc and the pending member (no account yet, pendingMembers) under the uid asked about (them), when there is one. `refused`: the reason refused (CloudErrorCode, the functions' `reason`); else `after`: those fields of what is written, on the member (or the pending member, when there is no member). Lists that are sets (`smallGroups`, `muted`) are compared in any order. setGroupMember: 加為同工 and 移出 of a service (`service`, with `duties` and `smallGroups` for one new to it) or a 小組 (`smallGroup`), `member` true or false (functions/src/groupMembers.ts setGroupMember). setDuty: putting them on the list of `duty` in `service` (`on`) or taking them off (setDuty). addByName: 加入同工 by `name` to `service`, someone without an account (addByName); `names` are those already in the church; `after` is the pending member made. claimPending: the caller, signed in with `email` (`verified` unless false), says pending member `pending` is them (claim.ts claimPending): new to the church (no `member`) or merged into their member doc; `after` is their member doc. mergePending: an admin (`caller`) merges pending member `pending` into member `member` (claim.ts mergePending). Where a row says `detail`, it is the refusal's detail (CloudReason) too. renamePending, renameMember: renaming `pending` or `member` to `request.name` (claim.ts renamePending, renames.ts renameMember); `names` are everyone else's. claimCandidates: the `pendingMembers` (by ID) a member may say they are, as `candidates` (claimAsks.ts claimCandidates). askClaim: the caller says they are pending member `old` (`request.pendingId`; null takes it back), their earlier `ask` replaced; `after.ask` is what is kept (claimAsks.ts askClaim). redeemInvite: one joining with an invite naming `invite.zoneTypes`, with `profileName` (their profile) and `accountName` (their sign-in's); `after` is the 同工 made (invites.ts redeemInvite). answerJoinRequest: an admin answers their `request` (`rejected` once turned down; none: taken back) with `allow`, the church `closed` to requests or not; `after.member` is their member doc, `after.request` the request's state, null when gone (joinRequests.ts). saveUnavailable, sendUnavailable, askUnavailable: the caller keeps the 不能服事的日子 `spans` of their own, or with `request.uid` them (their `member` doc, or `pending`, without an account), over `before` (what is kept, `updatedAt` in milliseconds), refused unless `request.since` is when that was kept (null: nothing yet); `after.spans` with `by` who wrote each one someone else did; sends them, `asked` and `sentThrough` before; asks those on `request.service`'s lists among `members` for the months `request.from` to `request.to`, `theirs` what each was asked and sent before, this month 2026-11; `after.people` is how many are asked and `after.asked` what each is asked now (unavailable.ts). editSmallGroup: `request.op` save (a `group`, new with no id, `before` and `leadsBefore` what it was made over, `leads` its 小組長) or delete (`id`), with `members` and `pendingMembers` by ID; `after.group` is the 小組 kept (null: gone), a new one's ID \"new\" (smallGroups.ts editSmallGroup). family: `request.op` add, answer, remove or removeFrom (an admin) with `households`, `members` and `pendingMembers` by ID; `after.households` is every household after, a new one \"new\" (family.ts). heardBy: who hears of each of `pendingMembers` in `households` (family.ts onHouseholdWritten). askCover, askSwap, answerSwap: 請人代 and 找一位同工代 (`to`), 交換 (`with` on `withDateKey`), and answering request `id` (`yes`), on 2026-11-01 in service sunday, with `members`, `rosters` (their duties, by ID), `unavailable` and `requests` by ID; `after.request` is the request kept and `after.rosters` the duties after (swaps.ts). editService: a service's 負責人, 牧者 or an admin (`caller`) saves service `baseService` as `after` (the fields it changes, null: left off), over `before` (fields changed from baseService; the church's list has it so) and `stored` (fields changed from `before`: what the church has, when someone has saved since; else `before`), renaming duty `dutyRename` in it when it says so (functions/src/serviceSettings.ts parseServiceEdit, serviceEditPermitted, serviceEditCurrent; the memory backend compareAndSetService): what may be saved at all (unknown), then who may by the keys it changes (permissionDenied), then whether it was changed since (conflict); `after` saved when none refuses it. Where the app cannot say it (`app` false: a service turned off, weekdays out of order) only functions run it. The moves a renamed duty makes (the 同工's duties, their 負責人 and the staff order) are not rows here (functions/test/serviceSettings.test.ts). webhookSave: an admin (`caller`) sets the webhook as `request` says (functions/src/webhook.ts webhookSet; the memory backend's saveWebhook), over `stored` (the webhook settings the church has: events.weekly, weekly, digestHour), or turns it off with a null URL (`after` null); else `after` is what is kept. An older app leaves out events.weekly, weekly or digestHour, which stay as `stored` has them (`app` false: the app always says them). renameChurch: an admin renames the church to `request.name`, `after.name` trimmed (functions/src/church.ts renameChurch). Callables on swaps and notes: withdrawSwap and undoSwap on 2026-11-01 as askCover (`request.id`; `takenAgo`, seconds before now it was taken, none when no time is known): who asked takes back an open request, and its taker undoes taking it within ten minutes, the duties as taking left them (swaps.ts withdrawOf, undoOf). saveRosterNote: `request` (`rosterId`, `text`, `files` of `id` and `name`), `caller` and `rosters` (an event's roster, by ID, as it is stored); `after` is the text and files kept (functions/src/rosterNotes.ts rosterNoteOf, noteLastDay; the memory backend's rosterNotes.save): what is asked is looked at first, then who may, then whether its last day is gone (a day before yesterday in UTC).",
   "services": [
     { "id": "sunday", "name": "主日", "duties": ["司琴", "招待"] },
     { "id": "youth", "name": "青年", "duties": ["敬拜"] }
@@ -2051,6 +2051,377 @@
       "caller": {},
       "request": {"name": "恩典堂"},
       "refused": "permissionDenied"
+    }
+  ],
+  "withdrawSwap": [
+    {
+      "why": "who asked takes back their open 請人代",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "李美玉", "status": "open", "asked": [], "passed": []}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "after": {"request": {"status": "withdrawn"}}
+    },
+    {
+      "why": "and their open 交換",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}]},
+      "requests": {"r1": {"kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "李美玉", "status": "open", "asked": [], "passed": [], "to": "wang", "toName": "王大明", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday"}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "after": {"request": {"status": "withdrawn"}}
+    },
+    {
+      "why": "only who asked",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": [], "passed": []}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "not one that was taken",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "李美玉", "status": "taken", "asked": [], "passed": [], "taker": "wang", "takerName": "王大明"}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "nor one already declined",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "李美玉", "status": "declined", "asked": [], "passed": []}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "nor one withdrawn already",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "李美玉", "status": "withdrawn", "asked": [], "passed": []}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "who did not ask is refused before it is looked at whether it is open",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": [], "passed": []}},
+      "request": {"op": "withdrawSwap", "id": "r1"},
+      "refused": "permissionDenied"
+    }
+  ],
+  "undoSwap": [
+    {
+      "why": "復原 of 請人代 nobody was asked by name for: the duty goes back and it is open again, without who gave it back",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "after": {"request": {"status": "open", "passed": ["me"]}, "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}]}}
+    },
+    {
+      "why": "復原 of 找一位同工代 ends it as if they had said 不方便",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉", "to": "me", "toName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "after": {"request": {"status": "declined"}, "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}]}}
+    },
+    {
+      "why": "復原 of 交換 gives both days back and ends it as if they had said 不方便",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}]},
+      "requests": {"r1": {"kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": [], "passed": [], "taker": "me", "takerName": "李美玉", "to": "me", "toName": "李美玉", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "after": {"request": {"status": "declined"}, "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]}}
+    },
+    {
+      "why": "only who took it",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "hao", "takerName": "陳志豪"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "who is not the taker is refused before it is looked at whether it is closed",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [], "taker": "hao", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "one not taken, an open one of theirs",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "one already undone (declined)",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "declined", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "ten minutes exactly is still in time",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 600},
+      "after": {"request": {"status": "open", "passed": ["me"]}, "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}]}}
+    },
+    {
+      "why": "a second after ten minutes is not",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 601},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "taken at no known time",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1"},
+      "refused": "unknown",
+      "detail": "swapClosed"
+    },
+    {
+      "why": "請人代: the taker is no longer on the duty",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["陳志豪"], "uids": {"陳志豪": "hao"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "conflict"
+    },
+    {
+      "why": "請人代: who asked is on the duty again",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉", "王大明"], "uids": {"李美玉": "me", "王大明": "wang"}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "conflict"
+    },
+    {
+      "why": "請人代: the taker is still named on the duty but no longer bound to it",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {}}]},
+      "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": ["me"], "passed": [], "taker": "me", "takerName": "李美玉"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "conflict"
+    },
+    {
+      "why": "交換: who asked is no longer on the other day",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["陳志豪"], "uids": {"陳志豪": "hao"}}]},
+      "requests": {"r1": {"kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": [], "passed": [], "taker": "me", "takerName": "李美玉", "to": "me", "toName": "李美玉", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "conflict"
+    },
+    {
+      "why": "交換: the taker is no longer on their day",
+      "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]},
+      "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}},
+      "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["陳志豪"], "uids": {"陳志豪": "hao"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}]},
+      "requests": {"r1": {"kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "taken", "asked": [], "passed": [], "taker": "me", "takerName": "李美玉", "to": "me", "toName": "李美玉", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday"}},
+      "request": {"op": "undoSwap", "id": "r1", "takenAgo": 60},
+      "refused": "conflict"
+    }
+  ],
+  "saveRosterNote": [
+    {
+      "why": "what is asked is looked at before who asks: too long a text is refused as one, not as no right",
+      "caller": {},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備", "files": []},
+      "refused": "unknown"
+    },
+    {
+      "why": "too many files",
+      "caller": {},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": [{"id": "f0", "name": "樂譜0.pdf"}, {"id": "f1", "name": "樂譜1.pdf"}, {"id": "f2", "name": "樂譜2.pdf"}, {"id": "f3", "name": "樂譜3.pdf"}, {"id": "f4", "name": "樂譜4.pdf"}, {"id": "f5", "name": "樂譜5.pdf"}]},
+      "refused": "unknown"
+    },
+    {
+      "why": "the same file twice",
+      "caller": {},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": [{"id": "f1", "name": "a.pdf"}, {"id": "f1", "name": "b.pdf"}]},
+      "refused": "unknown"
+    },
+    {
+      "why": "a file with a blank name",
+      "caller": {},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": [{"id": "f1", "name": "   "}]},
+      "refused": "unknown"
+    },
+    {
+      "why": "the longest text it may be",
+      "caller": {"groups": ["roster-editors"]},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備", "files": []},
+      "after": {"text": "備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備備", "files": []}
+    },
+    {
+      "why": "a day of a service: roster editors write it",
+      "caller": {"groups": ["roster-editors"]},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "admins too",
+      "caller": {"role": "admin"},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "a service's 負責人 on a day of it",
+      "caller": {"leadTypes": ["sunday"]},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "but not on a day of another",
+      "caller": {"leadTypes": ["youth"]},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a duty's 負責人 on a day of its service",
+      "caller": {"leadDuties": ["sunday/司琴"]},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "but not of another service",
+      "caller": {"leadDuties": ["sunday/司琴"]},
+      "request": {"rosterId": "2026-11-22_youth", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a plain 同工 not",
+      "caller": {},
+      "request": {"rosterId": "2026-11-22_sunday", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "yesterday in UTC is not gone",
+      "caller": {"groups": ["roster-editors"]},
+      "request": {"rosterId": "2026-10-31_sunday", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "the day before it is: read, not changed",
+      "caller": {"groups": ["roster-editors"]},
+      "request": {"rosterId": "2026-10-30_sunday", "text": "7:30 到", "files": []},
+      "refused": "unknown"
+    },
+    {
+      "why": "no right to one that is gone is refused as no right",
+      "caller": {},
+      "request": {"rosterId": "2026-10-30_sunday", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "an event: roster editors write its note",
+      "caller": {"groups": ["roster-editors"]},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "its group's 負責人",
+      "caller": {"leadTypes": ["sunday"]},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "not another group's",
+      "caller": {"leadTypes": ["youth"]},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "a duty's 負責人 does not arrange all of an event",
+      "caller": {"leadDuties": ["sunday/司琴"]},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "an event of the whole church: roster editors only",
+      "caller": {"leadTypes": ["sunday"]},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "an event of the whole church, roster editors",
+      "caller": {"groups": ["roster-editors"]},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
+    },
+    {
+      "why": "an event cancelled with its event",
+      "caller": {"role": "admin"},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "service:sunday", "duties": [], "cancelledAt": true}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "an event there is not",
+      "caller": {"role": "admin"},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-11-08", "endDateKey": "2026-11-08", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_9", "text": "7:30 到", "files": []},
+      "refused": "permissionDenied"
+    },
+    {
+      "why": "an event that is over by two days",
+      "caller": {"role": "admin"},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-10-30", "endDateKey": "2026-10-30", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "refused": "unknown"
+    },
+    {
+      "why": "an event over yesterday",
+      "caller": {"role": "admin"},
+      "rosters": {"ev_1": {"kind": "event", "eventId": "1", "dateKey": "2026-10-31", "endDateKey": "2026-10-31", "title": "洗禮", "group": "service:sunday", "duties": []}},
+      "request": {"rosterId": "ev_1", "text": "7:30 到", "files": []},
+      "after": {"text": "7:30 到", "files": []}
     }
   ]
 }

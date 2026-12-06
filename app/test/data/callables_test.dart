@@ -577,7 +577,7 @@ void main() {
     }
   });
 
-  for (final name in ['askCover', 'askSwap', 'answerSwap']) {
+  for (final name in ['askCover', 'askSwap', 'answerSwap', 'withdrawSwap', 'undoSwap']) {
     group(name, () {
       for (final r in _rows(name)) {
         test(r['why'] as String, () async {
@@ -588,6 +588,10 @@ void main() {
               rosterFromJson({'type': 'sunday', 'dateKey': dateKey, 'duties': <Object>[]})!;
           final church = b.church(_cid);
           var id = ask['id'] as String? ?? '';
+          // undoSwap: taken that many seconds ago, when it says.
+          if (ask['takenAgo'] case final int seconds) {
+            b.swapTakenAt[id] = b.clock().subtract(Duration(seconds: seconds));
+          }
           await _check(
             r,
             () async {
@@ -603,6 +607,8 @@ void main() {
                     ask['with'] as String,
                   ),
                 ),
+                'withdrawSwap' => church.run(WithdrawSwap(id)),
+                'undoSwap' => church.run(UndoSwap(id)),
                 _ => church.run(AnswerSwap(id, yes: ask['yes'] as bool)),
               };
               if (id.isEmpty) id = b.swapRequests[_cid]!.keys.last;
@@ -624,6 +630,42 @@ void main() {
       }
     });
   }
+
+  group('saveRosterNote', () {
+    for (final r in _rows('saveRosterNote')) {
+      test(r['why'] as String, () async {
+        final b = _church(r);
+        for (final MapEntry(:key, :value) in (_doc(r['rosters']) ?? const {}).entries) {
+          b.rosters[_cid]![key] = rosterFromJson(Map<String, dynamic>.from(value as Map))!;
+        }
+        final ask = r['request'] as Map<String, dynamic>;
+        final id = ask['rosterId'] as String;
+        await _check(
+          r,
+          () => b
+              .church(_cid)
+              .rosterNotes
+              .save(
+                id,
+                RosterNote(
+                  text: ask['text'] as String,
+                  files: [
+                    for (final f in (ask['files'] as List).cast<Map<String, dynamic>>())
+                      NoteFile(
+                        id: f['id'] as String,
+                        name: f['name'] as String,
+                        type: 'application/pdf',
+                        size: 1,
+                        url: 'u',
+                      ),
+                  ],
+                ),
+              ),
+          () => {'text': b.rosterNotes[_cid]![id]!.text, 'files': <Object>[]},
+        );
+      });
+    }
+  });
 
   group('editService', () {
     for (final r in _rows('editService')) {
