@@ -69,21 +69,19 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
   String _nameOn(Roster roster, String duty, String uid) =>
       roster.duties.firstWhere((d) => d.role == duty).uids.entries.firstWhere((e) => e.value == uid).key;
 
-  Future<List<CoverCandidate>> coverCandidates(Roster roster, String duty) async {
+  Future<CoverCandidates> coverCandidates(Roster roster, String duty) async {
     _b.requireNetwork();
     final (:me, :saved) = _asking(roster, duty);
     final members = _b.members[churchId]!;
-    return [
-      for (final uid in coverAsked(
-        members.values,
-        saved,
-        duty,
-        me.uid,
-        unavailable: _b.unavailable[churchId] ?? const {},
-      ))
-        // As functions/src/swaps.ts: one with no name is never picked.
+    final away = _b.unavailable[churchId] ?? const <String, UnavailableDays>{};
+    final listed = coverAsked(members.values, saved, duty, me.uid, unavailable: away);
+    final anyone = coverAsked(members.values, saved, duty, me.uid, unavailable: away, anyone: true);
+    // As functions/src/swaps.ts: one with no name is never picked.
+    List<CoverCandidate> named(Iterable<String> uids) => [
+      for (final uid in uids)
         if (members[uid]!.name.isNotEmpty) (uid: uid, name: members[uid]!.name),
     ];
+    return (people: named(listed), others: named(anyone.where((u) => !listed.contains(u))));
   }
 
   Future<List<SwapCandidate>> swapCandidates(Roster roster, String duty) async {
@@ -123,10 +121,18 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
         me.uid,
         unavailable: _b.unavailable[churchId] ?? const {},
       );
-      // As functions/src/swaps.ts askCover: one 請人代 would ask.
+      // As functions/src/swaps.ts askCover: anyone free, on the list or not.
       if (to != null) {
-        if (!who.contains(to)) {
-          final anyway = coverAsked(_b.members[churchId]!.values, saved, duty, me.uid);
+        final free = coverAsked(
+          _b.members[churchId]!.values,
+          saved,
+          duty,
+          me.uid,
+          unavailable: _b.unavailable[churchId] ?? const {},
+          anyone: true,
+        );
+        if (!free.contains(to)) {
+          final anyway = coverAsked(_b.members[churchId]!.values, saved, duty, me.uid, anyone: true);
           throw CloudException(CloudErrorCode.unknown, reason: anyway.contains(to) ? CloudReason.away : null);
         }
         if (_b.members[churchId]![to]!.name.isEmpty) throw const CloudException(CloudErrorCode.unknown);
@@ -219,9 +225,10 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       }
       final taker = r.kind == SwapKind.cover ? me.name : r.toName!;
       // As functions/src/swaps.ts answerSwap: still on the list, free that
-      // day, not on it already, and no one else of that name there.
+      // day, not on it already, and no one else of that name there. One asked
+      // by name (找一位同工代) need not be on the list.
       if (r.kind == SwapKind.cover &&
-          (!me.serves(r.serviceId, r.duty) ||
+          ((!me.serves(r.serviceId, r.duty) && r.to != me.uid) ||
               _b.unavailable[churchId]?[me.uid]?.on(r.day) != null ||
               taker.isEmpty ||
               isOnDuty(roster, r.duty, me.uid) ||

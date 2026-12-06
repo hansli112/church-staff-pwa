@@ -3942,12 +3942,12 @@ class L10nZh extends L10n {
   String get swapAskOneSub => '挑一位來問，對方按「我來」才換';
 
   @override
-  String swapPickCoverTitle(String day, String duty) {
-    return '$day的$duty請誰代？';
+  String swapPickCoverListed(String duty) {
+    return '$duty的同工';
   }
 
   @override
-  String get swapNoOne => '名單上沒有別人可以問';
+  String get swapNoOne => '沒有別人可以問';
 
   @override
   String swapAskedOne(String name) {
@@ -8181,12 +8181,12 @@ class L10nZhHans extends L10nZh {
   String get swapAskOneSub => '挑一位来问，对方按“我来”才换';
 
   @override
-  String swapPickCoverTitle(String day, String duty) {
-    return '$day的$duty请谁代？';
+  String swapPickCoverListed(String duty) {
+    return '$duty的同工';
   }
 
   @override
-  String get swapNoOne => '名单上没有别人可以问';
+  String get swapNoOne => '没有别人可以问';
 
   @override
   String swapAskedOne(String name) {

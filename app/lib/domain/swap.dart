@@ -144,19 +144,21 @@ bool isOnDuty(Roster? roster, String duty, String uid) => roster?.dutiesOf(uid: 
 /// Whom 請人代 asks for [from]'s [duty] on [roster]: everyone else on the
 /// duty's list in its service ([StandIns.lists]) who is free that day: not
 /// on the duty already, and not away (不能服事的日子, #91), in [members]'
-/// order. 找一位同工代 lists them as 選人 does ([StandIns.suggest]).
+/// order. 找一位同工代 lists them as 選人 does ([StandIns.suggest]). With
+/// [anyone] the list check is dropped: 找一位同工代 may name someone off it.
 List<String> coverAsked(
   Iterable<Member> members,
   Roster roster,
   String duty,
   String from, {
   Map<String, UnavailableDays> unavailable = const {},
+  bool anyone = false,
 }) {
   final standIns = StandIns(roster: roster, duty: duty, unavailable: unavailable);
   return [
     for (final m in members)
       if (m.uid != from &&
-          standIns.lists(m) &&
+          (anyone || standIns.lists(m)) &&
           !isOnDuty(roster, duty, m.uid) &&
           standIns.standingOf(m.uid) != Standing.cannotServe)
         m.uid,

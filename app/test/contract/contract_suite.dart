@@ -1745,7 +1745,7 @@ void contractTests(Future<ContractWorld> Function() open) {
     test('找一位同工代: whom it may ask, then the one picked alone; their 不方便 ends it', () async {
       final (g, mine, _) = await pianists();
       await w.signIn(Grace.meiEmail);
-      final people = await g.church.coverCandidates(mine, '司琴');
+      final people = (await g.church.coverCandidates(mine, '司琴')).people;
       expect([for (final p in people) p.name], ['林同工']);
       expect(await g.church.askCover(mine, '司琴', to: people.single.uid), 1);
       final r = (await g.church.swaps.mineOpen().firstWhere((l) => l.isNotEmpty).timeout(wait)).single;

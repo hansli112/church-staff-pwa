@@ -3946,12 +3946,12 @@ class L10nJa extends L10n {
   String get swapAskOneSub => '一人を選んで頼み、引き受けてもらえたら交代します';
 
   @override
-  String swapPickCoverTitle(String day, String duty) {
-    return '$dayの$dutyを誰に頼みますか？';
+  String swapPickCoverListed(String duty) {
+    return '$dutyのメンバー';
   }
 
   @override
-  String get swapNoOne => 'リストにほかに頼める人がいません';
+  String get swapNoOne => 'ほかに頼める人がいません';
 
   @override
   String swapAskedOne(String name) {
