@@ -86,7 +86,16 @@ void main() {
                 },
           r['smallGroup'],
         );
-        expect(gatheringTimeOk(time), r['gathering']);
+        final before = r['before'] as Map<String, dynamic>?;
+        final was = before == null
+            ? null
+            : MeetingTime(
+                weekday: before['weekday'] as int?,
+                every: before['every'] as int? ?? 1,
+                startsOn: Day.parse(before['startsOn'] as String),
+                monthWeeks: [...?(before['monthWeeks'] as List?)?.cast<int>()],
+              );
+        expect(gatheringTimeOk(time, was: was), r['gathering']);
       });
     }
   });

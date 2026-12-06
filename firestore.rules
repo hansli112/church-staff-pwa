@@ -619,7 +619,10 @@ service cloud.firestore {
           && request.resource.data.get('every', 1) in [1, 2]
           && (!('startsOn' in request.resource.data)
               || (request.resource.data.startsOn is string && request.resource.data.startsOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-                  && request.resource.data.get('weekday', 0) == weekdayOfDay(request.resource.data.startsOn)))
+                  && (request.resource.data.get('weekday', 0) == weekdayOfDay(request.resource.data.startsOn)
+                      // Kept as it was, a day off its weekday from before: a rename, a place in the order.
+                      || (resource != null
+                          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['weekday', 'startsOn', 'every', 'monthWeeks'])))))
           && request.resource.data.get('monthWeeks', []) is list
           && request.resource.data.get('monthWeeks', []).size() <= 4
           && request.resource.data.get('monthWeeks', []).hasOnly([1, 2, 3, 4])
