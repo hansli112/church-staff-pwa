@@ -4732,10 +4732,40 @@ abstract class L10n {
   /// **'未設為常用特別活動：{name}'**
   String importNotCommonEvent(String name);
 
+  /// Import diff row left as saved: duty or event name and what it was
+  ///
+  /// In zh, this message translates to:
+  /// **'{role}：{name}'**
+  String importKeepRowKept(String role, String name);
+
+  /// Second line of an import diff row left as saved
+  ///
+  /// In zh, this message translates to:
+  /// **'保留原本的'**
+  String get importKeepOriginal;
+
+  /// Ticks every change of one day in the import preview
+  ///
+  /// In zh, this message translates to:
+  /// **'全選'**
+  String get importSelectAll;
+
+  /// Keeps every change of one day as saved in the import preview
+  ///
+  /// In zh, this message translates to:
+  /// **'取消全選'**
+  String get importDeselectAll;
+
+  /// Screen reader label of the circle ticking one import change
+  ///
+  /// In zh, this message translates to:
+  /// **'套用{name}的變更'**
+  String importKeepToggleLabel(String name);
+
   /// Import diff section heading with the existing localized date label
   ///
   /// In zh, this message translates to:
-  /// **'套用後差異 · {date}'**
+  /// **'要套用的變更 · {date}'**
   String importDiff(String date);
 
   /// Required import editor field validation

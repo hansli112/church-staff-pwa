@@ -21,13 +21,19 @@ const members = [
 ];
 final today = Day(2026, 10, 1);
 
-ImportPlan plan(List<dynamic> rows, {List<Roster> saved = const [], StaffOrder? order}) => planImport(
+ImportPlan plan(
+  List<dynamic> rows, {
+  List<Roster> saved = const [],
+  StaffOrder? order,
+  Set<ImportItem> keep = const {},
+}) => planImport(
   rows: rows,
   service: service,
   members: members,
   saved: saved,
   order: order ?? StaffOrder(),
   today: today,
+  keep: keep,
 );
 
 void main() {
@@ -525,5 +531,140 @@ void main() {
     );
     expect(p.order.rankingOf('招待'), ['黃雅婷', '陳小明', '林大華']);
     expect(p.rosters.first.duties.firstWhere((d) => d.role == '招待').people, ['黃雅婷', '陳小明', '外請']);
+  });
+
+  group('keeping what is saved', () {
+    final day = Day(2026, 10, 11);
+    final saved = Roster(
+      type: 'sunday',
+      day: day,
+      saved: true,
+      duties: const [
+        Duty(role: '司會', people: ['王大明'], uids: {'王大明': 'u4'}),
+        Duty(role: '司琴', people: ['林大華'], uids: {'林大華': 'u2'}),
+      ],
+      events: const [EventTag(name: '聖餐', color: 0)],
+    );
+    final rows = [
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '司會',
+            'people': ['陳小明'],
+          },
+          {
+            'role': '司琴',
+            'people': ['黃雅婷'],
+          },
+        ],
+        'events': [
+          {'name': '聖餐', 'color': 3},
+          {'name': '浸禮', 'color': 1},
+        ],
+      },
+    ];
+    ImportItem duty(String role) => ImportItem(day, ImportItemKind.duty, role);
+    ImportItem event(String name) => ImportItem(day, ImportItemKind.event, name);
+    List<String> names(ImportPlan p, String role) => p.rosters.single.duties.firstWhere((d) => d.role == role).people;
+    final everything = {duty('司會'), duty('司琴'), event('聖餐'), event('浸禮')};
+
+    test('a kept duty is not written, the others are, and the diff still lists both', () {
+      final p = plan(rows, saved: [saved], keep: {duty('司會')});
+      expect(names(p, '司會'), ['王大明']);
+      expect(names(p, '司琴'), ['黃雅婷']);
+      final shown = p.proposed.values.single;
+      expect(importDiffRows(shown.before, shown.after).map((r) => r.item), [
+        duty('司會'),
+        duty('司琴'),
+        event('聖餐'),
+        event('浸禮'),
+      ]);
+      expect(shown.after.duties.first.people, ['陳小明'], reason: "the photo's, to tick again");
+    });
+
+    test('a kept new event is not added and a kept colour stays', () {
+      final p = plan(rows, saved: [saved], keep: {event('浸禮'), event('聖餐')});
+      expect(p.rosters.single.events, [const EventTag(name: '聖餐', color: 0)]);
+    });
+
+    test('a kept duty teaches no staff order and asks for no qualification', () {
+      final kept = plan(rows, saved: [saved], keep: {duty('司會')});
+      expect(kept.report.missingQualifications.map((q) => q.role), ['司琴']);
+      expect(kept.order.rankingOf('司會'), isEmpty);
+      final all = plan(rows, saved: [saved]);
+      expect(all.report.missingQualifications.map((q) => q.role), ['司會', '司琴']);
+    });
+
+    test('a name nobody confirmed does not block once its duty is kept', () {
+      final unknown = [
+        {
+          'date': '2026-10-11',
+          'duties': [
+            {
+              'role': '司會',
+              'people': ['外人甲'],
+            },
+          ],
+        },
+      ];
+      expect(plan(unknown, saved: [saved]).canApply, isFalse);
+      expect(plan(unknown, saved: [saved], keep: {duty('司會')}).report.unresolved, isEmpty);
+    });
+
+    test('a day whose every change is kept is not written, but still listed', () {
+      final p = plan(rows, saved: [saved], keep: everything);
+      expect(p.rosters, isEmpty);
+      expect(p.changes, isEmpty);
+      expect(p.canApply, isFalse);
+      expect(p.proposed, hasLength(1));
+    });
+
+    test('a day not saved yet, all kept, is not written as an empty roster', () {
+      final p = plan(rows, keep: everything);
+      expect(p.rosters, isEmpty);
+      expect(p.proposed, hasLength(1));
+    });
+
+    test('a day with nothing in the diff to keep is written as before', () {
+      final same = [
+        {
+          'date': '2026-10-11',
+          'duties': [
+            {
+              'role': '司會',
+              'people': ['王大明'],
+            },
+          ],
+        },
+      ];
+      expect(plan(same, saved: [saved]).rosters, hasLength(1));
+    });
+
+    test('replacing puts a kept removal back', () {
+      final p = planImport(
+        rows: [
+          {
+            'date': '2026-10-11',
+            'duties': [
+              {
+                'role': '司會',
+                'people': ['陳小明'],
+              },
+            ],
+          },
+        ],
+        service: service,
+        members: members,
+        saved: [saved],
+        order: StaffOrder(),
+        today: today,
+        mode: ImportMode.replace,
+        keep: {duty('司琴'), event('聖餐')},
+      );
+      expect(names(p, '司琴'), ['林大華']);
+      expect(p.rosters.single.events, [const EventTag(name: '聖餐', color: 0)]);
+      expect(names(p, '司會'), ['陳小明']);
+    });
   });
 }

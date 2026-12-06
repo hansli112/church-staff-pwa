@@ -84,8 +84,84 @@ class ImportChange {
   final Roster after;
 }
 
+enum ImportItemKind { duty, event }
+
+/// One thing a day's import changes: a duty by its role, a 特別活動 by its
+/// name. What the person can keep as it is instead of taking the photo's.
+class ImportItem {
+  const ImportItem(this.day, this.kind, this.name);
+  final Day day;
+  final ImportItemKind kind;
+  final String name;
+
+  @override
+  bool operator ==(Object other) => other is ImportItem && other.day == day && other.kind == kind && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(day, kind, name);
+}
+
+enum ImportDiffKind { add, change, remove }
+
+/// One line of what importing changes in a day.
+class ImportDiffRow {
+  const ImportDiffRow(this.item, this.kind, {this.oldDuty, this.newDuty, this.oldEvent, this.newEvent});
+  final ImportItem item;
+  final ImportDiffKind kind;
+  final Duty? oldDuty;
+  final Duty? newDuty;
+  final EventTag? oldEvent;
+  final EventTag? newEvent;
+}
+
+/// What differs between [before] (null: only a template draft, everything
+/// is new) and [after], in the order the preview lists it: duties taken
+/// off, duties added or changed, events taken off, events added or changed.
+List<ImportDiffRow> importDiffRows(Roster? before, Roster after) {
+  final day = after.day;
+  final rows = <ImportDiffRow>[];
+  for (final duty in before?.duties ?? const <Duty>[]) {
+    if (!after.duties.any((d) => d.role == duty.role)) {
+      rows.add(ImportDiffRow(ImportItem(day, ImportItemKind.duty, duty.role), ImportDiffKind.remove, oldDuty: duty));
+    }
+  }
+  for (final duty in after.duties) {
+    final old = before?.duties.where((d) => d.role == duty.role).firstOrNull;
+    if (old == duty) continue;
+    rows.add(
+      ImportDiffRow(
+        ImportItem(day, ImportItemKind.duty, duty.role),
+        old == null ? ImportDiffKind.add : ImportDiffKind.change,
+        oldDuty: old,
+        newDuty: duty,
+      ),
+    );
+  }
+  for (final event in before?.events ?? const <EventTag>[]) {
+    if (!after.events.any((e) => e.name == event.name)) {
+      rows.add(
+        ImportDiffRow(ImportItem(day, ImportItemKind.event, event.name), ImportDiffKind.remove, oldEvent: event),
+      );
+    }
+  }
+  for (final event in after.events) {
+    final old = before?.events.where((e) => e.name == event.name).firstOrNull;
+    if (old == event) continue;
+    rows.add(
+      ImportDiffRow(
+        ImportItem(day, ImportItemKind.event, event.name),
+        old == null ? ImportDiffKind.add : ImportDiffKind.change,
+        oldEvent: old,
+        newEvent: event,
+      ),
+    );
+  }
+  return rows;
+}
+
 class ImportPlan {
-  ImportPlan(this.rosters, this.order, this.report, {this.changes = const {}});
+  ImportPlan(this.rosters, this.order, this.report, {this.changes = const {}, Map<String, ImportChange>? proposed})
+    : _proposed = proposed;
 
   /// The days to write, already merged with what was saved.
   final List<Roster> rosters;
@@ -94,6 +170,13 @@ class ImportPlan {
   final StaffOrder order;
   final ImportReport report;
   final Map<String, ImportChange> changes;
+
+  final Map<String, ImportChange>? _proposed;
+
+  /// Every day's change as the photos say, with nothing kept as it was:
+  /// what the preview lists to tick. [changes] has only what is written,
+  /// without the days whose every change was kept.
+  Map<String, ImportChange> get proposed => _proposed ?? changes;
 
   bool get canApply => rosters.isNotEmpty && report.badRows.isEmpty && report.unresolved.isEmpty;
 }
@@ -241,6 +324,10 @@ void _addNames(List<dynamic> names, List<dynamic> more) {
 /// Merge replaces mentioned duties/events by name and keeps unmentioned
 /// arrangements. Explicit replacement keeps only the supplied duties/events.
 /// Palette colors are always the explicit imported values, never inferred.
+///
+/// Each of [keep] stays as it is saved (merge: untouched; replace: put
+/// back): it is read, matched and learned from no more. A day with changes
+/// where all of them are kept is not written.
 ImportPlan planImport({
   required List<dynamic> rows,
   required Service service,
@@ -250,6 +337,7 @@ ImportPlan planImport({
   required Day today,
   Map<String, ImportPersonChoice> people = const {},
   ImportMode mode = ImportMode.merge,
+  Set<ImportItem> keep = const {},
 }) {
   final report = ImportReport();
   final matcher = NameMatcher(members);
@@ -260,6 +348,7 @@ ImportPlan planImport({
   final imported = <Roster>[];
   final sheetRosters = <Roster>[];
   final seen = <Day>{};
+  final unchanged = <Day>{};
 
   for (final (i, row) in rows.indexed) {
     if (row is! Map) {
@@ -299,6 +388,7 @@ ImportPlan planImport({
       for (final d in duties) {
         if (d is! Map || d['role'] is! String) continue;
         final role = (d['role'] as String).trim();
+        if (keep.contains(ImportItem(day, ImportItemKind.duty, role))) continue;
         final peopleOnDuty = [
           for (final p in (d['people'] is List ? d['people'] as List<dynamic> : const <dynamic>[]))
             if (p is String && p.trim().isNotEmpty) p.trim(),
@@ -361,7 +451,9 @@ ImportPlan planImport({
     if (events is List) {
       final incoming = [
         // No colour: the day's 每週主題, as exported.
-        for (final e in events) EventTag(name: (e['name'] as String).trim(), color: e['color'] as int?),
+        for (final e in events)
+          if (!keep.contains(ImportItem(day, ImportItemKind.event, (e['name'] as String).trim())))
+            EventTag(name: (e['name'] as String).trim(), color: e['color'] as int?),
       ];
       for (final event in incoming) {
         if (!event.isTheme &&
@@ -382,6 +474,39 @@ ImportPlan planImport({
         ),
       );
     }
+    final original = byDay[day];
+    if (mode == ImportMode.replace && original != null) {
+      // Replacing starts empty: what was kept is put back.
+      for (final item in keep.where((i) => i.day == day)) {
+        if (item.kind == ImportItemKind.duty) {
+          final old = original.duties.where((d) => d.role == item.name).firstOrNull;
+          if (old != null) {
+            roster = roster.copyWith(
+              duties: roster.duties.any((d) => d.role == old.role)
+                  ? [for (final d in roster.duties) d.role == old.role ? old : d]
+                  : [...roster.duties, old],
+            );
+          }
+        } else {
+          final old = original.events.where((e) => e.name == item.name).firstOrNull;
+          if (old != null && !roster.events.any((e) => e.name == old.name)) {
+            roster = roster.copyWith(events: themesFirst([...roster.events, old]));
+          }
+        }
+      }
+    }
+    if (keep.any((i) => i.day == day)) {
+      final baseline =
+          original ??
+          (mode == ImportMode.replace
+              ? Roster(type: service.id, day: day)
+              : Roster(
+                  type: service.id,
+                  day: day,
+                  duties: [for (final d in service.duties) Duty(role: d)],
+                ));
+      if (importDiffRows(baseline, roster).isEmpty) unchanged.add(day);
+    }
     imported.add(roster);
     sheetRosters.add(Roster(type: service.id, day: day, duties: sheetDuties));
   }
@@ -397,7 +522,10 @@ ImportPlan planImport({
       ),
   ]);
   final nextOrder = order.mergedWith(learned);
-  final rosters = [for (final r in imported) nextOrder.applyTo(r)];
+  final rosters = [
+    for (final r in imported)
+      if (!unchanged.contains(r.day)) nextOrder.applyTo(r),
+  ];
   return ImportPlan(
     rosters,
     nextOrder,
@@ -405,6 +533,18 @@ ImportPlan planImport({
     changes: {
       for (final r in rosters) r.id: ImportChange(before: byDay[r.day], after: r),
     },
+    proposed: keep.isEmpty
+        ? null
+        : planImport(
+            rows: rows,
+            service: service,
+            members: members,
+            saved: saved,
+            order: order,
+            today: today,
+            people: people,
+            mode: mode,
+          ).changes,
   );
 }
 

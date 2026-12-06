@@ -41,6 +41,7 @@ class ImportDraft {
     this.scopeChanged = false,
     this.fromPhotos = false,
     this.events = const [],
+    this.keep = const {},
   });
 
   /// The rows in the documented JSON format, each a decoded JSON value.
@@ -69,6 +70,10 @@ class ImportDraft {
   /// The calendar events read off the same photos, as edited (行事曆活動).
   final List<DraftEvent> events;
 
+  /// What the person kept as it is saved, not taking the photo's: a duty by
+  /// its role or a 特別活動 by its name, in a day.
+  final Set<ImportItem> keep;
+
   /// Every name on the rows, trimmed.
   Set<String> get names => {
     for (final row in rows)
@@ -88,6 +93,7 @@ class ImportDraft {
     bool clearError = false,
     bool? fromPhotos,
     List<DraftEvent>? events,
+    Set<ImportItem>? keep,
   }) => ImportDraft(
     rows: rows ?? this.rows,
     loaded: loaded ?? this.loaded,
@@ -97,6 +103,7 @@ class ImportDraft {
     scopeChanged: scopeChanged && !clearError && error == null,
     fromPhotos: fromPhotos ?? this.fromPhotos,
     events: events ?? this.events,
+    keep: keep ?? this.keep,
   );
 }
 
@@ -206,6 +213,7 @@ class ImportSession extends Notifier<ImportDraft> {
       people: const {},
       clearError: true,
       fromPhotos: fromPhotos,
+      keep: const {},
       events: [
         for (final json in fromPhotos ? calendarEvents : const [])
           if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
@@ -307,11 +315,57 @@ class ImportSession extends Notifier<ImportDraft> {
       at == null || at >= list.length ? list.add(item) : list[at] = item;
 
   /// Row [index] is for [date].
-  void setDate(int index, Day date) => _change(index, (row) => row['date'] = date.toString());
+  void setDate(int index, Day date) {
+    final rows = state.rows;
+    final old = index < rows.length && rows[index] is Map ? (rows[index] as Map)['date'] : null;
+    _change(index, (row) => row['date'] = date.toString());
+    // What was kept on that day stays kept on the day it moved to, unless
+    // another row still has the old day.
+    if (old is! String || old == date.toString()) return;
+    final stays = [
+      for (final (i, r) in rows.indexed)
+        if (i != index && r is Map && r['date'] == old) r,
+    ].isNotEmpty;
+    if (stays) return;
+    final from = Day.tryParse(old);
+    if (from == null) return;
+    state = state.copyWith(
+      keep: {for (final k in state.keep) k.day == from ? ImportItem(date, k.kind, k.name) : k},
+    );
+  }
+
+  /// A kept [kind] item named [from] on row [index] is now named [to].
+  void _rekey(int index, ImportItemKind kind, String? from, String to) {
+    final rows = state.rows;
+    final date = index < rows.length && rows[index] is Map ? (rows[index] as Map)['date'] : null;
+    final day = date is String ? Day.tryParse(date) : null;
+    if (day == null || from == null || from == to) return;
+    state = state.copyWith(
+      keep: {
+        for (final k in state.keep) k.day == day && k.kind == kind && k.name == from ? ImportItem(day, kind, to) : k,
+      },
+    );
+  }
+
+  /// The [key] ('role' or 'name') of item [at] in [list] of row [index], if any.
+  String? _oldName(int index, String list, int? at, String key) {
+    final rows = state.rows;
+    if (at == null || index >= rows.length || rows[index] is! Map) return null;
+    final items = (rows[index] as Map)[list];
+    if (items is! List || at >= items.length || items[at] is! Map) return null;
+    final v = (items[at] as Map)[key];
+    return v is String ? v : null;
+  }
 
   /// Duty [at] of row [index] (null: a new one, last) is [role], served by
   /// [people], each trimmed, blank ones left out.
-  void putDuty(int index, int? at, {required String role, required List<String> people}) => _change(index, (row) {
+  void putDuty(int index, int? at, {required String role, required List<String> people}) {
+    final was = _oldName(index, 'duties', at, 'role');
+    _putDuty(index, at, role: role, people: people);
+    _rekey(index, ImportItemKind.duty, was, role.trim());
+  }
+
+  void _putDuty(int index, int? at, {required String role, required List<String> people}) => _change(index, (row) {
     final duties = _list(row, 'duties');
     _put(duties, at, {
       'role': role.trim(),
@@ -328,7 +382,13 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// 特別活動 [at] of row [index] (null: a new one, last) is [name] in
   /// [color]; none, the day's 每週主題.
-  void putEvent(int index, int? at, {required String name, required int? color}) => _change(index, (row) {
+  void putEvent(int index, int? at, {required String name, required int? color}) {
+    final was = _oldName(index, 'events', at, 'name');
+    _putEvent(index, at, name: name, color: color);
+    _rekey(index, ImportItemKind.event, was, name.trim());
+  }
+
+  void _putEvent(int index, int? at, {required String name, required int? color}) => _change(index, (row) {
     final events = _list(row, 'events');
     _put(events, at, {'name': name.trim(), 'color': ?color});
     row['events'] = events;
@@ -336,6 +396,10 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// Takes 特別活動 [at] off row [index].
   void removeEvent(int index, int at) => _change(index, (row) => row['events'] = _list(row, 'events')..removeAt(at));
+
+  /// [items] kept as they are saved, or taken from the photo again.
+  void setKept(Iterable<ImportItem> items, {required bool kept}) =>
+      state = state.copyWith(keep: kept ? {...state.keep, ...items} : state.keep.difference(items.toSet()));
 
   void choose(String name, ImportPersonChoice choice) =>
       state = state.copyWith(people: {...state.people, name: choice});
@@ -442,7 +506,7 @@ class ImportSession extends Notifier<ImportDraft> {
   ChurchWrite apply(ImportPlan shown) {
     final write = ref
         .read(rosterActionsProvider)
-        .applyImport(serviceType, state.rows, people: state.people, preview: shown);
+        .applyImport(serviceType, state.rows, people: state.people, keep: state.keep, preview: shown);
     final telemetry = ref.read(telemetryProvider);
     final method = state.fromPhotos ? 'photo' : 'text';
     // Counted once written (GA4), by where the rows came from: photos go
@@ -473,7 +537,7 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
     ..watch(staffOrderProvider(serviceType))
     ..watch(todayProvider);
   if (!draft.loaded || !ready) return null;
-  return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people);
+  return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people, keep: draft.keep);
 });
 
 /// Whose events I may make ([ChurchGroup.key], null the church's) from an

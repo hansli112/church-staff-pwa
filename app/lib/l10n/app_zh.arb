@@ -1816,7 +1816,23 @@
       }
     }
   },
-  "importDiff": "套用後差異 · {date}",
+  "importKeepRowKept": "{role}：{name}",
+  "@importKeepRowKept": {
+    "description": "Import diff row left as saved: duty or event name and what it was",
+    "placeholders": {"role": {"type": "String", "example": "司會"}, "name": {"type": "String", "example": "王大偉"}}
+  },
+  "importKeepOriginal": "保留原本的",
+  "@importKeepOriginal": {"description": "Second line of an import diff row left as saved"},
+  "importSelectAll": "全選",
+  "@importSelectAll": {"description": "Ticks every change of one day in the import preview"},
+  "importDeselectAll": "取消全選",
+  "@importDeselectAll": {"description": "Keeps every change of one day as saved in the import preview"},
+  "importKeepToggleLabel": "套用{name}的變更",
+  "@importKeepToggleLabel": {
+    "description": "Screen reader label of the circle ticking one import change",
+    "placeholders": {"name": {"type": "String", "example": "司會"}}
+  },
+  "importDiff": "要套用的變更 · {date}",
   "@importDiff": {
     "description": "Import diff section heading with the existing localized date label",
     "placeholders": {
