@@ -3373,11 +3373,16 @@ class L10nJa extends L10n {
   String get attendanceRemindSent => '知らせました';
 
   @override
-  String get attendanceRemindNobody => '知らせる人がいません。直接連絡してください';
+  String attendanceRemindNobody(String names) {
+    return '$namesは通知を受け取れる人がいません';
+  }
+
+  @override
+  String get attendanceRemindNoOne => '通知を受け取れる人がいません';
 
   @override
   String attendanceRemindSomeNobody(String names) {
-    return '知らせました。$namesは知らせる人がいません。直接連絡してください。';
+    return '知らせました\n$namesは通知を受け取れる人がいません';
   }
 
   @override

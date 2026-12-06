@@ -3372,11 +3372,16 @@ class L10nKo extends L10n {
   String get attendanceRemindSent => '알렸어요';
 
   @override
-  String get attendanceRemindNobody => '알릴 사람이 없어요. 직접 연락해 주세요';
+  String attendanceRemindNobody(String names) {
+    return '$names에는 알림을 받을 사람이 없어요';
+  }
+
+  @override
+  String get attendanceRemindNoOne => '알림을 받을 사람이 없어요';
 
   @override
   String attendanceRemindSomeNobody(String names) {
-    return '알렸어요. $names에는 알릴 사람이 없어요. 직접 연락해 주세요.';
+    return '알렸어요\n$names에는 알림을 받을 사람이 없어요';
   }
 
   @override

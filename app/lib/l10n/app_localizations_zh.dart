@@ -3368,11 +3368,16 @@ class L10nZh extends L10n {
   String get attendanceRemindSent => '已提醒';
 
   @override
-  String get attendanceRemindNobody => '沒有可以提醒的人，請直接聯絡';
+  String attendanceRemindNobody(String names) {
+    return '$names沒有人能收到提醒';
+  }
+
+  @override
+  String get attendanceRemindNoOne => '沒有人能收到提醒';
 
   @override
   String attendanceRemindSomeNobody(String names) {
-    return '已提醒。$names沒有可以提醒的人，請直接聯絡。';
+    return '已提醒\n$names沒有人能收到提醒';
   }
 
   @override
@@ -7673,11 +7678,16 @@ class L10nZhHans extends L10nZh {
   String get attendanceRemindSent => '已提醒';
 
   @override
-  String get attendanceRemindNobody => '没有可以提醒的人，请直接联络';
+  String attendanceRemindNobody(String names) {
+    return '$names没有人能收到提醒';
+  }
+
+  @override
+  String get attendanceRemindNoOne => '没有人能收到提醒';
 
   @override
   String attendanceRemindSomeNobody(String names) {
-    return '已提醒。$names没有可以提醒的人，请直接联络。';
+    return '已提醒\n$names没有人能收到提醒';
   }
 
   @override

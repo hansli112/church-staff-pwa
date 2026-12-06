@@ -349,17 +349,19 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     if (!context.mounted) return;
     final nobody = results.whereType<({ChurchGroup group, String name})>().toList();
     final failed = results.where((r) => r is! bool && r is! ({ChurchGroup group, String name})).toList();
+    final nobodyNames = nobody.map((n) => n.name).join(l10n.listSeparator);
     final message = switch (results.contains(true)) {
-      true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(
-        nobody.map((n) => n.name).join(l10n.listSeparator),
-      ),
+      true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(nobodyNames),
       true => l10n.attendanceRemindSent,
       false when failed.isNotEmpty => saveErrorText(l10n, failed.first),
-      false => l10n.attendanceRemindNobody,
+      // None asked: the unfilled are not theirs to ask for.
+      false when nobody.isEmpty => l10n.attendanceRemindNoOne,
+      false => l10n.attendanceRemindNobody(nobodyNames),
     };
-    // Nobody to ask: 設定 goes to the first such group's 人數 page, to set
-    // who fills it in. Only groups they write are asked, so theirs to set.
-    final setup = failed.isNotEmpty && !results.contains(true) ? null : nobody.firstOrNull;
+    // Nobody to ask in just one group: 設定 goes to its 人数 page, to set who
+    // fills it in. Only groups they write are asked, so theirs to set. With
+    // several there is no one to pick.
+    final setup = failed.isNotEmpty && !results.contains(true) || nobody.length != 1 ? null : nobody.single;
     // The toast outlives this page, which may be left by then.
     final router = GoRouter.of(context);
     showToast(
