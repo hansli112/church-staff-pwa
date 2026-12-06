@@ -69,6 +69,15 @@ void main() {
     expect(c.read(importSessionProvider('sunday')).keep, isEmpty);
   });
 
+  test('a kept item follows its row when the date is edited', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    session(c).load(_rows);
+    session(c).setKept([ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '司琴')], kept: true);
+    session(c).setDate(0, Day(2026, 10, 18));
+    expect(c.read(importSessionProvider('sunday')).keep, {ImportItem(Day(2026, 10, 18), ImportItemKind.duty, '司琴')});
+  });
+
   test('switching account drops the draft and says so', () async {
     final b = seededChurch();
     final c = await opened(b);
