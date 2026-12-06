@@ -1758,8 +1758,9 @@ class _FirestoreAttendance implements AttendanceData {
   Future<String> saveGathering(Gathering gathering) async {
     final ref = gathering.id.isEmpty ? _c._col('gatherings').doc() : _c._col('gatherings').doc(gathering.id);
     await _c._transaction((tx) async {
-      // Where it is, as it is now: dragged meanwhile, it stays so.
-      final order = (await tx.get(ref)).data()?['order'];
+      // Where it is, as it is now: dragged meanwhile, it stays so. Gone (deleted, then 復原):
+      // where it was, as [gathering] has it.
+      final order = (await tx.get(ref)).data()?['order'] ?? gathering.order;
       tx.set(ref, {...gatheringToJson(gathering.copyWith(name: gathering.name.trim())), 'order': ?(order as int?)});
     });
     return ref.id;

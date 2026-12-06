@@ -1431,6 +1431,25 @@ void main() {
     expect(b.gatherings['grace']!['meal']?.name, '長者共餐');
     expect(b.gatherings['grace']!['meal']?.time, time, reason: 'its day not moved onto its weekday');
   });
+
+  testWidgets('刪除這個聚會 then 復原 puts it back where it was among the others', (tester) async {
+    final b = withAttendance(seededChurch());
+    b.gatherings['grace'] = {
+      'a': const Gathering(id: 'a', name: '兒童學習天地', order: 0),
+      'b': const Gathering(id: 'b', name: '長者共餐', order: 1),
+      'c': const Gathering(id: 'c', name: '青年聚會', order: 2),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/me/attendance/gathering/b');
+    await tester.scrollUntilVisible(find.text('刪除這個聚會'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '刪除這個聚會');
+    await settle(tester);
+    expect(b.gatherings['grace']!.keys, ['a', 'c']);
+
+    await tapText(tester, '復原');
+    await settle(tester);
+    expect({for (final g in b.gatherings['grace']!.values) g.id: g.order}, {'a': 0, 'b': 1, 'c': 2});
+  });
 }
 
 /// The title's color in the row that shows [value].
