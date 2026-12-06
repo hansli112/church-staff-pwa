@@ -10,7 +10,9 @@ class _MemoryAttendance implements AttendanceData {
   Stream<AttendanceRecord> watch(String key, {Day? from}) => _c._b.watch(() {
     final group = _c._group(key);
     final record = _c._b.attendance[_c.churchId]?[key] ?? const AttendanceRecord();
-    if (group == null || !_c._b.requireMember(_c.churchId).readsAttendance(group, record.fillers)) {
+    // A service that names 服事項目 is read by every member (firestore.rules).
+    final namesDuties = key.startsWith('service:') && record.fillerDuties.isNotEmpty;
+    if (group == null || !(namesDuties || _c._b.requireMember(_c.churchId).readsAttendance(group, record.fillers))) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
     if (from == null) return record;
@@ -23,6 +25,13 @@ class _MemoryAttendance implements AttendanceData {
   });
 
   @override
+  Stream<List<String>> watchFillerDuties(String key) => _c._b.watch(() {
+    _c._b.requireMember(_c.churchId);
+    if (!key.startsWith('service:')) return const <String>[];
+    return _c._b.attendance[_c.churchId]?[key]?.fillerDuties ?? const <String>[];
+  }, equals: listEquals);
+
+  @override
   Stream<Set<String>> mine() => _c._b.watch(() {
     final me = _c._b.requireMember(_c.churchId).uid;
     return {
@@ -33,7 +42,7 @@ class _MemoryAttendance implements AttendanceData {
 
   @override
   Future<void> save(String key, Day day, AttendanceDay? value) async {
-    _c._requireAttendanceFiller(key);
+    _c._requireAttendanceFiller(key, day);
     _requireValid(value);
     await _c._b.write(() => _setDay(key, day, value));
   }
@@ -105,10 +114,19 @@ class _MemoryAttendance implements AttendanceData {
   }
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers) async {
+  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []}) async {
     _c._requireAttendanceWriter(key);
-    if (fillers.length > Limits.attendanceFillers) throw const CloudException(CloudErrorCode.permissionDenied);
-    await _c._b.write(() => _all[key] = (_all[key] ?? const AttendanceRecord()).copyWith(fillers: [...fillers]));
+    if (fillers.length > Limits.attendanceFillers ||
+        duties.length > Limits.attendanceFillerDuties ||
+        (duties.isNotEmpty && !key.startsWith('service:'))) {
+      throw const CloudException(CloudErrorCode.permissionDenied);
+    }
+    await _c._b.write(
+      () => _all[key] = (_all[key] ?? const AttendanceRecord()).copyWith(
+        fillers: [...fillers],
+        fillerDuties: [...duties],
+      ),
+    );
   }
 
   void _requireValidTime(MeetingTime? time) {

@@ -1239,6 +1239,61 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.attendance.watch('service:sunday').first).days.keys, [Day(2026, 10, 4)]);
     });
 
+    test("a service's 服事項目 fill in its 人數 the days they are on one, and no other day (2026-12-06)", () async {
+      final g = await Grace.open(w);
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
+      await g.church.putRoster(
+        sundayOn(
+          4,
+          duties: [
+            Duty(role: '招待', people: const ['李美玉'], uids: {'李美玉': g.mei}),
+          ],
+        ),
+      );
+      await g.church.putRoster(
+        sundayOn(
+          11,
+          duties: const [
+            Duty(role: '招待', people: ['路人']),
+          ],
+        ),
+      );
+      await w.signIn(Grace.meiEmail);
+      await expectLater(
+        g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(80)),
+        denied(),
+        reason: 'no 服事項目 named yet',
+      );
+      expect(
+        await g.church.attendance.watchFillerDuties('service:sunday').first,
+        isEmpty,
+        reason: 'any 同工 reads it, not refused while none is named: a refused read never listens again',
+      );
+      await w.signIn(Grace.editorEmail);
+      await g.church.attendance.saveFillers('service:sunday', const [], duties: const ['招待']);
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.attendance.watchFillerDuties('service:sunday').first, ['招待']);
+      final named = await g.church.attendance.watch('service:sunday').firstWhere((r) => r.fillerDuties.isNotEmpty);
+      expect(named.fillerDuties, ['招待'], reason: 'any 同工 reads which are named');
+      await g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(80));
+      await expectLater(
+        g.church.attendance.save('service:sunday', Day(2026, 10, 11), const AttendanceDay.count(80)),
+        denied(),
+        reason: 'not on it that day',
+      );
+      await g.church.attendance.save('service:sunday', Day(2026, 10, 4), null);
+      await expectLater(
+        g.church.attendance.saveFillers('service:sunday', const [], duties: const []),
+        denied(),
+        reason: 'it sets nothing',
+      );
+      await expectLater(
+        g.church.attendance.saveFillers('gathering:x', const [], duties: const ['招待']),
+        denied(),
+        reason: 'only a service names them',
+      );
+    });
+
     test('a group\'s 人數 from a day on leave out the days before it, its pauses kept', () async {
       final g = await Grace.open(w);
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 1, 1),)));

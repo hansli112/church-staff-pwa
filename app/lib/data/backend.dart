@@ -605,17 +605,25 @@ abstract interface class AttendanceData {
   /// 回報人數 came on, read again on each open.
   Stream<AttendanceRecord> watch(String key, {Day? from});
 
+  /// The 服事項目 service [key] names (AttendanceRecord.fillerDuties), read
+  /// by every member and on that doc alone, so that one who may not read the
+  /// rest is not refused (a refused listener never listens again); none for
+  /// any other group.
+  Stream<List<String>> watchFillerDuties(String key);
+
   /// The keys of the groups that asked me to fill in their 人數 (負責回報,
   /// AttendanceRecord.fillers).
   Stream<Set<String>> mine();
 
-  /// Fills in [day]'s 人數 of group [key] (Member.fillsAttendance), or with
-  /// null clears it.
+  /// Fills in [day]'s 人數 of group [key] (Member.fillsAttendance, or on a
+  /// duty the service names that day), or with null clears it.
   Future<void> save(String key, Day day, AttendanceDay? value);
 
   /// Sets who else fills in group [key]'s 人數, by uid (負責回報), by who
-  /// sets it (Member.writesAttendance).
-  Future<void> saveFillers(String key, List<String> fillers);
+  /// sets it (Member.writesAttendance). A service also names [duties]: those
+  /// on one that day fill in that day's (AttendanceRecord.fillerDuties); no
+  /// other group has any.
+  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []});
 
   /// The church's 其他聚會, in the order dragged (byOrder).
   Stream<List<Gathering>> gatherings();

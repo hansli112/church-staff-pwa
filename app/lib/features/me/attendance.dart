@@ -71,18 +71,22 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final group = ref.watch(attendanceGroupsProvider).where((g) => g.group.key == this.group.key).firstOrNull;
     final record = group == null ? null : ref.watch(attendanceHistoryProvider(group.group.key)).value;
+    // On a 服事項目 it names, some day: reads and fills in those days.
+    final onDuty = group == null ? null : ref.watch(myDutyFillsProvider)[group.group.key];
     if (since == null ||
         me == null ||
         group == null ||
         record == null ||
-        !me.readsAttendance(group.group, record.fillers)) {
+        !(me.readsAttendance(group.group, record.fillers) || onDuty != null)) {
       return unreadPage(context, ref, [
         churchProvider,
         meProvider,
         if (group != null) attendanceHistoryProvider(group.group.key),
       ]);
     }
-    final writes = me.fillsAttendance(group.group, record.fillers);
+    final fillsAll = me.fillsAttendance(group.group, record.fillers);
+    final writes = fillsAll || onDuty != null;
+    bool fillsOn(Day day) => fillsAll || (onDuty?.contains(day) ?? false);
     final manages = me.writesAttendance(group.group);
     final gathering = switch (group.group) {
       GatheringGroup(:final id) => ref.watch(gatheringsProvider).value?.where((g) => g.id == id).firstOrNull,
@@ -95,7 +99,11 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final on = record.pauseOn(today) == null;
     final nameOf = attendanceGroupName(ref);
     final time = ref.watch(meetingTimeProvider(group.group));
-    final fillers = [...attendanceLeads(ref, group.group), ...attendanceFillerMembers(ref, record.fillers)];
+    final fillers = [
+      ...attendanceLeads(ref, group.group).map((m) => m.name),
+      ...attendanceFillerMembers(ref, record.fillers).map((m) => m.name),
+      ...record.fillerDuties,
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.attendanceOf(group.name)), actions: const [SavingIndicator()]),
       body: ListView(
@@ -133,9 +141,9 @@ class GroupAttendanceScreen extends ConsumerWidget {
                 ),
               ListRow(
                 title: l10n.attendanceFillers,
-                value: fillers.isEmpty ? l10n.meetsNotSet : fillers.map((m) => m.name).join(l10n.listSeparator),
+                value: fillers.isEmpty ? l10n.meetsNotSet : fillers.join(l10n.listSeparator),
                 chevron: manages,
-                onTap: manages ? () => _pickFillers(context, ref, group, record.fillers) : null,
+                onTap: manages ? () => _pickFillers(context, ref, group, record) : null,
               ),
             ],
           ),
@@ -149,10 +157,10 @@ class GroupAttendanceScreen extends ConsumerWidget {
                     value: attendanceValue(l10n, record.days[day], nameOf),
                     subtitle: attendanceTogetherText(l10n, record.days[day], nameOf),
                     note: attendanceNoteText(record.days[day]),
-                    onTap: writes ? () => fillAttendance(context, ref, group, day, record.days[day]) : null,
+                    onTap: fillsOn(day) ? () => fillAttendance(context, ref, group, day, record.days[day]) : null,
                   ),
                 // A day it met though not on its 聚會時間, or before 回報人數 was on.
-                if (writes)
+                if (fillsAll)
                   ListRow(
                     title: l10n.attendanceOtherDay,
                     leading: const Icon(Symbols.edit_calendar_rounded),
@@ -176,16 +184,36 @@ class GroupAttendanceScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _pickFillers(BuildContext context, WidgetRef ref, AttendanceGroup group, List<String> was) async {
+  Future<void> _pickFillers(
+    BuildContext context,
+    WidgetRef ref,
+    AttendanceGroup group,
+    AttendanceRecord record,
+  ) async {
     final leads = attendanceLeads(ref, group.group);
-    final picked = await showAppSheet<List<String>>(
+    // A service's 服事項目; the others have none.
+    final roles = switch (group.group) {
+      ServiceGroup(:final id) => ref.read(servicesProvider).value?.byId(id)?.duties ?? const <String>[],
+      _ => const <String>[],
+    };
+    final picked = await showAppSheet<_Fillers>(
       context,
       expand: true,
-      builder: (_) => _FillersSheet(group: group, leads: leads, picked: was),
+      builder: (_) => _FillersSheet(
+        group: group,
+        leads: leads,
+        picked: record.fillers,
+        roles: {...roles, ...record.fillerDuties}.toList(),
+        pickedRoles: record.fillerDuties,
+      ),
     );
-    if (picked == null || listEquals(picked, was) || !context.mounted) return;
+    if (picked == null ||
+        (listEquals(picked.people, record.fillers) && listEquals(picked.duties, record.fillerDuties)) ||
+        !context.mounted) {
+      return;
+    }
     final attendance = ref.churchData.attendance;
-    await _save(context, () => attendance.saveFillers(group.group.key, picked));
+    await _save(context, () => attendance.saveFillers(group.group.key, picked.people, duties: picked.duties));
   }
 
   Future<void> _renameGathering(BuildContext context, WidgetRef ref, Gathering gathering) async {
@@ -570,16 +598,29 @@ List<Member> attendanceFillerMembers(WidgetRef ref, List<String> uids) {
   return [for (final u in uids) ?byUid[u]];
 }
 
+/// What 負責回報 holds: [people] by uid, and a service's 服事項目 [duties].
+typedef _Fillers = ({List<String> people, List<String> duties});
+
 /// 負責回報: anyone in the church ticked, besides [leads], who always are.
+/// A service's 服事項目 ([roles]) can be ticked too: whoever is on one that
+/// day fills in that day's.
 /// Who is asked comes first, the leads fixed in; then the group's 同工,
 /// whom it asks most; anyone else by searching. With no 同工 to the group
 /// (a 其他聚會), or too few people to search, everyone else is listed after.
 class _FillersSheet extends ConsumerStatefulWidget {
-  const _FillersSheet({required this.group, required this.leads, required this.picked});
+  const _FillersSheet({
+    required this.group,
+    required this.leads,
+    required this.picked,
+    required this.roles,
+    required this.pickedRoles,
+  });
 
   final AttendanceGroup group;
   final List<Member> leads;
   final List<String> picked;
+  final List<String> roles;
+  final List<String> pickedRoles;
 
   @override
   ConsumerState<_FillersSheet> createState() => _FillersSheetState();
@@ -587,6 +628,7 @@ class _FillersSheet extends ConsumerStatefulWidget {
 
 class _FillersSheetState extends ConsumerState<_FillersSheet> {
   late final _picked = [...widget.picked];
+  late final _pickedRoles = [...widget.pickedRoles];
   var _query = '';
 
   /// More than this many to pick from, and there is a search field.
@@ -622,6 +664,7 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
         if (matchesSearch(m.name, _query)) m,
     ];
     final full = _picked.length >= Limits.attendanceFillers;
+    final rolesFull = _pickedRoles.length >= Limits.attendanceFillerDuties;
     Widget row(Member m) => ListRow(
       title: m.name,
       selected: _picked.contains(m.uid),
@@ -630,14 +673,19 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
           : () => setState(() => _picked.contains(m.uid) ? _picked.remove(m.uid) : _picked.add(m.uid)),
     );
     return UnsavedChanges(
-      changed: () => !listEquals(_picked, widget.picked),
+      changed: () => !listEquals(_picked, widget.picked) || !listEquals(_pickedRoles, widget.pickedRoles),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetBar(
               title: l10n.attendanceFillers,
-              actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, _picked))],
+              actions: [
+                SecondaryButton(
+                  label: l10n.done,
+                  onPressed: () => Navigator.pop<_Fillers>(context, (people: _picked, duties: _pickedRoles)),
+                ),
+              ],
             ),
             if (searches)
               Padding(
@@ -662,6 +710,24 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
                               chevron: false,
                             ),
                           for (final m in asked) row(m),
+                        ],
+                      ),
+                    if (widget.roles.isNotEmpty)
+                      ListSection(
+                        header: l10n.templateDuties,
+                        children: [
+                          for (final role in widget.roles)
+                            ListRow(
+                              title: role,
+                              selected: _pickedRoles.contains(role),
+                              onTap: !_pickedRoles.contains(role) && rolesFull
+                                  ? null
+                                  : () => setState(
+                                      () => _pickedRoles.contains(role)
+                                          ? _pickedRoles.remove(role)
+                                          : _pickedRoles.add(role),
+                                    ),
+                            ),
                         ],
                       ),
                     if (staff.isNotEmpty)

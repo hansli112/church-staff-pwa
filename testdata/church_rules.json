@@ -396,6 +396,14 @@
     { "why": "and every 小組's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "small:joy", "smallGroupService": "sunday", "writes": true, "reads": true },
     { "why": "and reads a 其他聚會's, which no 負責人 fills in (人數總覽)", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "gathering:kids", "writes": false, "reads": true }
   ],
+  "dutyFillers": [
+    { "why": "who is on the duty named is one", "duties": [{ "role": "招待", "people": ["小美", "阿宏"], "uids": { "小美": "mei", "阿宏": "hong" } }, { "role": "司琴", "people": ["小琴"], "uids": { "小琴": "qin" } }], "roles": ["招待"], "holders": ["hong", "mei"] },
+    { "why": "more than one duty named", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "mei" } }, { "role": "司琴", "people": ["小琴"], "uids": { "小琴": "qin" } }], "roles": ["招待", "司琴"], "holders": ["mei", "qin"] },
+    { "why": "a name taken off the duty holds nothing, whatever uid it left", "duties": [{ "role": "招待", "people": ["阿宏"], "uids": { "小美": "mei", "阿宏": "hong" } }], "roles": ["招待"], "holders": ["hong"] },
+    { "why": "a free-text name, with no uid, holds nothing", "duties": [{ "role": "招待", "people": ["路人"], "uids": {} }], "roles": ["招待"], "holders": [] },
+    { "why": "a duty held through a 小組 is nobody's here", "duties": [{ "role": "招待", "people": ["喜樂小組"], "uids": {}, "groups": { "喜樂小組": "joy" } }], "roles": ["招待"], "holders": [] },
+    { "why": "no duty named, nobody", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "mei" } }], "roles": [], "holders": [] }
+  ],
   "attendanceReminded": [
     { "why": "a service's 負責人 is reminded of its 人數", "member": {"leadTypes": ["sunday"]}, "group": "service:sunday", "reminded": true },
     { "why": "its 牧者 is not, and only sees them", "member": {"identities": [{"kind": "pastor", "services": ["sunday"]}]}, "group": "service:sunday", "reminded": false },

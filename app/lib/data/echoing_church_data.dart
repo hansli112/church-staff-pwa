@@ -648,6 +648,9 @@ class _EchoingAttendance implements AttendanceData {
   Stream<AttendanceRecord> watch(String key, {Day? from}) => _d._echoedAt(_inner.watch(key, from: from), _at(key));
 
   @override
+  Stream<List<String>> watchFillerDuties(String key) => _inner.watchFillerDuties(key);
+
+  @override
   Stream<Set<String>> mine() => _inner.mine();
 
   @override
@@ -666,9 +669,16 @@ class _EchoingAttendance implements AttendanceData {
   );
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers) => _d._send(
-    _Echo(at: {_at(key): _record((r) => r.copyWith(fillers: fillers), (r) => listEquals(r.fillers, fillers))}),
-    () => _inner.saveFillers(key, fillers),
+  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []}) => _d._send(
+    _Echo(
+      at: {
+        _at(key): _record(
+          (r) => r.copyWith(fillers: fillers, fillerDuties: duties),
+          (r) => listEquals(r.fillers, fillers) && listEquals(r.fillerDuties, duties),
+        ),
+      },
+    ),
+    () => _inner.saveFillers(key, fillers, duties: duties),
   );
 
   @override

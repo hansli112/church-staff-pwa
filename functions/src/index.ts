@@ -280,6 +280,7 @@ export const onRosterNoteWritten = onDocumentWritten(
 // 回報人數 (#93): 提醒 on 人數總覽, and 小組 that met together.
 export const remindAttendance = callable(attendance.remindAttendance, pushDeps);
 export const fillAttendanceTogether = callable(attendance.fillAttendanceTogether);
+export const fillAttendanceByDuty = callable(attendance.fillAttendanceByDuty);
 export const askCover = callable(swaps.askCover, pushDeps);
 export const coverCandidates = callable(swaps.coverCandidates);
 export const swapCandidates = callable(swaps.swapCandidates);

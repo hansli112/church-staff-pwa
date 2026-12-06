@@ -1689,6 +1689,7 @@ class _FirestoreAttendance implements AttendanceData {
             pauses: attendancePausesFromJson(s.data()),
             time: key.startsWith('service:') ? serviceTimeFromJson(s.data()) : null,
             fillers: attendanceFillersFromJson(s.data()),
+            fillerDuties: attendanceFillerDutiesFromJson(s.data()),
           ),
         ),
     _attendanceDays(key, from).live().map(
@@ -1699,6 +1700,17 @@ class _FirestoreAttendance implements AttendanceData {
     ),
     (group, days) => group.copyWith(days: days),
   ).translated();
+
+  @override
+  Stream<List<String>> watchFillerDuties(String key) => key.startsWith('service:')
+      ? _c
+            ._col('attendance')
+            .doc(key)
+            .live()
+            .map((s) => attendanceFillerDutiesFromJson(s.data()))
+            .distinct(listEquals)
+            .translated()
+      : Stream.value(const <String>[]);
 
   /// Group [key]'s days, from [from] on: named by day (yyyy-MM-dd), so in
   /// order by name.
@@ -1716,9 +1728,16 @@ class _FirestoreAttendance implements AttendanceData {
       .translated();
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers) {
+  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []}) {
     final ref = _c._col('attendance').doc(key);
-    return _c._write(ref, (tx) => tx.set(ref, {'fillers': fillers}, SetOptions(merge: true)));
+    // Only a service names 服事項目; the rules allow no other group's.
+    return _c._write(
+      ref,
+      (tx) => tx.set(ref, {
+        'fillers': fillers,
+        if (key.startsWith('service:')) 'fillerDuties': duties,
+      }, SetOptions(merge: true)),
+    );
   }
 
   @override
@@ -1770,7 +1789,26 @@ class _FirestoreAttendance implements AttendanceData {
   Future<void> save(String key, Day day, AttendanceDay? value) {
     final ref = _c._col('attendance').doc(key).collection('days').doc(day.key);
     final uid = _c._calls._auth.currentUser?.uid ?? '';
-    return _c._write(ref, (tx) => value == null ? tx.delete(ref) : tx.set(ref, attendanceDayToJson(value, uid)));
+    return _c
+        ._write(ref, (tx) => value == null ? tx.delete(ref) : tx.set(ref, attendanceDayToJson(value, uid)))
+        .onError<CloudException>((e, _) async {
+          // Not one the rules know to fill it in: on a duty the service names
+          // that day, the backend looks at the roster (a rule cannot, within
+          // its limits).
+          if (e.code != CloudErrorCode.permissionDenied || !key.startsWith('service:')) throw e;
+          await _c._call('fillAttendanceByDuty', {
+            'key': key,
+            'day': day.key,
+            if (value == null)
+              'clear': true
+            else if (value.none)
+              'none': true
+            else ...{
+              'count': value.count,
+              'note': value.note,
+            },
+          });
+        });
   }
 
   @override

@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { fillAttendanceTogether, remindAttendance, sendAttendanceReminders } from '../src/attendance.js';
+import { fillAttendanceByDuty, fillAttendanceTogether, remindAttendance, sendAttendanceReminders } from '../src/attendance.js';
 import { setGroupMember } from '../src/groupMembers.js';
 import { editSmallGroup } from '../src/smallGroups.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch } from './support.js';
@@ -450,6 +450,76 @@ describe('負責回報, 聚會時間 and 其他聚會', () => {
     const { sent, messaging } = fakePush();
     await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl });
     assert.deepEqual(sent.map((s) => [...s.tokens].sort()), [['tok-mei', 'tok-sundayLead']]);
+  });
+
+  describe('服事項目 as 負責回報 (2026-12-06)', () => {
+    const usherDay = (day: string, duties: unknown[]) =>
+      db.doc(`churches/C1/rosters/${day}_sunday`).set({ type: 'sunday', dateKey: day, duties });
+    const asked = async () => {
+      const { sent, messaging } = fakePush();
+      await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl });
+      return sent.flatMap((s) => [...s.tokens]).sort();
+    };
+
+    test('who is on the duty that day is reminded with the 負責人, and the ones ticked too', async () => {
+      await church();
+      await usherDay('2026-10-18', [
+        { role: '招待', people: ['小美'], uids: { 小美: 'mei' } },
+        { role: '司琴', people: ['阿宏'], uids: { 阿宏: 'pastor' } },
+      ]);
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+      assert.deepEqual(await asked(), ['tok-mei', 'tok-sundayLead']);
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'], fillers: ['joyLead'] });
+      const { sent, messaging } = fakePush();
+      await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl });
+      assert.deepEqual(sent.flatMap((s) => [...s.tokens]).sort(), ['tok-joyLead', 'tok-mei', 'tok-sundayLead']);
+    });
+
+    test('nobody on the duty that day: the 負責人 are asked, as ever', async () => {
+      await church();
+      await usherDay('2026-10-18', [{ role: '招待', people: ['小美'], uids: {} }, { role: '司琴', people: ['小美'], uids: { 小美: 'mei' } }]);
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+      assert.deepEqual(await asked(), ['tok-sundayLead']);
+    });
+
+    test('a name that is no longer on the duty holds nothing', async () => {
+      await church();
+      await usherDay('2026-10-18', [{ role: '招待', people: ['別人'], uids: { 小美: 'mei' } }]);
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+      assert.deepEqual(await asked(), ['tok-sundayLead']);
+    });
+
+    test('once filled in, the one on the duty is asked nothing', async () => {
+      await church();
+      await usherDay('2026-10-18', [{ role: '招待', people: ['小美'], uids: { 小美: 'mei' } }]);
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+      await db.doc('churches/C1/attendance/service:sunday/days/2026-10-18').set({ count: 80, by: 'mei' });
+      assert.deepEqual(await asked(), []);
+    });
+
+    test('who is on the duty that day fills in the 人數 and takes them back; no one else does', async () => {
+      await church();
+      await usherDay('2026-10-18', [
+        { role: '招待', people: ['小美'], uids: { 小美: 'mei' } },
+        { role: '司琴', people: ['阿宏'], uids: { 阿宏: 'pastor' } },
+      ]);
+      await usherDay('2026-10-25', [{ role: '招待', people: [], uids: {} }]);
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+      const fill = (who: string, day: string, more: object = { count: 80, note: ' 多一些 ' }) =>
+        fillAttendanceByDuty(deps, caller(who), { churchId: 'C1', key: 'service:sunday', day, ...more });
+      const read = () => db.doc('churches/C1/attendance/service:sunday/days/2026-10-18').get();
+      await fill('mei', '2026-10-18');
+      assert.deepEqual([(await read()).get('count'), (await read()).get('note'), (await read()).get('by')], [80, '多一些', 'mei']);
+      await fill('mei', '2026-10-18', { none: true });
+      assert.deepEqual([(await read()).get('none'), (await read()).get('count')], [true, undefined]);
+      await rejectsWith(fill('pastor', '2026-10-18'), 'permissionDenied');
+      await rejectsWith(fill('mei', '2026-10-25'), 'permissionDenied');
+      await rejectsWith(fill('mei', '2026-10-18', { count: -1 }), 'unknown');
+      await fill('mei', '2026-10-18', { clear: true });
+      assert.equal((await read()).exists, false);
+      await db.doc('churches/C1/attendance/service:sunday').set({});
+      await rejectsWith(fill('mei', '2026-10-18'), 'permissionDenied');
+    });
   });
 
   test('from 2026-11-26 a service is asked every time it meets, roster or not, but not on a 沒有聚會', async () => {
