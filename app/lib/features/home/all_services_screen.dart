@@ -76,8 +76,9 @@ class AllServicesScreen extends ConsumerWidget {
           // The list is by day: a month's days are together.
           final months = <(int, int), List<FamilyServing>>{};
           for (final s in list) {
-            final day = s.service.roster.day;
-            if (day.isBefore(today)) continue;
+            // One under way (it began before today) is on today, as on 首頁.
+            if (s.service.roster.lastDay.isBefore(today)) continue;
+            final day = s.service.roster.day.isBefore(today) ? today : s.service.roster.day;
             (months[(day.year, day.month)] ??= []).add(s);
           }
           return ListView(

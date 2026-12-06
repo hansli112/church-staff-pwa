@@ -69,5 +69,27 @@ void main() {
       expect(find.text('秋季退修會'), findsOneWidget, reason: 'once, among 我接下來的服事');
       expect(find.text('近期活動'), findsNothing, reason: 'nothing else is left to list');
     });
+
+    testWidgets('an event of mine already under way is still in 全部服事', (tester) async {
+      final b = seededChurch(as: staffMei);
+      for (final day in [Day(2026, 10, 18), Day(2026, 10, 25), Day(2026, 11, 1), Day(2026, 11, 8), Day(2026, 12, 6)]) {
+        serveOn(b, day);
+      }
+      // Began yesterday, ends tomorrow: 首頁 lists it first.
+      b.rosters['grace']!['ev_camp'] = Roster(
+        type: '',
+        day: Day(2026, 9, 30),
+        duties: const [
+          Duty(role: '報到', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        ],
+        forEvent: RosterEvent(eventId: 'camp', title: '秋季退修會', lastDay: Day(2026, 10, 2)),
+      );
+      await pumpApp(tester, b);
+      expect(find.text('秋季退修會'), findsOneWidget);
+      await tester.tap(find.text('查看全部'));
+      await settle(tester);
+      expect(find.text('秋季退修會'), findsOneWidget, reason: 'the same days 首頁 lists, and the rest');
+      expect(find.text('2026年9月'), findsNothing, reason: 'under way is on today, in this month');
+    });
   });
 }
