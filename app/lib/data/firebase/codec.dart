@@ -79,6 +79,7 @@ Member memberFromJson(String uid, Json data) {
     ],
     identities: _identitiesOf(data),
     smallGroups: _strings(data['smallGroups']).toSet(),
+    ministryStaff: _strings(data['ministryStaff']).toSet(),
     mutedNotifications: {
       for (final name in prefs is Map ? _strings(prefs['muted']) : const <String>[])
         for (final kind in NotificationKind.values)
@@ -146,6 +147,7 @@ Json memberToJson(Member m) => {
   'leadSmallGroups': m.leadSmallGroups,
   'leadDuties': m.leadDuties,
   'smallGroups': m.smallGroups.toList(),
+  'ministryStaff': m.ministryStaff.toList(),
 };
 
 /// churches/{cid}/smallGroups/{id} (#85).
@@ -401,6 +403,7 @@ PendingMember pendingMemberFromJson(String id, Json data) {
     groups: m.groups,
     zones: m.zones,
     smallGroups: m.smallGroups,
+    ministryStaff: m.ministryStaff,
     mutedNotifications: m.mutedNotifications,
     heardBy: {for (final u in data['heardBy'] as List? ?? const []) ?(u is String ? u : null)},
   );

@@ -37,21 +37,39 @@ test("a service's 負責人 adds a 同工 to it, with the duties they served, an
   assert.deepEqual((await mei()).get('zoneTypes'), ['youth']);
 });
 
-test("but not another service's, and a 事工 has no 同工 of its own (#94)", async () => {
+test("but not another service's", async () => {
   await church();
   await rejectsWith(
     setGroupMember(deps, caller('sundayLead'), { churchId: 'C1', uid: 'mei', service: 'youth', member: false }),
     'permissionDenied',
   );
   await rejectsWith(
-    setGroupMember(deps, caller('admin'), { churchId: 'C1', uid: 'mei', ministry: 'worship', member: true }),
-    'unknown',
-  );
-  await rejectsWith(
     setGroupMember(deps, caller('mei'), { churchId: 'C1', uid: 'mei', service: 'sunday', member: true, duties: [] }),
     'permissionDenied',
   );
   assert.deepEqual((await mei()).get('zoneTypes'), ['youth']);
+});
+
+test("a 事工's 同工 are put in and taken out on the member, by its 負責人 or an admin", async () => {
+  await church();
+  await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'worship', name: '敬拜團' }], ids: ['worship'] });
+  await db.doc('churches/C1/members/worshipLead').update({
+    leadMinistries: ['worship'],
+    identities: [{ kind: 'lead', ministry: 'worship' }],
+  });
+  await setGroupMember(deps, caller('worshipLead'), { churchId: 'C1', uid: 'mei', ministry: 'worship', member: true });
+  assert.deepEqual((await mei()).get('ministryStaff'), ['worship']);
+  assert.deepEqual((await mei()).get('zoneTypes'), ['youth']);
+  await setGroupMember(deps, caller('admin'), { churchId: 'C1', uid: 'mei', ministry: 'worship', member: false });
+  assert.deepEqual((await mei()).get('ministryStaff'), []);
+  await rejectsWith(
+    setGroupMember(deps, caller('sundayLead'), { churchId: 'C1', uid: 'mei', ministry: 'worship', member: true }),
+    'permissionDenied',
+  );
+  await rejectsWith(
+    setGroupMember(deps, caller('admin'), { churchId: 'C1', uid: 'mei', ministry: 'worship', service: 'sunday', member: true }),
+    'unknown',
+  );
 });
 
 test('only people already in the church, and only duties the service has', async () => {
@@ -116,6 +134,28 @@ test("a service's 負責人 adds someone who does not use the app, by name, as o
   await rejectsWith(addByName(deps, caller('sundayLead'), { churchId: 'C1', name: '王小明', service: 'youth' }), 'permissionDenied');
   await rejectsWith(addByName(deps, caller('mei'), { churchId: 'C1', name: '王小明', service: 'sunday' }), 'permissionDenied');
   await rejectsWith(addByName(deps, caller('sundayLead'), { churchId: 'C1', name: ' ', service: 'sunday' }), 'unknown');
+});
+
+test('a name is added to a 事工 or a 小組 the same way, and to one group only', async () => {
+  await church();
+  await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'worship', name: '敬拜團' }], ids: ['worship'] });
+  await db.doc('churches/C1/members/worshipLead').update({
+    leadMinistries: ['worship'],
+    identities: [{ kind: 'lead', ministry: 'worship' }],
+  });
+  await db.doc('churches/C1/smallGroups/joy').set({ name: '喜樂小組', service: 'sunday' });
+  const m = await addByName(deps, caller('worshipLead'), { churchId: 'C1', name: '林小美', ministry: 'worship' });
+  const lin = await db.doc(`churches/C1/pendingMembers/${m.id}`).get();
+  assert.deepEqual(lin.get('ministryStaff'), ['worship']);
+  assert.deepEqual(lin.get('zoneTypes'), []);
+  const s = await addByName(deps, caller('sundayLead'), { churchId: 'C1', name: '周小安', smallGroup: 'joy' });
+  assert.deepEqual((await db.doc(`churches/C1/pendingMembers/${s.id}`).get()).get('smallGroups'), ['joy']);
+  await rejectsWith(addByName(deps, caller('sundayLead'), { churchId: 'C1', name: '甲', ministry: 'worship' }), 'permissionDenied');
+  await rejectsWith(
+    addByName(deps, caller('admin'), { churchId: 'C1', name: '乙', ministry: 'worship', service: 'sunday' }),
+    'unknown',
+  );
+  await rejectsWith(addByName(deps, caller('admin'), { churchId: 'C1', name: '丙' }), 'unknown');
 });
 
 test("a 事工's 負責人 puts anyone on its duty's list, who becomes a 同工 of the service, and takes them off again", async () => {

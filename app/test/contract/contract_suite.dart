@@ -1492,7 +1492,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       const wait = Duration(seconds: 30);
       final sunday = const UnavailableDays().add(Day(2030, 12, 22), Day(2030, 12, 22));
       await w.signIn(Grace.editorEmail);
-      final kid = await g.church.addByName('林小恩', 'sunday');
+      final kid = await g.church.addByName('林小恩', const ServiceGroup('sunday'));
       await g.church.saveUnavailable(sunday, uid: kid, since: null);
       final kids = await g.church.unavailable
           .everyones()
@@ -1523,8 +1523,8 @@ void contractTests(Future<ContractWorld> Function() open) {
         final g = await Grace.open(w);
         const wait = Duration(seconds: 30);
         await w.signIn(Grace.editorEmail);
-        final kid = await g.church.addByName('林小恩', 'sunday');
-        final other = await g.church.addByName('蔡志翰', 'sunday');
+        final kid = await g.church.addByName('林小恩', const ServiceGroup('sunday'));
+        final other = await g.church.addByName('蔡志翰', const ServiceGroup('sunday'));
         await g.church.saveUnavailable(
           const UnavailableDays().add(Day(2030, 12, 22), Day(2030, 12, 22)),
           uid: kid,
@@ -1559,7 +1559,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       final g = await Grace.open(w);
       const wait = Duration(seconds: 30);
       await w.signIn(Grace.editorEmail);
-      final kid = await g.church.addByName('林小恩', 'sunday');
+      final kid = await g.church.addByName('林小恩', const ServiceGroup('sunday'));
       await w.signIn(Grace.meiEmail);
       final addable = await g.church.family.addable();
       expect(
@@ -2300,15 +2300,15 @@ void contractTests(Future<ContractWorld> Function() open) {
     test("a service's 負責人 adds one by name, who is claimed by name on joining", () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.editorEmail);
-      await expectLater(g.church.addByName('王小明', 'youth'), denied());
-      final id = await g.church.addByName(' 王小明 ', 'sunday');
-      await expectLater(g.church.addByName('王小明', 'sunday'), fails(CloudErrorCode.duplicateName));
-      await expectLater(g.church.addByName('李美玉', 'sunday'), fails(CloudErrorCode.duplicateName));
+      await expectLater(g.church.addByName('王小明', const ServiceGroup('youth')), denied());
+      final id = await g.church.addByName(' 王小明 ', const ServiceGroup('sunday'));
+      await expectLater(g.church.addByName('王小明', const ServiceGroup('sunday')), fails(CloudErrorCode.duplicateName));
+      await expectLater(g.church.addByName('李美玉', const ServiceGroup('sunday')), fails(CloudErrorCode.duplicateName));
       final added = (await g.church.pendingMembers().firstWhere((p) => p.isNotEmpty)).single;
       expect((added.id, added.name, added.email), (id, '王小明', ''));
       expect(added.zones, const [Zone(serviceType: 'sunday')]);
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.addByName('陳小華', 'sunday'), denied());
+      await expectLater(g.church.addByName('陳小華', const ServiceGroup('sunday')), denied());
 
       await w.signIn(Grace.pastorEmail);
       final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
@@ -2374,7 +2374,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(duty.people, ['美玉姐']);
       expect(duty.uids, {'美玉姐': g.mei});
       await expectLater(g.church.renameMember('nobody', '某人'), fails(CloudErrorCode.notFound));
-      await g.church.addByName('黃鎮台', 'sunday');
+      await g.church.addByName('黃鎮台', const ServiceGroup('sunday'));
       await expectLater(
         g.church.renameMember(g.mei, '黃鎮台'),
         fails(CloudErrorCode.duplicateName),

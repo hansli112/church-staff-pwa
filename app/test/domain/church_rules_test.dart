@@ -271,6 +271,8 @@ void main() {
         final g = r['group'] as Map<String, dynamic>;
         final ChurchGroup group = g['smallGroup'] is String
             ? SmallGroup(g['smallGroup'] as String, service: g['service'] as String?)
+            : g['ministry'] is String
+            ? MinistryGroup(g['ministry'] as String)
             : ServiceGroup(g['service'] as String);
         expect(
           member(

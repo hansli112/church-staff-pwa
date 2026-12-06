@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/models.dart';
 import '../domain/staff.dart';
 import 'providers.dart';
 
@@ -11,19 +12,21 @@ class StaffActions {
 
   final Ref _ref;
 
-  /// Makes [name] one of [serviceType]'s 同工, without an account (新增同工),
-  /// and, with [duty], on its list. Done once [staffProvider] lists them so,
-  /// for whatever is asked next; their ID.
+  /// Makes [name] one of [group]'s 同工 (a service, a 事工 or a 小組)
+  /// without an account (新增同工), and, with [duty] (a service's), on its
+  /// list. Done once [staffProvider] lists them so, for whatever is asked
+  /// next; their ID.
   ///
   /// Fails with duplicateName for a name one of the 同工 has, however
   /// written ([Staff.hasName]), adding nobody.
-  Future<String> add(String name, String serviceType, {String? duty}) async {
+  Future<String> add(String name, ChurchGroup group, {String? duty}) async {
     // Read before waiting: whoever asked can be gone by then.
     final data = _ref.churchData;
-    final id = await data.addByName(name, serviceType);
-    if (duty != null) await data.grantDuty(id, serviceType, duty);
+    final id = await data.addByName(name, group);
+    if (duty != null && group is ServiceGroup) await data.grantDuty(id, group.id, duty);
     bool listed(Staff? staff) =>
-        staff?.all.any((m) => m.uid == id && (duty == null || m.serves(serviceType, duty))) ?? false;
+        staff?.all.any((m) => m.uid == id && (duty == null || group is! ServiceGroup || m.serves(group.id, duty))) ??
+        false;
     if (listed(_ref.read(staffProvider).value)) return id;
     final shown = Completer<void>();
     final sub = _ref.listen(staffProvider, (_, staff) {

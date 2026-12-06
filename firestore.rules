@@ -182,8 +182,8 @@ service cloud.firestore {
     // 身分 (#82): `identities` is what the 同工 page shows and edits; the
     // rules read its flattened projections, written alongside it like
     // zoneTypes: the services led (leadTypes, by a 負責人 or 牧者), the 事工
-    // led (leadMinistries), and the 事工 they were a 同工 of (ministries; no
-    // longer written since a 事工's people are its duties' lists, #94); the
+    // led (leadMinistries), and the 事工 they are a 同工 of (ministryStaff,
+    // 2026-12-06; the old `ministries` is no longer read or written); the
     // 小組 led (leadSmallGroups, by a 小組長) and those they are in
     // (smallGroups, #85); the duties led (leadDuties, `<service>/<duty>`,
     // by their 負責人; 2026-11-26), which the backend checks
@@ -196,7 +196,7 @@ service cloud.firestore {
         && (!('leadTypes' in data) || (data.leadTypes is list && data.leadTypes.hasOnly(serviceTypes(cid))))
         && (!('leadMinistries' in data)
             || (data.leadMinistries is list && data.leadMinistries.hasOnly(ministryIds(cid))))
-        && (!('ministries' in data) || (data.ministries is list && data.ministries.hasOnly(ministryIds(cid))))
+        && (!('ministryStaff' in data) || (data.ministryStaff is list && data.ministryStaff.hasOnly(ministryIds(cid))))
         && (!('leadSmallGroups' in data)
             || (data.leadSmallGroups is list && data.leadSmallGroups.hasOnly(smallGroupIds(cid))))
         && (!('smallGroups' in data) || (data.smallGroups is list && data.smallGroups.hasOnly(smallGroupIds(cid))))

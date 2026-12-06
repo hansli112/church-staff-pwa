@@ -4,21 +4,21 @@ import { accessIn, churchAccess } from './access.js';
 import { fail, record, serverTime, text, type Caller, type Deps } from './common.js';
 import { TEXT_LIMITS } from './limits.js';
 import type { ChurchGroup, Powers } from './powers.js';
-import { newStaffFields, smallGroupsOf, withZones, zonesOf } from './staff.js';
+import { ministryStaffOf, newStaffFields, smallGroupsOf, withZones, zonesOf } from './staff.js';
 import { nameKey } from './text.js';
 
 /**
- * 加為同工 and 移出 on a group's page (#82): a service's or a 小組's (#85)
- * 負責人 (or an admin) adds someone already in the church as one of its
+ * 加為同工 and 移出 on a group's page (#82): a service's, a 事工's or a
+ * 小組's (#85) 負責人 (or an admin) adds someone already in the church as one of its
  * 同工, or takes them out: a member, or one without an account yet
  * (pendingMembers, which a move made or an admin added by name). Nothing
  * else on them changes: who leads what is set only by an admin, on the
- * member's page. A 事工 has no 同工 of its own (#94): its people are those
- * on its duties' lists ([setDuty]).
+ * member's page. A 事工 has 同工 of its own again (2026-12-06), as a 小組
+ * does; a service's duties' lists ([setDuty]) stay.
  *
  * A service's 同工 are `zones` (with the duties they serve and their 小組
  * there, and `zoneTypes`); a 小組's `smallGroups`, which the 負責人 of its
- * service also manage. The rules cannot let a lead write one entry of
+ * service also manage; a 事工's `ministryStaff`. The rules cannot let a lead write one entry of
  * another member's zones list, so this is done here.
  *
  * Each callable reads in a transaction and writes what its decision
@@ -42,13 +42,13 @@ export async function setGroupMember(deps: Deps, caller: Caller | null, data: un
   const access = await churchAccess(deps, caller, data, 'member');
   const { cid } = access;
   const input = record(data);
-  if (Object.keys(input).some((k) => !['churchId', 'uid', 'service', 'smallGroup', 'member', 'duties', 'smallGroups'].includes(k))) {
+  if (Object.keys(input).some((k) => !['churchId', 'uid', 'service', 'smallGroup', 'ministry', 'member', 'duties', 'smallGroups'].includes(k))) {
     fail('invalid-argument', 'unknown');
   }
-  const { uid, service, smallGroup, member: on } = input;
+  const { uid, service, smallGroup, ministry, member: on } = input;
   if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) || typeof on !== 'boolean'
-      || [service, smallGroup].filter((g) => typeof g === 'string').length !== 1
-      || (typeof smallGroup === 'string' && !/^[A-Za-z0-9_-]{1,64}$/.test(smallGroup))) fail('invalid-argument', 'unknown');
+      || [service, smallGroup, ministry].filter((g) => typeof g === 'string').length !== 1
+      || [smallGroup, ministry].some((g) => typeof g === 'string' && !/^[A-Za-z0-9_-]{1,64}$/.test(g))) fail('invalid-argument', 'unknown');
   const list = (v: unknown) => {
     if (v === undefined) return [];
     if (!Array.isArray(v) || v.some((d) => typeof d !== 'string') || v.length > 50) fail('invalid-argument', 'unknown');
@@ -58,7 +58,7 @@ export async function setGroupMember(deps: Deps, caller: Caller | null, data: un
   const smallGroups = list(input.smallGroups);
 
   await deps.db.runTransaction(async (tx) => {
-    const { powers, docs: [member, pending, services, small] } = await accessIn(
+    const { powers, docs: [member, pending, services, small, ministries] } = await accessIn(
       tx,
       deps,
       access,
@@ -66,22 +66,26 @@ export async function setGroupMember(deps: Deps, caller: Caller | null, data: un
       deps.db.doc(`churches/${cid}/pendingMembers/${uid}`),
       deps.db.doc(`churches/${cid}/settings/services`),
       deps.db.doc(`churches/${cid}/smallGroups/${typeof smallGroup === 'string' ? smallGroup : '-'}`),
+      deps.db.doc(`churches/${cid}/settings/ministries`),
     );
     const update = groupMemberWrite(
       powers,
-      { them: themIn(member, pending), services: services.data(), small: small.data() },
+      { them: themIn(member, pending), services: services.data(), small: small.data(), ministries: ministries.data() },
       typeof service === 'string'
         ? { service, member: on, duties, smallGroups }
-        : { smallGroup: smallGroup as string, member: on, duties, smallGroups },
+        : typeof ministry === 'string'
+          ? { ministry, member: on, duties, smallGroups }
+          : { smallGroup: smallGroup as string, member: on, duties, smallGroups },
     );
     tx.update(member.exists ? member.ref : pending.ref, update);
   });
 }
 
-/** What setGroupMember is asked: a service (with what one new to it serves) or a 小組, and in or out. */
+/** What setGroupMember is asked: a service (with what one new to it serves), a 事工 or a 小組, and in or out. */
 export interface GroupMemberAsk {
   service?: string;
   smallGroup?: string;
+  ministry?: string;
   member: boolean;
   duties: string[];
   smallGroups: string[];
@@ -90,22 +94,34 @@ export interface GroupMemberAsk {
 /**
  * What setGroupMember writes on [them] (null: no one), as [powers] asked
  * [ask], the church's settings/services being [services] and the 小組
- * asked about [small] (undefined: none, or closed): the fields to update,
+ * asked about [small] (undefined: none, or closed) and the church's
+ * settings/ministries [ministries]: the fields to update,
  * or the reason refused (thrown). The group is looked at first, then whom.
  */
 export function groupMemberWrite(
   powers: Powers,
-  { them, services, small }: { them: Them | null; services: Doc | undefined; small: Doc | undefined },
+  {
+    them,
+    services,
+    small,
+    ministries,
+  }: { them: Them | null; services: Doc | undefined; small: Doc | undefined; ministries?: Doc | undefined },
   ask: GroupMemberAsk,
 ): Doc {
-  // The group as it is now: a closed 小組 takes no one.
+  // The group as it is now: a closed 小組 takes no one, nor a 事工 deleted.
   const group: ChurchGroup = ask.service !== undefined
     ? { kind: 'service', id: ask.service }
-    : { kind: 'small', id: ask.smallGroup!, service: small ? (small.service as string) : null };
-  const known = group.kind === 'small' ? small : serviceIn(services, group.id);
+    : ask.ministry !== undefined
+      ? { kind: 'ministry', id: ask.ministry }
+      : { kind: 'small', id: ask.smallGroup!, service: small ? (small.service as string) : null };
+  const known = group.kind === 'small' ? small : group.kind === 'ministry' ? ministryIn(ministries, group.id) : serviceIn(services, group.id);
   if (!known) fail('permission-denied', 'permissionDenied');
   if (!them) fail('not-found', 'notFound');
   if (!powers.mayMove(them.doc, group)) fail('permission-denied', 'permissionDenied');
+  if (group.kind === 'ministry') {
+    const current = ministryStaffOf(them.doc);
+    return { ministryStaff: ask.member ? [...new Set([...current, group.id])] : current.filter((g) => g !== group.id) };
+  }
   const zones = zonesOf(them.doc);
   if (group.kind === 'small') {
     const current = smallGroupsOf(them.doc);
@@ -183,7 +199,7 @@ export function dutyWrite(
 
 /**
  * 加入同工 by name (2026-11-12): someone who does not use the app, made one
- * of `service`'s 同工 without an account (pendingMembers, no email), by
+ * of a service's, 事工's or 小組's (2026-12-06) 同工 without an account (pendingMembers, no email), by
  * whoever may add a plain 同工 to it. They are arranged like anyone, hear
  * nothing, and are claimed by name if they join later (claim.ts). Not
  * under a name someone in the church already has. Returns their ID.
@@ -192,18 +208,30 @@ export async function addByName(deps: Deps, caller: Caller | null, data: unknown
   const access = await churchAccess(deps, caller, data, 'member');
   const { cid } = access;
   const input = record(data);
-  if (Object.keys(input).some((k) => !['churchId', 'name', 'service'].includes(k))) fail('invalid-argument', 'unknown');
+  if (Object.keys(input).some((k) => !['churchId', 'name', 'service', 'smallGroup', 'ministry'].includes(k))) fail('invalid-argument', 'unknown');
   text(input.name, TEXT_LIMITS.profileName);
-  const { service } = input;
-  if (typeof service !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(service)) fail('invalid-argument', 'unknown');
+  const { service, smallGroup, ministry } = input;
+  const given = [service, smallGroup, ministry].filter((g) => g !== undefined);
+  if (given.length !== 1 || typeof given[0] !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(given[0])) fail('invalid-argument', 'unknown');
   const root = deps.db.doc(`churches/${cid}`);
   const at = root.collection('pendingMembers').doc();
   await deps.db.runTransaction(async (tx) => {
-    const { powers, docs: [services] } = await accessIn(tx, deps, access, root.collection('settings').doc('services'));
+    const { powers, docs: [services, ministries, small] } = await accessIn(
+      tx,
+      deps,
+      access,
+      root.collection('settings').doc('services'),
+      root.collection('settings').doc('ministries'),
+      root.collection('smallGroups').doc(typeof smallGroup === 'string' ? smallGroup : '-'),
+    );
     const [members, pending] = await Promise.all([tx.get(root.collection('members')), tx.get(root.collection('pendingMembers'))]);
     const names = [...members.docs, ...pending.docs].map((d) => String(d.get('name') ?? ''));
     tx.create(at, {
-      ...namedStaff(powers, { services: services.data(), names }, { name: input.name, service }),
+      ...namedStaff(
+        powers,
+        { services: services.data(), ministries: ministries.data(), small: small.data(), names },
+        { name: input.name, service, smallGroup, ministry } as NamedAsk,
+      ),
       addedBy: access.caller.uid,
       addedAt: serverTime(),
     });
@@ -211,25 +239,57 @@ export async function addByName(deps: Deps, caller: Caller | null, data: unknown
   return { id: at.id };
 }
 
+/** What addByName was asked: [name], to one of a service, a 小組 or a 事工. */
+export interface NamedAsk {
+  name: unknown;
+  service?: string;
+  smallGroup?: string;
+  ministry?: string;
+}
+
 /**
  * The pending member addByName makes, as [powers] asked [name] added to
- * [service], [names] being those in the church already; or the reason
- * refused (thrown). The name is looked at first, then who may, then
- * whether the name is someone's.
+ * a service, a 事工 or a 小組 (undefined: none, or closed), [names]
+ * being those in the church already; or the reason refused (thrown). The
+ * name is looked at first, then who may, then whether the name is
+ * someone's. A service's, they are a 同工 of it; a 小組's or a 事工's, of
+ * that only.
  */
 export function namedStaff(
   powers: Powers,
-  { services, names }: { services: Doc | undefined; names: string[] },
-  { name: raw, service }: { name: unknown; service: string },
+  {
+    services,
+    ministries,
+    small,
+    names,
+  }: { services: Doc | undefined; ministries?: Doc | undefined; small?: Doc | undefined; names: string[] },
+  { name: raw, service, smallGroup, ministry }: NamedAsk,
 ): Doc {
   const name = text(raw, TEXT_LIMITS.profileName);
-  if (!serviceIn(services, service) || !powers.mayMove({ role: 'staff' }, { kind: 'service', id: service })) {
-    fail('permission-denied', 'permissionDenied');
-  }
+  const group: ChurchGroup = service !== undefined
+    ? { kind: 'service', id: service }
+    : ministry !== undefined
+      ? { kind: 'ministry', id: ministry }
+      : { kind: 'small', id: smallGroup!, service: small ? (small.service as string) : null };
+  const known = group.kind === 'small' ? small : group.kind === 'ministry' ? ministryIn(ministries, group.id) : serviceIn(services, group.id);
+  if (!known || !powers.mayMove({ role: 'staff' }, group)) fail('permission-denied', 'permissionDenied');
   const key = nameKey(name);
   if (names.some((n) => nameKey(n) === key)) fail('already-exists', 'duplicateName');
-  return { name, email: null, emailHash: null, ...newStaffFields([service]), rosterIds: [] };
+  return {
+    name,
+    email: null,
+    emailHash: null,
+    ...newStaffFields(
+      group.kind === 'service' ? [group.id] : [],
+      group.kind === 'small' ? { smallGroup: group.id } : group.kind === 'ministry' ? { ministry: group.id } : {},
+    ),
+    rosterIds: [],
+  };
 }
+
+/** Ministry [id] in settings/ministries [ministries], if the church has it. */
+const ministryIn = (ministries: Doc | undefined, id: string) =>
+  (ministries?.ministries as { id: string }[] | undefined)?.find((m) => m.id === id);
 
 /** Service [id] in settings/services [services], if the church has it. */
 const serviceIn = (services: Doc | undefined, id: string) =>

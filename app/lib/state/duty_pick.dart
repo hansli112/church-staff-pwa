@@ -106,7 +106,7 @@ class DutyPicking {
     final newIds = <String, String>{};
     for (final name in pick.newStaff) {
       try {
-        newIds[name] = await staff.add(name, type, duty: listed ? role : null);
+        newIds[name] = await staff.add(name, ServiceGroup(type), duty: listed ? role : null);
       } catch (e) {
         throw StaffNotAdded(name, e);
       }

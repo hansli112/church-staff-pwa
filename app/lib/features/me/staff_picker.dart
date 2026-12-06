@@ -268,7 +268,7 @@ Future<List<Member>> _save(
     for (final typed in names)
       () async {
         try {
-          final id = await actions.add(typed, group.id);
+          final id = await actions.add(typed, group);
           named = true;
           added.add(Member(uid: id, name: typed));
         } catch (e) {

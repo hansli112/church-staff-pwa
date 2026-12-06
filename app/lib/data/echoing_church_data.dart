@@ -290,14 +290,16 @@ class EchoingChurchData implements ChurchData {
     late final R answer;
     await _send(echo, () async {
       answer = await _inner.run(call);
-      if (call case AddByName(:final name, :final serviceType)) {
+      if (call case AddByName(:final name, :final group)) {
         final id = answer as String;
         echo.pending[id] = (p) =>
             p ??
             PendingMember(
               id: id,
               name: name.trim(),
-              zones: [Zone(serviceType: serviceType)],
+              zones: [if (group is ServiceGroup) Zone(serviceType: group.id)],
+              smallGroups: {if (group is SmallGroup) group.id},
+              ministryStaff: {if (group is MinistryGroup) group.id},
             );
       }
     });

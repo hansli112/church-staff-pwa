@@ -298,24 +298,35 @@ final class SetGroupMember extends _Write {
     'uid': uid,
     ...switch (group) {
       ServiceGroup(:final id) => {'service': id, if (member) 'duties': duties, if (member) 'smallGroups': smallGroups},
-      // A 事工 has no 同工 of its own (#94); nobody asks.
-      MinistryGroup() || GatheringGroup() => throw const CloudException(CloudErrorCode.unknown),
+      MinistryGroup(:final id) => {'ministry': id},
+      // A 其他聚會 has no 同工 of its own; nobody asks.
+      GatheringGroup() => throw const CloudException(CloudErrorCode.unknown),
       SmallGroup(:final id) => {'smallGroup': id},
     },
     'member': member,
   };
 }
 
+/// Someone new by name, without an account, a 同工 of [group] (a service,
+/// a 事工 or a 小組).
 final class AddByName extends ChurchCall<String> {
-  const AddByName(this.name, this.serviceType);
+  const AddByName(this.name, this.group);
   final String name;
-  final String serviceType;
+  final ChurchGroup group;
 
   @override
   String get callable => 'addByName';
 
   @override
-  Map<String, Object?> get data => {'name': name, 'service': serviceType};
+  Map<String, Object?> get data => {
+    'name': name,
+    ...switch (group) {
+      ServiceGroup(:final id) => {'service': id},
+      MinistryGroup(:final id) => {'ministry': id},
+      SmallGroup(:final id) => {'smallGroup': id},
+      GatheringGroup() => throw const CloudException(CloudErrorCode.unknown),
+    },
+  };
 
   @override
   String answer(Map<String, Object?> data) => data['id']! as String;
@@ -603,9 +614,8 @@ extension ChurchCalls on ChurchData {
       run(RemindUnavailable(serviceType, from: from, to: to));
 
   /// 加為同工 ([member] true; for a service with the [duties] they serve and
-  /// their [smallGroups] there) or 移出 [group], a service or a 小組 (a
-  /// 事工 has no 同工 of its own, #94): by an admin, or by its 負責人 for a
-  /// plain 同工 (Member.mayMove). Changes nothing else on member [uid].
+  /// their [smallGroups] there) or 移出 [group], a service, a 事工 or a 小組:
+  /// by an admin, or by its 負責人 for a plain 同工 (Member.mayMove). Changes nothing else on member [uid].
   Future<void> setGroupMember(
     String uid,
     ChurchGroup group, {
@@ -615,10 +625,10 @@ extension ChurchCalls on ChurchData {
   }) => run(SetGroupMember(uid, group, member: member, duties: duties, smallGroups: smallGroups));
 
   /// 加入同工 by [name]: someone who does not use the app, made one of
-  /// [serviceType]'s 同工 without an account (a pending member, no email),
+  /// [group]'s 同工 without an account (a pending member, no email),
   /// by whoever may add a plain 同工 to it. [CloudErrorCode.duplicateName]
   /// for a name someone in the church has. Their ID.
-  Future<String> addByName(String name, String serviceType) => run(AddByName(name, serviceType));
+  Future<String> addByName(String name, ChurchGroup group) => run(AddByName(name, group));
 
   /// Puts member [uid] on the list of [duty] in [serviceType] (#94),
   /// applied to the member as they are when written: one of its 同工 now

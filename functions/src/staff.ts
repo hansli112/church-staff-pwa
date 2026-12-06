@@ -25,18 +25,26 @@ export const zonesOf = (doc: Doc | undefined): Zone[] => (doc?.zones as Zone[] |
 /** The 小組 of member doc [doc], by ID. */
 export const smallGroupsOf = (doc: Doc | undefined) => strings(doc?.smallGroups);
 
+/** The 事工 member doc [doc] is a 同工 of, by ID (#82, again from 2026-12-06). */
+export const ministryStaffOf = (doc: Doc | undefined) => strings(doc?.ministryStaff);
+
 /** Member doc fields for [zones]: them, and `zoneTypes` to match. */
 export const withZones = (zones: Zone[]) => ({ zones, zoneTypes: [...new Set(zones.map((z) => z.serviceType))] });
 
 /**
  * A new 同工's fields, member or pending member alike: no 身分, a 同工 of
- * the services [services] serving nothing there yet, in no 小組, hearing
+ * the services [services] serving nothing there yet, in no 小組 (or the
+ * one [smallGroup]) and no 事工 (or the one [ministry]), hearing
  * everything.
  */
-export const newStaffFields = (services: string[]) => ({
+export const newStaffFields = (
+  services: string[],
+  { smallGroup, ministry }: { smallGroup?: string; ministry?: string } = {},
+) => ({
   role: 'staff',
   groups: [],
   ...withZones(services.map((serviceType) => ({ serviceType, duties: [], smallGroups: [] }))),
-  smallGroups: [],
+  smallGroups: smallGroup === undefined ? [] : [smallGroup],
+  ministryStaff: ministry === undefined ? [] : [ministry],
   notificationPrefs: { muted: [] },
 });
