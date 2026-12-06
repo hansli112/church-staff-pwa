@@ -2563,17 +2563,27 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get fundingEnough => 'This month is covered';
+  String fundingBalanceShort(String amount) {
+    return 'So far, $amount short';
+  }
 
   @override
-  String fundingMonthsLeft(int months) {
+  String get fundingBalanceEven => 'So far, income and costs are even';
+
+  @override
+  String fundingBalanceOver(String amount) {
+    return 'So far, $amount ahead';
+  }
+
+  @override
+  String fundingBalanceOverMonths(String amount, int months) {
     String _temp0 = intl.Intl.pluralLogic(
       months,
       locale: localeName,
       other: '$months more months',
       one: '1 more month',
     );
-    return 'This month is covered, with enough left for $_temp0';
+    return 'So far, $amount ahead, enough for about $_temp0';
   }
 
   @override
@@ -2597,7 +2607,7 @@ class L10nEn extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Update when prices change. Yearly items are split evenly across the months. Each name and its monthly amount are shown to everyone on the support page.';
+      'Update when prices change. Enter what was actually paid. Yearly items are split evenly across the months; a one-time item counts only in the month it was paid and is not shown. Each name and its monthly amount are shown to everyone on the support page.';
 
   @override
   String get supportRecords => 'Support payments';
@@ -2659,6 +2669,20 @@ class L10nEn extends L10n {
 
   @override
   String get costPerYear => 'Yearly';
+
+  @override
+  String get costPerOnce => 'One-time';
+
+  @override
+  String get costPaidMonth => 'Month paid (for example 2026-10)';
+
+  @override
+  String get costStartMonth => 'Counts from month (for example 2026-11; empty is 2026-10)';
+
+  @override
+  String costValueOnce(String amount) {
+    return '$amount · one-time';
+  }
 
   @override
   String costValueMonth(String amount) {

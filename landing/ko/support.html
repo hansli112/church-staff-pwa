@@ -115,15 +115,17 @@
     if (target <= 0) return;
     const carried = num('carried');
     const available = num('received') + carried;
-    const monthsLeft = num('monthsLeft');
     const pct = Math.min(100, Math.round((available / target) * 100));
     document.getElementById('funding-amount').textContent = `${money(available)} / ${money(target)}`;
     const bar = document.getElementById('funding-bar');
     bar.setAttribute('aria-valuenow', pct);
     bar.firstElementChild.style.width = pct + '%';
-    if (available >= target) {
+    // The balance since the start; a backend without it says nothing.
+    if (f.balance) {
+      const balance = num('balance');
+      const months = num('balanceMonths');
       const s = document.getElementById('funding-status');
-      s.textContent = monthsLeft > 0 ? `이번 달 비용은 충분해요. 남는 금액으로 ${monthsLeft}개월 더 운영할 수 있어요` : '이번 달 비용은 충분해요';
+      s.textContent = balance < 0 ? `지금까지 ${money(-balance)} 부족해요` : balance === 0 ? '지금까지 수입과 지출이 같아요' : months > 0 ? `지금까지 ${money(balance)} 남았고, 약 ${months}개월 더 쓸 수 있어요` : `지금까지 ${money(balance)} 남았어요`;
       s.hidden = false;
     }
     if (carried > 0) {

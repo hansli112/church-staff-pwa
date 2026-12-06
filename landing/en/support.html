@@ -115,15 +115,17 @@
     if (target <= 0) return;
     const carried = num('carried');
     const available = num('received') + carried;
-    const monthsLeft = num('monthsLeft');
     const pct = Math.min(100, Math.round((available / target) * 100));
     document.getElementById('funding-amount').textContent = `${money(available)} / ${money(target)}`;
     const bar = document.getElementById('funding-bar');
     bar.setAttribute('aria-valuenow', pct);
     bar.firstElementChild.style.width = pct + '%';
-    if (available >= target) {
+    // The balance since the start; a backend without it says nothing.
+    if (f.balance) {
+      const balance = num('balance');
+      const months = num('balanceMonths');
       const s = document.getElementById('funding-status');
-      s.textContent = monthsLeft > 0 ? `This month is covered, with enough left over for ${monthsLeft} more ${monthsLeft === 1 ? 'month' : 'months'}` : 'This month is covered';
+      s.textContent = balance < 0 ? `So far, ${money(-balance)} short` : balance === 0 ? 'So far, income and costs are even' : months > 0 ? `So far, ${money(balance)} ahead, enough for about ${months} more ${months === 1 ? 'month' : 'months'}` : `So far, ${money(balance)} ahead`;
       s.hidden = false;
     }
     if (carried > 0) {

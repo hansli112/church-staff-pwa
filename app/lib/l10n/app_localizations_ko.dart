@@ -2400,11 +2400,21 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get fundingEnough => '이번 달은 충분해요';
+  String fundingBalanceShort(String amount) {
+    return '지금까지 $amount 부족해요';
+  }
 
   @override
-  String fundingMonthsLeft(int months) {
-    return '이번 달은 충분하고, 남은 금액으로 $months개월 더 유지할 수 있어요';
+  String get fundingBalanceEven => '지금까지 수입과 지출이 같아요';
+
+  @override
+  String fundingBalanceOver(String amount) {
+    return '지금까지 $amount 남았어요';
+  }
+
+  @override
+  String fundingBalanceOverMonths(String amount, int months) {
+    return '지금까지 $amount 남았고, 약 $months개월 더 쓸 수 있어요';
   }
 
   @override
@@ -2427,7 +2437,8 @@ class L10nKo extends L10n {
   String get fundingCostsHeader => '비용';
 
   @override
-  String get fundingCostsFooter => '가격이 바뀌면 수정해 주세요. 연간 항목은 매달로 나눠 계산해요. 이름과 월 금액은 후원 페이지에 공개돼요.';
+  String get fundingCostsFooter =>
+      '가격이 바뀌면 고쳐 주세요. 실제로 낸 금액을 넣습니다. 연간 항목은 12개월로 나누고, 1회성 항목은 결제한 달에만 반영하며 공개하지 않습니다. 이름과 월 금액은 후원 페이지에서 모두에게 보여요.';
 
   @override
   String get supportRecords => '후원 기록';
@@ -2488,6 +2499,20 @@ class L10nKo extends L10n {
 
   @override
   String get costPerYear => '매년';
+
+  @override
+  String get costPerOnce => '1회';
+
+  @override
+  String get costPaidMonth => '결제한 달 (예: 2026-10)';
+
+  @override
+  String get costStartMonth => '반영을 시작하는 달 (예: 2026-11, 비우면 2026-10)';
+
+  @override
+  String costValueOnce(String amount) {
+    return '$amount · 1회';
+  }
 
   @override
   String costValueMonth(String amount) {

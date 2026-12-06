@@ -1008,6 +1008,52 @@ void main() {
       expect(b.fundingCosts.map((c) => c.name), ['雲端', '網域']);
     });
 
+    testWidgets('a one-time cost is entered with the month it was paid', (tester) async {
+      final b = seededChurch();
+      b.auth.operators.add('pastor');
+      await pumpApp(tester, b);
+      await go(tester, '/admin/funding');
+      await tapText(tester, '新增項目');
+      await tester.enterText(find.byKey(const Key('costName')), 'Play 註冊費');
+      await tester.enterText(find.byKey(const Key('costAmount')), '800');
+      await tapText(tester, '一次性');
+      await tester.enterText(find.byKey(const Key('costPaidMonth')), '2026-10');
+      await tapText(tester, '儲存');
+      expect(
+        b.fundingCosts.single,
+        const CostItem(
+          name: 'Play 註冊費',
+          amount: 800,
+          currency: Currency.twd,
+          per: CostPeriod.once,
+          paidMonth: '2026-10',
+        ),
+      );
+      expect(find.text('NT\$800 · 一次性'), findsOneWidget);
+    });
+
+    testWidgets('a monthly cost can start in a later month', (tester) async {
+      final b = seededChurch();
+      b.auth.operators.add('pastor');
+      await pumpApp(tester, b);
+      await go(tester, '/admin/funding');
+      await tapText(tester, '新增項目');
+      await tester.enterText(find.byKey(const Key('costName')), 'Claude');
+      await tester.enterText(find.byKey(const Key('costAmount')), '630');
+      await tester.enterText(find.byKey(const Key('costPaidMonth')), '2026-11');
+      await tapText(tester, '儲存');
+      expect(
+        b.fundingCosts.single,
+        const CostItem(
+          name: 'Claude',
+          amount: 630,
+          currency: Currency.twd,
+          per: CostPeriod.month,
+          paidMonth: '2026-11',
+        ),
+      );
+    });
+
     testWidgets('finds the back office at the top of 我的: churches, stats and costs, one tap each', (tester) async {
       final b = seededChurch();
       b.auth.operators.add('pastor');

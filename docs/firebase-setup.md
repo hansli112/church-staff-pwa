@@ -216,6 +216,13 @@ OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Googl
   2. Play Console →「營利設定」→「即時開發人員通知」，主題填 `projects/marthasit/topics/play-billing`，按「傳送測試通知」。
   3. Play Console →「使用者和權限」邀請 Functions 的服務帳號（`<專案編號>-compute@developer.gserviceaccount.com`），權限勾「查看財務資料」。查訂單（`orders.get`）要這個權限。
   - 一個 App 只能設一個主題，所以 Google 的通知只進 prod。授權測試帳號的購買會被略過，不算進收入。
+- **雲端費用**（GCP 預算通知，支持頁「到目前為止」那一句用）：
+  1. prod 專案要有 Pub/Sub 主題 `cloud-budget`（部署時會自動建立，和 `play-billing` 一樣）。dev 的預算也發到這個主題，函式只在 prod 收。
+  2. GCP console →「帳單」→「預算與快訊」，prod 和 dev 各一個預算（幣別要是 TWD），勾「將通知連結至 Pub/Sub 主題」選 `cloud-budget`。
+  3. 預算的 Pub/Sub 發布權限：照 Google 說明的步驟授權，不要自己猜服務帳號。
+  4. 預算只送接上之後的通知。接上之前的月份（2026-10、2026-11）到 Firestore 的 `fundingMonths/{月份}` 直接填 `cloudSpent`（新台幣整數）。
+  - 非 TWD 的通知會記錯誤 log、不算進去。
+  - 官方說明：https://docs.cloud.google.com/billing/docs/how-to/notify 、https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications
 - 匯率來自 `open.er-api.com`，每天抓一次，抓不到就沿用上次的匯率（超過 7 天會記錯誤 log）。免費方案要求在用到匯率的頁面註明來源，支持頁已加上。
 
 ## 線上支持（綠界）

@@ -519,9 +519,9 @@ class AppIconScreen extends ConsumerWidget {
   }
 }
 
-/// This month's support: a bar of what is in against the target and,
-/// once it is reached, how long the surplus lasts. A shortfall is not
-/// spelled out: the platform operator covers it.
+/// This month's support: a bar of what is in against the target, and one
+/// line for the balance since the start: short, even, or ahead and for
+/// how many months.
 class _FundingSection extends StatelessWidget {
   const _FundingSection(this.funding);
 
@@ -532,11 +532,15 @@ class _FundingSection extends StatelessWidget {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final f = funding;
-    final status = f.available < f.target
-        ? null
-        : f.monthsLeft > 0
-        ? l10n.fundingMonthsLeft(f.monthsLeft)
-        : l10n.fundingEnough;
+    final balance = f.balance;
+    final months = f.balanceMonths ?? 0;
+    final status = switch (balance) {
+      null => null,
+      0 => l10n.fundingBalanceEven,
+      < 0 => l10n.fundingBalanceShort(money(l10n, -balance)),
+      _ when months > 0 => l10n.fundingBalanceOverMonths(money(l10n, balance), months),
+      _ => l10n.fundingBalanceOver(money(l10n, balance)),
+    };
     return ListSection(
       header: l10n.fundingTitle,
       children: [

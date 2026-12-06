@@ -853,6 +853,8 @@ class Funding {
     required this.received,
     required this.carried,
     required this.monthsLeft,
+    this.balance,
+    this.balanceMonths,
     this.costs = const [],
   });
 
@@ -870,6 +872,14 @@ class Funding {
 
   /// Whole months beyond this one that the money covers.
   final int monthsLeft;
+
+  /// What has come in less what has gone out since 2026-10, to the ten and
+  /// 0 within NT\$100 of even; negative is short. Null until the backend
+  /// has worked it out.
+  final int? balance;
+
+  /// Months of an average month's spending a surplus covers; 0 under one.
+  final int? balanceMonths;
 
   /// Where the money goes: [target] is what these add up to.
   final List<FundingCost> costs;
@@ -904,7 +914,7 @@ class FundingCost {
   final bool yearly;
 }
 
-enum CostPeriod { month, year }
+enum CostPeriod { month, year, once }
 
 /// The currencies a cost can be entered in.
 enum Currency {
@@ -925,6 +935,7 @@ class CostItem {
     required this.amount,
     required this.currency,
     required this.per,
+    this.paidMonth,
   });
 
   /// In Traditional Chinese.
@@ -937,6 +948,10 @@ class CostItem {
   final Currency currency;
   final CostPeriod per;
 
+  /// `YYYY-MM` of the first payment, for a yearly or one-time cost. Without
+  /// one, the balance counts it in its first month.
+  final String? paidMonth;
+
   @override
   bool operator ==(Object other) =>
       other is CostItem &&
@@ -945,11 +960,18 @@ class CostItem {
       names.entries.every((e) => other.names[e.key] == e.value) &&
       other.amount == amount &&
       other.currency == currency &&
-      other.per == per;
+      other.per == per &&
+      other.paidMonth == paidMonth;
 
   @override
-  int get hashCode =>
-      Object.hash(name, Object.hashAllUnordered(names.entries.map((e) => (e.key, e.value))), amount, currency, per);
+  int get hashCode => Object.hash(
+    name,
+    Object.hashAllUnordered(names.entries.map((e) => (e.key, e.value))),
+    amount,
+    currency,
+    per,
+    paidMonth,
+  );
 }
 
 /// A month's totals in NT\$, for the operator.
