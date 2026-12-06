@@ -44,6 +44,7 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   "request.resource.data.get('pauses', [])": { other: 'attendancePauses' },
   // attendance/{key}.fillers: who else fills them in (負責回報).
   "request.resource.data.get('fillers', [])": { other: 'attendanceFillers' },
+  "request.resource.data.get('fillerDuties', [])": { other: 'attendanceFillerDuties' },
   // A 聚會時間's weeks of the month (第 1、3 個週五): at most the first four.
   "request.resource.data.get('monthWeeks', [])": { other: 'monthWeeks' },
   // Where an event roster's event is, copied from Google: abuse guards only.

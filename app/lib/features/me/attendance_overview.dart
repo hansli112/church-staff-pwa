@@ -285,7 +285,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       value: r.day == null ? null : attendanceValue(l10n, r.value, nameOf),
       onTap: switch (r.day) {
         // A whole church's 牧者 sees a 其他聚會's 人數, and fills in none.
-        final _? when ref.watch(fillsAttendanceProvider(r.group.group)) != true => null,
+        final d? when ref.watch(fillsAttendanceOnProvider((group: r.group.group, day: d))) != true => null,
         final day? => () {
           // Filled in, the week stays, though the page would open on another now.
           setState(() => _sunday = sunday);

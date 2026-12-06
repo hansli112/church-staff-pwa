@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'day.dart';
+import 'models.dart';
 
 /// 回報人數 (#85): with it on (Church.attendanceSince), the leads of each
 /// group fill in how many came to its meetings, and whoever else it asks
@@ -240,18 +241,37 @@ class AttendanceDay {
   int get hashCode => Object.hash(count, note, none, withGroup, Object.hashAll(together));
 }
 
+/// The uids on the duties named [roles] of a roster's [duties], as
+/// functions/src/rosters.ts holdersOf (testdata/church_rules.json,
+/// dutyFillers): a name still in the duty's people and bound to a uid, not
+/// one a 小組 holds.
+Set<String> dutyHolders(List<Duty> duties, List<String> roles) => {
+  for (final d in duties)
+    if (roles.contains(d.role))
+      for (final MapEntry(key: name, value: uid) in d.uids.entries)
+        if (uid.isNotEmpty && d.people.contains(name)) uid,
+};
+
 /// A group's 回報人數: its pauses, the 人數 of each meeting filled in, who
 /// else fills them in ([fillers], uids: 負責回報), and, a service, its
 /// 聚會時間 when not by its rosters ([time]; every week was 每週都填人數,
-/// #93).
+/// #93). A service may name 服事項目 too ([fillerDuties], 2026-12-06):
+/// whoever is on one that day fills in that day's.
 @immutable
 class AttendanceRecord {
-  const AttendanceRecord({this.pauses = const [], this.days = const {}, this.time, this.fillers = const []});
+  const AttendanceRecord({
+    this.pauses = const [],
+    this.days = const {},
+    this.time,
+    this.fillers = const [],
+    this.fillerDuties = const [],
+  });
 
   final List<AttendancePause> pauses;
   final Map<Day, AttendanceDay> days;
   final MeetingTime? time;
   final List<String> fillers;
+  final List<String> fillerDuties;
 
   /// The pause [day] is in, if any.
   AttendancePause? pauseOn(Day day) => pauses.where((p) => p.covers(day)).firstOrNull;
@@ -261,11 +281,13 @@ class AttendanceRecord {
     Map<Day, AttendanceDay>? days,
     MeetingTime? Function()? time,
     List<String>? fillers,
+    List<String>? fillerDuties,
   }) => AttendanceRecord(
     pauses: pauses ?? this.pauses,
     days: days ?? this.days,
     time: time == null ? this.time : time(),
     fillers: fillers ?? this.fillers,
+    fillerDuties: fillerDuties ?? this.fillerDuties,
   );
 
   @override
@@ -274,12 +296,14 @@ class AttendanceRecord {
       listEquals(other.pauses, pauses) &&
       mapEquals(other.days, days) &&
       other.time == time &&
-      listEquals(other.fillers, fillers);
+      listEquals(other.fillers, fillers) &&
+      listEquals(other.fillerDuties, fillerDuties);
 
   @override
   int get hashCode => Object.hash(
     time,
     Object.hashAll(fillers),
+    Object.hashAll(fillerDuties),
     Object.hashAll(pauses),
     Object.hashAllUnordered(days.entries.map((e) => Object.hash(e.key, e.value))),
   );

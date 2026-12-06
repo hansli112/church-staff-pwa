@@ -232,6 +232,13 @@ List<String> attendanceFillersFromJson(Json? data) => [
       if (u is String) u,
 ];
 
+/// The 服事項目 whose people fill in a service's 人數, attendance/{key}.fillerDuties.
+List<String> attendanceFillerDutiesFromJson(Json? data) => [
+  if (data?['fillerDuties'] is List)
+    for (final r in data!['fillerDuties'] as List<dynamic>)
+      if (r is String) r,
+];
+
 /// attendance/{key} and its days (#85).
 List<AttendancePause> attendancePausesFromJson(Json? data) => [
   if (data?['pauses'] is List)

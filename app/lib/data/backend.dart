@@ -609,13 +609,15 @@ abstract interface class AttendanceData {
   /// AttendanceRecord.fillers).
   Stream<Set<String>> mine();
 
-  /// Fills in [day]'s 人數 of group [key] (Member.fillsAttendance), or with
-  /// null clears it.
+  /// Fills in [day]'s 人數 of group [key] (Member.fillsAttendance, or on a
+  /// duty the service names that day), or with null clears it.
   Future<void> save(String key, Day day, AttendanceDay? value);
 
   /// Sets who else fills in group [key]'s 人數, by uid (負責回報), by who
-  /// sets it (Member.writesAttendance).
-  Future<void> saveFillers(String key, List<String> fillers);
+  /// sets it (Member.writesAttendance). A service also names [duties]: those
+  /// on one that day fill in that day's (AttendanceRecord.fillerDuties); no
+  /// other group has any.
+  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []});
 
   /// The church's 其他聚會, in the order dragged (byOrder).
   Stream<List<Gathering>> gatherings();

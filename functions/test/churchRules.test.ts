@@ -12,7 +12,7 @@ import { standing } from '../src/joinRequests.js';
 import { ledChangeAllowed } from '../src/ledDuties.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
-import { dutiesByUid } from '../src/rosters.js';
+import { dutiesByUid, holdersOf } from '../src/rosters.js';
 import { validDutyRename, validServiceShape, validServiceTime } from '../src/serviceSettings.js';
 import { askedMonths, askedToFill, filledThrough, sentThroughOnSend } from '../src/unavailable.js';
 import { caller, db, deps, seedChurch } from './support.js';
@@ -171,6 +171,12 @@ describe('attendanceAccess', () => {
       assert.equal(powers.readsAttendance(group, fillers), r.reads, 'reads');
       assert.equal(powers.writesAttendance(group), r.manages ?? r.writes, 'manages');
     });
+  }
+});
+
+describe('dutyFillers', () => {
+  for (const r of rows('dutyFillers')) {
+    test(r.why, () => assert.deepEqual(holdersOf(r.duties, r.roles).sort(), r.holders));
   }
 });
 

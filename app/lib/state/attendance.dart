@@ -32,18 +32,58 @@ Day attendanceFrom(Day today) => weekOf(today).addDays(-7 * attendanceWeeks);
 /// The keys of the groups that asked me to fill in their 人數 (負責回報).
 final myFillsProvider = StreamProvider.autoDispose<Set<String>>((ref) => openChurch(ref).attendance.mine());
 
-/// Whether I fill in [group]'s 人數, as who sets it or one it asked to; null until read.
-final fillsAttendanceProvider = Provider.autoDispose.family<bool?, ChurchGroup>((ref, group) {
-  final me = ref.watch(meProvider).value;
-  if (me == null) return null;
-  if (me.writesAttendance(group)) return true;
-  return ref.watch(myFillsProvider).value?.contains(group.key);
-});
-
 /// Rosters from [attendanceWeeks] back on: which days a service met.
 final _recentRostersProvider = StreamProvider.autoDispose<List<Roster>>((ref) {
   final today = ref.watch(todayProvider);
   return openChurch(ref).rosters(from: today.addDays(-7 * attendanceWeeks));
+});
+
+/// The services that ask those on one of their 服事項目 to fill in a day's
+/// 人數 (AttendanceRecord.fillerDuties), and the days of [attendanceWeeks]
+/// back I am on one of them, from the rosters. Only a service I am on some
+/// duty of is read.
+final myDutyFillsProvider = Provider.autoDispose<Map<String, Set<Day>>>((ref) {
+  final uid = ref.watch(meProvider.select((m) => m.value?.uid));
+  if (uid == null) return const {};
+  final rosters = ref.watch(_recentRostersProvider).value ?? const <Roster>[];
+  final mine = {
+    for (final r in rosters)
+      if (!r.isEvent && dutyHolders(r.duties, [for (final d in r.duties) d.role]).contains(uid)) r.type,
+  };
+  final out = <String, Set<Day>>{};
+  for (final id in mine) {
+    final key = ServiceGroup(id).key;
+    final roles = ref.watch(attendanceProvider(key).select((r) => r.value?.fillerDuties)) ?? const <String>[];
+    if (roles.isEmpty) continue;
+    final days = {
+      for (final r in rosters)
+        if (!r.isEvent && r.type == id && dutyHolders(r.duties, roles).contains(uid)) r.day,
+    };
+    if (days.isNotEmpty) out[key] = days;
+  }
+  return out;
+});
+
+/// Whether I fill in [group]'s 人數 on [day]: as [fillsAttendanceProvider],
+/// but a 服事項目 it names counts only on the days I am on it; null until read.
+final fillsAttendanceOnProvider = Provider.autoDispose.family<bool?, ({ChurchGroup group, Day day})>((ref, at) {
+  final me = ref.watch(meProvider).value;
+  if (me == null) return null;
+  if (me.writesAttendance(at.group)) return true;
+  final fills = ref.watch(myFillsProvider).value;
+  if (fills == null) return null;
+  return fills.contains(at.group.key) || (ref.watch(myDutyFillsProvider)[at.group.key]?.contains(at.day) ?? false);
+});
+
+/// Whether I fill in [group]'s 人數, as who sets it or one it asked to, or
+/// on a 服事項目 it names some day; null until read.
+final fillsAttendanceProvider = Provider.autoDispose.family<bool?, ChurchGroup>((ref, group) {
+  final me = ref.watch(meProvider).value;
+  if (me == null) return null;
+  if (me.writesAttendance(group)) return true;
+  final fills = ref.watch(myFillsProvider).value;
+  if (fills == null) return null;
+  return fills.contains(group.key) || ref.watch(myDutyFillsProvider).containsKey(group.key);
 });
 
 /// A group 回報人數 is about: a service, a 小組 (with its service) or a
@@ -215,13 +255,16 @@ final attendanceDueProvider = Provider.autoDispose<List<AttendanceDue>>((ref) {
   if (since == null || me == null) return const [];
   final today = ref.watch(todayProvider);
   final mine = {...me.remindedAttendance, ...?ref.watch(myFillsProvider).value};
+  // The days I am on a 服事項目 it names, where that is all I am asked.
+  final onDuty = ref.watch(myDutyFillsProvider);
   // Nobody else reads the weeks of rosters it takes.
-  if (mine.isEmpty) return const [];
+  if (mine.isEmpty && onDuty.isEmpty) return const [];
   return [
     for (final g in ref.watch(attendanceGroupsProvider))
-      if (mine.contains(g.group.key))
+      if (mine.contains(g.group.key) || onDuty.containsKey(g.group.key))
         if (ref.watch(attendanceProvider(g.group.key)).value case final record?)
-          for (final day in attendanceMissing(g, since: since, record: record, today: today)) (group: g, day: day),
+          for (final day in attendanceMissing(g, since: since, record: record, today: today))
+            if (mine.contains(g.group.key) || onDuty[g.group.key]!.contains(day)) (group: g, day: day),
   ];
 });
 
@@ -237,7 +280,7 @@ final attendanceHomeReadProvider = Provider.autoDispose<bool>((ref) {
   final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
   if (me == null || since == null) return true;
   final fills = ref.watch(myFillsProvider);
-  final mine = {...me.remindedAttendance, ...?fills.value};
+  final mine = {...me.remindedAttendance, ...?fills.value, ...ref.watch(myDutyFillsProvider).keys};
   // Only for whom 首頁 has something of 人數 to show.
   if (read(fills) && mine.isEmpty && !me.overseesAttendance) return true;
   final reads = [

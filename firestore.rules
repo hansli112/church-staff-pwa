@@ -274,6 +274,18 @@ service cloud.firestore {
         || (isMember(cid) && exists(state) && request.auth.uid in get(state).data.get('fillers', []));
     }
 
+    // A service that names 服事項目 to fill in its 人數 (`fillerDuties` on
+    // attendance/service:<id>, 2026-12-06): every member reads its 人數, as
+    // the page of one on a duty cannot ask a list for a day's roster (a
+    // query has no day to look up). Those on the duty write through the
+    // backend (fillAttendanceByDuty), as a rule cannot walk a roster's
+    // duties within its limit of expressions.
+    function namesFillerDuties(cid, key) {
+      let state = /databases/$(database)/documents/churches/$(cid)/attendance/$(key);
+      return isMember(cid) && key.matches('service:[A-Za-z0-9_-]{1,64}')
+        && exists(state) && get(state).data.get('fillerDuties', []).size() > 0;
+    }
+
     function isEventRoster(data) {
       return data.get('kind', '') == 'event';
     }
@@ -526,19 +538,23 @@ service cloud.firestore {
       // `together` on the one filled in and `with` on the others: those
       // are fillAttendanceTogether's, which checks the others.
       // Who else fills them in (`fillers`, 負責回報) finds the groups that
-      // ask them, a query on `fillers`. A service's 聚會時間 when not by
+      // ask them, a query on `fillers`. A service may ask those on a 服事項目
+      // of the day too (`fillerDuties`, namesFillerDuties). A service's 聚會時間 when not by
       // its rosters: `everyWeek`, `every` 2 from `startsOn`, or
       // `monthWeeks` of each month.
       match /attendance/{key} {
         allow read: if writesAttendance(cid, key) || seesAllAttendance(cid, key)
-          || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []));
+          || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []))
+          || (isMember(cid) && key.matches('service:.+') && resource.data.get('fillerDuties', []).size() > 0);
         allow create, update: if writesAttendance(cid, key)
-          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'every', 'startsOn', 'monthWeeks'])
+          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'every', 'startsOn', 'monthWeeks'])
           && request.resource.data.get('pauses', []) is list
           && request.resource.data.get('pauses', []).size() <= 50
           && request.resource.data.get('everyWeek', false) is bool
           && request.resource.data.get('fillers', []) is list
           && request.resource.data.get('fillers', []).size() <= 20
+          && request.resource.data.get('fillerDuties', []) is list
+          && request.resource.data.get('fillerDuties', []).size() <= 20
           && request.resource.data.get('every', 1) in [1, 2]
           && (!('startsOn' in request.resource.data)
               || (request.resource.data.startsOn is string && request.resource.data.startsOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')))
@@ -551,7 +567,7 @@ service cloud.firestore {
               || request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers']));
 
         match /days/{day} {
-          allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key);
+          allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key) || namesFillerDuties(cid, key);
           allow create, update: if fillsAttendance(cid, key) && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.resource.data.keys().hasOnly(['count', 'note', 'none', 'by', 'updatedAt'])
             && request.resource.data.get('by', '') == request.auth.uid

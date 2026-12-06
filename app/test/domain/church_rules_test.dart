@@ -353,6 +353,24 @@ void main() {
     }
   });
 
+  group('dutyFillers', () {
+    for (final r in _rows('dutyFillers')) {
+      test(r['why'] as String, () {
+        final duties = [
+          for (final d in (r['duties'] as List).cast<Map<String, dynamic>>())
+            Duty(
+              role: d['role'] as String,
+              people: (d['people'] as List).cast<String>(),
+              uids: (d['uids'] as Map).cast<String, String>(),
+              groups: ((d['groups'] ?? const {}) as Map).cast<String, String>(),
+            ),
+        ];
+        final holders = dutyHolders(duties, (r['roles'] as List).cast<String>()).toList()..sort();
+        expect(holders, r['holders']);
+      });
+    }
+  });
+
   group('attendanceReminded', () {
     for (final r in _rows('attendanceReminded')) {
       test(r['why'] as String, () {

@@ -126,6 +126,23 @@ export function dutiesByUid(value: unknown, groups: GroupMembers = new Map()): M
 }
 
 /**
+ * The uids on the duties named [roles] of a roster's [value], by name: a
+ * name still listed in the duty's people and bound to a uid (not one a 小組
+ * holds); 負責回報 by 服事項目 (testdata/church_rules.json, dutyFillers).
+ */
+export function holdersOf(value: unknown, roles: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const d of duties(value)) {
+    if (!roles.includes(d.role as string) || !d.uids || typeof d.uids !== 'object' || Array.isArray(d.uids)) continue;
+    const people = names(d.people);
+    for (const [name, uid] of Object.entries(d.uids as Record<string, unknown>)) {
+      if (typeof uid === 'string' && uid && !uid.includes('/') && people.includes(name)) out.add(uid);
+    }
+  }
+  return [...out];
+}
+
+/**
  * The services in settings/services [doc] the church has: not one deleted
  * (taken off the list), nor one turned off (停用) before 聚會 could be
  * deleted, which is as good as deleted.

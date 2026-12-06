@@ -974,6 +974,45 @@ void main() {
       expect(find.byType(Switch), findsNothing);
     });
 
+    testWidgets("a service's 服事項目 can be ticked beside the people", (tester) async {
+      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/sunday/attendance');
+      await tapText(tester, '負責回報');
+      await tapText(tester, '招待');
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['service:sunday']!.fillerDuties, ['招待']);
+      expect(inRow('負責回報', '林同工、招待'), findsOneWidget);
+    });
+
+    testWidgets('a 其他聚會 has no 服事項目 to tick', (tester) async {
+      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 4))));
+      b.gatherings['grace'] = {'meal': const Gathering(id: 'meal', name: '長者共餐')};
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance/gathering/meal');
+      await tapText(tester, '負責回報');
+      expect(find.text('李美玉'), findsOneWidget, reason: 'the sheet is open');
+      expect(find.text('服事項目'), findsNothing);
+    });
+
+    testWidgets('who is on a 服事項目 it names fills in that day from 首頁, and no other day', (tester) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 11))));
+      b.attendance['grace'] = {
+        'service:sunday': const AttendanceRecord(fillerDuties: ['招待']),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(find.text('填寫人數'), findsOneWidget);
+      expect(find.textContaining('10月4日'), findsWidgets, reason: 'on 招待 that day');
+      expect(find.textContaining('10月11日'), findsNothing, reason: 'not on any duty that day');
+      await tester.tap(find.textContaining('10月4日').first);
+      await settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, '人數'), '77');
+      await tester.pump();
+      await tapText(tester, '儲存');
+      expect(b.attendance['grace']!['service:sunday']!.days[Day(2026, 10, 4)], const AttendanceDay.count(77));
+    });
+
     testWidgets('首頁 lists each meeting of the last two weeks still without its 人數, until filled in', (tester) async {
       final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 11))));
       b.attendance['grace'] = {'service:sunday': const AttendanceRecord(time: MeetingTime())};

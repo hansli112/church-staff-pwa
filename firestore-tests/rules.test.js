@@ -720,6 +720,28 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertFails(getDocs(collection(as(MEMBER_A), `churches/${A}/attendance`)));
   });
 
+  it('負責回報指定服事項目（2026-12-06）：同工都讀得到，寫的人由後端認', async () => {
+    const group = (uid) => doc(as(uid), `churches/${A}/attendance/service:sunday`);
+    await seed(`churches/${A}/attendance/service:sunday`, { fillers: [] }); // earlier tests left some
+    // Before the service names any duty, nothing changes.
+    await assertFails(getDoc(group(MEMBER_A)));
+    await assertFails(setDoc(group(MEMBER_A), { fillerDuties: ['招待'] }));
+    // The 負責人 names them; 20 at most; a list.
+    await assertSucceeds(setDoc(group(EDITOR_A), { fillerDuties: ['招待', '音控'] }));
+    await assertFails(setDoc(group(EDITOR_A), { fillerDuties: 'x' }));
+    await assertFails(setDoc(group(EDITOR_A), { fillerDuties: Array.from({ length: 21 }, (_, i) => `r${i}`) }));
+    // A 小組's and a 其他聚會's have none.
+    await seed(`churches/${A}/smallGroups/g9`, { name: '喜樂', service: 'sunday' });
+    await assertFails(setDoc(doc(as(EDITOR_A), `churches/${A}/attendance/small:g9`), { fillerDuties: ['招待'] }));
+    // Everyone in the church reads the 人數 of a service that names duties, and nobody else.
+    await assertSucceeds(getDoc(group(MEMBER_A)));
+    await assertSucceeds(getDocs(collection(as(MEMBER_A), `churches/${A}/attendance/service:sunday/days`)));
+    await assertFails(getDoc(group(STRANGER)));
+    await assertFails(getDoc(doc(as(MEMBER_A), `churches/${A}/attendance/service:youth`)));
+    // Writing is the backend's (fillAttendanceByDuty): on a duty is no right here.
+    await assertFails(setDoc(day(MEMBER_A, 'service:sunday', '2030-10-06'), { count: 50, by: MEMBER_A }));
+  });
+
   it('聚會時間：聚會的每週、隔週或每月第幾個', async () => {
     const group = (uid) => doc(as(uid), `churches/${A}/attendance/service:sunday`);
     await assertSucceeds(setDoc(group(EDITOR_A), { everyWeek: false, every: 2, startsOn: '2030-10-06' }));

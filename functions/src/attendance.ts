@@ -5,7 +5,7 @@ import { fail, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type ChurchGroup } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
-import { keptServices } from './rosters.js';
+import { holdersOf, keptServices } from './rosters.js';
 import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
 
 /**
@@ -20,7 +20,10 @@ import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
  * turn 未填), who else fills them in (`fillers`, uids: 負責回報), and a
  * service's 聚會時間 when not by its rosters (`everyWeek`, or `every` and
  * `startsOn`, or `monthWeeks`). The app writes them; firestore.rules keeps
- * who may, as powers.ts fillsAttendance and writesAttendance.
+ * who may, as powers.ts fillsAttendance and writesAttendance. A service
+ * may also name 服事項目 (`fillerDuties`, 2026-12-06): whoever is on one in
+ * that day's roster fills in that day's, and is reminded; a rule cannot
+ * read the roster, so those writes go through `fillAttendanceByDuty`.
  */
 
 /** The hour the leads are asked, on each church's clock. */
@@ -159,7 +162,11 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
   if (!attendanceDue(g.meets, { since, pauses: pausesOf(state) }, day)) return null;
   const group = attendanceGroupOf(g.key)!;
   const leads = await findMembers(deps.db.collection(`churches/${cid}/members`), mayBeRemindedOfAttendance(group));
-  const fillers = fillersOf(state);
+  // A service's 負責回報 by 服事項目: those on them that day are asked too.
+  const onDuty = g.key.startsWith('service:') && fillerDutiesOf(state).length > 0
+    ? holdersOf((await deps.db.doc(`churches/${cid}/rosters/${day}_${g.key.slice('service:'.length)}`).get()).get('duties'), fillerDutiesOf(state))
+    : [];
+  const fillers = [...new Set([...fillersOf(state), ...onDuty])];
   const asked = await (fillers.length
     ? deps.db.getAll(...fillers.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)))
     : []);
@@ -171,6 +178,12 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
 /** Who else fills in a group's 人數 (負責回報), as attendance/{key} [d] has them. */
 export function fillersOf(d: DocumentSnapshot | undefined): string[] {
   const list = d?.get('fillers');
+  return (Array.isArray(list) ? list : []).filter((u): u is string => typeof u === 'string');
+}
+
+/** The 服事項目 whose people fill in a service's 人數, as attendance/{key} [d] has them (fillerDuties). */
+export function fillerDutiesOf(d: DocumentSnapshot | undefined): string[] {
+  const list = d?.get('fillerDuties');
   return (Array.isArray(list) ? list : []).filter((u): u is string => typeof u === 'string');
 }
 
@@ -410,6 +423,51 @@ export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, 
     left.forEach((k, i) => {
       if (leftDays[i].get('with') === key) tx.delete(dayOf(k));
     });
+  });
+  return {};
+}
+
+const SERVICE = /^service:[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * 負責回報 by 服事項目 (2026-12-06): service `data.key`'s 人數 of `data.day`
+ * (a count with a note, or `none`; or `clear` to take them back), by who is
+ * on one of the duties it names (`fillerDuties`) in that day's roster, not
+ * one taken off it. Others write them straight to Firestore
+ * (fillsAttendance); a rule cannot walk a roster's duties.
+ */
+export async function fillAttendanceByDuty(deps: Deps, caller: Caller | null, data: unknown) {
+  const input = record(data);
+  const { key, day, count, note = '', none, clear } = input;
+  if (typeof key !== 'string' || !SERVICE.test(key) || typeof day !== 'string' || !DAY.test(day)
+      || (clear === true
+        ? count !== undefined || note !== '' || none !== undefined
+        : clear !== undefined || (none === true
+          ? count !== undefined || note !== ''
+          : none !== undefined || typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > LIMITS.attendanceCount
+            || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.attendanceNote)))
+      || Object.keys(input).some((k) => !['churchId', 'key', 'day', 'count', 'note', 'none', 'clear'].includes(k))) {
+    fail('invalid-argument', 'unknown');
+  }
+  const { cid, member } = await churchAccess(deps, caller, data, 'member');
+  const [state, roster] = await Promise.all([
+    deps.db.doc(`churches/${cid}/attendance/${key}`).get(),
+    deps.db.doc(`churches/${cid}/rosters/${day}_${key.slice('service:'.length)}`).get(),
+  ]);
+  const roles = fillerDutiesOf(state);
+  if (roles.length === 0 || !holdersOf(roster.get('duties'), roles).includes(member.id)) {
+    fail('permission-denied', 'permissionDenied');
+  }
+  const ref = deps.db.doc(`churches/${cid}/attendance/${key}/days/${day}`);
+  if (clear === true) {
+    await ref.delete();
+    return {};
+  }
+  const kept = (note as string).trim();
+  await ref.set({
+    ...(none === true ? { none: true } : { count, ...(kept ? { note: kept } : {}) }),
+    by: member.id,
+    updatedAt: FieldValue.serverTimestamp(),
   });
   return {};
 }
