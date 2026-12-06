@@ -298,8 +298,8 @@ String? attendanceNoteText(AttendanceDay? d) => d == null || d.note.isEmpty ? nu
 
 /// Fills in [group]'s 人數 of [day], [was] what it had: how many came and a
 /// note, or 這次沒聚會; a 小組, with the others of its service meeting that
-/// day it met with (聯合小組, #93). Only that: no row to the group's 人數
-/// page, whoever fills it in has no need of it (2026-11-19).
+/// day it met with (聯合小組, #93). Only that: the 人數 page is reached from
+/// the ⓘ on 人數總覽's row, for who manages the group (2026-12-06).
 Future<void> fillAttendance(
   BuildContext context,
   WidgetRef ref,

@@ -3304,6 +3304,14 @@ class L10nZh extends L10n {
   }
 
   @override
+  String attendanceInfoLabel(String name) {
+    return '$name回報設定';
+  }
+
+  @override
+  String get attendanceRemindSetup => '設定';
+
+  @override
   String get attendanceTogether => '和其他小組一起';
 
   @override
@@ -7518,6 +7526,14 @@ class L10nZhHans extends L10nZh {
   String attendanceRemindSomeNobody(String names) {
     return '已提醒。$names没有可以提醒的人，请直接联络。';
   }
+
+  @override
+  String attendanceInfoLabel(String name) {
+    return '$name回报设置';
+  }
+
+  @override
+  String get attendanceRemindSetup => '设置';
 
   @override
   String get attendanceTogether => '和其他小组一起';

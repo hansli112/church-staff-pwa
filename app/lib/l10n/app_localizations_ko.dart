@@ -3308,6 +3308,14 @@ class L10nKo extends L10n {
   }
 
   @override
+  String attendanceInfoLabel(String name) {
+    return '$name 보고 설정';
+  }
+
+  @override
+  String get attendanceRemindSetup => '설정';
+
+  @override
   String get attendanceTogether => '함께 모인 소그룹';
 
   @override

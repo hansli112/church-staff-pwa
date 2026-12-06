@@ -5824,6 +5824,18 @@ abstract class L10n {
   /// **'已提醒。{names}沒有可以提醒的人，請直接聯絡。'**
   String attendanceRemindSomeNobody(String names);
 
+  /// Screen-reader label of the ⓘ on a 人數總覽 row, to the group's 人數 page where 負責回報 is set
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}回報設定'**
+  String attendanceInfoLabel(String name);
+
+  /// Button on the toast after 提醒 when a group has nobody to remind: opens its 人數 page to set 負責回報
+  ///
+  /// In zh, this message translates to:
+  /// **'設定'**
+  String get attendanceRemindSetup;
+
   /// Section in the fill-in sheet of a 小組 (#93): the others it met with this time
   ///
   /// In zh, this message translates to:

@@ -973,6 +973,8 @@
   "attendanceRemindSent": "알렸어요",
   "attendanceRemindNobody": "알릴 사람이 없어요. 직접 연락해 주세요",
   "attendanceRemindSomeNobody": "알렸어요. {names}에는 알릴 사람이 없어요. 직접 연락해 주세요.",
+  "attendanceInfoLabel": "{name} 보고 설정",
+  "attendanceRemindSetup": "설정",
   "attendanceTogether": "함께 모인 소그룹",
   "attendanceWith": "{name}와 함께",
   "attendanceOf": "{name} 출석 인원",
