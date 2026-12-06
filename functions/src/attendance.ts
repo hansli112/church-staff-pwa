@@ -3,7 +3,7 @@ import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
-import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type ChurchGroup } from './powers.js';
+import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type AttendanceGroup, type ChurchGroup } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { holdersOf, keptServices } from './rosters.js';
 import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
@@ -163,8 +163,9 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
   const group = attendanceGroupOf(g.key)!;
   const leads = await findMembers(deps.db.collection(`churches/${cid}/members`), mayBeRemindedOfAttendance(group));
   // A service's 負責回報 by 服事項目: those on them that day are asked too.
-  const onDuty = g.key.startsWith('service:') && fillerDutiesOf(state).length > 0
-    ? holdersOf((await deps.db.doc(`churches/${cid}/rosters/${day}_${g.key.slice('service:'.length)}`).get()).get('duties'), fillerDutiesOf(state))
+  const roles = dutyRolesOf(group, state);
+  const onDuty = roles.length > 0
+    ? onDutyFillers(group, roles, (await deps.db.doc(`churches/${cid}/rosters/${day}_${group.id}`).get()).get('duties'))
     : [];
   const fillers = [...new Set([...fillersOf(state), ...onDuty])];
   const asked = await (fillers.length
@@ -186,6 +187,18 @@ export function fillerDutiesOf(d: DocumentSnapshot | undefined): string[] {
   const list = d?.get('fillerDuties');
   return (Array.isArray(list) ? list : []).filter((u): u is string => typeof u === 'string');
 }
+
+/** The 服事項目 [group] names whose people fill in its 人數 (fillerDutiesOf): a service's only. */
+export const dutyRolesOf = (group: AttendanceGroup, d: DocumentSnapshot | undefined): string[] =>
+  group.kind === 'service' ? fillerDutiesOf(d) : [];
+
+/**
+ * Who fills in [group]'s 人數 of a day for being on one of the 服事項目 it
+ * names ([roles]) in that day's roster [duties]: a service's, as the app's
+ * AttendanceFillers (testdata/church_rules.json attendanceFillersOn).
+ */
+export const onDutyFillers = (group: AttendanceGroup, roles: readonly string[], duties: unknown): string[] =>
+  group.kind === 'service' && roles.length > 0 ? holdersOf(duties, roles) : [];
 
 /** The pauses attendance/{key} has. */
 export function pausesOf(d: DocumentSnapshot | undefined): Pause[] {
@@ -483,8 +496,8 @@ export async function fillAttendanceByDuty(deps: Deps, caller: Caller | null, da
     deps.db.doc(`churches/${cid}/attendance/${key}`).get(),
     deps.db.doc(`churches/${cid}/rosters/${day}_${key.slice('service:'.length)}`).get(),
   ]);
-  const roles = fillerDutiesOf(state);
-  if (roles.length === 0 || !holdersOf(roster.get('duties'), roles).includes(member.id)) {
+  const group = attendanceGroupOf(key)!;
+  if (!onDutyFillers(group, dutyRolesOf(group, state), roster.get('duties')).includes(member.id)) {
     fail('permission-denied', 'permissionDenied');
   }
   const ref = deps.db.doc(`churches/${cid}/attendance/${key}/days/${day}`);

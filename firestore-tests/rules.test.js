@@ -684,6 +684,28 @@ describe('attendanceAccess (testdata/church_rules.json)', () => {
   });
 });
 
+// 誰讀得到一個聚會的人數，含服事項目（負責回報）：和 App、functions 共用 attendanceFillersOn 的 mayRead。
+// 照服事項目填人數走 fillAttendanceByDuty（functions），fillsOn 不在這裡跑。
+describe('attendanceFillersOn (testdata/church_rules.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).attendanceFillersOn;
+  rows.forEach((r, i) => {
+    it(r.why, async () => {
+      const uid = `afo-${i}`;
+      const m = r.member;
+      await seed(`churches/${A}/members/${uid}`, memberDoc(uid, m.role ?? 'staff', m.groups, undefined, {
+        types: m.leadTypes, ministries: m.leadMinistries, smallGroups: m.leadSmallGroups, duties: m.leadDuties,
+      }));
+      const [kind, id] = r.group.split(':');
+      if (kind === 'small') await seed(`churches/${A}/smallGroups/${id}`, { name: id, service: r.smallGroupService });
+      if (kind === 'gathering') await seed(`churches/${A}/gatherings/${id}`, { name: id, weekday: 7, every: 1 });
+      await seed(`churches/${A}/attendance/${r.group}`, { fillers: r.filler ? [uid] : [], fillerDuties: r.fillerDuties ?? [] });
+      await seed(`churches/${A}/attendance/${r.group}/days/2030-11-01`, { count: 1, by: 'x' });
+      const read = getDocs(collection(as(uid), `churches/${A}/attendance/${r.group}/days`));
+      await (r.mayRead ? assertSucceeds(read) : assertFails(read));
+    });
+  });
+});
+
 // 一天的人數能不能存：和 App、functions 共用 testdata/attendance_day.json。
 // 備註字數的列（rules: false）不在這裡跑：rules 數 UTF-16，放寬 4 倍，字數由 App 和 functions 管。
 describe('attendance days (testdata/attendance_day.json)', () => {

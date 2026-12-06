@@ -14,6 +14,7 @@ import 'limits.dart';
 
 export 'church_time.dart' show ChurchTimeZone;
 export 'attendance.dart';
+export 'attendance_fillers.dart';
 export 'church_groups.dart';
 export 'identities.dart';
 export 'unavailable.dart';

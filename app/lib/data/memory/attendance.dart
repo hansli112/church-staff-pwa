@@ -11,8 +11,14 @@ class _MemoryAttendance implements AttendanceData {
     final group = _c._group(key);
     final record = _c._b.attendance[_c.churchId]?[key] ?? const AttendanceRecord();
     // A service that names 服事項目 is read by every member (firestore.rules).
-    final namesDuties = key.startsWith('service:') && record.fillerDuties.isNotEmpty;
-    if (group == null || !(namesDuties || _c._b.requireMember(_c.churchId).readsAttendance(group, record.fillers))) {
+    final may =
+        group != null &&
+        AttendanceFillers(
+          group,
+          fillers: record.fillers,
+          fillerDuties: record.fillerDuties,
+        ).mayRead(_c._b.requireMember(_c.churchId));
+    if (!may) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
     if (from == null) return record;

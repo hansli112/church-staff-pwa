@@ -38,22 +38,44 @@ final _recentRostersProvider = StreamProvider.autoDispose<List<Roster>>((ref) {
   return openChurch(ref).rosters(from: today.addDays(-7 * attendanceWeeks));
 });
 
+/// A service's rosters' duties, by day, from [rosters]: a day's of all its
+/// rosters that are not an 活動. Null before they are read.
+Map<Day, List<Duty>>? _dutiesByDay(List<Roster>? rosters, ChurchGroup group) {
+  if (rosters == null) return null;
+  if (group is! ServiceGroup) return const {};
+  final out = <Day, List<Duty>>{};
+  for (final r in rosters) {
+    if (!r.isEvent && r.type == group.id) (out[r.day] ??= []).addAll(r.duties);
+  }
+  return out;
+}
+
+/// Who fills in a group's 人數 by its [AttendanceRecord] (AttendanceFillers),
+/// its duties from the rosters read ([attendanceWeeks] back, as far as a
+/// meeting is listed unfilled): none on a duty before they are read.
+final attendanceFillersProvider =
+    Provider.autoDispose<AttendanceFillers Function(ChurchGroup group, AttendanceRecord record)>(
+      (ref) {
+        final rosters = ref.watch(_recentRostersProvider).value;
+        return (group, record) => AttendanceFillers(
+          group,
+          fillers: record.fillers,
+          fillerDuties: record.fillerDuties,
+          duties: _dutiesByDay(rosters, group),
+        );
+      },
+    );
+
 /// The 服事項目 of service [key]'s [record] nobody is on, [day], for a
-/// meeting not filled in (dutiesWithNobody): from the rosters read
-/// ([attendanceWeeks] back, as far as a meeting is listed unfilled). None
-/// for a group that is not a service, or before they are read.
+/// meeting not filled in (AttendanceFillers.nobodyOn). None for a group
+/// that is not a service, or before the rosters are read.
 final dutiesWithNobodyProvider =
     Provider.autoDispose<List<String> Function(String key, AttendanceRecord record, Day day)>(
       (ref) {
-        final rosters = ref.watch(_recentRostersProvider).value;
-        return (key, record, day) {
-          if (rosters == null || !key.startsWith('service:') || record.fillerDuties.isEmpty) return const [];
-          final id = key.substring('service:'.length);
-          final duties = [
-            for (final r in rosters)
-              if (!r.isEvent && r.type == id && r.day == day) ...r.duties,
-          ];
-          return dutiesWithNobody(record, duties);
+        final fillersOf = ref.watch(attendanceFillersProvider);
+        return (key, record, day) => switch (ChurchGroup.parse(key)) {
+          final ServiceGroup g => fillersOf(g, record).nobodyOn(day),
+          _ => const [],
         };
       },
     );
@@ -65,10 +87,10 @@ final _fillerDutiesProvider = StreamProvider.autoDispose.family<List<String>, St
 );
 
 /// The services that ask those on one of their 服事項目 to fill in a day's
-/// 人數 (AttendanceRecord.fillerDuties), and the days of [attendanceWeeks]
-/// back I am on one of them, from the rosters. Only a service I am on some
-/// duty of is read.
-final myDutyFillsProvider = Provider.autoDispose<Map<String, Set<Day>>>((ref) {
+/// 人數 (AttendanceRecord.fillerDuties), by key, with what they name and
+/// their rosters' duties ([attendanceWeeks] back). Only a service I am on
+/// some duty of is read.
+final _myDutyFillersProvider = Provider.autoDispose<Map<String, AttendanceFillers>>((ref) {
   final uid = ref.watch(meProvider.select((m) => m.value?.uid));
   if (uid == null) return const {};
   final rosters = ref.watch(_recentRostersProvider).value ?? const <Roster>[];
@@ -76,19 +98,38 @@ final myDutyFillsProvider = Provider.autoDispose<Map<String, Set<Day>>>((ref) {
     for (final r in rosters)
       if (!r.isEvent && dutyHolders(r.duties, [for (final d in r.duties) d.role]).contains(uid)) r.type,
   };
-  final out = <String, Set<Day>>{};
+  final out = <String, AttendanceFillers>{};
   for (final id in mine) {
-    final key = ServiceGroup(id).key;
-    final roles = ref.watch(_fillerDutiesProvider(key)).value ?? const <String>[];
+    final group = ServiceGroup(id);
+    final roles = ref.watch(_fillerDutiesProvider(group.key)).value ?? const <String>[];
     if (roles.isEmpty) continue;
-    final days = {
-      for (final r in rosters)
-        if (!r.isEvent && r.type == id && dutyHolders(r.duties, roles).contains(uid)) r.day,
-    };
-    if (days.isNotEmpty) out[key] = days;
+    out[group.key] = AttendanceFillers(group, fillerDuties: roles, duties: _dutiesByDay(rosters, group));
   }
   return out;
 });
+
+/// The services that ask those on one of their 服事項目 to fill in a day's
+/// 人數, and the days of [attendanceWeeks] back I am on one of them.
+final myDutyFillsProvider = Provider.autoDispose<Map<String, Set<Day>>>((ref) {
+  final uid = ref.watch(meProvider.select((m) => m.value?.uid));
+  if (uid == null) return const {};
+  return {
+    for (final MapEntry(:key, value: f) in ref.watch(_myDutyFillersProvider).entries)
+      if (f.onDutyDays(uid) case final days when days.isNotEmpty) key: days,
+  };
+});
+
+/// Who fills in [group]'s 人數 as far as I know of them: me if it asks me by
+/// name ([fills], myFillsProvider), and its 服事項目 if I am on one.
+AttendanceFillers _myFillers(Ref ref, Member me, ChurchGroup group, Set<String> fills) {
+  final onDuty = ref.watch(_myDutyFillersProvider)[group.key];
+  return AttendanceFillers(
+    group,
+    fillers: [if (fills.contains(group.key)) me.uid],
+    fillerDuties: onDuty?.fillerDuties ?? const [],
+    duties: onDuty?.duties,
+  );
+}
 
 /// Whether I fill in [group]'s 人數 on [day]: as [fillsAttendanceProvider],
 /// but a 服事項目 it names counts only on the days I am on it; null until read.
@@ -98,7 +139,7 @@ final fillsAttendanceOnProvider = Provider.autoDispose.family<bool?, ({ChurchGro
   if (me.writesAttendance(at.group)) return true;
   final fills = ref.watch(myFillsProvider).value;
   if (fills == null) return null;
-  return fills.contains(at.group.key) || (ref.watch(myDutyFillsProvider)[at.group.key]?.contains(at.day) ?? false);
+  return _myFillers(ref, me, at.group, fills).fillsOn(me, at.day);
 });
 
 /// Whether I fill in [group]'s 人數, as who sets it or one it asked to, or
@@ -109,7 +150,7 @@ final fillsAttendanceProvider = Provider.autoDispose.family<bool?, ChurchGroup>(
   if (me.writesAttendance(group)) return true;
   final fills = ref.watch(myFillsProvider).value;
   if (fills == null) return null;
-  return fills.contains(group.key) || ref.watch(myDutyFillsProvider).containsKey(group.key);
+  return _myFillers(ref, me, group, fills).fillsSomeDay(me);
 });
 
 /// A group 回報人數 is about: a service, a 小組 (with its service) or a
