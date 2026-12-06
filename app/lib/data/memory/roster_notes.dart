@@ -88,15 +88,16 @@ class _MemoryRosterNotes implements RosterNoteData {
   @override
   Future<void> save(String rosterId, RosterNote note) async {
     _c._b.functionAccess(_c.churchId, allowed: (_) => true);
-    _requireArranges(rosterId);
-    final saved = _notes[rosterId]?.files ?? const <NoteFile>[];
     final ids = {for (final f in note.files) f.id};
+    // As saveRosterNote: what is asked is looked at before who asks.
     if (!withinTextLimit(note.text, TextLimits.rosterNote) ||
         note.files.length > Limits.noteFiles ||
         ids.length != note.files.length ||
         note.files.any((f) => f.name.trim().isEmpty || f.name.length > Limits.noteFileName)) {
       throw const CloudException(CloudErrorCode.unknown);
     }
+    _requireArranges(rosterId);
+    final saved = _notes[rosterId]?.files ?? const <NoteFile>[];
     final files = [
       for (final f in note.files)
         if (saved.where((s) => s.id == f.id).firstOrNull case final kept?)

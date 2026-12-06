@@ -1,11 +1,11 @@
 import type { Storage } from 'firebase-admin/storage';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
 import { DAY_MS, fail, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { isCancelled, isEvent } from './eventRosters.js';
-import { groupOf } from './powers.js';
+import { groupOf, type powersOf } from './powers.js';
 
 /**
  * 備註 of a day's roster: some text and up to LIMITS.noteFiles files of any
@@ -62,14 +62,24 @@ function filesOf(value: unknown): NoteFile[] {
   return Array.isArray(value) ? (value as NoteFile[]) : [];
 }
 
+/** An event's roster as [noteLastDay] reads it, not one cancelled. */
+export interface EventDay {
+  group: unknown;
+  endDateKey: string;
+}
+
+/** [roster] as [noteLastDay] reads it: null unless it is an event's roster, and not cancelled. */
+export const eventDayOf = (roster: DocumentSnapshot): EventDay | null =>
+  isEvent(roster) && !isCancelled(roster) ? { group: roster.get('group'), endDateKey: roster.get('endDateKey') as string } : null;
+
 /**
- * Keeps `data.text` and `data.files` as the 備註 of roster `data.rosterId`,
- * or deletes it when both are empty. A file already there is kept as it
- * was; a new one must have been uploaded under [notePrefix] (by its id),
- * and its size and type are read from Storage. `url` is its download URL.
+ * What a call of [saveRosterNote] asks, as far as the call itself says
+ * (testdata/callables.json, saveRosterNote): the roster, its `text` and the
+ * files `asked` for, and for a day of a service that `service`; refused
+ * unless it is well formed. Before who asks is looked at: a bad call is
+ * refused as one, whoever makes it.
  */
-export async function saveRosterNote(deps: NoteDeps, caller: Caller | null, data: unknown) {
-  const input = record(data);
+export function rosterNoteOf(input: Record<string, unknown>) {
   if (Object.keys(input).some((k) => !['churchId', 'rosterId', 'text', 'files'].includes(k))) fail('invalid-argument', 'unknown');
   const { rosterId, text } = input;
   if (typeof rosterId !== 'string' || !(ROSTER_ID.test(rosterId) || EVENT_ROSTER_ID.test(rosterId))) {
@@ -77,35 +87,60 @@ export async function saveRosterNote(deps: NoteDeps, caller: Caller | null, data
   }
   if (typeof text !== 'string' || !withinTextLimit(text, TEXT_LIMITS.rosterNote)) fail('invalid-argument', 'unknown');
   if (!Array.isArray(input.files) || input.files.length > LIMITS.noteFiles) fail('invalid-argument', 'unknown');
-  const asked = input.files.map((f) => record(f));
-  const ids = asked.map((f) => f.id);
+  const files = input.files.map((f) => record(f));
+  const ids = files.map((f) => f.id);
   if (ids.some((id) => typeof id !== 'string' || !FILE_ID.test(id)) || new Set(ids).size !== ids.length) {
     fail('invalid-argument', 'unknown');
   }
-  for (const f of asked) {
+  for (const f of files) {
     if (typeof f.name !== 'string' || f.name.trim() === '' || f.name.length > LIMITS.noteFileName
         || typeof f.url !== 'string' || f.url.length > LIMITS.noteFileUrl) fail('invalid-argument', 'unknown');
   }
+  const m = ROSTER_ID.exec(rosterId);
+  return { rosterId, text, files, service: m ? { type: m[4], dateKey: m[1] } : null };
+}
 
-  const service = ROSTER_ID.exec(rosterId);
-  const access = await churchAccess(deps, caller, data, service ? { arranges: service[4] } : 'member');
-  const { cid } = access;
+/**
+ * The last day of the roster [note] writes on, for whoever has [powers]:
+ * refused unless they arrange it (a day of a service: its roster editors
+ * and its duties' 負責人; an event's, [event] null when it is not one or is
+ * cancelled ([eventDayOf]): roster editors and its group's 負責人) and unless that day is
+ * not gone, a day before yesterday in UTC being read, not changed.
+ */
+export function noteLastDay(
+  powers: Pick<ReturnType<typeof powersOf>, 'editsRosters' | 'ledDuties' | 'inGroup' | 'leads'>,
+  note: { service: { type: string; dateKey: string } | null },
+  event: EventDay | null,
+  now: Date,
+) {
   let lastDay: string;
-  if (service) {
-    lastDay = service[1];
+  if (note.service) {
+    const { type } = note.service;
+    if (!(powers.editsRosters(type) || powers.ledDuties(type).size > 0)) fail('permission-denied', 'permissionDenied');
+    lastDay = note.service.dateKey;
   } else {
     // An event's roster: whoever arranges all of it (Member.arrangesEvent).
-    const roster = await deps.db.doc(`churches/${cid}/rosters/${rosterId}`).get();
-    if (!isEvent(roster) || isCancelled(roster)) {
-      fail('permission-denied', 'permissionDenied');
-    }
-    const g = groupOf(roster.get('group'));
-    const arranges = access.powers.inGroup('roster-editors') || (g !== null && access.powers.leads(g));
-    if (!arranges) fail('permission-denied', 'permissionDenied');
-    lastDay = roster.get('endDateKey') as string;
+    if (!event) fail('permission-denied', 'permissionDenied');
+    const g = groupOf(event.group);
+    if (!(powers.inGroup('roster-editors') || (g !== null && powers.leads(g)))) fail('permission-denied', 'permissionDenied');
+    lastDay = event.endDateKey;
   }
-  // A day gone is read, not changed.
-  if (lastDay < yesterdayUtc(deps.now())) fail('failed-precondition', 'unknown');
+  if (lastDay < yesterdayUtc(now)) fail('failed-precondition', 'unknown');
+  return lastDay;
+}
+
+/**
+ * Keeps `data.text` and `data.files` as the 備註 of roster `data.rosterId`,
+ * or deletes it when both are empty. A file already there is kept as it
+ * was; a new one must have been uploaded under [notePrefix] (by its id),
+ * and its size and type are read from Storage. `url` is its download URL.
+ */
+export async function saveRosterNote(deps: NoteDeps, caller: Caller | null, data: unknown) {
+  const { rosterId, text, files: asked, service } = rosterNoteOf(record(data));
+  const access = await churchAccess(deps, caller, data, service ? { arranges: service.type } : 'member');
+  const { cid } = access;
+  const event = service ? null : eventDayOf(await deps.db.doc(`churches/${cid}/rosters/${rosterId}`).get());
+  const lastDay = noteLastDay(access.powers, { service }, event, deps.now());
 
   const ref = deps.db.doc(`churches/${cid}/rosterNotes/${rosterId}`);
   const before = filesOf((await ref.get()).get('files'));
