@@ -29,7 +29,15 @@ Roster event(String id, Day day, List<Duty> duties) => Roster(
 final jan = Day(2027, 1, 1);
 final mar = Day(2027, 3, 1);
 
-List<ServeCount> january(List<Roster> rosters) => serveCounts(rosters, from: jan, to: jan);
+/// The church's services: each type the tests arrange in.
+final services = ServiceSettings(
+  services: [
+    for (final id in ['sunday', 'youth', 'prayer']) Service(id: id, name: id, weekdays: const [7]),
+  ],
+  ids: const ['sunday', 'youth', 'prayer', 'old'],
+);
+
+List<ServeCount> january(List<Roster> rosters) => serveCounts(rosters, services: services, from: jan, to: jan);
 
 void main() {
   test('days each serves, most first; ones not serving are not listed', () {
@@ -121,8 +129,8 @@ void main() {
         on('司會', {'林豪佳': 'lin'}),
       ]),
     ];
-    expect(serveCounts(rosters, from: jan, to: jan).single.days, 1);
-    expect(serveCounts(rosters, from: jan, to: mar).single.days, 3);
+    expect(serveCounts(rosters, services: services, from: jan, to: jan).single.days, 1);
+    expect(serveCounts(rosters, services: services, from: jan, to: mar).single.days, 3);
   });
 
   test('by account, under the name last shown; a name typed in by itself; a 小組 is not a person', () {
@@ -201,6 +209,22 @@ void main() {
     ]);
     // Each two days; 陳志玲 three duties.
     expect([for (final c in counts) c.name], ['陳志玲', '沈豪文', '周志玲']);
+  });
+
+  test("a deleted service's days count nothing: its rosters stay saved, out of sight (#121)", () {
+    final counts = january([
+      sunday(Day(2027, 1, 3), [
+        on('司會', {'林豪佳': 'lin'}),
+      ]),
+      sunday(Day(2027, 1, 3), [
+        on('司會', {'林豪佳': 'lin'}),
+        on('事由', {'生日': ''}),
+      ], type: 'old'),
+      event('e1', Day(2027, 1, 9), [
+        on('司琴', {'陳志玲': 'chen'}),
+      ]),
+    ]);
+    expect([for (final c in counts) (c.name, c.days, c.duties)], [('林豪佳', 1, 1), ('陳志玲', 1, 1)]);
   });
 
   test('a 待定 cell (先空著) is nobody serving', () {

@@ -40,7 +40,8 @@ class _ServeCountsState extends ConsumerState<_ServeCounts> {
     final l10n = L10n.of(context);
     final months = serveCountMonths(widget.shown, today: ref.watch(todayProvider));
     final rosters = ref.watch(savedRostersProvider).value ?? const <Roster>[];
-    final counts = serveCounts(rosters, from: _month ?? months.first, to: _month ?? months.last);
+    final services = ref.watch(servicesProvider).value ?? const ServiceSettings(services: []);
+    final counts = serveCounts(rosters, services: services, from: _month ?? months.first, to: _month ?? months.last);
     String name(Day month) => DateFormat.MMM().format(month.midnight);
 
     return SafeArea(

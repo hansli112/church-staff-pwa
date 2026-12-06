@@ -723,6 +723,10 @@ class ServiceSettings {
     return null;
   }
 
+  /// Whether [roster] is seen anywhere: an event's, or a service the church
+  /// still has. A deleted service's stay saved for 復原, out of sight.
+  bool shows(Roster roster) => roster.isEvent || byId(roster.type) != null;
+
   /// [services] with [ids] grown to include every new ID.
   ServiceSettings withServices(List<Service> services) => ServiceSettings(
     services: services,

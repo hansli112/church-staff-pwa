@@ -113,6 +113,24 @@ void main() {
       ]);
     });
 
+    test("not a deleted service's days: they stay saved, out of sight (#121)", () {
+      final csv = exportCsv(
+        snapshot(
+          rosters: [
+            Roster(
+              type: 'old',
+              day: Day(2026, 12, 13),
+              duties: const [
+                Duty(role: '事由', people: ['生日']),
+              ],
+            ),
+          ],
+        ),
+        zh,
+      );
+      expect(csv, '\uFEFF日期,服事,服事項目,同工\r\n');
+    });
+
     test('a church without rosters has only the header', () {
       expect(exportCsv(snapshot(rosters: const []), zh), '\uFEFF日期,服事,服事項目,同工\r\n');
     });

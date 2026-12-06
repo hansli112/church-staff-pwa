@@ -20,7 +20,7 @@ const ID = '2030-10-06_sunday';
 
 async function church() {
   await seedChurch('C1', { admin: 'admin', lead: 'staff', staff: 'staff' });
-  await db.doc('churches/C1/settings/services').set({ services: [], ids: ['sunday', 'youth'] });
+  await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }], ids: ['sunday', 'youth'] });
   await db.doc('churches/C1/members/lead').update({ leadDuties: ['sunday/司琴', 'sunday/敬拜', 'youth/敬拜'], identities: leads });
 }
 

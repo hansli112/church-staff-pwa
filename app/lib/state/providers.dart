@@ -614,7 +614,7 @@ final myServicesProvider = Provider<AsyncValue<List<MyService>>>((ref) {
   // Not a deleted service's: its rosters stay saved, out of sight.
   return AsyncData(
     myServices(
-      rosters.where((r) => r.isEvent || services.byId(r.type) != null),
+      rosters.where(services.shows),
       uid: uid,
       smallGroups: ref.watch(mySmallGroupsProvider),
     ),
@@ -641,7 +641,7 @@ final servingWithFamilyProvider = Provider<AsyncValue<List<FamilyServing>>>((ref
   if (rosters == null || services == null || uid == null) return const AsyncLoading();
   return AsyncData(
     servingWithFamily(
-      rosters.where((r) => r.isEvent || services.byId(r.type) != null),
+      rosters.where(services.shows),
       me: uid,
       family: family,
       mySmallGroups: ref.watch(mySmallGroupsProvider),
