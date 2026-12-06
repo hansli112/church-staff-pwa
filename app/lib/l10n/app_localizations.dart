@@ -5920,16 +5920,22 @@ abstract class L10n {
   /// **'已提醒'**
   String get attendanceRemindSent;
 
-  /// Toast after 提醒 when the group has no 負責人 or 小組長 to remind
+  /// Toast after 提醒 when the groups named have no 負責人 or 小組長 to remind
   ///
   /// In zh, this message translates to:
-  /// **'沒有可以提醒的人，請直接聯絡'**
-  String get attendanceRemindNobody;
+  /// **'{names}沒有人能收到提醒'**
+  String attendanceRemindNobody(String names);
+
+  /// Toast after 提醒 when none of the groups on 人數總覽 is theirs to ask for
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有人能收到提醒'**
+  String get attendanceRemindNoOne;
 
   /// Toast after 提醒 on 人數總覽 when some were reminded but the groups named have nobody to remind
   ///
   /// In zh, this message translates to:
-  /// **'已提醒。{names}沒有可以提醒的人，請直接聯絡。'**
+  /// **'已提醒\n{names}沒有人能收到提醒'**
   String attendanceRemindSomeNobody(String names);
 
   /// Screen-reader label of the ⓘ on a 人數總覽 row, to the group's 人數 page where 負責回報 is set

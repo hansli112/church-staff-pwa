@@ -3584,11 +3584,16 @@ class L10nEn extends L10n {
   String get attendanceRemindSent => 'Reminded';
 
   @override
-  String get attendanceRemindNobody => 'No one to remind; contact them directly';
+  String attendanceRemindNobody(String names) {
+    return 'No one can receive the reminder for $names';
+  }
+
+  @override
+  String get attendanceRemindNoOne => 'No one can receive the reminder';
 
   @override
   String attendanceRemindSomeNobody(String names) {
-    return 'Reminded. No one to remind for $names; contact them directly.';
+    return 'Reminded\nNo one can receive the reminder for $names';
   }
 
   @override

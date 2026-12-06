@@ -578,7 +578,7 @@ void main() {
       double right(Finder f) => tester.getTopRight(f).dx;
       expect(right(inRow('喜樂小組', '未填')), right(inRow('主日崇拜', '120 人')), reason: '未填 lines up with the counts');
       await tapText(tester, '提醒');
-      expect(findShown('已提醒。長者共餐沒有可以提醒的人，請直接聯絡。'), findsOneWidget);
+      expect(findShown('已提醒\n長者共餐沒有人能收到提醒'), findsOneWidget);
       expect(b.attendanceReminders['grace']!['small:joy']!.told, ['hao']);
       expect(b.attendanceReminders['grace']!['service:youth']!.told, ['mei']);
       await tester.pump(const Duration(seconds: 5));
@@ -764,10 +764,47 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/me/attendance');
       await tapText(tester, '提醒');
-      expect(findShown('已提醒。長者共餐沒有可以提醒的人，請直接聯絡。'), findsOneWidget);
+      expect(findShown('已提醒\n長者共餐沒有人能收到提醒'), findsOneWidget);
       await tester.tap(find.widgetWithText(SnackBarAction, '設定'));
       await settle(tester);
       expect(find.text('長者共餐的聚會人數'), findsOneWidget);
+    });
+
+    testWidgets('提醒 with nobody to ask for the only group asked says so on one line, with 設定', (tester) async {
+      final b = church();
+      b.attendance['grace']!['small:joy'] = AttendanceRecord(days: {Day(2026, 10, 9): const AttendanceDay.count(9)});
+      b.gatherings['grace'] = {
+        'meal': Gathering(
+          id: 'meal',
+          name: '長者共餐',
+          time: MeetingTime(weekday: DateTime.wednesday, startsOn: Day(2026, 10, 7)),
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await tapText(tester, '提醒');
+      expect(findShown('長者共餐沒有人能收到提醒'), findsOneWidget);
+      expect(find.textContaining('請直接聯絡'), findsNothing);
+      await tester.tap(find.widgetWithText(SnackBarAction, '設定'));
+      await settle(tester);
+      expect(find.text('長者共餐的聚會人數'), findsOneWidget);
+    });
+
+    testWidgets('提醒 with nobody to ask for several groups names them, with no 設定 to pick one', (tester) async {
+      final b = church();
+      b.members['grace']!['hao'] = staffHao;
+      b.gatherings['grace'] = {
+        'meal': Gathering(
+          id: 'meal',
+          name: '長者共餐',
+          time: MeetingTime(weekday: DateTime.wednesday, startsOn: Day(2026, 10, 7)),
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await tapText(tester, '提醒');
+      expect(findShown('喜樂小組、長者共餐沒有人能收到提醒'), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
     });
 
     testWidgets("a service's 負責人 finds its 人數 and its 小組' under 我負責的, and reminds them (#95)", (tester) async {
