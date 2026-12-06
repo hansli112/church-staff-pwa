@@ -943,6 +943,15 @@
   "calConnectScopes": "沒有連接成功：Google 的授權畫面上，每個權限都要勾選",
   "@calConnectScopes": { "description": "Back from connecting Google Calendar with one of its permissions ticked off on Google's consent screen" },
   "calNoEvents": "這個月沒有活動",
+  "calNoEventsFiltered": "這個月沒有「{filter}」的活動",
+  "@calNoEventsFiltered": {
+    "description": "Month with nothing under the filter picked (the month has events under 全部)",
+    "placeholders": { "filter": { "type": "String" } }
+  },
+  "calShowAllEvents": "顯示全部活動",
+  "@calShowAllEvents": { "description": "Button under calNoEventsFiltered: picks the 全部 filter" },
+  "calNoEventsMine": "這個月沒有跟我有關的活動",
+  "@calNoEventsMine": { "description": "calNoEventsFiltered for the 跟我有關的 filter, without the doubled 的" },
   "calNoEventsThatDay": "這天沒有活動",
   "@calNoEventsThatDay": { "description": "Under a day picked on the month grid, when no event covers it" },
   "calAllDay": "整天",

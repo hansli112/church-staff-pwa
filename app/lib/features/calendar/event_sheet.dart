@@ -119,8 +119,9 @@ Future<void> showEventDetail(BuildContext context, CalendarEvent e, {bool editIn
 /// backend. A new event starts on [day] when one is picked, else today in
 /// this month or the month's first, and is [group]'s when that is one I
 /// may make (from that group's page); else the church's for admins and
-/// 行政; else, a 負責人 with more than one to pick, I am asked whose first,
-/// so it is not given to a group by default (#84).
+/// 行政; else, a 負責人 with more than one to pick, the group I gave my last
+/// new event to, in 屬於 to change; asked whose only the first time (#84,
+/// 2026-12-06: before, always asked).
 /// Deleting offers 復原, which creates the event again.
 Future<void> editEvent(
   BuildContext context,
@@ -143,13 +144,19 @@ Future<void> editEvent(
           : month);
   var previous = event;
   final groups = eventGroupChoices(ref, l10n);
+  // Per person per church, on this device like the calendar's filter.
+  final prefs = ref.read(prefsProvider);
+  final lastKey = 'new_event_group/${ref.read(currentChurchIdProvider)}/${ref.read(uidProvider)}';
   final String? initialGroup;
   if (event != null) {
     initialGroup = event.group;
   } else if (groups.isEmpty) {
     // Groups not read yet, or none mine: not given to the church unasked.
     return;
-  } else if (newEventGroup([for (final g in groups) g.key], from: group) case (:final key)?) {
+  } else if (newEventGroup([for (final g in groups) g.key], from: group, last: prefs.getString(lastKey))
+      case (
+            :final key,
+          )?) {
     initialGroup = key;
   } else {
     final picked = await pickOne(
@@ -197,6 +204,7 @@ Future<void> editEvent(
       // a new event needs its id.
       final edited = result.event;
       final opened = edited == null ? event : await calendar.save(edited, previous: previous);
+      if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
       if (opened != null && context.mounted) openEventRoster(context, opened);
     } else if (result.delete && event != null) {
       final undo = await calendar.delete(event);
@@ -204,6 +212,8 @@ Future<void> editEvent(
       showToast(context, l10n.calDeleted(event.title), onUndo: undo);
     } else if (result.event != null) {
       await calendar.save(result.event!, previous: previous);
+      // The next new event starts on the group this one went to.
+      if (event == null && result.event!.group != null) await prefs.setString(lastKey, result.event!.group!);
       if (context.mounted) showToast(context, l10n.calSaved);
     }
   } catch (_) {
