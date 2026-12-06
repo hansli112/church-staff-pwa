@@ -1803,16 +1803,7 @@ class _FirestoreAttendance implements AttendanceData {
           await _c._call('fillAttendanceByDuty', {
             'key': key,
             'day': day.key,
-            if (value == null)
-              'clear': true
-            else if (value.none)
-              'none': true
-            else ...{
-              'count': value.count,
-              'note': value.note,
-              'newcomers': ?value.newcomers,
-              'decisions': ?value.decisions,
-            },
+            if (value == null) 'clear': true else ...attendanceDayToCall(value),
           });
         });
   }
@@ -1821,14 +1812,7 @@ class _FirestoreAttendance implements AttendanceData {
   Future<void> saveTogether(String key, Day day, AttendanceDay value) => _c._call('fillAttendanceTogether', {
     'key': key,
     'day': day.key,
-    if (value.none)
-      'none': true
-    else ...{
-      'count': value.count,
-      'note': value.note,
-      'newcomers': ?value.newcomers,
-      'decisions': ?value.decisions,
-    },
+    ...attendanceDayToCall(value),
     'together': value.together,
   });
 

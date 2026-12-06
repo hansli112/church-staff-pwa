@@ -286,6 +286,17 @@ Json attendanceDayToJson(AttendanceDay d, String by) => d.none
         'by': by,
       };
 
+/// [d] as fillAttendanceByDuty and fillAttendanceTogether take it: no `by`,
+/// the note as typed (they trim it).
+Json attendanceDayToCall(AttendanceDay d) => d.none
+    ? {'none': true}
+    : {
+        'count': d.count,
+        'note': d.note,
+        'newcomers': ?d.newcomers,
+        'decisions': ?d.decisions,
+      };
+
 MinistrySettings ministrySettingsFromJson(Json? data) => MinistrySettings(
   ministries: [
     if (data?['ministries'] is List)

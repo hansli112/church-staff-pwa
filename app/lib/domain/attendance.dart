@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'day.dart';
+import 'limits.dart';
 import 'models.dart';
 
 /// 回報人數 (#85): with it on (Church.attendanceSince), the leads of each
@@ -272,6 +273,21 @@ class AttendanceDay {
 /// below 0, nor above it (新朋友 and 決志 are of the people counted).
 bool attendanceExtrasFit(int count, {int? newcomers, int? decisions}) =>
     [newcomers, decisions].every((n) => n == null || (n >= 0 && n <= count));
+
+/// Whether [day] may be saved as a meeting's 人數: 這次沒聚會, or a count
+/// from 0 to [Limits.attendanceCount] with a note within
+/// [TextLimits.attendanceNote] and its 新朋友 and 決志 within it
+/// ([attendanceExtrasFit]). functions/src/attendance.ts attendanceDayOf is
+/// the same (testdata/attendance_day.json).
+bool validAttendanceDay(AttendanceDay day) {
+  if (day.none) return true;
+  final count = day.count;
+  return count != null &&
+      count >= 0 &&
+      count <= Limits.attendanceCount &&
+      withinTextLimit(day.note, TextLimits.attendanceNote) &&
+      attendanceExtrasFit(count, newcomers: day.newcomers, decisions: day.decisions);
+}
 
 /// The 服事項目 of [record] to say nobody is on, for a day it has no 人數:
 /// all it names ([AttendanceRecord.fillerDuties]) when nobody else was asked

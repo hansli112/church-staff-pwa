@@ -48,15 +48,7 @@ class _MemoryAttendance implements AttendanceData {
   }
 
   void _requireValid(AttendanceDay? value) {
-    if (value != null &&
-        !value.none &&
-        (value.count == null ||
-            value.count! < 0 ||
-            value.count! > Limits.attendanceCount ||
-            !withinTextLimit(value.note, TextLimits.attendanceNote) ||
-            !attendanceExtrasFit(value.count!, newcomers: value.newcomers, decisions: value.decisions))) {
-      throw const CloudException(CloudErrorCode.permissionDenied);
-    }
+    if (value != null && !validAttendanceDay(value)) throw const CloudException(CloudErrorCode.permissionDenied);
   }
 
   Map<String, AttendanceRecord> get _all => _c._b.attendance.putIfAbsent(_c.churchId, () => {});

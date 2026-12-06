@@ -372,21 +372,16 @@ export async function remindAttendance(deps: Deps & PushDeps, caller: Caller | n
  */
 export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
-  const { key, day, count, note = '', none, together, newcomers, decisions } = input;
+  const { key, day, together } = input;
   if (typeof key !== 'string' || !SMALL.test(key) || typeof day !== 'string' || !DAY.test(day)
       || !Array.isArray(together) || together.length > LIMITS.attendanceTogether
       || together.some((t) => typeof t !== 'string' || !SMALL.test(t) || t === key)
       || new Set(together).size !== together.length
-      || (none === true
-        ? count !== undefined || note !== '' || newcomers !== undefined || decisions !== undefined
-        : none !== undefined || typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > LIMITS.attendanceCount
-          || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.attendanceNote)
-          || !extrasFit(count, newcomers, decisions))
       || Object.keys(input).some((k) => !['churchId', 'key', 'day', 'count', 'note', 'none', 'together', 'newcomers', 'decisions'].includes(k))) {
     fail('invalid-argument', 'unknown');
   }
+  const filled = attendanceDayOf(input);
   const others = together as string[];
-  const kept = (note as string).trim();
   const { cid, church, powers, member } = await churchAccess(deps, caller, data, 'member');
   const since = church.get('attendanceSince');
   if (typeof since !== 'string') fail('failed-precondition', 'unknown');
@@ -416,7 +411,7 @@ export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, 
     });
     const by = { by: member.id, updatedAt: FieldValue.serverTimestamp() };
     tx.set(dayOf(key), {
-      ...(none === true ? { none: true } : { count, ...(kept ? { note: kept } : {}), ...extrasOf(newcomers, decisions) }),
+      ...filled,
       ...(others.length > 0 ? { together: others } : {}),
       ...by,
     });
@@ -428,15 +423,38 @@ export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, 
   return {};
 }
 
-/** 新朋友 and 決志 of a day's `count`, each left out or a whole number from 0 to the count. */
-function extrasFit(count: number, ...extras: unknown[]): boolean {
-  return extras.every((n) => n === undefined || (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= count));
-}
+/** One meeting's 人數 as kept on attendance/{key}/days/{day}: 這次沒聚會, or how many came. */
+export type AttendanceDay =
+  | { none: true }
+  | { count: number; note?: string; newcomers?: number; decisions?: number };
 
-function extrasOf(newcomers: unknown, decisions: unknown) {
+/**
+ * The 人數 of a day [input] holds (`none`, or `count` with `note`,
+ * `newcomers` and `decisions`), as they are kept: the note trimmed and left
+ * out when blank. 這次沒聚會 with nothing else; else a whole number from 0
+ * to LIMITS.attendanceCount, a note within TEXT_LIMITS.attendanceNote, and
+ * 新朋友 and 決志 each left out or a whole number from 0 to the count; or
+ * fails invalid-argument. Its other fields are the caller's. The app's
+ * domain/attendance.dart validAttendanceDay is the same
+ * (testdata/attendance_day.json).
+ */
+export function attendanceDayOf(input: Record<string, unknown>): AttendanceDay {
+  const { count, note = '', none, newcomers, decisions } = input;
+  if (none === true) {
+    if (count !== undefined || note !== '' || newcomers !== undefined || decisions !== undefined) fail('invalid-argument', 'unknown');
+    return { none: true };
+  }
+  if (none !== undefined || typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > LIMITS.attendanceCount
+      || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.attendanceNote)
+      || ![newcomers, decisions].every((n) => n === undefined || (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= count))) {
+    fail('invalid-argument', 'unknown');
+  }
+  const kept = note.trim();
   return {
-    ...(newcomers === undefined ? {} : { newcomers }),
-    ...(decisions === undefined ? {} : { decisions }),
+    count,
+    ...(kept ? { note: kept } : {}),
+    ...(newcomers === undefined ? {} : { newcomers: newcomers as number }),
+    ...(decisions === undefined ? {} : { decisions: decisions as number }),
   };
 }
 
@@ -455,14 +473,11 @@ export async function fillAttendanceByDuty(deps: Deps, caller: Caller | null, da
   if (typeof key !== 'string' || !SERVICE.test(key) || typeof day !== 'string' || !DAY.test(day)
       || (clear === true
         ? count !== undefined || note !== '' || none !== undefined || newcomers !== undefined || decisions !== undefined
-        : clear !== undefined || (none === true
-          ? count !== undefined || note !== '' || newcomers !== undefined || decisions !== undefined
-          : none !== undefined || typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > LIMITS.attendanceCount
-            || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.attendanceNote)
-            || !extrasFit(count, newcomers, decisions)))
+        : clear !== undefined)
       || Object.keys(input).some((k) => !['churchId', 'key', 'day', 'count', 'note', 'none', 'clear', 'newcomers', 'decisions'].includes(k))) {
     fail('invalid-argument', 'unknown');
   }
+  const filled = clear === true ? null : attendanceDayOf(input);
   const { cid, member } = await churchAccess(deps, caller, data, 'member');
   const [state, roster] = await Promise.all([
     deps.db.doc(`churches/${cid}/attendance/${key}`).get(),
@@ -473,13 +488,12 @@ export async function fillAttendanceByDuty(deps: Deps, caller: Caller | null, da
     fail('permission-denied', 'permissionDenied');
   }
   const ref = deps.db.doc(`churches/${cid}/attendance/${key}/days/${day}`);
-  if (clear === true) {
+  if (filled === null) {
     await ref.delete();
     return {};
   }
-  const kept = (note as string).trim();
   await ref.set({
-    ...(none === true ? { none: true } : { count, ...(kept ? { note: kept } : {}), ...extrasOf(newcomers, decisions) }),
+    ...filled,
     by: member.id,
     updatedAt: FieldValue.serverTimestamp(),
   });

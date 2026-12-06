@@ -1,8 +1,11 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, test } from 'node:test';
 
-import { fillAttendanceByDuty, fillAttendanceTogether, remindAttendance, sendAttendanceReminders } from '../src/attendance.js';
+import {
+  attendanceDayOf, fillAttendanceByDuty, fillAttendanceTogether, remindAttendance, sendAttendanceReminders,
+} from '../src/attendance.js';
 import { setGroupMember } from '../src/groupMembers.js';
 import { editSmallGroup } from '../src/smallGroups.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch } from './support.js';
@@ -38,6 +41,41 @@ async function joy() {
 const roster = (day: string) => db.doc(`churches/C1/rosters/${day}_sunday`).set({ type: 'sunday', dateKey: day, duties: [] });
 
 beforeEach(clearFirestore);
+
+/** The rows app/test/domain/attendance_extras_test.dart and firestore-tests/rules.test.js run too. */
+const days = JSON.parse(readFileSync(new URL('../../testdata/attendance_day.json', import.meta.url), 'utf8')).days as {
+  why: string; day: Record<string, unknown>; valid: boolean;
+}[];
+
+/** A row's day, its note spelled out. */
+const dayOf = (d: Record<string, unknown>) => {
+  const note = d.note as { repeat: string; times: number } | string | undefined;
+  return typeof note === 'object' ? { ...d, note: note.repeat.repeat(note.times) } : d;
+};
+
+describe('attendanceDayOf (testdata/attendance_day.json)', () => {
+  for (const r of days) {
+    test(r.why, () => {
+      const parse = () => attendanceDayOf(dayOf(r.day));
+      if (r.valid) parse();
+      else assert.throws(parse, (e: { code?: string; details?: { reason?: string } }) =>
+        e.code === 'invalid-argument' && e.details?.reason === 'unknown');
+    });
+  }
+
+  test('what is kept: the note trimmed, left out when blank, and 新朋友 and 決志 only when told', () => {
+    assert.deepEqual(attendanceDayOf({ count: 30, note: ' 多一些 ', newcomers: 3, decisions: 0 }),
+      { count: 30, note: '多一些', newcomers: 3, decisions: 0 });
+    assert.deepEqual(attendanceDayOf({ count: 30, note: '  ' }), { count: 30 });
+    assert.deepEqual(attendanceDayOf({ none: true, note: '' }), { none: true });
+  });
+
+  test('這次沒聚會 has no note, not even a blank one; and none is true or left out', () => {
+    assert.throws(() => attendanceDayOf({ none: true, note: ' ' }));
+    assert.throws(() => attendanceDayOf({ none: false, count: 3 }));
+    assert.throws(() => attendanceDayOf({ count: 3, newcomers: null }));
+  });
+});
 
 describe('小組 (#85)', () => {
   test("a service's 負責人 opens one in it and names its 小組長, who gets the 身分", async () => {
@@ -427,11 +465,8 @@ describe('人數總覽: asked again, 提醒, 每週都填人數 (#93)', () => {
     const fill = (more: object) => fillAttendanceTogether(deps, caller('joyLead'), {
       churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 30, together: [`small:${peace}`], ...more,
     });
+    // Which may be saved: testdata/attendance_day.json.
     await rejectsWith(fill({ newcomers: 31 }), 'unknown');
-    await rejectsWith(fill({ decisions: -1 }), 'unknown');
-    await rejectsWith(fill({ newcomers: 1.5 }), 'unknown');
-    await rejectsWith(fill({ newcomers: '3' }), 'unknown');
-    await rejectsWith(fill({ none: true, newcomers: 1 }), 'unknown');
     await fill({ newcomers: 3, decisions: 0 });
     const day = await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get();
     assert.deepEqual([day.get('newcomers'), day.get('decisions')], [3, 0]);
@@ -535,7 +570,6 @@ describe('負責回報, 聚會時間 and 其他聚會', () => {
       await fill('mei', '2026-10-18', { count: 80, newcomers: 3, decisions: 1 });
       assert.deepEqual([(await read()).get('newcomers'), (await read()).get('decisions')], [3, 1]);
       await rejectsWith(fill('mei', '2026-10-18', { count: 80, newcomers: 81 }), 'unknown');
-      await rejectsWith(fill('mei', '2026-10-18', { none: true, decisions: 1 }), 'unknown');
       await fill('mei', '2026-10-18', { none: true });
       assert.deepEqual([(await read()).get('none'), (await read()).get('count')], [true, undefined]);
       await rejectsWith(fill('pastor', '2026-10-18'), 'permissionDenied');
