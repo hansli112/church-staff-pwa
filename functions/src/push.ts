@@ -1,11 +1,13 @@
 import type { Messaging } from 'firebase-admin/messaging';
-import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 
 import { notificationsOf, unreadOf } from './notificationList.js';
-import { languageOf, words, type Language, type Words } from './languages.js';
+import { languageOf, LANGUAGES, words, type Language, type Words } from './languages.js';
+import { quietUntil } from './heldPushes.js';
+import { timeZoneOf } from './timeZones.js';
 
 /** Matches NotificationKind in app/lib/domain/models.dart and firestore.rules (test/parity.test.ts). */
-export const NOTIFICATION_KINDS = ['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight'] as const;
+export const NOTIFICATION_KINDS = ['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface PushMessage {
@@ -20,7 +22,18 @@ export interface PushDeps {
   messaging: Pick<Messaging, 'sendEachForMulticast'>;
   /** The hosted web app, for the link a web notification opens. */
   appUrl: string;
+  /**
+   * The clock, for the quiet hours (22:00 to 7:00 on the church's clock):
+   * what is pushed then waits for 7:00 (nightHold.ts). Without it nothing waits.
+   */
+  now?: () => Date;
 }
+
+/**
+ * What goes out at its own time whatever the hour: 服事提醒 at the hour its
+ * reader picked, 回報人數 at its fixed times.
+ */
+export const NEVER_HELD: readonly NotificationKind[] = ['reminder', 'attendance'];
 
 /** One device of one member. */
 interface Target {
@@ -44,8 +57,9 @@ const INVALID_ARGUMENT = 'messaging/invalid-argument';
  * [Words] in each one's language (users/{uid}.appLocale), and keeps it in
  * their 通知列表 (#89). Members who muted [kind] there get it in the list
  * only. The app icon shows what is unread in all their churches. Tokens FCM
- * reports as dead are removed from users/{uid}.fcm. Returns how many devices
- * it was sent to.
+ * reports as dead are removed from users/{uid}.fcm. In the church's quiet
+ * hours it is kept until 7:00 instead (except [NEVER_HELD] kinds): it then
+ * returns 0. Returns how many devices it was sent to.
  */
 export async function notifyMembers(
   deps: PushDeps,
@@ -53,6 +67,30 @@ export async function notifyMembers(
   uids: string[],
   kind: NotificationKind,
   message: (w: Words) => PushMessage,
+): Promise<number> {
+  const { db } = deps;
+  if (deps.now && uids.length > 0 && !NEVER_HELD.includes(kind)) {
+    const until = quietUntil(timeZoneOf(await db.doc(`churches/${cid}`).get()), deps.now());
+    if (until) {
+      const texts: Record<string, PushMessage> = {};
+      for (const language of LANGUAGES) {
+        const m = message(words(language));
+        texts[language] = { title: m.title, body: m.body, link: m.link ?? '/home' };
+      }
+      await db.collection('heldNotifications').add({ cid, uids: [...new Set(uids)], kind, texts, sendAt: Timestamp.fromDate(until) });
+      return 0;
+    }
+  }
+  return deliver(deps, cid, uids, kind, (language) => message(words(language)));
+}
+
+/** [notifyMembers] now, whatever the hour, each one's text written by [textFor]. */
+export async function deliver(
+  deps: PushDeps,
+  cid: string,
+  uids: string[],
+  kind: NotificationKind,
+  textFor: (language: Language) => PushMessage,
 ): Promise<number> {
   const { db } = deps;
   const unique = [...new Set(uids)];
@@ -71,7 +109,7 @@ export async function notifyMembers(
   const texts = new Map<Language, Required<PushMessage>>();
   const textIn = (language: Language) => {
     if (!texts.has(language)) {
-      const m = message(words(language));
+      const m = textFor(language);
       texts.set(language, { ...m, link: m.link ?? '/home' });
     }
     return texts.get(language)!;

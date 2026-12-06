@@ -1191,9 +1191,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get notifReminderTime => '通知する日';
-
-  @override
   String get notifReminderWeekly => '毎週月曜';
 
   @override
@@ -1215,7 +1212,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get notifReminderHour => '時間';
+  String get notifReminderHour => '通知する時刻';
 
   @override
   String hourMorning(int hour) {
@@ -1250,7 +1247,7 @@ class L10nJa extends L10n {
   String get notifRosterOversight => 'すべての集会の奉仕表の変更';
 
   @override
-  String get notifRosterChangeSub => '奉仕に入ったり外れたりしたとき。夜10時以降の変更は朝7時に届きます。';
+  String get notifRosterChangeSub => '奉仕に入ったり外れたりしたとき';
 
   @override
   String get notifMemberJoined => 'メンバーの参加';
@@ -3911,6 +3908,15 @@ class L10nJa extends L10n {
 
   @override
   String get notifSwapSub => '代わり・交換・奉仕できない日の入力';
+
+  @override
+  String get notifEvent => 'イベント';
+
+  @override
+  String get notifEventSub => 'イベントが追加またはキャンセルされたとき';
+
+  @override
+  String get notifNightHold => '夜10時以降の通知は、翌朝7時に届きます';
 
   @override
   String get swapMenu => '代わり・交換';

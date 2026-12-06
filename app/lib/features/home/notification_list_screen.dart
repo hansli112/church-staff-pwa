@@ -192,4 +192,5 @@ const _icons = {
   NotificationKind.swap: Symbols.swap_horiz_rounded,
   NotificationKind.family: Symbols.family_restroom_rounded,
   NotificationKind.rosterOversight: Symbols.edit_calendar_rounded,
+  NotificationKind.event: Symbols.event_rounded,
 };

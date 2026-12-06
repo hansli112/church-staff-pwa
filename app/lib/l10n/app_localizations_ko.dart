@@ -1192,9 +1192,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get notifReminderTime => '알림 받을 날';
-
-  @override
   String get notifReminderWeekly => '매주 월요일';
 
   @override
@@ -1216,7 +1213,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get notifReminderHour => '시간';
+  String get notifReminderHour => '알림 시간';
 
   @override
   String hourMorning(int hour) {
@@ -1251,7 +1248,7 @@ class L10nKo extends L10n {
   String get notifRosterOversight => '모든 예배의 봉사표 변경';
 
   @override
-  String get notifRosterChangeSub => '내가 봉사에 배정되거나 빠졌을 때. 밤 10시 이후의 변경은 아침 7시에 알려요.';
+  String get notifRosterChangeSub => '내가 봉사에 배정되거나 빠졌을 때';
 
   @override
   String get notifMemberJoined => '멤버 들어옴';
@@ -3910,6 +3907,15 @@ class L10nKo extends L10n {
 
   @override
   String get notifSwapSub => '대신 봉사, 교환, 봉사할 수 없는 날 입력';
+
+  @override
+  String get notifEvent => '행사';
+
+  @override
+  String get notifEventSub => '행사가 추가되거나 취소되었을 때';
+
+  @override
+  String get notifNightHold => '밤 10시 이후의 알림은 다음 날 아침 7시에 보내요';
 
   @override
   String get swapMenu => '대신 봉사·교환';

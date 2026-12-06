@@ -54,7 +54,7 @@ void main() {
     expect(timing(), ReminderTiming.dayBefore);
 
     expect(find.text('晚上 7 點'), findsOneWidget);
-    await tester.tap(find.text('時間'));
+    await tester.tap(find.text('提醒時間'));
     await settle(tester);
     for (final hour in ['早上 6 點', '中午 12 點', '下午 1 點', '晚上 10 點']) {
       expect(find.text(hour), findsOneWidget);
@@ -111,8 +111,38 @@ void main() {
     await settle(tester);
     expect(b.members['grace']!['mei']!.mutedNotifications, {NotificationKind.reminder});
     expect(find.text('服事前'), findsNothing);
-    expect(find.text('時間'), findsNothing);
+    expect(find.text('提醒時間'), findsNothing);
+    expect(find.text('可以兩個都選。天數 1 到 14'), findsNothing);
     expect(find.text('每週一，列出這週的服事'), findsOneWidget, reason: 'what turning it on would bring');
+  });
+
+  testWidgets('服事提醒 is the first row of its group, with 每週一, 服事前 and 提醒時間 right under it (2026-12-06)', (tester) async {
+    await pumpApp(tester, seededChurch(as: staffMei));
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
+    await settle(tester);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('服事提醒'), lessThan(top('每週一')));
+    expect(top('每週一'), lessThan(top('服事前')));
+    expect(top('服事前'), lessThan(top('提醒時間')));
+    expect(top('提醒時間'), lessThan(top('服事表異動')), reason: 'the other switches come after the group');
+    expect(find.text('時間'), findsNothing, reason: 'no row of its own any more');
+  });
+
+  testWidgets('活動 is a switch of its own, 新增或取消活動時; the night wait is said once, under the switches', (tester) async {
+    final b = seededChurch(as: staffMei);
+    await pumpApp(tester, b);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
+    await settle(tester);
+    expect(find.text('新增或取消活動時'), findsOneWidget);
+    expect(find.text('晚上 10 點後的通知，會在隔天早上 7 點送出'), findsOneWidget);
+    expect(find.textContaining('早上 7 點才通知'), findsNothing, reason: 'not said again under 服事表異動');
+
+    await tester.tap(find.text('活動'));
+    await settle(tester);
+    expect(b.members['grace']!['mei']!.mutedNotifications, {NotificationKind.event});
+    await tester.tap(find.text('活動'));
+    await settle(tester);
+    expect(b.members['grace']!['mei']!.mutedNotifications, isEmpty);
   });
 
   testWidgets("an admin's own notifications are under 管理員; nobody else has them", (tester) async {

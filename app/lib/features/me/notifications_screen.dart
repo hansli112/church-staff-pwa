@@ -57,14 +57,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ReminderTiming.dayBefore => l10n.notifReminderDayBeforeSub(me.reminderDays),
             ReminderTiming.both => l10n.notifReminderBothSub(me.reminderDays),
           };
+    final reminderKind = (NotificationKind.reminder, l10n.notifReminder, reminderSub);
     final kinds = [
-      (NotificationKind.reminder, l10n.notifReminder, reminderSub),
       (
         NotificationKind.rosterChange,
         l10n.notifRosterChange,
         l10n.notifRosterChangeSub,
       ),
       (NotificationKind.swap, l10n.notifSwap, l10n.notifSwapSub),
+      // A ministry's new or cancelled events (2026-12-06).
+      (NotificationKind.event, l10n.notifEvent, l10n.notifEventSub),
       // Every service's 服事表異動, for whoever hears of them all: admins,
       // 行政 and a whole church's 牧者, theirs off until turned on
       // (2026-12-01).
@@ -103,7 +105,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           // The others showed off, so they stay off: only the one tapped.
           next = {
             ...muted,
-            for (final (k, _, _) in [...kinds, ...adminKinds]) k,
+            for (final (k, _, _) in [reminderKind, ...kinds, ...adminKinds]) k,
           }..remove(kind);
         }
         await data.save(NotificationPrefs(me.uid, muted: next));
@@ -188,17 +190,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ),
               ],
             ),
+          // 服事提醒 and what sets it are one group: the switch first, the
+          // rest only while it is on (2026-12-06).
           ListSection(
             header: l10n.notifThisChurch,
-            children: [for (final k in kinds) row(k)],
-          ),
-          if (adminKinds.isNotEmpty)
-            ListSection(header: l10n.roleAdmin, children: [for (final k in adminKinds) row(k)]),
-          if (timingShown)
-            ListSection(
-              header: l10n.notifReminderTime,
-              footer: l10n.notifReminderTimeFooter(ReminderDays.first, ReminderDays.last),
-              children: [
+            footer: timingShown ? l10n.notifReminderTimeFooter(ReminderDays.first, ReminderDays.last) : null,
+            children: [
+              row(reminderKind),
+              if (timingShown) ...[
                 ListRow(
                   title: l10n.notifReminderWeekly,
                   selected: timing.onMonday,
@@ -210,13 +209,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   onTap: () => setTiming(timing.turned(daysBefore: !timing.daysBefore)),
                   onDays: setDays,
                 ),
-              ],
-            ),
-          if (timingShown)
-            ListSection(
-              children: [
                 ListRow(title: l10n.notifReminderHour, value: hourLabel(l10n, me.reminderHour), onTap: pickHour),
               ],
+            ],
+          ),
+          ListSection(
+            // Said once for every push but 服事提醒 and 回報人數, under the last list.
+            footer: adminKinds.isEmpty ? l10n.notifNightHold : null,
+            children: [for (final k in kinds) row(k)],
+          ),
+          if (adminKinds.isNotEmpty)
+            ListSection(
+              header: l10n.roleAdmin,
+              footer: l10n.notifNightHold,
+              children: [for (final k in adminKinds) row(k)],
             ),
         ],
       ),

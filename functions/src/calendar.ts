@@ -6,6 +6,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { isEventGroup, powersOf } from './powers.js';
+import { ministryOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
+import type { PushDeps } from './push.js';
 import { cancelWithEvent, followEdit, followSeriesGroup, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
 import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
@@ -104,7 +106,7 @@ export interface CalendarEvent {
 }
 
 /** Changes go out to the church's webhook, hence WebhookDeps. */
-export type CalDeps = WebhookDeps & { google: GoogleApi; config: OAuthConfig };
+export type CalDeps = WebhookDeps & { google: GoogleApi; config: OAuthConfig } & Partial<Pick<PushDeps, 'messaging' | 'appUrl'>>;
 
 /** The OAuth state's first letter: where the browser goes back to. */
 const startedIn = { app: 'a', web: 'w' } as const;
@@ -464,6 +466,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   const { token, calendarId } = await access(deps, churchId);
   if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
   let result: CalendarEvent | null = null;
+  let cancelled: DocumentSnapshot | null = null;
   let notice: { action: 'created' | 'updated' | 'deleted'; event: Partial<CalendarEvent> } | null = null;
   const spans: (Span | null)[] = [span(input.previous), span({ start: input.previousStart })];
   const may = (before: string | null, after: string | null) => {
@@ -491,6 +494,8 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     if (!editor) may(found?.group ?? '', null);
     const before = found && inZone(found, timeZone);
     await inGoogle(deps.google.remove(token, calendarId, input.eventId));
+    // Whose it was serving, for those told it is cancelled (eventPushes.ts).
+    cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${input.eventId}`).get().catch(() => null);
     await rosterStep(`cancel ${churchId}/ev_${input.eventId}`, () => cancelWithEvent(deps, churchId, input.eventId as string));
     spans.push(span(input.event), span(before));
     notice = { action: 'deleted', event: before ?? { ...input.event, id: input.eventId } };
@@ -580,6 +585,15 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
       actorUid: me.caller.uid,
       actorName: (me.member.get('name') as string | undefined) || null,
     }));
+    // 活動推播: a ministry's new or cancelled event. A failure is recorded, never thrown.
+    const push = deps.messaging && deps.appUrl ? { ...deps, messaging: deps.messaging, appUrl: deps.appUrl } : null;
+    if (push && ministryOf(group)) {
+      if (notice.action === 'created') {
+        await rosterStep(`tell added ${churchId}`, async () => void (await tellEventAdded(push, me.church, notice!.event, me.caller.uid)));
+      } else if (notice.action === 'deleted') {
+        await rosterStep(`tell cancelled ${churchId}`, async () => void (await tellEventCancelled(push, me.church, notice!.event, cancelled, me.caller.uid)));
+      }
+    }
   }
   return { event: result };
 }
