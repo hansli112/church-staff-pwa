@@ -213,14 +213,33 @@ bool attendanceDue(
 /// One meeting's 人數: [count] who came, with a [note]; or [none], 這次沒聚會;
 /// or, a 小組 that met with another (聯合小組, #93), [withGroup], the key of
 /// the one whose 人數 they are. The one filled in names the others it met
-/// with, [together].
+/// with, [together]. Of the [count], how many were [newcomers] (新朋友) and
+/// how many made a [decisions] (決志), if told: only numbers, no names, none
+/// above [count].
 @immutable
 class AttendanceDay {
-  const AttendanceDay.count(int this.count, {this.note = '', this.together = const []})
-    : none = false,
-      withGroup = null;
-  const AttendanceDay.none({this.together = const []}) : count = null, note = '', none = true, withGroup = null;
-  const AttendanceDay.joined(String this.withGroup) : count = null, note = '', none = false, together = const [];
+  const AttendanceDay.count(
+    int this.count, {
+    this.note = '',
+    this.together = const [],
+    this.newcomers,
+    this.decisions,
+  }) : none = false,
+       withGroup = null;
+  const AttendanceDay.none({this.together = const []})
+    : count = null,
+      note = '',
+      none = true,
+      withGroup = null,
+      newcomers = null,
+      decisions = null;
+  const AttendanceDay.joined(String this.withGroup)
+    : count = null,
+      note = '',
+      none = false,
+      together = const [],
+      newcomers = null,
+      decisions = null;
 
   final int? count;
   final String note;
@@ -228,17 +247,40 @@ class AttendanceDay {
   final List<String> together;
   final String? withGroup;
 
+  /// 新朋友 of the [count], null if not told.
+  final int? newcomers;
+
+  /// 決志 of the [count], null if not told.
+  final int? decisions;
+
   @override
   bool operator ==(Object other) =>
       other is AttendanceDay &&
       other.count == count &&
+      other.newcomers == newcomers &&
+      other.decisions == decisions &&
       other.note == note &&
       other.none == none &&
       other.withGroup == withGroup &&
       listEquals(other.together, together);
 
   @override
-  int get hashCode => Object.hash(count, note, none, withGroup, Object.hashAll(together));
+  int get hashCode => Object.hash(count, note, none, withGroup, newcomers, decisions, Object.hashAll(together));
+}
+
+/// Whether [newcomers] and [decisions], each if told, fit in [count]: not
+/// below 0, nor above it (新朋友 and 決志 are of the people counted).
+bool attendanceExtrasFit(int count, {int? newcomers, int? decisions}) =>
+    [newcomers, decisions].every((n) => n == null || (n >= 0 && n <= count));
+
+/// The 服事項目 of [record] to say nobody is on, for a day it has no 人數:
+/// all it names ([AttendanceRecord.fillerDuties]) when nobody else was asked
+/// ([AttendanceRecord.fillers]) and none of them has anyone on [duties],
+/// that day's roster; else none (未填 stands).
+List<String> dutiesWithNobody(AttendanceRecord record, List<Duty> duties) {
+  if (record.fillerDuties.isEmpty || record.fillers.isNotEmpty) return const [];
+  final staffed = duties.any((d) => record.fillerDuties.contains(d.role) && d.people.isNotEmpty);
+  return staffed ? const [] : record.fillerDuties;
 }
 
 /// The uids on the duties named [roles] of a roster's [duties], as

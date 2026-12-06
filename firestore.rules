@@ -571,12 +571,20 @@ service cloud.firestore {
         match /days/{day} {
           allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key) || namesFillerDuties(cid, key);
           allow create, update: if fillsAttendance(cid, key) && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-            && request.resource.data.keys().hasOnly(['count', 'note', 'none', 'by', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['count', 'note', 'newcomers', 'decisions', 'none', 'by', 'updatedAt'])
             && request.resource.data.get('by', '') == request.auth.uid
             && (request.resource.data.get('none', false) == true
                 ? !('count' in request.resource.data) && !('note' in request.resource.data)
+                  && !('newcomers' in request.resource.data) && !('decisions' in request.resource.data)
                 : (request.resource.data.count is int
                     && request.resource.data.count >= 0 && request.resource.data.count <= 100000
+                    // 新朋友 and 決志 are of the count (2026-12-06).
+                    && (!('newcomers' in request.resource.data)
+                        || (request.resource.data.newcomers is int
+                            && request.resource.data.newcomers >= 0 && request.resource.data.newcomers <= request.resource.data.count))
+                    && (!('decisions' in request.resource.data)
+                        || (request.resource.data.decisions is int
+                            && request.resource.data.decisions >= 0 && request.resource.data.decisions <= request.resource.data.count))
                     && request.resource.data.get('note', '') is string
                     && request.resource.data.get('note', '').size() <= 2000));
           allow delete: if fillsAttendance(cid, key);

@@ -265,13 +265,26 @@ AttendanceDay? attendanceDayFromJson(Json data) {
   return switch (data) {
     {'with': final String host} => AttendanceDay.joined(host),
     {'none': true} => AttendanceDay.none(together: together),
-    {'count': final int n} => AttendanceDay.count(n, note: data['note'] as String? ?? '', together: together),
+    {'count': final int n} => AttendanceDay.count(
+      n,
+      note: data['note'] as String? ?? '',
+      together: together,
+      newcomers: data['newcomers'] as int?,
+      decisions: data['decisions'] as int?,
+    ),
     _ => null,
   };
 }
 
-Json attendanceDayToJson(AttendanceDay d, String by) =>
-    d.none ? {'none': true, 'by': by} : {'count': d.count, if (d.note.isNotEmpty) 'note': d.note, 'by': by};
+Json attendanceDayToJson(AttendanceDay d, String by) => d.none
+    ? {'none': true, 'by': by}
+    : {
+        'count': d.count,
+        if (d.note.isNotEmpty) 'note': d.note,
+        'newcomers': ?d.newcomers,
+        'decisions': ?d.decisions,
+        'by': by,
+      };
 
 MinistrySettings ministrySettingsFromJson(Json? data) => MinistrySettings(
   ministries: [

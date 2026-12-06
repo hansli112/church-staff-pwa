@@ -3496,6 +3496,30 @@ class L10nEn extends L10n {
   String get attendanceNote => 'Note';
 
   @override
+  String get attendanceNewcomersField => 'Newcomers';
+
+  @override
+  String get attendanceDecisionsField => 'Decisions';
+
+  @override
+  String attendanceNewcomers(int count) {
+    return 'Newcomers $count';
+  }
+
+  @override
+  String attendanceDecisions(int count) {
+    return 'Decisions $count';
+  }
+
+  @override
+  String get attendanceExtrasOver => 'Can\'t be more than how many came';
+
+  @override
+  String attendanceNoDuty(String duties) {
+    return 'No one on $duties that day';
+  }
+
+  @override
   String get attendanceNoMeeting => 'We didn\'t meet';
 
   @override

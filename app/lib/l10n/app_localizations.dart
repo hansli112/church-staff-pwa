@@ -5806,6 +5806,42 @@ abstract class L10n {
   /// **'備註'**
   String get attendanceNote;
 
+  /// Optional number field in the fill-in sheet: how many of those who came were new (only a number, no names)
+  ///
+  /// In zh, this message translates to:
+  /// **'新朋友'**
+  String get attendanceNewcomersField;
+
+  /// Optional number field in the fill-in sheet: how many of those who came made a decision of faith, 決志
+  ///
+  /// In zh, this message translates to:
+  /// **'決志'**
+  String get attendanceDecisionsField;
+
+  /// On a meeting's row, after the date: how many were new
+  ///
+  /// In zh, this message translates to:
+  /// **'新朋友 {count}'**
+  String attendanceNewcomers(int count);
+
+  /// On a meeting's row, after the date: how many made a decision of faith
+  ///
+  /// In zh, this message translates to:
+  /// **'決志 {count}'**
+  String attendanceDecisions(int count);
+
+  /// Error under 新朋友 or 決志 when it is more than the count
+  ///
+  /// In zh, this message translates to:
+  /// **'不能多於人數'**
+  String get attendanceExtrasOver;
+
+  /// A meeting not filled in whose 回報人數 asks the 服事項目 and nobody is on them that day (replaces 未填); duties is their names, joined
+  ///
+  /// In zh, this message translates to:
+  /// **'這天沒排{duties}'**
+  String attendanceNoDuty(String duties);
+
   /// Button in the fill-in sheet: no meeting this time
   ///
   /// In zh, this message translates to:

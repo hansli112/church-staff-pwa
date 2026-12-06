@@ -3304,6 +3304,30 @@ class L10nJa extends L10n {
   String get attendanceNote => 'メモ';
 
   @override
+  String get attendanceNewcomersField => '新来者';
+
+  @override
+  String get attendanceDecisionsField => '決心者';
+
+  @override
+  String attendanceNewcomers(int count) {
+    return '新来者 $count';
+  }
+
+  @override
+  String attendanceDecisions(int count) {
+    return '決心者 $count';
+  }
+
+  @override
+  String get attendanceExtrasOver => '人数より多くはできません';
+
+  @override
+  String attendanceNoDuty(String duties) {
+    return 'この日は$dutiesの割り当てなし';
+  }
+
+  @override
   String get attendanceNoMeeting => '今回は集まりなし';
 
   @override

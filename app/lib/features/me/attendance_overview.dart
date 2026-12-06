@@ -267,12 +267,14 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
   /// A meeting of [week]: its 人數, 未填, or the day it next meets.
   Widget _row(BuildContext context, AttendanceRow r, Day sunday, Day today, String Function(String key) nameOf) {
     final l10n = L10n.of(context);
+    final record = r.day != null && r.value == null ? ref.watch(attendanceProvider(r.group.group.key)).value : null;
     return ListRow(
       title: r.group.name,
       dimmed: r.value?.none ?? false,
       subtitle: switch (r.day) {
         final day? => [
           dayLabel(l10n, day, today),
+          ?attendanceExtrasText(l10n, r.value),
           ?attendanceTogetherText(l10n, r.value, nameOf),
         ].join(l10n.dotSeparator),
         // The day, as the meetings already met say theirs; the rule is for
@@ -283,7 +285,16 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         },
       },
       note: r.day == null ? null : attendanceNoteText(r.value),
-      value: r.day == null ? null : attendanceValue(l10n, r.value, nameOf),
+      value: r.day == null
+          ? null
+          : attendanceValue(
+              l10n,
+              r.value,
+              nameOf,
+              nobodyOn: record != null
+                  ? ref.watch(dutiesWithNobodyProvider)(r.group.group.key, record, r.day!)
+                  : const [],
+            ),
       // ⓘ for who manages it: its 人數 page, where 負責回報 is set, as the
       // 提醒's 設定 goes. The rest of the row fills in.
       trailing: r.day != null && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)

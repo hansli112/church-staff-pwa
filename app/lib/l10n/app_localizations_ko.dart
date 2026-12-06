@@ -3303,6 +3303,30 @@ class L10nKo extends L10n {
   String get attendanceNote => '메모';
 
   @override
+  String get attendanceNewcomersField => '새가족';
+
+  @override
+  String get attendanceDecisionsField => '결신';
+
+  @override
+  String attendanceNewcomers(int count) {
+    return '새가족 $count';
+  }
+
+  @override
+  String attendanceDecisions(int count) {
+    return '결신 $count';
+  }
+
+  @override
+  String get attendanceExtrasOver => '인원보다 많을 수 없어요';
+
+  @override
+  String attendanceNoDuty(String duties) {
+    return '이날은 $duties 배정이 없어요';
+  }
+
+  @override
   String get attendanceNoMeeting => '이번엔 모이지 않았어요';
 
   @override

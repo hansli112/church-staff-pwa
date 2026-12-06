@@ -1214,15 +1214,29 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
       expect((await g.church.church().first)!.attendanceSince, Day(2026, 10, 1));
       await w.signIn(Grace.editorEmail);
-      await g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(120, note: '聖餐'));
+      await g.church.attendance.save(
+        'service:sunday',
+        Day(2026, 10, 4),
+        const AttendanceDay.count(120, note: '聖餐', newcomers: 3, decisions: 1),
+      );
       await g.church.attendance.savePauses('service:sunday', [
         AttendancePause(from: Day(2026, 10, 5), until: Day(2026, 11, 1)),
       ]);
       final record = await g.church.attendance
           .watch('service:sunday')
           .firstWhere((r) => r.days.isNotEmpty && r.pauses.isNotEmpty);
-      expect(record.days, {Day(2026, 10, 4): const AttendanceDay.count(120, note: '聖餐')});
+      expect(record.days, {Day(2026, 10, 4): const AttendanceDay.count(120, note: '聖餐', newcomers: 3, decisions: 1)});
       expect(record.pauses, [AttendancePause(from: Day(2026, 10, 5), until: Day(2026, 11, 1))]);
+      await expectLater(
+        g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(120, newcomers: 121)),
+        throwsA(isA<CloudException>()),
+        reason: '新朋友 more than 人數',
+      );
+      await expectLater(
+        g.church.attendance.save('service:sunday', Day(2026, 10, 4), const AttendanceDay.count(120, decisions: -1)),
+        throwsA(isA<CloudException>()),
+        reason: '決志 below 0',
+      );
       await expectLater(
         g.church.attendance.save('service:youth', Day(2026, 10, 3), const AttendanceDay.none()),
         denied(),

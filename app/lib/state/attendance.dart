@@ -38,6 +38,26 @@ final _recentRostersProvider = StreamProvider.autoDispose<List<Roster>>((ref) {
   return openChurch(ref).rosters(from: today.addDays(-7 * attendanceWeeks));
 });
 
+/// The 服事項目 of service [key]'s [record] nobody is on, [day], for a
+/// meeting not filled in (dutiesWithNobody): from the rosters read
+/// ([attendanceWeeks] back, as far as a meeting is listed unfilled). None
+/// for a group that is not a service, or before they are read.
+final dutiesWithNobodyProvider =
+    Provider.autoDispose<List<String> Function(String key, AttendanceRecord record, Day day)>(
+      (ref) {
+        final rosters = ref.watch(_recentRostersProvider).value;
+        return (key, record, day) {
+          if (rosters == null || !key.startsWith('service:') || record.fillerDuties.isEmpty) return const [];
+          final id = key.substring('service:'.length);
+          final duties = [
+            for (final r in rosters)
+              if (!r.isEvent && r.type == id && r.day == day) ...r.duties,
+          ];
+          return dutiesWithNobody(record, duties);
+        };
+      },
+    );
+
 /// The 服事項目 service [key] names, read alone (not [attendanceProvider],
 /// which a 同工 who fills in nothing of it is refused).
 final _fillerDutiesProvider = StreamProvider.autoDispose.family<List<String>, String>(
