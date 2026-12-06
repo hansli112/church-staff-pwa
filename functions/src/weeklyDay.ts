@@ -42,7 +42,7 @@ export interface WeeklyServiceDay {
   noServiceReason?: string;
   /** Every name on the day's 特別活動 list as saved, its 每週主題 first: kept for receivers built on it; see [theme] and [specialEvents]. */
   events: string[];
-  /** 每週主題 (信息主題): the roster's entries with no colour, two joined by ' · ' as the app shows them; null for none. */
+  /** 每週主題: the roster's entries with no colour, two joined by ' · ' as the app shows them; null for none. */
   theme: string | null;
   /** 特別活動 only (those with a colour), as saved. */
   specialEvents: string[];
