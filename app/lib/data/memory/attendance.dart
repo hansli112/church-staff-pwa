@@ -140,7 +140,12 @@ class _MemoryAttendance implements AttendanceData {
     _requireValidTime(gathering.time);
     final id = gathering.id.isEmpty ? 'gathering${++_c._b._gatheringIds}' : gathering.id;
     await _c._b.write(
-      () => _gatherings[id] = Gathering(id: id, name: name, time: gathering.time, order: _gatherings[id]?.order),
+      () => _gatherings[id] = Gathering(
+        id: id,
+        name: name,
+        time: gathering.time,
+        order: _gatherings[id]?.order ?? gathering.order,
+      ),
     );
     return id;
   }
