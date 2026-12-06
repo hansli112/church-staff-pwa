@@ -2349,11 +2349,21 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get fundingEnough => '這個月已經足夠';
+  String fundingBalanceShort(String amount) {
+    return '到目前為止還差 $amount';
+  }
 
   @override
-  String fundingMonthsLeft(int months) {
-    return '這個月已經足夠，多的還能再維持 $months 個月';
+  String get fundingBalanceEven => '到目前為止收支打平';
+
+  @override
+  String fundingBalanceOver(String amount) {
+    return '到目前為止多出 $amount';
+  }
+
+  @override
+  String fundingBalanceOverMonths(String amount, int months) {
+    return '到目前為止多出 $amount，還夠用約 $months 個月';
   }
 
   @override
@@ -2376,7 +2386,7 @@ class L10nZh extends L10n {
   String get fundingCostsHeader => '費用';
 
   @override
-  String get fundingCostsFooter => '價格變了再改。每年的項目平均分到每個月。名稱和每月金額會公開在支持頁。';
+  String get fundingCostsFooter => '價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，不公開。名稱和每月金額會公開在支持頁。';
 
   @override
   String get supportRecords => '支持紀錄';
@@ -2437,6 +2447,20 @@ class L10nZh extends L10n {
 
   @override
   String get costPerYear => '每年';
+
+  @override
+  String get costPerOnce => '一次性';
+
+  @override
+  String get costPaidMonth => '付款月份（例如 2026-10）';
+
+  @override
+  String get costStartMonth => '從哪個月開始算（例如 2026-11，不填就是 2026-10）';
+
+  @override
+  String costValueOnce(String amount) {
+    return '$amount · 一次性';
+  }
 
   @override
   String costValueMonth(String amount) {
@@ -6565,11 +6589,21 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get fundingEnough => '这个月已经足够';
+  String fundingBalanceShort(String amount) {
+    return '到目前为止还差 $amount';
+  }
 
   @override
-  String fundingMonthsLeft(int months) {
-    return '这个月已经足够，多的还能再维持 $months 个月';
+  String get fundingBalanceEven => '到目前为止收支打平';
+
+  @override
+  String fundingBalanceOver(String amount) {
+    return '到目前为止多出 $amount';
+  }
+
+  @override
+  String fundingBalanceOverMonths(String amount, int months) {
+    return '到目前为止多出 $amount，还够用约 $months 个月';
   }
 
   @override
@@ -6592,7 +6626,7 @@ class L10nZhHans extends L10nZh {
   String get fundingCostsHeader => '费用';
 
   @override
-  String get fundingCostsFooter => '价格变了再改。每年的项目平均分到每个月。名称和每月金额会公开在支持页。';
+  String get fundingCostsFooter => '价格变了再改。金额填实际付的；每年的项目平均分到每个月，一次性的只算在付款那个月，不公开。名称和每月金额会公开在支持页。';
 
   @override
   String get supportRecords => '支持记录';
@@ -6653,6 +6687,20 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get costPerYear => '每年';
+
+  @override
+  String get costPerOnce => '一次性';
+
+  @override
+  String get costPaidMonth => '付款月份（例如 2026-10）';
+
+  @override
+  String get costStartMonth => '从哪个月开始算（例如 2026-11，不填就是 2026-10）';
+
+  @override
+  String costValueOnce(String amount) {
+    return '$amount · 一次性';
+  }
 
   @override
   String costValueMonth(String amount) {

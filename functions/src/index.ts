@@ -44,6 +44,7 @@ import * as funding from './funding.js';
 import * as groupMembers from './groupMembers.js';
 import * as notificationList from './notificationList.js';
 import * as fundingApple from './fundingApple.js';
+import * as fundingCloud from './fundingCloud.js';
 import * as fundingEcpay from './fundingEcpay.js';
 import * as fundingPlay from './fundingPlay.js';
 import * as invites from './invites.js';
@@ -370,6 +371,23 @@ export const appStoreNotifications = onRequest({ region: REGION, maxInstances: 5
 export const playBillingNotifications = onMessagePublished(
   { topic: 'play-billing', region: REGION, retry: true, maxInstances: 5 },
   (event) => fundingPlay.playNotification(deps(), event.data.message.json, new Date(event.data.message.publishTime)),
+);
+// Cloud Billing budgets (prod's and dev's) publish this month's cloud
+// spending to this topic (docs/firebase-setup.md). The topic lives in prod,
+// where this is deployed for real; a notice that cannot be used is logged
+// and dropped, and only a Firestore error makes Pub/Sub deliver again.
+export const cloudBudgetNotifications = onMessagePublished(
+  { topic: 'cloud-budget', region: REGION, retry: true, maxInstances: 2 },
+  (event) => {
+    const { message } = event.data;
+    let body: unknown = null;
+    try {
+      body = message.json;
+    } catch {
+      // Not JSON: budgetNotification logs it.
+    }
+    return fundingCloud.budgetNotification(deps(), body, message.attributes, new Date(message.publishTime));
+  },
 );
 // 線上支持 on the website, through ECPay (綠界). The support page posts to
 // /support/pay (a Hosting rewrite to ecpayStart) and sends the browser on to

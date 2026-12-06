@@ -115,15 +115,17 @@
     if (target <= 0) return;
     const carried = num('carried');
     const available = num('received') + carried;
-    const monthsLeft = num('monthsLeft');
     const pct = Math.min(100, Math.round((available / target) * 100));
     document.getElementById('funding-amount').textContent = `${money(available)} / ${money(target)}`;
     const bar = document.getElementById('funding-bar');
     bar.setAttribute('aria-valuenow', pct);
     bar.firstElementChild.style.width = pct + '%';
-    if (available >= target) {
+    // The balance since the start; a backend without it says nothing.
+    if (f.balance) {
+      const balance = num('balance');
+      const months = num('balanceMonths');
       const s = document.getElementById('funding-status');
-      s.textContent = monthsLeft > 0 ? `这个月已经足够，多出的还能再维持 ${monthsLeft} 个月` : '这个月已经足够';
+      s.textContent = balance < 0 ? `到目前为止还差 ${money(-balance)}` : balance === 0 ? '到目前为止收支打平' : months > 0 ? `到目前为止多出 ${money(balance)}，还够用约 ${months} 个月` : `到目前为止多出 ${money(balance)}`;
       s.hidden = false;
     }
     if (carried > 0) {

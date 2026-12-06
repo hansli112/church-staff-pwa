@@ -824,7 +824,11 @@ final _fundingProvider = AsyncNotifierProvider.autoDispose<SavedRead<FundingOver
 
 String _costValue(L10n l10n, CostItem item) {
   final amount = money(l10n, item.amount, item.currency);
-  return item.per == CostPeriod.year ? l10n.costValueYear(amount) : l10n.costValueMonth(amount);
+  return switch (item.per) {
+    CostPeriod.month => l10n.costValueMonth(amount),
+    CostPeriod.year => l10n.costValueYear(amount),
+    CostPeriod.once => l10n.costValueOnce(amount),
+  };
 }
 
 /// The platform's costs, which set the monthly target on the support page.
@@ -1320,6 +1324,9 @@ class _CostSheetState extends State<_CostSheet> {
   late Currency _currency = widget.initial?.currency ?? Currency.twd;
   late CostPeriod _per = widget.initial?.per ?? CostPeriod.month;
 
+  /// When it was paid (the first time, for a yearly one): not for a monthly cost.
+  late final _paidMonth = TextEditingController(text: widget.initial?.paidMonth ?? '');
+
   @override
   void dispose() {
     _name.dispose();
@@ -1327,6 +1334,7 @@ class _CostSheetState extends State<_CostSheet> {
       c.dispose();
     }
     _amount.dispose();
+    _paidMonth.dispose();
     super.dispose();
   }
 
@@ -1334,6 +1342,9 @@ class _CostSheetState extends State<_CostSheet> {
     final name = _name.text.trim();
     final amount = num.tryParse(_amount.text.trim());
     if (name.isEmpty || amount == null || amount <= 0) return null;
+    final paid = _paidMonth.text.trim();
+    // Empty is fine (the backend counts it in the first month); a typo is not.
+    if (paid.isNotEmpty && !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(paid)) return null;
     return CostItem(
       name: name,
       names: {
@@ -1343,6 +1354,7 @@ class _CostSheetState extends State<_CostSheet> {
       amount: amount,
       currency: _currency,
       per: _per,
+      paidMonth: paid.isEmpty ? null : paid,
     );
   }
 
@@ -1353,6 +1365,7 @@ class _CostSheetState extends State<_CostSheet> {
         _amount.text.trim() != (was == null ? '' : '${was.amount}') ||
         _currency != (was?.currency ?? Currency.twd) ||
         _per != (was?.per ?? CostPeriod.month) ||
+        _paidMonth.text.trim() != (was?.paidMonth ?? '') ||
         _names.entries.any((e) => e.value.text.trim() != (was?.names[e.key] ?? ''));
   }
 
@@ -1420,9 +1433,19 @@ class _CostSheetState extends State<_CostSheet> {
                       segments: [
                         ButtonSegment(value: CostPeriod.month, label: Text(l10n.costPerMonth)),
                         ButtonSegment(value: CostPeriod.year, label: Text(l10n.costPerYear)),
+                        ButtonSegment(value: CostPeriod.once, label: Text(l10n.costPerOnce)),
                       ],
                       selected: {_per},
                       onSelectionChanged: (v) => setState(() => _per = v.first),
+                    ),
+                    TextField(
+                      key: const Key('costPaidMonth'),
+                      controller: _paidMonth,
+                      keyboardType: TextInputType.datetime,
+                      decoration: InputDecoration(
+                        labelText: _per == CostPeriod.month ? l10n.costStartMonth : l10n.costPaidMonth,
+                      ),
+                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: Space.l),
                     if (widget.initial != null)

@@ -2354,11 +2354,21 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get fundingEnough => '今月分は足りています';
+  String fundingBalanceShort(String amount) {
+    return 'これまでに$amount不足しています';
+  }
 
   @override
-  String fundingMonthsLeft(int months) {
-    return '今月分は足りています。余りであと$monthsか月まかなえます。';
+  String get fundingBalanceEven => 'これまでの収支はちょうど同じです';
+
+  @override
+  String fundingBalanceOver(String amount) {
+    return 'これまでに$amountの余りがあります';
+  }
+
+  @override
+  String fundingBalanceOverMonths(String amount, int months) {
+    return 'これまでに$amountの余りがあり、あと約$monthsか月まかなえます';
   }
 
   @override
@@ -2381,7 +2391,8 @@ class L10nJa extends L10n {
   String get fundingCostsHeader => '費用';
 
   @override
-  String get fundingCostsFooter => '価格が変わったら更新してください。年払いの項目は各月に均等に割ります。名前と月額は応援ページで公開されます。';
+  String get fundingCostsFooter =>
+      '料金が変わったら更新してください。金額は実際に支払った額を入れます。年額は12か月に均等に割り、1回のみの費用は支払った月だけに計上し、公開しません。名前と月額はサポートページで全員に表示されます。';
 
   @override
   String get supportRecords => '応援の記録';
@@ -2442,6 +2453,20 @@ class L10nJa extends L10n {
 
   @override
   String get costPerYear => '年額';
+
+  @override
+  String get costPerOnce => '1回のみ';
+
+  @override
+  String get costPaidMonth => '支払った月（例: 2026-10）';
+
+  @override
+  String get costStartMonth => '計上を始める月（例: 2026-11、空欄は 2026-10）';
+
+  @override
+  String costValueOnce(String amount) {
+    return '$amount・1回のみ';
+  }
 
   @override
   String costValueMonth(String amount) {

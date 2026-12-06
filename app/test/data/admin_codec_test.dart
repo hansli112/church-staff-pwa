@@ -47,7 +47,8 @@ void main() {
           'currency': 'USD',
           'per': 'year',
         },
-        {'name': '網域', 'amount': 30.5, 'currency': 'TWD', 'per': 'month'},
+        {'name': '網域', 'amount': 30.5, 'currency': 'TWD', 'per': 'month', 'paidMonth': '2026-11'},
+        {'name': 'Play 註冊費', 'amount': 800, 'currency': 'TWD', 'per': 'once', 'paidMonth': '2026-10'},
       ],
       'months': [
         {'month': '2026-10', 'received': 300, 'target': 800},
@@ -58,6 +59,8 @@ void main() {
         'received': 300,
         'carried': 0,
         'monthsLeft': 2,
+        'balance': -1230,
+        'balanceMonths': 0,
         'costs': [
           {
             'name': 'Apple 開發者',
@@ -82,5 +85,11 @@ void main() {
       ],
     };
     expect(fundingOverviewToJson(fundingOverviewFromJson(_stored(funding))), funding);
+
+    // A backend without the balance yet: none, not an even one.
+    final old = fundingFromJson({'month': '2026-10', 'target': 500, 'received': 1, 'carried': 0, 'monthsLeft': 0});
+    expect(old.balance, isNull);
+    expect(old.balanceMonths, isNull);
+    expect(fundingToJson(old).containsKey('balance'), isFalse);
   });
 }

@@ -102,7 +102,8 @@ FundingOverview fundingOverviewFromJson(ReplyJson d) {
             names: costNamesFromJson(raw['names']),
             amount: amount,
             currency: Currency.fromCode(code)!,
-            per: per == 'year' ? CostPeriod.year : CostPeriod.month,
+            per: CostPeriod.values.where((p) => p.name == per).firstOrNull ?? CostPeriod.month,
+            paidMonth: raw['paidMonth'] as String?,
           ),
     ],
     months: [
@@ -165,6 +166,7 @@ Map<String, Object?> costItemToJson(CostItem i) => {
   'amount': i.amount,
   'currency': i.currency.code,
   'per': i.per.name,
+  'paidMonth': ?i.paidMonth,
 };
 
 /// Also `platform/funding`, which the support page reads.
@@ -176,6 +178,8 @@ Funding fundingFromJson(Map<String, Object?> d) {
     received: n('received'),
     carried: n('carried'),
     monthsLeft: n('monthsLeft'),
+    balance: (d['balance'] as num?)?.round(),
+    balanceMonths: (d['balanceMonths'] as num?)?.round(),
     costs: [
       for (final c in (d['costs'] as List?) ?? const [])
         if (c is Map)
@@ -195,6 +199,8 @@ Map<String, Object?> fundingToJson(Funding f) => {
   'received': f.received,
   'carried': f.carried,
   'monthsLeft': f.monthsLeft,
+  'balance': ?f.balance,
+  'balanceMonths': ?f.balanceMonths,
   'costs': [
     for (final c in f.costs)
       {

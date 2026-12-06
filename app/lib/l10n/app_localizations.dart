@@ -4216,17 +4216,29 @@ abstract class L10n {
   /// **'{available} / {target}'**
   String fundingProgress(String available, String target);
 
-  /// No description provided for @fundingEnough.
+  /// 支持頁: the running balance since 2026-10 when costs are ahead; amount is the shortfall, positive
   ///
   /// In zh, this message translates to:
-  /// **'這個月已經足夠'**
-  String get fundingEnough;
+  /// **'到目前為止還差 {amount}'**
+  String fundingBalanceShort(String amount);
 
-  /// No description provided for @fundingMonthsLeft.
+  /// No description provided for @fundingBalanceEven.
   ///
   /// In zh, this message translates to:
-  /// **'這個月已經足夠，多的還能再維持 {months} 個月'**
-  String fundingMonthsLeft(int months);
+  /// **'到目前為止收支打平'**
+  String get fundingBalanceEven;
+
+  /// 支持頁: the running balance when income is ahead by under a month of costs
+  ///
+  /// In zh, this message translates to:
+  /// **'到目前為止多出 {amount}'**
+  String fundingBalanceOver(String amount);
+
+  /// 支持頁: the running balance when income is ahead; months is how many average months of costs it covers, at least 1
+  ///
+  /// In zh, this message translates to:
+  /// **'到目前為止多出 {amount}，還夠用約 {months} 個月'**
+  String fundingBalanceOverMonths(String amount, int months);
 
   /// No description provided for @fundingCarried.
   ///
@@ -4261,7 +4273,7 @@ abstract class L10n {
   /// No description provided for @fundingCostsFooter.
   ///
   /// In zh, this message translates to:
-  /// **'價格變了再改。每年的項目平均分到每個月。名稱和每月金額會公開在支持頁。'**
+  /// **'價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，不公開。名稱和每月金額會公開在支持頁。'**
   String get fundingCostsFooter;
 
   /// Platform console: every 支持 paid, by month (App Store, Google Play, 線上支持)
@@ -4371,6 +4383,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'每年'**
   String get costPerYear;
+
+  /// No description provided for @costPerOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次性'**
+  String get costPerOnce;
+
+  /// No description provided for @costPaidMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'付款月份（例如 2026-10）'**
+  String get costPaidMonth;
+
+  /// No description provided for @costStartMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'從哪個月開始算（例如 2026-11，不填就是 2026-10）'**
+  String get costStartMonth;
+
+  /// No description provided for @costValueOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'{amount} · 一次性'**
+  String costValueOnce(String amount);
 
   /// No description provided for @costValueMonth.
   ///

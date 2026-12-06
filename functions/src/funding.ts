@@ -18,11 +18,16 @@ import { loggable } from './redact.js';
  * the store's own console can trace; for ECPay, our order number).
  *
  * - `platform/fundingCosts`: { items: CostItem[] }, the operator's list;
- *   `platform/funding` shows each item in NT$ a month ([PublicCost]).
- * - `fundingMonths/{YYYY-MM}`: { received, target } in NT$. A month keeps
- *   the target it had last; changing the costs only moves this month's.
- *   A month without a doc (before any costs, or with no exchange rate)
- *   counts as target 0, so whatever came in carries on.
+ *   `platform/funding` shows each monthly or yearly item in NT$ a month
+ *   ([PublicCost]); a one-time item is only in the balance.
+ * - `fundingMonths/{YYYY-MM}`: { received, target, cloud, cloudSpent } in
+ *   NT$. A month keeps the target it had last; changing the costs only
+ *   moves this month's. A month without a doc (before any costs, or with
+ *   no exchange rate) counts as target 0, so whatever came in carries on.
+ *   `cloud` and `cloudSpent` are what the GCP budgets reported
+ *   (fundingCloud.ts).
+ * - The balance since [FUNDING_START] ([ledger]): everything received less
+ *   the cloud spending and the costs actually paid, on `platform/funding`.
  * - `fundingPayments/{store_id}`: one per payment (`apple_`, `google_`,
  *   `ecpay_`), so a notice sent twice counts once and a refund knows
  *   what to take off. A refund that comes before its payment leaves a
@@ -49,12 +54,26 @@ export type CostCurrency = (typeof COST_CURRENCIES)[number];
  */
 export type CostNames = Partial<Record<Exclude<Language, 'zh-Hant'>, string>>;
 
+/**
+ * The month the balance starts from: what came in and went out before it
+ * is not counted, and a cost paid before it counts in this month.
+ */
+export const FUNDING_START = '2026-10';
+
 export interface CostItem {
   name: string;
   names?: CostNames;
+  /** What was actually paid (what is paid each time, for a yearly one). */
   amount: number;
   currency: CostCurrency;
-  per: 'month' | 'year';
+  /** `once` is paid one time and is not a monthly cost. */
+  per: 'month' | 'year' | 'once';
+  /**
+   * `YYYY-MM` of the first payment; a yearly one is paid again every twelve
+   * months. For a `month` item, the first month it counts in. Without one
+   * (saved before there was one): [FUNDING_START].
+   */
+  paidMonth?: string;
 }
 
 /** How much of each currency one NT$ buys. */
@@ -64,15 +83,28 @@ export interface MonthTotal {
   month: string;
   received: number;
   target: number;
+  /** Spent on the cloud, when known; a month without a figure is not a 0. */
+  cloud?: number;
 }
 
 export const monthOf = (d: Date) => dateKeyUtc8(d).slice(0, 7);
 
-const monthTotal = (d: DocumentSnapshot): MonthTotal => ({
-  month: d.id,
-  received: (d.get('received') as number | undefined) ?? 0,
-  target: (d.get('target') as number | undefined) ?? 0,
-});
+/** What the budgets' notices add up to, else the figure the operator put in by hand. */
+function cloudSpentOf(d: DocumentSnapshot): number | undefined {
+  const budgets = Object.values((d.get('cloud') as Record<string, { amount: number }> | undefined) ?? {});
+  if (budgets.length) return budgets.reduce((sum, b) => sum + b.amount, 0);
+  return d.get('cloudSpent') as number | undefined;
+}
+
+const monthTotal = (d: DocumentSnapshot): MonthTotal => {
+  const cloud = cloudSpentOf(d);
+  return {
+    month: d.id,
+    received: (d.get('received') as number | undefined) ?? 0,
+    target: (d.get('target') as number | undefined) ?? 0,
+    ...(cloud === undefined ? {} : { cloud }),
+  };
+};
 
 export function toTwd(amount: number, currency: string, rates: Rates): number | null {
   if (currency === 'TWD') return amount;
@@ -89,12 +121,13 @@ export interface PublicCost {
 }
 
 /**
- * Each item in NT$ a month: monthly items in full, yearly ones a twelfth.
- * Null when a rate is missing.
+ * Each item in NT$ a month: monthly items in full, yearly ones a twelfth,
+ * one-time ones left out. Null when a rate is missing.
  */
 export function monthlyCosts(items: CostItem[], rates: Rates): PublicCost[] | null {
   const costs: PublicCost[] = [];
   for (const item of items) {
+    if (item.per === 'once') continue;
     const twd = toTwd(item.amount, item.currency, rates);
     if (twd === null) return null;
     const perMonth = Math.round(item.per === 'year' ? twd / 12 : twd);
@@ -120,6 +153,72 @@ export function summarize(months: MonthTotal[], current: string) {
   const over = carried + received - target;
   const monthsLeft = target > 0 && over > 0 ? Math.floor(over / target) : 0;
   return { target, received, carried, monthsLeft };
+}
+
+const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+
+const MONTH_FORMAT = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * How many times a cost has been paid from [FUNDING_START] to [current].
+ * One paid before the start counts as paid in the start month: a yearly
+ * one only when that payment is still running at the start.
+ */
+function timesPaid(item: CostItem, current: string): number {
+  const start = monthIndex(FUNDING_START);
+  const now = monthIndex(current);
+  if (now < start) return 0;
+  const first = item.paidMonth ? monthIndex(item.paidMonth) : start;
+  if (item.per === 'month') return Math.max(0, now - Math.max(first, start) + 1);
+  if (item.per === 'once') return Math.max(first, start) <= now ? 1 : 0;
+  let times = 0;
+  for (let i = first; i <= now; i += 12) if (i >= start || i + 12 > start) times++;
+  return times;
+}
+
+export interface Ledger {
+  /** NT$ to the ten, 0 within NT$100 of even; negative is short. */
+  balance: number;
+  /** Whole months of an average month's spending that a surplus covers; 0 under one. */
+  balanceMonths: number;
+}
+
+/**
+ * Everything received from [FUNDING_START] to [current] less the cloud
+ * spending and the costs actually paid. Null when a cost has no rate.
+ *
+ * An average month, for how long a surplus lasts: the cloud's average over
+ * the last three full months that have a figure (this month's so far when
+ * there is none), the monthly costs, and a twelfth of the yearly ones.
+ * One-time costs are not part of it.
+ */
+export function ledger(months: MonthTotal[], items: CostItem[], rates: Rates, current: string): Ledger | null {
+  const counted = months.filter((m) => m.month >= FUNDING_START && m.month <= current);
+  let spent = 0;
+  let monthly = 0;
+  for (const item of items) {
+    const twd = toTwd(item.amount, item.currency, rates);
+    if (twd === null) return null;
+    const times = timesPaid(item, current);
+    spent += twd * times;
+    if (item.per === 'month') monthly += times > 0 ? twd : 0;
+    else if (item.per === 'year') monthly += twd / 12;
+  }
+  spent += counted.reduce((sum, m) => sum + (m.cloud ?? 0), 0);
+  const received = counted.reduce((sum, m) => sum + m.received, 0);
+  const full = counted
+    .filter((m) => m.month < current && m.cloud !== undefined)
+    .sort((a, b) => b.month.localeCompare(a.month))
+    .slice(0, 3);
+  const sample = full.length ? full : counted.filter((m) => m.month === current && m.cloud !== undefined);
+  const cloud = sample.length ? sample.reduce((sum, m) => sum + (m.cloud ?? 0), 0) / sample.length : 0;
+  const raw = received - spent;
+  const even = Math.abs(raw) < 100;
+  const average = cloud + monthly;
+  return {
+    balance: even ? 0 : Math.sign(raw) * Math.round(Math.abs(raw) / 10) * 10,
+    balanceMonths: !even && raw > 0 && average > 0 ? Math.floor(raw / average) : 0,
+  };
 }
 
 /** Today's rates: fetched once a day, the last ones when that fails. */
@@ -148,12 +247,13 @@ async function currentRates(deps: Deps): Promise<Rates> {
  * everyone reads, with each cost, so everyone sees where the money goes.
  * Runs after every change and once a day, so a month with no payments
  * still gets its target. Without a rate, this month's target is left
- * alone and the costs stay as last published.
+ * alone and the costs and the balance stay as last published.
  */
 export async function publishFunding(deps: Deps, rates?: Rates) {
   const { db } = deps;
   const items = ((await db.doc('platform/fundingCosts').get()).get('items') as CostItem[] | undefined) ?? [];
-  const costs = monthlyCosts(items, rates ?? (await currentRates(deps)));
+  const today = rates ?? (await currentRates(deps));
+  const costs = monthlyCosts(items, today);
   // The sum of the lines, so what everyone sees adds up.
   const target = costs && costs.reduce((sum, c) => sum + c.perMonth, 0);
   const month = monthOf(deps.now());
@@ -167,7 +267,9 @@ export async function publishFunding(deps: Deps, rates?: Rates) {
       if (now) now.target = target;
       else months.push({ month, received: 0, target });
     }
-    tx.set(summary, { month, ...summarize(months, month), costs: published, updatedAt: serverTime() });
+    const balance = ledger(months, items, today, month);
+    // Merged, so the balance stays when a rate is missing.
+    tx.set(summary, { month, ...summarize(months, month), ...balance, costs: published, updatedAt: serverTime() }, { merge: true });
   });
 }
 
@@ -256,9 +358,17 @@ function costItem(value: unknown): CostItem {
   }
   const currency = COST_CURRENCIES.find((c) => c === v?.currency);
   if (!currency) fail('invalid-argument', 'unknown');
-  if (v?.per !== 'month' && v?.per !== 'year') fail('invalid-argument', 'unknown');
+  if (v?.per !== 'month' && v?.per !== 'year' && v?.per !== 'once') fail('invalid-argument', 'unknown');
   const names = costNames(v.names);
-  return { name, ...(names ? { names } : {}), amount, currency, per: v.per };
+  const paidMonth = costMonth(v.paidMonth);
+  return { name, ...(names ? { names } : {}), amount, currency, per: v.per, ...(paidMonth ? { paidMonth } : {}) };
+}
+
+/** The month a cost was paid, if given: `YYYY-MM`. */
+function costMonth(value: unknown): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (typeof value !== 'string' || !MONTH_FORMAT.test(value)) fail('invalid-argument', 'unknown');
+  return value;
 }
 
 /** The names filled in; an empty one is left out, as is an empty set. */

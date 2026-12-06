@@ -735,13 +735,54 @@ void main() {
       return b;
     }
 
-    testWidgets('what has come in against the target; a shortfall is not spelled out', (tester) async {
+    testWidgets('what has come in against the target', (tester) async {
       await open(tester, const Funding(month: '2026-10', target: 500, received: 220, carried: 80, monthsLeft: 0));
       expect(find.text('這個月的支持'), findsOneWidget);
       expect(find.text('NT\$300 / NT\$500'), findsOneWidget);
-      expect(find.textContaining('還差'), findsNothing, reason: 'the platform operator covers a shortfall');
-      expect(find.text('這個月已經足夠'), findsNothing);
       expect(find.text('含前幾個月留下的 NT\$80'), findsOneWidget);
+      expect(findShownContaining('到目前為止'), findsNothing, reason: 'a backend without the balance yet says nothing');
+    });
+
+    testWidgets('the balance so far: short, even, ahead, and for how many months', (tester) async {
+      Funding balanced(int balance, int months) => Funding(
+        month: '2026-10',
+        target: 500,
+        received: 220,
+        carried: 0,
+        monthsLeft: 0,
+        balance: balance,
+        balanceMonths: months,
+      );
+      final b = await open(tester, balanced(-1230, 0));
+      expect(findShown('到目前為止還差 NT\$1,230'), findsOneWidget);
+      for (final (funding, shown) in [
+        (balanced(0, 0), '到目前為止收支打平'),
+        (balanced(320, 0), '到目前為止多出 NT\$320'),
+        (balanced(3200, 2), '到目前為止多出 NT\$3,200，還夠用約 2 個月'),
+      ]) {
+        b.funding = funding;
+        b.notify();
+        await settle(tester);
+        expect(findShown(shown), findsOneWidget);
+        expect(findShownContaining('到目前為止'), findsOneWidget, reason: 'one line, not two');
+      }
+    });
+
+    testWidgets('the balance in English', (tester) async {
+      await open(
+        tester,
+        const Funding(
+          month: '2026-10',
+          target: 500,
+          received: 220,
+          carried: 0,
+          monthsLeft: 0,
+          balance: 3200,
+          balanceMonths: 1,
+        ),
+        deviceLocales: [const Locale('en')],
+      );
+      expect(findShown('So far, NT\$3,200 ahead, enough for about 1 more month'), findsOneWidget);
     });
 
     testWidgets('a payment shows up while the page is open', (tester) async {
@@ -753,7 +794,6 @@ void main() {
       b.notify();
       await settle(tester);
       expect(find.text('NT\$1,400 / NT\$500'), findsOneWidget);
-      expect(find.text('這個月已經足夠，多的還能再維持 1 個月'), findsOneWidget);
     });
 
     testWidgets('where the money goes: each cost a month', (tester) async {
