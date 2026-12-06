@@ -54,7 +54,7 @@ class _MemoryRosterNotes implements RosterNoteData {
     void Function(double done)? onProgress,
   }) async {
     final me = _c._b.requireMember(_c.churchId);
-    if (!me.isAdmin && !me.inGroup(Group.rosterEditors) && !me.leads) {
+    if (!me.uploadsNoteFiles) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
     if (bytes.length > Limits.noteFileBytes || !noteFileType(type)) {

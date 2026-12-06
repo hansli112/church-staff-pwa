@@ -1,7 +1,7 @@
 import type { Storage } from 'firebase-admin/storage';
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 
-import { churchAccess } from './access.js';
+import { churchAccess, serviceTypes } from './access.js';
 import { DAY_MS, fail, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { isCancelled, isEvent } from './eventRosters.js';
@@ -102,21 +102,24 @@ export function rosterNoteOf(input: Record<string, unknown>) {
 
 /**
  * The last day of the roster [note] writes on, for whoever has [powers]:
- * refused unless they arrange it (a day of a service: its roster editors
- * and its duties' 負責人; an event's, [event] null when it is not one or is
- * cancelled ([eventDayOf]): roster editors and its group's 負責人) and unless that day is
- * not gone, a day before yesterday in UTC being read, not changed.
+ * refused unless they arrange it (a day of a service: its roster editors,
+ * for a service in [serviceIds], every one the church has had, and its
+ * duties' 負責人; an event's, [event] null when it is not one or is
+ * cancelled ([eventDayOf]): roster editors and its group's 負責人) and
+ * unless that day is not gone, a day before yesterday in UTC being read,
+ * not changed.
  */
 export function noteLastDay(
   powers: Pick<ReturnType<typeof powersOf>, 'editsRosters' | 'ledDuties' | 'inGroup' | 'leads'>,
   note: { service: { type: string; dateKey: string } | null },
+  serviceIds: string[],
   event: EventDay | null,
   now: Date,
 ) {
   let lastDay: string;
   if (note.service) {
     const { type } = note.service;
-    if (!(powers.editsRosters(type) || powers.ledDuties(type).size > 0)) fail('permission-denied', 'permissionDenied');
+    if (!((serviceIds.includes(type) && powers.editsRosters(type)) || powers.ledDuties(type).size > 0)) fail('permission-denied', 'permissionDenied');
     lastDay = note.service.dateKey;
   } else {
     // An event's roster: whoever arranges all of it (Member.arrangesEvent).
@@ -137,10 +140,12 @@ export function noteLastDay(
  */
 export async function saveRosterNote(deps: NoteDeps, caller: Caller | null, data: unknown) {
   const { rosterId, text, files: asked, service } = rosterNoteOf(record(data));
-  const access = await churchAccess(deps, caller, data, service ? { arranges: service.type } : 'member');
+  // Who arranges it is [noteLastDay]'s to say, once.
+  const access = await churchAccess(deps, caller, data, 'member');
   const { cid } = access;
+  const ids = service ? await serviceTypes(deps, cid) : [];
   const event = service ? null : eventDayOf(await deps.db.doc(`churches/${cid}/rosters/${rosterId}`).get());
-  const lastDay = noteLastDay(access.powers, { service }, event, deps.now());
+  const lastDay = noteLastDay(access.powers, { service }, ids, event, deps.now());
 
   const ref = deps.db.doc(`churches/${cid}/rosterNotes/${rosterId}`);
   const before = filesOf((await ref.get()).get('files'));

@@ -351,6 +351,11 @@ class Member {
       leadSmallGroups.isNotEmpty ||
       leadDuties.isNotEmpty;
 
+  /// Whether they may upload a file to a 備註: whoever arranges some roster
+  /// (storage.rules arrangesSome, which includes 小組長; saveRosterNote
+  /// then checks they arrange that roster).
+  bool get uploadsNoteFiles => isAdmin || groups.contains(Group.rosterEditors) || leads;
+
   /// This member holding [next] as their 身分, with what the rules and
   /// older apps read set to match: 管理員 is role admin, 行政 the two
   /// permission groups, a whole church's 牧者 the pastors group.
