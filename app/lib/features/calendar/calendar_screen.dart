@@ -425,7 +425,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
         // whether it is one day or several (2026-11-19, the time beside a
         // day's event and under a span read as two layouts). One line: the
         // rest of a long address is on the event's page.
-        subtitle: [_when(l10n, e), if (place.isNotEmpty) place].join(l10n.dotSeparator),
+        subtitle: [eventWhen(l10n, e), if (place.isNotEmpty) place].join(l10n.dotSeparator),
         subtitleLines: 1,
         // Opens the event either way: to edit, or to read. A new one shows
         // while it is saved, and opens once it has an id.
@@ -755,7 +755,7 @@ class _FoldingState extends State<_Folding> with SingleTickerProviderStateMixin 
 
 /// When [e] is, under its title: 09:00 – 11:00, 整天, or over several
 /// days the days, with the times when it has them.
-String _when(L10n l10n, CalendarEvent e) {
+String eventWhen(L10n l10n, CalendarEvent e) {
   final time = DateFormat.Hm();
   if (e.lastDay == e.day) {
     return e.allDay ? l10n.calAllDay : '${time.format(e.start)} – ${time.format(e.end)}';

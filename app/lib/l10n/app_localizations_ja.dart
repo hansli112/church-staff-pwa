@@ -1469,6 +1469,45 @@ class L10nJa extends L10n {
   }
 
   @override
+  String importEventsHeader(int count) {
+    return '予定　$count件を選択中';
+  }
+
+  @override
+  String get importEventOnCalendar => 'カレンダーに登録済み';
+
+  @override
+  String get importEventNoDate => '日付を読み取れませんでした';
+
+  @override
+  String get importSkipEvent => 'この予定は読み込まない';
+
+  @override
+  String importApplyBoth(int days, int events) {
+    return '$days日分と予定$events件を読み込む';
+  }
+
+  @override
+  String importApplyEvents(int events) {
+    return '予定$events件を読み込む';
+  }
+
+  @override
+  String importAppliedBoth(int days, int events) {
+    return '$days日分と予定$events件を読み込みました';
+  }
+
+  @override
+  String importAppliedEvents(int events) {
+    return '予定$events件を読み込みました';
+  }
+
+  @override
+  String importEventsFailed(String names) {
+    return '読み込めなかった予定：$names';
+  }
+
+  @override
   String get importNothing => '写真から今後の日付が読み取れませんでした';
 
   @override

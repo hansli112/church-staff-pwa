@@ -43,6 +43,7 @@ describe('recognizeRoster', () => {
       images: [image],
     });
     assert.equal(r.rows.length, 1);
+    assert.deepEqual(r.calendarEvents, []);
     assert.equal(r.remaining, PHOTOS_PER_MONTH - 1);
     assert.match(prompt, /- 司會\n- 司琴/);
     for (const n of ['pastor', 'editor', 'staff']) assert.ok(prompt.includes(n), n);
@@ -147,6 +148,27 @@ describe("a church's own month and day", () => {
   });
 });
 
+describe('calendar events on the same photos', () => {
+  beforeEach(clearFirestore);
+  const found = [{ title: '受洗', date: '2026-10-18', allDay: true, notes: '', confidence: 'high' }];
+
+  test('one call returns the rows and the events, and still counts one photo', async () => {
+    await church();
+    const gemini: Gemini = async () => ({ rows: [], calendarEvents: found, inputTokens: 1, outputTokens: 1 });
+    const r = await recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    assert.deepEqual(r.calendarEvents, found);
+    assert.equal((await db.doc('churches/C1/usage/2026-10').get()).get('photos'), 1);
+  });
+
+  test('the prompt sorts cells into duties and events, and says what to skip', () => {
+    const p = buildPrompt({ service: { id: 'sunday', name: '主日', duties: [] }, names: [], today: '2026-10-02', calendar: true });
+    for (const rule of [/沒有人名、像活動名稱/, /欄位標題帶時間/, /格子裡自己寫了別的日期/, /整列合併/, /腳註/, /節期標籤/]) {
+      assert.match(p, rule);
+    }
+    assert.doesNotMatch(buildPrompt({ service: { id: 'sunday', name: '主日', duties: [] }, names: [], today: '2026-10-02' }), /calendarEvents/);
+  });
+});
+
 describe('photoPrompt', () => {
   beforeEach(clearFirestore);
   test("an editor gets the prompt recognition would send, to use with an AI of their own; no photo counted", async () => {
@@ -165,7 +187,10 @@ describe('photoPrompt', () => {
     );
     await db.doc('churches/C1/usage/2026-10').delete();
     const r = await photoPrompt(deps, caller('editor'), { churchId: 'C1', serviceType: 'sunday' });
-    assert.equal(r.prompt, sent);
+    // Pasted JSON is the rows array alone: the calendar events are only asked of the photo call.
+    assert.doesNotMatch(r.prompt, /calendarEvents/);
+    assert.match(r.prompt, /只輸出 JSON 陣列/);
+    assert.match(sent, /calendarEvents/);
     assert.equal((await db.doc('churches/C1/usage/2026-10').get()).exists, false);
   });
 
@@ -231,7 +256,7 @@ describe('geminiClient', () => {
       }),
     );
     const r = await geminiClient(vertex, ['gemini-x'])('prompt', [image]);
-    assert.deepEqual(r, { rows: [], inputTokens: 10, outputTokens: 2 });
+    assert.deepEqual(r, { rows: [], calendarEvents: [], inputTokens: 10, outputTokens: 2 });
     const [url, init] = fetch.mock.calls[0].arguments as [string, RequestInit];
     assert.equal(
       url,
@@ -242,16 +267,30 @@ describe('geminiClient', () => {
 
   test('requests the same typed photo and pasted JSON event contract', async (t) => {
     const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({
-      candidates: [{ content: { parts: [{ text: '[{"date":"2026-10-18","duties":[],"events":[{"name":"聖餐","color":5}]}]' }] } }],
+      candidates: [{ content: { parts: [{ text: '{"rows":[{"date":"2026-10-18","duties":[],"events":[{"name":"聖餐","color":5}]}],"calendarEvents":[{"title":"受洗","date":"2026-10-18","confidence":"low"}]}' }] } }],
     }));
     const result = await geminiClient(vertex, ['gemini-x'])('prompt', [image]);
     assert.deepEqual(result.rows, [{date: '2026-10-18', duties: [], events: [{name: '聖餐', color: 5}]}]);
     const request = JSON.parse((fetch.mock.calls[0].arguments[1] as RequestInit).body as string);
-    const event = request.generationConfig.responseSchema.items.properties.events.items;
+    assert.deepEqual(result.calendarEvents, [{ title: '受洗', date: '2026-10-18', confidence: 'low' }]);
+    const schema = request.generationConfig.responseSchema.properties;
+    assert.deepEqual(Object.keys(schema.calendarEvents.items.properties).sort(), [
+      'allDay', 'confidence', 'date', 'endDate', 'endTime', 'notes', 'startTime', 'title',
+    ]);
+    const event = schema.rows.items.properties.events.items;
     assert.deepEqual(event.required, ['name', 'color']);
     assert.equal(event.properties.color.type, 'INTEGER');
     assert.equal(event.properties.color.minimum, 0);
     assert.equal(event.properties.color.maximum, 5);
+  });
+
+  test('a bare array from the model is rows alone', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({
+      candidates: [{ content: { parts: [{ text: '[{"date":"2026-10-18","duties":[]}]' }] } }],
+    }));
+    const r = await geminiClient(vertex, ['gemini-x'])('prompt', [image]);
+    assert.equal(r.rows.length, 1);
+    assert.deepEqual(r.calendarEvents, []);
   });
 
   test('asks for little thinking: reading a sheet needs none, and it took up to a minute', async (t) => {

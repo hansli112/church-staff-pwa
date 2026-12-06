@@ -8,12 +8,24 @@ import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/models.dart';
+import '../domain/photo_events.dart';
 import '../domain/roster_import.dart';
+import 'calendar.dart';
 import 'church_writes.dart';
 import 'providers.dart';
 import 'roster_actions.dart';
 import 'session.dart';
 import 'staff_actions.dart';
+
+/// A calendar event read off the photos, and whether the person ticked or
+/// cleared it; [ticked] null: as it is at first ([ImportEvent.checkedAtFirst]).
+@immutable
+class DraftEvent {
+  const DraftEvent(this.event, {this.ticked});
+
+  final ImportEvent event;
+  final bool? ticked;
+}
 
 /// What is being imported into one service before it is applied: the rows,
 /// from photos or pasted JSON, as edited, merged into the days; who each
@@ -28,6 +40,7 @@ class ImportDraft {
     this.error,
     this.scopeChanged = false,
     this.fromPhotos = false,
+    this.events = const [],
   });
 
   /// The rows in the documented JSON format, each a decoded JSON value.
@@ -53,6 +66,9 @@ class ImportDraft {
   /// The rows were read from photos, not pasted.
   final bool fromPhotos;
 
+  /// The calendar events read off the same photos, as edited (行事曆活動).
+  final List<DraftEvent> events;
+
   /// Every name on the rows, trimmed.
   Set<String> get names => {
     for (final row in rows)
@@ -71,6 +87,7 @@ class ImportDraft {
     Object? error,
     bool clearError = false,
     bool? fromPhotos,
+    List<DraftEvent>? events,
   }) => ImportDraft(
     rows: rows ?? this.rows,
     loaded: loaded ?? this.loaded,
@@ -79,6 +96,7 @@ class ImportDraft {
     error: clearError ? null : error ?? this.error,
     scopeChanged: scopeChanged && !clearError && error == null,
     fromPhotos: fromPhotos ?? this.fromPhotos,
+    events: events ?? this.events,
   );
 }
 
@@ -124,8 +142,8 @@ class ImportSession extends Notifier<ImportDraft> {
     _reading++;
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final rows = await ref.churchData.photos.recognize(serviceType, images);
-      if (_isCurrent(draft)) load(rows, fromPhotos: true);
+      final read = await ref.churchData.photos.recognize(serviceType, images);
+      if (_isCurrent(draft)) load(read.rows, fromPhotos: true, calendarEvents: read.calendarEvents);
     } catch (e) {
       if (_isCurrent(draft)) fail(e);
     } finally {
@@ -177,14 +195,81 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// Loads [rows] as new: who each name is is asked again. [fromPhotos]:
   /// read from photos rather than pasted.
-  void load(List<dynamic> rows, {bool fromPhotos = false}) => state = state.copyWith(
-    // Never share the recognizer's response or a caller's list.
-    rows: _scoped(fromPhotos ? mergeRepeats(rows) : rows),
-    loaded: true,
-    people: const {},
-    clearError: true,
-    fromPhotos: fromPhotos,
-  );
+  /// [calendarEvents]: the 行事曆活動 read off the same photos, each to be
+  /// whose it is by default ([_defaultGroup]).
+  void load(List<dynamic> rows, {bool fromPhotos = false, List<dynamic> calendarEvents = const []}) {
+    final group = _defaultGroup;
+    state = state.copyWith(
+      // Never share the recognizer's response or a caller's list.
+      rows: _scoped(fromPhotos ? mergeRepeats(rows) : rows),
+      loaded: true,
+      people: const {},
+      clearError: true,
+      fromPhotos: fromPhotos,
+      events: [
+        for (final json in fromPhotos ? calendarEvents : const [])
+          if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
+      ],
+    );
+  }
+
+  /// Whose a photo's events are before the person picks: the church's when
+  /// they may make that, else this service's, else one they may.
+  String? get _defaultGroup => importEventGroup(
+    ref.read(importEventGroupsProvider) ?? const [],
+    serviceGroup: ServiceGroup(serviceType).key,
+  )?.key;
+
+  /// Event [index] as edited in its sheet. Ticked once it has a day: a
+  /// person who filled it in means it.
+  void editCalendarEvent(int index, ImportEvent event) {
+    final events = state.events;
+    if (index >= events.length) return;
+    final old = events[index];
+    state = state.copyWith(
+      events: [
+        for (final (i, e) in events.indexed)
+          i == index ? DraftEvent(event, ticked: old.event.hasDate ? old.ticked : (event.hasDate ? true : null)) : e,
+      ],
+    );
+  }
+
+  /// Event [index] ticked or cleared.
+  void tickCalendarEvent(int index, bool ticked) {
+    final events = state.events;
+    if (index >= events.length) return;
+    state = state.copyWith(
+      events: [for (final (i, e) in events.indexed) i == index ? DraftEvent(e.event, ticked: ticked) : e],
+    );
+  }
+
+  /// 不匯入這個活動: event [index] leaves the list.
+  void dropCalendarEvent(int index) {
+    final events = state.events;
+    if (index >= events.length) return;
+    state = state.copyWith(events: [...events.take(index), ...events.skip(index + 1)]);
+  }
+
+  /// Puts [events] on the calendar, one by one, each only if its group is
+  /// one I may make events for. The titles of those that did not get there.
+  Future<List<String>> createEvents(List<ImportEvent> events) async {
+    final allowed = ref.read(importEventGroupsProvider) ?? const <String?>[];
+    final calendar = ref.read(calendarActionsProvider);
+    final failed = <String>[];
+    for (final event in events) {
+      final made = event.toCalendar();
+      if (made == null || !allowed.contains(event.group)) {
+        failed.add(event.title);
+        continue;
+      }
+      try {
+        await calendar.save(made);
+      } catch (_) {
+        failed.add(event.title);
+      }
+    }
+    return failed;
+  }
 
   /// Loads pasted [text], which must be a JSON array.
   /// [text] may be an AI's whole reply: a ```json fence or a sentence
@@ -388,4 +473,42 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
     ..watch(todayProvider);
   if (!draft.loaded || !ready) return null;
   return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people);
+});
+
+/// Whose events I may make ([ChurchGroup.key], null the church's) from an
+/// import, as the calendar's new-event editor offers them; null when I may
+/// make none, or the calendar is not connected or the groups not read: then
+/// the import has no 活動 section.
+final importEventGroupsProvider = Provider.autoDispose<List<String?>?>((ref) {
+  final me = ref.watch(meProvider).value;
+  final groups = ref.watch(churchGroupsProvider);
+  final ready = ref.watch(calendarSettingsProvider.select((s) => s.value?.ready ?? false));
+  if (me == null || groups == null || !ready || !me.makesEvents) return null;
+  final keys = [for (final g in groups.eventGroupsOf(me)) g?.group.key];
+  return keys.isEmpty ? null : keys;
+});
+
+/// One of a photo's events as the 活動 section shows it.
+typedef ImportEventRow = ({int index, ImportEvent event, bool duplicate, bool checked});
+
+/// [serviceType]'s draft events, with which are on the calendar already
+/// (read from the months they fall in) and which are ticked: what the
+/// person did, else as at first. Empty when the import has no 活動 section.
+final importEventsProvider = Provider.autoDispose.family<List<ImportEventRow>, String>((ref, serviceType) {
+  final draft = ref.watch(importSessionProvider(serviceType));
+  if (draft.events.isEmpty || ref.watch(importEventGroupsProvider) == null) return const [];
+  final months = {for (final e in draft.events) ...e.event.months};
+  // Months not read yet count as having none; they are read again when they arrive.
+  final existing = [
+    for (final m in months) ...(ref.watch(calendarEventsProvider(m)).value ?? const <CalendarEvent>[]),
+  ];
+  return [
+    for (final (i, e) in draft.events.indexed)
+      (
+        index: i,
+        event: e.event,
+        duplicate: e.event.onCalendar(existing),
+        checked: e.ticked ?? e.event.checkedAtFirst(duplicate: e.event.onCalendar(existing)),
+      ),
+  ];
 });

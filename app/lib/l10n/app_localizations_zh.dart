@@ -1469,6 +1469,45 @@ class L10nZh extends L10n {
   }
 
   @override
+  String importEventsHeader(int count) {
+    return '活動　已選 $count 個';
+  }
+
+  @override
+  String get importEventOnCalendar => '行事曆已有';
+
+  @override
+  String get importEventNoDate => '沒有讀到日期';
+
+  @override
+  String get importSkipEvent => '不匯入這個活動';
+
+  @override
+  String importApplyBoth(int days, int events) {
+    return '匯入 $days 天、$events 個活動';
+  }
+
+  @override
+  String importApplyEvents(int events) {
+    return '匯入 $events 個活動';
+  }
+
+  @override
+  String importAppliedBoth(int days, int events) {
+    return '已匯入 $days 天、$events 個活動';
+  }
+
+  @override
+  String importAppliedEvents(int events) {
+    return '已匯入 $events 個活動';
+  }
+
+  @override
+  String importEventsFailed(String names) {
+    return '沒有匯入：$names';
+  }
+
+  @override
   String get importNothing => '照片裡沒有讀到之後的日期';
 
   @override
@@ -5682,6 +5721,45 @@ class L10nZhHans extends L10nZh {
   @override
   String importApplied(int count) {
     return '已导入 $count 天';
+  }
+
+  @override
+  String importEventsHeader(int count) {
+    return '活动　已选 $count 个';
+  }
+
+  @override
+  String get importEventOnCalendar => '日历里已有';
+
+  @override
+  String get importEventNoDate => '没有读到日期';
+
+  @override
+  String get importSkipEvent => '不导入这个活动';
+
+  @override
+  String importApplyBoth(int days, int events) {
+    return '导入 $days 天、$events 个活动';
+  }
+
+  @override
+  String importApplyEvents(int events) {
+    return '导入 $events 个活动';
+  }
+
+  @override
+  String importAppliedBoth(int days, int events) {
+    return '已导入 $days 天、$events 个活动';
+  }
+
+  @override
+  String importAppliedEvents(int events) {
+    return '已导入 $events 个活动';
+  }
+
+  @override
+  String importEventsFailed(String names) {
+    return '没有导入：$names';
   }
 
   @override

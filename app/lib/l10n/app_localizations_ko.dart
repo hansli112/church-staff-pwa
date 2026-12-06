@@ -1470,6 +1470,45 @@ class L10nKo extends L10n {
   }
 
   @override
+  String importEventsHeader(int count) {
+    return '일정　$count개 선택됨';
+  }
+
+  @override
+  String get importEventOnCalendar => '캘린더에 이미 있음';
+
+  @override
+  String get importEventNoDate => '날짜를 읽지 못했어요';
+
+  @override
+  String get importSkipEvent => '이 일정은 가져오지 않기';
+
+  @override
+  String importApplyBoth(int days, int events) {
+    return '$days일분과 일정 $events개 가져오기';
+  }
+
+  @override
+  String importApplyEvents(int events) {
+    return '일정 $events개 가져오기';
+  }
+
+  @override
+  String importAppliedBoth(int days, int events) {
+    return '$days일분과 일정 $events개를 가져왔어요';
+  }
+
+  @override
+  String importAppliedEvents(int events) {
+    return '일정 $events개를 가져왔어요';
+  }
+
+  @override
+  String importEventsFailed(String names) {
+    return '가져오지 못한 일정: $names';
+  }
+
+  @override
   String get importNothing => '사진에서 앞으로의 날짜를 찾지 못했어요';
 
   @override

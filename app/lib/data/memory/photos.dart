@@ -17,7 +17,7 @@ class _MemoryPhotos implements PhotoData {
   }
 
   @override
-  Future<List<dynamic>> recognize(String serviceType, List<PhotoInput> images) async {
+  Future<PhotoRecognition> recognize(String serviceType, List<PhotoInput> images) async {
     _c._rosterEditorOf(serviceType);
     if (images.any((i) => i.bytes.length > Limits.photoBytes)) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.tooLarge);
@@ -33,7 +33,7 @@ class _MemoryPhotos implements PhotoData {
       _c._b.photosUsed[_c.churchId] = used;
       throw failure;
     }
-    return _c._b.recognized;
+    return PhotoRecognition(rows: _c._b.recognized, calendarEvents: _c._b.recognizedEvents);
   }
 
   /// A short stand-in for the backend's prompt, with what it is built from.

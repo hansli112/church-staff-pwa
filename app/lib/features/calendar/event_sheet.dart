@@ -15,6 +15,7 @@ import '../../domain/day.dart';
 import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
 import '../../domain/models.dart';
+import '../../domain/photo_events.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
 import '../../state/providers.dart';
@@ -226,6 +227,35 @@ List<EventGroupChoice> eventGroupChoices(WidgetRef ref, L10n l10n) {
 /// for one no longer there.
 String? eventGroupName(WidgetRef ref, String group) => ref.watch(churchGroupsProvider)?.byKey(group)?.name;
 
+/// What the person did with an event read off a roster's photo, in its
+/// sheet: [event] changed, or [drop] (不匯入這個活動).
+typedef ImportEventEdit = ({ImportEvent? event, bool drop});
+
+/// Opens [event], read off a photo, in the event editor: name, 整天, start,
+/// end and 屬於, no color, location or roster. Changed saves nothing to the
+/// calendar; the result goes back to the import. Null when closed as it was.
+Future<ImportEventEdit?> editImportEvent(BuildContext context, WidgetRef ref, ImportEvent event) async {
+  final l10n = L10n.of(context);
+  final today = ref.read(todayProvider);
+  final result = await showAppSheet<_EditResult>(
+    context,
+    expand: true,
+    builder: (_) => _EventEditor(
+      // No day read: the editor starts on today, which the person sees.
+      event: event.toCalendar() ?? event.copyWith(day: today).toCalendar(),
+      initialDay: today.midnight,
+      thisYear: today.year,
+      groups: eventGroupChoices(ref, l10n),
+      initialGroup: event.group,
+      importing: true,
+    ),
+  );
+  if (result == null) return null;
+  if (result.delete) return (event: null, drop: true);
+  final edited = result.event;
+  return edited == null ? null : (event: event.withCalendar(edited), drop: false);
+}
+
 class _EditResult {
   const _EditResult({this.event, this.delete = false, this.openRoster = false, this.duplicate = false});
 
@@ -249,7 +279,12 @@ class _EventEditor extends StatefulWidget {
     required this.thisYear,
     required this.groups,
     required this.initialGroup,
+    this.importing = false,
   });
+
+  /// An event read off a photo, to be imported: no color, location,
+  /// description, roster or copy, and 不匯入這個活動 for deleting.
+  final bool importing;
 
   final CalendarEvent? event;
   final DateTime initialDay;
@@ -368,7 +403,9 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   /// Whether [_edited] differs from [_opened] in anything the editor sets.
   /// A copy (複製) counts from the start: it is lost unless saved.
   bool get _changed {
-    if (widget.event case final e? when e.id == null) return true;
+    if (!widget.importing) {
+      if (widget.event case final e? when e.id == null) return true;
+    }
     final edited = _edited;
     final e = _opened;
     return edited.title != e.title ||
@@ -421,7 +458,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
       child: Column(
         children: [
           SheetBar(
-            title: widget.event?.id == null ? l10n.calNewEvent : l10n.calEditEvent,
+            title: widget.event?.id == null && !widget.importing ? l10n.calNewEvent : l10n.calEditEvent,
             actions: [
               SecondaryButton(label: l10n.save, onPressed: _savable ? _save : null),
             ],
@@ -442,7 +479,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     child: TextField(
                       controller: _title,
                       focusNode: _titleFocus,
-                      autofocus: widget.event?.id == null,
+                      autofocus: widget.event?.id == null && !widget.importing,
                       onTap: _closePicker,
                       decoration: InputDecoration(
                         hintText: l10n.calTitle,
@@ -523,25 +560,27 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                   ],
                 ),
                 if (!_times.allDay) const ChurchClockNotice(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                  child: TextField(
-                    controller: _location,
-                    onTap: _closePicker,
-                    decoration: InputDecoration(hintText: l10n.calLocation),
+                if (!widget.importing) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                    child: TextField(
+                      controller: _location,
+                      onTap: _closePicker,
+                      decoration: InputDecoration(hintText: l10n.calLocation),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
-                  child: TextField(
-                    controller: _description,
-                    onTap: _closePicker,
-                    decoration: InputDecoration(hintText: l10n.calDescription),
-                    keyboardType: TextInputType.multiline,
-                    minLines: 2,
-                    maxLines: 6,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                    child: TextField(
+                      controller: _description,
+                      onTap: _closePicker,
+                      decoration: InputDecoration(hintText: l10n.calDescription),
+                      keyboardType: TextInputType.multiline,
+                      minLines: 2,
+                      maxLines: 6,
+                    ),
                   ),
-                ),
+                ],
                 // Its choices open under it, as 開始 and 結束's pickers do: a
                 // sheet over the sheet lost track of the event. Its colors
                 // below, one row of dots, as a 特別活動's.
@@ -568,25 +607,36 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                             }),
                           ),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s),
-                      child: ColorDots(
-                        grey: true,
-                        selected: _opened.copyWith(colorId: () => _colorId).color,
-                        onPick: (c) => setState(() {
-                          // From the color it opened with: back to it, Google's
-                          // own shade is kept.
-                          _colorId = _opened.withColor(c).colorId;
-                          _open = null;
-                        }),
+                    if (!widget.importing)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.s),
+                        child: ColorDots(
+                          grey: true,
+                          selected: _opened.copyWith(colorId: () => _colorId).color,
+                          onPick: (c) => setState(() {
+                            // From the color it opened with: back to it, Google's
+                            // own shade is kept.
+                            _colorId = _opened.withColor(c).colorId;
+                            _open = null;
+                          }),
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 // Last of the fields, the times above it: the name's keyboard
                 // leaves them in sight as the editor opens.
-                EventRosterRow(event: _edited, onOpen: _openRoster),
-                if (widget.event?.id != null)
+                if (!widget.importing) EventRosterRow(event: _edited, onOpen: _openRoster),
+                if (widget.importing)
+                  ListSection(
+                    children: [
+                      ListRow(
+                        title: l10n.importSkipEvent,
+                        destructive: true,
+                        onTap: () => Navigator.pop(context, const _EditResult(delete: true)),
+                      ),
+                    ],
+                  )
+                else if (widget.event?.id != null)
                   ListSection(
                     children: [
                       ListRow(
