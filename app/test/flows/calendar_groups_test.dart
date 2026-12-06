@@ -68,6 +68,41 @@ void main() {
     expect(find.text('全教會'), findsNothing, reason: "跟我有關的 has the church's, and 全部 sounds the same");
   });
 
+  testWidgets('a month with nothing under the filter says so and offers 顯示全部活動', (tester) async {
+    final b = church();
+    b.calendarEvents['grace']!.removeWhere((e) => e.group != 'service:youth');
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    expect(find.text('這個月沒有「跟我有關的」的活動'), findsOneWidget);
+    expect(find.text('這個月沒有活動'), findsNothing);
+    expect(find.text('青年團契'), findsNothing);
+    expect(find.text('清除篩選'), findsNothing);
+
+    await tapText(tester, '顯示全部活動');
+    expect(find.text('青年團契'), findsWidgets);
+    expect(find.text('顯示全部活動'), findsNothing);
+    expect(await calendarFilterShown(tester), '全部');
+  });
+
+  testWidgets('a picked 事工 with nothing this month is named in the message', (tester) async {
+    final b = church();
+    b.calendarEvents['grace']!.removeWhere((e) => e.group == 'ministry:worship');
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await pickInCalendarMenu(tester, '敬拜團');
+    await settle(tester);
+    expect(find.text('這個月沒有「敬拜團」的活動'), findsOneWidget);
+  });
+
+  testWidgets('a month with no events at all keeps the plain message, with no button', (tester) async {
+    final b = church();
+    b.calendarEvents['grace']!.clear();
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    expect(find.text('這個月沒有活動'), findsOneWidget);
+    expect(find.text('顯示全部活動'), findsNothing);
+  });
+
   testWidgets('an admin sees everything at first', (tester) async {
     await pumpApp(tester, church(as: pastor));
     await go(tester, '/calendar');
@@ -135,6 +170,38 @@ void main() {
     await tester.pump();
     await tapText(tester, '儲存');
     expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '敬拜團禱告會').group, 'ministry:worship');
+  });
+
+  testWidgets('a 負責人 of two groups is asked only until the first event: then 屬於 starts on the last one', (
+    tester,
+  ) async {
+    final b = church();
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('worship'), SmallGroupLead('joy')]);
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await openNewEvent(tester, group: '喜樂小組');
+    await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '小組聚餐');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '小組聚餐').group, 'small:joy');
+
+    await tester.tap(find.byTooltip('新增活動'));
+    await settle(tester);
+    expect(find.text('新增到哪個群組？'), findsNothing, reason: 'chosen before: the form at once');
+    expect(find.text('活動名稱'), findsOneWidget);
+    expect(find.text('喜樂小組'), findsOneWidget, reason: '屬於, the last one');
+    await tapText(tester, '屬於');
+    await tapText(tester, '敬拜團');
+    await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '敬拜團禱告會');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '敬拜團禱告會').group, 'ministry:worship');
+
+    await tester.tap(find.byTooltip('新增活動'));
+    await settle(tester);
+    expect(find.text('新增到哪個群組？'), findsNothing);
+    expect(find.text('敬拜團'), findsWidgets, reason: 'the last one changed to is the next default');
   });
 
   testWidgets("an admin is not asked: the church's, changed in 屬於", (tester) async {

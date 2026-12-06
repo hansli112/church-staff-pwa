@@ -1544,6 +1544,14 @@ class L10nKo extends L10n {
   String get calNoEvents => '이번 달에는 행사가 없어요';
 
   @override
+  String calNoEventsFiltered(String filter) {
+    return '이번 달에는 “$filter” 행사가 없어요';
+  }
+
+  @override
+  String get calShowAllEvents => '모든 행사 보기';
+
+  @override
   String get calNoEventsThatDay => '이날은 행사가 없어요';
 
   @override

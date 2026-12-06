@@ -465,6 +465,8 @@
   "calConnectFailed": "Couldn’t connect. Try again.",
   "calConnectScopes": "Couldn’t connect. On Google’s screen, leave every permission ticked.",
   "calNoEvents": "No events this month",
+  "calNoEventsFiltered": "No “{filter}” events this month",
+  "calShowAllEvents": "Show all events",
   "calNoEventsThatDay": "No events this day",
   "calAllDay": "All day",
   "calGoogleOnly": "Change this event in Google Calendar",

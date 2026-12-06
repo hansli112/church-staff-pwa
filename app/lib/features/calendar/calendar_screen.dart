@@ -515,7 +515,25 @@ class _AgendaState extends ConsumerState<_Agenda> {
             : l10n.loadFailed,
         onRetry: () => ref.invalidate(calendarEventsProvider(monthKey(month))),
       ),
-      data: (_) => loaded.isEmpty && selected == null ? EmptyState(message: l10n.calNoEvents) : null,
+      data: (all) {
+        if (loaded.isNotEmpty || selected != null) return null;
+        // Events this month, but none under the filter: say which, and
+        // the way to the rest (2026-12-06, 「全教會活動」「清除篩選」 read
+        // as another filter or a reset). Nothing at all is the plain one.
+        final name = switch (filter) {
+          'all' => null,
+          'mine' => l10n.calFilterMine,
+          _ => ref.watch(churchGroupsProvider)?.byKey(filter)?.name,
+        };
+        if (name != null && all.isNotEmpty) {
+          return EmptyState(
+            message: l10n.calNoEventsFiltered(name),
+            actionLabel: l10n.calShowAllEvents,
+            onAction: () => ref.read(calendarFilterProvider.notifier).pick('all'),
+          );
+        }
+        return EmptyState(message: l10n.calNoEvents);
+      },
     );
     final notices = [CalendarReadNotice(status: readStatus), const ChurchClockNotice()];
     final divider = Divider(height: 0.5, thickness: 0.5, color: AppColors.of(context).separator);

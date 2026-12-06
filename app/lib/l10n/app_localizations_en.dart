@@ -1637,6 +1637,14 @@ class L10nEn extends L10n {
   String get calNoEvents => 'No events this month';
 
   @override
+  String calNoEventsFiltered(String filter) {
+    return 'No “$filter” events this month';
+  }
+
+  @override
+  String get calShowAllEvents => 'Show all events';
+
+  @override
   String get calNoEventsThatDay => 'No events this day';
 
   @override

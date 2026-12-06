@@ -81,11 +81,15 @@ class ChurchGroups {
 /// [ChurchGroup.key], null the church's): [from]'s when it is one of them,
 /// made from that group's page; the church's for admins and 行政 (it among
 /// [keys]), changed in 屬於 if need be, since only they change the church's
-/// events; or the only one. Null when 新增活動 asks first, a 負責人 having
-/// more to pick from, or with none (nothing to make).
-({String? key})? newEventGroup(List<String?> keys, {String? from}) => switch (keys) {
+/// events; or the only one; or, a 負責人 with several, the [last] one they
+/// gave an event to when it is still theirs to give it to (2026-12-06,
+/// changed in 屬於 like any other app's default). Null when 新增活動 asks
+/// first: several to pick from and none chosen before, or none at all
+/// (nothing to make).
+({String? key})? newEventGroup(List<String?> keys, {String? from, String? last}) => switch (keys) {
   _ when from != null && keys.contains(from) => (key: from),
   _ when keys.contains(null) => (key: null),
   [final only] => (key: only),
+  _ when last != null && keys.contains(last) => (key: last),
   _ => null,
 };

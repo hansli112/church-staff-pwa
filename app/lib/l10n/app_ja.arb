@@ -465,6 +465,8 @@
   "calConnectFailed": "接続できませんでした。もう一度お試しください。",
   "calConnectScopes": "接続できませんでした。Google の画面で、すべての権限にチェックを入れてください。",
   "calNoEvents": "今月の行事はありません",
+  "calNoEventsFiltered": "今月は「{filter}」の行事はありません",
+  "calShowAllEvents": "すべての行事を表示",
   "calNoEventsThatDay": "この日の行事はありません",
   "calAllDay": "終日",
   "calGoogleOnly": "この行事は Google カレンダーで変更してください",

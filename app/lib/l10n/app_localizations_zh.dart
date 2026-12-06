@@ -1543,6 +1543,14 @@ class L10nZh extends L10n {
   String get calNoEvents => '這個月沒有活動';
 
   @override
+  String calNoEventsFiltered(String filter) {
+    return '這個月沒有「$filter」的活動';
+  }
+
+  @override
+  String get calShowAllEvents => '顯示全部活動';
+
+  @override
   String get calNoEventsThatDay => '這天沒有活動';
 
   @override
@@ -5757,6 +5765,14 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calNoEvents => '这个月没有活动';
+
+  @override
+  String calNoEventsFiltered(String filter) {
+    return '这个月没有“$filter”的活动';
+  }
+
+  @override
+  String get calShowAllEvents => '显示全部活动';
 
   @override
   String get calNoEventsThatDay => '这天没有活动';
