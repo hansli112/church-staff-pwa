@@ -3,14 +3,13 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show CoverCandidate, SwapCandidate, WarmUp;
+import '../../data/backend.dart' show CoverCandidate, CoverCandidates, SwapCandidate, WarmUp;
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/staff_order.dart';
@@ -175,30 +174,41 @@ Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, 
 /// ([StandIns.suggest]), then asked alone.
 Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   final l10n = L10n.of(context);
-  List<CoverCandidate>? people;
+  CoverCandidates? people;
   await _asking(context, ref, _askKey(roster, duty), () async {
     final found = await ref.churchData.coverCandidates(roster, duty);
     // Its 同工排序, read once unless already on hand; without it, by name.
     final order =
         ref.read(staffOrderProvider(roster.type)).value ??
         await ref.churchData.staffOrder(roster.type).first.catchError((_) => StaffOrder());
-    people = StandIns(roster: roster, duty: duty, order: order).suggest(found);
+    final standIns = StandIns(roster: roster, duty: duty, order: order);
+    people = (people: standIns.suggest(found.people), others: standIns.listOrder(found.others, (p) => p.name));
   });
   final found = people;
   if (found == null || !context.mounted) return;
   final picked = await showAppSheet<CoverCandidate>(
     context,
-    expand: found.length > 6,
+    expand: found.people.length + found.others.length > 6,
     builder: (context) => SafeArea(
-      child: found.isEmpty
+      child: found.people.isEmpty && found.others.isEmpty
           ? SizedBox(height: 200, child: EmptyState(message: l10n.swapNoOne))
           : ListView(
               shrinkWrap: true,
               children: [
-                ListSection(
-                  header: l10n.swapPickCoverTitle(DateFormat.MMMd().format(roster.day.midnight), duty),
-                  children: [for (final p in found) ListRow(title: p.name, onTap: () => Navigator.pop(context, p))],
-                ),
+                if (found.people.isNotEmpty)
+                  ListSection(
+                    header: l10n.swapPickCoverListed(duty),
+                    children: [
+                      for (final p in found.people) ListRow(title: p.name, onTap: () => Navigator.pop(context, p)),
+                    ],
+                  ),
+                if (found.others.isNotEmpty)
+                  ListSection(
+                    header: l10n.pickerOthers,
+                    children: [
+                      for (final p in found.others) ListRow(title: p.name, onTap: () => Navigator.pop(context, p)),
+                    ],
+                  ),
               ],
             ),
     ),

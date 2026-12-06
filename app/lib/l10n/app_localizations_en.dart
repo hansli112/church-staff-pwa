@@ -4185,12 +4185,12 @@ class L10nEn extends L10n {
   String get swapAskOneSub => 'Pick one person to ask; it’s theirs once they say I’ll do it';
 
   @override
-  String swapPickCoverTitle(String day, String duty) {
-    return 'Who should cover $duty on $day?';
+  String swapPickCoverListed(String duty) {
+    return '$duty team';
   }
 
   @override
-  String get swapNoOne => 'Nobody else on the list to ask';
+  String get swapNoOne => 'Nobody else to ask';
 
   @override
   String swapAskedOne(String name) {

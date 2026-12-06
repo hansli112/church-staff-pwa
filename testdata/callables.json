@@ -945,7 +945,7 @@
       "detail": "away"
     },
     {
-      "why": "not one off the duty's list",
+      "why": "one off the duty's list too: 找一位同工代 asks them alone",
       "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
       "members": {
         "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
@@ -956,6 +956,44 @@
       "rosters": {
         "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
         "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "lin" },
+      "after": {
+        "request": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "passed": [], "asked": ["lin"], "to": "lin", "toName": "林小青" }
+      }
+    },
+    {
+      "why": "not one off the duty's list who marked the day as one they cannot serve, and says so",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
+        "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
+      },
+      "unavailable": { "lin": [{ "from": "2026-11-08", "to": "2026-11-08" }] },
+      "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "lin" },
+      "refused": "unknown",
+      "detail": "away"
+    },
+    {
+      "why": "not one off the duty's list who is on it that day already",
+      "caller": { "name": "王小明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+      "members": {
+        "mei": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["司琴", "招待"] }] },
+        "hao": { "name": "陳志豪", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] },
+        "lin": { "name": "林小青", "zones": [{ "serviceType": "youth", "duties": ["敬拜"] }] },
+        "x": { "name": "", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] }
+      },
+      "rosters": {
+        "2026-10-25_sunday": [{ "role": "司琴", "people": ["王小明"], "uids": { "王小明": "me" } }],
+        "2026-11-08_sunday": [{ "role": "司琴", "people": ["王小明", "林小青"], "uids": { "王小明": "me", "林小青": "lin" } }, { "role": "招待", "people": ["李美玉"], "uids": { "李美玉": "mei" } }],
         "2026-11-15_sunday": [{ "role": "司琴", "people": ["陳志豪", "張小寶"], "uids": { "陳志豪": "hao", "張小寶": "p1" } }]
       },
       "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "lin" },
@@ -1308,6 +1346,17 @@
       "unavailable": { "me": [{ "from": "2026-11-01", "to": "2026-11-08" }] },
       "request": { "op": "answerSwap", "id": "r1", "yes": true },
       "refused": "unknown"
+    },
+    {
+      "why": "我來 by one asked by name who is off the duty's list: they serve that day all the same",
+      "caller": { "name": "李美玉", "zones": [{ "serviceType": "sunday", "duties": ["招待"] }] },
+      "members": { "wang": { "name": "王大明", "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["王大明"], "uids": { "王大明": "wang" } }], "2026-11-15_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] },
+      "requests": {
+        "r1": { "kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": [], "to": "me", "toName": "李美玉" }
+      },
+      "request": { "op": "answerSwap", "id": "r1", "yes": true },
+      "after": { "request": { "status": "taken", "taker": "me", "takerName": "李美玉" }, "rosters": { "2026-11-08_sunday": [{ "role": "司琴", "people": ["李美玉"], "uids": { "李美玉": "me" } }] } }
     },
     {
       "why": "not by one no longer on the duty's list",

@@ -364,7 +364,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('找一位同工代'));
     await settle(tester);
-    expect(find.text('10月4日的司琴請誰代？'), findsOneWidget);
+    expect(find.text('司琴的同工'), findsOneWidget);
     await tester.tap(findShown('張雅雨'));
     await settle(tester);
     expect(find.text('已請「張雅雨」代，對方按「我來」才換'), findsOneWidget);
@@ -410,9 +410,30 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('找一位同工代'));
     await settle(tester);
-    expect(find.text('名單上沒有別人可以問'), findsOneWidget);
     expect(findShown('張雅雨'), findsNothing);
+    expect(find.text('司琴的同工'), findsNothing, reason: 'nobody else on the list is free');
+    expect(find.text('其他同工'), findsOneWidget);
+    expect(findShown('周主恩'), findsOneWidget);
     expect(requests(b), isEmpty);
+  });
+
+  testWidgets('找一位同工代 may pick one off the duty list too, under 其他同工, and asks them alone', (tester) async {
+    final b = church();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-04');
+    await tester.tap(onMine('司琴', '我不行'));
+    await settle(tester);
+    await tester.tap(find.text('找一位同工代'));
+    await settle(tester);
+    final listed = find.ancestor(of: find.text('司琴的同工'), matching: find.byType(ListSection));
+    final others = find.ancestor(of: find.text('其他同工'), matching: find.byType(ListSection));
+    expect(find.descendant(of: listed, matching: find.text('張雅雨')), findsOneWidget);
+    expect(find.descendant(of: others, matching: find.text('周主恩')), findsOneWidget);
+    await tester.tap(find.descendant(of: others, matching: find.text('周主恩')));
+    await settle(tester);
+    final r = requests(b).single;
+    expect((r.kind, r.to, r.toName, r.chosen), (SwapKind.cover, 'host', '周主恩', true));
+    expect(r.asked, ['host']);
   });
 
   testWidgets('找一位同工代 someone away by the time it is sent: says so, and nothing is asked', (tester) async {
@@ -463,7 +484,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('找一位同工代'));
     await settle(tester);
-    final sheet = find.ancestor(of: find.text('10月4日的司琴請誰代？'), matching: find.byType(ListSection));
+    final sheet = find.ancestor(of: find.text('司琴的同工'), matching: find.byType(ListSection));
     double top(String name) => tester.getTopLeft(find.descendant(of: sheet, matching: find.text(name))).dy;
     expect(top('吳美玲'), lessThan(top('張雅雨')));
     expect(top('張雅雨'), lessThan(top('陳以婷')));

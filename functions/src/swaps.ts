@@ -81,13 +81,15 @@ const away = (spans: Spans | undefined, dateKey: string) => (spans ?? []).some((
  * Whom 請人代 asks for [from]'s [duty] on [dateKey] of [serviceId]
  * (testdata/swaps.json, coverAsked): everyone else on the duty's list who is
  * free that day, not on the duty already and not away, in [members]' order.
+ * With [anyone] (找一位同工代, which asks one person alone), the list does
+ * not matter: whoever else is free that day.
  */
-export function coverAsked(members: Listed[], serviceId: string, dateKey: string, list: unknown, duty: string, from: string, unavailable: Record<string, Spans> = {}) {
+export function coverAsked(members: Listed[], serviceId: string, dateKey: string, list: unknown, duty: string, from: string, unavailable: Record<string, Spans> = {}, anyone = false) {
   return members
     .filter(
       (m) =>
         m.uid !== from &&
-        (m.zones ?? []).some((z) => z.serviceType === serviceId && strings(z.duties).includes(duty)) &&
+        (anyone || (m.zones ?? []).some((z) => z.serviceType === serviceId && strings(z.duties).includes(duty))) &&
         !onDuty(list, duty, m.uid) &&
         !away(unavailable[m.uid], dateKey),
     )
@@ -327,9 +329,9 @@ async function asker(deps: Deps, caller: Caller | null, data: unknown) {
  * the leads and the others serving that day hear the caller cannot
  * ([sendRequest]), and three days before nobody hears it again.
  *
- * With `data.to`, 找一位同工代: asks that one person alone, who must be one
- * [coverAsked] would ask (detail `away` when they marked the day as one
- * they cannot serve). Their 不方便 tells who asked and ends it, as 交換's.
+ * With `data.to`, 找一位同工代: asks that one person alone, on the duty's
+ * list or not but otherwise one [coverAsked] would ask (detail `away` when
+ * they marked the day as one they cannot serve). Their 不方便 tells who asked and ends it, as 交換's.
  */
 export async function askCover(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
   const a = await asker(deps, caller, data);
@@ -373,8 +375,9 @@ export function noneOpen(open: Record<string, unknown>[], rosterId: string, duty
 /**
  * What 請人代 keeps of [from]'s [day] ([list] its duties), [members] and
  * who is [away] read: everyone [coverAsked] asks. With [to], 找一位同工代:
- * that one person, one [coverAsked] would ask (detail `away` when only
- * their 不能服事的日子 keep them out) and with a name, as coverCandidates.
+ * that one person, on the duty's list or not (2026-12-06; detail `away`
+ * when only their 不能服事的日子 keep them out) and with a name, as
+ * coverCandidates.
  */
 export function coverFields(
   members: Listed[],
@@ -386,8 +389,8 @@ export function coverFields(
 ) {
   const free = coverAsked(members, day.serviceId, day.dateKey, list, day.duty, from, away);
   if (to === null) return { kind: 'cover', asked: free, passed: [] as string[], nudged: free.length === 0 };
-  if (!free.includes(to)) {
-    const anyway = coverAsked(members, day.serviceId, day.dateKey, list, day.duty, from);
+  if (!coverAsked(members, day.serviceId, day.dateKey, list, day.duty, from, away, true).includes(to)) {
+    const anyway = coverAsked(members, day.serviceId, day.dateKey, list, day.duty, from, {}, true);
     fail('failed-precondition', 'unknown', anyway.includes(to) ? 'away' : null);
   }
   const named = members.find((m) => m.uid === to)!.name;
@@ -399,9 +402,10 @@ export function coverFields(
 
 /**
  * 找一位同工代 (#92): whom the caller may ask to cover their duty on
- * `data`'s day, as `{ people: [{ uid, name }] }`: those [coverAsked] would
- * ask, in the members' order. The app cannot read the members or their
- * 不能服事的日子 itself.
+ * `data`'s day, as `{ people, others }` (each `[{ uid, name }]`): `people`
+ * those [coverAsked] would ask, in the members' order; `others` the rest
+ * who are free that day, off the duty's list (2026-12-06). The app cannot
+ * read the members or their 不能服事的日子 itself.
  */
 export async function coverCandidates(deps: Deps, caller: Caller | null, data: unknown) {
   const a = await asker(deps, caller, data);
@@ -410,17 +414,13 @@ export async function coverCandidates(deps: Deps, caller: Caller | null, data: u
     deps.db.collection(`churches/${a.cid}/members`).get(),
     deps.db.collection(`churches/${a.cid}/unavailable`).get(),
   ]);
-  const free = coverAsked(
-    members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id })),
-    a.serviceId,
-    a.dateKey,
-    a.roster.get('duties'),
-    a.duty,
-    a.caller.uid,
-    Object.fromEntries(unavailable.docs.map((d) => [d.id, d.get('spans') as Spans | undefined ?? []])),
-  );
+  const listed = members.docs.map((m) => ({ ...(m.data() as Listed), uid: m.id }));
+  const free = (anyone: boolean) =>
+    coverAsked(listed, a.serviceId, a.dateKey, a.roster.get('duties'), a.duty, a.caller.uid, spansOf(unavailable), anyone);
   const named = new Map(members.docs.map((m) => [m.id, (m.get('name') as string | undefined) ?? '']));
-  return { people: free.map((uid) => ({ uid, name: named.get(uid) ?? '' })).filter((p) => p.name) };
+  const say = (uids: string[]) => uids.map((uid) => ({ uid, name: named.get(uid) ?? '' })).filter((p) => p.name);
+  const people = free(false);
+  return { people: say(people), others: say(free(true).filter((uid) => !people.includes(uid))) };
 }
 
 /** Everyone's 不能服事的日子 in [unavailable] (unavailable/{uid}), by uid. */
@@ -622,7 +622,8 @@ export function takenBy(
   const takerName = swap ? String(req.toName ?? '') : typeof read.member.name === 'string' ? read.member.name : '';
   if (!swap) {
     const listed = ((read.member.zones as Listed['zones']) ?? []).some((z) => z.serviceType === req.serviceId && strings(z.duties).includes(duty));
-    if (!listed || away(read.spans, dateKey) || !takerName || onDuty(read.roster, duty, me) || nameOnDuty(read.roster, duty, takerName)) {
+    // One asked by name (找一位同工代) need not be on the list.
+    if ((!listed && req.to !== me) || away(read.spans, dateKey) || !takerName || onDuty(read.roster, duty, me) || nameOnDuty(read.roster, duty, takerName)) {
       fail('failed-precondition', 'unknown');
     }
   }

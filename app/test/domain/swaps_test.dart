@@ -51,7 +51,14 @@ void main() {
           day: Day.parse(r['dateKey'] as String),
           duties: _duties(r['duties']),
         );
-        final asked = coverAsked(members, roster, r['duty'] as String, r['from'] as String, unavailable: away);
+        final asked = coverAsked(
+          members,
+          roster,
+          r['duty'] as String,
+          r['from'] as String,
+          unavailable: away,
+          anyone: r['anyone'] == true,
+        );
         expect(asked, r['asked']);
         // 找一位同工代's order: the app's, after the backend says whom.
         if (r['ranking'] case final List<dynamic> ranking) {

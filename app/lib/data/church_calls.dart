@@ -102,9 +102,13 @@ final class AskCover extends ChurchCall<int> {
 /// One 找一位同工代 may ask: their ID and name.
 typedef CoverCandidate = ({String uid, String name});
 
+/// Whom 找一位同工代 may ask: [people] on the duty's list, then [others]
+/// not on it.
+typedef CoverCandidates = ({List<CoverCandidate> people, List<CoverCandidate> others});
+
 /// A read: whom 找一位同工代 may ask, which the app cannot work out itself.
-final class CoverCandidates extends ChurchCall<List<CoverCandidate>> {
-  const CoverCandidates(this.roster, this.duty);
+final class CoverCandidatesCall extends ChurchCall<CoverCandidates> {
+  const CoverCandidatesCall(this.roster, this.duty);
   final Roster roster;
   final String duty;
 
@@ -115,10 +119,13 @@ final class CoverCandidates extends ChurchCall<List<CoverCandidate>> {
   Map<String, Object?> get data => {'serviceId': roster.type, 'dateKey': roster.day.key, 'duty': duty};
 
   @override
-  List<CoverCandidate> answer(Map<String, Object?> data) => [
-    for (final p in (data['people'] as List?) ?? const [])
-      if (p is Map && p['uid'] is String && p['name'] is String) (uid: p['uid'] as String, name: p['name'] as String),
-  ];
+  CoverCandidates answer(Map<String, Object?> data) {
+    List<CoverCandidate> read(Object? list) => [
+      for (final p in (list as List?) ?? const [])
+        if (p is Map && p['uid'] is String && p['name'] is String) (uid: p['uid'] as String, name: p['name'] as String),
+    ];
+    return (people: read(data['people']), others: read(data['others']));
+  }
 }
 
 /// One 和別週交換 may ask: their ID and name, and their day.
@@ -552,7 +559,7 @@ extension ChurchCalls on ChurchData {
 
   /// Whom 找一位同工代 may ask for my [duty] on [roster]: those [askCover]
   /// would ask, the ones away that day left out.
-  Future<List<CoverCandidate>> coverCandidates(Roster roster, String duty) => run(CoverCandidates(roster, duty));
+  Future<CoverCandidates> coverCandidates(Roster roster, String duty) => run(CoverCandidatesCall(roster, duty));
 
   /// Whom 和別週交換 may ask for my [duty] on [roster]: who is on it on the
   /// service's days from tomorrow on, soonest first ([swapPartners]), but

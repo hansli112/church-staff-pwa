@@ -3922,12 +3922,12 @@ class L10nKo extends L10n {
   String get swapAskOneSub => '한 사람을 골라 부탁하고, ‘제가 할게요’를 누르면 바뀌어요';
 
   @override
-  String swapPickCoverTitle(String day, String duty) {
-    return '$day $duty을(를) 누구에게 부탁할까요?';
+  String swapPickCoverListed(String duty) {
+    return '$duty 멤버';
   }
 
   @override
-  String get swapNoOne => '명단에 부탁할 다른 사람이 없어요';
+  String get swapNoOne => '부탁할 다른 사람이 없어요';
 
   @override
   String swapAskedOne(String name) {

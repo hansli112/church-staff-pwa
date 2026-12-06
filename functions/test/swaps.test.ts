@@ -14,7 +14,7 @@ describe('coverAsked (testdata/swaps.json)', () => {
   // A row's `suggested` is 找一位同工代's order, which the app puts them in
   // (app/lib/domain/stand_in.dart); whom it asks is the same both sides.
   for (const r of rules.coverAsked) {
-    test(r.why, () => assert.deepEqual(coverAsked(r.members, r.service, r.dateKey, r.duties, r.duty, r.from, r.away), r.asked));
+    test(r.why, () => assert.deepEqual(coverAsked(r.members, r.service, r.dateKey, r.duties, r.duty, r.from, r.away, r.anyone === true), r.asked));
   }
 });
 
@@ -379,19 +379,38 @@ describe('找一位同工代 (askCover with to)', () => {
   test('whom to pick: those 請人代 would ask, by name; only for my own duty', async () => {
     await church();
     const ask = (uid: string) => coverCandidates(deps, caller(uid), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' });
-    assert.deepEqual(await ask('wang'), { people: [{ uid: 'hao', name: '陳志豪' }, { uid: 'mei', name: '李美玉' }] });
+    assert.deepEqual(await ask('wang'), { people: [{ uid: 'hao', name: '陳志豪' }, { uid: 'mei', name: '李美玉' }], others: [{ uid: 'boss', name: 'boss' }, { uid: 'lead', name: '林負責' }] });
     await db.doc('churches/C1/unavailable/mei').set({ spans: [{ from: '2026-11-15', to: '2026-11-15', note: '' }] });
-    assert.deepEqual(await ask('wang'), { people: [{ uid: 'hao', name: '陳志豪' }] });
+    await db.doc('churches/C1/unavailable/lead').set({ spans: [{ from: '2026-11-15', to: '2026-11-15', note: '' }] });
+    assert.deepEqual(await ask('wang'), { people: [{ uid: 'hao', name: '陳志豪' }], others: [{ uid: 'boss', name: 'boss' }] });
     await rejectsWith(ask('mei'), 'unknown');
   });
 
-  test('only someone 請人代 would ask: on the list, not on it that day, and free', async () => {
+  test("someone off the duty's list may be asked too, and 我來 takes it all the same", async () => {
     await church();
-    await rejectsWith(chosen('lead'), 'unknown');
+    const { id, asked } = await chosen('lead');
+    assert.equal(asked, 1);
+    assert.deepEqual(said(), [['tok-lead', '「王小明」想請你代 11/15（週日）主日崇拜 司琴', `/c/C1?to=%2Frosters%2Frequest%2F${id}`]]);
+    assert.equal((await request(id)).to, 'lead');
+    await answer(id, 'lead', true);
+    assert.deepEqual(await pianists('2026-11-15'), duty('司琴', ['林負責']));
+  });
+
+  test("請人代 still asks only the duty's list", async () => {
+    await church();
+    const { asked } = await cover();
+    assert.equal(asked, 2);
+    assert.ok(!(await db.collection('churches/C1/swapRequests').get()).docs.some((x) => (x.get('asked') as string[]).includes('lead')));
+  });
+
+  test('only someone free: not myself, not on it that day, not a stranger, not away', async () => {
+    await church();
     await rejectsWith(chosen('wang'), 'unknown');
     await rejectsWith(chosen('nobody'), 'unknown');
     await db.doc('churches/C1/unavailable/mei').set({ spans: [{ from: '2026-11-15', to: '2026-11-15', note: '' }] });
     await assert.rejects(chosen('mei'), (e: { details?: { detail?: string } }) => e.details?.detail === 'away');
+    await db.doc('churches/C1/unavailable/lead').set({ spans: [{ from: '2026-11-15', to: '2026-11-15', note: '' }] });
+    await assert.rejects(chosen('lead'), (e: { details?: { detail?: string } }) => e.details?.detail === 'away');
     await rejectsWith(askCover(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴', to: 5 }), 'unknown');
     assert.equal((await db.collection('churches/C1/swapRequests').get()).size, 0);
   });

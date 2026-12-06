@@ -6796,16 +6796,16 @@ abstract class L10n {
   /// **'挑一位來問，對方按「我來」才換'**
   String get swapAskOneSub;
 
-  /// No description provided for @swapPickCoverTitle.
+  /// No description provided for @swapPickCoverListed.
   ///
   /// In zh, this message translates to:
-  /// **'{day}的{duty}請誰代？'**
-  String swapPickCoverTitle(String day, String duty);
+  /// **'{duty}的同工'**
+  String swapPickCoverListed(String duty);
 
   /// No description provided for @swapNoOne.
   ///
   /// In zh, this message translates to:
-  /// **'名單上沒有別人可以問'**
+  /// **'沒有別人可以問'**
   String get swapNoOne;
 
   /// No description provided for @swapAskedOne.
