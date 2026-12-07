@@ -100,35 +100,42 @@ class GroupsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final ministries = ref.watch(ministriesProvider).value;
+    final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.groupsTitle), actions: const [SavingIndicator()]),
       body: CustomScrollView(
         slivers: [
           const ServiceListSection(),
-          SliverToBoxAdapter(
-            child: ListSection(
-              header: l10n.ministries,
-              footer: l10n.ministriesFooter,
-              children: [
-                for (final m in ministries?.ministries ?? const <Ministry>[])
-                  ListRow(
-                    title: m.name,
-                    subtitle: ministryLine(l10n, m, members),
-                    leading: switch (ministries?.colorOf(m.id)) {
-                      final c? => ColorSwatchDot(c),
-                      null => null,
-                    },
-                    onTap: () => context.push('/me/groups/ministry/${m.id}'),
-                  ),
-                ListRow(
-                  title: l10n.addMinistry,
-                  leading: const Icon(Symbols.add_rounded),
-                  chevron: false,
-                  onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
-                ),
-              ],
+          ReorderableSection<Ministry>(
+            header: l10n.ministries,
+            footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
+            items: ministryList,
+            keyOf: (m) => m.id,
+            onReorder: (next) async {
+              try {
+                await ref.read(churchWritesProvider).ministries(ministryList, next).done;
+              } catch (e) {
+                if (context.mounted) showToast(context, saveErrorText(l10n, e));
+              }
+            },
+            row: (m) => ListRow(
+              title: m.name,
+              subtitle: ministryLine(l10n, m, members),
+              leading: switch (ministries?.colorOf(m.id)) {
+                final c? => ColorSwatchDot(c),
+                null => null,
+              },
+              onTap: () => context.push('/me/groups/ministry/${m.id}'),
             ),
+            after: [
+              ListRow(
+                title: l10n.addMinistry,
+                leading: const Icon(Symbols.add_rounded),
+                chevron: false,
+                onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
+              ),
+            ],
           ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
         ],

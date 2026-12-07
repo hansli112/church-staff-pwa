@@ -831,6 +831,10 @@ class L10nDe extends L10n {
       'Teams, deren Termine ohne feste Uhrzeit im Kalender stehen, etwa Technik oder Dekoration.';
 
   @override
+  String get ministriesFooterReorder =>
+      'Teams, deren Termine ohne feste Uhrzeit im Kalender stehen, etwa Technik oder Dekoration. Gedrückt halten und ziehen zum Umsortieren.';
+
+  @override
   String get ministryName => 'Name des Bereichs';
 
   @override

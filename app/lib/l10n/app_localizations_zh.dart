@@ -813,6 +813,9 @@ class L10nZh extends L10n {
   String get ministriesFooter => '時間不固定、在行事曆上排活動的，例如多媒體、佈置。';
 
   @override
+  String get ministriesFooterReorder => '時間不固定、在行事曆上排活動的，例如多媒體、佈置。按住拖曳排序。';
+
+  @override
   String get ministryName => '事工名稱';
 
   @override
@@ -5181,6 +5184,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get ministriesFooter => '时间不固定、在行事历上排活动的，例如多媒体、布置。';
+
+  @override
+  String get ministriesFooterReorder => '时间不固定、在行事历上排活动的，例如多媒体、布置。按住拖动排序。';
 
   @override
   String get ministryName => '事工名称';

@@ -259,6 +259,7 @@
   "ministries": "事工",
   "addMinistry": "新增事工",
   "ministriesFooter": "时间不固定、在行事历上排活动的，例如多媒体、布置。",
+  "ministriesFooterReorder": "时间不固定、在行事历上排活动的，例如多媒体、布置。按住拖动排序。",
   "ministryName": "事工名称",
   "dutyOthers": "其他人",
   "dutyTakesMany": "多人服事",

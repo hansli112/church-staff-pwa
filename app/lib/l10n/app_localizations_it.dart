@@ -831,6 +831,10 @@ class L10nIt extends L10n {
       'Team i cui eventi vanno nel calendario senza un orario fisso, come audiovisivi o allestimenti.';
 
   @override
+  String get ministriesFooterReorder =>
+      'Team i cui eventi vanno nel calendario senza un orario fisso, come audiovisivi o allestimenti. Tieni premuto e trascina per riordinare.';
+
+  @override
   String get ministryName => 'Nome del ministero';
 
   @override

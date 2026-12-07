@@ -512,6 +512,8 @@
   "@addMinistry": { "description": "Button: make a new ministry" },
   "ministriesFooter": "時間不固定、在行事曆上排活動的，例如多媒體、佈置。",
   "@ministriesFooter": {"description": "Under the 事工 on 聚會與事工: what goes there (the 事工 of no one service), with examples"},
+  "ministriesFooterReorder": "時間不固定、在行事曆上排活動的，例如多媒體、佈置。按住拖曳排序。",
+  "@ministriesFooterReorder": {"description": "ministriesFooter and holdToReorder as two sentences, each with its period (2+ 事工)"},
   "ministryName": "事工名稱",
   "@ministryName": { "description": "Field hint: a ministry's name, e.g. 敬拜團" },
   "dutyOthers": "其他人",
