@@ -282,6 +282,8 @@
   "calFilter": "显示与筛选",
   "calFilterMine": "跟我有关的",
   "calFilterAll": "全部",
+  "calFilterSummary": "{name} 等 {count} 个",
+  "calFilterSmallGroups": "含 {count} 个小组",
   "removeShort": "移除",
   "removeIdentityLabel": "移除“{identity}”",
   "moveOutShort": "移出",

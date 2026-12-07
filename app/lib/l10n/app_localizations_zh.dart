@@ -900,6 +900,16 @@ class L10nZh extends L10n {
   String get calFilterAll => '全部';
 
   @override
+  String calFilterSummary(String name, int count) {
+    return '$name 等 $count 個';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    return '含 $count 個小組';
+  }
+
+  @override
   String get removeShort => '移除';
 
   @override
@@ -5256,6 +5266,16 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calFilterAll => '全部';
+
+  @override
+  String calFilterSummary(String name, int count) {
+    return '$name 等 $count 个';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    return '含 $count 个小组';
+  }
 
   @override
   String get removeShort => '移除';

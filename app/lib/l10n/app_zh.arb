@@ -557,6 +557,16 @@
   "@calFilterMine": { "description": "Calendar filter: the church's events, my groups' and those I serve at" },
   "calFilterAll": "全部",
   "@calFilterAll": { "description": "Calendar filter: every event" },
+  "calFilterSummary": "{name} 等 {count} 個",
+  "@calFilterSummary": {
+    "description": "Under the calendar's title when two or more filters are ticked: the first one's name and how many",
+    "placeholders": { "name": { "type": "String" }, "count": { "type": "int" } }
+  },
+  "calFilterSmallGroups": "含 {count} 個小組",
+  "@calFilterSmallGroups": {
+    "description": "In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "removeShort": "移除",
   "@removeShort": { "description": "Button beside a 身分: take it away (undo follows)" },
   "removeIdentityLabel": "移除「{identity}」",

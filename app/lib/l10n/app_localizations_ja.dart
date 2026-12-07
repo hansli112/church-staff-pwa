@@ -900,6 +900,16 @@ class L10nJa extends L10n {
   String get calFilterAll => 'すべて';
 
   @override
+  String calFilterSummary(String name, int count) {
+    return '$name など$count件';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    return '小グループ$count件';
+  }
+
+  @override
   String get removeShort => '外す';
 
   @override

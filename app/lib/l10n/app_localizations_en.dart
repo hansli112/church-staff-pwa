@@ -923,6 +923,22 @@ class L10nEn extends L10n {
   String get calFilterAll => 'All';
 
   @override
+  String calFilterSummary(String name, int count) {
+    return '$name and others ($count)';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small groups',
+      one: '1 small group',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removeShort => 'Remove';
 
   @override

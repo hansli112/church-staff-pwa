@@ -1690,6 +1690,18 @@ abstract class L10n {
   /// **'全部'**
   String get calFilterAll;
 
+  /// Under the calendar's title when two or more filters are ticked: the first one's name and how many
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 等 {count} 個'**
+  String calFilterSummary(String name, int count);
+
+  /// In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open
+  ///
+  /// In zh, this message translates to:
+  /// **'含 {count} 個小組'**
+  String calFilterSmallGroups(int count);
+
   /// Button beside a 身分: take it away (undo follows)
   ///
   /// In zh, this message translates to:

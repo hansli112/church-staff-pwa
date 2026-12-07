@@ -901,6 +901,16 @@ class L10nKo extends L10n {
   String get calFilterAll => '전체';
 
   @override
+  String calFilterSummary(String name, int count) {
+    return '$name 등 $count개';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    return '소그룹 $count개';
+  }
+
+  @override
   String get removeShort => '빼기';
 
   @override
