@@ -434,7 +434,9 @@ function diffOf(a: number | undefined, b: number | undefined, o: DiffOpts = {}):
   const abs = f(Math.abs(d));
   if (d === 0 || /^0(\.0+)?(?![\d,.])/.test(abs)) return { kind: 'same' };
   const sign = d > 0 ? '+' : MINUS;
-  const pct = !o.ratio && !o.plain && b >= PCT_FROM ? `${sign}${Math.round((Math.abs(d) / b) * 100)}%` : '';
+  const share = Math.round((Math.abs(d) / b) * 100);
+  // Under 1% it says nothing the difference does not.
+  const pct = !o.ratio && !o.plain && b >= PCT_FROM && share > 0 ? `${sign}${num(share)}%` : '';
   return { kind: 'diff', sign, abs, pct, good: o.lowerBetter ? d < 0 : d > 0 };
 }
 /** "+12（+8%）", "−2", "和上週一樣" or "上週沒有資料". */
@@ -452,16 +454,22 @@ function delta(a: number | undefined, b: number | undefined, o: DiffOpts = {}, s
   if (d.kind !== 'diff') return span(C.label3, diffText(a, b, o), size, true);
   return span(d.good ? C.good : C.bad, `比上週 ${d.sign}${d.abs}${d.pct ? `（${d.pct}）` : ''}`, size, true);
 }
-/** In a table: the difference, and when any row of the column has a percentage, a slot of fixed width for it, so the numbers and the percentages each line up. */
-const PCT_SLOT = 66;
+/** Width of a percentage at 13px, a bit generous: fullwidth brackets 13, digits 7.5, signs 8, comma 4, % 11. */
+const pctWidth = (t: string) => Math.ceil(2 + [...`（${t}）`].reduce((w, c) => w + ('（）'.includes(c) ? 13 : /\d/.test(c) ? 7.5 : c === ',' ? 4 : c === '%' ? 11 : 8), 0));
+/**
+ * In a table: the difference and, when any row of the column has a percentage,
+ * a slot for it as wide as the longest one (so nothing overflows) and the same
+ * on every row, so the numbers and the percentages each line up.
+ */
 function deltaCells(pairs: [number | undefined, number | undefined][], o: DiffOpts = {}) {
   const ds = pairs.map(([a, b]) => diffOf(a, b, o));
-  const slot = ds.some((d) => d.kind === 'diff' && d.pct);
-  const pad = (inner: string) => (slot ? `<span style="display:inline-block;width:${PCT_SLOT}px;text-align:right;white-space:nowrap">${inner}</span>` : inner);
+  const widest = Math.max(0, ...ds.map((d) => (d.kind === 'diff' && d.pct ? pctWidth(d.pct) : 0)));
+  const slot = (color: string, inner: string) =>
+    widest ? `<span style="display:inline-block;min-width:${widest}px;text-align:right;color:${color};font-size:13px;white-space:nowrap">${inner}</span>` : '';
   return ds.map((d) => {
-    if (d.kind !== 'diff') return `<span style="color:${C.label3};font-size:13px;white-space:nowrap">${d.kind === 'same' ? '0' : '—'}</span>${pad('')}`;
+    if (d.kind !== 'diff') return `<span style="color:${C.label3};font-size:13px;white-space:nowrap">${d.kind === 'same' ? '0' : '—'}</span>${slot(C.label3, '')}`;
     const color = d.good ? C.good : C.bad;
-    return `<span style="color:${color};font-size:13px;font-weight:500;white-space:nowrap">${d.sign}${d.abs}</span>${slot ? `<span style="display:inline-block;width:${PCT_SLOT}px;text-align:right;color:${color};font-size:13px;white-space:nowrap">${d.pct ? `（${d.pct}）` : ''}</span>` : ''}`;
+    return `<span style="color:${color};font-size:13px;font-weight:500;white-space:nowrap">${d.sign}${d.abs}</span>${slot(color, d.pct ? `（${d.pct}）` : '')}`;
   });
 }
 const span = (color: string, text: string, size = 13, nowrap = false) => `<span style="color:${color};font-size:${size}px;font-weight:500${nowrap ? ';white-space:nowrap' : ''}">${text}</span>`;
