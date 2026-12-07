@@ -40,13 +40,17 @@ Se bloqueou as notificações anteriormente, o navegador não volta a perguntar.
 
 Em **Definições** → **Notificações**, pode ativar ou desativar cada uma:
 
-- **Lembretes de serviço:** um lembrete do seu serviço às 19h00. Em **Lembrar-me** assinale **À segunda-feira** (lista o serviço desta semana), um número de **dias antes**, ou ambos.
-- **Alterações na escala:** quando é adicionado a um serviço ou retirado dele. As alterações depois das 22h00 esperam até às 7h00, para não o acordarem de noite.
-- **Substituições e trocas:** quando alguém lhe pede que o substitua ou que troque consigo. Os responsáveis também ficam a saber quem substituiu e quem trocou.
+- **Lembretes de serviço:** no início, à segunda-feira às 19h00, com o serviço desta semana. Assinale **À segunda-feira**, um número de **dias antes** (de 1 a 14), ou ambos. Mude a hora em **Hora do lembrete**, entre as 6h00 e as 22h00.
+- **Alterações na escala:** quando é adicionado a um serviço ou retirado dele.
+- **Substituições e trocas:** quando alguém lhe pede que o substitua ou que troque consigo, ou lhe pede que indique os dias em que não pode servir. Os responsáveis também ficam a saber quem substituiu e quem trocou.
+- **Eventos:** quando um evento é adicionado ou cancelado.
+- **Alterações na escala de todos os cultos:** sempre que a escala de qualquer culto muda. Só os administradores, o escritório e os pastores a veem, e começa desativada.
 - **Lembretes de presenças:** para quem preenche as presenças, quando ninguém as preencheu até às 21h00 do dia da reunião ou do dia seguinte.
 - **Novo colaborador**, **Colaborador saiu**, **Pedidos para se juntar:** só para administradores.
 
-![A página Notificações nas Definições: em Lembrar-me estão assinalados À segunda-feira e 1 dia antes](shot:notifications-still)
+Exceto os lembretes de serviço e os de presenças, as notificações depois das 22h00 esperam até às 7h00 do dia seguinte, para não o acordarem de noite.
+
+![A página Notificações nas Definições (aqui em inglês): em Serving reminders estão assinalados Mondays e 1 day before](shot:notifications-still)
 
 As notificações são configuradas por dispositivo: se usa telemóvel e computador, permita-as em ambos. Se pertence a várias igrejas, as notificações de cada igreja são configuradas em separado.
 
