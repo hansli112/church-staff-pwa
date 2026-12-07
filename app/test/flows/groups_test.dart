@@ -72,6 +72,42 @@ void main() {
     expect(added.zones, isEmpty);
   });
 
+  testWidgets(
+    "a 事工's 選同工 lists everyone at once: its 同工 first, the others below, 新增 only when the search finds nobody (#74a)",
+    (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final b = seededChurch();
+      b.ministries['grace'] = media;
+      b.members['grace']!['hao'] = const Member(uid: 'hao', name: '陳志豪', ministryStaff: {'media'});
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/ministry/media');
+      await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+      await tapText(tester, '1 人');
+      expect(find.text('多媒體的同工'), findsWidgets);
+      expect(find.text('其他同工'), findsOneWidget);
+      expect(find.text('李美玉'), findsOneWidget, reason: 'not a 同工 yet, listed without a search');
+      expect(tester.getTopLeft(find.text('陳志豪').last).dy, lessThan(tester.getTopLeft(find.text('李美玉')).dy));
+
+      await tester.enterText(find.byType(TextField).last, '美玉');
+      await settle(tester);
+      expect(find.text('李美玉'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(ListView).last, matching: find.text('陳志豪')),
+        findsNothing,
+        reason: 'the search filters both parts',
+      );
+      expect(find.text('新增「美玉」'), findsNothing, reason: 'someone was found');
+
+      await tester.enterText(find.byType(TextField).last, '王小明');
+      await settle(tester);
+      expect(find.text('新增「王小明」'), findsOneWidget);
+    },
+  );
+
   testWidgets("a 事工's 負責人 adds 同工 by name; a 小組's 小組長 too", (tester) async {
     final b = seededChurch(as: staffHao);
     b.ministries['grace'] = media;

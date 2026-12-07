@@ -129,10 +129,20 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
         typed.isNotEmpty &&
         !widget.byName!.hasName(typed) &&
         !_names.any((n) => nameKey(n) == nameKey(typed));
+    List<Member> matching(Iterable<Member> people) => [
+      for (final m in people)
+        if (matchesSearch(m.name, typed)) m,
+    ];
     final found = [
       for (final m in byUid.values.toList()..sort((a, b) => a.name.compareTo(b.name)))
         if (matchesSearch(m.name, typed)) m,
     ];
+    final namesFound = [
+      for (final n in _names)
+        if (matchesSearch(n, typed)) n,
+    ];
+    // Someone new is offered only when the search finds nobody.
+    final offersNew = offersName && found.isEmpty && namesFound.isEmpty;
     return UnsavedChanges(
       changed: () => !setEquals(_picked, _opened) || _names.isNotEmpty,
       child: SafeArea(
@@ -156,14 +166,35 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
               child: ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  if (typed.isNotEmpty)
-                    ListSection(
-                      footer: found.isEmpty && !offersName ? l10n.noMembersFound : null,
-                      children: [
-                        for (final m in found) row(m),
-                        for (final n in _names)
-                          if (matchesSearch(n, typed)) named(n),
-                        if (offersName)
+                  if (typed.isNotEmpty) ...[
+                    // The same parts as unsearched, each cut to who it finds;
+                    // anyone else the search finds follows.
+                    if (matching(widget.staff).isNotEmpty || matching(asked).isNotEmpty || namesFound.isNotEmpty)
+                      ListSection(
+                        header: widget.staff.isEmpty ? null : widget.staffHeader,
+                        children: [
+                          for (final m in matching(widget.staff)) row(m),
+                          for (final m in matching(asked)) row(m),
+                          for (final n in namesFound) named(n),
+                        ],
+                      ),
+                    for (final s in widget.sections)
+                      if (matching(s.people).isNotEmpty)
+                        ListSection(header: s.header, children: [for (final m in matching(s.people)) row(m)]),
+                    if (matching(
+                      widget.searched.where((m) => !listed.contains(m.uid) && !_picked.contains(m.uid)),
+                    ).isNotEmpty)
+                      ListSection(
+                        children: [
+                          for (final m in matching(
+                            widget.searched.where((m) => !listed.contains(m.uid) && !_picked.contains(m.uid)),
+                          ))
+                            row(m),
+                        ],
+                      ),
+                    if (offersNew)
+                      ListSection(
+                        children: [
                           ListRow(
                             title: l10n.pickerUseName(typed),
                             subtitle: l10n.noAccount,
@@ -171,9 +202,11 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
                             chevron: false,
                             onTap: () => setState(() => _names.add(typed)),
                           ),
-                      ],
-                    )
-                  else ...[
+                        ],
+                      ),
+                    if (found.isEmpty && namesFound.isEmpty && !offersNew)
+                      ListSection(footer: l10n.noMembersFound, children: const []),
+                  ] else ...[
                     if (widget.staff.isNotEmpty || asked.isNotEmpty || _names.isNotEmpty)
                       ListSection(
                         header: widget.staff.isEmpty ? null : widget.staffHeader,
