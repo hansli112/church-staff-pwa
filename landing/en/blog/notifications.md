@@ -41,10 +41,14 @@ If you blocked notifications before, your browser won’t ask again. Go to your 
 In **Settings** → **Notifications**, you can turn each one on or off:
 
 - **Serving reminders:** At first, Mondays at 7 p.m., listing this week’s serving. Tick **Mondays**, a number of **days before** (1 to 14), or both. Change the hour under **Reminder time**, anywhere from 6 a.m. to 10 p.m.
-- **Schedule changes:** When you’re added to or removed from serving. Changes after 10 p.m. wait until 7 a.m., so they won’t wake you up at night.
-- **Covers and swaps:** When someone asks you to cover for them or swap with you. Leads also hear who covered and who swapped.
+- **Schedule changes:** When you’re added to or removed from serving.
+- **Covers and swaps:** When someone asks you to cover for them or swap with you, or asks you to fill in the days you can’t serve. Leads also hear who covered and who swapped.
+- **Events:** When an event is added or canceled.
+- **Schedule changes in every service:** Whenever any service’s schedule changes. Only admins, office staff and pastors see this one, and it starts off.
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.
 - **Team member joined**, **Team member left**, **Requests to join**: Admins only.
+
+Except for serving reminders and attendance reminders, notifications after 10 p.m. wait until 7 a.m. the next day, so they won’t wake you up at night.
 
 ![The Notifications page in Settings: under Serving reminders, both Mondays and 1 day before are ticked](shot:notifications-still)
 
@@ -60,7 +64,7 @@ Notifications are set up per device: if you use both a phone and a computer, all
 ## Common questions
 
 - **No reminder the day before?** At first, reminders come only on Mondays. In **Settings** → **Notifications**, under **Serving reminders**, tick **days before** and fill in how many.
-- **Scheduled in the evening, but notified the next morning?** Changes after 10 p.m. wait until 7 a.m.
+- **Scheduled in the evening, but notified the next morning?** Notifications after 10 p.m. (except serving reminders and attendance reminders) wait until 7 a.m.
 - **Stopped after a new phone?** Notifications are set up per device. Open Martha, sit on the new phone and allow them again.
 - **Still nothing from the web app on iPhone?** The web app gets notifications only on iOS 16.4 or later, opened from the Home Screen icon. If you’d rather not add it to the Home Screen, get the app from the App Store.
 - **Too many notifications?** Turn off the kinds you don’t need in **Settings** → **Notifications**. The bell on Home still lists them.
