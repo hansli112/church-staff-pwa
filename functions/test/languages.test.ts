@@ -16,6 +16,8 @@ describe('which language', () => {
     assert.equal(languageOf(42), 'zh-Hant');
     assert.equal(languageOf('zh-Hans'), 'zh-Hans');
     assert.equal(languageOf('ja'), 'ja');
+    assert.equal(languageOf('pt-PT'), 'pt-PT');
+    assert.equal(languageOf('pt'), 'pt-PT', 'a tag without a region');
     assert.equal(languageOf('fr'), 'en', 'an app newer than these functions');
   });
 
@@ -57,7 +59,7 @@ describe('which language', () => {
 
 describe("words the app shows too", () => {
   test("are the app's, word for word", () => {
-    const arbs = { 'zh-Hant': 'app_zh.arb', 'zh-Hans': 'app_zh_Hans.arb', en: 'app_en.arb', ja: 'app_ja.arb', ko: 'app_ko.arb' } as const;
+    const arbs = { 'zh-Hant': 'app_zh.arb', 'zh-Hans': 'app_zh_Hans.arb', en: 'app_en.arb', ja: 'app_ja.arb', ko: 'app_ko.arb', it: 'app_it.arb', de: 'app_de.arb', es: 'app_es.arb', 'pt-PT': 'app_pt.arb' } as const;
     assert.deepEqual(Object.keys(arbs), LANGUAGES);
     for (const language of LANGUAGES) {
       const arb = json(`../../app/lib/l10n/${arbs[language]}`);
@@ -101,6 +103,10 @@ describe('members who joined', () => {
     assert.equal(words('ko').memberJoined(['김민수', '이지은'], 2), '김민수 님, 이지은 님이 교회에 들어왔어요');
     assert.equal(words('ko').memberJoined(['김민수'], 3), '김민수 님 외 2명이 교회에 들어왔어요');
     assert.equal(words('ko').memberJoined([], 1), '멤버 한 명이 교회에 들어왔어요');
+    assert.equal(words('it').memberJoined(['Anna'], 1), 'Nuovo ingresso nella chiesa: Anna');
+    assert.equal(words('de').memberJoined(['Anna', 'Ben'], 2), 'Anna und Ben sind der Gemeinde beigetreten');
+    assert.equal(words('es').memberJoined(['Ana'], 3), 'Ana y 2 personas más se unieron a la iglesia');
+    assert.equal(words('pt-PT').memberJoined([], 3), '3 pessoas entraram na igreja');
   });
 });
 
@@ -117,6 +123,14 @@ describe('dates in pushes', () => {
     const ko = words('ko');
     assert.deepEqual([ja.shortDate('2026-10-18'), ja.dateWithWeekday('2026-10-18')], ['10月18日', '10月18日(日)']);
     assert.deepEqual([ko.shortDate('2026-10-18'), ko.dateWithWeekday('2026-10-18')], ['10월 18일', '10월 18일 (일)']);
+    for (const [language, short, weekday] of [
+      ['it', '18 ott', 'dom 18 ott'],
+      ['de', '18. Okt.', 'So., 18. Okt.'],
+      ['es', '18 oct', 'dom, 18 oct'],
+      ['pt-PT', '18/10', 'domingo, 18/10'],
+    ] as const) {
+      assert.deepEqual([words(language).shortDate('2026-10-18'), words(language).dateWithWeekday('2026-10-18')], [short, weekday], language);
+    }
   });
 });
 
@@ -133,8 +147,8 @@ describe("the app's name under its home-screen icon, in each language", () => {
   // written in it (zh-TW, zh-HK, zh-MO), Simplified likewise (zh-CN, zh-SG,
   // zh-MY); English for every language the app does not speak. Not plain
   // values-zh: Android takes it for Simplified, so a zh-TW phone skipped it.
-  const android: Record<Language, string> = { 'zh-Hant': 'values-b+zh+Hant', 'zh-Hans': 'values-b+zh+Hans', en: 'values', ja: 'values-ja', ko: 'values-ko' };
-  const ios: Record<Language, string> = { 'zh-Hant': 'zh-Hant', 'zh-Hans': 'zh-Hans', en: 'en', ja: 'ja', ko: 'ko' };
+  const android: Record<Language, string> = { 'zh-Hant': 'values-b+zh+Hant', 'zh-Hans': 'values-b+zh+Hans', en: 'values', ja: 'values-ja', ko: 'values-ko', it: 'values', de: 'values', es: 'values', 'pt-PT': 'values' };
+  const ios: Record<Language, string> = { 'zh-Hant': 'zh-Hant', 'zh-Hans': 'zh-Hans', en: 'en', ja: 'ja', ko: 'ko', it: 'it', de: 'de', es: 'es', 'pt-PT': 'pt-PT' };
   const project = read('ios/Runner.xcodeproj/project.pbxproj');
   const plist = read('ios/Runner/Info.plist');
 

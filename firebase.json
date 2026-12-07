@@ -55,6 +55,26 @@
         "type": 301
       },
       {
+        "regex": "^/it$",
+        "destination": "/it/",
+        "type": 301
+      },
+      {
+        "regex": "^/de$",
+        "destination": "/de/",
+        "type": 301
+      },
+      {
+        "regex": "^/es$",
+        "destination": "/es/",
+        "type": 301
+      },
+      {
+        "regex": "^/pt-PT$",
+        "destination": "/pt-PT/",
+        "type": 301
+      },
+      {
         "source": "/about",
         "destination": "/",
         "type": 301
@@ -165,6 +185,86 @@
       {
         "source": "/ko/features",
         "destination": "/ko/features.html"
+      },
+      {
+        "source": "/it/privacy",
+        "destination": "/it/privacy.html"
+      },
+      {
+        "source": "/it/terms",
+        "destination": "/it/terms.html"
+      },
+      {
+        "source": "/it/delete-account",
+        "destination": "/it/delete-account.html"
+      },
+      {
+        "source": "/it/support",
+        "destination": "/it/support.html"
+      },
+      {
+        "source": "/it/features",
+        "destination": "/it/features.html"
+      },
+      {
+        "source": "/de/privacy",
+        "destination": "/de/privacy.html"
+      },
+      {
+        "source": "/de/terms",
+        "destination": "/de/terms.html"
+      },
+      {
+        "source": "/de/delete-account",
+        "destination": "/de/delete-account.html"
+      },
+      {
+        "source": "/de/support",
+        "destination": "/de/support.html"
+      },
+      {
+        "source": "/de/features",
+        "destination": "/de/features.html"
+      },
+      {
+        "source": "/es/privacy",
+        "destination": "/es/privacy.html"
+      },
+      {
+        "source": "/es/terms",
+        "destination": "/es/terms.html"
+      },
+      {
+        "source": "/es/delete-account",
+        "destination": "/es/delete-account.html"
+      },
+      {
+        "source": "/es/support",
+        "destination": "/es/support.html"
+      },
+      {
+        "source": "/es/features",
+        "destination": "/es/features.html"
+      },
+      {
+        "source": "/pt-PT/privacy",
+        "destination": "/pt-PT/privacy.html"
+      },
+      {
+        "source": "/pt-PT/terms",
+        "destination": "/pt-PT/terms.html"
+      },
+      {
+        "source": "/pt-PT/delete-account",
+        "destination": "/pt-PT/delete-account.html"
+      },
+      {
+        "source": "/pt-PT/support",
+        "destination": "/pt-PT/support.html"
+      },
+      {
+        "source": "/pt-PT/features",
+        "destination": "/pt-PT/features.html"
       },
       {
         "source": "/client-error",

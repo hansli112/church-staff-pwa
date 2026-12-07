@@ -252,7 +252,7 @@ const SOURCES: [RegExp, string][] = [
 ];
 const SHORT_REGIONS: Record<string, string> = { HK: '香港', MO: '澳門', TW: '台灣', CN: '中國' };
 /** Languages the app speaks, by the first part of the code. */
-const APP_LANGUAGES = new Set(['zh', 'en', 'ja', 'ko']);
+const APP_LANGUAGES = new Set(['zh', 'en', 'ja', 'ko', 'it', 'de', 'es', 'pt']);
 const LANGUAGE_NAMES = new Intl.DisplayNames(['zh-Hant'], { type: 'language' });
 /** zh-tw and zh-hant-hk are one language, en-us and en-gb another. */
 function languageOf(code: string): { name: string; supported: boolean } | null {

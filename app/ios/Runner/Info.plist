@@ -61,6 +61,10 @@
 		<string>en</string>
 		<string>ja</string>
 		<string>ko</string>
+		<string>it</string>
+		<string>de</string>
+		<string>es</string>
+		<string>pt-PT</string>
 	</array>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>

@@ -1,0 +1,19 @@
+{
+  "name": "Martha, sit",
+  "short_name": "Martha, sit",
+  "id": "/",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#1F5FD1",
+  "description": "E, respondendo Jesus, disse-lhe: «Marta, Marta, estás ansiosa e afadigada com muitas coisas, mas uma só é necessária; e Maria escolheu a boa parte, a qual não lhe será tirada.» (Lucas 10:41–42)",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "lang": "pt-PT",
+  "icons": [
+    { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

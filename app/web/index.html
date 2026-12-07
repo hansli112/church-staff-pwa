@@ -121,6 +121,8 @@
         var parts = String(tag).toLowerCase().split(/[-_]/);
         var rest = parts.slice(1);
         if (parts[0] === 'en' || parts[0] === 'ja' || parts[0] === 'ko') return parts[0];
+        if (parts[0] === 'it' || parts[0] === 'de' || parts[0] === 'es') return parts[0];
+        if (parts[0] === 'pt') return 'pt-PT';
         if (parts[0] !== 'zh') return null;
         var script = rest.filter(function (p) { return p.length === 4; })[0];
         var region = rest.filter(function (p) { return p.length === 2; })[0];
@@ -152,6 +154,26 @@
           appName: '마르다의 쉼표',
           loading: '불러오는 중…',
           description: '마르다야 마르다야 네가 많은 일로 염려하고 근심하나 몇 가지만 하든지 혹은 한 가지만이라도 족하니라 마리아는 이 좋은 편을 택하였으니 빼앗기지 아니하리라 (누가복음 10:41–42)'
+        },
+        it: {
+          appName: 'Martha, sit',
+          loading: 'Caricamento…',
+          description: 'Ma il Signore, rispondendo, le disse: «Marta, Marta, tu ti affanni e t’inquieti di molte cose, ma di una cosa sola fa bisogno. E Maria ha scelto la buona parte che non le sarà tolta.» (Luca 10:41–42)'
+        },
+        de: {
+          appName: 'Martha, sit',
+          loading: 'Wird geladen…',
+          description: 'Jesus aber antwortete und sprach zu ihr: „Martha, Martha, du hast viel Sorge und Mühe; eins aber ist not. Maria hat das gute Teil erwählt; das soll nicht von ihr genommen werden.“ (Lukas 10,41–42)'
+        },
+        es: {
+          appName: 'Martha, sit',
+          loading: 'Cargando…',
+          description: 'Pero respondiendo Jesús, le dijo: «Marta, Marta, cuidadosa estás, y con las muchas cosas estás turbada; empero una cosa es necesaria; y María escogió la buena parte, la cual no le será quitada.» (Lucas 10:41–42)'
+        },
+        'pt-PT': {
+          appName: 'Martha, sit',
+          loading: 'A carregar…',
+          description: 'E, respondendo Jesus, disse-lhe: «Marta, Marta, estás ansiosa e afadigada com muitas coisas, mas uma só é necessária; e Maria escolheu a boa parte, a qual não lhe será tirada.» (Lucas 10:41–42)'
         }
       };
       var w = words[lang];
@@ -211,7 +233,11 @@
         'zh-Hans': ['加载失败', '刷新'],
         en: ['Couldn’t load', 'Reload'],
         ja: ['読み込めませんでした', '再読み込み'],
-        ko: ['불러오지 못했어요', '새로고침']
+        ko: ['불러오지 못했어요', '새로고침'],
+        it: ['Impossibile caricare', 'Ricarica'],
+        de: ['Laden fehlgeschlagen', 'Neu laden'],
+        es: ['No se pudo cargar', 'Recargar'],
+        'pt-PT': ['Não foi possível carregar', 'Recarregar']
       };
       var first = null;
       function heard(e) {
