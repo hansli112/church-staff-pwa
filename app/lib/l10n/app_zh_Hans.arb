@@ -595,7 +595,7 @@
   "linkSourceUpdated": "上次更新：{time}",
   "linkSourceFailed": "上次没有获取到：{reason}",
   "linkSourceFetched": "已保存，获取到“{title}”",
-  "linkErrTimeout": "对方网站 5 秒内没有响应",
+  "linkErrTimeout": "对方网站 15 秒内没有响应",
   "linkErrTooLarge": "内容超过 64 KB",
   "linkErrBadFormat": "内容不是完整的 date、title、body、link JSON",
   "linkErrNotHttps": "网址或重定向不是 https",

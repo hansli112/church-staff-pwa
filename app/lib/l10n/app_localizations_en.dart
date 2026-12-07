@@ -2115,7 +2115,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get linkErrTimeout => 'The site didn’t respond within 5 seconds';
+  String get linkErrTimeout => 'The site didn’t respond within 15 seconds';
 
   @override
   String get linkErrTooLarge => 'Content is larger than 64 KB';

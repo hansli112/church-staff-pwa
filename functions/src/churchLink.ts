@@ -17,7 +17,7 @@ import { dateKeyIn, instantOf, nextDay, timeZoneOf, type ChurchTimeZone } from '
  * pending fetch to the settings that started it. Only the current attempt
  * can publish content, and an admin request must still be authorized then.
  */
-export const FETCH_LIMITS = { bytes: 64 * 1024, timeoutMs: 5000, redirects: 3 };
+export const FETCH_LIMITS = { bytes: 64 * 1024, timeoutMs: 15000, redirects: 3 };
 export const DEFAULT_FETCH_MINUTE = 4 * 60 + 30;
 
 export type FetchError = 'timeout' | 'tooLarge' | 'badFormat' | 'notToday' | 'notHttps' | 'http' | 'network';
@@ -65,7 +65,7 @@ async function readLimited(res: Response, max: number): Promise<string | null> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** GET [url]: 5 seconds in all, at most 64KB, HTTPS redirects only; dated today in [timeZone]. Never throws. */
+/** GET [url]: 15 seconds in all, at most 64KB, HTTPS redirects only; dated today in [timeZone]. Never throws. */
 export async function fetchSource(deps: Pick<Deps, 'fetch' | 'now'>, url: string, timeZone: ChurchTimeZone): Promise<FetchResult> {
   const signal = AbortSignal.timeout(FETCH_LIMITS.timeoutMs);
   let current = url;

@@ -29,7 +29,7 @@ The URL has to return JSON like this:
 - `date` is today in the church’s time zone, as `YYYY-MM-DD`. Any other day counts as no content for today yet.
 - `title` can’t be blank and shows up to 30 characters; `body` may be blank and shows up to 120.
 - `link` and the content URL both need `https://`.
-- The site has to answer within 5 seconds, with no more than 64 KB.
+- The site has to answer within 15 seconds, with no more than 64 KB.
 
 If it can’t be fetched or isn’t in this format, the page says why, and you can tap Update now.
 
