@@ -290,7 +290,7 @@
   "calFilter": "View and filter",
   "calFilterMine": "Related to me",
   "calFilterAll": "All",
-  "calFilterSummary": "{name} and others ({count})",
+  "calFilterSummary": "{name} + {others} more{count, plural, other{}}",
   "calFilterSmallGroups": "{count, plural, =1{1 small group} other{{count} small groups}}",
   "removeShort": "Remove",
   "removeIdentityLabel": "Remove “{identity}”",

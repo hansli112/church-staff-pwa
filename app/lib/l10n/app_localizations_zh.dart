@@ -924,8 +924,13 @@ class L10nZh extends L10n {
   String get calFilterAll => '全部';
 
   @override
-  String calFilterSummary(String name, int count) {
-    return '$name 等 $count 個';
+  String calFilterSummary(String name, int count, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '',
+    );
+    return '$name 等 $count 個$_temp0';
   }
 
   @override
@@ -5339,8 +5344,13 @@ class L10nZhHans extends L10nZh {
   String get calFilterAll => '全部';
 
   @override
-  String calFilterSummary(String name, int count) {
-    return '$name 等 $count 个';
+  String calFilterSummary(String name, int count, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '',
+    );
+    return '$name 等 $count 个$_temp0';
   }
 
   @override

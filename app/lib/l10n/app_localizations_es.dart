@@ -950,8 +950,13 @@ class L10nEs extends L10n {
   String get calFilterAll => 'Todos';
 
   @override
-  String calFilterSummary(String name, int count) {
-    return '$name y otros ($count)';
+  String calFilterSummary(String name, int count, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '',
+    );
+    return '$name y $others más$_temp0';
   }
 
   @override

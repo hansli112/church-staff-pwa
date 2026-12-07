@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -411,13 +412,42 @@ void main() {
       expect(await calendarFiltersShown(tester), ['全部']);
       await tickInCalendarMenu(tester, '敬拜團');
       await tickInCalendarMenu(tester, '敬拜團');
+      expect(await calendarFiltersShown(tester), ['跟我有關的'], reason: 'where a 同工 starts, as when a group is gone');
+    });
+
+    testWidgets('a 同工 unticking the last one is on 跟我有關的, an admin on 全部', (tester) async {
+      await pumpApp(tester, church());
+      await go(tester, '/calendar');
+      await tickInCalendarMenu(tester, '跟我有關的');
+      expect(await calendarFiltersShown(tester), ['跟我有關的']);
+      await pumpApp(tester, church(as: pastor));
+      await go(tester, '/calendar');
+      await tickInCalendarMenu(tester, '敬拜團');
+      await tickInCalendarMenu(tester, '敬拜團');
       expect(await calendarFiltersShown(tester), ['全部']);
     });
 
-    testWidgets('under the title: the first name and how many, only for two or more', (tester) async {
+    testWidgets('Enter on a row of the menu closes it and leaves what was ticked, never none', (tester) async {
       await pumpApp(tester, church());
       await go(tester, '/calendar');
-      expect(find.textContaining('等 '), findsNothing);
+      await openCalendarMenu(tester);
+      // The keyboard on the item itself, as a menu opened from the keyboard
+      // has it: the item's own focus, outside the row's tap.
+      final item = find.byType(PopupMenuItem<Object>).at(2);
+      Focus.of(tester.element(find.descendant(of: item, matching: find.byType(InkWell)).at(1))).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('只看列表'), findsNothing, reason: 'closed');
+      expect(await calendarFiltersShown(tester), ['跟我有關的']);
+    });
+
+    testWidgets('under the title: none at the usual, the name for one, the first name and how many for more', (
+      tester,
+    ) async {
+      await pumpApp(tester, church());
+      await go(tester, '/calendar');
+      expect(find.byIcon(Symbols.filter_list_rounded), findsOneWidget, reason: 'only the button: nothing under');
       await tickInCalendarMenu(tester, '青年崇拜');
       await tester.tapAt(const Offset(5, 300));
       await settle(tester);
@@ -425,6 +455,25 @@ void main() {
       await pickOnlyInCalendarMenu(tester, '敬拜團');
       await settle(tester);
       expect(find.textContaining('等 '), findsNothing);
+      expect(find.text('敬拜團'), findsOneWidget, reason: 'the one ticked, named under the month');
+      await pickOnlyInCalendarMenu(tester, '跟我有關的');
+      await settle(tester);
+      expect(find.text('敬拜團'), findsNothing, reason: 'back at the usual');
+    });
+
+    testWidgets('nothing this month under several: the plain message, not the names in quotes', (tester) async {
+      final b = church();
+      b.calendarEvents['grace']!.removeWhere((e) => e.group == 'ministry:worship' || e.group == 'service:youth');
+      await pumpApp(tester, b);
+      await go(tester, '/calendar');
+      await pickOnlyInCalendarMenu(tester, '敬拜團');
+      await settle(tester);
+      await tickInCalendarMenu(tester, '青年崇拜');
+      await tester.tapAt(const Offset(5, 300));
+      await settle(tester);
+      expect(find.text('這個月沒有活動'), findsOneWidget);
+      expect(find.textContaining('「'), findsNothing);
+      expect(find.text('顯示全部活動'), findsOneWidget);
     });
 
     testWidgets('remembered: reopened on the same ticks', (tester) async {
@@ -551,8 +600,12 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('平安小組').last);
       await tester.pump();
-      expect(find.byIcon(Symbols.remove_rounded), findsNothing, reason: 'all of them is the service');
-      expect(await calendarFiltersShown(tester), ['青年崇拜', '喜樂小組', '平安小組']);
+      expect(find.byIcon(Symbols.remove_rounded), findsOneWidget, reason: 'all of them, not the service');
+      expect(await calendarFiltersShown(tester), ['喜樂小組', '平安小組']);
+      await settle(tester);
+      expect(find.text('喜樂小組烤肉'), findsWidgets);
+      expect(find.text('平安小組烤肉'), findsWidgets);
+      expect(find.text('青年團契'), findsNothing, reason: 'the service ticked is what shows its own');
     });
 
     testWidgets('a 小組 remembered that is gone is skipped', (tester) async {

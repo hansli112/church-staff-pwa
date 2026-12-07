@@ -566,10 +566,10 @@
   "@calFilterMine": { "description": "Calendar filter: the church's events, my groups' and those I serve at" },
   "calFilterAll": "全部",
   "@calFilterAll": { "description": "Calendar filter: every event" },
-  "calFilterSummary": "{name} 等 {count} 個",
+  "calFilterSummary": "{name} 等 {count} 個{others, plural, other{}}",
   "@calFilterSummary": {
-    "description": "Under the calendar's title when two or more filters are ticked: the first one's name and how many",
-    "placeholders": { "name": { "type": "String" }, "count": { "type": "int" } }
+    "description": "Under the calendar's title when the filter is not the usual one: the first one's name, and with more than one how many in all (count) and how many besides it (others, for 「X + 1 more」)",
+    "placeholders": { "name": { "type": "String" }, "count": { "type": "int" }, "others": { "type": "int" } }
   },
   "calFilterSmallGroups": "含 {count} 個小組",
   "@calFilterSmallGroups": {

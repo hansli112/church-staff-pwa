@@ -43,11 +43,18 @@ bool _calendarFilterShows(
 };
 
 /// [picked] with [key] ticked or unticked. 全部 stands alone: ticking
-/// another drops it, ticking it clears the rest, and nothing ticked is it.
+/// another drops it, ticking it clears the rest.
 /// A service ticked is its 小組 too ([smallGroupService], as in
 /// [calendarShows]): ticking it ticks them, ticking all its 小組 is ticking
-/// it, and unticking one of them leaves the others ticked, not it.
-Set<String> toggleCalendarFilter(Set<String> picked, String key, {Map<String, String> smallGroupService = const {}}) {
+/// it, and unticking one of them leaves the others ticked, not it. All of
+/// its 小組 ticked is still not the service: its own events are not shown
+/// until it is ticked. Nothing ticked is [fallback].
+Set<String> toggleCalendarFilter(
+  Set<String> picked,
+  String key, {
+  Map<String, String> smallGroupService = const {},
+  String fallback = 'all',
+}) {
   if (key == 'all') return {'all'};
   final next = {...picked}..remove('all');
   List<String> smallOf(String service) => [
@@ -55,25 +62,19 @@ Set<String> toggleCalendarFilter(Set<String> picked, String key, {Map<String, St
       if (e.value == service) e.key,
   ];
   if (smallGroupService[key] case final service?) {
-    final siblings = smallOf(service);
     if (next.remove(service)) {
       next
-        ..addAll(siblings)
+        ..addAll(smallOf(service))
         ..remove(key);
     } else if (!next.remove(key)) {
       next.add(key);
-      if (siblings.every(next.contains)) {
-        next
-          ..removeAll(siblings)
-          ..add(service);
-      }
     }
   } else if (!next.remove(key)) {
     next
       ..removeAll(smallOf(key))
       ..add(key);
   }
-  return next.isEmpty ? {'all'} : next;
+  return next.isEmpty ? {fallback} : next;
 }
 
 /// Those of [saved] still among [offered], in the order of [offered]: what

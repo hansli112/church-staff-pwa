@@ -104,8 +104,10 @@ void main() {
       expect(toggleCalendarFilter({'all'}, 'all'), {'all'});
     });
 
-    test('unticking the last one goes back to 全部', () {
+    test('unticking the last one goes back to where this member starts', () {
       expect(toggleCalendarFilter({'mine'}, 'mine'), {'all'});
+      expect(toggleCalendarFilter({'mine'}, 'mine', fallback: 'mine'), {'mine'});
+      expect(toggleCalendarFilter({'service:sunday'}, 'service:sunday', fallback: 'mine'), {'mine'});
       expect(toggleCalendarFilter({'mine', 'service:sunday'}, 'mine'), {'service:sunday'});
     });
   });
@@ -134,9 +136,12 @@ void main() {
       expect(calendarShows({'service:sunday'}, of('small:joy'), null, const {}, smallGroupService: moved), isTrue);
     });
 
-    test('ticking a service takes its 小組 into it; ticking all of them is ticking it', () {
+    test('ticking a service takes its 小組 into it; all of them ticked is not the service', () {
       expect(toggleCalendarFilter({'small:joy'}, 'service:youth', smallGroupService: inYouth), {'service:youth'});
-      expect(toggleCalendarFilter({'small:joy'}, 'small:peace', smallGroupService: inYouth), {'service:youth'});
+      expect(toggleCalendarFilter({'small:joy'}, 'small:peace', smallGroupService: inYouth), {
+        'small:joy',
+        'small:peace',
+      });
       expect(toggleCalendarFilter({'all'}, 'small:joy', smallGroupService: inYouth), {'small:joy'});
     });
 

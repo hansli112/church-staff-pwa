@@ -925,8 +925,13 @@ class L10nKo extends L10n {
   String get calFilterAll => '전체';
 
   @override
-  String calFilterSummary(String name, int count) {
-    return '$name 등 $count개';
+  String calFilterSummary(String name, int count, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '',
+    );
+    return '$name 등 $count개$_temp0';
   }
 
   @override

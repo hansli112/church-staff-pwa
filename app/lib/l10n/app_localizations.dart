@@ -1746,11 +1746,11 @@ abstract class L10n {
   /// **'全部'**
   String get calFilterAll;
 
-  /// Under the calendar's title when two or more filters are ticked: the first one's name and how many
+  /// Under the calendar's title when the filter is not the usual one: the first one's name, and with more than one how many in all (count) and how many besides it (others, for 「X + 1 more」)
   ///
   /// In zh, this message translates to:
-  /// **'{name} 等 {count} 個'**
-  String calFilterSummary(String name, int count);
+  /// **'{name} 等 {count} 個{others, plural, other{}}'**
+  String calFilterSummary(String name, int count, int others);
 
   /// In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open
   ///
