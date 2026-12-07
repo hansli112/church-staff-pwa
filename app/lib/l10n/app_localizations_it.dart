@@ -3222,7 +3222,7 @@ class L10nIt extends L10n {
   String get linkSourceRetry => 'Aggiorna ora';
 
   @override
-  String get listSeparator => ',';
+  String get listSeparator => ', ';
 
   @override
   String labelValue(String label, String value) {
@@ -3235,7 +3235,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get churchListSeparator => ',';
+  String get churchListSeparator => ', ';
 
   @override
   String dayWithEvents(String day, String events) {
@@ -3243,7 +3243,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get dotSeparator => ' ·';
+  String get dotSeparator => ' · ';
 
   @override
   String get churchStatus => 'Stato';
