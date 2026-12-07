@@ -17,6 +17,8 @@ void main() {
     b.auth.operators.add('pastor');
     b.fundingCosts = const [cloud, domain];
     await pumpApp(tester, b);
+    // The cost sheet has a name field per language; a tall screen keeps it on one page.
+    tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/admin/funding');
     await settle(tester);
 
@@ -37,6 +39,8 @@ void main() {
     b.auth.operators.add('pastor');
     b.fundingCosts = const [cloud, domain];
     await pumpApp(tester, b);
+    // The cost sheet has a name field per language; a tall screen keeps it on one page.
+    tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/admin/funding');
     await settle(tester);
 
@@ -64,6 +68,8 @@ void main() {
     b.auth.operators.add('pastor');
     b.fundingCosts = const [cloud, domain];
     await pumpApp(tester, b);
+    // The cost sheet has a name field per language; a tall screen keeps it on one page.
+    tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/admin/funding');
     await settle(tester);
 
@@ -86,6 +92,8 @@ void main() {
     b.auth.operators.add('pastor');
     b.onlinePayments['M20261006A'] = (amount: 97, month: '2026-09');
     await pumpApp(tester, b);
+    // The cost sheet has a name field per language; a tall screen keeps it on one page.
+    tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/admin/funding');
     await settle(tester);
 
@@ -119,6 +127,8 @@ void main() {
     b.onlinePayments['M20261006A'] = (amount: 97, month: '2026-09');
     b.refundedOnline.add('M20261006A');
     await pumpApp(tester, b);
+    // The cost sheet has a name field per language; a tall screen keeps it on one page.
+    tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/admin/funding');
     await settle(tester);
 
@@ -139,6 +149,8 @@ void main() {
     b.auth.operators.add('pastor');
     b.onlinePayments['M20261006A'] = (amount: 97, month: '2026-09');
     await pumpApp(tester, b);
+    // The cost sheet has a name field per language; a tall screen keeps it on one page.
+    tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/admin/funding');
     await settle(tester);
 
