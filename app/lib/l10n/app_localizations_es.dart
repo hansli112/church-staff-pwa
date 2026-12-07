@@ -2672,6 +2672,14 @@ class L10nEs extends L10n {
       'Nombres en otros idiomas (opcional). Un idioma vacío muestra el nombre en inglés, o el nombre de arriba si también está vacío; el chino simplificado muestra el nombre de arriba.';
 
   @override
+  String get costNamesOtherRow => 'Nombres en otros idiomas';
+
+  @override
+  String costNamesFilled(int count) {
+    return '$count rellenados';
+  }
+
+  @override
   String get costAmount => 'Importe';
 
   @override

@@ -184,6 +184,8 @@ void main() {
 
     await tester.tap(find.text('雲端'));
     await settle(tester);
+    await tester.tap(find.byKey(const Key('costNamesOther')));
+    await settle(tester);
     await tester.enterText(find.byKey(const Key('costName-en')), ' Cloud hosting ');
     await tester.enterText(find.byKey(const Key('costName-ja')), 'クラウド');
     await tester.tap(find.text('儲存').last);
@@ -192,11 +194,91 @@ void main() {
 
     await tester.tap(find.text('雲端'));
     await settle(tester);
+    expect(find.text('已填 2 種'), findsOneWidget, reason: 'opened again, the row counts what was saved');
+    await tester.tap(find.byKey(const Key('costNamesOther')));
+    await settle(tester);
     expect(find.text('Cloud hosting'), findsOneWidget, reason: 'opened again, it shows what was saved');
     await tester.enterText(find.byKey(const Key('costName-ja')), '');
     await tester.tap(find.text('儲存').last);
     await settle(tester);
     expect(b.fundingCosts.single.names, {AppLanguage.en: 'Cloud hosting'});
+  });
+
+  testWidgets('the cost sheet keeps the other languages folded: amount and period stay on the first screen', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    b.auth.operators.add('pastor');
+    b.fundingCosts = const [
+      CostItem(
+        name: '雲端',
+        names: {AppLanguage.en: 'Cloud', AppLanguage.ja: 'クラウド', AppLanguage.ko: '클라우드'},
+        amount: 300,
+        currency: Currency.twd,
+        per: CostPeriod.month,
+      ),
+    ];
+    await pumpApp(tester, b);
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    await go(tester, '/admin/funding');
+    await tester.tap(find.text('雲端'));
+    await settle(tester);
+
+    final others = [
+      for (final l in AppLanguage.values)
+        if (l != AppLanguage.zhHant) l,
+    ];
+    expect(others, hasLength(8));
+    expect(find.text('已填 3 種'), findsOneWidget);
+    for (final l in others) {
+      expect(find.byKey(Key('costName-${l.tag}')), findsNothing);
+    }
+    // 852 tall: the amount, the period and the delete button are all in view.
+    for (final f in [find.byKey(const Key('costAmount')), find.text('一次性'), find.text('刪除').last]) {
+      expect(f, findsOneWidget);
+      expect(tester.getBottomLeft(f).dy, lessThan(852));
+    }
+
+    await tester.tap(find.byKey(const Key('costNamesOther')));
+    await settle(tester);
+    for (final l in others) {
+      expect(find.byKey(Key('costName-${l.tag}')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const Key('costNamesOther')));
+    await settle(tester);
+    for (final l in others) {
+      expect(find.byKey(Key('costName-${l.tag}')), findsNothing);
+    }
+  });
+
+  testWidgets('all eight other-language names are saved even when the row is folded', (tester) async {
+    final b = seededChurch();
+    b.auth.operators.add('pastor');
+    b.fundingCosts = const [_cloud];
+    await pumpApp(tester, b);
+    // Tall, so the sheet builds all eight fields; the first-screen check is the test above.
+    tester.view.physicalSize = const Size(390 * 3, 1800 * 3);
+    await go(tester, '/admin/funding');
+    await tester.tap(find.text('雲端'));
+    await settle(tester);
+    expect(find.text('已填 0 種'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('costNamesOther')));
+    await settle(tester);
+    final others = [
+      for (final l in AppLanguage.values)
+        if (l != AppLanguage.zhHant) l,
+    ];
+    for (final l in others) {
+      await tester.enterText(find.byKey(Key('costName-${l.tag}')), 'n-${l.tag}');
+    }
+    await tester.tap(find.byKey(const Key('costNamesOther')));
+    await settle(tester);
+    expect(find.byKey(Key('costName-${others.first.tag}')), findsNothing);
+    expect(find.text('已填 8 種'), findsOneWidget);
+    await tester.tap(find.text('儲存').last);
+    await settle(tester);
+    expect(b.fundingCosts.single.names, {for (final l in others) l: 'n-${l.tag}'});
   });
 
   testWidgets('the back office warms up its stats and costs as it opens', (tester) async {

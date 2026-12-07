@@ -753,6 +753,8 @@
   "costEdit": "Voce di costo",
   "costName": "Nome",
   "costNamesOther": "Nomi in altre lingue (facoltativi). Una lingua lasciata vuota mostra il nome in inglese, oppure il nome qui sopra se anche quello è vuoto; il cinese semplificato mostra il nome qui sopra.",
+  "costNamesOtherRow": "Nomi in altre lingue",
+  "costNamesFilled": "{count} compilati",
   "costAmount": "Importo",
   "costPerMonth": "Mensile",
   "costPerYear": "Annuale",

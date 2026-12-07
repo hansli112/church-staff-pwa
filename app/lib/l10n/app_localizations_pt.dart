@@ -2670,6 +2670,14 @@ class L10nPt extends L10n {
       'Nomes noutros idiomas (opcional). Um idioma deixado vazio mostra o nome em inglês, ou o nome acima se este também estiver vazio; o chinês simplificado mostra o nome acima.';
 
   @override
+  String get costNamesOtherRow => 'Nomes em outros idiomas';
+
+  @override
+  String costNamesFilled(int count) {
+    return '$count preenchidos';
+  }
+
+  @override
   String get costAmount => 'Valor';
 
   @override
