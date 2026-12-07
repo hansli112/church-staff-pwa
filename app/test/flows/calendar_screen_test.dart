@@ -378,4 +378,23 @@ void main() {
     }
     expect(find.byType(ColorSwatchDot), findsOneWidget, reason: 'services get none');
   });
+
+  testWidgets('顯示與篩選: a 40-character 事工 name wraps in the menu at 390 wide, its dot kept', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final b = seededChurch(as: staffMei);
+    final name = '青年敬拜團隊同工會議小組' * 3 + '青年敬拜';
+    expect(name.length, 40);
+    b.ministries['grace'] = MinistrySettings(
+      ministries: [Ministry(id: 'worship', name: name, color: 3)],
+      ids: ['worship'],
+    );
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await openCalendar(tester);
+    await openCalendarMenu(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ColorSwatchDot), findsOneWidget);
+  });
 }

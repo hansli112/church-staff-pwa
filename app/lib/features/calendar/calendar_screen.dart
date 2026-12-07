@@ -215,7 +215,7 @@ class CalendarScreen extends ConsumerWidget {
                       final color? => Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(label),
+                          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
                           const SizedBox(width: Space.s),
                           ColorSwatchDot(color),
                         ],
