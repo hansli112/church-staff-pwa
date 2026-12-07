@@ -289,7 +289,10 @@ class L10nZh extends L10n {
   String get inviteLinkInName => '這是邀請連結，要加入這間教會嗎？';
 
   @override
-  String get inviteLinkNo => '不要';
+  String get inviteLinkNo => '清除';
+
+  @override
+  String get notInviteLink => '這不是邀請連結';
 
   @override
   String get errNameIsUrl => '教會名稱不能是網址';
@@ -4688,7 +4691,10 @@ class L10nZhHans extends L10nZh {
   String get inviteLinkInName => '这是邀请链接，要加入这间教会吗？';
 
   @override
-  String get inviteLinkNo => '不要';
+  String get inviteLinkNo => '清除';
+
+  @override
+  String get notInviteLink => '这不是邀请链接';
 
   @override
   String get errNameIsUrl => '教会名称不能是网址';

@@ -639,8 +639,14 @@ abstract class L10n {
   /// No description provided for @inviteLinkNo.
   ///
   /// In zh, this message translates to:
-  /// **'不要'**
+  /// **'清除'**
   String get inviteLinkNo;
+
+  /// No description provided for @notInviteLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'這不是邀請連結'**
+  String get notInviteLink;
 
   /// No description provided for @errNameIsUrl.
   ///

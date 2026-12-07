@@ -291,7 +291,10 @@ class L10nDe extends L10n {
   String get inviteLinkInName => 'Das ist ein Einladungslink. Dieser Gemeinde beitreten?';
 
   @override
-  String get inviteLinkNo => 'Nein';
+  String get inviteLinkNo => 'Löschen';
+
+  @override
+  String get notInviteLink => 'Das ist kein Einladungslink';
 
   @override
   String get errNameIsUrl => 'Ein Gemeindename darf keine Webadresse sein';

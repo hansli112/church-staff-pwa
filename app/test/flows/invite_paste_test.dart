@@ -50,7 +50,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '恩典堂');
     await tester.pump();
     await tapText(tester, '繼續');
-    expect(findShown('找不到這個邀請，請向管理員要新的邀請'), findsOneWidget);
+    expect(findShown('這不是邀請連結'), findsOneWidget);
     expect(find.text('加入〈希望堂〉'), findsNothing);
   });
 
@@ -69,12 +69,12 @@ void main() {
     expect(b.members['hope']!.containsKey(b.auth.currentUser!.uid), isTrue);
   });
 
-  testWidgets('不要 empties the name field to type a name', (tester) async {
+  testWidgets('清除 empties the name field to type a name', (tester) async {
     await signedInWithInvite(tester);
     await tapText(tester, '建立新教會');
     await tester.enterText(find.widgetWithText(TextField, '教會名稱'), link);
     await tester.pump();
-    await tapText(tester, '不要');
+    await tapText(tester, '清除');
     expect(findShown('這是邀請連結，要加入這間教會嗎？'), findsNothing);
     expect(tester.widget<TextField>(find.widgetWithText(TextField, '教會名稱')).controller!.text, isEmpty);
   });

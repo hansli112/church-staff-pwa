@@ -291,7 +291,10 @@ class L10nPt extends L10n {
   String get inviteLinkInName => 'Este é um link de convite. Entrar nesta igreja?';
 
   @override
-  String get inviteLinkNo => 'Não';
+  String get inviteLinkNo => 'Limpar';
+
+  @override
+  String get notInviteLink => 'Isto não é um link de convite';
 
   @override
   String get errNameIsUrl => 'O nome da igreja não pode ser um endereço da web';

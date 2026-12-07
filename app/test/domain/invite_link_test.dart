@@ -12,6 +12,18 @@ void main() {
     expect(inviteCodeInText('加入我們：https://marthasit.com/c/abcd/join/AB12 謝謝'), 'AB12');
   });
 
+  test('a link without its https:// is found when it is this app\'s own site', () {
+    expect(inviteCodeInText('marthasit.com/c/abcd/join/ab12'), 'AB12');
+    expect(inviteCodeInText('marthasit-dev.web.app/c/abcd/join/AB12?openExternalBrowser=1'), 'AB12');
+    expect(inviteCodeInText('example.com/c/abcd/join/AB12'), isNull);
+  });
+
+  test('full-width punctuation right after a link is not part of it', () {
+    expect(inviteCodeInText('連結：https://marthasit.com/c/abcd/join/AB12。'), 'AB12');
+    expect(inviteCodeInText('「https://marthasit.com/c/abcd/join/AB12」'), 'AB12');
+    expect(inviteCodeInText('https://marthasit.com/c/abcd/join/AB12，謝謝'), 'AB12');
+  });
+
   test('anything else is no invite link', () {
     expect(inviteCodeInText(''), isNull);
     expect(inviteCodeInText('恩典堂'), isNull);

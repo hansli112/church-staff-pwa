@@ -289,7 +289,10 @@ class L10nJa extends L10n {
   String get inviteLinkInName => 'これは招待リンクです。この教会に参加しますか？';
 
   @override
-  String get inviteLinkNo => 'しない';
+  String get inviteLinkNo => '消去';
+
+  @override
+  String get notInviteLink => '招待リンクではありません';
 
   @override
   String get errNameIsUrl => '教会名にURLは使えません';

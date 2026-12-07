@@ -291,7 +291,10 @@ class L10nEs extends L10n {
   String get inviteLinkInName => 'Esto es un enlace de invitación. ¿Unirte a esta iglesia?';
 
   @override
-  String get inviteLinkNo => 'No';
+  String get inviteLinkNo => 'Borrar';
+
+  @override
+  String get notInviteLink => 'Esto no es un enlace de invitación';
 
   @override
   String get errNameIsUrl => 'El nombre de la iglesia no puede ser una dirección web';

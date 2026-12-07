@@ -323,6 +323,9 @@ mixin _Verifying<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
+/// The join page of an invite, as its link opens it.
+void _openInvite(BuildContext context, String code) => context.push('/welcome/join/$code');
+
 /// An invite link pasted by hand, for one who has it but did not open it from
 /// a tap. It opens the same join page the link does.
 class PasteInviteScreen extends StatefulWidget {
@@ -345,7 +348,7 @@ class _PasteInviteScreenState extends State<PasteInviteScreen> {
   void _next() {
     final code = inviteCodeInText(_link.text);
     if (code == null) return setState(() => _invalid = true);
-    context.push('/welcome/join/$code');
+    _openInvite(context, code);
   }
 
   @override
@@ -365,7 +368,7 @@ class _PasteInviteScreenState extends State<PasteInviteScreen> {
             textInputAction: TextInputAction.go,
             decoration: InputDecoration(
               labelText: l10n.inviteLinkLabel,
-              errorText: _invalid ? l10n.errInviteInvalid : null,
+              errorText: _invalid ? l10n.notInviteLink : null,
               errorMaxLines: 3,
             ),
             onChanged: (_) => setState(() => _invalid = false),
@@ -467,7 +470,7 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
                   const SizedBox(height: Space.s),
                   PrimaryButton(
                     label: l10n.join,
-                    onPressed: () => context.push('/welcome/join/$inviteCode'),
+                    onPressed: () => _openInvite(context, inviteCode),
                   ),
                   SecondaryButton(label: l10n.inviteLinkNo, expand: true, onPressed: () => setState(_churchName.clear)),
                 ],
