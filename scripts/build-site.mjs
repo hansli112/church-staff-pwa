@@ -374,7 +374,8 @@ export function speaks(tag) {
   var rest = parts.slice(1);
   if (['en', 'ja', 'ko', 'it', 'de', 'es'].indexOf(parts[0]) >= 0) return parts[0];
   if (parts[0] === 'pt') return 'pt-PT';
-  if (parts[0] !== 'zh') return null;
+  // Cantonese (yue) is written as Chinese is.
+  if (parts[0] !== 'zh' && parts[0] !== 'yue') return null;
   var script = rest.filter(function (p) { return p.length === 4; })[0];
   var region = rest.filter(function (p) { return p.length === 2; })[0];
   return script === 'hans' || (!script && ['cn', 'sg', 'my'].indexOf(region) >= 0) ? 'zh-Hans' : 'zh-Hant';

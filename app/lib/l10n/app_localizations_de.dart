@@ -3310,6 +3310,18 @@ class L10nDe extends L10n {
   String get citySaoPaulo => 'São Paulo';
 
   @override
+  String get cityRome => 'Rom';
+
+  @override
+  String get cityMadrid => 'Madrid';
+
+  @override
+  String get cityLisbon => 'Lissabon';
+
+  @override
+  String get cityBuenosAires => 'Buenos Aires';
+
+  @override
   String get signInMethods => 'Anmeldemethoden';
 
   @override

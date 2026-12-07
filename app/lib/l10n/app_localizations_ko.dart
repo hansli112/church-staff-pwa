@@ -3107,6 +3107,18 @@ class L10nKo extends L10n {
   String get citySaoPaulo => '상파울루';
 
   @override
+  String get cityRome => '로마';
+
+  @override
+  String get cityMadrid => '마드리드';
+
+  @override
+  String get cityLisbon => '리스본';
+
+  @override
+  String get cityBuenosAires => '부에노스아이레스';
+
+  @override
   String get signInMethods => '로그인 방법';
 
   @override

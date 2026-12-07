@@ -62,16 +62,20 @@ void main() {
       expect(ChurchTimeZone.forDevice('Asia/Manila', h * 8, summer), ChurchTimeZone.manila);
       expect(ChurchTimeZone.forDevice('Pacific/Guam', h * 10, summer), ChurchTimeZone.guam);
       expect(ChurchTimeZone.forDevice('America/Sao_Paulo', -h * 3, summer), ChurchTimeZone.saoPaulo);
+      expect(ChurchTimeZone.forDevice('America/Argentina/Buenos_Aires', -h * 3, winter), ChurchTimeZone.buenosAires);
+      expect(ChurchTimeZone.forDevice('Europe/Rome', h * 2, summer), ChurchTimeZone.rome);
+      expect(ChurchTimeZone.forDevice('Europe/Madrid', h, winter), ChurchTimeZone.madrid);
+      expect(ChurchTimeZone.forDevice('Europe/Lisbon', h, summer), ChurchTimeZone.lisbon);
     });
     test('another is the first on the same clock, in its part of the world first', () {
       expect(ChurchTimeZone.forDevice('Asia/Macau', h * 8, summer), ChurchTimeZone.taipei);
       expect(ChurchTimeZone.forDevice('Pacific/Saipan', h * 10, summer), ChurchTimeZone.guam);
-      expect(ChurchTimeZone.forDevice('America/Argentina/Buenos_Aires', -h * 3, winter), ChurchTimeZone.saoPaulo);
+      expect(ChurchTimeZone.forDevice('America/Montevideo', -h * 3, winter), ChurchTimeZone.saoPaulo);
       expect(ChurchTimeZone.forDevice('America/Tijuana', -h * 7, summer), ChurchTimeZone.losAngeles);
       expect(ChurchTimeZone.forDevice('America/Hermosillo', -h * 7, winter), ChurchTimeZone.denver);
       expect(ChurchTimeZone.forDevice('Asia/Ho_Chi_Minh', h * 7, summer), ChurchTimeZone.bangkok);
       expect(ChurchTimeZone.forDevice('Europe/Amsterdam', h * 2, summer), ChurchTimeZone.berlin);
-      expect(ChurchTimeZone.forDevice('Europe/Lisbon', h, summer), ChurchTimeZone.london);
+      expect(ChurchTimeZone.forDevice('Atlantic/Madeira', h, summer), ChurchTimeZone.london);
       expect(ChurchTimeZone.forDevice('Europe/Dublin', Duration.zero, winter), ChurchTimeZone.london);
     });
     test('else the first it is standard time for; else Taipei', () {

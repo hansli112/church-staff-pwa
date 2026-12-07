@@ -79,9 +79,10 @@ enum AppLanguage {
   /// The language for a device or browser asking for [locale], if the app
   /// speaks it. Chinese is Simplified when it says so, or comes from where
   /// Simplified is written (China, Singapore, Malaysia) without saying
-  /// Traditional; else Traditional, plain `zh` too.
+  /// Traditional; else Traditional, plain `zh` too. Cantonese (`yue`, as a
+  /// phone set to it says: yue-Hant-HK, yue-Hans-CN) the same.
   static AppLanguage? of(Locale locale) => switch (locale.languageCode) {
-    'zh' =>
+    'zh' || 'yue' =>
       locale.scriptCode == 'Hans' || (locale.scriptCode == null && _simplifiedRegions.contains(locale.countryCode))
           ? zhHans
           : zhHant,

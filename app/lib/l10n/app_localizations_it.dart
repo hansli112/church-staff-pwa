@@ -3300,6 +3300,18 @@ class L10nIt extends L10n {
   String get citySaoPaulo => 'San Paolo';
 
   @override
+  String get cityRome => 'Roma';
+
+  @override
+  String get cityMadrid => 'Madrid';
+
+  @override
+  String get cityLisbon => 'Lisbona';
+
+  @override
+  String get cityBuenosAires => 'Buenos Aires';
+
+  @override
   String get signInMethods => 'Metodi di accesso';
 
   @override

@@ -3301,6 +3301,18 @@ class L10nPt extends L10n {
   String get citySaoPaulo => 'São Paulo';
 
   @override
+  String get cityRome => 'Roma';
+
+  @override
+  String get cityMadrid => 'Madrid';
+
+  @override
+  String get cityLisbon => 'Lisboa';
+
+  @override
+  String get cityBuenosAires => 'Buenos Aires';
+
+  @override
   String get signInMethods => 'Métodos de início de sessão';
 
   @override
