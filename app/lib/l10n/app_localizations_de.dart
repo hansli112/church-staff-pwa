@@ -2677,7 +2677,15 @@ class L10nDe extends L10n {
 
   @override
   String get costNamesOther =>
-      'Namen in anderen Sprachen (optional). Bleibt eine Sprache leer, wird der englische Name angezeigt, oder der Name oben, wenn auch der leer ist; Vereinfachtes Chinesisch zeigt den Namen oben.';
+      'Bleibt eine Sprache leer, wird der englische Name angezeigt, oder der Name oben, wenn auch der leer ist; Vereinfachtes Chinesisch zeigt den Namen oben.';
+
+  @override
+  String get costNamesOtherRow => 'Namen in anderen Sprachen';
+
+  @override
+  String costNamesFilled(int count) {
+    return '$count ausgefüllt';
+  }
 
   @override
   String get costAmount => 'Betrag';
