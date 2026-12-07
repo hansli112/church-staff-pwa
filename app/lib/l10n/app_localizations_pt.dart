@@ -950,6 +950,27 @@ class L10nPt extends L10n {
   String get calFilterAll => 'Todos';
 
   @override
+  String calFilterSummary(String name, int count, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '',
+    );
+    return '$name e mais $others$_temp0';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count grupos pequenos',
+      one: '1 grupo pequeno',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removeShort => 'Remover';
 
   @override

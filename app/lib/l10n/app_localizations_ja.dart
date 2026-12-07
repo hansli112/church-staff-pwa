@@ -924,6 +924,21 @@ class L10nJa extends L10n {
   String get calFilterAll => 'すべて';
 
   @override
+  String calFilterSummary(String name, int count, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '',
+    );
+    return '$name など$count件$_temp0';
+  }
+
+  @override
+  String calFilterSmallGroups(int count) {
+    return '$count個の小グループ';
+  }
+
+  @override
   String get removeShort => '外す';
 
   @override

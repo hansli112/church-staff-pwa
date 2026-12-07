@@ -290,6 +290,8 @@
   "calFilter": "表示と絞り込み",
   "calFilterMine": "自分に関係あるもの",
   "calFilterAll": "すべて",
+  "calFilterSummary": "{name} など{count}件{others, plural, other{}}",
+  "calFilterSmallGroups": "{count}個の小グループ",
   "removeShort": "外す",
   "removeIdentityLabel": "「{identity}」を外す",
   "moveOutShort": "外す",

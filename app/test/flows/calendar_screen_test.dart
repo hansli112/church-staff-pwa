@@ -368,10 +368,13 @@ void main() {
     await pumpApp(tester, b);
     await openCalendar(tester);
     await openCalendarMenu(tester);
-    Finder dotIn(String label) => find.descendant(
-      of: find.ancestor(of: find.text(label).last, matching: find.byType(CheckedPopupMenuItem<Object>)),
-      matching: find.byType(ColorSwatchDot),
-    );
+    Finder dotIn(String label) {
+      final rows = find.ancestor(of: find.text(label).last, matching: find.byType(Row)).evaluate();
+      if (rows.isEmpty) return find.byKey(const Key('no-such-row'));
+      final row = rows.first;
+      return find.descendant(of: find.byElementPredicate((e) => e == row), matching: find.byType(ColorSwatchDot));
+    }
+
     expect(tester.widget<ColorSwatchDot>(dotIn('敬拜團')).index, 3);
     for (final label in ['跟我有關的', '全部', '月曆和列表', '只看列表']) {
       expect(dotIn(label), findsNothing, reason: label);

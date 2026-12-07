@@ -124,7 +124,7 @@ class HomeScreen extends ConsumerWidget {
         for (final state in activityStates)
           if (!state.hasError) state.value ?? const <CalendarEvent>[],
       ], now: now))
-        if (calendarShows('mine', e, me, servedAt) && !shownEvents.contains(e.id)) e,
+        if (calendarShows(const {'mine'}, e, me, servedAt) && !shownEvents.contains(e.id)) e,
     ];
     final activityError = activityStates.any((state) => state.hasError);
     final activityLoading = activityStates.any((state) => state.isLoading);

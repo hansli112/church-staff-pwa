@@ -74,54 +74,115 @@ class MonthGridShown extends Notifier<bool> {
 
 final monthGridShownProvider = NotifierProvider<MonthGridShown, bool>(MonthGridShown.new);
 
-/// Which events the calendar shows (#84): `mine` (跟我有關的), `all` or one
-/// service's or 事工's ([ChurchGroup.key]).
+/// Which events the calendar shows (#84): any of `mine` (跟我有關的), `all`
+/// or a service's or 事工's ([ChurchGroup.key]); the union of those ticked.
 /// Remembered per church on this device; at first `all` for admins and 行政,
 /// who look after the whole church, and `mine` for everyone else.
-class CalendarFilter extends Notifier<String> {
-  String get _key => 'calendar_filter/${ref.read(currentChurchIdProvider)}';
+class CalendarFilter extends Notifier<Set<String>> {
+  String? get _church => ref.read(currentChurchIdProvider);
+  // The one picked, before it was several: still read, never written.
+  String get _legacyKey => 'calendar_filter/$_church';
+  String get _key => 'calendar_filters/$_church';
 
   @override
-  String build() {
+  Set<String> build() {
     ref.watch(currentChurchIdProvider);
     ref.watch(meProvider.select((m) => m.value?.inGroup(Group.calendarEditors)));
-    return ref.read(prefsProvider).getString(_key) ?? first;
+    final prefs = ref.read(prefsProvider);
+    final saved = prefs.getStringList(_key) ?? [?prefs.getString(_legacyKey)];
+    return saved.isEmpty ? {first} : saved.toSet();
   }
 
   /// The one this member starts on.
   String get first => (ref.read(meProvider).value?.inGroup(Group.calendarEditors) ?? false) ? 'all' : 'mine';
 
-  void pick(String filter) {
-    state = filter;
-    ref.read(prefsProvider).setString(_key, filter);
+  void set(Set<String> filters) {
+    state = filters;
+    ref.read(prefsProvider).setStringList(_key, filters.toList());
   }
 }
 
-final calendarFilterProvider = NotifierProvider<CalendarFilter, String>(CalendarFilter.new);
+final calendarFilterProvider = NotifierProvider<CalendarFilter, Set<String>>(CalendarFilter.new);
 
-/// The filters to pick from, with their names: 跟我有關的, 全部 and each
-/// service's and 事工's. Not each 小組's: a church may have twenty, and
-/// theirs are under 全部 and, for their people, 跟我有關的. Not 全教會 alone:
-/// 跟我有關的 has the church's, and it read the same as 全部.
-final _calendarFiltersProvider = Provider<List<(String, String)>?>((ref) {
+/// The filters to pick from, with their names: 跟我有關的, 全部, each
+/// service's, with its 小組 under it, and each 事工's (with its colour).
+/// 全教會 alone is not one: 跟我有關的 has the church's, and it read the same
+/// as 全部. A 小組 in no service shows under none, but in 全部 and, for its
+/// people, 跟我有關的.
+final _calendarFiltersProvider = Provider<List<_FilterOption>?>((ref) {
   final groups = ref.watch(churchGroupsProvider);
   if (groups == null) return null;
+  final ministries = ref.watch(ministriesProvider).value;
+  final all = groups.all;
   return [
-    ('mine', ''),
-    ('all', ''),
-    for (final g in groups.all)
-      if (g.group is! SmallGroup) (g.group.key, g.name),
+    const _FilterOption('mine', ''),
+    const _FilterOption('all', ''),
+    for (final g in all)
+      if (g.group is ServiceGroup)
+        _FilterOption(
+          g.group.key,
+          g.name,
+          children: [
+            for (final s in all)
+              if (s.group case SmallGroup(:final service) when service == (g.group as ServiceGroup).id)
+                _FilterOption(s.group.key, s.name),
+          ],
+        )
+      else if (g.group is MinistryGroup)
+        _FilterOption(
+          g.group.key,
+          g.name,
+          color: switch (g.group) {
+            MinistryGroup(:final id) => ministries?.colorOf(id),
+            _ => null,
+          },
+        ),
   ];
 });
 
-/// The filter in effect: the one picked, unless it is no longer offered (a
-/// group gone, or a 小組 or 全教會 picked before they left the menu), which
-/// shows what this member starts on instead.
-final shownCalendarFilterProvider = Provider<String>((ref) {
-  final filter = ref.watch(calendarFilterProvider);
+/// Each 小組's key and its service's, for those in one.
+final calendarSmallGroupServiceProvider = Provider<Map<String, String>>((ref) {
+  final groups = ref.watch(churchGroupsProvider);
+  return {
+    for (final g in groups?.all ?? const <NamedGroup>[])
+      if (g.group case SmallGroup(:final service?)) g.group.key: ServiceGroup(service).key,
+  };
+});
+
+class _FilterOption {
+  const _FilterOption(this.key, this.name, {this.color, this.children = const []});
+  final String key;
+  final String name;
+  final int? color;
+
+  /// The 小組 of a service, under it.
+  final List<_FilterOption> children;
+
+  _FilterOption named(String name) => _FilterOption(key, name, color: color, children: children);
+}
+
+/// The line under the month that says what is ticked.
+const _summaryHeight = 28.0;
+
+const _tickIconSize = 20.0;
+
+/// The room a tick or a line takes at the start of a menu row.
+const _tickWidth = Space.xl;
+
+/// Whether [key] is the one filter ticked.
+bool _isOnly(Set<String> filter, String key) => filter.length == 1 && filter.single == key;
+
+/// The filters in effect: those picked that are still offered (a group
+/// gone, or a 小組 or 全教會 picked before they left the menu are dropped),
+/// in the menu's order; none left shows what this member starts on instead.
+final shownCalendarFilterProvider = Provider<Set<String>>((ref) {
+  final picked = ref.watch(calendarFilterProvider);
   final filters = ref.watch(_calendarFiltersProvider);
-  if (filters == null || filters.any((f) => f.$1 == filter)) return filter;
-  return ref.read(calendarFilterProvider.notifier).first;
+  if (filters == null) return picked;
+  final offered = offeredCalendarFilters(picked, [
+    for (final f in filters) ...[f.key, for (final c in f.children) c.key],
+  ]);
+  return offered.isEmpty ? {ref.read(calendarFilterProvider.notifier).first} : offered.toSet();
 });
 
 /// Every event's roster, read once: for 跟我有關的 in a month gone by,
@@ -158,17 +219,24 @@ class CalendarScreen extends ConsumerWidget {
         me != null && me.makesEvents && (groups?.eventGroupsOf(me).isNotEmpty ?? false) && (settings?.ready ?? false);
     final gridShown = ref.watch(monthGridShownProvider);
     final filter = ref.watch(shownCalendarFilterProvider);
-    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final filters = [
-      for (final (key, name) in ref.watch(_calendarFiltersProvider) ?? const <(String, String)>[])
-        (
-          key,
-          switch (key) {
-            'mine' => l10n.calFilterMine,
-            'all' => l10n.calFilterAll,
-            _ => name,
-          },
-        ),
+      for (final f in ref.watch(_calendarFiltersProvider) ?? const <_FilterOption>[])
+        switch (f.key) {
+          'mine' => f.named(l10n.calFilterMine),
+          'all' => f.named(l10n.calFilterAll),
+          _ => f,
+        },
+    ];
+    // What is ticked, named in the menu's order: one name, or 「青年團契 等
+    // 2 個」 when more than one is. A service ticked is its 小組 too, one name; a 小組
+    // alone is named.
+    final ticked = [
+      for (final f in filters) ...[
+        if (filter.contains(f.key)) f.name,
+        if (!filter.contains(f.key))
+          for (final c in f.children)
+            if (filter.contains(c.key)) c.name,
+      ],
     ];
     final ready = settings?.ready ?? false;
     final c = AppColors.of(context);
@@ -176,7 +244,7 @@ class CalendarScreen extends ConsumerWidget {
     // look after the whole church): the button stands out, so a calendar
     // missing events is not taken for the usual one. Where they start
     // is not marked, as a default sort is not (SAP Fiori's filter bar).
-    final narrowed = filter != ref.read(calendarFilterProvider.notifier).first;
+    final narrowed = !_isOnly(filter, ref.read(calendarFilterProvider.notifier).first);
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
@@ -185,13 +253,37 @@ class CalendarScreen extends ConsumerWidget {
         // calendars; 行事曆 is said by the tab below.
         // 行事曆 only where there is no month to show: not while loading.
         title: settings == null || ready ? _MonthTitle(month: month) : Text(l10n.tabCalendar),
+        // Said under the month while the filter is not the usual one.
+        bottom: ready && narrowed && ticked.isNotEmpty
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(_summaryHeight),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xs),
+                  child: Row(
+                    children: [
+                      Icon(Symbols.filter_list_rounded, size: Space.m, color: c.accent),
+                      const SizedBox(width: Space.xs),
+                      Expanded(
+                        child: Text(
+                          ticked.length == 1
+                              ? ticked.first
+                              : l10n.calFilterSummary(ticked.first, ticked.length, ticked.length - 1),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : null,
         actions: savingActions([
           if (ready)
             PopupMenuButton<Object>(
               tooltip: l10n.calFilter,
               onSelected: (v) => switch (v) {
                 _View(:final grid) => grid == gridShown ? null : ref.read(monthGridShownProvider.notifier).toggle(),
-                final String key => ref.read(calendarFilterProvider.notifier).pick(key),
                 _ => null,
               },
               itemBuilder: (_) => [
@@ -206,32 +298,24 @@ class CalendarScreen extends ConsumerWidget {
                   child: Text(l10n.calHideMonth),
                 ),
                 const PopupMenuDivider(),
-                for (final (key, label) in filters)
-                  CheckedPopupMenuItem(
-                    value: key,
-                    checked: key == filter,
-                    // A 事工 shows the color its events have on the calendar.
-                    child: switch (ministries.colorOfGroup(key)) {
-                      final color? => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          const SizedBox(width: Space.s),
-                          ColorSwatchDot(color),
-                        ],
-                      ),
-                      null => Text(label),
-                    },
+                for (final f in filters) ...[
+                  // 全部 stands alone, between lines.
+                  if (f.key == 'all') const PopupMenuDivider(),
+                  PopupMenuItem<Object>(
+                    padding: EdgeInsets.zero,
+                    child: f.children.isEmpty ? _FilterRow(option: f) : _ServiceFilter(option: f),
                   ),
+                  if (f.key == 'all') const PopupMenuDivider(),
+                ],
               ],
               // Said to a screen reader too, not by the colour alone.
               icon: narrowed
                   ? Semantics(
-                      value: filters.where((f) => f.$1 == filter).firstOrNull?.$2,
+                      value: ticked.join('、'),
                       child: DecoratedBox(
                         decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
                         child: Padding(
-                          padding: const EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(Space.xs),
                           child: Icon(Symbols.filter_list_rounded, color: c.accent),
                         ),
                       ),
@@ -278,6 +362,162 @@ class CalendarScreen extends ConsumerWidget {
           builtFrom: canEdit,
         ),
       },
+    );
+  }
+}
+
+/// A filter's row in the menu, ticked or not. A tap ticks it and leaves the
+/// menu open, to tick on: the popup closes only for a tap on its own item,
+/// and this row, inside it, takes the tap first.
+class _FilterRow extends ConsumerWidget {
+  const _FilterRow({required this.option, this.indent = false, this.wrap = false});
+
+  final _FilterOption option;
+
+  /// A 小組, one step in under its service.
+  final bool indent;
+
+  /// A long name goes on to a second line, not cut short.
+  final bool wrap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shown = ref.watch(shownCalendarFilterProvider);
+    final smallOf = ref.watch(calendarSmallGroupServiceProvider);
+    final parent = smallOf[option.key];
+    final checked = shown.contains(option.key) || (parent != null && shown.contains(parent));
+    return Semantics(
+      checked: checked,
+      child: InkWell(
+        onTap: () => _toggle(ref, option.key),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(indent ? Space.xl : Space.m, 0, Space.m, 0),
+            child: Row(
+              children: [
+                _tick(checked ? _Tick.on : _Tick.off),
+                Flexible(
+                  child: wrap
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: Space.s),
+                          child: Text(option.name),
+                        )
+                      : Text(option.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                // A 事工 shows the color its events have on the calendar.
+                if (option.color case final c?) ...[const SizedBox(width: Space.s), ColorSwatchDot(c)],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _toggle(WidgetRef ref, String key) => ref
+    .read(calendarFilterProvider.notifier)
+    .set(
+      toggleCalendarFilter(
+        ref.read(shownCalendarFilterProvider),
+        key,
+        smallGroupService: ref.read(calendarSmallGroupServiceProvider),
+        fallback: ref.read(calendarFilterProvider.notifier).first,
+      ),
+    );
+
+enum _Tick { off, on, some }
+
+Widget _tick(_Tick t) => SizedBox(
+  width: _tickWidth,
+  child: switch (t) {
+    _Tick.on => const Icon(Symbols.check_rounded, size: _tickIconSize),
+    _Tick.some => const Icon(Symbols.remove_rounded, size: _tickIconSize),
+    _Tick.off => null,
+  },
+);
+
+/// A service with 小組 under it: the row ticks it (and them), 「含 N 個小組」
+/// and the arrow at its end open them, in a step, to tick one alone. Folded
+/// at first; a 小組 ticked alone shows it as 部分選取, a line, not a tick.
+class _ServiceFilter extends ConsumerStatefulWidget {
+  const _ServiceFilter({required this.option});
+
+  final _FilterOption option;
+
+  @override
+  ConsumerState<_ServiceFilter> createState() => _ServiceFilterState();
+}
+
+class _ServiceFilterState extends ConsumerState<_ServiceFilter> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final option = widget.option;
+    final shown = ref.watch(shownCalendarFilterProvider);
+    final tick = shown.contains(option.key)
+        ? _Tick.on
+        : option.children.any((c) => shown.contains(c.key))
+        ? _Tick.some
+        : _Tick.off;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          checked: tick == _Tick.on,
+          mixed: tick == _Tick.some,
+          child: InkWell(
+            onTap: () => _toggle(ref, option.key),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+              child: Padding(
+                padding: const EdgeInsets.only(left: Space.m),
+                child: Row(
+                  children: [
+                    _tick(tick),
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: Space.s),
+                        child: Text(option.name),
+                      ),
+                    ),
+                    // Its own target, so the row's tap is the tick.
+                    InkWell(
+                      onTap: () => setState(() => _open = !_open),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: Space.s, right: Space.s),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l10n.calFilterSmallGroups(option.children.length),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: AppColors.of(context).secondaryLabel,
+                                ),
+                              ),
+                              Icon(
+                                _open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
+                                size: _tickIconSize,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_open)
+          for (final c in option.children) _FilterRow(option: c, indent: true, wrap: true),
+      ],
     );
   }
 }
@@ -406,10 +646,14 @@ class _AgendaState extends ConsumerState<_Agenda> {
     final gridShown = ref.watch(monthGridShownProvider);
     final me = ref.watch(meProvider).value;
     final filter = ref.watch(shownCalendarFilterProvider);
-    final servedAt = ref.watch(servedAtProvider(filter == 'mine' && month.isBefore(DateTime(today.year, today.month))));
+    final servedAt = ref.watch(
+      servedAtProvider(filter.contains('mine') && month.isBefore(DateTime(today.year, today.month))),
+    );
+    final smallOf = ref.watch(calendarSmallGroupServiceProvider);
+    final churchGroups = ref.watch(churchGroupsProvider);
     final loaded = [
       for (final e in events.value ?? const <CalendarEvent>[])
-        if (calendarShows(filter, e, me, servedAt)) e,
+        if (calendarShows(filter, e, me, servedAt, smallGroupService: smallOf)) e,
     ];
     final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final grid = MonthGrid(
@@ -431,7 +675,12 @@ class _AgendaState extends ConsumerState<_Agenda> {
         // whether it is one day or several (2026-11-19, the time beside a
         // day's event and under a span read as two layouts). One line: the
         // rest of a long address is on the event's page.
-        subtitle: [eventWhen(l10n, e), if (place.isNotEmpty) place].join(l10n.dotSeparator),
+        subtitle: [
+          eventWhen(l10n, e),
+          // A 小組's event says which: the list does not say whose it is.
+          if (e.group case final g? when churchGroups?.byKey(g)?.group is SmallGroup) ?churchGroups?.byKey(g)?.name,
+          if (place.isNotEmpty) place,
+        ].join(l10n.dotSeparator),
         subtitleLines: 1,
         // Opens the event either way: to edit, or to read. A new one shows
         // while it is saved, and opens once it has an id.
@@ -518,16 +767,25 @@ class _AgendaState extends ConsumerState<_Agenda> {
         // Events this month, but none under the filter: say which, and
         // the way to the rest (2026-12-06, 「全教會活動」「清除篩選」 read
         // as another filter or a reset). Nothing at all is the plain one.
-        final name = switch (filter) {
-          'all' => null,
-          'mine' => l10n.calFilterMine,
-          _ => ref.watch(churchGroupsProvider)?.byKey(filter)?.name,
-        };
+        final names = [
+          for (final f in filter)
+            switch (f) {
+              'all' => null,
+              'mine' => l10n.calFilterMine,
+              _ => ref.watch(churchGroupsProvider)?.byKey(f)?.name,
+            },
+        ];
+        final name = names.contains(null) ? null : names.first;
         if (name != null && all.isNotEmpty) {
           return EmptyState(
-            message: filter == 'mine' ? l10n.calNoEventsMine : l10n.calNoEventsFiltered(name),
+            message: switch (filter.length) {
+              1 when _isOnly(filter, 'mine') => l10n.calNoEventsMine,
+              1 => l10n.calNoEventsFiltered(name),
+              // Not the whole list of what is ticked in quotes.
+              _ => l10n.calNoEvents,
+            },
             actionLabel: l10n.calShowAllEvents,
-            onAction: () => ref.read(calendarFilterProvider.notifier).pick('all'),
+            onAction: () => ref.read(calendarFilterProvider.notifier).set({'all'}),
           );
         }
         return EmptyState(message: l10n.calNoEvents);

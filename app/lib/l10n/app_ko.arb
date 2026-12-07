@@ -290,6 +290,8 @@
   "calFilter": "보기 및 필터",
   "calFilterMine": "나와 관련된 행사",
   "calFilterAll": "전체",
+  "calFilterSummary": "{name} 등 {count}개{others, plural, other{}}",
+  "calFilterSmallGroups": "소그룹 {count}개",
   "removeShort": "빼기",
   "removeIdentityLabel": "‘{identity}’ 빼기",
   "moveOutShort": "빼기",

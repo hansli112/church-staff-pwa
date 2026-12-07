@@ -1746,6 +1746,18 @@ abstract class L10n {
   /// **'全部'**
   String get calFilterAll;
 
+  /// Under the calendar's title when the filter is not the usual one: the first one's name, and with more than one how many in all (count) and how many besides it (others, for 「X + 1 more」)
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 等 {count} 個{others, plural, other{}}'**
+  String calFilterSummary(String name, int count, int others);
+
+  /// In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open
+  ///
+  /// In zh, this message translates to:
+  /// **'含 {count} 個小組'**
+  String calFilterSmallGroups(int count);
+
   /// Button beside a 身分: take it away (undo follows)
   ///
   /// In zh, this message translates to:

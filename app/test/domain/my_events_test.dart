@@ -71,19 +71,97 @@ void main() {
     );
 
     test('all shows everything; the church\'s own events are mine too', () {
-      expect(calendarShows('all', mine, null, const {}), isTrue);
+      expect(calendarShows({'all'}, mine, null, const {}), isTrue);
       final church = CalendarEvent(title: '感恩', start: DateTime(2026, 11, 8), end: DateTime(2026, 11, 8, 1), id: 'z');
-      expect(calendarShows('mine', church, null, const {}), isTrue);
+      expect(calendarShows({'mine'}, church, null, const {}), isTrue);
     });
 
     test('a group\'s event is mine when its roster has me', () {
-      expect(calendarShows('mine', mine, null, const {}), isFalse);
-      expect(calendarShows('mine', mine, null, const {'a'}), isTrue);
+      expect(calendarShows({'mine'}, mine, null, const {}), isFalse);
+      expect(calendarShows({'mine'}, mine, null, const {'a'}), isTrue);
     });
 
     test('a group filter shows that group\'s', () {
-      expect(calendarShows('service:sunday', mine, null, const {}), isTrue);
-      expect(calendarShows('service:youth', mine, null, const {}), isFalse);
+      expect(calendarShows({'service:sunday'}, mine, null, const {}), isTrue);
+      expect(calendarShows({'service:youth'}, mine, null, const {}), isFalse);
+    });
+    test('several filters show the union: an event any of them shows', () {
+      expect(calendarShows({'service:youth', 'service:sunday'}, mine, null, const {}), isTrue);
+      expect(calendarShows({'service:youth', 'mine'}, mine, null, const {}), isFalse);
+      expect(calendarShows({'service:youth', 'mine'}, mine, null, const {'a'}), isTrue);
+      expect(calendarShows(const {}, mine, null, const {}), isFalse);
+    });
+  });
+
+  group('toggleCalendarFilter', () {
+    test('ticking one drops 全部', () {
+      expect(toggleCalendarFilter({'all'}, 'service:sunday'), {'service:sunday'});
+      expect(toggleCalendarFilter({'mine'}, 'service:sunday'), {'mine', 'service:sunday'});
+    });
+
+    test('ticking 全部 clears the rest', () {
+      expect(toggleCalendarFilter({'mine', 'service:sunday'}, 'all'), {'all'});
+      expect(toggleCalendarFilter({'all'}, 'all'), {'all'});
+    });
+
+    test('unticking the last one goes back to where this member starts', () {
+      expect(toggleCalendarFilter({'mine'}, 'mine'), {'all'});
+      expect(toggleCalendarFilter({'mine'}, 'mine', fallback: 'mine'), {'mine'});
+      expect(toggleCalendarFilter({'service:sunday'}, 'service:sunday', fallback: 'mine'), {'mine'});
+      expect(toggleCalendarFilter({'mine', 'service:sunday'}, 'mine'), {'service:sunday'});
+    });
+  });
+
+  group('小組 under a service', () {
+    final inYouth = {'small:joy': 'service:youth', 'small:peace': 'service:youth', 'small:grace': 'service:sunday'};
+    CalendarEvent of(String group) =>
+        CalendarEvent(title: '烤肉', start: DateTime(2026, 11, 8), end: DateTime(2026, 11, 8, 1), id: 'x', group: group);
+
+    test('a service shows its 小組\' events too', () {
+      expect(calendarShows({'service:youth'}, of('small:joy'), null, const {}, smallGroupService: inYouth), isTrue);
+      expect(calendarShows({'service:youth'}, of('small:grace'), null, const {}, smallGroupService: inYouth), isFalse);
+      expect(calendarShows({'service:youth'}, of('small:joy'), null, const {}), isFalse, reason: 'none known');
+    });
+
+    test('one 小組 ticked shows its own only, not the service\'s', () {
+      final filters = {'small:joy'};
+      expect(calendarShows(filters, of('small:joy'), null, const {}, smallGroupService: inYouth), isTrue);
+      expect(calendarShows(filters, of('small:peace'), null, const {}, smallGroupService: inYouth), isFalse);
+      expect(calendarShows(filters, of('service:youth'), null, const {}, smallGroupService: inYouth), isFalse);
+    });
+
+    test('a 小組 that changed service goes with the new one', () {
+      final moved = {...inYouth, 'small:joy': 'service:sunday'};
+      expect(calendarShows({'service:youth'}, of('small:joy'), null, const {}, smallGroupService: moved), isFalse);
+      expect(calendarShows({'service:sunday'}, of('small:joy'), null, const {}, smallGroupService: moved), isTrue);
+    });
+
+    test('ticking a service takes its 小組 into it; all of them ticked is not the service', () {
+      expect(toggleCalendarFilter({'small:joy'}, 'service:youth', smallGroupService: inYouth), {'service:youth'});
+      expect(toggleCalendarFilter({'small:joy'}, 'small:peace', smallGroupService: inYouth), {
+        'small:joy',
+        'small:peace',
+      });
+      expect(toggleCalendarFilter({'all'}, 'small:joy', smallGroupService: inYouth), {'small:joy'});
+    });
+
+    test('unticking one 小組 of a ticked service leaves the others, not the service', () {
+      expect(toggleCalendarFilter({'service:youth'}, 'small:joy', smallGroupService: inYouth), {'small:peace'});
+      expect(toggleCalendarFilter({'small:joy'}, 'small:joy', smallGroupService: inYouth), {'all'});
+      expect(toggleCalendarFilter({'service:youth'}, 'service:youth', smallGroupService: inYouth), {'all'});
+    });
+  });
+
+  group('offeredCalendarFilters', () {
+    test('keeps those still offered, in the order of the menu', () {
+      expect(
+        offeredCalendarFilters({'ministry:gone', 'service:sunday', 'mine'}, ['mine', 'all', 'service:sunday']),
+        ['mine', 'service:sunday'],
+      );
+    });
+
+    test('none offered is empty', () {
+      expect(offeredCalendarFilters({'ministry:gone'}, ['mine', 'all']), isEmpty);
     });
   });
 }
