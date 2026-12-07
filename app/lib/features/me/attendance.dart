@@ -55,12 +55,15 @@ ListRow? groupAttendanceRow(BuildContext context, WidgetRef ref, AttendanceGroup
 
 /// 誰回報人數 on a 事工's page (#74): its 負責人 and who else it asked,
 /// opening its 人數 page, where its 聚會時間 is set. None with 回報人數
-/// off, or for who may not see them.
+/// off, or for who may not see them: whoever sees its 人數, and who it
+/// asked to fill them in, known from [AttendanceData.mine] before its doc,
+/// which others may not read, is watched.
 ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup group) {
   final l10n = L10n.of(context);
   final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
   final me = ref.watch(meProvider).value;
-  if (since == null || me == null || !me.readsAttendance(group)) return null;
+  if (since == null || me == null) return null;
+  if (!me.readsAttendance(group) && !(ref.watch(myFillsProvider).value?.contains(group.key) ?? false)) return null;
   final record = ref.watch(attendanceProvider(group.key)).value;
   if (record == null) return null;
   final names = [

@@ -1444,6 +1444,28 @@ void main() {
       expect(b.attendance['grace']!['ministry:media']!.days[Day(2026, 10, 10)], const AttendanceDay.count(8));
     });
 
+    testWidgets('whom a 事工 asked, not its 負責人, fills its 人數 in from 首頁 (#74)', (tester) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 10))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      b.attendance['grace'] = {
+        'ministry:media': AttendanceRecord(
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 10)),
+          fillers: const ['hao'],
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(find.text('多媒體'), findsOneWidget, reason: 'asked, as its 負責回報');
+      await tapText(tester, '多媒體');
+      await tester.enterText(find.widgetWithText(TextField, '人數'), '6');
+      await tester.pump();
+      await tapText(tester, '儲存');
+      expect(b.attendance['grace']!['ministry:media']!.days[Day(2026, 10, 10)], const AttendanceDay.count(6));
+    });
+
     testWidgets('人數總覽 lists a 事工 with a 聚會時間 under 事工 (#74)', (tester) async {
       final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 10))));
       b.ministries['grace'] = const MinistrySettings(
