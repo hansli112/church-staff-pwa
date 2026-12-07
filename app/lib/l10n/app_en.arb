@@ -740,7 +740,7 @@
   "costAdd": "Add item",
   "costEdit": "Cost item",
   "costName": "Name",
-  "costNamesOther": "Names in other languages (optional). A language left empty shows the English name, or the name above if that is empty too; Simplified Chinese shows the name above.",
+  "costNamesOther": "A language left empty shows the English name, or the name above if that is empty too; Simplified Chinese shows the name above.",
   "costNamesOtherRow": "Names in other languages",
   "costNamesFilled": "{count} filled",
   "costAmount": "Amount",

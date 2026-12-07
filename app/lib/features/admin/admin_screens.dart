@@ -1406,23 +1406,24 @@ class _CostSheetState extends State<_CostSheet> {
                       decoration: InputDecoration(labelText: l10n.costName),
                       onChanged: (_) => setState(() {}),
                     ),
-                    ListRow(
-                      key: const Key('costNamesOther'),
-                      title: l10n.costNamesOtherRow,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.costNamesFilled(_names.values.where((n) => n.text.trim().isNotEmpty).length),
-                            style: AppText.body.copyWith(color: c.secondaryLabel),
+                    // The row's own padding sits where the fields' labels do.
+                    LayoutBuilder(
+                      builder: (context, box) => FractionallySizedBox(
+                        widthFactor: (box.maxWidth + 2 * Space.m) / box.maxWidth,
+                        child: Semantics(
+                          expanded: _namesOpen,
+                          child: ListRow(
+                            key: const Key('costNamesOther'),
+                            title: l10n.costNamesOtherRow,
+                            value: l10n.costNamesFilled(_names.values.where((n) => n.text.trim().isNotEmpty).length),
+                            trailing: Icon(
+                              _namesOpen ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
+                              color: c.secondaryLabel,
+                            ),
+                            onTap: () => setState(() => _namesOpen = !_namesOpen),
                           ),
-                          Icon(
-                            _namesOpen ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
-                            color: c.secondaryLabel,
-                          ),
-                        ],
+                        ),
                       ),
-                      onTap: () => setState(() => _namesOpen = !_namesOpen),
                     ),
                     if (_namesOpen) ...[
                       Text(l10n.costNamesOther, style: AppText.footnote.copyWith(color: c.secondaryLabel)),

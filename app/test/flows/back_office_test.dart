@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:martha/core/design/components.dart';
@@ -256,8 +257,7 @@ void main() {
     b.auth.operators.add('pastor');
     b.fundingCosts = const [_cloud];
     await pumpApp(tester, b);
-    // Tall, so the sheet builds all eight fields; the first-screen check is the test above.
-    tester.view.physicalSize = const Size(390 * 3, 1800 * 3);
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
     await go(tester, '/admin/funding');
     await tester.tap(find.text('雲端'));
     await settle(tester);
@@ -269,9 +269,15 @@ void main() {
       for (final l in AppLanguage.values)
         if (l != AppLanguage.zhHant) l,
     ];
+    // The fields below the screen are built as the sheet scrolls to them.
+    final sheet = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
     for (final l in others) {
-      await tester.enterText(find.byKey(Key('costName-${l.tag}')), 'n-${l.tag}');
+      final field = find.byKey(Key('costName-${l.tag}'));
+      await tester.scrollUntilVisible(field, 80, scrollable: sheet);
+      await tester.enterText(field, 'n-${l.tag}');
     }
+    await tester.drag(sheet, const Offset(0, 1500));
+    await settle(tester);
     await tester.tap(find.byKey(const Key('costNamesOther')));
     await settle(tester);
     expect(find.byKey(Key('costName-${others.first.tag}')), findsNothing);
@@ -280,6 +286,28 @@ void main() {
     await settle(tester);
     expect(b.fundingCosts.single.names, {for (final l in others) l: 'n-${l.tag}'});
   });
+
+  for (final lang in [AppLanguage.en, AppLanguage.de, AppLanguage.es, AppLanguage.ptPt, AppLanguage.it]) {
+    testWidgets('the cost sheet\'s folded row fits at 2x text in ${lang.tag}', (tester) async {
+      final b = seededChurch();
+      b.auth.operators.add('pastor');
+      b.fundingCosts = const [_cloud];
+      await pumpApp(tester, b, deviceLocales: [lang.locale], textScale: 2);
+      tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+      await go(tester, '/admin/funding');
+      await tester.tap(find.text('雲端').first);
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      final l10n = lookupL10n(lang.locale);
+      final row = tester.getRect(find.byKey(const Key('costNamesOther')));
+      expect(row.right, lessThanOrEqualTo(390 + 16), reason: 'the row stays on the screen');
+      for (final f in [find.byKey(const Key('costAmount')), find.text(l10n.costPerOnce)]) {
+        expect(f, findsOneWidget);
+        expect(tester.getBottomLeft(f).dy, lessThan(852), reason: 'amount and period stay on the first screen');
+      }
+    });
+  }
 
   testWidgets('the back office warms up its stats and costs as it opens', (tester) async {
     final b = seededChurch();

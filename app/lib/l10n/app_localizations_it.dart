@@ -2667,14 +2667,20 @@ class L10nIt extends L10n {
 
   @override
   String get costNamesOther =>
-      'Nomi in altre lingue (facoltativi). Una lingua lasciata vuota mostra il nome in inglese, oppure il nome qui sopra se anche quello è vuoto; il cinese semplificato mostra il nome qui sopra.';
+      'Una lingua lasciata vuota mostra il nome in inglese, oppure il nome qui sopra se anche quello è vuoto; il cinese semplificato mostra il nome qui sopra.';
 
   @override
   String get costNamesOtherRow => 'Nomi in altre lingue';
 
   @override
   String costNamesFilled(int count) {
-    return '$count compilati';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count compilati',
+      one: '1 compilato',
+    );
+    return '$_temp0';
   }
 
   @override

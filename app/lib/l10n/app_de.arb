@@ -752,7 +752,7 @@
   "costAdd": "Posten hinzufügen",
   "costEdit": "Kostenposten",
   "costName": "Name",
-  "costNamesOther": "Namen in anderen Sprachen (optional). Bleibt eine Sprache leer, wird der englische Name angezeigt, oder der Name oben, wenn auch der leer ist; Vereinfachtes Chinesisch zeigt den Namen oben.",
+  "costNamesOther": "Bleibt eine Sprache leer, wird der englische Name angezeigt, oder der Name oben, wenn auch der leer ist; Vereinfachtes Chinesisch zeigt den Namen oben.",
   "costNamesOtherRow": "Namen in anderen Sprachen",
   "costNamesFilled": "{count} ausgefüllt",
   "costAmount": "Betrag",
