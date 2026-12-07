@@ -59,13 +59,11 @@ mixin _MemoryChurch on _MemoryChurchBase {
     });
   }
 
-  /// The renameChurch function: trimmed, not empty, within the limit.
+  /// The renameChurch function: trimmed, not empty, within the limit, not a
+  /// web address.
   Future<void> renameChurch(String name) async {
     _functionAdmin();
-    final trimmed = name.trim();
-    if (trimmed.isEmpty || !withinTextLimit(trimmed, TextLimits.churchName)) {
-      throw const CloudException(CloudErrorCode.unknown);
-    }
+    final trimmed = _churchName(name);
     await _b.write(() => _b.churches[churchId] = _b.churches[churchId]!.copyWith(name: trimmed));
   }
 

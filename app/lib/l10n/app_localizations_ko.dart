@@ -278,6 +278,27 @@ class L10nKo extends L10n {
   String get join => '가입';
 
   @override
+  String get pasteInviteLink => '초대 링크 붙여넣기';
+
+  @override
+  String get inviteLinkLabel => '초대 링크';
+
+  @override
+  String get pasteContinue => '계속';
+
+  @override
+  String get inviteLinkInName => '초대 링크예요. 이 교회에 가입할까요?';
+
+  @override
+  String get inviteLinkNo => '지우기';
+
+  @override
+  String get notInviteLink => '초대 링크가 아니에요';
+
+  @override
+  String get errNameIsUrl => '교회 이름에 웹 주소는 쓸 수 없어요';
+
+  @override
   String joined(String church) {
     return '$church에 가입했어요';
   }

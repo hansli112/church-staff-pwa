@@ -279,6 +279,27 @@ class L10nDe extends L10n {
   String get join => 'Beitreten';
 
   @override
+  String get pasteInviteLink => 'Einladungslink einfügen';
+
+  @override
+  String get inviteLinkLabel => 'Einladungslink';
+
+  @override
+  String get pasteContinue => 'Weiter';
+
+  @override
+  String get inviteLinkInName => 'Das ist ein Einladungslink. Dieser Gemeinde beitreten?';
+
+  @override
+  String get inviteLinkNo => 'Löschen';
+
+  @override
+  String get notInviteLink => 'Das ist kein Einladungslink';
+
+  @override
+  String get errNameIsUrl => 'Ein Gemeindename darf keine Webadresse sein';
+
+  @override
   String joined(String church) {
     return '$church beigetreten';
   }

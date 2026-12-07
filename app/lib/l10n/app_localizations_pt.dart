@@ -279,6 +279,27 @@ class L10nPt extends L10n {
   String get join => 'Juntar-se';
 
   @override
+  String get pasteInviteLink => 'Colar link de convite';
+
+  @override
+  String get inviteLinkLabel => 'Link de convite';
+
+  @override
+  String get pasteContinue => 'Continuar';
+
+  @override
+  String get inviteLinkInName => 'Este é um link de convite. Entrar nesta igreja?';
+
+  @override
+  String get inviteLinkNo => 'Limpar';
+
+  @override
+  String get notInviteLink => 'Isto não é um link de convite';
+
+  @override
+  String get errNameIsUrl => 'O nome da igreja não pode ser um endereço da web';
+
+  @override
   String joined(String church) {
     return 'Juntou-se a $church';
   }

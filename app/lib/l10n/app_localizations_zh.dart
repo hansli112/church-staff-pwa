@@ -277,6 +277,27 @@ class L10nZh extends L10n {
   String get join => '加入';
 
   @override
+  String get pasteInviteLink => '貼上邀請連結';
+
+  @override
+  String get inviteLinkLabel => '邀請連結';
+
+  @override
+  String get pasteContinue => '繼續';
+
+  @override
+  String get inviteLinkInName => '這是邀請連結，要加入這間教會嗎？';
+
+  @override
+  String get inviteLinkNo => '清除';
+
+  @override
+  String get notInviteLink => '這不是邀請連結';
+
+  @override
+  String get errNameIsUrl => '教會名稱不能是網址';
+
+  @override
   String joined(String church) {
     return '已加入〈$church〉';
   }
@@ -4656,6 +4677,27 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get join => '加入';
+
+  @override
+  String get pasteInviteLink => '粘贴邀请链接';
+
+  @override
+  String get inviteLinkLabel => '邀请链接';
+
+  @override
+  String get pasteContinue => '继续';
+
+  @override
+  String get inviteLinkInName => '这是邀请链接，要加入这间教会吗？';
+
+  @override
+  String get inviteLinkNo => '清除';
+
+  @override
+  String get notInviteLink => '这不是邀请链接';
+
+  @override
+  String get errNameIsUrl => '教会名称不能是网址';
 
   @override
   String joined(String church) {

@@ -618,6 +618,16 @@ String _text(String value, int max) {
   return t;
 }
 
+/// A church name: a name, not a web address (isWebAddress in
+/// functions/src/church.ts).
+String _churchName(String value) {
+  final name = _text(value, TextLimits.churchName);
+  if (RegExp(r'^(?:[a-z][a-z0-9+.-]*://|www\.|marthasit\.com(?:/|$))', caseSensitive: false).hasMatch(name)) {
+    throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.nameIsUrl);
+  }
+  return name;
+}
+
 /// A pending member's old permission groups as 身分 (#82), as
 /// claimedGroups in functions/src/claim.ts: calendar-editors folds into
 /// 行政; roster-editors alone, their 牧區's rosters in self-host, makes them

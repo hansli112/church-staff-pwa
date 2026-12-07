@@ -138,6 +138,13 @@
     }
   },
   "join": "加入",
+  "pasteInviteLink": "貼上邀請連結",
+  "inviteLinkLabel": "邀請連結",
+  "pasteContinue": "繼續",
+  "inviteLinkInName": "這是邀請連結，要加入這間教會嗎？",
+  "inviteLinkNo": "清除",
+  "notInviteLink": "這不是邀請連結",
+  "errNameIsUrl": "教會名稱不能是網址",
   "joined": "已加入〈{church}〉",
   "@joined": {
     "placeholders": {
