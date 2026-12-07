@@ -436,12 +436,18 @@ describe('the 15-minute schedule', () => {
     assert.ok(peak <= FETCH_CONCURRENCY, `peak ${peak} above the limit`);
   });
 
-  test('one church that throws does not stop the others', async () => {
-    const ids = await manyDue(4);
-    await db.doc(`churches/${ids[1]}/settings/link`).update({ source: 'http://not-https.example/x' });
+  test('churches that throw do not stop the others, even with more due than the limit', async (t) => {
+    // As many failures as workers, all first: a worker that quit on its first error would leave the rest undone.
+    const ids = await manyDue(FETCH_CONCURRENCY + 3);
+    const bad = ids.slice(0, FETCH_CONCURRENCY);
+    for (const id of bad) await db.doc(`churches/${id}/settings/link`).update({ source: 'http://not-https.example/x' });
+    const logged = t.mock.method(console, 'error', () => {});
     const d = { ...deps, fetch: async () => Response.json(good) };
     assert.equal(await fetchDueLinks(d), 3);
-    for (const id of ids.filter((x) => x !== ids[1])) assert.equal((await content(id))!.title, good.title);
+    for (const id of ids.slice(FETCH_CONCURRENCY)) assert.equal((await content(id))!.title, good.title);
+    for (const id of bad) {
+      assert.ok(logged.mock.calls.some((c) => String(c.arguments[0]).includes(id)), `the log names ${id}`);
+    }
   });
 
   test('simultaneous scheduled jobs reserve one daily attempt, while explicit admin retry can still run that day', async () => {

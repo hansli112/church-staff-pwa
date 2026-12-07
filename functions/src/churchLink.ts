@@ -5,6 +5,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { fail, isHttps, type Caller, type Deps } from './common.js';
 import { cutText, LIMITS, TEXT_LIMITS } from './limits.js';
+import { loggable } from './redact.js';
 import { dateKeyIn, instantOf, nextDay, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 
 /**
@@ -303,7 +304,7 @@ export async function fetchDueLinks(deps: Deps) {
         if (lease && await runFetch(deps, lease)) fetched++;
       } catch (error) {
         // One church failing must not stop the others.
-        console.error(`fetchDueLinks: ${doc.id} failed`, error);
+        console.error(`fetchDueLinks: ${doc.id} failed`, loggable(error));
       }
     }
   };
