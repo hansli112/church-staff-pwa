@@ -115,6 +115,35 @@ void main() {
     expect(find.text('事工'), findsNothing, reason: 'a service has no 事工 of its own');
   });
 
+  testWidgets('事工 on 聚會與事工 are put in order by holding one; with two or more the note says so', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [
+        Ministry(id: 'worship', name: '敬拜團', color: 1),
+        Ministry(id: 'media', name: '多媒體'),
+      ],
+      ids: ['worship', 'media'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(findShownContaining('時間不固定'), 200, scrollable: find.byType(Scrollable).last);
+    expect(findShownContaining('例如多媒體、佈置。按住拖曳排序'), findsOneWidget);
+    await dragRow(tester, '敬拜團', 1);
+    final saved = b.ministries['grace']!;
+    expect([for (final m in saved.ministries) m.id], ['media', 'worship']);
+    expect(saved.ids, ['worship', 'media'], reason: 'ids only grow; the order is the list');
+    expect(saved.colorOf('media'), 1, reason: 'a 事工 without a color keeps the one its place in ids gives');
+  });
+
+  testWidgets('with one 事工 there is nothing to put in order, so the note stays as it was', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = media;
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(findShownContaining('時間不固定'), 200, scrollable: find.byType(Scrollable).last);
+    expect(findShown('時間不固定、在行事曆上排活動的，例如多媒體、佈置。'), findsOneWidget);
+  });
+
   testWidgets('with none yet, 事工 still shows on 聚會與事工, saying what goes there, with 新增事工', (tester) async {
     final b = seededChurch();
     b.ministries['grace'] = const MinistrySettings();
