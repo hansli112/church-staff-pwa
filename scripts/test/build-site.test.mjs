@@ -28,6 +28,10 @@ const builtOff = (path) => readFileSync(fileOf(path, outOff), 'utf8');
 
 /** Every page, by its path in Traditional Chinese. */
 const pages = listed.filter((path) => !TAGS.some((tag) => path.startsWith(`/${tag}/`)));
+/** Pages built but asking search engines not to list them, so not in the sitemap. */
+const unlisted = ['/delete-account'];
+/** The languages [page] is built in. */
+const languagesOf = (page) => TAGS.filter((tag) => existsSync(fileOf(sitePath(tag, page))));
 
 describe('the languages', () => {
   test("are the app's", () => {
@@ -42,24 +46,48 @@ describe('the languages', () => {
   });
 });
 
-describe('every page in every language', () => {
-  test('the same pages, Traditional Chinese at the root and the others under /<language>/', () => {
+describe('every page in the languages it is in', () => {
+  test('Traditional Chinese at the root and the others under /<language>/; no page only in a translation', () => {
     for (const tag of translations) {
-      assert.deepEqual(listed.filter((path) => path.startsWith(`/${tag}/`)), pages.map((page) => sitePath(tag, page)), tag);
+      const own = listed.filter((path) => path.startsWith(`/${tag}/`));
+      assert.deepEqual(own, pages.filter((page) => own.includes(sitePath(tag, page))).map((page) => sitePath(tag, page)), tag);
     }
   });
 
-  for (const page of pages) {
+  test('every language has every page but a guide written first for Chinese readers', () => {
+    const fromBlog = (dir) => readdirSync(join(root, dir, 'blog')).filter((f) => f.endsWith('.md')).map((f) => `/blog/${f.slice(0, -3)}/`);
+    const inEnglish = fromBlog('landing/en');
+    for (const page of [...pages, ...unlisted]) {
+      const missing = TAGS.filter((tag) => !languagesOf(page).includes(tag));
+      if (!page.startsWith('/blog/') || inEnglish.includes(page) || page === '/blog/') {
+        assert.deepEqual(missing, [], page);
+      } else {
+        // In Traditional and Simplified Chinese, the others to come.
+        assert.ok(languagesOf(page).includes('zh-Hant') && languagesOf(page).includes('zh-Hans'), page);
+      }
+    }
+  });
+
+  for (const page of [...pages, ...unlisted]) {
     test(page, () => {
-      for (const tag of TAGS) {
+      const here = languagesOf(page);
+      for (const tag of here) {
         const html = built(sitePath(tag, page));
         assert.match(html, new RegExp(`<html lang="${tag}">`), `${tag}: says its language`);
         for (const other of TAGS) {
-          assert.ok(html.includes(`<link rel="alternate" hreflang="${other}" href="https://marthasit.com${sitePath(other, page)}">`), `${tag}: lists ${other}`);
-          assert.ok(html.includes(`href="${sitePath(other, page)}" hreflang="${other}"`), `${tag}: links to ${other} at its foot`);
+          const alternate = `<link rel="alternate" hreflang="${other}" href="https://marthasit.com${sitePath(other, page)}">`;
+          const foot = `href="${sitePath(other, page)}" hreflang="${other}"`;
+          if (here.includes(other)) {
+            assert.ok(html.includes(alternate), `${tag}: lists ${other}`);
+            assert.ok(html.includes(foot), `${tag}: links to ${other} at its foot`);
+          } else {
+            assert.ok(!html.includes(`hreflang="${other}"`), `${tag}: no ${other}, which this page is not in`);
+          }
         }
-        assert.ok(html.includes(`<link rel="alternate" hreflang="pt" href="https://marthasit.com${sitePath('pt-PT', page)}">`), `${tag}: lists plain pt, for Brazil`);
-        assert.ok(html.includes(`<link rel="alternate" hreflang="x-default" href="https://marthasit.com${sitePath('en', page)}">`));
+        if (here.includes('pt-PT')) assert.ok(html.includes(`<link rel="alternate" hreflang="pt" href="https://marthasit.com${sitePath('pt-PT', page)}">`), `${tag}: lists plain pt, for Brazil`);
+        // x-default: English, or Traditional Chinese for a page not in English.
+        const fallback = here.includes('en') ? 'en' : 'zh-Hant';
+        assert.ok(html.includes(`<link rel="alternate" hreflang="x-default" href="https://marthasit.com${sitePath(fallback, page)}">`), `${tag}: x-default`);
         assert.ok(!/__ORIGIN__|__FIREBASE_PROJECT__|<!-- site-|<!-- \/?payments:/.test(html), `${tag}: every marker filled`);
         // Its links to the site's pages stay in its language.
         // A link to another language picks it, or the page sends the visitor back.
@@ -68,7 +96,8 @@ describe('every page in every language', () => {
         }
         // A link that says its language (hreflang) is meant to go there.
         for (const [, href] of html.matchAll(/<a (?![^>]*hreflang)[^>]*href="(\/[^"#?]*)/g)) {
-          const other = TAGS.find((t) => t !== tag && pages.some((p) => sitePath(t, p) === href) && !pages.some((p) => sitePath(tag, p) === href));
+          const all = [...pages, ...unlisted];
+          const other = TAGS.find((t) => t !== tag && all.some((p) => sitePath(t, p) === href) && !all.some((p) => sitePath(tag, p) === href));
           assert.equal(other, undefined, `${tag}: ${page} links to ${href}, in ${other}`);
         }
       }
@@ -155,6 +184,8 @@ describe('a translated page is its Traditional Chinese page, translated', () => 
     test(file, () => {
       const zh = read(`landing/${file}`);
       for (const tag of translations) {
+        // Not every page is in every language (the tests above say which).
+        if (!existsSync(join(root, 'landing', tag, file))) continue;
         const translated = read(`landing/${tag}/${file}`);
         if (file.endsWith('.md')) {
           assert.equal(/^date: (.*)$/m.exec(translated)?.[1], /^date: (.*)$/m.exec(zh)[1], `${tag}: the same date`);
@@ -168,7 +199,7 @@ describe('a translated page is its Traditional Chinese page, translated', () => 
   test('nothing else in a language folder', () => {
     for (const tag of translations) {
       const files = readdirSync(join(root, 'landing', tag), { recursive: true }).filter((f) => /\.(html|md)$/.test(f)).sort();
-      assert.deepEqual(files, sources('landing').sort(), tag);
+      assert.deepEqual(files.filter((f) => !sources('landing').includes(f)), [], tag);
     }
   });
 });
@@ -394,4 +425,14 @@ test("a guide's link off the site (Cloud Shell, GitHub) or to the web app opens 
     // Another guide opens in its place.
     for (const [a] of body.matchAll(/<a href="\/(?!home")[^>]*>/g)) assert.doesNotMatch(a, /_blank/, `${path}: ${a}`);
   }
+});
+
+test('search engines are asked not to list how to delete an account, nor the web app; the sitemap leaves them out', () => {
+  for (const tag of TAGS) {
+    assert.match(built(sitePath(tag, '/delete-account')), /<meta name="robots" content="noindex">/, tag);
+    assert.ok(!listed.includes(sitePath(tag, '/delete-account')), tag);
+  }
+  for (const path of listed) assert.doesNotMatch(built(path), /name="robots"/, path);
+  // /home and every path the website does not have are the app (firebase.json's "**").
+  assert.match(read('app/web/index.html'), /<meta name="robots" content="noindex">/);
 });

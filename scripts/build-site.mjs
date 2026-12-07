@@ -35,7 +35,12 @@
 // /<tag>/ (functions/src/languages.ts's sitePath). Every page says where its
 // other languages are, and sends a visitor to the one their browser asks
 // for, as the app picks its language, until they pick one at the foot of
-// a page.
+// a page. A page need not be in every language: a post written first for
+// Chinese readers is only in landing/blog/ and landing/zh-Hans/blog/. A page
+// lists and links only the languages it is in.
+//
+// A page with <meta name="robots" content="noindex"> (how to delete an
+// account) is built but left out of the sitemap.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
@@ -495,8 +500,8 @@ function header(language, page) {
  * the one being read, as a menu, and links all the same (no script needed,
  * and a pick is kept as any other).
  */
-function languageLinks(language, page) {
-  const links = TAGS.map((tag) => {
+function languageLinks(language, page, available) {
+  const links = available(page).map((tag) => {
     const here = tag === language ? ' aria-current="true"' : '';
     return `<a href="${sitePath(tag, page)}" hreflang="${tag}" lang="${tag}" data-site-language="${tag}"${here}>${LANGUAGES[tag].label}</a>`;
   });
@@ -523,7 +528,7 @@ export const SOCIAL = [
 const LINE_COMMUNITY = 'https://line.me/ti/g2/irPvG8tKHa9Iwf2hK7D9lcjdW5O-DUx4Coafcg';
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6';
 
-function footer(language, page) {
+function footer(language, page, available) {
   const w = LANGUAGES[language];
   const at = (p) => sitePath(language, p);
   const current = (p) => (p === page ? ' aria-current="page"' : '');
@@ -552,7 +557,7 @@ function footer(language, page) {
       ])}
     </nav>
     <div class="foot-end">
-      ${languageLinks(language, page)}
+      ${languageLinks(language, page, available)}
       <nav class="social" aria-label="${w.social}">
         ${SOCIAL.map(([name, url, d]) => `<a href="${url}" rel="me"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg><span class="vh">${name}</span></a>`).join('\n        ')}
       </nav>
@@ -584,12 +589,32 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
 `;
 
   /**
-   * The page in every language, for search engines; x-default is English, as the app falls back to it.
+   * Which pages each language has: the hand-written pages and the blog's
+   * posts found in its folder. A post may be in only some languages (one
+   * written for Chinese readers first).
+   */
+  const HAND_PAGES = [['index.html', '/'], ['features.html', '/features'], ['support.html', '/support'], ['privacy.html', '/privacy'], ['terms.html', '/terms'], ['delete-account.html', '/delete-account']];
+  const postsIn = Object.fromEntries(TAGS.map((tag) => {
+    const dir = join(sourceDir(tag), 'blog');
+    return [tag, existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => join(dir, f)) : []];
+  }));
+  const pagesOf = (tag) => [
+    ...HAND_PAGES.filter(([file]) => existsSync(join(sourceDir(tag), file))).map(([, page]) => page),
+    ...(postsIn[tag].length ? ['/blog/', ...postsIn[tag].map((f) => `/blog/${basename(f, '.md')}/`)] : []),
+  ];
+  const languagesOf = new Map();
+  for (const tag of TAGS) for (const page of pagesOf(tag)) languagesOf.set(page, [...(languagesOf.get(page) ?? []), tag]);
+  /** The languages [page] is in, in TAGS' order. */
+  const available = (page) => languagesOf.get(page) ?? [];
+
+  /**
+   * The page in every language it is in, for search engines; x-default is English, as the app falls back
+   * to it, or Traditional Chinese for a page not in English.
    * Portuguese is European only, and said twice: pt-PT for Portugal, plain pt for every other
    * Portuguese reader (Google gives a pt-BR searcher the page marked pt, not pt-PT).
    */
   const alternates = (page) =>
-    [...TAGS.map((tag) => [tag, sitePath(tag, page)]), ['pt', sitePath('pt-PT', page)], ['x-default', sitePath('en', page)]]
+    [...available(page).map((tag) => [tag, sitePath(tag, page)]), ...(available(page).includes('pt-PT') ? [['pt', sitePath('pt-PT', page)]] : []), ['x-default', sitePath(available(page).includes('en') ? 'en' : 'zh-Hant', page)]]
       .map(([tag, path]) => `<link rel="alternate" hreflang="${tag}" href="${origin}${path}">\n`)
       .join('');
 
@@ -610,14 +635,14 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
 
   /** A page from landing/ in [language] with the shared parts and this project's values. */
   function fill(html, language, page) {
-    const pages = Object.fromEntries(TAGS.map((tag) => [tag, sitePath(tag, page)]));
+    const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return withoutComments(
       clips(paymentParts(html), language)
         .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
         .replace('</head>', `${shared(language, page)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
-        .replace('<!-- site-footer -->', footer(language, page))
-        .replace('<!-- site-languages -->', languageLinks(language, page)),
+        .replace('<!-- site-footer -->', footer(language, page, available))
+        .replace('<!-- site-languages -->', languageLinks(language, page, available)),
     )
       .replaceAll('__ORIGIN__', origin)
       .replaceAll('__FIREBASE_PROJECT__', project);
@@ -670,24 +695,27 @@ ${main}
     const from = sourceDir(language);
     const to = language === 'zh-Hant' ? out : join(out, language);
     mkdirSync(to, { recursive: true });
+    // A page that asks search engines not to list it (how to delete an
+    // account) is left out of the sitemap.
     const write = (file, page, html) => {
       mkdirSync(dirname(join(to, file)), { recursive: true });
       writeFileSync(join(to, file), html);
-      listed.push(sitePath(language, page));
+      if (!/<meta name="robots" content="noindex/.test(html)) listed.push(sitePath(language, page));
     };
 
     // Pages written by hand. The legal pages (and how to delete an account)
     // are opened from the app and the stores, so they keep their own header
     // with no way to the support page (app stores forbid steering to
     // outside payment).
-    for (const [file, page] of [['index.html', '/'], ['features.html', '/features'], ['support.html', '/support'], ['privacy.html', '/privacy'], ['terms.html', '/terms'], ['delete-account.html', '/delete-account']]) {
+    for (const [file, page] of HAND_PAGES) {
+      if (!available(page).includes(language)) continue;
       write(file, page, fill(readFileSync(join(from, file), 'utf8'), language, page));
     }
 
-    // The blog.
-    const posts = readdirSync(join(from, 'blog'))
-      .filter((f) => f.endsWith('.md'))
-      .map((f) => readPost(join(from, 'blog', f)))
+    // The blog, in the languages that have one.
+    if (!postsIn[language].length) continue;
+    const posts = postsIn[language]
+      .map((f) => readPost(f))
       .sort((a, b) => b.date.localeCompare(a.date));
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;
