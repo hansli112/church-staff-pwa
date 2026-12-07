@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Datenschutzerklärung | Martha, sit</title>
+<meta name="description" content="Datenschutzerklärung von Martha, sit: welche Daten wir erheben, wofür sie genutzt werden, wo sie gespeichert sind, wie lange, wer sie sehen kann und wie du sie löschst.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Martha, sit">
+<meta property="og:title" content="Datenschutzerklärung | Martha, sit">
+<meta property="og:description" content="Welche Daten Martha, sit erhebt, wie sie genutzt werden und wie du sie löschst.">
+<meta property="og:url" content="__ORIGIN__/de/privacy">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+
+<header class="top ruled">
+  <div class="wrap">
+    <!-- App 會打開這頁，所以不連到首頁：首頁有支持頁，商店不准 App 把人帶去外部付款。 -->
+    <span class="brand"><img src="/icons/Icon-192.png" alt="" width="28" height="28">Martha, sit</span>
+    <a class="top-link" href="/home">Web-App öffnen</a>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap">
+    <aside>
+      <details class="toc" id="toc" open>
+        <summary>Inhalt</summary>
+        <ol>
+        <li><a href="#operator">Wer den Dienst betreibt</a></li>
+        <li><a href="#where">Wo deine Daten gespeichert sind</a></li>
+        <li><a href="#data">Welche Daten wir erheben und wie wir sie nutzen</a></li>
+        <li><a href="#visibility">Wer deine Daten sehen kann</a></li>
+        <li><a href="#sharing">Weitergabe an Dritte</a></li>
+        <li><a href="#delete">Deine Daten löschen</a></li>
+        <li><a href="#rights">Deine Rechte</a></li>
+        <li><a href="#security">Datensicherheit</a></li>
+        <li><a href="#children">Kinder</a></li>
+        <li><a href="#changes">Änderungen dieser Erklärung</a></li>
+        <li><a href="#contact">Kontakt</a></li>
+        </ol>
+      </details>
+      <script>if (matchMedia('(max-width: 899px)').matches) document.getElementById('toc').open = false;</script>
+    </aside>
+    <main class="legal">
+    <h1>Datenschutzerklärung</h1>
+    <p class="updated">Zuletzt aktualisiert: <time datetime="2026-11-23">23. November 2026</time></p>
+    <p>Dies ist eine deutsche Übersetzung. Weicht sie von der <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (der Fassung in traditionellem Chinesisch) ab, gilt die Fassung in traditionellem Chinesisch.</p>
+
+    <p>Martha, sit (der „Dienst“) ist ein Werkzeug für die Dienstpläne von Gemeindeteams und besteht aus einer iOS-App, einer Android-App und einer Web-App. Diese Erklärung beschreibt, welche Daten der Dienst erhebt und wozu, wo sie gespeichert sind, wie lange sie aufbewahrt werden, wer sie sehen kann und wie du sie löschen kannst.</p>
+
+    <h2 id="operator">1. Wer den Dienst betreibt</h2>
+    <p>Der Dienst wird von einer Einzelperson betrieben, Hsueh-Han Lee (der „Betreiber“, „wir“), nicht von einem Unternehmen oder einer kirchlichen Organisation.</p>
+    <p>Die Admins jeder Gemeinde entscheiden, welche Mitarbeitenden sie in die Gemeinde aufnehmen und wen sie in den Dienstplan eintragen. Die Admins sind für die Daten der Mitarbeitenden ihrer eigenen Gemeinde verantwortlich. Einzelheiten stehen in den <a href="/de/terms">Nutzungsbedingungen</a>.</p>
+
+    <h2 id="where">2. Wo deine Daten gespeichert sind</h2>
+    <p>Der Dienst nutzt Google Firebase. Abgesehen von den Konten werden die wichtigsten Daten (Daten der Mitarbeitenden, Dienstpläne, Gemeindeeinstellungen und Gemeindelogos) in der Google-Cloud-Region <strong>asia-east1 (Taiwan)</strong> gespeichert.</p>
+    <p>Die folgenden Google-Dienste werden auf der globalen Infrastruktur von Google verarbeitet, sodass Daten außerhalb Taiwans (zum Beispiel in den USA) gespeichert oder verarbeitet werden können: Firebase Authentication (Anmeldung), Google Analytics for Firebase (Nutzungsstatistiken), Firebase Crashlytics (Absturzberichte), Firebase Cloud Messaging (Push-Benachrichtigungen) und Gemini auf Google Cloud Vertex AI (Fotoerkennung). Für alle gelten die Datenverarbeitungsbedingungen und Sicherheitsmaßnahmen von Google. Mit der Nutzung des Dienstes nimmst du zur Kenntnis, dass deine Daten in diesen Regionen verarbeitet werden.</p>
+
+    <h2 id="data">3. Welche Daten wir erheben und wie wir sie nutzen</h2>
+
+    <h3>3.1 Kontodaten</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Dein Name und deine E-Mail-Adresse, wenn du dich mit Google, Apple oder E-Mail anmeldest. Registrierst du dich mit E-Mail, hast du außerdem ein Passwort, das Firebase Authentication als Hash speichert; der Betreiber kann es nicht sehen. Wenn du bei Apple „E-Mail-Adresse verbergen“ verwendest, erhalten wir nur die Weiterleitungsadresse, die Apple bereitstellt. Außerdem speichern wir deine Spracheinstellung.</dd></div>
+      <div><dt>Zweck</dt><dd>Dich anmelden, dich identifizieren und deinen Namen in den Gemeinden anzeigen, denen du beitrittst.</dd></div>
+      <div><dt>Wo</dt><dd>Firebase Authentication und <code>users/{uid}</code> in Firestore.</dd></div>
+      <div><dt>Aufbewahrt bis</dt><dd>Du löschst dein Konto.</dd></div>
+    </dl>
+
+    <h3>3.2 Daten der Mitarbeitenden in einer Gemeinde</h3>
+    <dl>
+      <div><dt>Was</dt><dd>In jeder Gemeinde: dein Name, deine E-Mail-Adresse, dein Status (zum Beispiel Admin), Berechtigungsgruppen, die Dienste und Aufgaben, für die du eingeteilt bist, Benachrichtigungseinstellungen und der Zeitpunkt deines Beitritts.</dd></div>
+      <div><dt>Zweck</dt><dd>Die Mitarbeitenden zur Auswahl anzeigen, wenn der Dienstplan erstellt wird, festlegen, wer welche Dienstpläne erstellen darf, und dir die Benachrichtigungen schicken, die du erhalten möchtest.</dd></div>
+      <div><dt>Wo</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
+      <div><dt>Aufbewahrt bis</dt><dd>Du verlässt die Gemeinde, ein Admin entfernt dich, du löschst dein Konto oder die Gemeinde wird gelöscht.</dd></div>
+    </dl>
+
+    <h3>3.3 Dienstpläne</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Daten, Dienste, Aufgaben und die Namen der Mitarbeitenden, die dafür eingeteilt sind, sowie Anlass-Markierungen.</dd></div>
+      <div><dt>Zweck</dt><dd>Den Mitarbeitenden ermöglichen, den Dienstplan einzusehen und zu erstellen.</dd></div>
+      <div><dt>Wo</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
+      <div><dt>Aufbewahrt bis</dt><dd>Ein Admin der Gemeinde oder jemand, der Dienstpläne erstellen darf, löscht sie, oder die Gemeinde wird gelöscht. Nachdem du dein Konto gelöscht hast, bleibt dein Name in Dienstplänen, in denen du schon eingetragen warst, als einfacher Text stehen; siehe <a href="#delete">Abschnitt 6</a>.</dd></div>
+    </dl>
+
+    <h3>3.4 Gemeindedaten</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Der Name und das Logo der Gemeinde (von einem Admin hochgeladen und auf 512 px verkleinert).</dd></div>
+      <div><dt>Zweck</dt><dd>Die Gemeinde in der App anzeigen.</dd></div>
+      <div><dt>Wo</dt><dd>Firestore und Firebase Storage, asia-east1 (Taiwan).</dd></div>
+      <div><dt>Aufbewahrt bis</dt><dd>Die Gemeinde wird gelöscht (innerhalb von 30 Tagen nach dem Löschen kann sie wiederhergestellt werden, danach wird sie endgültig gelöscht).</dd></div>
+    </dl>
+
+    <h3>3.5 Push-Tokens</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Ein Push-Token pro Gerät, von Firebase Cloud Messaging erzeugt.</dd></div>
+      <div><dt>Zweck</dt><dd>Benachrichtigungen an dein Gerät senden. Du kannst Benachrichtigungen in den Systemeinstellungen deines Geräts ausschalten.</dd></div>
+      <div><dt>Wo</dt><dd><code>users/{uid}</code> in Firestore. Nur du und unser Backend können es lesen; die Admins der Gemeinde sehen es nicht.</dd></div>
+      <div><dt>Aufbewahrt bis</dt><dd>Du meldest dich ab, du löschst dein Konto oder der Push-Dienst meldet, dass das Token nicht mehr gültig ist.</dd></div>
+    </dl>
+
+    <h3>3.6 Nutzungsstatistiken</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Nutzungsereignisse, die Google Analytics for Firebase (GA4) aufzeichnet, etwa welche Bildschirme du geöffnet und welche Funktionen du genutzt hast, dazu das, was Google automatisch erfasst: Gerätemodell, Betriebssystem und App-Version, ungefähre Region und eine zufällige Installations-ID. Zusätzlich verknüpfen wir deine Konto-ID (uid) und die ID der Gemeinde, in der du gerade bist (<code>church_id</code>), um Nutzende zu zählen und zu messen, wie aktiv jede Gemeinde ist. Die Statistiken enthalten weder deinen Namen noch deine E-Mail-Adresse noch den Inhalt von Dienstplänen.</dd></div>
+      <div><dt>Zweck</dt><dd>Tägliche und monatliche Nutzende, Bindung und die Nutzung einzelner Funktionen verstehen, um den Dienst zu verbessern.</dd></div>
+      <div><dt>Was wir nicht tun</dt><dd>Wir verfolgen deine Aktivität nicht in anderen Apps oder auf anderen Websites, nutzen sie nicht für Werbung und verkaufen keine Daten. Deshalb fragt die iOS-App nicht nach der Erlaubnis zum App-Tracking (ATT).</dd></div>
+      <div><dt>Widerspruch</dt><dd>Derzeit gibt es in der App <strong>keine</strong> Einstellung, um die Nutzungsstatistiken auszuschalten. Wenn du nicht einverstanden bist, nutze den Dienst bitte nicht oder schreib uns.</dd></div>
+      <div><dt>Aufbewahrt bis</dt><dd>Gelöscht nach höchstens 14 Monaten, gemäß unserer Einstellung zur Datenaufbewahrung in Google Analytics.</dd></div>
+    </dl>
+
+    <h3>3.7 Fehlerprotokolle</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Aufzeichnungen, wenn die App abstürzt oder auf einen Fehler stößt: Konto-ID (uid), Gemeinde-ID, der Stacktrace des Fehlers sowie Gerätemodell, Betriebssystem, App-Version und Nummer der Korrektur (siehe Abschnitt 3.8). Namen, E-Mail-Adressen und Inhalte von Dienstplänen werden nicht aufgezeichnet.</dd></div>
+      <div><dt>Zweck</dt><dd>Fehler finden und beheben.</dd></div>
+      <div><dt>Wo</dt><dd>Firebase Crashlytics für die iOS- und Android-Apps; Google Cloud Logging für die Web-App und unser Backend.</dd></div>
+      <div><dt>Aufbewahrt für</dt><dd>Etwa 30 Tage in Cloud Logging und 90 Tage in Crashlytics, nach den Regeln von Firebase. Beides wird automatisch gelöscht.</dd></div>
+    </dl>
+
+    <h3>3.8 App-Updates</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Bei jedem Start fragt die iOS- oder Android-App bei Shorebird nach, ob eine Korrektur verfügbar ist, und meldet nach dem Herunterladen oder Installieren einer Korrektur, ob es geklappt hat. Gesendet werden nur die Version der App, die aktuelle Nummer der Korrektur, die Plattform (iOS oder Android), der Prozessortyp und eine für jede Installation zufällig erzeugte Kennung. Dein Konto, dein Name, deine E-Mail-Adresse und Daten der Gemeinde werden nicht gesendet. Shorebird nutzt die Kennung, um aktive Installationen zu zählen, nicht für Werbung. In den Server-Protokollen von Shorebird wird die IP-Adresse der Verbindung kurz aufbewahrt, um den Datenverkehr zu steuern und Missbrauch zu verhindern; Shorebird gibt an, sie nicht mit der Kennung zu verknüpfen.</dd></div>
+      <div><dt>Zweck</dt><dd>Korrekturen auf deine App bringen, ohne auf die Prüfung durch die Stores zu warten. Neue Funktionen kommen weiterhin über den App Store und Google Play.</dd></div>
+      <div><dt>Wo</dt><dd>Shorebird (shorebird.dev). Die Web-App nutzt es nicht.</dd></div>
+      <div><dt>Aufbewahrt für</dt><dd>Die Kennung ist in der App gespeichert und verschwindet, wenn du die App deinstallierst oder ihre Daten löschst. Shorebird bewahrt seine Aufzeichnungen nur so lange auf, wie nötig, gemäß seiner Datenschutzerklärung.</dd></div>
+    </dl>
+
+    <h3>3.9 Verbindung mit Google Kalender (nur für Admins, die einen Kalender verbinden)</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Wenn ein Admin Google Kalender verbindet, erhalten wir ein OAuth-Refresh-Token von Google und die Termine des Kalenders, den der Admin auswählt. Scopes: <code>calendar.events</code> (Termine lesen und schreiben) und <code>calendar.calendarlist.readonly</code> (Kalender auflisten, damit der Admin einen auswählen kann). Die Anmeldung mit einem Google-Konto allein gibt keinen Zugriff auf den Kalender.</dd></div>
+      <div><dt>Zweck</dt><dd>Den Kalender der Gemeinde in der App anzeigen und bearbeiten. Alle Lese- und Schreibzugriffe laufen über unser Backend, das Termine kurz zwischenspeichert, damit sie schneller laden. Die Nutzung und Weitergabe von Informationen, die der Dienst über Google-APIs erhält, erfolgt in Übereinstimmung mit der <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).</dd></div>
+      <div><dt>Wo</dt><dd>Das Refresh-Token wird auf unserem Backend <strong>verschlüsselt</strong> gespeichert. Weder die App noch andere Mitarbeitende können darauf zugreifen.</dd></div>
+      <div><dt>Wer es sehen kann</dt><dd>Die Mitarbeitenden dieser Gemeinde sehen die Termine des Kalenders in der App.</dd></div>
+      <div><dt>Aufbewahrung und Löschung</dt><dd>Zwischengespeicherte Termine werden höchstens 10 Minuten aufbewahrt, bevor sie erneut von Google gelesen werden. Wenn ein Admin den Kalender trennt oder die Gemeinde gelöscht wird, werden die Autorisierung und der Zwischenspeicher zusammen gelöscht. Du kannst den Zugriff außerdem jederzeit auf der Seite „Drittanbieter-Apps und -Dienste“ deines Google-Kontos widerrufen.</dd></div>
+    </dl>
+
+    <h3>3.10 Fotoerkennung</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Fotos von Dienstplänen, die hochgeladen werden, wenn jemand, der Dienstpläne erstellen darf, „Aus Foto importieren“ wählt. Auf den Fotos können Namen von Mitarbeitenden zu sehen sein.</dd></div>
+      <div><dt>Zweck</dt><dd>Das Foto wird an Gemini auf Google Cloud Vertex AI gesendet, um den Text zu lesen und in einen Dienstplan umzuwandeln. Nach den Bedingungen von Google Cloud nutzt Google diese Inhalte nicht, um seine Modelle zu trainieren. Außerdem erfassen wir, wie viele Fotos jede Gemeinde pro Monat nutzt, um Limits zu verwalten.</dd></div>
+      <div><dt>Aufbewahrt für</dt><dd>Das Foto wird nur im Moment des Lesens an Google gesendet; der Dienst bewahrt es nicht auf. Google kann es bis zu 24 Stunden im Arbeitsspeicher zwischenspeichern, um schneller zu antworten, und wenn die automatischen Systeme von Google den Inhalt als möglichen Missbrauch markieren, kann es bis zu 90 Tage zur Prüfung aufbewahrt und danach gelöscht werden.</dd></div>
+    </dl>
+
+    <h3>3.11 Unterstützung in der App</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Einmalige und monatliche Unterstützung in den iOS- und Android-Apps wird über den Apple App Store und Google Play bezahlt. Deine Zahlungsdaten (etwa deine Kartennummer) erhalten wir nie.</dd></div>
+      <div><dt>Wo</dt><dd>Ob du Unterstützer bist, wird nur auf deinem Gerät festgestellt und nicht an unsere Server gesendet. Apple und Google melden uns Betrag, Posten und Zeitpunkt jeder Transaktion, die wir nutzen, um den öffentlich auf unserer Website gezeigten Stand der Kosten zu berechnen. Diese Meldungen enthalten weder dein Konto noch deinen Namen.</dd></div>
+    </dl>
+
+    <h3>3.12 Andere Systeme verbinden (Webhooks; nur für Gemeinden, die einen einrichten)</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Unter „Andere Systeme verbinden“ kann ein Admin der Gemeinde die URL eines Webhooks festlegen und wählen, ob Änderungen am Kalender, am Dienstplan oder an beidem gesendet werden. Ändert sich etwas, sendet der Dienst die Änderung an diese URL. Änderungen am Dienstplan enthalten den Namen der Gemeinde, das Datum, die Aufgabe und die Namen der hinzugefügten oder entfernten Mitarbeitenden; Änderungen am Kalender enthalten den Namen der Gemeinde sowie Titel, Zeit, Ort, Beschreibung und Link des Termins. Beide enthalten den Namen der Person, die die Änderung vorgenommen hat.</dd></div>
+      <div><dt>Zweck</dt><dd>Der Gemeinde ermöglichen, Änderungen an Kalender und Dienstplan mit ihren eigenen Systemen abzugleichen, etwa einem Gruppenchat oder einer Tabelle.</dd></div>
+      <div><dt>Wer verantwortlich ist</dt><dd>Der Admin der Gemeinde wählt und verwaltet diese URL. Sind die Daten einmal gesendet, behandelt die Empfängerseite sie nach ihren eigenen Regeln. Der Admin kann die Verbindung jederzeit trennen, um das Senden zu beenden.</dd></div>
+    </dl>
+
+    <!-- payments:on -->
+    <h3>3.13 Unterstützung online</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Wenn du uns auf der Unterstützungsseite der Website per Kreditkarte oder Apple Pay unterstützt, wickelt ECPay (綠界科技股份有限公司, ein Zahlungsdienstleister in Taiwan) die Zahlung ab. Kartennummer, E-Mail-Adresse und weitere Zahlungsdaten gibst du auf der Zahlungsseite von ECPay ein; ECPay verarbeitet sie nach der eigenen Datenschutzerklärung. Die Zahlungsmeldung von ECPay an uns enthält weder deine Kartennummer noch deine E-Mail-Adresse noch deinen Namen.</dd></div>
+      <div><dt>Wo</dt><dd>Wir erfassen nur Betrag, Zahlungsart, Zeitpunkt und die ECPay-Transaktionsnummer jeder Zahlung, um auf der Website den öffentlichen Stand der Serverkosten zu zeigen und Rückerstattungen abzuwickeln. Wir erfassen weder deinen Namen noch deine E-Mail-Adresse noch dein Konto.</dd></div>
+      <div><dt>Aufbewahrt für</dt><dd>Zahlungsaufzeichnungen enthalten keine personenbezogenen Daten von dir und werden für unsere Buchführung unbefristet aufbewahrt. Wenn du eine Zahlung beginnst, legen wir eine Bestellung nur mit Betrag und Zeitpunkt an; nicht bezahlte Bestellungen werden innerhalb von 4 Tagen gelöscht.</dd></div>
+    </dl>
+
+    <!-- /payments:on -->
+    <h2 id="visibility">4. Wer deine Daten sehen kann</h2>
+    <ul>
+      <li><strong>Du</strong>: deine eigenen Kontodaten, deine Daten als Mitarbeitende und deine Push-Tokens.</li>
+      <li><strong>Admins derselben Gemeinde und Mitarbeitende, die Dienstpläne erstellen dürfen</strong>: die Daten aller Mitarbeitenden dieser Gemeinde, <strong>einschließlich E-Mail-Adresse</strong>.</li>
+      <li><strong>Andere Mitarbeitende derselben Gemeinde</strong>: Dienstpläne (einschließlich der eingetragenen Namen) sowie Name und Logo der Gemeinde.</li>
+      <li><strong>Personen in anderen Gemeinden</strong>: keine deiner Daten in dieser Gemeinde.</li>
+      <li><strong>Der Betreiber</strong>: greift nur auf Daten zu, soweit es nötig ist, um den Dienst zu betreiben, Probleme zu bearbeiten, Missbrauch zu begegnen oder Streitigkeiten zu klären. Mit der Admin-Konsole des Betreibers lassen sich eine Gemeinde umbenennen, eine Gemeinde sperren und Admin-Rechte übertragen.</li>
+    </ul>
+
+    <h2 id="sharing">5. Weitergabe an Dritte</h2>
+    <p>Wir verkaufen deine Daten nicht. Daten werden nur von den Dienstleistern verarbeitet, die für den Dienst nötig sind:</p>
+    <ul>
+      <li><strong>Google</strong>: Firebase (Datenbank, Anmeldung, Dateispeicher, Push-Benachrichtigungen, Statistiken, Fehlerprotokolle), Google Cloud (Backend, Protokolle), Gemini auf Vertex AI (Fotoerkennung) und Google Kalender (nur für Gemeinden, die einen Kalender verbinden).</li>
+      <li><strong>Apple und Google</strong>: Mit Apple anmelden, Anmeldung mit Google und Zahlungen über die App-Stores.</li>
+      <li><strong>Shorebird</strong>: Korrekturen für die iOS- und Android-Apps; siehe Abschnitt 3.8.</li>
+      <!-- payments:on -->
+      <li><strong>ECPay</strong>: Zahlungen auf der Unterstützungsseite der Website; siehe Abschnitt 3.13.</li>
+      <!-- /payments:on -->
+      <li><strong>Systeme, die eine Gemeinde verbindet (Webhook-Empfänger)</strong>: nur für Gemeinden, deren Admin einen Webhook eingerichtet hat; was gesendet wird, steht in Abschnitt 3.12.</li>
+    </ul>
+    <p>Wo das Gesetz es verlangt, können wir Daten an Behörden weitergeben.</p>
+
+    <h2 id="delete">6. Deine Daten löschen</h2>
+    <h3>Eine Gemeinde verlassen</h3>
+    <p>Wenn du kein Admin bist, kannst du eine Gemeinde selbst in der App verlassen. Deine Daten als Mitarbeitende in dieser Gemeinde werden gelöscht. Dein Konto bleibt bestehen.</p>
+    <h3>Dein Konto löschen</h3>
+    <p>Du kannst dein Konto selbst in der App löschen. Dabei werden entfernt:</p>
+    <ul>
+      <li>dein Anmeldekonto (Firebase Authentication);</li>
+      <li>deine Kontodaten in <code>users/{uid}</code>, einschließlich der Push-Tokens aller deiner Geräte;</li>
+      <li>deine Daten als Mitarbeitende in jeder Gemeinde.</li>
+    </ul>
+    <p>Namen, die schon in Dienstplänen stehen, bleiben als <strong>einfacher Text</strong> erhalten, weil sie zu den Dienstaufzeichnungen der Gemeinde gehören. Wenn sie entfernt werden sollen, wende dich an den Admin dieser Gemeinde. Bist du der einzige Admin einer Gemeinde, musst du die Admin-Rechte an jemand anderen übergeben, bevor du dein Konto löschen kannst.</p>
+    <h3>Eine Gemeinde löschen</h3>
+    <p>Eine gelöschte Gemeinde wird 30 Tage lang aufbewahrt. In dieser Zeit sehen die Admins der Gemeinde beim Öffnen der App „Gemeinde wiederherstellen“. Nach 30 Tagen werden alle Daten der Gemeinde endgültig gelöscht.</p>
+    <h3>Sicherungen und Protokolle</h3>
+    <p>Fehlerprotokolle und Nutzungsstatistiken laufen nach den Aufbewahrungsfristen in Abschnitt 3 automatisch ab. Wir legen keine eigenen Datenbanksicherungen an; Sicherungen innerhalb der Systeme von Google werden nach den Richtlinien von Google innerhalb einer bestimmten Frist gelöscht.</p>
+
+    <h2 id="rights">7. Deine Rechte</h2>
+    <p>Je nach dem Recht an deinem Wohnort (Personal Data Protection Act von Taiwan, Personal Data (Privacy) Ordinance von Hongkong oder Personal Data Protection Act 2010 von Malaysia) kannst du in der Regel:</p>
+    <ul>
+      <li>Auskunft über deine personenbezogenen Daten verlangen, sie einsehen oder eine Kopie anfordern;</li>
+      <li>verlangen, dass wir unrichtige Daten vervollständigen oder berichtigen;</li>
+      <li>verlangen, dass wir die Erhebung, Verarbeitung oder Nutzung beenden, oder deine Einwilligung widerrufen;</li>
+      <li>verlangen, dass wir deine Daten löschen.</li>
+    </ul>
+    <p>Du kannst eine Gemeinde verlassen oder dein Konto direkt in der App löschen; ohne die App kannst du einen Antrag stellen, indem du <a href="/de/delete-account">So löschst du dein Konto</a> folgst. Für andere Anliegen wende dich an uns, wie in <a href="#contact">Abschnitt 11</a> beschrieben. Anfragen auf Auskunft, Einsicht oder Kopie beantworten wir innerhalb von 15 Tagen, Anfragen auf Berichtigung, Beendigung der Nutzung oder Löschung innerhalb von 30 Tagen. Falls nötig, können wir die Frist einmal um dieselbe Zahl von Tagen verlängern und teilen dir den Grund mit. Daten in den Dienstplänen einer Gemeinde werden von den Admins dieser Gemeinde verwaltet, daher bitten wir dich unter Umständen, dich zuerst an den Admin zu wenden.</p>
+
+    <h2 id="security">8. Datensicherheit</h2>
+    <ul>
+      <li>Alle Daten werden bei der Übertragung mit HTTPS verschlüsselt.</li>
+      <li>Zugriffsregeln der Datenbank halten die Daten jeder Gemeinde getrennt, sodass nur die Mitarbeitenden dieser Gemeinde sie lesen können.</li>
+      <li>Refresh-Tokens für Google Kalender werden verschlüsselt gespeichert.</li>
+    </ul>
+    <p>Kein System kann absolute Sicherheit garantieren. Betrifft ein Vorfall deine Daten, benachrichtigen wir dich, wie es das Gesetz verlangt.</p>
+
+    <h2 id="children">9. Kinder</h2>
+    <p>Der Dienst ist ein Werkzeug für Mitarbeitende in Gemeinden und richtet sich nicht an Kinder unter 13 Jahren. Wenn du unter 13 bist, nutze ihn bitte nicht. Bist du 13 oder älter, aber minderjährig, oder noch unter dem Alter, ab dem du nach dem Recht vor Ort selbst in die Verarbeitung deiner personenbezogenen Daten einwilligen kannst (wie in manchen Fällen in Hongkong und Malaysia), nutze den Dienst bitte mit der Einwilligung eines Elternteils oder gesetzlichen Vertreters. Admins sollten keine Kinder unter 13 Jahren als Mitarbeitende hinzufügen. Erfahren wir, dass wir Daten eines Kindes unter 13 Jahren erhoben haben, löschen wir sie.</p>
+
+    <h2 id="changes">10. Änderungen dieser Erklärung</h2>
+    <p>Wir können diese Erklärung ändern. Dann aktualisieren wir das Datum bei „Zuletzt aktualisiert“ auf dieser Seite; bei wesentlichen Änderungen veröffentlichen wir mindestens 7 Tage vor ihrem Inkrafttreten einen Hinweis auf der Website des Dienstes. Wenn du den Dienst nach einer Änderung weiter nutzt, stimmst du der aktualisierten Erklärung zu.</p>
+
+    <h2 id="contact">11. Kontakt</h2>
+    <ul>
+      <li>E-Mail: <a href="mailto:support@marthasit.com">support@marthasit.com</a></li>
+      <li>Ein Problem melden: <a href="https://github.com/hansli112/church-staff-pwa/issues">GitHub issues</a> (öffentlich, bitte keine persönlichen Daten posten)</li>
+    </ul>
+    </main>
+  </div>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Fußbereich">
+      <a href="/de/terms">Nutzungsbedingungen</a>
+      <a href="https://github.com/hansli112/church-staff-pwa/issues">Problem melden</a>
+    </nav>
+    <!-- site-languages -->
+    <p>Betrieben von einer Einzelperson.</p>
+  </div>
+</footer>
+
+</body>
+</html>

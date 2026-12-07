@@ -58,6 +58,10 @@ const zhDate = (iso) => {
   return `${y} 年 ${m} 月 ${d} 日`;
 };
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const IT_MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const DE_MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const ES_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const PT_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 /** The website's languages, as the app's (functions/src/languages.ts); what the shared parts say in each. */
 export const LANGUAGES = {
@@ -220,6 +224,138 @@ export const LANGUAGES = {
       return `${y}년 ${m}월 ${d}일`;
     },
   },
+  it: {
+    label: 'Italiano',
+    ogLocale: 'it_IT',
+    appName: 'Martha, sit',
+    nav: 'Sito',
+    features: 'Funzioni',
+    blog: 'Guide',
+    support: 'Sostieni',
+    openApp: 'Apri la versione web',
+    foot: 'Piè di pagina',
+    home: 'Home',
+    posts: 'Guide',
+    supportUs: 'Sostieni Martha, sit',
+    privacy: 'Informativa sulla privacy',
+    terms: 'Termini di servizio',
+    issues: 'Segnala un problema',
+    contact: 'Contattaci',
+    line: 'Community LINE',
+    whatsApp: 'Gruppo WhatsApp',
+    social: 'Social',
+    help: 'Aiuto',
+    policies: 'Note legali',
+    operator: 'Gestito da una sola persona.',
+    languages: 'Lingua',
+    blogTitle: 'Guide | Martha, sit',
+    blogDescription: 'Come usare Martha, sit: creare la chiesa, invitare il team e organizzare i turni.',
+    blogLead: 'Come funziona Martha, sit, una cosa alla volta.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} ${IT_MONTHS[m - 1]} ${y}`;
+    },
+  },
+  de: {
+    label: 'Deutsch',
+    ogLocale: 'de_DE',
+    appName: 'Martha, sit',
+    nav: 'Website',
+    features: 'Funktionen',
+    blog: 'Anleitungen',
+    support: 'Unterstützen',
+    openApp: 'Web-App öffnen',
+    foot: 'Fußbereich',
+    home: 'Start',
+    posts: 'Anleitungen',
+    supportUs: 'Martha, sit unterstützen',
+    privacy: 'Datenschutzerklärung',
+    terms: 'Nutzungsbedingungen',
+    issues: 'Problem melden',
+    contact: 'Kontakt',
+    line: 'LINE-Community',
+    whatsApp: 'WhatsApp-Gruppe',
+    social: 'Soziale Medien',
+    help: 'Hilfe',
+    policies: 'Rechtliches',
+    operator: 'Betrieben von einer Einzelperson.',
+    languages: 'Sprache',
+    blogTitle: 'Anleitungen | Martha, sit',
+    blogDescription: 'So nutzt du Martha, sit: Gemeinde einrichten, Team einladen und Dienstpläne erstellen.',
+    blogLead: 'Wie Martha, sit funktioniert, Schritt für Schritt.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d}. ${DE_MONTHS[m - 1]} ${y}`;
+    },
+  },
+  es: {
+    label: 'Español',
+    ogLocale: 'es_ES',
+    appName: 'Martha, sit',
+    nav: 'Sitio',
+    features: 'Funciones',
+    blog: 'Guías',
+    support: 'Apoyar',
+    openApp: 'Abrir la versión web',
+    foot: 'Pie de página',
+    home: 'Inicio',
+    posts: 'Guías',
+    supportUs: 'Apoya Martha, sit',
+    privacy: 'Política de privacidad',
+    terms: 'Términos del servicio',
+    issues: 'Informar de un problema',
+    contact: 'Contacto',
+    line: 'Comunidad de LINE',
+    whatsApp: 'Grupo de WhatsApp',
+    social: 'Redes sociales',
+    help: 'Ayuda',
+    policies: 'Legal',
+    operator: 'Lo gestiona una sola persona.',
+    languages: 'Idioma',
+    blogTitle: 'Guías | Martha, sit',
+    blogDescription: 'Cómo usar Martha, sit: crear la iglesia, invitar al equipo y organizar la programación.',
+    blogLead: 'Cómo funciona Martha, sit, una cosa cada vez.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} de ${ES_MONTHS[m - 1]} de ${y}`;
+    },
+  },
+  'pt-PT': {
+    label: 'Português',
+    ogLocale: 'pt_PT',
+    appName: 'Martha, sit',
+    nav: 'Site',
+    features: 'Funcionalidades',
+    blog: 'Guias',
+    support: 'Apoiar',
+    openApp: 'Abrir a versão web',
+    foot: 'Rodapé',
+    home: 'Início',
+    posts: 'Guias',
+    supportUs: 'Apoiar o Martha, sit',
+    privacy: 'Política de privacidade',
+    terms: 'Termos de utilização',
+    issues: 'Comunicar um problema',
+    contact: 'Contactos',
+    line: 'Comunidade LINE',
+    whatsApp: 'Grupo de WhatsApp',
+    social: 'Redes sociais',
+    help: 'Ajuda',
+    policies: 'Legal',
+    operator: 'Gerido por uma só pessoa.',
+    languages: 'Idioma',
+    blogTitle: 'Guias | Martha, sit',
+    blogDescription: 'Como usar o Martha, sit: criar a igreja, convidar a equipa e organizar a escala.',
+    blogLead: 'Como funciona o Martha, sit, uma coisa de cada vez.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} de ${PT_MONTHS[m - 1]} de ${y}`;
+    },
+  },
 };
 const TAGS = Object.keys(LANGUAGES);
 
@@ -236,7 +372,8 @@ const sourceDir = (language) => (language === 'zh-Hant' ? landing : join(landing
 export function speaks(tag) {
   var parts = String(tag).toLowerCase().split(/[-_]/);
   var rest = parts.slice(1);
-  if (parts[0] === 'en' || parts[0] === 'ja' || parts[0] === 'ko') return parts[0];
+  if (['en', 'ja', 'ko', 'it', 'de', 'es'].indexOf(parts[0]) >= 0) return parts[0];
+  if (parts[0] === 'pt') return 'pt-PT';
   if (parts[0] !== 'zh') return null;
   var script = rest.filter(function (p) { return p.length === 4; })[0];
   var region = rest.filter(function (p) { return p.length === 2; })[0];
@@ -304,11 +441,13 @@ const CLIPS = `<script>
 
 /** [html]'s media:<clip> images as [language]'s clips, and its shot:<name> ones as its pictures, at a phone's size (a post's on a paragraph of their own). */
 function clips(html, language) {
+  // A language whose clips are not recorded yet shows English's.
+  const shown = existsSync(join(landing, 'media', language)) ? language : 'en';
   const video = (clip, alt) =>
-    `<figure class="clip"><video class="clip" src="/media/${language}/${clip}.mp4" poster="/media/${language}/${clip}.jpg" width="393" height="852" muted loop playsinline preload="none" aria-label="${alt}"></video></figure>`;
+    `<figure class="clip"><video class="clip" src="/media/${shown}/${clip}.mp4" poster="/media/${shown}/${clip}.jpg" width="393" height="852" muted loop playsinline preload="none" aria-label="${alt}"></video></figure>`;
   const shots = html.replace(
     /(?:<p>)?<img src="shot:([A-Za-z-]+)" alt="([^"]*)">(?:<\/p>)?/g,
-    (_, name, alt) => `<figure class="clip"><img src="/media/${language}/${name}.jpg" alt="${alt}" width="393" height="852" loading="lazy"></figure>`,
+    (_, name, alt) => `<figure class="clip"><img src="/media/${shown}/${name}.jpg" alt="${alt}" width="393" height="852" loading="lazy"></figure>`,
   );
   const out = shots.replace(/(?:<p>)?<img src="media:([A-Za-z]+)" alt="([^"]*)">(?:<\/p>)?/g, (_, clip, alt) => video(clip, alt));
   return out === shots ? shots : out.replace('</body>', `${CLIPS}</body>`);

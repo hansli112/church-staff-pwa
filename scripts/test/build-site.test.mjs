@@ -134,7 +134,7 @@ test('while the website takes no payments, the support page has no button but sh
     assert.doesNotMatch(off, /<form|<button|id="pay"|data-soon/, `${tag}: no button`);
     // Priced in NT$, by card, with no provider named until one is chosen.
     assert.match(off, /Apple Pay/, `${tag}: ways to pay`);
-    assert.match(off, /1,000/, `${tag}: amounts`);
+    assert.match(off, /1[,.\s\u00a0]?000/, `${tag}: amounts`);
     assert.doesNotMatch(off, /Google Pay|ECPay|綠界|绿界/, `${tag}: no provider`);
     assert.equal(on.match(/id="refund-title"/g).length, 1, `${tag}: on`);
     assert.equal(off.match(/id="refund-title"/g).length, 1, `${tag}: off`);
@@ -285,7 +285,12 @@ describe('a visitor goes to their language', () => {
 
   test("by the browser's languages, as the app picks", () => {
     assert.equal(visit('/support', { languages: ['zh-CN'] }).sent, '/zh-Hans/support');
-    assert.equal(visit('/zh-Hans/support', { languages: ['de', 'fr'] }).sent, '/en/support', 'none it speaks: English');
+    assert.equal(visit('/zh-Hans/support', { languages: ['fr', 'sv'] }).sent, '/en/support', 'none it speaks: English');
+    assert.equal(visit('/support', { languages: ['it-IT'] }).sent, '/it/support');
+    assert.equal(visit('/support', { languages: ['de-AT'] }).sent, '/de/support');
+    assert.equal(visit('/support', { languages: ['es-MX'] }).sent, '/es/support');
+    assert.equal(visit('/support', { languages: ['pt-BR'] }).sent, '/pt-PT/support', 'Brazilian Portuguese gets European');
+    assert.equal(visit('/support', { languages: ['pt-PT'] }).sent, '/pt-PT/support');
     assert.equal(visit('/support', { languages: ['zh-TW'] }).sent, null);
   });
 
@@ -311,6 +316,10 @@ describe("what the guides and the features page quote is what the app says, so a
     'zh-Hans': ['app_zh_Hans.arb', /「([^」]+)」/g],
     ja: ['app_ja.arb', /「([^」]+)」/g],
     ko: ['app_ko.arb', /‘([^’]+)’/g],
+    it: ['app_it.arb', /“([^”]+)”/g],
+    de: ['app_de.arb', /„([^“]+)“/g],
+    es: ['app_es.arb', /«([^»]+)»/g],
+    'pt-PT': ['app_pt.arb', /«([^»]+)»/g],
   };
   /**
    * A string as a pattern: what it fills in ({name}, a plural) is anything.
@@ -346,7 +355,9 @@ test("every clip and picture of the app a page shows is in landing/media, in the
     for (const [, src] of built(path).matchAll(/<(?:video|img) [^>]*src="(\/media\/[^"]+)"/g)) {
       assert.ok(existsSync(join(out, src)), `${path}: ${src}`);
       const tag = TAGS.find((t) => path.startsWith(`/${t}/`)) ?? 'zh-Hant';
-      assert.ok(src.startsWith(`/media/${tag}/`), `${path}: ${src}`);
+      // A language whose clips are not recorded yet shows English's.
+      const shown = existsSync(join(root, 'landing/media', tag)) ? tag : 'en';
+      assert.ok(src.startsWith(`/media/${shown}/`), `${path}: ${src}`);
     }
   }
 });
@@ -355,7 +366,7 @@ test("the getting-started guide shows 開始使用's steps as pictures, each lan
   for (const tag of TAGS) {
     const html = built(sitePath(tag, '/blog/getting-started/'));
     for (const name of ['start-home', 'start-service', 'start-arrange', 'start-invite']) {
-      assert.match(html, new RegExp(`<figure class="clip"><img src="/media/${tag}/${name}\\.jpg" alt="[^"]+" width="393" height="852" loading="lazy"></figure>`), `${tag}: ${name}`);
+      assert.match(html, new RegExp(`<figure class="clip"><img src="/media/${existsSync(join(root, 'landing/media', tag)) ? tag : 'en'}/${name}\\.jpg" alt="[^"]+" width="393" height="852" loading="lazy"></figure>`), `${tag}: ${name}`);
     }
   }
 });
