@@ -3503,6 +3503,9 @@ class L10nJa extends L10n {
   String get attendanceFillers => '報告する人';
 
   @override
+  String get ministryAttendanceFillers => '人数を報告する人';
+
+  @override
   String get gatherings => 'その他の集まり';
 
   @override

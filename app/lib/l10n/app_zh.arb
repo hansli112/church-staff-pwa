@@ -2375,6 +2375,8 @@
   "@attendanceOf": {"description": "A group's own 人數 page (#95), and the row in 填寫人數 opening it", "placeholders": {"name": {"type": "String", "example": "喜樂小組"}}},
   "attendanceFillers": "負責回報",
   "@attendanceFillers": {"description": "A group's 人數 page: who reports its 人數 and is reminded (負責回報); its leads always are"},
+  "ministryAttendanceFillers": "誰回報人數",
+  "@ministryAttendanceFillers": {"description": "A 事工's page, with 回報人數 on: who fills in its 人數 (its 負責人 and 負責回報), opening its 人數 page (#74)"},
   "gatherings": "其他聚會",
   "@gatherings": {"description": "Groups only for their 人數, like 禱告會 or 長者共餐, with no roster"},
   "addGathering": "新增其他聚會",

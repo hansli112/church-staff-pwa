@@ -846,6 +846,43 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.setMinistryColor('worship', 1), denied());
     });
 
+    test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 回報人數 (#74)", () async {
+      final g = await withWorship();
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
+      const key = 'ministry:worship';
+      final saturdays = MeetingTime(weekday: DateTime.saturday, every: 2, startsOn: Day(2026, 10, 10));
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.attendance.saveMeetingTime(key, saturdays), denied());
+      await w.signIn(Grace.pastorEmail);
+      await g.church.putMember((await g.church.member(g.mei).first)!.withIdentities(const [MinistryLead('worship')]));
+      await w.signIn(Grace.meiEmail);
+      await g.church.attendance.saveMeetingTime(key, saturdays);
+      await g.church.attendance.watch(key).firstWhere((r) => r.time == saturdays);
+      await g.church.attendance.saveFillers(key, [g.editor]);
+      await g.church.attendance.save(key, Day(2026, 10, 10), const AttendanceDay.count(9));
+      await g.church.attendance.saveMeetingTime(key, const MeetingTime(weekday: DateTime.sunday));
+      final record = await g.church.attendance
+          .watch(key)
+          .firstWhere((r) => r.time?.weekday == DateTime.sunday && r.days.isNotEmpty);
+      expect(record.time, const MeetingTime(weekday: DateTime.sunday), reason: 'every other week, and from when, gone');
+      expect(record.fillers, [g.editor]);
+      expect(record.days, {Day(2026, 10, 10): const AttendanceDay.count(9)});
+      await expectLater(
+        g.church.attendance.saveMeetingTime(key, MeetingTime(weekday: DateTime.sunday, startsOn: Day(2026, 10, 10))),
+        denied(),
+        reason: 'from a day off its weekday',
+      );
+      await w.signIn(Grace.editorEmail);
+      expect((await g.church.attendance.watch(key).first).days, {Day(2026, 10, 10): const AttendanceDay.count(9)});
+      await expectLater(g.church.attendance.saveMeetingTime(key, const MeetingTime()), denied());
+      await w.signIn(Grace.pastorEmail);
+      await g.church.attendance.saveMeetingTime(key, const MeetingTime());
+      expect(
+        (await g.church.attendance.watch(key).firstWhere((r) => r.time?.weekday == null)).time,
+        const MeetingTime(),
+      );
+    });
+
     test("a duty's 負責人 arranges only the duties they lead", () async {
       final g = await Grace.open(w);
       await g.church.putMember(

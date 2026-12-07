@@ -1024,6 +1024,7 @@
   "attendanceWith": "{name}と一緒",
   "attendanceOf": "{name}の出席人数",
   "attendanceFillers": "報告する人",
+  "ministryAttendanceFillers": "人数を報告する人",
   "gatherings": "その他の集まり",
   "addGathering": "その他の集まりを追加",
   "gatheringName": "名前",

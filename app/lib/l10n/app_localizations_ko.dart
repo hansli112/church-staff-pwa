@@ -3502,6 +3502,9 @@ class L10nKo extends L10n {
   String get attendanceFillers => '보고 담당';
 
   @override
+  String get ministryAttendanceFillers => '인원 보고 담당';
+
+  @override
   String get gatherings => '기타 모임';
 
   @override

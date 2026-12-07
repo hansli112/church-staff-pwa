@@ -1024,6 +1024,7 @@
   "attendanceWith": "{name}와 함께",
   "attendanceOf": "{name} 출석 인원",
   "attendanceFillers": "보고 담당",
+  "ministryAttendanceFillers": "인원 보고 담당",
   "gatherings": "기타 모임",
   "addGathering": "기타 모임 추가",
   "gatheringName": "이름",

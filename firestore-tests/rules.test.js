@@ -721,6 +721,37 @@ describe('meetingTime (testdata/church_rules.json)', () => {
   });
 });
 
+// 事工的聚會時間（#74）放在 attendance/ministry:<id>，規則和其他聚會一樣（meetingTime 的 gathering 欄）；
+// 事工沒有從前的資料，before、restored 的列不跑。
+describe('meetingTime of a 事工 (testdata/church_rules.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).meetingTime;
+  rows.forEach((r, i) => {
+    if (r.before || r.restored) return;
+    it(r.why, async () => {
+      const write = setDoc(doc(as(ADMIN_A), `churches/${A}/attendance/ministry:mt-${i}`), { fillers: [], ...r.time });
+      await (r.gathering ? assertSucceeds(write) : assertFails(write));
+    });
+  });
+
+  it("its 負責人 sets it, with who fills it in; nothing a service's or 其他聚會's has", async () => {
+    await seed(`churches/${A}/members/media-lead`, memberDoc('media-lead', 'staff', undefined, undefined, { ministries: ['media'] }));
+    const d = doc(as('media-lead'), `churches/${A}/attendance/ministry:media`);
+    await assertSucceeds(setDoc(d, { fillers: ['someone'], weekday: 1, every: 2, startsOn: '2026-12-07' }));
+    await assertSucceeds(updateDoc(d, { monthWeeks: [1, 3], every: 1 }));
+    await assertFails(updateDoc(d, { everyWeek: true }));
+    await assertFails(updateDoc(d, { fillerDuties: ['招待'] }));
+    await assertFails(updateDoc(d, { name: 'x' }));
+    // Not another 事工's.
+    await assertFails(setDoc(doc(as('media-lead'), `churches/${A}/attendance/ministry:kids`), { weekday: 1 }));
+  });
+
+  it('a service, a 小組 or a 其他聚會 has no weekday there', async () => {
+    for (const key of ['service:sunday', 'gathering:kids']) {
+      await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/attendance/${key}`), { fillers: [], weekday: 7 }));
+    }
+  });
+});
+
 // 誰讀得到一個聚會的人數，含服事項目（負責回報）：和 App、functions 共用 attendanceFillersOn 的 mayRead。
 // 照服事項目填人數走 fillAttendanceByDuty（functions），fillsOn 不在這裡跑。
 describe('attendanceFillersOn (testdata/church_rules.json)', () => {

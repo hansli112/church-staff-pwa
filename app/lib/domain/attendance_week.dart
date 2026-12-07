@@ -11,11 +11,24 @@ import 'models.dart';
 /// How far back a group's page lists its meetings.
 const attendanceWeeks = 12;
 
-/// A group 回報人數 is about: a service, a 小組 (with its service) or a
-/// 其他聚會, its name, and when it meets.
+/// A group 回報人數 is about: a service, a 小組 (with its service), a
+/// 其他聚會 or a 事工 (#74), its name, and when it meets.
 /// A service's [Meets] depend on whether the day has a roster and on its
-/// 聚會時間 of its own ([AttendanceRecord.time], [serviceMeets]).
+/// 聚會時間 of its own ([AttendanceRecord.time], [serviceMeets]); a 事工's
+/// are its [AttendanceRecord.time] alone, none until set.
 typedef AttendanceGroup = ({ChurchGroup group, String name, Meets Function(Day day, {MeetingTime? time}) meetsOn});
+
+/// 事工 [m] as an [AttendanceGroup]: it meets by the 聚會時間 its
+/// attendance record has (#74), never without one.
+AttendanceGroup ministryAttendance(Ministry m) => (
+  group: MinistryGroup(m.id),
+  name: m.name,
+  meetsOn: (Day _, {MeetingTime? time}) => (time ?? const MeetingTime()).meets(),
+);
+
+/// [AttendanceWeek.sections]' section of the 事工, between the services'
+/// and the 其他聚會 (null).
+const ministriesSection = 'ministry:';
 
 /// The meetings of [group] from [attendanceWeeks] back to today that ask
 /// for their 人數, newest first: none with 回報人數 off. Days [record] has
@@ -84,8 +97,9 @@ List<AttendancePause> pausesTurned(AttendanceRecord record, {required bool on, r
 }
 
 /// Whether [group] is a 小組 or a 其他聚會 whose 聚會時間 is not set yet.
+/// Not a 事工: most never report, and one does once its 聚會時間 is set.
 bool meetsUnset(AttendanceGroup group, Day today) =>
-    group.group is! ServiceGroup && group.meetsOn(today).weekday == null;
+    group.group is! ServiceGroup && group.group is! MinistryGroup && group.meetsOn(today).weekday == null;
 
 /// [group]'s latest meeting that asks for its 人數, or one filled in;
 /// today's once filled in, else each morning would show 未填 (#95).
@@ -152,11 +166,13 @@ class AttendanceWeek {
   final Day today;
 
   /// Its rows by the service they are of, the service's own first, then
-  /// its 小組', as [groups] has them; the 其他聚會 last, with no service.
+  /// its 小組', as [groups] has them; then the 事工 ([ministriesSection]);
+  /// the 其他聚會 last, with no service.
   List<({String? service, List<AttendanceRow> rows})> sections(List<AttendanceGroup> groups) {
     String? serviceOf(AttendanceRow r) => switch (r.group.group) {
       ServiceGroup(:final id) => id,
       SmallGroup(:final service) => service,
+      MinistryGroup() => ministriesSection,
       _ => null,
     };
     final order = [
@@ -164,7 +180,11 @@ class AttendanceWeek {
         if (g.group case ServiceGroup(:final id)) id,
     ];
     final keys = {...order.where((id) => rows.any((r) => serviceOf(r) == id)), ...rows.map(serviceOf)};
-    final sorted = [...keys.whereType<String>(), if (keys.contains(null)) null];
+    final sorted = [
+      ...keys.whereType<String>().where((k) => k != ministriesSection),
+      if (keys.contains(ministriesSection)) ministriesSection,
+      if (keys.contains(null)) null,
+    ];
     return [
       for (final key in sorted) (service: key, rows: [...rows.where((r) => serviceOf(r) == key)]),
     ];

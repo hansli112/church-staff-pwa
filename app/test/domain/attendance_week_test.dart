@@ -170,6 +170,54 @@ void main() {
     });
   });
 
+  group('a 事工 (#74)', () {
+    final service = sunday(rosters: {Day(2026, 10, 4), Day(2026, 10, 11)});
+    final media = ministryAttendance(const Ministry(id: 'media', name: '多媒體'));
+    final kids = ministryAttendance(const Ministry(id: 'kids', name: '兒童主日學'));
+    final meal = (
+      group: const GatheringGroup('meal'),
+      name: '長者共餐',
+      meetsOn: (Day _, {MeetingTime? time}) =>
+          MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 3)).meets(),
+    );
+    final saturdays = MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 3));
+
+    test('meets by the 聚會時間 its record has, in a section of its own between the services and the 其他聚會', () {
+      final records = <AttendanceOf>[
+        (group: service, record: AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)})),
+        (group: media, record: AttendanceRecord(time: saturdays)),
+        (group: kids, record: const AttendanceRecord()),
+        (group: meal, record: const AttendanceRecord()),
+      ];
+      final week = attendanceWeek(records, sunday: Day(2026, 10, 4), since: since, today: today);
+      expect(
+        [for (final r in week.rows) (r.group.name, r.day)],
+        [
+          ('主日崇拜', Day(2026, 10, 4)),
+          ('多媒體', Day(2026, 10, 10)),
+          ('長者共餐', Day(2026, 10, 10)),
+        ],
+      );
+      expect(
+        [
+          for (final s in week.sections([service, media, kids, meal])) (s.service, s.rows.length),
+        ],
+        [('sunday', 1), (ministriesSection, 1), (null, 1)],
+      );
+    });
+
+    test('with no 聚會時間, a 事工 is not listed as one still to set, as a 其他聚會 is: most never report', () {
+      expect(meetsUnset(kids, today), isFalse);
+      final week = attendanceWeek(
+        [(group: kids, record: const AttendanceRecord())],
+        sunday: weekOf(today),
+        since: since,
+        today: today,
+      );
+      expect(week.rows, isEmpty);
+    });
+  });
+
   group('人數總覽 (#93, #95): a week', () {
     final service = sunday(rosters: {Day(2026, 10, 4), Day(2026, 10, 11)});
     final pausedPeace = (

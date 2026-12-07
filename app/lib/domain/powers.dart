@@ -110,13 +110,13 @@ extension MemberPowers on Member {
   /// Whether this member fills in the 人數 of [group], and sets when it
   /// meets and who else fills them in (testdata/church_rules.json,
   /// attendanceAccess, `manages`): admins and 行政 any, a 其他聚會's too; a
-  /// service's 負責人 and 牧者 its own and its 小組'; a 小組長 their 小組's.
-  bool writesAttendance(ChurchGroup group) => group is! MinistryGroup && (overseesAttendance || managesGroup(group));
+  /// service's 負責人 and 牧者 its own and its 小組'; a 小組長 their 小組's;
+  /// a 事工's 負責人 theirs (#74).
+  bool writesAttendance(ChurchGroup group) => overseesAttendance || managesGroup(group);
 
   /// Whether this member fills in the 人數 of [group], whose [fillers]
   /// (負責回報) they may be one of, and sees them.
-  bool fillsAttendance(ChurchGroup group, List<String> fillers) =>
-      writesAttendance(group) || (group is! MinistryGroup && fillers.contains(uid));
+  bool fillsAttendance(ChurchGroup group, List<String> fillers) => writesAttendance(group) || fillers.contains(uid);
 
   /// Whether 人數總覽 lists anything for them (#95): every group for
   /// admins and 行政; a service's and its 小組' for its 負責人 and 牧者.
@@ -125,11 +125,12 @@ extension MemberPowers on Member {
   /// Whether this member sees the 人數 of [group]: who fills them in, and
   /// who sees every group's ([seesAllAttendance]).
   bool readsAttendance(ChurchGroup group, [List<String> fillers = const []]) =>
-      fillsAttendance(group, fillers) || (group is! MinistryGroup && seesAllAttendance);
+      fillsAttendance(group, fillers) || seesAllAttendance;
 
   /// The group keys whose 人數 this member is reminded of, at 21:00 and on
   /// 首頁 (testdata/church_rules.json, attendanceReminded): a service's as
-  /// its 負責人, not its 牧者, who only sees them; a 小組's as its 小組長.
+  /// its 負責人, not its 牧者, who only sees them; a 小組's as its 小組長; a
+  /// 事工's as its 負責人 (#74).
   /// Those of the groups that asked them to fill theirs in (fillers) too:
   /// [AttendanceData.mine].
   List<String> get remindedAttendance => [
@@ -140,13 +141,13 @@ extension MemberPowers on Member {
           SmallGroupLead(:final smallGroup) => [SmallGroup(smallGroup).key],
           _ => const <String>[],
         },
+      for (final id in leadMinistries) MinistryGroup(id).key,
     },
   ];
 
   /// Whether this member is reminded of group [key]'s 人數, whose
   /// [fillers] (負責回報) they may be one of.
-  bool remindedOf(String key, List<String> fillers) =>
-      remindedAttendance.contains(key) || (!key.startsWith('ministry:') && fillers.contains(uid));
+  bool remindedOf(String key, List<String> fillers) => remindedAttendance.contains(key) || fillers.contains(uid);
 
   /// [leadsGroup] by an event's group key; the church's ('') nobody leads.
   bool _leadsKey(String key) => switch (ChurchGroup.parse(key)) {

@@ -483,7 +483,15 @@
     { "why": "who is asked to fill in a 其他聚會's", "member": {}, "filler": true, "group": "gathering:kids", "writes": true, "reads": true, "manages": false },
     { "why": "a whole church's 牧者 fills in and reads every service's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "service:youth", "writes": true, "reads": true },
     { "why": "and every 小組's", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "small:joy", "smallGroupService": "sunday", "writes": true, "reads": true },
-    { "why": "and reads a 其他聚會's, which no 負責人 fills in (人數總覽)", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "gathering:kids", "writes": false, "reads": true }
+    { "why": "and reads a 其他聚會's, which no 負責人 fills in (人數總覽)", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "gathering:kids", "writes": false, "reads": true },
+    { "why": "a 事工's 負責人 fills in, reads and sets their 事工's 人數 (#74)", "member": {"leadMinistries": ["media"]}, "group": "ministry:media", "writes": true, "reads": true },
+    { "why": "not another 事工's", "member": {"leadMinistries": ["worship"]}, "group": "ministry:media", "writes": false, "reads": false },
+    { "why": "an admin, a 事工's", "member": {"role": "admin"}, "group": "ministry:media", "writes": true, "reads": true },
+    { "why": "行政 too", "member": {"groups": ["roster-editors", "calendar-editors"]}, "group": "ministry:media", "writes": true, "reads": true },
+    { "why": "who is asked to fill in a 事工's", "member": {}, "filler": true, "group": "ministry:media", "writes": true, "reads": true, "manages": false },
+    { "why": "a whole church's 牧者 reads a 事工's and fills in none", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "ministry:media", "writes": false, "reads": true },
+    { "why": "a service's 負責人 nothing of a 事工's", "member": {"leadTypes": ["sunday"]}, "group": "ministry:media", "writes": false, "reads": false },
+    { "why": "a 同工 who leads nothing, nothing", "member": {}, "group": "ministry:media", "writes": false, "reads": false }
   ],
   "dutyFillers": [
     { "why": "who is on the duty named is one", "duties": [{ "role": "招待", "people": ["小美", "阿宏"], "uids": { "小美": "mei", "阿宏": "hong" } }, { "role": "司琴", "people": ["小琴"], "uids": { "小琴": "qin" } }], "roles": ["招待"], "holders": ["hong", "mei"] },
@@ -516,7 +524,11 @@
     { "why": "who is asked to fill them in is", "member": {}, "filler": true, "group": "service:sunday", "reminded": true },
     { "why": "a 其他聚會's too, and only them: it has no 負責人", "member": {"role": "admin"}, "group": "gathering:kids", "reminded": false },
     { "why": "theirs", "member": {}, "filler": true, "group": "gathering:kids", "reminded": true },
-    { "why": "nor a whole church's 牧者", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "service:sunday", "reminded": false }
+    { "why": "nor a whole church's 牧者", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "group": "service:sunday", "reminded": false },
+    { "why": "a 事工's 負責人 is, of their 事工's (#74)", "member": {"leadMinistries": ["media"]}, "group": "ministry:media", "reminded": true },
+    { "why": "not of another 事工's", "member": {"leadMinistries": ["worship"]}, "group": "ministry:media", "reminded": false },
+    { "why": "who is asked to fill in a 事工's is", "member": {}, "filler": true, "group": "ministry:media", "reminded": true },
+    { "why": "an admin is not", "member": {"role": "admin"}, "group": "ministry:media", "reminded": false }
   ],
   "attendanceDue": [
     { "why": "a service meets on its weekday when that day has a roster", "meets": {"weekday": 7, "roster": true}, "since": "2026-10-01", "day": "2026-10-18", "due": true },

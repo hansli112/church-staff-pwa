@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/day.dart';
 import '../domain/models.dart';
+import 'attendance.dart';
 import 'church_writes.dart';
 import 'providers.dart';
 
 /// A group's 聚會時間 as the church keeps it: a 小組's and a 其他聚會's on
 /// it ([time]); a service's, every time it meets (serviceMeets), on its
 /// weekdays ([serviceWeekdays]), and on its weeks when not every one
-/// ([serviceWeeks]: every other, or some of each month). A 事工 has none.
+/// ([serviceWeeks]: every other, or some of each month). A 事工's on its
+/// 回報人數 (AttendanceRecord.time, #74), for who reads it.
 typedef GroupMeetingTime = ({MeetingTime? time, List<int>? serviceWeekdays, MeetingWeeks? serviceWeeks});
 
 /// [GroupMeetingTime] of a group.
@@ -31,7 +33,11 @@ final meetingTimeProvider = Provider.autoDispose.family<GroupMeetingTime, Church
         serviceWeeks: s != null && s.repeats ? s.weeks : null,
       ),
     },
-    MinistryGroup() => (time: null, serviceWeekdays: null, serviceWeeks: null),
+    MinistryGroup() => (
+      time: ref.watch(attendanceProvider(group.key)).value?.time,
+      serviceWeekdays: null,
+      serviceWeeks: null,
+    ),
   },
 );
 
@@ -42,7 +48,8 @@ class MeetingTimes {
 
   final Ref _ref;
 
-  /// Sets a 小組's or a 其他聚會's 聚會時間 to [time], null for not set.
+  /// Sets a 小組's, a 其他聚會's or a 事工's 聚會時間 to [time], null for
+  /// not set.
   /// Nothing is written when it is so already.
   Future<void> set(ChurchGroup group, MeetingTime? time) async {
     switch (group) {
@@ -59,7 +66,9 @@ class MeetingTimes {
       case ServiceGroup():
         throw ArgumentError.value(group, 'group', "a service's is when it meets, set on the service");
       case MinistryGroup():
-        throw ArgumentError.value(group, 'group', 'a 事工 has no 聚會時間');
+        final next = time ?? const MeetingTime();
+        if (_ref.read(attendanceProvider(group.key)).value?.time == next) return;
+        await _ref.churchData.attendance.saveMeetingTime(group.key, next);
     }
   }
 }

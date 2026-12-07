@@ -1036,6 +1036,7 @@
   "attendanceWith": "Com {name}",
   "attendanceOf": "Presenças de {name}",
   "attendanceFillers": "Registado por",
+  "ministryAttendanceFillers": "Quem regista a presença",
   "gatherings": "Outras reuniões",
   "addGathering": "Adicionar uma reunião",
   "gatheringName": "Nome",

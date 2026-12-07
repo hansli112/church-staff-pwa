@@ -54,19 +54,19 @@ export function groupOf(key: unknown, smallGroupService: string | null = null): 
 }
 
 /**
- * A group whose 人數 are asked for (回報人數, #85): a service, a 小組, or
- * a 其他聚會 (`gathering:<id>`), which is nothing but that.
+ * A group whose 人數 are asked for (回報人數, #85): a service, a 小組, a
+ * 事工 (#74), or a 其他聚會 (`gathering:<id>`), which is nothing but that.
  */
-export type AttendanceGroup = Exclude<ChurchGroup, { kind: 'ministry' }> | { kind: 'gathering'; id: string };
+export type AttendanceGroup = ChurchGroup | { kind: 'gathering'; id: string };
 
-const ATTENDANCE_KEY = new RegExp(`^(service|small|gathering):(${ID})$`);
+const ATTENDANCE_KEY = new RegExp(`^(service|ministry|small|gathering):(${ID})$`);
 
 /** The group whose 人數 [key] names, a 小組's in [smallGroupService]; null for anything else. */
 export function attendanceGroupOf(key: unknown, smallGroupService: string | null = null): AttendanceGroup | null {
   const m = typeof key === 'string' ? ATTENDANCE_KEY.exec(key) : null;
   if (!m) return null;
   const [, kind, id] = m;
-  return kind === 'small' ? { kind, id, service: smallGroupService } : { kind: kind as 'service' | 'gathering', id };
+  return kind === 'small' ? { kind, id, service: smallGroupService } : { kind: kind as 'service' | 'ministry' | 'gathering', id };
 }
 
 /** [value] as an event's group (#84): '' (the church's) or a group's key. */
@@ -116,6 +116,7 @@ export function mayLeadDuties(service: string, duties: string[]): MemberQuery[] 
 export function mayBeRemindedOfAttendance(group: AttendanceGroup): MemberQuery[] {
   if (group.kind === 'service') return [{ field: 'leadTypes', op: 'array-contains', value: group.id }];
   if (group.kind === 'small') return [{ field: 'leadSmallGroups', op: 'array-contains', value: group.id }];
+  if (group.kind === 'ministry') return [{ field: 'leadMinistries', op: 'array-contains', value: group.id }];
   return [];
 }
 
@@ -279,31 +280,33 @@ export function powersOf(m: MemberFields) {
      * Whether they fill in the 人數 of [group], and set when it meets and
      * who else fills them in (attendanceAccess): admins and 行政 any, a
      * 其他聚會's too; a service's 負責人 and 牧者 its own and its 小組'; a
-     * 小組長 their 小組's. Those asked to (`fillers` on attendance/{key})
+     * 小組長 their 小組's; a 事工's 負責人 theirs (#74). Those asked to (`fillers` on attendance/{key})
      * fill them in too, and nothing else ([fillsAttendance]).
      */
     writesAttendance: (group: ChurchGroup | AttendanceGroup) =>
-      group.kind !== 'ministry' && (inGroup('roster-editors') || (group.kind !== 'gathering' && manages(group))),
+      inGroup('roster-editors') || (group.kind !== 'gathering' && manages(group)),
 
     /** Whether they fill in the 人數 of [group], of whose [fillers] they may be one. */
     fillsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
-      self.writesAttendance(group) || (group.kind !== 'ministry' && typeof m.uid === 'string' && fillers.includes(m.uid)),
+      self.writesAttendance(group) || (typeof m.uid === 'string' && fillers.includes(m.uid)),
 
     /** Whether they see the 人數 of [group]: who fills them in, and who sees every group's. */
     readsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
-      self.fillsAttendance(group, fillers) || (group.kind !== 'ministry' && self.seesAllAttendance),
+      self.fillsAttendance(group, fillers) || self.seesAllAttendance,
 
     /**
      * Whether they are reminded of the 人數 of [group] (attendanceReminded):
      * a service's 負責人, by a `lead` 身分 of it, not its 牧者; a 小組's
-     * 小組長. Those asked to fill them in are too, by the group's
+     * 小組長; a 事工's 負責人 (#74). Those asked to fill them in are too, by the group's
      * `fillers`.
      */
     remindedOfAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
-      (typeof m.uid === 'string' && group.kind !== 'ministry' && fillers.includes(m.uid))
+      (typeof m.uid === 'string' && fillers.includes(m.uid))
       || (group.kind === 'small'
         ? smallGroups.includes(group.id)
-        : group.kind === 'service' && identities.some((i) => i.kind === 'lead' && 'service' in i && i.service === group.id)),
+        : group.kind === 'ministry'
+          ? ministries.includes(group.id)
+          : group.kind === 'service' && identities.some((i) => i.kind === 'lead' && 'service' in i && i.service === group.id)),
   };
   return self;
 }

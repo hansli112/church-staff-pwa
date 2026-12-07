@@ -1024,6 +1024,7 @@
   "attendanceWith": "With {name}",
   "attendanceOf": "{name} attendance",
   "attendanceFillers": "Reported by",
+  "ministryAttendanceFillers": "Who reports attendance",
   "gatherings": "Other gatherings",
   "addGathering": "Add a gathering",
   "gatheringName": "Name",

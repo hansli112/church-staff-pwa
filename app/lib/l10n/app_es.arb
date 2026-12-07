@@ -1036,6 +1036,7 @@
   "attendanceWith": "Con {name}",
   "attendanceOf": "Asistencia de {name}",
   "attendanceFillers": "Informado por",
+  "ministryAttendanceFillers": "Quién informa la asistencia",
   "gatherings": "Otras reuniones",
   "addGathering": "Añadir una reunión",
   "gatheringName": "Nombre",
