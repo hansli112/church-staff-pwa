@@ -640,8 +640,9 @@ service cloud.firestore {
       // them, which checks inside the list as rules cannot: the member
       // their own, admins and 行政 anyone's, whoever else arranges only
       // those without an account (unavailableWriting). The member sends them
-      // through sendUnavailableDays (sentAt, and sentThrough: the last month
-      // sent). What 請同工填 asked of each (asked) is the backend's too.
+      // through sendUnavailableDays (sentAt, and sentMonths: the months sent,
+      // sentThrough the last of them for apps from before). What 請同工填
+      // asked of each (asked) is the backend's too.
       match /unavailable/{uid} {
         allow read: if (isSelf(uid) && isMember(cid)) || arrangesRosters(cid);
       }

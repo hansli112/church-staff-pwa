@@ -905,6 +905,25 @@ void main() {
     },
   );
 
+  testWidgets('sent only months after this one: this month is not filled, so 還沒填 (#122)', (tester) async {
+    final b = seededChurch(as: editor);
+    b.unavailableSent['grace'] = {
+      // Asked December to January, sent; this month (October) never asked.
+      'mei': SentMonths([(from: Day(2026, 12, 1), to: Day(2027, 1, 1))]),
+      'hao': SentMonths.through(Day(2026, 10, 1)),
+      'editor': SentMonths.through(Day(2026, 10, 1)),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await openOverview(tester);
+    expect(find.text('還沒填・1 位'), findsOneWidget);
+    expect(
+      find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: find.text('李美玉')),
+      findsOneWidget,
+    );
+    expect(find.text('都可以・2 位'), findsOneWidget);
+  });
+
   testWidgets('a section with nobody in it is left out', (tester) async {
     final b = seededChurch(as: editor);
     b.unavailableSent['grace'] = {

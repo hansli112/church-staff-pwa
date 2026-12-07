@@ -188,7 +188,7 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
   for (const doc of docs) {
     const m = months.get(doc.id);
     if (!m) continue;
-    writes.push([doc.ref, { asked: { at, ...m } }]);
+    writes.push([doc.ref, { asked: { at, ...m }, ...sentThroughOnAsk(m, doc.get('sentThrough'), Array.isArray(doc.get('sentMonths')), theirs.get(doc.id)?.sent ?? []) }]);
     const key = `${m.from}|${m.to}`;
     told.set(key, [...(told.get(key) ?? []), doc.id]);
   }
@@ -207,6 +207,19 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
     }));
   }
   return { people: months.size };
+}
+
+/**
+ * What asking [asked] of one writes besides `asked`, for apps from before
+ * `sentMonths`, which read `sentThrough` as every month through it: when
+ * that reaches the months asked ([through], null: none), it goes down to
+ * the month before them, so such an app shows them to fill in. One from
+ * before `sentMonths` ([hasMonths] false) gets them from [sent] in the
+ * same write, as the new reading depends on `sentThrough` for it.
+ */
+export function sentThroughOnAsk(asked: Months, through: unknown, hasMonths: boolean, sent: Sent): Record<string, unknown> {
+  if (typeof through !== 'string' || !MONTH.test(through) || through < asked.from) return {};
+  return hasMonths ? { sentThrough: prevMonth(asked.from) } : { sentMonths: sent, sentThrough: prevMonth(asked.from) };
 }
 
 /** What one has sent and was asked of 不能服事的日子, as their unavailable/{uid} keeps it. */
@@ -254,7 +267,7 @@ export const remindUnavailable = tellUnfilled;
  * 送出 or 都可以服事 (#91): the caller says their 不能服事的日子 are as they
  * are, answering what they were asked so far: sent (sentAt) the
  * months asked, joined to those sent before (sentMonths, and the latest
- * of them as sentThrough).
+ * of them as sentThrough, for apps from before).
  */
 export async function sendUnavailableDays(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
