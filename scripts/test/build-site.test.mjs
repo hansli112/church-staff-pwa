@@ -106,7 +106,7 @@ describe('every page in the languages it is in', () => {
 
   test("the shared foot links to 馬大別忙's Instagram, Threads, Facebook and YouTube", () => {
     for (const page of pages) {
-      for (const tag of TAGS) {
+      for (const tag of languagesOf(page)) {
         const html = built(sitePath(tag, page));
         // The legal pages have a foot of their own.
         if (!html.includes(`<a href="mailto:support@marthasit.com">${LANGUAGES[tag].contact}</a>`)) continue;
