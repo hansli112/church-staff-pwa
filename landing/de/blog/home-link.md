@@ -29,7 +29,7 @@ Die URL muss JSON wie dieses liefern:
 - `date` ist heute in der Zeitzone der Gemeinde, als `YYYY-MM-DD`. Jeder andere Tag gilt als noch kein Inhalt für heute.
 - `title` darf nicht leer sein und wird bis zu 30 Zeichen lang angezeigt; `body` darf leer sein und wird bis zu 120 Zeichen lang angezeigt.
 - `link` und die Inhalts-URL brauchen beide `https://`.
-- Die Seite muss innerhalb von 5 Sekunden antworten, mit höchstens 64 KB.
+- Die Seite muss innerhalb von 15 Sekunden antworten, mit höchstens 64 KB.
 
 Wenn sie sich nicht abrufen lässt oder nicht in diesem Format vorliegt, nennt die Seite den Grund, und du kannst auf Jetzt aktualisieren tippen.
 

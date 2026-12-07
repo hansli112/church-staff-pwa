@@ -2122,7 +2122,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get linkErrTimeout => 'O site não respondeu em 5 segundos';
+  String get linkErrTimeout => 'O site não respondeu em 15 segundos';
 
   @override
   String get linkErrTooLarge => 'O conteúdo tem mais de 64 KB';

@@ -29,7 +29,7 @@ La URL tiene que devolver un JSON como este:
 - `date` es hoy en la zona horaria de la iglesia, como `YYYY-MM-DD`. Cualquier otro día cuenta como que todavía no hay contenido para hoy.
 - `title` no puede estar vacío y se muestra hasta 30 caracteres; `body` puede estar vacío y se muestra hasta 120.
 - `link` y la URL del contenido necesitan `https://`.
-- El sitio tiene que responder en 5 segundos, con no más de 64 KB.
+- El sitio tiene que responder en 15 segundos, con no más de 64 KB.
 
 Si no se puede recoger o no tiene este formato, la página dice por qué y puedes tocar Actualizar ahora.
 
