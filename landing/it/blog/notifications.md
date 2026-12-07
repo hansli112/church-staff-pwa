@@ -40,13 +40,17 @@ Se hai già bloccato le notifiche, il browser non te lo chiederà più. Vai nell
 
 In **Impostazioni** → **Notifiche** puoi attivare o disattivare ciascuna:
 
-- **Promemoria dei turni:** un promemoria dei tuoi turni alle 19. Sotto **Ricordamelo** spunta **Il lunedì** (elenca i turni di questa settimana), un numero di **giorni prima**, o entrambi.
-- **Modifiche ai turni:** quando vieni aggiunto o tolto da un turno. Le modifiche dopo le 22 aspettano le 7 del mattino, così non ti svegliano di notte.
-- **Sostituzioni e scambi:** quando qualcuno ti chiede di sostituirlo o di scambiare con te. I responsabili vengono avvisati anche di chi ha sostituito e chi ha scambiato.
+- **Promemoria dei turni:** all’inizio, il lunedì alle 19, con i turni di questa settimana. Spunta **Il lunedì**, un numero di **giorni prima** (da 1 a 14), o entrambi. Cambia l’ora sotto **Orario del promemoria**, dalle 6 alle 22.
+- **Modifiche ai turni:** quando vieni aggiunto o tolto da un turno.
+- **Sostituzioni e scambi:** quando qualcuno ti chiede di sostituirlo o di scambiare con te, o ti chiede di indicare i giorni in cui non puoi. I responsabili vengono avvisati anche di chi ha sostituito e chi ha scambiato.
+- **Eventi:** quando un evento viene aggiunto o annullato.
+- **Modifiche ai turni di ogni culto:** ogni volta che cambiano i turni di un culto. Lo vedono solo admin, segreteria e pastori, e all’inizio è disattivato.
 - **Promemoria delle presenze:** per chi compila le presenze, quando nessuno le ha compilate entro le 21 del giorno dell’incontro o del giorno dopo.
 - **Un membro si è unito al team**, **Un membro ha lasciato il team**, **Richieste di adesione:** solo per gli admin.
 
-![La pagina Notifiche in Impostazioni: sotto Ricordamelo sono spuntati sia Il lunedì sia 1 giorno prima](shot:notifications-still)
+Tranne i promemoria dei turni e quelli delle presenze, le notifiche dopo le 22 aspettano le 7 del mattino del giorno dopo, così non ti svegliano di notte.
+
+![La pagina Notifiche in Impostazioni (qui in inglese): sotto Serving reminders sono spuntati sia Mondays sia 1 day before](shot:notifications-still)
 
 Le notifiche si impostano per dispositivo: se usi sia un telefono sia un computer, consentile su entrambi. Se fai parte di più chiese, le notifiche di ogni chiesa si impostano separatamente.
 

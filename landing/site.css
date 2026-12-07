@@ -255,6 +255,10 @@ button.btn:disabled { opacity: 0.6; cursor: default; filter: none; }
 .prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875em; padding: 1px 6px; border-radius: 6px; background: var(--fill); }
 .prose pre { overflow-x: auto; }
 .prose blockquote { margin: 0 0 16px; padding-left: 16px; border-left: 4px solid var(--line); color: var(--text2); }
+/* 範本這類寬表格：在手機上表格自己左右滑，頁面不跟著滑 */
+.prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 16px; font-size: 0.9375rem; line-height: 1.5; }
+.prose th, .prose td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 4.5em; }
+.prose th { font-weight: 700; }
 
 /* App 的短片（media:<clip>）和截圖（shot:<name>）：手機畫面，不畫手機外框 */
 .clip { margin: 24px auto; width: min(100%, 280px); }

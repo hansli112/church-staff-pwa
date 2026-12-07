@@ -75,3 +75,5 @@ description: 已经排在纸上或电子表格里的服事表，拍照或截图�
 ## 相关文章
 
 - [安排服事：几周一起排、拖动交换](/zh-Hans/blog/plan-weeks/)
+- [教会服事表怎么排：模板格式和每月轮值的做法](/zh-Hans/blog/church-serving-schedule/)
+- [教会同工排班工具比较：Excel、Google 表格、Planning Center 和马大别忙](/zh-Hans/blog/scheduling-tools-compared/)
