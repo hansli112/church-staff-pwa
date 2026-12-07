@@ -357,4 +357,44 @@ void main() {
     await settle(tester);
     expect(soft(), findsOneWidget);
   });
+
+  testWidgets('顯示與篩選: a 事工 has its color dot, the other items none', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [Ministry(id: 'worship', name: '敬拜團', color: 3)],
+      ids: ['worship'],
+    );
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await openCalendar(tester);
+    await openCalendarMenu(tester);
+    Finder dotIn(String label) => find.descendant(
+      of: find.ancestor(of: find.text(label).last, matching: find.byType(CheckedPopupMenuItem<Object>)),
+      matching: find.byType(ColorSwatchDot),
+    );
+    expect(tester.widget<ColorSwatchDot>(dotIn('敬拜團')).index, 3);
+    for (final label in ['跟我有關的', '全部', '月曆和列表', '只看列表']) {
+      expect(dotIn(label), findsNothing, reason: label);
+    }
+    expect(find.byType(ColorSwatchDot), findsOneWidget, reason: 'services get none');
+  });
+
+  testWidgets('顯示與篩選: a 40-character 事工 name wraps in the menu at 390 wide, its dot kept', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final b = seededChurch(as: staffMei);
+    final name = '青年敬拜團隊同工會議小組' * 3 + '青年敬拜';
+    expect(name.length, 40);
+    b.ministries['grace'] = MinistrySettings(
+      ministries: [Ministry(id: 'worship', name: name, color: 3)],
+      ids: ['worship'],
+    );
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await openCalendar(tester);
+    await openCalendarMenu(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ColorSwatchDot), findsOneWidget);
+  });
 }

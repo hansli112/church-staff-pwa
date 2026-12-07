@@ -158,6 +158,7 @@ class CalendarScreen extends ConsumerWidget {
         me != null && me.makesEvents && (groups?.eventGroupsOf(me).isNotEmpty ?? false) && (settings?.ready ?? false);
     final gridShown = ref.watch(monthGridShownProvider);
     final filter = ref.watch(shownCalendarFilterProvider);
+    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final filters = [
       for (final (key, name) in ref.watch(_calendarFiltersProvider) ?? const <(String, String)>[])
         (
@@ -206,7 +207,22 @@ class CalendarScreen extends ConsumerWidget {
                 ),
                 const PopupMenuDivider(),
                 for (final (key, label) in filters)
-                  CheckedPopupMenuItem(value: key, checked: key == filter, child: Text(label)),
+                  CheckedPopupMenuItem(
+                    value: key,
+                    checked: key == filter,
+                    // A 事工 shows the color its events have on the calendar.
+                    child: switch (ministries.colorOfGroup(key)) {
+                      final color? => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          const SizedBox(width: Space.s),
+                          ColorSwatchDot(color),
+                        ],
+                      ),
+                      null => Text(label),
+                    },
+                  ),
               ],
               // Said to a screen reader too, not by the colour alone.
               icon: narrowed

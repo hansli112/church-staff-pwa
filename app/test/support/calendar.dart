@@ -36,9 +36,12 @@ Future<String> calendarFilterShown(WidgetTester tester) async {
       .widgetList<CheckedPopupMenuItem<Object>>(find.byType(CheckedPopupMenuItem<Object>))
       .where((i) => i.checked && i.value is String)
       .single;
+  final label = tester
+      .widget<Text>(find.descendant(of: find.byWidget(ticked), matching: find.byType(Text)).first)
+      .data!;
   await tester.tapAt(const Offset(5, 300));
   await settle(tester);
-  return (ticked.child! as Text).data!;
+  return label;
 }
 
 /// Taps the calendar's 「+」 and, asked whose the new event is (a 負責人 of
