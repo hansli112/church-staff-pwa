@@ -234,6 +234,7 @@ final attendanceHomeReadProvider = Provider.autoDispose<bool>((ref) {
     ref.watch(_recentRostersProvider),
     ref.watch(smallGroupsProvider),
     ref.watch(gatheringsProvider),
+    ref.watch(ministriesProvider),
     for (final key in {
       ...mine,
       if (me.overseesAttendance)
