@@ -852,11 +852,8 @@ class GroupScreen extends ConsumerWidget {
         // A 事工 lists the whole church at once (#74a), its 同工 above.
         if (group is MinistryGroup)
           (
-            header: l10n.pickerOthers,
-            people: [
-              for (final m in addable)
-                if (!staff.any((s) => s.uid == m.uid)) m,
-            ],
+            header: staff.isEmpty ? null : l10n.pickerOthers,
+            people: addable,
             subtitles: const {},
           ),
       ],
