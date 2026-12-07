@@ -560,32 +560,54 @@
     { "why": "a 同工 of the service with no duty there is on no list", "caller": {"uid": "admin", "role": "admin"}, "service": "sunday", "members": [{"uid": "lead", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, {"uid": "pianist", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, {"uid": "usher", "zones": [{"serviceType": "sunday", "duties": ["招待"]}]}, {"uid": "youth", "zones": [{"serviceType": "youth", "duties": ["司琴"]}]}, {"uid": "nothing", "zones": [{"serviceType": "sunday", "duties": []}]}], "asked": ["lead", "pianist", "usher"] }
   ],
   "askedMonths": [
-    { "why": "never asked, never sent: the months asked", "ask": {"from": "2026-12", "to": "2027-01"}, "before": null, "sentThrough": null, "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-01"} },
-    { "why": "from the month after those already sent", "ask": {"from": "2026-12", "to": "2027-03"}, "before": null, "sentThrough": "2027-01", "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-03"} },
-    { "why": "a month sent before the ask's says nothing of it", "ask": {"from": "2026-12", "to": "2027-01"}, "before": null, "sentThrough": "2026-10", "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-01"} },
-    { "why": "sent through December: from January, the next year", "ask": {"from": "2026-11", "to": "2027-02"}, "before": null, "sentThrough": "2026-12", "thisMonth": "2026-11", "months": {"from": "2027-01", "to": "2027-02"} },
-    { "why": "asked before and not sent: stretched over both", "ask": {"from": "2027-01", "to": "2027-03"}, "before": {"from": "2026-12", "to": "2027-01"}, "sentThrough": null, "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-03"} },
-    { "why": "fewer months than asked before: still all of those", "ask": {"from": "2026-12", "to": "2026-12"}, "before": {"from": "2026-12", "to": "2027-02"}, "sentThrough": null, "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-02"} },
-    { "why": "months before those asked before", "ask": {"from": "2026-12", "to": "2026-12"}, "before": {"from": "2027-01", "to": "2027-02"}, "sentThrough": null, "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-02"} },
-    { "why": "what was asked before and sent through: only the new", "ask": {"from": "2027-04", "to": "2027-04"}, "before": {"from": "2026-12", "to": "2027-03"}, "sentThrough": "2027-03", "thisMonth": "2026-11", "months": {"from": "2027-04", "to": "2027-04"} },
-    { "why": "asked before and sent some: the rest of both", "ask": {"from": "2027-02", "to": "2027-04"}, "before": {"from": "2026-12", "to": "2027-03"}, "sentThrough": "2027-01", "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-04"} },
-    { "why": "stretched from this month on: months gone by are not asked again", "ask": {"from": "2027-02", "to": "2027-02"}, "before": {"from": "2026-11", "to": "2027-01"}, "sentThrough": null, "thisMonth": "2026-12", "months": {"from": "2026-12", "to": "2027-02"} },
-    { "why": "what was asked before ends this month: still asked", "ask": {"from": "2027-03", "to": "2027-03"}, "before": {"from": "2026-12", "to": "2027-01"}, "sentThrough": null, "thisMonth": "2027-01", "months": {"from": "2027-01", "to": "2027-03"} },
-    { "why": "all of what was asked before is gone by: only the new", "ask": {"from": "2027-04", "to": "2027-04"}, "before": {"from": "2026-11", "to": "2027-02"}, "sentThrough": null, "thisMonth": "2027-03", "months": {"from": "2027-04", "to": "2027-04"} }
+    { "why": "never asked, never sent: the months asked", "ask": {"from": "2026-12", "to": "2027-01"}, "before": null, "sent": [], "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-01"} },
+    { "why": "from the month after those already sent", "ask": {"from": "2026-12", "to": "2027-03"}, "before": null, "sent": [{"from": "2000-01", "to": "2027-01"}], "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-03"} },
+    { "why": "a month sent before the ask's says nothing of it", "ask": {"from": "2026-12", "to": "2027-01"}, "before": null, "sent": [{"from": "2000-01", "to": "2026-10"}], "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-01"} },
+    { "why": "sent through December: from January, the next year", "ask": {"from": "2026-11", "to": "2027-02"}, "before": null, "sent": [{"from": "2000-01", "to": "2026-12"}], "thisMonth": "2026-11", "months": {"from": "2027-01", "to": "2027-02"} },
+    { "why": "asked before and not sent: stretched over both", "ask": {"from": "2027-01", "to": "2027-03"}, "before": {"from": "2026-12", "to": "2027-01"}, "sent": [], "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-03"} },
+    { "why": "fewer months than asked before: still all of those", "ask": {"from": "2026-12", "to": "2026-12"}, "before": {"from": "2026-12", "to": "2027-02"}, "sent": [], "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-02"} },
+    { "why": "months before those asked before", "ask": {"from": "2026-12", "to": "2026-12"}, "before": {"from": "2027-01", "to": "2027-02"}, "sent": [], "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-02"} },
+    { "why": "what was asked before and sent through: only the new", "ask": {"from": "2027-04", "to": "2027-04"}, "before": {"from": "2026-12", "to": "2027-03"}, "sent": [{"from": "2000-01", "to": "2027-03"}], "thisMonth": "2026-11", "months": {"from": "2027-04", "to": "2027-04"} },
+    { "why": "asked before and sent some: the rest of both", "ask": {"from": "2027-02", "to": "2027-04"}, "before": {"from": "2026-12", "to": "2027-03"}, "sent": [{"from": "2000-01", "to": "2027-01"}], "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-04"} },
+    { "why": "stretched from this month on: months gone by are not asked again", "ask": {"from": "2027-02", "to": "2027-02"}, "before": {"from": "2026-11", "to": "2027-01"}, "sent": [], "thisMonth": "2026-12", "months": {"from": "2026-12", "to": "2027-02"} },
+    { "why": "what was asked before ends this month: still asked", "ask": {"from": "2027-03", "to": "2027-03"}, "before": {"from": "2026-12", "to": "2027-01"}, "sent": [], "thisMonth": "2027-01", "months": {"from": "2027-01", "to": "2027-03"} },
+    { "why": "all of what was asked before is gone by: only the new", "ask": {"from": "2027-04", "to": "2027-04"}, "before": {"from": "2026-11", "to": "2027-02"}, "sent": [], "thisMonth": "2027-03", "months": {"from": "2027-04", "to": "2027-04"} },
+    { "why": "sent a later stretch only: the months asked up to it, the gap between is never filled", "ask": {"from": "2027-02", "to": "2027-04"}, "before": null, "sent": [{"from": "2027-03", "to": "2027-04"}], "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-02"} },
+    { "why": "sent months either side of one never asked: that one", "ask": {"from": "2026-12", "to": "2027-04"}, "before": null, "sent": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}], "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-02"} },
+    { "why": "sent after the months asked says nothing of them", "ask": {"from": "2026-12", "to": "2027-01"}, "before": null, "sent": [{"from": "2027-03", "to": "2027-04"}], "thisMonth": "2026-11", "months": {"from": "2026-12", "to": "2027-01"} },
+    { "why": "asked before and sent in two stretches: the month between stays asked", "ask": {"from": "2026-12", "to": "2026-12"}, "before": {"from": "2026-12", "to": "2027-04"}, "sent": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}], "thisMonth": "2026-11", "months": {"from": "2027-02", "to": "2027-02"} }
   ],
-  "sentThroughOnSend": [
-    { "why": "asked and never sent: through the last month asked", "askedTo": "2026-12", "sentThrough": null, "through": "2026-12" },
-    { "why": "sent through later before: that stays", "askedTo": "2027-01", "sentThrough": "2027-03", "through": "2027-03" },
-    { "why": "asked later than sent before: through the last month asked", "askedTo": "2027-05", "sentThrough": "2027-03", "through": "2027-05" },
-    { "why": "never asked, sent before: as before", "askedTo": null, "sentThrough": "2027-02", "through": "2027-02" },
-    { "why": "never asked, never sent: through no month", "askedTo": null, "sentThrough": null, "through": null }
+  "sentOnSend": [
+    { "why": "asked and never sent: the months asked", "asked": {"from": "2026-12", "to": "2027-02"}, "sent": [], "after": [{"from": "2026-12", "to": "2027-02"}] },
+    { "why": "sent a later stretch before: kept, the months asked beside it", "asked": {"from": "2026-12", "to": "2027-01"}, "sent": [{"from": "2027-03", "to": "2027-04"}], "after": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}] },
+    { "why": "a month between never asked: the two stay two", "asked": {"from": "2027-03", "to": "2027-04"}, "sent": [{"from": "2026-12", "to": "2027-01"}], "after": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}] },
+    { "why": "months that run on from those sent make one", "asked": {"from": "2027-02", "to": "2027-03"}, "sent": [{"from": "2026-12", "to": "2027-01"}], "after": [{"from": "2026-12", "to": "2027-03"}] },
+    { "why": "December runs on to January of the next year", "asked": {"from": "2027-01", "to": "2027-02"}, "sent": [{"from": "2026-10", "to": "2026-12"}], "after": [{"from": "2026-10", "to": "2027-02"}] },
+    { "why": "overlapping those sent: one", "asked": {"from": "2027-01", "to": "2027-03"}, "sent": [{"from": "2026-12", "to": "2027-02"}], "after": [{"from": "2026-12", "to": "2027-03"}] },
+    { "why": "months asked that bridge two stretches join them", "asked": {"from": "2027-01", "to": "2027-02"}, "sent": [{"from": "2026-12", "to": "2026-12"}, {"from": "2027-03", "to": "2027-03"}], "after": [{"from": "2026-12", "to": "2027-03"}] },
+    { "why": "months asked inside those sent: as they were", "asked": {"from": "2027-01", "to": "2027-01"}, "sent": [{"from": "2026-12", "to": "2027-02"}], "after": [{"from": "2026-12", "to": "2027-02"}] },
+    { "why": "never asked, sent before: as before", "asked": null, "sent": [{"from": "2026-12", "to": "2027-01"}], "after": [{"from": "2026-12", "to": "2027-01"}] },
+    { "why": "never asked, never sent: none", "asked": null, "sent": [], "after": [] }
   ],
-  "filledThrough": [
-    { "why": "sent through the last month: filled", "sentThrough": "2027-01", "to": "2027-01", "filled": true },
-    { "why": "sent through a later one: filled", "sentThrough": "2027-03", "to": "2027-01", "filled": true },
-    { "why": "sent through an earlier one: not, though some of the months are", "sentThrough": "2027-01", "to": "2027-03", "filled": false },
-    { "why": "sent through December fills nothing of the next year", "sentThrough": "2026-12", "to": "2027-01", "filled": false },
-    { "why": "never sent: not", "sentThrough": null, "to": "2027-01", "filled": false }
+  "sentCovers": [
+    { "why": "inside a stretch sent: filled", "sent": [{"from": "2026-12", "to": "2027-03"}], "from": "2027-01", "to": "2027-02", "covers": true },
+    { "why": "the same months as the stretch: filled", "sent": [{"from": "2026-12", "to": "2027-01"}], "from": "2026-12", "to": "2027-01", "covers": true },
+    { "why": "a month after the stretch: not", "sent": [{"from": "2026-12", "to": "2027-01"}], "from": "2026-12", "to": "2027-02", "covers": false },
+    { "why": "a month before the stretch: not", "sent": [{"from": "2027-01", "to": "2027-02"}], "from": "2026-12", "to": "2027-02", "covers": false },
+    { "why": "a month between two stretches was never asked: not, though both ends are sent", "sent": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}], "from": "2026-12", "to": "2027-04", "covers": false },
+    { "why": "that month alone: not", "sent": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}], "from": "2027-02", "to": "2027-02", "covers": false },
+    { "why": "a month of the second stretch: filled", "sent": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}], "from": "2027-04", "to": "2027-04", "covers": true },
+    { "why": "December fills nothing of the next year", "sent": [{"from": "2026-10", "to": "2026-12"}], "from": "2027-01", "to": "2027-01", "covers": false },
+    { "why": "never sent: not", "sent": [], "from": "2027-01", "to": "2027-01", "covers": false }
+  ],
+  "sentMonthsRead": [
+    { "why": "the stretches sent, as kept", "sentMonths": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}], "sentThrough": "2027-04", "sent": [{"from": "2026-12", "to": "2027-01"}, {"from": "2027-03", "to": "2027-04"}] },
+    { "why": "sentMonths wins over sentThrough, which only older apps read", "sentMonths": [{"from": "2027-03", "to": "2027-04"}], "sentThrough": "2027-04", "sent": [{"from": "2027-03", "to": "2027-04"}] },
+    { "why": "stretches out of order or touching are one in order", "sentMonths": [{"from": "2027-03", "to": "2027-04"}, {"from": "2026-12", "to": "2027-01"}, {"from": "2027-02", "to": "2027-02"}], "sentThrough": "2027-04", "sent": [{"from": "2026-12", "to": "2027-04"}] },
+    { "why": "a stretch that is not months, or ends before it begins, is nothing", "sentMonths": [{"from": "2026-12-01", "to": "2027-01"}, {"from": "2027-01", "to": "2026-12"}, {"from": "2027-03", "to": "2027-04"}], "sentThrough": "2027-04", "sent": [{"from": "2027-03", "to": "2027-04"}] },
+    { "why": "before sentMonths: every month through sentThrough, as it meant", "sentMonths": null, "sentThrough": "2027-01", "sent": [{"from": "2000-01", "to": "2027-01"}] },
+    { "why": "neither: nothing sent", "sentMonths": null, "sentThrough": null, "sent": [] },
+    { "why": "sentThrough that is not a month: nothing sent", "sentMonths": null, "sentThrough": "2027-01-01", "sent": [] }
   ],
   "noteUploading": [
     { "why": "an admin", "member": {"role": "admin"}, "uploads": true },

@@ -823,9 +823,11 @@
     {"why": "nobody by that ID", "caller": {"role": "admin"}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "request": {"uid": "them", "since": null}, "refused": "notFound"}
   ],
   "sendUnavailable": [
-    { "why": "sent through the last month asked", "asked": { "from": "2026-12", "to": "2027-02" }, "after": { "sentThrough": "2027-02" } },
-    { "why": "or through what was sent before, when later", "asked": { "from": "2026-12", "to": "2027-01" }, "sentThrough": "2027-03", "after": { "sentThrough": "2027-03" } },
-    { "why": "never asked, never sent: through nothing", "after": { "sentThrough": null } }
+    { "why": "sent through the last month asked", "asked": { "from": "2026-12", "to": "2027-02" }, "after": { "sentMonths": [{ "from": "2026-12", "to": "2027-02" }], "sentThrough": "2027-02" } },
+    { "why": "sentThrough is the latest month sent, for apps that read only that: what was sent before, when later", "asked": { "from": "2026-12", "to": "2027-01" }, "before": { "sentThrough": "2027-03" }, "after": { "sentMonths": [{ "from": "2000-01", "to": "2027-03" }], "sentThrough": "2027-03" } },
+    { "why": "a month between never asked stays unsent: the stretches are two", "asked": { "from": "2027-03", "to": "2027-04" }, "before": { "sentMonths": [{ "from": "2026-12", "to": "2027-01" }], "sentThrough": "2027-01" }, "after": { "sentMonths": [{ "from": "2026-12", "to": "2027-01" }, { "from": "2027-03", "to": "2027-04" }], "sentThrough": "2027-04" } },
+    { "why": "months that run on from those sent make one", "asked": { "from": "2027-02", "to": "2027-03" }, "before": { "sentMonths": [{ "from": "2026-12", "to": "2027-01" }], "sentThrough": "2027-01" }, "after": { "sentMonths": [{ "from": "2026-12", "to": "2027-03" }], "sentThrough": "2027-03" } },
+    { "why": "never asked, never sent: nothing", "after": { "sentMonths": [], "sentThrough": null } }
   ],
   "askUnavailable": [
     {
@@ -841,6 +843,22 @@
       "theirs": { "b": { "sentThrough": "2026-12" }, "e": { "sentThrough": "2027-02" } },
       "request": { "service": "sunday", "from": "2026-12", "to": "2027-01" },
       "after": { "people": 2, "asked": { "a": { "from": "2026-12", "to": "2027-01" }, "b": { "from": "2027-01", "to": "2027-01" } } }
+    },
+    {
+      "why": "one who sent only a later month is asked those before it, not skipped",
+      "caller": { "role": "admin" },
+      "members": { "a": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "theirs": { "a": { "sentMonths": [{ "from": "2027-03", "to": "2027-04" }] } },
+      "request": { "service": "sunday", "from": "2027-02", "to": "2027-04" },
+      "after": { "people": 1, "asked": { "a": { "from": "2027-02", "to": "2027-02" } } }
+    },
+    {
+      "why": "a month between two they sent was never asked: still asked, only that one",
+      "caller": { "role": "admin" },
+      "members": { "a": { "zones": [{ "serviceType": "sunday", "duties": ["司琴"] }] } },
+      "theirs": { "a": { "sentMonths": [{ "from": "2026-12", "to": "2027-01" }, { "from": "2027-03", "to": "2027-04" }], "sentThrough": "2027-04" } },
+      "request": { "service": "sunday", "from": "2026-12", "to": "2027-04" },
+      "after": { "people": 1, "asked": { "a": { "from": "2027-02", "to": "2027-02" } } }
     },
     {
       "why": "asked again, the months they were asked and have not sent stay asked, from this month on",

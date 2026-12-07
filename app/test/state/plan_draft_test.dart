@@ -260,7 +260,7 @@ void main() {
 
   test('通知同工填 asks those on the lists but me, each by how far they sent theirs', () async {
     final b = seededChurch();
-    b.unavailableSentThrough['grace'] = {'mei': Day(2026, 11, 1)};
+    b.unavailableSent['grace'] = {'mei': SentMonths.through(Day(2026, 11, 1))};
     b.notify();
     final c = await opened(b);
     await pumpEventQueue();

@@ -1240,10 +1240,15 @@ class _FirestoreUnavailable implements UnavailableData {
   }
 
   @override
-  Stream<Map<String, Day>> sentThrough() => _c
+  Stream<Map<String, SentMonths>> sentMonths() => _c
       ._col('unavailable')
       .live()
-      .map((snap) => {for (final d in snap.docs) d.id: ?sentThroughFromJson(d.data())})
+      .map(
+        (snap) => {
+          for (final d in snap.docs)
+            if (sentMonthsFromJson(d.data()) case final sent when !sent.isEmpty) d.id: sent,
+        },
+      )
       .translated();
 }
 

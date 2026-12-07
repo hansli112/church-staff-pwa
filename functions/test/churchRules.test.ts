@@ -15,7 +15,7 @@ import { meetingTimeFields } from '../src/smallGroups.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
 import { dutiesByUid, holdersOf } from '../src/rosters.js';
 import { validDutyRename, validServiceShape, validServiceTime } from '../src/serviceSettings.js';
-import { askedMonths, askedToFill, filledThrough, sentThroughOnSend } from '../src/unavailable.js';
+import { askedMonths, askedToFill, sentCovers, sentIn, sentOnSend } from '../src/unavailable.js';
 import { caller, db, deps, seedChurch } from './support.js';
 
 /** The rows app/test/domain/church_rules_test.dart runs too: both sides must agree. */
@@ -121,15 +121,20 @@ describe('askedToFill', () => {
 });
 
 describe('askedMonths', () => {
-  for (const r of rows('askedMonths')) test(r.why, () => assert.deepEqual(askedMonths(r.ask, r.before, r.sentThrough, r.thisMonth), r.months));
+  for (const r of rows('askedMonths')) test(r.why, () => assert.deepEqual(askedMonths(r.ask, r.before, r.sent, r.thisMonth), r.months));
 });
 
-describe('sentThroughOnSend', () => {
-  for (const r of rows('sentThroughOnSend')) test(r.why, () => assert.equal(sentThroughOnSend(r.askedTo, r.sentThrough), r.through));
+describe('sentOnSend', () => {
+  for (const r of rows('sentOnSend')) test(r.why, () => assert.deepEqual(sentOnSend(r.asked, r.sent), r.after));
 });
 
-describe('filledThrough', () => {
-  for (const r of rows('filledThrough')) test(r.why, () => assert.equal(filledThrough(r.sentThrough, r.to), r.filled));
+describe('sentCovers', () => {
+  for (const r of rows('sentCovers')) test(r.why, () => assert.equal(sentCovers(r.sent, r.from, r.to), r.covers));
+});
+
+describe('sentMonthsRead', () => {
+  const doc = (r: Row) => ({ get: (field: string) => (r as Record<string, unknown>)[field] ?? undefined });
+  for (const r of rows('sentMonthsRead')) test(r.why, () => assert.deepEqual(sentIn(doc(r)), r.sent));
 });
 
 describe('unavailableWriting', () => {

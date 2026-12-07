@@ -398,12 +398,12 @@ abstract interface class UnavailableData {
   /// rosters.
   Stream<Map<String, UnavailableDays>> everyones();
 
-  /// What 通知同工填 asked of the caller, if ever, and how far they sent.
+  /// What 通知同工填 asked of the caller, if ever, and which months they sent.
   Stream<UnavailableAsked?> askedOfMe();
 
-  /// The last month each sent theirs through (the first of it), by uid, of
-  /// those who ever did: for whoever arranges rosters (誰填了).
-  Stream<Map<String, Day>> sentThrough();
+  /// The months each sent theirs for, by uid, of those who ever did: for
+  /// whoever arranges rosters (誰填了).
+  Stream<Map<String, SentMonths>> sentMonths();
 }
 
 /// 找人代／交換 (#92). Asking and answering are [ChurchCall]s.

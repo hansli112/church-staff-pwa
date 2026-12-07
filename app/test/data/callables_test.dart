@@ -412,13 +412,22 @@ void main() {
             to: _month(asked['to']),
           );
         }
-        if (r['sentThrough'] case final String through) {
-          (b.unavailableSentThrough[_cid] ??= {})['me'] = _month(through);
+        if (_doc(r['before']) case final before?) {
+          (b.unavailableSent[_cid] ??= {})['me'] = sentMonthsFromJson(before);
         }
+        String month(Day d) => d.key.substring(0, 7);
         await _check(
           r,
           () => b.church(_cid).run(const SendUnavailable()),
-          () => {'sentThrough': b.unavailableSentThrough[_cid]?['me']?.key.substring(0, 7)},
+          () {
+            final sent = b.unavailableSent[_cid]?['me'] ?? const SentMonths();
+            return {
+              'sentMonths': [
+                for (final s in sent.stretches) {'from': month(s.from), 'to': month(s.to)},
+              ],
+              'sentThrough': sent.last == null ? null : month(sent.last!),
+            };
+          },
         );
       });
     }
@@ -440,8 +449,8 @@ void main() {
               to: _month(asked['to']),
             );
           }
-          if (theirs['sentThrough'] case final String through) {
-            (b.unavailableSentThrough[_cid] ??= {})[key] = _month(through);
+          if (theirs.containsKey('sentMonths') || theirs.containsKey('sentThrough')) {
+            (b.unavailableSent[_cid] ??= {})[key] = sentMonthsFromJson(theirs);
           }
         }
         final ask = r['request'] as Map<String, dynamic>;
