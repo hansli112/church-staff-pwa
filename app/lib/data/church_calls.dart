@@ -623,8 +623,8 @@ extension ChurchCalls on ChurchData {
   Future<DateTime> saveUnavailable(UnavailableDays days, {String? uid, required DateTime? since}) =>
       run(SaveUnavailable(days, uid: uid, since: since));
 
-  /// Keeps that the caller sent theirs now (送出, or 都可以服事): through
-  /// the last month they were asked, or any later they sent through before.
+  /// Keeps that the caller sent theirs now (送出, or 都可以服事): the
+  /// months they were asked, with those they sent before.
   Future<void> sendUnavailable() => run(const SendUnavailable());
 
   /// 再通知 (#91), from 誰填了 for the months of [from] to [to]: as

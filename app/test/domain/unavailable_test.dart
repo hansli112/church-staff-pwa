@@ -155,7 +155,7 @@ void main() {
         ]),
         'lin': marked(Day(2027, 1, 24)),
       },
-      {'lin': Day(2026, 12, 1)},
+      {'lin': SentMonths.through(Day(2026, 12, 1))},
       const [],
       today: today,
     );
@@ -168,10 +168,19 @@ void main() {
     final at = DateTime.utc(2026, 11, 20, 9);
     final asked = UnavailableAsked(at: at, from: Day(2026, 12, 1), to: Day(2027, 1, 1));
     expect(asked.waitingOn(_nov(23)), isTrue);
-    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: asked.to).sent, isTrue);
-    expect(UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: Day(2027, 3, 1)).sent, isTrue);
-    final some = UnavailableAsked(at: at, from: asked.from, to: asked.to, sentThrough: Day(2026, 12, 1));
+    SentMonths sent(Day from, Day to) => SentMonths([(from: from, to: to)]);
+    expect(
+      UnavailableAsked(at: at, from: asked.from, to: asked.to, sentMonths: sent(asked.from, asked.to)).sent,
+      isTrue,
+    );
+    expect(
+      UnavailableAsked(at: at, from: asked.from, to: asked.to, sentMonths: SentMonths.through(Day(2027, 3, 1))).sent,
+      isTrue,
+    );
+    final some = UnavailableAsked(at: at, from: asked.from, to: asked.to, sentMonths: sent(asked.from, asked.from));
     expect(some.sent, isFalse, reason: 'only December sent');
+    final later = UnavailableAsked(at: at, from: asked.from, to: asked.to, sentMonths: sent(asked.to, asked.to));
+    expect(later.sent, isFalse, reason: 'only January sent: December was never');
     expect(some.waitingOn(_nov(23)), isTrue);
     expect(asked.waitingOn(Day(2027, 1, 31)), isTrue);
     expect(asked.waitingOn(Day(2027, 2, 1)), isFalse);
@@ -183,13 +192,21 @@ void main() {
     const yu = Member(uid: 'yu', name: '高宇軒');
     const lin = Member(uid: 'lin', name: '小林');
     const zhi = Member(uid: 'zhi', name: '張志明');
+    const ai = Member(uid: 'ai', name: '王愛');
     final fill = whoFilled(
-      const [mei, hao, yu, lin, zhi],
-      {'mei': Day(2027, 1, 1), 'hao': Day(2027, 3, 1), 'lin': Day(2027, 4, 1), 'zhi': Day(2026, 11, 1)},
+      const [mei, hao, yu, lin, zhi, ai],
+      {
+        'mei': SentMonths.through(Day(2027, 1, 1)),
+        'hao': SentMonths.through(Day(2027, 3, 1)),
+        'lin': SentMonths.through(Day(2027, 4, 1)),
+        'zhi': SentMonths.through(Day(2026, 11, 1)),
+        // January to March sent, December never: waits, with nothing to say it sent the first.
+        'ai': SentMonths([(from: Day(2027, 1, 1), to: Day(2027, 3, 1))]),
+      },
       from: Day(2026, 12, 1),
       to: Day(2027, 3, 1),
     );
-    expect(fill.waiting, [yu, zhi, mei], reason: 'zhi sent only before the months');
+    expect(fill.waiting, [yu, zhi, mei, ai], reason: 'zhi sent only before the months');
     expect(fill.partly, {'mei': Day(2027, 1, 1)});
     expect(fill.filled, [hao, lin]);
     expect(whoFilled(const [mei], const {}, from: Day(2026, 12, 1), to: Day(2026, 12, 1)).waiting, [mei]);
@@ -276,11 +293,23 @@ void main() {
     final notFilled = notFilledFor(
       [m('none'), m('dec'), m('jan'), m('off')],
       {'off': const UnavailableDays().add(Day(2027, 2, 7), Day(2027, 2, 7))},
-      {'dec': Day(2026, 12, 1), 'jan': Day(2027, 1, 1)},
+      {'dec': SentMonths.through(Day(2026, 12, 1)), 'jan': SentMonths.through(Day(2027, 1, 1))},
       month: Day(2027, 1, 1),
       today: Day(2026, 12, 1),
     );
     expect(notFilled, {'none', 'dec'});
+  });
+
+  test('還沒填 for a month never asked between two sent: sent December–January, then March–April (#122)', () {
+    const mei = Member(uid: 'mei', name: 'mei');
+    final sent = {
+      'mei': SentMonths([(from: Day(2026, 12, 1), to: Day(2027, 1, 1)), (from: Day(2027, 3, 1), to: Day(2027, 4, 1))]),
+    };
+    Set<String> notFilled(Day month) =>
+        notFilledFor(const [mei], const {}, sent, month: month, today: Day(2026, 12, 1));
+    expect(notFilled(Day(2027, 1, 1)), isEmpty);
+    expect(notFilled(Day(2027, 2, 1)), {'mei'}, reason: 'February was never asked');
+    expect(notFilled(Day(2027, 3, 1)), isEmpty);
   });
 
   test('還沒填 still, with only days an admin marked for them: those are not theirs sent', () {

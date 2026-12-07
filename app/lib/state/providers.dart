@@ -401,15 +401,15 @@ final unavailableAskedProvider = StreamProvider<UnavailableAsked?>((ref) {
   return openChurch(ref).unavailable.askedOfMe();
 });
 
-/// The last month each sent their 不能服事的日子 through (#91), by uid: 誰填了.
+/// The months each sent their 不能服事的日子 for (#91), by uid: 誰填了.
 /// Only for those who arrange rosters; nobody's for others.
-final unavailableSentThroughProvider = StreamProvider.autoDispose<Map<String, Day>>((ref) {
+final unavailableSentProvider = StreamProvider.autoDispose<Map<String, SentMonths>>((ref) {
   if (!ref.watch(_arrangesRostersProvider)) return Stream.value(const {});
-  return openChurch(ref).unavailable.sentThrough();
+  return openChurch(ref).unavailable.sentMonths();
 });
 
 /// 通知同工填 (#91) for a service: whom it asks ([asked], askedToFill) and
-/// how far each sent theirs ([through], by uid); who can be picked
+/// which months each sent theirs ([through], by uid); who can be picked
 /// ([pickable], pickableFor), for 不能服事的日子.
 class FillAsk {
   const FillAsk({this.asked = const [], this.pickable = const [], this.noAccount = const [], this.through = const {}});
@@ -420,7 +420,7 @@ class FillAsk {
   /// Those of [pickable]'s kind without an account (沒有帳號的同工), as
   /// members: theirs are kept by whoever arranges.
   final List<Member> noAccount;
-  final Map<String, Day> through;
+  final Map<String, SentMonths> through;
 
   /// 誰填了 for the months [from] to [to].
   UnavailableFill between(Day from, Day to) => whoFilled(asked, through, from: from, to: to);
@@ -430,7 +430,7 @@ class FillAsk {
 /// and how far each sent theirs.
 final fillAskProvider = Provider.autoDispose.family<FillAsk, String>((ref, serviceType) {
   final me = ref.watch(meProvider).value;
-  final through = ref.watch(unavailableSentThroughProvider).value ?? const <String, Day>{};
+  final through = ref.watch(unavailableSentProvider).value ?? const <String, SentMonths>{};
   if (me == null) return FillAsk(through: through);
   final members = ref.watch(membersProvider).value ?? const <Member>[];
   final arranges = ref.watch(arrangesProvider(serviceType));

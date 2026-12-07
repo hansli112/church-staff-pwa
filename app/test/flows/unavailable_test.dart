@@ -464,7 +464,11 @@ void main() {
     expect(find.text('都可以服事'), findsNothing);
     await tester.tap(find.text('送出'));
     await settle(tester);
-    expect(b.unavailableSentThrough['grace']?['mei'], Day(2027, 1, 1), reason: 'through the last month asked');
+    expect(
+      b.unavailableSent['grace']?['mei'],
+      SentMonths([(from: Day(2026, 12, 1), to: Day(2027, 1, 1))]),
+      reason: 'through the last month asked',
+    );
     expect(meisDays(b), const UnavailableDays().add(Day(2026, 12, 13), Day(2026, 12, 13)), reason: 'kept first');
     expect(find.text('已送出'), findsOneWidget);
     expect(find.text('請填這兩個月'), findsNothing, reason: 'sent');
@@ -530,7 +534,7 @@ void main() {
     await go(tester, '/me/unavailable');
     await tester.tap(find.text('都可以服事'));
     await settle(tester);
-    expect(b.unavailableSentThrough['grace']?['mei'], Day(2026, 12, 1));
+    expect(b.unavailableSent['grace']?['mei'], SentMonths([(from: Day(2026, 12, 1), to: Day(2026, 12, 1))]));
     expect(find.text('已送出'), findsOneWidget);
     expect(telemetry.named('unavailable_send'), [
       {'free': true},
@@ -555,7 +559,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await settle(tester);
     expect(meisDays(b), isNull);
-    expect(b.unavailableSentThrough['grace']?['mei'], isNull, reason: 'the days asked for are not those kept');
+    expect(b.unavailableSent['grace']?['mei'], isNull, reason: 'the days asked for are not those kept');
     expect(find.text('已送出'), findsNothing);
     expect(find.text('都可以服事'), findsOneWidget, reason: 'still to send');
   });
@@ -586,7 +590,7 @@ void main() {
   testWidgets('sent through January, asked February to March: home and the page say those, till sent', (tester) async {
     final b = seededChurch(as: staffMei);
     b.unavailableAsked['grace'] = {'mei': (at: testNow, from: Day(2027, 2, 1), to: Day(2027, 3, 1))};
-    b.unavailableSentThrough['grace'] = {'mei': Day(2027, 1, 1)};
+    b.unavailableSent['grace'] = {'mei': SentMonths.through(Day(2027, 1, 1))};
     await pumpApp(tester, b);
     await go(tester, '/home');
     expect(find.text('2月到3月'), findsOneWidget);
@@ -597,7 +601,7 @@ void main() {
     expect(find.text('已送出'), findsNothing, reason: 'sent only through January');
     await tester.tap(find.text('都可以服事'));
     await settle(tester);
-    expect(b.unavailableSentThrough['grace']?['mei'], Day(2027, 3, 1));
+    expect(b.unavailableSent['grace']?['mei'], SentMonths.through(Day(2027, 3, 1)));
     expect(find.text('已送出'), findsOneWidget);
   });
 
@@ -635,7 +639,7 @@ void main() {
       expect(find.text('10月到12月不能服事的日子'), findsOneWidget);
       expect(find.text('還沒填・2 位'), findsOneWidget);
 
-      b.unavailableSentThrough['grace'] = {'mei': Day(2026, 12, 1)};
+      b.unavailableSent['grace'] = {'mei': SentMonths.through(Day(2026, 12, 1))};
       b.notify();
       await settle(tester);
       expect(find.text('還沒填・1 位'), findsOneWidget);
@@ -674,7 +678,7 @@ void main() {
     'changing them is not sending them',
     (tester) async {
       final b = seededChurch(as: editor);
-      b.unavailableSentThrough['grace'] = {'hao': Day(2026, 11, 1)};
+      b.unavailableSent['grace'] = {'hao': SentMonths.through(Day(2026, 11, 1))};
       b.unavailable['grace'] = {
         // 10/14 is a Wednesday: said, not marked; 12/6 is not a month asked.
         'mei': const UnavailableDays()
@@ -719,7 +723,10 @@ void main() {
     tester,
   ) async {
     final b = seededChurch(as: editor);
-    b.unavailableSentThrough['grace'] = {'mei': Day(2026, 10, 1), 'hao': Day(2026, 10, 1)};
+    b.unavailableSent['grace'] = {
+      'mei': SentMonths.through(Day(2026, 10, 1)),
+      'hao': SentMonths.through(Day(2026, 10, 1)),
+    };
     // 10/17 is a Saturday, 10/20–10/22 a Tuesday to Thursday: no 主日崇拜.
     b.unavailable['grace'] = {
       'mei': const UnavailableDays().add(_oct(17), _oct(17), note: '青年崇拜').add(_oct(20), _oct(22)),
@@ -741,7 +748,10 @@ void main() {
 
   testWidgets('通知 asks only who has not sent the months picked, counted so; with nobody, it is greyed', (tester) async {
     final b = seededChurch(as: editor);
-    b.unavailableSentThrough['grace'] = {'mei': Day(2026, 11, 1), 'hao': Day(2026, 10, 1)};
+    b.unavailableSent['grace'] = {
+      'mei': SentMonths.through(Day(2026, 11, 1)),
+      'hao': SentMonths.through(Day(2026, 10, 1)),
+    };
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await openAskMonths(tester);
@@ -831,10 +841,10 @@ void main() {
     'who has not sent this month, who is free; no months to pick',
     (tester) async {
       final b = seededChurch(as: editor);
-      b.unavailableSentThrough['grace'] = {
-        'hao': Day(2026, 10, 1),
+      b.unavailableSent['grace'] = {
+        'hao': SentMonths.through(Day(2026, 10, 1)),
         // Sent through a month gone by: not this one.
-        'editor': Day(2026, 9, 1),
+        'editor': SentMonths.through(Day(2026, 9, 1)),
       };
       b.unavailable['grace'] = {
         // 10/14 to 10/16 has no Sunday: grey. 2028 is past the months
@@ -897,7 +907,11 @@ void main() {
 
   testWidgets('a section with nobody in it is left out', (tester) async {
     final b = seededChurch(as: editor);
-    b.unavailableSentThrough['grace'] = {'hao': Day(2026, 10, 1), 'mei': Day(2026, 12, 1), 'editor': Day(2026, 10, 1)};
+    b.unavailableSent['grace'] = {
+      'hao': SentMonths.through(Day(2026, 10, 1)),
+      'mei': SentMonths.through(Day(2026, 12, 1)),
+      'editor': SentMonths.through(Day(2026, 10, 1)),
+    };
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await openOverview(tester);
@@ -957,7 +971,7 @@ void main() {
       final mine = meisDays(b)!;
       expect(mine, const UnavailableDays().add(_oct(18), _oct(18)));
       expect((mine.spans.single.by, mine.spans.single.byName), ('pastor', '王牧師'));
-      expect(b.unavailableSentThrough['grace']?['mei'], isNull, reason: 'kept for her is not sent');
+      expect(b.unavailableSent['grace']?['mei'], isNull, reason: 'kept for her is not sent');
       await tester.tap(find.text('寫原因'));
       await settle(tester);
       await tester.enterText(find.byType(TextField), '出國');

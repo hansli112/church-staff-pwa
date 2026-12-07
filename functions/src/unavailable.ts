@@ -59,46 +59,99 @@ interface Months {
 }
 
 /**
- * Whether one sent through [through] (null: never) has filled the months
- * up to [to] (testdata/church_rules.json, filledThrough).
+ * The months one has sent (送出 or 都可以服事), as stretches in order, none
+ * touching another: a month between two stretches was never asked, so it
+ * is not sent (testdata/church_rules.json, sentCovers).
  */
-export function filledThrough(through: string | null, to: string) {
-  return through !== null && through >= to;
+export type Sent = Months[];
+
+/** Every month before this, to read a doc from before `sentMonths` as it meant. */
+const EARLIEST = '2000-01';
+
+/** Stretches [stretches] as one list: in order, those that overlap or run on made one. */
+function joined(stretches: Months[]): Sent {
+  const out: Months[] = [];
+  for (const s of [...stretches].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))) {
+    const last = out.at(-1);
+    if (last && nextMonth(last.to) >= s.from) last.to = later(last.to, s.to);
+    else out.push({ ...s });
+  }
+  return out;
+}
+
+/**
+ * What unavailable/{uid} says was sent: its `sentMonths` stretches (any
+ * that is not months, or ends before it begins, is nothing); one from
+ * before them has only `sentThrough`, every month through it
+ * (testdata/church_rules.json, sentMonthsRead).
+ */
+export function sentIn(doc: { get(field: string): unknown }): Sent {
+  const kept = doc.get('sentMonths');
+  if (Array.isArray(kept)) {
+    return joined(
+      kept.flatMap((s) => {
+        const { from, to } = (s ?? {}) as Record<string, unknown>;
+        return typeof from === 'string' && MONTH.test(from) && typeof to === 'string' && MONTH.test(to) && from <= to ? [{ from, to }] : [];
+      }),
+    );
+  }
+  const through = monthIn(doc, 'sentThrough');
+  return through === null ? [] : [{ from: EARLIEST, to: through }];
+}
+
+/** The stretch of [sent] with [month] in it, if any. */
+function sentAt(sent: Sent, month: string) {
+  return sent.find((s) => s.from <= month && month <= s.to);
+}
+
+/**
+ * Whether one who has sent [sent] has filled every month `from` to `to`
+ * (testdata/church_rules.json, sentCovers).
+ */
+export function sentCovers(sent: Sent, from: string, to: string) {
+  const s = sentAt(sent, from);
+  return s !== undefined && s.to >= to;
 }
 
 /**
  * The months 通知同工填 and 再通知 ask, in [thisMonth], of one who was last
- * asked [before] (null: never) and sent through [sentThrough] (null:
- * never): stretched over [before] while that is not sent through nor all
- * gone by, from this month on; then from the month after [sentThrough]
- * when that is in it (testdata/church_rules.json, askedMonths). Only for
- * one not [filledThrough] `ask.to`, so it is at least a month: for one who
- * is, `from` comes after `to`.
+ * asked [before] (null: never) and has sent [sent]: stretched over
+ * [before] while that is not all sent nor all gone by, from this month on;
+ * then past the stretch sent that begins it, and before the one that ends
+ * it (testdata/church_rules.json, askedMonths). Only for one who has not
+ * sent every month of `ask`, so it is at least a month: for one who has,
+ * `from` comes after `to`.
  */
-export function askedMonths(ask: Months, before: Months | null, sentThrough: string | null, thisMonth: string): Months {
-  const open = before !== null && before.to >= thisMonth && !filledThrough(sentThrough, before.to);
-  const months = open
-    ? { from: [later(before.from, thisMonth), ask.from].sort()[0], to: later(before.to, ask.to) }
-    : { from: ask.from, to: ask.to };
-  return sentThrough !== null && sentThrough >= months.from ? { ...months, from: nextMonth(sentThrough) } : months;
+export function askedMonths(ask: Months, before: Months | null, sent: Sent, thisMonth: string): Months {
+  let months = { from: ask.from, to: ask.to };
+  if (before !== null && before.to >= thisMonth && !sentCovers(sent, later(before.from, thisMonth), before.to)) {
+    months = { from: [later(before.from, thisMonth), ask.from].sort()[0], to: later(before.to, ask.to) };
+  }
+  const first = sentAt(sent, months.from);
+  const last = sentAt(sent, months.to);
+  return { from: first ? nextMonth(first.to) : months.from, to: last ? prevMonth(last.from) : months.to };
+}
+
+/** The month before [m] (`YYYY-MM`). */
+function prevMonth(m: string) {
+  const [y, mo] = m.split('-').map(Number);
+  return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
 }
 
 /**
- * What 送出 records as sent through: the later of the last month asked
- * [askedTo] and any sent through before [sentThrough]; null for neither
- * (testdata/church_rules.json, sentThroughOnSend).
+ * What 送出 records as sent: [sent] and the months last asked [asked] (null:
+ * never), joined where they run on (testdata/church_rules.json, sentOnSend).
  */
-export function sentThroughOnSend(askedTo: string | null, sentThrough: string | null) {
-  return [askedTo, sentThrough].filter((m) => m !== null).sort().at(-1) ?? null;
+export function sentOnSend(asked: Months | null, sent: Sent): Sent {
+  return asked === null ? sent : joined([...sent, asked]);
 }
 
 /**
  * 通知同工填 and 再通知 (#91), by anyone who arranges service
  * `data.serviceId`, for the months `data.from` to `data.to` (`YYYY-MM`):
- * one push each to those of [askedToFill] who have not sent theirs through
- * `data.to`. Each is told, in their own unavailable/{uid} as
- * `asked: {at, from, to}`, the months they have not sent: after their
- * sentThrough, stretched over any they were asked before and have not sent,
+ * one push each to those of [askedToFill] who have not sent every month of them. Each is told, in their own unavailable/{uid} as
+ * `asked: {at, from, to}`, the months they have not sent: past the months
+ * they sent that begin or end it, stretched over any they were asked before and have not sent,
  * from this month on; the push says those. Writes first, then pushes.
  * Returns how many people.
  */
@@ -118,7 +171,7 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
   const docs = asked.length ? await deps.db.getAll(...asked.map((uid) => deps.db.doc(`churches/${cid}/unavailable/${uid}`))) : [];
   const theirs = new Map(docs.map((doc) => {
     const [from, to] = [monthIn(doc, 'asked.from'), monthIn(doc, 'asked.to')];
-    return [doc.id, { asked: from !== null && to !== null ? { from, to } : null, sentThrough: monthIn(doc, 'sentThrough') }];
+    return [doc.id, { asked: from !== null && to !== null ? { from, to } : null, sent: sentIn(doc) }];
   }));
   const months = askWrites(
     me,
@@ -159,7 +212,7 @@ async function tellUnfilled(deps: Deps & PushDeps, caller: Caller | null, data: 
 /** What one has sent and was asked of 不能服事的日子, as their unavailable/{uid} keeps it. */
 export interface Theirs {
   asked: Months | null;
-  sentThrough: string | null;
+  sent: Sent;
 }
 
 /**
@@ -184,9 +237,9 @@ export function askWrites(
   if (!arranges) fail('permission-denied', 'permissionDenied');
   const out = new Map<string, Months>();
   for (const uid of askedToFill(caller, ask.serviceId, members)) {
-    const t = theirs.get(uid) ?? { asked: null, sentThrough: null };
-    if (filledThrough(t.sentThrough, ask.to)) continue;
-    out.set(uid, askedMonths({ from: ask.from, to: ask.to }, t.asked, t.sentThrough, thisMonth));
+    const t = theirs.get(uid) ?? { asked: null, sent: [] };
+    if (sentCovers(t.sent, ask.from, ask.to)) continue;
+    out.set(uid, askedMonths({ from: ask.from, to: ask.to }, t.asked, t.sent, thisMonth));
   }
   return out;
 }
@@ -199,8 +252,9 @@ export const remindUnavailable = tellUnfilled;
 
 /**
  * 送出 or 都可以服事 (#91): the caller says their 不能服事的日子 are as they
- * are, answering what they were asked so far: sent (sentAt) through the
- * later of the last month asked and any sent through before (sentThrough).
+ * are, answering what they were asked so far: sent (sentAt) the
+ * months asked, joined to those sent before (sentMonths, and the latest
+ * of them as sentThrough).
  */
 export async function sendUnavailableDays(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
@@ -209,15 +263,21 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
   const ref = deps.db.doc(`churches/${cid}/unavailable/${c.uid}`);
   await deps.db.runTransaction(async (tx) => {
     const theirs = await tx.get(ref);
-    tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...sendWrite(monthIn(theirs, 'asked.to'), monthIn(theirs, 'sentThrough')) }, { merge: true });
+    const [from, to] = [monthIn(theirs, 'asked.from'), monthIn(theirs, 'asked.to')];
+    tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...sendWrite(from !== null && to !== null ? { from, to } : null, sentIn(theirs)) }, { merge: true });
   });
   return {};
 }
 
-/** What 送出 writes besides when, last asked through [askedTo] and sent through [sentThrough] (null: never). */
-export function sendWrite(askedTo: string | null, sentThrough: string | null) {
-  const through = sentThroughOnSend(askedTo, sentThrough);
-  return through ? { sentThrough: through } : {};
+/**
+ * What 送出 writes besides when: the months sent ([sentOnSend] of last
+ * asked [asked] and [sent] before; null: never asked), and the latest of
+ * them as `sentThrough`, which apps from before `sentMonths` read.
+ */
+export function sendWrite(asked: Months | null, sent: Sent) {
+  const months = sentOnSend(asked, sent);
+  const last = months.at(-1);
+  return last ? { sentMonths: months, sentThrough: last.to } : {};
 }
 
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

@@ -1527,7 +1527,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await g.church.unavailable.of(g.mei).first, trip);
       await g.church.saveUnavailable(const UnavailableDays(), since: null);
       expect(await g.church.unavailable.of(g.mei).first, trip, reason: 'his own, not hers');
-      expect(await g.church.unavailable.sentThrough().first, isEmpty);
+      expect(await g.church.unavailable.sentMonths().first, isEmpty);
       await expectLater(
         g.church.askUnavailable('youth', from: Day(2030, 12, 1), to: Day(2031, 1, 1)),
         denied(),
@@ -1542,7 +1542,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), denied());
-      await expectLater(g.church.unavailable.sentThrough().first, denied());
+      await expectLater(g.church.unavailable.sentMonths().first, denied());
       final asked = await g.church.unavailable.askedOfMe().firstWhere((a) => a != null).timeout(wait);
       expect((asked!.from, asked.to, asked.sent), (Day(2030, 12, 1), Day(2031, 1, 1), false));
       await g.church.saveUnavailable(const UnavailableDays(), since: kept);
@@ -1552,8 +1552,10 @@ void contractTests(Future<ContractWorld> Function() open) {
 
       await w.signIn(Grace.editorEmail);
       expect(
-        await g.church.unavailable.sentThrough().firstWhere((m) => m.isNotEmpty).timeout(wait),
-        {g.mei: Day(2031, 1, 1)},
+        await g.church.unavailable.sentMonths().firstWhere((m) => m.isNotEmpty).timeout(wait),
+        {
+          g.mei: SentMonths([(from: Day(2030, 12, 1), to: Day(2031, 1, 1))]),
+        },
       );
       expect(await g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), 0);
       expect(

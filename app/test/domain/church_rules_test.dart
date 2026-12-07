@@ -20,6 +20,10 @@ List<String> _strings(Object? v) => (v as List).cast<String>();
 /// The first day of month [m] (`YYYY-MM`), as the app keeps one; null for null.
 Day? _month(Object? m) => m == null ? null : Day.parse('$m-01');
 
+SentMonths _sent(Object? stretches) => SentMonths([
+  for (final s in stretches as List) (from: _month(s['from'])!, to: _month(s['to'])!),
+]);
+
 /// A member with the fields of row [f]: role, groups, 身分 and what they lead.
 Member _member(String uid, Map<String, dynamic> f) => Member(
   uid: uid,
@@ -277,7 +281,7 @@ void main() {
           askedMonths(
             months(r['ask'])!,
             before: months(r['before']),
-            sentThrough: _month(r['sentThrough']),
+            sent: _sent(r['sent']),
             thisMonth: _month(r['thisMonth'])!,
           ),
           months(r['months']),
@@ -286,18 +290,30 @@ void main() {
     }
   });
 
-  group('sentThroughOnSend', () {
-    for (final r in _rows('sentThroughOnSend')) {
+  group('sentOnSend', () {
+    for (final r in _rows('sentOnSend')) {
       test(r['why'] as String, () {
-        expect(sentThroughOnSend(_month(r['askedTo']), _month(r['sentThrough'])), _month(r['through']));
+        final asked = r['asked'] as Map<String, dynamic>?;
+        expect(
+          sentOnSend(asked == null ? null : (from: _month(asked['from'])!, to: _month(asked['to'])!), _sent(r['sent'])),
+          _sent(r['after']),
+        );
       });
     }
   });
 
-  group('filledThrough', () {
-    for (final r in _rows('filledThrough')) {
+  group('sentCovers', () {
+    for (final r in _rows('sentCovers')) {
       test(r['why'] as String, () {
-        expect(filledThrough(_month(r['sentThrough']), _month(r['to'])!), r['filled']);
+        expect(_sent(r['sent']).covers(_month(r['from'])!, _month(r['to'])!), r['covers']);
+      });
+    }
+  });
+
+  group('sentMonthsRead', () {
+    for (final r in _rows('sentMonthsRead')) {
+      test(r['why'] as String, () {
+        expect(sentMonthsFromJson({'sentMonths': r['sentMonths'], 'sentThrough': r['sentThrough']}), _sent(r['sent']));
       });
     }
   });

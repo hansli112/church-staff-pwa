@@ -201,7 +201,7 @@ List<({Day from, Day to, String note, bool clash})> unavailableInMonths(
 /// has days they cannot serve from [today] on, with every stretch of them
 /// however far ahead, cut to start [today], [clash] as
 /// [unavailableInMonths] has it with [days]; of the rest, who has not sent
-/// theirs through this month ([through], by uid), and who has, free. One
+/// theirs for this month ([through], what each sent, by uid), and who has, free. One
 /// whose days from [today] on someone else marked, none of their own, has
 /// not filled theirs in: 還沒填 still, those days with them. Those of
 /// [noAccount] (沒有帳號的同工 [pickableFor] too) on their own, each with
@@ -216,7 +216,7 @@ List<({Day from, Day to, String note, bool clash})> unavailableInMonths(
 unavailableOverview(
   Iterable<Member> people,
   Map<String, UnavailableDays> everyone,
-  Map<String, Day> through,
+  Map<String, SentMonths> through,
   Iterable<Roster> days, {
   required Day today,
   Iterable<Member> noAccount = const [],
@@ -232,7 +232,7 @@ unavailableOverview(
   final free = <Member>[];
   for (final m in people) {
     final mine = offOf(m);
-    final sent = filledThrough(through[m.uid], today.firstOfMonth);
+    final sent = through[m.uid]?.has(today.firstOfMonth) ?? false;
     if (!sent && !_ownFrom(everyone[m.uid], today)) {
       unsent.add((member: m, off: mine));
     } else if (mine.isNotEmpty) {
@@ -246,72 +246,149 @@ unavailableOverview(
 
 /// Of [people] ([pickableFor]), by uid, who has not filled in their
 /// 不能服事的日子 for [month] (its first day): as [unavailableOverview]'s
-/// 還沒填, no day of their own from [today] on, and not sent through
-/// [month] itself. Days someone else marked for them (an admin's, 行政's)
+/// 還沒填, no day of their own from [today] on, and not sent
+/// [month]. Days someone else marked for them (an admin's, 行政's)
 /// are not theirs sent: they may have more.
 Set<String> notFilledFor(
   Iterable<Member> people,
   Map<String, UnavailableDays> everyone,
-  Map<String, Day> through, {
+  Map<String, SentMonths> through, {
   required Day month,
   required Day today,
 }) => {
   for (final m in people)
-    if (!_ownFrom(everyone[m.uid], today) && !filledThrough(through[m.uid], month)) m.uid,
+    if (!_ownFrom(everyone[m.uid], today) && !(through[m.uid]?.has(month) ?? false)) m.uid,
 };
 
 /// Whether [days] has a stretch from [today] on that its owner marked, not
 /// someone else for them.
 bool _ownFrom(UnavailableDays? days, Day today) => days?.since(today).spans.any((s) => s.by == null) ?? false;
 
-/// Sent through [through] (送出 or 都可以服事, the first of the last month
-/// sent) fills the months up to [to]: none of them after it
-/// (testdata/church_rules.json, filledThrough).
-bool filledThrough(Day? through, Day to) => through != null && !through.isBefore(to);
+/// The months a member has sent (送出 or 都可以服事, each month its first
+/// day), as stretches in order, none touching another: a month between two
+/// stretches was never asked, so it is not sent (testdata/church_rules.json,
+/// sentCovers).
+class SentMonths {
+  const SentMonths([this.stretches = const []]);
+
+  /// What a doc from before `sentMonths` meant by `sentThrough`: every month
+  /// through it.
+  SentMonths.through(Day through) : stretches = [(from: Day(2000, 1, 1), to: through)];
+
+  final List<({Day from, Day to})> stretches;
+
+  bool get isEmpty => stretches.isEmpty;
+
+  /// The latest month sent.
+  Day? get last => stretches.lastOrNull?.to;
+
+  /// The stretch with [month] in it, if any.
+  ({Day from, Day to})? at(Day month) {
+    for (final s in stretches) {
+      if (!s.from.isAfter(month) && !s.to.isBefore(month)) return s;
+    }
+    return null;
+  }
+
+  bool has(Day month) => at(month) != null;
+
+  /// Every month [from] to [to] sent.
+  bool covers(Day from, Day to) => switch (at(from)) {
+    final s? => !s.to.isBefore(to),
+    _ => false,
+  };
+
+  /// Some month [from] to [to] sent.
+  bool overlaps(Day from, Day to) => stretches.any((s) => !s.to.isBefore(from) && !s.from.isAfter(to));
+
+  /// These and the months [from] to [to], where they run on or overlap made
+  /// one stretch (testdata/church_rules.json, sentOnSend).
+  SentMonths add(Day from, Day to) => SentMonths.joined([...stretches, (from: from, to: to)]);
+
+  /// [all] in order, those that overlap or run on made one.
+  static SentMonths joined(Iterable<({Day from, Day to})> all) {
+    final out = <({Day from, Day to})>[];
+    for (final s in [...all]..sort((a, b) => a.from.compareTo(b.from))) {
+      final last = out.lastOrNull;
+      if (last != null && !s.from.isAfter(_after(last.to))) {
+        out.last = (from: last.from, to: s.to.isAfter(last.to) ? s.to : last.to);
+      } else {
+        out.add(s);
+      }
+    }
+    return SentMonths(out);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SentMonths &&
+      other.stretches.length == stretches.length &&
+      [
+        for (var i = 0; i < stretches.length; i++)
+          other.stretches[i].from == stretches[i].from && other.stretches[i].to == stretches[i].to,
+      ].every((same) => same);
+
+  @override
+  int get hashCode => Object.hashAll([for (final s in stretches) Object.hash(s.from, s.to)]);
+
+  @override
+  String toString() => 'SentMonths(${[for (final s in stretches) '${s.from}–${s.to}'].join(', ')})';
+}
+
+/// The month after [month] (its first day).
+Day _after(Day month) => Day(month.year, month.month + 1, 1);
+
+/// The month before [month] (its first day).
+Day _before(Day month) => Day(month.year, month.month - 1, 1);
 
 /// The months 通知同工填 and 再通知 (#91) ask, in [thisMonth], of one who
-/// was last asked [before] (null: never) and sent through [sentThrough]
-/// (null: never): stretched over [before] while that is not sent through
-/// nor all gone by, from this month on; then from the month after
-/// [sentThrough] when that is in it. Each month its first day
-/// (testdata/church_rules.json, askedMonths). Only for one not
-/// [filledThrough] [ask]'s last, so it is at least a month: for one who
-/// is, `from` comes after `to`.
+/// was last asked [before] (null: never) and has sent [sent]: stretched
+/// over [before] while that is not all sent nor all gone by, from this
+/// month on; then past the stretch sent that begins it, and before the one
+/// that ends it. Each month its first day (testdata/church_rules.json,
+/// askedMonths). Only for one who has not sent every month of [ask], so it
+/// is at least a month: for one who has, `from` comes after `to`.
 ({Day from, Day to}) askedMonths(
   ({Day from, Day to}) ask, {
   ({Day from, Day to})? before,
-  Day? sentThrough,
+  SentMonths sent = const SentMonths(),
   required Day thisMonth,
 }) {
   var (start, end) = (ask.from, ask.to);
-  if (before != null && !before.to.isBefore(thisMonth) && !filledThrough(sentThrough, before.to)) {
+  if (before != null) {
     final earlier = before.from.isBefore(thisMonth) ? thisMonth : before.from;
-    if (earlier.isBefore(start)) start = earlier;
-    if (before.to.isAfter(end)) end = before.to;
+    if (!before.to.isBefore(thisMonth) && !sent.covers(earlier, before.to)) {
+      if (earlier.isBefore(start)) start = earlier;
+      if (before.to.isAfter(end)) end = before.to;
+    }
   }
-  if (sentThrough != null && !sentThrough.isBefore(start)) start = Day(sentThrough.year, sentThrough.month + 1, 1);
-  return (from: start, to: end);
+  final (first, last) = (sent.at(start), sent.at(end));
+  return (from: first == null ? start : _after(first.to), to: last == null ? end : _before(last.from));
 }
 
-/// What 送出 or 都可以服事 (#91) records as sent through: the later of the
-/// last month asked [askedTo] and any sent through before [sentThrough];
-/// null for neither (testdata/church_rules.json, sentThroughOnSend).
-Day? sentThroughOnSend(Day? askedTo, Day? sentThrough) =>
-    sentThrough == null || (askedTo != null && askedTo.isAfter(sentThrough)) ? askedTo : sentThrough;
+/// What 送出 or 都可以服事 (#91) records as sent: [sent] before and the
+/// months last asked [asked] (null: never), where they run on made one
+/// (testdata/church_rules.json, sentOnSend).
+SentMonths sentOnSend(({Day from, Day to})? asked, SentMonths sent) =>
+    asked == null ? sent : sent.add(asked.from, asked.to);
 
 /// What 通知同工填 (#91) asked of me: the months [from] to [to] (each its
-/// first day), asked at [at]; and the last month I sent mine through, if
-/// ever.
+/// first day), asked at [at]; and the months I have sent mine for.
 class UnavailableAsked {
-  const UnavailableAsked({required this.at, required this.from, required this.to, this.sentThrough});
+  const UnavailableAsked({
+    required this.at,
+    required this.from,
+    required this.to,
+    this.sentMonths = const SentMonths(),
+  });
 
   final DateTime at;
   final Day from;
   final Day to;
-  final Day? sentThrough;
+  final SentMonths sentMonths;
 
-  /// Sent through the last month asked: answered.
-  bool get sent => filledThrough(sentThrough, to);
+  /// Sent every month asked: answered.
+  bool get sent => sentMonths.covers(from, to);
 
   /// Its months not all gone by in [today]'s month.
   bool currentOn(Day today) => !to.isBefore(today.firstOfMonth);
@@ -325,18 +402,18 @@ class UnavailableAsked {
       other.at == at &&
       other.from == from &&
       other.to == to &&
-      other.sentThrough == sentThrough;
+      other.sentMonths == sentMonths;
 
   @override
-  int get hashCode => Object.hash(at, from, to, sentThrough);
+  int get hashCode => Object.hash(at, from, to, sentMonths);
 
   @override
-  String toString() => 'UnavailableAsked($from–$to at $at, sent through $sentThrough)';
+  String toString() => 'UnavailableAsked($from–$to at $at, sent $sentMonths)';
 }
 
-/// 誰填了 (#91) for some months: who has sent theirs through the last
+/// 誰填了 (#91) for some months: who has sent theirs for every month
 /// ([filled]) and who not ([waiting]). Of those waiting, [partly] has the
-/// last month sent of each who sent some of the months.
+/// last month sent of each who sent the first of the months and not all.
 class UnavailableFill {
   const UnavailableFill({required this.waiting, required this.filled, this.partly = const {}});
 
@@ -346,27 +423,31 @@ class UnavailableFill {
 }
 
 /// 誰填了 (#91) for the months [from] to [to], of [asked] (askedToFill), by
-/// how far each sent theirs ([through], by uid): filled when sent through
-/// [to], however long ago. Changing one's days is not sending them. Who
-/// sent none of the months waits first, then who sent some; each in
-/// [asked]'s order.
-UnavailableFill whoFilled(Iterable<Member> asked, Map<String, Day> through, {required Day from, required Day to}) {
+/// what each sent ([sent], by uid): filled when every month is sent, however
+/// long ago. Changing one's days is not sending them. Who sent none of the
+/// months waits first, then who sent some; each in [asked]'s order. Of
+/// those who sent some, [UnavailableFill.partly] has the last month of the
+/// stretch sent from [from], of each who sent it.
+UnavailableFill whoFilled(
+  Iterable<Member> asked,
+  Map<String, SentMonths> sent, {
+  required Day from,
+  required Day to,
+}) {
   final (none, some, filled) = (<Member>[], <Member>[], <Member>[]);
+  final partly = <String, Day>{};
   for (final m in asked) {
-    final sent = through[m.uid];
-    if (filledThrough(sent, to)) {
+    final theirs = sent[m.uid];
+    if (theirs != null && theirs.covers(from, to)) {
       filled.add(m);
-    } else if (sent != null && !sent.isBefore(from)) {
+    } else if (theirs != null && theirs.overlaps(from, to)) {
       some.add(m);
+      if (theirs.at(from) case final s?) partly[m.uid] = s.to;
     } else {
       none.add(m);
     }
   }
-  return UnavailableFill(
-    waiting: [...none, ...some],
-    filled: filled,
-    partly: {for (final m in some) m.uid: through[m.uid]!},
-  );
+  return UnavailableFill(waiting: [...none, ...some], filled: filled, partly: partly);
 }
 
 /// The weekdays (1 = Monday … 7 = Sunday) dimmed on [me]'s 不能服事的日子:

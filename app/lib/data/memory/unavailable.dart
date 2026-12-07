@@ -71,11 +71,12 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
 
   Future<void> sendUnavailable() => _b.write(() {
     final me = _b.requireMember(churchId);
-    final through = sentThroughOnSend(
-      _b.unavailableAsked[churchId]?[me.uid]?.to,
-      _b.unavailableSentThrough[churchId]?[me.uid],
+    final asked = _b.unavailableAsked[churchId]?[me.uid];
+    final sent = sentOnSend(
+      asked == null ? null : (from: asked.from, to: asked.to),
+      _b.unavailableSent[churchId]?[me.uid] ?? const SentMonths(),
     );
-    if (through != null) (_b.unavailableSentThrough[churchId] ??= {})[me.uid] = through;
+    if (!sent.isEmpty) (_b.unavailableSent[churchId] ??= {})[me.uid] = sent;
   });
 
   @override
@@ -87,18 +88,18 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
       at: asked.at,
       from: asked.from,
       to: asked.to,
-      sentThrough: _b.unavailableSentThrough[churchId]?[me.uid],
+      sentMonths: _b.unavailableSent[churchId]?[me.uid] ?? const SentMonths(),
     );
   });
 
   @override
-  Stream<Map<String, Day>> sentThrough() => _b.watch(() {
+  Stream<Map<String, SentMonths>> sentMonths() => _b.watch(() {
     _requireArrangesRosters();
-    return {...?_b.unavailableSentThrough[churchId]};
+    return {...?_b.unavailableSent[churchId]};
   }, equals: mapEquals);
 
-  /// 通知同工填 (#91), and 再通知: to those of [askedToFill] not sent through
-  /// [to], each asked their [askedMonths], as functions/src/unavailable.ts
+  /// 通知同工填 (#91), and 再通知: to those of [askedToFill] who have not sent
+  /// every month, each asked their [askedMonths], as functions/src/unavailable.ts
   /// does. How many.
   Future<int> askUnavailable(String serviceType, {required Day from, required Day to}) async {
     var told = 0;
@@ -113,10 +114,10 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
           me.ledDuties(serviceType).isEmpty) {
         throw const CloudException(CloudErrorCode.permissionDenied);
       }
-      final through = _b.unavailableSentThrough[churchId] ?? const <String, Day>{};
+      final sent = _b.unavailableSent[churchId] ?? const <String, SentMonths>{};
       final waiting = [
         for (final m in askedToFill(_b.members[churchId]!.values, serviceType, arranges, me.uid))
-          if (!filledThrough(through[m.uid], to)) m,
+          if (!(sent[m.uid]?.covers(from, to) ?? false)) m,
       ];
       final at = _b.clock();
       final thisMonth = _b.churches[churchId]!.timeZone.today(at).firstOfMonth;
@@ -126,7 +127,7 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
         final months = askedMonths(
           (from: from, to: to),
           before: before == null ? null : (from: before.from, to: before.to),
-          sentThrough: through[m.uid],
+          sent: sent[m.uid] ?? const SentMonths(),
           thisMonth: thisMonth,
         );
         theirs[m.uid] = (at: at, from: months.from, to: months.to);
