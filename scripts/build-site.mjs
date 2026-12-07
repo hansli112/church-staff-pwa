@@ -583,9 +583,13 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
 </script>
 `;
 
-  /** The page in every language, for search engines; x-default is English, as the app falls back to it. */
+  /**
+   * The page in every language, for search engines; x-default is English, as the app falls back to it.
+   * Portuguese is European only, and said twice: pt-PT for Portugal, plain pt for every other
+   * Portuguese reader (Google gives a pt-BR searcher the page marked pt, not pt-PT).
+   */
   const alternates = (page) =>
-    [...TAGS.map((tag) => [tag, sitePath(tag, page)]), ['x-default', sitePath('en', page)]]
+    [...TAGS.map((tag) => [tag, sitePath(tag, page)]), ['pt', sitePath('pt-PT', page)], ['x-default', sitePath('en', page)]]
       .map(([tag, path]) => `<link rel="alternate" hreflang="${tag}" href="${origin}${path}">\n`)
       .join('');
 

@@ -58,6 +58,7 @@ describe('every page in every language', () => {
           assert.ok(html.includes(`<link rel="alternate" hreflang="${other}" href="https://marthasit.com${sitePath(other, page)}">`), `${tag}: lists ${other}`);
           assert.ok(html.includes(`href="${sitePath(other, page)}" hreflang="${other}"`), `${tag}: links to ${other} at its foot`);
         }
+        assert.ok(html.includes(`<link rel="alternate" hreflang="pt" href="https://marthasit.com${sitePath('pt-PT', page)}">`), `${tag}: lists plain pt, for Brazil`);
         assert.ok(html.includes(`<link rel="alternate" hreflang="x-default" href="https://marthasit.com${sitePath('en', page)}">`));
         assert.ok(!/__ORIGIN__|__FIREBASE_PROJECT__|<!-- site-|<!-- \/?payments:/.test(html), `${tag}: every marker filled`);
         // Its links to the site's pages stay in its language.

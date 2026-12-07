@@ -1021,7 +1021,7 @@ const ptPT: Words = {
   appName: 'Martha, sit',
   supportItem: 'Apoio aos custos do servidor de Martha, sit',
   description:
-    'E, respondendo Jesus, disse-lhe: «Marta, Marta, estás ansiosa e afadigada com muitas coisas, mas uma só é necessária; e Maria escolheu a boa parte, a qual não lhe será tirada.» (Lucas 10:41–42)',
+    'E, respondendo Jesus, disse-lhe: «Martha, Martha, andas cuidadosa e afadigada com muitas coisas, mas uma só é necessaria; e Maria escolheu a boa parte, a qual não lhe será tirada.» (Lucas 10:41–42)',
   loading: 'A carregar…',
   // app/lib/l10n/app_pt.arb's.
   inviteInvalid: 'Não foi possível encontrar este convite. Peça um novo a um administrador.',

@@ -3658,11 +3658,11 @@ class L10nEs extends L10n {
 
   @override
   String attendanceInfoLabel(String name) {
-    return 'Ajustes de informe de $name';
+    return 'Configuración de informe de $name';
   }
 
   @override
-  String get attendanceRemindSetup => 'Ajustes';
+  String get attendanceRemindSetup => 'Configuración';
 
   @override
   String get attendanceTogether => 'Se reunió junto con';
@@ -3833,7 +3833,7 @@ class L10nEs extends L10n {
   String get notifListEmpty => 'No hay notificaciones en los últimos 30 días';
 
   @override
-  String get notifSettings => 'Ajustes de notificaciones';
+  String get notifSettings => 'Configuración de notificaciones';
 
   @override
   String get notifUnread => 'Sin leer';
@@ -3867,7 +3867,7 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Organizar';
+  String get planWeeksAction => 'Organizar turnos';
 
   @override
   String get planWeeksTitle => 'Organizar la programación';

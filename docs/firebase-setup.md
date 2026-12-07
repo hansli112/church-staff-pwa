@@ -112,7 +112,7 @@ API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，alto
 
 改文字時 `shorebird patch` 會說資源有改動而停下來：`lib/l10n/*.arb` 也列在 pubspec 的 assets，但只有網頁版預載字型時讀（`lib/core/fonts.dart`），手機 App 的文字來自產生的 Dart 程式碼。所以**只有 ARB 改動**時，可以加 `--allow-asset-diffs`；改到其他資源就一定要重新上架。
 
-新增一種語言：ARB、產生的 Dart、示範資料都只是 Dart／ARB，Android 可以只發修補（加 `--allow-asset-diffs`）；iOS 的 `Info.plist` 的 `CFBundleLocalizations`、`Runner/<語言>.lproj/InfoPlist.strings`、`project.pbxproj` 是原生設定，修補改不了，要發新版 iOS 才有新語言（[Shorebird FAQ](https://docs.shorebird.dev/code-push/faq/)、[Flutter 國際化〈Localizing for iOS〉](https://docs.flutter.dev/ui/internationalization)）。
+新增一種語言：ARB、產生的 Dart、示範資料只是 Dart／ARB，修補（加 `--allow-asset-diffs`）就能把 App 裡的文字送到手機；但還有原生的一半，修補改不了：iOS 的 `Info.plist` 的 `CFBundleLocalizations`、`Runner/<語言>.lproj/InfoPlist.strings`、`project.pbxproj`（義、德、西、葡四種語言另加 `pt.lproj`，iOS 找巴西葡語時不會找 pt-PT），和 Android 的 `res/values-<語言>/strings.xml`（桌面圖示名稱、通知頻道名稱與說明）。所以**兩邊都要發新版**才算完整；只發修補的話，App 裡看得到新語言，但 iOS 的語言清單與權限說明、Android 的通知頻道仍是英文（[Shorebird FAQ](https://docs.shorebird.dev/code-push/faq/)、[Flutter 國際化〈Localizing for iOS〉](https://docs.flutter.dev/ui/internationalization)）。
 
 **圖示也是字型**：release 建置只留程式碼用到的圖示（icon tree shaking），修補新用的圖示不在商店版的字型裡，手機上顯示成問號，`--allow-asset-diffs` 也會把這個警告一起略過。照樣可以用新圖示（使用者決定，2026-11-02）：下一個商店版就正常。不關 tree shaking：三個 Material Symbols 字型全帶要多約 34 MB。
 

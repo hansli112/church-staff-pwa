@@ -123,10 +123,10 @@ class L10nPt extends L10n {
 
   @override
   String get loginTagline =>
-      'E, respondendo Jesus, disse-lhe:\n«Marta, Marta, estás ansiosa e afadigada com muitas coisas,\nmas uma só é necessária;\ne Maria escolheu a boa parte,\na qual não lhe será tirada.»';
+      'E, respondendo Jesus, disse-lhe:\n«Martha, Martha, andas cuidadosa e afadigada com muitas coisas,\nmas uma só é necessaria;\ne Maria escolheu a boa parte,\na qual não lhe será tirada.»';
 
   @override
-  String get loginTaglineSource => 'Lucas 10:41–42 (Almeida Revista e Corrigida)';
+  String get loginTaglineSource => 'Lucas 10:41–42 (Almeida Revista e Corrigida, 1911)';
 
   @override
   String loginInvitedTo(String church) {
@@ -1796,10 +1796,10 @@ class L10nPt extends L10n {
 
   @override
   String get supportVerse =>
-      'mas para igualdade; neste tempo presente, a vossa abundância supra a falta dos outros, para que também a sua abundância supra a vossa falta, e haja igualdade, como está escrito: «O que muito colheu não teve de mais; e o que pouco, não teve de menos.»';
+      'Mas para egualdade; n’este tempo presente, a vossa abundancia suppra a falta dos outros, para que tambem a sua abundancia suppra a vossa falta, para que haja egualdade; Como está escripto: «O que muito colheu não teve de mais; e o que pouco não teve de menos.»';
 
   @override
-  String get supportVerseSource => '2 Coríntios 8:14–15 (Almeida Revista e Corrigida)';
+  String get supportVerseSource => '2 Coríntios 8:14–15 (Almeida Revista e Corrigida, 1911)';
 
   @override
   String get supportInvite =>
@@ -3422,7 +3422,7 @@ class L10nPt extends L10n {
   String get meetsEveryWeek => 'Todas as semanas';
 
   @override
-  String get meetsEveryOtherWeek => 'De duas em duas semanas';
+  String get meetsEveryOtherWeek => 'De 2 em 2 semanas';
 
   @override
   String get meetsEveryMonth => 'Todos os meses';
@@ -3866,7 +3866,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Organizar';
+  String get planWeeksAction => 'Organizar escala';
 
   @override
   String get planWeeksTitle => 'Organizar a escala';

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Martha, sit</string>
+    <string name="notification_channel">Turni di servizio</string>
+    <string name="notification_channel_description">Assegnazioni e rimozioni dai turni, modifiche ai turni e promemoria</string>
+</resources>

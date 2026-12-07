@@ -147,7 +147,7 @@ describe("the app's name under its home-screen icon, in each language", () => {
   // written in it (zh-TW, zh-HK, zh-MO), Simplified likewise (zh-CN, zh-SG,
   // zh-MY); English for every language the app does not speak. Not plain
   // values-zh: Android takes it for Simplified, so a zh-TW phone skipped it.
-  const android: Record<Language, string> = { 'zh-Hant': 'values-b+zh+Hant', 'zh-Hans': 'values-b+zh+Hans', en: 'values', ja: 'values-ja', ko: 'values-ko', it: 'values', de: 'values', es: 'values', 'pt-PT': 'values' };
+  const android: Record<Language, string> = { 'zh-Hant': 'values-b+zh+Hant', 'zh-Hans': 'values-b+zh+Hans', en: 'values', ja: 'values-ja', ko: 'values-ko', it: 'values-it', de: 'values-de', es: 'values-es', 'pt-PT': 'values-pt' };
   const ios: Record<Language, string> = { 'zh-Hant': 'zh-Hant', 'zh-Hans': 'zh-Hans', en: 'en', ja: 'ja', ko: 'ko', it: 'it', de: 'de', es: 'es', 'pt-PT': 'pt-PT' };
   const project = read('ios/Runner.xcodeproj/project.pbxproj');
   const plist = read('ios/Runner/Info.plist');
@@ -167,6 +167,15 @@ describe("the app's name under its home-screen icon, in each language", () => {
       assert.deepEqual([manifest.name, manifest.short_name, manifest.description, manifest.lang], [name, name, words(language).description, language], 'the web app');
     });
   }
+
+  // iOS looks up pt-BR, then pt, never pt-PT: a Brazilian phone needs pt.lproj
+  // for the permission texts and the per-app language list.
+  test('a Brazilian iPhone finds the Portuguese name and texts', () => {
+    assert.equal(read('ios/Runner/pt.lproj/InfoPlist.strings'), read('ios/Runner/pt-PT.lproj/InfoPlist.strings'));
+    assert.match(project, /name = pt; path = pt\.lproj\/InfoPlist\.strings;/);
+    assert.match(project, /knownRegions = \([\s\S]*?\bpt,/);
+    assert.match(plist, /<string>pt<\/string>/);
+  });
 
   test("Android's label and iOS's name come from them", () => {
     assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:label="@string\/app_name"/);

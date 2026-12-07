@@ -3421,7 +3421,7 @@ class L10nIt extends L10n {
   String get meetsEveryWeek => 'Ogni settimana';
 
   @override
-  String get meetsEveryOtherWeek => 'A settimane alterne';
+  String get meetsEveryOtherWeek => 'Ogni due settimane';
 
   @override
   String get meetsEveryMonth => 'Ogni mese';
@@ -3530,7 +3530,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get attendanceNoMeeting => 'Non ci siamo incontrati';
+  String get attendanceNoMeeting => 'Nessun incontro';
 
   @override
   String get attendanceNoDays => 'Ancora nessun incontro da compilare';
@@ -4299,7 +4299,7 @@ class L10nIt extends L10n {
 
   @override
   String planAskDaysOffBecause(String days, String note) {
-    return 'Non può $days: $note';
+    return 'Non può servire $days: $note';
   }
 
   @override

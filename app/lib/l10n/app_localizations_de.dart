@@ -3328,7 +3328,7 @@ class L10nDe extends L10n {
   String get linkedApple => 'Apple-Konto verknüpft';
 
   @override
-  String get unlink => 'Verknüpfung aufheben';
+  String get unlink => 'Trennen';
 
   @override
   String unlinkTitle(String method) {
@@ -3539,7 +3539,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get attendanceNoMeeting => 'Wir haben uns nicht getroffen';
+  String get attendanceNoMeeting => 'Kein Treffen';
 
   @override
   String get attendanceNoDays => 'Noch keine Treffen zum Eintragen';
@@ -4308,7 +4308,7 @@ class L10nDe extends L10n {
 
   @override
   String planAskDaysOffBecause(String days, String note) {
-    return 'Kann $days nicht: $note';
+    return 'Kann $days nicht dienen: $note';
   }
 
   @override

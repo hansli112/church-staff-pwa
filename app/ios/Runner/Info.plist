@@ -65,6 +65,7 @@
 		<string>de</string>
 		<string>es</string>
 		<string>pt-PT</string>
+		<string>pt</string>
 	</array>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
