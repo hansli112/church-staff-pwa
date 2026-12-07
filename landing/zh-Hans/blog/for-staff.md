@@ -64,4 +64,4 @@ description: 用邀请链接加入之后，在首页看自己哪天服事；不�
 ## 相关文章
 
 - [马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)
-- [行事历：连接 Google 日历、给活动安排事奉](/zh-Hans/blog/calendar/)
+- [行事历：连接 Google 日历、给活动安排服事](/zh-Hans/blog/calendar/)
