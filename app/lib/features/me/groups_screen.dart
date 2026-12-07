@@ -849,6 +849,13 @@ class GroupScreen extends ConsumerWidget {
             ],
             subtitles: const {},
           ),
+        // A 事工 lists the whole church at once (#74a), its 同工 above.
+        if (group is MinistryGroup)
+          (
+            header: staff.isEmpty ? null : l10n.pickerOthers,
+            people: addable,
+            subtitles: const {},
+          ),
       ],
       searched: addable,
       byName: me.addsStaffTo(group) ? everyone : null,
