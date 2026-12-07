@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { collectWeeklyReport, lastSunday, sendWeeklyReport, weeklyMail, type Analytics } from '../src/weeklyReport.js';
+import { collectWeeklyReport, diffText, lastSunday, sendWeeklyReport, weeklyMail, type Analytics } from '../src/weeklyReport.js';
 import { clearFirestore, db, deps, fakeFetch, seedChurch, setNow, type SeenRequest } from './support.js';
 
 const ts = (iso: string) => Timestamp.fromDate(new Date(iso));
@@ -94,6 +94,88 @@ function googleRoutes() {
 }
 
 describe('週報', () => {
+  test('a change is the difference, with a percentage once last week is big enough', () => {
+    assert.equal(diffText(15, 12), '+3', 'small base: no percentage');
+    assert.equal(diffText(3, 5), '−2', 'minus is U+2212');
+    assert.equal(diffText(19, 20), '−1（−5%）', '20 is big enough');
+    assert.equal(diffText(31, 19), '+12', 'under 20 last week: no percentage');
+    assert.equal(diffText(112, 100), '+12（+12%）');
+    assert.equal(diffText(1190, 1234), '−44（−4%）');
+    assert.equal(diffText(1234, 1190), '+44（+4%）');
+    assert.equal(diffText(5, 0), '+5', 'last week 0: the difference only');
+    assert.equal(diffText(4, 4), '和上週一樣');
+    assert.equal(diffText(4, undefined), '上週沒有資料');
+    assert.equal(diffText(undefined, 4), '上週沒有資料');
+    assert.equal(diffText(0.0494, 0.0396, { ratio: true }), '+1.0 個百分點', 'a rate: percentage points, no percentage');
+    assert.equal(diffText(0.5, 0.5, { ratio: true }), '和上週一樣');
+    assert.equal(diffText(3.4, 3.9, { fmt: (n) => n.toFixed(1), plain: true }), '−0.5');
+    assert.equal(diffText(3.41, 3.4, { fmt: (n) => n.toFixed(1), plain: true }), '和上週一樣', 'the same once rounded');
+  });
+
+  test('a percentage that rounds to nothing is left out', () => {
+    assert.equal(diffText(1001, 1000), '+1');
+    assert.equal(diffText(999, 1000), '−1');
+    assert.equal(diffText(1004, 1000), '+4');
+    assert.equal(diffText(1010, 1000), '+10（+1%）');
+  });
+
+  const sample = (events: [number, number][], active: [number, number][] = [[1234, 1190]]) => ({
+    now: { from: '2026-11-30', to: '2026-12-06' }, before: { from: '2026-11-23', to: '2026-11-29' }, made: '2026-12-07',
+    users: [1234, 1190], churches: [120, 99], openedApp: [1234, 1190], newUsers: [1234, 1190],
+    newUsersByDay: Array(14).fill(1),
+    fresh: { count: 0, before: 0, invited: 0, planned: 0, tenPlus: 0, biggest: [] },
+    editing: [1234, 1190], busiest: [], quiet: [], paid: { count: 0, amount: 0 }, noChurch: 77, funding: null, use: null, gsc: null,
+    ga: {
+      active: [1234, 1190],
+      platforms: active.map((a, i) => ({ label: `平台${i}`, active: a, fresh: [5, 3] })),
+      events: events.map((count, i) => ({ label: `動作${i}`, count })),
+      countries: [], sources: [], languages: [],
+    },
+  }) as unknown as Parameters<typeof weeklyMail>[0];
+  const eventsCard = (html: string) => html.slice(html.indexOf('各個動作的次數'), html.indexOf('</table>', html.indexOf('各個動作的次數')));
+  const slots = (html: string) => [...html.matchAll(/display:inline-block;min-width:(\d+)px;text-align:right/g)].map((m) => Number(m[1]));
+
+  test('a column with a percentage gives every row the same slot, wide enough for the longest', () => {
+    const card = eventsCard(weeklyMail(sample([[1234, 1190], [3, 5], [30, 30], [4, 0]])).html);
+    const w = slots(card);
+    assert.equal(w.length, 4, 'every row has the slot, also those without a percentage');
+    assert.equal(new Set(w).size, 1);
+    assert.match(card, /\+44<\/span>[^]*（\+4%）/);
+    const wide = slots(eventsCard(weeklyMail(sample([[13000, 1000], [3, 5]])).html));
+    assert.match(eventsCard(weeklyMail(sample([[13000, 1000], [3, 5]])).html), /（\+1,200%）/);
+    assert.ok(wide[0] >= 80, `+1,200% needs more than the usual slot, got ${wide[0]}`);
+    assert.equal(new Set(wide).size, 1);
+    assert.ok(wide[0] > w[0]);
+  });
+
+  test('a column without any percentage has no slot', () => {
+    const card = eventsCard(weeklyMail(sample([[3, 5], [4, 4]])).html);
+    assert.deepEqual(slots(card), []);
+    assert.match(card, />−2<\/span>/);
+    assert.match(card, />0<\/span>/);
+  });
+
+  test('the mail names the difference, in html and in plain text', () => {
+    const mail = weeklyMail(sample([[1234, 1190]]));
+    assert.match(mail.html, /比上週 \+44（\+4%）/);
+    assert.match(mail.text, /新使用者 1,234，比上週 \+44（\+4%），還沒加入教會 77/);
+    assert.match(mail.text, /活躍使用者 1,234，比上週 \+44（\+4%）/);
+    assert.doesNotMatch(mail.text, /上週 1,190/);
+    const same = weeklyMail({ ...sample([]), newUsers: [5, 5] } as never);
+    assert.match(same.text, /新使用者 5，和上週一樣，/);
+  });
+
+  test('a lower number is the good one where lower is better', () => {
+    const r = sample([]) as never as { gsc: unknown };
+    r.gsc = {
+      now: { clicks: 10, impressions: 100, ctr: 0.1, position: 3.4 },
+      before: { clicks: 10, impressions: 100, ctr: 0.1, position: 3.9 },
+      queries: [],
+    };
+    const html = weeklyMail(r as never).html;
+    assert.match(html, /color:#1e7b34;font-size:13px;font-weight:500;white-space:nowrap">比上週 −0\.5</);
+  });
+
   test('the week is the last full Monday to Sunday in Taipei', () => {
     assert.equal(lastSunday(new Date('2026-11-23T09:00:00+08:00')), '2026-11-22');
     assert.equal(lastSunday(new Date('2026-11-22T23:00:00+08:00')), '2026-11-15'); // Sunday itself is not over

@@ -62,7 +62,7 @@ pages="$(node "$root/scripts/build-site.mjs" "$web" --origin "$origin" --project
 # Search engines see only the production site, and not the church pages
 # (a church's name is not meant to show up in search results).
 if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
-  printf 'User-agent: *\nDisallow: /c/\n\nSitemap: %s/sitemap.xml\n' "$origin" > "$web/robots.txt"
+  printf 'User-agent: *\nDisallow: /c/\nDisallow: /client-error\nDisallow: /support/pay\n\nSitemap: %s/sitemap.xml\n' "$origin" > "$web/robots.txt"
   cat > "$web/sitemap.xml" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

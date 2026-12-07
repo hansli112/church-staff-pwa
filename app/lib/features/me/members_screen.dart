@@ -52,7 +52,8 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     final members = ref.watch(membersProvider);
     final services = ref.watch(servicesProvider).value;
     final ministries = ref.watch(ministriesProvider).value;
-    final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
+    final loadedGroups = ref.watch(smallGroupsProvider).value;
+    final smallGroups = loadedGroups ?? const <SmallGroupDetails>[];
     final serviceList = services?.services ?? const <Service>[];
     // A member's 小組 (#85).
     String? memberSmallGroups(Member m) => [
@@ -210,7 +211,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                                 m,
                                 services: services,
                                 ministries: ministries,
-                                smallGroups: smallGroups,
+                                smallGroups: loadedGroups,
                               ).ifEmpty(null),
                               if (m.waitsForZone(serviceList)) l10n.waitsForZone,
                               memberSmallGroups(m),
