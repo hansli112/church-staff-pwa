@@ -22,7 +22,7 @@ await new Promise((r) => server.listen(0, r));
 const base = `http://localhost:${server.address().port}`;
 
 /** Play's locales, as store/<language>.json lists them. */
-const LOCALES = process.argv[5]?.split(',') ?? ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
+const LOCALES = process.argv[5]?.split(',') ?? ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR', 'de-DE', 'es-ES', 'it-IT', 'pt-PT'];
 /** 首頁, a 主日崇拜 serving schedule, 行事曆, 安排服事. */
 const ROUTES = ['/home', `/rosters/sunday/${sunday}`, '/calendar', '/rosters/plan/sunday'];
 

@@ -2,21 +2,23 @@
 # App Store screenshots (store/ios/<language>-<iphone|ipad>-<n>.png): the
 # showcase demo on an iPhone 6.9" (1320×2868) and an iPad 13" (2064×2752)
 # simulator, the same four pages as Google Play (play-shots.mjs) and the
-# website's homepage, in five languages. DEMO_ROUTE opens the demo on each
+# website's homepage, in nine languages (or the ones given, by App Store
+# locale, e.g. de-DE,it). DEMO_ROUTE opens the demo on each
 # page, so nothing is tapped. The church's logo comes from
 # marthasit-dev.web.app, so the simulators need the network.
 #
-#   tools/e2e/ios-shots.sh <iPhone 6.9" simulator> <iPad 13" simulator> <next Sunday, 2026-12-06> [page numbers, e.g. 1,3]
+#   tools/e2e/ios-shots.sh <iPhone 6.9" simulator> <iPad 13" simulator> <next Sunday, 2026-12-06> [page numbers, e.g. 1,3] [languages, e.g. de-DE,it]
 #
 # flutter run builds one architecture: `flutter build ios --simulator`
 # fails on Xcode 27 (Flutter.framework "does not contain architectures").
 set -euo pipefail
-IPHONE=$1 IPAD=$2 SUNDAY=$3 ONLY=${4:-1,2,3,4}
+IPHONE=$1 IPAD=$2 SUNDAY=$3 ONLY=${4:-1,2,3,4} LANGS_ONLY=${5:-}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$ROOT/store/ios
 FLUTTER=${FLUTTER:-$HOME/development/flutter/bin/flutter}
 ROUTES=(/home "/rosters/sunday/$SUNDAY" /calendar /rosters/plan/sunday)
-LANGS=(zh-Hant:zh-Hant-TW:zh_TW zh-Hans:zh-Hans-CN:zh_CN en-US:en-US:en_US ja:ja-JP:ja_JP ko:ko-KR:ko_KR)
+LANGS=(zh-Hant:zh-Hant-TW:zh_TW zh-Hans:zh-Hans-CN:zh_CN en-US:en-US:en_US ja:ja-JP:ja_JP ko:ko-KR:ko_KR
+  de-DE:de-DE:de_DE es-ES:es-ES:es_ES it:it-IT:it_IT pt-PT:pt-PT:pt_PT)
 
 for S in "$IPHONE" "$IPAD"; do
   xcrun simctl boot "$S" 2>/dev/null || true
@@ -38,6 +40,7 @@ for n in 1 2 3 4; do
     first=1
     for L in "${LANGS[@]}"; do
       loc=${L%%:*} rest=${L#*:}
+      [ -z "$LANGS_ONLY" ] || [[ ",$LANGS_ONLY," == *",$loc,"* ]] || continue
       lang=${rest%%:*} region=${rest#*:}
       xcrun simctl terminate "$S" app.marthasit 2>/dev/null || true
       xcrun simctl spawn "$S" defaults write app.marthasit AppleLanguages -array "$lang"
