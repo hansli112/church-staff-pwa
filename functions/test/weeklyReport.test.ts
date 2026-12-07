@@ -79,6 +79,7 @@ function googleRoutes() {
           [['zh-tw', 'date_range_0'], [20]], [['zh-hant-hk', 'date_range_0'], [5]], [['zh-tw', 'date_range_1'], [60]],
           [['zh-cn', 'date_range_1'], [30]], [['en-us', 'date_range_0'], [3]], [['en-gb', 'date_range_1'], [8]],
           [['fr-fr', 'date_range_0'], [1]], [['fr-fr', 'date_range_1'], [4]], [['ja-jp', 'date_range_1'], [2]],
+          [['yue-hant-hk', 'date_range_0'], [7]], [['yue-hans-cn', 'date_range_1'], [2]],
           [['(not set)', 'date_range_1'], [1]],
         ]) };
       }
@@ -223,8 +224,8 @@ describe('週報', () => {
     assert.deepEqual(r.ga!.countries, [{ name: '台灣', n: 30 }, { name: '香港', n: 12 }, { name: '其他', n: 1 }]);
     assert.deepEqual(r.ga!.sources, [{ name: '直接開啟', n: 40 }, { name: 'Facebook', n: 5 }]);
     assert.deepEqual(r.ga!.languages, [
-      { name: '繁體中文', supported: true, n: [25, 60] },
-      { name: '簡體中文', supported: true, n: [0, 30] },
+      { name: '繁體中文', supported: true, n: [32, 60] },
+      { name: '簡體中文', supported: true, n: [0, 32] },
       { name: '英文', supported: true, n: [3, 8] },
       { name: '法文', supported: false, n: [1, 4] },
       { name: '日文', supported: true, n: [0, 2] },

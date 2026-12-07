@@ -262,7 +262,8 @@ function languageOf(code: string): { name: string; supported: boolean } | null {
   // As the app reads it (AppLanguage.of): Simplified when it says so or comes
   // from China, Singapore or Malaysia without saying Traditional; else
   // Traditional, plain zh too.
-  if (base === 'zh') return { name: /hans/.test(c) || (!/hant/.test(c) && /-(cn|sg|my)\b/.test(c)) ? '簡體中文' : '繁體中文', supported: true };
+  // Cantonese (yue) is read as Chinese, as AppLanguage.of does.
+  if (base === 'zh' || base === 'yue') return { name: /hans/.test(c) || (!/hant/.test(c) && /-(cn|sg|my)\b/.test(c)) ? '簡體中文' : '繁體中文', supported: true };
   let name = base;
   try {
     name = LANGUAGE_NAMES.of(base) ?? base;
