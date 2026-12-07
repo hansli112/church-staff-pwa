@@ -5478,6 +5478,30 @@ abstract class L10n {
   /// **'聖保羅'**
   String get citySaoPaulo;
 
+  /// No description provided for @cityRome.
+  ///
+  /// In zh, this message translates to:
+  /// **'羅馬'**
+  String get cityRome;
+
+  /// No description provided for @cityMadrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'馬德里'**
+  String get cityMadrid;
+
+  /// No description provided for @cityLisbon.
+  ///
+  /// In zh, this message translates to:
+  /// **'里斯本'**
+  String get cityLisbon;
+
+  /// No description provided for @cityBuenosAires.
+  ///
+  /// In zh, this message translates to:
+  /// **'布宜諾斯艾利斯'**
+  String get cityBuenosAires;
+
   /// No description provided for @signInMethods.
   ///
   /// In zh, this message translates to:

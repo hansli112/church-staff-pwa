@@ -91,6 +91,10 @@ describe("a church's time zone", () => {
     const { churchId: old } = await createChurch(deps, caller('alice'), { name: '恩典堂' });
     assert.equal((await db.doc(`churches/${old}`).get()).get('timeZone'), 'Asia/Taipei');
     await rejectsWith(createChurch(deps, caller('alice'), { name: '上海堂', timeZone: 'Asia/Kolkata' }), 'unknown');
+    for (const timeZone of ['America/Argentina/Buenos_Aires', 'Europe/Rome', 'Europe/Madrid', 'Europe/Lisbon']) {
+      const { churchId } = await createChurch(deps, caller('alice'), { name: '恩典堂', timeZone });
+      assert.equal((await db.doc(`churches/${churchId}`).get()).get('timeZone'), timeZone);
+    }
   });
 
   test("an admin changes it: the calendar's cached months go, the church link's next fetch moves", async () => {

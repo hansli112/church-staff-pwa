@@ -8,7 +8,8 @@ import 'day.dart';
 /// list the US one first, so a phone in a zone not on the list but on the
 /// same clock gets the US city ([forDevice]). Phoenix, without summer
 /// time, comes after Los Angeles and Vancouver, so a phone in Tijuana is
-/// on Los Angeles' clock in summer too.
+/// on Los Angeles' clock in summer too. Rome and Madrid come after Berlin,
+/// Lisbon after London and Buenos Aires after São Paulo the same way.
 /// The app has no time zone database: each zone's clock changes are
 /// written out here, and app/test/domain/church_time_test.dart holds them
 /// to testdata/time_zones.json, which Node's database writes.
@@ -31,8 +32,12 @@ enum ChurchTimeZone {
   jakarta('Asia/Jakarta', 7 * 60),
   berlin('Europe/Berlin', 60, _centralEurope),
   paris('Europe/Paris', 60, _centralEurope),
+  rome('Europe/Rome', 60, _centralEurope),
+  madrid('Europe/Madrid', 60, _centralEurope),
   london('Europe/London', 0, _europe),
+  lisbon('Europe/Lisbon', 0, _europe),
   saoPaulo('America/Sao_Paulo', -3 * 60),
+  buenosAires('America/Argentina/Buenos_Aires', -3 * 60),
   newYork('America/New_York', -5 * 60, _northAmerica),
   toronto('America/Toronto', -5 * 60, _northAmerica),
   chicago('America/Chicago', -6 * 60, _northAmerica),

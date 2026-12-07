@@ -17,7 +17,8 @@ const speaks = (tag: string): Language | null => {
   const [primary, ...rest] = tag.toLowerCase().split(/[-_]/);
   if (primary === 'en' || primary === 'ja' || primary === 'ko' || primary === 'it' || primary === 'de' || primary === 'es') return primary;
   if (primary === 'pt') return 'pt-PT';
-  if (primary !== 'zh') return null;
+  // Cantonese (yue) is written as Chinese is.
+  if (primary !== 'zh' && primary !== 'yue') return null;
   const script = rest.find((s) => s.length === 4);
   const region = rest.find((s) => s.length === 2);
   return script === 'hans' || (!script && ['cn', 'sg', 'my'].includes(region ?? '')) ? 'zh-Hans' : 'zh-Hant';
