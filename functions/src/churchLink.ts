@@ -5,6 +5,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { fail, isHttps, type Caller, type Deps } from './common.js';
 import { cutText, LIMITS, TEXT_LIMITS } from './limits.js';
+import { loggable } from './redact.js';
 import { dateKeyIn, instantOf, nextDay, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 
 /**
@@ -287,14 +288,27 @@ export async function setLinkSource(deps: Deps, caller: Caller | null, data: unk
   return reply(result);
 }
 
+/** Churches fetched at the same time; each fetch may wait up to FETCH_LIMITS.timeoutMs. */
+export const FETCH_CONCURRENCY = 5;
+
 /** One scheduled attempt per church/day; stale or closed contexts are never published. */
 export async function fetchDueLinks(deps: Deps) {
   const due = await deps.db.collection('linkSources').where('nextAt', '<=', Timestamp.fromDate(deps.now())).get();
   let fetched = 0;
-  for (const doc of due.docs) {
-    const lease = await prepareFetch(deps, doc.id);
-    if (lease && await runFetch(deps, lease)) fetched++;
-  }
+  let next = 0;
+  const worker = async () => {
+    while (next < due.docs.length) {
+      const doc = due.docs[next++];
+      try {
+        const lease = await prepareFetch(deps, doc.id);
+        if (lease && await runFetch(deps, lease)) fetched++;
+      } catch (error) {
+        // One church failing must not stop the others.
+        console.error(`fetchDueLinks: ${doc.id} failed`, loggable(error));
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(FETCH_CONCURRENCY, due.docs.length) }, worker));
   return fetched;
 }
 

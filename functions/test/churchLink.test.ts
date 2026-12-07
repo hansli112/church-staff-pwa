@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { fetchDueLinks, fetchSource, nextFetchAt, parseContent, setLinkSource } from '../src/churchLink.js';
+import { FETCH_CONCURRENCY, fetchDueLinks, fetchSource, nextFetchAt, parseContent, setLinkSource } from '../src/churchLink.js';
 import { caller, clearFirestore, db, deps, fakeFetch, rejectsWith, seedChurch, setNow, type FakeResponse } from './support.js';
 
 const SRC = 'https://feed.example/today.json';
@@ -408,6 +408,46 @@ describe('the 15-minute schedule', () => {
     assert.equal(await pending, 1);
     assert.equal((await content())!.title, good.title);
     assert.equal((await schedule())!.lastDay, '2026-10-04');
+  });
+
+  async function manyDue(count: number) {
+    const ids = Array.from({ length: count }, (_, i) => `D${i}`);
+    for (const id of ids) {
+      await church(id);
+      await scheduled(id, 270);
+    }
+    setNow(new Date('2026-10-04T04:30:00+08:00'));
+    return ids;
+  }
+
+  test('fetches due churches concurrently, never more than the limit at once', async () => {
+    await manyDue(FETCH_CONCURRENCY * 2);
+    let active = 0;
+    let peak = 0;
+    const d = { ...deps, fetch: async () => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      active--;
+      return Response.json(good);
+    } };
+    assert.equal(await fetchDueLinks(d), FETCH_CONCURRENCY * 2);
+    assert.ok(peak > 1, `fetched one at a time (peak ${peak})`);
+    assert.ok(peak <= FETCH_CONCURRENCY, `peak ${peak} above the limit`);
+  });
+
+  test('churches that throw do not stop the others, even with more due than the limit', async (t) => {
+    // As many failures as workers, all first: a worker that quit on its first error would leave the rest undone.
+    const ids = await manyDue(FETCH_CONCURRENCY + 3);
+    const bad = ids.slice(0, FETCH_CONCURRENCY);
+    for (const id of bad) await db.doc(`churches/${id}/settings/link`).update({ source: 'http://not-https.example/x' });
+    const logged = t.mock.method(console, 'error', () => {});
+    const d = { ...deps, fetch: async () => Response.json(good) };
+    assert.equal(await fetchDueLinks(d), 3);
+    for (const id of ids.slice(FETCH_CONCURRENCY)) assert.equal((await content(id))!.title, good.title);
+    for (const id of bad) {
+      assert.ok(logged.mock.calls.some((c) => String(c.arguments[0]).includes(id)), `the log names ${id}`);
+    }
   });
 
   test('simultaneous scheduled jobs reserve one daily attempt, while explicit admin retry can still run that day', async () => {
