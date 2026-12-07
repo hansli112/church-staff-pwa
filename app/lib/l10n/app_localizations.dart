@@ -1560,6 +1560,12 @@ abstract class L10n {
   /// **'時間不固定、在行事曆上排活動的，例如多媒體、佈置。'**
   String get ministriesFooter;
 
+  /// ministriesFooter and holdToReorder as two sentences, each with its period (2+ 事工)
+  ///
+  /// In zh, this message translates to:
+  /// **'時間不固定、在行事曆上排活動的，例如多媒體、佈置。按住拖曳排序。'**
+  String get ministriesFooterReorder;
+
   /// Field hint: a ministry's name, e.g. 敬拜團
   ///
   /// In zh, this message translates to:

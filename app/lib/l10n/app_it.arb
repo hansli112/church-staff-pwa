@@ -259,6 +259,7 @@
   "ministries": "Ministeri",
   "addMinistry": "Aggiungi un ministero",
   "ministriesFooter": "Team i cui eventi vanno nel calendario senza un orario fisso, come audiovisivi o allestimenti.",
+  "ministriesFooterReorder": "Team i cui eventi vanno nel calendario senza un orario fisso, come audiovisivi o allestimenti. Tieni premuto e trascina per riordinare.",
   "ministryName": "Nome del ministero",
   "dutyOthers": "Tutti gli altri",
   "dutyTakesMany": "Più persone",

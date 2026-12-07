@@ -259,6 +259,7 @@
   "ministries": "ミニストリー",
   "addMinistry": "ミニストリーを追加",
   "ministriesFooter": "決まった時間がなく、カレンダーに活動を入れるもの。例：メディア、装飾。",
+  "ministriesFooterReorder": "決まった時間がなく、カレンダーに活動を入れるもの。例：メディア、装飾。長押しで並べ替え。",
   "ministryName": "ミニストリー名",
   "dutyOthers": "ほかの人",
   "dutyTakesMany": "複数人で担当",

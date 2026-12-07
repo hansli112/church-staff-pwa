@@ -109,7 +109,7 @@ class GroupsScreen extends ConsumerWidget {
           const ServiceListSection(),
           ReorderableSection<Ministry>(
             header: l10n.ministries,
-            footer: ministryList.length > 1 ? '${l10n.ministriesFooter}\n${l10n.holdToReorder}' : l10n.ministriesFooter,
+            footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
             items: ministryList,
             keyOf: (m) => m.id,
             onReorder: (next) async {

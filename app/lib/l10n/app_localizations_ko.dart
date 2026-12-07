@@ -814,6 +814,9 @@ class L10nKo extends L10n {
   String get ministriesFooter => '정해진 시간 없이 캘린더에 활동을 잡는 팀. 예: 미디어, 장식.';
 
   @override
+  String get ministriesFooterReorder => '정해진 시간 없이 캘린더에 활동을 잡는 팀. 예: 미디어, 장식. 길게 눌러 순서 변경.';
+
+  @override
   String get ministryName => '사역팀 이름';
 
   @override

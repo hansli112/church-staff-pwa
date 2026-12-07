@@ -830,6 +830,10 @@ class L10nEn extends L10n {
   String get ministriesFooter => 'Teams whose events go on the calendar at no fixed time, such as media or decorating.';
 
   @override
+  String get ministriesFooterReorder =>
+      'Teams whose events go on the calendar at no fixed time, such as media or decorating. Hold and drag to reorder.';
+
+  @override
   String get ministryName => 'Ministry name';
 
   @override

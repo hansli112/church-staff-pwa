@@ -832,6 +832,10 @@ class L10nPt extends L10n {
       'Equipas cujos eventos vão para o calendário sem hora fixa, como a multimédia ou a decoração.';
 
   @override
+  String get ministriesFooterReorder =>
+      'Equipas cujos eventos vão para o calendário sem hora fixa, como a multimédia ou a decoração. Mantenha premido e arraste para reordenar.';
+
+  @override
   String get ministryName => 'Nome do ministério';
 
   @override

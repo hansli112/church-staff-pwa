@@ -52,8 +52,9 @@ void main() {
           ..ministries['grace'] = const MinistrySettings(
             ministries: [
               Ministry(id: 'worship', name: '敬拜團'),
+              Ministry(id: 'media', name: '多媒體與直播技術支援小組的同工們'),
             ],
-            ids: ['worship'],
+            ids: ['worship', 'media'],
           );
         await pumpApp(tester, b, deviceLocales: [language.locale], textScale: textScale);
         for (final page in _pages) {

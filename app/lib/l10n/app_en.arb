@@ -259,6 +259,7 @@
   "ministries": "Ministries",
   "addMinistry": "Add a ministry",
   "ministriesFooter": "Teams whose events go on the calendar at no fixed time, such as media or decorating.",
+  "ministriesFooterReorder": "Teams whose events go on the calendar at no fixed time, such as media or decorating. Hold and drag to reorder.",
   "ministryName": "Ministry name",
   "dutyOthers": "Everyone else",
   "dutyTakesMany": "Several people",

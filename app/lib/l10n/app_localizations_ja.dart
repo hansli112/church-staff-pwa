@@ -813,6 +813,9 @@ class L10nJa extends L10n {
   String get ministriesFooter => '決まった時間がなく、カレンダーに活動を入れるもの。例：メディア、装飾。';
 
   @override
+  String get ministriesFooterReorder => '決まった時間がなく、カレンダーに活動を入れるもの。例：メディア、装飾。長押しで並べ替え。';
+
+  @override
   String get ministryName => 'ミニストリー名';
 
   @override

@@ -127,7 +127,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/groups');
     await tester.scrollUntilVisible(findShownContaining('時間不固定'), 200, scrollable: find.byType(Scrollable).last);
-    expect(findShownContaining('例如多媒體、佈置。按住拖曳排序'), findsOneWidget);
+    expect(findShownContaining('例如多媒體、佈置。按住拖曳排序。'), findsOneWidget);
     await dragRow(tester, '敬拜團', 1);
     final saved = b.ministries['grace']!;
     expect([for (final m in saved.ministries) m.id], ['media', 'worship']);

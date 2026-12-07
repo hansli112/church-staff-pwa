@@ -259,6 +259,7 @@
   "ministries": "Bereiche",
   "addMinistry": "Bereich hinzufügen",
   "ministriesFooter": "Teams, deren Termine ohne feste Uhrzeit im Kalender stehen, etwa Technik oder Dekoration.",
+  "ministriesFooterReorder": "Teams, deren Termine ohne feste Uhrzeit im Kalender stehen, etwa Technik oder Dekoration. Gedrückt halten und ziehen zum Umsortieren.",
   "ministryName": "Name des Bereichs",
   "dutyOthers": "Alle anderen",
   "dutyTakesMany": "Mehrere Personen",

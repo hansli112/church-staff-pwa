@@ -832,6 +832,10 @@ class L10nEs extends L10n {
       'Equipos cuyos eventos van al calendario sin una hora fija, como multimedia o decoración.';
 
   @override
+  String get ministriesFooterReorder =>
+      'Equipos cuyos eventos van al calendario sin una hora fija, como multimedia o decoración. Mantén pulsado y arrastra para reordenar.';
+
+  @override
   String get ministryName => 'Nombre del ministerio';
 
   @override
