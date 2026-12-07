@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { collectWeeklyReport, lastSunday, sendWeeklyReport, weeklyMail, type Analytics } from '../src/weeklyReport.js';
+import { collectWeeklyReport, diffText, lastSunday, sendWeeklyReport, weeklyMail, type Analytics } from '../src/weeklyReport.js';
 import { clearFirestore, db, deps, fakeFetch, seedChurch, setNow, type SeenRequest } from './support.js';
 
 const ts = (iso: string) => Timestamp.fromDate(new Date(iso));
@@ -94,6 +94,24 @@ function googleRoutes() {
 }
 
 describe('週報', () => {
+  test('a change is the difference, with a percentage once last week is big enough', () => {
+    assert.equal(diffText(15, 12), '+3', 'small base: no percentage');
+    assert.equal(diffText(3, 5), '−2', 'minus is U+2212');
+    assert.equal(diffText(19, 20), '−1（−5%）', '20 is big enough');
+    assert.equal(diffText(31, 19), '+12', 'under 20 last week: no percentage');
+    assert.equal(diffText(112, 100), '+12（+12%）');
+    assert.equal(diffText(1190, 1234), '−44（−4%）');
+    assert.equal(diffText(1234, 1190), '+44（+4%）');
+    assert.equal(diffText(5, 0), '+5', 'last week 0: the difference only');
+    assert.equal(diffText(4, 4), '和上週一樣');
+    assert.equal(diffText(4, undefined), '上週沒有資料');
+    assert.equal(diffText(undefined, 4), '上週沒有資料');
+    assert.equal(diffText(0.0494, 0.0396, { ratio: true }), '+1.0 個百分點', 'a rate: percentage points, no percentage');
+    assert.equal(diffText(0.5, 0.5, { ratio: true }), '和上週一樣');
+    assert.equal(diffText(3.4, 3.9, { fmt: (n) => n.toFixed(1), plain: true }), '−0.5');
+    assert.equal(diffText(3.41, 3.4, { fmt: (n) => n.toFixed(1), plain: true }), '和上週一樣', 'the same once rounded');
+  });
+
   test('the week is the last full Monday to Sunday in Taipei', () => {
     assert.equal(lastSunday(new Date('2026-11-23T09:00:00+08:00')), '2026-11-22');
     assert.equal(lastSunday(new Date('2026-11-22T23:00:00+08:00')), '2026-11-15'); // Sunday itself is not over

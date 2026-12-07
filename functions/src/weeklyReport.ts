@@ -412,17 +412,63 @@ const md = (key: string) => `${Number(key.slice(5, 7))}月${Number(key.slice(8))
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 const T = (style: string, inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${style}">${inner}</table>`;
 
-function delta(a: number | undefined, b: number | undefined, fmt: (n: number) => string = num, lowerBetter = false) {
-  if (a == null || b == null) return span(C.label3, '上週沒有資料');
-  if (a === b) return span(C.label3, '和上週一樣');
-  const better = lowerBetter ? a < b : a > b;
-  return span(better ? C.good : C.bad, `${a > b ? '▲' : '▼'} ${fmt(Math.abs(a - b))}`);
+export interface DiffOpts {
+  lowerBetter?: boolean;
+  fmt?: (n: number) => string;
+  /** Both are rates (0–1): the difference is in percentage points. */
+  ratio?: boolean;
+  /** No percentage after the difference (ranks and the like). */
+  plain?: boolean;
 }
-const span = (color: string, text: string, size = 13) => `<span style="color:${color};font-size:${size}px;font-weight:500">${text}</span>`;
+/** Last week's value must be at least this big for a percentage to say anything. */
+const PCT_FROM = 20;
+const MINUS = '−';
+type Diff =
+  | { kind: 'none' }
+  | { kind: 'same' }
+  | { kind: 'diff'; sign: string; abs: string; pct: string; good: boolean };
+function diffOf(a: number | undefined, b: number | undefined, o: DiffOpts = {}): Diff {
+  if (a == null || b == null) return { kind: 'none' };
+  const f = o.ratio ? (n: number) => `${(n * 100).toFixed(1)} 個百分點` : (o.fmt ?? num);
+  const d = a - b;
+  const abs = f(Math.abs(d));
+  if (d === 0 || /^0(\.0+)?(?![\d,.])/.test(abs)) return { kind: 'same' };
+  const sign = d > 0 ? '+' : MINUS;
+  const pct = !o.ratio && !o.plain && b >= PCT_FROM ? `${sign}${Math.round((Math.abs(d) / b) * 100)}%` : '';
+  return { kind: 'diff', sign, abs, pct, good: o.lowerBetter ? d < 0 : d > 0 };
+}
+/** "+12（+8%）", "−2", "和上週一樣" or "上週沒有資料". */
+export function diffText(a: number | undefined, b: number | undefined, o: DiffOpts = {}) {
+  const d = diffOf(a, b, o);
+  return d.kind === 'none' ? '上週沒有資料' : d.kind === 'same' ? '和上週一樣' : `${d.sign}${d.abs}${d.pct ? `（${d.pct}）` : ''}`;
+}
+const vs = (a: number | undefined, b: number | undefined, o: DiffOpts = {}) => {
+  const t = diffText(a, b, o);
+  return /^[+−]/.test(t) ? `比上週 ${t}` : t;
+};
+/** Under a tile or a title: "比上週 +12（+8%）", coloured good or bad. */
+function delta(a: number | undefined, b: number | undefined, o: DiffOpts = {}, size = 13) {
+  const d = diffOf(a, b, o);
+  if (d.kind !== 'diff') return span(C.label3, diffText(a, b, o), size, true);
+  return span(d.good ? C.good : C.bad, `比上週 ${d.sign}${d.abs}${d.pct ? `（${d.pct}）` : ''}`, size, true);
+}
+/** In a table: the difference, and when any row of the column has a percentage, a slot of fixed width for it, so the numbers and the percentages each line up. */
+const PCT_SLOT = 66;
+function deltaCells(pairs: [number | undefined, number | undefined][], o: DiffOpts = {}) {
+  const ds = pairs.map(([a, b]) => diffOf(a, b, o));
+  const slot = ds.some((d) => d.kind === 'diff' && d.pct);
+  const pad = (inner: string) => (slot ? `<span style="display:inline-block;width:${PCT_SLOT}px;text-align:right;white-space:nowrap">${inner}</span>` : inner);
+  return ds.map((d) => {
+    if (d.kind !== 'diff') return `<span style="color:${C.label3};font-size:13px;white-space:nowrap">${d.kind === 'same' ? '0' : '—'}</span>${pad('')}`;
+    const color = d.good ? C.good : C.bad;
+    return `<span style="color:${color};font-size:13px;font-weight:500;white-space:nowrap">${d.sign}${d.abs}</span>${slot ? `<span style="display:inline-block;width:${PCT_SLOT}px;text-align:right;color:${color};font-size:13px;white-space:nowrap">${d.pct ? `（${d.pct}）` : ''}</span>` : ''}`;
+  });
+}
+const span = (color: string, text: string, size = 13, nowrap = false) => `<span style="color:${color};font-size:${size}px;font-weight:500${nowrap ? ';white-space:nowrap' : ''}">${text}</span>`;
 
 function card(title: string, body: string, note = '') {
   const head = title
-    ? `<div style="font-size:17px;font-weight:600;margin:0 0 16px">${title}${note ? `<span style="font-size:13px;font-weight:400;color:${C.label3};margin-left:8px">${note}</span>` : ''}</div>`
+    ? `<div style="font-size:17px;font-weight:600;margin:0 0 16px"><span style="display:inline-block;margin-right:8px;white-space:nowrap">${title}</span>${note ? `<span style="display:inline-block;font-size:13px;font-weight:400;color:${C.label3};white-space:nowrap">${note}</span>` : ''}</div>`
     : '';
   return `<tr><td style="background:${C.card};border-radius:16px;padding:20px">${head}${body}</td></tr><tr><td height="16" style="font-size:0;line-height:0">&nbsp;</td></tr>`;
 }
@@ -440,7 +486,7 @@ function tiles(items: { label: string; value: string; delta: string }[]) {
   const cell = (t: { label: string; value: string; delta: string }) =>
     `<td width="50%" valign="top" style="padding:4px 0 12px">
 <div style="font-size:13px;color:${C.label2}">${t.label}</div>
-<div style="font-size:30px;font-weight:700;line-height:1.25;margin:4px 0 2px">${t.value}</div>${t.delta}</td>`;
+<div style="font-size:30px;font-weight:700;line-height:1.25;margin:4px 0 2px;white-space:nowrap">${t.value}</div>${t.delta}</td>`;
   const rows: string[] = [];
   for (let i = 0; i < items.length; i += 2) rows.push(`<tr>${cell(items[i])}${items[i + 1] ? cell(items[i + 1]) : '<td></td>'}</tr>`);
   return T('', rows.join(''));
@@ -488,7 +534,7 @@ function hbars(list: { name: string; n: number }[]) {
 
 function table(head: string[], rows: string[][]) {
   const th = head.map((h, i) => `<td ${i ? 'align="right"' : ''} style="font-size:13px;color:${C.label3};padding:0 0 6px ${i ? '12px' : '0'}">${h}</td>`).join('');
-  const tr = rows.map((r) => `<tr>${r.map((c, i) => `<td ${i ? 'align="right"' : ''} valign="top" style="font-size:15px;padding:10px 0 10px ${i ? '12px' : '0'};border-top:1px solid ${C.sep};line-height:1.35">${c}</td>`).join('')}</tr>`).join('');
+  const tr = rows.map((r) => `<tr>${r.map((c, i) => `<td ${i ? 'align="right"' : ''} valign="top" style="font-size:15px;padding:10px 0 10px ${i ? '12px' : '0'};${i ? 'white-space:nowrap;font-variant-numeric:tabular-nums;' : ''}border-top:1px solid ${C.sep};line-height:1.35">${c}</td>`).join('')}</tr>`).join('');
   return T('', `<tr>${th}</tr>${tr}`);
 }
 
@@ -500,16 +546,20 @@ function platformCard(ga: Ga) {
     return `<td width="${(share * 100).toFixed(1)}%" style="background:${p.color};height:28px;border-radius:4px;color:#fff;font-size:13px;font-weight:600;padding-left:8px;white-space:nowrap">${share >= 0.12 ? `${Math.round(share * 100)}%` : ''}</td>`;
   }).join('<td width="2" style="font-size:0">&nbsp;</td>');
   const dot = (color: string) => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:8px"></span>`;
+  const activeDelta = deltaCells(ga.platforms.map((p) => p.active));
+  const freshDelta = deltaCells(ga.platforms.map((p) => p.fresh));
   const platformRows = ga.platforms.map((p, i) => [
     `${dot(C.series[i])}${p.label}`,
-    `${num(p.active[0])}<br>${delta(p.active[0], p.active[1])}`,
-    `${num(p.fresh[0])}<br>${delta(p.fresh[0], p.fresh[1])}`,
+    `${num(p.active[0])}<br>${activeDelta[i]}`,
+    `${num(p.fresh[0])}<br>${freshDelta[i]}`,
   ]);
   return card(`活躍使用者 ${num(ga.active[0])}`, `${sum0 ? T('table-layout:fixed', `<tr>${seg}</tr>`) : ''}
-<div style="height:12px"></div>${table(['', '活躍', '新使用者'], platformRows)}`, `上週 ${num(ga.active[1])}`);
+<div style="height:12px"></div>${table(['', '活躍', '新使用者'], platformRows)}`, delta(ga.active[0], ga.active[1]));
 }
-const eventsCard = (ga: Ga) =>
-  card('各個動作的次數', table(['', '這週', '上週'], ga.events.map((e) => [e.label, num(e.count[0]), `<span style="color:${C.label3}">${num(e.count[1])}</span>`])));
+const eventsCard = (ga: Ga) => {
+  const diffs = deltaCells(ga.events.map((e) => e.count));
+  return card('各個動作的次數', table(['', '這週', '差異'], ga.events.map((e, i) => [e.label, num(e.count[0]), diffs[i]])));
+};
 const originCard = (ga: Ga) => card('新使用者從哪來', `${sub('國家', 0)}${hbars(ga.countries)}${sub('來源')}${hbars(ga.sources)}`);
 const languageCard = (ga: Ga) => (ga.languages.length ? card('使用者的手機語言', languageRows(ga.languages)) : '');
 
@@ -519,7 +569,7 @@ function languageRows(list: Ga['languages']) {
   const head = `<tr><td></td><td></td><td align="right" style="font-size:13px;color:${C.label3};padding:0 0 6px 12px;white-space:nowrap">這週</td><td align="right" style="font-size:13px;color:${C.label3};padding:0 0 6px 12px;white-space:nowrap">近 4 週</td></tr>`;
   return T('', head + list.map((l) => `<tr><td style="font-size:15px;padding:5px 12px 5px 0;white-space:nowrap">${esc(l.name)}${l.supported ? '' : tag}</td>
 <td width="30%" style="padding:5px 0">${bar(l.n[1] / max)}</td>
-<td width="48" align="right" style="font-weight:600;font-size:15px;padding:5px 0">${num(l.n[0])}</td>
+<td width="56" align="right" style="font-weight:600;font-size:15px;padding:5px 0 5px 8px;white-space:nowrap">${num(l.n[0])}</td>
 <td width="60" align="right" style="font-size:15px;color:${C.label2};padding:5px 0">${num(l.n[1])}</td></tr>`).join(''));
 }
 
@@ -532,8 +582,8 @@ function gscSection(g: Gsc) {
   return group('Google 搜尋') + card('', `${tiles([
     { label: '點擊', value: num(g.now.clicks), delta: delta(g.now.clicks, g.before.clicks) },
     { label: '曝光', value: num(g.now.impressions), delta: delta(g.now.impressions, g.before.impressions) },
-    { label: '點閱率', value: pct1(g.now.ctr), delta: g.before.impressions ? delta(g.now.ctr, g.before.ctr, pct1) : delta(1, undefined) },
-    { label: '平均排名', value: pos(g.now.position), delta: g.before.impressions ? delta(g.now.position, g.before.position, pos, true) : delta(1, undefined) },
+    { label: '點閱率', value: pct1(g.now.ctr), delta: g.before.impressions ? delta(g.now.ctr, g.before.ctr, { ratio: true }) : delta(1, undefined) },
+    { label: '平均排名', value: pos(g.now.position), delta: g.before.impressions ? delta(g.now.position, g.before.position, { fmt: pos, lowerBetter: true, plain: true }) : delta(1, undefined) },
   ])}<div style="height:8px"></div>${queries}`);
 }
 
@@ -545,9 +595,10 @@ export function weeklyMail(r: WeeklyReport): Mail {
   const hero = u
     ? `${num(u.churches[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">間教會有人打開 App</span>`
     : `${num(r.editing[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">間教會有人排服事表</span>`;
+  const seg = (text: string) => span(C.label3, text, 15, true);
   const heroNote = u
-    ? `上週 ${num(u.churches[1])} 間・有同工的 ${num(u.team[0])} 間・一個人的 ${num(u.solo[0])} 間`
-    : `上週 ${num(r.editing[1])} 間`;
+    ? `${delta(u.churches[0], u.churches[1], {}, 15)}<div style="margin-top:2px">${seg(`有同工的 ${num(u.team[0])} 間`)}${seg('・')}${seg(`一個人的 ${num(u.solo[0])} 間`)}</div>`
+    : delta(r.editing[0], r.editing[1], {}, 15);
   // Under 10 a share says more than it knows: the count instead.
   const share = (a: number, b: number, note: string) =>
     b >= 10 ? { value: pct(a, b), delta: span(C.label3, note) }
@@ -594,21 +645,21 @@ export function weeklyMail(r: WeeklyReport): Mail {
 <div style="font-size:13px;font-weight:600;color:${C.accent}">馬大別忙週報</div>
 <div style="font-size:28px;font-weight:700;line-height:1.2;margin-top:4px">${range}</div>
 <div style="margin-top:28px;font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px">${hero}</div>
-<div style="margin-top:10px">${span(C.label3, heroNote, 15)}</div></td></tr>`,
+<div style="margin-top:10px">${heroNote}</div></td></tr>`,
     card('', tiles(kpis)),
     group('教會'),
     ...churchSection,
     group('新來的'),
-    card(`新使用者 ${num(r.newUsers[0])} 位`, `${dailyBars(r)}${sub(`全部 ${num(r.users[0])} 位，其中 ${num(r.noChurch)} 位還沒加入教會`, 16)}`, `上週 ${num(r.newUsers[1])} 位`),
+    card(`新使用者 ${num(r.newUsers[0])} 位`, `${dailyBars(r)}${sub(`全部 ${num(r.users[0])} 位，其中 ${num(r.noChurch)} 位還沒加入教會`, 16)}`, delta(r.newUsers[0], r.newUsers[1])),
     card(`新教會 ${num(r.fresh.count)} 間`, r.fresh.count
       ? `${T('', meter('邀了第二個人', r.fresh.invited, r.fresh.count) + meter('排了服事表', r.fresh.planned, r.fresh.count) + meter('10 人以上', r.fresh.tenPlus, r.fresh.count))}
 ${sub('人數最多')}${rank(r.fresh.biggest, (c) => c.members, (c) => `改了 ${c.edits} 份服事表`)}`
-      : empty('沒有新教會'), r.fresh.before ? `上週 ${num(r.fresh.before)} 間` : ''),
+      : empty('沒有新教會'), r.fresh.before ? delta(r.fresh.count, r.fresh.before) : ''),
     r.ga ? originCard(r.ga) : '',
     group('大家怎麼用'),
     r.ga ? eventsCard(r.ga) : '',
     card('改最多服事表的教會', r.busiest.length
-      ? rank(r.busiest.slice(0, 5), (c) => c.edits, (c) => `${c.members} 人${c.editsBefore ? `・上週 ${c.editsBefore} 份` : ''}`)
+      ? rank(r.busiest.slice(0, 5), (c) => c.edits, (c) => `${c.members} 人${c.editsBefore ? `<div>${delta(c.edits, c.editsBefore)}</div>` : ''}`)
       : empty('沒有人改服事表')),
     r.ga ? platformCard(r.ga) : '',
     card(r.funding ? `${Number(r.funding.month.slice(5))}月的支持` : '網站線上支持', support),
@@ -633,11 +684,11 @@ ${body}
   const text = [
     `馬大別忙週報 ${range}`,
     '',
-    u ? `有人打開 App 的教會 ${num(u.churches[0])} 間（上週 ${num(u.churches[1])}）：有同工的 ${num(u.team[0])}、一個人的 ${num(u.solo[0])}` : '',
-    `新使用者 ${num(r.newUsers[0])}（上週 ${num(r.newUsers[1])}），還沒加入教會 ${num(r.noChurch)}`,
+    u ? `有人打開 App 的教會 ${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}：有同工的 ${num(u.team[0])}、一個人的 ${num(u.solo[0])}` : '',
+    `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
     `使用者 ${num(r.users[0])}、使用中的教會 ${num(r.churches[0])}、有人排服事表的教會 ${num(r.editing[0])}`,
     `新教會 ${num(r.fresh.count)} 間：邀了第二個人 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
-    r.ga ? `活躍使用者 ${num(r.ga.active[0])}（上週 ${num(r.ga.active[1])}）` : '',
+    r.ga ? `活躍使用者 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
     r.gsc ? `Google 搜尋：點擊 ${num(r.gsc.now.clicks)}、曝光 ${num(r.gsc.now.impressions)}` : '',
     u?.stopped.length ? `上週有人打開、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',
     !u && r.quiet.length ? `上週有排、這週停了：${r.quiet.map((c) => c.name).join('、')}` : '',
