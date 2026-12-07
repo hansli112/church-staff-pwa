@@ -65,7 +65,7 @@ description: 马大别忙收不到通知时怎么检查：iPhone、Android 的 A
 - **iPhone 网页版还是收不到？** iPhone 要 iOS 16.4 以上，网页版才收得到通知，而且要从主屏幕的图标打开。不想添加到主屏幕的话，可以改装 App，见[马大别忙怎么下载、安装](/zh-Hans/blog/install/)。
 - **通知太多？** 在「设置」→「通知」关掉用不到的种类。关掉的通知，首页的铃铛里还是看得到。
 
-## 相关
+## 相关文章
 
 - [同工：看哪天服事、找人代、填不能服事的日子](/zh-Hans/blog/for-staff/)
 - [马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)

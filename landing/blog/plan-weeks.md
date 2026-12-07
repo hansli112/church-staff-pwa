@@ -47,3 +47,5 @@ description: 把好幾週排成一張表，排好按「完成」再通知同工�
 
 - [負責人：加入同工、排自己負責的服事](/blog/for-leads/)
 - [收不到通知怎麼辦](/blog/notifications/)
+- [教會服事表怎麼排：範本格式和每月輪值的做法](/blog/church-serving-schedule/)
+- [敬拜團、詩班輪值表怎麼排](/blog/worship-team-rota/)
