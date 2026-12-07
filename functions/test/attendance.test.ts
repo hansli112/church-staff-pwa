@@ -631,6 +631,29 @@ describe('負責回報, 聚會時間 and 其他聚會', () => {
     assert.deepEqual(await remind('youthLead'), { people: 1 });
   });
 
+  test('a 事工 with a 聚會時間 asks its 負責人 and who fill it in, on its days; its 負責人 reminds them (#74)', async () => {
+    await church();
+    await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'media', name: '多媒體' }], ids: ['media'] });
+    await db.doc('churches/C1/members/joyLead').update({ leadMinistries: ['media'] });
+    await db.doc('churches/C1/attendance/ministry:media').set({ weekday: 7, fillers: ['mei'] });
+    // A deleted 事工's is asked of nobody.
+    await db.doc('churches/C1/attendance/ministry:gone').set({ weekday: 7, fillers: ['mei'] });
+    // Nor one meeting another day.
+    await db.doc('churches/C1/settings/ministries').update({ ministries: [{ id: 'media', name: '多媒體' }, { id: 'kids', name: '兒童' }], ids: ['media', 'kids'] });
+    await db.doc('churches/C1/attendance/ministry:kids').set({ weekday: 3, fillers: ['mei'] });
+    const { sent, messaging } = fakePush();
+    await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl });
+    assert.deepEqual(sent.map((s) => [[...s.tokens].sort(), s.body, decodeURIComponent(s.link)]), [
+      [['tok-joyLead', 'tok-mei'], '「多媒體」10/18（週日）的聚會有幾個人？', '/c/C1?to=/home?fill=ministry:media&day=2026-10-18'],
+    ]);
+    const remind = (who: string) =>
+      remindAttendance({ ...deps, now: at('2026-10-20T09:00:00+08:00'), messaging, appUrl }, caller(who), {
+        churchId: 'C1', key: 'ministry:media', day: '2026-10-18',
+      });
+    await rejectsWith(remind('sundayLead'), 'permissionDenied');
+    assert.deepEqual(await remind('joyLead'), { people: 1 });
+  });
+
   test("聯合小組 by one asked to fill in the 小組's 人數", async () => {
     await church();
     const id = await joy();

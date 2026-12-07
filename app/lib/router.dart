@@ -342,7 +342,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ),
                         ),
                       ),
-                      page('ministry/:id', (s) => GroupScreen(group: MinistryGroup(s.pathParameters['id']!))),
+                      page(
+                        'ministry/:id',
+                        (s) => GroupScreen(group: MinistryGroup(s.pathParameters['id']!)),
+                        routes: [
+                          page(
+                            'attendance',
+                            (s) => GroupAttendanceScreen(group: MinistryGroup(s.pathParameters['id']!)),
+                          ),
+                        ],
+                      ),
                       page(
                         'small/:id',
                         (s) => WarmUpOnOpen(

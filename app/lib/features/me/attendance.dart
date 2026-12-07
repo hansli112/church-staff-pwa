@@ -53,6 +53,27 @@ ListRow? groupAttendanceRow(BuildContext context, WidgetRef ref, AttendanceGroup
   );
 }
 
+/// 誰回報人數 on a 事工's page (#74): its 負責人 and who else it asked,
+/// opening its 人數 page, where its 聚會時間 is set. None with 回報人數
+/// off, or for who may not see them.
+ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup group) {
+  final l10n = L10n.of(context);
+  final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
+  final me = ref.watch(meProvider).value;
+  if (since == null || me == null || !me.readsAttendance(group)) return null;
+  final record = ref.watch(attendanceProvider(group.key)).value;
+  if (record == null) return null;
+  final names = [
+    ...attendanceLeads(ref, group).map((m) => m.name),
+    ...attendanceFillerMembers(ref, record.fillers).map((m) => m.name),
+  ];
+  return ListRow(
+    title: l10n.ministryAttendanceFillers,
+    value: names.isEmpty ? l10n.meetsNotSet : names.join(l10n.listSeparator),
+    onTap: () => context.push(attendancePage(group)),
+  );
+}
+
 /// A group's 人數 page (#95), from its page, 人數總覽 or 填寫人數: its
 /// 回報人數 switch (off for a break), 聚會時間 and 負責回報, which who sets
 /// them changes here; its meetings from [attendanceWeeks] back, newest
@@ -676,7 +697,7 @@ class AttendanceDueCard extends ConsumerWidget {
 }
 
 /// Who is always asked to fill in [group]'s 人數, by 身分 (Member.remindedAttendance): a
-/// service's 負責人, a 小組's 小組長; a 其他聚會 has none.
+/// service's or a 事工's 負責人, a 小組's 小組長; a 其他聚會 has none.
 List<Member> attendanceLeads(WidgetRef ref, ChurchGroup group) => [
   for (final m in ref.watch(membersProvider).value ?? const <Member>[])
     if (m.remindedAttendance.contains(group.key)) m,

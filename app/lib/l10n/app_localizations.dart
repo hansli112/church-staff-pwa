@@ -6096,6 +6096,12 @@ abstract class L10n {
   /// **'負責回報'**
   String get attendanceFillers;
 
+  /// A 事工's page, with 回報人數 on: who fills in its 人數 (its 負責人 and 負責回報), opening its 人數 page (#74)
+  ///
+  /// In zh, this message translates to:
+  /// **'誰回報人數'**
+  String get ministryAttendanceFillers;
+
   /// Groups only for their 人數, like 禱告會 or 長者共餐, with no roster
   ///
   /// In zh, this message translates to:

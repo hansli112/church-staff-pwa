@@ -3711,6 +3711,9 @@ class L10nEs extends L10n {
   String get attendanceFillers => 'Informado por';
 
   @override
+  String get ministryAttendanceFillers => 'Quién informa la asistencia';
+
+  @override
   String get gatherings => 'Otras reuniones';
 
   @override

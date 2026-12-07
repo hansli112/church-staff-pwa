@@ -3693,6 +3693,9 @@ class L10nEn extends L10n {
   String get attendanceFillers => 'Reported by';
 
   @override
+  String get ministryAttendanceFillers => 'Who reports attendance';
+
+  @override
   String get gatherings => 'Other gatherings';
 
   @override

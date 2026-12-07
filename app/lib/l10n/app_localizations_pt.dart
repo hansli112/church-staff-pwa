@@ -3710,6 +3710,9 @@ class L10nPt extends L10n {
   String get attendanceFillers => 'Registado por';
 
   @override
+  String get ministryAttendanceFillers => 'Quem regista a presença';
+
+  @override
   String get gatherings => 'Outras reuniões';
 
   @override

@@ -1017,6 +1017,7 @@
   "attendanceWith": "和{name}一起",
   "attendanceOf": "{name}的聚会人数",
   "attendanceFillers": "负责回报",
+  "ministryAttendanceFillers": "谁回报人数",
   "gatherings": "其他聚会",
   "addGathering": "新增其他聚会",
   "gatheringName": "名称",

@@ -78,7 +78,8 @@ Widget? _attendanceSection(BuildContext context, WidgetRef ref, AttendanceGroup 
 /// `small/<id>`.
 String groupPage(ChurchGroup group) => '/me/groups/${group.key.replaceFirst(':', '/')}';
 
-/// A service's, 小組's or 其他聚會's 人數 page (#95); a 其他聚會 has no other.
+/// A service's, 小組's, 事工's (#74) or 其他聚會's 人數 page (#95); a 其他聚會
+/// has no other.
 String attendancePage(ChurchGroup group) => switch (group) {
   GatheringGroup(:final id) => '/me/attendance/gathering/$id',
   _ => '${groupPage(group)}/attendance',
@@ -550,6 +551,7 @@ class GroupScreen extends ConsumerWidget {
     final attendance = attendanceOn && group is! MinistryGroup
         ? ref.watch(attendanceGroupsProvider).where((g) => g.group == group).firstOrNull
         : null;
+    final ministryFillers = attendanceOn && ministry != null ? ministryAttendanceRow(context, ref, group) : null;
     Widget box(Widget child) => SliverToBoxAdapter(child: child);
     // What a 小組長 does here is the one most often asked.
     final guide = group is SmallGroup ? const [GuideButton(Guide.smallGroups)] : const <Widget>[];
@@ -662,27 +664,30 @@ class GroupScreen extends ConsumerWidget {
                 ],
               ),
             ),
-          // Its 負責人 and admins pick the color its events show.
-          if (ministry != null && (admin || isLead(me)))
+          // Its 負責人 and admins pick the color its events show; with
+          // 回報人數 on, who fills in its 人數 under it (#74).
+          if (ministry != null && ((admin || isLead(me)) || ministryFillers != null))
             box(
               ListSection(
                 children: [
-                  ListRow(
-                    title: l10n.eventColor,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ColorSwatchDot(ministryColor),
-                        const SizedBox(width: Space.s),
-                        Text(
-                          eventColorName(l10n, ministryColor),
-                          style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
-                        ),
-                      ],
+                  if (admin || isLead(me))
+                    ListRow(
+                      title: l10n.eventColor,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ColorSwatchDot(ministryColor),
+                          const SizedBox(width: Space.s),
+                          Text(
+                            eventColorName(l10n, ministryColor),
+                            style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+                          ),
+                        ],
+                      ),
+                      chevron: true,
+                      onTap: () => _pickColor(context, ref, ministry, ministryColor),
                     ),
-                    chevron: true,
-                    onTap: () => _pickColor(context, ref, ministry, ministryColor),
-                  ),
+                  ?ministryFillers,
                 ],
               ),
             ),

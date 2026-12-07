@@ -3712,6 +3712,9 @@ class L10nDe extends L10n {
   String get attendanceFillers => 'Gemeldet von';
 
   @override
+  String get ministryAttendanceFillers => 'Wer die Teilnehmerzahl meldet';
+
+  @override
   String get gatherings => 'Weitere Treffen';
 
   @override

@@ -251,20 +251,22 @@ service cloud.firestore {
         || (g.matches('small:.+') && g.split(':')[1] in member(cid).get('leadSmallGroups', []));
     }
 
-    // 回報人數 (#85) of group [key], `service:<id>`, `small:<id>` or
-    // `gathering:<id>` (其他聚會) (testdata/church_rules.json,
-    // attendanceAccess, as functions/src/powers.ts writesAttendance): admins
-    // and 行政 any (人數總覽, #93); a service's 負責人 and 牧者 its own and
-    // its 小組' (a whole church's 牧者 every service's); a 小組長 their
-    // 小組's. They also set when it meets and who else fills them in.
+    // 回報人數 (#85) of group [key], `service:<id>`, `small:<id>`,
+    // `gathering:<id>` (其他聚會) or `ministry:<id>` (事工, #74)
+    // (testdata/church_rules.json, attendanceAccess, as
+    // functions/src/powers.ts writesAttendance): admins and 行政 any (人數總覽,
+    // #93); a service's 負責人 and 牧者 its own and its 小組' (a whole
+    // church's 牧者 every service's); a 小組長 their 小組's; a 事工's 負責人
+    // theirs. They also set when it meets and who else fills them in.
     function writesAttendance(cid, key) {
       let kind = key.split(':')[0];
       let id = key.split(':')[1];
       let leads = member(cid).get('leadTypes', []);
       let small = /databases/$(database)/documents/churches/$(cid)/smallGroups/$(id);
-      return isMember(cid) && key.matches('(service|small|gathering):[A-Za-z0-9_-]{1,64}')
+      return isMember(cid) && key.matches('(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}')
         && (inGroup(cid, 'roster-editors')
           || (kind == 'service' && (id in leads || leadsEveryService(cid)))
+          || (kind == 'ministry' && id in member(cid).get('leadMinistries', []))
           || (kind == 'small' && (id in member(cid).get('leadSmallGroups', [])
               || (exists(small) && (leadsEveryService(cid) || get(small).data.get('service', '') in leads)))));
     }
@@ -272,7 +274,7 @@ service cloud.firestore {
     // Who sees group [key]'s 人數 besides who fills them in (powers.ts
     // seesAllAttendance): a whole church's 牧者, every group's (人數總覽).
     function seesAllAttendance(cid, key) {
-      return isMember(cid) && leadsEveryService(cid) && key.matches('(service|small|gathering):[A-Za-z0-9_-]{1,64}');
+      return isMember(cid) && leadsEveryService(cid) && key.matches('(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}');
     }
 
     // Who fills in and sees group [key]'s 人數 (powers.ts fillsAttendance):
@@ -553,13 +555,15 @@ service cloud.firestore {
       // every member (not a refused listener, which never listens again), its days by
       // those it names. A service's 聚會時間 when not by
       // its rosters: `everyWeek`, `every` 2 from `startsOn`, or
-      // `monthWeeks` of each month.
+      // `monthWeeks` of each month. A 事工's 聚會時間 (#74) is here too, as
+      // a 其他聚會's: `weekday`, and `every`, `startsOn` (on that weekday)
+      // or `monthWeeks`.
       match /attendance/{key} {
         allow read: if writesAttendance(cid, key) || seesAllAttendance(cid, key)
           || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []))
           || (isMember(cid) && key.matches('service:.+'));
         allow create, update: if writesAttendance(cid, key)
-          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'every', 'startsOn', 'monthWeeks'])
+          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'weekday', 'every', 'startsOn', 'monthWeeks'])
           && request.resource.data.get('pauses', []) is list
           && request.resource.data.get('pauses', []).size() <= 50
           && request.resource.data.get('everyWeek', false) is bool
@@ -576,7 +580,14 @@ service cloud.firestore {
           && request.resource.data.get('monthWeeks', []).toSet().size() == request.resource.data.get('monthWeeks', []).size()
           // A 小組's and a 其他聚會's 聚會時間 are on their own docs.
           && (key.matches('service:.+')
-              || request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers']));
+              ? !('weekday' in request.resource.data)
+              : key.matches('ministry:.+')
+                ? request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'weekday', 'every', 'startsOn', 'monthWeeks'])
+                  && (!('weekday' in request.resource.data)
+                      || (request.resource.data.weekday is int && request.resource.data.weekday >= 1 && request.resource.data.weekday <= 7))
+                  && (!('startsOn' in request.resource.data)
+                      || request.resource.data.get('weekday', 0) == weekdayOfDay(request.resource.data.startsOn))
+                : request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers']));
 
         match /days/{day} {
           allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key) || namesFillerDuties(cid, key);

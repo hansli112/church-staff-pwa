@@ -3476,6 +3476,9 @@ class L10nZh extends L10n {
   String get attendanceFillers => '負責回報';
 
   @override
+  String get ministryAttendanceFillers => '誰回報人數';
+
+  @override
   String get gatherings => '其他聚會';
 
   @override
@@ -7855,6 +7858,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get attendanceFillers => '负责回报';
+
+  @override
+  String get ministryAttendanceFillers => '谁回报人数';
 
   @override
   String get gatherings => '其他聚会';

@@ -196,6 +196,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         for (final section in _sections(week.sections(groups), gatherings: oversees))
           ListSection(
             header: switch (section) {
+              (service: ministriesSection, rows: _, named: _) => l10n.ministries,
               (service: final id?, rows: _, :final named) when named => nameOf('service:$id'),
               (service: null, rows: _, named: _) => l10n.gatherings,
               _ => null,

@@ -128,6 +128,14 @@ class _MemoryAttendance implements AttendanceData {
     );
   }
 
+  @override
+  Future<void> saveMeetingTime(String key, MeetingTime time) async {
+    _c._requireAttendanceWriter(key);
+    if (!key.startsWith('ministry:')) throw const CloudException(CloudErrorCode.permissionDenied);
+    _requireValidTime(time);
+    await _c._b.write(() => _all[key] = (_all[key] ?? const AttendanceRecord()).copyWith(time: () => time));
+  }
+
   /// As firestore.rules keeps a gathering's 聚會時間 (gatheringTimeOk).
   void _requireValidTime(MeetingTime? time, {MeetingTime? was, bool restored = false}) {
     if (time != null && !gatheringTimeOk(time, was: was, restored: restored)) {
@@ -215,7 +223,8 @@ class _MemoryAttendance implements AttendanceData {
       },
       SmallGroup(:final id) => b.smallGroups[cid]?[id]?.meets,
       GatheringGroup(:final id) => _gatherings[id]?.time.meets(),
-      _ => null,
+      MinistryGroup() => (record.time ?? const MeetingTime()).meets(),
+      null => null,
     };
     if (since == null ||
         day.isAfter(today) ||

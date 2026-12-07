@@ -637,6 +637,11 @@ abstract interface class AttendanceData {
   /// other group has any.
   Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []});
 
+  /// Sets 事工 [key]'s 聚會時間 (#74), kept on its 回報人數
+  /// (AttendanceRecord.time), by who sets its 人數 (Member.writesAttendance);
+  /// without a weekday it never meets. No other group's is kept here.
+  Future<void> saveMeetingTime(String key, MeetingTime time);
+
   /// The church's 其他聚會, in the order dragged (byOrder).
   Stream<List<Gathering>> gatherings();
 
