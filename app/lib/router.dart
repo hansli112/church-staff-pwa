@@ -143,6 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             'join/:code',
             (s) => WarmUpOnOpen(WarmUp.joinChurch, child: JoinScreen(code: s.pathParameters['code']!)),
           ),
+          page('paste', (_) => const PasteInviteScreen()),
           page('create', (_) => const WarmUpOnOpen(WarmUp.createChurch, child: CreateChurchScreen())),
           page('move', (_) => const DeferredPage.move()),
         ],

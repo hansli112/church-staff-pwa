@@ -277,6 +277,24 @@ class L10nJa extends L10n {
   String get join => '参加';
 
   @override
+  String get pasteInviteLink => '招待リンクを貼り付け';
+
+  @override
+  String get inviteLinkLabel => '招待リンク';
+
+  @override
+  String get pasteContinue => '続ける';
+
+  @override
+  String get inviteLinkInName => 'これは招待リンクです。この教会に参加しますか？';
+
+  @override
+  String get inviteLinkNo => 'しない';
+
+  @override
+  String get errNameIsUrl => '教会名にURLは使えません';
+
+  @override
   String joined(String church) {
     return '「$church」に参加しました';
   }

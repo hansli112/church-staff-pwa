@@ -21,13 +21,27 @@ import { DEFAULT_TIME_ZONE, isChurchTimeZone, type ChurchTimeZone } from './time
 export const RESTORE_DAYS = 30;
 
 /**
+ * Whether [name] is a web address, not a name: what someone pastes into the
+ * name field when all they have is an invite link. Apps from before the join
+ * page took a pasted link (the old ones) show 沒有成功 for it.
+ */
+export const isWebAddress = (name: string) => /^(?:[a-z][a-z0-9+.-]*:\/\/|www\.|marthasit\.com(?:\/|$))/i.test(name);
+
+/** The church name in [v]: a name, not a web address. */
+function churchName(v: unknown): string {
+  const name = text(v, TEXT_LIMITS.churchName);
+  if (isWebAddress(name)) fail('invalid-argument', 'unknown', 'nameIsUrl');
+  return name;
+}
+
+/**
  * Creates a church with the caller as its admin. Two churches may have the
  * same name: nothing finds a church by its name.
  */
 export async function createChurch(deps: Deps, caller: Caller | null, data: unknown) {
   const c = requireCaller(caller);
   const input = data as { name?: unknown; timeZone?: unknown; language?: unknown } | null;
-  const name = text(input?.name, TEXT_LIMITS.churchName);
+  const name = churchName(input?.name);
   return {
     churchId: await openChurch(deps, c, name, { timeZone: newChurchTimeZone(input?.timeZone), language: input?.language }),
   };
@@ -77,7 +91,7 @@ export async function setChurchTimeZone(deps: CalDeps, caller: Caller | null, da
 /** Renames the church (an admin), as everyone in it sees it. */
 export async function renameChurch(deps: Deps, caller: Caller | null, data: unknown) {
   const { cid } = await churchAccess(deps, caller, data, 'admin');
-  const name = text((data as { name?: unknown }).name, TEXT_LIMITS.churchName);
+  const name = churchName((data as { name?: unknown }).name);
   await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`churches/${cid}`);
     // Closed since the access check: as any write there.

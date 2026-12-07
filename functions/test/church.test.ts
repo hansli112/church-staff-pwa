@@ -76,6 +76,21 @@ describe('createChurch', () => {
     await rejectsWith(createChurch(deps, caller('alice'), { name: 'x'.repeat(61) }), 'unknown');
   });
 
+  test('rejects a web address as the name: the invite link someone pasted into the name field', async () => {
+    const links = [
+      'https://marthasit.com/c/abcdEFGHijkLmnOpQrst/join/ABCDE12345',
+      'http://example.com',
+      ' HTTPS://marthasit.com/c/x/join/ABC ',
+      'www.example.com',
+      'marthasit.com/c/x/join/ABC',
+    ];
+    for (const name of links) {
+      const e = await rejectsWith(createChurch(deps, caller('alice'), { name }), 'unknown');
+      assert.equal((e as { details?: { detail?: unknown } }).details?.detail, 'nameIsUrl');
+    }
+    assert.equal((await db.collection('churches').get()).size, 0);
+  });
+
   test('a name with "/", or one Firestore would not take as an ID, is a name like any other', async () => {
     for (const name of ['生命樹平安堂/livingtreepeacechurch', '/', '.', '..', '__恩典__']) {
       const { churchId } = await createChurch(deps, caller('alice'), { name });
@@ -126,6 +141,7 @@ describe('renameChurch', () => {
     await seedChurch('C1', { alice: 'admin', bob: 'staff' });
     await rejectsWith(renameChurch(deps, caller('bob'), { churchId: 'C1', name: '甲' }), 'permissionDenied');
     await rejectsWith(renameChurch(deps, caller('alice'), { churchId: 'C1', name: '  ' }), 'unknown');
+    await rejectsWith(renameChurch(deps, caller('alice'), { churchId: 'C1', name: 'https://marthasit.com/c/x/join/ABC' }), 'unknown');
     await renameChurch(deps, caller('alice'), { churchId: 'C1', name: ' 恩典之家 ' });
     assert.equal((await db.doc('churches/C1').get()).get('name'), '恩典之家');
   });

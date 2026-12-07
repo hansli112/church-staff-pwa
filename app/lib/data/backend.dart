@@ -776,6 +776,10 @@ enum CloudReason {
   /// 找一位同工代 (#92): the one asked marked that day as one they cannot
   /// serve.
   away,
+
+  /// 教會名稱 that is a web address (functions/src/church.ts isWebAddress):
+  /// an invite link pasted into the name field.
+  nameIsUrl,
 }
 
 class CloudException implements Exception {

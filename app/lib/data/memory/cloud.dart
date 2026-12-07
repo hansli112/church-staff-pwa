@@ -19,7 +19,7 @@ class MemoryCloud implements CloudApi {
     if (user == null || !user.verified) {
       throw const CloudException(CloudErrorCode.unverifiedEmail);
     }
-    name = _text(name, TextLimits.churchName);
+    name = _churchName(name);
     final cid = _b.addChurch(name, timeZone: timeZone);
     // As the Cloud Function: the language asked for, else the one shown last.
     language ??= AppLanguage.fromTag(_b.users[user.uid]?.appLocale) ?? AppLanguage.zhHant;

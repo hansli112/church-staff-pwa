@@ -279,6 +279,24 @@ class L10nEs extends L10n {
   String get join => 'Unirme';
 
   @override
+  String get pasteInviteLink => 'Pegar enlace de invitación';
+
+  @override
+  String get inviteLinkLabel => 'Enlace de invitación';
+
+  @override
+  String get pasteContinue => 'Continuar';
+
+  @override
+  String get inviteLinkInName => 'Esto es un enlace de invitación. ¿Unirte a esta iglesia?';
+
+  @override
+  String get inviteLinkNo => 'No';
+
+  @override
+  String get errNameIsUrl => 'El nombre de la iglesia no puede ser una dirección web';
+
+  @override
   String joined(String church) {
     return 'Te uniste a $church';
   }

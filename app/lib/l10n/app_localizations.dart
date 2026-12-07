@@ -612,6 +612,42 @@ abstract class L10n {
   /// **'加入'**
   String get join;
 
+  /// No description provided for @pasteInviteLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'貼上邀請連結'**
+  String get pasteInviteLink;
+
+  /// No description provided for @inviteLinkLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀請連結'**
+  String get inviteLinkLabel;
+
+  /// No description provided for @pasteContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續'**
+  String get pasteContinue;
+
+  /// No description provided for @inviteLinkInName.
+  ///
+  /// In zh, this message translates to:
+  /// **'這是邀請連結，要加入這間教會嗎？'**
+  String get inviteLinkInName;
+
+  /// No description provided for @inviteLinkNo.
+  ///
+  /// In zh, this message translates to:
+  /// **'不要'**
+  String get inviteLinkNo;
+
+  /// No description provided for @errNameIsUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'教會名稱不能是網址'**
+  String get errNameIsUrl;
+
   /// No description provided for @joined.
   ///
   /// In zh, this message translates to:
