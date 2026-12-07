@@ -595,7 +595,7 @@
   "linkSourceUpdated": "마지막 업데이트: {time}",
   "linkSourceFailed": "마지막 가져오기 실패: {reason}",
   "linkSourceFetched": "저장했어요. ‘{title}’을(를) 가져왔어요.",
-  "linkErrTimeout": "상대 사이트가 5초 안에 응답하지 않았어요",
+  "linkErrTimeout": "상대 사이트가 15초 안에 응답하지 않았어요",
   "linkErrTooLarge": "내용이 64KB를 넘어요",
   "linkErrBadFormat": "date, title, body, link가 모두 있는 JSON이 아니에요",
   "linkErrNotHttps": "주소나 리디렉션이 https가 아니에요",

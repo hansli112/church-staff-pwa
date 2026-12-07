@@ -1159,7 +1159,7 @@
       }
     }
   },
-  "linkErrTimeout": "對方網站 5 秒內沒有回應",
+  "linkErrTimeout": "對方網站 15 秒內沒有回應",
   "linkErrTooLarge": "內容超過 64 KB",
   "linkErrBadFormat": "內容不是完整的 date、title、body、link JSON",
   "linkErrNotHttps": "網址或轉址不是 https",

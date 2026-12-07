@@ -3567,7 +3567,7 @@ abstract class L10n {
   /// No description provided for @linkErrTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'對方網站 5 秒內沒有回應'**
+  /// **'對方網站 15 秒內沒有回應'**
   String get linkErrTimeout;
 
   /// No description provided for @linkErrTooLarge.

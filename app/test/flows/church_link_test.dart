@@ -253,7 +253,7 @@ void main() {
       await go(tester, '/me/link');
       await tester.enterText(field('內容網址（JSON）'), src);
       await tapText(tester, '儲存');
-      expect(find.text('上次沒有抓到：對方網站 5 秒內沒有回應'), findsOneWidget);
+      expect(find.text('上次沒有抓到：對方網站 15 秒內沒有回應'), findsOneWidget);
       expect(find.text('內容網址（JSON）'), findsOneWidget);
       expect(b.churchLinks['grace']!.source, src, reason: 'saved anyway; it runs again tomorrow');
     });

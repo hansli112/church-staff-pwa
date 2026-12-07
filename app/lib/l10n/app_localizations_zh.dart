@@ -1977,7 +1977,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '對方網站 5 秒內沒有回應';
+  String get linkErrTimeout => '對方網站 15 秒內沒有回應';
 
   @override
   String get linkErrTooLarge => '內容超過 64 KB';
@@ -6335,7 +6335,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get linkErrTimeout => '对方网站 5 秒内没有响应';
+  String get linkErrTimeout => '对方网站 15 秒内没有响应';
 
   @override
   String get linkErrTooLarge => '内容超过 64 KB';

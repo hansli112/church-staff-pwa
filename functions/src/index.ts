@@ -190,7 +190,8 @@ export const churchPage = onRequest({ region: REGION, maxInstances: 10 }, async 
 // Church link: the daily content source
 export const setLinkSource = callable(churchLink.setLinkSource);
 export const fetchChurchLinks = onSchedule(
-  { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei' },
+  // Churches are fetched one after another, each up to 15 seconds.
+  { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei', timeoutSeconds: 540 },
   async () => {
     await churchLink.fetchDueLinks(deps());
   },

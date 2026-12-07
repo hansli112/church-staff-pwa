@@ -69,11 +69,16 @@ describe('fetching a content source', () => {
     assert.equal(requests[0].method, 'GET');
   });
 
-  test('times out after 5 seconds', async () => {
-    const { d } = withFetch({ [SRC]: { body: good, delayMs: 6000 } });
+  test('a slow site that answers within 15 seconds still counts', async () => {
+    const { d } = withFetch({ [SRC]: { body: good, delayMs: 10600 } });
+    assert.ok((await fetchSource(d, SRC, 'Asia/Taipei')).ok);
+  });
+
+  test('times out after 15 seconds', async () => {
+    const { d } = withFetch({ [SRC]: { body: good, delayMs: 16000 } });
     const started = Date.now();
     assert.deepEqual(await fetchSource(d, SRC, 'Asia/Taipei'), { ok: false, error: 'timeout' });
-    assert.ok(Date.now() - started < 5800);
+    assert.ok(Date.now() - started < 15800);
   });
 
   test('refuses more than 64KB', async () => {
@@ -440,7 +445,7 @@ describe('the 15-minute schedule', () => {
     await church();
     await scheduled('C1', 270);
     await db.doc('churches/C1/settings/linkContent').set({ ...good, source: SRC, fetchedAt: Timestamp.now(), error: null });
-    const { d } = withFetch({ [SRC]: { delayMs: 6000 } });
+    const { d } = withFetch({ [SRC]: { delayMs: 16000 } });
     setNow(new Date('2026-10-04T04:30:00+08:00'));
     await fetchDueLinks(d);
     const c = await content();

@@ -595,7 +595,7 @@
   "linkSourceUpdated": "Last updated: {time}",
   "linkSourceFailed": "Last fetch failed: {reason}",
   "linkSourceFetched": "Saved. Fetched “{title}.”",
-  "linkErrTimeout": "The site didn’t respond within 5 seconds",
+  "linkErrTimeout": "The site didn’t respond within 15 seconds",
   "linkErrTooLarge": "Content is larger than 64 KB",
   "linkErrBadFormat": "Content isn’t complete JSON with date, title, body, and link",
   "linkErrNotHttps": "The URL or a redirect isn’t https",
