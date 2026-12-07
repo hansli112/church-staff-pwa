@@ -357,4 +357,25 @@ void main() {
     await settle(tester);
     expect(soft(), findsOneWidget);
   });
+
+  testWidgets('顯示與篩選: a 事工 has its color dot, the other items none', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [Ministry(id: 'worship', name: '敬拜團', color: 3)],
+      ids: ['worship'],
+    );
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await openCalendar(tester);
+    await openCalendarMenu(tester);
+    Finder dotIn(String label) => find.descendant(
+      of: find.ancestor(of: find.text(label).last, matching: find.byType(CheckedPopupMenuItem<Object>)),
+      matching: find.byType(ColorSwatchDot),
+    );
+    expect(tester.widget<ColorSwatchDot>(dotIn('敬拜團')).index, 3);
+    for (final label in ['跟我有關的', '全部', '月曆和列表', '只看列表']) {
+      expect(dotIn(label), findsNothing, reason: label);
+    }
+    expect(find.byType(ColorSwatchDot), findsOneWidget, reason: 'services get none');
+  });
 }
