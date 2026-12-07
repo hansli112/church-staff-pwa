@@ -280,7 +280,8 @@ void main() {
     for (final moved in ['登入方式', '登出', '刪除帳號', '隱私權政策', '服務條款', '目前版本']) {
       expect(find.text(moved, skipOffstage: false), findsNothing, reason: moved);
     }
-    await tapText(tester, 'pastor@grace.org');
+    await tester.tap(find.textContaining('pastor@grace.org').last);
+    await settle(tester);
     expect(find.text('登出'), findsOneWidget);
     expect(find.text('刪除帳號'), findsOneWidget);
     await tapText(tester, '登入方式');
