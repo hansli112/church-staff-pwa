@@ -78,7 +78,7 @@ function googleRoutes() {
         return { body: gaRows([
           [['zh-tw', 'date_range_0'], [20]], [['zh-hant-hk', 'date_range_0'], [5]], [['zh-tw', 'date_range_1'], [60]],
           [['zh-cn', 'date_range_1'], [30]], [['en-us', 'date_range_0'], [3]], [['en-gb', 'date_range_1'], [8]],
-          [['it-it', 'date_range_0'], [1]], [['it-it', 'date_range_1'], [4]], [['ja-jp', 'date_range_1'], [2]],
+          [['fr-fr', 'date_range_0'], [1]], [['fr-fr', 'date_range_1'], [4]], [['ja-jp', 'date_range_1'], [2]],
           [['(not set)', 'date_range_1'], [1]],
         ]) };
       }
@@ -226,11 +226,11 @@ describe('週報', () => {
       { name: '繁體中文', supported: true, n: [25, 60] },
       { name: '簡體中文', supported: true, n: [0, 30] },
       { name: '英文', supported: true, n: [3, 8] },
-      { name: '義大利文', supported: false, n: [1, 4] },
+      { name: '法文', supported: false, n: [1, 4] },
       { name: '日文', supported: true, n: [0, 2] },
       { name: '其他', supported: true, n: [0, 1] },
     ]);
-    assert.match(weeklyMail(r).html, /義大利文<span[^>]*>尚未支援/);
+    assert.match(weeklyMail(r).html, /法文<span[^>]*>尚未支援/);
     const u = r.use!;
     assert.deepEqual([u.churches, u.team, u.solo], [[2, 1], [1, 0], [1, 1]], 'a church made after last week is not in last week');
     assert.deepEqual(u.bySize, [

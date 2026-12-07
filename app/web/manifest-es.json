@@ -1,0 +1,19 @@
+{
+  "name": "Martha, sit",
+  "short_name": "Martha, sit",
+  "id": "/",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#1F5FD1",
+  "description": "Pero respondiendo Jesús, le dijo: «Marta, Marta, cuidadosa estás, y con las muchas cosas estás turbada; empero una cosa es necesaria; y María escogió la buena parte, la cual no le será quitada.» (Lucas 10:41–42)",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "lang": "es",
+  "icons": [
+    { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

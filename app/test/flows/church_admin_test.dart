@@ -982,6 +982,8 @@ void main() {
       b.fundingCosts = const [CostItem(name: '雲端', amount: 300, currency: Currency.twd, per: CostPeriod.month)];
       b.funding = published(b.fundingCosts);
       await pumpApp(tester, b);
+      // The cost sheet has a name field per language; a tall screen keeps it on one page.
+      tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
       await go(tester, '/admin/funding');
       expect(find.text('每月目標 NT\$300'), findsOneWidget);
 
@@ -1012,6 +1014,8 @@ void main() {
       final b = seededChurch();
       b.auth.operators.add('pastor');
       await pumpApp(tester, b);
+      // The cost sheet has a name field per language; a tall screen keeps it on one page.
+      tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
       await go(tester, '/admin/funding');
       await tapText(tester, '新增項目');
       await tester.enterText(find.byKey(const Key('costName')), 'Play 註冊費');
@@ -1036,6 +1040,8 @@ void main() {
       final b = seededChurch();
       b.auth.operators.add('pastor');
       await pumpApp(tester, b);
+      // The cost sheet has a name field per language; a tall screen keeps it on one page.
+      tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
       await go(tester, '/admin/funding');
       await tapText(tester, '新增項目');
       await tester.enterText(find.byKey(const Key('costName')), 'Claude');
@@ -1081,6 +1087,8 @@ void main() {
       b.fundingCosts = const [CostItem(name: '雲端', amount: 300, currency: Currency.twd, per: CostPeriod.month)];
       b.funding = published(b.fundingCosts);
       await pumpApp(tester, b);
+      // The cost sheet has a name field per language; a tall screen keeps it on one page.
+      tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
       await go(tester, '/admin/funding');
       b.writeDelay = const Duration(seconds: 3);
 

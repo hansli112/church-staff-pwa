@@ -148,6 +148,7 @@ describe('starting a 線上支持 payment', () => {
       ['CHI', '支持马大别忙的云端费用', `${config.returnUrl}/zh-Hans`],
     );
     assert.deepEqual([(await start(300, 'ja')).fields.Language, (await start(300, 'ko')).fields.Language], ['JPN', 'KOR']);
+    assert.equal((await start(300, 'de')).fields.Language, 'ENG', 'no German page: English');
     assert.equal((await start(300, 'xx')).fields.Language, 'ENG', 'a page in a language not known here');
     assert.equal((await start(300)).fields.Language, undefined, "Traditional is ECPay's own");
   });

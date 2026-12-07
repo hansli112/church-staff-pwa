@@ -119,6 +119,10 @@ flutter:
     - lib/l10n/app_zh_Hans.arb
     - lib/l10n/app_ja.arb
     - lib/l10n/app_ko.arb
+    - lib/l10n/app_it.arb
+    - lib/l10n/app_de.arb
+    - lib/l10n/app_es.arb
+    - lib/l10n/app_pt.arb
     # Tells the Shorebird updater which app to check for patches (docs/firebase-setup.md〈上架與熱更新（Shorebird）〉).
     - shorebird.yaml
 

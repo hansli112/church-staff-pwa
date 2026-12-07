@@ -17,6 +17,10 @@ String uiStringsAsset(AppLanguage language) => switch (language) {
   AppLanguage.en => 'lib/l10n/app_en.arb',
   AppLanguage.ja => 'lib/l10n/app_ja.arb',
   AppLanguage.ko => 'lib/l10n/app_ko.arb',
+  AppLanguage.it => 'lib/l10n/app_it.arb',
+  AppLanguage.de => 'lib/l10n/app_de.arb',
+  AppLanguage.es => 'lib/l10n/app_es.arb',
+  AppLanguage.ptPt => 'lib/l10n/app_pt.arb',
 };
 
 /// How long the page's loading screen waits for fonts at most, once the

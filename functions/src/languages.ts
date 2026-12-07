@@ -4,9 +4,9 @@
 // docs/i18n-glossary.md.
 
 /** An AppLanguage tag, as users/{uid}.appLocale holds it. */
-export type Language = 'zh-Hant' | 'zh-Hans' | 'en' | 'ja' | 'ko';
+export type Language = 'zh-Hant' | 'zh-Hans' | 'en' | 'ja' | 'ko' | 'it' | 'de' | 'es' | 'pt-PT';
 
-export const LANGUAGES: readonly Language[] = ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko'];
+export const LANGUAGES: readonly Language[] = ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko', 'it', 'de', 'es', 'pt-PT'];
 
 /**
  * The language for a BCP 47 tag the app speaks, as AppLanguage.of: Chinese
@@ -15,7 +15,8 @@ export const LANGUAGES: readonly Language[] = ['zh-Hant', 'zh-Hans', 'en', 'ja',
  */
 const speaks = (tag: string): Language | null => {
   const [primary, ...rest] = tag.toLowerCase().split(/[-_]/);
-  if (primary === 'en' || primary === 'ja' || primary === 'ko') return primary;
+  if (primary === 'en' || primary === 'ja' || primary === 'ko' || primary === 'it' || primary === 'de' || primary === 'es') return primary;
+  if (primary === 'pt') return 'pt-PT';
   if (primary !== 'zh') return null;
   const script = rest.find((s) => s.length === 4);
   const region = rest.find((s) => s.length === 2);
@@ -64,6 +65,17 @@ const ZH_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const JA_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const KO_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const IT_WEEKDAYS = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const IT_MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const IT_MONTH_NAMES = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const DE_WEEKDAYS = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+const DE_MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+const DE_MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const ES_WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const ES_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const ES_MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const PT_WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const PT_MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const EN_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -665,7 +677,363 @@ const ko: Words = {
   newChurchServices: [sunday('주일예배', ['사회', '찬양 인도', '반주', '음향', '자막', '안내'], ['성찬', '세례'])],
 };
 
-const WORDS: Record<Language, Words> = { 'zh-Hant': zhHant, 'zh-Hans': zhHans, en, ja, ko };
+// CLDR's MMMd and MMMEd, as the app shows them.
+const it: Words = {
+  shortDate: (k) => `${ymd(k)[2]} ${IT_MONTHS[ymd(k)[1] - 1]}`,
+  dateWithWeekday: (k) => `${IT_WEEKDAYS[weekday(k)]} ${it.shortDate(k)}`,
+  weekReminder: (name) => (name ? `Ciao ${name}, i tuoi turni di questa settimana` : 'I tuoi turni di questa settimana'),
+  tomorrowReminder: (name) => (name ? `Ciao ${name}, i tuoi turni di domani` : 'I tuoi turni di domani'),
+  daysAheadReminder: (name, days) => (name ? `Ciao ${name}, i tuoi turni tra ${days} giorni` : `I tuoi turni tra ${days} giorni`),
+  dutyLine: en.dutyLine,
+  groupDuty: en.groupDuty,
+  datedDutyLine: (day, line) => `${day} ${line}`,
+  lineSeparator: '\n',
+  eventMoved: (title, day) => `${title} spostato a ${day}`,
+  eventAdded: (title, day) => `Nuova occasione: ${title}, ${day}`,
+  eventCancelled: (title, day) => `${title} del ${day} è stato annullato`,
+  putOn: (day, duties) => `Sei in turno ${day}: ${duties.join(', ')}`,
+  takenOff: (day, duties) => `Non sei più in turno ${day}: ${duties.join(', ')}`,
+  noService: (day) => `Nessun incontro ${day}`,
+  planned: (service, on, off) => [`${service}: i turni sono stati definiti`, ...on.map((l) => `In turno ${l}`), ...off.map((l) => `Tolto ${l}`)].join('\n'),
+  familyAsked: (name) => `${name} vuole aggiungerti ai suoi familiari`,
+  familyPutOn: (who, day, duties) => `${who} è in turno ${day}: ${duties.join(', ')}`,
+  familyTakenOff: (who, day, duties) => `${who} non è più in turno ${day}: ${duties.join(', ')}`,
+  familyPlanned: (who, service, on, off) => [`${service}: i turni di ${who} sono stati definiti`, ...on.map((l) => `In turno ${l}`), ...off.map((l) => `Tolto ${l}`)].join('\n'),
+  familyLine: (who, line) => `${who}: ${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join(', ')} ha modificato ${day}` : `${day} è stato modificato`;
+    return lines.length === 1 ? `${head}: ${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}: ${removed.join(', ')} → ${added.join(', ')}`;
+    return added.length ? `${duty}: aggiunto ${added.join(', ')}` : `${duty}: rimosso ${removed.join(', ')}`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ?? 'Un membro'} ha lasciato la chiesa, ma è ancora in turno: ${days.map(([s, ks]) => `${ks.map((k) => it.shortDate(k)).join(', ')} ${s}`).join('; ')}`,
+  memberJoined: (names, n) => {
+    const more = n - names.length;
+    if (!names.length) return n > 1 ? `${n} nuovi ingressi nella chiesa` : 'Nuovo ingresso nella chiesa';
+    if (more > 0) return `Nuovi ingressi nella chiesa: ${names.join(', ')} e altri ${more}`;
+    return `${names.length === 1 ? 'Nuovo ingresso' : 'Nuovi ingressi'} nella chiesa: ${names.join(', ')}`;
+  },
+  memberLeft: (name) => `${name ?? 'Un membro'} ha lasciato la chiesa`,
+  claimAsked: (name, pending) => `${name} dice di essere “${pending}” nei turni`,
+  identityGiven: (given) =>
+    `${given.length > 1 ? 'Nuovi ruoli' : 'Nuovo ruolo'}: ${given
+      .map(
+        naming({
+          admin: () => 'Admin',
+          office: () => 'Segreteria',
+          pastor: ({ of }) => `Pastore · ${of ? of.join(', ') : 'dell’intera chiesa'}`,
+          lead: ({ of }) => `Responsabile di ${of}`,
+          smallGroupLead: ({ of }) => `Responsabile del piccolo gruppo ${of}`,
+        }),
+      )
+      .join('; ')}`,
+  joinRequested: (name, note) => `${name ?? 'Qualcuno'} ha chiesto di entrare nella chiesa${note ? `: ${note}` : ''}`,
+  joinAllowed: 'Un admin ha approvato la tua richiesta. Ti diamo il benvenuto!',
+  attendanceTitle: 'Presenze',
+  attendanceBody: (group, day) => `Quante persone c’erano a ${group} ${day}?`,
+  attendanceAgainBody: (group, day) => `Per ${group} ${day} non sono ancora state registrate le presenze`,
+  askUnavailable: (from, to) => `Segna i giorni in cui non puoi servire a ${months(from, to, (m) => IT_MONTH_NAMES[m - 1], '–')}`,
+  coverAsked: (name, day, line) => `${name} ti chiede una sostituzione: ${line}, ${day}`,
+  swapAsked: (name, theirDay, yourDay, line) => `${name} chiede di scambiare ${line}: il suo ${theirDay} con il tuo ${yourDay}`,
+  swapDeclined: (name, day, line) => `${name} non può scambiare ${line} del ${day}`,
+  coverTaken: (name, day, line) => `${name} ti sostituisce per ${line}, ${day}`,
+  swapTaken: (name, yourDay, line) => `Scambio fatto con ${name}: ora hai ${line}, ${yourDay}`,
+  takenBack: (name, day, line) => `${name} non può più sostituire per ${line}, ${day}: si cerca ancora`,
+  swapUndone: (name, day, line) => `${name} ha annullato lo scambio: ${line}, ${day} torna a te`,
+  coverDeclined: (name, day, line) => `${name} non può sostituire per ${line}, ${day}`,
+  coverUndone: (name, day, line) => `${name} non può più sostituire per ${line}, ${day}: torna a te`,
+  backTo: (name, day, line, from) => `${name} ha annullato: ${line}, ${day} torna a ${from}`,
+  swapBackTo: (name, from) => `${name} ha annullato lo scambio con ${from}: i due giorni tornano com’erano`,
+  covered: (day, line, from, taker) => `${line}, ${day}: ${from} → ${taker}`,
+  swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) e ${to} (${toDay}) si sono scambiati`,
+  uncovered: (day, line) => `Nessuno ha ancora sostituito per ${line}, ${day}`,
+  cannotServe: (day, line, name) => `${line}, ${day}: ${name} non può esserci`,
+  appName: 'Martha, sit',
+  supportItem: 'Sostegno alle spese del server di Martha, sit',
+  description:
+    'Ma il Signore, rispondendo, le disse: «Marta, Marta, tu ti affanni e t’inquieti di molte cose, ma di una cosa sola fa bisogno. E Maria ha scelto la buona parte che non le sarà tolta.» (Luca 10:41–42)',
+  loading: 'Caricamento…',
+  // app/lib/l10n/app_it.arb's.
+  inviteInvalid: 'Invito non trovato. Chiedi un nuovo invito a un admin.',
+  inviteExpired: 'Questo invito è scaduto. Chiedi un nuovo invito a un admin.',
+  invited: (church) => `Ti hanno invitato a unirti a ${church}`,
+  placeholder: 'Da definire',
+  newChurchServices: [
+    sunday('Culto domenicale', ['Conduzione', 'Guida della lode', 'Pianoforte', 'Audio', 'Slide', 'Accoglienza'], ['Cena del Signore', 'Battesimo']),
+  ],
+};
+
+const de: Words = {
+  shortDate: (k) => `${ymd(k)[2]}. ${DE_MONTHS[ymd(k)[1] - 1]}`,
+  dateWithWeekday: (k) => `${DE_WEEKDAYS[weekday(k)]}, ${de.shortDate(k)}`,
+  weekReminder: (name) => (name ? `Hallo ${name}, dein Dienst diese Woche` : 'Dein Dienst diese Woche'),
+  tomorrowReminder: (name) => (name ? `Hallo ${name}, dein Dienst morgen` : 'Dein Dienst morgen'),
+  daysAheadReminder: (name, days) => (name ? `Hallo ${name}, dein Dienst in ${days} Tagen` : `Dein Dienst in ${days} Tagen`),
+  dutyLine: en.dutyLine,
+  groupDuty: en.groupDuty,
+  datedDutyLine: (day, line) => `${day} ${line}`,
+  lineSeparator: '\n',
+  eventMoved: (title, day) => `${title} verschoben auf ${day}`,
+  eventAdded: (title, day) => `Neuer Anlass: ${title}, ${day}`,
+  eventCancelled: (title, day) => `${title} am ${day} fällt aus`,
+  putOn: (day, duties) => `Du bist eingeteilt am ${day}: ${duties.join(', ')}`,
+  takenOff: (day, duties) => `Du bist nicht mehr eingeteilt am ${day}: ${duties.join(', ')}`,
+  noService: (day) => `Kein Treffen am ${day}`,
+  planned: (service, on, off) => [`${service}: Dein Dienst ist eingeteilt`, ...on.map((l) => `Eingeteilt ${l}`), ...off.map((l) => `Entfernt ${l}`)].join('\n'),
+  familyAsked: (name) => `${name} möchte dich als Familie hinzufügen`,
+  familyPutOn: (who, day, duties) => `${who} ist eingeteilt am ${day}: ${duties.join(', ')}`,
+  familyTakenOff: (who, day, duties) => `${who} ist nicht mehr eingeteilt am ${day}: ${duties.join(', ')}`,
+  familyPlanned: (who, service, on, off) => [`${service}: Der Dienst von ${who} ist eingeteilt`, ...on.map((l) => `Eingeteilt ${l}`), ...off.map((l) => `Entfernt ${l}`)].join('\n'),
+  familyLine: (who, line) => `${who}: ${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join(', ')} hat ${day} geändert` : `${day} wurde geändert`;
+    return lines.length === 1 ? `${head}: ${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}: ${removed.join(', ')} → ${added.join(', ')}`;
+    return added.length ? `${duty}: ${added.join(', ')} hinzugefügt` : `${duty}: ${removed.join(', ')} entfernt`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ?? 'Jemand'} hat die Gemeinde verlassen, ist aber noch eingeteilt: ${days.map(([s, ks]) => `${ks.map((k) => de.shortDate(k)).join(', ')} ${s}`).join('; ')}`,
+  memberJoined: (names, n) => {
+    const more = n - names.length;
+    if (!names.length) return n > 1 ? `${n} Personen sind der Gemeinde beigetreten` : 'Jemand ist der Gemeinde beigetreten';
+    if (more > 0) return `${names.join(', ')} und ${more} ${more === 1 ? 'weitere Person sind' : 'weitere Personen sind'} der Gemeinde beigetreten`;
+    const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+    return `${listed} ${names.length === 1 ? 'ist' : 'sind'} der Gemeinde beigetreten`;
+  },
+  memberLeft: (name) => `${name ?? 'Jemand'} hat die Gemeinde verlassen`,
+  claimAsked: (name, pending) => `${name} sagt, im Dienstplan „${pending}“ zu sein`,
+  identityGiven: (given) =>
+    `${given.length > 1 ? 'Neue Rollen' : 'Neue Rolle'}: ${given
+      .map(
+        naming({
+          admin: () => 'Admin',
+          office: () => 'Gemeindebüro',
+          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'ganze Gemeinde'}`,
+          lead: ({ of }) => `Leitung ${of}`,
+          smallGroupLead: ({ of }) => `Leitung der Kleingruppe ${of}`,
+        }),
+      )
+      .join('; ')}`,
+  joinRequested: (name, note) => `${name ?? 'Jemand'} möchte der Gemeinde beitreten${note ? `: ${note}` : ''}`,
+  joinAllowed: 'Ein Admin hat dich aufgenommen. Willkommen!',
+  attendanceTitle: 'Teilnehmerzahl',
+  attendanceBody: (group, day) => `Wie viele waren bei ${group} am ${day}?`,
+  attendanceAgainBody: (group, day) => `Für ${group} am ${day} fehlt noch die Teilnehmerzahl`,
+  askUnavailable: (from, to) => `Bitte trage ein, an welchen Tagen du im ${months(from, to, (m) => DE_MONTH_NAMES[m - 1], '–')} nicht dienen kannst`,
+  coverAsked: (name, day, line) => `${name} bittet dich um Vertretung: ${line}, ${day}`,
+  swapAsked: (name, theirDay, yourDay, line) => `${name} möchte tauschen (${line}): ${theirDay} gegen dein ${yourDay}`,
+  swapDeclined: (name, day, line) => `${name} kann ${line} am ${day} nicht tauschen`,
+  coverTaken: (name, day, line) => `${name} übernimmt für dich: ${line}, ${day}`,
+  swapTaken: (name, yourDay, line) => `Getauscht mit ${name}: Du hast jetzt ${line}, ${yourDay}`,
+  takenBack: (name, day, line) => `${name} kann ${line} am ${day} doch nicht übernehmen; die Suche läuft weiter`,
+  swapUndone: (name, day, line) => `${name} hat den Tausch rückgängig gemacht: ${line}, ${day} ist wieder deins`,
+  coverDeclined: (name, day, line) => `${name} kann ${line} am ${day} nicht übernehmen`,
+  coverUndone: (name, day, line) => `${name} kann ${line} am ${day} doch nicht übernehmen: wieder deins`,
+  backTo: (name, day, line, from) => `${name} hat abgebrochen: ${line}, ${day} liegt wieder bei ${from}`,
+  swapBackTo: (name, from) => `${name} hat den Tausch mit ${from} rückgängig gemacht; beide Tage sind wieder wie vorher`,
+  covered: (day, line, from, taker) => `${line}, ${day}: ${from} → ${taker}`,
+  swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) und ${to} (${toDay}) haben getauscht`,
+  uncovered: (day, line) => `Für ${line} am ${day} hat noch niemand übernommen`,
+  cannotServe: (day, line, name) => `${line}, ${day}: ${name} kann nicht`,
+  appName: 'Martha, sit',
+  supportItem: 'Unterstützung für die Serverkosten von Martha, sit',
+  description:
+    'Jesus aber antwortete und sprach zu ihr: „Martha, Martha, du hast viel Sorge und Mühe; eins aber ist not. Maria hat das gute Teil erwählt; das soll nicht von ihr genommen werden.“ (Lukas 10,41–42)',
+  loading: 'Wird geladen…',
+  // app/lib/l10n/app_de.arb's.
+  inviteInvalid: 'Diese Einladung wurde nicht gefunden. Bitte einen Admin um eine neue.',
+  inviteExpired: 'Diese Einladung ist abgelaufen. Bitte einen Admin um eine neue.',
+  invited: (church) => `Du bist eingeladen, ${church} beizutreten`,
+  placeholder: 'Offen',
+  newChurchServices: [
+    sunday('Sonntagsgottesdienst', ['Moderation', 'Lobpreisleitung', 'Klavier', 'Ton', 'Folien', 'Begrüßung'], ['Abendmahl', 'Taufe']),
+  ],
+};
+
+const es: Words = {
+  shortDate: (k) => `${ymd(k)[2]} ${ES_MONTHS[ymd(k)[1] - 1]}`,
+  dateWithWeekday: (k) => `${ES_WEEKDAYS[weekday(k)]}, ${es.shortDate(k)}`,
+  weekReminder: (name) => (name ? `Hola ${name}, tus funciones de esta semana` : 'Tus funciones de esta semana'),
+  tomorrowReminder: (name) => (name ? `Hola ${name}, tus funciones de mañana` : 'Tus funciones de mañana'),
+  daysAheadReminder: (name, days) => (name ? `Hola ${name}, tus funciones dentro de ${days} días` : `Tus funciones dentro de ${days} días`),
+  dutyLine: en.dutyLine,
+  groupDuty: en.groupDuty,
+  datedDutyLine: (day, line) => `${day} ${line}`,
+  lineSeparator: '\n',
+  eventMoved: (title, day) => `${title} se movió a ${day}`,
+  eventAdded: (title, day) => `Nuevo evento: ${title}, ${day}`,
+  eventCancelled: (title, day) => `${title} del ${day} se canceló`,
+  putOn: (day, duties) => `Te asignaron el ${day}: ${duties.join(', ')}`,
+  takenOff: (day, duties) => `Ya no tienes asignado el ${day}: ${duties.join(', ')}`,
+  noService: (day) => `No hay reunión el ${day}`,
+  planned: (service, on, off) => [`${service}: ya está tu programación`, ...on.map((l) => `Asignado ${l}`), ...off.map((l) => `Quitado ${l}`)].join('\n'),
+  familyAsked: (name) => `${name} quiere añadirte como familiar`,
+  familyPutOn: (who, day, duties) => `${who} tiene asignado el ${day}: ${duties.join(', ')}`,
+  familyTakenOff: (who, day, duties) => `${who} ya no tiene asignado el ${day}: ${duties.join(', ')}`,
+  familyPlanned: (who, service, on, off) => [`${service}: ya está la programación de ${who}`, ...on.map((l) => `Asignado ${l}`), ...off.map((l) => `Quitado ${l}`)].join('\n'),
+  familyLine: (who, line) => `${who}: ${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join(', ')} cambió ${day}` : `Se cambió ${day}`;
+    return lines.length === 1 ? `${head}: ${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}: ${removed.join(', ')} → ${added.join(', ')}`;
+    return added.length ? `${duty}: se añadió ${added.join(', ')}` : `${duty}: se quitó ${removed.join(', ')}`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ?? 'Alguien'} salió de la iglesia, pero todavía tiene asignado: ${days.map(([s, ks]) => `${ks.map((k) => es.shortDate(k)).join(', ')} ${s}`).join('; ')}`,
+  memberJoined: (names, n) => {
+    const more = n - names.length;
+    if (!names.length) return n > 1 ? `${n} personas se unieron a la iglesia` : 'Alguien se unió a la iglesia';
+    if (more > 0) return `${names.join(', ')} y ${more} ${more === 1 ? 'persona más se unieron' : 'personas más se unieron'} a la iglesia`;
+    const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+    return `${listed} se ${names.length === 1 ? 'unió' : 'unieron'} a la iglesia`;
+  },
+  memberLeft: (name) => `${name ?? 'Alguien'} salió de la iglesia`,
+  claimAsked: (name, pending) => `${name} dice que es “${pending}” en la programación`,
+  identityGiven: (given) =>
+    `${given.length > 1 ? 'Nuevos roles' : 'Nuevo rol'}: ${given
+      .map(
+        naming({
+          admin: () => 'Administrador',
+          office: () => 'Secretaría',
+          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'toda la iglesia'}`,
+          lead: ({ of }) => `Responsable de ${of}`,
+          smallGroupLead: ({ of }) => `Líder del pequeño grupo ${of}`,
+        }),
+      )
+      .join('; ')}`,
+  joinRequested: (name, note) => `${name ?? 'Alguien'} pidió unirse a la iglesia${note ? `: ${note}` : ''}`,
+  joinAllowed: 'Un administrador te dejó entrar. ¡Te damos la bienvenida!',
+  attendanceTitle: 'Asistencia',
+  attendanceBody: (group, day) => `¿Cuántas personas vinieron a ${group} el ${day}?`,
+  attendanceAgainBody: (group, day) => `Falta la asistencia de ${group} del ${day}`,
+  askUnavailable: (from, to) => `Marca los días en que no puedes servir en ${months(from, to, (m) => ES_MONTH_NAMES[m - 1], ' a ')}`,
+  coverAsked: (name, day, line) => `${name} te pide un reemplazo: ${line}, ${day}`,
+  swapAsked: (name, theirDay, yourDay, line) => `${name} quiere cambiar ${line}: su ${theirDay} por tu ${yourDay}`,
+  swapDeclined: (name, day, line) => `${name} no puede cambiar ${line} del ${day}`,
+  coverTaken: (name, day, line) => `${name} te reemplaza en ${line}, ${day}`,
+  swapTaken: (name, yourDay, line) => `Cambio hecho con ${name}: ahora tienes ${line}, ${yourDay}`,
+  takenBack: (name, day, line) => `${name} ya no puede reemplazar en ${line}, ${day}; se sigue buscando`,
+  swapUndone: (name, day, line) => `${name} deshizo el cambio: ${line}, ${day} vuelve a ser tuyo`,
+  coverDeclined: (name, day, line) => `${name} no puede reemplazar en ${line}, ${day}`,
+  coverUndone: (name, day, line) => `${name} ya no puede reemplazar en ${line}, ${day}: vuelve a ser tuyo`,
+  backTo: (name, day, line, from) => `${name} lo canceló: ${line}, ${day} vuelve a ser de ${from}`,
+  swapBackTo: (name, from) => `${name} deshizo el cambio con ${from}; los dos días quedan como estaban`,
+  covered: (day, line, from, taker) => `${line}, ${day}: ${from} → ${taker}`,
+  swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) y ${to} (${toDay}) cambiaron`,
+  uncovered: (day, line) => `Nadie ha reemplazado aún en ${line}, ${day}`,
+  cannotServe: (day, line, name) => `${line}, ${day}: ${name} no puede`,
+  appName: 'Martha, sit',
+  supportItem: 'Apoyo a los gastos del servidor de Martha, sit',
+  description:
+    'Pero respondiendo Jesús, le dijo: «Marta, Marta, cuidadosa estás, y con las muchas cosas estás turbada; empero una cosa es necesaria; y María escogió la buena parte, la cual no le será quitada.» (Lucas 10:41–42)',
+  loading: 'Cargando…',
+  // app/lib/l10n/app_es.arb's.
+  inviteInvalid: 'No se encontró esta invitación. Pide una nueva a un administrador.',
+  inviteExpired: 'Esta invitación caducó. Pide una nueva a un administrador.',
+  invited: (church) => `Te invitaron a unirte a ${church}`,
+  placeholder: 'Por definir',
+  newChurchServices: [
+    sunday('Culto del domingo', ['Dirección', 'Alabanza', 'Piano', 'Sonido', 'Diapositivas', 'Ujier'], ['Santa Cena', 'Bautismo']),
+  ],
+};
+
+const ptPT: Words = {
+  shortDate: (k) => `${ymd(k)[2]}/${String(ymd(k)[1]).padStart(2, '0')}`,
+  dateWithWeekday: (k) => `${PT_WEEKDAYS[weekday(k)]}, ${ptPT.shortDate(k)}`,
+  weekReminder: (name) => (name ? `Olá, ${name}: a escala desta semana` : 'A escala desta semana'),
+  tomorrowReminder: (name) => (name ? `Olá, ${name}: a escala de amanhã` : 'A escala de amanhã'),
+  daysAheadReminder: (name, days) => (name ? `Olá, ${name}: a escala dentro de ${days} dias` : `A escala dentro de ${days} dias`),
+  dutyLine: en.dutyLine,
+  groupDuty: en.groupDuty,
+  datedDutyLine: (day, line) => `${day} ${line}`,
+  lineSeparator: '\n',
+  eventMoved: (title, day) => `${title} mudou para ${day}`,
+  eventAdded: (title, day) => `Novo evento: ${title}, ${day}`,
+  eventCancelled: (title, day) => `${title} de ${day} foi cancelado`,
+  putOn: (day, duties) => `Tem escala em ${day}: ${duties.join(', ')}`,
+  takenOff: (day, duties) => `Já não tem escala em ${day}: ${duties.join(', ')}`,
+  noService: (day) => `Sem reunião em ${day}`,
+  planned: (service, on, off) => [`${service}: a escala está feita`, ...on.map((l) => `Escalado ${l}`), ...off.map((l) => `Removido ${l}`)].join('\n'),
+  familyAsked: (name) => `Pedido de família: ${name}`,
+  familyPutOn: (who, day, duties) => `${who} tem escala em ${day}: ${duties.join(', ')}`,
+  familyTakenOff: (who, day, duties) => `${who} já não tem escala em ${day}: ${duties.join(', ')}`,
+  familyPlanned: (who, service, on, off) => [`${service}: a escala de ${who} está feita`, ...on.map((l) => `Escalado ${l}`), ...off.map((l) => `Removido ${l}`)].join('\n'),
+  familyLine: (who, line) => `${who}: ${line}`,
+  rosterEdited: (editors, day, lines) => {
+    const head = editors.length ? `${editors.join(', ')} alterou ${day}` : `${day} foi alterado`;
+    return lines.length === 1 ? `${head}: ${lines[0]}` : [head, ...lines].join('\n');
+  },
+  dutyChange: (duty, added, removed) => {
+    if (added.length && removed.length) return `${duty}: ${removed.join(', ')} → ${added.join(', ')}`;
+    return added.length ? `${duty}: adicionado ${added.join(', ')}` : `${duty}: removido ${removed.join(', ')}`;
+  },
+  memberLeftServing: (name, days) =>
+    `${name ?? 'Alguém'} saiu da igreja, mas continua com escala: ${days.map(([s, ks]) => `${ks.map((k) => ptPT.shortDate(k)).join(', ')} ${s}`).join('; ')}`,
+  memberJoined: (names, n) => {
+    const more = n - names.length;
+    if (!names.length) return n > 1 ? `${n} pessoas entraram na igreja` : 'Alguém entrou na igreja';
+    if (more > 0) return `${names.join(', ')} e mais ${more} ${more === 1 ? 'pessoa entraram' : 'pessoas entraram'} na igreja`;
+    const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+    return `${listed} ${names.length === 1 ? 'entrou' : 'entraram'} na igreja`;
+  },
+  memberLeft: (name) => `${name ?? 'Alguém'} saiu da igreja`,
+  claimAsked: (name, pending) => `${name} diz ser «${pending}» na escala`,
+  identityGiven: (given) =>
+    `${given.length > 1 ? 'Novas funções' : 'Nova função'}: ${given
+      .map(
+        naming({
+          admin: () => 'Administrador',
+          office: () => 'Secretaria',
+          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'toda a igreja'}`,
+          lead: ({ of }) => `Responsável de ${of}`,
+          smallGroupLead: ({ of }) => `Responsável do pequeno grupo ${of}`,
+        }),
+      )
+      .join('; ')}`,
+  joinRequested: (name, note) => `${name ?? 'Alguém'} pediu para entrar na igreja${note ? `: ${note}` : ''}`,
+  joinAllowed: 'Um administrador aceitou a sua entrada. Boas-vindas!',
+  attendanceTitle: 'Presenças',
+  attendanceBody: (group, day) => `Quantas pessoas vieram a ${group} em ${day}?`,
+  attendanceAgainBody: (group, day) => `Ainda não há presenças de ${group} em ${day}`,
+  askUnavailable: (from, to) => `Indique os dias em que não pode servir em ${months(from, to, (m) => PT_MONTH_NAMES[m - 1], ' a ')}`,
+  coverAsked: (name, day, line) => `${name} pede-lhe uma substituição: ${line}, ${day}`,
+  swapAsked: (name, theirDay, yourDay, line) => `${name} quer trocar ${line}: ${theirDay} por ${yourDay}`,
+  swapDeclined: (name, day, line) => `${name} não pode trocar ${line} de ${day}`,
+  coverTaken: (name, day, line) => `${name} faz a substituição: ${line}, ${day}`,
+  swapTaken: (name, yourDay, line) => `Troca feita com ${name}: agora tem ${line}, ${yourDay}`,
+  takenBack: (name, day, line) => `${name} já não pode substituir em ${line}, ${day}; continua a procura`,
+  swapUndone: (name, day, line) => `${name} desfez a troca: ${line}, ${day} volta a ser seu`,
+  coverDeclined: (name, day, line) => `${name} não pode substituir em ${line}, ${day}`,
+  coverUndone: (name, day, line) => `${name} já não pode substituir em ${line}, ${day}: volta a ser seu`,
+  backTo: (name, day, line, from) => `${name} cancelou: ${line}, ${day} volta a ser de ${from}`,
+  swapBackTo: (name, from) => `${name} desfez a troca com ${from}; os dois dias ficam como estavam`,
+  covered: (day, line, from, taker) => `${line}, ${day}: ${from} → ${taker}`,
+  swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) e ${to} (${toDay}) trocaram`,
+  uncovered: (day, line) => `Ninguém substituiu ainda em ${line}, ${day}`,
+  cannotServe: (day, line, name) => `${line}, ${day}: ${name} não pode`,
+  appName: 'Martha, sit',
+  supportItem: 'Apoio aos custos do servidor de Martha, sit',
+  description:
+    'E, respondendo Jesus, disse-lhe: «Martha, Martha, andas cuidadosa e afadigada com muitas coisas, mas uma só é necessaria; e Maria escolheu a boa parte, a qual não lhe será tirada.» (Lucas 10:41–42)',
+  loading: 'A carregar…',
+  // app/lib/l10n/app_pt.arb's.
+  inviteInvalid: 'Não foi possível encontrar este convite. Peça um novo a um administrador.',
+  inviteExpired: 'Este convite expirou. Peça um novo a um administrador.',
+  invited: (church) => `Recebeu um convite para se juntar a ${church}`,
+  placeholder: 'Por definir',
+  newChurchServices: [
+    sunday('Culto dominical', ['Direção', 'Louvor', 'Piano', 'Som', 'Diapositivos', 'Receção'], ['Ceia do Senhor', 'Batismo']),
+  ],
+};
+
+const WORDS: Record<Language, Words> = { 'zh-Hant': zhHant, 'zh-Hans': zhHans, en, ja, ko, it, de, es, 'pt-PT': ptPT };
 
 export const words = (language: Language): Words => WORDS[language];
 

@@ -148,3 +148,24 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 聖誕晚會 | Christmas Celebration | 圣诞晚会 | クリスマス会 | 성탄 축하 행사 |
 | 外請講員 | Guest Speaker | 客座讲员 | ゲスト説教者 | 초청 설교자 |
 | 王牧師 | Pastor Wang | 王牧师 | 佐藤牧師 | 김 목사 |
+
+## 義大利文、德文、西班牙文、葡萄牙文（葡萄牙）
+
+四種語言直接照 iOS 和 Google 各自語言版的說法翻，上線後再請母語的人看。語氣：義大利文 tu、德文 du、西班牙文 tú、葡萄牙文不用 você（無人稱或第三人稱敬語，例如「toque em」「escolha」）。App 名稱四種都是 Martha, sit。
+
+| 繁中 | 英文 | 義大利文 | 德文 | 西班牙文 | 葡萄牙文（葡萄牙） |
+| --- | --- | --- | --- | --- | --- |
+| 設定 | Settings | Impostazioni | Einstellungen | Configuración | Definições |
+| 教會資料 | Church info | Info sulla chiesa | Infos zur Gemeinde | Información de la iglesia | Informação da igreja |
+| 聚會與事工 | Services & ministries | Culti e ministeri | Gottesdienste und Bereiche | Cultos y ministerios | Cultos e ministérios |
+| 同工 | Team members | Membri del team | Mitarbeitende | Equipo | Colaboradores |
+| 服事表 | Schedule | Turni | Dienstplan | Programación | Escala |
+| 安排服事 | Arrange serving | Pianifica i turni | Dienste einteilen | Organizar la programación | Organizar a escala |
+| 完成 | Done | Fine | Fertig | Listo | Concluído |
+| 復原 | Undo | Annulla | Rückgängig | Deshacer | Anular |
+| 首頁 | Home | Home | Start | Inicio | Início |
+
+- **德文**：聚會的「事件」叫 Anlass（不是 Besonderheit）；帳號用 Konto。
+- **西班牙文**：服事項目叫 función；設定在選單用 Configuración，通知權限說明裡用 Ajustes（iOS 的說法）。
+- **葡萄牙文**：同工用 colaboradores；日期、時間照 CLDR 的 pt-PT。
+- 完整的對照表在 App 的 `app_it.arb`、`app_de.arb`、`app_es.arb`、`app_pt.arb`（`pt` 就是葡萄牙的寫法，`AppLanguage.ptPt`、網站 `/pt-PT/`）。

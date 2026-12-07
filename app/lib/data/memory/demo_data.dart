@@ -394,6 +394,10 @@ class _DemoWords {
     AppLanguage.en => _en,
     AppLanguage.ja => _ja,
     AppLanguage.ko => _ko,
+    AppLanguage.it => _it,
+    AppLanguage.de => _de,
+    AppLanguage.es => _es,
+    AppLanguage.ptPt => _ptPt,
   };
 }
 
@@ -570,4 +574,178 @@ final _ko = _DemoWords(
   smallGroups: ['기쁨 소그룹', '임마누엘 소그룹'],
   calendar: ['교회 일정', '봉사자 모임', '청년 수련회', '추수감사 애찬', '성탄 찬양 연습'],
   name: (i) => _koLast[i % _koLast.length] + _koFirst[(i ~/ _koLast.length + i) % _koFirst.length],
+);
+
+const _itMonths = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const _itFirst = [
+  'Giulia', 'Marco', 'Sara', 'Luca', 'Rebecca', 'Matteo', 'Anna', 'Davide', 'Ester', 'Daniele', //
+  'Noemi', 'Samuele', 'Rut', 'Isacco', 'Lidia', 'Aronne', 'Abigail', 'Elia', 'Miriam', 'Andrea', //
+  'Priscilla', 'Timoteo', 'Giovanna', 'Stefano', 'Debora', 'Filippo', 'Marta', 'Pietro', 'Chiara', 'Giacomo',
+];
+const _itLast = [
+  'Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi', 'Romano', 'Colombo', 'Ricci', 'Marino', 'Greco', //
+  'Bruno', 'Gallo', 'Conti', 'De Luca', 'Mancini', 'Costa', 'Giordano', 'Rizzo', 'Lombardi', 'Moretti', //
+  'Barbieri', 'Fontana', 'Santoro', 'Mariani', 'Rinaldi', 'Caruso', 'Ferrara', 'Galli', 'Martini', 'Leone',
+];
+
+final _it = _DemoWords(
+  church: 'Chiesa Grazia',
+  otherChurch: 'Chiesa Acqua Viva',
+  linkTitle: 'Offerta della domenica',
+  linkBody: 'Offri online e ricevi la ricevuta',
+  verseTitle: 'Versetto del giorno: Salmo 23:1',
+  verse: 'L’Eterno è il mio pastore: nulla mi mancherà.',
+  dailyTitle: 'Pane quotidiano',
+  dailyBody: 'La Parola di Dio per ogni giorno',
+  moved: ['Giulia Rossi', 'Marco Ferrari', 'Luca Bianchi', 'Sara Conti'],
+  demoPerson: 'Membro demo',
+  newcomer: 'Nuovo membro',
+  putOn: (m, d, service, duty) => 'Sei in turno il $d ${_itMonths[m - 1]}, $service: $duty',
+  memberLeft: (name) => '$name ha lasciato la chiesa',
+  joinRequested: (name) => '$name ha chiesto di unirsi alla chiesa',
+  services: ['Culto domenicale', 'Culto giovani', 'Incontro di preghiera'],
+  duties: [
+    ['Conduzione', 'Guida della lode', 'Pianoforte', 'Batteria', 'Audio', 'Slide', 'Accoglienza', 'Offerta'],
+    ['Conduzione', 'Guida della lode', 'Chitarra', 'Audio', 'Slide'],
+    ['Responsabile', 'Pianoforte'],
+  ],
+  events: ['Cena del Signore', 'Battesimo', 'Convegno'],
+  smallGroups: ['Gruppo Gioia', 'Gruppo Emmanuele'],
+  calendar: [
+    'Calendario della chiesa',
+    'Riunione del team',
+    'Ritiro giovani',
+    'Cena del Ringraziamento',
+    'Prove del coro di Natale',
+  ],
+  name: (i) => '${_itFirst[i % _itFirst.length]} ${_itLast[(i ~/ _itFirst.length + i) % _itLast.length]}',
+);
+
+const _deMonths = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+const _deFirst = [
+  'Lena', 'Jonas', 'Sarah', 'David', 'Rahel', 'Joshua', 'Hannah', 'Samuel', 'Esther', 'Caleb', //
+  'Noemi', 'Nathan', 'Ruth', 'Isaak', 'Lydia', 'Aaron', 'Abigail', 'Elias', 'Mirjam', 'Andreas', //
+  'Priska', 'Timotheus', 'Johanna', 'Stefan', 'Debora', 'Philipp', 'Marta', 'Petra', 'Rebekka', 'Jakob',
+];
+const _deLast = [
+  'Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Schulz', 'Hoffmann', //
+  'Koch', 'Richter', 'Klein', 'Wolf', 'Schröder', 'Neumann', 'Schwarz', 'Zimmermann', 'Braun', 'Krüger', //
+  'Hofmann', 'Hartmann', 'Lange', 'Schmitt', 'Werner', 'Krause', 'Meier', 'Lehmann', 'Huber', 'Köhler',
+];
+
+final _de = _DemoWords(
+  church: 'Gnadengemeinde',
+  otherChurch: 'Gemeinde Lebendiges Wasser',
+  linkTitle: 'Sonntagsspende',
+  linkBody: 'Online spenden, Quittung erhalten',
+  verseTitle: 'Vers des Tages: Psalm 23,1',
+  verse: 'Der HERR ist mein Hirte, mir wird nichts mangeln.',
+  dailyTitle: 'Tägliches Brot',
+  dailyBody: 'Gottes Wort für jeden Tag',
+  moved: ['Lena Müller', 'Jonas Schmidt', 'David Fischer', 'Sarah Klein'],
+  demoPerson: 'Demo-Person',
+  newcomer: 'Neue Person',
+  putOn: (m, d, service, duty) => 'Du bist am $d. ${_deMonths[m - 1]} eingeteilt, $service: $duty',
+  memberLeft: (name) => '$name hat die Gemeinde verlassen',
+  joinRequested: (name) => '$name möchte der Gemeinde beitreten',
+  services: ['Sonntagsgottesdienst', 'Jugendgottesdienst', 'Gebetsabend'],
+  duties: [
+    ['Moderation', 'Lobpreisleitung', 'Klavier', 'Schlagzeug', 'Ton', 'Folien', 'Begrüßung', 'Kollekte'],
+    ['Moderation', 'Lobpreisleitung', 'Gitarre', 'Ton', 'Folien'],
+    ['Leitung', 'Klavier'],
+  ],
+  events: ['Abendmahl', 'Taufe', 'Konferenz'],
+  smallGroups: ['Gruppe Freude', 'Gruppe Immanuel'],
+  calendar: ['Gemeindekalender', 'Mitarbeitertreffen', 'Jugendfreizeit', 'Erntedank-Essen', 'Chorprobe zu Weihnachten'],
+  name: (i) => '${_deFirst[i % _deFirst.length]} ${_deLast[(i ~/ _deFirst.length + i) % _deLast.length]}',
+);
+
+const _esMonths = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const _esFirst = [
+  'Lucía', 'Daniel', 'Sara', 'David', 'Raquel', 'Josué', 'Ana', 'Samuel', 'Ester', 'Caleb', //
+  'Noemí', 'Natán', 'Rut', 'Isaac', 'Lidia', 'Aarón', 'Abigail', 'Elías', 'Miriam', 'Andrés', //
+  'Priscila', 'Timoteo', 'Juana', 'Esteban', 'Débora', 'Felipe', 'Marta', 'Pedro', 'Rebeca', 'Santiago',
+];
+const _esLast = [
+  'García', 'Rodríguez', 'González', 'Fernández', 'López', 'Martínez', 'Sánchez', 'Pérez', 'Gómez', 'Martín', //
+  'Jiménez', 'Ruiz', 'Hernández', 'Díaz', 'Moreno', 'Muñoz', 'Álvarez', 'Romero', 'Alonso', 'Gutiérrez', //
+  'Navarro', 'Torres', 'Domínguez', 'Vázquez', 'Ramos', 'Gil', 'Ramírez', 'Serrano', 'Blanco', 'Molina',
+];
+
+final _es = _DemoWords(
+  church: 'Iglesia Gracia',
+  otherChurch: 'Iglesia Agua Viva',
+  linkTitle: 'Ofrenda del domingo',
+  linkBody: 'Ofrenda en línea, con recibo',
+  verseTitle: 'Versículo del día: Salmo 23:1',
+  verse: 'Jehová es mi pastor; nada me faltará.',
+  dailyTitle: 'Pan de cada día',
+  dailyBody: 'La Palabra de Dios para cada día',
+  moved: ['Lucía García', 'Daniel Rodríguez', 'David Fernández', 'Sara Martínez'],
+  demoPerson: 'Persona de ejemplo',
+  newcomer: 'Persona nueva',
+  putOn: (m, d, service, duty) => 'Te toca el $d de ${_esMonths[m - 1]}, $service: $duty',
+  memberLeft: (name) => '$name salió de la iglesia',
+  joinRequested: (name) => '$name pidió unirse a la iglesia',
+  services: ['Culto del domingo', 'Culto de jóvenes', 'Reunión de oración'],
+  duties: [
+    ['Dirección', 'Alabanza', 'Piano', 'Batería', 'Sonido', 'Diapositivas', 'Ujier', 'Ofrenda'],
+    ['Dirección', 'Alabanza', 'Guitarra', 'Sonido', 'Diapositivas'],
+    ['Responsable', 'Piano'],
+  ],
+  events: ['Santa Cena', 'Bautismo', 'Congreso'],
+  smallGroups: ['Grupo Alegría', 'Grupo Emanuel'],
+  calendar: [
+    'Calendario de la iglesia',
+    'Reunión del equipo',
+    'Retiro de jóvenes',
+    'Cena de Acción de Gracias',
+    'Ensayo del coro de Navidad',
+  ],
+  name: (i) => '${_esFirst[i % _esFirst.length]} ${_esLast[(i ~/ _esFirst.length + i) % _esLast.length]}',
+);
+
+const _ptMonths = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const _ptFirst = [
+  'Inês', 'Tiago', 'Sara', 'David', 'Raquel', 'Josué', 'Ana', 'Samuel', 'Ester', 'Caleb', //
+  'Noémia', 'Natanael', 'Rute', 'Isaac', 'Lídia', 'Arão', 'Abigail', 'Elias', 'Miriam', 'André', //
+  'Priscila', 'Timóteo', 'Joana', 'Estêvão', 'Débora', 'Filipe', 'Marta', 'Pedro', 'Rebeca', 'Tomé',
+];
+const _ptLast = [
+  'Silva', 'Santos', 'Ferreira', 'Pereira', 'Oliveira', 'Costa', 'Rodrigues', 'Martins', 'Jesus', 'Sousa', //
+  'Fernandes', 'Gonçalves', 'Gomes', 'Lopes', 'Marques', 'Alves', 'Almeida', 'Ribeiro', 'Pinto', 'Carvalho', //
+  'Teixeira', 'Moreira', 'Correia', 'Mendes', 'Nunes', 'Soares', 'Vieira', 'Monteiro', 'Cardoso', 'Rocha',
+];
+
+final _ptPt = _DemoWords(
+  church: 'Igreja da Graça',
+  otherChurch: 'Igreja Água Viva',
+  linkTitle: 'Oferta de domingo',
+  linkBody: 'Ofertar online, com recibo',
+  verseTitle: 'Versículo do dia: Salmo 23:1',
+  verse: 'O Senhor é o meu pastor, nada me faltará.',
+  dailyTitle: 'Pão de cada dia',
+  dailyBody: 'A Palavra de Deus para cada dia',
+  moved: ['Inês Silva', 'Tiago Santos', 'David Pereira', 'Sara Costa'],
+  demoPerson: 'Pessoa de exemplo',
+  newcomer: 'Pessoa nova',
+  putOn: (m, d, service, duty) => 'Está na escala a $d de ${_ptMonths[m - 1]}, $service: $duty',
+  memberLeft: (name) => '$name saiu da igreja',
+  joinRequested: (name) => '$name pediu para entrar na igreja',
+  services: ['Culto dominical', 'Culto de jovens', 'Reunião de oração'],
+  duties: [
+    ['Direção', 'Louvor', 'Piano', 'Bateria', 'Som', 'Diapositivos', 'Receção', 'Oferta'],
+    ['Direção', 'Louvor', 'Guitarra', 'Som', 'Diapositivos'],
+    ['Responsável', 'Piano'],
+  ],
+  events: ['Ceia do Senhor', 'Batismo', 'Conferência'],
+  smallGroups: ['Grupo Alegria', 'Grupo Emanuel'],
+  calendar: [
+    'Calendário da igreja',
+    'Reunião da equipa',
+    'Retiro de jovens',
+    'Jantar de Ação de Graças',
+    'Ensaio do coro de Natal',
+  ],
+  name: (i) => '${_ptFirst[i % _ptFirst.length]} ${_ptLast[(i ~/ _ptFirst.length + i) % _ptLast.length]}',
 );

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apoie o Martha, sit</title>
+<meta name="description" content="O Martha, sit é gratuito para todas as igrejas e os custos do servidor são partilhados por todos. Aqui pode ver os custos do servidor deste mês ou apoiar o Martha, sit.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:site_name" content="Martha, sit">
+<meta property="og:title" content="Apoie o Martha, sit">
+<meta property="og:description" content="O Martha, sit é gratuito para todas as igrejas e os custos do servidor são partilhados por todos.">
+<meta property="og:url" content="__ORIGIN__/pt-PT/support">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icons/Icon-192.png">
+</head>
+<body>
+
+<!-- site-header -->
+
+<main class="page">
+  <div class="wrap narrow">
+    <h1>Apoie o Martha, sit</h1>
+    <blockquote class="verse">
+      <p>Mas para egualdade; n’este tempo presente, a vossa abundancia suppra a falta dos outros, para que tambem a sua abundancia suppra a vossa falta, para que haja egualdade; Como está escripto: «O que muito colheu não teve de mais; e o que pouco não teve de menos.»</p>
+      <cite>2 Coríntios 8:14–15 (Almeida Revista e Corrigida, 1911)</cite>
+    </blockquote>
+    <p class="lead">Todas as igrejas podem usar o Martha, sit gratuitamente. Se puder, pode ajudar a partilhar os custos do servidor. O que der vai para os custos do servidor do Martha, sit: não é um donativo a uma igreja e não podemos emitir recibo de donativo. O apoio é totalmente opcional e todas as igrejas têm as mesmas funcionalidades em qualquer caso.</p>
+
+    <!-- 從綠界的付款頁回來（/support?paid=1 或 0，由 ecpayReturn 轉過來）。網址裡沒有付款資料。 -->
+    <p class="notice" id="paid" role="status" hidden></p>
+
+    <!-- 這個月的雲端費用：讀 platform/funding（公開）。讀不到就整塊不顯示。 -->
+    <section class="panel" id="funding" hidden aria-labelledby="funding-title">
+      <h2 id="funding-title">O apoio deste mês</h2>
+      <p class="amount" id="funding-amount"></p>
+      <div class="bar" role="progressbar" aria-labelledby="funding-title" aria-valuemin="0" aria-valuemax="100" id="funding-bar"><span></span></div>
+      <p class="status" id="funding-status" hidden></p>
+      <p class="fine" id="funding-carried" hidden></p>
+      <p class="fine">Taxas de câmbio: <a href="https://www.exchangerate-api.com">Exchange Rate API</a></p>
+    </section>
+
+    <!-- 每一項費用：platform/funding 的 costs（每月的新台幣，年繳的除以 12）。沒有就不顯示。 -->
+    <section class="panel" id="costs" hidden aria-labelledby="costs-title">
+      <h2 id="costs-title">Para onde vai todos os meses</h2>
+      <dl class="costs" id="costs-list"></dl>
+      <p class="fine" id="costs-yearly" hidden>Os custos anuais são repartidos pelos meses</p>
+    </section>
+
+    <section class="panel" aria-labelledby="pay-title">
+      <h2 id="pay-title">Apoio online</h2>
+      <!-- payments:off -->
+      <!-- 還沒開放：沒有按鈕，但寫出金額、付款方式和退款，不寫是哪家金流（金流審核時要看得到網站以新台幣標價）。開放時網站改用 payments on 建置（docs/firebase-setup.md〈線上支持〉）。 -->
+      <p>O apoio online chegará em breve. Obrigado por pensar em nós.</p>
+      <p>Quando abrir, poderá contribuir com um cartão de crédito emitido em Taiwan ou com Apple Pay, em novos dólares taiwaneses: NT$50, 100 ou 200, ou qualquer montante entre NT$30 e 1000.</p>
+      <!-- /payments:off -->
+      <!-- payments:on -->
+      <p>Pague com um cartão de crédito emitido em Taiwan ou com Apple Pay.</p>
+      <!-- 選金額 → POST /support/pay（Hosting 轉到 ecpayStart）→ 拿到簽好的表單，送到綠界的付款頁。 -->
+      <form id="pay-form" action="/support/pay" method="post" novalidate>
+        <fieldset class="amounts">
+          <legend>Montante (NT$)</legend>
+          <label><input type="radio" name="amount" value="50">NT$50 (cerca de 2 US$)</label>
+          <label><input type="radio" name="amount" value="100" checked>NT$100 (cerca de 3 US$)</label>
+          <label><input type="radio" name="amount" value="200">NT$200 (cerca de 6 US$)</label>
+          <label><input type="radio" name="amount" value="other" id="pay-other">Outro</label>
+        </fieldset>
+        <div class="custom" id="pay-custom-row" hidden>
+          <label for="pay-custom">Outro montante (NT$)</label>
+          <input id="pay-custom" type="number" inputmode="numeric" min="30" max="1000" step="1" placeholder="30–1000" aria-describedby="pay-msg">
+        </div>
+        <button class="btn btn-primary wide" id="pay" type="submit">Apoie o Martha, sit</button>
+        <p class="fine" id="pay-msg" role="status" hidden></p>
+        <p class="fine">Os pagamentos são tratados pela ECPay, que retém uma comissão (o montante que paga não é o montante recebido).</p>
+      </form>
+      <!-- /payments:on -->
+    </section>
+
+    <section class="panel" aria-labelledby="where-title">
+      <h2 id="where-title">O que cobrem os custos do servidor</h2>
+      <ul>
+        <li>Importação de escalas a partir de fotos (Google Gemini)</li>
+        <li>Taxas das contas de programador da Apple e da Google</li>
+        <li>O nome de domínio</li>
+        <li>O alojamento na nuvem, à medida que mais igrejas usam a app</li>
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="refund-title">
+      <h2 id="refund-title">Reembolsos e contactos</h2>
+      <p>Para obter um reembolso, escreva para <a href="mailto:support@marthasit.com">support@marthasit.com</a> indicando a hora e o montante do pagamento. Depois de verificarmos, reembolsamos o valor total.</p>
+      <p>O Martha, sit é criado e gerido por uma só pessoa. Se tiver alguma dúvida, escreva-nos à vontade.</p>
+    </section>
+
+    <p class="fine">Quando as apps para iPhone e Android estiverem disponíveis, também poderá dar apoio pontual ou mensal na própria app.</p>
+  </div>
+</main>
+
+<!-- site-footer -->
+
+<script>
+(() => {
+  // Replaced with the Firebase project ID when the site is deployed.
+  const project = '__FIREBASE_PROJECT__';
+  // The page's language: for numbers, and for ECPay's page (ecpayStart).
+  const lang = document.documentElement.lang;
+  const money = (n) => 'NT$' + Math.round(n).toLocaleString(lang);
+  const url = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/platform/funding`;
+  fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((doc) => {
+    const f = doc.fields || {};
+    const num = (k) => Number(f[k]?.integerValue ?? f[k]?.doubleValue ?? 0);
+    const target = num('target');
+    if (target <= 0) return;
+    const carried = num('carried');
+    const available = num('received') + carried;
+    const pct = Math.min(100, Math.round((available / target) * 100));
+    document.getElementById('funding-amount').textContent = `${money(available)} / ${money(target)}`;
+    const bar = document.getElementById('funding-bar');
+    bar.setAttribute('aria-valuenow', pct);
+    bar.firstElementChild.style.width = pct + '%';
+    // The balance since the start; a backend without it says nothing.
+    if (f.balance) {
+      const balance = num('balance');
+      const months = num('balanceMonths');
+      const s = document.getElementById('funding-status');
+      s.textContent = balance < 0 ? `Até agora faltam ${money(-balance)}` : balance === 0 ? 'Até agora, receitas e custos estão equilibrados' : months > 0 ? `Até agora sobram ${money(balance)}, o suficiente para cerca de mais ${months} ${months === 1 ? 'mês' : 'meses'}` : `Até agora sobram ${money(balance)}`;
+      s.hidden = false;
+    }
+    if (carried > 0) {
+      const c = document.getElementById('funding-carried');
+      c.textContent = `Inclui ${money(carried)} transitados de meses anteriores`;
+      c.hidden = false;
+    }
+    document.getElementById('funding').hidden = false;
+    const costs = f.costs?.arrayValue?.values ?? [];
+    if (costs.length) {
+      const list = document.getElementById('costs-list');
+      for (const v of costs) {
+        const c = v.mapValue?.fields ?? {};
+        const name = document.createElement('dt');
+        // Its name in this page's language, as the operator entered it (CostNames in functions/src/funding.ts).
+        const names = c.names?.mapValue?.fields ?? {};
+        name.textContent = names['pt-PT']?.stringValue ?? names['en']?.stringValue ?? c.name?.stringValue ?? '';
+        const amount = document.createElement('dd');
+        amount.textContent = money(Number(c.perMonth?.integerValue ?? c.perMonth?.doubleValue ?? 0));
+        list.append(name, amount);
+      }
+      document.getElementById('costs-yearly').hidden = !costs.some((v) => v.mapValue?.fields?.per?.stringValue === 'year');
+      document.getElementById('costs').hidden = false;
+    }
+  }).catch(() => {});
+
+  // Back from ECPay's page: say how it went, then tidy the address.
+  const paid = new URLSearchParams(location.search).get('paid');
+  if (paid === '1' || paid === '0') {
+    const note = document.getElementById('paid');
+    note.textContent = paid === '1'
+      ? 'Obrigado pelo seu apoio! Assim que o pagamento for concluído, o apoio deste mês será atualizado automaticamente.'
+      : 'O pagamento não foi concluído. Pode tentar novamente.';
+    note.hidden = false;
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+
+  // 線上支持 (only when built with --payments on).
+  const form = document.getElementById('pay-form');
+  if (!form) return;
+  const pay = document.getElementById('pay');
+  const custom = document.getElementById('pay-custom');
+  const customRow = document.getElementById('pay-custom-row');
+  const msg = document.getElementById('pay-msg');
+  const min = Number(custom.min);
+  const max = Number(custom.max);
+  const messages = {
+    amount: `Introduza um montante inteiro de NT$${min.toLocaleString(lang)} a NT$${max.toLocaleString(lang)}.`,
+    busy: 'Neste momento há muitas pessoas a apoiar. Tente novamente daqui a pouco.',
+    unavailable: 'O apoio online não está disponível neste momento. Tente novamente mais tarde.',
+  };
+  const say = (text) => {
+    msg.textContent = text;
+    msg.hidden = !text;
+  };
+  const ready = () => {
+    pay.disabled = false;
+    pay.textContent = 'Apoie o Martha, sit';
+  };
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'amount') return;
+    customRow.hidden = e.target.value !== 'other';
+    if (!customRow.hidden) custom.focus();
+    say('');
+  });
+  // Coming back from ECPay with the back button shows the page as it was left.
+  addEventListener('pageshow', ready);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const choice = form.elements.amount.value;
+    const amount = choice === 'other' ? Number(custom.value) : Number(choice);
+    if (!Number.isInteger(amount) || amount < min || amount > max) {
+      say(messages.amount);
+      if (choice === 'other') custom.focus();
+      return;
+    }
+    say('');
+    pay.disabled = true;
+    pay.textContent = 'A abrir a página de pagamento…';
+    try {
+      const r = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, language: lang }),
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok || !body.gateway) throw new Error(body.error || String(r.status));
+      // ECPay's checkout only takes a form posted by the browser.
+      const post = document.createElement('form');
+      post.method = 'post';
+      post.action = body.gateway;
+      for (const [name, value] of Object.entries(body.fields)) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        post.append(input);
+      }
+      document.body.append(post);
+      post.submit();
+    } catch (err) {
+      ready();
+      say(messages[err.message] || 'Não foi possível contactar o serviço de pagamento. Tente novamente mais tarde.');
+    }
+  });
+})();
+</script>
+</body>
+</html>

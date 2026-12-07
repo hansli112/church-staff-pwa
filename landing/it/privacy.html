@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informativa sulla privacy | Martha, sit</title>
+<meta name="description" content="Informativa sulla privacy di Martha, sit: quali dati raccogliamo, a cosa servono, dove sono conservati, per quanto tempo, chi può vederli e come eliminarli.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="Martha, sit">
+<meta property="og:title" content="Informativa sulla privacy | Martha, sit">
+<meta property="og:description" content="Quali dati raccoglie Martha, sit, come vengono usati e come eliminarli.">
+<meta property="og:url" content="__ORIGIN__/it/privacy">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+
+<header class="top ruled">
+  <div class="wrap">
+    <!-- App 會打開這頁，所以不連到首頁：首頁有支持頁，商店不准 App 把人帶去外部付款。 -->
+    <span class="brand"><img src="/icons/Icon-192.png" alt="" width="28" height="28">Martha, sit</span>
+    <a class="top-link" href="/home">Apri la versione web</a>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap">
+    <aside>
+      <details class="toc" id="toc" open>
+        <summary>Indice</summary>
+        <ol>
+        <li><a href="#operator">Chi gestisce il Servizio</a></li>
+        <li><a href="#where">Dove sono conservati i tuoi dati</a></li>
+        <li><a href="#data">I dati che raccogliamo e come li usiamo</a></li>
+        <li><a href="#visibility">Chi può vedere i tuoi dati</a></li>
+        <li><a href="#sharing">Condivisione con terzi</a></li>
+        <li><a href="#delete">Eliminare i tuoi dati</a></li>
+        <li><a href="#rights">I tuoi diritti</a></li>
+        <li><a href="#security">Sicurezza dei dati</a></li>
+        <li><a href="#children">Minori</a></li>
+        <li><a href="#changes">Modifiche a questa informativa</a></li>
+        <li><a href="#contact">Contatti</a></li>
+        </ol>
+      </details>
+      <script>if (matchMedia('(max-width: 899px)').matches) document.getElementById('toc').open = false;</script>
+    </aside>
+    <main class="legal">
+    <h1>Informativa sulla privacy</h1>
+    <p class="updated">Ultimo aggiornamento: <time datetime="2026-11-23">23 novembre 2026</time></p>
+    <p>Questa è una traduzione in italiano. Se differisce dalla <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (la versione in cinese tradizionale), prevale la versione in cinese tradizionale.</p>
+
+    <p>Martha, sit (il «Servizio») è uno strumento per organizzare i turni di servizio dei team di chiesa, composto da un’app iOS, un’app Android e un’app web. Questa informativa spiega quali dati raccoglie il Servizio, perché, dove sono conservati, per quanto tempo, chi può vederli e come puoi eliminarli.</p>
+
+    <h2 id="operator">1. Chi gestisce il Servizio</h2>
+    <p>Il Servizio è gestito da una persona fisica, Hsueh-Han Lee (il «Gestore», «noi»), e non da un’azienda né da un’organizzazione ecclesiale.</p>
+    <p>Gli amministratori di ogni chiesa decidono quali membri aggiungere alla chiesa e chi inserire nei turni. Gli amministratori sono responsabili dei dati dei membri del team della propria chiesa. Per i dettagli, consulta i <a href="/it/terms">Termini di servizio</a>.</p>
+
+    <h2 id="where">2. Dove sono conservati i tuoi dati</h2>
+    <p>Il Servizio usa Google Firebase. Salvo gli account, i dati principali (dati dei membri del team, turni, impostazioni della chiesa e loghi delle chiese) sono conservati nella regione Google Cloud <strong>asia-east1 (Taiwan)</strong>.</p>
+    <p>I servizi Google seguenti sono elaborati sull’infrastruttura globale di Google, quindi i dati possono essere conservati o elaborati fuori da Taiwan (per esempio negli Stati Uniti): Firebase Authentication (accesso), Google Analytics for Firebase (statistiche di utilizzo), Firebase Crashlytics (rapporti sugli arresti anomali), Firebase Cloud Messaging (notifiche push) e Gemini su Google Cloud Vertex AI (riconoscimento delle foto). Tutti sono coperti dalle condizioni di trattamento dei dati e dalle misure di sicurezza di Google. Usando il Servizio, comprendi che i tuoi dati saranno elaborati in queste regioni.</p>
+
+    <h2 id="data">3. I dati che raccogliamo e come li usiamo</h2>
+
+    <h3>3.1 Dati dell’account</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Il tuo nome e la tua email quando accedi con Google, Apple o email. Se ti registri con l’email hai anche una password, che Firebase Authentication conserva come hash; il Gestore non può vederla. Se usi «Nascondi la mia email» di Apple, riceviamo solo l’indirizzo di inoltro fornito da Apple. Conserviamo anche la lingua che hai impostato.</dd></div>
+      <div><dt>Scopo</dt><dd>Farti accedere, identificarti e mostrare il tuo nome nelle chiese a cui ti unisci.</dd></div>
+      <div><dt>Dove</dt><dd>Firebase Authentication e <code>users/{uid}</code> in Firestore.</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Quando elimini il tuo account.</dd></div>
+    </dl>
+
+    <h3>3.2 Dati dei membri del team in una chiesa</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>In ogni chiesa: il tuo nome, la tua email, lo stato (per esempio amministratore), i gruppi di autorizzazioni, i servizi e i ruoli a cui sei assegnato, le impostazioni delle notifiche e la data in cui sei entrato.</dd></div>
+      <div><dt>Scopo</dt><dd>Mostrare l’elenco dei membri tra cui scegliere quando si pianificano i turni, stabilire chi può pianificare quali turni e inviarti le notifiche che hai scelto di ricevere.</dd></div>
+      <div><dt>Dove</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Quando lasci la chiesa, un amministratore ti rimuove, elimini il tuo account o la chiesa viene eliminata.</dd></div>
+    </dl>
+
+    <h3>3.3 Turni</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Date, servizi, ruoli e nomi dei membri del team che li svolgono, ed etichette delle occasioni.</dd></div>
+      <div><dt>Scopo</dt><dd>Permettere ai membri del team di vedere e pianificare i turni.</dd></div>
+      <div><dt>Dove</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Quando un amministratore della chiesa o un membro che può pianificare i turni li elimina, oppure la chiesa viene eliminata. Dopo che hai eliminato il tuo account, il tuo nome resta come semplice testo nei turni in cui eri già inserito; vedi la <a href="#delete">Sezione 6</a>.</dd></div>
+    </dl>
+
+    <h3>3.4 Dati della chiesa</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Il nome e il logo della chiesa (caricato da un amministratore e ridimensionato a 512 px).</dd></div>
+      <div><dt>Scopo</dt><dd>Mostrare la chiesa nell’app.</dd></div>
+      <div><dt>Dove</dt><dd>Firestore e Firebase Storage, asia-east1 (Taiwan).</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Quando la chiesa viene eliminata (può essere ripristinata entro 30 giorni dall’eliminazione, poi viene eliminata definitivamente).</dd></div>
+    </dl>
+
+    <h3>3.5 Token push</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Un token push per dispositivo, generato da Firebase Cloud Messaging.</dd></div>
+      <div><dt>Scopo</dt><dd>Inviare notifiche al tuo dispositivo. Puoi disattivare le notifiche nelle impostazioni di sistema del dispositivo.</dd></div>
+      <div><dt>Dove</dt><dd><code>users/{uid}</code> in Firestore. Solo tu e il nostro backend potete leggerlo; gli amministratori della chiesa non lo vedono.</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Quando esci dall’account, elimini il tuo account o il servizio push segnala che il token non è più valido.</dd></div>
+    </dl>
+
+    <h3>3.6 Statistiche di utilizzo</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Gli eventi di utilizzo registrati da Google Analytics for Firebase (GA4), come le schermate che hai aperto e le funzioni che hai usato, più ciò che Google raccoglie in automatico: modello del dispositivo, sistema operativo e versione dell’app, area geografica approssimativa e un ID di installazione casuale. Associamo inoltre l’ID del tuo account (uid) e l’ID della chiesa in cui ti trovi (<code>church_id</code>) per contare gli utenti e misurare quanto è attiva ciascuna chiesa. Le statistiche non includono il tuo nome, la tua email né il contenuto dei turni.</dd></div>
+      <div><dt>Scopo</dt><dd>Capire gli utenti giornalieri e mensili, la fidelizzazione e quali funzioni vengono usate, per migliorare il Servizio.</dd></div>
+      <div><dt>Cosa non facciamo</dt><dd>Non tracciamo la tua attività in altre app o siti web, non la usiamo per la pubblicità e non vendiamo dati. Per questo l’app iOS non chiede l’autorizzazione App Tracking Transparency (ATT).</dd></div>
+      <div><dt>Disattivazione</dt><dd>Al momento nell’app <strong>non</strong> c’è un’impostazione per disattivare le statistiche di utilizzo. Se non sei d’accordo, non usare il Servizio oppure scrivici.</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Eliminato dopo al massimo 14 mesi, secondo l’impostazione di conservazione dei dati di Google Analytics.</dd></div>
+    </dl>
+
+    <h3>3.7 Registri degli errori</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Le registrazioni di quando l’app si arresta o incontra un errore: ID dell’account (uid), ID della chiesa, la traccia dello stack dell’errore e modello del dispositivo, sistema operativo, versione dell’app e numero della correzione (vedi la Sezione 3.8). Nomi, email e contenuto dei turni non vengono registrati.</dd></div>
+      <div><dt>Scopo</dt><dd>Trovare e correggere i difetti.</dd></div>
+      <div><dt>Dove</dt><dd>Firebase Crashlytics per le app iOS e Android; Google Cloud Logging per l’app web e il nostro backend.</dd></div>
+      <div><dt>Conservato per</dt><dd>Circa 30 giorni in Cloud Logging e 90 giorni in Crashlytics, secondo le regole di Firebase. Entrambi vengono eliminati automaticamente.</dd></div>
+    </dl>
+
+    <h3>3.8 Aggiornamenti dell’app</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Ogni volta che l’app iOS o Android si apre, chiede a Shorebird se è disponibile una correzione e, dopo averla scaricata o installata, comunica se è andata a buon fine. Invia soltanto la versione dell’app, il numero della correzione attuale, la piattaforma (iOS o Android), il tipo di processore e un identificatore generato a caso per ogni installazione. Non invia il tuo account, il tuo nome, la tua email né dati della chiesa. Shorebird usa l’identificatore per contare le installazioni attive, non per la pubblicità. I registri del server di Shorebird conservano per breve tempo l’indirizzo IP di connessione per gestire il traffico e prevenire abusi; Shorebird dichiara di non collegarlo all’identificatore.</dd></div>
+      <div><dt>Scopo</dt><dd>Far arrivare le correzioni alla tua app senza attendere la revisione degli store. Le nuove funzioni arrivano comunque tramite App Store e Google Play.</dd></div>
+      <div><dt>Dove</dt><dd>Shorebird (shorebird.dev). L’app web non lo usa.</dd></div>
+      <div><dt>Conservato per</dt><dd>L’identificatore è salvato nell’app e scompare quando la disinstalli o cancelli i suoi dati. Shorebird conserva i propri registri solo per il tempo necessario, secondo la sua informativa sulla privacy.</dd></div>
+    </dl>
+
+    <h3>3.9 Collegamento a Google Calendar (solo per gli amministratori che collegano un calendario)</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Quando un amministratore sceglie di collegare Google Calendar, riceviamo un refresh token OAuth di Google e gli eventi del calendario selezionato. Ambiti: <code>calendar.events</code> (leggere e modificare eventi) e <code>calendar.calendarlist.readonly</code> (elencare i calendari per sceglierne uno). L’accesso con un account Google, da solo, non concede l’accesso al calendario.</dd></div>
+      <div><dt>Scopo</dt><dd>Mostrare e modificare il calendario della chiesa nell’app. Ogni lettura e scrittura passa dal nostro backend, che conserva gli eventi in cache per breve tempo per caricarli più in fretta. L’uso e il trasferimento da parte del Servizio delle informazioni ricevute dalle API di Google rispetteranno la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, compresi i requisiti di uso limitato (Limited Use).</dd></div>
+      <div><dt>Dove</dt><dd>Il refresh token è conservato <strong>cifrato</strong> sul nostro backend. Né l’app né gli altri membri del team possono ottenerlo.</dd></div>
+      <div><dt>Chi può vederlo</dt><dd>I membri del team di quella chiesa possono vedere gli eventi del calendario nell’app.</dd></div>
+      <div><dt>Conservazione ed eliminazione</dt><dd>Gli eventi in cache sono conservati per al massimo 10 minuti, poi vengono riletti da Google. Quando un amministratore scollega il calendario o la chiesa viene eliminata, l’autorizzazione e la cache vengono eliminate insieme. Puoi anche revocare l’accesso in qualsiasi momento dalla pagina «App e servizi di terze parti» del tuo Account Google.</dd></div>
+    </dl>
+
+    <h3>3.10 Riconoscimento delle foto</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Le foto dei piani dei turni caricate quando un membro del team che può pianificare i turni sceglie «Importa da una foto». Le foto possono mostrare i nomi dei membri del team.</dd></div>
+      <div><dt>Scopo</dt><dd>La foto viene inviata a Gemini su Google Cloud Vertex AI per leggerne il testo e trasformarlo in un piano dei turni. Secondo le condizioni di Google Cloud, Google non usa questi contenuti per addestrare i propri modelli. Registriamo anche quante foto usa ogni chiesa al mese, per gestire i limiti.</dd></div>
+      <div><dt>Conservato per</dt><dd>La foto viene inviata a Google solo nel momento in cui viene letta; il Servizio non la conserva. Google può tenerla in cache in memoria fino a 24 ore per rispondere più in fretta e, se i sistemi automatici di Google segnalano il contenuto come possibile abuso, può conservarla fino a 90 giorni per la revisione, poi viene eliminata.</dd></div>
+    </dl>
+
+    <h3>3.11 Sostegno nell’app</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Il sostegno una tantum e mensile nelle app iOS e Android si paga tramite Apple App Store e Google Play. Non riceviamo mai i tuoi dati di pagamento (come il numero della carta).</dd></div>
+      <div><dt>Dove</dt><dd>Se sei un sostenitore lo si stabilisce solo sul tuo dispositivo e non viene inviato ai nostri server. Apple e Google ci comunicano importo, voce e orario di ogni transazione, che usiamo per calcolare l’avanzamento dei costi mostrato pubblicamente sul nostro sito. Queste notifiche non includono il tuo account né il tuo nome.</dd></div>
+    </dl>
+
+    <h3>3.12 Collegamento ad altri sistemi (webhook; solo per le chiese che ne impostano uno)</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>In Collega altri sistemi, un amministratore della chiesa può impostare l’URL di un webhook e scegliere se inviare le modifiche al calendario, ai turni o a entrambi. Quando qualcosa cambia, il Servizio invia la modifica a quell’URL. Le modifiche ai turni includono il nome della chiesa, la data, il ruolo e i nomi dei membri aggiunti o rimossi; le modifiche al calendario includono il nome della chiesa e titolo, orario, luogo, descrizione e link dell’evento. In entrambi i casi è incluso il nome del membro che ha fatto la modifica.</dd></div>
+      <div><dt>Scopo</dt><dd>Permettere alla chiesa di sincronizzare le modifiche al calendario e ai turni con i propri sistemi, per esempio una chat di gruppo o un foglio di calcolo.</dd></div>
+      <div><dt>Chi è responsabile</dt><dd>L’amministratore della chiesa sceglie e gestisce questo URL. Una volta inviati, i dati sono trattati da chi li riceve secondo le proprie regole. L’amministratore può scollegare in qualsiasi momento per interrompere l’invio.</dd></div>
+    </dl>
+
+    <!-- payments:on -->
+    <h3>3.13 Sostegno online</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Quando ci sostieni dalla pagina di sostegno del sito con carta di credito o Apple Pay, il pagamento è gestito da ECPay (綠界科技股份有限公司, un fornitore di pagamenti di Taiwan). Inserisci il numero della carta, l’email e gli altri dati di pagamento nella pagina di pagamento di ECPay, che li tratta secondo la propria informativa sulla privacy. La notifica di pagamento che ci invia ECPay non include il numero della tua carta, la tua email né il tuo nome.</dd></div>
+      <div><dt>Dove</dt><dd>Registriamo solo importo, metodo di pagamento, orario e numero di transazione ECPay di ogni pagamento, per mostrare sul sito l’avanzamento pubblico dei costi del server e per gestire i rimborsi. Non registriamo il tuo nome, la tua email né il tuo account.</dd></div>
+      <div><dt>Conservato per</dt><dd>I registri dei pagamenti non contengono tuoi dati personali e sono conservati a tempo indeterminato per la nostra contabilità. Quando avvii un pagamento creiamo un ordine con solo importo e orario; gli ordini non pagati vengono eliminati entro 4 giorni.</dd></div>
+    </dl>
+
+    <!-- /payments:on -->
+    <h2 id="visibility">4. Chi può vedere i tuoi dati</h2>
+    <ul>
+      <li><strong>Tu</strong>: i dati del tuo account, i dati di membro del team e i token push.</li>
+      <li><strong>Gli amministratori della stessa chiesa e i membri che possono pianificare i turni</strong>: i dati di membro del team di tutti nella chiesa, <strong>email compresa</strong>.</li>
+      <li><strong>Gli altri membri del team della stessa chiesa</strong>: i turni (con i nomi inseriti) e il nome e il logo della chiesa.</li>
+      <li><strong>Le persone di altre chiese</strong>: nessun tuo dato in questa chiesa.</li>
+      <li><strong>Il Gestore</strong>: accede ai dati solo quanto serve per far funzionare il Servizio, gestire problemi, contrastare abusi o risolvere controversie. La console di amministrazione del Gestore può rinominare una chiesa, sospenderla e trasferire i diritti di amministratore.</li>
+    </ul>
+
+    <h2 id="sharing">5. Condivisione con terzi</h2>
+    <p>Non vendiamo i tuoi dati. I dati sono trattati solo dai fornitori necessari a erogare il Servizio:</p>
+    <ul>
+      <li><strong>Google</strong>: Firebase (database, accesso, archiviazione file, notifiche push, statistiche, registri degli errori), Google Cloud (backend, registri), Gemini su Vertex AI (riconoscimento delle foto) e Google Calendar (solo per le chiese che collegano un calendario).</li>
+      <li><strong>Apple e Google</strong>: Accedi con Apple, accesso con Google e pagamenti degli store.</li>
+      <li><strong>Shorebird</strong>: correzioni delle app iOS e Android; vedi la Sezione 3.8.</li>
+      <!-- payments:on -->
+      <li><strong>ECPay</strong>: pagamenti dalla pagina di sostegno del sito; vedi la Sezione 3.13.</li>
+      <!-- /payments:on -->
+      <li><strong>Sistemi collegati da una chiesa (destinatari dei webhook)</strong>: solo per le chiese il cui amministratore ha impostato un webhook; vedi la Sezione 3.12 per cosa viene inviato.</li>
+    </ul>
+    <p>Quando la legge lo richiede, possiamo fornire dati alle autorità.</p>
+
+    <h2 id="delete">6. Eliminare i tuoi dati</h2>
+    <h3>Lasciare una chiesa</h3>
+    <p>Se non sei amministratore, puoi lasciare una chiesa da solo nell’app. Vengono eliminati i tuoi dati di membro del team in quella chiesa. Il tuo account resta.</p>
+    <h3>Eliminare il tuo account</h3>
+    <p>Puoi eliminare il tuo account da solo nell’app. Vengono rimossi:</p>
+    <ul>
+      <li>il tuo account di accesso (Firebase Authentication);</li>
+      <li>i dati del tuo account in <code>users/{uid}</code>, compresi i token push di tutti i tuoi dispositivi;</li>
+      <li>i tuoi dati di membro del team in ogni chiesa.</li>
+    </ul>
+    <p>I nomi già presenti nei turni restano come <strong>semplice testo</strong>, perché fanno parte dei registri di servizio della chiesa. Per farli rimuovere, contatta l’amministratore di quella chiesa. Se sei l’unico amministratore di una chiesa, devi passare i diritti di amministratore a qualcun altro prima di poter eliminare il tuo account.</p>
+    <h3>Eliminare una chiesa</h3>
+    <p>Una chiesa eliminata viene conservata per 30 giorni. In questo periodo gli amministratori della chiesa vedono «Ripristina la chiesa» quando aprono l’app. Dopo 30 giorni, tutti i dati della chiesa vengono eliminati definitivamente.</p>
+    <h3>Backup e registri</h3>
+    <p>I registri degli errori e le statistiche di utilizzo scadono automaticamente secondo i periodi di conservazione della Sezione 3. Non facciamo backup separati del database; i backup all’interno dei sistemi di Google vengono cancellati entro un certo periodo secondo le norme di Google.</p>
+
+    <h2 id="rights">7. I tuoi diritti</h2>
+    <p>A seconda della legge del luogo in cui vivi (Personal Data Protection Act di Taiwan, Personal Data (Privacy) Ordinance di Hong Kong o Personal Data Protection Act 2010 della Malesia), di norma puoi:</p>
+    <ul>
+      <li>chiedere informazioni sui tuoi dati personali, consultarli o chiederne una copia;</li>
+      <li>chiederci di completare o correggere dati inesatti;</li>
+      <li>chiederci di smettere di raccoglierli, trattarli o usarli, oppure revocare il tuo consenso;</li>
+      <li>chiederci di eliminare i tuoi dati.</li>
+    </ul>
+    <p>Puoi lasciare una chiesa o eliminare il tuo account direttamente nell’app; senza l’app, puoi presentare una richiesta seguendo <a href="/it/delete-account">Come eliminare il tuo account</a>. Per altre richieste, contattaci come descritto nella <a href="#contact">Sezione 11</a>. Rispondiamo entro 15 giorni alle richieste di informazione, consultazione o copia, ed entro 30 giorni a quelle di correzione, cessazione dell’uso o eliminazione. Se necessario, possiamo prorogare una sola volta dello stesso numero di giorni, spiegandoti il motivo. I dati nei turni di una chiesa sono gestiti dagli amministratori di quella chiesa, quindi potremmo chiederti di rivolgerti prima a loro.</p>
+
+    <h2 id="security">8. Sicurezza dei dati</h2>
+    <ul>
+      <li>Tutti i dati in transito sono cifrati con HTTPS.</li>
+      <li>Le regole di accesso al database tengono separati i dati di ogni chiesa, così che solo i membri del team di quella chiesa possano leggerli.</li>
+      <li>I refresh token di Google Calendar sono conservati cifrati.</li>
+    </ul>
+    <p>Nessun sistema può garantire una sicurezza assoluta. Se un incidente riguarda i tuoi dati, ti avviseremo come richiesto dalla legge.</p>
+
+    <h2 id="children">9. Minori</h2>
+    <p>Il Servizio è uno strumento per i membri dei team di chiesa e non è rivolto ai minori di 13 anni. Se hai meno di 13 anni, non usarlo. Se hai 13 anni o più ma sei minorenne, o sei sotto l’età in cui la legge locale ti permette di acconsentire da solo al trattamento dei tuoi dati personali (come in alcuni casi a Hong Kong e in Malesia), usa il Servizio con il consenso di un genitore o di un tutore legale. Gli amministratori delle chiese non devono aggiungere come membri del team bambini sotto i 13 anni. Se veniamo a sapere di aver raccolto dati di un bambino sotto i 13 anni, li elimineremo.</p>
+
+    <h2 id="changes">10. Modifiche a questa informativa</h2>
+    <p>Possiamo modificare questa informativa. In tal caso aggiorneremo la data di «Ultimo aggiornamento» in questa pagina; per le modifiche rilevanti pubblicheremo un avviso sul sito del Servizio almeno 7 giorni prima che abbiano effetto. Se continui a usare il Servizio dopo una modifica, accetti l’informativa aggiornata.</p>
+
+    <h2 id="contact">11. Contatti</h2>
+    <ul>
+      <li>Email: <a href="mailto:support@marthasit.com">support@marthasit.com</a></li>
+      <li>Segnala un problema: <a href="https://github.com/hansli112/church-staff-pwa/issues">GitHub issues</a> (pubblico, quindi non inserire dati personali)</li>
+    </ul>
+    </main>
+  </div>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Piè di pagina">
+      <a href="/it/terms">Termini di servizio</a>
+      <a href="https://github.com/hansli112/church-staff-pwa/issues">Segnala un problema</a>
+    </nav>
+    <!-- site-languages -->
+    <p>Gestito da una sola persona.</p>
+  </div>
+</footer>
+
+</body>
+</html>

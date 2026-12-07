@@ -65,6 +65,58 @@
           { "name": "세례", "color": 4 }
         ]
       }
+    ],
+    "it": [
+      {
+        "id": "sunday",
+        "name": "Culto domenicale",
+        "weekday": 7,
+        "enabled": true,
+        "duties": ["Conduzione", "Guida della lode", "Pianoforte", "Audio", "Slide", "Accoglienza"],
+        "events": [
+          { "name": "Cena del Signore", "color": 0 },
+          { "name": "Battesimo", "color": 4 }
+        ]
+      }
+    ],
+    "de": [
+      {
+        "id": "sunday",
+        "name": "Sonntagsgottesdienst",
+        "weekday": 7,
+        "enabled": true,
+        "duties": ["Moderation", "Lobpreisleitung", "Klavier", "Ton", "Folien", "Begrüßung"],
+        "events": [
+          { "name": "Abendmahl", "color": 0 },
+          { "name": "Taufe", "color": 4 }
+        ]
+      }
+    ],
+    "es": [
+      {
+        "id": "sunday",
+        "name": "Culto del domingo",
+        "weekday": 7,
+        "enabled": true,
+        "duties": ["Dirección", "Alabanza", "Piano", "Sonido", "Diapositivas", "Ujier"],
+        "events": [
+          { "name": "Santa Cena", "color": 0 },
+          { "name": "Bautismo", "color": 4 }
+        ]
+      }
+    ],
+    "pt-PT": [
+      {
+        "id": "sunday",
+        "name": "Culto dominical",
+        "weekday": 7,
+        "enabled": true,
+        "duties": ["Direção", "Louvor", "Piano", "Som", "Diapositivos", "Receção"],
+        "events": [
+          { "name": "Ceia do Senhor", "color": 0 },
+          { "name": "Batismo", "color": 4 }
+        ]
+      }
     ]
   },
   "serviceShape": [

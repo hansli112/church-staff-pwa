@@ -3,9 +3,9 @@
   "preferred": [
     { "why": "Chinese in Taiwan", "preferred": ["zh-TW"], "language": "zh-Hant" },
     { "why": "English first, Chinese second", "preferred": ["en-US", "zh-TW"], "language": "en" },
-    { "why": "one the app lacks is passed over for the next", "preferred": ["de-DE", "zh-TW"], "language": "zh-Hant" },
+    { "why": "one the app lacks is passed over for the next", "preferred": ["fr-FR", "zh-TW"], "language": "zh-Hant" },
     { "why": "English anywhere", "preferred": ["en-MY"], "language": "en" },
-    { "why": "none the app speaks: English", "preferred": ["de-DE", "fr"], "language": "en" },
+    { "why": "none the app speaks: English", "preferred": ["fr-FR", "ru"], "language": "en" },
     { "why": "nothing preferred: English", "preferred": [], "language": "en" },
     { "why": "Chinese in China", "preferred": ["zh-CN"], "language": "zh-Hans" },
     { "why": "Chinese in Malaysia", "preferred": ["zh-MY"], "language": "zh-Hans" },
@@ -18,6 +18,12 @@
     { "why": "Japanese, then Chinese", "preferred": ["ja-JP", "ja", "zh-CN"], "language": "ja" },
     { "why": "Japanese", "preferred": ["ja"], "language": "ja" },
     { "why": "Korean in Korea", "preferred": ["ko-KR"], "language": "ko" },
-    { "why": "Korean in America, then English", "preferred": ["ko-US", "en-US"], "language": "ko" }
+    { "why": "Korean in America, then English", "preferred": ["ko-US", "en-US"], "language": "ko" },
+    { "why": "Italian in Switzerland", "preferred": ["it-CH"], "language": "it" },
+    { "why": "German in Austria, then English", "preferred": ["de-AT", "en-US"], "language": "de" },
+    { "why": "Spanish in Mexico", "preferred": ["es-MX"], "language": "es" },
+    { "why": "Spanish in Latin America, as an iPhone says it", "preferred": ["es-419"], "language": "es" },
+    { "why": "Portuguese in Portugal", "preferred": ["pt-PT"], "language": "pt-PT" },
+    { "why": "Brazilian Portuguese gets the European one, the only Portuguese the app has", "preferred": ["pt-BR", "en-US"], "language": "pt-PT" }
   ]
 }
