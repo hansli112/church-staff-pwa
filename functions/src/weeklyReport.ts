@@ -252,7 +252,7 @@ const SOURCES: [RegExp, string][] = [
 ];
 const SHORT_REGIONS: Record<string, string> = { HK: '香港', MO: '澳門', TW: '台灣', CN: '中國' };
 /** Languages the app speaks, by the first part of the code. */
-const APP_LANGUAGES = new Set(['zh', 'en', 'ja', 'ko']);
+const APP_LANGUAGES = new Set(['zh', 'en', 'ja', 'ko', 'it', 'de', 'es', 'pt']);
 const LANGUAGE_NAMES = new Intl.DisplayNames(['zh-Hant'], { type: 'language' });
 /** zh-tw and zh-hant-hk are one language, en-us and en-gb another. */
 function languageOf(code: string): { name: string; supported: boolean } | null {
@@ -262,7 +262,8 @@ function languageOf(code: string): { name: string; supported: boolean } | null {
   // As the app reads it (AppLanguage.of): Simplified when it says so or comes
   // from China, Singapore or Malaysia without saying Traditional; else
   // Traditional, plain zh too.
-  if (base === 'zh') return { name: /hans/.test(c) || (!/hant/.test(c) && /-(cn|sg|my)\b/.test(c)) ? '簡體中文' : '繁體中文', supported: true };
+  // Cantonese (yue) is read as Chinese, as AppLanguage.of does.
+  if (base === 'zh' || base === 'yue') return { name: /hans/.test(c) || (!/hant/.test(c) && /-(cn|sg|my)\b/.test(c)) ? '簡體中文' : '繁體中文', supported: true };
   let name = base;
   try {
     name = LANGUAGE_NAMES.of(base) ?? base;

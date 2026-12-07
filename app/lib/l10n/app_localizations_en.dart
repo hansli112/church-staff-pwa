@@ -279,6 +279,27 @@ class L10nEn extends L10n {
   String get join => 'Join';
 
   @override
+  String get pasteInviteLink => 'Paste invite link';
+
+  @override
+  String get inviteLinkLabel => 'Invite link';
+
+  @override
+  String get pasteContinue => 'Continue';
+
+  @override
+  String get inviteLinkInName => 'This is an invite link. Join this church instead?';
+
+  @override
+  String get inviteLinkNo => 'Clear';
+
+  @override
+  String get notInviteLink => 'This isn’t an invite link';
+
+  @override
+  String get errNameIsUrl => 'A church name can’t be a web address';
+
+  @override
   String joined(String church) {
     return 'Joined $church';
   }
@@ -828,6 +849,10 @@ class L10nEn extends L10n {
 
   @override
   String get ministriesFooter => 'Teams whose events go on the calendar at no fixed time, such as media or decorating.';
+
+  @override
+  String get ministriesFooterReorder =>
+      'Teams whose events go on the calendar at no fixed time, such as media or decorating. Hold and drag to reorder.';
 
   @override
   String get ministryName => 'Ministry name';
@@ -2131,7 +2156,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get linkErrTimeout => 'The site didn’t respond within 5 seconds';
+  String get linkErrTimeout => 'The site didn’t respond within 15 seconds';
 
   @override
   String get linkErrTooLarge => 'Content is larger than 64 KB';
@@ -2675,7 +2700,15 @@ class L10nEn extends L10n {
 
   @override
   String get costNamesOther =>
-      'Names in other languages (optional). A language left empty shows the English name, or the name above if that is empty too; Simplified Chinese shows the name above.';
+      'A language left empty shows the English name, or the name above if that is empty too; Simplified Chinese shows the name above.';
+
+  @override
+  String get costNamesOtherRow => 'Names in other languages';
+
+  @override
+  String costNamesFilled(int count) {
+    return '$count filled';
+  }
 
   @override
   String get costAmount => 'Amount';
@@ -3306,6 +3339,18 @@ class L10nEn extends L10n {
   String get citySaoPaulo => 'São Paulo';
 
   @override
+  String get cityRome => 'Rome';
+
+  @override
+  String get cityMadrid => 'Madrid';
+
+  @override
+  String get cityLisbon => 'Lisbon';
+
+  @override
+  String get cityBuenosAires => 'Buenos Aires';
+
+  @override
   String get signInMethods => 'Sign-In Methods';
 
   @override
@@ -3683,6 +3728,9 @@ class L10nEn extends L10n {
 
   @override
   String get attendanceFillers => 'Reported by';
+
+  @override
+  String get ministryAttendanceFillers => 'Who reports attendance';
 
   @override
   String get gatherings => 'Other gatherings';

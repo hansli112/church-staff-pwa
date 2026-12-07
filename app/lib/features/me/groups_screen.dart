@@ -78,7 +78,8 @@ Widget? _attendanceSection(BuildContext context, WidgetRef ref, AttendanceGroup 
 /// `small/<id>`.
 String groupPage(ChurchGroup group) => '/me/groups/${group.key.replaceFirst(':', '/')}';
 
-/// A service's, 小組's or 其他聚會's 人數 page (#95); a 其他聚會 has no other.
+/// A service's, 小組's, 事工's (#74) or 其他聚會's 人數 page (#95); a 其他聚會
+/// has no other.
 String attendancePage(ChurchGroup group) => switch (group) {
   GatheringGroup(:final id) => '/me/attendance/gathering/$id',
   _ => '${groupPage(group)}/attendance',
@@ -100,35 +101,42 @@ class GroupsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final ministries = ref.watch(ministriesProvider).value;
+    final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.groupsTitle), actions: const [SavingIndicator()]),
       body: CustomScrollView(
         slivers: [
           const ServiceListSection(),
-          SliverToBoxAdapter(
-            child: ListSection(
-              header: l10n.ministries,
-              footer: l10n.ministriesFooter,
-              children: [
-                for (final m in ministries?.ministries ?? const <Ministry>[])
-                  ListRow(
-                    title: m.name,
-                    subtitle: ministryLine(l10n, m, members),
-                    leading: switch (ministries?.colorOf(m.id)) {
-                      final c? => ColorSwatchDot(c),
-                      null => null,
-                    },
-                    onTap: () => context.push('/me/groups/ministry/${m.id}'),
-                  ),
-                ListRow(
-                  title: l10n.addMinistry,
-                  leading: const Icon(Symbols.add_rounded),
-                  chevron: false,
-                  onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
-                ),
-              ],
+          ReorderableSection<Ministry>(
+            header: l10n.ministries,
+            footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
+            items: ministryList,
+            keyOf: (m) => m.id,
+            onReorder: (next) async {
+              try {
+                await ref.read(churchWritesProvider).ministries(ministryList, next).done;
+              } catch (e) {
+                if (context.mounted) showToast(context, saveErrorText(l10n, e));
+              }
+            },
+            row: (m) => ListRow(
+              title: m.name,
+              subtitle: ministryLine(l10n, m, members),
+              leading: switch (ministries?.colorOf(m.id)) {
+                final c? => ColorSwatchDot(c),
+                null => null,
+              },
+              onTap: () => context.push('/me/groups/ministry/${m.id}'),
             ),
+            after: [
+              ListRow(
+                title: l10n.addMinistry,
+                leading: const Icon(Symbols.add_rounded),
+                chevron: false,
+                onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
+              ),
+            ],
           ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
         ],
@@ -543,6 +551,7 @@ class GroupScreen extends ConsumerWidget {
     final attendance = attendanceOn && group is! MinistryGroup
         ? ref.watch(attendanceGroupsProvider).where((g) => g.group == group).firstOrNull
         : null;
+    final ministryFillers = attendanceOn && ministry != null ? ministryAttendanceRow(context, ref, group) : null;
     Widget box(Widget child) => SliverToBoxAdapter(child: child);
     // What a 小組長 does here is the one most often asked.
     final guide = group is SmallGroup ? const [GuideButton(Guide.smallGroups)] : const <Widget>[];
@@ -655,27 +664,30 @@ class GroupScreen extends ConsumerWidget {
                 ],
               ),
             ),
-          // Its 負責人 and admins pick the color its events show.
-          if (ministry != null && (admin || isLead(me)))
+          // Its 負責人 and admins pick the color its events show; with
+          // 回報人數 on, who fills in its 人數 under it (#74).
+          if (ministry != null && ((admin || isLead(me)) || ministryFillers != null))
             box(
               ListSection(
                 children: [
-                  ListRow(
-                    title: l10n.eventColor,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ColorSwatchDot(ministryColor),
-                        const SizedBox(width: Space.s),
-                        Text(
-                          eventColorName(l10n, ministryColor),
-                          style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
-                        ),
-                      ],
+                  if (admin || isLead(me))
+                    ListRow(
+                      title: l10n.eventColor,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ColorSwatchDot(ministryColor),
+                          const SizedBox(width: Space.s),
+                          Text(
+                            eventColorName(l10n, ministryColor),
+                            style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+                          ),
+                        ],
+                      ),
+                      chevron: true,
+                      onTap: () => _pickColor(context, ref, ministry, ministryColor),
                     ),
-                    chevron: true,
-                    onTap: () => _pickColor(context, ref, ministry, ministryColor),
-                  ),
+                  ?ministryFillers,
                 ],
               ),
             ),
@@ -840,6 +852,13 @@ class GroupScreen extends ConsumerWidget {
               for (final m in addable)
                 if (m.isIn(service)) m,
             ],
+            subtitles: const {},
+          ),
+        // A 事工 lists the whole church at once (#74a), its 同工 above.
+        if (group is MinistryGroup)
+          (
+            header: staff.isEmpty ? null : l10n.pickerOthers,
+            people: addable,
             subtitles: const {},
           ),
       ],

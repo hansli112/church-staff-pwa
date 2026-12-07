@@ -398,12 +398,12 @@ abstract interface class UnavailableData {
   /// rosters.
   Stream<Map<String, UnavailableDays>> everyones();
 
-  /// What 通知同工填 asked of the caller, if ever, and how far they sent.
+  /// What 通知同工填 asked of the caller, if ever, and which months they sent.
   Stream<UnavailableAsked?> askedOfMe();
 
-  /// The last month each sent theirs through (the first of it), by uid, of
-  /// those who ever did: for whoever arranges rosters (誰填了).
-  Stream<Map<String, Day>> sentThrough();
+  /// The months each sent theirs for, by uid, of those who ever did: for
+  /// whoever arranges rosters (誰填了).
+  Stream<Map<String, SentMonths>> sentMonths();
 }
 
 /// 找人代／交換 (#92). Asking and answering are [ChurchCall]s.
@@ -637,6 +637,11 @@ abstract interface class AttendanceData {
   /// other group has any.
   Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []});
 
+  /// Sets 事工 [key]'s 聚會時間 (#74), kept on its 回報人數
+  /// (AttendanceRecord.time), by who sets its 人數 (Member.writesAttendance);
+  /// without a weekday it never meets. No other group's is kept here.
+  Future<void> saveMeetingTime(String key, MeetingTime time);
+
   /// The church's 其他聚會, in the order dragged (byOrder).
   Stream<List<Gathering>> gatherings();
 
@@ -776,6 +781,10 @@ enum CloudReason {
   /// 找一位同工代 (#92): the one asked marked that day as one they cannot
   /// serve.
   away,
+
+  /// 教會名稱 that is a web address (functions/src/church.ts isWebAddress):
+  /// an invite link pasted into the name field.
+  nameIsUrl,
 }
 
 class CloudException implements Exception {

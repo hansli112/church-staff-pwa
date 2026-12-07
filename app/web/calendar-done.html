@@ -41,6 +41,10 @@
     en: ['Google Calendar connected', 'Close this page to go back to Martha, sit', 'Not connected', 'Close this page and try again in Martha, sit', 'On Google’s screen, leave every permission ticked. Close this page and try again in Martha, sit'],
     ja: ['Google カレンダーを接続しました', 'このページを閉じて、マルタ、ひと休みに戻ってください', '接続できませんでした', 'このページを閉じて、マルタ、ひと休みでもう一度お試しください', 'Google の画面で、すべての権限にチェックを入れてください。このページを閉じて、マルタ、ひと休みでもう一度お試しください'],
     ko: ['Google 캘린더를 연결했어요', '이 페이지를 닫고 마르다의 쉼표로 돌아가세요', '연결하지 못했어요', '이 페이지를 닫고 마르다의 쉼표에서 다시 시도해 주세요', 'Google 화면에서 모든 권한을 선택해 주세요. 이 페이지를 닫고 마르다의 쉼표에서 다시 시도해 주세요'],
+    it: ['Google Calendar collegato', 'Chiudi questa pagina per tornare a Martha, sit', 'Non collegato', 'Chiudi questa pagina e riprova in Martha, sit', 'Nella schermata di Google lascia selezionati tutti i permessi. Chiudi questa pagina e riprova in Martha, sit'],
+    de: ['Google Kalender verbunden', 'Schließe diese Seite, um zu Martha, sit zurückzukehren', 'Nicht verbunden', 'Schließe diese Seite und versuche es in Martha, sit noch einmal', 'Lass auf dem Bildschirm von Google alle Berechtigungen angehakt. Schließe diese Seite und versuche es in Martha, sit noch einmal'],
+    es: ['Google Calendar conectado', 'Cierra esta página para volver a Martha, sit', 'No se conectó', 'Cierra esta página e inténtalo de nuevo en Martha, sit', 'En la pantalla de Google, deja marcados todos los permisos. Cierra esta página e inténtalo de nuevo en Martha, sit'],
+    'pt-PT': ['Google Agenda ligado', 'Feche esta página para voltar a Martha, sit', 'Não ligado', 'Feche esta página e tente novamente em Martha, sit', 'No ecrã da Google, deixe todas as autorizações selecionadas. Feche esta página e tente novamente em Martha, sit'],
   };
   // As app/web/index.html (and lib/core/languages.dart): the first language
   // on the browser's list the app speaks, else English.
@@ -48,7 +52,10 @@
     var parts = String(tag).toLowerCase().split(/[-_]/);
     var rest = parts.slice(1);
     if (parts[0] === 'en' || parts[0] === 'ja' || parts[0] === 'ko') return parts[0];
-    if (parts[0] !== 'zh') return null;
+    if (parts[0] === 'it' || parts[0] === 'de' || parts[0] === 'es') return parts[0];
+    if (parts[0] === 'pt') return 'pt-PT';
+    // Cantonese (yue) is written as Chinese is.
+    if (parts[0] !== 'zh' && parts[0] !== 'yue') return null;
     var script = rest.filter(function (p) { return p.length === 4; })[0];
     var region = rest.filter(function (p) { return p.length === 2; })[0];
     return script === 'hans' || (!script && ['cn', 'sg', 'my'].indexOf(region) >= 0) ? 'zh-Hans' : 'zh-Hant';

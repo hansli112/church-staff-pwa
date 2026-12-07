@@ -64,6 +64,10 @@ class _MaterialDelegate extends LocalizationsDelegate<MaterialLocalizations> {
       AppLanguage.en => MaterialLocalizationEn.new,
       AppLanguage.ja => MaterialLocalizationJa.new,
       AppLanguage.ko => MaterialLocalizationKo.new,
+      AppLanguage.it => MaterialLocalizationIt.new,
+      AppLanguage.de => MaterialLocalizationDe.new,
+      AppLanguage.es => MaterialLocalizationEs.new,
+      AppLanguage.ptPt => MaterialLocalizationPtPt.new,
     };
     return SynchronousFuture(
       make(
@@ -110,6 +114,10 @@ class _CupertinoDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
       AppLanguage.en => CupertinoLocalizationEn.new,
       AppLanguage.ja => CupertinoLocalizationJa.new,
       AppLanguage.ko => CupertinoLocalizationKo.new,
+      AppLanguage.it => CupertinoLocalizationIt.new,
+      AppLanguage.de => CupertinoLocalizationDe.new,
+      AppLanguage.es => CupertinoLocalizationEs.new,
+      AppLanguage.ptPt => CupertinoLocalizationPtPt.new,
     };
     return SynchronousFuture(
       make(
@@ -143,6 +151,10 @@ class _WidgetsDelegate extends LocalizationsDelegate<WidgetsLocalizations> {
     AppLanguage.en => const WidgetsLocalizationEn(),
     AppLanguage.ja => const WidgetsLocalizationJa(),
     AppLanguage.ko => const WidgetsLocalizationKo(),
+    AppLanguage.it => const WidgetsLocalizationIt(),
+    AppLanguage.de => const WidgetsLocalizationDe(),
+    AppLanguage.es => const WidgetsLocalizationEs(),
+    AppLanguage.ptPt => const WidgetsLocalizationPtPt(),
   });
 
   @override

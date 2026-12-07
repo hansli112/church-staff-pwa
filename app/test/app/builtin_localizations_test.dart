@@ -93,6 +93,19 @@ void main() {
     expect(DateFormat.MMMEd().format(day), '10월 18일 (일)');
   });
 
+  test('in Italian, German, Spanish and Portuguese', () async {
+    for (final (language, shown) in [
+      (AppLanguage.it, 'dom 18 ott'),
+      (AppLanguage.de, 'So., 18. Okt.'),
+      (AppLanguage.es, 'dom, 18 oct'),
+      (AppLanguage.ptPt, 'domingo, 18/10'),
+    ]) {
+      final material = await _load<MaterialLocalizations>(language);
+      expect(material.formatMediumDate(day), shown, reason: '$language');
+      expect(DateFormat.MMMEd().format(day), shown, reason: '$language');
+    }
+  });
+
   test('in English, with the month by name', () async {
     final material = await _load<MaterialLocalizations>(AppLanguage.en);
     expect(material.formatMediumDate(day), 'Sun, Oct 18');

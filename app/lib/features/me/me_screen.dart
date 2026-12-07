@@ -44,6 +44,19 @@ class SettingsScreen extends ConsumerWidget {
     final isOperator = ref.watch(isOperatorProvider).value ?? false;
     final store = ref.watch(supportStoreProvider);
     final supporter = store.available && ref.watch(supporterProvider);
+    // 身分 under the name, wrapping between one and the next, never inside
+    // one (「主日崇／拜 負責人」); nothing for a plain 同工.
+    final identity = me == null
+        ? ''
+        : identityLabels(
+            l10n,
+            me,
+            services: ref.watch(servicesProvider).value,
+            ministries: ref.watch(ministriesProvider).value,
+            smallGroups: ref.watch(smallGroupsProvider).value,
+          ).map((label) => label.replaceAll(' ', '\u00A0').characters.join('\u2060')).join(l10n.listSeparator);
+    final email = profile == null || shownEmail(profile.email).isEmpty ? null : profile.email;
+    final subtitle = [if (identity.isNotEmpty) identity, ?email].join('\n');
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabSettings)),
       body: ListView(
@@ -53,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
               ListRow(
                 leading: Avatar(profile?.name ?? me?.name ?? ''),
                 title: profile?.name ?? me?.name ?? '',
-                subtitle: profile == null || shownEmail(profile.email).isEmpty ? null : profile.email,
+                subtitle: subtitle.isEmpty ? null : subtitle,
                 trailing: supporter
                     ? Tag(
                         label: l10n.supporterBadge,

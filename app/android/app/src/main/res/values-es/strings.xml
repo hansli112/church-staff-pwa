@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Martha, sit</string>
+    <string name="notification_channel">Servicio</string>
+    <string name="notification_channel_description">Altas y bajas del servicio, cambios en la programación y recordatorios</string>
+</resources>

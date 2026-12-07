@@ -17,7 +17,7 @@ import { webhookKept, webhookSet } from '../src/webhook.js';
 import { askerName, answerOf, coverFields, noneOpen, swapFields, takenBy, undoOf, withdrawOf } from '../src/swaps.js';
 import { eventDayOf, noteLastDay, rosterNoteOf } from '../src/rosterNotes.js';
 import { Timestamp, type DocumentSnapshot as Snap } from 'firebase-admin/firestore';
-import { askWrites, sendWrite, unavailableSave } from '../src/unavailable.js';
+import { askWrites, sendWrite, sentIn, unavailableSave } from '../src/unavailable.js';
 import { dutyWrite, groupMemberWrite, namedStaff } from '../src/groupMembers.js';
 import { emailKey } from '../src/pendingMembers.js';
 import { powersOf } from '../src/powers.js';
@@ -237,8 +237,10 @@ describe('saveUnavailable', () => {
 describe('sendUnavailable', () => {
   for (const r of rows('sendUnavailable')) {
     test(r.why, () => {
-      const w = sendWrite(r.asked?.to ?? null, r.sentThrough ?? null) as { sentThrough?: string };
-      assert.equal(w.sentThrough ?? r.sentThrough ?? null, r.after.sentThrough);
+      const before = { get: (field: string) => (r.before ?? {})[field] };
+      const w = sendWrite(r.asked ?? null, sentIn(before)) as { sentMonths?: unknown; sentThrough?: string };
+      assert.deepEqual(w.sentMonths ?? [], r.after.sentMonths);
+      assert.equal(w.sentThrough ?? null, r.after.sentThrough);
     });
   }
 });
@@ -248,7 +250,7 @@ describe('askUnavailable', () => {
     test(r.why, () =>
       decided(r, () => {
         const members = Object.entries(r.members as Record<string, Doc>).map(([uid, m]) => ({ ...m, uid }));
-        const theirs = new Map(Object.entries((r.theirs ?? {}) as Record<string, Doc>).map(([uid, t]) => [uid, { asked: t.asked ?? null, sentThrough: t.sentThrough ?? null }]));
+        const theirs = new Map(Object.entries((r.theirs ?? {}) as Record<string, Doc>).map(([uid, t]) => [uid, { asked: t.asked ?? null, sent: sentIn({ get: (field: string) => t[field] }) }]));
         return askWrites({ ...r.caller, uid: 'me' }, services.ids, members, theirs, { serviceId: r.request.service, from: r.request.from, to: r.request.to }, '2026-11');
       }, (months) => {
         assert.equal(months.size, r.after.people);

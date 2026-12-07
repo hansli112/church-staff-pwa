@@ -51,7 +51,7 @@ void main() {
 
   testWidgets('a phone in a language the app lacks gets the next one on its list it has', (tester) async {
     final b = seededChurch(as: staffMei);
-    await pumpApp(tester, b, deviceLocales: const [Locale('de', 'DE'), Locale('zh', 'TW')]);
+    await pumpApp(tester, b, deviceLocales: const [Locale('fr', 'FR'), Locale('zh', 'TW')]);
     expect(find.text('行事曆'), findsWidgets);
     expect(b.users['mei']!.appLocale, 'zh-Hant');
   });

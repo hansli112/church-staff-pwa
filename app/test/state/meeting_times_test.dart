@@ -69,6 +69,8 @@ void main() {
     expect(editor.schedules(const ServiceGroup('youth')), isFalse);
     expect(office.schedules(const SmallGroup('joy', service: 'sunday')), isFalse, reason: '行政 sees it from 人數總覽');
     expect(office.schedules(const GatheringGroup('prayer')), isTrue);
-    expect(pastor.schedules(const MinistryGroup('worship')), isFalse);
+    expect(pastor.schedules(const MinistryGroup('worship')), isTrue, reason: 'a 事工 too (#74)');
+    expect(staffMei.withIdentities(const [MinistryLead('worship')]).schedules(const MinistryGroup('worship')), isTrue);
+    expect(editor.schedules(const MinistryGroup('worship')), isFalse);
   });
 }

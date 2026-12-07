@@ -236,7 +236,7 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       _b.notifications[uid]?.removeWhere((n) => n.churchId == churchId);
       _b.unavailable[churchId]?.remove(uid);
       _b.unavailableAsked[churchId]?.remove(uid);
-      _b.unavailableSentThrough[churchId]?.remove(uid);
+      _b.unavailableSent[churchId]?.remove(uid);
       _leaveFamilies(_b, churchId, uid);
     });
   }

@@ -5,7 +5,9 @@ import type { DocumentSnapshot } from 'firebase-admin/firestore';
  * Cities whose clocks always agree, like New York and Toronto, list the US
  * one first: a phone in a zone not on the list gets the first city on its
  * clock (ChurchTimeZone.forDevice in the app). Phoenix, without summer
- * time, comes after Los Angeles and Vancouver for the same reason.
+ * time, comes after Los Angeles and Vancouver for the same reason, as do
+ * Rome and Madrid after Berlin, Lisbon after London, Buenos Aires after
+ * São Paulo.
  * Today, the evening reminders, the church link's fetch and the calendar's
  * months all go by it. ChurchTimeZone in app/lib/domain/church_time.dart is the
  * same list; testdata/time_zones.json holds both sides to it and to the
@@ -30,8 +32,12 @@ export const CHURCH_TIME_ZONES = [
   'Asia/Jakarta',
   'Europe/Berlin',
   'Europe/Paris',
+  'Europe/Rome',
+  'Europe/Madrid',
   'Europe/London',
+  'Europe/Lisbon',
   'America/Sao_Paulo',
+  'America/Argentina/Buenos_Aires',
   'America/New_York',
   'America/Toronto',
   'America/Chicago',

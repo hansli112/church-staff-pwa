@@ -846,6 +846,43 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.setMinistryColor('worship', 1), denied());
     });
 
+    test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 回報人數 (#74)", () async {
+      final g = await withWorship();
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
+      const key = 'ministry:worship';
+      final saturdays = MeetingTime(weekday: DateTime.saturday, every: 2, startsOn: Day(2026, 10, 10));
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.attendance.saveMeetingTime(key, saturdays), denied());
+      await w.signIn(Grace.pastorEmail);
+      await g.church.putMember((await g.church.member(g.mei).first)!.withIdentities(const [MinistryLead('worship')]));
+      await w.signIn(Grace.meiEmail);
+      await g.church.attendance.saveMeetingTime(key, saturdays);
+      await g.church.attendance.watch(key).firstWhere((r) => r.time == saturdays);
+      await g.church.attendance.saveFillers(key, [g.editor]);
+      await g.church.attendance.save(key, Day(2026, 10, 10), const AttendanceDay.count(9));
+      await g.church.attendance.saveMeetingTime(key, const MeetingTime(weekday: DateTime.sunday));
+      final record = await g.church.attendance
+          .watch(key)
+          .firstWhere((r) => r.time?.weekday == DateTime.sunday && r.days.isNotEmpty);
+      expect(record.time, const MeetingTime(weekday: DateTime.sunday), reason: 'every other week, and from when, gone');
+      expect(record.fillers, [g.editor]);
+      expect(record.days, {Day(2026, 10, 10): const AttendanceDay.count(9)});
+      await expectLater(
+        g.church.attendance.saveMeetingTime(key, MeetingTime(weekday: DateTime.sunday, startsOn: Day(2026, 10, 10))),
+        denied(),
+        reason: 'from a day off its weekday',
+      );
+      await w.signIn(Grace.editorEmail);
+      expect((await g.church.attendance.watch(key).first).days, {Day(2026, 10, 10): const AttendanceDay.count(9)});
+      await expectLater(g.church.attendance.saveMeetingTime(key, const MeetingTime()), denied());
+      await w.signIn(Grace.pastorEmail);
+      await g.church.attendance.saveMeetingTime(key, const MeetingTime());
+      expect(
+        (await g.church.attendance.watch(key).firstWhere((r) => r.time?.weekday == null)).time,
+        const MeetingTime(),
+      );
+    });
+
     test("a duty's 負責人 arranges only the duties they lead", () async {
       final g = await Grace.open(w);
       await g.church.putMember(
@@ -1527,7 +1564,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await g.church.unavailable.of(g.mei).first, trip);
       await g.church.saveUnavailable(const UnavailableDays(), since: null);
       expect(await g.church.unavailable.of(g.mei).first, trip, reason: 'his own, not hers');
-      expect(await g.church.unavailable.sentThrough().first, isEmpty);
+      expect(await g.church.unavailable.sentMonths().first, isEmpty);
       await expectLater(
         g.church.askUnavailable('youth', from: Day(2030, 12, 1), to: Day(2031, 1, 1)),
         denied(),
@@ -1542,7 +1579,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), denied());
-      await expectLater(g.church.unavailable.sentThrough().first, denied());
+      await expectLater(g.church.unavailable.sentMonths().first, denied());
       final asked = await g.church.unavailable.askedOfMe().firstWhere((a) => a != null).timeout(wait);
       expect((asked!.from, asked.to, asked.sent), (Day(2030, 12, 1), Day(2031, 1, 1), false));
       await g.church.saveUnavailable(const UnavailableDays(), since: kept);
@@ -1552,8 +1589,10 @@ void contractTests(Future<ContractWorld> Function() open) {
 
       await w.signIn(Grace.editorEmail);
       expect(
-        await g.church.unavailable.sentThrough().firstWhere((m) => m.isNotEmpty).timeout(wait),
-        {g.mei: Day(2031, 1, 1)},
+        await g.church.unavailable.sentMonths().firstWhere((m) => m.isNotEmpty).timeout(wait),
+        {
+          g.mei: SentMonths([(from: Day(2030, 12, 1), to: Day(2031, 1, 1))]),
+        },
       );
       expect(await g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), 0);
       expect(

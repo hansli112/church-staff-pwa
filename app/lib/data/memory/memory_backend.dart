@@ -169,10 +169,10 @@ class MemoryBackend implements Backend {
   /// 不能服事的日子 (#91) per church, by uid.
   final unavailable = <String, Map<String, UnavailableDays>>{};
 
-  /// What 通知同工填 (#91) asked of each, per church, by uid; and the last
-  /// month each sent theirs through (sentThrough).
+  /// What 通知同工填 (#91) asked of each, per church, by uid; and the months
+  /// each sent theirs for (sentMonths).
   final unavailableAsked = <String, Map<String, ({DateTime at, Day from, Day to})>>{};
-  final unavailableSentThrough = <String, Map<String, Day>>{};
+  final unavailableSent = <String, Map<String, SentMonths>>{};
 
   /// 找人代／交換 (#92) per church, by id, and when each was taken.
   final swapRequests = <String, Map<String, SwapRequest>>{};
@@ -618,6 +618,16 @@ String _text(String value, int max) {
   return t;
 }
 
+/// A church name: a name, not a web address (isWebAddress in
+/// functions/src/church.ts).
+String _churchName(String value) {
+  final name = _text(value, TextLimits.churchName);
+  if (RegExp(r'^(?:[a-z][a-z0-9+.-]*://|www\.|marthasit\.com(?:/|$))', caseSensitive: false).hasMatch(name)) {
+    throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.nameIsUrl);
+  }
+  return name;
+}
+
 /// A pending member's old permission groups as 身分 (#82), as
 /// claimedGroups in functions/src/claim.ts: calendar-editors folds into
 /// 行政; roster-editors alone, their 牧區's rosters in self-host, makes them
@@ -805,6 +815,54 @@ const defaultServices = {
       events: [
         EventTag(name: '성찬', color: 0),
         EventTag(name: '세례', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.it: [
+    Service(
+      id: 'sunday',
+      name: 'Culto domenicale',
+      weekdays: [DateTime.sunday],
+      duties: ['Conduzione', 'Guida della lode', 'Pianoforte', 'Audio', 'Slide', 'Accoglienza'],
+      events: [
+        EventTag(name: 'Cena del Signore', color: 0),
+        EventTag(name: 'Battesimo', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.de: [
+    Service(
+      id: 'sunday',
+      name: 'Sonntagsgottesdienst',
+      weekdays: [DateTime.sunday],
+      duties: ['Moderation', 'Lobpreisleitung', 'Klavier', 'Ton', 'Folien', 'Begrüßung'],
+      events: [
+        EventTag(name: 'Abendmahl', color: 0),
+        EventTag(name: 'Taufe', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.es: [
+    Service(
+      id: 'sunday',
+      name: 'Culto del domingo',
+      weekdays: [DateTime.sunday],
+      duties: ['Dirección', 'Alabanza', 'Piano', 'Sonido', 'Diapositivas', 'Ujier'],
+      events: [
+        EventTag(name: 'Santa Cena', color: 0),
+        EventTag(name: 'Bautismo', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.ptPt: [
+    Service(
+      id: 'sunday',
+      name: 'Culto dominical',
+      weekdays: [DateTime.sunday],
+      duties: ['Direção', 'Louvor', 'Piano', 'Som', 'Diapositivos', 'Receção'],
+      events: [
+        EventTag(name: 'Ceia do Senhor', color: 0),
+        EventTag(name: 'Batismo', color: 4),
       ],
     ),
   ],

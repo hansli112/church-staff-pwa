@@ -5,7 +5,7 @@ import { backfillSentThrough } from '../scripts/backfill-sent-through.js';
 import { mergePending } from '../src/claim.js';
 import { onPendingMemberDeleted } from '../src/pendingMembers.js';
 import { onMemberDeleted } from '../src/triggers.js';
-import { askUnavailable, remindUnavailable, saveUnavailableDays, sendUnavailableDays } from '../src/unavailable.js';
+import { askUnavailable, remindUnavailable, saveUnavailableDays, sendUnavailableDays, sentThroughOnAsk } from '../src/unavailable.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -58,6 +58,37 @@ describe('通知同工填 (askUnavailable)', () => {
     assert.deepEqual(sent.flatMap((p) => p.tokens.map((t) => [t, p.body])), [['tok-mei', '請填 2 月到 3 月不能服事的日子']]);
     assert.deepEqual(await meiAsked(), ['2027-02', '2027-03']);
     assert.equal((await db.doc('churches/C1/unavailable/hao').get()).get('asked'), undefined, 'not asked');
+  });
+
+  test('sentThrough goes down to before the months asked, for apps from before sentMonths (#122)', async () => {
+    await church();
+    const mei = db.doc('churches/C1/unavailable/mei');
+    await mei.set({ sentMonths: [{ from: '2026-12', to: '2027-01' }, { from: '2027-03', to: '2027-04' }], sentThrough: '2027-04' });
+    const { messaging } = fakePush();
+    await askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2026-12', to: '2027-04' });
+    assert.deepEqual(await meiAsked(), ['2027-02', '2027-02']);
+    const d = await mei.get();
+    assert.equal(d.get('sentThrough'), '2027-01');
+    assert.deepEqual(d.get('sentMonths'), [{ from: '2026-12', to: '2027-01' }, { from: '2027-03', to: '2027-04' }], 'what was sent stays');
+  });
+
+  test('one from before sentMonths: sentThrough lowered only with sentMonths written beside it (#122)', () => {
+    const sent = [{ from: '2000-01', to: '2027-04' }];
+    assert.deepEqual(sentThroughOnAsk({ from: '2027-03', to: '2027-06' }, '2027-04', false, sent), { sentMonths: sent, sentThrough: '2027-02' });
+    assert.deepEqual(sentThroughOnAsk({ from: '2027-03', to: '2027-06' }, '2027-04', true, sent), { sentThrough: '2027-02' });
+    assert.deepEqual(sentThroughOnAsk({ from: '2027-05', to: '2027-06' }, '2027-04', false, sent), {});
+    assert.deepEqual(sentThroughOnAsk({ from: '2027-05', to: '2027-06' }, undefined, false, []), {});
+  });
+
+  test('sentThrough before the months asked stays as it is', async () => {
+    await church();
+    const mei = db.doc('churches/C1/unavailable/mei');
+    await mei.set({ sentThrough: '2027-01' });
+    const { messaging } = fakePush();
+    await askUnavailable({ ...deps, messaging, appUrl }, caller('lead'), { churchId: 'C1', serviceId: 'sunday', from: '2027-02', to: '2027-03' });
+    const d = await mei.get();
+    assert.equal(d.get('sentThrough'), '2027-01');
+    assert.equal(d.get('sentMonths'), undefined);
   });
 
   test('one who joined since is asked too', async () => {
@@ -197,6 +228,7 @@ describe('送出 (sendUnavailableDays)', () => {
     const mei = await db.doc('churches/C1/unavailable/mei').get();
     assert.ok(mei.get('sentAt'));
     assert.equal(mei.get('sentThrough'), '2026-12');
+    assert.deepEqual(mei.get('sentMonths'), [{ from: '2026-12', to: '2026-12' }]);
     assert.equal(mei.get('asked.from'), '2026-12');
     assert.deepEqual(mei.get('spans'), []);
     await rejectsWith(sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', extra: 1 }), 'unknown');
@@ -212,6 +244,18 @@ describe('送出 (sendUnavailableDays)', () => {
     await ref.set({ asked: { at: new Date(), from: '2027-04', to: '2027-05' } }, { merge: true });
     await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
     assert.equal((await ref.get()).get('sentThrough'), '2027-05');
+  });
+
+  test('a month never asked between two sent stays unsent (#122)', async () => {
+    await church();
+    const ref = db.doc('churches/C1/unavailable/mei');
+    await ref.set({ asked: { at: new Date(), from: '2026-12', to: '2027-01' } });
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    await ref.set({ asked: { at: new Date(), from: '2027-03', to: '2027-04' } }, { merge: true });
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    const sent = await ref.get();
+    assert.deepEqual(sent.get('sentMonths'), [{ from: '2026-12', to: '2027-01' }, { from: '2027-03', to: '2027-04' }]);
+    assert.equal(sent.get('sentThrough'), '2027-04');
   });
 
   test('never asked: sent, through no month', async () => {

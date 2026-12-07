@@ -277,6 +277,27 @@ class L10nJa extends L10n {
   String get join => '参加';
 
   @override
+  String get pasteInviteLink => '招待リンクを貼り付け';
+
+  @override
+  String get inviteLinkLabel => '招待リンク';
+
+  @override
+  String get pasteContinue => '続ける';
+
+  @override
+  String get inviteLinkInName => 'これは招待リンクです。この教会に参加しますか？';
+
+  @override
+  String get inviteLinkNo => '消去';
+
+  @override
+  String get notInviteLink => '招待リンクではありません';
+
+  @override
+  String get errNameIsUrl => '教会名にURLは使えません';
+
+  @override
   String joined(String church) {
     return '「$church」に参加しました';
   }
@@ -811,6 +832,9 @@ class L10nJa extends L10n {
 
   @override
   String get ministriesFooter => '決まった時間がなく、カレンダーに活動を入れるもの。例：メディア、装飾。';
+
+  @override
+  String get ministriesFooterReorder => '決まった時間がなく、カレンダーに活動を入れるもの。例：メディア、装飾。長押しで並べ替え。';
 
   @override
   String get ministryName => 'ミニストリー名';
@@ -1988,7 +2012,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '相手のサイトが5秒以内に応答しませんでした';
+  String get linkErrTimeout => '相手のサイトが15秒以内に応答しませんでした';
 
   @override
   String get linkErrTooLarge => '内容が64KBを超えています';
@@ -2500,7 +2524,15 @@ class L10nJa extends L10n {
   String get costName => '名前';
 
   @override
-  String get costNamesOther => 'ほかの言語での名前（任意）。空欄の言語は英語の名前、英語も空欄なら上の名前を表示します。簡体字中国語が空欄なら上の名前を表示します。';
+  String get costNamesOther => '空欄の言語は英語の名前、英語も空欄なら上の名前を表示します。簡体字中国語が空欄なら上の名前を表示します。';
+
+  @override
+  String get costNamesOtherRow => 'ほかの言語の名前';
+
+  @override
+  String costNamesFilled(int count) {
+    return '$count件入力済み';
+  }
 
   @override
   String get costAmount => '金額';
@@ -3118,6 +3150,18 @@ class L10nJa extends L10n {
   String get citySaoPaulo => 'サンパウロ';
 
   @override
+  String get cityRome => 'ローマ';
+
+  @override
+  String get cityMadrid => 'マドリード';
+
+  @override
+  String get cityLisbon => 'リスボン';
+
+  @override
+  String get cityBuenosAires => 'ブエノスアイレス';
+
+  @override
   String get signInMethods => 'ログイン方法';
 
   @override
@@ -3467,6 +3511,9 @@ class L10nJa extends L10n {
 
   @override
   String get attendanceFillers => '報告する人';
+
+  @override
+  String get ministryAttendanceFillers => '人数を報告する人';
 
   @override
   String get gatherings => 'その他の集まり';

@@ -1,11 +1,11 @@
 {
-  "about": "Which language the app speaks to a device or browser, from the languages it prefers, in order: the first the app speaks, else English. Chinese is Simplified when it says so (Hans), or comes from China, Singapore or Malaysia without saying Traditional (Hant); else Traditional. app/test/app/languages_test.dart (AppLanguage.resolve) and functions/test/languages.test.ts (browserLanguage, and app/web/index.html's script) run every row. Add a row here, not to one side.",
+  "about": "Which language the app speaks to a device or browser, from the languages it prefers, in order: the first the app speaks, else English. Chinese is Simplified when it says so (Hans), or comes from China, Singapore or Malaysia without saying Traditional (Hant); else Traditional. Cantonese (yue) the same. app/test/app/languages_test.dart (AppLanguage.resolve) and functions/test/languages.test.ts (browserLanguage, and app/web/index.html's script) run every row. Add a row here, not to one side.",
   "preferred": [
     { "why": "Chinese in Taiwan", "preferred": ["zh-TW"], "language": "zh-Hant" },
     { "why": "English first, Chinese second", "preferred": ["en-US", "zh-TW"], "language": "en" },
-    { "why": "one the app lacks is passed over for the next", "preferred": ["de-DE", "zh-TW"], "language": "zh-Hant" },
+    { "why": "one the app lacks is passed over for the next", "preferred": ["fr-FR", "zh-TW"], "language": "zh-Hant" },
     { "why": "English anywhere", "preferred": ["en-MY"], "language": "en" },
-    { "why": "none the app speaks: English", "preferred": ["de-DE", "fr"], "language": "en" },
+    { "why": "none the app speaks: English", "preferred": ["fr-FR", "ru"], "language": "en" },
     { "why": "nothing preferred: English", "preferred": [], "language": "en" },
     { "why": "Chinese in China", "preferred": ["zh-CN"], "language": "zh-Hans" },
     { "why": "Chinese in Malaysia", "preferred": ["zh-MY"], "language": "zh-Hans" },
@@ -15,9 +15,22 @@
     { "why": "Traditional Chinese in Malaysia", "preferred": ["zh-Hant-MY"], "language": "zh-Hant" },
     { "why": "Chinese in Hong Kong", "preferred": ["zh-HK"], "language": "zh-Hant" },
     { "why": "Chinese saying no more: Traditional", "preferred": ["zh"], "language": "zh-Hant" },
+    { "why": "Cantonese, as a phone in Hong Kong says it", "preferred": ["yue-Hant-HK"], "language": "zh-Hant" },
+    { "why": "Cantonese in Traditional", "preferred": ["yue-Hant"], "language": "zh-Hant" },
+    { "why": "Cantonese in Macau", "preferred": ["yue-MO"], "language": "zh-Hant" },
+    { "why": "Cantonese saying no more: Traditional", "preferred": ["yue"], "language": "zh-Hant" },
+    { "why": "Cantonese in Simplified", "preferred": ["yue-Hans"], "language": "zh-Hans" },
+    { "why": "Cantonese in Simplified in China", "preferred": ["yue-Hans-CN"], "language": "zh-Hans" },
+    { "why": "Cantonese, then English", "preferred": ["yue-Hant-HK", "en-HK"], "language": "zh-Hant" },
     { "why": "Japanese, then Chinese", "preferred": ["ja-JP", "ja", "zh-CN"], "language": "ja" },
     { "why": "Japanese", "preferred": ["ja"], "language": "ja" },
     { "why": "Korean in Korea", "preferred": ["ko-KR"], "language": "ko" },
-    { "why": "Korean in America, then English", "preferred": ["ko-US", "en-US"], "language": "ko" }
+    { "why": "Korean in America, then English", "preferred": ["ko-US", "en-US"], "language": "ko" },
+    { "why": "Italian in Switzerland", "preferred": ["it-CH"], "language": "it" },
+    { "why": "German in Austria, then English", "preferred": ["de-AT", "en-US"], "language": "de" },
+    { "why": "Spanish in Mexico", "preferred": ["es-MX"], "language": "es" },
+    { "why": "Spanish in Latin America, as an iPhone says it", "preferred": ["es-419"], "language": "es" },
+    { "why": "Portuguese in Portugal", "preferred": ["pt-PT"], "language": "pt-PT" },
+    { "why": "Brazilian Portuguese gets the European one, the only Portuguese the app has", "preferred": ["pt-BR", "en-US"], "language": "pt-PT" }
   ]
 }

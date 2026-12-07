@@ -143,6 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             'join/:code',
             (s) => WarmUpOnOpen(WarmUp.joinChurch, child: JoinScreen(code: s.pathParameters['code']!)),
           ),
+          page('paste', (_) => const PasteInviteScreen()),
           page('create', (_) => const WarmUpOnOpen(WarmUp.createChurch, child: CreateChurchScreen())),
           page('move', (_) => const DeferredPage.move()),
         ],
@@ -342,7 +343,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ),
                         ),
                       ),
-                      page('ministry/:id', (s) => GroupScreen(group: MinistryGroup(s.pathParameters['id']!))),
+                      page(
+                        'ministry/:id',
+                        (s) => GroupScreen(group: MinistryGroup(s.pathParameters['id']!)),
+                        routes: [
+                          page(
+                            'attendance',
+                            (s) => GroupAttendanceScreen(group: MinistryGroup(s.pathParameters['id']!)),
+                          ),
+                        ],
+                      ),
                       page(
                         'small/:id',
                         (s) => WarmUpOnOpen(

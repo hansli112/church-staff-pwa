@@ -386,7 +386,6 @@ class _FilterRow extends ConsumerWidget {
             child: Row(
               children: [
                 _tick(checked ? _Tick.on : _Tick.off),
-                if (option.color case final c?) ...[ColorSwatchDot(c), const SizedBox(width: Space.s)],
                 Flexible(
                   child: wrap
                       ? Padding(
@@ -395,6 +394,8 @@ class _FilterRow extends ConsumerWidget {
                         )
                       : Text(option.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
+                // A 事工 shows the color its events have on the calendar.
+                if (option.color case final c?) ...[const SizedBox(width: Space.s), ColorSwatchDot(c)],
               ],
             ),
           ),

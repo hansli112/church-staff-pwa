@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../domain/invite_link.dart';
 import '../../env.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -21,8 +22,7 @@ String inviteLink(String churchId, String code) => '${churchUrl(churchId)}/join/
 
 /// The invite code in a location made by [inviteLink] (path only, like a
 /// login page's `from`), upper-cased; null for anything else.
-String? inviteCodeIn(String location) =>
-    RegExp(r'^/c/[^/?]+/join/([A-Za-z0-9]+)').firstMatch(location)?.group(1)?.toUpperCase();
+String? inviteCodeIn(String location) => inviteCodeInPath(location);
 
 /// [url] without the scheme, for showing in a row.
 String displayUrl(String url) => url.replaceFirst(RegExp('^https?://'), '');

@@ -68,6 +68,21 @@ String identityCan(
   };
 }
 
+/// [member]'s 身分, each as its label, e.g. 「全教會 牧者」, 「敬拜團 負責人」;
+/// none for a plain 同工. Not those of a deleted service or a 小組 that went
+/// with it; all kept while [services] or [smallGroups] are not known.
+List<String> identityLabels(
+  L10n l10n,
+  Member member, {
+  required ServiceSettings? services,
+  required MinistrySettings? ministries,
+  List<SmallGroupDetails>? smallGroups,
+}) => [
+  for (final i in member.identities)
+    if (identityStands(i, services: services, smallGroups: smallGroups))
+      identityLabel(l10n, i, services: services, ministries: ministries, smallGroups: smallGroups ?? const []),
+];
+
 /// [member]'s 身分 in a line, e.g. 「全教會 牧者、敬拜團 負責人」; empty for a
 /// plain 同工.
 String identitiesLine(
@@ -75,11 +90,14 @@ String identitiesLine(
   Member member, {
   required ServiceSettings? services,
   required MinistrySettings? ministries,
-  List<SmallGroupDetails> smallGroups = const [],
-}) => member.identities
-    .where((i) => identityStands(i, services: services))
-    .map((i) => identityLabel(l10n, i, services: services, ministries: ministries, smallGroups: smallGroups))
-    .join(l10n.listSeparator);
+  List<SmallGroupDetails>? smallGroups,
+}) => identityLabels(
+  l10n,
+  member,
+  services: services,
+  ministries: ministries,
+  smallGroups: smallGroups,
+).join(l10n.listSeparator);
 
 /// 1 = Monday … 7 = Sunday.
 String weekdayLabel(L10n l10n, int weekday) => switch (weekday) {

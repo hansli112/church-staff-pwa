@@ -278,6 +278,27 @@ class L10nKo extends L10n {
   String get join => '가입';
 
   @override
+  String get pasteInviteLink => '초대 링크 붙여넣기';
+
+  @override
+  String get inviteLinkLabel => '초대 링크';
+
+  @override
+  String get pasteContinue => '계속';
+
+  @override
+  String get inviteLinkInName => '초대 링크예요. 이 교회에 가입할까요?';
+
+  @override
+  String get inviteLinkNo => '지우기';
+
+  @override
+  String get notInviteLink => '초대 링크가 아니에요';
+
+  @override
+  String get errNameIsUrl => '교회 이름에 웹 주소는 쓸 수 없어요';
+
+  @override
   String joined(String church) {
     return '$church에 가입했어요';
   }
@@ -812,6 +833,9 @@ class L10nKo extends L10n {
 
   @override
   String get ministriesFooter => '정해진 시간 없이 캘린더에 활동을 잡는 팀. 예: 미디어, 장식.';
+
+  @override
+  String get ministriesFooterReorder => '정해진 시간 없이 캘린더에 활동을 잡는 팀. 예: 미디어, 장식. 길게 눌러 순서 변경.';
 
   @override
   String get ministryName => '사역팀 이름';
@@ -1989,7 +2013,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '상대 사이트가 5초 안에 응답하지 않았어요';
+  String get linkErrTimeout => '상대 사이트가 15초 안에 응답하지 않았어요';
 
   @override
   String get linkErrTooLarge => '내용이 64KB를 넘어요';
@@ -2499,7 +2523,15 @@ class L10nKo extends L10n {
   String get costName => '이름';
 
   @override
-  String get costNamesOther => '다른 언어 이름(선택). 비워 둔 언어는 영어 이름을, 영어도 비어 있으면 위의 이름을 보여요. 간체 중국어가 비어 있으면 위의 이름을 보여요.';
+  String get costNamesOther => '비워 둔 언어는 영어 이름을, 영어도 비어 있으면 위의 이름을 보여요. 간체 중국어가 비어 있으면 위의 이름을 보여요.';
+
+  @override
+  String get costNamesOtherRow => '다른 언어 이름';
+
+  @override
+  String costNamesFilled(int count) {
+    return '$count개 입력됨';
+  }
 
   @override
   String get costAmount => '금액';
@@ -3117,6 +3149,18 @@ class L10nKo extends L10n {
   String get citySaoPaulo => '상파울루';
 
   @override
+  String get cityRome => '로마';
+
+  @override
+  String get cityMadrid => '마드리드';
+
+  @override
+  String get cityLisbon => '리스본';
+
+  @override
+  String get cityBuenosAires => '부에노스아이레스';
+
+  @override
   String get signInMethods => '로그인 방법';
 
   @override
@@ -3466,6 +3510,9 @@ class L10nKo extends L10n {
 
   @override
   String get attendanceFillers => '보고 담당';
+
+  @override
+  String get ministryAttendanceFillers => '인원 보고 담당';
 
   @override
   String get gatherings => '기타 모임';

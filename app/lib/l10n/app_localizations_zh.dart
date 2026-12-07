@@ -277,6 +277,27 @@ class L10nZh extends L10n {
   String get join => '加入';
 
   @override
+  String get pasteInviteLink => '貼上邀請連結';
+
+  @override
+  String get inviteLinkLabel => '邀請連結';
+
+  @override
+  String get pasteContinue => '繼續';
+
+  @override
+  String get inviteLinkInName => '這是邀請連結，要加入這間教會嗎？';
+
+  @override
+  String get inviteLinkNo => '清除';
+
+  @override
+  String get notInviteLink => '這不是邀請連結';
+
+  @override
+  String get errNameIsUrl => '教會名稱不能是網址';
+
+  @override
   String joined(String church) {
     return '已加入〈$church〉';
   }
@@ -811,6 +832,9 @@ class L10nZh extends L10n {
 
   @override
   String get ministriesFooter => '時間不固定、在行事曆上排活動的，例如多媒體、佈置。';
+
+  @override
+  String get ministriesFooterReorder => '時間不固定、在行事曆上排活動的，例如多媒體、佈置。按住拖曳排序。';
 
   @override
   String get ministryName => '事工名稱';
@@ -1987,7 +2011,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '對方網站 5 秒內沒有回應';
+  String get linkErrTimeout => '對方網站 15 秒內沒有回應';
 
   @override
   String get linkErrTooLarge => '內容超過 64 KB';
@@ -2494,7 +2518,15 @@ class L10nZh extends L10n {
   String get costName => '名稱';
 
   @override
-  String get costNamesOther => '其他語言的名稱（選填）。沒填的語言顯示英文，英文也沒填就顯示上面的名稱；簡體中文沒填顯示上面的名稱。';
+  String get costNamesOther => '沒填的語言顯示英文，英文也沒填就顯示上面的名稱；簡體中文沒填顯示上面的名稱。';
+
+  @override
+  String get costNamesOtherRow => '其他語言的名稱';
+
+  @override
+  String costNamesFilled(int count) {
+    return '已填 $count 種';
+  }
 
   @override
   String get costAmount => '金額';
@@ -3112,6 +3144,18 @@ class L10nZh extends L10n {
   String get citySaoPaulo => '聖保羅';
 
   @override
+  String get cityRome => '羅馬';
+
+  @override
+  String get cityMadrid => '馬德里';
+
+  @override
+  String get cityLisbon => '里斯本';
+
+  @override
+  String get cityBuenosAires => '布宜諾斯艾利斯';
+
+  @override
   String get signInMethods => '登入方式';
 
   @override
@@ -3461,6 +3505,9 @@ class L10nZh extends L10n {
 
   @override
   String get attendanceFillers => '負責回報';
+
+  @override
+  String get ministryAttendanceFillers => '誰回報人數';
 
   @override
   String get gatherings => '其他聚會';
@@ -4645,6 +4692,27 @@ class L10nZhHans extends L10nZh {
   String get join => '加入';
 
   @override
+  String get pasteInviteLink => '粘贴邀请链接';
+
+  @override
+  String get inviteLinkLabel => '邀请链接';
+
+  @override
+  String get pasteContinue => '继续';
+
+  @override
+  String get inviteLinkInName => '这是邀请链接，要加入这间教会吗？';
+
+  @override
+  String get inviteLinkNo => '清除';
+
+  @override
+  String get notInviteLink => '这不是邀请链接';
+
+  @override
+  String get errNameIsUrl => '教会名称不能是网址';
+
+  @override
   String joined(String church) {
     return '已加入“$church”';
   }
@@ -5179,6 +5247,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get ministriesFooter => '时间不固定、在行事历上排活动的，例如多媒体、布置。';
+
+  @override
+  String get ministriesFooterReorder => '时间不固定、在行事历上排活动的，例如多媒体、布置。按住拖动排序。';
 
   @override
   String get ministryName => '事工名称';
@@ -6355,7 +6426,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get linkErrTimeout => '对方网站 5 秒内没有响应';
+  String get linkErrTimeout => '对方网站 15 秒内没有响应';
 
   @override
   String get linkErrTooLarge => '内容超过 64 KB';
@@ -6862,7 +6933,15 @@ class L10nZhHans extends L10nZh {
   String get costName => '名称';
 
   @override
-  String get costNamesOther => '其他语言的名称（选填）。没填的语言显示英文，英文也没填就显示上面的名称；简体中文没填显示上面的名称。';
+  String get costNamesOther => '没填的语言显示英文，英文也没填就显示上面的名称；简体中文没填显示上面的名称。';
+
+  @override
+  String get costNamesOtherRow => '其他语言的名称';
+
+  @override
+  String costNamesFilled(int count) {
+    return '已填 $count 种';
+  }
 
   @override
   String get costAmount => '金额';
@@ -7480,6 +7559,18 @@ class L10nZhHans extends L10nZh {
   String get citySaoPaulo => '圣保罗';
 
   @override
+  String get cityRome => '罗马';
+
+  @override
+  String get cityMadrid => '马德里';
+
+  @override
+  String get cityLisbon => '里斯本';
+
+  @override
+  String get cityBuenosAires => '布宜诺斯艾利斯';
+
+  @override
   String get signInMethods => '登录方式';
 
   @override
@@ -7829,6 +7920,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get attendanceFillers => '负责回报';
+
+  @override
+  String get ministryAttendanceFillers => '谁回报人数';
 
   @override
   String get gatherings => '其他聚会';

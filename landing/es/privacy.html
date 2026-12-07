@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Política de privacidad | Martha, sit</title>
+<meta name="description" content="Política de privacidad de Martha, sit: qué datos recopilamos, para qué se usan, dónde se guardan, cuánto tiempo se conservan, quién puede verlos y cómo eliminarlos.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Martha, sit">
+<meta property="og:title" content="Política de privacidad | Martha, sit">
+<meta property="og:description" content="Qué datos recopila Martha, sit, cómo se usan y cómo eliminarlos.">
+<meta property="og:url" content="__ORIGIN__/es/privacy">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+
+<header class="top ruled">
+  <div class="wrap">
+    <!-- App 會打開這頁，所以不連到首頁：首頁有支持頁，商店不准 App 把人帶去外部付款。 -->
+    <span class="brand"><img src="/icons/Icon-192.png" alt="" width="28" height="28">Martha, sit</span>
+    <a class="top-link" href="/home">Abrir la versión web</a>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap">
+    <aside>
+      <details class="toc" id="toc" open>
+        <summary>Contenido</summary>
+        <ol>
+        <li><a href="#operator">Quién gestiona el Servicio</a></li>
+        <li><a href="#where">Dónde se guardan tus datos</a></li>
+        <li><a href="#data">Los datos que recopilamos y cómo los usamos</a></li>
+        <li><a href="#visibility">Quién puede ver tus datos</a></li>
+        <li><a href="#sharing">Compartir con terceros</a></li>
+        <li><a href="#delete">Eliminar tus datos</a></li>
+        <li><a href="#rights">Tus derechos</a></li>
+        <li><a href="#security">Seguridad de los datos</a></li>
+        <li><a href="#children">Menores</a></li>
+        <li><a href="#changes">Cambios en esta política</a></li>
+        <li><a href="#contact">Contacto</a></li>
+        </ol>
+      </details>
+      <script>if (matchMedia('(max-width: 899px)').matches) document.getElementById('toc').open = false;</script>
+    </aside>
+    <main class="legal">
+    <h1>Política de privacidad</h1>
+    <p class="updated">Última actualización: <time datetime="2026-11-23">23 de noviembre de 2026</time></p>
+    <p>Esta es una traducción al español. Si difiere de la <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (la versión en chino tradicional), prevalece la versión en chino tradicional.</p>
+
+    <p>Martha, sit (el «Servicio») es una herramienta para organizar la programación de servicio de los equipos de iglesia, formada por una app para iOS, una app para Android y una app web. Esta política explica qué datos recopila el Servicio, por qué, dónde se guardan, cuánto tiempo se conservan, quién puede verlos y cómo puedes eliminarlos.</p>
+
+    <h2 id="operator">1. Quién gestiona el Servicio</h2>
+    <p>El Servicio lo gestiona una persona física, Hsueh-Han Lee (el «Operador», «nosotros»), no una empresa ni una organización eclesiástica.</p>
+    <p>Los administradores de cada iglesia deciden qué miembros del equipo añaden a la iglesia y a quién incluyen en la programación. Los administradores son responsables de los datos de los miembros del equipo de su propia iglesia. Consulta los <a href="/es/terms">Términos del servicio</a> para los detalles.</p>
+
+    <h2 id="where">2. Dónde se guardan tus datos</h2>
+    <p>El Servicio usa Google Firebase. Salvo las cuentas, los datos principales (datos de los miembros del equipo, programaciones, ajustes de la iglesia y logotipos de las iglesias) se guardan en la región <strong>asia-east1 (Taiwán)</strong> de Google Cloud.</p>
+    <p>Los siguientes servicios de Google se procesan en la infraestructura global de Google, por lo que los datos pueden guardarse o procesarse fuera de Taiwán (por ejemplo, en Estados Unidos): Firebase Authentication (inicio de sesión), Google Analytics for Firebase (analíticas de uso), Firebase Crashlytics (informes de fallos), Firebase Cloud Messaging (notificaciones push) y Gemini en Google Cloud Vertex AI (reconocimiento de fotos). Todos están cubiertos por las condiciones de tratamiento de datos y las medidas de seguridad de Google. Al usar el Servicio, entiendes que tus datos se procesarán en estas regiones.</p>
+
+    <h2 id="data">3. Los datos que recopilamos y cómo los usamos</h2>
+
+    <h3>3.1 Datos de la cuenta</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Tu nombre y tu correo cuando inicias sesión con Google, Apple o correo. Si te registras con correo, también tienes una contraseña, que Firebase Authentication guarda como hash; el Operador no puede verla. Si usas «Ocultar mi correo» de Apple, solo recibimos la dirección de reenvío que proporciona Apple. También guardamos tu idioma configurado.</dd></div>
+      <div><dt>Finalidad</dt><dd>Iniciar tu sesión, identificarte y mostrar tu nombre en las iglesias a las que te unes.</dd></div>
+      <div><dt>Dónde</dt><dd>Firebase Authentication y <code>users/{uid}</code> en Firestore.</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Que elimines tu cuenta.</dd></div>
+    </dl>
+
+    <h3>3.2 Datos de miembro del equipo en una iglesia</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>En cada iglesia: tu nombre, tu correo, tu estado (por ejemplo, administrador), grupos de permisos, los servicios y funciones que tienes asignados, ajustes de notificaciones y cuándo te uniste.</dd></div>
+      <div><dt>Finalidad</dt><dd>Mostrar los miembros del equipo entre los que elegir al organizar la programación, decidir quién puede organizar qué programaciones y enviarte las notificaciones que has elegido recibir.</dd></div>
+      <div><dt>Dónde</dt><dd>Firestore, asia-east1 (Taiwán).</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Que salgas de la iglesia, un administrador te quite, elimines tu cuenta o se elimine la iglesia.</dd></div>
+    </dl>
+
+    <h3>3.3 Programaciones</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Fechas, servicios, funciones y los nombres de los miembros del equipo que sirven en ellos, y etiquetas de ocasión.</dd></div>
+      <div><dt>Finalidad</dt><dd>Permitir que los miembros del equipo vean y organicen la programación.</dd></div>
+      <div><dt>Dónde</dt><dd>Firestore, asia-east1 (Taiwán).</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Que un administrador de la iglesia o un miembro que puede organizar la programación la elimine, o se elimine la iglesia. Cuando eliminas tu cuenta, tu nombre se queda como texto simple en las programaciones en las que ya figurabas; consulta la <a href="#delete">Sección 6</a>.</dd></div>
+    </dl>
+
+    <h3>3.4 Datos de la iglesia</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>El nombre y el logotipo de la iglesia (subido por un administrador y redimensionado a 512 px).</dd></div>
+      <div><dt>Finalidad</dt><dd>Mostrar la iglesia en la app.</dd></div>
+      <div><dt>Dónde</dt><dd>Firestore y Firebase Storage, asia-east1 (Taiwán).</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Que se elimine la iglesia (puede restaurarse en los 30 días siguientes a su eliminación; después se elimina de forma permanente).</dd></div>
+    </dl>
+
+    <h3>3.5 Tokens push</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Un token push por dispositivo, generado por Firebase Cloud Messaging.</dd></div>
+      <div><dt>Finalidad</dt><dd>Enviar notificaciones a tu dispositivo. Puedes desactivar las notificaciones en los ajustes del sistema de tu dispositivo.</dd></div>
+      <div><dt>Dónde</dt><dd><code>users/{uid}</code> en Firestore. Solo tú y nuestro backend podéis leerlo; los administradores de la iglesia no lo ven.</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Que cierres sesión, elimines tu cuenta o el servicio push indique que el token ya no es válido.</dd></div>
+    </dl>
+
+    <h3>3.6 Analíticas de uso</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Los eventos de uso que registra Google Analytics for Firebase (GA4), como las pantallas que abriste y las funciones que usaste, más lo que Google recopila automáticamente: modelo del dispositivo, sistema operativo y versión de la app, región aproximada y un ID de instalación aleatorio. También asociamos el ID de tu cuenta (uid) y el ID de la iglesia en la que estás (<code>church_id</code>) para contar usuarios y medir lo activa que es cada iglesia. Las analíticas no incluyen tu nombre, tu correo ni el contenido de las programaciones.</dd></div>
+      <div><dt>Finalidad</dt><dd>Entender los usuarios diarios y mensuales, la retención y qué funciones se usan, para mejorar el Servicio.</dd></div>
+      <div><dt>Lo que no hacemos</dt><dd>No rastreamos tu actividad en otras apps ni sitios web, no la usamos para publicidad y no vendemos datos. Por eso la app para iOS no pide el permiso de App Tracking Transparency (ATT).</dd></div>
+      <div><dt>Cómo desactivarlas</dt><dd>Actualmente <strong>no</strong> hay en la app un ajuste para desactivar las analíticas de uso. Si no estás de acuerdo, no uses el Servicio o escríbenos.</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Se eliminan como máximo a los 14 meses, según nuestro ajuste de conservación de datos de Google Analytics.</dd></div>
+    </dl>
+
+    <h3>3.7 Registros de errores</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Los registros de cuando la app falla o encuentra un error: ID de la cuenta (uid), ID de la iglesia, la traza de pila del error, y modelo del dispositivo, sistema operativo, versión de la app y número de corrección (consulta la Sección 3.8). No se registran nombres, correos ni el contenido de las programaciones.</dd></div>
+      <div><dt>Finalidad</dt><dd>Encontrar y corregir errores.</dd></div>
+      <div><dt>Dónde</dt><dd>Firebase Crashlytics para las apps de iOS y Android; Google Cloud Logging para la app web y nuestro backend.</dd></div>
+      <div><dt>Se conserva durante</dt><dd>Unos 30 días en Cloud Logging y 90 días en Crashlytics, según las reglas de Firebase. Ambos se eliminan automáticamente.</dd></div>
+    </dl>
+
+    <h3>3.8 Actualizaciones de la app</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Cada vez que se abre la app de iOS o Android, pregunta a Shorebird si hay una corrección disponible y, tras descargar o instalar una corrección, informa de si funcionó. Solo envía la versión de la app, el número de la corrección actual, la plataforma (iOS o Android), el tipo de procesador y un identificador generado al azar para cada instalación. No envía tu cuenta, tu nombre, tu correo ni datos de la iglesia. Shorebird usa el identificador para contar las instalaciones activas, no para publicidad. Los registros del servidor de Shorebird guardan brevemente la dirección IP de conexión para gestionar el tráfico y evitar abusos; Shorebird afirma que no la vincula al identificador.</dd></div>
+      <div><dt>Finalidad</dt><dd>Hacer llegar correcciones a tu app sin esperar a la revisión de las tiendas. Las funciones nuevas siguen llegando por el App Store y Google Play.</dd></div>
+      <div><dt>Dónde</dt><dd>Shorebird (shorebird.dev). La app web no lo usa.</dd></div>
+      <div><dt>Se conserva durante</dt><dd>El identificador se guarda en la app y desaparece al desinstalarla o borrar sus datos. Shorebird conserva sus registros solo el tiempo necesario, según su política de privacidad.</dd></div>
+    </dl>
+
+    <h3>3.9 Conexión con Google Calendar (solo para administradores que conectan un calendario)</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Cuando un administrador decide conectar Google Calendar, recibimos un token de actualización OAuth de Google y los eventos del calendario que el administrador selecciona. Ámbitos: <code>calendar.events</code> (leer y escribir eventos) y <code>calendar.calendarlist.readonly</code> (listar los calendarios para que el administrador elija uno). Iniciar sesión con una cuenta de Google, por sí solo, no concede acceso al calendario.</dd></div>
+      <div><dt>Finalidad</dt><dd>Mostrar y editar el calendario de la iglesia en la app. Toda lectura y escritura pasa por nuestro backend, que guarda brevemente los eventos en caché para que carguen más rápido. El uso y la transferencia por parte del Servicio de la información recibida de las API de Google cumplirán la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, incluidos los requisitos de uso limitado (Limited Use).</dd></div>
+      <div><dt>Dónde</dt><dd>El token de actualización se guarda <strong>cifrado</strong> en nuestro backend. Ni la app ni otros miembros del equipo pueden obtenerlo.</dd></div>
+      <div><dt>Quién puede verlo</dt><dd>Los miembros del equipo de esa iglesia pueden ver los eventos del calendario en la app.</dd></div>
+      <div><dt>Conservación y eliminación</dt><dd>Los eventos en caché se conservan como máximo 10 minutos antes de volver a leerse de Google. Cuando un administrador desconecta el calendario o se elimina la iglesia, la autorización y la caché se eliminan juntas. También puedes revocar el acceso en cualquier momento desde la página «Aplicaciones y servicios de terceros» de tu cuenta de Google.</dd></div>
+    </dl>
+
+    <h3>3.10 Reconocimiento de fotos</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Fotos de programaciones que se suben cuando un miembro del equipo que puede organizar la programación elige «Importar desde una foto». Las fotos pueden mostrar nombres de miembros del equipo.</dd></div>
+      <div><dt>Finalidad</dt><dd>La foto se envía a Gemini en Google Cloud Vertex AI para leer el texto y convertirlo en una programación. Según las condiciones de Google Cloud, Google no usa este contenido para entrenar sus modelos. También registramos cuántas fotos usa cada iglesia al mes, para gestionar los límites.</dd></div>
+      <div><dt>Se conserva durante</dt><dd>La foto se envía a Google solo en el momento de leerla; el Servicio no la guarda. Google puede mantenerla en caché en memoria hasta 24 horas para responder más rápido y, si los sistemas automáticos de Google marcan el contenido como posible abuso, puede conservarla hasta 90 días para su revisión y después se elimina.</dd></div>
+    </dl>
+
+    <h3>3.11 Apoyo en la app</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>El apoyo puntual y mensual en las apps de iOS y Android se paga mediante el Apple App Store y Google Play. Nunca recibimos tus datos de pago (como el número de tarjeta).</dd></div>
+      <div><dt>Dónde</dt><dd>Si eres un colaborador se determina solo en tu dispositivo y no se envía a nuestros servidores. Apple y Google nos notifican el importe, el artículo y la hora de cada transacción, que usamos para calcular el avance de los costes que mostramos públicamente en nuestro sitio. Estas notificaciones no incluyen tu cuenta ni tu nombre.</dd></div>
+    </dl>
+
+    <h3>3.12 Conexión con otros sistemas (webhooks; solo para iglesias que configuran uno)</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>En Conectar otros sistemas, un administrador de la iglesia puede configurar la URL de un webhook y elegir si se envían los cambios del calendario, de la programación o de ambos. Cuando algo cambia, el Servicio envía el cambio a esa URL. Los cambios de programación incluyen el nombre de la iglesia, la fecha, la función y los nombres de los miembros añadidos o quitados; los cambios del calendario incluyen el nombre de la iglesia y el título, la hora, el lugar, la descripción y el enlace del evento. Ambos incluyen el nombre del miembro que hizo el cambio.</dd></div>
+      <div><dt>Finalidad</dt><dd>Permitir que la iglesia sincronice los cambios del calendario y de la programación con sus propios sistemas, como un chat de grupo o una hoja de cálculo.</dd></div>
+      <div><dt>Quién es responsable</dt><dd>El administrador de la iglesia elige y gestiona esta URL. Una vez enviados los datos, el destinatario los trata según sus propias políticas. El administrador puede desconectar en cualquier momento para dejar de enviar.</dd></div>
+    </dl>
+
+    <!-- payments:on -->
+    <h3>3.13 Apoyo en línea</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Cuando nos apoyas en la página de apoyo del sitio con tarjeta de crédito o Apple Pay, el pago lo gestiona ECPay (綠界科技股份有限公司, un proveedor de pagos de Taiwán). Introduces el número de tarjeta, el correo y otros datos de pago en la página de pago de ECPay, que los trata según su propia política de privacidad. La notificación de pago que nos envía ECPay no incluye tu número de tarjeta, tu correo ni tu nombre.</dd></div>
+      <div><dt>Dónde</dt><dd>Solo registramos el importe, el método de pago, la hora y el número de transacción de ECPay de cada pago, para mostrar en el sitio el avance público de los costes del servidor y para gestionar reembolsos. No registramos tu nombre, tu correo ni tu cuenta.</dd></div>
+      <div><dt>Se conserva durante</dt><dd>Los registros de pago no contienen datos personales tuyos y se conservan indefinidamente para nuestra contabilidad. Al iniciar un pago creamos un pedido solo con el importe y la hora; los pedidos que no se pagan se eliminan en un plazo de 4 días.</dd></div>
+    </dl>
+
+    <!-- /payments:on -->
+    <h2 id="visibility">4. Quién puede ver tus datos</h2>
+    <ul>
+      <li><strong>Tú</strong>: los datos de tu cuenta, tus datos de miembro del equipo y tus tokens push.</li>
+      <li><strong>Los administradores de la misma iglesia y los miembros que pueden organizar la programación</strong>: los datos de miembro del equipo de todos en esa iglesia, <strong>incluido el correo</strong>.</li>
+      <li><strong>Otros miembros del equipo de la misma iglesia</strong>: las programaciones (con los nombres que figuran) y el nombre y el logotipo de la iglesia.</li>
+      <li><strong>Las personas de otras iglesias</strong>: ninguno de tus datos en esta iglesia.</li>
+      <li><strong>El Operador</strong>: accede a los datos solo cuando es necesario para gestionar el Servicio, atender problemas, hacer frente a abusos o resolver disputas. La consola de administración del Operador puede cambiar el nombre de una iglesia, suspenderla y transferir los derechos de administrador.</li>
+    </ul>
+
+    <h2 id="sharing">5. Compartir con terceros</h2>
+    <p>No vendemos tus datos. Los datos solo los tratan los proveedores necesarios para prestar el Servicio:</p>
+    <ul>
+      <li><strong>Google</strong>: Firebase (base de datos, inicio de sesión, almacenamiento de archivos, notificaciones push, analíticas, registros de errores), Google Cloud (backend, registros), Gemini en Vertex AI (reconocimiento de fotos) y Google Calendar (solo para iglesias que conectan un calendario).</li>
+      <li><strong>Apple y Google</strong>: Iniciar sesión con Apple, inicio de sesión con Google y pagos de las tiendas de apps.</li>
+      <li><strong>Shorebird</strong>: correcciones de las apps de iOS y Android; consulta la Sección 3.8.</li>
+      <!-- payments:on -->
+      <li><strong>ECPay</strong>: pagos en la página de apoyo del sitio; consulta la Sección 3.13.</li>
+      <!-- /payments:on -->
+      <li><strong>Sistemas que conecta una iglesia (destinatarios de webhooks)</strong>: solo para iglesias cuyo administrador ha configurado un webhook; consulta la Sección 3.12 para saber qué se envía.</li>
+    </ul>
+    <p>Cuando la ley lo exija, podemos facilitar datos a las autoridades.</p>
+
+    <h2 id="delete">6. Eliminar tus datos</h2>
+    <h3>Salir de una iglesia</h3>
+    <p>Si no eres administrador, puedes salir de una iglesia tú mismo en la app. Se eliminan tus datos de miembro del equipo en esa iglesia. Tu cuenta se mantiene.</p>
+    <h3>Eliminar tu cuenta</h3>
+    <p>Puedes eliminar tu cuenta tú mismo en la app. Esto elimina:</p>
+    <ul>
+      <li>tu cuenta de acceso (Firebase Authentication);</li>
+      <li>los datos de tu cuenta en <code>users/{uid}</code>, incluidos los tokens push de todos tus dispositivos;</li>
+      <li>tus datos de miembro del equipo en todas las iglesias.</li>
+    </ul>
+    <p>Los nombres que ya figuran en las programaciones se conservan como <strong>texto simple</strong>, porque forman parte de los registros de servicio de la iglesia. Para que los quiten, contacta con el administrador de esa iglesia. Si eres el único administrador de una iglesia, debes pasar los derechos de administrador a otra persona antes de poder eliminar tu cuenta.</p>
+    <h3>Eliminar una iglesia</h3>
+    <p>Una iglesia eliminada se conserva durante 30 días. En ese tiempo, los administradores de la iglesia ven «Restaurar iglesia» al abrir la app. Pasados los 30 días, todos los datos de la iglesia se eliminan de forma permanente.</p>
+    <h3>Copias de seguridad y registros</h3>
+    <p>Los registros de errores y las analíticas de uso caducan automáticamente según los plazos de conservación de la Sección 3. No hacemos copias de seguridad de la base de datos por separado; las copias de seguridad dentro de los sistemas de Google se borran en un plazo según las políticas de Google.</p>
+
+    <h2 id="rights">7. Tus derechos</h2>
+    <p>Según la ley del lugar donde vives (Personal Data Protection Act de Taiwán, Personal Data (Privacy) Ordinance de Hong Kong o Personal Data Protection Act 2010 de Malasia), por lo general puedes:</p>
+    <ul>
+      <li>preguntar por tus datos personales, consultarlos o pedir una copia;</li>
+      <li>pedirnos que completemos o corrijamos datos inexactos;</li>
+      <li>pedirnos que dejemos de recopilarlos, tratarlos o usarlos, o retirar tu consentimiento;</li>
+      <li>pedirnos que eliminemos tus datos.</li>
+    </ul>
+    <p>Puedes salir de una iglesia o eliminar tu cuenta directamente en la app; sin la app, puedes hacer una solicitud siguiendo <a href="/es/delete-account">Cómo eliminar tu cuenta</a>. Para otras solicitudes, contacta con nosotros como se indica en la <a href="#contact">Sección 11</a>. Respondemos en 15 días a las solicitudes de consulta, revisión o copia, y en 30 días a las de corrección, cese del uso o eliminación. Si es necesario, podemos ampliar el plazo una vez por el mismo número de días y te explicaremos el motivo. Los datos de las programaciones de una iglesia los gestionan los administradores de esa iglesia, por lo que podemos pedirte que contactes primero con el administrador.</p>
+
+    <h2 id="security">8. Seguridad de los datos</h2>
+    <ul>
+      <li>Todos los datos en tránsito se cifran con HTTPS.</li>
+      <li>Las reglas de acceso a la base de datos mantienen separados los datos de cada iglesia, de modo que solo los miembros del equipo de esa iglesia pueden leerlos.</li>
+      <li>Los tokens de actualización de Google Calendar se guardan cifrados.</li>
+    </ul>
+    <p>Ningún sistema puede garantizar una seguridad absoluta. Si un incidente afecta a tus datos, te lo notificaremos como exige la ley.</p>
+
+    <h2 id="children">9. Menores</h2>
+    <p>El Servicio es una herramienta para los miembros de los equipos de iglesia y no está dirigido a menores de 13 años. Si tienes menos de 13 años, no lo uses. Si tienes 13 años o más pero eres menor de edad, o no tienes aún la edad a partir de la cual la ley local te permite consentir por ti mismo el tratamiento de tus datos personales (como en algunos casos en Hong Kong y Malasia), usa el Servicio con el consentimiento de uno de tus padres o de tu tutor legal. Los administradores de las iglesias no deben añadir como miembros del equipo a menores de 13 años. Si sabemos que hemos recopilado datos de un menor de 13 años, los eliminaremos.</p>
+
+    <h2 id="changes">10. Cambios en esta política</h2>
+    <p>Podemos modificar esta política. Cuando lo hagamos, actualizaremos la fecha de «Última actualización» de esta página; para los cambios importantes, publicaremos un aviso en el sitio web del Servicio al menos 7 días antes de que entren en vigor. Si sigues usando el Servicio después de un cambio, aceptas la política actualizada.</p>
+
+    <h2 id="contact">11. Contacto</h2>
+    <ul>
+      <li>Correo: <a href="mailto:support@marthasit.com">support@marthasit.com</a></li>
+      <li>Informar de un problema: <a href="https://github.com/hansli112/church-staff-pwa/issues">GitHub issues</a> (es público, así que no publiques datos personales)</li>
+    </ul>
+    </main>
+  </div>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Pie de página">
+      <a href="/es/terms">Términos del servicio</a>
+      <a href="https://github.com/hansli112/church-staff-pwa/issues">Informar de un problema</a>
+    </nav>
+    <!-- site-languages -->
+    <p>Lo gestiona una sola persona.</p>
+  </div>
+</footer>
+
+</body>
+</html>

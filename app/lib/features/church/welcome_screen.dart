@@ -8,6 +8,7 @@ import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
 import '../../data/backend.dart';
+import '../../domain/invite_link.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
@@ -76,6 +77,13 @@ class WelcomeScreen extends ConsumerWidget {
                   const SizedBox(height: Space.s),
                   BalancedText(l10n.welcomeBody, style: AppText.body.copyWith(color: c.secondaryLabel)),
                   const SizedBox(height: Space.xl),
+                  // For one who has the link but did not open it from a tap
+                  // (the app came from the store first).
+                  PrimaryButton(
+                    label: l10n.pasteInviteLink,
+                    onPressed: () => context.push('/welcome/paste'),
+                  ),
+                  const SizedBox(height: Space.s),
                   SecondaryButton(
                     label: l10n.createChurch,
                     expand: true,
@@ -315,6 +323,68 @@ mixin _Verifying<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
+/// The join page of an invite, as its link opens it.
+void _openInvite(BuildContext context, String code) => context.push('/welcome/join/$code');
+
+/// An invite link pasted by hand, for one who has it but did not open it from
+/// a tap. It opens the same join page the link does.
+class PasteInviteScreen extends StatefulWidget {
+  const PasteInviteScreen({super.key});
+
+  @override
+  State<PasteInviteScreen> createState() => _PasteInviteScreenState();
+}
+
+class _PasteInviteScreenState extends State<PasteInviteScreen> {
+  final _link = TextEditingController();
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    final code = inviteCodeInText(_link.text);
+    if (code == null) return setState(() => _invalid = true);
+    _openInvite(context, code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.pasteInviteLink)),
+      body: ListView(
+        padding: const EdgeInsets.all(Space.m),
+        children: [
+          TextField(
+            controller: _link,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.go,
+            decoration: InputDecoration(
+              labelText: l10n.inviteLinkLabel,
+              errorText: _invalid ? l10n.notInviteLink : null,
+              errorMaxLines: 3,
+            ),
+            onChanged: (_) => setState(() => _invalid = false),
+            onSubmitted: (_) => _next(),
+          ),
+          const SizedBox(height: Space.l),
+          PrimaryButton(
+            label: l10n.pasteContinue,
+            onPressed: _link.text.trim().isEmpty ? null : _next,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Starting a new church. The backend checks the name is not taken.
 class CreateChurchScreen extends ConsumerStatefulWidget {
   const CreateChurchScreen({super.key});
@@ -367,7 +437,9 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
       authUserProvider.select((u) => u.value?.verified ?? false),
     );
     final myName = joiningName(ref, _typedName);
-    final ready = verified && _churchName.text.trim().isNotEmpty && myName.isNotEmpty;
+    // An invite link pasted as the name: offered joining, not creating.
+    final inviteCode = inviteCodeInText(_churchName.text);
+    final ready = verified && _churchName.text.trim().isNotEmpty && myName.isNotEmpty && inviteCode == null;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.createChurch)),
       body: ListView(
@@ -386,6 +458,25 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
             ),
             onChanged: (_) => setState(() {}),
           ),
+          if (inviteCode != null) ...[
+            const SizedBox(height: Space.s),
+            Container(
+              padding: const EdgeInsets.all(Space.m),
+              decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(Radii.m)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BalancedText(l10n.inviteLinkInName, textAlign: TextAlign.start, style: AppText.subheadline),
+                  const SizedBox(height: Space.s),
+                  PrimaryButton(
+                    label: l10n.join,
+                    onPressed: () => _openInvite(context, inviteCode),
+                  ),
+                  SecondaryButton(label: l10n.inviteLinkNo, expand: true, onPressed: () => setState(_churchName.clear)),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: Space.m),
           YourNameField(
             typed: _typedName,

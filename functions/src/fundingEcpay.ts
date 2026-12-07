@@ -34,9 +34,10 @@ export type Gateway = keyof typeof GATEWAYS;
 
 /**
  * ECPay's page in the support page's language (Language: ENG, KOR, JPN,
- * CHI); Traditional is its own, so left out.
+ * CHI); Traditional is its own, so left out. ECPay has no Italian, German,
+ * Spanish or Portuguese: English.
  */
-const ECPAY_LANGUAGE: Record<Language, string | null> = { 'zh-Hant': null, 'zh-Hans': 'CHI', en: 'ENG', ja: 'JPN', ko: 'KOR' };
+const ECPAY_LANGUAGE: Record<Language, string | null> = { 'zh-Hant': null, 'zh-Hans': 'CHI', en: 'ENG', ja: 'JPN', ko: 'KOR', it: 'ENG', de: 'ENG', es: 'ENG', 'pt-PT': 'ENG' };
 
 /** ChoosePayment's other values (產生訂單), left off ECPay's page. */
 const IGNORED_PAYMENTS = 'WebATM#ATM#CVS#BARCODE#TWQR#BNPL#WeiXin#DigitalPayment';

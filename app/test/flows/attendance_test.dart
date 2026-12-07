@@ -1377,6 +1377,118 @@ void main() {
       await tapText(tester, '提醒');
       expect(b.attendanceReminders['grace']!['gathering:meal']!.told, ['mei']);
     });
+
+    testWidgets("a 事工's 負責人 sets its 聚會時間 and who fills it in from its page (#74)", (tester) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 7))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media')]);
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/ministry/media');
+      expect(inRow('誰回報人數', '陳志豪'), findsOneWidget, reason: 'its 負責人, always asked');
+      await tapText(tester, '誰回報人數');
+      expect(find.text('多媒體的聚會人數'), findsOneWidget);
+      expect(inRow('聚會時間', '未設定'), findsOneWidget);
+      await tapText(tester, '聚會時間');
+      await tapText(tester, '週六');
+      await tapText(tester, '儲存');
+      expect(b.attendance['grace']!['ministry:media']!.time?.weekday, DateTime.saturday);
+      expect(inRow('聚會時間', '每週六'), findsOneWidget);
+      await tapText(tester, '負責回報');
+      await tapText(tester, '李美玉');
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['ministry:media']!.fillers, ['mei']);
+
+      await go(tester, '/me/groups/ministry/media');
+      expect(inRow('誰回報人數', '陳志豪、李美玉'), findsOneWidget);
+    });
+
+    testWidgets("回報人數 off: a 事工's page has no 誰回報人數", (tester) async {
+      final b = seededChurch();
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/ministry/media');
+      expect(find.text('多媒體'), findsWidgets);
+      expect(find.text('誰回報人數'), findsNothing);
+    });
+
+    testWidgets('a 事工 with a 聚會時間 asks its 負責人 on 首頁 (#74)', (tester) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 10))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [
+          Ministry(id: 'media', name: '多媒體'),
+          Ministry(id: 'kids', name: '兒童主日學'),
+        ],
+        ids: ['media', 'kids'],
+      );
+      b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media'), MinistryLead('kids')]);
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)}),
+        'ministry:media': AttendanceRecord(
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 10)),
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(find.text('多媒體'), findsOneWidget, reason: 'from 10/10 on; 兒童主日學 has no 聚會時間');
+      expect(find.text('填寫人數'), findsOneWidget);
+      await tapText(tester, '多媒體');
+      await tester.enterText(find.widgetWithText(TextField, '人數'), '8');
+      await tester.pump();
+      await tapText(tester, '儲存');
+      expect(b.attendance['grace']!['ministry:media']!.days[Day(2026, 10, 10)], const AttendanceDay.count(8));
+    });
+
+    testWidgets('whom a 事工 asked, not its 負責人, fills its 人數 in from 首頁 (#74)', (tester) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 10))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      b.attendance['grace'] = {
+        'ministry:media': AttendanceRecord(
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 10)),
+          fillers: const ['hao'],
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(find.text('多媒體'), findsOneWidget, reason: 'asked, as its 負責回報');
+      await tapText(tester, '多媒體');
+      await tester.enterText(find.widgetWithText(TextField, '人數'), '6');
+      await tester.pump();
+      await tapText(tester, '儲存');
+      expect(b.attendance['grace']!['ministry:media']!.days[Day(2026, 10, 10)], const AttendanceDay.count(6));
+    });
+
+    testWidgets('人數總覽 lists a 事工 with a 聚會時間 under 事工 (#74)', (tester) async {
+      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 10))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [
+          Ministry(id: 'media', name: '多媒體'),
+          Ministry(id: 'kids', name: '兒童主日學'),
+        ],
+        ids: ['media', 'kids'],
+      );
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)}),
+        'ministry:media': AttendanceRecord(
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 3)),
+          days: {Day(2026, 10, 10): const AttendanceDay.count(8)},
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await scrollToShow(tester, inRow('多媒體', '8 人'));
+      expect(inRow('多媒體', '8 人'), findsOneWidget);
+      expect(find.text('事工'), findsOneWidget, reason: 'its own section');
+      expect(find.text('兒童主日學'), findsNothing, reason: 'no 聚會時間: not one that reports');
+    });
   });
 
   testWidgets('回報人數 turned on is on at once, and off again if it cannot be', (tester) async {

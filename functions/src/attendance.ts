@@ -3,6 +3,7 @@ import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
+import { ministriesOf } from './ministries.js';
 import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type AttendanceGroup, type ChurchGroup } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { holdersOf, keptServices } from './rosters.js';
@@ -12,8 +13,10 @@ import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
  * 回報人數 (#85): a church that turned it on (`attendanceSince` on the
  * church doc, the day it did) asks the leads of each group how many came
  * to its meetings. A group is a service (`service:<id>`), a 小組
- * (`small:<id>`) or a 其他聚會 (`gathering:<id>`, churches/{cid}/gatherings,
- * nothing but its name and 聚會時間); its 人數 are
+ * (`small:<id>`), a 其他聚會 (`gathering:<id>`, churches/{cid}/gatherings,
+ * nothing but its name and 聚會時間) or a 事工 (`ministry:<id>`, #74,
+ * whose 聚會時間 is on attendance/{key}: `weekday`, `every`, `startsOn`,
+ * `monthWeeks`, as a 其他聚會's); its 人數 are
  * churches/{cid}/attendance/{key}/days/{dateKey} (`count` and `note`, or
  * `none` for 這次沒聚會). On attendance/{key} itself: its pauses (`pauses`,
  * each `{from, until}`, kept once over so the weeks they covered never
@@ -267,14 +270,18 @@ export function serviceMeets(
   };
 }
 
-/** The services, 小組 and 其他聚會 of church [cid] meeting on [day], before pauses and what was filled in. */
+/** The services, 小組, 其他聚會 and 事工 of church [cid] meeting on [day], before pauses and what was filled in. */
 async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Promise<Due[]> {
   const weekday = weekdayOf(day);
-  const [services, smallGroups, gatherings] = await Promise.all([
+  const [services, smallGroups, gatherings, ministryTimes, ministries] = await Promise.all([
     deps.db.doc(`churches/${cid}/settings/services`).get(),
     deps.db.collection(`churches/${cid}/smallGroups`).where('weekday', '==', weekday).get(),
     deps.db.collection(`churches/${cid}/gatherings`).where('weekday', '==', weekday).get(),
+    // Only a 事工's attendance/{key} has a weekday.
+    deps.db.collection(`churches/${cid}/attendance`).where('weekday', '==', weekday).get(),
+    deps.db.doc(`churches/${cid}/settings/ministries`).get(),
   ]);
+  const ministryNames = new Map(ministriesOf(ministries).map((m) => [`ministry:${m.id}`, m.name]));
   const kept = keptServices<Service>(services);
   const meetingServices = kept.filter((s) => weekdaysOf(s).includes(weekday));
   const [rosters, states] = meetingServices.length === 0
@@ -301,6 +308,12 @@ async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Pr
       name: (g.get('name') as string | undefined) ?? '',
       meets: meetsOf(g),
     })),
+    // A deleted 事工's 聚會時間 went with it.
+    ...ministryTimes.docs.filter((d) => ministryNames.has(d.id)).map((d) => ({
+      key: d.id,
+      name: ministryNames.get(d.id) ?? '',
+      meets: meetsOf(d),
+    })),
   ];
 }
 
@@ -321,7 +334,7 @@ function meetsFrom(data: Record<string, unknown> | undefined): Meets {
   };
 }
 
-const KEY = /^(service|small|gathering):[A-Za-z0-9_-]{1,64}$/;
+const KEY = /^(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}$/;
 
 /** The 小組 smallGroups/{id} [doc] has, with its service, for who may fill in its 人數. */
 const smallGroupIn = (doc: DocumentSnapshot): Extract<ChurchGroup, { kind: 'small' }> => {

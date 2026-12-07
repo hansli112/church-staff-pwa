@@ -843,9 +843,27 @@ UnavailableDays unavailableDaysFromJson(Map<String, dynamic>? data) {
 /// The first day of month [key] (`YYYY-MM`), if it is one.
 Day? _monthOf(Object? key) => key is String && key.length == 7 ? Day.tryParse('$key-01') : null;
 
-/// The last month a member sent their 不能服事的日子 through
-/// (`sentThrough`, `YYYY-MM`), from their unavailable/{uid}; null when never.
-Day? sentThroughFromJson(Map<String, dynamic>? data) => _monthOf(data?['sentThrough']);
+/// The months a member sent their 不能服事的日子 for, from their
+/// unavailable/{uid}: `sentMonths` (stretches `{from, to}`, `YYYY-MM`; one
+/// that is not months or ends before it begins is nothing); a doc from
+/// before it has only `sentThrough`, every month through it
+/// (testdata/church_rules.json, sentMonthsRead).
+SentMonths sentMonthsFromJson(Map<String, dynamic>? data) {
+  final kept = data?['sentMonths'];
+  if (kept is List) {
+    final stretches = <({Day from, Day to})>[];
+    for (final s in kept) {
+      if (s is! Map) continue;
+      final (from, to) = (_monthOf(s['from']), _monthOf(s['to']));
+      if (from != null && to != null && !to.isBefore(from)) stretches.add((from: from, to: to));
+    }
+    return SentMonths.joined(stretches);
+  }
+  return switch (_monthOf(data?['sentThrough'])) {
+    final through? => SentMonths.through(through),
+    _ => const SentMonths(),
+  };
+}
 
 /// What 通知同工填 asked of a member, from their unavailable/{uid}; null when
 /// never asked.
@@ -854,7 +872,7 @@ UnavailableAsked? unavailableAskedFromJson(Map<String, dynamic>? data) {
   if (asked is! Map) return null;
   final (at, from, to) = ((asked['at'] as Timestamp?)?.toDate(), _monthOf(asked['from']), _monthOf(asked['to']));
   if (at == null || from == null || to == null) return null;
-  return UnavailableAsked(at: at, from: from, to: to, sentThrough: sentThroughFromJson(data));
+  return UnavailableAsked(at: at, from: from, to: to, sentMonths: sentMonthsFromJson(data));
 }
 
 /// swapRequests/{id} (#92); null when it cannot be read as one.

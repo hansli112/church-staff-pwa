@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/unavailable.dart';
 
 /// 通知同工填 (#91) as Firestore keeps it: what each unavailable/{uid} says
 /// was asked, and how far they sent.
@@ -16,17 +17,32 @@ void main() {
       'sentThrough': '2027-01',
     })!;
     expect(
-      (asked.from, asked.to, asked.sentThrough, asked.sent),
-      (Day(2026, 12, 1), Day(2027, 1, 1), Day(2027, 1, 1), true),
+      (asked.from, asked.to, asked.sentMonths, asked.sent),
+      (Day(2026, 12, 1), Day(2027, 1, 1), SentMonths.through(Day(2027, 1, 1)), true),
     );
     expect(unavailableAskedFromJson({'spans': []}), isNull);
     expect(unavailableAskedFromJson(null), isNull);
   });
 
-  test('sent through a month, or never', () {
-    expect(sentThroughFromJson({'sentThrough': '2027-03'}), Day(2027, 3, 1));
-    expect(sentThroughFromJson({'sentAt': Timestamp.fromDate(at)}), isNull, reason: 'sent before months were kept');
-    expect(sentThroughFromJson({'sentThrough': '2027-03-01'}), isNull);
-    expect(sentThroughFromJson(null), isNull);
+  test('sent months: the stretches, or every month through sentThrough for a doc from before them, or none', () {
+    expect(
+      sentMonthsFromJson({
+        'sentMonths': [
+          {'from': '2027-03', 'to': '2027-04'},
+          {'from': '2026-12', 'to': '2027-01'},
+        ],
+        'sentThrough': '2027-04',
+      }),
+      SentMonths([(from: Day(2026, 12, 1), to: Day(2027, 1, 1)), (from: Day(2027, 3, 1), to: Day(2027, 4, 1))]),
+      reason: 'February was never asked',
+    );
+    expect(sentMonthsFromJson({'sentThrough': '2027-03'}), SentMonths.through(Day(2027, 3, 1)));
+    expect(
+      sentMonthsFromJson({'sentAt': Timestamp.fromDate(at)}).isEmpty,
+      isTrue,
+      reason: 'sent before months were kept',
+    );
+    expect(sentMonthsFromJson({'sentThrough': '2027-03-01'}).isEmpty, isTrue);
+    expect(sentMonthsFromJson(null).isEmpty, isTrue);
   });
 }

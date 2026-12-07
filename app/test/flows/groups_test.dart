@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
@@ -72,6 +73,120 @@ void main() {
     expect(added.zones, isEmpty);
   });
 
+  testWidgets(
+    "a 事工's 選同工 lists everyone at once: its 同工 first, the others below, 新增 only when the search finds nobody (#74a)",
+    (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final b = seededChurch();
+      b.ministries['grace'] = media;
+      b.members['grace']!['hao'] = const Member(uid: 'hao', name: '陳志豪', ministryStaff: {'media'});
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/ministry/media');
+      await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+      await tapText(tester, '1 人');
+      final sheet = find.byType(ListView).last;
+      expect(find.descendant(of: sheet, matching: find.text('多媒體的同工')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text('其他同工')), findsOneWidget);
+      for (final name in ['陳志豪', '李美玉']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find
+              .descendant(
+                of: find.descendant(of: sheet, matching: find.text(name)),
+                matching: find.byType(RichText),
+              )
+              .first,
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: '$name is not cut at 390 wide');
+      }
+      expect(find.text('李美玉'), findsOneWidget, reason: 'not a 同工 yet, listed without a search');
+      expect(tester.getTopLeft(find.text('陳志豪').last).dy, lessThan(tester.getTopLeft(find.text('李美玉')).dy));
+
+      await tester.enterText(find.byType(TextField).last, '美玉');
+      await settle(tester);
+      expect(find.text('李美玉'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(ListView).last, matching: find.text('陳志豪')),
+        findsNothing,
+        reason: 'the search filters both parts',
+      );
+      await tester.enterText(find.byType(TextField).last, '李美玉');
+      await settle(tester);
+      expect(find.text('新增「李美玉」'), findsNothing, reason: 'someone is named just that');
+
+      await tester.enterText(find.byType(TextField).last, '王小明');
+      await settle(tester);
+      expect(find.text('新增「王小明」'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a name that only part-matches someone can still be added; 小組 and 事工 alike (#74a)', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = media;
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    await pumpApp(tester, b);
+    for (final path in ['/me/groups/ministry/media', '/me/groups/small/joy']) {
+      await go(tester, path);
+      await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+      await tapText(tester, '0 人');
+      await tester.enterText(find.byType(TextField).last, '李美');
+      await settle(tester);
+      expect(find.text('李美玉'), findsOneWidget, reason: 'found, and');
+      expect(find.text('新增「李美」'), findsOneWidget, reason: 'nobody is named just that');
+      await tester.tap(find.text('完成').last);
+      await settle(tester);
+    }
+  });
+
+  testWidgets('searching a 小組, ticking and unticking someone leaves the row where it is (#74a)', (tester) async {
+    final b = seededChurch();
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    b.members['grace']!['hao'] = const Member(uid: 'hao', name: '陳志豪', smallGroups: {'joy'});
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/small/joy');
+    await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '1 人');
+    await tester.enterText(find.byType(TextField).last, '美');
+    await settle(tester);
+    final sheet = find.byType(ListView).last;
+    final row = find.descendant(of: sheet, matching: find.text('李美玉'));
+    final before = tester.getTopLeft(row).dy;
+    await tester.tap(row);
+    await settle(tester);
+    expect(tester.getTopLeft(row).dy, before, reason: 'ticked');
+    await tester.tap(row);
+    await settle(tester);
+    expect(tester.getTopLeft(row).dy, before, reason: 'unticked');
+  });
+
+  testWidgets("ticking in a 事工's 選同工 leaves each row in its part, searched or not (#74a)", (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = media;
+    b.members['grace']!['hao'] = const Member(uid: 'hao', name: '陳志豪', ministryStaff: {'media'});
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/ministry/media');
+    await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '1 人');
+    final sheet = find.byType(ListView).last;
+    double top(String name) => tester.getTopLeft(find.descendant(of: sheet, matching: find.text(name))).dy;
+    final others = top('李美玉');
+    final staff = top('陳志豪');
+    await tester.tap(find.descendant(of: sheet, matching: find.text('李美玉')));
+    await tester.tap(find.descendant(of: sheet, matching: find.text('陳志豪')));
+    await settle(tester);
+    expect(top('李美玉'), others);
+    expect(top('陳志豪'), staff);
+    await tester.enterText(find.byType(TextField).last, '美');
+    await settle(tester);
+    final searched = top('李美玉');
+    await tester.tap(find.descendant(of: sheet, matching: find.text('李美玉')));
+    await settle(tester);
+    expect(top('李美玉'), searched);
+  });
+
   testWidgets("a 事工's 負責人 adds 同工 by name; a 小組's 小組長 too", (tester) async {
     final b = seededChurch(as: staffHao);
     b.ministries['grace'] = media;
@@ -113,6 +228,35 @@ void main() {
     expect(find.text('多媒體'), findsOneWidget);
     await go(tester, '/me/groups/service/sunday');
     expect(find.text('事工'), findsNothing, reason: 'a service has no 事工 of its own');
+  });
+
+  testWidgets('事工 on 聚會與事工 are put in order by holding one; with two or more the note says so', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [
+        Ministry(id: 'worship', name: '敬拜團', color: 1),
+        Ministry(id: 'media', name: '多媒體'),
+      ],
+      ids: ['worship', 'media'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(findShownContaining('時間不固定'), 200, scrollable: find.byType(Scrollable).last);
+    expect(findShownContaining('例如多媒體、佈置。按住拖曳排序。'), findsOneWidget);
+    await dragRow(tester, '敬拜團', 1);
+    final saved = b.ministries['grace']!;
+    expect([for (final m in saved.ministries) m.id], ['media', 'worship']);
+    expect(saved.ids, ['worship', 'media'], reason: 'ids only grow; the order is the list');
+    expect(saved.colorOf('media'), 1, reason: 'a 事工 without a color keeps the one its place in ids gives');
+  });
+
+  testWidgets('with one 事工 there is nothing to put in order, so the note stays as it was', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = media;
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(findShownContaining('時間不固定'), 200, scrollable: find.byType(Scrollable).last);
+    expect(findShown('時間不固定、在行事曆上排活動的，例如多媒體、佈置。'), findsOneWidget);
   });
 
   testWidgets('with none yet, 事工 still shows on 聚會與事工, saying what goes there, with 新增事工', (tester) async {

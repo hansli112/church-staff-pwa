@@ -35,7 +35,12 @@
 // /<tag>/ (functions/src/languages.ts's sitePath). Every page says where its
 // other languages are, and sends a visitor to the one their browser asks
 // for, as the app picks its language, until they pick one at the foot of
-// a page.
+// a page. A page need not be in every language: a post written first for
+// Chinese readers is only in landing/blog/ and landing/zh-Hans/blog/. A page
+// lists and links only the languages it is in.
+//
+// A page with <meta name="robots" content="noindex"> (how to delete an
+// account) is built but left out of the sitemap.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
@@ -58,6 +63,10 @@ const zhDate = (iso) => {
   return `${y} 年 ${m} 月 ${d} 日`;
 };
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const IT_MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const DE_MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const ES_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const PT_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 /** The website's languages, as the app's (functions/src/languages.ts); what the shared parts say in each. */
 export const LANGUAGES = {
@@ -220,6 +229,138 @@ export const LANGUAGES = {
       return `${y}년 ${m}월 ${d}일`;
     },
   },
+  it: {
+    label: 'Italiano',
+    ogLocale: 'it_IT',
+    appName: 'Martha, sit',
+    nav: 'Sito',
+    features: 'Funzioni',
+    blog: 'Guide',
+    support: 'Sostieni',
+    openApp: 'Apri la versione web',
+    foot: 'Piè di pagina',
+    home: 'Home',
+    posts: 'Guide',
+    supportUs: 'Sostieni Martha, sit',
+    privacy: 'Informativa sulla privacy',
+    terms: 'Termini di servizio',
+    issues: 'Segnala un problema',
+    contact: 'Contattaci',
+    line: 'Community LINE',
+    whatsApp: 'Gruppo WhatsApp',
+    social: 'Social',
+    help: 'Aiuto',
+    policies: 'Note legali',
+    operator: 'Gestito da una sola persona.',
+    languages: 'Lingua',
+    blogTitle: 'Guide | Martha, sit',
+    blogDescription: 'Come usare Martha, sit: creare la chiesa, invitare il team e organizzare i turni.',
+    blogLead: 'Come funziona Martha, sit, una cosa alla volta.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} ${IT_MONTHS[m - 1]} ${y}`;
+    },
+  },
+  de: {
+    label: 'Deutsch',
+    ogLocale: 'de_DE',
+    appName: 'Martha, sit',
+    nav: 'Website',
+    features: 'Funktionen',
+    blog: 'Anleitungen',
+    support: 'Unterstützen',
+    openApp: 'Web-App öffnen',
+    foot: 'Fußbereich',
+    home: 'Start',
+    posts: 'Anleitungen',
+    supportUs: 'Martha, sit unterstützen',
+    privacy: 'Datenschutzerklärung',
+    terms: 'Nutzungsbedingungen',
+    issues: 'Problem melden',
+    contact: 'Kontakt',
+    line: 'LINE-Community',
+    whatsApp: 'WhatsApp-Gruppe',
+    social: 'Soziale Medien',
+    help: 'Hilfe',
+    policies: 'Rechtliches',
+    operator: 'Betrieben von einer Einzelperson.',
+    languages: 'Sprache',
+    blogTitle: 'Anleitungen | Martha, sit',
+    blogDescription: 'So nutzt du Martha, sit: Gemeinde einrichten, Team einladen und Dienstpläne erstellen.',
+    blogLead: 'Wie Martha, sit funktioniert, Schritt für Schritt.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d}. ${DE_MONTHS[m - 1]} ${y}`;
+    },
+  },
+  es: {
+    label: 'Español',
+    ogLocale: 'es_ES',
+    appName: 'Martha, sit',
+    nav: 'Sitio',
+    features: 'Funciones',
+    blog: 'Guías',
+    support: 'Apoyar',
+    openApp: 'Abrir la versión web',
+    foot: 'Pie de página',
+    home: 'Inicio',
+    posts: 'Guías',
+    supportUs: 'Apoya Martha, sit',
+    privacy: 'Política de privacidad',
+    terms: 'Términos del servicio',
+    issues: 'Informar de un problema',
+    contact: 'Contacto',
+    line: 'Comunidad de LINE',
+    whatsApp: 'Grupo de WhatsApp',
+    social: 'Redes sociales',
+    help: 'Ayuda',
+    policies: 'Legal',
+    operator: 'Lo gestiona una sola persona.',
+    languages: 'Idioma',
+    blogTitle: 'Guías | Martha, sit',
+    blogDescription: 'Cómo usar Martha, sit: crear la iglesia, invitar al equipo y organizar la programación.',
+    blogLead: 'Cómo funciona Martha, sit, una cosa cada vez.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} de ${ES_MONTHS[m - 1]} de ${y}`;
+    },
+  },
+  'pt-PT': {
+    label: 'Português',
+    ogLocale: 'pt_PT',
+    appName: 'Martha, sit',
+    nav: 'Site',
+    features: 'Funcionalidades',
+    blog: 'Guias',
+    support: 'Apoiar',
+    openApp: 'Abrir a versão web',
+    foot: 'Rodapé',
+    home: 'Início',
+    posts: 'Guias',
+    supportUs: 'Apoiar o Martha, sit',
+    privacy: 'Política de privacidade',
+    terms: 'Termos de utilização',
+    issues: 'Comunicar um problema',
+    contact: 'Contactos',
+    line: 'Comunidade LINE',
+    whatsApp: 'Grupo de WhatsApp',
+    social: 'Redes sociais',
+    help: 'Ajuda',
+    policies: 'Legal',
+    operator: 'Gerido por uma só pessoa.',
+    languages: 'Idioma',
+    blogTitle: 'Guias | Martha, sit',
+    blogDescription: 'Como usar o Martha, sit: criar a igreja, convidar a equipa e organizar a escala.',
+    blogLead: 'Como funciona o Martha, sit, uma coisa de cada vez.',
+    postTitle: (title) => `${title} | Martha, sit`,
+    date: (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} de ${PT_MONTHS[m - 1]} de ${y}`;
+    },
+  },
 };
 const TAGS = Object.keys(LANGUAGES);
 
@@ -236,8 +377,10 @@ const sourceDir = (language) => (language === 'zh-Hant' ? landing : join(landing
 export function speaks(tag) {
   var parts = String(tag).toLowerCase().split(/[-_]/);
   var rest = parts.slice(1);
-  if (parts[0] === 'en' || parts[0] === 'ja' || parts[0] === 'ko') return parts[0];
-  if (parts[0] !== 'zh') return null;
+  if (['en', 'ja', 'ko', 'it', 'de', 'es'].indexOf(parts[0]) >= 0) return parts[0];
+  if (parts[0] === 'pt') return 'pt-PT';
+  // Cantonese (yue) is written as Chinese is.
+  if (parts[0] !== 'zh' && parts[0] !== 'yue') return null;
   var script = rest.filter(function (p) { return p.length === 4; })[0];
   var region = rest.filter(function (p) { return p.length === 2; })[0];
   return script === 'hans' || (!script && ['cn', 'sg', 'my'].indexOf(region) >= 0) ? 'zh-Hans' : 'zh-Hant';
@@ -304,11 +447,13 @@ const CLIPS = `<script>
 
 /** [html]'s media:<clip> images as [language]'s clips, and its shot:<name> ones as its pictures, at a phone's size (a post's on a paragraph of their own). */
 function clips(html, language) {
+  // A language whose clips are not recorded yet shows English's.
+  const shown = existsSync(join(landing, 'media', language)) ? language : 'en';
   const video = (clip, alt) =>
-    `<figure class="clip"><video class="clip" src="/media/${language}/${clip}.mp4" poster="/media/${language}/${clip}.jpg" width="393" height="852" muted loop playsinline preload="none" aria-label="${alt}"></video></figure>`;
+    `<figure class="clip"><video class="clip" src="/media/${shown}/${clip}.mp4" poster="/media/${shown}/${clip}.jpg" width="393" height="852" muted loop playsinline preload="none" aria-label="${alt}"></video></figure>`;
   const shots = html.replace(
     /(?:<p>)?<img src="shot:([A-Za-z-]+)" alt="([^"]*)">(?:<\/p>)?/g,
-    (_, name, alt) => `<figure class="clip"><img src="/media/${language}/${name}.jpg" alt="${alt}" width="393" height="852" loading="lazy"></figure>`,
+    (_, name, alt) => `<figure class="clip"><img src="/media/${shown}/${name}.jpg" alt="${alt}" width="393" height="852" loading="lazy"></figure>`,
   );
   const out = shots.replace(/(?:<p>)?<img src="media:([A-Za-z]+)" alt="([^"]*)">(?:<\/p>)?/g, (_, clip, alt) => video(clip, alt));
   return out === shots ? shots : out.replace('</body>', `${CLIPS}</body>`);
@@ -356,8 +501,8 @@ function header(language, page) {
  * the one being read, as a menu, and links all the same (no script needed,
  * and a pick is kept as any other).
  */
-function languageLinks(language, page) {
-  const links = TAGS.map((tag) => {
+function languageLinks(language, page, available) {
+  const links = available(page).map((tag) => {
     const here = tag === language ? ' aria-current="true"' : '';
     return `<a href="${sitePath(tag, page)}" hreflang="${tag}" lang="${tag}" data-site-language="${tag}"${here}>${LANGUAGES[tag].label}</a>`;
   });
@@ -384,7 +529,7 @@ export const SOCIAL = [
 const LINE_COMMUNITY = 'https://line.me/ti/g2/irPvG8tKHa9Iwf2hK7D9lcjdW5O-DUx4Coafcg';
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6';
 
-function footer(language, page) {
+function footer(language, page, available) {
   const w = LANGUAGES[language];
   const at = (p) => sitePath(language, p);
   const current = (p) => (p === page ? ' aria-current="page"' : '');
@@ -413,7 +558,7 @@ function footer(language, page) {
       ])}
     </nav>
     <div class="foot-end">
-      ${languageLinks(language, page)}
+      ${languageLinks(language, page, available)}
       <nav class="social" aria-label="${w.social}">
         ${SOCIAL.map(([name, url, d]) => `<a href="${url}" rel="me"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg><span class="vh">${name}</span></a>`).join('\n        ')}
       </nav>
@@ -444,9 +589,33 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
 </script>
 `;
 
-  /** The page in every language, for search engines; x-default is English, as the app falls back to it. */
+  /**
+   * Which pages each language has: the hand-written pages and the blog's
+   * posts found in its folder. A post may be in only some languages (one
+   * written for Chinese readers first).
+   */
+  const HAND_PAGES = [['index.html', '/'], ['features.html', '/features'], ['support.html', '/support'], ['privacy.html', '/privacy'], ['terms.html', '/terms'], ['delete-account.html', '/delete-account']];
+  const postsIn = Object.fromEntries(TAGS.map((tag) => {
+    const dir = join(sourceDir(tag), 'blog');
+    return [tag, existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => join(dir, f)) : []];
+  }));
+  const pagesOf = (tag) => [
+    ...HAND_PAGES.filter(([file]) => existsSync(join(sourceDir(tag), file))).map(([, page]) => page),
+    ...(postsIn[tag].length ? ['/blog/', ...postsIn[tag].map((f) => `/blog/${basename(f, '.md')}/`)] : []),
+  ];
+  const languagesOf = new Map();
+  for (const tag of TAGS) for (const page of pagesOf(tag)) languagesOf.set(page, [...(languagesOf.get(page) ?? []), tag]);
+  /** The languages [page] is in, in TAGS' order. */
+  const available = (page) => languagesOf.get(page) ?? [];
+
+  /**
+   * The page in every language it is in, for search engines; x-default is English, as the app falls back
+   * to it, or Traditional Chinese for a page not in English.
+   * Portuguese is European only, and said twice: pt-PT for Portugal, plain pt for every other
+   * Portuguese reader (Google gives a pt-BR searcher the page marked pt, not pt-PT).
+   */
   const alternates = (page) =>
-    [...TAGS.map((tag) => [tag, sitePath(tag, page)]), ['x-default', sitePath('en', page)]]
+    [...available(page).map((tag) => [tag, sitePath(tag, page)]), ...(available(page).includes('pt-PT') ? [['pt', sitePath('pt-PT', page)]] : []), ['x-default', sitePath(available(page).includes('en') ? 'en' : 'zh-Hant', page)]]
       .map(([tag, path]) => `<link rel="alternate" hreflang="${tag}" href="${origin}${path}">\n`)
       .join('');
 
@@ -467,14 +636,14 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
 
   /** A page from landing/ in [language] with the shared parts and this project's values. */
   function fill(html, language, page) {
-    const pages = Object.fromEntries(TAGS.map((tag) => [tag, sitePath(tag, page)]));
+    const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return withoutComments(
       clips(paymentParts(html), language)
         .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
         .replace('</head>', `${shared(language, page)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
-        .replace('<!-- site-footer -->', footer(language, page))
-        .replace('<!-- site-languages -->', languageLinks(language, page)),
+        .replace('<!-- site-footer -->', footer(language, page, available))
+        .replace('<!-- site-languages -->', languageLinks(language, page, available)),
     )
       .replaceAll('__ORIGIN__', origin)
       .replaceAll('__FIREBASE_PROJECT__', project);
@@ -527,24 +696,27 @@ ${main}
     const from = sourceDir(language);
     const to = language === 'zh-Hant' ? out : join(out, language);
     mkdirSync(to, { recursive: true });
+    // A page that asks search engines not to list it (how to delete an
+    // account) is left out of the sitemap.
     const write = (file, page, html) => {
       mkdirSync(dirname(join(to, file)), { recursive: true });
       writeFileSync(join(to, file), html);
-      listed.push(sitePath(language, page));
+      if (!/<meta name="robots" content="noindex/.test(html)) listed.push(sitePath(language, page));
     };
 
     // Pages written by hand. The legal pages (and how to delete an account)
     // are opened from the app and the stores, so they keep their own header
     // with no way to the support page (app stores forbid steering to
     // outside payment).
-    for (const [file, page] of [['index.html', '/'], ['features.html', '/features'], ['support.html', '/support'], ['privacy.html', '/privacy'], ['terms.html', '/terms'], ['delete-account.html', '/delete-account']]) {
+    for (const [file, page] of HAND_PAGES) {
+      if (!available(page).includes(language)) continue;
       write(file, page, fill(readFileSync(join(from, file), 'utf8'), language, page));
     }
 
-    // The blog.
-    const posts = readdirSync(join(from, 'blog'))
-      .filter((f) => f.endsWith('.md'))
-      .map((f) => readPost(join(from, 'blog', f)))
+    // The blog, in the languages that have one.
+    if (!postsIn[language].length) continue;
+    const posts = postsIn[language]
+      .map((f) => readPost(f))
       .sort((a, b) => b.date.localeCompare(a.date));
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;

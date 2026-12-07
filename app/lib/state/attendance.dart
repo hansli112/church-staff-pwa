@@ -139,23 +139,27 @@ final fillsAttendanceProvider = Provider.autoDispose.family<bool?, ChurchGroup>(
 });
 
 /// The groups of the church that meet (its services, 小組 by when they
-/// meet, and 其他聚會), in that order, as [AttendanceGroup]s; a service
-/// meets as [serviceMeets] says.
+/// meet, 其他聚會, and 事工 by the 聚會時間 their records have, #74), in
+/// that order, as [AttendanceGroup]s; a service meets as [serviceMeets]
+/// says.
 final attendanceGroupsProvider = Provider.autoDispose<List<AttendanceGroup>>(
   (ref) => attendanceGroupsOf(
     services: ref.watch(servicesProvider).value?.services ?? const <Service>[],
     smallGroups: ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[],
     gatherings: ref.watch(gatheringsProvider).value ?? const <Gathering>[],
+    ministries: ref.watch(ministriesProvider).value?.ministries ?? const <Ministry>[],
     rosters: ref.watch(_recentRostersProvider).value ?? const <Roster>[],
   ),
 );
 
-/// [services], [smallGroups] and [gatherings] as [AttendanceGroup]s, in
-/// that order, a service meeting on the days of [rosters] it has.
+/// [services], [smallGroups], [gatherings] and [ministries] as
+/// [AttendanceGroup]s, in that order, a service meeting on the days of
+/// [rosters] it has.
 List<AttendanceGroup> attendanceGroupsOf({
   required List<Service> services,
   required List<SmallGroupDetails> smallGroups,
   required List<Gathering> gatherings,
+  List<Ministry> ministries = const [],
   required Iterable<Roster> rosters,
 }) {
   final held = {
@@ -184,6 +188,7 @@ List<AttendanceGroup> attendanceGroupsOf({
       (group: g.group, name: g.name, meetsOn: (Day _, {MeetingTime? time}) => g.meets),
     for (final g in gatherings)
       (group: GatheringGroup(g.id), name: g.name, meetsOn: (Day _, {MeetingTime? time}) => g.time.meets()),
+    for (final m in ministries) ministryAttendance(m),
   ];
 }
 
@@ -229,6 +234,7 @@ final attendanceHomeReadProvider = Provider.autoDispose<bool>((ref) {
     ref.watch(_recentRostersProvider),
     ref.watch(smallGroupsProvider),
     ref.watch(gatheringsProvider),
+    ref.watch(ministriesProvider),
     for (final key in {
       ...mine,
       if (me.overseesAttendance)
@@ -343,21 +349,24 @@ Future<List<AttendanceLine>?> loadAttendanceLines(WidgetRef ref) async {
   if (since == null || me == null) return null;
   final today = ref.read(todayProvider);
   final data = ref.churchData;
-  final (services, smallGroups, gatherings) = (
+  final (services, smallGroups, gatherings, ministries) = (
     ref.read(servicesProvider.future),
     ref.read(smallGroupsProvider.future),
     ref.read(gatheringsProvider.future),
+    ref.read(ministriesProvider.future),
   );
-  final (settings, small, others, rosters) = await (
+  final (settings, small, others, works, rosters) = await (
     services,
     smallGroups,
     gatherings,
+    ministries,
     data.pastRosters(from: since, before: today.addDays(1)),
   ).wait;
   final groups = attendanceGroupsOf(
     services: settings.services,
     smallGroups: small,
     gatherings: others,
+    ministries: works.ministries,
     rosters: rosters,
   );
   final mine = [

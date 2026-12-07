@@ -5,9 +5,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_it.dart';
 import 'app_localizations_ja.dart';
 import 'app_localizations_ko.dart';
+import 'app_localizations_pt.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -93,9 +97,13 @@ abstract class L10n {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
     Locale('en'),
+    Locale('es'),
+    Locale('it'),
     Locale('ja'),
     Locale('ko'),
+    Locale('pt'),
     Locale('zh'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
   ];
@@ -603,6 +611,48 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'加入'**
   String get join;
+
+  /// No description provided for @pasteInviteLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'貼上邀請連結'**
+  String get pasteInviteLink;
+
+  /// No description provided for @inviteLinkLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀請連結'**
+  String get inviteLinkLabel;
+
+  /// No description provided for @pasteContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續'**
+  String get pasteContinue;
+
+  /// No description provided for @inviteLinkInName.
+  ///
+  /// In zh, this message translates to:
+  /// **'這是邀請連結，要加入這間教會嗎？'**
+  String get inviteLinkInName;
+
+  /// No description provided for @inviteLinkNo.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除'**
+  String get inviteLinkNo;
+
+  /// No description provided for @notInviteLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'這不是邀請連結'**
+  String get notInviteLink;
+
+  /// No description provided for @errNameIsUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'教會名稱不能是網址'**
+  String get errNameIsUrl;
 
   /// No description provided for @joined.
   ///
@@ -1551,6 +1601,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'時間不固定、在行事曆上排活動的，例如多媒體、佈置。'**
   String get ministriesFooter;
+
+  /// ministriesFooter and holdToReorder as two sentences, each with its period (2+ 事工)
+  ///
+  /// In zh, this message translates to:
+  /// **'時間不固定、在行事曆上排活動的，例如多媒體、佈置。按住拖曳排序。'**
+  String get ministriesFooterReorder;
 
   /// Field hint: a ministry's name, e.g. 敬拜團
   ///
@@ -3571,7 +3627,7 @@ abstract class L10n {
   /// No description provided for @linkErrTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'對方網站 5 秒內沒有回應'**
+  /// **'對方網站 15 秒內沒有回應'**
   String get linkErrTimeout;
 
   /// No description provided for @linkErrTooLarge.
@@ -4441,8 +4497,20 @@ abstract class L10n {
   /// No description provided for @costNamesOther.
   ///
   /// In zh, this message translates to:
-  /// **'其他語言的名稱（選填）。沒填的語言顯示英文，英文也沒填就顯示上面的名稱；簡體中文沒填顯示上面的名稱。'**
+  /// **'沒填的語言顯示英文，英文也沒填就顯示上面的名稱；簡體中文沒填顯示上面的名稱。'**
   String get costNamesOther;
+
+  /// No description provided for @costNamesOtherRow.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他語言的名稱'**
+  String get costNamesOtherRow;
+
+  /// Value of 其他語言的名稱 in a 費用項目: how many of the other languages have a name
+  ///
+  /// In zh, this message translates to:
+  /// **'已填 {count} 種'**
+  String costNamesFilled(int count);
 
   /// No description provided for @costAmount.
   ///
@@ -5482,6 +5550,30 @@ abstract class L10n {
   /// **'聖保羅'**
   String get citySaoPaulo;
 
+  /// No description provided for @cityRome.
+  ///
+  /// In zh, this message translates to:
+  /// **'羅馬'**
+  String get cityRome;
+
+  /// No description provided for @cityMadrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'馬德里'**
+  String get cityMadrid;
+
+  /// No description provided for @cityLisbon.
+  ///
+  /// In zh, this message translates to:
+  /// **'里斯本'**
+  String get cityLisbon;
+
+  /// No description provided for @cityBuenosAires.
+  ///
+  /// In zh, this message translates to:
+  /// **'布宜諾斯艾利斯'**
+  String get cityBuenosAires;
+
   /// No description provided for @signInMethods.
   ///
   /// In zh, this message translates to:
@@ -6057,6 +6149,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'負責回報'**
   String get attendanceFillers;
+
+  /// A 事工's page, with 回報人數 on: who fills in its 人數 (its 負責人 and 負責回報), opening its 人數 page (#74)
+  ///
+  /// In zh, this message translates to:
+  /// **'誰回報人數'**
+  String get ministryAttendanceFillers;
 
   /// Groups only for their 人數, like 禱告會 or 長者共餐, with no roster
   ///
@@ -7472,7 +7570,8 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'ja', 'ko', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['de', 'en', 'es', 'it', 'ja', 'ko', 'pt', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_L10nDelegate old) => false;
@@ -7493,12 +7592,20 @@ L10n lookupL10n(Locale locale) {
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'de':
+      return L10nDe();
     case 'en':
       return L10nEn();
+    case 'es':
+      return L10nEs();
+    case 'it':
+      return L10nIt();
     case 'ja':
       return L10nJa();
     case 'ko':
       return L10nKo();
+    case 'pt':
+      return L10nPt();
     case 'zh':
       return L10nZh();
   }

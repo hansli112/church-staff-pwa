@@ -1240,10 +1240,15 @@ class _FirestoreUnavailable implements UnavailableData {
   }
 
   @override
-  Stream<Map<String, Day>> sentThrough() => _c
+  Stream<Map<String, SentMonths>> sentMonths() => _c
       ._col('unavailable')
       .live()
-      .map((snap) => {for (final d in snap.docs) d.id: ?sentThroughFromJson(d.data())})
+      .map(
+        (snap) => {
+          for (final d in snap.docs)
+            if (sentMonthsFromJson(d.data()) case final sent when !sent.isEmpty) d.id: sent,
+        },
+      )
       .translated();
 }
 
@@ -1691,7 +1696,11 @@ class _FirestoreAttendance implements AttendanceData {
         .map(
           (s) => AttendanceRecord(
             pauses: attendancePausesFromJson(s.data()),
-            time: key.startsWith('service:') ? serviceTimeFromJson(s.data()) : null,
+            time: key.startsWith('service:')
+                ? serviceTimeFromJson(s.data())
+                : key.startsWith('ministry:')
+                ? meetingTimeFromJson(s.data())
+                : null,
             fillers: attendanceFillersFromJson(s.data()),
             fillerDuties: attendanceFillerDutiesFromJson(s.data()),
           ),
@@ -1740,6 +1749,19 @@ class _FirestoreAttendance implements AttendanceData {
       (tx) => tx.set(ref, {
         'fillers': fillers,
         if (key.startsWith('service:')) 'fillerDuties': duties,
+      }, SetOptions(merge: true)),
+    );
+  }
+
+  @override
+  Future<void> saveMeetingTime(String key, MeetingTime time) {
+    if (!key.startsWith('ministry:')) throw ArgumentError.value(key, 'key', 'only a 事工 keeps its 聚會時間 here');
+    final ref = _c._col('attendance').doc(key);
+    return _c._write(
+      ref,
+      (tx) => tx.set(ref, {
+        for (final f in const ['weekday', 'every', 'startsOn', 'monthWeeks']) f: FieldValue.delete(),
+        ...meetingTimeToJson(time),
       }, SetOptions(merge: true)),
     );
   }
