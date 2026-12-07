@@ -38,6 +38,15 @@ void main() {
     expect(dayBlock(today, today).month, '10月');
     await _in(AppLanguage.ko);
     expect(dayBlock(today, today).month, '10월');
+    for (final (language, month) in [
+      (AppLanguage.it, 'ott'),
+      (AppLanguage.de, 'Okt'),
+      (AppLanguage.es, 'oct'),
+      (AppLanguage.ptPt, 'out.'),
+    ]) {
+      await _in(language);
+      expect(dayBlock(today, today).month, month, reason: '$language');
+    }
   });
 
   test("a service's weekdays: three or more in a row as one, the rest each", () async {

@@ -21,7 +21,18 @@ enum AppLanguage {
   ),
   en(tag: 'en', locale: Locale('en'), intlLocale: 'en', label: 'English', monthByName: true, emailLanguage: 'en'),
   ja(tag: 'ja', locale: Locale('ja'), intlLocale: 'ja', label: '日本語', monthByName: false, emailLanguage: 'ja'),
-  ko(tag: 'ko', locale: Locale('ko'), intlLocale: 'ko', label: '한국어', monthByName: false, emailLanguage: 'ko');
+  ko(tag: 'ko', locale: Locale('ko'), intlLocale: 'ko', label: '한국어', monthByName: false, emailLanguage: 'ko'),
+  it(tag: 'it', locale: Locale('it'), intlLocale: 'it', label: 'Italiano', monthByName: false, emailLanguage: 'it'),
+  de(tag: 'de', locale: Locale('de'), intlLocale: 'de', label: 'Deutsch', monthByName: false, emailLanguage: 'de'),
+  es(tag: 'es', locale: Locale('es'), intlLocale: 'es', label: 'Español', monthByName: false, emailLanguage: 'es'),
+  ptPt(
+    tag: 'pt-PT',
+    locale: Locale('pt', 'PT'),
+    intlLocale: 'pt_PT',
+    label: 'Português',
+    monthByName: false,
+    emailLanguage: 'pt-PT',
+  );
 
   const AppLanguage({
     required this.tag,
@@ -77,6 +88,11 @@ enum AppLanguage {
     'en' => en,
     'ja' => ja,
     'ko' => ko,
+    'it' => it,
+    'de' => de,
+    'es' => es,
+    // Portuguese is Europe's whatever the region, Brazil's too.
+    'pt' => ptPt,
     _ => null,
   };
 

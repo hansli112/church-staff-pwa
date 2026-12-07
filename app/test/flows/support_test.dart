@@ -834,6 +834,7 @@ void main() {
         (const Locale('en'), ['Cloud hosting', '網域']),
         (const Locale('ja'), ['クラウド', '網域']),
         (const Locale('ko'), ['Cloud hosting', '網域']),
+        (const Locale('de'), ['Cloud hosting', '網域']),
         (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), ['雲端', '網域']),
       ]) {
         await open(tester, funding, deviceLocales: [locale]);

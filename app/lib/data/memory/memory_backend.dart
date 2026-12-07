@@ -808,6 +808,54 @@ const defaultServices = {
       ],
     ),
   ],
+  AppLanguage.it: [
+    Service(
+      id: 'sunday',
+      name: 'Culto domenicale',
+      weekdays: [DateTime.sunday],
+      duties: ['Conduzione', 'Guida della lode', 'Pianoforte', 'Audio', 'Slide', 'Accoglienza'],
+      events: [
+        EventTag(name: 'Cena del Signore', color: 0),
+        EventTag(name: 'Battesimo', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.de: [
+    Service(
+      id: 'sunday',
+      name: 'Sonntagsgottesdienst',
+      weekdays: [DateTime.sunday],
+      duties: ['Moderation', 'Lobpreisleitung', 'Klavier', 'Ton', 'Folien', 'Begrüßung'],
+      events: [
+        EventTag(name: 'Abendmahl', color: 0),
+        EventTag(name: 'Taufe', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.es: [
+    Service(
+      id: 'sunday',
+      name: 'Culto del domingo',
+      weekdays: [DateTime.sunday],
+      duties: ['Dirección', 'Alabanza', 'Piano', 'Sonido', 'Diapositivas', 'Ujier'],
+      events: [
+        EventTag(name: 'Santa Cena', color: 0),
+        EventTag(name: 'Bautismo', color: 4),
+      ],
+    ),
+  ],
+  AppLanguage.ptPt: [
+    Service(
+      id: 'sunday',
+      name: 'Culto dominical',
+      weekdays: [DateTime.sunday],
+      duties: ['Direção', 'Louvor', 'Piano', 'Som', 'Diapositivos', 'Receção'],
+      events: [
+        EventTag(name: 'Ceia do Senhor', color: 0),
+        EventTag(name: 'Batismo', color: 4),
+      ],
+    ),
+  ],
 };
 
 /// Church [c] as deleting it leaves it, at [at].
