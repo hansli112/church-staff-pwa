@@ -863,6 +863,7 @@
   "appUpdateApply": "Recargar",
   "appUpdateApplying": "Actualizando…",
   "saving": "Guardando…",
+  "notSaved": "Sin guardar",
   "appUpdateCurrent": "Tienes la última versión",
   "appUpdateReady": "Hay una versión nueva disponible",
   "appUpdateFinishEditing": "Tienes cambios sin guardar. Guárdalos y luego actualiza.",

@@ -308,6 +308,7 @@ void main() {
     expect(findShownContaining('主日崇拜：司琴'), findsOneWidget, reason: 'what they serve, to be sure of them');
     b.mergeHeld = Completer();
     await tapText(tester, '合併');
+    await savingShows(tester);
     expect(find.text('儲存中…'), findsOneWidget, reason: 'a merge takes seconds: it shows it is on its way');
     b.mergeHeld!.complete();
     await settle(tester);

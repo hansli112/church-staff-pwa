@@ -851,6 +851,7 @@
   "appUpdateApply": "Reload",
   "appUpdateApplying": "Updating…",
   "saving": "Saving…",
+  "notSaved": "Not saved yet",
   "appUpdateCurrent": "You’re on the latest version",
   "appUpdateReady": "A new version is available",
   "appUpdateFinishEditing": "You have unsaved changes. Save them, then update.",

@@ -5100,6 +5100,12 @@ abstract class L10n {
   /// **'儲存中…'**
   String get saving;
 
+  /// No description provided for @notSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未儲存'**
+  String get notSaved;
+
   /// Only after an explicit server check confirms the currently running release is latest.
   ///
   /// In zh, this message translates to:

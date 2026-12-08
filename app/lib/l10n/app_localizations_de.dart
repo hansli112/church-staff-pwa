@@ -3093,6 +3093,9 @@ class L10nDe extends L10n {
   String get saving => 'Wird gespeichert …';
 
   @override
+  String get notSaved => 'Nicht gespeichert';
+
+  @override
   String get appUpdateCurrent => 'Du hast die neueste Version';
 
   @override

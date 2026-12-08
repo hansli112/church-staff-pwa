@@ -851,6 +851,7 @@
   "appUpdateApply": "再読み込み",
   "appUpdateApplying": "アップデート中…",
   "saving": "保存中…",
+  "notSaved": "未保存",
   "appUpdateCurrent": "最新のバージョンです",
   "appUpdateReady": "新しいバージョンがあります",
   "appUpdateFinishEditing": "保存していない内容があります。保存してから更新してください。",

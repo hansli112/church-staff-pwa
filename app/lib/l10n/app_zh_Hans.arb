@@ -851,6 +851,7 @@
   "appUpdateApply": "刷新",
   "appUpdateApplying": "更新中…",
   "saving": "保存中…",
+  "notSaved": "尚未保存",
   "appUpdateCurrent": "已是最新版本",
   "appUpdateReady": "有新版本",
   "appUpdateFinishEditing": "还有没保存的内容，保存后再更新",

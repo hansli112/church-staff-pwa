@@ -863,6 +863,7 @@
   "appUpdateApply": "Neu laden",
   "appUpdateApplying": "Wird aktualisiert …",
   "saving": "Wird gespeichert …",
+  "notSaved": "Nicht gespeichert",
   "appUpdateCurrent": "Du hast die neueste Version",
   "appUpdateReady": "Eine neue Version ist verfügbar",
   "appUpdateFinishEditing": "Du hast ungespeicherte Änderungen. Speichere sie und aktualisiere dann.",
