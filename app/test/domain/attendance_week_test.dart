@@ -206,6 +206,24 @@ void main() {
       );
     });
 
+    test('a 事工 has 回報人數 off until its 聚會時間 is set; the others, until paused', () {
+      const saturday = MeetingTime(weekday: DateTime.saturday);
+      expect(attendanceOn(kids.group, const AttendanceRecord(), today), isFalse, reason: 'none by default');
+      expect(attendanceOn(kids.group, const AttendanceRecord(time: saturday), today), isTrue);
+      expect(
+        attendanceOn(kids.group, AttendanceRecord(time: saturday, pauses: [AttendancePause.off(today)]), today),
+        isFalse,
+        reason: 'paused',
+      );
+      expect(
+        attendanceOn(kids.group, const AttendanceRecord(fillers: ['mei']), today),
+        isFalse,
+        reason: 'one that only named who fills it in (before 2026-12-08) is off too',
+      );
+      expect(attendanceOn(service.group, const AttendanceRecord(), today), isTrue);
+      expect(attendanceOn(meal.group, AttendanceRecord(pauses: [AttendancePause.off(today)]), today), isFalse);
+    });
+
     test('with no 聚會時間, a 事工 is not listed as one still to set, as a 其他聚會 is: most never report', () {
       expect(meetsUnset(kids, today), isFalse);
       final week = attendanceWeek(
