@@ -358,9 +358,21 @@ class Member {
 
   /// This member holding [next] as their 身分, with what the rules and
   /// older apps read set to match: 管理員 is role admin, 行政 the two
-  /// permission groups, a whole church's 牧者 the pastors group.
+  /// permission groups, a whole church's 牧者 the pastors group. One made
+  /// the 負責人 of a 聚會, 事工 or 小組 they did not lead before is one of
+  /// its 同工 too (2026-12-08; functions/src/identities.ts leadStaff): not
+  /// put back when taken out of them while leading, nor taken out when
+  /// 負責人 is taken away. A 牧者 or a duty's 負責人 is made none.
   Member withIdentities(List<Identity> next) {
     final admin = next.any((i) => i.makesAdmin);
+    final fresh = {
+      for (final i in next)
+        if (!identities.contains(i)) i,
+    };
+    final led = [
+      for (final i in fresh)
+        if (i is ServiceLead && !zoneTypes.contains(i.service)) i.service,
+    ];
     return Member(
       uid: uid,
       name: name,
@@ -370,12 +382,23 @@ class Member {
         if (next.contains(const OfficeIdentity())) ...{Group.rosterEditors, Group.calendarEditors},
         if (next.contains(const PastorIdentity(null))) Group.pastors,
       },
-      zones: zones,
+      zones: [
+        ...zones,
+        for (final service in led) Zone(serviceType: service),
+      ],
       identities: [
         ...{...next},
       ],
-      smallGroups: smallGroups,
-      ministryStaff: ministryStaff,
+      smallGroups: {
+        ...smallGroups,
+        for (final i in fresh)
+          if (i is SmallGroupLead) i.smallGroup,
+      },
+      ministryStaff: {
+        ...ministryStaff,
+        for (final i in fresh)
+          if (i is MinistryLead) i.ministry,
+      },
       mutedNotifications: mutedNotifications,
       reminderTiming: reminderTiming,
       reminderHour: reminderHour,
@@ -465,13 +488,11 @@ class Member {
   /// themself when already so.
   Member withSmallGroupLead(String id, {required bool lead}) => leadSmallGroups.contains(id) == lead
       ? this
-      : copyWith(
-          identities: [
-            for (final i in identities)
-              if (i != SmallGroupLead(id)) i,
-            if (lead) SmallGroupLead(id),
-          ],
-        );
+      : withIdentities([
+          for (final i in identities)
+            if (i != SmallGroupLead(id)) i,
+          if (lead) SmallGroupLead(id),
+        ]);
 
   /// Whether this member is set up to serve [duty] in [serviceType].
   bool serves(String serviceType, String duty) => zones.any(

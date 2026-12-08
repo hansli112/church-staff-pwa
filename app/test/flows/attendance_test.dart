@@ -278,7 +278,7 @@ void main() {
     final b = withJoy(seededChurch(as: editor));
     await pumpApp(tester, b);
     await go(tester, '/me/groups/small/joy');
-    expect(find.text('陳志豪'), findsOneWidget);
+    expect(find.text('陳志豪'), findsNWidgets(2), reason: 'as 小組長 and in its 同工 line (2026-12-08)');
     await tapText(tester, '再加一位小組長');
     await tapText(tester, '李美玉');
     expect(b.members['grace']!['hao']!.leadSmallGroups, ['joy'], reason: 'both lead it');

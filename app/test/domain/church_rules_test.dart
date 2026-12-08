@@ -190,6 +190,18 @@ void main() {
     }
   });
 
+  group('leadStaff', () {
+    for (final r in _rows('leadStaff')) {
+      test(r['why'] as String, () {
+        final m = memberFromJson('u', {'name': 'u', ...r['doc'] as Map<String, dynamic>}).withIdentities([
+          for (final i in r['identities'] as List) ?Identity.fromJson(i),
+        ]);
+        final json = memberToJson(m);
+        expect({for (final k in (r['out'] as Map).keys) k: json[k]}, r['out']);
+      });
+    }
+  });
+
   group('rosterEditing', () {
     for (final r in _rows('rosterEditing')) {
       test(r['why'] as String, () {
