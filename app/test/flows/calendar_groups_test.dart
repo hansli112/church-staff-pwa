@@ -140,11 +140,23 @@ void main() {
       const [Color(0xFF9B1C1C), Color(0xFF1C6B32), Color(0xFF1D4F9A)],
       reason: "敬拜團's red, 多媒體's green and 招待's blue, in order",
     );
+    // A block on the bar's left edge, stacked top to bottom: the text keeps
+    // its whole height and sits clear of it.
+    final name = find.descendant(of: find.byType(MonthGrid), matching: find.text('聯合練習'));
+    final text = tester.getRect(name);
+    final bar = tester.getRect(find.ancestor(of: name, matching: find.byType(Container)).first);
+    var bottom = bar.top;
     for (var i = 0; i < 3; i++) {
-      final size = tester.getSize(strip.at(i));
-      expect(size.height, greaterThanOrEqualTo(2), reason: 'a strip one can see');
-      expect(size.width, greaterThan(4));
+      final r = tester.getRect(strip.at(i));
+      expect(r.width, 3, reason: 'a 3pt block');
+      expect(r.left, bar.left, reason: "on the bar's left edge");
+      expect(r.height, greaterThanOrEqualTo(2), reason: 'each color has height');
+      expect(r.top, closeTo(bottom, 0.01), reason: 'stacked with no gap');
+      bottom = r.bottom;
+      expect(r.right, lessThanOrEqualTo(text.left), reason: 'clear of the text');
     }
+    expect(bottom, closeTo(bar.bottom, 0.01), reason: "the block is the bar's whole height");
+    expect(text.height, closeTo(bar.height, 0.5), reason: 'the bar is no taller than its one line');
   });
 
   testWidgets("a 負責人 makes and edits its group's events, and only reads the church's", (tester) async {
