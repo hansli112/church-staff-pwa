@@ -106,10 +106,14 @@ export const rosterGroups = (r: DocumentSnapshot): string[] => {
   return typeof group === 'string' && group ? [group] : [];
 };
 
-/** The fields a roster copies the groups of event [e] into: none for the church's. */
+/**
+ * The fields a roster copies the groups of event [e] into: none for the
+ * church's, `group` for one (as before #87), and with more also `groups`
+ * (the app writes them back as it read them).
+ */
 const rosterGroupFields = (e: CalendarEvent) => {
   const groups = groupsOf(e);
-  return groups.length > 0 ? { group: groups[0], groups } : {};
+  return groups.length > 1 ? { group: groups[0], groups } : groups.length === 1 ? { group: groups[0] } : {};
 };
 
 /** What an event's roster copies from [e]. `via` clears a quiet one, so a later move is told. */
@@ -127,7 +131,9 @@ const fromEvent = (e: CalendarEvent, timeZone: ChurchTimeZone) => ({
 /** [fromEvent] as an update: an event now the church's drops its group. */
 const updateFromEvent = (e: CalendarEvent, timeZone: ChurchTimeZone) => ({
   ...fromEvent(e, timeZone),
-  ...(groupsOf(e).length > 0 ? {} : { group: FieldValue.delete(), groups: FieldValue.delete() }),
+  // Fewer groups than it had: what no longer says them goes.
+  ...(groupsOf(e).length === 0 ? { group: FieldValue.delete() } : {}),
+  ...(groupsOf(e).length < 2 ? { groups: FieldValue.delete() } : {}),
 });
 
 /** What a roster records of where its event is in [calendarId], for later syncs. */

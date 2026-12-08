@@ -32,14 +32,16 @@ bool _calendarFilterShows(
 ) => switch (filter) {
   'all' => true,
   'mine' =>
-    e.group == null ||
+    e.groups.isEmpty ||
         servedAt.contains(e.id) ||
         (me != null &&
-            switch (ChurchGroup.parse(e.group!)) {
-              final g? => me.isIn(g) || me.leadsGroup(g),
-              null => false,
-            }),
-  final group => e.group == group || (e.group != null && smallGroupService[e.group] == group),
+            e.groups.any(
+              (k) => switch (ChurchGroup.parse(k)) {
+                final g? => me.isIn(g) || me.leadsGroup(g),
+                null => false,
+              },
+            )),
+  final group => e.groups.any((g) => g == group || smallGroupService[g] == group),
 };
 
 /// [picked] with [key] ticked or unticked. 全部 stands alone: ticking

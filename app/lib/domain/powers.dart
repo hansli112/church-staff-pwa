@@ -181,30 +181,31 @@ extension MemberPowers on Member {
   Arranges arranges(String serviceType) =>
       canEditRosters(serviceType) ? const Arranges.all() : Arranges.only(ledDuties(serviceType));
 
-  /// As [arranges], on the roster of an event of [group] (null: the
-  /// church's): all of it for admins, 行政 and the group's 負責人; nothing
-  /// for anyone else.
-  Arranges arrangesEvent(String? group) => canEditEventRoster(group) ? const Arranges.all() : Arranges.none;
+  /// As [arranges], on the roster of an event of [groups] (none: the
+  /// church's): all of it for admins, 行政 and the 負責人 of any of the
+  /// groups; nothing for anyone else.
+  Arranges arrangesEvent(Iterable<String> groups) => canEditEventRoster(groups) ? const Arranges.all() : Arranges.none;
 
-  /// Whether this member arranges all of an event's roster of [group]
-  /// (null: the church's; testdata/church_rules.json, rosterEditing):
-  /// admins, 行政 and that group's 負責人.
-  bool canEditEventRoster(String? group) => canEditEventRosters || (group != null && _leadsKey(group));
+  /// Whether this member arranges all of an event's roster of [groups]
+  /// (none: the church's; testdata/church_rules.json, rosterEditing, #87):
+  /// admins, 行政 and the 負責人 of any one of the groups.
+  bool canEditEventRoster(Iterable<String> groups) => canEditEventRosters || groups.any(_leadsKey);
 
-  /// Whether this member may change an event of group [before] (null: none
-  /// yet) to [after] (null: deleted), '' being the church's
-  /// (testdata/church_rules.json, eventWriting): admins and 行政 any; a
-  /// group's 負責人 that group's events, never the church's.
-  bool mayWriteEvent(String? before, String? after) {
+  /// Whether this member may change an event of [before] groups (null: none
+  /// yet) to [after] (null: deleted), none being the church's
+  /// (testdata/church_rules.json, eventWriting, #87): admins and 行政 any;
+  /// a 負責人 an event whose groups they all lead, as they were and as they
+  /// would be, never the church's: so not one with a group they do not lead,
+  /// nor taking such a group off it.
+  bool mayWriteEvent(Iterable<String>? before, Iterable<String>? after) {
     if (inGroup(Group.calendarEditors)) return true;
-    return (before != null || after != null) &&
-        (before == null || _leadsKey(before)) &&
-        (after == null || _leadsKey(after));
+    bool own(Iterable<String>? groups) => groups == null || (groups.isNotEmpty && groups.every(_leadsKey));
+    return (before != null || after != null) && own(before) && own(after);
   }
 
   /// Whether this member may change or delete [event] as it is, keeping
-  /// it its group's: whether tapping it opens it to edit.
-  bool editsEvent(CalendarEvent event) => mayWriteEvent(event.group ?? '', event.group ?? '');
+  /// its groups: whether tapping it opens it to edit.
+  bool editsEvent(CalendarEvent event) => mayWriteEvent(event.groups, event.groups);
 
   /// Whether this member changes the services' settings (settings/services):
   /// their duties, 常用特別活動 and when they meet. Admins only.

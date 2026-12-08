@@ -116,6 +116,11 @@ describe('an event of several groups (#87)', () => {
     const again = await db.doc('churches/C1/rosters/ev_e1').get();
     assert.equal(again.get('groups'), undefined);
     assert.equal(again.get('group'), undefined);
+    // One group: as before #87, `group` alone.
+    await write(d, 'editor', { id: 'e1', title: '同工會', groups: ['ministry:media'], start: '2026-10-10', end: '2026-10-11', allDay: true });
+    const one = await db.doc('churches/C1/rosters/ev_e1').get();
+    assert.equal(one.get('group'), 'ministry:media');
+    assert.equal(one.get('groups'), undefined);
   });
 
   test("a roster a 負責人 made is kept when each group it says is the event's (an older app says the first), else removed", async () => {

@@ -36,6 +36,8 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   'data.url': { other: 'url' },
   'data.services': { other: 'services' },
   'roster.title': { text: 'eventTitle' },
+  // An event roster's groups, as many as the event has (MAX_EVENT_GROUPS, #87).
+  'roster.groups': { rulesOnly: 10 },
   // attendance/{key}/days/{day}.note (#85).
   "request.resource.data.get('note', '')": { text: 'attendanceNote' },
   // rosters/{id}.noServiceReason: why a day has no meeting.

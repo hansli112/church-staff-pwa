@@ -4,28 +4,43 @@ import 'models.dart';
 /// eventWriteOf; testdata/event_writes.json, eventWrite): its [title]
 /// trimmed and cut to 200, [location] to 300, [description] to 4000.
 class EventWrite {
-  const EventWrite({required this.title, this.location, this.description, this.group});
+  const EventWrite({required this.title, this.location, this.description, this.groups});
 
   final String title;
   final String? location;
   final String? description;
 
-  /// Null: left out, so an edit keeps whose it is. '' is the church's.
-  final String? group;
+  /// Null: left out, so an edit keeps whose it is. Empty is the church's.
+  final List<String>? groups;
+}
+
+/// How many groups an event may be of (#87; functions/src/powers.ts
+/// MAX_EVENT_GROUPS): Google keeps them in one property.
+const maxEventGroups = 10;
+
+/// The groups of an event as saved (#87), or null when they are not
+/// groups: [groups] are group keys (ChurchGroup.key) with a repeat
+/// dropped, '' (the church's) only alone, and at most [maxEventGroups]. The
+/// church's, `['']` or none, is none.
+List<String>? eventGroupsOf(List<String> groups) {
+  final keys = {...groups};
+  if (keys.any((g) => g.isNotEmpty && ChurchGroup.parse(g) == null)) return null;
+  if (keys.contains('')) return keys.length == 1 ? const [] : null;
+  return keys.length <= maxEventGroups ? keys.toList() : null;
 }
 
 /// The event to save from these fields, or null when it is not one: an
-/// empty title (once trimmed), or a [group] that is neither '' nor a
-/// group's key (ChurchGroup.key).
-EventWrite? eventWriteOf({required String title, String? location, String? description, String? group}) {
+/// empty title (once trimmed), or [groups] that are not (eventGroupsOf).
+EventWrite? eventWriteOf({required String title, String? location, String? description, List<String>? groups}) {
   final trimmed = title.trim();
   if (trimmed.isEmpty) return null;
-  if (group != null && group.isNotEmpty && ChurchGroup.parse(group) == null) return null;
+  final kept = groups == null ? null : eventGroupsOf(groups);
+  if (groups != null && kept == null) return null;
   return EventWrite(
     title: _cut(trimmed, 200),
     location: location == null ? null : _cut(location, 300),
     description: description == null ? null : _cut(description, 4000),
-    group: group,
+    groups: kept,
   );
 }
 
@@ -44,9 +59,9 @@ extension RecurScopeWire on RecurScope {
 
 /// The scope a write gets (functions/src/calendar.ts recurScope,
 /// testdata/event_writes.json): [requested] when [me] may write the series
-/// as it is, [seriesGroup] (null: none known), and as it would be, [after]
+/// as it is, [seriesGroups] (null: none known), and as it would be, [after]
 /// (null: deleted); else only the day.
-RecurScope recurScope(Member me, RecurScope requested, String? seriesGroup, String? after) =>
-    requested == RecurScope.thisDay || seriesGroup == null || !me.mayWriteEvent(seriesGroup, after)
+RecurScope recurScope(Member me, RecurScope requested, List<String>? seriesGroups, List<String>? after) =>
+    requested == RecurScope.thisDay || seriesGroups == null || !me.mayWriteEvent(seriesGroups, after)
     ? RecurScope.thisDay
     : requested;

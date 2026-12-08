@@ -678,7 +678,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
         subtitle: [
           eventWhen(l10n, e),
           // A 小組's event says which: the list does not say whose it is.
-          if (e.group case final g? when churchGroups?.byKey(g)?.group is SmallGroup) ?churchGroups?.byKey(g)?.name,
+          for (final g in e.groups)
+            if (churchGroups?.byKey(g)?.group is SmallGroup) ?churchGroups?.byKey(g)?.name,
           if (place.isNotEmpty) place,
         ].join(l10n.dotSeparator),
         subtitleLines: 1,
@@ -744,7 +745,12 @@ class _AgendaState extends ConsumerState<_Agenda> {
                   e,
                   key: i == 0 && d == todayRow ? _todayRow : null,
                   leading: i == 0
-                      ? dayBlock(d, today, color: ministries.colorOfGroup(e.group))
+                      ? dayBlock(
+                          d,
+                          today,
+                          color: ministries.colorOfGroups(e.groups),
+                          colors: ministries.colorsOfGroups(e.groups),
+                        )
                       : const SizedBox(width: DateBlock.minWidth),
                 ),
           ],

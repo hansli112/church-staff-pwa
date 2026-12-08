@@ -87,7 +87,7 @@ class RosterActions {
       !before.saved &&
       _now(before).copyWith(saved: false) == next.copyWith(saved: false) &&
       (before.isEvent
-              ? _ref.read(eventArrangesProvider(before.forEvent!.group))
+              ? _ref.read(eventArrangesProvider(eventGroupsKey(before.forEvent!.groups)))
               : _ref.read(arrangesProvider(before.type)))
           .all;
 

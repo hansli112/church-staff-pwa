@@ -9,7 +9,7 @@ import 'models.dart';
 /// the photo did not give is null.
 @immutable
 class ImportEvent {
-  const ImportEvent({
+  ImportEvent({
     required this.title,
     this.day,
     this.lastDay,
@@ -18,8 +18,9 @@ class ImportEvent {
     this.allDay = true,
     this.notes = '',
     this.low = false,
-    this.group,
-  });
+    String? group,
+    List<String>? groups,
+  }) : groups = eventGroupsOfKeys(group, groups);
 
   /// One recognized item (a JSON object: `title`, `date`, `endDate`,
   /// `startTime`, `endTime`, `allDay`, `notes`, `confidence`), or null for
@@ -65,8 +66,11 @@ class ImportEvent {
   /// Read without much confidence, or a whole row's merged special day.
   final bool low;
 
-  /// Whose it will be ([ChurchGroup.key]), null the whole church's.
-  final String? group;
+  /// Whose it will be ([ChurchGroup.key]s), none the whole church's.
+  final List<String> groups;
+
+  /// The first of [groups], null the whole church's.
+  String? get group => groups.firstOrNull;
 
   bool get hasDate => day != null;
 
@@ -78,7 +82,7 @@ class ImportEvent {
     ClockTime? startTime,
     ClockTime? endTime,
     bool? allDay,
-    String? Function()? group,
+    List<String>? groups,
   }) => ImportEvent(
     title: title ?? this.title,
     day: day ?? this.day,
@@ -88,7 +92,7 @@ class ImportEvent {
     allDay: allDay ?? this.allDay,
     notes: notes,
     low: low,
-    group: group == null ? this.group : group(),
+    groups: groups ?? this.groups,
   );
 
   /// This, with the day, times, name and group of [edited], a calendar
@@ -105,7 +109,7 @@ class ImportEvent {
       allDay: edited.allDay,
       notes: notes,
       low: low,
-      group: edited.group,
+      groups: edited.groups,
     );
   }
 
@@ -123,7 +127,7 @@ class ImportEvent {
         end: last.addDays(1).midnight,
         allDay: true,
         description: notes.isEmpty ? null : notes,
-        group: group,
+        groups: groups,
       );
     }
     final s = startTime ?? (hour: 19, minute: 30);
@@ -137,7 +141,7 @@ class ImportEvent {
       start: start,
       end: end,
       description: notes.isEmpty ? null : notes,
-      group: group,
+      groups: groups,
     );
   }
 

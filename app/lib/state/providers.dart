@@ -210,12 +210,15 @@ final arrangesProvider = Provider.family<Arranges, String>((ref, serviceType) {
   return me.arranges(serviceType);
 });
 
-/// As [arrangesProvider], on the roster of an event of [group] (null: the
-/// church's) (Member.arrangesEvent).
-final eventArrangesProvider = Provider.family<Arranges, String?>((ref, group) {
+/// [groups] as the key of [eventArrangesProvider] (value-equal).
+String eventGroupsKey(Iterable<String> groups) => groups.join('\n');
+
+/// As [arrangesProvider], on the roster of an event of the groups [key]
+/// (eventGroupsKey; '' the church's) (Member.arrangesEvent).
+final eventArrangesProvider = Provider.family<Arranges, String>((ref, key) {
   final me = ref.watch(meProvider).value;
   if (me == null) return Arranges.none;
-  return me.arrangesEvent(group);
+  return me.arrangesEvent(key.isEmpty ? const [] : key.split('\n'));
 });
 
 /// Every roster's 備註 in the church, by roster ID.

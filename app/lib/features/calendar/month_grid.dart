@@ -178,7 +178,11 @@ class _Week extends StatelessWidget {
                     height: m.laneHeight - _Metrics.hairline,
                     child: IgnorePointer(
                       child: ExcludeSemantics(
-                        child: _Bar(bar: bar, color: grid.ministries.colorOfGroup(bar.event.group)),
+                        child: _Bar(
+                          bar: bar,
+                          color: grid.ministries.colorOfGroups(bar.event.groups),
+                          colors: grid.ministries.colorsOfGroups(bar.event.groups),
+                        ),
                       ),
                     ),
                   ),
@@ -210,10 +214,13 @@ class _Week extends StatelessWidget {
 /// An event's name on its days, square where it carries on into the next
 /// or previous week. Bars take their 事工's color, or else the surface.
 class _Bar extends StatelessWidget {
-  const _Bar({required this.bar, required this.color});
+  const _Bar({required this.bar, required this.color, this.colors = const []});
 
   final MonthBar bar;
   final int? color;
+
+  /// Each group's color of an event of several, under the bar (#87).
+  final List<int?> colors;
 
   @override
   Widget build(BuildContext context) {
@@ -231,16 +238,35 @@ class _Bar extends StatelessWidget {
           right: bar.continuesAfter ? Radius.zero : round,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _Metrics.hairline),
-        // One line of whole characters: the line breaks between characters
-        // and only the first line shows.
-        child: Text(
-          bar.event.title,
-          maxLines: 1,
-          overflow: TextOverflow.clip,
-          style: _Metrics.eventName.copyWith(color: own?.fg ?? c.label),
-        ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _Metrics.hairline),
+            // One line of whole characters: the line breaks between characters
+            // and only the first line shows.
+            child: Text(
+              bar.event.title,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: _Metrics.eventName.copyWith(color: own?.fg ?? c.label),
+            ),
+          ),
+          if (colors.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 3,
+              child: Row(
+                children: [
+                  for (final k in colors)
+                    Expanded(
+                      child: ColoredBox(color: k == null ? c.fill : EventColors.of(context, k).fg),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -2329,6 +2329,7 @@ class DateBlock extends StatelessWidget {
     required this.semanticLabel,
     this.past = false,
     this.color,
+    this.colors = const [],
   });
 
   static const double minWidth = 48;
@@ -2346,6 +2347,10 @@ class DateBlock extends StatelessWidget {
   /// stays the accent.
   final int? color;
 
+  /// An event of several groups: each one's color (null grey), the leaf
+  /// divided top to bottom in them; today's stays the accent. Empty: [color].
+  final List<int?> colors;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
@@ -2353,6 +2358,7 @@ class DateBlock extends StatelessWidget {
       final i? when !today => EventColors.of(context, i),
       _ => null,
     };
+    final stripes = today || colors.length < 2 ? null : colors;
     return Semantics(
       label: semanticLabel,
       excludeSemantics: true,
@@ -2362,6 +2368,21 @@ class DateBlock extends StatelessWidget {
         decoration: BoxDecoration(
           color: today ? c.accent : own?.bg ?? c.fill,
           borderRadius: BorderRadius.circular(Radii.s),
+          gradient: stripes == null
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [
+                    for (var i = 0; i < stripes.length; i++) ...[i / stripes.length, (i + 1) / stripes.length],
+                  ],
+                  colors: [
+                    for (final k in stripes) ...[
+                      k == null ? c.fill : EventColors.of(context, k).bg,
+                      k == null ? c.fill : EventColors.of(context, k).bg,
+                    ],
+                  ],
+                ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

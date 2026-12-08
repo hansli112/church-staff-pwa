@@ -10,7 +10,7 @@ final _rules = jsonDecode(File('../testdata/event_writes.json').readAsStringSync
 
 List<Map<String, dynamic>> _rows(String name) => (_rules[name] as List).cast<Map<String, dynamic>>();
 
-List<String> _strings(Object? v) => (v as List).cast<String>();
+List<String> _strings(Object? v) => [for (final x in v as List) x as String];
 
 /// A member with the fields of a row's `member`: role, groups and what they lead.
 Member _member(Map<String, dynamic> f) => Member(
@@ -34,7 +34,7 @@ void main() {
           title: e['title'] as String,
           location: e['location'] as String?,
           description: e['description'] as String?,
-          group: e['group'] as String?,
+          groups: (e['groups'] as List?)?.map((x) => x as String).toList(),
         );
         final out = r['out'] as Map<String, dynamic>?;
         if (out == null) {
@@ -42,12 +42,12 @@ void main() {
         } else {
           expect(w, isNotNull);
           expect(
-            (w!.title, w.location, w.description, w.group),
+            (w!.title, w.location, w.description, (w.groups ?? const []).join(',')),
             (
               out['title'],
               out['location'],
               out['description'],
-              out['group'],
+              ((out['groups'] as List?) ?? const []).join(','),
             ),
           );
         }
@@ -62,8 +62,8 @@ void main() {
           recurScope(
             _member(r['member'] as Map<String, dynamic>),
             RecurScope.values.firstWhere((s) => s.wire == r['requested']),
-            r['seriesGroup'] as String?,
-            r['after'] as String?,
+            (r['seriesGroups'] as List?)?.map((x) => x as String).toList(),
+            (r['after'] as List?)?.map((x) => x as String).toList(),
           ).wire,
           r['scope'],
         );

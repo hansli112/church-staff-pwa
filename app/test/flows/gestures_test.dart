@@ -171,8 +171,9 @@ void main() {
     await tapText(tester, '屬於');
     expect(find.byType(BottomSheet), findsOneWidget, reason: 'one sheet');
     await tapText(tester, '音控組');
-    expect(find.text('敬拜團'), findsNothing, reason: 'the choices close once one is picked');
-    expect(find.text('音控組'), findsOneWidget, reason: "the row's value");
+    expect(find.text('敬拜團、音控組'), findsOneWidget, reason: 'both are the row value, the choices staying open');
+    await tapText(tester, '敬拜團');
+    expect(find.text('音控組'), findsWidgets, reason: 'one unticked');
   });
 
   testWidgets('a tall sheet stops short of the top, the page behind still showing', (tester) async {

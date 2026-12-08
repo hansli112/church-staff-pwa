@@ -112,6 +112,27 @@ void main() {
     });
   });
 
+  group('an event of several groups (#87)', () {
+    final e = CalendarEvent(
+      title: '聯合',
+      start: DateTime(2026, 11, 8),
+      end: DateTime(2026, 11, 8, 1),
+      id: 'x',
+      groups: const ['ministry:a', 'ministry:b'],
+    );
+
+    test('any one group ticked shows it', () {
+      expect(calendarShows({'ministry:b'}, e, null, const {}), isTrue);
+      expect(calendarShows({'ministry:a'}, e, null, const {}), isTrue);
+      expect(calendarShows({'ministry:c'}, e, null, const {}), isFalse);
+    });
+
+    test('mine only when it is the church\'s, I serve at it, or I am in one of them', () {
+      expect(calendarShows({'mine'}, e, null, const {}), isFalse);
+      expect(calendarShows({'mine'}, e, null, const {'x'}), isTrue);
+    });
+  });
+
   group('小組 under a service', () {
     final inYouth = {'small:joy': 'service:youth', 'small:peace': 'service:youth', 'small:grace': 'service:sunday'};
     CalendarEvent of(String group) =>

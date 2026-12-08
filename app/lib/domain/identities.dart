@@ -267,6 +267,20 @@ class MinistrySettings {
     return colorOf(group.substring(prefix.length));
   }
 
+  /// The color an event of [groups] shows in: the first group's (#87).
+  int? colorOfGroups(List<String> groups) => groups.isEmpty ? null : colorOfGroup(groups.first);
+
+  /// Every group's color of an event of [groups], in order, at most
+  /// [maxEventColors]; null a group with none (grey). Empty when all are
+  /// grey: nothing to tell apart.
+  List<int?> colorsOfGroups(List<String> groups) {
+    final colors = [for (final g in groups.take(maxEventColors)) colorOfGroup(g)];
+    return colors.every((c) => c == null) ? const [] : colors;
+  }
+
+  /// How many colors of one event are shown (#87).
+  static const maxEventColors = 4;
+
   /// The color for a new 事工: the first no other has, else the least used.
   int nextColor() {
     final used = List.filled(Ministry.colorCount, 0);

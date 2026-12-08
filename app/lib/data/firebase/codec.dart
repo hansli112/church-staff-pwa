@@ -650,10 +650,7 @@ Roster? rosterFromJson(Json data) {
         calendarId: data['calendarId'] as String?,
         recurringEventId: data['recurringEventId'] as String?,
         originalStart: data['originalStart'] as String?,
-        group: switch (data['group']) {
-          final String g when g.isNotEmpty => g,
-          _ => null,
-        },
+        groups: _eventGroups(data),
       ),
     );
   }
@@ -687,7 +684,9 @@ Json rosterToJson(Roster r) => {
     'calendarId': ?e.calendarId,
     'recurringEventId': ?e.recurringEventId,
     'originalStart': ?e.originalStart,
+    // One group: `group` alone, as before #87; more also `groups`.
     'group': ?e.group,
+    if (e.groups.length > 1) 'groups': e.groups,
   } else
     'type': r.type,
   'dateKey': r.day.key,
@@ -791,10 +790,7 @@ CalendarEvent? calendarEventFromJson(Object? raw) {
       description: raw['description'] as String?,
       recurringEventId: raw['recurringEventId'] as String?,
       originalStart: raw['originalStart'] as String?,
-      group: switch (raw['group']) {
-        final String g when g.isNotEmpty => g,
-        _ => null,
-      },
+      groups: _eventGroups(raw),
       googleOnly: raw['googleOnly'] == true,
     );
   } on FormatException {
@@ -814,10 +810,28 @@ Json calendarEventToJson(CalendarEvent e) {
     'allDay': e.allDay,
     'location': ?e.location,
     'description': ?e.description,
-    // Whose it is (#84): '' the church's.
+    // Whose it is (#84, #87): none the church's. `group`, the first, is what
+    // an older backend reads; `groups`, all of them, what this one does.
     'group': e.group ?? '',
+    'groups': e.groups,
   };
 }
+
+/// The groups an event or its roster says (#87): `groups`, else the one
+/// `group` of an older cache or document; none the church's.
+List<String> _eventGroups(Map<dynamic, dynamic> data) => eventGroupsOfKeys(
+  switch (data['group']) {
+    final String g when g.isNotEmpty => g,
+    _ => null,
+  },
+  switch (data['groups']) {
+    final List<dynamic> l => [
+      for (final g in l)
+        if (g is String) g,
+    ],
+    _ => null,
+  },
+);
 
 /// unavailable/{uid} (#91): `spans`, each {from, to, note}. Stretches it
 /// cannot read are left out.
