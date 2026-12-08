@@ -1266,6 +1266,7 @@ class CalendarEvent {
     this.description,
     this.recurringEventId,
     this.originalStart,
+    this.firstOfSeries = false,
     String? group,
     List<String>? groups,
     this.googleOnly = false,
@@ -1289,6 +1290,12 @@ class CalendarEvent {
   /// there, as Google gives it. Read only.
   final String? recurringEventId;
   final String? originalStart;
+
+  /// The day a recurring event starts on, as the backend reads it from the
+  /// series: Google 日曆 does not offer 這項活動和後續活動 there, nor do we.
+  /// False also when not known (older data, or the series not read): all
+  /// three are offered, and the backend judges. Read only.
+  final bool firstOfSeries;
 
   /// One of Google's own (a birthday, an event Gmail made), with rules of
   /// its own: changed only in Google Calendar. Read only.
@@ -1355,6 +1362,7 @@ class CalendarEvent {
     String? location,
     String? description,
     List<String>? groups,
+    bool? firstOfSeries,
   }) => CalendarEvent(
     id: id,
     title: title ?? this.title,
@@ -1365,6 +1373,7 @@ class CalendarEvent {
     description: description ?? this.description,
     recurringEventId: recurringEventId,
     originalStart: originalStart,
+    firstOfSeries: firstOfSeries ?? this.firstOfSeries,
     groups: groups ?? this.groups,
     googleOnly: googleOnly,
   );

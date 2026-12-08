@@ -124,4 +124,44 @@ void main() {
     await _tap(tester, '刪除所有活動');
     expect(_titles(b), isEmpty);
   });
+
+  // A series with one day showing is on its first (the backend reads it from
+  // the series; the memory backend, from the days it has).
+  MemoryBackend firstDay() {
+    final b = _church();
+    b.calendarEvents['grace']!.add(
+      CalendarEvent(
+        id: 'm_8',
+        title: '晨會',
+        start: DateTime(2026, 10, 8, 7),
+        end: DateTime(2026, 10, 8, 8),
+        recurringEventId: 'm',
+        originalStart: '2026-10-08T07:00:00',
+      ),
+    );
+    return b;
+  }
+
+  testWidgets("the series' first day is not offered 這項活動和後續活動, as in Google 日曆", (tester) async {
+    final b = firstDay();
+    await _open(tester, b, '晨會');
+    await _rename(tester, '早會');
+    await _tap(tester, '儲存');
+    expect(find.text('儲存重複活動'), findsOneWidget);
+    expect(find.text('這項活動'), findsOneWidget);
+    expect(find.text('這項活動和後續活動'), findsNothing);
+    expect(find.text('所有活動'), findsOneWidget);
+  });
+
+  testWidgets("deleting the series' first day offers 這項活動 and 所有活動 only", (tester) async {
+    final b = firstDay();
+    await _open(tester, b, '晨會');
+    await tester.ensureVisible(find.text('刪除活動'));
+    await settle(tester);
+    await _tap(tester, '刪除活動');
+    expect(find.text('刪除重複活動'), findsOneWidget);
+    expect(find.text('刪除這項活動'), findsOneWidget);
+    expect(find.text('刪除這項活動和後續活動'), findsNothing);
+    expect(find.text('刪除所有活動'), findsOneWidget);
+  });
 }
