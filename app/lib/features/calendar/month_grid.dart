@@ -99,6 +99,9 @@ class _Metrics {
 
   /// The thin gap between bars, and around the number when names show.
   static const hairline = 2.0;
+
+  /// Width of the color block on the left of an event of several groups.
+  static const groupBlock = 3.0;
   static const dot = Space.xs;
 
   final bool showsNames;
@@ -230,7 +233,9 @@ class _Bar extends StatelessWidget {
       null => null,
     };
     const round = Radius.circular(Space.xs);
-    return DecoratedBox(
+    // Clipped to its corners: the strip under it is square.
+    return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: own?.bg ?? c.surface,
         borderRadius: BorderRadius.horizontal(
@@ -238,26 +243,15 @@ class _Bar extends StatelessWidget {
           right: bar.continuesAfter ? Radius.zero : round,
         ),
       ),
-      child: Stack(
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _Metrics.hairline),
-            // One line of whole characters: the line breaks between characters
-            // and only the first line shows.
-            child: Text(
-              bar.event.title,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              style: _Metrics.eventName.copyWith(color: own?.fg ?? c.label),
-            ),
-          ),
           if (colors.length > 1)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 3,
-              child: Row(
+            // A block on the left edge, one color on top of the next. The
+            // text starts after it, so nothing is covered (#87).
+            SizedBox(
+              width: _Metrics.groupBlock,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final k in colors)
                     Expanded(
@@ -266,6 +260,19 @@ class _Bar extends StatelessWidget {
                 ],
               ),
             ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _Metrics.hairline),
+              // One line of whole characters: the line breaks between
+              // characters and only the first line shows.
+              child: Text(
+                bar.event.title,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: _Metrics.eventName.copyWith(color: own?.fg ?? c.label),
+              ),
+            ),
+          ),
         ],
       ),
     );
