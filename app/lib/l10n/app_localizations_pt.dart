@@ -3091,6 +3091,9 @@ class L10nPt extends L10n {
   String get saving => 'A guardar…';
 
   @override
+  String get notSaved => 'Por guardar';
+
+  @override
   String get appUpdateCurrent => 'Tem a versão mais recente';
 
   @override

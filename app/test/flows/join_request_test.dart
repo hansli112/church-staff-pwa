@@ -401,6 +401,7 @@ void main() {
     b.writeHeld = Completer();
     await tapText(tester, '開放申請加入');
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse, reason: 'off at once');
+    await savingShows(tester);
     expect(find.text('儲存中…'), findsOneWidget);
     expect(b.churches['grace']!.takesJoinRequests, isTrue, reason: 'not written yet');
     b.writeHeld!.complete();

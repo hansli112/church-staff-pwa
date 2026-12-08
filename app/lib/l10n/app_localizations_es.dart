@@ -3093,6 +3093,9 @@ class L10nEs extends L10n {
   String get saving => 'Guardando…';
 
   @override
+  String get notSaved => 'Sin guardar';
+
+  @override
   String get appUpdateCurrent => 'Tienes la última versión';
 
   @override

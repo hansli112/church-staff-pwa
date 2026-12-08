@@ -2900,6 +2900,9 @@ class L10nJa extends L10n {
   String get saving => '保存中…';
 
   @override
+  String get notSaved => '未保存';
+
+  @override
   String get appUpdateCurrent => '最新のバージョンです';
 
   @override
