@@ -17,6 +17,7 @@ import 'dart:typed_data';
 
 import '../core/languages.dart';
 import '../domain/day.dart';
+import '../domain/event_writes.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
 import '../domain/roster_news.dart';
@@ -498,11 +499,20 @@ abstract interface class CalendarWrites {
   /// [previous] is the event before editing, so a move to another month
   /// refreshes both months. The event's roster follows a change of title or
   /// days. [restoreRosterOf] undoes deleting that event: its cancelled
-  /// roster moves to [event], made again.
-  Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf});
+  /// roster moves to [event], made again. [scope]: for a day of a
+  /// recurring event, which of its days this reaches (重複活動的套用範圍);
+  /// the backend gives the day alone when the person may not write the
+  /// series.
+  Future<CalendarEvent> save(
+    CalendarEvent event, {
+    CalendarEvent? previous,
+    String? restoreRosterOf,
+    RecurScope scope = RecurScope.thisDay,
+  });
 
-  /// Deletes [event] and cancels its roster, kept a while for undo.
-  Future<void> delete(CalendarEvent event);
+  /// Deletes [event] and cancels its roster, kept a while for undo. [scope]
+  /// as in [save]: the days it deletes, with their rosters.
+  Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay});
 }
 
 /// The 教會連結 at the top of 首頁, and what its content source gives today.

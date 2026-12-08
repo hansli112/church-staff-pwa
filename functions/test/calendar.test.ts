@@ -1030,23 +1030,87 @@ describe("a group's events (#84)", () => {
     assert.equal(made?.group, undefined);
   });
 
-  test('a day of a recurring event given to a group takes the series with it', async () => {
+  test('a day of a recurring event given to a group stays that day alone, unless the person asks for all its days', async () => {
     const d = await withLead();
     const day = (n: number) => ({
       id: `s1_202610${n}`, title: '禱告會', recurringEventId: 's1',
       start: `2026-10-${n}T19:00:00+08:00`, end: `2026-10-${n}T20:00:00+08:00`, allDay: false,
     });
     d.events.push({ id: 's1', title: '禱告會', start: '2026-10-07T19:00:00+08:00', end: '2026-10-07T20:00:00+08:00' }, day(14), day(21));
+    // No scope (an older app), or this day: the series is left as it is.
     await calendarWrite(d, caller('editor'), {
       churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:worship' },
     });
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, undefined);
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.group, 'ministry:worship');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.group, undefined);
+    await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', scope: 'this', event: { ...day(21), group: 'ministry:youth' },
+    });
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, undefined);
+    // All its days: the series, and the days that were not changed on their own.
+    await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(21), group: 'ministry:worship' },
+    });
     assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:worship');
-    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.group, 'ministry:worship', 'another day');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.group, 'ministry:worship', 'the day asked for, changed on its own before');
     // Its 負責人 gives it back to the church? Not theirs to give.
     await rejectsWith(
-      calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', event: { ...day(21), group: '' } }),
+      calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(21), group: '' } }),
       'permissionDenied',
     );
+  });
+
+  test('all the days of a recurring event: name, location and time change on the series; a day changed on its own keeps what it has', async () => {
+    const d = await withLead();
+    const day = (n: number, extra = {}) => ({
+      id: `s1_202610${n}`, title: '禱告會', recurringEventId: 's1', originalStart: `2026-10-${n}T19:00:00+08:00`,
+      start: `2026-10-${n}T19:00:00+08:00`, end: `2026-10-${n}T20:00:00+08:00`, allDay: false, ...extra,
+    });
+    d.events.push({ id: 's1', title: '禱告會', start: '2026-10-07T19:00:00+08:00', end: '2026-10-07T20:00:00+08:00', allDay: false }, day(14), day(21), day(28));
+    // 10/21 was moved to the afternoon on its own.
+    await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', event: { ...day(21), start: '2026-10-21T15:00:00', end: '2026-10-21T16:00:00' },
+    });
+    // 10/14 asked to be 20:00–21:30, 晨禱, for all its days.
+    const { event } = await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', scope: 'all',
+      event: { ...day(14), title: '晨禱', location: '副堂', start: '2026-10-14T20:00:00', end: '2026-10-14T21:30:00' },
+    });
+    assert.equal(event?.title, '晨禱');
+    assert.equal(event?.start, '2026-10-14T20:00:00+08:00');
+    assert.equal(event?.id, 's1_20261014', 'the day itself, not a new one');
+    const main = await d.google.get('t', 'cal-1', 's1');
+    const ms = (t: string | undefined) => Date.parse(t!);
+    assert.deepEqual([main?.title, main?.location, ms(main?.start)], ['晨禱', '副堂', ms('2026-10-07T20:00:00+08:00')]);
+    const later = await d.google.get('t', 'cal-1', 's1_20261028');
+    assert.deepEqual(
+      [later?.title, later?.location, ms(later?.start), ms(later?.end)],
+      ['晨禱', '副堂', ms('2026-10-28T20:00:00+08:00'), ms('2026-10-28T21:30:00+08:00')],
+    );
+    const alone = await d.google.get('t', 'cal-1', 's1_20261021');
+    assert.deepEqual([alone?.title, ms(alone?.start)], ['禱告會', ms('2026-10-21T15:00:00+08:00')], 'changed on its own: kept');
+  });
+
+  test('a 負責人 asking for all the days of a series that is not theirs gets only the day', async () => {
+    const d = await withLead();
+    const day = (n: number) => ({
+      id: `s1_202610${n}`, title: '禱告會', recurringEventId: 's1', group: 'ministry:worship',
+      start: `2026-10-${n}T19:00:00+08:00`, end: `2026-10-${n}T20:00:00+08:00`, allDay: false,
+    });
+    // The series is the youth's, a day of it worship's.
+    d.events.push({ id: 's1', title: '禱告會', group: 'ministry:youth', start: '2026-10-07T19:00:00+08:00', end: '2026-10-07T20:00:00+08:00' }, day(14), day(21));
+    const { event } = await calendarWrite(d, caller('staff'), {
+      churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(14), title: '敬拜禱告會', group: 'ministry:worship' },
+    });
+    assert.equal(event?.title, '敬拜禱告會');
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.title, '禱告會', 'the series is not theirs');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.title, '禱告會');
+    // Nor may they delete all of it.
+    await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'delete', scope: 'all', eventId: 's1_20261014', event: { ...day(14) } });
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.cancelled, true);
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.cancelled, undefined);
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.cancelled, undefined);
   });
 
   /** A weekly 禱告會 (s1) on 10/7, with its days [days] in October, all of [group]; each day with a roster. */
@@ -1067,46 +1131,90 @@ describe("a group's events (#84)", () => {
   }
   const rosterGroup = async (n: number) => (await db.doc(`churches/C1/rosters/ev_s1_202610${n}`).get()).get('group') as string | undefined;
 
-  test("a day of a recurring event given to another group takes the rosters of the series' other days along at once", async () => {
+  test("all the days of a recurring event given to another group takes the rosters of its other days along at once", async () => {
     const d = await withLead();
     const day = await prayerSeries(d, 'ministry:worship', [14, 21, 28]);
-    // 10/14 given to youth takes the series along, and is from then on a day changed on its own.
+    // 10/14 only: its roster, not the others.
     await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:youth' } });
     assert.equal(await rosterGroup(14), 'ministry:youth');
-    assert.equal(await rosterGroup(28), 'ministry:youth', 'the series went to youth, its 10/28 too');
-    // 10/21 given to the church's prayer team: the series goes with it.
-    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(21), group: 'ministry:prayer' } });
+    assert.equal(await rosterGroup(28), 'ministry:worship', 'this day alone');
+    // 10/14 asked again for all its days: the series goes with it.
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(14), group: 'ministry:youth' } });
+    assert.equal(await rosterGroup(28), 'ministry:youth', 'before any sync, so worship no longer arranges 10/28');
+    // 10/21 given to the church's prayer team, all its days.
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(21), group: 'ministry:prayer' } });
     assert.equal(await rosterGroup(21), 'ministry:prayer');
-    assert.equal(await rosterGroup(28), 'ministry:prayer', 'before any sync, so youth no longer arranges 10/28');
+    assert.equal(await rosterGroup(28), 'ministry:prayer');
     assert.equal(await rosterGroup(14), 'ministry:youth', 'changed on its own, it stays as Google has it');
     assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.group, 'ministry:youth');
   });
 
-  test("a 負責人 of two groups moving a day of theirs gives only that day, not a series that is another group's", async () => {
+  test('all the days renamed: every roster still to come takes the new title', async () => {
     const d = await withLead();
-    await db.doc('churches/C1/members/staff').update({ leadMinistries: ['worship', 'youth'] });
-    const day = await prayerSeries(d, 'ministry:worship', [14, 21, 28]);
-    // 10/14 stays worship's on its own; the series goes to prayer.
-    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(14), title: '禱告會（敬拜）', group: 'ministry:worship' } });
-    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { ...day(21), group: 'ministry:prayer' } });
-    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:prayer');
-    assert.equal(await rosterGroup(14), 'ministry:worship');
-    // Worship's 負責人, who also leads youth, gives their 10/14 to youth.
-    const { event } = await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:youth' } });
-    assert.equal(event?.group, 'ministry:youth');
-    assert.equal(await rosterGroup(14), 'ministry:youth');
-    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:prayer', 'the series is not theirs');
-    assert.equal((await d.google.get('t', 'cal-1', 's1_20261028'))?.group, 'ministry:prayer');
-    assert.equal(await rosterGroup(28), 'ministry:prayer');
+    const day = await prayerSeries(d, 'ministry:worship', [14, 28]);
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(14), title: '晨禱' } });
+    const title = async (n: number) => (await db.doc(`churches/C1/rosters/ev_s1_202610${n}`).get()).get('title');
+    assert.equal(await title(14), '晨禱');
+    assert.equal(await title(28), '晨禱');
   });
 
-  test("a 負責人 giving a day of their series to another group of theirs takes the series and its rosters along", async () => {
+  test("a 負責人 of two groups giving all the days to another group of theirs takes the series and its rosters along", async () => {
     const d = await withLead();
     await db.doc('churches/C1/members/staff').update({ leadMinistries: ['worship', 'youth'] });
     const day = await prayerSeries(d, 'ministry:worship', [14, 28]);
-    await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', event: { ...day(14), group: 'ministry:youth' } });
+    await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'upsert', scope: 'all', event: { ...day(14), group: 'ministry:youth' } });
     assert.equal((await d.google.get('t', 'cal-1', 's1'))?.group, 'ministry:youth');
     assert.equal(await rosterGroup(28), 'ministry:youth');
+  });
+
+  test('this day and the following: the series ends before it and a new one goes on, with the rosters', async () => {
+    const d = await withLead();
+    const day = await prayerSeries(d, 'ministry:worship', [14, 21, 28]);
+    const first = (e: Record<string, unknown>) => ({ ...e, originalStart: e.start });
+    const { event } = await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', scope: 'following',
+      event: first({ ...day(21), title: '晨禱', start: '2026-10-21T20:00:00', end: '2026-10-21T21:00:00' }),
+    });
+    assert.match(event!.id!, /^s1_R/);
+    assert.equal(event?.title, '晨禱');
+    assert.equal(event?.start, '2026-10-21T20:00:00+08:00');
+    assert.notEqual(event?.recurringEventId, 's1');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.title, '禱告會', 'before it: as it was');
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.cancelled, true, 'of the old series');
+    const moved = d.events.find((e) => e.recurringEventId === event?.recurringEventId && e.start.startsWith('2026-10-28'));
+    assert.equal(moved?.title, '晨禱', 'a day after it follows the new series');
+    const titles = async () =>
+      (await db.collection('churches/C1/rosters').get()).docs.map((r) => `${r.get('dateKey')} ${r.get('title')} ${r.get('recurringEventId')}`).sort();
+    assert.deepEqual(await titles(), [
+      '2026-10-14 禱告會 s1',
+      `2026-10-21 晨禱 ${event?.recurringEventId}`,
+      `2026-10-28 晨禱 ${event?.recurringEventId}`,
+    ]);
+  });
+
+  test('deleting all the days of a series cancels it and its rosters; this and the following ends it before the day', async () => {
+    const d = await withLead();
+    const day = await prayerSeries(d, 'ministry:worship', [14, 21, 28]);
+    await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'delete', scope: 'following', eventId: 's1_20261021', event: { ...day(21), originalStart: day(21).start },
+    });
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.cancelled, undefined);
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.cancelled, true);
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261028'))?.cancelled, true);
+    const cancelled = async (n: number) => (await db.doc(`churches/C1/rosters/ev_s1_202610${n}`).get()).get('cancelledAt') !== undefined;
+    assert.deepEqual([await cancelled(14), await cancelled(21), await cancelled(28)], [false, true, true]);
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'delete', scope: 'all', eventId: 's1_20261014', event: day(14) });
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.cancelled, true);
+    assert.equal(await cancelled(14), true);
+  });
+
+  test('deleting with no scope, or this day, deletes the day only', async () => {
+    const d = await withLead();
+    const day = await prayerSeries(d, 'ministry:worship', [14, 21]);
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'delete', eventId: 's1_20261014', event: day(14) });
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261014'))?.cancelled, true);
+    assert.equal((await d.google.get('t', 'cal-1', 's1_20261021'))?.cancelled, undefined);
+    assert.equal((await d.google.get('t', 'cal-1', 's1'))?.cancelled, undefined);
   });
 
   test("a 負責人 undoing a delete takes back only their group's roster", async () => {

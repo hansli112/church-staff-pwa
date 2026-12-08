@@ -2988,6 +2988,54 @@ abstract class L10n {
   /// **'已儲存活動'**
   String get calSaved;
 
+  /// No description provided for @calRecurThis.
+  ///
+  /// In zh, this message translates to:
+  /// **'這項活動'**
+  String get calRecurThis;
+
+  /// No description provided for @calRecurFollowing.
+  ///
+  /// In zh, this message translates to:
+  /// **'這項活動和後續活動'**
+  String get calRecurFollowing;
+
+  /// No description provided for @calRecurAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有活動'**
+  String get calRecurAll;
+
+  /// No description provided for @calRecurDeleteThis.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這項活動'**
+  String get calRecurDeleteThis;
+
+  /// No description provided for @calRecurDeleteFollowing.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這項活動和後續活動'**
+  String get calRecurDeleteFollowing;
+
+  /// No description provided for @calRecurDeleteAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除所有活動'**
+  String get calRecurDeleteAll;
+
+  /// No description provided for @calRecurSaveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'儲存重複活動'**
+  String get calRecurSaveTitle;
+
+  /// No description provided for @calRecurDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除重複活動'**
+  String get calRecurDeleteTitle;
+
   /// No description provided for @calPrevMonth.
   ///
   /// In zh, this message translates to:

@@ -43,7 +43,7 @@ test('Google PATCH clears the opposite date field when changing event type, whil
 
   await google.upsert('access', 'church@example.com', { ...allDay, group: '' });
   assert.deepEqual(requests[3].body.extendedProperties, { private: { marthaGroup: '' } }, "given back to the church");
-  await google.setGroup('access', 'church@example.com', 'series', 'ministry:worship');
+  await google.patchSeries('access', 'church@example.com', 'series', { group: 'ministry:worship' });
   assert.equal(requests[4].method, 'PATCH');
   assert.match(requests[4].url, /events\/series$/);
   assert.deepEqual(requests[4].body, { extendedProperties: { private: { marthaGroup: 'ministry:worship' } } }, 'only whose it is');
@@ -292,4 +292,61 @@ test('a consent says which permissions it granted; a grant missing one works as 
   scope = list;
   assert.deepEqual(await google.exchangeCode('code', config), { refreshToken: 'synthetic-refresh', scopes: [list] });
   await assert.rejects(google.accessToken('synthetic-refresh', config, { ...grant, revision: 'partial' }), GoogleAuthRevoked);
+});
+
+test('this and following events: the series ends before the day (UNTIL), a new one carries on with the later days changed on their own', async () => {
+  const requests: { url: string; method?: string; body?: Record<string, unknown> }[] = [];
+  const main = {
+    id: 'main', summary: '禱告會', start: { dateTime: '2026-10-07T19:00:00+08:00', timeZone: 'Asia/Taipei' }, end: { dateTime: '2026-10-07T20:00:00+08:00' },
+    recurrence: ['RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=WE'],
+  };
+  const google = googleApi({ fetch: async (url, init) => {
+    const body = init?.body ? (JSON.parse(init.body as string) as Record<string, unknown>) : undefined;
+    requests.push({ url, method: init?.method ?? 'GET', body });
+    const u = new URL(url);
+    if (u.pathname.endsWith('/events/main') && !init?.method) return Response.json(main);
+    if (u.pathname.endsWith('/events/main/instances')) return Response.json({ items: [{}, {}] });
+    if (u.pathname.endsWith('/events') && !init?.method) {
+      return Response.json({ items: [
+        main,
+        { id: 'main_20261028', recurringEventId: 'main', summary: '改名的', start: { dateTime: '2026-10-28T15:00:00+08:00' }, end: { dateTime: '2026-10-28T16:00:00+08:00' },
+          originalStartTime: { dateTime: '2026-10-28T19:00:00+08:00' } },
+      ] });
+    }
+    if (u.pathname.endsWith('/events') && init?.method === 'POST') return Response.json({ id: 'fresh', summary: body!.summary, start: body!.start, end: body!.end });
+    if (u.pathname.endsWith('/events/fresh/instances')) {
+      return Response.json({ items: [
+        { id: 'fresh_a', recurringEventId: 'fresh', summary: '晨禱', start: { dateTime: '2026-10-21T20:00:00+08:00' }, end: { dateTime: '2026-10-21T21:00:00+08:00' }, originalStartTime: { dateTime: '2026-10-21T20:00:00+08:00' } },
+        { id: 'fresh_b', recurringEventId: 'fresh', summary: '晨禱', start: { dateTime: '2026-10-28T20:00:00+08:00' }, end: { dateTime: '2026-10-28T21:00:00+08:00' }, originalStartTime: { dateTime: '2026-10-28T20:00:00+08:00' } },
+      ] });
+    }
+    return Response.json({});
+  } });
+  const day = {
+    id: 'main_20261021', title: '晨禱', start: '2026-10-21T20:00:00+08:00', end: '2026-10-21T21:00:00+08:00', allDay: false,
+    originalStart: '2026-10-21T19:00:00+08:00',
+  };
+  const answer = await google.splitSeries('access', 'cal', 'main', day);
+  assert.equal(answer.id, 'fresh_a');
+  const patch = requests.find((r) => r.method === 'PATCH' && r.url.endsWith('/events/main'));
+  // Ends the second before the day started, in UTC, with its COUNT gone.
+  assert.deepEqual(patch?.body, { recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20261021T105959Z'] });
+  const made = requests.find((r) => r.method === 'POST');
+  // Two days went before, of its 6.
+  assert.deepEqual(made?.body?.recurrence, ['RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=WE']);
+  assert.equal((made?.body?.start as { timeZone?: string }).timeZone, 'Asia/Taipei');
+  // The later day changed on its own moved to its day in the new series, an hour later as the series moved.
+  const moved = requests.find((r) => r.method === 'PATCH' && r.url.endsWith('/events/fresh_b'));
+  assert.equal(moved?.body?.summary, '改名的');
+  assert.ok(requests.some((r) => r.method === 'DELETE' && r.url.endsWith('/events/main_20261028')));
+});
+
+test('ending a series: an all-day one ends the day before, its other rules kept', async () => {
+  const requests: { method?: string; body?: Record<string, unknown> }[] = [];
+  const google = googleApi({ fetch: async (_url, init) => {
+    requests.push({ method: init?.method, body: init?.body ? JSON.parse(init.body as string) : undefined });
+    return Response.json({ id: 'main', start: { date: '2026-10-07' }, end: { date: '2026-10-08' }, recurrence: ['RRULE:FREQ=WEEKLY;UNTIL=20261231', 'EXDATE;VALUE=DATE:20261014'] });
+  } });
+  await google.endSeries('access', 'cal', 'main', '2026-10-21', true);
+  assert.deepEqual(requests[1].body, { recurrence: ['RRULE:FREQ=WEEKLY;UNTIL=20261020', 'EXDATE;VALUE=DATE:20261014'] });
 });

@@ -1671,6 +1671,30 @@ class L10nKo extends L10n {
   String get calSaved => '행사를 저장했어요';
 
   @override
+  String get calRecurThis => '이 행사';
+
+  @override
+  String get calRecurFollowing => '이 행사 및 이후 행사';
+
+  @override
+  String get calRecurAll => '모든 행사';
+
+  @override
+  String get calRecurDeleteThis => '이 행사 삭제';
+
+  @override
+  String get calRecurDeleteFollowing => '이 행사 및 이후 행사 삭제';
+
+  @override
+  String get calRecurDeleteAll => '모든 행사 삭제';
+
+  @override
+  String get calRecurSaveTitle => '반복 행사 저장';
+
+  @override
+  String get calRecurDeleteTitle => '반복 행사 삭제';
+
+  @override
   String get calPrevMonth => '이전 달';
 
   @override

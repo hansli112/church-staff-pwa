@@ -1670,6 +1670,30 @@ class L10nJa extends L10n {
   String get calSaved => '行事を保存しました';
 
   @override
+  String get calRecurThis => 'この行事';
+
+  @override
+  String get calRecurFollowing => 'この行事以降';
+
+  @override
+  String get calRecurAll => 'すべての行事';
+
+  @override
+  String get calRecurDeleteThis => 'この行事を削除';
+
+  @override
+  String get calRecurDeleteFollowing => 'この行事以降を削除';
+
+  @override
+  String get calRecurDeleteAll => 'すべての行事を削除';
+
+  @override
+  String get calRecurSaveTitle => '繰り返しの行事を保存';
+
+  @override
+  String get calRecurDeleteTitle => '繰り返しの行事を削除';
+
+  @override
   String get calPrevMonth => '前の月';
 
   @override

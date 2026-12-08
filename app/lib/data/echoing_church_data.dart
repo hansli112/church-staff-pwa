@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../domain/day.dart';
+import '../domain/event_writes.dart';
 import '../domain/models.dart';
 import '../domain/roster_news.dart';
 import '../domain/staff_order.dart';
@@ -850,11 +851,16 @@ class _CountedCalendar implements CalendarWrites {
   Future<void> disconnect() => _d._counted(_inner.disconnect);
 
   @override
-  Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf}) =>
-      _d._counted(() => _inner.save(event, previous: previous, restoreRosterOf: restoreRosterOf));
+  Future<CalendarEvent> save(
+    CalendarEvent event, {
+    CalendarEvent? previous,
+    String? restoreRosterOf,
+    RecurScope scope = RecurScope.thisDay,
+  }) => _d._counted(() => _inner.save(event, previous: previous, restoreRosterOf: restoreRosterOf, scope: scope));
 
   @override
-  Future<void> delete(CalendarEvent event) => _d._counted(() => _inner.delete(event));
+  Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) =>
+      _d._counted(() => _inner.delete(event, scope: scope));
 }
 
 /// The church's 連結, counted as [EchoingChurchData.saving] while saved.

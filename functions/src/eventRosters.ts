@@ -142,40 +142,6 @@ export async function followEdit(deps: Deps, churchId: string, timeZone: ChurchT
   });
 }
 
-/**
- * Series [series] in [calendarId] given to another group in the app: the
- * rosters of its days still to come, if on, take each day's group as
- * Google has it ([groupIn], null when it cannot say), so a day changed on
- * its own keeps its own group. Only the group: nothing moved, nothing is
- * told.
- */
-export async function followSeriesGroup(
-  deps: Deps,
-  churchId: string,
-  timeZone: ChurchTimeZone,
-  calendarId: string,
-  series: string,
-  groupIn: (eventId: string) => Promise<string | null>,
-) {
-  const today = dateKeyIn(timeZone, deps.now());
-  const rosters = await deps.db.collection(`churches/${churchId}/rosters`).where('recurringEventId', '==', series).get();
-  const ahead = rosters.docs.filter((r) => {
-    const madeOn = r.get('calendarId') as string | undefined;
-    const last = (r.get('endDateKey') ?? r.get('dateKey') ?? '') as string;
-    return eventRosterFate('edited', stateOf(r)) === 'follows' && !(madeOn && madeOn !== calendarId) && last >= today;
-  });
-  const groups = await Promise.all(ahead.map((r) => groupIn(r.get('eventId') as string).catch(() => null)));
-  for (const [i, r] of ahead.entries()) {
-    const group = groups[i];
-    if (group === null || ((r.get('group') as string | undefined) ?? '') === group) continue;
-    await deps.db.runTransaction(async (tx) => {
-      const now = await tx.get(r.ref);
-      if (eventRosterFate('edited', stateOf(now)) !== 'follows' || now.get('recurringEventId') !== series) return;
-      tx.update(r.ref, { group: group || FieldValue.delete() });
-    });
-  }
-}
-
 /** Event [eventId] deleted in the app: its roster is cancelled, not shown, not reminded, kept for undo. */
 export async function cancelWithEvent(deps: Deps, churchId: string, eventId: string) {
   const at = ref(deps, churchId, eventId);

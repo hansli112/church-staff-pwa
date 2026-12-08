@@ -1,9 +1,9 @@
-import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
 import { DAY_MS } from './common.js';
-import { cancelGone, eventRosterDays, eventRosterFate, followGoogle, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
+import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followGoogle, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
 import { loggable } from './redact.js';
 
@@ -152,15 +152,27 @@ async function syncOne(
  * whole series moved, the nearest day of the same series within three days.
  */
 async function relink(deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, r: QueryDocumentSnapshot) {
+  const match = await matchOf(deps, token, calendarId, timeZone, r);
+  return match ? relinkTo(deps, r, match, calendarId, timeZone) : false;
+}
+
+/**
+ * The day of recurring event [r] is of, now under another id: see [relink].
+ * [also] is a series the days of [r]'s were split off to, whose id Google
+ * did not make like the old one's.
+ */
+async function matchOf(deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, r: DocumentSnapshot, also?: string) {
   const series = r.get('recurringEventId') as string | undefined;
-  if (!series) return false;
+  if (!series) return null;
   const day = r.get('dateKey') as string;
   const originalStart = (r.get('originalStart') as string | undefined) ?? day;
   const was = dayOf(originalStart, timeZone);
   const dayStart = instantOf(timeZone, day);
   const events = await deps.google.events(token, calendarId, new Date(dayStart - 3 * DAY_MS), new Date(dayStart + 4 * DAY_MS));
   const others = events.filter(
-    (e) => e.id && e.id !== r.get('eventId') && !e.cancelled && e.recurringEventId && seriesOf(e.recurringEventId) === seriesOf(series),
+    (e) =>
+      e.id && e.id !== r.get('eventId') && !e.cancelled && e.recurringEventId
+      && (seriesOf(e.recurringEventId) === seriesOf(series) || e.recurringEventId === also),
   );
   const startOf = (e: CalendarEvent) => instantOfTime(timeZone, e.start);
   const wasAt = instantOfTime(timeZone, originalStart);
@@ -169,8 +181,49 @@ async function relink(deps: CalDeps, token: string, calendarId: string, timeZone
     others
       .filter((e) => e.recurringEventId === series)
       .sort((a, b) => Math.abs(startOf(a) - wasAt) - Math.abs(startOf(b) - wasAt))[0];
-  if (!match?.id) return false;
-  return relinkTo(deps, r, { ...match, id: match.id }, calendarId, timeZone);
+  return match?.id ? { ...match, id: match.id } : null;
+}
+
+/** The rosters of the days of series [series] from [from] (`YYYY-MM-DD`, none: all) that are still to come, in [calendarId]. */
+async function aheadOfSeries(deps: CalDeps, cid: string, timeZone: ChurchTimeZone, calendarId: string, series: string, from?: string) {
+  const today = dateKeyIn(timeZone, deps.now());
+  const rosters = await deps.db.collection(`churches/${cid}/rosters`).where('recurringEventId', '==', series).get();
+  return rosters.docs.filter((r) => {
+    const madeOn = r.get('calendarId') as string | undefined;
+    const first = (r.get('dateKey') ?? '') as string;
+    return isEvent(r) && !(madeOn && madeOn !== calendarId) && (r.get('endDateKey') ?? first) >= today && (!from || first >= from);
+  });
+}
+
+/**
+ * A change made in the app to the days of series [series] from [from]
+ * (`YYYY-MM-DD`; none: all) reaches their rosters at once rather than at
+ * the next sync (重複活動的套用範圍): each still on takes its day as
+ * Google has it now (title, days, group), a day that went under another
+ * id (its time changed, or it was split off to series [also]) is found
+ * again first. Quietly for [by], who made the change.
+ */
+export async function followSeriesWrite(
+  deps: CalDeps,
+  o: { token: string; calendarId: string; timeZone: ChurchTimeZone; churchId: string; series: string; by: string; from?: string; also?: string },
+) {
+  for (const r of await aheadOfSeries(deps, o.churchId, o.timeZone, o.calendarId, o.series, o.from)) {
+    if (eventRosterFate('edited', stateOf(r)) !== 'follows') continue;
+    let e = await deps.google.get(o.token, o.calendarId, r.get('eventId') as string);
+    if (!e || e.cancelled) {
+      const match = await matchOf(deps, o.token, o.calendarId, o.timeZone, r, o.also);
+      if (!match || !(await relinkTo(deps, r, match, o.calendarId, o.timeZone))) continue;
+      e = match;
+    }
+    await followEdit(deps, o.churchId, o.timeZone, e, o.by);
+  }
+}
+
+/** The days of series [series] from [from] (`YYYY-MM-DD`; none: all) are deleted: their rosters are cancelled, kept a while. */
+export async function cancelSeriesRosters(deps: CalDeps, o: { churchId: string; timeZone: ChurchTimeZone; calendarId: string; series: string; from?: string }) {
+  for (const r of await aheadOfSeries(deps, o.churchId, o.timeZone, o.calendarId, o.series, o.from)) {
+    await cancelWithEvent(deps, o.churchId, r.get('eventId') as string);
+  }
 }
 
 /**

@@ -1812,6 +1812,30 @@ class L10nDe extends L10n {
   String get calSaved => 'Termin gespeichert';
 
   @override
+  String get calRecurThis => 'Dieser Termin';
+
+  @override
+  String get calRecurFollowing => 'Dieser und alle folgenden Termine';
+
+  @override
+  String get calRecurAll => 'Alle Termine';
+
+  @override
+  String get calRecurDeleteThis => 'Diesen Termin löschen';
+
+  @override
+  String get calRecurDeleteFollowing => 'Diesen und alle folgenden Termine löschen';
+
+  @override
+  String get calRecurDeleteAll => 'Alle Termine löschen';
+
+  @override
+  String get calRecurSaveTitle => 'Serientermin speichern';
+
+  @override
+  String get calRecurDeleteTitle => 'Serientermin löschen';
+
+  @override
   String get calPrevMonth => 'Vorheriger Monat';
 
   @override

@@ -8,7 +8,8 @@ import { fail, type Caller, type Deps } from './common.js';
 import { isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministryOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import type { PushDeps } from './push.js';
-import { cancelWithEvent, followEdit, followSeriesGroup, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
+import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
+import { cancelSeriesRosters, followSeriesWrite } from './eventSync.js';
 import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
 import { dateKeyIn, instantOf, instantOfTime, LOCAL_TIME, localIso, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
@@ -60,10 +61,31 @@ export interface GoogleApi {
   /** One event, or null when it is gone. */
   get(accessToken: string, calendarId: string, eventId: string): Promise<CalendarEvent | null>;
   remove(accessToken: string, calendarId: string, eventId: string): Promise<void>;
-  /** Gives an event, or a whole recurring series, to [group] ('' the church's). */
-  setGroup(accessToken: string, calendarId: string, eventId: string, group: string): Promise<void>;
+  /**
+   * Changes a whole recurring series ([seriesId] is its main event) by
+   * [patch]: its days that were not changed on their own follow it, the
+   * ones that were keep what they have (重複活動的套用範圍, 所有活動).
+   */
+  patchSeries(accessToken: string, calendarId: string, seriesId: string, patch: SeriesPatch): Promise<void>;
+  /**
+   * Ends series [seriesId] before its day [from] (that day's original
+   * start, as Google gives it): the days from it on are gone. The first
+   * day of a series is [remove]d instead.
+   */
+  endSeries(accessToken: string, calendarId: string, seriesId: string, from: string, allDay: boolean): Promise<void>;
+  /**
+   * 這項活動和後續活動: ends series [seriesId] before day [day] (its
+   * `originalStart` is the start it had in the series), starts a new one
+   * from [day] as it is given, which repeats as the old one did, and
+   * carries the later days changed on their own over. Answers [day] as a
+   * day of the new series.
+   */
+  splitSeries(accessToken: string, calendarId: string, seriesId: string, day: CalendarEvent): Promise<CalendarEvent>;
   revoke(refreshToken: string): Promise<void>;
 }
+
+/** What a series is changed to, as a whole (GoogleApi.patchSeries): left out keeps it. */
+export type SeriesPatch = Partial<Pick<CalendarEvent, 'title' | 'location' | 'description' | 'group' | 'start' | 'end' | 'allDay'>>;
 
 export class GoogleAuthRevoked extends Error {}
 
@@ -466,23 +488,81 @@ export function eventWriteOf(e: Partial<CalendarEvent> | null | undefined): Even
   };
 }
 
-/** Whether a day of an event that was [before]'s is given to another group: [group] left out gives nothing. */
-export const dayChangesGroup = (before: string, group: string | undefined): group is string => group !== undefined && group !== before;
+/** Which days of a recurring event a write reaches (重複活動的套用範圍): this day, it and the ones after, or all. */
+export type RecurScope = 'this' | 'following' | 'all';
+
+/** What the app asked ([v]); none, or anything else, is the day alone, as before scopes. */
+export const recurScopeOf = (v: unknown): RecurScope => (v === 'following' || v === 'all' ? v : 'this');
 
 /**
- * Whether the other days of a recurring event go with a day given to
- * [group] (重複活動照系列存): the day is given away (dayChangesGroup), the
- * series is not that group's already, and the caller may write the series
- * as Google has it, [seriesGroup] (null: not read, or cancelled), as well as
- * the day. Otherwise only the day is given (testdata/event_writes.json, seriesFollows).
+ * The scope a write gets (testdata/event_writes.json, recurScope):
+ * [requested] when [powers] may write the series as Google has it,
+ * [seriesGroup] (null: not read, or cancelled), and as it would be,
+ * [after] (null: deleted); else only the day.
  */
-export function seriesFollows(
+export function recurScope(
   powers: Pick<Powers, 'mayWriteEvent'>,
+  requested: RecurScope,
   seriesGroup: string | null,
-  before: string,
-  group: string | undefined,
-): boolean {
-  return dayChangesGroup(before, group) && seriesGroup !== null && seriesGroup !== group && powers.mayWriteEvent(seriesGroup, group);
+  after: string | null,
+): RecurScope {
+  return requested === 'this' || seriesGroup === null || !powers.mayWriteEvent(seriesGroup, after) ? 'this' : requested;
+}
+
+/** The church's day (`YYYY-MM-DD`) of a start or end as Google gives it. */
+const dayKeyOf = (t: string, timeZone: ChurchTimeZone) => dateKeyIn(timeZone, new Date(instantOfTime(timeZone, t)));
+
+/**
+ * What a whole series is given of the times [fields] says for one of its
+ * days: the time of day and the length (not the date, so it keeps the days
+ * it repeats on), put on [main]'s own first day.
+ */
+export function seriesTimes(
+  main: CalendarEvent,
+  fields: { start: string; end: string; allDay: boolean },
+  timeZone: ChurchTimeZone,
+): { start: string; end: string; allDay: boolean } {
+  const first = dayKeyOf(main.start, timeZone);
+  const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400e3);
+  const plus = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
+  if (fields.allDay) {
+    const length = Math.max(1, days(dayKeyOf(fields.start, timeZone), dayKeyOf(fields.end, timeZone)));
+    return { start: first, end: plus(first, length), allDay: true };
+  }
+  const at = instantOfTime(timeZone, fields.start);
+  const clock = localIso(timeZone, at).slice(10, 19);
+  const start = instantOf(timeZone, `${first}${clock}`);
+  return {
+    start: new Date(start).toISOString(),
+    end: new Date(start + (instantOfTime(timeZone, fields.end) - at)).toISOString(),
+    allDay: false,
+  };
+}
+
+/** Whether [day] already is what [fields] says: nothing to write on it. */
+function alike(
+  day: CalendarEvent,
+  fields: { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string; group?: string },
+  timeZone: ChurchTimeZone,
+) {
+  const at = (t: string) => instantOfTime(timeZone, t);
+  return day.title === fields.title && day.allDay === fields.allDay && at(day.start) === at(fields.start) && at(day.end) === at(fields.end)
+    && (day.location ?? '') === (fields.location ?? '') && (day.description ?? '') === (fields.description ?? '')
+    && (fields.group === undefined || (day.group ?? '') === fields.group);
+}
+
+/**
+ * The day of series [series] that was [id], after the whole series was
+ * changed: under that id still, or (its time changed) under another, the
+ * one of the series on the day [start] says.
+ */
+async function dayOfSeries(deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, series: string, id: string, start: string) {
+  const same = await deps.google.get(token, calendarId, id).catch(() => null);
+  if (same && !same.cancelled) return same;
+  const day = dayKeyOf(start, timeZone);
+  const from = instantOf(timeZone, day);
+  const days = await deps.google.events(token, calendarId, new Date(from - 864e5), new Date(from + 2 * 864e5));
+  return days.find((e) => !e.cancelled && e.recurringEventId === series && dayKeyOf(e.start, timeZone) === day) ?? null;
 }
 
 /** More months than this and a write drops the church's whole cache instead. */
@@ -519,7 +599,10 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     previous?: unknown;
     previousStart?: unknown;
     restoreRosterOf?: unknown;
+    scope?: unknown;
   };
+  // Which days of a recurring event it reaches (recurScope): none says the day alone.
+  const requested = recurScopeOf(input.scope);
   const { token, calendarId } = await access(deps, churchId);
   if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
   let result: CalendarEvent | null = null;
@@ -542,20 +625,50 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     if (!found || found.cancelled) fail('not-found', 'notFound');
     return { found, group: found.group ?? '' };
   };
+  // The series a day is of and whose it is as Google has it, for a scope
+  // wider than the day (null: not read, or cancelled), then the scope it gets.
+  const scopeOf = async (day: CalendarEvent | null, after: (seriesGroup: string | null) => string | null) => {
+    const series = day?.recurringEventId;
+    if (requested === 'this' || !day || !series) return { scope: 'this' as RecurScope, series, whole: null };
+    // The day is judged already: not finding out whose the series is leaves it.
+    const whole = await deps.google.get(token, calendarId, series).catch((err: unknown) => {
+      console.error(`event ${churchId}/${series}: series not read, only the day written`, loggable(err));
+      return null;
+    });
+    const seriesGroup = whole && !whole.cancelled ? (whole.group ?? '') : null;
+    let scope = recurScope(me.powers, requested, seriesGroup, after(seriesGroup));
+    // Its first day is the whole series: nothing before it to keep.
+    const first = whole && instantOfTime(timeZone, day.originalStart ?? day.start) === instantOfTime(timeZone, whole.start);
+    if (scope === 'following' && first) scope = 'all';
+    return { scope, series, whole };
+  };
+  // More than a month changes, and a day may be found under another id.
+  let wide = false;
   if (input.op === 'delete') {
     if (typeof input.eventId !== 'string') fail('invalid-argument', 'unknown');
+    const eventId = input.eventId;
     // What it was, for the webhook: Google's DELETE returns nothing.
     const found = editor
-      ? await deps.google.get(token, calendarId, input.eventId).catch(() => null)
-      : (await groupNow(input.eventId)).found;
+      ? await deps.google.get(token, calendarId, eventId).catch(() => null)
+      : (await groupNow(eventId)).found;
     if (!editor) may(found?.group ?? '', null);
     const before = found && inZone(found, timeZone);
-    await inGoogle(deps.google.remove(token, calendarId, input.eventId));
+    const { scope, series } = await scopeOf(found, () => null);
     // Whose it was serving, for those told it is cancelled (eventPushes.ts).
-    cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${input.eventId}`).get().catch(() => null);
-    await rosterStep(`cancel ${churchId}/ev_${input.eventId}`, () => cancelWithEvent(deps, churchId, input.eventId as string));
+    cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${eventId}`).get().catch(() => null);
+    if (scope === 'this' || !series || !found) {
+      await inGoogle(deps.google.remove(token, calendarId, eventId));
+    } else {
+      wide = true;
+      const from = found.originalStart ?? found.start;
+      if (scope === 'all') await inGoogle(deps.google.remove(token, calendarId, series));
+      else await inGoogle(deps.google.endSeries(token, calendarId, series, from, found.allDay));
+      await rosterStep(`cancel series ${churchId}/${series}`, () =>
+        cancelSeriesRosters(deps, { churchId, timeZone, calendarId, series, ...(scope === 'following' ? { from: dayKeyOf(from, timeZone) } : {}) }));
+    }
+    await rosterStep(`cancel ${churchId}/ev_${eventId}`, () => cancelWithEvent(deps, churchId, eventId));
     spans.push(span(input.event), span(before));
-    notice = { action: 'deleted', event: before ?? { ...input.event, id: input.eventId } };
+    notice = { action: 'deleted', event: before ?? { ...input.event, id: eventId } };
   } else if (input.op === 'upsert') {
     const write = eventWriteOf(input.event);
     if (!write) fail('invalid-argument', 'unknown');
@@ -564,7 +677,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     // Left out (an older app, which knows no groups), an edit keeps whose
     // it is and a new event is the church's.
     const group = write.group;
-    const before = typeof e.id === 'string' && (!editor || group !== undefined) ? await groupNow(e.id) : null;
+    const before = typeof e.id === 'string' && (!editor || group !== undefined || requested !== 'this') ? await groupNow(e.id) : null;
     if (!editor) may(before?.group ?? null, group ?? before?.group ?? '');
     // Undoing a delete takes the cancelled roster along: only one of an
     // event the caller could have deleted.
@@ -572,9 +685,8 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
       const r = await deps.db.doc(`churches/${churchId}/rosters/ev_${input.restoreRosterOf}`).get();
       if (r.exists) may((r.get('group') as string | undefined) ?? '', null);
     }
-    // As Google gives it back; the app and the webhook get it on the church's clock.
-    const saved = await inGoogle(deps.google.upsert(token, calendarId, {
-      id: typeof e.id === 'string' ? e.id : undefined,
+    const { scope, series, whole } = await scopeOf(before?.found ?? null, (seriesGroup) => group ?? seriesGroup);
+    const fields = {
       title: write.title,
       start: fromApp(write.start, allDay, timeZone),
       end: fromApp(write.end, allDay, timeZone),
@@ -582,42 +694,48 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
       location: write.location,
       description: write.description,
       ...(group !== undefined ? { group } : {}),
-      ...(write.colorId !== undefined ? { colorId: write.colorId } : {}),
-    }));
-    // A day of a recurring event given to another group: the series goes
-    // with it (重複活動照系列存), so its other days not changed on their
-    // own are that group's too, when the caller may also write the series
-    // as Google has it. Otherwise only this day is given: the series and
-    // its other days are someone else's.
-    const series = saved.recurringEventId;
-    let seriesMoved = false;
-    if (series && dayChangesGroup(before?.group ?? '', group)) {
-      // The day is saved: not finding out whose the series is leaves it.
-      const whole = await deps.google.get(token, calendarId, series).catch((err: unknown) => {
-        console.error(`event ${churchId}/${series}: series not read, only the day given`, loggable(err));
-        return null;
-      });
-      const seriesGroup = whole && !whole.cancelled ? (whole.group ?? '') : null;
-      if (seriesFollows(me.powers, seriesGroup, before?.group ?? '', group)) {
-        await deps.google.setGroup(token, calendarId, series, group);
-        seriesMoved = true;
-      }
+    };
+    // As Google gives it back; the app and the webhook get it on the church's clock.
+    let saved: CalendarEvent;
+    if (scope === 'this' || !series || !whole || !before) {
+      saved = await inGoogle(deps.google.upsert(token, calendarId, {
+        id: typeof e.id === 'string' ? e.id : undefined,
+        ...fields,
+        ...(write.colorId !== undefined ? { colorId: write.colorId } : {}),
+      }));
+    } else if (scope === 'all') {
+      wide = true;
+      await inGoogle(deps.google.patchSeries(token, calendarId, series, { ...fields, ...seriesTimes(whole, fields, timeZone) }));
+      // The day, as Google has it now (a time changed gives it another id).
+      // One changed on its own was left as it was: it is written too.
+      const day = await dayOfSeries(deps, token, calendarId, timeZone, series, before.found.id!, fields.start);
+      saved = day && alike(day, fields, timeZone)
+        ? day
+        : await inGoogle(deps.google.upsert(token, calendarId, { id: day?.id ?? before.found.id, ...fields }));
+    } else {
+      wide = true;
+      saved = await inGoogle(deps.google.splitSeries(token, calendarId, series, {
+        ...fields,
+        id: before.found.id,
+        originalStart: before.found.originalStart ?? before.found.start,
+        group: group ?? before.found.group,
+      }));
     }
     result = inZone(saved, timeZone);
     spans.push(span(e));
-    if (typeof e.id === 'string') {
+    if (scope === 'this' && typeof e.id === 'string') {
       await rosterStep(`follow ${churchId}/ev_${e.id}`, () => followEdit(deps, churchId, timeZone, saved, me.caller.uid));
     }
-    // The rosters of the series' other days, now rather than at the next
-    // sync: until then the group it went from would still arrange them,
-    // and the group it went to could not.
-    if (series && seriesMoved) {
-      const groupIn = async (id: string) => {
-        const day = await deps.google.get(token, calendarId, id);
-        return day && !day.cancelled ? (day.group ?? '') : null;
-      };
+    // The rosters of the series' days, now rather than at the next sync:
+    // until then the old title, days and group would stay on them, and the
+    // group it went from would still arrange them.
+    if (scope !== 'this' && series && before) {
+      const from = scope === 'following' ? dayKeyOf(before.found.originalStart ?? before.found.start, timeZone) : undefined;
       await rosterStep(`follow series ${churchId}/${series}`, () =>
-        followSeriesGroup(deps, churchId, timeZone, calendarId, series, groupIn));
+        followSeriesWrite(deps, {
+          token, calendarId, timeZone, churchId, series, by: me.caller.uid, ...(from ? { from } : {}),
+          ...(saved.recurringEventId && saved.recurringEventId !== series ? { also: saved.recurringEventId } : {}),
+        }));
     }
     const restore = input.restoreRosterOf;
     if (typeof restore === 'string') {
@@ -628,7 +746,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     fail('invalid-argument', 'unknown');
   }
   const months = new Set(spans.flatMap((s) => (s ? monthsOf(s.start, s.end, timeZone) : [])));
-  await clearCache(deps, churchId, months.size > MAX_CLEARED_MONTHS ? undefined : months);
+  await clearCache(deps, churchId, wide || months.size > MAX_CLEARED_MONTHS ? undefined : months);
   if (notice) {
     const group = (notice.event.group as string | undefined) ?? '';
     logEventWrite(churchId, me.caller.uid, notice.action, group, eventActingAs(me.powers, group));
@@ -713,6 +831,18 @@ export function eventDetails(e: Partial<CalendarEvent>, who: { actorUid: string;
   };
 }
 
+/** The instant of a date or time as Google gives it (a date is its UTC midnight: only compared with others). */
+const instantOfGoogle = (t: string | { date?: string; dateTime?: string } | undefined): number =>
+  typeof t === 'string' ? Date.parse(t) : Date.parse(t?.dateTime ?? t?.date ?? '');
+
+/** RRULE [rule] ending at [until] (`YYYYMMDD`, or `YYYYMMDDTHHMMSSZ`), whatever it ended by before. */
+export const untilRule = (rule: string, until: string) =>
+  `${rule.split(';').filter((p) => !/^(UNTIL|COUNT)=/.test(p)).join(';')};UNTIL=${until}`;
+
+/** RRULE [rule] for the days after the [done] it has had: a COUNT is what is left, an UNTIL stays. */
+export const continuedRule = (rule: string, done: number) =>
+  rule.split(';').map((p) => (/^COUNT=\d+$/.test(p) ? `COUNT=${Math.max(1, Number(p.slice(6)) - done)}` : p)).join(';');
+
 /** The real Google APIs over fetch. */
 export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): GoogleApi {
   const fetch = options.fetch ?? globalThis.fetch;
@@ -779,6 +909,50 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     ...(g.eventType && g.eventType !== 'default' ? { googleOnly: true as const } : {}),
     ...(g.colorId ? { colorId: g.colorId } : {}),
   });
+  const eventUrl = (calendarId: string, eventId: string) =>
+    `${api}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`;
+  type Raw = Parameters<typeof fromGoogle>[0] & { recurrence?: string[]; start?: { date?: string; dateTime?: string; timeZone?: string } };
+  const rawEvent = async (token: string, calendarId: string, eventId: string) =>
+    (await json(await fetch(eventUrl(calendarId, eventId), { headers: { authorization: `Bearer ${token}` } }), token)) as Raw;
+  /** The days of series [seriesId] changed on their own or cancelled, as Google keeps them (not its repeats). */
+  const listSeries = async (token: string, calendarId: string, seriesId: string) => {
+    const params = new URLSearchParams({ showDeleted: 'true', singleEvents: 'false', maxResults: '2500' });
+    const body = (await json(
+      await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events?${params}`, { headers: { authorization: `Bearer ${token}` } }),
+      token,
+    )) as { items?: Raw[] };
+    return (body.items ?? []).filter((e) => e.recurringEventId === seriesId);
+  };
+  /** Every day of series [seriesId] from [from] on, as its repeats. */
+  const listInstances = async (token: string, calendarId: string, seriesId: string, from: string) => {
+    const params = new URLSearchParams({ showDeleted: 'true', maxResults: '2500', timeMin: new Date(instantOfGoogle(from) - 864e5).toISOString() });
+    const body = (await json(
+      await fetch(`${eventUrl(calendarId, seriesId)}/instances?${params}`, { headers: { authorization: `Bearer ${token}` } }),
+      token,
+    )) as { items?: Raw[] };
+    return body.items ?? [];
+  };
+  /** How many days series [seriesId] has had before [from]: what a COUNT has used. */
+  const countBefore = async (token: string, calendarId: string, seriesId: string, from: string) => {
+    const params = new URLSearchParams({ showDeleted: 'true', maxResults: '2500', timeMax: new Date(instantOfGoogle(from)).toISOString() });
+    const body = (await json(
+      await fetch(`${eventUrl(calendarId, seriesId)}/instances?${params}`, { headers: { authorization: `Bearer ${token}` } }),
+      token,
+    )) as { items?: unknown[] };
+    return body.items?.length ?? 0;
+  };
+  /** Series [seriesId] ends before [from]: its RRULEs run to the moment before and no further. */
+  const endRecurrence = async (token: string, calendarId: string, seriesId: string, recurrence: string[], from: string, allDay: boolean) => {
+    const until = allDay
+      ? new Date(instantOfGoogle(from) - 864e5).toISOString().slice(0, 10).replace(/-/g, '')
+      : new Date(instantOfGoogle(from) - 1000).toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const res = await fetch(eventUrl(calendarId, seriesId), {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ recurrence: recurrence.map((r) => (r.startsWith('RRULE:') ? untilRule(r, until) : r)) }),
+    });
+    await json(res, token);
+  };
   return {
     async exchangeCode(code, config) {
       const res = await fetch('https://oauth2.googleapis.com/token', {
@@ -889,16 +1063,81 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       );
       if (res.status !== 404 && res.status !== 410) await json(res, token);
     },
-    async setGroup(token, calendarId, eventId, group) {
-      const res = await fetch(
-        `${api}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
-        {
-          method: 'PATCH',
-          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ extendedProperties: { private: { marthaGroup: group } } }),
-        },
-      );
+    async patchSeries(token, calendarId, seriesId, patch) {
+      // The series' main event: its days that follow it change with it.
+      const res = await fetch(eventUrl(calendarId, seriesId), {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...(patch.title !== undefined ? { summary: patch.title } : {}),
+          ...(patch.location !== undefined ? { location: patch.location } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.group !== undefined ? { extendedProperties: { private: { marthaGroup: patch.group } } } : {}),
+          ...(patch.start !== undefined && patch.end !== undefined && patch.allDay !== undefined
+            ? {
+                start: patch.allDay ? { date: patch.start, dateTime: null } : { dateTime: patch.start, date: null },
+                end: patch.allDay ? { date: patch.end, dateTime: null } : { dateTime: patch.end, date: null },
+              }
+            : {}),
+        }),
+      });
       await json(res, token);
+    },
+    async endSeries(token, calendarId, seriesId, from, allDay) {
+      const main = await rawEvent(token, calendarId, seriesId);
+      await endRecurrence(token, calendarId, seriesId, main.recurrence ?? [], from, allDay);
+    },
+    async splitSeries(token, calendarId, seriesId, day) {
+      const main = await rawEvent(token, calendarId, seriesId);
+      const from = day.originalStart ?? day.start;
+      const rules = (main.recurrence ?? []).filter((r) => r.startsWith('RRULE:'));
+      // The days from here on, changed on their own or cancelled, read before the old series ends.
+      const later = (await listSeries(token, calendarId, seriesId)).filter(
+        (e) => e.id !== day.id && e.originalStartTime !== undefined && instantOfGoogle(e.originalStartTime) >= instantOfGoogle(from),
+      );
+      const done = await countBefore(token, calendarId, seriesId, from);
+      await endRecurrence(token, calendarId, seriesId, main.recurrence ?? [], from, day.allDay);
+      const zone = main.start?.timeZone;
+      const body = toGoogle({ ...day, id: undefined });
+      const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...body,
+          ...(zone && !day.allDay ? { start: { ...body.start, timeZone: zone }, end: { ...body.end, timeZone: zone } } : {}),
+          recurrence: [...rules.map((r) => continuedRule(r, done)), ...(main.recurrence ?? []).filter((r) => !r.startsWith('RRULE:'))],
+        }),
+      });
+      const made = fromGoogle((await json(res, token)) as Parameters<typeof fromGoogle>[0]);
+      // Its days, by the start they have in the new series.
+      const days = await listInstances(token, calendarId, made.id!, day.start);
+      const by = instantOfGoogle(day.start) - instantOfGoogle(from);
+      let answer: CalendarEvent = made;
+      for (const x of days) {
+        if (instantOfGoogle(x.originalStartTime) === instantOfGoogle(day.start)) answer = fromGoogle(x);
+      }
+      for (const old of later) {
+        const target = days.find((x) => instantOfGoogle(x.originalStartTime) === instantOfGoogle(old.originalStartTime) + by);
+        if (!target) continue;
+        const patch = old.status === 'cancelled'
+          ? { status: 'cancelled' }
+          : {
+              summary: old.summary, location: old.location, description: old.description, start: old.start, end: old.end,
+              ...(old.extendedProperties ? { extendedProperties: old.extendedProperties } : {}),
+            };
+        await json(
+          await fetch(eventUrl(calendarId, target.id), {
+            method: 'PATCH',
+            headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+            body: JSON.stringify(patch),
+          }),
+          token,
+        );
+        // Moved: it is no day of the old series.
+        const gone = await fetch(eventUrl(calendarId, old.id), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+        if (gone.status !== 404 && gone.status !== 410) await json(gone, token);
+      }
+      return answer;
     },
     async revoke(refreshToken) {
       const prefix = `${grantHash(refreshToken)}:`;

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/languages.dart';
 import '../../core/where_it_opens.dart';
 import '../../domain/day.dart';
+import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
@@ -1482,7 +1483,12 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
   }
 
   @override
-  Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf}) async {
+  Future<CalendarEvent> save(
+    CalendarEvent event, {
+    CalendarEvent? previous,
+    String? restoreRosterOf,
+    RecurScope scope = RecurScope.thisDay,
+  }) async {
     // No color goes with it (2026-12-06): an event shows its 事工's, and
     // the backend leaves the one Google has as it is.
     final json = calendarEventToJson(event);
@@ -1490,6 +1496,8 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
       'op': 'upsert',
       'event': json,
       'restoreRosterOf': ?restoreRosterOf,
+      // Left out for the day alone, which is all a backend before scopes does.
+      if (scope != RecurScope.thisDay) 'scope': scope.wire,
       // The months the event was in, for the function to drop from its
       // cache. previousStart is what functions before `previous` read.
       if (previous != null) ...{
@@ -1501,10 +1509,11 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
   }
 
   @override
-  Future<void> delete(CalendarEvent event) => _c._call('calendarWrite', {
+  Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) => _c._call('calendarWrite', {
     'op': 'delete',
     'eventId': event.id,
     'event': calendarEventToJson(event),
+    if (scope != RecurScope.thisDay) 'scope': scope.wire,
   });
 }
 

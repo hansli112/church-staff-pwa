@@ -1806,6 +1806,30 @@ class L10nEn extends L10n {
   String get calSaved => 'Event saved';
 
   @override
+  String get calRecurThis => 'This event';
+
+  @override
+  String get calRecurFollowing => 'This and following events';
+
+  @override
+  String get calRecurAll => 'All events';
+
+  @override
+  String get calRecurDeleteThis => 'Delete this event';
+
+  @override
+  String get calRecurDeleteFollowing => 'Delete this and following events';
+
+  @override
+  String get calRecurDeleteAll => 'Delete all events';
+
+  @override
+  String get calRecurSaveTitle => 'Save recurring event';
+
+  @override
+  String get calRecurDeleteTitle => 'Delete recurring event';
+
+  @override
   String get calPrevMonth => 'Previous month';
 
   @override

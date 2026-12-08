@@ -1,5 +1,15 @@
 import { GoogleAuthRevoked, GoogleOnlyEvent, SCOPES, type CalendarEvent, type GoogleApi } from './calendar.js';
 
+/** [t], a date or a time as Google gives it, [ms] later: a time keeps its offset. */
+export function shifted(t: string, ms: number): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return new Date(Date.parse(t) + ms).toISOString().slice(0, 10);
+  const offset = /([+-])(\d{2}):(\d{2})$/.exec(t);
+  const at = Date.parse(t) + ms;
+  if (!offset) return new Date(at).toISOString();
+  const minutes = (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3]));
+  return `${new Date(at + minutes * 60e3).toISOString().slice(0, 19)}${offset[0]}`;
+}
+
 /**
  * Google Calendar in memory, at the same seam as googleApi: one account's
  * calendars and their events. For the Functions' tests, and for the
@@ -82,17 +92,67 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
       calls.removed.push(id);
       const e = events.find((x) => x.id === id);
       if (e) e.cancelled = true;
+      // A series goes with its days, the ones changed on their own too.
+      for (const x of events) if (x.recurringEventId === id) x.cancelled = true;
     },
-    async setGroup(_token, _calendarId, id, group) {
+    async patchSeries(_token, _calendarId, id, patch) {
       reach();
+      const master = events.find((e) => e.id === id);
       // The series and its days that were not changed on their own, which
       // in Google follow the series.
+      const by = master && patch.start ? Date.parse(patch.start) - Date.parse(master.start) : 0;
+      const length = patch.start && patch.end ? Date.parse(patch.end) - Date.parse(patch.start) : undefined;
       for (const e of events) {
-        if (e.id === id || (e.recurringEventId === id && !alone.has(e.id!))) {
-          if (group) e.group = group;
+        if (e.id !== id && (e.recurringEventId !== id || alone.has(e.id!))) continue;
+        for (const k of ['title', 'location', 'description', 'allDay'] as const) if (patch[k] !== undefined) Object.assign(e, { [k]: patch[k] });
+        if (patch.group !== undefined) {
+          if (patch.group) e.group = patch.group;
           else delete e.group;
         }
+        if (patch.start !== undefined) {
+          e.start = e.id === id ? patch.start : shifted(e.start, by);
+          e.end = length === undefined ? e.end : e.id === id ? patch.end! : shifted(e.start, length);
+          if (e.id !== id && e.originalStart) e.originalStart = shifted(e.originalStart, by);
+        }
       }
+    },
+    async endSeries(_token, _calendarId, id, from) {
+      reach();
+      for (const e of events) {
+        if (e.recurringEventId === id && at(e.originalStart ?? e.start) >= at(from)) e.cancelled = true;
+      }
+    },
+    async splitSeries(_token, _calendarId, id, day) {
+      reach();
+      changeable(id);
+      const cut = at(day.originalStart ?? day.start);
+      const by = at(day.start) - cut;
+      const length = at(day.end) - at(day.start);
+      const series = `${id}_R${(day.originalStart ?? day.start).replace(/\D/g, '')}`;
+      let answer: CalendarEvent | undefined;
+      for (const e of [...events]) {
+        if (e.recurringEventId !== id || e.cancelled || at(e.originalStart ?? e.start) < cut) continue;
+        const own = alone.has(e.id!) && e.id !== day.id;
+        const start = own ? e.start : shifted(e.start, by);
+        const moved: CalendarEvent = {
+          ...e,
+          ...(own
+            ? {}
+            : { title: day.title, location: day.location, description: day.description, allDay: day.allDay, end: shifted(start, length) }),
+          ...(!own && day.group !== undefined ? (day.group ? { group: day.group } : { group: undefined }) : {}),
+          start,
+          recurringEventId: series,
+          originalStart: shifted(e.originalStart ?? e.start, by),
+        };
+        if (moved.group === undefined) delete moved.group;
+        moved.id = `${series}_${moved.originalStart!.replace(/\D/g, '')}`;
+        moved.link = `https://calendar.google.com/event?eid=${moved.id}`;
+        if (own) alone.add(moved.id);
+        e.cancelled = true;
+        events.push(moved);
+        if (e.id === day.id) answer = moved;
+      }
+      return answer ?? day;
     },
     async revoke(refreshToken) {
       calls.revoked.push(refreshToken);
