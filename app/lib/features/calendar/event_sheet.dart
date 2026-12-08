@@ -452,16 +452,15 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
     });
   }
 
-  /// [_groups] with [key] picked or unpicked (null: the church's, which
-  /// stands alone). At least one stays; at most [maxEventGroups].
-  List<String> _toggled(String? key) {
-    if (key == null) return const [];
-    if (_groups.contains(key)) {
-      final left = [..._groups]..remove(key);
-      // The last one off: the church's, if that is mine to give; else stays.
-      return left.isEmpty && !widget.groups.any((g) => g.key == null) ? _groups : left;
-    }
-    return _groups.length >= maxEventGroups ? _groups : [..._groups, key];
+  /// Asks for the groups in a dialog; what 完成 closes with is the event's.
+  Future<void> _pickGroups() async {
+    _closePicker();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => EventGroupsDialog(choices: widget.groups, initial: _groups),
+    );
+    if (picked != null && mounted) setState(() => _groups = picked);
   }
 
   /// The 屬於 row's value: the names ticked, in the order ticked; from three,
@@ -695,9 +694,8 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     ),
                   ),
                 ],
-                // Its choices open under it, as 開始 and 結束's pickers do: a
-                // sheet over the sheet lost track of the event. Its colors
-                // below, one row of dots, as a 特別活動's.
+                // Its choices open in a dialog (EventGroupsDialog): a sheet
+                // over the sheet lost track of the event.
                 ListSection(
                   children: [
                     // Said with one to give it to as well: whose it is
@@ -707,16 +705,8 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                         title: l10n.eventGroup,
                         value: _groupsSummary(l10n),
                         chevron: false,
-                        onTap: widget.groups.length > 1 ? () => _toggle(_Picker.group) : null,
+                        onTap: widget.groups.length > 1 ? _pickGroups : null,
                       ),
-                      if (_open == _Picker.group)
-                        for (final (i, g) in widget.groups.indexed)
-                          ListRow(
-                            key: i == widget.groups.length - 1 ? _pickerKeys[_Picker.group] : null,
-                            title: g.label,
-                            selected: _groups.isEmpty ? g.key == null : _groups.contains(g.key),
-                            onTap: () => setState(() => _groups = _toggled(g.key)),
-                          ),
                     ],
                   ],
                 ),
@@ -870,7 +860,7 @@ class _WhenRow extends StatelessWidget {
   }
 }
 
-enum _Picker { group, startDay, startTime, endDay, endTime }
+enum _Picker { startDay, startTime, endDay, endTime }
 
 /// 開始's and 結束's rows' height.
 const _whenRowHeight = 52.0;
@@ -931,4 +921,115 @@ class _TimeWheelsState extends State<_TimeWheels> {
       onDateTimeChanged: (d) => widget.onChanged(TimeOfDay(hour: d.hour, minute: d.minute)),
     ),
   );
+}
+
+/// [groups] with [key] ticked or unticked in 屬於 (#87): the church's (null)
+/// stands alone, so ticking it clears the rest and ticking a group takes it
+/// off; at most [maxEventGroups]. Unticking the last one leaves the
+/// church's when that is among the choices ([churchOffered]), else nothing
+/// changes.
+List<String> toggleEventGroup(List<String> groups, String? key, {required bool churchOffered}) {
+  if (key == null) return const [];
+  if (groups.contains(key)) {
+    final left = [...groups]..remove(key);
+    return left.isEmpty && !churchOffered ? groups : left;
+  }
+  return groups.length >= maxEventGroups ? groups : [...groups, key];
+}
+
+/// The dialog 屬於 opens (#87): a search box, the church's first, then the
+/// 聚會, 事工 and 小組 among [choices], each row ticked or not. 完成 closes
+/// with the groups ticked in the order ticked (keys of [initial] that are not
+/// among the choices stay, as a group since deleted or not mine); 取消 or
+/// outside closes with none. Not allowed to finish with nothing ticked.
+class EventGroupsDialog extends StatefulWidget {
+  const EventGroupsDialog({super.key, required this.choices, required this.initial});
+
+  final List<EventGroupChoice> choices;
+  final List<String> initial;
+
+  @override
+  State<EventGroupsDialog> createState() => _EventGroupsDialogState();
+}
+
+class _EventGroupsDialogState extends State<EventGroupsDialog> {
+  late List<String> _groups = widget.initial;
+  String _query = '';
+
+  bool get _churchOffered => widget.choices.any((g) => g.key == null);
+
+  bool _on(String? key) => key == null ? _groups.isEmpty : _groups.contains(key);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final q = _query.trim().toLowerCase();
+    final shown = [
+      for (final g in widget.choices)
+        if (q.isEmpty || g.label.toLowerCase().contains(q)) g,
+    ];
+    Widget section(String? header, List<EventGroupChoice> rows) => ListSection(
+      header: header,
+      children: [
+        for (final g in rows)
+          ListRow(
+            title: g.label,
+            selected: _on(g.key),
+            onTap: () => setState(() => _groups = toggleEventGroup(_groups, g.key, churchOffered: _churchOffered)),
+          ),
+      ],
+    );
+    List<EventGroupChoice> of(String prefix) => [
+      for (final g in shown)
+        if (g.key?.startsWith(prefix) ?? false) g,
+    ];
+    final church = [
+      for (final g in shown)
+        if (g.key == null) g,
+    ];
+    final sections = [
+      if (church.isNotEmpty) section(null, church),
+      if (of('service:').isNotEmpty) section(l10n.servicesTitle, of('service:')),
+      if (of('ministry:').isNotEmpty) section(l10n.ministries, of('ministry:')),
+      if (of('small:').isNotEmpty) section(l10n.smallGroups, of('small:')),
+    ];
+    return Dialog(
+      backgroundColor: c.background,
+      insetPadding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.xl),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 640),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xs),
+              child: Text(l10n.eventGroup, style: AppText.headline, textAlign: TextAlign.center),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m),
+              child: SearchField(onChanged: (v) => setState(() => _query = v)),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: sections),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(Space.s),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+                  TextButton(
+                    onPressed: _groups.isEmpty && !_churchOffered ? null : () => Navigator.pop(context, _groups),
+                    child: Text(l10n.done),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
