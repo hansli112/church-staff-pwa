@@ -5,10 +5,10 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, type Caller, type Deps } from './common.js';
-import { isEventGroup, powersOf, type Powers } from './powers.js';
-import { ministryOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
+import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
+import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import type { PushDeps } from './push.js';
-import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto } from './eventRosters.js';
+import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto, rosterGroups } from './eventRosters.js';
 import { cancelSeriesRosters, followSeriesWrite } from './eventSync.js';
 import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
@@ -85,7 +85,7 @@ export interface GoogleApi {
 }
 
 /** What a series is changed to, as a whole (GoogleApi.patchSeries): left out keeps it. */
-export type SeriesPatch = Partial<Pick<CalendarEvent, 'title' | 'location' | 'description' | 'group' | 'start' | 'end' | 'allDay'>>;
+export type SeriesPatch = Partial<Pick<CalendarEvent, 'title' | 'location' | 'description' | 'groups' | 'start' | 'end' | 'allDay'>>;
 
 export class GoogleAuthRevoked extends Error {}
 
@@ -112,8 +112,18 @@ export interface CalendarEvent {
   /** For one day of a recurring event: the series, and the start it had in it. */
   recurringEventId?: string;
   originalStart?: string;
-  /** Whose it is (powers.ts isEventGroup): '' or missing the church's, else a group's. */
+  /**
+   * Whose it is, the first of [groups] (powers.ts isEventGroup): '' or
+   * missing the church's, else a group's. What apps from before an event
+   * could be several groups' (#87) read.
+   */
   group?: string;
+  /**
+   * Every group it is (#87), in the order given, the first one's color
+   * being the event's (powers.ts eventGroupsOf): none or missing the
+   * church's. An event cached before #87 has only [group]: use [groupsOf].
+   */
+  groups?: string[];
   /**
    * Google's color for it (its event colorId, '1'–'11'), which the app shows
    * as the nearest of its own. Missing: none of its own. Writing, null
@@ -126,6 +136,9 @@ export interface CalendarEvent {
    */
   googleOnly?: true;
 }
+
+/** [groups] as the fields an event shows them in (#87): `group` the first and `groups` all, none for the church's. */
+const groupFieldsOf = (groups: string[]): Pick<CalendarEvent, 'group' | 'groups'> => (groups.length > 0 ? { group: groups[0], groups } : {});
 
 /** Changes go out to the church's webhook, hence WebhookDeps. */
 export type CalDeps = WebhookDeps & { google: GoogleApi; config: OAuthConfig } & Partial<Pick<PushDeps, 'messaging' | 'appUrl'>>;
@@ -459,22 +472,40 @@ export interface EventWrite {
   allDay: boolean;
   location?: string;
   description?: string;
-  /** Left out (undefined): an edit keeps whose it is, a new event is the church's. */
-  group?: string;
+  /**
+   * The groups it is (#87), none the church's. Left out (undefined): an
+   * edit keeps whose it is, a new event is the church's.
+   */
+  groups?: string[];
+  /**
+   * The app said only `group` (one from before an event could be several
+   * groups'), which is [groups]' only one: an edit that gives the event's
+   * first group back keeps all it has, so such an app does not take the
+   * others away.
+   */
+  legacyGroup?: true;
   /** null clears Google's color; left out keeps what it has. */
   colorId?: string | null;
 }
 
 /**
  * [e] as an event to save, or null when it is not one: a title (cut to 200
- * once trimmed) and a start and an end, a group that is '' or a group's key,
- * a color of one or two digits. Location and description are cut to 300
+ * once trimmed) and a start and an end, `groups` (eventGroupsOf) or, from
+ * an app that knows only one, a `group` that is '' or a group's key, a color of one or two digits. Location and description are cut to 300
  * and 4000, and dropped when not text. The same rows run in the app's
  * memory backend (testdata/event_writes.json, eventWrite).
  */
 export function eventWriteOf(e: Partial<CalendarEvent> | null | undefined): EventWrite | null {
   if (!e || typeof e.title !== 'string' || !e.title.trim() || typeof e.start !== 'string' || typeof e.end !== 'string') return null;
-  if (e.group !== undefined && !isEventGroup(e.group)) return null;
+  // `groups` wins over `group`, which the app sends along as the first.
+  let groups: string[] | undefined;
+  if (e.groups !== undefined) {
+    groups = eventGroupsOf(e.groups) ?? undefined;
+    if (!groups) return null;
+  } else if (e.group !== undefined) {
+    if (!isEventGroup(e.group)) return null;
+    groups = e.group ? [e.group] : [];
+  }
   if (e.colorId !== undefined && e.colorId !== null && (typeof e.colorId !== 'string' || !/^[0-9]{1,2}$/.test(e.colorId))) return null;
   return {
     title: e.title.trim().slice(0, 200),
@@ -483,7 +514,8 @@ export function eventWriteOf(e: Partial<CalendarEvent> | null | undefined): Even
     allDay: e.allDay === true,
     location: typeof e.location === 'string' ? e.location.slice(0, 300) : undefined,
     description: typeof e.description === 'string' ? e.description.slice(0, 4000) : undefined,
-    ...(e.group !== undefined ? { group: e.group } : {}),
+    ...(groups !== undefined ? { groups } : {}),
+    ...(groups !== undefined && e.groups === undefined ? { legacyGroup: true as const } : {}),
     ...(e.colorId !== undefined ? { colorId: e.colorId } : {}),
   };
 }
@@ -497,16 +529,16 @@ export const recurScopeOf = (v: unknown): RecurScope => (v === 'following' || v 
 /**
  * The scope a write gets (testdata/event_writes.json, recurScope):
  * [requested] when [powers] may write the series as Google has it,
- * [seriesGroup] (null: not read, or cancelled), and as it would be,
+ * [seriesGroups] (null: not read, or cancelled), and as it would be,
  * [after] (null: deleted); else only the day.
  */
 export function recurScope(
   powers: Pick<Powers, 'mayWriteEvent'>,
   requested: RecurScope,
-  seriesGroup: string | null,
-  after: string | null,
+  seriesGroups: string[] | null,
+  after: string[] | null,
 ): RecurScope {
-  return requested === 'this' || seriesGroup === null || !powers.mayWriteEvent(seriesGroup, after) ? 'this' : requested;
+  return requested === 'this' || seriesGroups === null || !powers.mayWriteEvent(seriesGroups, after) ? 'this' : requested;
 }
 
 /** The church's day (`YYYY-MM-DD`) of a start or end as Google gives it. */
@@ -542,13 +574,13 @@ export function seriesTimes(
 /** Whether [day] already is what [fields] says: nothing to write on it. */
 function alike(
   day: CalendarEvent,
-  fields: { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string; group?: string },
+  fields: { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string; groups?: string[] },
   timeZone: ChurchTimeZone,
 ) {
   const at = (t: string) => instantOfTime(timeZone, t);
   return day.title === fields.title && day.allDay === fields.allDay && at(day.start) === at(fields.start) && at(day.end) === at(fields.end)
     && (day.location ?? '') === (fields.location ?? '') && (day.description ?? '') === (fields.description ?? '')
-    && (fields.group === undefined || (day.group ?? '') === fields.group);
+    && (fields.groups === undefined || groupsOf(day).join('\n') === fields.groups.join('\n'));
 }
 
 /**
@@ -609,7 +641,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   let cancelled: DocumentSnapshot | null = null;
   let notice: { action: 'created' | 'updated' | 'deleted'; event: Partial<CalendarEvent> } | null = null;
   const spans: (Span | null)[] = [span(input.previous), span({ start: input.previousStart })];
-  const may = (before: string | null, after: string | null) => {
+  const may = (before: string[] | null, after: string[] | null) => {
     if (!me.powers.mayWriteEvent(before, after)) fail('permission-denied', 'permissionDenied');
   };
   // One of Google's own (googleOnly) is changed in Google Calendar only.
@@ -623,11 +655,11 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   const groupNow = async (id: string) => {
     const found = await deps.google.get(token, calendarId, id);
     if (!found || found.cancelled) fail('not-found', 'notFound');
-    return { found, group: found.group ?? '' };
+    return { found, groups: groupsOf(found) };
   };
   // The series a day is of and whose it is as Google has it, for a scope
   // wider than the day (null: not read, or cancelled), then the scope it gets.
-  const scopeOf = async (day: CalendarEvent | null, after: (seriesGroup: string | null) => string | null) => {
+  const scopeOf = async (day: CalendarEvent | null, after: (seriesGroups: string[] | null) => string[] | null) => {
     const series = day?.recurringEventId;
     if (requested === 'this' || !day || !series) return { scope: 'this' as RecurScope, series, whole: null };
     // The day is judged already: not finding out whose the series is leaves it.
@@ -635,8 +667,8 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
       console.error(`event ${churchId}/${series}: series not read, only the day written`, loggable(err));
       return null;
     });
-    const seriesGroup = whole && !whole.cancelled ? (whole.group ?? '') : null;
-    let scope = recurScope(me.powers, requested, seriesGroup, after(seriesGroup));
+    const seriesGroups = whole && !whole.cancelled ? groupsOf(whole) : null;
+    let scope = recurScope(me.powers, requested, seriesGroups, after(seriesGroups));
     // Its first day is the whole series: nothing before it to keep.
     const first = whole && instantOfTime(timeZone, day.originalStart ?? day.start) === instantOfTime(timeZone, whole.start);
     if (scope === 'following' && first) scope = 'all';
@@ -651,7 +683,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     const found = editor
       ? await deps.google.get(token, calendarId, eventId).catch(() => null)
       : (await groupNow(eventId)).found;
-    if (!editor) may(found?.group ?? '', null);
+    if (!editor) may(groupsOf(found), null);
     const before = found && inZone(found, timeZone);
     const { scope, series } = await scopeOf(found, () => null);
     // Whose it was serving, for those told it is cancelled (eventPushes.ts).
@@ -676,16 +708,20 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     const allDay = write.allDay;
     // Left out (an older app, which knows no groups), an edit keeps whose
     // it is and a new event is the church's.
-    const group = write.group;
-    const before = typeof e.id === 'string' && (!editor || group !== undefined || requested !== 'this') ? await groupNow(e.id) : null;
-    if (!editor) may(before?.group ?? null, group ?? before?.group ?? '');
+    const before = typeof e.id === 'string' && (!editor || write.groups !== undefined || requested !== 'this') ? await groupNow(e.id) : null;
+    // An app that knows one group gives the first back as it was: the
+    // event keeps the others it has (#87).
+    const groups = write.groups && write.legacyGroup && before && (before.groups[0] ?? '') === (write.groups[0] ?? '')
+      ? before.groups
+      : write.groups;
+    if (!editor) may(before?.groups ?? null, groups ?? before?.groups ?? []);
     // Undoing a delete takes the cancelled roster along: only one of an
     // event the caller could have deleted.
     if (!editor && typeof input.restoreRosterOf === 'string' && /^[A-Za-z0-9_-]{1,1024}$/.test(input.restoreRosterOf)) {
       const r = await deps.db.doc(`churches/${churchId}/rosters/ev_${input.restoreRosterOf}`).get();
-      if (r.exists) may((r.get('group') as string | undefined) ?? '', null);
+      if (r.exists) may(rosterGroups(r), null);
     }
-    const { scope, series, whole } = await scopeOf(before?.found ?? null, (seriesGroup) => group ?? seriesGroup);
+    const { scope, series, whole } = await scopeOf(before?.found ?? null, (seriesGroups) => groups ?? seriesGroups);
     const fields = {
       title: write.title,
       start: fromApp(write.start, allDay, timeZone),
@@ -693,7 +729,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
       allDay,
       location: write.location,
       description: write.description,
-      ...(group !== undefined ? { group } : {}),
+      ...(groups !== undefined ? { groups } : {}),
     };
     // As Google gives it back; the app and the webhook get it on the church's clock.
     let saved: CalendarEvent;
@@ -718,7 +754,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
         ...fields,
         id: before.found.id,
         originalStart: before.found.originalStart ?? before.found.start,
-        group: group ?? before.found.group,
+        groups: groups ?? before.groups,
       }));
     }
     result = inZone(saved, timeZone);
@@ -748,7 +784,8 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   const months = new Set(spans.flatMap((s) => (s ? monthsOf(s.start, s.end, timeZone) : [])));
   await clearCache(deps, churchId, wide || months.size > MAX_CLEARED_MONTHS ? undefined : months);
   if (notice) {
-    const group = (notice.event.group as string | undefined) ?? '';
+    const groups = groupsOf(notice.event);
+    const group = groups[0] ?? '';
     logEventWrite(churchId, me.caller.uid, notice.action, group, eventActingAs(me.powers, group));
     // After Google has it. A webhook failure is recorded, never thrown.
     await notifyCalendar(deps, me.church, notice.action, eventDetails(notice.event, {
@@ -757,7 +794,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     }));
     // 活動推播: a ministry's new or cancelled event. A failure is recorded, never thrown.
     const push = deps.messaging && deps.appUrl ? { ...deps, messaging: deps.messaging, appUrl: deps.appUrl } : null;
-    if (push && ministryOf(group)) {
+    if (push && ministriesOf(notice.event).length > 0) {
       if (notice.action === 'created') {
         await rosterStep(`tell added ${churchId}`, async () => void (await tellEventAdded(push, me.church, notice!.event, me.caller.uid)));
       } else if (notice.action === 'deleted') {
@@ -776,8 +813,8 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
  * not have (or of an event deleted), is removed.
  */
 export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: DocumentSnapshot, by: string | undefined) {
-  const group = r.get('group');
-  if (!by || !isEvent(r) || typeof group !== 'string' || !group) return;
+  const claimed = rosterGroups(r);
+  if (!by || !isEvent(r) || claimed.length === 0) return;
   const member = await deps.db.doc(`churches/${churchId}/members/${by}`).get();
   if (powersOf(member.data() ?? {}).writesAnyEvent) return;
   // A calendar no longer connected, or to reconnect, has nothing to check
@@ -788,8 +825,9 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   });
   const e = a?.calendarId ? await deps.google.get(a.token, a.calendarId, r.get('eventId') as string) : null;
   // Not found, the sync cancels it as it does any roster whose event went.
-  if (!e || (!e.cancelled && (e.group ?? '') === group)) return;
-  console.warn(`event roster ${churchId}/${r.id}: says ${group}, its event does not; removed`);
+  // Each group it says is one its event has (an app from before #87 says only the first).
+  if (!e || (!e.cancelled && claimed.every((g) => groupsOf(e).includes(g)))) return;
+  console.warn(`event roster ${churchId}/${r.id}: says ${claimed.join(' ')}, its event does not; removed`);
   await deps.db.runTransaction(async (tx) => {
     const now = await tx.get(r.ref);
     if (now.exists && now.createTime?.isEqual(r.createTime!)) tx.delete(r.ref);
@@ -862,13 +900,15 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     }
     return res.status === 204 ? {} : res.json();
   };
+  // Its groups as written (#87): `groups`, or the one `group` of an event made by older code.
+  const groupsToWrite = (e: Pick<CalendarEvent, 'group' | 'groups'>) => e.groups ?? (e.group !== undefined ? groupsOf(e) : undefined);
   const toGoogle = (e: CalendarEvent) => ({
     summary: e.title,
     location: e.location,
     description: e.description,
     // Whose it is, kept with the event so an edit in Google keeps it; left
     // out, a PATCH keeps what it had.
-    ...(e.group !== undefined ? { extendedProperties: { private: { marthaGroup: e.group } } } : {}),
+    ...(groupsToWrite(e) !== undefined ? { extendedProperties: { private: groupProperties(groupsToWrite(e)!) } } : {}),
     // Its color: null takes Google's off (a new one has none to take off);
     // left out, a PATCH keeps it.
     ...(e.colorId !== undefined && (e.colorId !== null || e.id) ? { colorId: e.colorId } : {}),
@@ -888,7 +928,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     end?: { date?: string; dateTime?: string };
     recurringEventId?: string;
     originalStartTime?: { date?: string; dateTime?: string };
-    extendedProperties?: { private?: { marthaGroup?: string } };
+    extendedProperties?: { private?: { marthaGroup?: string; marthaGroups?: string } };
     eventType?: string;
     colorId?: string;
   }): CalendarEvent => ({
@@ -903,9 +943,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     ...(g.status === 'cancelled' ? { cancelled: true } : {}),
     recurringEventId: g.recurringEventId,
     originalStart: g.originalStartTime?.date ?? g.originalStartTime?.dateTime,
-    ...(isEventGroup(g.extendedProperties?.private?.marthaGroup) && g.extendedProperties.private.marthaGroup
-      ? { group: g.extendedProperties.private.marthaGroup }
-      : {}),
+    ...groupFieldsOf(groupsFromProperties(g.extendedProperties?.private)),
     ...(g.eventType && g.eventType !== 'default' ? { googleOnly: true as const } : {}),
     ...(g.colorId ? { colorId: g.colorId } : {}),
   });
@@ -1072,7 +1110,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
           ...(patch.title !== undefined ? { summary: patch.title } : {}),
           ...(patch.location !== undefined ? { location: patch.location } : {}),
           ...(patch.description !== undefined ? { description: patch.description } : {}),
-          ...(patch.group !== undefined ? { extendedProperties: { private: { marthaGroup: patch.group } } } : {}),
+          ...(patch.groups !== undefined ? { extendedProperties: { private: groupProperties(patch.groups) } } : {}),
           ...(patch.start !== undefined && patch.end !== undefined && patch.allDay !== undefined
             ? {
                 start: patch.allDay ? { date: patch.start, dateTime: null } : { dateTime: patch.start, date: null },

@@ -72,6 +72,53 @@ export function attendanceGroupOf(key: unknown, smallGroupService: string | null
 /** [value] as an event's group (#84): '' (the church's) or a group's key. */
 export const isEventGroup = (value: unknown): value is string => value === '' || groupOf(value) !== null;
 
+/**
+ * How many groups an event may belong to (#87): its keys go to Google as
+ * one private property, and a calendar event has 32kB for all of them
+ * (https://developers.google.com/workspace/calendar/api/guides/extended-properties).
+ */
+export const MAX_EVENT_GROUPS = 10;
+
+/**
+ * [value] as the groups an event belongs to (#87), in the order given
+ * (the first one's color is the event's): group keys, a repeat dropped,
+ * none meaning the church's. A key that is not a group's, '' among
+ * others (the church's is on its own), or more than MAX_EVENT_GROUPS is
+ * none (null). The church's alone, `['']`, is `[]`.
+ */
+export function eventGroupsOf(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const keys = [...new Set(value as unknown[])];
+  if (!keys.every(isEventGroup)) return null;
+  if (keys.includes('')) return keys.length === 1 ? [] : null;
+  return keys.length <= MAX_EVENT_GROUPS ? (keys as string[]) : null;
+}
+
+/** The groups [e] is of (#87), none being the church's: its `groups`, else the one `group` an older cache or app says. */
+export const groupsOf = (e: { group?: string; groups?: string[] } | null | undefined): string[] =>
+  e?.groups ?? (e?.group ? [e.group] : []);
+
+/**
+ * Google's private properties for [groups]: every key as JSON in
+ * `marthaGroups`, the first in `marthaGroup` for what only reads that
+ * (#87). Both are always written together, the church's as `[]`: a
+ * `marthaGroups` left behind would win over a new `marthaGroup` on read.
+ */
+export const groupProperties = (groups: string[]) => ({ marthaGroup: groups[0] ?? '', marthaGroups: JSON.stringify(groups) });
+
+/** The groups Google's private properties [p] say (#87): `marthaGroups` when it reads, else the one `marthaGroup`. */
+export function groupsFromProperties(p: { marthaGroup?: string; marthaGroups?: string } | undefined): string[] {
+  if (typeof p?.marthaGroups === 'string') {
+    try {
+      const groups = eventGroupsOf(JSON.parse(p.marthaGroups));
+      if (groups) return groups;
+    } catch {
+      // Not JSON: what marthaGroup says.
+    }
+  }
+  return isEventGroup(p?.marthaGroup) && p.marthaGroup ? [p.marthaGroup] : [];
+}
+
 export type Powers = ReturnType<typeof powersOf>;
 
 /**
@@ -215,16 +262,16 @@ export function powersOf(m: MemberFields) {
     editsRosters: (type: string) => inGroup('roster-editors') || leadsService(type),
 
     /**
-     * Whether they may change an event of group [before] (null: none yet)
-     * to group [after] (null: deleted) (eventWriting): admins and 行政 any;
-     * a group's 負責人 only that group's events, never the church's.
+     * Whether they may change an event of groups [before] (null: none
+     * yet) to groups [after] (null: deleted) (eventWriting, #87), no
+     * groups being the church's: admins and 行政 any; a group's 負責人 only
+     * events of groups they all lead, as they were and as they would be,
+     * never the church's. So they cannot take away a group they do not lead.
      */
-    mayWriteEvent(before: string | null, after: string | null) {
+    mayWriteEvent(before: readonly string[] | null, after: readonly string[] | null) {
       if (writesAnyEvent) return true;
-      const own = (key: string | null) => {
-        const g = key === null ? null : groupOf(key);
-        return key === null || (g !== null && leads(g));
-      };
+      const own = (keys: readonly string[] | null) =>
+        keys === null || (keys.length > 0 && keys.every((key) => { const g = groupOf(key); return g !== null && leads(g); }));
       return own(before) && own(after) && (before !== null || after !== null);
     },
 

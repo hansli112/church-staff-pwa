@@ -4,6 +4,7 @@ import type { Storage } from 'firebase-admin/storage';
 import { CHURCH_ID, isChurchOpen } from './access.js';
 import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
 import { runEach, strings, type Deps } from './common.js';
+import { rosterGroups } from './eventRosters.js';
 import { leaveFamilies } from './family.js';
 import { identitiesOf, identitiesWrite, pastorOnly, renamedDuty, sameIdentity, type Identity } from './identities.js';
 import type { NamedIdentity, Words } from './languages.js';
@@ -133,12 +134,12 @@ export async function onMemberLeft(
   ]);
   // Who oversees what, by service or event group: the admins and 行政 whatever they were in.
   const keyOf = (r: DocumentSnapshot, serviceId: string | null) =>
-    serviceId ? `service:${serviceId}` : `group:${(r.get('group') as string | undefined) ?? ''}`;
+    serviceId ? `service:${serviceId}` : `group:${rosterGroups(r).join(' ')}`;
   const overseen = new Map<string, Overseen>([
-    ['group:', { serviceId: null, group: '' }],
+    ['group:', { serviceId: null, groups: [] }],
     ...[...theirs].map((serviceId): [string, Overseen] => [`service:${serviceId}`, { serviceId }]),
     ...days.flatMap(({ r, day }): [string, Overseen][] =>
-      day!.serviceId ? [] : [[keyOf(r, null), { serviceId: null, group: (r.get('group') as string | undefined) ?? '' }]]),
+      day!.serviceId ? [] : [[keyOf(r, null), { serviceId: null, groups: rosterGroups(r) }]]),
   ]);
   const overseersOfKey = new Map<string, Set<string>>();
   for (const [key, of] of overseen) {

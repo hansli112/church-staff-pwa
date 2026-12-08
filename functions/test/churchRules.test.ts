@@ -164,7 +164,9 @@ describe('serviceDutyEditing', () => {
 });
 
 describe('eventWriting', () => {
-  for (const r of rows('eventWriting')) test(r.why, () => assert.equal(powersOf(r.member).mayWriteEvent(r.before, r.after), r.may));
+  // A string is the one group's list, '' the church's, none (#87).
+  const groupsOf = (v: string | string[] | null) => (v === null ? null : Array.isArray(v) ? v : v === '' ? [] : [v]);
+  for (const r of rows('eventWriting')) test(r.why, () => assert.equal(powersOf(r.member).mayWriteEvent(groupsOf(r.before), groupsOf(r.after)), r.may));
 });
 
 describe('smallGroupEditing', () => {

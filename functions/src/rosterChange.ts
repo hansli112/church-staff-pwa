@@ -2,7 +2,7 @@ import { Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { isChurchOpen } from './access.js';
 import { runEach, type Deps } from './common.js';
-import { isQuiet, movedBy } from './eventRosters.js';
+import { isQuiet, movedBy, rosterGroups } from './eventRosters.js';
 import { diffDuties, type RosterChange } from './heldPushes.js';
 import type { PushDeps } from './push.js';
 import { viaOf } from './rosterNews.js';
@@ -82,7 +82,7 @@ export async function readRosterChange(
     after: dutiesAfter,
     wasNoService: before?.exists === true && before.get('noService') === true,
     isNoService: after?.exists === true && after.get('noService') === true,
-    group: day.event ? ((doc!.get('group') as string | undefined) ?? '') : null,
+    groups: day.event ? rosterGroups(doc!) : null,
   };
 }
 

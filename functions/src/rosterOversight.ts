@@ -3,6 +3,7 @@ import { logger } from 'firebase-functions/v2';
 
 import { isChurchOpen } from './access.js';
 import type { Deps } from './common.js';
+import { rosterGroups } from './eventRosters.js';
 import { familiesOf } from './family.js';
 import type { Words } from './languages.js';
 import { overseersIn, sees, sightOf, type Sight } from './overseers.js';
@@ -303,7 +304,7 @@ export const overseers: Audience = {
   role: 'overseer',
   heldId: (uid) => `${uid}_o`,
 
-  keeps: (c) => ({ base: { dutiesBefore: c.before ?? [], noServiceBefore: c.wasNoService }, created: { group: c.group } }),
+  keeps: (c) => ({ base: { dutiesBefore: c.before ?? [], noServiceBefore: c.wasNoService }, created: { groups: c.groups } }),
 
   /** Holds [c] for who oversees its day, until the editing settles; those held already wait longer. */
   async now(deps, c, q) {
@@ -312,7 +313,7 @@ export const overseers: Audience = {
     const held = await q.held();
     const news = c.duties.length > 0 || c.noService;
     const overseers = news
-      ? await overseersIn(deps, c.church.id, { serviceId: c.serviceId, group: c.group }, c.duties.map((d) => d.duty))
+      ? await overseersIn(deps, c.church.id, { serviceId: c.serviceId, groups: c.groups ?? [] }, c.duties.map((d) => d.duty))
       : new Map();
     for (const uid of new Set([...overseers.keys(), ...held.keys()])) await q.hold(uid);
   },
@@ -345,7 +346,9 @@ export const overseers: Audience = {
     const lastDay = day?.lastDay ?? was.dateKey;
     if (!taken.length || !isChurchOpen(church) || day?.cancelled || lastDay < dateKeyIn(timeZoneOf(church), deps.now())) return 0;
     const name = day ? day.name(services) : (first.get('serviceName') as string);
-    const of = { serviceId: about.serviceId, group: roster.exists ? ((roster.get('group') as string | undefined) ?? '') : (first.get('group') as string | null) };
+    // Held before #87 says only `group`.
+    const heldGroups = (first.get('groups') as string[] | undefined) ?? (first.get('group') ? [first.get('group') as string] : []);
+    const of = { serviceId: about.serviceId, groups: roster.exists ? rosterGroups(roster) : heldGroups };
     const title = church.get('name') as string;
     const link = rosterLink(about);
     const noService = roster.get('noService') === true;

@@ -1,4 +1,15 @@
 import { GoogleAuthRevoked, GoogleOnlyEvent, SCOPES, type CalendarEvent, type GoogleApi } from './calendar.js';
+import { groupsOf } from './powers.js';
+
+/** The groups [e] says to write (#87): its `groups`, or the one `group`; undefined says nothing, which keeps what the event has. */
+const groupsToWrite = (e: Pick<CalendarEvent, 'group' | 'groups'>) => e.groups ?? (e.group !== undefined ? groupsOf(e) : undefined);
+
+/** [e] given [groups] (#87), as Google's reading of them shows: `group` the first and `groups` all, neither for the church's. */
+function setGroups(e: CalendarEvent, groups: string[]) {
+  delete e.group;
+  delete e.groups;
+  if (groups.length > 0) Object.assign(e, { group: groups[0], groups });
+}
 
 /** [t], a date or a time as Google gives it, [ms] later: a time keeps its offset. */
 export function shifted(t: string, ms: number): string {
@@ -77,6 +88,8 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
       const saved = { ...(i >= 0 ? events[i] : {}), ...e, id, link: `https://calendar.google.com/event?eid=${id}` };
       // Null takes its color off, as Google does.
       if (saved.colorId === null) delete saved.colorId;
+      const groups = groupsToWrite(e);
+      if (groups !== undefined) setGroups(saved, groups);
       if (i >= 0) events[i] = saved;
       else events.push(saved);
       return saved;
@@ -105,10 +118,7 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
       for (const e of events) {
         if (e.id !== id && (e.recurringEventId !== id || alone.has(e.id!))) continue;
         for (const k of ['title', 'location', 'description', 'allDay'] as const) if (patch[k] !== undefined) Object.assign(e, { [k]: patch[k] });
-        if (patch.group !== undefined) {
-          if (patch.group) e.group = patch.group;
-          else delete e.group;
-        }
+        if (patch.groups !== undefined) setGroups(e, patch.groups);
         if (patch.start !== undefined) {
           e.start = e.id === id ? patch.start : shifted(e.start, by);
           e.end = length === undefined ? e.end : e.id === id ? patch.end! : shifted(e.start, length);
@@ -139,12 +149,12 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
           ...(own
             ? {}
             : { title: day.title, location: day.location, description: day.description, allDay: day.allDay, end: shifted(start, length) }),
-          ...(!own && day.group !== undefined ? (day.group ? { group: day.group } : { group: undefined }) : {}),
           start,
           recurringEventId: series,
           originalStart: shifted(e.originalStart ?? e.start, by),
         };
-        if (moved.group === undefined) delete moved.group;
+        const groups = groupsToWrite(day);
+        if (!own && groups !== undefined) setGroups(moved, groups);
         moved.id = `${series}_${moved.originalStart!.replace(/\D/g, '')}`;
         moved.link = `https://calendar.google.com/event?eid=${moved.id}`;
         if (own) alone.add(moved.id);

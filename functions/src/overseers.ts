@@ -1,7 +1,7 @@
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
 import type { Deps } from './common.js';
-import { findMembers, groupOf, mayEditAnyRoster, mayLead, mayLeadDuties, powersOf, type ChurchGroup, type MemberFields } from './powers.js';
+import { findMembers, groupOf, groupsOf, mayEditAnyRoster, mayLead, mayLeadDuties, powersOf, type ChurchGroup, type MemberFields } from './powers.js';
 
 /**
  * Who oversees a roster (`rosterOversight`): told of its 服事表異動, of a
@@ -16,11 +16,19 @@ import { findMembers, groupOf, mayEditAnyRoster, mayLead, mayLeadDuties, powersO
 /** What one sees of a roster: every line, or those of these duties. */
 export type Sight = 'all' | ReadonlySet<string>;
 
-/** A roster as its overseers are found: a service's day, or an event's of [group] (`service:<id>`…; '' the church's). */
+/**
+ * A roster as its overseers are found: a service's day, or an event's of
+ * [groups] (`service:<id>`…, none the church's; #87), or [group], the one
+ * an older record says.
+ */
 export interface Overseen {
   serviceId: string | null;
   group?: string | null;
+  groups?: string[];
 }
+
+/** The groups of an event's roster [of] (#87): none the church's. */
+const groupsOfOverseen = (of: Overseen) => groupsOf({ group: of.group ?? undefined, groups: of.groups });
 
 /** What [m] oversees of [of]; null for nothing. */
 export function sightOf(m: MemberFields, of: Overseen): Sight | null {
@@ -31,8 +39,13 @@ export function sightOf(m: MemberFields, of: Overseen): Sight | null {
     const led = p.ledDuties(of.serviceId);
     return led.size ? led : null;
   }
-  const g = groupOf(of.group ?? '');
-  return g && p.leads(g) ? 'all' : null;
+  // Leading any group of the event is enough.
+  return groupsOfOverseen(of).some((key) => {
+    const g = groupOf(key);
+    return g !== null && p.leads(g);
+  })
+    ? 'all'
+    : null;
 }
 
 /** Whether [sight] takes in [duty]'s lines. */
@@ -58,10 +71,11 @@ export async function overseersIn(deps: Pick<Deps, 'db'>, cid: string, of: Overs
 
 /** The members of church [cid] who may oversee [of] ([overseersIn]'s), each once. */
 export async function mayOversee(deps: Pick<Deps, 'db'>, cid: string, of: Overseen, duties: string[] = []) {
-  const g: ChurchGroup | null = of.serviceId !== null ? { kind: 'service', id: of.serviceId } : groupOf(of.group ?? '');
+  const groups: ChurchGroup[] =
+    of.serviceId !== null ? [{ kind: 'service', id: of.serviceId }] : groupsOfOverseen(of).flatMap((key) => groupOf(key) ?? []);
   return findMembers(deps.db.collection(`churches/${cid}/members`), [
     ...mayEditAnyRoster(),
-    ...(g ? mayLead(g) : []),
+    ...groups.flatMap(mayLead),
     ...(of.serviceId !== null ? mayLeadDuties(of.serviceId, duties) : []),
   ]);
 }

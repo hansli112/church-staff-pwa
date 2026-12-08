@@ -3,6 +3,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/fir
 import type { CalendarEvent } from './calendar.js';
 import { DAY_MS, type Deps } from './common.js';
 import { cutText, TEXT_LIMITS } from './limits.js';
+import { groupsOf } from './powers.js';
 import { tellsOf, viaOf } from './rosterNews.js';
 import { dateKeyIn, type ChurchTimeZone } from './timeZones.js';
 
@@ -97,13 +98,28 @@ export function inclusiveEnd(end: string | undefined): string | null {
 
 const ref = (deps: Deps, churchId: string, eventId: string) => deps.db.doc(`churches/${churchId}/rosters/ev_${eventId}`);
 
+/** The groups an event's roster [r] says it is of (#87): `groups`, else the one `group` an older app or sync wrote; none the church's. */
+export const rosterGroups = (r: DocumentSnapshot): string[] => {
+  const groups = r.get('groups') as unknown;
+  if (Array.isArray(groups)) return groups.filter((g): g is string => typeof g === 'string' && g !== '');
+  const group = r.get('group') as unknown;
+  return typeof group === 'string' && group ? [group] : [];
+};
+
+/** The fields a roster copies the groups of event [e] into: none for the church's. */
+const rosterGroupFields = (e: CalendarEvent) => {
+  const groups = groupsOf(e);
+  return groups.length > 0 ? { group: groups[0], groups } : {};
+};
+
 /** What an event's roster copies from [e]. `via` clears a quiet one, so a later move is told. */
 const fromEvent = (e: CalendarEvent, timeZone: ChurchTimeZone) => ({
   title: cutText(e.title, TEXT_LIMITS.eventTitle),
   ...eventRosterDays(e, timeZone),
-  // Whose the event is (#84), which lets that group's 負責人 arrange it;
-  // none for the church's, as the app writes it.
-  ...(e.group ? { group: e.group } : {}),
+  // Whose the event is (#84, #87), which lets those groups' 負責人
+  // arrange it: `group` the first, for an app that knows one, and
+  // `groups` all; none for the church's, as the app writes it.
+  ...rosterGroupFields(e),
   via: 'calendar',
   updatedAt: FieldValue.serverTimestamp(),
 });
@@ -111,7 +127,7 @@ const fromEvent = (e: CalendarEvent, timeZone: ChurchTimeZone) => ({
 /** [fromEvent] as an update: an event now the church's drops its group. */
 const updateFromEvent = (e: CalendarEvent, timeZone: ChurchTimeZone) => ({
   ...fromEvent(e, timeZone),
-  ...(e.group ? {} : { group: FieldValue.delete() }),
+  ...(groupsOf(e).length > 0 ? {} : { group: FieldValue.delete(), groups: FieldValue.delete() }),
 });
 
 /** What a roster records of where its event is in [calendarId], for later syncs. */
@@ -123,7 +139,7 @@ const stamps = (e: CalendarEvent, calendarId: string) => ({
 
 const same = (r: DocumentSnapshot, next: { title: string; dateKey: string; endDateKey: string }, e: CalendarEvent) =>
   r.get('title') === next.title && r.get('dateKey') === next.dateKey && r.get('endDateKey') === next.endDateKey
-  && (r.get('group') ?? '') === (e.group ?? '');
+  && rosterGroups(r).join('\n') === groupsOf(e).join('\n');
 
 // Changes made in the app (calendarWrite), after Google has them.
 
