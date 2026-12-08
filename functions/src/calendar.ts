@@ -113,6 +113,12 @@ export interface CalendarEvent {
   recurringEventId?: string;
   originalStart?: string;
   /**
+   * For the day a series starts on (重複活動的套用範圍): true, so the app
+   * does not offer 這項活動和後續活動, which Google 日曆 does not either.
+   * Only the calendar read says it; left out when not known or not so.
+   */
+  firstOfSeries?: true;
+  /**
    * Whose it is, the first of [groups] (powers.ts isEventGroup): '' or
    * missing the church's, else a group's. What apps from before an event
    * could be several groups' (#87) read.
@@ -444,9 +450,22 @@ export async function calendarEvents(deps: CalDeps, caller: Caller | null, data:
   const { token, calendarId } = await access(deps, churchId);
   if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
   // Google leaves out what an event does not have; Firestore refuses undefined.
-  const events = (await deps.google.events(token, calendarId, from, to)).map(
-    (e) => Object.fromEntries(Object.entries(inZone(e, timeZone)).filter(([, v]) => v !== undefined)) as unknown as CalendarEvent,
+  const read = await deps.google.events(token, calendarId, from, to);
+  // The first day of each series (one read of its main event; one that
+  // cannot be read says nothing, and the app asks as for any other day).
+  const firsts = new Map<string, CalendarEvent | null>();
+  await Promise.all(
+    [...new Set(read.filter((e) => e.recurringEventId && !e.googleOnly && !e.cancelled).map((e) => e.recurringEventId!))].map(async (series) => {
+      firsts.set(series, await deps.google.get(token, calendarId, series).catch(() => null));
+    }),
   );
+  const events = read.map((e) => {
+    const whole = e.recurringEventId ? firsts.get(e.recurringEventId) : null;
+    const first = whole && !whole.cancelled && startsSeries(e, whole, timeZone);
+    return Object.fromEntries(
+      Object.entries({ ...inZone(e, timeZone), ...(first ? { firstOfSeries: true } : {}) }).filter(([, v]) => v !== undefined),
+    ) as unknown as CalendarEvent;
+  });
   await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
   return { events, cached: false };
 }
@@ -540,6 +559,10 @@ export function recurScope(
 ): RecurScope {
   return requested === 'this' || seriesGroups === null || !powers.mayWriteEvent(seriesGroups, after) ? 'this' : requested;
 }
+
+/** Whether [day] of a recurring event is the first of its series [whole] (its main event). */
+const startsSeries = (day: CalendarEvent, whole: CalendarEvent, timeZone: ChurchTimeZone) =>
+  instantOfTime(timeZone, day.originalStart ?? day.start) === instantOfTime(timeZone, whole.start);
 
 /** The church's day (`YYYY-MM-DD`) of a start or end as Google gives it. */
 const dayKeyOf = (t: string, timeZone: ChurchTimeZone) => dateKeyIn(timeZone, new Date(instantOfTime(timeZone, t)));
@@ -670,8 +693,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     const seriesGroups = whole && !whole.cancelled ? groupsOf(whole) : null;
     let scope = recurScope(me.powers, requested, seriesGroups, after(seriesGroups));
     // Its first day is the whole series: nothing before it to keep.
-    const first = whole && instantOfTime(timeZone, day.originalStart ?? day.start) === instantOfTime(timeZone, whole.start);
-    if (scope === 'following' && first) scope = 'all';
+    if (scope === 'following' && whole && startsSeries(day, whole, timeZone)) scope = 'all';
     return { scope, series, whole };
   };
   // More than a month changes, and a day may be found under another id.

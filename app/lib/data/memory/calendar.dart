@@ -60,9 +60,15 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
     // began the month before.
     final first = Day.parse('$month-01');
     final last = first.lastOfMonth;
+    final all = _c._b.calendarEvents[_c.churchId] ?? const <CalendarEvent>[];
+    // The backend reads the first day of a series from its main event; here
+    // it is the earliest day the series has.
+    bool startsSeries(CalendarEvent e) =>
+        e.recurringEventId != null &&
+        all.every((o) => o.recurringEventId != e.recurringEventId || !o.start.isBefore(e.start));
     return [
-      for (final e in _c._b.calendarEvents[_c.churchId] ?? const <CalendarEvent>[])
-        if (e.daysWithin(first, last) != null) e,
+      for (final e in all)
+        if (e.daysWithin(first, last) != null) startsSeries(e) ? e.copyWith(firstOfSeries: true) : e,
     ]..sort((a, b) => a.start.compareTo(b.start));
   }
 

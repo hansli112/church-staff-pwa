@@ -428,6 +428,32 @@ describe('reading', () => {
     assert.deepEqual(Object.keys(again.events[0]).sort(), ['allDay', 'end', 'id', 'start', 'title']);
   });
 
+  test("a day of a recurring event says when it is the series' first (firstOfSeries); unread series and Google's own say nothing", async () => {
+    await church();
+    const { google } = fakeGoogle();
+    const at = (n: number, h: number) => `2026-10-${String(n).padStart(2, '0')}T${h}:00:00+08:00`;
+    const day = (series: string, n: number, extra = {}) => ({
+      id: `${series}_${n}`, title: '禱告會', recurringEventId: series, originalStart: at(n, 19),
+      start: at(n, 19), end: at(n, 20), allDay: false, ...extra,
+    });
+    const master = (id: string) => ({ id, title: '禱告會', start: '2026-10-07T19:00:00+08:00', end: '2026-10-07T20:00:00+08:00', allDay: false });
+    google.events = async () => [
+      day('s1', 7), day('s1', 14, { start: '2026-10-14T15:00:00+08:00', end: '2026-10-14T16:00:00+08:00' }),
+      day('s2', 7), day('gone', 7), day('b', 7, { googleOnly: true }),
+    ];
+    google.get = async (_t, _c, id) => (id === 's1' || id === 's2' ? master(id) : null);
+    await connect(google);
+    const d = { ...deps, google, config };
+    const { events } = await calendarEvents(d, caller('staff'), { churchId: 'C1', month: '2026-10' });
+    assert.deepEqual(
+      events.map((e) => [e.id, e.firstOfSeries]),
+      [['s1_7', true], ['s1_14', undefined], ['s2_7', true], ['gone_7', undefined], ['b_7', undefined]],
+    );
+    // Kept with the month.
+    const again = await calendarEvents(d, caller('staff'), { churchId: 'C1', month: '2026-10' });
+    assert.equal(again.events[0].firstOfSeries, true);
+  });
+
   test("times go out on the church's clock, for its month; a copy kept for another time zone is read again", async () => {
     await church();
     const { google, calls } = fakeGoogle();
