@@ -113,6 +113,40 @@ void main() {
     expect(find.text('青年團契'), findsWidgets);
   });
 
+  testWidgets("an event of several 事工 shows each one's color under its bar on the month grid (#87)", (tester) async {
+    final b = church(as: pastor);
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [
+        Ministry(id: 'worship', name: '敬拜團', color: 0),
+        Ministry(id: 'media', name: '多媒體', color: 3),
+        Ministry(id: 'ushers', name: '招待', color: 4),
+      ],
+      ids: ['worship', 'media', 'ushers'],
+    );
+    b.calendarEvents['grace']!.add(
+      CalendarEvent(
+        id: 'joint',
+        title: '聯合練習',
+        start: DateTime(2026, 10, 20, 9),
+        end: DateTime(2026, 10, 20, 10),
+        groups: const ['ministry:worship', 'ministry:media', 'ministry:ushers'],
+      ),
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    final strip = find.descendant(of: find.byType(MonthGrid), matching: find.byType(ColoredBox));
+    expect(
+      [for (final box in tester.widgetList<ColoredBox>(strip)) box.color],
+      const [Color(0xFF9B1C1C), Color(0xFF1C6B32), Color(0xFF1D4F9A)],
+      reason: "敬拜團's red, 多媒體's green and 招待's blue, in order",
+    );
+    for (var i = 0; i < 3; i++) {
+      final size = tester.getSize(strip.at(i));
+      expect(size.height, greaterThanOrEqualTo(2), reason: 'a strip one can see');
+      expect(size.width, greaterThan(4));
+    }
+  });
+
   testWidgets("a 負責人 makes and edits its group's events, and only reads the church's", (tester) async {
     final b = church();
     await pumpApp(tester, b);

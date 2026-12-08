@@ -257,7 +257,10 @@ class _Bar extends StatelessWidget {
               right: 0,
               bottom: 0,
               height: 3,
+              // Stretched: a ColoredBox with no child is as small as it may
+              // be, and a Row lets its children be 0 tall.
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final k in colors)
                     Expanded(
