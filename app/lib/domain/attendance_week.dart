@@ -119,6 +119,13 @@ List<AttendancePause> pausesTurned(AttendanceRecord record, {required bool on, r
       : [...kept, AttendancePause.off(today)];
 }
 
+/// Whether [group]'s 回報人數 is on today (the switch on its 人數 page): not
+/// paused, and a 事工, which meets none by default (2026-12-08), only once
+/// its 聚會時間 is set; one with no weekday asks for nothing, so it shows
+/// off, as does one that only named who fills it in.
+bool attendanceOn(ChurchGroup group, AttendanceRecord record, Day today) =>
+    record.pauseOn(today) == null && (group is! MinistryGroup || record.time?.weekday != null);
+
 /// Whether [group] is a 小組 or a 其他聚會 whose 聚會時間 is not set yet.
 /// Not a 事工: most never report, and one does once its 聚會時間 is set.
 bool meetsUnset(AttendanceGroup group, Day today) =>

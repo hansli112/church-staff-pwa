@@ -54,8 +54,9 @@ ListRow? groupAttendanceRow(BuildContext context, WidgetRef ref, AttendanceGroup
 }
 
 /// 誰回報人數 on a 事工's page (#74): its 負責人 and who else it asked,
-/// opening its 人數 page, where its 聚會時間 is set. None with 回報人數
-/// off, or for who may not see them: whoever sees its 人數, and who it
+/// opening its 人數 page, where its 聚會時間 is set; with the 事工's own
+/// 回報人數 off (the default), 回報人數 未開啟 there instead, where it is
+/// turned on. None with the church's 回報人數 off, or for who may not see them: whoever sees its 人數, and who it
 /// asked to fill them in, known from [AttendanceData.mine] before its doc,
 /// which others may not read, is watched.
 ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup group) {
@@ -66,6 +67,17 @@ ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup 
   if (!me.readsAttendance(group) && !(ref.watch(myFillsProvider).value?.contains(group.key) ?? false)) return null;
   final record = ref.watch(attendanceProvider(group.key)).value;
   if (record == null) return null;
+  // Off until its 聚會時間 is set (2026-12-08): the switch is on its page.
+  if (!attendanceOn(group, record, ref.watch(todayProvider))) {
+    // Its page has only the switch, which only who sets them sees.
+    final manages = me.writesAttendance(group);
+    return ListRow(
+      title: l10n.attendance,
+      value: l10n.attendanceOff,
+      chevron: manages,
+      onTap: manages ? () => context.push(attendancePage(group)) : null,
+    );
+  }
   final names = [
     ...attendanceLeads(ref, group).map((m) => m.name),
     ...attendanceFillerMembers(ref, record.fillers).map((m) => m.name),
@@ -118,7 +130,9 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final schedules = me.schedules(group.group);
     final today = ref.watch(todayProvider);
     final days = attendanceDays(group, since: since, record: record, today: today);
-    final on = record.pauseOn(today) == null;
+    final on = attendanceOn(group.group, record, today);
+    // A 事工 off asks for nothing more than the switch.
+    final shown = on || group.group is! MinistryGroup;
     final nameOf = attendanceGroupName(ref);
     final time = ref.watch(meetingTimeProvider(group.group));
     final fillers = [
@@ -139,13 +153,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
                 SwitchRow(
                   title: l10n.attendance,
                   value: on,
-                  onChanged: (v) => _save(
-                    context,
-                    () => ref.churchData.attendance.savePauses(
-                      group.group.key,
-                      pausesTurned(record, on: v, today: today),
-                    ),
-                  ),
+                  onChanged: (v) => _save(context, () => _turn(context, ref, group.group, record, today, on: v)),
                 ),
               if (gathering != null && manages)
                 ListRow(
@@ -154,22 +162,23 @@ class GroupAttendanceScreen extends ConsumerWidget {
                   onTap: () => _renameGathering(context, ref, gathering),
                 ),
               // A service's is when it meets, set on its own page.
-              if (group.group is! ServiceGroup)
+              if (shown && group.group is! ServiceGroup)
                 ListRow(
                   title: l10n.smallGroupMeets,
                   value: meetingTimeLabel(l10n, time.time),
                   chevron: schedules,
                   onTap: schedules ? () => changeMeetingTime(context, ref, group.group) : null,
                 ),
-              ListRow(
-                title: l10n.attendanceFillers,
-                value: fillers.isEmpty ? l10n.meetsNotSet : fillers.join(l10n.listSeparator),
-                chevron: manages,
-                onTap: manages ? () => _pickFillers(context, ref, group, record) : null,
-              ),
+              if (shown)
+                ListRow(
+                  title: l10n.attendanceFillers,
+                  value: fillers.isEmpty ? l10n.meetsNotSet : fillers.join(l10n.listSeparator),
+                  chevron: manages,
+                  onTap: manages ? () => _pickFillers(context, ref, group, record) : null,
+                ),
             ],
           ),
-          if (days.isNotEmpty || writes)
+          if (days.isNotEmpty || (writes && shown))
             ListSection(
               children: [
                 for (final day in days)
@@ -193,7 +202,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
                     onTap: fillsOn(day) ? () => fillAttendance(context, ref, group, day, record.days[day]) : null,
                   ),
                 // A day it met though not on its 聚會時間, or before 回報人數 was on.
-                if (fillsAll)
+                if (fillsAll && shown)
                   ListRow(
                     title: l10n.attendanceOtherDay,
                     leading: const Icon(Symbols.edit_calendar_rounded),
@@ -215,6 +224,26 @@ class GroupAttendanceScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Turns [group]'s 回報人數 [on] or off. A 事工 with no 聚會時間 asks for
+  /// it first, and stays off if none is picked: on without one asks for
+  /// nothing. Its 聚會時間 stays through an off and on.
+  Future<void> _turn(
+    BuildContext context,
+    WidgetRef ref,
+    ChurchGroup group,
+    AttendanceRecord record,
+    Day today, {
+    required bool on,
+  }) async {
+    if (on && group is MinistryGroup && record.time?.weekday == null) {
+      final picked = await pickMeetingTime(context, time: record.time, today: today);
+      if (picked?.time?.weekday == null || !context.mounted) return;
+      await ref.read(meetingTimesProvider).set(group, picked!.time);
+      if (record.pauseOn(today) == null) return;
+    }
+    await ref.churchData.attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
   }
 
   Future<void> _pickFillers(
