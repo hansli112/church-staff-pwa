@@ -121,7 +121,9 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         final me = _c._b.memberOf(_c.churchId, _c._b.auth.currentUser?.uid);
         final first = others.every((e) => !e.start.isBefore(was.start));
         final asked = scope == RecurScope.following && first ? RecurScope.all : scope;
-        if (me != null && others.isNotEmpty && recurScope(me, asked, seriesGroup, saved.group ?? seriesGroup) != RecurScope.thisDay) {
+        if (me != null &&
+            others.isNotEmpty &&
+            recurScope(me, asked, seriesGroup, saved.group ?? seriesGroup) != RecurScope.thisDay) {
           for (final e in others) {
             if (asked == RecurScope.following && e.start.isBefore(was.start)) continue;
             final next = _follow(e, was, saved);
@@ -209,7 +211,9 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         final me = _c._b.memberOf(_c.churchId, _c._b.auth.currentUser?.uid);
         final first = others.every((e) => !e.start.isBefore(event.start));
         final asked = scope == RecurScope.following && first ? RecurScope.all : scope;
-        if (me != null && others.isNotEmpty && recurScope(me, asked, _seriesGroup(others), null) != RecurScope.thisDay) {
+        if (me != null &&
+            others.isNotEmpty &&
+            recurScope(me, asked, _seriesGroup(others), null) != RecurScope.thisDay) {
           gone.addAll([
             for (final e in others)
               if (asked == RecurScope.all || !e.start.isBefore(event.start)) e,

@@ -79,17 +79,20 @@ void main() {
       recurringEventId: 's1',
       group: 'ministry:worship',
     );
-    await b.church('grace').calendarWrites.save(
-      CalendarEvent(
-        id: 's1_14',
-        title: '晨禱',
-        start: DateTime(2026, 10, 14, 20),
-        end: DateTime(2026, 10, 14, 21, 30),
-        recurringEventId: 's1',
-        group: 'ministry:worship',
-      ),
-      scope: RecurScope.all,
-    );
+    await b
+        .church('grace')
+        .calendarWrites
+        .save(
+          CalendarEvent(
+            id: 's1_14',
+            title: '晨禱',
+            start: DateTime(2026, 10, 14, 20),
+            end: DateTime(2026, 10, 14, 21, 30),
+            recurringEventId: 's1',
+            group: 'ministry:worship',
+          ),
+          scope: RecurScope.all,
+        );
     final days = {for (final e in b.calendarEvents['grace']!) e.id!: e};
     expect(days['s1_7']!.title, '晨禱');
     expect(days['s1_7']!.start, DateTime.utc(2026, 10, 7, 20));

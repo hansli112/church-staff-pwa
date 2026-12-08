@@ -205,7 +205,9 @@ Future<void> editEvent(
       // Saved first: going to the roster keeps what was changed here, and
       // a new event needs its id.
       final edited = result.event;
-      final scope = edited == null || event == null ? RecurScope.thisDay : await askRecurScope(context, ref, event, after: edited.group);
+      final scope = edited == null || event == null
+          ? RecurScope.thisDay
+          : await askRecurScope(context, ref, event, after: edited.group);
       if (scope == null) return;
       final opened = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
       if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
@@ -218,7 +220,9 @@ Future<void> editEvent(
       showToast(context, l10n.calDeleted(event.title), onUndo: undo);
     } else if (result.event != null) {
       // A copy (複製) is a new event: nothing to ask.
-      final scope = previous == null ? RecurScope.thisDay : await askRecurScope(context, ref, previous, after: result.event!.group);
+      final scope = previous == null
+          ? RecurScope.thisDay
+          : await askRecurScope(context, ref, previous, after: result.event!.group);
       if (scope == null || !context.mounted) return;
       await calendar.save(result.event!, previous: previous, scope: scope);
       // The next new event starts on the group this one went to.
@@ -247,7 +251,8 @@ Future<RecurScope?> askRecurScope(
   final me = ref.read(meProvider).value;
   if (me == null || event.recurringEventId == null) return RecurScope.thisDay;
   final group = event.group ?? '';
-  if (recurScope(me, RecurScope.all, group, deleting ? null : after ?? group) == RecurScope.thisDay) return RecurScope.thisDay;
+  if (recurScope(me, RecurScope.all, group, deleting ? null : after ?? group) == RecurScope.thisDay)
+    return RecurScope.thisDay;
   final l10n = L10n.of(context);
   final options = [RecurScope.thisDay, RecurScope.following, RecurScope.all];
   String label(RecurScope s) => switch ((s, deleting)) {

@@ -29,7 +29,13 @@ MemoryBackend _church({Member? as, String? group}) {
   b.connectCalendar('grace', calendarName: '教會行事曆');
   b.calendarEvents['grace'] = [
     for (final n in [7, 14, 21]) _day(n, group: group),
-    CalendarEvent(id: 'once', title: '同工會', start: DateTime(2026, 10, 10, 19), end: DateTime(2026, 10, 10, 21), group: group),
+    CalendarEvent(
+      id: 'once',
+      title: '同工會',
+      start: DateTime(2026, 10, 10, 19),
+      end: DateTime(2026, 10, 10, 21),
+      group: group,
+    ),
   ];
   return b;
 }
