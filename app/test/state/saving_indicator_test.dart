@@ -92,4 +92,34 @@ void main() {
     await tester.pump();
     await tester.pump();
   });
+
+  testWidgets('over a title long enough to reach it, it covers the title rather than printing through it', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    await open(
+      tester,
+      b,
+      () => Scaffold(
+        appBar: AppBar(title: const Text('青年喜樂敬拜團小組的聚會人數'), actions: const [SavingIndicator()]),
+      ),
+    );
+    final profile = widgetRef.read(profileProvider).value!;
+    b.writeHeld = Completer();
+    final saving = saveProfile(widgetRef, profile, name: '李美玉二');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    final bar = tester.widget<Material>(
+      find.descendant(of: find.byType(AppBar), matching: find.byType(Material)).first,
+    );
+    final backing = tester.widget<ColoredBox>(
+      find.ancestor(of: find.text('儲存中…'), matching: find.byType(ColoredBox)).first,
+    );
+    expect(backing.color, bar.color);
+    b.writeHeld!.complete();
+    await saving;
+    await tester.pump();
+    await tester.pump();
+  });
 }

@@ -66,6 +66,9 @@ class _SavingIndicatorState extends ConsumerState<SavingIndicator> {
     final c = AppColors.of(context);
     final l10n = L10n.of(context);
     final style = AppText.footnote.copyWith(color: c.secondaryLabel);
+    // The app bar's own colour, fading in on the leading side: a title long
+    // enough to reach it goes under it rather than through it.
+    final bar = Theme.of(context).appBarTheme.backgroundColor ?? c.background;
     // Laid out as nothing, drawn to the left of where it stands.
     return SizedBox(
       width: 0,
@@ -77,22 +80,45 @@ class _SavingIndicatorState extends ConsumerState<SavingIndicator> {
         maxHeight: double.infinity,
         child: Semantics(
           liveRegion: true,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: Space.s),
+          child: IntrinsicHeight(
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!_isStuck) ...[
-                  SizedBox.square(
-                    dimension: 12,
-                    child: CircularProgressIndicator.adaptive(
-                      strokeWidth: 1.5,
-                      valueColor: AlwaysStoppedAnimation(c.secondaryLabel),
+                SizedBox(
+                  width: Space.m,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
+                        colors: [bar.withValues(alpha: 0), bar],
+                      ),
                     ),
                   ),
-                  const SizedBox(width: Space.xs),
-                ],
-                Text(_isStuck ? l10n.notSaved : l10n.saving, style: style, softWrap: false),
+                ),
+                ColoredBox(
+                  color: bar,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: Space.s),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!_isStuck) ...[
+                          SizedBox.square(
+                            dimension: 12,
+                            child: CircularProgressIndicator.adaptive(
+                              strokeWidth: 1.5,
+                              valueColor: AlwaysStoppedAnimation(c.secondaryLabel),
+                            ),
+                          ),
+                          const SizedBox(width: Space.xs),
+                        ],
+                        Text(_isStuck ? l10n.notSaved : l10n.saving, style: style, softWrap: false),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
