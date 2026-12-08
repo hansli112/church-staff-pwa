@@ -194,17 +194,18 @@ void main() {
     b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media'), SmallGroupLead('joy')]);
     await pumpApp(tester, b);
     await go(tester, '/me/groups/ministry/media');
-    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
-    await tapText(tester, '0 人');
+    await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '1 人');
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
     await tapText(tester, '新增「王小明」');
     await tapText(tester, '完成');
+    expect(b.members['grace']!['hao']!.ministryStaff, {'media'}, reason: 'the 負責人 stays one of its 同工');
     expect(b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明').ministryStaff, {'media'});
 
     await go(tester, '/me/groups/small/joy');
-    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
-    await tapText(tester, '0 人');
+    await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '1 人');
     await tester.enterText(find.byType(TextField).last, '陳小華');
     await settle(tester);
     await tapText(tester, '新增「陳小華」');
@@ -771,6 +772,42 @@ void main() {
     expect(find.text('負責人'), findsNothing, reason: 'it has none to read');
   });
 
+  testWidgets('a 負責人 is a 同工 of what they lead at once: a 事工, a 小組 and a service (2026-12-08)', (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = media;
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    await pumpApp(tester, b);
+
+    await go(tester, '/me/groups/ministry/media');
+    await tapText(tester, '指派負責人');
+    await tapText(tester, '陳志豪');
+    expect(b.members['grace']!['hao']!.leadMinistries, ['media']);
+    expect(b.members['grace']!['hao']!.ministryStaff, {'media'}, reason: 'not added a second time');
+    await tester.scrollUntilVisible(find.text('1 人'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('1 人'), findsOneWidget, reason: 'its 同工 list has them');
+    await tester.scrollUntilVisible(
+      find.bySemanticsLabel('移除「多媒體 負責人」'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.bySemanticsLabel('移除「多媒體 負責人」').first);
+    await settle(tester);
+    expect(b.members['grace']!['hao']!.leadMinistries, isEmpty);
+    expect(b.members['grace']!['hao']!.ministryStaff, {'media'}, reason: 'only the 身分 is taken away');
+
+    await go(tester, '/me/groups/small/joy');
+    await tapText(tester, '指派小組長');
+    await tapText(tester, '李美玉');
+    expect(b.members['grace']!['mei']!.leadSmallGroups, ['joy']);
+    expect(b.members['grace']!['mei']!.smallGroups, {'joy'});
+
+    await go(tester, '/me/groups/service/sunday');
+    await tapText(tester, find.text('指派負責人').evaluate().isEmpty ? '再加一位負責人' : '指派負責人');
+    await tapText(tester, 'John Chen');
+    expect(b.members['grace']!['john']!.leadTypes, ['sunday']);
+    expect(b.members['grace']!['john']!.zoneTypes, ['sunday']);
+  });
+
   testWidgets('a 小組 has as many 小組長 as lead it together: 再加一位, and 移出 with 復原', (tester) async {
     final b = seededChurch(
       extra: [
@@ -781,7 +818,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/groups/small/joy');
     expect(find.text('小組長'), findsOneWidget);
-    expect(find.text('李美玉'), findsOneWidget);
+    expect(find.text('李美玉'), findsNWidgets(2), reason: 'as 小組長, and in its 同工 line: a 小組長 is one of them (2026-12-08)');
     await tapText(tester, '再加一位小組長');
     await tapText(tester, '陳志豪');
     expect(b.members['grace']!['hao']!.leadSmallGroups, ['joy']);

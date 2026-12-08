@@ -117,6 +117,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 - 名單（#94）：誰在一個服事項目的名單上，經 `setDuty` 加、拿掉（一次一人一項）：管理員和行政任何一項、聚會負責人和牧者那個聚會的、服事項目的負責人那一項的（`testdata/church_rules.json` 的 `dutyListEditing`）。名單不給權限，所以有身分的人也能被放上去。加上去時他不是那個聚會的同工就順便變成同工；拿掉只拿掉那一項，仍是同工。只能加聚會現有的服事項目，拿掉不限（改名、刪掉前留下的）。
 - 事工不連服事項目（#94，2026-11-26）。以前連的，用 `functions/scripts/migrate-duty-leads.ts` 搬一次：事工的負責人變成它連到、聚會還有的每一項的負責人，事工留著、拿掉 `duties` 和 `addedIn`；連到活動（沒有聚會）的不搬。同工的舊 `ministries` 欄位不再讀寫，也不轉成 `ministryStaff`；`functions/scripts/clear-legacy-ministries.ts`（預設只列出，`--apply` 才寫）把它清掉。
 - 事工有自己的同工名單（2026-12-06；#94 時沒有）：同工的 `ministryStaff` 放事工 ID，和小組的 `smallGroups` 一樣經 `setGroupMember`（`ministry`）寫，沒有帳號的同工在 `pendingMembers`，認領或合併時併在一起。管理員能動任何人，行政能動管理員以外的人，那個事工的負責人只能動沒有身分的一般同工。`addByName` 的 `ministry` 讓他們加沒有帳號的同工。規則看 `ministryIds(cid)`（`settings/ministries` 的 `ids`，只增不減），`testdata/callables.json`、`testdata/church_rules.json` 有對照。
+- 負責人也是同工（2026-12-08）：指派聚會或事工負責人、小組長時，後端 `withIdentities`（`identities.ts`）和 App 的 `Member.withIdentities` 同時把他放進 `zones`（聚會，沒有服事項目）、`ministryStaff`、`smallGroups`，已經在就不重複；只補新增的負責人身分，拿掉負責人不移出、被移出同工後不會因為改別的身分放回。牧者和服事項目負責人不套用。舊資料用 `functions/scripts/backfill-lead-staff.ts` 補（預覽、`--apply`，只加不減）。
 - 舊的權限群組換成身分：`calendar-editors` 併進行政；只有 `roster-editors` 的（以前只能排自己的牧區）變成他牧區的聚會負責人。從自架版搬來的同工在認領或合併時換（`claimedGroups`），現有的同工用 `functions/scripts/migrate-leads.ts` 換一次；規則上線後要馬上跑，不然 `roster-editors` 會變成能排所有聚會。
 
 ## 權限

@@ -87,6 +87,7 @@ describe('小組 (#85)', () => {
     const lead = await db.doc('churches/C1/members/joyLead').get();
     assert.deepEqual(lead.get('identities'), [{ kind: 'lead', smallGroup: id }]);
     assert.deepEqual(lead.get('leadSmallGroups'), [id]);
+    assert.deepEqual(lead.get('smallGroups'), [id], '小組長 is one of its 組員 (2026-12-08)');
   });
 
   test('another 小組長 named takes the place; an admin keeps 管理員 when named', async () => {
