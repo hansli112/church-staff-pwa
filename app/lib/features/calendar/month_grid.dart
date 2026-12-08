@@ -230,7 +230,9 @@ class _Bar extends StatelessWidget {
       null => null,
     };
     const round = Radius.circular(Space.xs);
-    return DecoratedBox(
+    // Clipped to its corners: the strip under it is square.
+    return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: own?.bg ?? c.surface,
         borderRadius: BorderRadius.horizontal(
