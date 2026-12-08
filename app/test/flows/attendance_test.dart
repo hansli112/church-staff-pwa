@@ -278,7 +278,7 @@ void main() {
     final b = withJoy(seededChurch(as: editor));
     await pumpApp(tester, b);
     await go(tester, '/me/groups/small/joy');
-    expect(find.text('陳志豪'), findsOneWidget);
+    expect(find.text('陳志豪'), findsNWidgets(2), reason: 'as 小組長 and in its 同工 line (2026-12-08)');
     await tapText(tester, '再加一位小組長');
     await tapText(tester, '李美玉');
     expect(b.members['grace']!['hao']!.leadSmallGroups, ['joy'], reason: 'both lead it');
@@ -1382,7 +1382,9 @@ void main() {
       expect(b.attendanceReminders['grace']!['gathering:meal']!.told, ['mei']);
     });
 
-    testWidgets("a 事工's 負責人 sets its 聚會時間 and who fills it in from its page (#74)", (tester) async {
+    testWidgets("a 事工's 負責人 turns 回報人數 on from its page, picking its 聚會時間, and sets who fills it in (#74)", (
+      tester,
+    ) async {
       final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 7))));
       b.ministries['grace'] = const MinistrySettings(
         ministries: [Ministry(id: 'media', name: '多媒體')],
@@ -1391,14 +1393,28 @@ void main() {
       b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media')]);
       await pumpApp(tester, b);
       await go(tester, '/me/groups/ministry/media');
-      expect(inRow('誰回報人數', '陳志豪'), findsOneWidget, reason: 'its 負責人, always asked');
-      await tapText(tester, '誰回報人數');
+      expect(inRow('回報人數', '未開啟'), findsOneWidget, reason: 'off by default (2026-12-08)');
+      expect(find.text('誰回報人數'), findsNothing);
+      await tapText(tester, '回報人數');
       expect(find.text('多媒體的聚會人數'), findsOneWidget);
-      expect(inRow('聚會時間', '未設定'), findsOneWidget);
-      await tapText(tester, '聚會時間');
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(find.text('聚會時間'), findsNothing, reason: 'nothing else until it is on');
+      expect(find.text('負責回報'), findsNothing);
+
+      // Cancelled, it stays off.
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('週六'), findsOneWidget, reason: 'asks for its 聚會時間 at once');
+      await tapText(tester, '取消');
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(b.attendance['grace']?['ministry:media']?.time, isNull);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
       await tapText(tester, '週六');
       await tapText(tester, '儲存');
       expect(b.attendance['grace']!['ministry:media']!.time?.weekday, DateTime.saturday);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
       expect(inRow('聚會時間', '每週六'), findsOneWidget);
       await tapText(tester, '負責回報');
       await tapText(tester, '李美玉');
@@ -1407,6 +1423,53 @@ void main() {
 
       await go(tester, '/me/groups/ministry/media');
       expect(inRow('誰回報人數', '陳志豪、李美玉'), findsOneWidget);
+    });
+
+    testWidgets('a 事工 that only named who fills it in, or was paused, is off; on again with its 聚會時間 kept', (
+      tester,
+    ) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 7))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [
+          Ministry(id: 'media', name: '多媒體'),
+          Ministry(id: 'kids', name: '兒童主日學'),
+        ],
+        ids: ['media', 'kids'],
+      );
+      b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media'), MinistryLead('kids')]);
+      b.attendance['grace'] = {
+        'ministry:media': const AttendanceRecord(fillers: ['mei']),
+        'ministry:kids': AttendanceRecord(
+          time: const MeetingTime(weekday: DateTime.sunday),
+          pauses: [AttendancePause.off(Day(2026, 10, 1))],
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/ministry/media');
+      expect(inRow('回報人數', '未開啟'), findsOneWidget);
+      await go(tester, '/me/groups/ministry/kids');
+      expect(inRow('回報人數', '未開啟'), findsOneWidget);
+      await tapText(tester, '回報人數');
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue, reason: 'its 聚會時間 is set: no question');
+      expect(inRow('聚會時間', '每週日'), findsOneWidget);
+      expect(b.attendance['grace']!['ministry:kids']!.time?.weekday, DateTime.sunday, reason: 'kept');
+    });
+
+    testWidgets('a whole church 牧者 sees an off 事工 as 未開啟, with nothing to open', (tester) async {
+      const lin = Member(uid: 'lin', name: '林牧師', identities: [PastorIdentity(null)], groups: {Group.pastors});
+      final b = withAttendance(seededChurch(as: lin, clock: eveningOf(Day(2026, 10, 7))));
+      b.members['grace']!['lin'] = lin;
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/ministry/media');
+      expect(inRow('回報人數', '未開啟'), findsOneWidget);
+      await tapText(tester, '回報人數');
+      expect(find.text('多媒體的聚會人數'), findsNothing, reason: 'a page of only the switch they cannot use');
     });
 
     testWidgets("回報人數 off: a 事工's page has no 誰回報人數", (tester) async {

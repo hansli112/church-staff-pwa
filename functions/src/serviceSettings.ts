@@ -229,6 +229,8 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
             ...(changed ? withZones(next) : {}),
             ...(leads ? {
               ...withIdentities(member.data(), held.map((i) => renamedDuty(i, renamed))),
+              // They led it before: the rename puts no one on a list.
+              ...withZones(next),
               // So the trigger tells them nothing new: they led it before.
               ...givenBy(c.uid, renamed),
             } : {}),

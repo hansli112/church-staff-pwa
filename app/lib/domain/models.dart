@@ -358,9 +358,33 @@ class Member {
 
   /// This member holding [next] as their 身分, with what the rules and
   /// older apps read set to match: 管理員 is role admin, 行政 the two
-  /// permission groups, a whole church's 牧者 the pastors group.
+  /// permission groups, a whole church's 牧者 the pastors group. One made
+  /// the 負責人 of a 聚會, 事工 or 小組 they did not lead before is one of
+  /// its 同工 too (2026-12-08; functions/src/identities.ts leadStaff): not
+  /// put back when taken out of them while leading, nor taken out when
+  /// 負責人 is taken away. A new 服事項目 負責人 is on its list, a 同工 of
+  /// the service too. A 牧者 is made none.
   Member withIdentities(List<Identity> next) {
     final admin = next.any((i) => i.makesAdmin);
+    final fresh = {
+      for (final i in next)
+        if (!identities.contains(i)) i,
+    };
+    final led = [...zones];
+    for (final i in fresh) {
+      final (service, duty) = switch (i) {
+        ServiceLead() => (i.service, null),
+        DutyLead() => (i.service, i.duty),
+        _ => (null, null),
+      };
+      if (service == null) continue;
+      final at = led.indexWhere((z) => z.serviceType == service);
+      if (at < 0) {
+        led.add(Zone(serviceType: service, duties: [?duty]));
+      } else if (duty != null && !led[at].duties.contains(duty)) {
+        led[at] = led[at].copyWith(duties: [...led[at].duties, duty]);
+      }
+    }
     return Member(
       uid: uid,
       name: name,
@@ -370,12 +394,20 @@ class Member {
         if (next.contains(const OfficeIdentity())) ...{Group.rosterEditors, Group.calendarEditors},
         if (next.contains(const PastorIdentity(null))) Group.pastors,
       },
-      zones: zones,
+      zones: led,
       identities: [
         ...{...next},
       ],
-      smallGroups: smallGroups,
-      ministryStaff: ministryStaff,
+      smallGroups: {
+        ...smallGroups,
+        for (final i in fresh)
+          if (i is SmallGroupLead) i.smallGroup,
+      },
+      ministryStaff: {
+        ...ministryStaff,
+        for (final i in fresh)
+          if (i is MinistryLead) i.ministry,
+      },
       mutedNotifications: mutedNotifications,
       reminderTiming: reminderTiming,
       reminderHour: reminderHour,
@@ -465,13 +497,11 @@ class Member {
   /// themself when already so.
   Member withSmallGroupLead(String id, {required bool lead}) => leadSmallGroups.contains(id) == lead
       ? this
-      : copyWith(
-          identities: [
-            for (final i in identities)
-              if (i != SmallGroupLead(id)) i,
-            if (lead) SmallGroupLead(id),
-          ],
-        );
+      : withIdentities([
+          for (final i in identities)
+            if (i != SmallGroupLead(id)) i,
+          if (lead) SmallGroupLead(id),
+        ]);
 
   /// Whether this member is set up to serve [duty] in [serviceType].
   bool serves(String serviceType, String duty) => zones.any(
@@ -1266,6 +1296,7 @@ class CalendarEvent {
     this.description,
     this.recurringEventId,
     this.originalStart,
+    this.firstOfSeries = false,
     String? group,
     List<String>? groups,
     this.googleOnly = false,
@@ -1289,6 +1320,12 @@ class CalendarEvent {
   /// there, as Google gives it. Read only.
   final String? recurringEventId;
   final String? originalStart;
+
+  /// The day a recurring event starts on, as the backend reads it from the
+  /// series: Google 日曆 does not offer 這項活動和後續活動 there, nor do we.
+  /// False also when not known (older data, or the series not read): all
+  /// three are offered, and the backend judges. Read only.
+  final bool firstOfSeries;
 
   /// One of Google's own (a birthday, an event Gmail made), with rules of
   /// its own: changed only in Google Calendar. Read only.
@@ -1355,6 +1392,7 @@ class CalendarEvent {
     String? location,
     String? description,
     List<String>? groups,
+    bool? firstOfSeries,
   }) => CalendarEvent(
     id: id,
     title: title ?? this.title,
@@ -1365,6 +1403,7 @@ class CalendarEvent {
     description: description ?? this.description,
     recurringEventId: recurringEventId,
     originalStart: originalStart,
+    firstOfSeries: firstOfSeries ?? this.firstOfSeries,
     groups: groups ?? this.groups,
     googleOnly: googleOnly,
   );

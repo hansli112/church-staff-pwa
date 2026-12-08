@@ -790,6 +790,7 @@ CalendarEvent? calendarEventFromJson(Object? raw) {
       description: raw['description'] as String?,
       recurringEventId: raw['recurringEventId'] as String?,
       originalStart: raw['originalStart'] as String?,
+      firstOfSeries: raw['firstOfSeries'] == true,
       groups: _eventGroups(raw),
       googleOnly: raw['googleOnly'] == true,
     );

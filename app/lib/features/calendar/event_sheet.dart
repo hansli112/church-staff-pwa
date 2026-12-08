@@ -241,7 +241,8 @@ Future<void> editEvent(
 /// a day of a recurring event asks, and only of someone who may write the
 /// series as the day's group says it is, and as it would be, [after] (null:
 /// left as it is); everyone else, and a single event, gets the day alone,
-/// unasked (the backend judges it again).
+/// unasked (the backend judges it again). The series' first day is not
+/// offered 這項活動和後續活動 ([CalendarEvent.firstOfSeries]).
 Future<RecurScope?> askRecurScope(
   BuildContext context,
   WidgetRef ref,
@@ -254,7 +255,8 @@ Future<RecurScope?> askRecurScope(
   final asked = recurScope(me, RecurScope.all, event.groups, deleting ? null : after ?? event.groups);
   if (asked == RecurScope.thisDay) return RecurScope.thisDay;
   final l10n = L10n.of(context);
-  final options = [RecurScope.thisDay, RecurScope.following, RecurScope.all];
+  // Not on the series' first day, as in Google 日曆: nothing before it to keep.
+  final options = [RecurScope.thisDay, if (!event.firstOfSeries) RecurScope.following, RecurScope.all];
   String label(RecurScope s) => switch ((s, deleting)) {
     (RecurScope.thisDay, false) => l10n.calRecurThis,
     (RecurScope.following, false) => l10n.calRecurFollowing,

@@ -9,6 +9,7 @@
 import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { strings } from './common.js';
+import { ministryStaffOf, smallGroupsOf, withZones, zonesOf } from './staff.js';
 
 export type Identity =
   | { kind: 'admin' }
@@ -117,9 +118,51 @@ export function identitiesOf(m: Record<string, unknown>): Identity[] {
 }
 
 /**
+ * 負責人 is a 同工 (2026-12-08): the fields to write so member doc [m] is
+ * one of the 同工 of each service, 事工 and 小組 they lead in [next] and did
+ * not before, and on the list of each 服事項目 they newly lead. Nothing for
+ * one they led already (taken out of the 同工 or off the list on purpose,
+ * they stay out), for a 牧者, nor for what they are one of already. Taking
+ * 負責人 away takes no one out.
+ */
+function leadStaff(m: Record<string, unknown>, next: Identity[]) {
+  const held = identitiesOf(m);
+  return leadsMadeStaff(m, next.filter((i) => !held.some((h) => sameIdentity(h, i))));
+}
+
+/**
+ * The fields that make member doc [m] one of the 同工 of what [leads] say
+ * they lead (a 聚會, 事工 or 小組), and on the list of a 服事項目 they
+ * lead, so far as they are not: what scripts/backfill-lead-staff.ts writes
+ * for those who led before 2026-12-08.
+ */
+export function leadsMadeStaff(m: Record<string, unknown>, leads: Identity[]) {
+  const zones = zonesOf(m);
+  const next = zones.map((z) => ({ ...z, duties: [...z.duties] }));
+  for (const i of leads) {
+    if (i.kind !== 'lead' && i.kind !== 'dutyLead') continue;
+    if (!('service' in i)) continue;
+    let zone = next.find((z) => z.serviceType === i.service);
+    if (!zone) next.push((zone = { serviceType: i.service, duties: [], smallGroups: [] }));
+    if (i.kind === 'dutyLead' && !zone.duties.includes(i.duty)) zone.duties.push(i.duty);
+  }
+  const changed = JSON.stringify(next) !== JSON.stringify(zones);
+  const fresh = leads.filter((i) => i.kind === 'lead');
+  const ministries = fresh.flatMap((i) => ('ministry' in i ? [i.ministry] : [])).filter((g) => !ministryStaffOf(m).includes(g));
+  const small = fresh.flatMap((i) => ('smallGroup' in i ? [i.smallGroup] : [])).filter((g) => !smallGroupsOf(m).includes(g));
+  return {
+    ...(changed && withZones(next)),
+    ...(ministries.length > 0 && { ministryStaff: [...ministryStaffOf(m), ...new Set(ministries)] }),
+    ...(small.length > 0 && { smallGroups: [...smallGroupsOf(m), ...new Set(small)] }),
+  };
+}
+
+/**
  * Member doc [m] holding [next] as their 身分: the fields to write, with
  * what the rules read set to match. 管理員 is role admin, 行政 the two
- * permission groups, a whole church's 牧者 the pastors group.
+ * permission groups, a whole church's 牧者 the pastors group. One made the
+ * 負責人 of a 聚會, 事工 or 小組 is one of its 同工 too, and a 服事項目's is on its
+ * list ([leadStaff]).
  */
 export function withIdentities(m: Record<string, unknown>, next: Identity[]) {
   const identities = [...new Map(next.map((i) => [key(i), i])).values()];
@@ -134,6 +177,7 @@ export function withIdentities(m: Record<string, unknown>, next: Identity[]) {
     leadMinistries: each((i) => ('ministry' in i ? [i.ministry] : [])),
     leadSmallGroups: each((i) => ('smallGroup' in i ? [i.smallGroup] : [])),
     leadDuties: each((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])),
+    ...leadStaff(m, identities),
   };
 }
 

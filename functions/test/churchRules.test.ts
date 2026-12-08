@@ -91,6 +91,16 @@ describe('identityProjection', () => {
   }
 });
 
+describe('leadStaff', () => {
+  // 負責人 is a 同工 of what they newly lead (2026-12-08).
+  for (const r of rows('leadStaff')) {
+    test(r.why, () => {
+      const out: Record<string, unknown> = { zones: [], zoneTypes: [], ministryStaff: [], smallGroups: [], ...r.doc, ...withIdentities(r.doc, r.identities as Identity[]) };
+      assert.deepEqual(Object.fromEntries(Object.keys(r.out).map((k) => [k, out[k]])), r.out);
+    });
+  }
+});
+
 describe('rosterEditing', () => {
   // The backend gates only services' rosters (photo recognition); an event's is the app's and the rules'.
   for (const r of rows('rosterEditing').filter((r) => r.roster !== 'event')) {
