@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { eventWriteOf, seriesFollows } from '../src/calendar.js';
+import { eventWriteOf, recurScope } from '../src/calendar.js';
 import { powersOf } from '../src/powers.js';
 
 /** The rows app/test/domain/event_writes_test.dart runs too: both sides must agree. */
@@ -17,8 +17,8 @@ describe('eventWrite', () => {
   }
 });
 
-describe('seriesFollows', () => {
-  for (const r of rules.seriesFollows as Row[]) {
-    test(r.why, () => assert.equal(seriesFollows(powersOf(r.member), r.seriesGroup, r.before, r.group), r.follows));
+describe('recurScope', () => {
+  for (const r of rules.recurScope as Row[]) {
+    test(r.why, () => assert.equal(recurScope(powersOf(r.member), r.requested, r.seriesGroup, r.after), r.scope));
   }
 });

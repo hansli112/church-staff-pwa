@@ -43,7 +43,7 @@ test('Google PATCH clears the opposite date field when changing event type, whil
 
   await google.upsert('access', 'church@example.com', { ...allDay, group: '' });
   assert.deepEqual(requests[3].body.extendedProperties, { private: { marthaGroup: '' } }, "given back to the church");
-  await google.setGroup('access', 'church@example.com', 'series', 'ministry:worship');
+  await google.patchSeries('access', 'church@example.com', 'series', { group: 'ministry:worship' });
   assert.equal(requests[4].method, 'PATCH');
   assert.match(requests[4].url, /events\/series$/);
   assert.deepEqual(requests[4].body, { extendedProperties: { private: { marthaGroup: 'ministry:worship' } } }, 'only whose it is');
