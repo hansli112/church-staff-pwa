@@ -362,17 +362,29 @@ class Member {
   /// the 負責人 of a 聚會, 事工 or 小組 they did not lead before is one of
   /// its 同工 too (2026-12-08; functions/src/identities.ts leadStaff): not
   /// put back when taken out of them while leading, nor taken out when
-  /// 負責人 is taken away. A 牧者 or a duty's 負責人 is made none.
+  /// 負責人 is taken away. A new 服事項目 負責人 is on its list, a 同工 of
+  /// the service too. A 牧者 is made none.
   Member withIdentities(List<Identity> next) {
     final admin = next.any((i) => i.makesAdmin);
     final fresh = {
       for (final i in next)
         if (!identities.contains(i)) i,
     };
-    final led = [
-      for (final i in fresh)
-        if (i is ServiceLead && !zoneTypes.contains(i.service)) i.service,
-    ];
+    final led = [...zones];
+    for (final i in fresh) {
+      final (service, duty) = switch (i) {
+        ServiceLead() => (i.service, null),
+        DutyLead() => (i.service, i.duty),
+        _ => (null, null),
+      };
+      if (service == null) continue;
+      final at = led.indexWhere((z) => z.serviceType == service);
+      if (at < 0) {
+        led.add(Zone(serviceType: service, duties: [?duty]));
+      } else if (duty != null && !led[at].duties.contains(duty)) {
+        led[at] = led[at].copyWith(duties: [...led[at].duties, duty]);
+      }
+    }
     return Member(
       uid: uid,
       name: name,
@@ -382,10 +394,7 @@ class Member {
         if (next.contains(const OfficeIdentity())) ...{Group.rosterEditors, Group.calendarEditors},
         if (next.contains(const PastorIdentity(null))) Group.pastors,
       },
-      zones: [
-        ...zones,
-        for (final service in led) Zone(serviceType: service),
-      ],
+      zones: led,
       identities: [
         ...{...next},
       ],

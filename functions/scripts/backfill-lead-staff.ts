@@ -3,8 +3,9 @@
 // time (identities.ts withIdentities). Those who already led, from before,
 // are in its 同工 only if someone added them; this adds the rest, without
 // taking anyone out or touching anything else: a 聚會 as a zone with no
-// 服事項目 yet, a 事工 in `ministryStaff`, a 小組 in `smallGroups`. A group
-// that is gone is skipped, and a 牧者 and a duty's 負責人 are left alone.
+// 服事項目 yet, a 服事項目 on the zone's list, a 事工 in `ministryStaff`, a
+// 小組 in `smallGroups`. A group that is gone is skipped, and a 牧者 is left
+// alone.
 //
 //   # Look first (writes nothing), on dev:
 //   npx tsx scripts/backfill-lead-staff.ts --project marthasit-dev
@@ -40,10 +41,11 @@ export async function planLeadStaff(db: Firestore, churches: string[] = []) {
       smallGroup: new Set(small.map((d) => d.id)),
     };
     for (const d of members.docs) {
-      const leads = identitiesOf(d.data()).filter(
-        (i) =>
-          i.kind === 'lead' &&
-          ('service' in i ? exist.service.has(i.service) : 'ministry' in i ? exist.ministry.has(i.ministry) : exist.smallGroup.has(i.smallGroup)),
+      const leads = identitiesOf(d.data()).filter((i) =>
+        i.kind === 'dutyLead'
+          ? exist.service.has(i.service)
+          : i.kind === 'lead' &&
+            ('service' in i ? exist.service.has(i.service) : 'ministry' in i ? exist.ministry.has(i.ministry) : exist.smallGroup.has(i.smallGroup)),
       );
       const fields = leadsMadeStaff(d.data(), leads);
       if (Object.keys(fields).length > 0) plan.push({ path: d.ref.path, fields });
