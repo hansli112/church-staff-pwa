@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/event_writes.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/calendar.dart';
 import 'package:martha/state/providers.dart';
@@ -63,25 +64,30 @@ class _HeldCalendar extends MemoryCalendarData {
   }
 
   @override
-  Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf}) async {
+  Future<CalendarEvent> save(
+    CalendarEvent event, {
+    CalendarEvent? previous,
+    String? restoreRosterOf,
+    RecurScope scope = RecurScope.thisDay,
+  }) async {
     final answer = backend.saveAnswer ?? event;
     final held = backend.saveHeld;
     final error = backend.saveError;
     final reply = backend.saveReplyHeld;
     await held?.future;
     if (error != null) throw error;
-    final saved = await super.save(answer, previous: previous, restoreRosterOf: restoreRosterOf);
+    final saved = await super.save(answer, previous: previous, restoreRosterOf: restoreRosterOf, scope: scope);
     await reply?.future;
     return saved;
   }
 
   @override
-  Future<void> delete(CalendarEvent event) async {
+  Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) async {
     final held = backend.deleteHeld;
     final error = backend.deleteError;
     await held?.future;
     if (error != null) throw error;
-    await super.delete(event);
+    await super.delete(event, scope: scope);
   }
 }
 
@@ -256,7 +262,7 @@ void main() {
     final reply = Completer<void>();
     b.readReplyHeld = reply;
     await expectLater(
-      undo(),
+      undo!(),
       throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.permissionDenied)),
     );
     await container.pump();
@@ -583,7 +589,7 @@ void main() {
     final undo = await container.read(calendarActionsProvider).delete(event);
     await b.church('grace').calendarWrites.select('other', '另一行事曆');
     await pumpEventQueue();
-    await expectLater(undo(), throwsA(isA<CloudException>()));
+    await expectLater(undo!(), throwsA(isA<CloudException>()));
     expect(await container.read(calendarEventsProvider('2026-10').future), isEmpty);
   });
 
@@ -874,7 +880,7 @@ void main() {
     final undo = await container.read(calendarActionsProvider).delete(event);
     await container.pump();
     expect(container.read(calendarEventsProvider('2026-10')).value, isEmpty);
-    await undo();
+    await undo!();
     final again = container.read(calendarEventsProvider('2026-10')).value!.single;
     expect((again.title, again.id), ('同工會', 'ev1'));
     expect(b.reads, [('grace', '2026-10')]);

@@ -55,17 +55,17 @@ void main() {
     }
   });
 
-  group('seriesFollows', () {
-    for (final r in _rows('seriesFollows')) {
+  group('recurScope', () {
+    for (final r in _rows('recurScope')) {
       test(r['why'] as String, () {
         expect(
-          seriesFollows(
+          recurScope(
             _member(r['member'] as Map<String, dynamic>),
+            RecurScope.values.firstWhere((s) => s.wire == r['requested']),
             r['seriesGroup'] as String?,
-            r['before'] as String,
-            r['group'] as String?,
-          ),
-          r['follows'],
+            r['after'] as String?,
+          ).wire,
+          r['scope'],
         );
       });
     }

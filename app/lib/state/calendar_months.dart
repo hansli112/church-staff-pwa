@@ -283,6 +283,9 @@ class CalendarMonths {
     CalendarEvent event, {
     CalendarEvent? previous,
     bool deleting = false,
+    // The write reaches other days (重複活動的套用範圍): every month is
+    // read again after it rather than patched.
+    bool wide = false,
     required Future<CalendarEvent?> Function() send,
     required CalendarMonths? Function() now,
   }) async {
@@ -296,7 +299,9 @@ class CalendarMonths {
     try {
       final saved = await send();
       if (saved != null) edit._mutation.events.add(saved);
-      if (!current(generation: edit.generation)) {
+      if (wide) {
+        (current(generation: edit.generation) ? this : sameKey())?._reloadAll();
+      } else if (!current(generation: edit.generation)) {
         // A trip away and back may have read before this write completed.
         // Read again in the current context; never transplant old data.
         sameKey()?._reload([event, ?saved, ?previous]);

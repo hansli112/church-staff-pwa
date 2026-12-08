@@ -32,17 +32,21 @@ EventWrite? eventWriteOf({required String title, String? location, String? descr
 /// [s] cut to [n] UTF-16 units, as JavaScript's slice does.
 String _cut(String s, int n) => s.length <= n ? s : s.substring(0, n);
 
-/// Whether a day of an event that was [before]'s is given to another group:
-/// [group] left out (null) gives nothing.
-bool dayChangesGroup(String before, String? group) => group != null && group != before;
+/// Which days of a recurring event a save or a delete reaches (重複活動的
+/// 套用範圍; Google 日曆's 這項活動／這項活動和後續活動／所有活動). [name] is
+/// what the backend is sent (`scope`).
+enum RecurScope { thisDay, following, all }
 
-/// Whether the other days of a recurring event go with a day given to
-/// [group] (重複活動照系列存; functions/src/calendar.ts seriesFollows,
-/// testdata/event_writes.json): the day is given away, the series is not
-/// that group's already, and [me] may write the series as it is,
-/// [seriesGroup] (null: none known), as well as the day.
-bool seriesFollows(Member me, String? seriesGroup, String before, String? group) =>
-    dayChangesGroup(before, group) &&
-    seriesGroup != null &&
-    seriesGroup != group &&
-    me.mayWriteEvent(seriesGroup, group);
+extension RecurScopeWire on RecurScope {
+  /// What `calendarWrite` takes: `this`, `following` or `all`.
+  String get wire => this == RecurScope.thisDay ? 'this' : name;
+}
+
+/// The scope a write gets (functions/src/calendar.ts recurScope,
+/// testdata/event_writes.json): [requested] when [me] may write the series
+/// as it is, [seriesGroup] (null: none known), and as it would be, [after]
+/// (null: deleted); else only the day.
+RecurScope recurScope(Member me, RecurScope requested, String? seriesGroup, String? after) =>
+    requested == RecurScope.thisDay || seriesGroup == null || !me.mayWriteEvent(seriesGroup, after)
+    ? RecurScope.thisDay
+    : requested;

@@ -1670,6 +1670,30 @@ class L10nZh extends L10n {
   String get calSaved => '已儲存活動';
 
   @override
+  String get calRecurThis => '這項活動';
+
+  @override
+  String get calRecurFollowing => '這項活動和後續活動';
+
+  @override
+  String get calRecurAll => '所有活動';
+
+  @override
+  String get calRecurDeleteThis => '刪除這項活動';
+
+  @override
+  String get calRecurDeleteFollowing => '刪除這項活動和後續活動';
+
+  @override
+  String get calRecurDeleteAll => '刪除所有活動';
+
+  @override
+  String get calRecurSaveTitle => '儲存重複活動';
+
+  @override
+  String get calRecurDeleteTitle => '刪除重複活動';
+
+  @override
   String get calPrevMonth => '上個月';
 
   @override
@@ -6088,6 +6112,30 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calSaved => '已保存活动';
+
+  @override
+  String get calRecurThis => '此活动';
+
+  @override
+  String get calRecurFollowing => '此活动及后续活动';
+
+  @override
+  String get calRecurAll => '所有活动';
+
+  @override
+  String get calRecurDeleteThis => '删除此活动';
+
+  @override
+  String get calRecurDeleteFollowing => '删除此活动及后续活动';
+
+  @override
+  String get calRecurDeleteAll => '删除所有活动';
+
+  @override
+  String get calRecurSaveTitle => '保存重复活动';
+
+  @override
+  String get calRecurDeleteTitle => '删除重复活动';
 
   @override
   String get calPrevMonth => '上个月';

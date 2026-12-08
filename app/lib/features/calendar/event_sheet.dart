@@ -14,6 +14,7 @@ import '../../data/backend.dart' show WarmUp;
 import '../../domain/day.dart';
 import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
+import '../../domain/event_writes.dart';
 import '../../domain/models.dart';
 import '../../domain/photo_events.dart';
 import '../../l10n/app_localizations.dart';
@@ -204,15 +205,22 @@ Future<void> editEvent(
       // Saved first: going to the roster keeps what was changed here, and
       // a new event needs its id.
       final edited = result.event;
-      final opened = edited == null ? event : await calendar.save(edited, previous: previous);
+      final scope = edited == null || event == null ? RecurScope.thisDay : await askRecurScope(context, ref, event, after: edited.group);
+      if (scope == null) return;
+      final opened = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
       if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
       if (opened != null && context.mounted) openEventRoster(context, opened);
     } else if (result.delete && event != null) {
-      final undo = await calendar.delete(event);
+      final scope = await askRecurScope(context, ref, event, deleting: true);
+      if (scope == null || !context.mounted) return;
+      final undo = await calendar.delete(event, scope: scope);
       if (!context.mounted) return;
       showToast(context, l10n.calDeleted(event.title), onUndo: undo);
     } else if (result.event != null) {
-      await calendar.save(result.event!, previous: previous);
+      // A copy (複製) is a new event: nothing to ask.
+      final scope = previous == null ? RecurScope.thisDay : await askRecurScope(context, ref, previous, after: result.event!.group);
+      if (scope == null || !context.mounted) return;
+      await calendar.save(result.event!, previous: previous, scope: scope);
       // The next new event starts on the group this one went to.
       if (event == null && result.event!.group != null) await prefs.setString(lastKey, result.event!.group!);
       if (context.mounted) showToast(context, l10n.calSaved);
@@ -220,6 +228,62 @@ Future<void> editEvent(
   } catch (_) {
     if (context.mounted) showToast(context, l10n.saveFailed);
   }
+}
+
+/// Which of a recurring [event]'s days a save or a [deleting] reaches
+/// (重複活動的套用範圍, as Google 日曆 asks): 這項活動, 這項活動和後續活動
+/// or 所有活動, from below on iPhone. Null when closed without one. Only
+/// a day of a recurring event asks, and only of someone who may write the
+/// series as the day's group says it is, and as it would be, [after] (null:
+/// left as it is); everyone else, and a single event, gets the day alone,
+/// unasked (the backend judges it again).
+Future<RecurScope?> askRecurScope(
+  BuildContext context,
+  WidgetRef ref,
+  CalendarEvent event, {
+  String? after,
+  bool deleting = false,
+}) async {
+  final me = ref.read(meProvider).value;
+  if (me == null || event.recurringEventId == null) return RecurScope.thisDay;
+  final group = event.group ?? '';
+  if (recurScope(me, RecurScope.all, group, deleting ? null : after ?? group) == RecurScope.thisDay) return RecurScope.thisDay;
+  final l10n = L10n.of(context);
+  final options = [RecurScope.thisDay, RecurScope.following, RecurScope.all];
+  String label(RecurScope s) => switch ((s, deleting)) {
+    (RecurScope.thisDay, false) => l10n.calRecurThis,
+    (RecurScope.following, false) => l10n.calRecurFollowing,
+    (RecurScope.all, false) => l10n.calRecurAll,
+    (RecurScope.thisDay, true) => l10n.calRecurDeleteThis,
+    (RecurScope.following, true) => l10n.calRecurDeleteFollowing,
+    (RecurScope.all, true) => l10n.calRecurDeleteAll,
+  };
+  if (Theme.of(context).platform != TargetPlatform.iOS) {
+    return pickOne(
+      context,
+      title: deleting ? l10n.calRecurDeleteTitle : l10n.calRecurSaveTitle,
+      options: options,
+      label: label,
+    );
+  }
+  // An action sheet with no title, as Apple's Calendar asks.
+  return showCupertinoModalPopup<RecurScope>(
+    context: context,
+    builder: (context) => CupertinoActionSheet(
+      actions: [
+        for (final o in options)
+          CupertinoActionSheetAction(
+            isDestructiveAction: deleting,
+            onPressed: () => Navigator.pop(context, o),
+            child: Text(label(o)),
+          ),
+      ],
+      cancelButton: CupertinoActionSheetAction(
+        onPressed: () => Navigator.pop(context),
+        child: Text(l10n.cancel),
+      ),
+    ),
+  );
 }
 
 /// Whose I may make an event (#84): admins and 行政 the church's or any
@@ -395,6 +459,11 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
 
   void _save() {
     if (!_savable) return;
+    // Nothing changed on a recurring event: nothing to write, nothing to ask.
+    if (widget.event?.recurringEventId != null && !_changed) {
+      Navigator.pop(context, const _EditResult());
+      return;
+    }
     Navigator.pop(context, _EditResult(event: _edited));
   }
 

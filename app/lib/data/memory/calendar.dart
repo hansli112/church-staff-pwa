@@ -67,7 +67,12 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
   }
 
   @override
-  Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous, String? restoreRosterOf}) async {
+  Future<CalendarEvent> save(
+    CalendarEvent event, {
+    CalendarEvent? previous,
+    String? restoreRosterOf,
+    RecurScope scope = RecurScope.thisDay,
+  }) async {
     _c._requireEventWrite(() => _c._groupNow(event.id), event.group ?? '');
     _c._requireRestore(restoreRosterOf);
     // As the backend reads it: a title with nothing but spaces is no event.
@@ -98,43 +103,73 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
       _c._requireRestore(restoreRosterOf);
       _c._requireChangeable(event.id);
       final list = _c._b.calendarEvents.putIfAbsent(_c.churchId, () => []);
-      final was = list.where((e) => e.id == saved.id).firstOrNull?.group;
+      final was = list.where((e) => e.id == saved.id).firstOrNull;
       list.removeWhere((e) => e.id == saved.id);
       list.add(saved);
-      // A day of a recurring event given to another group: the series goes
-      // with it (重複活動照系列存), when its caller may write the series as
-      // it is: its other days not changed on their own are that group's too.
+      // The other days of a recurring event it reaches (重複活動的套用範圍),
+      // when its caller may write the series as it is: those that still
+      // had what this day had, which in Google follow the series; a day
+      // changed on its own keeps its own.
       final series = saved.recurringEventId;
-      if (series != null) {
+      final changed = <CalendarEvent>[saved];
+      if (series != null && was != null && scope != RecurScope.thisDay) {
         final others = [
           for (final e in list)
             if (e.recurringEventId == series && e.id != saved.id) e,
         ];
         final seriesGroup = _seriesGroup(others);
         final me = _c._b.memberOf(_c.churchId, _c._b.auth.currentUser?.uid);
-        if (me != null && seriesFollows(me, seriesGroup, was ?? '', saved.group ?? '')) {
-          for (final (i, e) in list.indexed.toList()) {
-            if (e.recurringEventId == series && e.id != saved.id && (e.group ?? '') == seriesGroup) {
-              list[i] = e.copyWith(group: () => saved.group);
-            }
+        final first = others.every((e) => !e.start.isBefore(was.start));
+        final asked = scope == RecurScope.following && first ? RecurScope.all : scope;
+        if (me != null && others.isNotEmpty && recurScope(me, asked, seriesGroup, saved.group ?? seriesGroup) != RecurScope.thisDay) {
+          for (final e in others) {
+            if (asked == RecurScope.following && e.start.isBefore(was.start)) continue;
+            final next = _follow(e, was, saved);
+            if (next == e) continue;
+            list[list.indexOf(e)] = next;
+            changed.add(next);
           }
         }
       }
-      // The roster and calendar change become visible together.
+      // The rosters and calendar change become visible together.
       final rosters = _c._b.rosters[_c.churchId]!;
-      final from = rosters[Roster.idForEvent(restoreRosterOf ?? saved.id!)];
-      final change = restoreRosterOf == null ? EventChange.edited : EventChange.restored;
-      if (from != null && eventRosterFate(change, from) != EventRosterFate.nothing) {
-        final moved = eventRoster(
-          saved,
-          duties: from.duties,
-          calendarId: from.forEvent!.calendarId,
-        ).copyWith(saved: true);
-        if (restoreRosterOf != null) rosters.remove(from.id);
-        rosters[moved.id] = moved;
+      for (final day in changed) {
+        final from = rosters[Roster.idForEvent(day == saved ? restoreRosterOf ?? day.id! : day.id!)];
+        final change = day == saved && restoreRosterOf != null ? EventChange.restored : EventChange.edited;
+        if (from != null && eventRosterFate(change, from) != EventRosterFate.nothing) {
+          final moved = eventRoster(
+            day,
+            duties: from.duties,
+            calendarId: from.forEvent!.calendarId,
+          ).copyWith(saved: true);
+          if (day == saved && restoreRosterOf != null) rosters.remove(from.id);
+          rosters[moved.id] = moved;
+        }
       }
     });
     return saved;
+  }
+
+  /// [day] of a series as it follows [saved], which [was] before: each field
+  /// that was [was]'s is [saved]'s now (the time of day and length together).
+  static CalendarEvent _follow(CalendarEvent day, CalendarEvent was, CalendarEvent saved) {
+    final sameTime =
+        day.allDay == was.allDay &&
+        day.start.hour == was.start.hour &&
+        day.start.minute == was.start.minute &&
+        day.end.difference(day.start) == was.end.difference(was.start);
+    final start = sameTime
+        ? DateTime(day.start.year, day.start.month, day.start.day, saved.start.hour, saved.start.minute)
+        : day.start;
+    return day.copyWith(
+      title: day.title == was.title ? saved.title : null,
+      location: day.location == was.location ? saved.location : null,
+      description: day.description == was.description ? saved.description : null,
+      allDay: sameTime ? saved.allDay : null,
+      start: start,
+      end: sameTime ? start.add(saved.end.difference(saved.start)) : null,
+      group: (day.group ?? '') == (was.group ?? '') ? () => saved.group : null,
+    );
   }
 
   /// The group a series has as the calendar would: the one most of its
@@ -153,16 +188,42 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
   }
 
   @override
-  Future<void> delete(CalendarEvent event) async {
+  Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) async {
     _c._requireEventWrite(() => _c._groupNow(event.id), null);
     await _c._b.write(() {
       _c._requireEventWrite(() => _c._groupNow(event.id), null);
       _c._requireChangeable(event.id);
-      _c._b.calendarEvents[_c.churchId]?.removeWhere((e) => e.id == event.id);
+      final list = _c._b.calendarEvents[_c.churchId] ?? <CalendarEvent>[];
+      // The days it reaches (重複活動的套用範圍), when its caller may
+      // write the series as it is.
+      final series = event.recurringEventId;
+      final gone = <CalendarEvent>[
+        for (final e in list)
+          if (e.id == event.id) e,
+      ];
+      if (series != null && scope != RecurScope.thisDay) {
+        final others = [
+          for (final e in list)
+            if (e.recurringEventId == series && e.id != event.id) e,
+        ];
+        final me = _c._b.memberOf(_c.churchId, _c._b.auth.currentUser?.uid);
+        final first = others.every((e) => !e.start.isBefore(event.start));
+        final asked = scope == RecurScope.following && first ? RecurScope.all : scope;
+        if (me != null && others.isNotEmpty && recurScope(me, asked, _seriesGroup(others), null) != RecurScope.thisDay) {
+          gone.addAll([
+            for (final e in others)
+              if (asked == RecurScope.all || !e.start.isBefore(event.start)) e,
+          ]);
+        }
+      }
+      final ids = {for (final e in gone) e.id};
+      list.removeWhere((e) => ids.contains(e.id));
       final rosters = _c._b.rosters[_c.churchId]!;
-      final r = rosters[Roster.idForEvent(event.id!)];
-      if (eventRosterFate(EventChange.deleted, r) == EventRosterFate.cancelled) {
-        rosters[r!.id] = r.copyWith(forEvent: r.forEvent!.copyWith(cancelled: true));
+      for (final id in {...ids, event.id}) {
+        final r = rosters[Roster.idForEvent(id!)];
+        if (eventRosterFate(EventChange.deleted, r) == EventRosterFate.cancelled) {
+          rosters[r!.id] = r.copyWith(forEvent: r.forEvent!.copyWith(cancelled: true));
+        }
       }
     });
   }

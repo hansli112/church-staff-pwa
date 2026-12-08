@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/backend.dart';
 import '../data/cache/calendar_read_cache.dart';
+import '../domain/event_writes.dart';
 import '../domain/models.dart';
 import '../env.dart';
 import 'connectivity.dart';
@@ -189,23 +190,47 @@ class CalendarActions {
 
   /// Saves [event], new or changed from [previous], and returns it as the
   /// server saved it: a new one with its id.
-  Future<CalendarEvent> save(CalendarEvent event, {CalendarEvent? previous}) => withEditLock(_ref, () async {
-    Future<CalendarEvent> send() => _ref.churchData.calendarWrites.save(event, previous: previous);
+  Future<CalendarEvent> save(
+    CalendarEvent event, {
+    CalendarEvent? previous,
+    RecurScope scope = RecurScope.thisDay,
+  }) => withEditLock(_ref, () async {
+    Future<CalendarEvent> send() => _ref.churchData.calendarWrites.save(event, previous: previous, scope: scope);
     // write answers null only for a deletion.
-    return (await (_months()?.write(event, previous: previous, send: send, now: _months) ?? send()))!;
+    return (await (_months()?.write(
+          event,
+          previous: previous,
+          wide: scope != RecurScope.thisDay,
+          send: send,
+          now: _months,
+        ) ??
+        send()))!;
   });
 
-  /// Deletes [event], which cancels its roster. The returned undo creates it
-  /// again, as a new event, with the roster back on it.
-  Future<Future<void> Function()> delete(CalendarEvent event) => withEditLock(_ref, () async {
+  /// Deletes [event], which cancels its roster; with a [scope] wider than
+  /// the day, its series' other days too. The returned undo creates it
+  /// again, as a new event, with the roster back on it; null for those
+  /// other days, which a new event cannot bring back as a series.
+  Future<Future<void> Function()?> delete(
+    CalendarEvent event, {
+    RecurScope scope = RecurScope.thisDay,
+  }) => withEditLock(_ref, () async {
     final data = _ref.churchData;
     final months = _months();
     Future<CalendarEvent?> send() async {
-      await data.calendarWrites.delete(event);
+      await data.calendarWrites.delete(event, scope: scope);
       return null;
     }
 
-    await (months?.write(event, deleting: true, send: send, now: _months) ?? send());
+    await (months?.write(
+          event,
+          deleting: true,
+          wide: scope != RecurScope.thisDay,
+          send: send,
+          now: _months,
+        ) ??
+        send());
+    if (scope != RecurScope.thisDay) return null;
     return () => withEditLock(_ref, () async {
       // The backend writes to the currently selected calendar, so an old
       // undo must not recreate its event in a different one.
