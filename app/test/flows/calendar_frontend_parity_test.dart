@@ -123,6 +123,8 @@ void main() {
     await tapText(tester, '同工會');
     await tester.enterText(field('活動說明'), '帶聖經');
     await tapText(tester, '安排服事');
+    // A day of a recurring event asks which days it reaches.
+    await tapText(tester, '這項活動');
     final saved = (await b.church('grace').calendar.events('2026-10')).single;
     expect(saved.description, '帶聖經');
     expect((saved.recurringEventId, saved.originalStart), ('series', '2026-10-10T19:00:00+08:00'));

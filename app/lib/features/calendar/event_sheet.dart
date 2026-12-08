@@ -251,8 +251,8 @@ Future<RecurScope?> askRecurScope(
   final me = ref.read(meProvider).value;
   if (me == null || event.recurringEventId == null) return RecurScope.thisDay;
   final group = event.group ?? '';
-  if (recurScope(me, RecurScope.all, group, deleting ? null : after ?? group) == RecurScope.thisDay)
-    return RecurScope.thisDay;
+  final asked = recurScope(me, RecurScope.all, group, deleting ? null : after ?? group);
+  if (asked == RecurScope.thisDay) return RecurScope.thisDay;
   final l10n = L10n.of(context);
   final options = [RecurScope.thisDay, RecurScope.following, RecurScope.all];
   String label(RecurScope s) => switch ((s, deleting)) {
