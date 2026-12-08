@@ -266,7 +266,7 @@ class ImportSession extends Notifier<ImportDraft> {
     final failed = <String>[];
     for (final event in events) {
       final made = event.toCalendar();
-      if (made == null || !allowed.contains(event.group)) {
+      if (made == null || !(event.groups.isEmpty ? allowed.contains(null) : event.groups.every(allowed.contains))) {
         failed.add(event.title);
         continue;
       }

@@ -19,6 +19,6 @@ describe('eventWrite', () => {
 
 describe('recurScope', () => {
   for (const r of rules.recurScope as Row[]) {
-    test(r.why, () => assert.equal(recurScope(powersOf(r.member), r.requested, r.seriesGroup, r.after), r.scope));
+    test(r.why, () => assert.equal(recurScope(powersOf(r.member), r.requested, r.seriesGroups, r.after), r.scope));
   }
 });

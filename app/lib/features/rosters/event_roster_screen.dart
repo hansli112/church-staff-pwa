@@ -78,7 +78,7 @@ class EventRosterRow extends ConsumerWidget {
     final roster = id == null ? null : ref.watch(_eventRosterProvider(id));
     // All of it or none: admins, 行政 and the event's group's 負責人. An
     // event's roster is not arranged by duty (Member.arrangesEvent).
-    final arranges = ref.watch(eventArrangesProvider(event.group)).any;
+    final arranges = ref.watch(eventArrangesProvider(eventGroupsKey(event.groups))).any;
     if (roster == null) {
       final ended = eventDays(event).last.isBefore(ref.watch(todayProvider));
       if (ended || !arranges) return const SizedBox.shrink();
@@ -132,7 +132,7 @@ class EventRosterScreen extends ConsumerWidget {
                 calendarId: calendarId,
               )
             : null);
-    final led = ref.watch(eventArrangesProvider(roster?.forEvent?.group));
+    final led = ref.watch(eventArrangesProvider(eventGroupsKey(roster?.forEvent?.groups ?? const [])));
     final canEdit = led.any;
     final whole = led.all;
     // What editing reads, loaded: the buttons to start wait for it, as a

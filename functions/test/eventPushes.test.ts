@@ -88,6 +88,20 @@ describe('活動推播', () => {
     assert.equal(s.sent[0].body, '12/20「敬拜團練習」取消了');
   });
 
+  test("an event of several 事工 (#87) tells each one's people, someone in two hears it once; 聚會 and 小組 among them tell nobody", async () => {
+    await db.doc('churches/C1/members/mina').update({ ministryStaff: ['m1', 'm2'] });
+    const m = await calendarWrite(s.d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', event: event({ groups: ['ministry:m1', 'service:main', 'ministry:m2', 'small:g1'] }),
+    });
+    assert.deepEqual(tokens(s.sent), ['tok-joe', 'tok-lead', 'tok-mina']);
+    s.sent.length = 0;
+    await calendarWrite(s.d, caller('editor'), { churchId: 'C1', op: 'delete', eventId: m.event!.id });
+    assert.deepEqual(tokens(s.sent), ['tok-joe', 'tok-lead', 'tok-mina']);
+    s.sent.length = 0;
+    await calendarWrite(s.d, caller('editor'), { churchId: 'C1', op: 'upsert', event: event({ groups: ['service:main', 'small:g1'] }) });
+    assert.equal(s.sent.length, 0);
+  });
+
   test('at night it waits for 7:00', async () => {
     setNow(new Date('2026-12-05T23:00:00+08:00'));
     await calendarWrite(s.d, caller('editor'), { churchId: 'C1', op: 'upsert', event: event({ group: 'ministry:m1' }) });

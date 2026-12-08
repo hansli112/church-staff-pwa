@@ -921,7 +921,7 @@ class RosterNote {
 /// the title and days are copied from the calendar, which has the say.
 @immutable
 class RosterEvent {
-  const RosterEvent({
+  RosterEvent({
     required this.eventId,
     required this.title,
     required this.lastDay,
@@ -929,15 +929,19 @@ class RosterEvent {
     this.calendarId,
     this.recurringEventId,
     this.originalStart,
-    this.group,
-  });
+    String? group,
+    List<String>? groups,
+  }) : groups = eventGroupsOfKeys(group, groups);
 
   final String eventId;
   final String title;
 
-  /// Whose the event is (#84, CalendarEvent.group): null the church's.
+  /// Whose the event is (#84, #87, CalendarEvent.groups): none the church's.
   /// Copied by the backend; the app never changes it.
-  final String? group;
+  final List<String> groups;
+
+  /// The first of [groups] (what older apps know): null the church's.
+  String? get group => groups.firstOrNull;
 
   /// Where the event is, for the backend to find it again (eventSync.ts):
   /// the calendar, and for a day of a recurring event its series and the
@@ -961,13 +965,13 @@ class RosterEvent {
     calendarId: calendarId,
     recurringEventId: recurringEventId,
     originalStart: originalStart,
-    group: group,
+    groups: groups,
   );
 
   @override
   bool operator ==(Object other) =>
       other is RosterEvent &&
-      other.group == group &&
+      listEquals(other.groups, groups) &&
       other.eventId == eventId &&
       other.title == title &&
       other.lastDay == lastDay &&
@@ -977,8 +981,16 @@ class RosterEvent {
       other.originalStart == originalStart;
 
   @override
-  int get hashCode =>
-      Object.hash(eventId, title, lastDay, cancelled, calendarId, recurringEventId, originalStart, group);
+  int get hashCode => Object.hash(
+    eventId,
+    title,
+    lastDay,
+    cancelled,
+    calendarId,
+    recurringEventId,
+    originalStart,
+    Object.hashAll(groups),
+  );
 }
 
 /// One service on one day, or one calendar event ([forEvent]).
@@ -1233,6 +1245,14 @@ class Invite {
 /// A month of the calendar as the backend names it: `YYYY-MM`.
 String monthKey(DateTime m) => '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}';
 
+/// The groups an event is of (#87) from [groups] or, when only [group] is
+/// given (an older cache, a test), that one: group keys without a repeat;
+/// none, or '', the church's. The list cannot be changed.
+List<String> eventGroupsOfKeys(String? group, List<String>? groups) => List.unmodifiable({
+  for (final g in groups ?? [?group])
+    if (g.isNotEmpty) g,
+});
+
 /// One event on the church's Google Calendar.
 @immutable
 class CalendarEvent {
@@ -1246,17 +1266,24 @@ class CalendarEvent {
     this.description,
     this.recurringEventId,
     this.originalStart,
-    this.group,
+    String? group,
+    List<String>? groups,
     this.googleOnly = false,
   }) : start = churchCivilTime(start),
-       end = churchCivilTime(end);
+       end = churchCivilTime(end),
+       groups = eventGroupsOfKeys(group, groups);
 
   final String? id;
   final String title;
 
-  /// Whose it is (#84): null the whole church's, else a group's
-  /// ([ChurchGroup.key]). Made in Google Calendar, it is the church's.
-  final String? group;
+  /// Whose it is (#84, #87): none the whole church's, else its groups'
+  /// ([ChurchGroup.key]), in the order given: the first one's color is the
+  /// event's. Made in Google Calendar, it is the church's. The church's is
+  /// on its own: never with a group.
+  final List<String> groups;
+
+  /// The first of [groups], what older apps read: null the church's.
+  String? get group => groups.firstOrNull;
 
   /// For one day of a recurring event: its series, and the start it had
   /// there, as Google gives it. Read only.
@@ -1317,7 +1344,7 @@ class CalendarEvent {
     allDay: allDay,
     location: location,
     description: description,
-    group: group,
+    groups: groups,
   );
 
   CalendarEvent copyWith({
@@ -1327,7 +1354,7 @@ class CalendarEvent {
     bool? allDay,
     String? location,
     String? description,
-    String? Function()? group,
+    List<String>? groups,
   }) => CalendarEvent(
     id: id,
     title: title ?? this.title,
@@ -1338,7 +1365,7 @@ class CalendarEvent {
     description: description ?? this.description,
     recurringEventId: recurringEventId,
     originalStart: originalStart,
-    group: group == null ? this.group : group(),
+    groups: groups ?? this.groups,
     googleOnly: googleOnly,
   );
 }

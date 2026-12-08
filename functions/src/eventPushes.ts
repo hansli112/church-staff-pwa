@@ -2,6 +2,7 @@ import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
 
 import type { CalendarEvent } from './calendar.js';
 import { eventRosterDays } from './eventRosters.js';
+import { groupsOf } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { dutiesByUid, groupMembersOn } from './rosters.js';
 import { timeZoneOf } from './timeZones.js';
@@ -16,6 +17,14 @@ import { timeZoneOf } from './timeZones.js';
 
 /** The ministry an event of [group] belongs to, if it is a ministry's. */
 export const ministryOf = (group: string | undefined) => (group?.startsWith('ministry:') ? group.slice('ministry:'.length) : null);
+
+/** The ministries an event is of (#87), in the order of its groups; a 聚會's or 小組's are none. */
+export const ministriesOf = (event: { group?: string; groups?: string[] }) =>
+  groupsOf(event).flatMap((g) => ministryOf(g) ?? []);
+
+/** Everyone in any of [ministries], once: someone in two hears it once (#87). */
+const peopleOfMinistries = async (db: Firestore, cid: string, ministries: string[]) =>
+  [...new Set((await Promise.all(ministries.map((m) => ministryPeople(db, cid, m)))).flat())];
 
 /**
  * Who is in ministry [ministryId] of church [cid]: its 同工 and its 負責人
@@ -37,9 +46,9 @@ const dayOf = (church: DocumentSnapshot, event: Partial<CalendarEvent>) =>
 
 /** [event] was just made by [by] in the app: its ministry's people, but [by], are told. Returns devices reached. */
 export async function tellEventAdded(deps: PushDeps, church: DocumentSnapshot, event: Partial<CalendarEvent>, by: string) {
-  const ministry = ministryOf(event.group);
-  if (!ministry || !event.title) return 0;
-  const people = (await ministryPeople(deps.db, church.id, ministry)).filter((u) => u !== by);
+  const ministries = ministriesOf(event);
+  if (ministries.length === 0 || !event.title) return 0;
+  const people = (await peopleOfMinistries(deps.db, church.id, ministries)).filter((u) => u !== by);
   const day = dayOf(church, event);
   return notifyMembers(deps, church.id, people, 'event', (w) => ({
     title: church.get('name') as string,
@@ -60,11 +69,11 @@ export async function tellEventCancelled(
   roster: DocumentSnapshot | null,
   by: string,
 ) {
-  const ministry = ministryOf(event.group);
-  if (!ministry || !event.title) return 0;
+  const ministries = ministriesOf(event);
+  if (ministries.length === 0 || !event.title) return 0;
   const duties = roster?.exists ? roster.get('duties') : undefined;
   const served = [...dutiesByUid(duties, await groupMembersOn(deps, church.id, duties)).keys()];
-  const people = [...(await ministryPeople(deps.db, church.id, ministry)), ...served].filter((u) => u !== by);
+  const people = [...new Set([...(await peopleOfMinistries(deps.db, church.id, ministries)), ...served])].filter((u) => u !== by);
   const day = roster?.exists && roster.get('dateKey') ? (roster.get('dateKey') as string) : dayOf(church, event);
   return notifyMembers(deps, church.id, people, 'event', (w) => ({
     title: church.get('name') as string,

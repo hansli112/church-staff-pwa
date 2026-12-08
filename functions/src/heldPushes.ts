@@ -83,8 +83,8 @@ export interface RosterChange extends DutyDiff {
   /** The day had no meeting before (沒有聚會), and has none now. */
   wasNoService: boolean;
   isNoService: boolean;
-  /** An event's roster: its group (`service:<id>`…; '' the church's). */
-  group: string | null;
+  /** An event's roster: its groups (`service:<id>`…, none the church's; #87); null for a service's day. */
+  groups: string[] | null;
 }
 
 /** The church's quiet hours, on its clock: from [QUIET_FROM]:00 to [QUIET_UNTIL]:00. */

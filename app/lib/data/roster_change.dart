@@ -68,7 +68,7 @@ final class RosterChange {
   /// nor with a staff order: those are whole-day writes.
   bool onlyLedDutiesBy(Member? by) {
     if (staffOrder != null) return false;
-    bool whole(Roster r) => (r.isEvent ? by?.arrangesEvent(r.forEvent!.group) : by?.arranges(r.type))?.all ?? false;
+    bool whole(Roster r) => (r.isEvent ? by?.arrangesEvent(r.forEvent!.groups) : by?.arranges(r.type))?.all ?? false;
     return ![...before.values, ...after.values].whereType<Roster>().every(whole);
   }
 }

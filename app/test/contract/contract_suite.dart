@@ -2605,7 +2605,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         ),
       );
       await expectLater(g.church.calendarWrites.save(church.copyWith(title: '改')), denied());
-      await expectLater(g.church.calendarWrites.save(church.copyWith(group: () => 'service:sunday')), denied());
+      await expectLater(g.church.calendarWrites.save(church.copyWith(groups: const ['service:sunday'])), denied());
       await expectLater(g.church.calendarWrites.delete(church), denied());
       await expectLater(
         g.church.calendarWrites.save(
@@ -2615,6 +2615,36 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
       await expectLater(g.church.putRoster(eventRoster(church, calendarId: 'cal-1')), denied());
       await g.church.calendarWrites.delete(ours);
+    });
+
+    test('an event of several groups: a 負責人 of one may not write it, give it away or add a group (#87)', () async {
+      final g = await Grace.open(w);
+      await w.connectCalendar(g.cid);
+      // 管理員 makes it for two groups; 林同工 leads 主日崇拜 only.
+      final both = await g.church.calendarWrites.save(
+        CalendarEvent(
+          title: '聯合聚集',
+          start: DateTime.utc(2026, 12, 22, 19),
+          end: DateTime.utc(2026, 12, 22, 21),
+          groups: const ['service:sunday', 'service:youth'],
+        ),
+      );
+      expect(both.groups, ['service:sunday', 'service:youth']);
+      await w.signIn(Grace.editorEmail);
+      await expectLater(g.church.calendarWrites.save(both.copyWith(title: '改'), previous: both), denied());
+      await expectLater(g.church.calendarWrites.delete(both), denied());
+      final ours = await g.church.calendarWrites.save(
+        CalendarEvent(
+          title: '主日同工',
+          start: DateTime.utc(2026, 12, 23, 19),
+          end: DateTime.utc(2026, 12, 23, 21),
+          groups: const ['service:sunday'],
+        ),
+      );
+      await expectLater(
+        g.church.calendarWrites.save(ours.copyWith(groups: const ['service:sunday', 'service:youth']), previous: ours),
+        denied(),
+      );
     });
 
     test("a 負責人 undoing a delete takes back no roster of the church's (#84)", () async {

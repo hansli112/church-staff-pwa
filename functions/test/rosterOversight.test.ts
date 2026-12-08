@@ -41,6 +41,14 @@ describe('who oversees a day (overseersOf)', () => {
     assert.equal(sightOf({ role: 'staff', leadMinistries: ['media'] }, { serviceId: null, group: '' }), null);
   });
 
+  test('an event of several groups (#87): the 負責人 of any one of them', () => {
+    const joint = { serviceId: null, groups: ['ministry:worship', 'ministry:media', 'small:sg1'] };
+    assert.equal(sightOf({ role: 'staff', leadMinistries: ['media'] }, joint), 'all');
+    assert.equal(sightOf({ role: 'staff', leadSmallGroups: ['sg1'] }, joint), 'all');
+    assert.equal(sightOf({ role: 'staff', leadMinistries: ['youth'] }, joint), null);
+    assert.equal(sightOf({ role: 'staff', leadMinistries: ['media'] }, { serviceId: null, groups: [] }), null, "the church's");
+  });
+
   test('each once, by uid', async () => {
     await seedChurch('C2', { a: 'admin', b: 'staff' });
     await db.doc('churches/C2/members/a').update({ groups: ['roster-editors'], leadTypes: ['sunday'] });
@@ -246,6 +254,21 @@ describe('服事表異動 to who oversees the day', () => {
     assert.deepEqual(to('pastor'), [said]);
     assert.deepEqual([...to('lead'), ...to('sound')], [], 'a service’s 負責人, a duty’s: not an event’s');
     assert.equal(pushed.find((p) => p.tokens.includes('tok-youth'))!.link, '/c/C1?to=%2Frosters%2Fevent%2Fx1');
+  });
+
+  test('an event of several groups tells the 負責人 of each (#87)', async () => {
+    await db.doc('churches/C1/members/youth').update({ leadMinistries: ['media'] });
+    const ref = db.doc('churches/C1/rosters/ev_x2');
+    const data = {
+      kind: 'event', eventId: 'x2', title: '聖誕晚會', dateKey: '2026-12-24', endDateKey: '2026-12-24',
+      group: 'ministry:worship', groups: ['ministry:worship', 'ministry:media'],
+    };
+    await ref.set({ ...data, duties: [duty('音控', [])] });
+    const before = await ref.get();
+    await ref.set({ ...data, duties: [duty('音控', ['黃鎮台'])] });
+    await onRosterWritten(d(), 'C1', before, await ref.get(), 'office', `ev${++n}`);
+    await told();
+    assert.deepEqual(to('youth'), ['「陳行政」改了 12/24 聖誕晚會：音控 排進「黃鎮台」']);
   });
 });
 

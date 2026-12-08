@@ -510,6 +510,7 @@ describe('rosterEditing (testdata/church_rules.json)', () => {
         ? setDoc(doc(as(uid), `churches/${A}/rosters/ev_t${i}`), {
           kind: 'event', eventId: `t${i}`, title: '聖誕晚會', dateKey: '2030-12-24', endDateKey: '2030-12-24', duties: [], events: [],
           ...(r.eventGroup ? { group: r.eventGroup } : {}),
+          ...(r.eventGroups ? { group: r.eventGroups[0], groups: r.eventGroups } : {}),
         })
         : setDoc(doc(as(uid), `churches/${A}/rosters/table-${i}`), { type: r.roster });
       await (r.may ? assertSucceeds(write) : assertFails(write));
@@ -989,6 +990,50 @@ describe('活動的服事表 (rosters/ev_…)', () => {
     // Nor a youth day into an event, which they could then edit.
     await assertFails(setDoc(doc(as(OFFICE_A), `churches/${A}/rosters/2030-12-22_youth`), ev('m2')));
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/rosters/2030-12-22_youth`), ev('m2')));
+  });
+
+  it('屬於好幾個團隊的活動（#87）：其中任一個的負責人都能排，兩個都不管就不行；只有舊的 group 欄位也照舊', async () => {
+    await seed(`churches/${A}/members/w-lead`, memberDoc('w-lead', 'staff', [], [], { ministries: ['worship'] }));
+    await seed(`churches/${A}/members/m-lead`, memberDoc('m-lead', 'staff', [], [], { ministries: ['media'] }));
+    await seed(`churches/${A}/members/s-lead`, memberDoc('s-lead', 'staff', [], [], { types: ['sunday'] }));
+    await seed(`churches/${A}/members/g-lead`, memberDoc('g-lead', 'staff', [], [], { smallGroups: ['joy'] }));
+    await seed(`churches/${A}/members/x-lead`, memberDoc('x-lead', 'staff', [], [], { ministries: ['choir'] }));
+    const groups = ['ministry:worship', 'ministry:media', 'service:sunday', 'small:joy'];
+    const both = { group: 'ministry:worship', groups };
+    for (const uid of ['w-lead', 'm-lead', 's-lead', 'g-lead']) {
+      await assertSucceeds(setDoc(doc(as(uid), path(`${uid}-1`)), ev(`${uid}-1`, both)), `${uid} 排`);
+    }
+    await assertFails(setDoc(doc(as('x-lead'), path('x-1')), ev('x-1', both)), '不管任何一個');
+    // 第二個團隊的負責人，舊 App 只寫第一個 group 時排不了；有 groups 才行。
+    await assertFails(setDoc(doc(as('m-lead'), path('old-1')), ev('old-1', { group: 'ministry:worship' })));
+    await assertSucceeds(setDoc(doc(as('w-lead'), path('old-2')), ev('old-2', { group: 'ministry:worship' })));
+    // 已經有的服事表：任一個的負責人改服事項目，其他人不行；刪掉也是。
+    await seed(path('joint'), ev('joint', both));
+    const duty = { duties: [{ role: '主持', people: [], uids: {} }] };
+    await assertSucceeds(updateDoc(doc(as('m-lead'), path('joint')), duty));
+    await assertSucceeds(updateDoc(doc(as('g-lead'), path('joint')), duty));
+    await assertFails(updateDoc(doc(as('x-lead'), path('joint')), duty));
+    await assertFails(updateDoc(doc(as('m-lead'), path('joint')), { groups: ['ministry:media'] }), 'App 改不了團隊');
+    await assertFails(deleteDoc(doc(as('x-lead'), path('joint'))));
+    await assertSucceeds(deleteDoc(doc(as('m-lead'), path('joint'))));
+    // 全教會的（沒有團隊）：負責人不能排；行政可以。
+    await assertFails(setDoc(doc(as('w-lead'), path('church-1')), ev('church-1')));
+    await assertSucceeds(setDoc(doc(as(OFFICE_A), path('church-1')), ev('church-1')));
+    // 牧者排任何聚會的活動，但不是事工的。
+    await seed(`churches/${A}/members/pastor-1`, memberDoc('pastor-1', 'staff', ['pastors']));
+    await assertSucceeds(setDoc(doc(as('pastor-1'), path('p-1')), ev('p-1', { group: 'service:youth', groups: ['ministry:media', 'service:youth'] })));
+    await assertFails(setDoc(doc(as('pastor-1'), path('p-2')), ev('p-2', { group: 'ministry:media', groups: ['ministry:media', 'small:joy'] })));
+  });
+
+  it('團隊清單最多十個，每個都要是團隊的 key', async () => {
+    const db = as(OFFICE_A);
+    const ten = Array.from({ length: 10 }, (_, i) => `ministry:m${i}`);
+    await assertSucceeds(setDoc(doc(db, path('n-10')), ev('n-10', { group: ten[0], groups: ten })));
+    await assertFails(setDoc(doc(db, path('n-11')), ev('n-11', { group: ten[0], groups: [...ten, 'ministry:m10'] })));
+    await assertFails(setDoc(doc(db, path('n-bad')), ev('n-bad', { groups: ['ministry:worship', 'worship'] })));
+    await assertFails(setDoc(doc(db, path('n-empty')), ev('n-empty', { groups: ['ministry:worship', ''] })));
+    await assertFails(setDoc(doc(db, path('n-str')), ev('n-str', { groups: 'ministry:worship' })));
+    await assertSucceeds(setDoc(doc(db, path('n-none')), ev('n-none', { groups: [] })));
   });
 
   it('名稱和日期跟著行事曆，App 改不了；一般服事表也佔不了 ev_ 的 ID', async () => {

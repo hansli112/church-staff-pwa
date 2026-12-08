@@ -71,9 +71,9 @@ class ChurchGroups {
   /// Whose [me] may make an event (#84), in order: the church's (null)
   /// first for admins and 行政, then each of [all] whose events they write.
   List<NamedGroup?> eventGroupsOf(Member me) => [
-    if (me.mayWriteEvent(null, '')) null,
+    if (me.mayWriteEvent(null, const [''])) null,
     for (final g in all)
-      if (me.mayWriteEvent(null, g.group.key)) g,
+      if (me.mayWriteEvent(null, [g.group.key])) g,
   ];
 }
 

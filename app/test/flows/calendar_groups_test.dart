@@ -167,12 +167,78 @@ void main() {
     expect(find.text('喜樂小組'), findsOneWidget, reason: '屬於, where it always is');
 
     await tapText(tester, '屬於');
-    expect(find.text('敬拜團'), findsOneWidget, reason: 'the choices open in place');
+    expect(find.byType(Dialog), findsOneWidget, reason: 'the choices open in a dialog');
     await tapText(tester, '敬拜團');
+    await tapText(tester, '喜樂小組');
+    await tapText(tester, '完成');
+    expect(find.byType(Dialog), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '敬拜團禱告會');
     await tester.pump();
     await tapText(tester, '儲存');
     expect(b.calendarEvents['grace']!.firstWhere((e) => e.title == '敬拜團禱告會').group, 'ministry:worship');
+  });
+
+  testWidgets('屬於 takes several groups in a dialog: ticked, unticked, searched, written back on 完成 (#87)', (
+    tester,
+  ) async {
+    final b = church();
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('worship'), SmallGroupLead('joy')]);
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await openNewEvent(tester, group: '喜樂小組');
+    await tapText(tester, '屬於');
+    final dialog = find.byType(Dialog);
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text('事工')),
+      findsOneWidget,
+      reason: 'sections',
+    );
+    expect(find.descendant(of: dialog, matching: find.text('小組')), findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text('全教會')),
+      findsNothing,
+      reason: 'not his to give',
+    );
+    await tapText(tester, '敬拜團');
+    expect(find.text('喜樂小組、敬拜團'), findsNothing, reason: 'nothing written back before 完成');
+
+    // Searched: only what matches stays.
+    await tester.enterText(find.descendant(of: dialog, matching: find.byType(TextField)), '敬拜');
+    await tester.pump();
+    expect(find.descendant(of: dialog, matching: find.text('喜樂小組')), findsNothing);
+    expect(find.descendant(of: dialog, matching: find.text('敬拜團')), findsOneWidget);
+    await tester.enterText(find.descendant(of: dialog, matching: find.byType(TextField)), '');
+    await tester.pump();
+
+    // The last one cannot be unticked: the church's is not his to give.
+    await tapText(tester, '喜樂小組');
+    await tapText(tester, '敬拜團');
+    await tapText(tester, '喜樂小組');
+    await tapText(tester, '完成');
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('敬拜團、喜樂小組'), findsOneWidget, reason: 'both, in the order ticked');
+    await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '聯合禱告會');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    final saved = b.calendarEvents['grace']!.firstWhere((e) => e.title == '聯合禱告會');
+    expect(saved.groups, ['ministry:worship', 'small:joy']);
+  });
+
+  testWidgets('取消 in 屬於 leaves the groups as they were (#87)', (tester) async {
+    final b = church();
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
+    b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('worship'), SmallGroupLead('joy')]);
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await openNewEvent(tester, group: '喜樂小組');
+    await tapText(tester, '屬於');
+    await tapText(tester, '敬拜團');
+    await tapText(tester, '取消');
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('喜樂小組'), findsOneWidget, reason: 'as before');
+    expect(find.text('喜樂小組、敬拜團'), findsNothing);
   });
 
   testWidgets('a 負責人 of two groups is asked only until the first event: then 屬於 starts on the last one', (
@@ -196,6 +262,8 @@ void main() {
     expect(find.text('喜樂小組'), findsOneWidget, reason: '屬於, the last one');
     await tapText(tester, '屬於');
     await tapText(tester, '敬拜團');
+    await tapText(tester, '喜樂小組');
+    await tapText(tester, '完成');
     await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '敬拜團禱告會');
     await tester.pump();
     await tapText(tester, '儲存');
@@ -218,6 +286,7 @@ void main() {
     expect(find.text('全教會'), findsOneWidget, reason: '屬於');
     await tapText(tester, '屬於');
     await tapText(tester, '敬拜團');
+    await tapText(tester, '完成');
     await tester.enterText(find.widgetWithText(TextField, '活動名稱'), '敬拜團禱告會');
     await tester.pump();
     await tapText(tester, '儲存');
@@ -265,6 +334,7 @@ void main() {
     await tapText(tester, '屬於');
     expect(tester.testTextInput.isVisible, isFalse, reason: 'not over the list');
     await tapText(tester, '敬拜團');
+    await tapText(tester, '完成');
     expect(tester.testTextInput.isVisible, isFalse, reason: 'not back over the sheet');
   });
 

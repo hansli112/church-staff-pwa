@@ -73,14 +73,14 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
     String? restoreRosterOf,
     RecurScope scope = RecurScope.thisDay,
   }) async {
-    _c._requireEventWrite(() => _c._groupNow(event.id), event.group ?? '');
+    _c._requireEventWrite(() => _c._groupsNow(event.id), event.groups);
     _c._requireRestore(restoreRosterOf);
     // As the backend reads it: a title with nothing but spaces is no event.
     final write = eventWriteOf(
       title: event.title,
       location: event.location,
       description: event.description,
-      group: event.group ?? '',
+      groups: event.groups,
     );
     if (write == null) throw const CloudException(CloudErrorCode.unknown);
     await _c._b.calendarSaveHeld?.future;
@@ -93,13 +93,13 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
             allDay: event.allDay,
             location: write.location,
             description: write.description,
-            group: event.group,
+            groups: event.groups,
           )
         : (write.title == event.title && write.location == event.location && write.description == event.description)
         ? event
         : event.copyWith(title: write.title, location: write.location, description: write.description);
     await _c._b.write(() {
-      _c._requireEventWrite(() => _c._groupNow(event.id), event.group ?? '');
+      _c._requireEventWrite(() => _c._groupsNow(event.id), event.groups);
       _c._requireRestore(restoreRosterOf);
       _c._requireChangeable(event.id);
       final list = _c._b.calendarEvents.putIfAbsent(_c.churchId, () => []);
@@ -117,13 +117,13 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
           for (final e in list)
             if (e.recurringEventId == series && e.id != saved.id) e,
         ];
-        final seriesGroup = _seriesGroup(others);
+        final seriesGroups = _seriesGroups(others);
         final me = _c._b.memberOf(_c.churchId, _c._b.auth.currentUser?.uid);
         final first = others.every((e) => !e.start.isBefore(was.start));
         final asked = scope == RecurScope.following && first ? RecurScope.all : scope;
         if (me != null &&
             others.isNotEmpty &&
-            recurScope(me, asked, seriesGroup, saved.group ?? seriesGroup) != RecurScope.thisDay) {
+            recurScope(me, asked, seriesGroups, saved.groups) != RecurScope.thisDay) {
           for (final e in others) {
             if (asked == RecurScope.following && e.start.isBefore(was.start)) continue;
             final next = _follow(e, was, saved);
@@ -170,30 +170,33 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
       allDay: sameTime ? saved.allDay : null,
       start: start,
       end: sameTime ? start.add(saved.end.difference(saved.start)) : null,
-      group: (day.group ?? '') == (was.group ?? '') ? () => saved.group : null,
+      groups: listEquals(day.groups, was.groups) ? saved.groups : null,
     );
   }
 
-  /// The group a series has as the calendar would: the one most of its
-  /// [days] have, '' the church's (a day given another group on its own
-  /// keeps it); null for a series with no other day.
-  static String? _seriesGroup(List<CalendarEvent> days) {
+  /// The groups a series has as the calendar would: those most of its
+  /// [days] have, none the church's (a day given other groups on its own
+  /// keeps them); null for a series with no other day.
+  static List<String>? _seriesGroups(List<CalendarEvent> days) {
     final counts = <String, int>{};
+    final byKey = <String, List<String>>{};
     for (final e in days) {
-      counts.update(e.group ?? '', (n) => n + 1, ifAbsent: () => 1);
+      final key = e.groups.join('\n');
+      byKey[key] = e.groups;
+      counts.update(key, (n) => n + 1, ifAbsent: () => 1);
     }
     String? best;
     for (final MapEntry(:key, :value) in counts.entries) {
       if (best == null || value > counts[best]!) best = key;
     }
-    return best;
+    return best == null ? null : byKey[best];
   }
 
   @override
   Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) async {
-    _c._requireEventWrite(() => _c._groupNow(event.id), null);
+    _c._requireEventWrite(() => _c._groupsNow(event.id), null);
     await _c._b.write(() {
-      _c._requireEventWrite(() => _c._groupNow(event.id), null);
+      _c._requireEventWrite(() => _c._groupsNow(event.id), null);
       _c._requireChangeable(event.id);
       final list = _c._b.calendarEvents[_c.churchId] ?? <CalendarEvent>[];
       // The days it reaches (重複活動的套用範圍), when its caller may
@@ -213,7 +216,7 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         final asked = scope == RecurScope.following && first ? RecurScope.all : scope;
         if (me != null &&
             others.isNotEmpty &&
-            recurScope(me, asked, _seriesGroup(others), null) != RecurScope.thisDay) {
+            recurScope(me, asked, _seriesGroups(others), null) != RecurScope.thisDay) {
           gone.addAll([
             for (final e in others)
               if (asked == RecurScope.all || !e.start.isBefore(event.start)) e,

@@ -74,7 +74,7 @@ mixin _MemoryRosters on _MemoryChurchBase {
         final roster = entry.value ?? saved[entry.key];
         if (roster == null) continue;
         if (entry.value == null) {
-          roster.isEvent ? _requireEventRosterEditor(roster.forEvent!.group) : _requireRosterEditor(roster.type);
+          roster.isEvent ? _requireEventRosterEditor(roster.forEvent!.groups) : _requireRosterEditor(roster.type);
         } else {
           _requireRosterWrite(roster);
         }

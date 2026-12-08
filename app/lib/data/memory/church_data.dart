@@ -148,8 +148,8 @@ abstract class _MemoryChurchBase implements ChurchData {
   }
 
   /// Events' rosters, which are in no service.
-  void _requireEventRosterEditor([String? group]) {
-    if (!_b.requireMember(churchId).canEditEventRoster(group)) {
+  void _requireEventRosterEditor([Iterable<String> groups = const []]) {
+    if (!_b.requireMember(churchId).canEditEventRoster(groups)) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
   }
@@ -166,7 +166,7 @@ abstract class _MemoryChurchBase implements ChurchData {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
     if (!r.isEvent) return _requireRosterEditor(r.type);
-    _requireEventRosterEditor((saved ?? r).forEvent!.group);
+    _requireEventRosterEditor((saved ?? r).forEvent!.groups);
   }
 
   @override
@@ -243,17 +243,17 @@ abstract class _MemoryChurchBase implements ChurchData {
   Member _functionAdmin({bool allowClosed = false}) =>
       _b.functionAccess(churchId, allowed: (me) => me.isAdmin, allowClosed: allowClosed)!;
 
-  /// As calendarWrite: an event of group [before] (null: none yet) becoming
+  /// As calendarWrite: an event of groups [before] (null: none yet) becoming
   /// [after] (null: deleted), judged by the event as the calendar has it
   /// (Member.mayWriteEvent).
-  void _requireEventWrite(String? Function() before, String? after) {
+  void _requireEventWrite(List<String>? Function() before, List<String>? after) {
     _b.functionAccess(
       churchId,
       // Admins and 行政 write any event: whose it was is looked up for
       // others, and anyone who leads nothing is refused before that.
       allowed: (me) => me.inGroup(Group.calendarEditors) || (me.makesEvents && me.mayWriteEvent(before(), after)),
     );
-    if (after != null && after.isNotEmpty && ChurchGroup.parse(after) == null) {
+    if (after != null && eventGroupsOf(after) == null) {
       throw const CloudException(CloudErrorCode.unknown);
     }
   }
@@ -271,14 +271,14 @@ abstract class _MemoryChurchBase implements ChurchData {
   void _requireRestore(String? restoreRosterOf) {
     if (restoreRosterOf == null) return;
     final from = _b.rosters[churchId]![Roster.idForEvent(restoreRosterOf)];
-    if (from != null) _requireEventWrite(() => from.forEvent!.group ?? '', null);
+    if (from != null) _requireEventWrite(() => from.forEvent!.groups, null);
   }
 
-  /// Event [id]'s group as the calendar has it now, '' the church's.
-  String? _groupNow(String? id) {
+  /// Event [id]'s groups as the calendar has them now, none the church's.
+  List<String>? _groupsNow(String? id) {
     if (id == null) return null;
     for (final e in _b.calendarEvents[churchId] ?? const <CalendarEvent>[]) {
-      if (e.id == id) return e.group ?? '';
+      if (e.id == id) return e.groups;
     }
     throw const CloudException(CloudErrorCode.notFound);
   }

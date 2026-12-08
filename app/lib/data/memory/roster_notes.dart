@@ -28,7 +28,7 @@ class _MemoryRosterNotes implements RosterNoteData {
       final roster = _c._b.rosters[_c.churchId]![rosterId];
       arranges = roster?.forEvent == null || roster!.forEvent!.cancelled
           ? Arranges.none
-          : me.arrangesEvent(roster.forEvent!.group);
+          : me.arrangesEvent(roster.forEvent!.groups);
       lastDay = roster?.forEvent?.lastDay;
     }
     if (!arranges.any) throw const CloudException(CloudErrorCode.permissionDenied);

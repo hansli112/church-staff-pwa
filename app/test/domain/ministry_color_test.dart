@@ -43,6 +43,19 @@ void main() {
     expect(s.colorOfGroup('ministry:gone'), isNull);
   });
 
+  test("an event of several groups: the first group's color, and each group's (#87)", () {
+    final s = const MinistrySettings().withMinistries([
+      const Ministry(id: 'a', name: 'A', color: 3),
+      const Ministry(id: 'b', name: 'B', color: 5),
+    ]);
+    expect(s.colorOfGroups(['ministry:b', 'ministry:a']), 5);
+    expect(s.colorOfGroups(['small:x', 'ministry:b']), isNull);
+    expect(s.colorOfGroups(const []), isNull);
+    expect(s.colorsOfGroups(['ministry:b', 'small:x', 'ministry:a']), [5, null, 3]);
+    expect(s.colorsOfGroups(['small:x', 'ministry:gone']), isEmpty, reason: 'all grey: nothing to tell apart');
+    expect(s.colorsOfGroups([for (var i = 0; i < 6; i++) 'ministry:a']).length, 4, reason: 'at most four');
+  });
+
   test('picking a color changes only that 事工', () {
     final s = const MinistrySettings().withMinistries([
       const Ministry(id: 'a', name: 'A', color: 0),

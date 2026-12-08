@@ -270,7 +270,8 @@ class HomeScreen extends ConsumerWidget {
                         leading: dayBlock(
                           underway ? today : event.day,
                           today,
-                          color: ministries.colorOfGroup(event.group),
+                          color: ministries.colorOfGroups(event.groups),
+                          colors: ministries.colorsOfGroups(event.groups),
                         ),
                         title: event.title,
                         subtitle: [

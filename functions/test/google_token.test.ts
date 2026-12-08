@@ -41,12 +41,33 @@ test('Google PATCH clears the opposite date field when changing event type, whil
   assert.deepEqual(requests[2].body.start, { date: '2026-10-10' });
   assert.deepEqual(requests[2].body.end, { date: '2026-10-12' });
 
-  await google.upsert('access', 'church@example.com', { ...allDay, group: '' });
-  assert.deepEqual(requests[3].body.extendedProperties, { private: { marthaGroup: '' } }, "given back to the church");
-  await google.patchSeries('access', 'church@example.com', 'series', { group: 'ministry:worship' });
+  // Both properties go together, so a marthaGroups left behind never wins over the new marthaGroup (#87).
+  await google.upsert('access', 'church@example.com', { ...allDay, groups: [] });
+  assert.deepEqual(requests[3].body.extendedProperties, { private: { marthaGroup: '', marthaGroups: '[]' } }, "given back to the church");
+  await google.patchSeries('access', 'church@example.com', 'series', { groups: ['ministry:worship', 'ministry:media'] });
   assert.equal(requests[4].method, 'PATCH');
   assert.match(requests[4].url, /events\/series$/);
-  assert.deepEqual(requests[4].body, { extendedProperties: { private: { marthaGroup: 'ministry:worship' } } }, 'only whose it is');
+  assert.deepEqual(
+    requests[4].body,
+    { extendedProperties: { private: { marthaGroup: 'ministry:worship', marthaGroups: '["ministry:worship","ministry:media"]' } } },
+    'only whose it is',
+  );
+});
+
+test("an event's groups are Google's marthaGroups, else the one marthaGroup an event from before #87 has (#87)", async () => {
+  const read = async (priv: Record<string, string> | undefined) => {
+    const google = googleApi({ fetch: async () => Response.json({
+      items: [{ id: 'e', summary: '活動', start: { date: '2026-10-10' }, end: { date: '2026-10-11' }, ...(priv ? { extendedProperties: { private: priv } } : {}) }],
+    }) });
+    const [e] = await google.events('access', 'cal', new Date('2026-10-01'), new Date('2026-11-01'));
+    return { group: e.group, groups: e.groups };
+  };
+  assert.deepEqual(await read({ marthaGroup: 'ministry:a', marthaGroups: '["ministry:a","small:b"]' }), { group: 'ministry:a', groups: ['ministry:a', 'small:b'] });
+  assert.deepEqual(await read({ marthaGroup: 'ministry:a' }), { group: 'ministry:a', groups: ['ministry:a'] }, 'from before #87');
+  assert.deepEqual(await read({ marthaGroup: '', marthaGroups: '[]' }), { group: undefined, groups: undefined }, "the church's");
+  assert.deepEqual(await read(undefined), { group: undefined, groups: undefined }, 'made in Google: the church');
+  assert.deepEqual(await read({ marthaGroup: 'ministry:a', marthaGroups: 'not json' }), { group: 'ministry:a', groups: ['ministry:a'] }, 'unreadable: the first');
+  assert.deepEqual(await read({ marthaGroup: 'ministry:a', marthaGroups: '["ministry:a","nope"]' }), { group: 'ministry:a', groups: ['ministry:a'] }, 'a key that is no group: the first');
 });
 
 test("an event's color goes to Google as its colorId: null clears it, none given leaves it; Google's comes back", async () => {

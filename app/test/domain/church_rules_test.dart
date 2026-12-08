@@ -17,6 +17,16 @@ List<Map<String, dynamic>> _rows(String name) => (_rules[name] as List).cast<Map
 
 List<String> _strings(Object? v) => (v as List).cast<String>();
 
+/// An event's groups in an eventWriting row (#87): none is no event, a string
+/// the one group's list ('' the church's, none), a list as it is.
+List<String>? _groupsOf(Object? v) => switch (v) {
+  null => null,
+  '' => const [],
+  final String g => [g],
+  final List<dynamic> l => l.cast<String>(),
+  _ => throw ArgumentError('$v'),
+};
+
 /// The first day of month [m] (`YYYY-MM`), as the app keeps one; null for null.
 Day? _month(Object? m) => m == null ? null : Day.parse('$m-01');
 
@@ -200,7 +210,9 @@ void main() {
         // The services every runner's church has.
         expect(
           roster == 'event'
-              ? member.canEditEventRoster(r['eventGroup'] as String?)
+              ? member.canEditEventRoster(
+                  (r['eventGroups'] as List?)?.cast<String>() ?? [?(r['eventGroup'] as String?)],
+                )
               : member.editsRostersOf(roster, const ['sunday', 'youth']),
           r['may'],
         );
@@ -395,7 +407,7 @@ void main() {
     for (final r in _rows('eventWriting')) {
       test(r['why'] as String, () {
         final m = _member('u', r['member'] as Map<String, dynamic>);
-        expect(m.mayWriteEvent(r['before'] as String?, r['after'] as String?), r['may']);
+        expect(m.mayWriteEvent(_groupsOf(r['before']), _groupsOf(r['after'])), r['may']);
       });
     }
   });

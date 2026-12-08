@@ -241,14 +241,25 @@ service cloud.firestore {
     }
 
     // Arranges all of an event's roster: admins and 行政 any; a group's 負責人
-    // its group's events (#84), whose roster says the group (`group`, set
-    // by the backend from the event; the church's events have none).
+    // its group's events (#84), whose roster says the groups (`groups`, an
+    // event can be several groups', #87; and `group`, the first, which a
+    // roster from before has alone; set by the backend from the event; the
+    // church's events have none): the 負責人 of any one of them. Rules have
+    // no loop, so the groups are joined into lines and each kind of lead
+    // is matched as a pattern of their ids (ids hold only letters, digits,
+    // - and _).
     function arrangesEvent(cid, data) {
-      let g = data.get('group', '');
+      let keys = data.get('groups', data.get('group', '') == '' ? [] : [data.get('group', '')]);
+      let lines = '\n' + keys.join('\n') + '\n';
+      let types = member(cid).get('leadTypes', []);
+      let ministries = member(cid).get('leadMinistries', []);
+      let smalls = member(cid).get('leadSmallGroups', []);
       return inGroup(cid, 'roster-editors')
-        || (g.matches('service:.+') && leadsService(cid, g.split(':')[1]))
-        || (g.matches('ministry:.+') && g.split(':')[1] in member(cid).get('leadMinistries', []))
-        || (g.matches('small:.+') && g.split(':')[1] in member(cid).get('leadSmallGroups', []));
+        || (isMember(cid) && (
+          (leadsEveryService(cid) && lines.matches('(?s).*\nservice:.*'))
+          || (types.size() > 0 && lines.matches('(?s).*\nservice:(' + types.join('|') + ')\n.*'))
+          || (ministries.size() > 0 && lines.matches('(?s).*\nministry:(' + ministries.join('|') + ')\n.*'))
+          || (smalls.size() > 0 && lines.matches('(?s).*\nsmall:(' + smalls.join('|') + ')\n.*'))));
     }
 
     // 回報人數 (#85) of group [key], `service:<id>`, `small:<id>`,
@@ -311,8 +322,11 @@ service cloud.firestore {
       let day = '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$';
       return isEventRoster(roster)
         && roster.keys().hasOnly(['kind', 'eventId', 'title', 'dateKey', 'endDateKey', 'duties', 'events', 'via', 'updatedAt',
-             'calendarId', 'recurringEventId', 'originalStart', 'group'])
+             'calendarId', 'recurringEventId', 'originalStart', 'group', 'groups'])
         && (!('group' in roster) || (roster.group is string && roster.group.matches('(service|ministry|small):[A-Za-z0-9_-]{1,64}')))
+        // An event can be up to ten groups' (#87, powers.ts MAX_EVENT_GROUPS), each a key.
+        && (!('groups' in roster) || (roster.groups is list && roster.groups.size() <= 10
+            && roster.groups.join('\n').matches('((service|ministry|small):[A-Za-z0-9_-]{1,64}(\n(service|ministry|small):[A-Za-z0-9_-]{1,64})*)?')))
         && roster.eventId is string && rosterId == 'ev_' + roster.eventId
         && roster.title is string && roster.title.size() <= 800
         && roster.dateKey is string && roster.dateKey.matches(day)

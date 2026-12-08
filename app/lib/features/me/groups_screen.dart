@@ -1147,8 +1147,8 @@ class MinistryEvents extends ConsumerWidget {
       for (var i = 0; i < months; i++)
         ref.watch(calendarEventsProvider(monthKey(DateTime.utc(today.year, today.month + i)))).value ??
             const <CalendarEvent>[],
-    ], now: now).where((e) => e.group == group).toList();
-    final makes = me?.mayWriteEvent(null, group) ?? false;
+    ], now: now).where((e) => e.groups.contains(group)).toList();
+    final makes = me?.mayWriteEvent(null, [group]) ?? false;
     final names = leaders.map((m) => m.name).join(l10n.listSeparator);
     return ListSection(
       header: l10n.ministryEvents,

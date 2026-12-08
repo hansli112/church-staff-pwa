@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -61,9 +62,9 @@ Future<void> showEventDetail(BuildContext context, CalendarEvent e, {bool editIn
                   if (!e.allDay) const ChurchClockNotice(padding: EdgeInsets.only(top: Space.xs)),
                   // A group's event says whose it is (#84); one of a group
                   // since deleted, nothing.
-                  if (e.group != null)
+                  if (e.groups.isNotEmpty)
                     Consumer(
-                      builder: (context, ref, _) => switch (eventGroupName(ref, e.group!)) {
+                      builder: (context, ref, _) => switch (eventGroupNames(ref, e.groups, l10n.listSeparator)) {
                         final name? => Padding(
                           padding: const EdgeInsets.only(top: Space.xs),
                           child: Text(
@@ -149,9 +150,9 @@ Future<void> editEvent(
   // Per person per church, on this device like the calendar's filter.
   final prefs = ref.read(prefsProvider);
   final lastKey = 'new_event_group/${ref.read(currentChurchIdProvider)}/${ref.read(uidProvider)}';
-  final String? initialGroup;
+  final List<String> initialGroups;
   if (event != null) {
-    initialGroup = event.group;
+    initialGroups = event.groups;
   } else if (groups.isEmpty) {
     // Groups not read yet, or none mine: not given to the church unasked.
     return;
@@ -159,7 +160,7 @@ Future<void> editEvent(
       case (
             :final key,
           )?) {
-    initialGroup = key;
+    initialGroups = [?key];
   } else {
     final picked = await pickOne(
       context,
@@ -169,7 +170,7 @@ Future<void> editEvent(
       opens: true,
     );
     if (picked == null || !context.mounted) return;
-    initialGroup = picked.key;
+    initialGroups = [?picked.key];
   }
   var result = await showAppSheet<_EditResult>(
     context,
@@ -179,7 +180,7 @@ Future<void> editEvent(
       initialDay: initialDay,
       thisYear: today.year,
       groups: groups,
-      initialGroup: initialGroup,
+      initialGroups: initialGroups,
     ),
   );
   if (result?.duplicate == true && context.mounted) {
@@ -194,7 +195,7 @@ Future<void> editEvent(
         initialDay: draft.start,
         thisYear: today.year,
         groups: groups,
-        initialGroup: draft.group,
+        initialGroups: draft.groups,
       ),
     );
   }
@@ -207,7 +208,7 @@ Future<void> editEvent(
       final edited = result.event;
       final scope = edited == null || event == null
           ? RecurScope.thisDay
-          : await askRecurScope(context, ref, event, after: edited.group);
+          : await askRecurScope(context, ref, event, after: edited.groups);
       if (scope == null) return;
       final opened = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
       if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
@@ -222,7 +223,7 @@ Future<void> editEvent(
       // A copy (複製) is a new event: nothing to ask.
       final scope = previous == null
           ? RecurScope.thisDay
-          : await askRecurScope(context, ref, previous, after: result.event!.group);
+          : await askRecurScope(context, ref, previous, after: result.event!.groups);
       if (scope == null || !context.mounted) return;
       await calendar.save(result.event!, previous: previous, scope: scope);
       // The next new event starts on the group this one went to.
@@ -245,13 +246,12 @@ Future<RecurScope?> askRecurScope(
   BuildContext context,
   WidgetRef ref,
   CalendarEvent event, {
-  String? after,
+  List<String>? after,
   bool deleting = false,
 }) async {
   final me = ref.read(meProvider).value;
   if (me == null || event.recurringEventId == null) return RecurScope.thisDay;
-  final group = event.group ?? '';
-  final asked = recurScope(me, RecurScope.all, group, deleting ? null : after ?? group);
+  final asked = recurScope(me, RecurScope.all, event.groups, deleting ? null : after ?? event.groups);
   if (asked == RecurScope.thisDay) return RecurScope.thisDay;
   final l10n = L10n.of(context);
   final options = [RecurScope.thisDay, RecurScope.following, RecurScope.all];
@@ -306,6 +306,15 @@ List<EventGroupChoice> eventGroupChoices(WidgetRef ref, L10n l10n) {
 /// for one no longer there.
 String? eventGroupName(WidgetRef ref, String group) => ref.watch(churchGroupsProvider)?.byKey(group)?.name;
 
+/// The names of the groups [keys] it is, joined by [separator], those since
+/// deleted left out; null when none is left.
+String? eventGroupNames(WidgetRef ref, List<String> keys, String separator) {
+  final names = [
+    for (final k in keys) ?eventGroupName(ref, k),
+  ];
+  return names.isEmpty ? null : names.join(separator);
+}
+
 /// What the person did with an event read off a roster's photo, in its
 /// sheet: [event] changed, or [drop] (不匯入這個活動).
 typedef ImportEventEdit = ({ImportEvent? event, bool drop});
@@ -325,7 +334,7 @@ Future<ImportEventEdit?> editImportEvent(BuildContext context, WidgetRef ref, Im
       initialDay: today.midnight,
       thisYear: today.year,
       groups: eventGroupChoices(ref, l10n),
-      initialGroup: event.group,
+      initialGroups: event.groups,
       importing: true,
     ),
   );
@@ -357,7 +366,7 @@ class _EventEditor extends StatefulWidget {
     required this.initialDay,
     required this.thisYear,
     required this.groups,
-    required this.initialGroup,
+    required this.initialGroups,
     this.importing = false,
   });
 
@@ -370,7 +379,7 @@ class _EventEditor extends StatefulWidget {
 
   /// Whose it may be (#84); the row opens them only with a choice to make.
   final List<EventGroupChoice> groups;
-  final String? initialGroup;
+  final List<String> initialGroups;
 
   /// Dates in this year are shown without it.
   final int thisYear;
@@ -393,7 +402,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   // As the details show it: one written on Google's web page is HTML.
   late final _description = TextEditingController(text: plainDescription(widget.event?.description ?? ''));
   late EventTimes _times = EventTimes.of(widget.event, initialDay: widget.initialDay);
-  late String? _group = widget.initialGroup;
+  late List<String> _groups = widget.initialGroups;
 
   /// The picker open under 屬於, 開始 or 結束, at most one, as in the
   /// iPhone's Calendar: it opens in place, with the keyboard put away.
@@ -443,6 +452,29 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
     });
   }
 
+  /// Asks for the groups in a dialog; what 完成 closes with is the event's.
+  Future<void> _pickGroups() async {
+    _closePicker();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => EventGroupsDialog(choices: widget.groups, initial: _groups),
+    );
+    if (picked != null && mounted) setState(() => _groups = picked);
+  }
+
+  /// The 屬於 row's value: the names ticked, in the order ticked; from three,
+  /// the first and how many in all, as the calendar's filter says it.
+  String _groupsSummary(L10n l10n) {
+    final names = [
+      for (final k in _groups.isEmpty ? <String?>[null] : _groups)
+        ?widget.groups.where((g) => g.key == k).firstOrNull?.label,
+    ];
+    return names.length < 3
+        ? names.join(l10n.listSeparator)
+        : l10n.calFilterSummary(names.first, names.length, names.length - 1);
+  }
+
   /// A field being typed in closes the picker.
   void _closePicker() {
     if (_open != null) setState(() => _open = null);
@@ -459,7 +491,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
     description: _description.text.trim(),
     recurringEventId: widget.event?.recurringEventId,
     originalStart: widget.event?.originalStart,
-    group: _group,
+    groups: _groups,
   );
 
   void _save() {
@@ -496,7 +528,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
         edited.allDay != e.allDay ||
         (edited.location ?? '') != (e.location ?? '') ||
         (edited.description ?? '') != (e.description ?? '') ||
-        edited.group != e.group;
+        !listEquals(edited.groups, e.groups);
   }
 
   /// Whether [_edited] can be saved.
@@ -662,9 +694,8 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     ),
                   ),
                 ],
-                // Its choices open under it, as 開始 and 結束's pickers do: a
-                // sheet over the sheet lost track of the event. Its colors
-                // below, one row of dots, as a 特別活動's.
+                // Its choices open in a dialog (EventGroupsDialog): a sheet
+                // over the sheet lost track of the event.
                 ListSection(
                   children: [
                     // Said with one to give it to as well: whose it is
@@ -672,21 +703,10 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     if (widget.groups.isNotEmpty) ...[
                       ListRow(
                         title: l10n.eventGroup,
-                        value: widget.groups.where((g) => g.key == _group).firstOrNull?.label,
+                        value: _groupsSummary(l10n),
                         chevron: false,
-                        onTap: widget.groups.length > 1 ? () => _toggle(_Picker.group) : null,
+                        onTap: widget.groups.length > 1 ? _pickGroups : null,
                       ),
-                      if (_open == _Picker.group)
-                        for (final (i, g) in widget.groups.indexed)
-                          ListRow(
-                            key: i == widget.groups.length - 1 ? _pickerKeys[_Picker.group] : null,
-                            title: g.label,
-                            selected: g.key == _group,
-                            onTap: () => setState(() {
-                              _group = g.key;
-                              _open = null;
-                            }),
-                          ),
                     ],
                   ],
                 ),
@@ -840,7 +860,7 @@ class _WhenRow extends StatelessWidget {
   }
 }
 
-enum _Picker { group, startDay, startTime, endDay, endTime }
+enum _Picker { startDay, startTime, endDay, endTime }
 
 /// 開始's and 結束's rows' height.
 const _whenRowHeight = 52.0;
@@ -901,4 +921,115 @@ class _TimeWheelsState extends State<_TimeWheels> {
       onDateTimeChanged: (d) => widget.onChanged(TimeOfDay(hour: d.hour, minute: d.minute)),
     ),
   );
+}
+
+/// [groups] with [key] ticked or unticked in 屬於 (#87): the church's (null)
+/// stands alone, so ticking it clears the rest and ticking a group takes it
+/// off; at most [maxEventGroups]. Unticking the last one leaves the
+/// church's when that is among the choices ([churchOffered]), else nothing
+/// changes.
+List<String> toggleEventGroup(List<String> groups, String? key, {required bool churchOffered}) {
+  if (key == null) return const [];
+  if (groups.contains(key)) {
+    final left = [...groups]..remove(key);
+    return left.isEmpty && !churchOffered ? groups : left;
+  }
+  return groups.length >= maxEventGroups ? groups : [...groups, key];
+}
+
+/// The dialog 屬於 opens (#87): a search box, the church's first, then the
+/// 聚會, 事工 and 小組 among [choices], each row ticked or not. 完成 closes
+/// with the groups ticked in the order ticked (keys of [initial] that are not
+/// among the choices stay, as a group since deleted or not mine); 取消 or
+/// outside closes with none. Not allowed to finish with nothing ticked.
+class EventGroupsDialog extends StatefulWidget {
+  const EventGroupsDialog({super.key, required this.choices, required this.initial});
+
+  final List<EventGroupChoice> choices;
+  final List<String> initial;
+
+  @override
+  State<EventGroupsDialog> createState() => _EventGroupsDialogState();
+}
+
+class _EventGroupsDialogState extends State<EventGroupsDialog> {
+  late List<String> _groups = widget.initial;
+  String _query = '';
+
+  bool get _churchOffered => widget.choices.any((g) => g.key == null);
+
+  bool _on(String? key) => key == null ? _groups.isEmpty : _groups.contains(key);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final q = _query.trim().toLowerCase();
+    final shown = [
+      for (final g in widget.choices)
+        if (q.isEmpty || g.label.toLowerCase().contains(q)) g,
+    ];
+    Widget section(String? header, List<EventGroupChoice> rows) => ListSection(
+      header: header,
+      children: [
+        for (final g in rows)
+          ListRow(
+            title: g.label,
+            selected: _on(g.key),
+            onTap: () => setState(() => _groups = toggleEventGroup(_groups, g.key, churchOffered: _churchOffered)),
+          ),
+      ],
+    );
+    List<EventGroupChoice> of(String prefix) => [
+      for (final g in shown)
+        if (g.key?.startsWith(prefix) ?? false) g,
+    ];
+    final church = [
+      for (final g in shown)
+        if (g.key == null) g,
+    ];
+    final sections = [
+      if (church.isNotEmpty) section(null, church),
+      if (of('service:').isNotEmpty) section(l10n.servicesTitle, of('service:')),
+      if (of('ministry:').isNotEmpty) section(l10n.ministries, of('ministry:')),
+      if (of('small:').isNotEmpty) section(l10n.smallGroups, of('small:')),
+    ];
+    return Dialog(
+      backgroundColor: c.background,
+      insetPadding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.xl),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 640),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xs),
+              child: Text(l10n.eventGroup, style: AppText.headline, textAlign: TextAlign.center),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m),
+              child: SearchField(onChanged: (v) => setState(() => _query = v)),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: sections),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(Space.s),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+                  TextButton(
+                    onPressed: _groups.isEmpty && !_churchOffered ? null : () => Navigator.pop(context, _groups),
+                    child: Text(l10n.done),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

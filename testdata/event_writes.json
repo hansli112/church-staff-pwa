@@ -1,5 +1,5 @@
 {
-  "about": "How an event the app saves is read and which days of a recurring event a write reaches: functions/src/calendar.ts (eventWriteOf, recurScope) and the app's memory backend (app/lib/domain/event_writes.dart) run every row; functions/test/eventWrites.test.ts, app/test/domain/event_writes_test.dart. eventWrite: `event` as the app sends it, `out` what is saved (null: not an event to save, invalid-argument); title trimmed and cut to 200, location to 300, description to 4000, a `group` that is '' or a key; a row marked `wire` is about what only the backend's untyped input can say (a title that is no text, a color), which the app's typed event never says, so the app skips it. recurScope (重複活動的套用範圍): the scope a write gets, of `requested` (this / following / all; what the app asks, `this` when it says nothing) for a day of a series that is `seriesGroup` as Google has it (null: not read or cancelled), when the series would be `after`'s (null: deleted), judged by `member`'s powers (eventWriting): the series is written only when they may write it as it is and as it would be, else only the day (`this`).",
+  "about": "How an event the app saves is read and which days of a recurring event a write reaches: functions/src/calendar.ts (eventWriteOf, recurScope) and the app's memory backend (app/lib/domain/event_writes.dart) run every row; functions/test/eventWrites.test.ts, app/test/domain/event_writes_test.dart. eventWrite: `event` as the app sends it, `out` what is saved (null: not an event to save, invalid-argument); title trimmed and cut to 200, location to 300, description to 4000, `groups` (none, the church's, or group keys, a repeat dropped, at most ten, '' not among others; an app from before #87 sends only `group`, '' or a key, which is its one group, marked `legacyGroup`); a row marked `wire` is about what only the backend's untyped input can say (a title that is no text, a color), which the app's typed event never says, so the app skips it. recurScope (重複活動的套用範圍): the scope a write gets, of `requested` (this / following / all; what the app asks, `this` when it says nothing) for a day of a series that is `seriesGroups` as Google has it (its groups, none the church's) (null: not read or cancelled), when the series would be `after`'s groups (null: deleted), judged by `member`'s powers (eventWriting): the series is written only when they may write it as it is and as it would be, else only the day (`this`).",
   "eventWrite": [
     {
       "why": "an event with a title and a start and an end is saved as it is",
@@ -154,7 +154,7 @@
       }
     },
     {
-      "why": "a group of the church ('') is kept",
+      "why": "a group of the church ('') is kept (an app from before #87 says one group: only the first of its event's)",
       "event": {
         "title": "聖誕晚會",
         "start": "2026-12-24T19:00:00",
@@ -166,11 +166,13 @@
         "start": "2026-12-24T19:00:00",
         "end": "2026-12-24T20:00:00",
         "allDay": false,
-        "group": ""
-      }
+        "groups": [],
+        "legacyGroup": true
+      },
+      "wire": true
     },
     {
-      "why": "a group's key is kept",
+      "why": "a group's key is kept (an app from before #87 says one group: only the first of its event's)",
       "event": {
         "title": "聖誕晚會",
         "start": "2026-12-24T19:00:00",
@@ -182,8 +184,12 @@
         "start": "2026-12-24T19:00:00",
         "end": "2026-12-24T20:00:00",
         "allDay": false,
-        "group": "ministry:worship"
-      }
+        "groups": [
+          "ministry:worship"
+        ],
+        "legacyGroup": true
+      },
+      "wire": true
     },
     {
       "why": "left out, a group stays left out: an edit keeps whose it is",
@@ -200,14 +206,15 @@
       }
     },
     {
-      "why": "a group that is not a key is none",
+      "why": "a group that is not a key is none (an app from before #87 says one group: only the first of its event's)",
       "event": {
         "title": "聖誕晚會",
         "start": "2026-12-24T19:00:00",
         "end": "2026-12-24T20:00:00",
         "group": "worship"
       },
-      "out": null
+      "out": null,
+      "wire": true
     },
     {
       "why": "a color of one or two digits is kept (what only the backend reads)",
@@ -275,6 +282,206 @@
         "colorId": 5
       },
       "out": null
+    },
+    {
+      "why": "groups are kept in the order given, the first's color being the event's",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          "ministry:worship",
+          "ministry:media"
+        ]
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false,
+        "groups": [
+          "ministry:worship",
+          "ministry:media"
+        ]
+      }
+    },
+    {
+      "why": "a group that is repeated is kept once",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          "ministry:worship",
+          "small:joy",
+          "ministry:worship"
+        ]
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false,
+        "groups": [
+          "ministry:worship",
+          "small:joy"
+        ]
+      }
+    },
+    {
+      "why": "the church's alone, '', is no group",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          ""
+        ]
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false,
+        "groups": []
+      }
+    },
+    {
+      "why": "no groups is the church's too",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": []
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false,
+        "groups": []
+      }
+    },
+    {
+      "why": "the church's among other groups is none: it is on its own",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          "",
+          "ministry:worship"
+        ]
+      },
+      "out": null
+    },
+    {
+      "why": "a key in groups that is not a group's is none",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          "ministry:worship",
+          "worship"
+        ]
+      },
+      "out": null
+    },
+    {
+      "why": "groups that is not a list is none",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": "ministry:worship"
+      },
+      "out": null,
+      "wire": true
+    },
+    {
+      "why": "ten groups are kept",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          "ministry:m0",
+          "ministry:m1",
+          "ministry:m2",
+          "ministry:m3",
+          "ministry:m4",
+          "ministry:m5",
+          "ministry:m6",
+          "ministry:m7",
+          "ministry:m8",
+          "ministry:m9"
+        ]
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false,
+        "groups": [
+          "ministry:m0",
+          "ministry:m1",
+          "ministry:m2",
+          "ministry:m3",
+          "ministry:m4",
+          "ministry:m5",
+          "ministry:m6",
+          "ministry:m7",
+          "ministry:m8",
+          "ministry:m9"
+        ]
+      }
+    },
+    {
+      "why": "more than ten groups are none: Google keeps them in one property",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "groups": [
+          "ministry:m0",
+          "ministry:m1",
+          "ministry:m2",
+          "ministry:m3",
+          "ministry:m4",
+          "ministry:m5",
+          "ministry:m6",
+          "ministry:m7",
+          "ministry:m8",
+          "ministry:m9",
+          "ministry:m10"
+        ]
+      },
+      "out": null
+    },
+    {
+      "why": "groups win over the group the app sends along as their first",
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "group": "ministry:worship",
+        "groups": [
+          "ministry:worship",
+          "ministry:media"
+        ]
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false,
+        "groups": [
+          "ministry:worship",
+          "ministry:media"
+        ]
+      },
+      "wire": true
     }
   ],
   "recurScope": [
@@ -286,8 +493,12 @@
           "calendar-editors"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:worship"
+      ],
       "scope": "this"
     },
     {
@@ -298,8 +509,12 @@
           "calendar-editors"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:worship"
+      ],
       "scope": "all"
     },
     {
@@ -310,8 +525,12 @@
           "calendar-editors"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "ministry:youth",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:youth"
+      ],
       "scope": "following"
     },
     {
@@ -322,8 +541,12 @@
           "worship"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:worship"
+      ],
       "scope": "all"
     },
     {
@@ -335,8 +558,12 @@
           "youth"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "ministry:youth",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:youth"
+      ],
       "scope": "all"
     },
     {
@@ -347,8 +574,12 @@
           "youth"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:worship"
+      ],
       "scope": "this"
     },
     {
@@ -359,8 +590,10 @@
           "worship"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [],
       "scope": "this"
     },
     {
@@ -371,8 +604,10 @@
           "worship"
         ]
       },
-      "seriesGroup": "ministry:worship",
-      "after": "",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [],
       "scope": "this"
     },
     {
@@ -383,8 +618,10 @@
           "calendar-editors"
         ]
       },
-      "seriesGroup": null,
-      "after": "ministry:worship",
+      "seriesGroups": null,
+      "after": [
+        "ministry:worship"
+      ],
       "scope": "this"
     },
     {
@@ -395,7 +632,9 @@
           "calendar-editors"
         ]
       },
-      "seriesGroup": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
       "after": null,
       "scope": "all"
     },
@@ -407,7 +646,9 @@
           "worship"
         ]
       },
-      "seriesGroup": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
       "after": null,
       "scope": "following"
     },
@@ -419,7 +660,9 @@
           "youth"
         ]
       },
-      "seriesGroup": "ministry:worship",
+      "seriesGroups": [
+        "ministry:worship"
+      ],
       "after": null,
       "scope": "this"
     },
@@ -431,8 +674,62 @@
           "worship"
         ]
       },
-      "seriesGroup": "",
+      "seriesGroups": [],
       "after": null,
+      "scope": "this"
+    },
+    {
+      "why": "a 負責人 of every group of a series may change all of its days",
+      "requested": "all",
+      "member": {
+        "leadMinistries": [
+          "worship",
+          "media"
+        ]
+      },
+      "seriesGroups": [
+        "ministry:worship",
+        "ministry:media"
+      ],
+      "after": [
+        "ministry:worship",
+        "ministry:media"
+      ],
+      "scope": "all"
+    },
+    {
+      "why": "a 負責人 of only one of a series' groups gets only the day",
+      "requested": "all",
+      "member": {
+        "leadMinistries": [
+          "worship"
+        ]
+      },
+      "seriesGroups": [
+        "ministry:worship",
+        "ministry:media"
+      ],
+      "after": [
+        "ministry:worship",
+        "ministry:media"
+      ],
+      "scope": "this"
+    },
+    {
+      "why": "a 負責人 may not add a group they do not lead to the series",
+      "requested": "following",
+      "member": {
+        "leadMinistries": [
+          "worship"
+        ]
+      },
+      "seriesGroups": [
+        "ministry:worship"
+      ],
+      "after": [
+        "ministry:worship",
+        "ministry:media"
+      ],
       "scope": "this"
     }
   ]

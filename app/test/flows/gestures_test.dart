@@ -150,7 +150,7 @@ void main() {
     expect(b.rosters['grace']!.values.any((r) => r.duties.any((d) => d.role == '燈光')), isTrue);
   });
 
-  testWidgets("屬於 opens its choices in the event's own sheet, not a sheet over it", (tester) async {
+  testWidgets('屬於 opens its choices in a dialog over the sheet, 完成 writing them back', (tester) async {
     final b = seededChurch(
       as: staffHao,
       extra: [
@@ -169,10 +169,11 @@ void main() {
     await go(tester, '/calendar');
     await openNewEvent(tester, group: '敬拜團');
     await tapText(tester, '屬於');
-    expect(find.byType(BottomSheet), findsOneWidget, reason: 'one sheet');
+    expect(find.byType(Dialog), findsOneWidget, reason: 'a dialog, not a sheet over the sheet');
     await tapText(tester, '音控組');
-    expect(find.text('敬拜團'), findsNothing, reason: 'the choices close once one is picked');
-    expect(find.text('音控組'), findsOneWidget, reason: "the row's value");
+    await tapText(tester, '完成');
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('敬拜團、音控組'), findsOneWidget, reason: 'both are the row value');
   });
 
   testWidgets('a tall sheet stops short of the top, the page behind still showing', (tester) async {
