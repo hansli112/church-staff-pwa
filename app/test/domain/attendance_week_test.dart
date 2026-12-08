@@ -293,8 +293,9 @@ void main() {
         [
           ('主日崇拜', today, const AttendanceDay.none(), null),
           ('喜樂小組', null, null, Day(2026, 10, 16)),
+          ('平安小組', Day(2026, 10, 16), null, null),
         ],
-        reason: '盼望小組 meets next week; 平安小組 is on a break',
+        reason: '盼望小組 meets next week; 平安小組 is on a break, its Friday listed as 沒有聚會',
       );
     });
 
@@ -314,6 +315,71 @@ void main() {
       final records = <AttendanceOf>[(group: service, record: const AttendanceRecord())];
       expect(attendanceWeek(records, sunday: Day(2026, 10, 4), since: since, today: today).missing, 1);
       expect(attendanceOverviewWeeks(records, since: since, today: today).opens, Day(2026, 10, 4));
+    });
+  });
+
+  group('人數總覽: 沒有聚會 rows (#86b)', () {
+    List<(String, Day?, bool)> listed(List<AttendanceOf> records, Day sunday) => [
+      for (final r in attendanceWeek(records, sunday: sunday, since: since, today: today).rows)
+        (r.group.name, r.day, r.off),
+    ];
+
+    test('a service marked 沒有聚會 is listed on its day, greyed, never 未填', () {
+      final records = <AttendanceOf>[
+        (group: sunday(off: {Day(2026, 10, 4)}), record: const AttendanceRecord()),
+      ];
+      final week = attendanceWeek(records, sunday: Day(2026, 10, 4), since: since, today: today);
+      expect([for (final r in week.rows) (r.day, r.value, r.off)], [(Day(2026, 10, 4), null, true)]);
+      expect(week.missing, 0);
+      expect(week.met, isFalse);
+      expect(week.reported, isFalse);
+    });
+
+    test('a 小組 on a pause is listed on its day of each week it covers', () {
+      final records = <AttendanceOf>[
+        (
+          group: small(peace),
+          record: AttendanceRecord(
+            pauses: [AttendancePause(from: Day(2026, 10, 1), until: Day(2026, 11, 1))],
+          ),
+        ),
+      ];
+      expect(listed(records, Day(2026, 10, 4)), [('平安小組', Day(2026, 10, 9), true)]);
+      expect(attendanceMissing(small(peace), since: since, record: records.single.record, today: today), isEmpty);
+    });
+
+    test('回報人數 off for good lists nothing', () {
+      final records = <AttendanceOf>[
+        (group: small(peace), record: AttendanceRecord(pauses: [AttendancePause.off(Day(2026, 10, 1))])),
+      ];
+      expect(listed(records, Day(2026, 10, 4)), isEmpty);
+    });
+
+    test('a week an every-other-week 小組 does not meet is listed; the week it does is asked', () {
+      final records = <AttendanceOf>[(group: small(hope), record: const AttendanceRecord())];
+      expect(listed(records, Day(2026, 10, 25)), [('盼望小組', Day(2026, 10, 28), true)]);
+      expect(listed(records, Day(2026, 10, 4)), isEmpty, reason: 'before it began');
+      final week = attendanceWeek(records, sunday: Day(2026, 10, 18), since: since, today: Day(2026, 10, 28));
+      expect([for (final r in week.rows) (r.day, r.off)], [(Day(2026, 10, 21), false)]);
+    });
+
+    test('a day filled in is listed once, as filled in', () {
+      final records = <AttendanceOf>[
+        (
+          group: small(peace),
+          record: AttendanceRecord(
+            pauses: [AttendancePause(from: Day(2026, 10, 1), until: Day(2026, 11, 1))],
+            days: {Day(2026, 10, 9): const AttendanceDay.count(5)},
+          ),
+        ),
+      ];
+      final week = attendanceWeek(records, sunday: Day(2026, 10, 4), since: since, today: today);
+      expect([for (final r in week.rows) (r.day, r.off)], [(Day(2026, 10, 9), false)]);
+    });
+
+    test('a service with no roster before every meeting counted is not listed as off', () {
+      final records = <AttendanceOf>[(group: sunday(), record: const AttendanceRecord())];
+      expect(listed(records, Day(2026, 10, 4)).where((r) => r.$3), isEmpty);
     });
   });
 }

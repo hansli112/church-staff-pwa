@@ -27,10 +27,15 @@ class Meets {
     this.startsOn,
     this.monthWeeks = const [],
     this.weeks,
+    this.off = false,
   });
 
   final int? weekday;
   final List<int> weekdays;
+
+  /// Marked 沒有聚會 on the day asked about: a service's day with that on
+  /// its roster (人數總覽 lists it, greyed).
+  final bool off;
 
   /// Whether it meets on [day]'s day of the week.
   bool onWeekdayOf(Day day) => weekdays.isNotEmpty ? weekdays.contains(day.weekday) : day.weekday == weekday;
@@ -99,7 +104,7 @@ Meets serviceMeets(
   MeetingTime? time,
   MeetingWeeks? weeks,
 }) {
-  if (noService) return Meets(weekdays: weekdays, roster: false);
+  if (noService) return Meets(weekdays: weekdays, roster: false, off: true);
   final repeats = weeks != null && (weeks.every == 2 || weeks.monthWeeks.isNotEmpty);
   final everyWeek = time != null && time.every == 1 && time.monthWeeks.isEmpty;
   // Null: every time it meets, from always.
