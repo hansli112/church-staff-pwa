@@ -234,7 +234,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     if (gatherings && !out.any((s) => s.service == null)) out.add((service: null, rows: [], named: true));
     // 未填 first, the oldest first, today's too: what is left to do, not
     // under the rest (2026-11-24). Then the rest as they were.
-    bool missing(AttendanceRow r) => r.day != null && r.value == null;
+    bool missing(AttendanceRow r) => r.day != null && !r.off && r.value == null;
     return [
       for (final s in out)
         (
@@ -270,7 +270,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     final l10n = L10n.of(context);
     return ListRow(
       title: r.group.name,
-      dimmed: r.value?.none ?? false,
+      dimmed: r.off || (r.value?.none ?? false),
       subtitle: switch (r.day) {
         final day? => [
           dayLabel(l10n, day, today),
@@ -287,6 +287,8 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       note: r.day == null ? null : attendanceNoteText(r.value),
       value: r.day == null
           ? null
+          : r.off
+          ? l10n.noService
           : attendanceValue(
               l10n,
               r.value,
@@ -295,13 +297,15 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
             ),
       // ⓘ for who manages it: its 人數 page, where 負責回報 is set, as the
       // 提醒's 設定 goes. The rest of the row fills in.
-      trailing: r.day != null && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
+      trailing: r.day != null && !r.off && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
           ? _InfoButton(
               label: l10n.attendanceInfoLabel(r.group.name),
               onPressed: () => context.push(attendancePage(r.group.group)),
             )
           : null,
       onTap: switch (r.day) {
+        // 沒有聚會: nothing to fill in.
+        _ when r.off => null,
         // A whole church's 牧者 sees a 其他聚會's 人數, and fills in none.
         final d? when ref.watch(fillsAttendanceOnProvider((group: r.group.group, day: d))) != true => null,
         final day? => () {
@@ -334,7 +338,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     for (final r in week.rows) {
       // Only theirs to fill in: a whole church's 牧者 asks for no 其他聚會's.
       if (me == null || !me.writesAttendance(r.group.group)) continue;
-      if (r.day case final day? when day != week.today && r.value == null) {
+      if (r.day case final day? when day != week.today && !r.off && r.value == null) {
         if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
         latest[r.group.group.key] = (group: r.group.group, name: r.group.name, day: day);
       }

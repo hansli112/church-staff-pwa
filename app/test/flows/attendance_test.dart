@@ -595,7 +595,11 @@ void main() {
       expect(inRow('主日崇拜', '120 人'), findsOneWidget);
       expect(inRow('喜樂小組', '未填'), findsOneWidget, reason: '10/9');
       expect(inRow('青年崇拜', '未填'), findsOneWidget, reason: '每週都填人數, no roster; Saturday 10/10');
-      expect(find.text('平安小組'), findsNothing, reason: 'on a break');
+      expect(inRow('平安小組', '沒有聚會'), findsOneWidget, reason: 'on a break: its Friday 10/9, greyed');
+      expect(titleColor(tester, '沒有聚會'), isNot(titleColor(tester, '120 人')), reason: 'greyed');
+      await tester.tap(find.text('平安小組'));
+      await settle(tester);
+      expect(find.text('填寫人數'), findsNothing, reason: 'nothing to fill in');
       double at(Finder f) => tester.getTopLeft(f).dy;
       final ys = [at(inRow('喜樂小組', '未填')), at(inRow('主日崇拜', '120 人')), at(inRow('青年崇拜', '未填'))];
       expect(ys, orderedEquals([...ys]..sort()), reason: "未填 first in a service's card; then the next service");

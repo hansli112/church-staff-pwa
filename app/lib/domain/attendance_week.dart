@@ -62,6 +62,29 @@ bool attendanceAskedOn(
   day: day,
 );
 
+/// Whether 人數總覽 lists [group]'s [day] as 沒有聚會: a day it would meet
+/// on its weekday but is not asked, for a service marked 沒有聚會, a pause
+/// that ended or covers it, or a week it does not meet (隔週, 第幾個週五).
+/// Not one filled in (listed anyway), nor before 回報人數 came on, nor
+/// with 回報人數 off for good (a pause with no end), nor a day before it
+/// began (a service by its rosters, a 小組 before its first meeting).
+bool attendanceOffOn(
+  AttendanceGroup group, {
+  required Day since,
+  required AttendanceRecord record,
+  required Day day,
+}) {
+  if (day.isBefore(since) || record.days.containsKey(day)) return false;
+  if (attendanceAskedOn(group, since: since, record: record, day: day)) return false;
+  final meets = group.meetsOn(day, time: record.time);
+  if (!meets.onWeekdayOf(day)) return false;
+  if (record.pauseOn(day)?.until == AttendancePause.forever) return false;
+  if (meets.off) return true;
+  final start = meets.startsOn;
+  if (meets.roster != null && (start == null || day.isBefore(start))) return false;
+  return start == null || !day.isBefore(start);
+}
+
 /// [group]'s next meeting that asks for its 人數, from [today] on, within
 /// [attendanceWeeks], not one marked 這次沒聚會 ahead; null if none is known
 /// (a 小組 with no 聚會時間, a service with no roster ahead).
@@ -148,8 +171,17 @@ Day weekOf(Day day) => day.addDays(-(day.weekday % 7));
 /// (null: 未填), with the 服事項目 it names nobody is on then ([nobodyOn]:
 /// 這天沒排招待, AttendanceFillers.nobodyOn); or, this week, a group that
 /// has not met in it, with no [day], and its [next] meeting (null: a 小組
-/// with no 聚會時間).
-typedef AttendanceRow = ({AttendanceGroup group, Day? day, AttendanceDay? value, Day? next, List<String> nobodyOn});
+/// with no 聚會時間). An [off] row is a day it does not meet and nothing
+/// is asked (attendanceOffOn): 沒有聚會, greyed, nothing to fill in, never
+/// 未填.
+typedef AttendanceRow = ({
+  AttendanceGroup group,
+  Day? day,
+  AttendanceDay? value,
+  Day? next,
+  List<String> nobodyOn,
+  bool off,
+});
 
 /// One week of 人數總覽 (#95), from [sunday]: the meetings in it, and this
 /// week the groups yet to meet in it, each group in the church's order
@@ -191,18 +223,19 @@ class AttendanceWeek {
   }
 
   /// How many of its meetings are 未填: not today's, still to fill in.
-  int get missing => rows.where((r) => r.day != null && r.day != today && r.value == null).length;
+  int get missing => rows.where((r) => r.day != null && !r.off && r.day != today && r.value == null).length;
 
   /// Whether a meeting today is still to fill in.
-  bool get waiting => rows.any((r) => r.day == today && r.value == null);
+  bool get waiting => rows.any((r) => r.day == today && !r.off && r.value == null);
 
   /// Whether a meeting of it is listed, filled in or not.
-  bool get met => rows.any((r) => r.day != null);
+  bool get met => rows.any((r) => r.day != null && !r.off);
 
   /// Whether a meeting of it was filled in or is 未填: not 沒聚會 marked
   /// ahead, for a break, nor today's still to fill in.
   bool get reported => rows.any(
     (r) => switch ((r.day, r.value)) {
+      _ when r.off => false,
       (null, _) => false,
       (_, final v?) => !v.none,
       (final day?, null) => day != today,
@@ -230,22 +263,31 @@ AttendanceWeek attendanceWeek(
   final rows = <AttendanceRow>[];
   for (final (group: g, :record) in records) {
     var listed = false;
+    final first = rows.length;
     for (var d = sunday; d.isBefore(sunday.addDays(7)) && !d.isAfter(today); d = d.addDays(1)) {
       final value = record.days[d];
       if (value == null && !attendanceAskedOn(g, since: since, record: record, day: d)) continue;
       final nobodyOn = value == null ? fillersOf?.call(g.group, record).nobodyOn(d) : null;
-      rows.add((group: g, day: d, value: value, next: null, nobodyOn: nobodyOn ?? const []));
+      rows.add((group: g, day: d, value: value, next: null, nobodyOn: nobodyOn ?? const [], off: false));
       listed = true;
     }
+    // A day it does not meet, listed greyed: a break, a week off, 沒有聚會.
+    for (var d = sunday; d.isBefore(sunday.addDays(7)); d = d.addDays(1)) {
+      if (attendanceOffOn(g, since: since, record: record, day: d)) {
+        rows.add((group: g, day: d, value: null, next: null, nobodyOn: const [], off: true));
+      }
+    }
+    // Its days in order, the ones off among the rest.
+    rows.setRange(first, rows.length, [...rows.sublist(first)]..sort((a, b) => a.day!.compareTo(b.day!)));
     if (listed || sunday != weekOf(today) || record.pauseOn(today) != null) continue;
     // Only what is still to meet this week: one that does not (隔週, no
     // roster, 這次沒聚會) is not listed.
     if (nextAttendanceDay(g, since: since, record: record, today: today) case final next?) {
       if (next.isBefore(sunday.addDays(7))) {
-        rows.add((group: g, day: null, value: null, next: next, nobodyOn: const []));
+        rows.add((group: g, day: null, value: null, next: next, nobodyOn: const [], off: false));
       }
     } else if (meetsUnset(g, today)) {
-      rows.add((group: g, day: null, value: null, next: null, nobodyOn: const []));
+      rows.add((group: g, day: null, value: null, next: null, nobodyOn: const [], off: false));
     }
   }
   return AttendanceWeek(sunday, rows, today: today);
