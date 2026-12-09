@@ -2734,7 +2734,7 @@ class L10nKo extends L10n {
   String get importNoChange => '배정 변경 없음';
 
   @override
-  String get importNoCandidate => '이 이름의 사람이 없어요';
+  String get importNoCandidate => '찾을 수 없어요';
 
   @override
   String importCandidates(String names) {
@@ -2742,7 +2742,33 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => '이름을 확인해야 가져올 수 있어요';
+  String get importNamesNoMatch => '아직 연결 안 됨';
+
+  @override
+  String get importNamesMatched => '연결됨';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '“$name”은(는) 멤버에 없지만 비슷한 사람이 있어요';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '$name님';
+  }
+
+  @override
+  String get importIsSomeoneElse => '다른 사람';
+
+  @override
+  String importFromPhoto(String name) {
+    return '사진: $name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    return '멤버 $count명 추가';
+  }
 
   @override
   String get importRepairSettings => '교회 설정 수정(선택)';
@@ -2789,22 +2815,14 @@ class L10nKo extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return '$day(으)로 변경됨';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return '예배가 $day(으)로 변경됨';
   }
 
   @override
   String importOffRead(int count) {
-    return '이름 $count개를 읽었어요. 기본으로는 적용하지 않아요';
+    return '이름 $count개를 읽었어요';
   }
-
-  @override
-  String get importApplyOff => '적용하기';
 
   @override
   String importKeepRowKept(String role, String name) {

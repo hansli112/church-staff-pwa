@@ -4845,7 +4845,7 @@ abstract class L10n {
   /// Imported name has no member candidate and requires an explicit decision
   ///
   /// In zh, this message translates to:
-  /// **'找不到這個人'**
+  /// **'找不到'**
   String get importNoCandidate;
 
   /// Unconfirmed import name member candidates
@@ -4854,11 +4854,47 @@ abstract class L10n {
   /// **'建議：{names}'**
   String importCandidates(String names);
 
-  /// Unconfirmed import names block all writes
+  /// Header over sheet names nobody in the church matches yet
   ///
   /// In zh, this message translates to:
-  /// **'確認人名後才能匯入'**
-  String get importNamesNeedConfirm;
+  /// **'還沒對到'**
+  String get importNamesNoMatch;
+
+  /// Header over sheet names put on a member who is not named exactly that; tap to change
+  ///
+  /// In zh, this message translates to:
+  /// **'已對到'**
+  String get importNamesMatched;
+
+  /// Header over a sheet name two or more members are close to
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」對不到成員，但有相近的人'**
+  String importSimilarTitle(String name);
+
+  /// No description provided for @importIsMember.
+  ///
+  /// In zh, this message translates to:
+  /// **'是{name}'**
+  String importIsMember(String name);
+
+  /// No description provided for @importIsSomeoneElse.
+  ///
+  /// In zh, this message translates to:
+  /// **'是其他人'**
+  String get importIsSomeoneElse;
+
+  /// Grey line under a matched member: the name as the photo has it
+  ///
+  /// In zh, this message translates to:
+  /// **'照片：{name}'**
+  String importFromPhoto(String name);
+
+  /// No description provided for @importAddStaffTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 位同工'**
+  String importAddStaffTitle(int count);
 
   /// Admin-only optional import repair section heading
   ///
@@ -4920,12 +4956,6 @@ abstract class L10n {
   /// **'{count} 項已有人'**
   String importSummaryFilled(int count);
 
-  /// No description provided for @importOffMoved.
-  ///
-  /// In zh, this message translates to:
-  /// **'已改到 {day}'**
-  String importOffMoved(String day);
-
   /// No description provided for @importOffMovedRow.
   ///
   /// In zh, this message translates to:
@@ -4935,14 +4965,8 @@ abstract class L10n {
   /// No description provided for @importOffRead.
   ///
   /// In zh, this message translates to:
-  /// **'讀到 {count} 個名字，預設不套用'**
+  /// **'讀到 {count} 個名字'**
   String importOffRead(int count);
-
-  /// No description provided for @importApplyOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'改成要套用'**
-  String get importApplyOff;
 
   /// Import diff row left as saved: duty or event name and what it was
   ///

@@ -1783,7 +1783,7 @@
   "@importNoChange": {
     "description": "Import diff has no arrangement changes"
   },
-  "importNoCandidate": "找不到這個人",
+  "importNoCandidate": "找不到",
   "@importNoCandidate": {
     "description": "Imported name has no member candidate and requires an explicit decision"
   },
@@ -1797,10 +1797,19 @@
       }
     }
   },
-  "importNamesNeedConfirm": "確認人名後才能匯入",
-  "@importNamesNeedConfirm": {
-    "description": "Unconfirmed import names block all writes"
-  },
+  "importNamesNoMatch": "還沒對到",
+  "@importNamesNoMatch": {"description": "Header over sheet names nobody in the church matches yet"},
+  "importNamesMatched": "已對到",
+  "@importNamesMatched": {"description": "Header over sheet names put on a member who is not named exactly that; tap to change"},
+  "importSimilarTitle": "「{name}」對不到成員，但有相近的人",
+  "@importSimilarTitle": {"description": "Header over a sheet name two or more members are close to", "placeholders": {"name": {"type": "String", "example": "梓糅"}}},
+  "importIsMember": "是{name}",
+  "@importIsMember": {"placeholders": {"name": {"type": "String", "example": "梓媃"}}},
+  "importIsSomeoneElse": "是其他人",
+  "importFromPhoto": "照片：{name}",
+  "@importFromPhoto": {"description": "Grey line under a matched member: the name as the photo has it", "placeholders": {"name": {"type": "String", "example": "美玉"}}},
+  "importAddStaffTitle": "新增 {count} 位同工",
+  "@importAddStaffTitle": {"placeholders": {"count": {"type": "int"}}},
   "importRepairSettings": "修正教會設定（選填）",
   "@importRepairSettings": {
     "description": "Admin-only optional import repair section heading"
@@ -1856,13 +1865,10 @@
   "@importSummaryChange": {"placeholders": {"count": {"type": "int"}}},
   "importSummaryFilled": "{count} 項已有人",
   "@importSummaryFilled": {"placeholders": {"count": {"type": "int"}}},
-  "importOffMoved": "已改到 {day}",
-  "@importOffMoved": {"placeholders": {"day": {"type": "String"}}},
   "importOffMovedRow": "聚會改到 {day}",
   "@importOffMovedRow": {"placeholders": {"day": {"type": "String"}}},
-  "importOffRead": "讀到 {count} 個名字，預設不套用",
+  "importOffRead": "讀到 {count} 個名字",
   "@importOffRead": {"placeholders": {"count": {"type": "int"}}},
-  "importApplyOff": "改成要套用",
   "importKeepRowKept": "{role}：{name}",
   "@importKeepRowKept": {
     "description": "Import diff row left as saved: duty or event name and what it was",

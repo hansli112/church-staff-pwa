@@ -2928,7 +2928,7 @@ class L10nEs extends L10n {
   String get importNoChange => 'No hay cambios en las asignaciones';
 
   @override
-  String get importNoCandidate => 'Nadie con este nombre';
+  String get importNoCandidate => 'No se encontró';
 
   @override
   String importCandidates(String names) {
@@ -2936,7 +2936,39 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => 'Confirma los nombres antes de importar';
+  String get importNamesNoMatch => 'Aún sin asignar';
+
+  @override
+  String get importNamesMatched => 'Asignados';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '«$name» no es un miembro, pero hay nombres parecidos';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return 'Es $name';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'Otra persona';
+
+  @override
+  String importFromPhoto(String name) {
+    return 'En la foto: $name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadir $count miembros del equipo',
+      one: 'Añadir 1 miembro del equipo',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get importRepairSettings => 'Corregir la configuración de la iglesia (opcional)';
@@ -3001,11 +3033,6 @@ class L10nEs extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return 'Movido al $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return 'Reunión movida al $day';
   }
@@ -3015,14 +3042,11 @@ class L10nEs extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Se leyeron $count nombres; no se aplican por defecto',
-      one: 'Se leyó 1 nombre; no se aplica por defecto',
+      other: 'Se leyeron $count nombres',
+      one: 'Se leyó 1 nombre',
     );
     return '$_temp0';
   }
-
-  @override
-  String get importApplyOff => 'Aplicar de todos modos';
 
   @override
   String importKeepRowKept(String role, String name) {

@@ -2735,7 +2735,7 @@ class L10nJa extends L10n {
   String get importNoChange => '割り当ての変更はありません';
 
   @override
-  String get importNoCandidate => 'この名前の人はいません';
+  String get importNoCandidate => '見つかりません';
 
   @override
   String importCandidates(String names) {
@@ -2743,7 +2743,33 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => '名前を確認すると読み込めます';
+  String get importNamesNoMatch => '未照合';
+
+  @override
+  String get importNamesMatched => '照合済み';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '「$name」はメンバーに見つかりませんが、近い人がいます';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '$nameさん';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'ほかの人';
+
+  @override
+  String importFromPhoto(String name) {
+    return '写真：$name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    return 'メンバー$count人を追加';
+  }
 
   @override
   String get importRepairSettings => '教会の設定を修正（任意）';
@@ -2790,22 +2816,14 @@ class L10nJa extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return '$dayに変更';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return '集会は$dayに変更';
   }
 
   @override
   String importOffRead(int count) {
-    return '$count人の名前を読み取りました。初期設定では適用しません';
+    return '$count人の名前を読み取りました';
   }
-
-  @override
-  String get importApplyOff => '適用する';
 
   @override
   String importKeepRowKept(String role, String name) {

@@ -2729,7 +2729,7 @@ class L10nZh extends L10n {
   String get importNoChange => '安排沒有變更';
 
   @override
-  String get importNoCandidate => '找不到這個人';
+  String get importNoCandidate => '找不到';
 
   @override
   String importCandidates(String names) {
@@ -2737,7 +2737,33 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => '確認人名後才能匯入';
+  String get importNamesNoMatch => '還沒對到';
+
+  @override
+  String get importNamesMatched => '已對到';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '「$name」對不到成員，但有相近的人';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '是$name';
+  }
+
+  @override
+  String get importIsSomeoneElse => '是其他人';
+
+  @override
+  String importFromPhoto(String name) {
+    return '照片：$name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    return '新增 $count 位同工';
+  }
 
   @override
   String get importRepairSettings => '修正教會設定（選填）';
@@ -2784,22 +2810,14 @@ class L10nZh extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return '已改到 $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return '聚會改到 $day';
   }
 
   @override
   String importOffRead(int count) {
-    return '讀到 $count 個名字，預設不套用';
+    return '讀到 $count 個名字';
   }
-
-  @override
-  String get importApplyOff => '改成要套用';
 
   @override
   String importKeepRowKept(String role, String name) {
@@ -7250,7 +7268,7 @@ class L10nZhHans extends L10nZh {
   String get importNoChange => '安排没有更改';
 
   @override
-  String get importNoCandidate => '找不到这个人';
+  String get importNoCandidate => '找不到';
 
   @override
   String importCandidates(String names) {
@@ -7258,7 +7276,33 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importNamesNeedConfirm => '确认人名后才能导入';
+  String get importNamesNoMatch => '还没对到';
+
+  @override
+  String get importNamesMatched => '已对到';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '“$name”对不到成员，但有相近的人';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '是$name';
+  }
+
+  @override
+  String get importIsSomeoneElse => '是其他人';
+
+  @override
+  String importFromPhoto(String name) {
+    return '照片：$name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    return '添加 $count 位同工';
+  }
 
   @override
   String get importRepairSettings => '修正教会设置（选填）';
@@ -7305,22 +7349,14 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String importOffMoved(String day) {
-    return '已改到 $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return '聚会改到 $day';
   }
 
   @override
   String importOffRead(int count) {
-    return '读到 $count 个名字，默认不应用';
+    return '读到 $count 个名字';
   }
-
-  @override
-  String get importApplyOff => '改成要应用';
 
   @override
   String importKeepRowKept(String role, String name) {
@@ -7332,7 +7368,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importKeepToggleLabel(String name) {
-    return '应用$name的变更';
+    return '应用$name的更改';
   }
 
   @override

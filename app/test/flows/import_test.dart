@@ -408,21 +408,20 @@ void main() {
       },
     ]);
     expect(find.text('匯入方式'), findsNothing, reason: 'always merged into the day');
-    // The button says what it waits for.
-    final waiting = find.widgetWithText(FilledButton, '還有 2 個人名要確認');
+    // The button says what it waits for: only the name nobody is close to.
+    final waiting = find.widgetWithText(FilledButton, '還有 1 個人名要確認');
     expect(tester.widget<FilledButton>(waiting).onPressed, isNull);
-    expect(find.widgetWithText(ListRow, '建議：李美玉'), findsOneWidget);
-    expect(find.widgetWithText(ListRow, '找不到這個人'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListRow, '建議：李美玉'));
+    // 美玉 is 李美玉 until said otherwise: no question mark, the photo's name under it.
+    expect(find.widgetWithText(ListRow, '找不到'), findsOneWidget);
+    expect(find.text('已對到'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '李美玉'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListRow, '照片：美玉'));
     await settle(tester);
     // Its name heads the sheet: a heading, not a choice.
-    expect(find.widgetWithText(ListRow, '「美玉」是誰'), findsNothing);
     expect(findShown('「美玉」是誰'), findsOneWidget);
-    expect(findShown('建議'), findsOneWidget);
     await tapText(tester, '李美玉');
-    expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget);
-    expect(find.widgetWithText(ListRow, '建議：李美玉'), findsNothing, reason: 'only the names still to confirm');
-    await tester.tap(find.widgetWithText(ListRow, '找不到這個人'));
+    expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget, reason: 'nothing more to confirm');
+    await tester.tap(find.widgetWithText(ListRow, '找不到'));
     await settle(tester);
     await tapText(tester, '臨時排「吳小芬」');
     await tapText(tester, '套用到服事表');
@@ -435,6 +434,34 @@ void main() {
       {'method': 'text'},
     ]);
     expect(telemetry.named('roster_edit'), isEmpty, reason: 'counted as an import, not an edit');
+  });
+
+  testWidgets('a name two members are close to asks which, and the pick is listed as matched', (tester) async {
+    final b = agreedChurch();
+    b.addMember('grace', const Member(uid: 'yu2', name: '吳美玉'));
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['美玉'],
+          },
+        ],
+      },
+    ]);
+    expect(find.text('「美玉」對不到成員，但有相近的人'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '是李美玉'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '是其他人'), findsOneWidget);
+    expect(find.text('已對到'), findsNothing);
+    expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListRow, '是吳美玉'));
+    await settle(tester);
+    expect(find.text('「美玉」對不到成員，但有相近的人'), findsNothing);
+    expect(find.text('照片：美玉'), findsOneWidget);
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['吳美玉']);
   });
 
   testWidgets('a name nobody has becomes one of the service\'s 同工 without an account, as in the picker', (
@@ -453,7 +480,7 @@ void main() {
         ],
       },
     ]);
-    await tester.tap(find.widgetWithText(ListRow, '找不到這個人'));
+    await tester.tap(find.widgetWithText(ListRow, '找不到'));
     await settle(tester);
     expect(findShown('所有同工'), findsOneWidget, reason: 'nobody to suggest: everyone, to pick from');
     await tapText(tester, '新增同工「吳小芬」');
@@ -483,7 +510,7 @@ void main() {
         ],
       },
     ]);
-    await tester.tap(find.widgetWithText(ListRow, '建議：李美玉'));
+    await tester.tap(find.widgetWithText(ListRow, '照片：美玉'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, '陳志豪');
     await settle(tester);
@@ -493,7 +520,7 @@ void main() {
     await settle(tester);
     expect(findShown('新增同工「李美鈺」'), findsOneWidget);
     await tapText(tester, '臨時排「李美鈺」');
-    await tester.tap(find.widgetWithText(ListRow, '找不到這個人'));
+    await tester.tap(find.widgetWithText(ListRow, '找不到'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, '王小芬');
     await settle(tester);
@@ -525,13 +552,16 @@ void main() {
         ],
       },
     ]);
-    // Not 美玉, who may be 李美玉.
-    final all = find.widgetWithText(ListRow, '全部新增成同工');
-    expect(find.descendant(of: all, matching: find.text('吳小芬、張大衛')), findsOneWidget);
-    await tester.tap(all);
+    // Not 美玉, who is 李美玉: the names are listed first.
+    await tester.tap(find.widgetWithText(ListRow, '全部新增成同工'));
+    await settle(tester);
+    expect(findShown('新增 2 位同工'), findsOneWidget);
+    expect(findShown('吳小芬'), findsWidgets);
+    expect(findShown('張大衛'), findsWidgets);
+    await tapText(tester, '新增');
     await settle(tester);
     expect({for (final p in b.pendingMembers['grace']!.values) p.name}, {'吳小芬', '張大衛'});
-    expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget);
+    expect(find.textContaining('個人名要確認'), findsNothing);
     expect(find.text('全部新增成同工'), findsNothing);
   });
 
@@ -1039,9 +1069,13 @@ void main() {
     await previewPasted(tester, read);
     await tester.scrollUntilVisible(find.text('這天沒有聚會'), 300);
     expect(find.text('沒有聚會'), findsOneWidget, reason: 'the grey tag');
-    expect(find.textContaining('已改到 '), findsOneWidget, reason: 'the yellow tag');
+    expect(
+      find.byWidgetPredicate((w) => w is Tag && w.label.startsWith('改到 ')),
+      findsOneWidget,
+      reason: 'the grey tag',
+    );
     expect(find.text('聚會改到 10月24日'), findsOneWidget);
-    expect(find.text('讀到 2 個名字，預設不套用'), findsNWidgets(2));
+    expect(find.text('讀到 2 個名字'), findsNWidgets(2));
     await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
     await tapText(tester, '套用到服事表');
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
@@ -1049,7 +1083,7 @@ void main() {
     expect(b.rosters['grace']!['2026-10-25_sunday']!.duties, isEmpty);
   });
 
-  testWidgets('a day with no meeting opens to what was read, and 改成要套用 writes it', (tester) async {
+  testWidgets('a day with no meeting opens to what was read, and its circle writes it', (tester) async {
     final b = agreedChurch();
     b.rosters['grace']!['2026-10-18_sunday'] = Roster(type: 'sunday', day: Day(2026, 10, 18), noService: true);
     await pumpApp(tester, b);
@@ -1067,8 +1101,13 @@ void main() {
     await tester.scrollUntilVisible(find.text('這天沒有聚會'), 300);
     await tapText(tester, '這天沒有聚會');
     expect(find.text('李美玉'), findsWidgets);
-    await tapText(tester, '改成要套用');
     expect(find.text('改成要套用'), findsNothing);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.checked == false && (w.properties.label ?? '').startsWith('10月18日'),
+      ),
+    );
+    await settle(tester);
     await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
     await tapText(tester, '套用到服事表');
     expect(peopleOn(b, 18, '司琴'), ['李美玉']);

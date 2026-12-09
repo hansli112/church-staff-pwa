@@ -2926,7 +2926,7 @@ class L10nPt extends L10n {
   String get importNoChange => 'Sem alterações nas atribuições';
 
   @override
-  String get importNoCandidate => 'Ninguém com este nome';
+  String get importNoCandidate => 'Não encontrado';
 
   @override
   String importCandidates(String names) {
@@ -2934,7 +2934,39 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => 'Confirme os nomes antes de importar';
+  String get importNamesNoMatch => 'Ainda sem correspondência';
+
+  @override
+  String get importNamesMatched => 'Com correspondência';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '“$name” não é um membro, mas há nomes parecidos';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return 'É $name';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'Outra pessoa';
+
+  @override
+  String importFromPhoto(String name) {
+    return 'Na foto: $name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Adicionar $count colaboradores',
+      one: 'Adicionar 1 colaborador',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get importRepairSettings => 'Corrigir as definições da igreja (opcional)';
@@ -2999,11 +3031,6 @@ class L10nPt extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return 'Mudou para $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return 'Culto mudou para $day';
   }
@@ -3013,14 +3040,11 @@ class L10nPt extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count nomes lidos, não aplicados por predefinição',
-      one: '1 nome lido, não aplicado por predefinição',
+      other: '$count nomes lidos',
+      one: '1 nome lido',
     );
     return '$_temp0';
   }
-
-  @override
-  String get importApplyOff => 'Aplicar mesmo assim';
 
   @override
   String importKeepRowKept(String role, String name) {

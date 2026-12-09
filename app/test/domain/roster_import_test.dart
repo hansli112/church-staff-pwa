@@ -155,7 +155,7 @@ void main() {
     expect(plan(rows).canApply, isFalse);
   });
 
-  test('only exact unique names link a UID; an abbreviation remains a confirmation candidate', () {
+  test('exact unique names link a UID, and so does an abbreviation only one member fits', () {
     final p = plan([
       {
         'date': '2026-10-04',
@@ -172,10 +172,11 @@ void main() {
       },
     ]);
     final r = p.rosters.single;
-    expect(r.duties.firstWhere((d) => d.role == '司會').people, ['小明']);
-    expect(r.duties.firstWhere((d) => d.role == '司會').uids, isEmpty);
+    expect(r.duties.firstWhere((d) => d.role == '司會').people, ['陳小明']);
+    expect(r.duties.firstWhere((d) => d.role == '司會').uids, {'陳小明': 'u1'});
     expect(r.duties.firstWhere((d) => d.role == '招待').uids, {'林大華': 'u2'});
-    expect(p.report.notInList['小明'], ['陳小明']);
+    expect(p.report.guessed['小明']?.uid, 'u1');
+    expect(p.report.unresolved, isEmpty);
   });
 
   test('malformed people and legacy event strings are invalid rows, not successful imports', () {
@@ -386,8 +387,8 @@ void main() {
     expect(p.report.ambiguous, {'大明'});
   });
 
-  test('one character off is only a hint, never applied', () {
-    final p = plan([
+  test('a name only one member is close to is that member, and can be changed', () {
+    final rows = [
       {
         'date': '2026-10-04',
         'duties': [
@@ -397,12 +398,59 @@ void main() {
           },
         ],
       },
-    ]);
+    ];
+    final p = plan(rows);
     final piano = p.rosters.single.duties.firstWhere((d) => d.role == '司琴');
-    expect(piano.people, ['陳志豪', '雅亭']);
-    expect(piano.uids, isEmpty);
-    expect(p.report.notInList['陳志豪'], ['陳志明']);
-    expect(p.report.notInList['雅亭'], ['黃雅婷']);
+    expect(piano.people, ['陳志明', '黃雅婷']);
+    expect(piano.uids, {'陳志明': 'u6', '黃雅婷': 'u3'});
+    expect({for (final e in p.report.guessed.entries) e.key: e.value.uid}, {'陳志豪': 'u6', '雅亭': 'u3'});
+    expect(p.report.unresolved, isEmpty);
+    expect(p.canApply, isTrue);
+    // What someone chose wins over the guess.
+    ImportPlan choosing(Map<String, ImportPersonChoice> choices) => planImport(
+      rows: rows,
+      service: service,
+      members: members,
+      saved: const [],
+      order: StaffOrder(),
+      today: today,
+      people: choices,
+    );
+    final guest = choosing({'陳志豪': const ImportPersonChoice.guest()});
+    expect(guest.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['陳志豪', '黃雅婷']);
+    expect(guest.report.guessed.keys, ['雅亭']);
+    final other = choosing({'雅亭': const ImportPersonChoice.member('u2')});
+    expect(other.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['陳志明', '林大華']);
+    expect(other.report.chosen['雅亭']?.uid, 'u2');
+    expect(other.report.guessed.keys, ['陳志豪']);
+  });
+
+  test('two or more members it could be, or one character, is asked', () {
+    final p = plan([
+      {
+        'date': '2026-10-04',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['大明', '明'],
+          },
+        ],
+      },
+    ]);
+    expect(p.report.guessed, isEmpty);
+    expect(p.report.unresolved['大明']!.map((m) => m.uid), ['u4', 'u5']);
+    expect(p.report.unresolved['明'], isEmpty);
+    expect(p.canApply, isFalse);
+  });
+
+  test('similarMembers: the family name left off, or the same ending but for one character', () {
+    List<String> near(String name) => similarMembers(name, members).map((m) => m.uid).toList();
+    expect(near('小明'), ['u1']);
+    expect(near('大明'), ['u4', 'u5']);
+    expect(near('陳志豪'), ['u6']);
+    expect(near('志豪'), ['u6'], reason: 'the ending 志明 with one character off');
+    expect(near('明'), isEmpty);
+    expect(near('張三豐'), isEmpty);
   });
 
   test('empty people clears a mentioned duty; an unmentioned duty is kept in merge mode', () {
