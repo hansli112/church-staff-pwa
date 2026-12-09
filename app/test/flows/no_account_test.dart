@@ -94,7 +94,7 @@ void main() {
     expect(find.text('加入後的身分'), findsNothing);
   });
 
-  testWidgets('a 負責人 by a link sees no page of his to change: only 行政 opens it from 同工', (tester) async {
+  testWidgets('a 負責人 by a link sees nothing of his to change', (tester) async {
     final b = church(as: editor);
     await pumpApp(tester, b);
     await go(tester, '/me/members/old-huang');

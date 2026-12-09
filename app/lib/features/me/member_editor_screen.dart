@@ -373,8 +373,8 @@ class _NoAccountScreen extends ConsumerWidget {
     final name = pending.name.isEmpty ? pending.email : pending.name;
     final me = ref.watch(meProvider).value;
     final admin = me?.isAdmin ?? false;
-    // As one with an account's page: 行政 change anyone but an admin (one
-    // moved from self-host); a 負責人 by a link nobody (#104i).
+    // As with an account's page: an admin opens anyone's, 行政 anyone's but an
+    // admin's (one moved from self-host), nobody else, a 負責人 by a link neither (#104i).
     if (!(me?.editsMember(pending.role) ?? false)) return Scaffold(appBar: AppBar(title: Text(name)));
     final person = pending.asMember(smallGroups);
     final writes = ref.read(churchWritesProvider);
