@@ -218,7 +218,7 @@ Future<void> answerAsk(BuildContext context, WidgetRef ref, SwapRequest r, {requ
   final toasts = Navigator.of(context, rootNavigator: true).context;
   try {
     final answered = await actions.answer(r, yes: yes);
-    // One on its way: this tap waits for it.
+    // One on its way: this tap is ignored.
     if (answered == null) return;
     final undo = answered.undo;
     if (undo == null) {

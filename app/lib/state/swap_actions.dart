@@ -25,8 +25,8 @@ typedef _Log = void Function(String name, String kind, [Map<String, Object> more
 /// 找人代／交換 of my own duties, and answering what I am asked (#92):
 /// what the backend is asked, in what order, and what is logged. Its state
 /// is my duties with an ask or a 收回 on its way, as [swapAskKey]s, and the
-/// requests I am answering ([swapAnswerKey]): one tap asks once, from the day's 你的服事 or the roster's menu alike; while
-/// one is on its way, another for the same duty is not sent and comes back
+/// requests I am answering ([swapAnswerKey]): one tap asks once, from the
+/// day's 你的服事 or the roster's menu alike; while one is on its way, another for the same duty is not sent and comes back
 /// null (or false). Failures are thrown. What a screen shows, the sheets
 /// to pick from and the toasts, stay with the screen.
 final swapActionsProvider = NotifierProvider<SwapActions, Set<String>>(SwapActions.new);
