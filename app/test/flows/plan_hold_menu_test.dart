@@ -105,7 +105,7 @@ void main() {
     expect(find.text('移出名單'), findsNothing);
   });
 
-  testWidgets('staff not loaded when it is let go: 換人 only and nothing thrown', (tester) async {
+  testWidgets('staff not loaded when it is let go: nothing thrown', (tester) async {
     final b = seededChurch();
     final unloaded = _Flag();
     final flag = NotifierProvider<_Flag, bool>(() => unloaded);

@@ -1893,7 +1893,7 @@ class _DutyCell extends StatelessWidget {
         // What holding a name opens, said to a screen reader: 換人 is the
         // tap; 移出名單 names whom, a cell having several. Asked only when
         // one is on, each name's check builds a list.
-        if (duty != null && MediaQuery.of(context).accessibleNavigation) ...{
+        if (duty != null && MediaQuery.accessibleNavigationOf(context)) ...{
           CustomSemanticsAction(label: l10n.holdReplacePerson): () => onTap(duty),
           for (final n in people)
             if (canUnlist(duty, n.name))
