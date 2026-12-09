@@ -10,13 +10,13 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/design/components.dart';
 import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/export.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/attendance.dart';
+import '../../state/attendance_actions.dart';
 import '../../state/export.dart';
 import '../../state/meeting_times.dart';
 import '../../state/providers.dart';
@@ -139,9 +139,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
                         value: on,
                         onChanged: (on) async {
                           try {
-                            await ref.churchData.save(
-                              ChurchFields(attendanceSince: (on ? ref.read(todayProvider) : null,)),
-                            );
+                            await ref.read(attendanceActionsProvider).turnChurch(on: on);
                           } catch (e) {
                             if (context.mounted) showToast(context, saveErrorText(l10n, e));
                           }
@@ -327,43 +325,22 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     return week.waiting ? null : l10n.attendanceOverviewDone;
   }
 
-  /// 提醒: whoever fills in each group 未填 in [week] (not today's) is
-  /// asked for its latest, a group once a day; then what came of it, the
-  /// groups with nobody to ask by name.
+  /// 提醒 ([AttendanceActions.remind]), then what came of it, the groups
+  /// with nobody to ask by name.
   Future<void> _remind(BuildContext context, AttendanceWeek week) async {
     final l10n = L10n.of(context);
-    final attendance = ref.churchData.attendance;
-    final latest = <String, ({ChurchGroup group, String name, Day day})>{};
-    final me = ref.read(meProvider).value;
-    for (final r in week.rows) {
-      // Only theirs to fill in: a whole church's 牧者 asks for no 其他聚會's.
-      if (me == null || !me.writesAttendance(r.group.group)) continue;
-      if (r.day case final day? when day != week.today && !r.off && r.value == null) {
-        if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
-        latest[r.group.group.key] = (group: r.group.group, name: r.group.name, day: day);
-      }
-    }
-    // Each on its own: one already reminded today does not stop the rest.
+    final actions = ref.read(attendanceActionsProvider);
     setState(() => _reminding = true);
-    final List<Object> results;
+    final RemindOutcome outcome;
     try {
-      results = await Future.wait([
-        for (final MapEntry(:key, :value) in latest.entries)
-          attendance
-              .remind(key, value.day)
-              .then<Object>(
-                (told) => told > 0 ? true : (group: value.group, name: value.name),
-                onError: (Object e) => e,
-              ),
-      ]);
+      outcome = await actions.remind(week);
     } finally {
       if (mounted) setState(() => _reminding = false);
     }
     if (!context.mounted) return;
-    final nobody = results.whereType<({ChurchGroup group, String name})>().toList();
-    final failed = results.where((r) => r is! bool && r is! ({ChurchGroup group, String name})).toList();
+    final RemindOutcome(:nobody, :failed, :sent, :setup) = outcome;
     final nobodyNames = nobody.map((n) => n.name).join(l10n.listSeparator);
-    final message = switch (results.contains(true)) {
+    final message = switch (sent) {
       true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(nobodyNames),
       true => l10n.attendanceRemindSent,
       false when failed.isNotEmpty => saveErrorText(l10n, failed.first),
@@ -371,11 +348,8 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       false when nobody.isEmpty => l10n.attendanceRemindNoOne,
       false => l10n.attendanceRemindNobody(nobodyNames),
     };
-    // Nobody to ask in just one group: 設定 goes to its 人数 page, to set who
-    // fills it in. Only groups they write are asked, so theirs to set. With
-    // several there is no one to pick.
-    final setup = failed.isNotEmpty && !results.contains(true) || nobody.length != 1 ? null : nobody.single;
-    // The toast outlives this page, which may be left by then.
+    // [RemindOutcome.setup]'s 設定 goes to its 人數 page. The toast outlives
+    // this page, which may be left by then.
     final router = GoRouter.of(context);
     showToast(
       context,
@@ -441,7 +415,7 @@ class GatheringsScreen extends ConsumerWidget {
             ),
             onReorder: (next) async {
               try {
-                await ref.churchData.attendance.orderGatherings([for (final g in next) g.id]);
+                await ref.read(attendanceActionsProvider).orderGatherings([for (final g in next) g.id]);
               } catch (e) {
                 if (context.mounted) showToast(context, saveErrorText(l10n, e));
               }
@@ -474,7 +448,7 @@ Future<void> _addGathering(BuildContext context, WidgetRef ref) async {
   );
   if (name == null || !context.mounted) return;
   try {
-    final id = await ref.churchData.attendance.saveGathering(Gathering(id: '', name: name));
+    final id = await ref.read(attendanceActionsProvider).addGathering(name);
     if (context.mounted) unawaited(context.push(attendancePage(GatheringGroup(id))));
   } catch (e) {
     if (context.mounted) showToast(context, saveErrorText(l10n, e));
