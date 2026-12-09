@@ -419,7 +419,7 @@ void main() {
     final guest = choosing({'小明': const ImportPersonChoice.guest()});
     expect(guest.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['小明', '林大華']);
     expect(guest.report.guessed, isEmpty);
-    expect(guest.report.once, {'小明'}, reason: 'arranged this once stays listed, to change');
+    expect(guest.report.guests, {'小明'}, reason: 'arranged this once stays listed, to change');
     final other = choosing({'小明': const ImportPersonChoice.member('u2')});
     expect(other.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['林大華']);
     expect(other.report.chosen['小明']?.uid, 'u2');

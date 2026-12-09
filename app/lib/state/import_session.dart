@@ -445,18 +445,16 @@ class ImportSession extends Notifier<ImportDraft> {
   ]);
 
   /// Makes [name] one of the service's 同工 without an account (新增同工),
-  /// as picking someone for a duty does. Done once the church's list has
-  /// them, the rows' [name] theirs: until then, busy, so nobody adds them
-  /// twice.
-  Future<void> addStaff(String name) =>
-      _repair(() => ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType)));
-
-  /// Puts the 同工 just added as [name] on the sheet's name, so it stays
-  /// listed as matched and can be changed.
-  void chooseStaff(String name) {
-    final members = ref.read(staffProvider).value?.all ?? const <Member>[];
-    final matches = members.where((m) => m.name.trim() == name).toList();
-    if (matches.length == 1) choose(name, ImportPersonChoice.member(matches.single.uid));
+  /// as picking someone for a duty does, and puts them on the sheet's
+  /// [name] so it stays listed as matched, open to change. Done once the
+  /// church's list has them, the rows' [name] theirs: until then, busy, so
+  /// nobody adds them twice.
+  Future<void> addStaff(String name) {
+    final draft = _draft;
+    return _repair(() async {
+      final uid = await ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType));
+      if (_isCurrent(draft)) choose(name, ImportPersonChoice.member(uid));
+    });
   }
 
   /// The members [name] could be: same name, or close to it.

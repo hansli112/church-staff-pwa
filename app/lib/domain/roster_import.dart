@@ -65,7 +65,7 @@ class ImportReport {
 
   /// Names someone arranged for this once only, no member behind them. Open
   /// to change.
-  final once = <String>{};
+  final guests = <String>{};
 
   /// Names two or more members could be.
   final ambiguous = <String>{};
@@ -509,7 +509,7 @@ ImportPlan planImport({
           final choice = people[p];
           if (choice != null && choice.uid == null) {
             names.add(p);
-            report.once.add(p);
+            report.guests.add(p);
           } else if (choice != null) {
             final member = members.where((m) => m.uid == choice.uid).firstOrNull;
             if (member == null) {

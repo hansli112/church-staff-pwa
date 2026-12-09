@@ -227,7 +227,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     for (final name in names) {
       try {
         await _session.addStaff(name);
-        if (mounted && _sameDraft(key)) _session.chooseStaff(name);
       } catch (e) {
         if (mounted && _sameDraft(key)) showToast(context, nameErrorText(l10n, e, name));
         return false;
@@ -1091,7 +1090,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                     ),
                   // Put on a member by itself, by choice, or arranged for this
                   // once: the photo's name under theirs, open to change.
-                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty || report.once.isNotEmpty)
+                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty || report.guests.isNotEmpty)
                     ListSection(
                       header: l10n.importNamesMatched,
                       children: [
@@ -1104,7 +1103,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                             subtitle: member.name.trim() == name ? null : l10n.importFromPhoto(name),
                             onTap: _ready && !_busy ? () => _resolveName(name) : null,
                           ),
-                        for (final name in report.once)
+                        for (final name in report.guests)
                           ListRow(
                             title: name,
                             value: l10n.importOnceOnly,

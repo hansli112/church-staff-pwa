@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -952,7 +951,11 @@ class L10nPt extends L10n {
 
   @override
   String calFilterSummary(String name, int count, int others) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '',
+    );
     return '$name e mais $others$_temp0';
   }
 
@@ -3793,10 +3796,13 @@ class L10nPt extends L10n {
       other: '$days dias',
       one: '1 dia',
     );
-    String _temp2 = intl.Intl.selectLogic(more, {
-      'true': '$duties funções, 2 ou mais em $_temp0',
-      'other': '$duties funções, 2 em $_temp1',
-    });
+    String _temp2 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties funções, 2 ou mais em $_temp0',
+        'other': '$duties funções, 2 em $_temp1',
+      },
+    );
     return '$_temp2';
   }
 

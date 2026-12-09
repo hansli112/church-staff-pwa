@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1238,7 +1237,11 @@ class L10nZh extends L10n {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '天',
+    );
     return '$_temp0';
   }
 
@@ -3523,10 +3526,13 @@ class L10nZh extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(more, {
-      'true': '$duties 項，有 $days 天排兩項以上',
-      'other': '$duties 項，有 $days 天排兩項',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties 項，有 $days 天排兩項以上',
+        'other': '$duties 項，有 $days 天排兩項',
+      },
+    );
     return '$_temp0';
   }
 
@@ -5773,7 +5779,11 @@ class L10nZhHans extends L10nZh {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '天',
+    );
     return '$_temp0';
   }
 
@@ -8058,10 +8068,13 @@ class L10nZhHans extends L10nZh {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(more, {
-      'true': '$duties 项，有 $days 天排两项以上',
-      'other': '$duties 项，有 $days 天排两项',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      more,
+      {
+        'true': '$duties 项，有 $days 天排两项以上',
+        'other': '$duties 项，有 $days 天排两项',
+      },
+    );
     return '$_temp0';
   }
 
