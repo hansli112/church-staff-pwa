@@ -164,6 +164,7 @@ class ServiceRosterList extends ConsumerStatefulWidget {
 class _ServiceRosterListState extends ConsumerState<ServiceRosterList> {
   final _controller = ScrollController();
   var _tries = 0;
+  var _queued = false;
 
   Service get service => widget.service;
 
@@ -176,36 +177,46 @@ class _ServiceRosterListState extends ConsumerState<ServiceRosterList> {
   // Kept per roster: a GlobalObjectKey of a new string would not be found again.
   final _keys = <String, GlobalKey>{};
 
-  GlobalKey _scrollKey(String service, String id) => _keys.putIfAbsent(id, GlobalKey.new);
+  GlobalKey _scrollKey(String id) => _keys.putIfAbsent(id, GlobalKey.new);
 
   /// Brings the requested day into view: the list builds only what is on
   /// screen, so it goes down a page at a time until the day is built.
   void _scrollToRequested() {
+    _queued = false;
     if (!mounted) return;
     final request = ref.read(rosterScrollRequestProvider);
-    if (request == null || request.service != service.id || !_controller.hasClients) return;
+    if (request == null || request.service != service.id || !_controller.hasClients) {
+      _tries = 0;
+      return;
+    }
     final notifier = ref.read(rosterScrollRequestProvider.notifier);
-    final context = _scrollKey(service.id, Roster.idFor(service.id, request.day)).currentContext;
+    final context = _scrollKey(Roster.idFor(service.id, request.day)).currentContext;
     if (context != null) {
+      _tries = 0;
       notifier.clear();
       Scrollable.ensureVisible(context);
       return;
     }
     final position = _controller.position;
     if (_tries++ > 40 || position.pixels >= position.maxScrollExtent) {
+      _tries = 0;
       notifier.clear();
       return;
     }
     _controller.jumpTo(math.min(position.pixels + position.viewportDimension * 0.8, position.maxScrollExtent));
+    _queueScroll();
+  }
+
+  void _queueScroll() {
+    if (_queued) return;
+    _queued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRequested());
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    if (ref.watch(rosterScrollRequestProvider)?.service == service.id) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRequested());
-    }
+    if (ref.watch(rosterScrollRequestProvider)?.service == service.id) _queueScroll();
     final ids = ref.watch(
       serviceRostersProvider(
         service.id,
@@ -274,7 +285,7 @@ class _ServiceRosterListState extends ConsumerState<ServiceRosterList> {
             }
             final id = list[i];
             return KeyedSubtree(
-              key: _scrollKey(service.id, id),
+              key: _scrollKey(id),
               child: RosterCard(
                 key: ValueKey(id),
                 serviceType: service.id,

@@ -2810,19 +2810,8 @@ class L10nZh extends L10n {
   String get importKeepOriginal => '保留原本的';
 
   @override
-  String get importSelectAll => '全選';
-
-  @override
-  String get importDeselectAll => '取消全選';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '套用$name的變更';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '要套用的變更 · $date';
   }
 
   @override
@@ -7342,19 +7331,8 @@ class L10nZhHans extends L10nZh {
   String get importKeepOriginal => '保留原本的';
 
   @override
-  String get importSelectAll => '全选';
-
-  @override
-  String get importDeselectAll => '取消全选';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '应用$name的变更';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '要应用的变更 · $date';
   }
 
   @override

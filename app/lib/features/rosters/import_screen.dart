@@ -79,9 +79,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       return;
     }
     final position = _scroll.position;
-    if (_fixTries++ > 40 || position.pixels >= position.maxScrollExtent) return;
+    final first = ++_fixTries == 1;
+    if (_fixTries > 40 || (!first && position.pixels >= position.maxScrollExtent)) return;
     _scroll.jumpTo(
-      _fixTries == 1 ? 0 : math.min(position.pixels + position.viewportDimension * 0.8, position.maxScrollExtent),
+      first ? 0 : math.min(position.pixels + position.viewportDimension * 0.8, position.maxScrollExtent),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(index));
   }

@@ -3033,19 +3033,8 @@ class L10nEs extends L10n {
   String get importKeepOriginal => 'Mantener el actual';
 
   @override
-  String get importSelectAll => 'Seleccionar todo';
-
-  @override
-  String get importDeselectAll => 'Deseleccionar todo';
-
-  @override
   String importKeepToggleLabel(String name) {
     return 'Aplicar los cambios a $name';
-  }
-
-  @override
-  String importDiff(String date) {
-    return 'Cambios por aplicar · $date';
   }
 
   @override

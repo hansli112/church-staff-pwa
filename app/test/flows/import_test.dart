@@ -1137,6 +1137,33 @@ void main() {
     expect(tester.getTopLeft(fix.first).dy, first);
   });
 
+  testWidgets('還有 N 處要修 still goes round when the list is already scrolled to the bottom', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    Map<String, Object> day(int d, {bool bad = false}) => {
+      'date': '2026-11-${d.toString().padLeft(2, '0')}',
+      'duties': [
+        {
+          'role': '司琴',
+          'people': ['李美玉'],
+        },
+      ],
+      if (bad) 'events': ['聖餐'],
+    };
+    await previewPasted(tester, [
+      for (var d = 1; d <= 12; d++) day(d, bad: d == 1),
+    ]);
+    final button = find.widgetWithText(FilledButton, '還有 1 處要修');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+    await settle(tester);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+    await settle(tester);
+    await tester.tap(button);
+    await settle(tester);
+    expect(find.text('11月1日 週日'), findsWidgets);
+    expect(findShownContaining('活動要有名稱和顏色'), findsWidgets);
+  });
+
   testWidgets('after applying, 服事表 is on the imported service, at the first day imported', (tester) async {
     final b = agreedChurch();
     for (var d = 0; d < 14; d++) {
