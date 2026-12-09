@@ -268,3 +268,15 @@ Map<String, SwapRequest> openAsksOn(Iterable<SwapRequest> mine, String rosterId)
   for (final r in mine)
     if (r.rosterId == rosterId) r.duty: r,
 };
+
+/// Whether a duty on [roster] can be handed on (找人代／交換) at all: a
+/// service's day with a meeting, today or later. Not an event's (its leads
+/// trade those themselves), a day with no meeting, nor a day gone. The
+/// day's page, the roster's menu and 不能服事的日子 all ask this.
+bool canAskOnDay(Roster roster, Day today) => !roster.isEvent && !roster.noService && !roster.day.isBefore(today);
+
+/// Whether I ([me]) may ask for a cover or a swap of my [duty] on [roster]:
+/// [canAskOnDay], with me on the duty by name and uid. A duty given to my
+/// 小組 is not mine to hand on ([isOnDuty] counts mine alone).
+bool asksForMyDuty(Roster roster, String duty, String? me, Day today) =>
+    me != null && canAskOnDay(roster, today) && isOnDuty(roster, duty, me);

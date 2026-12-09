@@ -218,10 +218,8 @@ class _DayPage extends ConsumerWidget {
             roster: roster,
             themeStyle: AppText.body,
             highlightUid: ref.watch(uidProvider),
-            // Mine to ask about only from today on, and not an event's.
-            onMyDuty: roster.isEvent || roster.day.isBefore(today)
-                ? null
-                : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
+            // Mine to ask about where [canAskOnDay].
+            onMyDuty: !canAskOnDay(roster, today) ? null : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
             asked: {
               for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
                 if (r.rosterId == roster.id) r.duty: myOpenAskTag(l10n, r),

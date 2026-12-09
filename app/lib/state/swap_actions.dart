@@ -11,14 +11,21 @@ import 'session.dart';
 /// The key of my [duty] on [roster] in [swapActionsProvider]'s state.
 String swapAskKey(Roster roster, String duty) => _key(roster.id, duty);
 
+/// The key of a request asked of me in [swapActionsProvider]'s state while
+/// my answer is on its way.
+String swapAnswerKey(SwapRequest r) => 'answer/${r.id}';
+
+/// What answering a request gave: [undo] is set when I took it.
+typedef SwapAnswered = ({Future<void> Function()? undo});
+
 String _key(String rosterId, String duty) => '$rosterId/$duty';
 
 typedef _Log = void Function(String name, String kind, [Map<String, Object> more]);
 
 /// 找人代／交換 of my own duties, and answering what I am asked (#92):
 /// what the backend is asked, in what order, and what is logged. Its state
-/// is my duties with an ask or a 收回 on its way, as [swapAskKey]s: one
-/// tap asks once, from the day's 你的服事 or the roster's menu alike; while
+/// is my duties with an ask or a 收回 on its way, as [swapAskKey]s, and the
+/// requests I am answering ([swapAnswerKey]): one tap asks once, from the day's 你的服事 or the roster's menu alike; while
 /// one is on its way, another for the same duty is not sent and comes back
 /// null (or false). Failures are thrown. What a screen shows, the sheets
 /// to pick from and the toasts, stay with the screen.
@@ -101,13 +108,13 @@ class SwapActions extends Notifier<Set<String>> {
       }) ??
       false;
 
-  /// 我來／接受 ([yes]) or 不方便 for [r], asked of me. Taken, what gives it
-  /// back (復原); null for 不方便.
-  Future<Future<void> Function()?> answer(SwapRequest r, {required bool yes}) async {
+  /// 我來／接受 ([yes]) or 不方便 for [r], asked of me. Null while an answer
+  /// to [r] is on its way: one tap answers once. Else [SwapAnswered.undo]
+  /// is, for taken, what gives it back (復原), null for 不方便.
+  Future<SwapAnswered?> answer(SwapRequest r, {required bool yes}) => _once(swapAnswerKey(r), (log) async {
     final data = ref.churchData;
-    final log = _log();
     await data.answerSwap(r.id, yes: yes);
     log('swap_answer', r.kind.name, {'result': yes ? 'yes' : 'no'});
-    return yes ? () => data.undoSwap(r.id) : null;
-  }
+    return (undo: yes ? () => data.undoSwap(r.id) : null);
+  });
 }

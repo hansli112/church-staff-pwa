@@ -195,6 +195,43 @@ void main() {
     });
   });
 
+  group('asksForMyDuty', () {
+    final today = Day(2026, 10, 1);
+    Roster roster({Day? day, bool noService = false, RosterEvent? event}) => Roster(
+      type: 'sunday',
+      day: day ?? Day(2026, 10, 4),
+      noService: noService,
+      forEvent: event,
+      duties: const [
+        Duty(role: '司琴', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        Duty(role: '值日', people: ['小組甲'], groups: {'小組甲': 'g1'}),
+      ],
+    );
+
+    test('my own duty on a service day, today or later', () {
+      expect(asksForMyDuty(roster(), '司琴', 'mei', today), isTrue);
+      expect(asksForMyDuty(roster(day: today), '司琴', 'mei', today), isTrue);
+      expect(canAskOnDay(roster(), today), isTrue);
+    });
+
+    test('not a day gone, a day with no meeting, or an event', () {
+      expect(asksForMyDuty(roster(day: Day(2026, 9, 27)), '司琴', 'mei', today), isFalse);
+      expect(asksForMyDuty(roster(noService: true), '司琴', 'mei', today), isFalse);
+      expect(canAskOnDay(roster(noService: true), today), isFalse);
+      final event = roster(
+        event: RosterEvent(eventId: 'e1', title: '佈道會', lastDay: Day(2026, 10, 4)),
+      );
+      expect(asksForMyDuty(event, '司琴', 'mei', today), isFalse);
+      expect(canAskOnDay(event, today), isFalse);
+    });
+
+    test('not another one\'s duty, one given to my 小組, or without an account', () {
+      expect(asksForMyDuty(roster(), '司琴', 'yu', today), isFalse);
+      expect(asksForMyDuty(roster(), '值日', 'mei', today), isFalse);
+      expect(asksForMyDuty(roster(), '司琴', null, today), isFalse);
+    });
+  });
+
   group('openAsksOn', () {
     test('only that roster, by duty', () {
       final piano = _ask();

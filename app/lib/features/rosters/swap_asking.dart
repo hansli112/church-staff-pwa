@@ -10,7 +10,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart' show CoverCandidate, SwapCandidate, WarmUp;
-import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
@@ -18,11 +17,6 @@ import '../../state/providers.dart';
 import '../../state/swap_actions.dart';
 import '../common/errors.dart';
 import 'format.dart';
-
-/// Whether I may ask for a cover or a swap of my [duty] on [roster]: a
-/// service's day, today or later, with me on it.
-bool asksForMyDuty(Roster roster, String duty, String? me, Day today) =>
-    me != null && !roster.isEvent && !roster.day.isBefore(today) && isOnDuty(roster, duty, me);
 
 /// My request still open for [duty] on [roster], if any.
 SwapRequest? myOpenAsk(WidgetRef ref, Roster roster, String duty) =>
@@ -223,7 +217,10 @@ Future<void> answerAsk(BuildContext context, WidgetRef ref, SwapRequest r, {requ
   final router = GoRouter.of(context);
   final toasts = Navigator.of(context, rootNavigator: true).context;
   try {
-    final undo = await actions.answer(r, yes: yes);
+    final answered = await actions.answer(r, yes: yes);
+    // One on its way: this tap waits for it.
+    if (answered == null) return;
+    final undo = answered.undo;
     if (undo == null) {
       if (context.mounted) showToast(context, l10n.swapDeclined);
       return;
@@ -250,17 +247,6 @@ class SwapRequestScreen extends ConsumerStatefulWidget {
 }
 
 class _SwapRequestScreenState extends ConsumerState<SwapRequestScreen> {
-  bool _busy = false;
-
-  Future<void> _answer(SwapRequest r, {required bool yes}) async {
-    setState(() => _busy = true);
-    try {
-      await answerAsk(context, ref, r, yes: yes);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
@@ -281,6 +267,7 @@ class _SwapRequestScreenState extends ConsumerState<SwapRequestScreen> {
     } else {
       final cover = r.kind == SwapKind.cover;
       final answering = r.isOpen && me != null && r.canAnswer(me) && !r.passed.contains(me);
+      final busy = ref.watch(swapActionsProvider).contains(swapAnswerKey(r));
       final status = switch (r.status) {
         SwapStatus.open when me != null && r.passed.contains(me) => l10n.swapStatusDeclined,
         SwapStatus.open => null,
@@ -325,14 +312,14 @@ class _SwapRequestScreenState extends ConsumerState<SwapRequestScreen> {
                 children: [
                   PrimaryButton(
                     label: cover ? l10n.swapTake : l10n.swapAccept,
-                    busy: _busy,
-                    onPressed: _busy ? null : () => _answer(r, yes: true),
+                    busy: busy,
+                    onPressed: busy ? null : () => answerAsk(context, ref, r, yes: true),
                   ),
                   const SizedBox(height: Space.s),
                   SecondaryButton(
                     label: l10n.swapDecline,
                     expand: true,
-                    onPressed: _busy ? null : () => _answer(r, yes: false),
+                    onPressed: busy ? null : () => answerAsk(context, ref, r, yes: false),
                   ),
                 ],
               ),
@@ -360,19 +347,7 @@ class DayAsks extends ConsumerStatefulWidget {
 }
 
 class _DayAsksState extends ConsumerState<DayAsks> {
-  /// Requests to me with an answer on its way: one tap does it once. My
-  /// own duties' asks are in [swapActionsProvider].
-  final _busy = <String>{};
   final _warm = <WarmUp>{};
-
-  Future<void> _run(String key, Future<void> Function() call) async {
-    setState(() => _busy.add(key));
-    try {
-      await call();
-    } finally {
-      if (mounted) setState(() => _busy.remove(key));
-    }
-  }
 
   void _warmUp(WarmUp what) {
     if (_warm.add(what)) ref.read(backendProvider).warmUp(what);
@@ -392,7 +367,7 @@ class _DayAsksState extends ConsumerState<DayAsks> {
     final today = ref.watch(todayProvider);
     // Given to a 小組 I am in (服事交給小組): mine too, its name under it,
     // and not mine alone to find a cover for.
-    final byGroup = me == null || roster.isEvent || roster.day.isBefore(today)
+    final byGroup = me == null || !canAskOnDay(roster, today)
         ? const <String, String>{}
         : roster.groupDutiesOf(uid: me, smallGroups: ref.watch(mySmallGroupsProvider));
     final mine = [
@@ -406,6 +381,7 @@ class _DayAsksState extends ConsumerState<DayAsks> {
             for (final r in waitingOnMe(ref.watch(swapRequestsToMeProvider).value ?? const [], me, today))
               if (r.rosterId == roster.id) r,
           ];
+    final inFlight = ref.watch(swapActionsProvider);
     // Asking and answering wait on the backend; they start while I look.
     if (mine.any((d) => !open.containsKey(d) && !byGroup.containsKey(d))) _warmUp(WarmUp.swapAsk);
     if (asked.isNotEmpty) _warmUp(WarmUp.swapAnswer);
@@ -446,8 +422,8 @@ class _DayAsksState extends ConsumerState<DayAsks> {
                     title: r.duty,
                     subtitle: l10n.swapCoverAsks(r.fromName),
                     chevron: false,
-                    trailing: _action(l10n.swapTake, busy: _busy.contains(r.id)),
-                    onTap: _busy.contains(r.id) ? null : () => _run(r.id, () => answerAsk(context, ref, r, yes: true)),
+                    trailing: _action(l10n.swapTake, busy: inFlight.contains(swapAnswerKey(r))),
+                    onTap: inFlight.contains(swapAnswerKey(r)) ? null : () => answerAsk(context, ref, r, yes: true),
                   )
                 else
                   ListRow(
