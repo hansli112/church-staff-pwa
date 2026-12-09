@@ -174,9 +174,9 @@ void main() {
     );
 
     /// Joined by invite as 黃鎮台, the name of a pending member with no email.
-    MemoryBackend joinedByInvite() {
-      const huang = Member(uid: 'huang', name: '黃鎮台');
-      final b = seededChurch(as: huang, extra: const [huang]);
+    MemoryBackend joinedByInvite({String name = '黃鎮台'}) {
+      final huang = Member(uid: 'huang', name: name);
+      final b = seededChurch(as: huang, extra: [huang]);
       b.addPending('grace', huangPending, rosterIds: [Roster.idFor('sunday', Day(2026, 10, 18))]);
       b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
         type: 'sunday',
@@ -217,6 +217,25 @@ void main() {
       await tapText(tester, '不是');
       expect(find.textContaining('是你嗎？'), findsNothing);
       expect(b.pendingMembers['grace']!.containsKey('old-huang'), isTrue);
+    });
+
+    testWidgets('joined as the given name, then the surname: asked about the name on the list', (tester) async {
+      final b = joinedByInvite(name: '鎮台 黃');
+      await pumpApp(tester, b);
+      expect(findShown('服事表上的「黃鎮台」是你嗎？'), findsOneWidget);
+    });
+
+    testWidgets('joined as the given name alone: asked about the full name on the list', (tester) async {
+      final b = joinedByInvite(name: '鎮台');
+      await pumpApp(tester, b);
+      expect(findShown('服事表上的「黃鎮台」是你嗎？'), findsOneWidget);
+    });
+
+    testWidgets('two on the list alike are not asked, the admin merges', (tester) async {
+      final b = joinedByInvite(name: '鎮台');
+      b.addPending('grace', const PendingMember(id: 'old-lin', name: '林鎮台'));
+      await pumpApp(tester, b);
+      expect(find.textContaining('是你嗎？'), findsNothing);
     });
 
     testWidgets('someone else in the church is not asked', (tester) async {

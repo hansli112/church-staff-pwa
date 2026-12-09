@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { withinTextLimit } from '../src/limits.js';
-import { characterCount, foldWidthAndCase, matchesSearch, nameKey } from '../src/text.js';
+import { characterCount, foldWidthAndCase, matchesSearch, nameKey, namesAlike, oneByName } from '../src/text.js';
 
 /** The rows app/test/domain/text_test.dart runs too: both sides must agree. */
 const rules = JSON.parse(readFileSync(new URL('../../testdata/text_rules.json', import.meta.url), 'utf8'));
@@ -22,6 +22,21 @@ describe('nameKey', () => {
 describe('matchesSearch', () => {
   for (const r of rows('matchesSearch')) {
     test(r.why as string, () => assert.equal(matchesSearch(r.name as string, r.query as string), r.matches));
+  }
+});
+
+describe('namesAlike', () => {
+  for (const r of rows('namesAlike')) {
+    test(r.why as string, () => {
+      assert.equal(namesAlike(r.a as string, r.b as string), r.alike);
+      assert.equal(namesAlike(r.b as string, r.a as string), r.alike);
+    });
+  }
+});
+
+describe('oneByName', () => {
+  for (const r of rules.oneByName as { candidates: string[]; name: string; one: string | null; why: string }[]) {
+    test(r.why, () => assert.equal(oneByName(r.candidates, r.name, (c) => c), r.one));
   }
 });
 

@@ -2366,6 +2366,32 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await cloud().pendingClaims(), isEmpty);
     });
 
+    test('one with no email is asked of someone who joined under the name written their way', () async {
+      final g = await Grace.open(w);
+      await w.addPending(g.cid, const PendingMember(id: 'old-huang', name: '黃忠秋'));
+      await w.addPending(g.cid, const PendingMember(id: 'old-su', name: '蘇琬婷'));
+      await w.addPending(g.cid, const PendingMember(id: 'old-lin', name: '林志明'));
+      await w.addPending(g.cid, const PendingMember(id: 'old-chen', name: '陳志明'));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
+
+      // A Google name: the given name, then the surname.
+      await w.signUp('huang@example.com', name: '忠秋 黃');
+      await g.cloud.redeemInvite(invite.code);
+      expect((await cloud().pendingClaims()).map((c) => (c.pendingId, c.name, c.byName)), [('old-huang', '黃忠秋', true)]);
+      expect(await cloud().claimPending(g.cid, 'old-huang'), g.cid);
+
+      // The given name alone.
+      await w.signUp('su@example.com', name: '琬婷');
+      await g.cloud.redeemInvite(invite.code);
+      expect((await cloud().pendingClaims()).map((c) => (c.pendingId, c.name)), [('old-su', '蘇琬婷')]);
+      await expectLater(cloud().claimPending(g.cid, 'old-lin'), denied(), reason: 'another name');
+
+      // Two alike: the admin merges.
+      await w.signUp('ming@example.com', name: '志明');
+      await g.cloud.redeemInvite(invite.code);
+      expect(await cloud().pendingClaims(), isEmpty);
+    });
+
     test(
       "one's duties and 小組 are set as a member's are, and every day they were put on is theirs once claimed",
       () async {
