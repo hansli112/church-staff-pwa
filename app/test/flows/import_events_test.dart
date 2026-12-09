@@ -8,9 +8,11 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/state/session.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
+import '../support/telemetry.dart';
 
 // 照片匯入 also reads the 行事曆活動 on the sheet.
 
@@ -110,6 +112,17 @@ void main() {
     final saved = b.calendarEvents['grace']!;
     expect({for (final e in saved) e.title}, {'退修會', '受洗', '家有囍事'});
     expect(saved.every((e) => e.group == null), isTrue, reason: 'the whole church by default');
+  });
+
+  testWidgets('each event made from the photo is counted as event_create, via photo', (tester) async {
+    final b = church();
+    final telemetry = RecordingTelemetry();
+    await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
+    await readPhoto(tester);
+    await tapText(tester, '匯入 1 天、1 個活動');
+    expect(telemetry.named('event_create'), [
+      {'via': 'photo'},
+    ]);
   });
 
   testWidgets('a lead of the service may not make the whole church\'s: theirs is the default, and made as theirs', (

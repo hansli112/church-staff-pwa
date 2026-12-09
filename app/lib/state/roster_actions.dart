@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/event_roster.dart';
 import '../domain/limits.dart';
 import '../domain/models.dart';
+import '../domain/move_meeting.dart';
 import '../domain/roster_edit.dart';
 import '../domain/roster_import.dart';
 import '../domain/roster_news.dart';
@@ -326,6 +328,38 @@ class RosterActions {
     return _writes.rosters(RosterChange(before: {roster.id: _persisted(roster)}, after: {next.id: next}));
   }
 
+  /// 改到別天 (#93): [roster]'s meeting moved to [to], its people and
+  /// 特別活動 with it (movedMeeting), told; [to] has no roster yet
+  /// (moveRefused).
+  ChurchWrite moveDay(Roster roster, Day to) {
+    final moved = movedMeeting(roster, to);
+    return _writes.rosters(
+      RosterChange(
+        before: {roster.id: _persisted(roster), moved.to.id: null},
+        after: {moved.from.id: moved.from, moved.to.id: moved.to},
+      ),
+    );
+  }
+
+  /// 改回: the meeting [roster] was moved from or to back on its day, with
+  /// the people and 特別活動 of the day it moved to, which goes.
+  ChurchWrite moveBack(Roster roster) {
+    Roster? savedOn(Day day) => _saved.where((r) => !r.isEvent && r.type == roster.type && r.day == day).firstOrNull;
+    final (from, to) = switch (roster) {
+      Roster(:final movedFrom?) => (savedOn(movedFrom), roster),
+      Roster(:final movedTo?) => (roster, savedOn(movedTo)),
+      _ => (null, null),
+    };
+    if (from == null) throw StateError('no day moved from');
+    final back = movedBack(from, to);
+    return _writes.rosters(
+      RosterChange(
+        before: {from.id: from, ?to?.id: to},
+        after: {back.id: back, ?to?.id: null},
+      ),
+    );
+  }
+
   /// Why a day with no meeting has none (沒有聚會的原因): trimmed, cut to
   /// [TextLimits.noServiceReason] characters; empty for none.
   ChurchWrite setNoServiceReason(Roster roster, String reason) {
@@ -470,24 +504,32 @@ class RosterActions {
   Future<void> revokeDuty(Member member, String type, String role) => _data.revokeDuty(member.uid, type, role);
 
   /// What importing [rows] into [type] would do, against the rosters as
-  /// they are now.
+  /// they are now. Everything it depends on is read through [read], so a
+  /// provider can pass its `ref.watch` and be planned again when any of it
+  /// changes; by default it is read once, now.
   ImportPlan previewImport(
     String type,
     List<dynamic> rows, {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
-  }) => planImport(
-    rows: rows,
-    service: _services.byId(type) ?? (throw StateError('No service $type')),
-    members: _loaded(_ref.read(staffProvider), 'members').all,
-    saved: _saved,
-    order: _order(type),
-    today: _ref.read(todayProvider),
-    mode: mode,
-    people: people,
-    keep: keep,
-  );
+    Set<Day> applyOff = const {},
+    T Function<T>(ProviderListenable<T>)? read,
+  }) {
+    final get = read ?? _ref.read;
+    return planImport(
+      rows: rows,
+      service: _loaded(get(servicesProvider), 'services').byId(type) ?? (throw StateError('No service $type')),
+      members: _loaded(get(staffProvider), 'members').all,
+      saved: _loaded(get(savedRostersProvider), 'rosters'),
+      order: _loaded(get(staffOrderProvider(type)), 'staff order'),
+      today: get(todayProvider),
+      mode: mode,
+      people: people,
+      keep: keep,
+      applyOff: applyOff,
+    );
+  }
 
   /// Imports [rows] into [type], planned again now so edits made since the
   /// preview are not overwritten, and the staff order the plan grew. Undo
@@ -499,9 +541,10 @@ class RosterActions {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
+    Set<Day> applyOff = const {},
     ImportPlan? preview,
   }) {
-    final plan = previewImport(type, rows, mode: mode, people: people, keep: keep);
+    final plan = previewImport(type, rows, mode: mode, people: people, keep: keep, applyOff: applyOff);
     if (!plan.canApply) throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.unparseable);
     final scope = _writes.scope();
     void validate() {

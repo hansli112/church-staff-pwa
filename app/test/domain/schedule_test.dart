@@ -47,6 +47,24 @@ void main() {
     expect(rosters[1].saved, isTrue);
   });
 
+  test('a day a meeting was moved to (改到別天) takes no week\'s place', () {
+    final rosters = upcomingRosters(
+      service: sunday,
+      saved: [
+        Roster(type: 'sunday', day: Day(2026, 10, 11), noService: true, movedTo: Day(2026, 10, 16)),
+        Roster(type: 'sunday', day: Day(2026, 10, 16), movedFrom: Day(2026, 10, 11)),
+      ],
+      from: thursday,
+      weeks: 3,
+    );
+    expect(rosters.map((r) => (r.day.key, r.saved)), [
+      ('2026-10-04', false),
+      ('2026-10-11', true),
+      ('2026-10-16', true),
+      ('2026-10-18', false),
+    ]);
+  });
+
   test('ignores other services and past days', () {
     final rosters = upcomingRosters(
       service: sunday,

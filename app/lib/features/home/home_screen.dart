@@ -84,11 +84,6 @@ class HomeScreen extends ConsumerWidget {
     final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final today = ref.watch(todayProvider);
     final link = ref.watch(shownChurchLinkProvider);
-    // A sourced link with nothing for today says so; it never falls back.
-    final sourceMissing =
-        link == null &&
-        ref.watch(churchLinkProvider).value?.source != null &&
-        !ref.watch(linkContentProvider).isLoading;
     final calendarReady = ref.watch(calendarSettingsProvider).value?.ready ?? false;
     final activityMonths = calendarReady
         ? [monthKey(DateTime.utc(today.year, today.month)), monthKey(DateTime.utc(today.year, today.month + 1))]
@@ -114,6 +109,12 @@ class HomeScreen extends ConsumerWidget {
       ], now: now))
         if (isMine(e) && !shownEvents.contains(e.id)) e,
     ];
+    // Pulled down, the events ahead are read from the calendar again; the
+    // rest of 首頁 is live already.
+    Future<void> refresh() => Future.wait([
+      for (final month in activityMonths)
+        ref.refresh(calendarEventsProvider(month).future).catchError((_) => <CalendarEvent>[]),
+    ]);
     final activityError = activityStates.any((state) => state.hasError);
     final activityLoading = activityStates.any((state) => state.isLoading);
     return Scaffold(
@@ -170,7 +171,6 @@ class HomeScreen extends ConsumerWidget {
           final above = <Widget>[
             // 首頁連結 (每日靈糧): the top of the page, above what is mine to do.
             if (link != null) ChurchLinkCard(title: link.title, body: link.body, url: link.url),
-            if (sourceMissing) ChurchLinkSourceStatus(key: ValueKey(ref.watch(churchDataProvider)?.churchId)),
           ];
           final mineToDo = <Widget>[
             if (welcome) WelcomeWaitCard(churchName: church?.name ?? ''),
@@ -221,71 +221,84 @@ class HomeScreen extends ConsumerWidget {
           ];
           final upcoming = activities.isNotEmpty || activityError || activityLoading;
           if (list.isEmpty && above.isEmpty && claims.isEmpty && mineToDo.isEmpty && !upcoming) {
-            return const _NoUpcoming();
+            // Scrolls, so it can be pulled down too.
+            return RefreshIndicator.adaptive(
+              onRefresh: refresh,
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(height: box.maxHeight, child: const _NoUpcoming()),
+                ),
+              ),
+            );
           }
-          return ListView(
-            children: [
-              ...above,
-              const PendingClaimsCard(),
-              ...mineToDo,
-              if (list.isEmpty && welcome)
-                const SizedBox.shrink()
-              else if (list.isEmpty)
-                const _NoUpcoming()
-              else
-                ListSection(
-                  header: hasFamily ? l10n.myFamilyServicesTitle : l10n.myServicesTitle,
-                  headerAction: list.length > homeServicesShown
-                      ? (label: l10n.homeServicesViewAll, onPressed: () => context.push('/home/services'))
-                      : null,
-                  children: [
-                    for (final serving in list.take(homeServicesShown)) MyServiceRow(serving),
-                  ],
-                ),
-              if (upcoming)
-                ListSection(
-                  header: l10n.homeUpcomingEvents,
-                  children: [
-                    for (final entry in activityReadStatus.entries)
-                      if (entry.value.cached && activities.take(3).any((event) => event.months.contains(entry.key)))
-                        CalendarReadNotice(status: entry.value, month: entry.key),
-                    for (final (event, underway) in [
-                      for (final event in activities.take(3)) (event, event.day.isBefore(today)),
-                    ])
-                      ListRow(
-                        // One already under way is on today, without the time it
-                        // started: that would read as today's.
-                        leading: dayBlock(
-                          underway ? today : event.day,
-                          today,
-                          color: ministries.colorOfGroups(event.groups),
-                          colors: ministries.colorsOfGroups(event.groups),
+          return RefreshIndicator.adaptive(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                ...above,
+                const PendingClaimsCard(),
+                ...mineToDo,
+                if (list.isEmpty && welcome)
+                  const SizedBox.shrink()
+                else if (list.isEmpty)
+                  const _NoUpcoming()
+                else
+                  ListSection(
+                    header: hasFamily ? l10n.myFamilyServicesTitle : l10n.myServicesTitle,
+                    headerAction: list.length > homeServicesShown
+                        ? (label: l10n.homeServicesViewAll, onPressed: () => context.push('/home/services'))
+                        : null,
+                    children: [
+                      for (final serving in list.take(homeServicesShown)) MyServiceRow(serving),
+                    ],
+                  ),
+                if (upcoming)
+                  ListSection(
+                    header: l10n.homeUpcomingEvents,
+                    children: [
+                      for (final entry in activityReadStatus.entries)
+                        if (entry.value.cached && activities.take(3).any((event) => event.months.contains(entry.key)))
+                          CalendarReadNotice(status: entry.value, month: entry.key),
+                      for (final (event, underway) in [
+                        for (final event in activities.take(3)) (event, event.day.isBefore(today)),
+                      ])
+                        ListRow(
+                          // One already under way is on today, without the time it
+                          // started: that would read as today's.
+                          leading: dayBlock(
+                            underway ? today : event.day,
+                            today,
+                            color: ministries.colorOfGroups(event.groups),
+                            colors: ministries.colorsOfGroups(event.groups),
+                          ),
+                          title: event.title,
+                          subtitle: [
+                            dayBesideBlock(l10n, underway ? today : event.day, today),
+                            if (!event.allDay && !underway) DateFormat.Hm().format(event.start),
+                          ].join(' · '),
+                          // A new one opens once saved, with its roster.
+                          onTap: event.id == null ? null : () => showEventDetail(context, event),
                         ),
-                        title: event.title,
-                        subtitle: [
-                          dayBesideBlock(l10n, underway ? today : event.day, today),
-                          if (!event.allDay && !underway) DateFormat.Hm().format(event.start),
-                        ].join(' · '),
-                        // A new one opens once saved, with its roster.
-                        onTap: event.id == null ? null : () => showEventDetail(context, event),
-                      ),
-                    if (activityError)
-                      ErrorRetry(
-                        message: l10n.loadFailed,
-                        onRetry: () {
-                          for (final month in activityMonths) {
-                            ref.invalidate(calendarEventsProvider(month));
-                          }
-                        },
-                      )
-                    else if (activityLoading && activities.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(Space.m),
-                        child: Center(child: CircularProgressIndicator.adaptive()),
-                      ),
-                  ],
-                ),
-            ],
+                      if (activityError)
+                        ErrorRetry(
+                          message: l10n.loadFailed,
+                          onRetry: () {
+                            for (final month in activityMonths) {
+                              ref.invalidate(calendarEventsProvider(month));
+                            }
+                          },
+                        )
+                      else if (activityLoading && activities.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(Space.m),
+                          child: Center(child: CircularProgressIndicator.adaptive()),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           );
         },
       ),

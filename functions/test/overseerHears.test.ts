@@ -57,6 +57,11 @@ describe('what who oversees a day hears of it (overseerHears)', () => {
     const off = { before, now: [], groups: new Map(), by: ['pastor'], noService: true };
     assert.deepEqual(overseerHears(off, none, 'office', 'all'), { noService: true, by: ['pastor'] });
     assert.equal(overseerHears(off, none, 'hao', 'all'), null);
+    assert.deepEqual(overseerHears({ ...off, movedTo: '2026-10-10' }, none, 'office', 'all'), {
+      noService: true,
+      movedTo: '2026-10-10',
+      by: ['pastor'],
+    });
   });
 
   test('who was put on or taken off which duties (changedOn)', () => {

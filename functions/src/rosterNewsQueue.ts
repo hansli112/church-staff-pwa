@@ -233,7 +233,9 @@ export async function takeRosterChange(deps: Deps & PushDeps, cid: string, c: Ro
     await markRead(deps, cid, after);
     return 0;
   }
-  const tells = tellsOf(c.via);
+  // 改到別天 (#93): told on the day it moved from; here taken as given,
+  // as an import's is, and only the webhook hears.
+  const tells = c.movedIn ? 'webhook' : tellsOf(c.via);
   // Only the backend writes these, and only on an event's roster, which
   // readRosterChange read as quiet already (eventRosters.ts).
   if (tells === 'nobody') return 0;

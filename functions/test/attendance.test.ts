@@ -667,3 +667,68 @@ describe('負責回報, 聚會時間 and 其他聚會', () => {
     );
   });
 });
+
+describe('改到別天 (#93)', () => {
+  const at = (iso: string) => () => new Date(iso);
+
+  test('a service moved: asked on the day it moved to, not the one it moved from', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-12-06_sunday').set({ type: 'sunday', dateKey: '2026-12-06', duties: [], noService: true, movedTo: '2026-12-05' });
+    await db.doc('churches/C1/rosters/2026-12-05_sunday').set({ type: 'sunday', dateKey: '2026-12-05', duties: [], movedFrom: '2026-12-06' });
+    const { sent, messaging } = fakePush();
+    await sendAttendanceReminders({ db, messaging, now: at('2026-12-05T21:00:00+08:00'), appUrl });
+    assert.deepEqual(sent.map((s) => [s.tokens, s.body]), [[['tok-sundayLead'], '「主日崇拜」12/5（週六）的聚會有幾個人？']]);
+    // The next evening: 12/5 once more, nothing of 12/6.
+    await sendAttendanceReminders({ db, messaging, now: at('2026-12-06T21:00:00+08:00'), appUrl });
+    assert.ok(sent.length >= 2, 'asked again of 12/5');
+    assert.ok(sent.slice(1).every((s) => s.body.includes('12/5') && !s.body.includes('12/6')), sent.slice(1).map((s) => s.body).join('\n'));
+  });
+
+  test('a roster that says moved in and out at once: not asked, as the app reads it', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-12-05_sunday').set({ type: 'sunday', dateKey: '2026-12-05', duties: [], noService: true, movedTo: '2026-12-06', movedFrom: '2026-12-04' });
+    const { sent, messaging } = fakePush();
+    await sendAttendanceReminders({ db, messaging, now: at('2026-12-05T21:00:00+08:00'), appUrl });
+    assert.deepEqual(sent.map((s) => s.body), []);
+  });
+
+  test('a 小組 meeting moved: asked on the day it moved to, and once more the next evening', async () => {
+    await church();
+    const id = await joy();
+    await db.doc(`churches/C1/attendance/small:${id}`).set({ moves: { '2026-10-16': '2026-10-17' } }, { merge: true });
+    const { sent, messaging } = fakePush();
+    await sendAttendanceReminders({ db, messaging, now: at('2026-10-16T21:00:00+08:00'), appUrl });
+    assert.equal(sent.length, 0);
+    await sendAttendanceReminders({ db, messaging, now: at('2026-10-17T21:00:00+08:00'), appUrl });
+    assert.deepEqual(sent.map((s) => [s.tokens, s.body]), [[['tok-joyLead'], '「喜樂小組」10/17（週六）的聚會有幾個人？']]);
+    await sendAttendanceReminders({ db, messaging, now: at('2026-10-18T21:00:00+08:00'), appUrl });
+    assert.equal(sent.length, 2, 'asked again');
+    await fillAttendanceTogether(deps, caller('joyLead'), { churchId: 'C1', key: `small:${id}`, day: '2026-10-17', count: 8, together: [] });
+    assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-17`).get()).get('count'), 8);
+  });
+
+  test('聯合小組: never over a 小組 whose meeting moved off that day', async () => {
+    await church();
+    const id = await joy();
+    const { id: peace } = await editSmallGroup(deps, caller('sundayLead'), {
+      churchId: 'C1', op: 'save', group: { name: '平安小組', service: 'sunday', weekday: 5, every: 1 }, leads: ['mei'],
+    });
+    await db.doc(`churches/C1/attendance/small:${peace}`).set({ moves: { '2026-10-16': '2026-10-17' } }, { merge: true });
+    await rejectsWith(fillAttendanceTogether(deps, caller('joyLead'), {
+      churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 30, together: [`small:${peace}`],
+    }), 'unknown');
+    assert.equal((await db.doc(`churches/C1/attendance/small:${peace}/days/2026-10-16`).get()).exists, false);
+    assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get()).exists, false);
+  });
+
+  test('a 事工 meeting moved to another weekday', async () => {
+    await church();
+    await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'media', name: '多媒體' }], ids: ['media'] });
+    await db.doc('churches/C1/attendance/ministry:media').set({ weekday: 7, fillers: ['mei'], moves: { '2026-10-18': '2026-10-21' } });
+    const { sent, messaging } = fakePush();
+    await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl });
+    assert.equal(sent.length, 0);
+    await sendAttendanceReminders({ db, messaging, now: at('2026-10-21T21:00:00+08:00'), appUrl });
+    assert.deepEqual(sent.map((s) => [s.tokens, s.body]), [[['tok-mei'], '「多媒體」10/21（週三）的聚會有幾個人？']]);
+  });
+});

@@ -221,6 +221,10 @@ abstract interface class ProfileRepository {
   /// [onlyForward]: not when they are seen further already, maybe on another
   /// device since; online only.
   Future<void> markNotificationsSeen(String uid, String churchId, DateTime upTo, {bool onlyForward = false});
+
+  /// Deletes [uid]'s notifications [ids] from their 通知列表; one that is
+  /// gone already is no error. Only they can.
+  Future<void> deleteNotifications(String uid, List<String> ids);
 }
 
 abstract interface class MembershipRepository {
@@ -677,6 +681,12 @@ abstract interface class AttendanceData {
   /// open to AttendancePause.forever (pausesTurned); older apps set some
   /// to a day.
   Future<void> savePauses(String key, List<AttendancePause> pauses);
+
+  /// Sets 小組, 其他聚會 or 事工 [key]'s meetings moved to another day
+  /// (改到別天, #93, AttendanceRecord.moves), from: to, every one of them, by
+  /// who sets its 人數 (Member.writesAttendance); at most
+  /// Limits.attendanceMoves. A service's are on its rosters.
+  Future<void> saveMoves(String key, Map<Day, Day> moves);
 
   /// 提醒 on 人數總覽 (#93), by who fills in group [key]'s 人數
   /// (Member.writesAttendance): asks whoever is reminded of them

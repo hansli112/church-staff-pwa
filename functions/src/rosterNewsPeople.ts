@@ -38,6 +38,8 @@ interface News {
   removed: string[];
   /** Taken off as the day has no meeting (沒有聚會). */
   noService?: boolean;
+  /** And the day its meeting was moved to (改到別天, #93). */
+  meetingTo?: string;
 }
 
 /** The roster day a push is about: its church, its link, how it reads. */
@@ -80,7 +82,10 @@ async function tell(deps: PushDeps, day: PushDay, uid: string, news: News, excep
     const added = (w: Words) => shownDuties(w, news.added, names);
     sent += await push((w, who) => (who ? w.familyPutOn(who, label(w), added(w)) : w.putOn(label(w), added(w))));
   }
-  if (news.removed.length && news.noService) {
+  if (news.removed.length && news.noService && news.meetingTo) {
+    const to = news.meetingTo;
+    sent += await push((w) => w.meetingMoved(label(w), w.dateWithWeekday(to)));
+  } else if (news.removed.length && news.noService) {
     sent += await push((w) => w.noService(label(w)));
   } else if (news.removed.length) {
     const removed = (w: Words) => shownDuties(w, news.removed, names);
@@ -91,15 +96,17 @@ async function tell(deps: PushDeps, day: PushDay, uid: string, news: News, excep
 
 /**
  * [uid]'s news since push [h] was held: from what they had then to [now], on
- * [dateKey]; [noService] when the day has no meeting now.
+ * [dateKey]; [noService] when the day has no meeting now, [meetingTo] the
+ * day its meeting moved to.
  */
-function newsSince(h: DocumentSnapshot, now: string[], dateKey: string, event: boolean, noService = false): News {
+function newsSince(h: DocumentSnapshot, now: string[], dateKey: string, event: boolean, noService = false, meetingTo?: string): News {
   const before = (h.get('roles') as string[] | undefined) ?? [];
   return {
     movedTo: event && dateKey !== h.get('dateKey') ? dateKey : null,
     added: now.filter((r) => !before.includes(r)),
     removed: before.filter((r) => !now.includes(r)),
     noService,
+    ...(noService && meetingTo ? { meetingTo } : {}),
   };
 }
 
@@ -294,12 +301,13 @@ export const people: Audience = {
     const isNews = isChurchOpen(church) && !day?.cancelled && lastDay >= dateKeyIn(timeZoneOf(church), deps.now());
     const about = day ? pushDay(church, day, day.name(services)) : pushDay(church, was, first.get('serviceName') as string);
     const noService = roster.get('noService') === true;
+    const movedTo = noService ? (roster.get('movedTo') as string | undefined) : undefined;
     let sent = 0;
     for (const h of held) {
       if (!(await take(h)) || !isNews) continue;
       const uid = h.get('uid') as string;
       try {
-        const news = newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null, noService && h.get('noService') === true);
+        const news = newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null, noService && h.get('noService') === true, movedTo);
         sent += await tell(deps, about, uid, news, soleEditor(h));
       } catch (e) {
         logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });

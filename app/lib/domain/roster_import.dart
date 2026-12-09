@@ -3,10 +3,11 @@ import 'models.dart';
 import 'roster_edit.dart';
 import 'staff_order.dart';
 
-/// A deliberate decision for a sheet name. Only a unique exact name
-/// auto-links a member; abbreviations, near matches and duplicate names
-/// need confirmation. A guest never acquires a UID, even if their name
-/// equals a member's name.
+/// A deliberate decision for a sheet name. A unique exact name links a
+/// member by itself, and so does a name only one member is close to (see
+/// [similarMembers]); duplicate names and names two or more members are
+/// close to need confirmation. A guest never acquires a UID, even if their
+/// name equals a member's name.
 class ImportPersonChoice {
   const ImportPersonChoice.member(this.uid);
   const ImportPersonChoice.guest() : uid = null;
@@ -50,8 +51,21 @@ class ImportReport {
   /// Names that still need a confirmed member or an explicit guest choice.
   final unresolved = <String, List<Member>>{};
 
-  /// Name on the sheet → suffix or near-name candidates (hints only).
+  /// Name on the sheet → suffix or near-name candidates, for names still
+  /// to confirm.
   final notInList = <String, List<String>>{};
+
+  /// Name on the sheet → the one member it is close to (the sheet says 美玉,
+  /// the member is 李美玉), put on the duty by itself. Open to change.
+  final guessed = <String, Member>{};
+
+  /// Name on the sheet → the member someone chose for it (or added as a 同工
+  /// for it). Open to change.
+  final chosen = <String, Member>{};
+
+  /// Names someone arranged for this once only, no member behind them. Open
+  /// to change.
+  final guests = <String>{};
 
   /// Names two or more members could be.
   final ambiguous = <String>{};
@@ -159,9 +173,65 @@ List<ImportDiffRow> importDiffRows(Roster? before, Roster after) {
   return rows;
 }
 
+/// A day of the sheet whose saved roster says there is no meeting, or that
+/// it moved to another day (#93): not written unless the person says so.
+class ImportOffDay {
+  const ImportOffDay({required this.day, this.movedTo, required this.applied, this.read = const []});
+  final Day day;
+
+  /// The day the meeting moved to; null for 沒有聚會.
+  final Day? movedTo;
+
+  /// Whether the person chose to write it anyway.
+  final bool applied;
+
+  /// The duties and names the sheet has for the day.
+  final List<({String role, List<String> names})> read;
+
+  /// How many different names the sheet has for the day.
+  int get nameCount => {for (final d in read) ...d.names}.length;
+}
+
+/// What a day's rows come to, for its one line in the preview: duties put
+/// where nobody was or are new ([added]), other changes such as an event's
+/// colour ([changed]), and duties that had people and would lose them
+/// ([filled]). What is in [keep] is left out.
+class ImportDaySummary {
+  const ImportDaySummary(this.added, this.changed, this.filled);
+  final int added;
+  final int changed;
+  final int filled;
+  bool get isEmpty => added + changed + filled == 0;
+}
+
+ImportDaySummary importDaySummary(Iterable<ImportDiffRow> rows, Set<ImportItem> keep) {
+  var added = 0, changed = 0, filled = 0;
+  for (final row in rows) {
+    if (keep.contains(row.item)) continue;
+    final hadPeople = row.item.kind == ImportItemKind.duty && (row.oldDuty?.people.isNotEmpty ?? false);
+    if (hadPeople && row.kind != ImportDiffKind.add) {
+      filled++;
+    } else if (row.kind == ImportDiffKind.add || row.item.kind == ImportItemKind.duty) {
+      added++;
+    } else {
+      changed++;
+    }
+  }
+  return ImportDaySummary(added, changed, filled);
+}
+
 class ImportPlan {
-  ImportPlan(this.rosters, this.order, this.report, {this.changes = const {}, Map<String, ImportChange>? proposed})
-    : _proposed = proposed;
+  ImportPlan(
+    this.rosters,
+    this.order,
+    this.report, {
+    this.changes = const {},
+    Map<String, ImportChange>? proposed,
+    this.offDays = const {},
+  }) : _proposed = proposed;
+
+  /// The sheet's days with no meeting or moved, in the sheet's order.
+  final Map<Day, ImportOffDay> offDays;
 
   /// The days to write, already merged with what was saved.
   final List<Roster> rosters;
@@ -181,24 +251,66 @@ class ImportPlan {
   bool get canApply => rosters.isNotEmpty && report.badRows.isEmpty && report.unresolved.isEmpty;
 }
 
+/// The members whose name ends with the sheet's [name]: the family name left
+/// off (美玉 for 李美玉). The only ones a name is taken to be by itself.
+List<Member> familyNameLeftOff(String name, Iterable<Member> members) {
+  final n = name.trim();
+  if (n.runes.length < 2) return const [];
+  return [
+    for (final m in members)
+      if (m.name.trim().length > n.length && m.name.trim().endsWith(n)) m,
+  ];
+}
+
+/// The members a sheet name could be when no member has exactly that name:
+/// whose name ends with it (美玉 for 李美玉), else whose name has the same
+/// ending but for one character (雅亭 for 黃雅婷). A name of one character is
+/// not close to anyone. Only the first kind is put on a duty by itself; the
+/// second is asked.
+List<Member> similarMembers(String name, Iterable<Member> members) {
+  final target = name.trim().runes.toList();
+  if (target.length < 2) return const [];
+  final all = [
+    for (final m in members)
+      if (m.name.trim().isNotEmpty) m,
+  ];
+  final ending = familyNameLeftOff(name, all);
+  if (ending.isNotEmpty) return ending;
+  return [
+    for (final m in all)
+      if (_oneOff(target, m.name.trim().runes.toList())) m,
+  ];
+}
+
+bool _oneOff(List<int> target, List<int> full) {
+  if (full.length < target.length) return false;
+  final tail = full.sublist(full.length - target.length);
+  var diff = 0;
+  for (var i = 0; i < target.length; i++) {
+    if (target[i] != tail[i] && ++diff > 1) return false;
+  }
+  return diff == 1;
+}
+
 /// Matches sheet names to members.
 class NameMatcher {
-  NameMatcher(Iterable<Member> members) {
-    for (final m in members) {
-      final name = m.name.trim();
-      if (name.isEmpty) continue;
-      _names.add(name);
-    }
-    _ids = uniqueNameIds(members);
+  NameMatcher(Iterable<Member> members) : _members = members.toList() {
+    _ids = uniqueNameIds(_members);
   }
 
-  final _names = <String>[];
+  final List<Member> _members;
   late final Map<String, String> _ids;
 
   Map<String, String> get ids => _ids;
 
+  Iterable<String> get _names => [
+    for (final m in _members)
+      if (m.name.trim().isNotEmpty) m.name.trim(),
+  ];
+
   /// The exact name [raw], unchanged when unresolved. Only [ids] can link
-  /// unique exact names; [report] records candidates, never corrections.
+  /// unique exact names; [report] records the members it may be, for the
+  /// caller to default to when it is one.
   String resolve(String raw, ImportReport report) {
     final name = raw.trim();
     final exact = _names.where((n) => n == name).length;
@@ -207,33 +319,14 @@ class NameMatcher {
       report.ambiguous.add(name);
       return name;
     }
-    final suffix = _names.where((n) => n.length > name.length && n.endsWith(name)).toList();
+    final similar = similarMembers(name, _members);
+    final suffix = similar.where((m) => m.name.trim().length > name.length && m.name.trim().endsWith(name)).toList();
     if (suffix.length > 1) {
       report.ambiguous.add(name);
       return name;
     }
-    report.notInList[name] = suffix.isEmpty ? _nearMatches(name) : suffix;
+    report.notInList[name] = [for (final m in similar) m.name.trim()];
     return name;
-  }
-
-  /// Members whose same-length tail differs from [name] by one character.
-  List<String> _nearMatches(String name) {
-    final target = name.runes.toList();
-    if (target.length < 2) return const [];
-    return [
-      for (final full in _names)
-        if (_oneOff(target, full.runes.toList())) full,
-    ];
-  }
-
-  static bool _oneOff(List<int> target, List<int> full) {
-    if (full.length < target.length) return false;
-    final tail = full.sublist(full.length - target.length);
-    var diff = 0;
-    for (var i = 0; i < target.length; i++) {
-      if (target[i] != tail[i] && ++diff > 1) return false;
-    }
-    return diff == 1;
   }
 }
 
@@ -317,7 +410,7 @@ void _addNames(List<dynamic> names, List<dynamic> more) {
 ///
 /// The only accepted format is an array of {date, duties, events?} rows:
 /// date is YYYY-MM-DD; duties contain {role, people: [name]}; events contain
-/// {name, color: 0..5}. Empty people is [], not a placeholder string.
+/// {name, color?: 0..5} (no color = weekly theme). Empty people is [], not a placeholder string.
 /// Invalid rows or unresolved identities block the entire apply; past dates
 /// are explicitly reported and omitted.
 ///
@@ -338,8 +431,10 @@ ImportPlan planImport({
   Map<String, ImportPersonChoice> people = const {},
   ImportMode mode = ImportMode.merge,
   Set<ImportItem> keep = const {},
+  Set<Day> applyOff = const {},
 }) {
   final report = ImportReport();
+  final offDays = <Day, ImportOffDay>{};
   final matcher = NameMatcher(members);
   final byDay = <Day, Roster>{
     for (final r in saved)
@@ -373,8 +468,22 @@ ImportPlan planImport({
       report.pastDays.add(day.key);
       continue;
     }
+    final savedDay = byDay[day];
+    if (savedDay != null && (savedDay.noService || savedDay.movedTo != null)) {
+      final applied = applyOff.contains(day);
+      offDays[day] = ImportOffDay(day: day, movedTo: savedDay.movedTo, applied: applied, read: _read(row));
+      if (!applied) continue;
+    }
     var roster = mode == ImportMode.replace
-        ? Roster(type: service.id, day: day, saved: byDay.containsKey(day))
+        ? Roster(
+            type: service.id,
+            day: day,
+            saved: byDay.containsKey(day),
+            noService: byDay[day]?.noService ?? false,
+            noServiceReason: byDay[day]?.noServiceReason ?? '',
+            movedTo: byDay[day]?.movedTo,
+            movedFrom: byDay[day]?.movedFrom,
+          )
         : byDay[day] ??
               Roster(
                 type: service.id,
@@ -400,6 +509,7 @@ ImportPlan planImport({
           final choice = people[p];
           if (choice != null && choice.uid == null) {
             names.add(p);
+            report.guests.add(p);
           } else if (choice != null) {
             final member = members.where((m) => m.uid == choice.uid).firstOrNull;
             if (member == null) {
@@ -408,11 +518,21 @@ ImportPlan planImport({
             } else {
               names.add(member.name.trim());
               ids[member.name.trim()] = member.uid;
+              report.chosen[p] = member;
             }
           } else {
             final name = matcher.resolve(p, report);
-            names.add(name);
             final uid = matcher.ids[name];
+            final only = report.notInList.containsKey(p) ? familyNameLeftOff(p, members) : const <Member>[];
+            if (uid == null && only.length == 1) {
+              // Only one member it could be: put on the duty, open to change.
+              report.notInList.remove(p);
+              report.guessed[p] = only.single;
+              names.add(only.single.name.trim());
+              ids[only.single.name.trim()] = only.single.uid;
+              continue;
+            }
+            names.add(name);
             if (uid != null) {
               ids[name] = uid;
             } else {
@@ -438,13 +558,8 @@ ImportPlan planImport({
           }
         }
         sheetDuties.add(Duty(role: role, people: names, uids: ids));
-        roster = Roster(
-          type: roster.type,
-          day: roster.day,
-          events: roster.events,
-          saved: roster.saved,
-          duties: _replace(roster.duties, role, names, ids),
-        );
+        // Only the names change: 沒有聚會 and 改到別天 (#93) stay as they are.
+        roster = roster.copyWith(duties: _replace(roster.duties, role, names, ids));
       }
     }
     final events = row['events'];
@@ -453,7 +568,7 @@ ImportPlan planImport({
         // No colour: the day's 每週主題, as exported.
         for (final e in events)
           if (!keep.contains(ImportItem(day, ImportItemKind.event, (e['name'] as String).trim())))
-            EventTag(name: (e['name'] as String).trim(), color: e['color'] as int?),
+            EventTag(name: (e['name'] as String).trim(), color: (e['color'] as num?)?.toInt()),
       ];
       for (final event in incoming) {
         if (!event.isTheme &&
@@ -530,6 +645,7 @@ ImportPlan planImport({
     rosters,
     nextOrder,
     report,
+    offDays: offDays,
     changes: {
       for (final r in rosters) r.id: ImportChange(before: byDay[r.day], after: r),
     },
@@ -544,9 +660,32 @@ ImportPlan planImport({
             today: today,
             people: people,
             mode: mode,
+            applyOff: applyOff,
           ).changes,
   );
 }
+
+/// Rows with every event colour that is a whole-number double (what the web
+/// build decodes `4` as) turned into an int, so it reads and re-encodes as `4`.
+List<dynamic> normalizeImportRows(List<dynamic> rows) => [
+  for (final row in rows)
+    if (row is Map && row['events'] is List)
+      {
+        ...row,
+        'events': [
+          for (final e in row['events'] as List)
+            if (e is Map &&
+                e['color'] is double &&
+                (e['color'] as double).isFinite &&
+                (e['color'] as double) == (e['color'] as double).roundToDouble())
+              {...e, 'color': (e['color'] as double).toInt()}
+            else
+              e,
+        ],
+      }
+    else
+      row,
+];
 
 List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
   final errors = <ImportIssue>[];
@@ -597,7 +736,7 @@ List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
         }
         final color = event['color'];
         // None is a 每週主題; one given is one of the six.
-        if (color != null && (color is! int || color < 0 || color > 5)) {
+        if (color != null && (color is! num || color != color.roundToDouble() || color < 0 || color > 5)) {
           errors.add(ImportIssue(ImportIssueCode.eventColor, args: args));
         }
       }
@@ -617,3 +756,18 @@ List<Duty> _replace(List<Duty> duties, String role, List<String> names, Map<Stri
   final exists = duties.any((d) => d.role == role);
   return exists ? [for (final d in duties) d.role == role ? duty : d] : [...duties, duty];
 }
+
+/// The duties and names a row has, as written.
+List<({String role, List<String> names})> _read(Map<dynamic, dynamic> row) => [
+  if (row['duties'] case final List<dynamic> duties)
+    for (final d in duties)
+      if (d is Map && d['role'] is String)
+        (
+          role: (d['role'] as String).trim(),
+          names: [
+            if (d['people'] is List)
+              for (final p in d['people'] as List<dynamic>)
+                if (p is String && p.trim().isNotEmpty) p.trim(),
+          ],
+        ),
+];

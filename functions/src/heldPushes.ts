@@ -83,6 +83,12 @@ export interface RosterChange extends DutyDiff {
   /** The day had no meeting before (沒有聚會), and has none now. */
   wasNoService: boolean;
   isNoService: boolean;
+  /**
+   * A service's meeting moved here from another day, or moved back off it
+   * (改到別天, #93): its people and who oversees it hear of it on the day it
+   * moved from, so not here.
+   */
+  movedIn: boolean;
   /** An event's roster: its groups (`service:<id>`…, none the church's; #87); null for a service's day. */
   groups: string[] | null;
 }

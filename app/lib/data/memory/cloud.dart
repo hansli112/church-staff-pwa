@@ -250,14 +250,10 @@ class MemoryCloud implements CloudApi {
   /// A few of [p]'s duties, as functions/src/claim.ts finds them.
   List<ClaimServe> _servesOf(String cid, PendingMember p) => _servesOfPending(_b, cid, p);
 
-  /// The one pending member with no email named [name], if just one.
-  PendingMember? _unclaimedNamed(Iterable<PendingMember> pending, String name) => switch ([
-    for (final p in pending)
-      if (p.email.isEmpty && name.trim().isNotEmpty && p.name.trim() == name.trim()) p,
-  ]) {
-    [final only] => only,
-    _ => null,
-  };
+  /// The pending member with no email that is [name]'s ([oneByName]), as
+  /// functions/src/claim.ts finds it.
+  PendingMember? _unclaimedNamed(Iterable<PendingMember> pending, String name) =>
+      oneByName(pending.where((p) => p.email.isEmpty), name, (p) => p.name);
 
   @override
   Future<String> claimPending(String churchId, String pendingId) async {
@@ -272,7 +268,9 @@ class MemoryCloud implements CloudApi {
       throw const CloudException(CloudErrorCode.notFound);
     }
     final byName =
-        existing != null && p.email.isEmpty && p.name.trim().isNotEmpty && p.name.trim() == existing.name.trim();
+        existing != null &&
+        p.email.isEmpty &&
+        _unclaimedNamed(_b.pendingMembers[churchId]!.values, existing.name)?.id == pendingId;
     if (!byName && !emails.contains(p.email.trim().toLowerCase())) {
       throw CloudException(emails.isEmpty ? CloudErrorCode.unverifiedEmail : CloudErrorCode.permissionDenied);
     }

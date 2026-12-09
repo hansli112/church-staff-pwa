@@ -21,10 +21,10 @@ Future<void> go(WidgetTester tester, String location) async {
   await settle(tester);
 }
 
-/// Joined as 小明, in no service yet.
-const ming = Member(uid: 'ming', name: '小明');
+/// Joined as 阿明, in no service yet.
+const ming = Member(uid: 'ming', name: '阿明');
 
-/// 王小明 on the rosters, without an account: 小明 by another name.
+/// 王小明 on the rosters, without an account: 阿明 by another name, too unlike to be asked 「是你嗎？」 by name.
 const wang = PendingMember(
   id: 'old-wang',
   name: '王小明',
@@ -103,15 +103,15 @@ void main() {
   testWidgets('an admin sees the ask on 同工 and says yes: merged, and the ask gone', (tester) async {
     final b = church(as: pastor);
     b.claimAsks['grace'] = {
-      'ming': const ClaimAsk(uid: 'ming', name: '小明', pendingId: 'old-wang', pendingName: '王小明'),
+      'ming': const ClaimAsk(uid: 'ming', name: '阿明', pendingId: 'old-wang', pendingName: '王小明'),
     };
     await pumpApp(tester, b);
     await go(tester, '/me/members');
     expect(findShown('1 位說自己在服事表上'), findsOneWidget);
     expect(findShownContaining('說自己是「王小明」'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('確認小明'));
+    await tester.tap(find.bySemanticsLabel('確認阿明'));
     await settle(tester);
-    expect(find.text('王小明和小明是同一個人？'), findsOneWidget);
+    expect(find.text('王小明和阿明是同一個人？'), findsOneWidget);
     expect(findShownContaining('喜樂小組'), findsWidgets);
     await tapText(tester, '合併');
 
@@ -124,11 +124,11 @@ void main() {
   testWidgets('an admin says no: the ask goes, nothing else', (tester) async {
     final b = church(as: pastor);
     b.claimAsks['grace'] = {
-      'ming': const ClaimAsk(uid: 'ming', name: '小明', pendingId: 'old-wang', pendingName: '王小明'),
+      'ming': const ClaimAsk(uid: 'ming', name: '阿明', pendingId: 'old-wang', pendingName: '王小明'),
     };
     await pumpApp(tester, b);
     await go(tester, '/me/members');
-    await tester.tap(find.bySemanticsLabel('小明不是'));
+    await tester.tap(find.bySemanticsLabel('阿明不是'));
     await settle(tester);
     expect(find.text('已退回'), findsOneWidget);
     expect(b.claimAsks['grace'], isEmpty);

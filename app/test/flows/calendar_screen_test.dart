@@ -233,6 +233,38 @@ void main() {
     });
   });
 
+  group('holding a day', () {
+    testWidgets('opens a new event on it for those who may add one, an event that day or not', (tester) async {
+      final admin = seededChurch();
+      admin.connectCalendar('grace', calendarName: '教會行事曆');
+      admin.calendarEvents['grace'] = [
+        CalendarEvent(id: 'e', title: '同工會', start: DateTime(2026, 10, 15, 19), end: DateTime(2026, 10, 15, 20)),
+      ];
+      await pumpApp(tester, admin);
+      await openCalendar(tester);
+      for (final day in [15, 22]) {
+        final before = find.textContaining('10月$day日').evaluate().length;
+        await tester.longPress(monthDay(day));
+        await settle(tester);
+        expect(find.text('新增活動'), findsWidgets, reason: 'the editor opened for day $day');
+        expect(find.textContaining('10月$day日').evaluate().length, greaterThan(before));
+        await tester.tap(find.text('取消').last);
+        await settle(tester);
+      }
+    });
+
+    testWidgets('does nothing for those who may not add events', (tester) async {
+      final b = seededChurch(as: staffMei);
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      await pumpApp(tester, b);
+      await openCalendar(tester);
+      await tester.longPress(monthDay(15));
+      await settle(tester);
+      expect(find.text('新增活動'), findsNothing);
+      expect(find.text('取消'), findsNothing);
+    });
+  });
+
   testWidgets('the month grid folds shut and open rather than vanishing', (tester) async {
     final b = seededChurch(as: staffMei);
     b.connectCalendar('grace', calendarName: '教會行事曆');

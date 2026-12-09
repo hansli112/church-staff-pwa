@@ -469,6 +469,26 @@ describe('服事表 (rosters)', () => {
     );
   });
 
+  it('改到別天：movedTo 只在沒有聚會的那天、movedFrom 在改過去的那天，都是別天的 dateKey', async () => {
+    const from = doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-06_sunday`);
+    const to = doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-05_sunday`);
+    const off = { type: 'sunday', dateKey: '2030-01-06', duties: [], events: [], noService: true };
+    const on = { type: 'sunday', dateKey: '2030-01-05', duties: [], events: [] };
+    await assertSucceeds(setDoc(from, { ...off, movedTo: '2030-01-05' }));
+    await assertSucceeds(setDoc(to, { ...on, movedFrom: '2030-01-06' }));
+    await assertFails(setDoc(from, { ...off, noService: false, movedTo: '2030-01-05' }));
+    await assertFails(setDoc(from, { ...off, movedTo: '2030-01-06' }));
+    await assertFails(setDoc(from, { ...off, movedTo: 'soon' }));
+    await assertFails(setDoc(to, { ...on, movedFrom: '2030-01-05' }));
+    await assertFails(setDoc(to, { ...on, movedFrom: 20300106 }));
+    // A day moved to is not also a day with no meeting.
+    await assertFails(setDoc(to, { ...on, movedFrom: '2030-01-06', noService: true }));
+    await assertFails(setDoc(to, { ...on, movedFrom: '2030-01-06', noService: true, movedTo: '2030-01-07' }));
+    await assertFails(
+      setDoc(doc(as(MEMBER_A), `churches/${A}/rosters/2030-01-06_sunday`), { ...off, movedTo: '2030-01-05' }),
+    );
+  });
+
   it('待定（先空著）記在那一項上：排得到那天的人寫，同工不能', async () => {
     const day = {
       type: 'sunday', dateKey: '2030-01-06', events: [],
@@ -871,6 +891,21 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await seed(`churches/${A}/smallGroups/g9`, { name: '喜樂', service: 'sunday' });
     await assertFails(setDoc(doc(as(EDITOR_A), `churches/${A}/attendance/small:g9`), { every: 2 }));
     await assertSucceeds(setDoc(doc(as(EDITOR_A), `churches/${A}/attendance/small:g9`), { fillers: [MEMBER_A] }));
+  });
+
+  it('改到別天：小組、其他聚會、事工的 moves 是 map、最多 50 筆；主日崇拜的不放這裡', async () => {
+    await seed(`churches/${A}/smallGroups/g9`, { name: '喜樂', service: 'sunday' });
+    const small = doc(as(EDITOR_A), `churches/${A}/attendance/small:g9`);
+    await assertSucceeds(setDoc(small, { moves: { '2030-10-11': '2030-10-12' } }));
+    await assertFails(setDoc(small, { moves: ['2030-10-11'] }));
+    const many = Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`k${i}`, 'x']));
+    await assertFails(setDoc(small, { moves: many }));
+    await assertSucceeds(
+      setDoc(doc(as(ADMIN_A), `churches/${A}/attendance/ministry:worship`), { moves: { '2030-10-11': '2030-10-12' } }),
+    );
+    await assertFails(
+      setDoc(doc(as(EDITOR_A), `churches/${A}/attendance/service:sunday`), { moves: { '2030-10-11': '2030-10-12' } }),
+    );
   });
 
   it('其他聚會：同工都讀得到，管理員和行政新增、改、刪', async () => {
@@ -1483,7 +1518,7 @@ describe('全域個資 (users)', () => {
     await assertFails(updateDoc(doc(as(MEMBER_A), `users/${STRANGER}`), { [`notificationsSeenAt.${A}`]: Timestamp.now() }));
   });
 
-  it('通知列表 (#89)：只有本人讀得到，只有後端寫', async () => {
+  it('通知列表 (#89)：只有本人讀得到、本人可以刪，只有後端寫', async () => {
     await seed(`users/${MEMBER_A}/notifications/n1`, { cid: A, kind: 'reminder', title: 't', body: 'b', link: '/home', at: Timestamp.now() });
     await assertSucceeds(getDoc(doc(as(MEMBER_A), `users/${MEMBER_A}/notifications/n1`)));
     await assertSucceeds(getDocs(query(collection(as(MEMBER_A), `users/${MEMBER_A}/notifications`), where('cid', '==', A))));
@@ -1493,11 +1528,14 @@ describe('全域個資 (users)', () => {
       await assertFails(getDocs(collection(as(uid), `users/${MEMBER_A}/notifications`)));
     }
     await assertFails(getDocs(collectionGroup(as(ADMIN_A), 'notifications')));
-    // 本人也不能自己加、改、刪。
+    // 本人不能自己加、改；刪只有本人（別人的刪不掉）。
     const mine = collection(as(MEMBER_A), `users/${MEMBER_A}/notifications`);
     await assertFails(setDoc(doc(mine, 'n2'), { cid: A, kind: 'reminder', title: '假的', body: 'b', link: '/home', at: Timestamp.now() }));
     await assertFails(updateDoc(doc(mine, 'n1'), { title: '改過' }));
-    await assertFails(deleteDoc(doc(mine, 'n1')));
+    for (const uid of [ADMIN_A, STRANGER]) {
+      await assertFails(deleteDoc(doc(as(uid), `users/${MEMBER_A}/notifications/n1`)));
+    }
+    await assertSucceeds(deleteDoc(doc(mine, 'n1')));
   });
 
   it('不能夾帶權限欄位、不能寫別人的、不能自己刪（帳號刪除走 Cloud Functions）', async () => {

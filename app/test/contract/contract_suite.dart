@@ -367,6 +367,26 @@ void contractTests(Future<ContractWorld> Function() open) {
           .timeout(const Duration(seconds: 30));
       expect([for (final n in left) n.id], ['there']);
     });
+
+    test('its owner deletes some of theirs; nobody else can, and the others stay', () async {
+      final uid = await w.signUp('a@example.com', name: '小明');
+      await w.backend.profiles.ensure(UserProfile(uid: uid, name: '小明', email: 'a@example.com'));
+      final profiles = w.backend.profiles;
+      final t = DateTime.utc(2026, 10, 25, 11);
+      await w.addNotification(uid, sent('n1', 'C1', t));
+      await w.addNotification(uid, sent('n2', 'C1', t.add(const Duration(hours: 1))));
+      await w.addNotification(uid, sent('n3', 'C2', t.add(const Duration(minutes: 30))));
+
+      await profiles.deleteNotifications(uid, ['n1', 'n3']);
+      expect([for (final n in await profiles.notifications(uid).first) n.id], ['n2']);
+      await profiles.deleteNotifications(uid, const []);
+      await profiles.deleteNotifications(uid, ['not-there']);
+
+      await w.signUp('b@example.com');
+      await expectLater(profiles.deleteNotifications(uid, ['n2']), denied());
+      await w.signIn('a@example.com');
+      expect([for (final n in await profiles.notifications(uid).first) n.id], ['n2']);
+    });
   });
 
   group('refusals', () {
@@ -2364,6 +2384,34 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.member(uid).first)!.zones, huang.zones);
       expect((await g.church.rosters(from: Day(2026, 10, 1)).first).single.duties.single.uids, {'黃鎮台': uid});
       expect(await cloud().pendingClaims(), isEmpty);
+    });
+
+    test('one with no email is asked of someone who joined under the name written their way', () async {
+      final g = await Grace.open(w);
+      await w.addPending(g.cid, const PendingMember(id: 'old-huang', name: '黃忠秋'));
+      await w.addPending(g.cid, const PendingMember(id: 'old-su', name: '蘇琬婷'));
+      await w.addPending(g.cid, const PendingMember(id: 'old-lin', name: '林志明'));
+      await w.addPending(g.cid, const PendingMember(id: 'old-chen', name: '陳志明'));
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
+
+      // A Google name: the given name, then the surname.
+      await w.signUp('huang@example.com', name: '忠秋 黃');
+      await g.cloud.redeemInvite(invite.code);
+      expect((await cloud().pendingClaims()).map((c) => (c.pendingId, c.name, c.byName)), [('old-huang', '黃忠秋', true)]);
+      expect(await cloud().claimPending(g.cid, 'old-huang'), g.cid);
+
+      // The given name alone.
+      await w.signUp('su@example.com', name: '琬婷');
+      await g.cloud.redeemInvite(invite.code);
+      expect((await cloud().pendingClaims()).map((c) => (c.pendingId, c.name)), [('old-su', '蘇琬婷')]);
+      await expectLater(cloud().claimPending(g.cid, 'old-lin'), denied(), reason: 'another name');
+
+      // Two alike: the admin merges.
+      await w.signUp('ming@example.com', name: '志明');
+      await g.cloud.redeemInvite(invite.code);
+      expect(await cloud().pendingClaims(), isEmpty);
+      await expectLater(cloud().claimPending(g.cid, 'old-lin'), denied(), reason: 'two alike: the admin merges');
+      await expectLater(cloud().claimPending(g.cid, 'old-chen'), denied(), reason: 'two alike: the admin merges');
     });
 
     test(

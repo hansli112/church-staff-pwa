@@ -42,6 +42,7 @@ class ImportDraft {
     this.fromPhotos = false,
     this.events = const [],
     this.keep = const {},
+    this.applyOff = const {},
   });
 
   /// The rows in the documented JSON format, each a decoded JSON value.
@@ -74,6 +75,10 @@ class ImportDraft {
   /// its role or a 特別活動 by its name, in a day.
   final Set<ImportItem> keep;
 
+  /// Days with no meeting, or moved (#93), the person chose to write
+  /// anyway: left alone otherwise.
+  final Set<Day> applyOff;
+
   /// Every name on the rows, trimmed.
   Set<String> get names => {
     for (final row in rows)
@@ -94,6 +99,7 @@ class ImportDraft {
     bool? fromPhotos,
     List<DraftEvent>? events,
     Set<ImportItem>? keep,
+    Set<Day>? applyOff,
   }) => ImportDraft(
     rows: rows ?? this.rows,
     loaded: loaded ?? this.loaded,
@@ -104,8 +110,51 @@ class ImportDraft {
     fromPhotos: fromPhotos ?? this.fromPhotos,
     events: events ?? this.events,
     keep: keep ?? this.keep,
+    applyOff: applyOff ?? this.applyOff,
   );
 }
+
+/// What [ImportSession.applyShown] did.
+@immutable
+class ImportApplied {
+  const ImportApplied({
+    required this.days,
+    required this.eventsMade,
+    required this.eventsFailed,
+    required this.eventsOnly,
+    this.undo,
+  });
+
+  /// How many days of the preview were written.
+  final int days;
+
+  /// How many of the ticked events got onto the calendar.
+  final int eventsMade;
+
+  /// The titles of the ticked events that did not.
+  final List<String> eventsFailed;
+
+  /// Only events were imported, no days.
+  final bool eventsOnly;
+
+  /// Takes the days back, and what was remembered of the service's duties
+  /// with them. Null when no days were written: events are not undone.
+  final Future<void> Function()? undo;
+
+  /// Which of the four things there is to say about it.
+  ImportOutcome get outcome {
+    final ticked = eventsMade + eventsFailed.length;
+    return switch ((eventsOnly, eventsMade)) {
+      (true, 0) => ImportOutcome.nothingDone,
+      (true, _) => ImportOutcome.eventsOnly,
+      (false, 0) when ticked == 0 || eventsFailed.length == ticked => ImportOutcome.daysOnly,
+      _ => ImportOutcome.daysAndEvents,
+    };
+  }
+}
+
+/// What an import [ImportApplied] amounts to, for saying it.
+enum ImportOutcome { nothingDone, eventsOnly, daysOnly, daysAndEvents }
 
 /// One service's import, from rows to applying them. A change of church or
 /// account starts over, and work begun before it (photos being read, a
@@ -214,6 +263,7 @@ class ImportSession extends Notifier<ImportDraft> {
       clearError: true,
       fromPhotos: fromPhotos,
       keep: const {},
+      applyOff: const {},
       events: [
         for (final json in fromPhotos ? calendarEvents : const [])
           if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
@@ -260,7 +310,7 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// Puts [events] on the calendar, one by one, each only if its group is
   /// one I may make events for. The titles of those that did not get there.
-  Future<List<String>> createEvents(List<ImportEvent> events) async {
+  Future<List<String>> _createEvents(List<ImportEvent> events) async {
     final allowed = ref.read(importEventGroupsProvider) ?? const <String?>[];
     final calendar = ref.read(calendarActionsProvider);
     final failed = <String>[];
@@ -271,7 +321,7 @@ class ImportSession extends Notifier<ImportDraft> {
         continue;
       }
       try {
-        await calendar.save(made);
+        await calendar.save(made, via: 'photo');
       } catch (_) {
         failed.add(event.title);
       }
@@ -331,6 +381,7 @@ class ImportSession extends Notifier<ImportDraft> {
     if (from == null) return;
     state = state.copyWith(
       keep: {for (final k in state.keep) k.day == from ? ImportItem(date, k.kind, k.name) : k},
+      applyOff: {for (final d in state.applyOff) d == from ? date : d},
     );
   }
 
@@ -401,6 +452,11 @@ class ImportSession extends Notifier<ImportDraft> {
   void setKept(Iterable<ImportItem> items, {required bool kept}) =>
       state = state.copyWith(keep: kept ? {...state.keep, ...items} : state.keep.difference(items.toSet()));
 
+  /// A day with no meeting, or moved, written as the photo says
+  /// ([apply]), or left alone again.
+  void setApplyOff(Day day, {required bool apply}) =>
+      state = state.copyWith(applyOff: apply ? {...state.applyOff, day} : state.applyOff.difference({day}));
+
   void choose(String name, ImportPersonChoice choice) =>
       state = state.copyWith(people: {...state.people, name: choice});
 
@@ -431,25 +487,26 @@ class ImportSession extends Notifier<ImportDraft> {
   ]);
 
   /// Makes [name] one of the service's 同工 without an account (新增同工),
-  /// as picking someone for a duty does. Done once the church's list has
-  /// them, the rows' [name] theirs: until then, busy, so nobody adds them
-  /// twice.
-  Future<void> addStaff(String name) =>
-      _repair(() => ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType)));
+  /// as picking someone for a duty does, and puts them on the sheet's
+  /// [name] so it stays listed as matched, open to change. Done once the
+  /// church's list has them, the rows' [name] theirs: until then, busy, so
+  /// nobody adds them twice.
+  Future<void> addStaff(String name) {
+    final draft = _draft;
+    return _repair(() async {
+      final uid = await ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType));
+      if (_isCurrent(draft)) choose(name, ImportPersonChoice.member(uid));
+    });
+  }
 
-  /// The members [name] could be: same name, or what it may shorten.
+  /// The members [name] could be: same name, or close to it.
   List<Member> candidates(String name) {
     // The 同工 without an account too, as the plan matches them.
     final members = ref.read(staffProvider).value?.all ?? const <Member>[];
-    final hints = ImportReport();
-    NameMatcher(members).resolve(name, hints);
+    final similar = similarMembers(name, members).map((m) => m.uid).toSet();
     return [
       for (final member in members)
-        if (member.name.trim() == name ||
-            hints.notInList[name]?.contains(member.name.trim()) == true ||
-            (hints.ambiguous.contains(name) && member.name.trim().endsWith(name)) ||
-            member.uid == state.people[name]?.uid)
-          member,
+        if (member.name.trim() == name || similar.contains(member.uid) || member.uid == state.people[name]?.uid) member,
     ];
   }
 
@@ -467,7 +524,7 @@ class ImportSession extends Notifier<ImportDraft> {
   /// service's duties they were not on the list for is put on it, as
   /// picking them by hand does. A duty not in the settings puts nobody on.
   /// Answers with the undo, for the import's 復原.
-  ({Future<void> done, Future<void> Function() undo}) rememberDuties(ImportPlan shown) {
+  ({Future<void> done, Future<void> Function() undo}) _rememberDuties(ImportPlan shown) {
     final actions = ref.read(rosterActionsProvider);
     final duties = _service.duties;
     final added = [
@@ -501,12 +558,58 @@ class ImportSession extends Notifier<ImportDraft> {
     }
   }
 
+  /// Whether [shown] has no days to write, but is clear of what is wrong
+  /// with them, and there are [ticked] events: only events are imported.
+  static bool eventsOnly(ImportPlan shown, List<ImportEvent> ticked) =>
+      shown.rosters.isEmpty && shown.report.badRows.isEmpty && shown.report.unresolved.isEmpty && ticked.isNotEmpty;
+
+  /// Applies [shown], the preview the person saw, and the events they
+  /// [ticked]: the days first, and only once they are written the events
+  /// (the calendar's permission is checked for each; those that did not get
+  /// there are listed). Admins also have the duties it scheduled people for
+  /// remembered. Throws what [apply] does, a [CloudException] when the
+  /// rosters changed since [shown].
+  Future<ImportApplied> applyShown(ImportPlan shown, List<ImportEvent> ticked) async {
+    final onlyEvents = eventsOnly(shown, ticked);
+    final write = onlyEvents ? null : apply(shown);
+    await write?.done;
+    final failed = ticked.isEmpty ? const <String>[] : await _createEvents(ticked);
+    Future<void> Function()? forget;
+    if (!onlyEvents && (ref.read(meProvider).value?.editsServiceSettings ?? false)) {
+      // Goes on after the page closes: one that fails only means a search
+      // next time, so it is recorded, not shown.
+      final telemetry = ref.read(telemetryProvider);
+      final remembered = _rememberDuties(shown);
+      unawaited(remembered.done.catchError((Object e, StackTrace s) => telemetry.recordError(e, s)));
+      forget = remembered.undo;
+    }
+    return ImportApplied(
+      days: shown.rosters.length,
+      eventsMade: ticked.length - failed.length,
+      eventsFailed: failed,
+      eventsOnly: onlyEvents,
+      undo: write == null
+          ? null
+          : () async {
+              await write.undo();
+              await forget?.call();
+            },
+    );
+  }
+
   /// Applies [shown], the preview the person saw. If the rosters changed
   /// since, [CloudErrorCode.conflict]: the new difference must be seen first.
   ChurchWrite apply(ImportPlan shown) {
     final write = ref
         .read(rosterActionsProvider)
-        .applyImport(serviceType, state.rows, people: state.people, keep: state.keep, preview: shown);
+        .applyImport(
+          serviceType,
+          state.rows,
+          people: state.people,
+          keep: state.keep,
+          applyOff: state.applyOff,
+          preview: shown,
+        );
     final telemetry = ref.read(telemetryProvider);
     final method = state.fromPhotos ? 'photo' : 'text';
     // Counted once written (GA4), by where the rows came from: photos go
@@ -528,16 +631,17 @@ final importSessionProvider = NotifierProvider.autoDispose.family<ImportSession,
 final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref, serviceType) {
   final draft = ref.watch(importSessionProvider(serviceType));
   final ready = ref.watch(rosterEditingProvider(serviceType));
-  // What the plan reads, so it is planned again when any of it changes;
-  // the day too, since past days are left out.
-  ref
-    ..watch(savedRostersProvider)
-    ..watch(servicesProvider)
-    ..watch(staffProvider)
-    ..watch(staffOrderProvider(serviceType))
-    ..watch(todayProvider);
   if (!draft.loaded || !ready) return null;
-  return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people, keep: draft.keep);
+  return ref
+      .read(rosterActionsProvider)
+      .previewImport(
+        serviceType,
+        draft.rows,
+        people: draft.people,
+        keep: draft.keep,
+        applyOff: draft.applyOff,
+        read: ref.watch,
+      );
 });
 
 /// Whose events I may make ([ChurchGroup.key], null the church's) from an

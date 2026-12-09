@@ -13,7 +13,8 @@ import 'models.dart';
 /// off it takes its week's place too when the service meets on one day
 /// (it has since moved to another weekday); one on several has each of
 /// them still, as 安排服事 does (planMonths), a day dropped keeping only
-/// what was saved on it.
+/// what was saved on it. A day a meeting was moved to (改到別天) takes no
+/// day's place.
 List<Roster> upcomingRosters({
   required Service service,
   required Iterable<Roster> saved,
@@ -26,7 +27,8 @@ List<Roster> upcomingRosters({
   ];
   final byWeek = <Day, List<Day>>{};
   for (final r in result) {
-    (byWeek[r.day.weekStart] ??= []).add(r.day);
+    // 改到別天 (#93): a day moved to takes no week's place.
+    if (r.movedFrom == null) (byWeek[r.day.weekStart] ??= []).add(r.day);
   }
   for (var week = 0; week < weeks; week++) {
     final start = from.weekStart.addDays(week * 7);

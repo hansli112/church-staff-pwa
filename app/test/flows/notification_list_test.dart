@@ -214,4 +214,94 @@ void main() {
     expect(find.byIcon(Symbols.edit_calendar_rounded), findsOneWidget);
     expect(find.byIcon(Symbols.person_remove_rounded), findsNWidgets(3));
   });
+
+  group('swiping a notification', () {
+    Finder dots() => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '未讀');
+    List<String> kept(MemoryBackend b) => [for (final n in b.notifications['mei']!) n.id]..sort();
+
+    /// The toast's 5 seconds, and it going: what 復原 waited for is written.
+    Future<void> waitOut(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 6));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> openList(WidgetTester tester, MemoryBackend b) async {
+      await pumpApp(
+        tester,
+        b,
+        overrides: [pushServiceProvider.overrideWithValue(FakePush(state: PushPermission.granted))],
+      );
+      await _openList(tester);
+    }
+
+    testWidgets('left deletes: gone at once, 復原 brings it back, written once the toast is gone', (tester) async {
+      final b = _withNotifications();
+      await openList(tester, b);
+      await tester.drag(findShown('你被排進 10/4 主日崇拜：司琴'), const Offset(-500, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(findShown('你被排進 10/4 主日崇拜：司琴'), findsNothing);
+      expect(find.text('已刪除'), findsOneWidget);
+      expect(kept(b), ['hope', 'put-on', 'week'], reason: 'not written while 復原 is there');
+
+      await tester.tap(find.text('復原'));
+      await settle(tester);
+      expect(findShown('你被排進 10/4 主日崇拜：司琴'), findsOneWidget);
+      await waitOut(tester);
+      expect(kept(b), ['hope', 'put-on', 'week']);
+
+      await tester.drag(findShown('你被排進 10/4 主日崇拜：司琴'), const Offset(-500, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await waitOut(tester);
+      expect(kept(b), ['hope', 'week']);
+      expect(findShown('平安 李美玉，這週的服事'), findsOneWidget);
+    });
+
+    testWidgets('right reads one: its dot goes, the others keep theirs', (tester) async {
+      final b = _withNotifications();
+      await openList(tester, b);
+      expect(dots(), findsNWidgets(2));
+      await tester.drag(findShown('你被排進 10/4 主日崇拜：司琴'), const Offset(500, 0));
+      await settle(tester);
+      expect(dots(), findsOneWidget);
+      expect(findShown('你被排進 10/4 主日崇拜：司琴'), findsOneWidget, reason: 'read, not deleted');
+      expect(kept(b), ['hope', 'put-on', 'week']);
+    });
+
+    testWidgets('⋯: 全部標示為已讀 and 全部刪除, only this church’s', (tester) async {
+      final b = _withNotifications();
+      await openList(tester, b);
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await settle(tester);
+      await tester.tap(find.text('全部標示為已讀'));
+      await settle(tester);
+      expect(dots(), findsNothing);
+      expect(findShown('你被排進 10/4 主日崇拜：司琴'), findsOneWidget);
+
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await settle(tester);
+      await tester.tap(find.text('全部刪除'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('最近 30 天沒有通知'), findsOneWidget);
+      expect(find.text('已刪除'), findsOneWidget);
+      await waitOut(tester);
+      expect(kept(b), ['hope'], reason: '希望堂’s stays');
+    });
+
+    testWidgets('⋯ has nothing to do on an empty list', (tester) async {
+      final b = seededChurch(as: staffMei);
+      await pumpApp(
+        tester,
+        b,
+        overrides: [pushServiceProvider.overrideWithValue(FakePush(state: PushPermission.granted))],
+      );
+      await tester.tap(find.byTooltip('通知'));
+      await settle(tester);
+      expect(find.byType(PopupMenuButton<String>), findsNothing);
+    });
+  });
 }

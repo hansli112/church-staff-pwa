@@ -580,7 +580,14 @@
     { "why": "nothing while paused", "meets": {"weekday": 7, "roster": true}, "pauses": [{"from": "2026-10-10", "until": "2026-11-01"}], "since": "2026-10-01", "day": "2026-10-18", "due": false },
     { "why": "again from the day it is paused to", "meets": {"weekday": 7, "roster": true}, "pauses": [{"from": "2026-10-10", "until": "2026-11-01"}], "since": "2026-10-01", "day": "2026-11-01", "due": true },
     { "why": "and as before it was paused: a week missed then stays 未填", "meets": {"weekday": 7, "roster": true}, "pauses": [{"from": "2026-10-10", "until": "2026-11-01"}], "since": "2026-10-01", "day": "2026-10-04", "due": true },
-    { "why": "nor while an earlier pause, since over, was on", "meets": {"weekday": 7, "roster": true}, "pauses": [{"from": "2026-10-01", "until": "2026-10-05"}, {"from": "2026-10-10", "until": "2026-11-01"}], "since": "2026-10-01", "day": "2026-10-04", "due": false }
+    { "why": "nor while an earlier pause, since over, was on", "meets": {"weekday": 7, "roster": true}, "pauses": [{"from": "2026-10-01", "until": "2026-10-05"}, {"from": "2026-10-10", "until": "2026-11-01"}], "since": "2026-10-01", "day": "2026-10-04", "due": false },
+    { "why": "改到別天 (#93): not on a day moved away from (`moves`, from: to)", "meets": {"weekday": 5, "every": 1, "startsOn": "2026-10-02"}, "moves": {"2026-10-16": "2026-10-17"}, "since": "2026-10-01", "day": "2026-10-16", "due": false },
+    { "why": "but on the day it was moved to, off its weekday", "meets": {"weekday": 5, "every": 1, "startsOn": "2026-10-02"}, "moves": {"2026-10-16": "2026-10-17"}, "since": "2026-10-01", "day": "2026-10-17", "due": true },
+    { "why": "even off the weeks it meets", "meets": {"weekday": 5, "every": 2, "startsOn": "2026-10-02"}, "moves": {"2026-10-16": "2026-10-21"}, "since": "2026-10-01", "day": "2026-10-21", "due": true },
+    { "why": "the other weeks as before", "meets": {"weekday": 5, "every": 1, "startsOn": "2026-10-02"}, "moves": {"2026-10-16": "2026-10-17"}, "since": "2026-10-01", "day": "2026-10-23", "due": true },
+    { "why": "a day moved to is still not asked for while paused", "meets": {"weekday": 5, "every": 1, "startsOn": "2026-10-02"}, "moves": {"2026-10-16": "2026-10-17"}, "pauses": [{"from": "2026-10-10", "until": "2026-11-01"}], "since": "2026-10-01", "day": "2026-10-17", "due": false },
+    { "why": "a service's day its meeting was moved to (`movedIn`: its roster has movedFrom)", "meets": {"weekday": 7, "roster": true, "movedIn": true}, "since": "2026-10-01", "day": "2026-10-17", "due": true },
+    { "why": "and not its day moved away from (`movedOut`)", "meets": {"weekday": 7, "movedOut": true}, "since": "2026-10-01", "day": "2026-10-18", "due": false }
   ],
   "serviceMeets": [
     { "why": "before everyMeetingFrom, by its rosters: on its weekday when that day has one", "weekdays": [7], "roster": true, "since": "2026-10-01", "day": "2026-10-18", "due": true },
@@ -601,7 +608,10 @@
     { "why": "a day off its weeks it still has a roster for (saved before it changed)", "weekdays": [7], "service": { "every": 2, "startsOn": "2026-10-04" }, "roster": true, "since": "2026-10-01", "day": "2026-12-06", "due": true },
     { "why": "every week of its own goes by the service's weeks", "weekdays": [7], "service": { "every": 2, "startsOn": "2026-10-04" }, "roster": false, "time": { "everyWeek": true }, "since": "2026-10-01", "day": "2026-10-11", "due": false },
     { "why": "a service on some weeks of each month: those only", "weekdays": [7], "service": { "monthWeeks": [1] }, "roster": false, "since": "2026-10-01", "day": "2026-12-13", "due": false },
-    { "why": "the first Sunday", "weekdays": [7], "service": { "monthWeeks": [1] }, "roster": false, "since": "2026-10-01", "day": "2026-12-06", "due": true }
+    { "why": "the first Sunday", "weekdays": [7], "service": { "monthWeeks": [1] }, "roster": false, "since": "2026-10-01", "day": "2026-12-06", "due": true },
+    { "why": "改到別天 (#93): the day it was moved to (`movedIn`), off its weekday", "weekdays": [7], "roster": true, "movedIn": true, "since": "2026-10-01", "day": "2026-12-12", "due": true },
+    { "why": "even off its weeks", "weekdays": [7], "service": { "every": 2, "startsOn": "2026-10-04" }, "roster": true, "movedIn": true, "since": "2026-10-01", "day": "2026-12-09", "due": true },
+    { "why": "not the day moved away from (`movedOut`), marked 沒有聚會 as it is, nor listed 沒聚會", "weekdays": [7], "roster": true, "noService": true, "movedOut": true, "since": "2026-10-01", "day": "2026-12-13", "due": false }
   ],
   "joinRequestState": [
     { "why": "just asked: waiting for an admin", "daysAgo": 0, "rejected": false, "state": "pending" },

@@ -91,6 +91,7 @@ void main() {
     b.familyHeld = Completer();
     await tapText(tester, '移出');
     expect(find.text('李小恩'), findsNothing, reason: 'out at once, though the server has not answered');
+    await savingShows(tester);
     expect(find.text('儲存中…'), findsOneWidget);
     b.familyHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
     await settle(tester);

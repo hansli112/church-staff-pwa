@@ -40,6 +40,10 @@ export interface WeeklyServiceDay {
   serviceName: string;
   noService: boolean;
   noServiceReason?: string;
+  /** 改到別天 (#93): on a day with no meeting, the day it moved to. */
+  movedTo?: string;
+  /** 改到別天 (#93): the day this meeting moved from. */
+  movedFrom?: string;
   /** Every name on the day's 特別活動 list as saved, its 每週主題 first: kept for receivers built on it; see [theme] and [specialEvents]. */
   events: string[];
   /** 每週主題: the roster's entries with no colour, two joined by ' · ' as the app shows them; null for none. */
@@ -81,6 +85,8 @@ export function weeklyDay({
     serviceName: service.name ?? '',
     noService,
     ...(noServiceReason ? { noServiceReason } : {}),
+    ...(noService && typeof roster?.movedTo === 'string' ? { movedTo: roster.movedTo } : {}),
+    ...(typeof roster?.movedFrom === 'string' ? { movedFrom: roster.movedFrom } : {}),
     events: tagNames(roster?.events),
     ...themeAndSpecialEvents(roster?.events),
     duties: dutiesInOrder(service.duties, roster?.duties).map(({ role, duty }) => {

@@ -691,6 +691,12 @@ class _EchoingAttendance implements AttendanceData {
   );
 
   @override
+  Future<void> saveMoves(String key, Map<Day, Day> moves) => _d._send(
+    _Echo(at: {_at(key): _record((r) => r.copyWith(moves: moves), (r) => mapEquals(r.moves, moves))}),
+    () => _inner.saveMoves(key, moves),
+  );
+
+  @override
   Future<void> savePauses(String key, List<AttendancePause> pauses) => _d._send(
     _Echo(at: {_at(key): _record((r) => r.copyWith(pauses: pauses), (r) => listEquals(r.pauses, pauses))}),
     () => _inner.savePauses(key, pauses),

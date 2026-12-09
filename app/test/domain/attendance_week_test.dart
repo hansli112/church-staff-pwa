@@ -8,13 +8,21 @@ final since = Day(2026, 10, 1);
 final today = Day(2026, 10, 11);
 
 /// 主日崇拜, on Sundays with a roster on [rosters], none on [off].
-AttendanceGroup sunday({Set<Day> rosters = const {}, Set<Day> off = const {}}) => (
+/// Moved (改到別天) to [movedIn] and from [movedOut].
+AttendanceGroup sunday({
+  Set<Day> rosters = const {},
+  Set<Day> off = const {},
+  Set<Day> movedIn = const {},
+  Set<Day> movedOut = const {},
+}) => (
   group: const ServiceGroup('sunday'),
   name: '主日崇拜',
   meetsOn: (Day day, {MeetingTime? time}) => serviceMeets(
     const [DateTime.sunday],
     roster: rosters.contains(day),
     noService: off.contains(day),
+    movedIn: movedIn.contains(day),
+    movedOut: movedOut.contains(day),
     time: time,
   ),
 );
@@ -341,6 +349,32 @@ void main() {
       for (final r in attendanceWeek(records, sunday: sunday, since: since, today: today).rows)
         (r.group.name, r.day, r.off),
     ];
+
+    test('改到別天 (#93): a 小組 is asked on the day it moved to, the day it left not listed', () {
+      final records = <AttendanceOf>[
+        (group: small(peace), record: AttendanceRecord(moves: {Day(2026, 10, 9): Day(2026, 10, 10)})),
+      ];
+      expect(listed(records, Day(2026, 10, 4)), [('平安小組', Day(2026, 10, 10), false)]);
+      expect(
+        attendanceMissing(small(peace), since: since, record: records.single.record, today: today),
+        [Day(2026, 10, 10), Day(2026, 10, 2)],
+      );
+    });
+
+    test('改到別天 (#93): a service too, by its rosters', () {
+      final records = <AttendanceOf>[
+        (
+          group: sunday(
+            rosters: {Day(2026, 10, 4), Day(2026, 10, 7)},
+            off: {Day(2026, 10, 4)},
+            movedIn: {Day(2026, 10, 7)},
+            movedOut: {Day(2026, 10, 4)},
+          ),
+          record: const AttendanceRecord(),
+        ),
+      ];
+      expect(listed(records, Day(2026, 10, 4)), [('主日崇拜', Day(2026, 10, 7), false)]);
+    });
 
     test('a service marked 沒有聚會 is listed on its day, greyed, never 未填', () {
       final records = <AttendanceOf>[

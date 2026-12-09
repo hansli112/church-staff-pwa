@@ -1,0 +1,229 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/data/backend.dart';
+import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/move_meeting.dart';
+import 'package:martha/domain/models.dart';
+import 'package:martha/state/attendance.dart';
+import 'package:martha/state/attendance_actions.dart';
+import 'package:martha/state/providers.dart';
+import 'package:martha/state/session.dart';
+
+import '../support/harness.dart';
+import '../support/seed.dart';
+import '../support/telemetry.dart';
+
+// 回報人數's writes (#104c): what the 人數 page and 人數總覽 ask, without a
+// screen. 喜樂小組 and 平安小組 of 主日崇拜 meet on Fridays; it is Sunday
+// 10/4 evening, 回報人數 on since 10/1.
+
+const _joy = SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday', weekday: DateTime.friday);
+const _peace = SmallGroupDetails(id: 'peace', name: '平安小組', service: 'sunday', weekday: DateTime.friday);
+
+final _friday = Day(2026, 10, 9);
+
+DateTime _evening() => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 4, 21, 30));
+
+/// [leads]: the 小組 hao leads.
+MemoryBackend _church({List<String> leads = const ['joy', 'peace'], Member? as}) {
+  final b = seededChurch(as: as ?? staffHao, clock: _evening);
+  b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2026, 10, 1));
+  b.smallGroups['grace'] = {'joy': _joy, 'peace': _peace};
+  b.members['grace']!['hao'] = staffHao.withIdentities([for (final l in leads) SmallGroupLead(l)]);
+  return b;
+}
+
+Future<(ProviderContainer, AttendanceActions)> _open(MemoryBackend b, {RecordingTelemetry? telemetry}) async {
+  final container = ProviderContainer(
+    overrides: [
+      ...await testOverrides(b),
+      if (telemetry != null) telemetryProvider.overrideWithValue(telemetry),
+    ],
+  );
+  addTearDown(container.dispose);
+  container.listen(appStageProvider, (_, _) {});
+  container.listen(churchProvider, (_, _) {});
+  container.listen(smallGroupsProvider, (_, _) {});
+  container.listen(meProvider, (_, _) {});
+  container.listen(myFillsProvider, (_, _) {});
+  container.listen(attendanceGroupsProvider, (_, _) {});
+  for (final g in [_joy.group, _peace.group]) {
+    container.listen(fillsAttendanceProvider(g), (_, _) {});
+  }
+  await pumpEventQueue();
+  return (container, container.read(attendanceActionsProvider));
+}
+
+/// The group [key] names, as 人數總覽 lists it.
+AttendanceGroup _group(ProviderContainer c, String key) =>
+    c.read(attendanceGroupsProvider).firstWhere((g) => g.group.key == key);
+
+AttendanceRecord _record(MemoryBackend b, String key) => b.attendance['grace']?[key] ?? const AttendanceRecord();
+
+void main() {
+  test('a 小組 offers the others of its service meeting that day, and warms up the backend', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    final options = await actions.togetherOptions(_group(c, 'small:joy'), _friday);
+    expect(options, [(key: 'small:peace', name: '平安小組')]);
+    expect(b.warmedUp, contains(WarmUp.attendanceTogether));
+  });
+
+  test('one already together warms up though none is left to offer, and a day it does not meet offers none', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    final none = await actions.togetherOptions(
+      _group(c, 'small:joy'),
+      Day(2026, 10, 10),
+      was: const AttendanceDay.count(5),
+    );
+    expect(none, isEmpty);
+    expect(b.warmedUp, isEmpty);
+    await actions.togetherOptions(
+      _group(c, 'small:joy'),
+      Day(2026, 10, 10),
+      was: const AttendanceDay.count(5, together: ['small:peace']),
+    );
+    expect(b.warmedUp, [WarmUp.attendanceTogether]);
+  });
+
+  test('a service offers no one to fill in together', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    expect(await actions.togetherOptions(_group(c, 'service:sunday'), Day(2026, 10, 11)), isEmpty);
+  });
+
+  test('a meeting moved off that day is not offered, where its record is readable', () async {
+    final b = _church();
+    b.attendance['grace'] = {
+      'small:peace': AttendanceRecord(moves: {_friday: Day(2026, 10, 10)}),
+    };
+    final (c, actions) = await _open(b);
+    expect(await actions.togetherOptions(_group(c, 'small:joy'), _friday), isEmpty);
+  });
+
+  test("another 小組's moves not readable count as none: it is still offered", () async {
+    final b = _church(leads: ['joy']);
+    b.attendance['grace'] = {
+      'small:peace': AttendanceRecord(moves: {_friday: Day(2026, 10, 10)}),
+    };
+    final (c, actions) = await _open(b);
+    expect(await actions.togetherOptions(_group(c, 'small:joy'), _friday), [(key: 'small:peace', name: '平安小組')]);
+  });
+
+  test('filling in together writes the others too; plain fills in only its own, and each is counted', () async {
+    final b = _church();
+    final telemetry = RecordingTelemetry();
+    final (c, actions) = await _open(b, telemetry: telemetry);
+    await actions.fill(_group(c, 'small:joy'), _friday, const AttendanceDay.count(30, together: ['small:peace']));
+    expect(_record(b, 'small:joy').days[_friday], const AttendanceDay.count(30, together: ['small:peace']));
+    expect(_record(b, 'small:peace').days[_friday], const AttendanceDay.joined('small:joy'));
+    expect(telemetry.named('attendance_report'), hasLength(1));
+
+    await actions.fill(_group(c, 'small:joy'), Day(2026, 10, 2), const AttendanceDay.count(8));
+    expect(_record(b, 'small:joy').days[Day(2026, 10, 2)], const AttendanceDay.count(8));
+    expect(_record(b, 'small:peace').days.containsKey(Day(2026, 10, 2)), isFalse);
+    expect(telemetry.named('attendance_report'), hasLength(2));
+  });
+
+  test('one that was together and is now alone still goes together, clearing the other', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    const was = AttendanceDay.count(30, together: ['small:peace']);
+    await actions.fill(_group(c, 'small:joy'), _friday, was);
+    await actions.fill(_group(c, 'small:joy'), _friday, const AttendanceDay.count(25), was: was);
+    expect(_record(b, 'small:joy').days[_friday], const AttendanceDay.count(25));
+    expect(_record(b, 'small:peace').days.containsKey(_friday), isFalse, reason: 'no longer met with');
+  });
+
+  test('a failed write is not counted', () async {
+    final b = _church();
+    b.attendance['grace'] = {
+      'small:peace': AttendanceRecord(days: {_friday: const AttendanceDay.count(12)}),
+    };
+    final telemetry = RecordingTelemetry();
+    final (c, actions) = await _open(b, telemetry: telemetry);
+    await expectLater(
+      actions.fill(_group(c, 'small:joy'), _friday, const AttendanceDay.count(30, together: ['small:peace'])),
+      throwsA(isA<CloudException>()),
+    );
+    expect(telemetry.named('attendance_report'), isEmpty);
+  });
+
+  test('a meeting moved to another day is refused on a day it meets, and moves back with 復原', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    const record = AttendanceRecord();
+    expect(actions.moveRefused(_group(c, 'small:joy'), record, _friday, Day(2026, 10, 16)), MoveRefused.taken);
+    expect(actions.moveRefused(_group(c, 'small:joy'), record, _friday, Day(2026, 10, 3)), MoveRefused.day);
+    expect(actions.moveRefused(_group(c, 'small:joy'), record, _friday, Day(2026, 10, 10)), isNull);
+    expect(actions.movable(_group(c, 'small:joy'), record), contains(_friday));
+
+    final write = actions.moveMeeting(_group(c, 'small:joy'), record, _friday, Day(2026, 10, 10));
+    await write.done;
+    expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
+    await write.undo();
+    expect(_record(b, 'small:joy').moves, isEmpty);
+  });
+
+  test('改回 takes the move away, and 復原 puts it back', () async {
+    final b = _church();
+    final moved = AttendanceRecord(moves: {_friday: Day(2026, 10, 10)});
+    b.attendance['grace'] = {'small:joy': moved};
+    final (c, actions) = await _open(b);
+    final write = actions.moveBack(_group(c, 'small:joy'), moved, _friday);
+    await write.done;
+    expect(_record(b, 'small:joy').moves, isEmpty);
+    await write.undo();
+    expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
+  });
+
+  test('a 事工 with no 聚會時間 stays off until one is picked', () async {
+    final b = _church(as: pastor);
+    final (c, actions) = await _open(b);
+    const worship = MinistryGroup('worship');
+    const off = AttendanceRecord();
+    expect(actions.turnNeedsTime(worship, off, on: true), isTrue);
+    expect(actions.turnNeedsTime(worship, off, on: false), isFalse);
+    await actions.turn(worship, off, on: true);
+    expect(_record(b, 'ministry:worship').pauses, isEmpty);
+    expect(_record(b, 'ministry:worship').time, isNull);
+
+    const sunday = MeetingTime(weekday: DateTime.sunday);
+    await actions.turn(worship, off, on: true, picked: sunday);
+    expect(_record(b, 'ministry:worship').time, sunday);
+  });
+
+  test('a group turned off and on again goes by its pauses, keeping its 聚會時間', () async {
+    final b = _church(as: pastor);
+    const worship = MinistryGroup('worship');
+    const time = MeetingTime(weekday: DateTime.sunday);
+    b.attendance['grace'] = {'ministry:worship': const AttendanceRecord(time: time)};
+    final (c, actions) = await _open(b);
+    await actions.turn(worship, _record(b, 'ministry:worship'), on: false);
+    final off = _record(b, 'ministry:worship');
+    expect(off.pauseOn(Day(2026, 10, 4)), isNotNull);
+    expect(off.time, time);
+    await actions.turn(worship, off, on: true);
+    expect(_record(b, 'ministry:worship').pauseOn(Day(2026, 10, 4)), isNull);
+    expect(_record(b, 'ministry:worship').time, time);
+  });
+
+  test('fillers, renaming and deleting a 其他聚會, and its 復原', () async {
+    final b = _church(as: pastor);
+    b.gatherings['grace'] = {'prayer': const Gathering(id: 'prayer', name: '禱告會')};
+    final (c, actions) = await _open(b);
+    await actions.saveFillers(const SmallGroup('joy', service: 'sunday'), ['hao']);
+    expect(_record(b, 'small:joy').fillers, ['hao']);
+
+    await actions.renameGathering(const Gathering(id: 'prayer', name: '禱告會'), '早禱會');
+    expect(b.gatherings['grace']!['prayer']!.name, '早禱會');
+
+    final write = actions.deleteGathering(b.gatherings['grace']!['prayer']!);
+    await write.done;
+    expect(b.gatherings['grace'], isEmpty);
+    await write.undo();
+    expect(b.gatherings['grace']!.values.map((g) => g.name), ['早禱會']);
+  });
+}

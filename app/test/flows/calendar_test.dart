@@ -239,6 +239,39 @@ void main() {
     expect(b.calendarEvents['grace']!.map((e) => e.title), containsAll(['同工會', '禱告會']));
   });
 
+  testWidgets('a new event is counted once saved as event_create from the app; an edit or a failed save is not', (
+    tester,
+  ) async {
+    final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      CalendarEvent(id: 'e1', title: '同工會', start: DateTime(2026, 10, 10), end: DateTime(2026, 10, 11), allDay: true),
+    ];
+    final telemetry = RecordingTelemetry();
+    await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
+    await go(tester, '/calendar');
+    await openNewEvent(tester);
+    await tester.enterText(find.byType(TextField).first, '失敗的');
+    await tester.pump();
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    await tapText(tester, '儲存');
+    expect(telemetry.named('event_create'), isEmpty, reason: 'not saved');
+
+    await openNewEvent(tester);
+    await tester.enterText(find.byType(TextField).first, '禱告會');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(telemetry.named('event_create'), [
+      {'via': 'app'},
+    ]);
+
+    await tapText(tester, '同工會');
+    await tester.enterText(find.byType(TextField).first, '同工會改');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(telemetry.named('event_create'), hasLength(1), reason: 'an edit is no new event');
+  });
+
   testWidgets('a birthday only reads, and says to change it in Google Calendar', (tester) async {
     final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
     b.connectCalendar('grace', calendarName: '教會行事曆');
