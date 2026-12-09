@@ -300,8 +300,9 @@ async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Pr
     // Only a 事工's attendance/{key} has a weekday.
     deps.db.collection(`churches/${cid}/attendance`).where('weekday', '==', weekday).get(),
     deps.db.doc(`churches/${cid}/settings/ministries`).get(),
-    // 改到別天 (#93): those with a meeting moved, to this day maybe.
-    deps.db.collection(`churches/${cid}/attendance`).where('moves', '!=', null).get(),
+    // 改到別天 (#93): those with a meeting moved, to this day maybe. Read
+    // whole (a church's groups), not queried on a map field no index has.
+    deps.db.collection(`churches/${cid}/attendance`).get(),
   ]);
   const ministryNames = new Map(ministriesOf(ministries).map((m) => [`ministry:${m.id}`, m.name]));
   const kept = keptServices<Service>(services);
