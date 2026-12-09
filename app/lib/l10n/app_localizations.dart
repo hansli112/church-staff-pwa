@@ -4896,6 +4896,54 @@ abstract class L10n {
   /// **'未設為常用特別活動：{name}'**
   String importNotCommonEvent(String name);
 
+  /// No description provided for @importChangesHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'要套用的變更'**
+  String get importChangesHeader;
+
+  /// No description provided for @importSummaryAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 項'**
+  String importSummaryAdd(int count);
+
+  /// No description provided for @importSummaryChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'改 {count} 項'**
+  String importSummaryChange(int count);
+
+  /// No description provided for @importSummaryFilled.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項已有人'**
+  String importSummaryFilled(int count);
+
+  /// No description provided for @importOffMoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已改到 {day}'**
+  String importOffMoved(String day);
+
+  /// No description provided for @importOffMovedRow.
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會改到 {day}'**
+  String importOffMovedRow(String day);
+
+  /// No description provided for @importOffRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀到 {count} 個名字，預設不套用'**
+  String importOffRead(int count);
+
+  /// No description provided for @importApplyOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'改成要套用'**
+  String get importApplyOff;
+
   /// Import diff row left as saved: duty or event name and what it was
   ///
   /// In zh, this message translates to:
@@ -4908,29 +4956,11 @@ abstract class L10n {
   /// **'保留原本的'**
   String get importKeepOriginal;
 
-  /// Ticks every change of one day in the import preview
-  ///
-  /// In zh, this message translates to:
-  /// **'全選'**
-  String get importSelectAll;
-
-  /// Keeps every change of one day as saved in the import preview
-  ///
-  /// In zh, this message translates to:
-  /// **'取消全選'**
-  String get importDeselectAll;
-
   /// Screen reader label of the circle ticking one import change
   ///
   /// In zh, this message translates to:
   /// **'套用{name}的變更'**
   String importKeepToggleLabel(String name);
-
-  /// Import diff section heading with the existing localized date label
-  ///
-  /// In zh, this message translates to:
-  /// **'要套用的變更 · {date}'**
-  String importDiff(String date);
 
   /// Required import editor field validation
   ///

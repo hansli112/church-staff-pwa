@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +27,7 @@ import '../calendar/calendar_screen.dart' show eventWhen;
 import '../calendar/event_sheet.dart' show editImportEvent;
 import '../common/errors.dart';
 import 'format.dart';
+import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServiceProvider;
 
 final _quotaProvider = FutureProvider.autoDispose<PhotoQuota>((ref) => openChurch(ref).photos.quota());
 
@@ -43,6 +46,47 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   bool _ready = false;
   bool _applying = false;
   bool _advanced = false;
+
+  /// Days the person opened or closed, over how they start: open when a
+  /// duty already has people.
+  final Map<Day, bool> _open = {};
+
+  final _scroll = ScrollController();
+  var _fixAt = -1;
+  var _fixTries = 0;
+
+  // One key per row, kept: a GlobalObjectKey of a new string would not be found again.
+  final _rowKeys = <int, GlobalKey>{};
+
+  GlobalKey _rowKey(int index) => _rowKeys.putIfAbsent(index, GlobalKey.new);
+
+  /// Takes the person to the next row with something to fix, and round to
+  /// the first again after the last. The list builds only what is on
+  /// screen, so it is walked from the top until the row is built.
+  void _fixNext(Iterable<int> rows) {
+    final todo = rows.toList()..sort();
+    if (todo.isEmpty) return;
+    _fixAt = todo.firstWhere((r) => r > _fixAt, orElse: () => todo.first);
+    _fixTries = 0;
+    _reveal(_fixAt - 1);
+  }
+
+  void _reveal(int index) {
+    if (!mounted || !_scroll.hasClients) return;
+    final context = _rowKey(index).currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 250), alignment: 0.1);
+      return;
+    }
+    final position = _scroll.position;
+    final first = ++_fixTries == 1;
+    if (_fixTries > 40 || (!first && position.pixels >= position.maxScrollExtent)) return;
+    _scroll.jumpTo(
+      first ? 0 : math.min(position.pixels + position.viewportDimension * 0.8, position.maxScrollExtent),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(index));
+  }
+
   TextEditingController _json = TextEditingController();
 
   ImportSession get _session => ref.read(importSessionProvider(widget.serviceType).notifier);
@@ -54,6 +98,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   @override
   void dispose() {
     _json.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -375,6 +420,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 await forget?.call();
               },
       );
+      // 服事表 comes back on this service, at the first day imported.
+      ref.read(selectedServiceProvider.notifier).select(widget.serviceType);
+      if (shown.rosters.isNotEmpty) {
+        final first = shown.rosters.map((r) => r.day).reduce((a, b) => a.isBefore(b) ? a : b);
+        ref.read(rosterScrollRequestProvider.notifier).request(widget.serviceType, first);
+      }
       Navigator.of(context).pop();
     } on CloudException catch (error) {
       if (mounted && _sameDraft(key)) {
@@ -443,9 +494,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ref.watch(rosterEditingProvider(widget.serviceType)) &&
         ref.watch(churchOpenProvider) &&
         ref.watch(arrangesProvider(widget.serviceType)).any;
-    if (_ready && plan != null) _lastPlan = plan;
+    if (_ready && plan != null && !_applying) _lastPlan = plan;
     if (!draft.loaded) _lastPlan = null;
-    final shown = _ready ? plan : _lastPlan;
+    final shown = _ready && !_applying ? plan : _lastPlan;
     return Scaffold(
       appBar: AppBar(
         title: Text(shown == null ? l10n.photoImport : l10n.importPreview),
@@ -711,29 +762,149 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         : Semantics(label: label, checked: on, button: true, excludeSemantics: true, onTap: onTap, child: circle);
   }
 
-  /// One day's changes, each with a circle: ticked takes the photo's, left
-  /// clear keeps what is saved. The button at the heading does the day's.
-  Widget _diffSection(ImportChange change, Set<ImportItem> keep, L10n l10n) {
-    final rows = importDiffRows(change.before, change.after);
-    final header = l10n.importDiff(dayLabel(l10n, change.after.day, ref.read(todayProvider)));
-    if (rows.isEmpty) {
-      return ListSection(
-        header: header,
-        children: [ListRow(title: l10n.importNoChange)],
-      );
+  /// The days the photo changes: one line each, its date and what it comes
+  /// to; a tap opens the day's items, each with a circle. A day with no
+  /// meeting, or moved, is left alone until the person says so.
+  Widget _changes(ImportPlan plan, ImportDraft draft, L10n l10n) {
+    final days = <Day>[];
+    for (final row in draft.rows) {
+      final day = row is Map && row['date'] is String ? Day.tryParse(row['date'] as String) : null;
+      if (day != null &&
+          !days.contains(day) &&
+          (plan.offDays.containsKey(day) || plan.proposed.containsKey(Roster.idFor(widget.serviceType, day)))) {
+        days.add(day);
+      }
     }
-    final enabled = _ready && !_busy;
-    final allTicked = rows.every((r) => !keep.contains(r.item));
+    if (days.isEmpty) return const SizedBox.shrink();
     return ListSection(
-      header: header,
-      headerAction: (
-        label: allTicked ? l10n.importDeselectAll : l10n.importSelectAll,
-        onPressed: () {
-          if (enabled) _session.setKept([for (final r in rows) r.item], kept: allTicked);
-        },
-      ),
-      children: [for (final row in rows) _diffRow(row, keep.contains(row.item), l10n)],
+      header: l10n.importChangesHeader,
+      children: [for (final day in days) ..._day(day, plan, draft.keep, l10n)],
     );
+  }
+
+  List<Widget> _day(Day day, ImportPlan plan, Set<ImportItem> keep, L10n l10n) {
+    final c = AppColors.of(context);
+    final off = plan.offDays[day];
+    final skipped = off != null && !off.applied;
+    final change = plan.proposed[Roster.idFor(widget.serviceType, day)];
+    final rows = change == null ? const <ImportDiffRow>[] : importDiffRows(change.before, change.after);
+    final summary = importDaySummary(rows, keep);
+    // Open at first when a duty already has people, whatever is ticked since.
+    final warned = importDaySummary(rows, const {}).filled > 0;
+    final open = _open[day] ?? (!skipped && warned);
+    final enabled = _ready && !_busy;
+    final on = !skipped && rows.any((r) => !keep.contains(r.item));
+    final filled = !skipped && summary.filled > 0 ? l10n.importSummaryFilled(summary.filled) : null;
+    final String line;
+    if (skipped) {
+      line = off.movedTo != null
+          ? l10n.importOffMovedRow(DateFormat.MMMd().format(off.movedTo!.midnight))
+          : l10n.noServiceDay;
+    } else if (rows.isEmpty) {
+      line = l10n.importNoChange;
+    } else if (summary.isEmpty && filled == null) {
+      line = l10n.importKeepOriginal;
+    } else {
+      line = [
+        if (summary.added > 0) l10n.importSummaryAdd(summary.added),
+        if (summary.changed > 0) l10n.importSummaryChange(summary.changed),
+      ].join(l10n.listSeparator);
+    }
+    final subtitle = [if (line.isNotEmpty && !(filled != null && summary.isEmpty)) line, ?filled];
+    final warn = EventColors.of(context, 1).fg;
+    final subStyle = AppText.subheadline;
+    void toggleTick() {
+      if (skipped) {
+        _session.setApplyOff(day, apply: true);
+      } else if (off != null) {
+        _session.setApplyOff(day, apply: false);
+      } else {
+        _session.setKept([for (final r in rows) r.item], kept: on);
+      }
+    }
+
+    final tag = off == null
+        ? null
+        : off.movedTo != null
+        ? Tag(
+            label: l10n.importOffMoved(dayLabel(l10n, off.movedTo!, ref.read(todayProvider))),
+            background: EventColors.of(context, 2).bg,
+            foreground: EventColors.of(context, 2).fg,
+          )
+        : Tag.event(context, l10n.noService, null);
+    final header = InkWell(
+      onTap: () => setState(() => _open[day] = !open),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: Space.m),
+          child: Row(
+            children: [
+              if (rows.isEmpty && !skipped)
+                const SizedBox(width: Space.m)
+              else
+                _tick(
+                  on: on,
+                  label: dayLabel(l10n, day, ref.read(todayProvider)),
+                  onTap: enabled ? toggleTick : null,
+                ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: Space.s,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            dayLabel(l10n, day, ref.read(todayProvider)),
+                            style: AppText.body.copyWith(color: c.label),
+                          ),
+                          ?tag,
+                        ],
+                      ),
+                      if (skipped) ...[
+                        Text(line, style: subStyle.copyWith(color: c.secondaryLabel)),
+                        Text(l10n.importOffRead(off.nameCount), style: subStyle.copyWith(color: c.secondaryLabel)),
+                      ] else if (subtitle.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            subtitle.join(l10n.dotSeparator),
+                            style: subStyle.copyWith(color: filled != null ? warn : c.secondaryLabel),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (!(rows.isEmpty && !skipped))
+                Icon(open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded, color: c.tertiaryLabel),
+            ],
+          ),
+        ),
+      ),
+    );
+    return [
+      Semantics(expanded: open, child: header),
+      if (open && skipped) ...[
+        for (final duty in off.read)
+          ListRow(
+            title: duty.role,
+            value: duty.names.isEmpty ? l10n.nobodyYet : duty.names.join(l10n.listSeparator),
+            chevron: false,
+          ),
+        ListRow(
+          title: l10n.importApplyOff,
+          tinted: true,
+          onTap: enabled ? () => _session.setApplyOff(day, apply: true) : null,
+        ),
+      ] else if (open)
+        for (final row in rows) _diffRow(row, keep.contains(row.item), l10n),
+    ];
   }
 
   Widget _diffRow(ImportDiffRow row, bool kept, L10n l10n) {
@@ -854,82 +1025,99 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: Space.xl),
-            children: [
-              if (draft.rows.isEmpty) EmptyState(message: l10n.importNothing),
-              // Only those still to confirm: a name confirmed, or matched
-              // by itself, leaves the list.
-              if (report.unresolved.isNotEmpty)
-                ListSection(
-                  header: l10n.importNamesNeedConfirm,
-                  children: [
-                    if (newStaff.length > 1)
-                      ListRow(
-                        title: l10n.importAddAllStaff,
-                        subtitle: newStaff.join(l10n.listSeparator),
-                        leading: const Icon(Symbols.group_add_rounded),
-                        tinted: true,
-                        onTap: _ready && !_busy ? () => _addAllStaff(newStaff) : null,
+          // Said while it is applied: the page stays, faded, until it closes.
+          child: AnimatedOpacity(
+            opacity: _applying ? 0.4 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: IgnorePointer(
+              ignoring: _applying,
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.only(bottom: Space.xl),
+                children: [
+                  if (draft.rows.isEmpty) EmptyState(message: l10n.importNothing),
+                  // Only those still to confirm: a name confirmed, or matched
+                  // by itself, leaves the list.
+                  if (report.unresolved.isNotEmpty)
+                    ListSection(
+                      header: l10n.importNamesNeedConfirm,
+                      children: [
+                        if (newStaff.length > 1)
+                          ListRow(
+                            title: l10n.importAddAllStaff,
+                            subtitle: newStaff.join(l10n.listSeparator),
+                            leading: const Icon(Symbols.group_add_rounded),
+                            tinted: true,
+                            onTap: _ready && !_busy ? () => _addAllStaff(newStaff) : null,
+                          ),
+                        for (final MapEntry(key: name, value: candidates) in report.unresolved.entries)
+                          ListRow(
+                            title: name,
+                            subtitle: candidates.isEmpty
+                                ? l10n.importNoCandidate
+                                : l10n.importCandidates(candidates.map((m) => m.name).join(l10n.listSeparator)),
+                            onTap: _ready && !_busy ? () => _resolveName(name) : null,
+                          ),
+                      ],
+                    ),
+                  // Who was scheduled for a duty they are not on the list for
+                  // is put on it when applied (admins), not asked about here.
+                  if (report.unknownDuties.isNotEmpty || report.unknownEvents.isNotEmpty)
+                    ListSection(
+                      header: editsSettings ? l10n.importRepairSettings : l10n.importNoSettingsChange,
+                      children: [
+                        for (final role in report.unknownDuties)
+                          ListRow(
+                            title: editsSettings
+                                ? l10n.importAddConfiguredDuty(role)
+                                : l10n.importUnconfiguredDuty(role),
+                            onTap: repairable ? () => _repair(() => _session.addDuty(role)) : null,
+                          ),
+                        for (final event in report.unknownEvents)
+                          ListRow(
+                            title: editsSettings
+                                ? l10n.importAddCommonEvent(event.name)
+                                : l10n.importNotCommonEvent(event.name),
+                            onTap: repairable ? () => _repair(() => _session.addCommonEvent(event)) : null,
+                          ),
+                      ],
+                    ),
+                  if (report.pastDays.isNotEmpty)
+                    ListSection(
+                      header: l10n.importPastDays,
+                      children: [for (final day in report.pastDays) ListRow(title: day)],
+                    ),
+                  for (final (i, row) in draft.rows.indexed)
+                    if (row is Map)
+                      KeyedSubtree(
+                        key: _rowKey(i),
+                        child: _inputRow(i, row, report.errors[i + 1] ?? const [], plan, draft.keep, l10n),
+                      )
+                    else
+                      KeyedSubtree(
+                        key: _rowKey(i),
+                        child: ListSection(
+                          header: l10n.importRow(i + 1),
+                          children: [
+                            _jsonFixRow(
+                              [
+                                for (final issue in report.errors[i + 1] ?? const <ImportIssue>[])
+                                  importIssueText(l10n, issue),
+                              ].join('\n'),
+                              l10n,
+                            ),
+                          ],
+                        ),
                       ),
-                    for (final MapEntry(key: name, value: candidates) in report.unresolved.entries)
-                      ListRow(
-                        title: name,
-                        subtitle: candidates.isEmpty
-                            ? l10n.importNoCandidate
-                            : l10n.importCandidates(candidates.map((m) => m.name).join(l10n.listSeparator)),
-                        onTap: _ready && !_busy ? () => _resolveName(name) : null,
-                      ),
-                  ],
-                ),
-              // Who was scheduled for a duty they are not on the list for
-              // is put on it when applied (admins), not asked about here.
-              if (report.unknownDuties.isNotEmpty || report.unknownEvents.isNotEmpty)
-                ListSection(
-                  header: editsSettings ? l10n.importRepairSettings : l10n.importNoSettingsChange,
-                  children: [
-                    for (final role in report.unknownDuties)
-                      ListRow(
-                        title: editsSettings ? l10n.importAddConfiguredDuty(role) : l10n.importUnconfiguredDuty(role),
-                        onTap: repairable ? () => _repair(() => _session.addDuty(role)) : null,
-                      ),
-                    for (final event in report.unknownEvents)
-                      ListRow(
-                        title: editsSettings
-                            ? l10n.importAddCommonEvent(event.name)
-                            : l10n.importNotCommonEvent(event.name),
-                        onTap: repairable ? () => _repair(() => _session.addCommonEvent(event)) : null,
-                      ),
-                  ],
-                ),
-              if (report.pastDays.isNotEmpty)
-                ListSection(
-                  header: l10n.importPastDays,
-                  children: [for (final day in report.pastDays) ListRow(title: day)],
-                ),
-              for (final (i, row) in draft.rows.indexed)
-                if (row is Map)
-                  _inputRow(i, row, report.errors[i + 1] ?? const [], plan, draft.keep, l10n)
-                else
-                  ListSection(
-                    header: l10n.importRow(i + 1),
-                    children: [
-                      _jsonFixRow(
-                        [
-                          for (final issue in report.errors[i + 1] ?? const <ImportIssue>[])
-                            importIssueText(l10n, issue),
-                        ].join('\n'),
-                        l10n,
-                      ),
-                    ],
-                  ),
-              for (final change in plan.proposed.values) _diffSection(change, draft.keep, l10n),
-              if (events.isNotEmpty)
-                ListSection(
-                  header: l10n.importEventsHeader(eventsTicked),
-                  children: [for (final row in events) _eventRow(row, l10n)],
-                ),
-            ],
+                  _changes(plan, draft, l10n),
+                  if (events.isNotEmpty)
+                    ListSection(
+                      header: l10n.importEventsHeader(eventsTicked),
+                      children: [for (final row in events) _eventRow(row, l10n)],
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         SafeArea(
@@ -948,7 +1136,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   ? l10n.importApplyEvents(eventsTicked)
                   : l10n.importApplyBoth(plan.rosters.length, eventsTicked),
               busy: _busy,
-              onPressed: _ready && (plan.canApply || eventsOnly) ? () => _apply(plan) : null,
+              // With things to fix it is the way to them, one after another.
+              onPressed: toFix > 0
+                  ? () => _fixNext([
+                      for (final MapEntry(key: row, value: issues) in report.errors.entries)
+                        if (row >= 1 && issues.isNotEmpty) row,
+                    ])
+                  : _ready && (plan.canApply || eventsOnly)
+                  ? () => _apply(plan)
+                  : null,
             ),
           ),
         ),

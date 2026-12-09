@@ -2766,6 +2766,42 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get importChangesHeader => '要套用的變更';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '新增 $count 項';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '改 $count 項';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count 項已有人';
+  }
+
+  @override
+  String importOffMoved(String day) {
+    return '已改到 $day';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '聚會改到 $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '讀到 $count 個名字，預設不套用';
+  }
+
+  @override
+  String get importApplyOff => '改成要套用';
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role：$name';
   }
@@ -2774,19 +2810,8 @@ class L10nZh extends L10n {
   String get importKeepOriginal => '保留原本的';
 
   @override
-  String get importSelectAll => '全選';
-
-  @override
-  String get importDeselectAll => '取消全選';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '套用$name的變更';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '要套用的變更 · $date';
   }
 
   @override
@@ -7262,6 +7287,42 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
+  String get importChangesHeader => '要应用的更改';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '新增 $count 项';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '改 $count 项';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count 项已有人';
+  }
+
+  @override
+  String importOffMoved(String day) {
+    return '已改到 $day';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '聚会改到 $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '读到 $count 个名字，默认不应用';
+  }
+
+  @override
+  String get importApplyOff => '改成要应用';
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role：$name';
   }
@@ -7270,19 +7331,8 @@ class L10nZhHans extends L10nZh {
   String get importKeepOriginal => '保留原本的';
 
   @override
-  String get importSelectAll => '全选';
-
-  @override
-  String get importDeselectAll => '取消全选';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '应用$name的变更';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '要应用的变更 · $date';
   }
 
   @override

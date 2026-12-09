@@ -2771,6 +2771,42 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get importChangesHeader => '적용할 변경 사항';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '$count개 추가';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '$count개 변경';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count개는 이미 배정됨';
+  }
+
+  @override
+  String importOffMoved(String day) {
+    return '$day(으)로 변경됨';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '예배가 $day(으)로 변경됨';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '이름 $count개를 읽었어요. 기본으로는 적용하지 않아요';
+  }
+
+  @override
+  String get importApplyOff => '적용하기';
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role: $name';
   }
@@ -2779,19 +2815,8 @@ class L10nKo extends L10n {
   String get importKeepOriginal => '기존 유지';
 
   @override
-  String get importSelectAll => '전체 선택';
-
-  @override
-  String get importDeselectAll => '전체 선택 해제';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '$name 변경 사항 적용';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '적용할 변경 사항 · $date';
   }
 
   @override

@@ -26,6 +26,7 @@ ImportPlan plan(
   List<Roster> saved = const [],
   StaffOrder? order,
   Set<ImportItem> keep = const {},
+  Set<Day> applyOff = const {},
 }) => planImport(
   rows: rows,
   service: service,
@@ -34,6 +35,7 @@ ImportPlan plan(
   order: order ?? StaffOrder(),
   today: today,
   keep: keep,
+  applyOff: applyOff,
 );
 
 void main() {
@@ -740,6 +742,7 @@ void main() {
           order: StaffOrder(),
           today: today,
           mode: mode,
+          applyOff: {Day(2026, 10, 4)},
         );
         final a = p.rosters.firstWhere((r) => r.day == Day(2026, 10, 4));
         final b = p.rosters.firstWhere((r) => r.day == Day(2026, 10, 11));
@@ -751,5 +754,137 @@ void main() {
         expect(b.movedFrom, Day(2026, 10, 9));
       });
     }
+  });
+
+  group('days with no meeting', () {
+    final off = Roster(type: 'sunday', day: Day(2026, 10, 4), noService: true);
+    final moved = Roster(type: 'sunday', day: Day(2026, 10, 11), noService: true, movedTo: Day(2026, 10, 10));
+    final rows = [
+      {
+        'date': '2026-10-04',
+        'duties': [
+          {
+            'role': '司會',
+            'people': ['陳小明'],
+          },
+          {
+            'role': '司琴',
+            'people': ['林大華', '黃雅婷'],
+          },
+        ],
+      },
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '司會',
+            'people': ['陳小明'],
+          },
+        ],
+      },
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司會',
+            'people': ['陳小明'],
+          },
+        ],
+      },
+    ];
+
+    test('are not written by default, and the other days are', () {
+      final p = plan(rows, saved: [off, moved]);
+      expect(p.rosters.map((r) => r.day), [Day(2026, 10, 18)]);
+      expect(p.proposed.keys, [Roster.idFor('sunday', Day(2026, 10, 18))]);
+      expect(p.offDays.keys, [Day(2026, 10, 4), Day(2026, 10, 11)]);
+      expect(p.offDays[Day(2026, 10, 4)]!.applied, isFalse);
+      expect(p.offDays[Day(2026, 10, 4)]!.movedTo, isNull);
+      expect(p.offDays[Day(2026, 10, 11)]!.movedTo, Day(2026, 10, 10));
+    });
+
+    test('count the names read, once each', () {
+      final p = plan(rows, saved: [off, moved]);
+      expect(p.offDays[Day(2026, 10, 4)]!.nameCount, 3);
+      expect(p.offDays[Day(2026, 10, 4)]!.read.map((d) => d.role), ['司會', '司琴']);
+      expect(p.offDays[Day(2026, 10, 4)]!.read.last.names, ['林大華', '黃雅婷']);
+    });
+
+    test('names on them are not asked about', () {
+      final p = plan(
+        [
+          {
+            'date': '2026-10-04',
+            'duties': [
+              {
+                'role': '司會',
+                'people': ['不認識'],
+              },
+            ],
+          },
+        ],
+        saved: [off],
+      );
+      expect(p.report.unresolved, isEmpty);
+      expect(p.canApply, isFalse, reason: 'nothing to write');
+    });
+
+    test('are written once chosen, and say so', () {
+      final p = plan(rows, saved: [off, moved], applyOff: {Day(2026, 10, 4)});
+      expect(p.rosters.map((r) => r.day), [Day(2026, 10, 4), Day(2026, 10, 18)]);
+      expect(p.offDays[Day(2026, 10, 4)]!.applied, isTrue);
+      expect(p.offDays[Day(2026, 10, 11)]!.applied, isFalse);
+    });
+
+    test("another service's no-meeting day does not count", () {
+      final other = Roster(type: 'youth', day: Day(2026, 10, 4), noService: true);
+      final p = plan(rows, saved: [other]);
+      expect(p.offDays, isEmpty);
+      expect(p.rosters, hasLength(3));
+    });
+  });
+
+  group("a day's summary", () {
+    ImportDiffRow add(String role) => ImportDiffRow(
+      ImportItem(Day(2026, 10, 4), ImportItemKind.duty, role),
+      ImportDiffKind.add,
+      newDuty: Duty(role: role, people: const ['甲']),
+    );
+    ImportDiffRow change(String role, List<String> old) => ImportDiffRow(
+      ImportItem(Day(2026, 10, 4), ImportItemKind.duty, role),
+      ImportDiffKind.change,
+      oldDuty: Duty(role: role, people: old),
+      newDuty: Duty(role: role, people: const ['乙']),
+    );
+
+    test('counts new, changed, and those already filled', () {
+      final s = importDaySummary([
+        add('司會'),
+        add('敬拜'),
+        change('司琴', const []),
+        change('招待', const ['丙']),
+      ], const {});
+      expect((s.added, s.changed, s.filled), (3, 0, 1));
+    });
+
+    test('leaves out what is kept', () {
+      final rows = [
+        add('司會'),
+        change('招待', const ['丙']),
+      ];
+      final s = importDaySummary(rows, {rows[1].item});
+      expect((s.added, s.changed, s.filled), (1, 0, 0));
+    });
+
+    test('an event changed counts as changed', () {
+      final row = ImportDiffRow(
+        ImportItem(Day(2026, 10, 4), ImportItemKind.event, '聖餐'),
+        ImportDiffKind.change,
+        oldEvent: const EventTag(name: '聖餐', color: 1),
+        newEvent: const EventTag(name: '聖餐', color: 2),
+      );
+      final s = importDaySummary([row], const {});
+      expect((s.added, s.changed, s.filled), (0, 1, 0));
+    });
   });
 }

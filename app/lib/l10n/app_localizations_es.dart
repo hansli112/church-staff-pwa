@@ -2965,6 +2965,66 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get importChangesHeader => 'Cambios que se aplicarán';
+
+  @override
+  String importSummaryAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nuevas',
+      one: '1 nueva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios',
+      one: '1 cambio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ya tienen a alguien',
+      one: '1 ya tiene a alguien',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importOffMoved(String day) {
+    return 'Movido al $day';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return 'Reunión movida al $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se leyeron $count nombres; no se aplican por defecto',
+      one: 'Se leyó 1 nombre; no se aplica por defecto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importApplyOff => 'Aplicar de todos modos';
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role: $name';
   }
@@ -2973,19 +3033,8 @@ class L10nEs extends L10n {
   String get importKeepOriginal => 'Mantener el actual';
 
   @override
-  String get importSelectAll => 'Seleccionar todo';
-
-  @override
-  String get importDeselectAll => 'Deseleccionar todo';
-
-  @override
   String importKeepToggleLabel(String name) {
     return 'Aplicar los cambios a $name';
-  }
-
-  @override
-  String importDiff(String date) {
-    return 'Cambios por aplicar · $date';
   }
 
   @override

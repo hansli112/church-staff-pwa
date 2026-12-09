@@ -2965,6 +2965,66 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get importChangesHeader => 'Änderungen zum Übernehmen';
+
+  @override
+  String importSummaryAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count neu',
+      one: '1 neu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count geändert',
+      one: '1 geändert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count schon besetzt',
+      one: '1 schon besetzt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importOffMoved(String day) {
+    return 'Verschoben auf $day';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return 'Gottesdienst verschoben auf $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Namen gelesen, standardmäßig nicht übernommen',
+      one: '1 Name gelesen, standardmäßig nicht übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importApplyOff => 'Trotzdem übernehmen';
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role: $name';
   }
@@ -2973,19 +3033,8 @@ class L10nDe extends L10n {
   String get importKeepOriginal => 'Aktuelles beibehalten';
 
   @override
-  String get importSelectAll => 'Alle auswählen';
-
-  @override
-  String get importDeselectAll => 'Alle abwählen';
-
-  @override
   String importKeepToggleLabel(String name) {
     return 'Änderungen auf $name anwenden';
-  }
-
-  @override
-  String importDiff(String date) {
-    return 'Zu übernehmende Änderungen · $date';
   }
 
   @override
