@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 
 import { accessIn, churchAccess } from './access.js';
-import { fail, record, type Caller, type Deps } from './common.js';
+import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { APP_VIAS, type Via } from './rosterNews.js';
 import { logRosterEdit } from './usage.js';
 
@@ -81,7 +81,6 @@ function roster(value: unknown): Roster | null {
   return { ...r, duties: r.duties.map(duty) };
 }
 
-const DAY = /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
 const isText = (v: unknown, max: number) => v === undefined || (typeof v === 'string' && v.length <= max);
 
 /**
@@ -95,12 +94,12 @@ function newDay(id: string, day: Roster, serviceTypes: string[]) {
     ? keys.every((k) => ['kind', 'eventId', 'title', 'dateKey', 'endDateKey', 'duties', 'events', 'calendarId', 'recurringEventId', 'originalStart'].includes(k))
       && typeof day.eventId === 'string' && id === `ev_${day.eventId}`
       && typeof day.title === 'string' && day.title.length <= 800
-      && typeof day.dateKey === 'string' && DAY.test(day.dateKey)
-      && typeof day.endDateKey === 'string' && DAY.test(day.endDateKey) && day.endDateKey >= day.dateKey
+      && isDateKey(day.dateKey)
+      && isDateKey(day.endDateKey) && day.endDateKey >= day.dateKey
       && isText(day.calendarId, 1024) && isText(day.recurringEventId, 1024) && isText(day.originalStart, 64)
     : keys.every((k) => ['type', 'dateKey', 'duties', 'events'].includes(k))
       && typeof day.type === 'string' && serviceTypes.includes(day.type)
-      && typeof day.dateKey === 'string' && DAY.test(day.dateKey) && id === `${day.dateKey}_${day.type}`;
+      && isDateKey(day.dateKey) && id === `${day.dateKey}_${day.type}`;
   if (!ok || !(day.events === undefined || (Array.isArray(day.events) && day.events.length === 0))) {
     fail('invalid-argument', 'unknown');
   }

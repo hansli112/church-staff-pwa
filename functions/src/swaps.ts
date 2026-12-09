@@ -13,7 +13,7 @@
 import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
-import { DAY_MS, fail, record, strings, type Caller, type Deps } from './common.js';
+import { DAY_MS, fail, isDateKey, record, strings, type Caller, type Deps } from './common.js';
 import type { Words } from './languages.js';
 import { mayOversee, overseersOf, sees } from './overseers.js';
 import { powersOf } from './powers.js';
@@ -36,7 +36,6 @@ export const NUDGE_HOUR = 19;
 export const NUDGE_DAYS = 3;
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Whether [uid] is on [duty] in [list]: bound by uid, and the name still there. */
 export function onDuty(list: unknown, duty: string, uid: string) {
@@ -158,7 +157,7 @@ const rosterOf = (deps: Pick<Deps, 'db'>, cid: string, rosterId: string) => deps
 /** The input every ask names: the service, the day, the duty. */
 function dayOf(input: Record<string, unknown>) {
   const { serviceId, dateKey, duty } = input;
-  if (typeof serviceId !== 'string' || !ID.test(serviceId) || typeof dateKey !== 'string' || !DAY.test(dateKey)
+  if (typeof serviceId !== 'string' || !ID.test(serviceId) || !isDateKey(dateKey)
       || typeof duty !== 'string' || duty.length === 0 || duty.length > 200) fail('invalid-argument', 'unknown');
   return { serviceId, dateKey, duty };
 }
@@ -460,7 +459,7 @@ export async function swapCandidates(deps: Deps, caller: Caller | null, data: un
 export async function askSwap(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
   const a = await asker(deps, caller, data);
   const { with: to, withDateKey } = a.input;
-  if (typeof to !== 'string' || !ID.test(to) || typeof withDateKey !== 'string' || !DAY.test(withDateKey)
+  if (typeof to !== 'string' || !ID.test(to) || !isDateKey(withDateKey)
       || withDateKey === a.dateKey || withDateKey <= a.today
       || Object.keys(a.input).some((k) => !['churchId', 'serviceId', 'dateKey', 'duty', 'with', 'withDateKey'].includes(k))) {
     fail('invalid-argument', 'unknown');

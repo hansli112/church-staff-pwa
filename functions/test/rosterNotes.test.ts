@@ -85,6 +85,8 @@ describe('備註 (saveRosterNote)', () => {
     await bucket.file(path).setMetadata({ contentType: null });
     await rejectsWith(save([{ id: 'bare', name: 'bare', url: urlOf(path) }]), 'unknown');
     await rejectsWith(saveRosterNote(d, caller('lead'), { churchId: 'C1', rosterId: ROSTER, text: 'x', files: [], by: 'mei' }), 'unknown');
+    // Not on a day there is: 11/31, not taken for 12/1.
+    await rejectsWith(saveRosterNote(d, caller('lead'), { churchId: 'C1', rosterId: '2026-11-31_sunday', text: 'x', files: [] }), 'unknown');
   });
 
   test("a file's address is Storage's own, not another site's", async () => {
