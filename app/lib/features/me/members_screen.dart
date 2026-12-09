@@ -77,10 +77,17 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     ];
     final hidden = ref.watch(pendingRemovalsProvider);
     final uid = ref.watch(uidProvider);
-    final me = ref.watch(meProvider.select((m) => m.value));
-    final isAdmin = me?.isAdmin ?? false;
+    final (:isAdmin, :opensAdmin, :opensOthers) = ref.watch(
+      meProvider.select(
+        (m) => (
+          isAdmin: m.value?.isAdmin ?? false,
+          opensAdmin: m.value?.editsMember(Role.admin) ?? false,
+          opensOthers: m.value?.editsMember(Role.member) ?? false,
+        ),
+      ),
+    );
     // Whose page opens, to change their name and services.
-    bool opens(Role role) => me?.editsMember(role) ?? false;
+    bool opens(Role role) => role == Role.admin ? opensAdmin : opensOthers;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.members), actions: const [SavingIndicator()]),
       body: members.when(

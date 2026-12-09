@@ -162,10 +162,10 @@ extension MemberPowers on Member {
   bool mayMove(Member target, ChurchGroup group) =>
       editsMember(target.role) || (managesGroup(group) && target.identities.isEmpty);
 
-  /// Whether this member opens and changes the page in 同工 of someone
-  /// whose 身分 is [role], with an account or without one: their name,
-  /// 牧區 and groups (functions/src/renames.ts, claim.ts renamePending).
-  /// Admins anyone's; 行政 anyone's but an admin's.
+  /// Whether this member opens the page in 同工 of someone whose 身分 is
+  /// [role], with an account or without one, and renames them
+  /// (functions/src/renames.ts renameWrite): admins anyone; 行政 anyone
+  /// but an admin. Moving them in and out of groups is [mayMove]'s.
   bool editsMember(Role role) => isAdmin || (inGroup(Group.rosterEditors) && role != Role.admin);
 
   /// Whether this member may add a plain 同工 to [group], someone new by

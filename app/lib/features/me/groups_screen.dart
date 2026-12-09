@@ -155,7 +155,7 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
     maxLength: TextLimits.profileName,
   );
   if (name == null || !context.mounted) return;
-  final id = newGroupId('m', settings.ids);
+  final id = newSettingsId('m', settings.ids);
   final before = settings.ministries;
   final ok = await runWithUndo(
     context,

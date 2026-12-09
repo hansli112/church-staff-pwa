@@ -54,7 +54,7 @@ class ServiceListSection extends ConsumerWidget {
     Future<void> add() async {
       final name = await promptText(context, title: l10n.serviceAdd, hint: l10n.serviceName);
       if (name == null) return;
-      final id = newGroupId('s', settings.ids);
+      final id = newSettingsId('s', settings.ids);
       await save([
         ...list,
         Service(id: id, name: name, weekdays: [DateTime.sunday]),
@@ -80,8 +80,9 @@ class ServiceListSection extends ConsumerWidget {
 }
 
 /// A fresh ID for a service ([prefix] `s`) or a 事工 (`m`), never one of
-/// [taken] (settings/services `ids`): one this church has used.
-String newGroupId(String prefix, List<String> taken) {
+/// [taken]: those this church has used, settings/services or
+/// settings/ministries `ids`.
+String newSettingsId(String prefix, List<String> taken) {
   final rng = Random();
   while (true) {
     final id =
