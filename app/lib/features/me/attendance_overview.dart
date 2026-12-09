@@ -348,9 +348,8 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       false when nobody.isEmpty => l10n.attendanceRemindNoOne,
       false => l10n.attendanceRemindNobody(nobodyNames),
     };
-    // Nobody to ask in just one group ([RemindOutcome.setup]): 設定 goes to
-    // its 人數 page, to set who fills it in. The toast outlives this page,
-    // which may be left by then.
+    // [RemindOutcome.setup]'s 設定 goes to its 人數 page. The toast outlives
+    // this page, which may be left by then.
     final router = GoRouter.of(context);
     showToast(
       context,

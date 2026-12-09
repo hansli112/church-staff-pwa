@@ -19,7 +19,7 @@ typedef RemindNobody = ({ChurchGroup group, String name});
 /// What came of 提醒 ([AttendanceActions.remind]): whether anyone was
 /// asked, the groups with nobody to ask by name, and what failed.
 class RemindOutcome {
-  const RemindOutcome({this.sent = false, this.nobody = const [], this.failed = const []});
+  const RemindOutcome({required this.sent, required this.nobody, required this.failed});
 
   final bool sent;
   final List<RemindNobody> nobody;
@@ -129,30 +129,29 @@ class AttendanceActions {
   /// already reminded today does not stop the rest.
   Future<RemindOutcome> remind(AttendanceWeek week) async {
     final me = _ref.read(meProvider).value;
-    final latest = <String, ({ChurchGroup group, String name, Day day})>{};
+    if (me == null) return const RemindOutcome(sent: false, nobody: [], failed: []);
+    final latest = <String, ({RemindNobody who, Day day})>{};
     for (final r in week.rows) {
-      if (me == null || !me.writesAttendance(r.group.group)) continue;
+      if (!me.writesAttendance(r.group.group)) continue;
       if (r.day case final day? when day != week.today && !r.off && r.value == null) {
         if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
-        latest[r.group.group.key] = (group: r.group.group, name: r.group.name, day: day);
+        latest[r.group.group.key] = (who: (group: r.group.group, name: r.group.name), day: day);
       }
     }
     final results = await Future.wait([
       for (final MapEntry(:key, :value) in latest.entries)
         _attendance
             .remind(key, value.day)
-            .then<Object>(
-              (told) => told > 0 ? true : (group: value.group, name: value.name),
-              onError: (Object e) => e,
+            .then<({bool sent, RemindNobody? nobody, Object? error})>(
+              (told) =>
+                  told > 0 ? (sent: true, nobody: null, error: null) : (sent: false, nobody: value.who, error: null),
+              onError: (Object e) => (sent: false, nobody: null, error: e),
             ),
     ]);
     return RemindOutcome(
-      sent: results.contains(true),
-      nobody: results.whereType<RemindNobody>().toList(),
-      failed: [
-        for (final r in results)
-          if (r is! bool && r is! RemindNobody) r,
-      ],
+      sent: results.any((r) => r.sent),
+      nobody: [for (final r in results) ?r.nobody],
+      failed: [for (final r in results) ?r.error],
     );
   }
 

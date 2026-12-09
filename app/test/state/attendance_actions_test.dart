@@ -264,6 +264,18 @@ void main() {
       expect(b.attendanceReminders['grace']!['small:joy']!.told, ['hao']);
     });
 
+    test('of two 未填 meetings in a group, only the later is asked about', () async {
+      final b = church(as: pastor);
+      final (c, actions) = await _open(b);
+      final week = AttendanceWeek(sunday, [
+        row(c, 'small:joy', friday),
+        row(c, 'small:joy', thursday),
+      ], today: Day(2026, 10, 4));
+      final outcome = await actions.remind(week);
+      expect(outcome.sent, isTrue);
+      expect(b.attendanceReminders['grace']!['small:joy']!.day, Day(2026, 10, 2));
+    });
+
     test('a group with nobody to ask by name is named, and with only it, is the one to set up', () async {
       final b = church(as: pastor);
       final (c, actions) = await _open(b);
