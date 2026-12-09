@@ -364,6 +364,19 @@ service cloud.firestore {
         && request.resource.data.get('noServiceReason', '').size() <= 120;
     }
 
+    // 改到別天 (#93): the day a service's meeting was moved to (movedTo,
+    // on its day, which has none) or from (movedFrom, on the day it moved
+    // to): a dateKey, not the day's own.
+    function validMove() {
+      let d = request.resource.data;
+      let day = '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$';
+      return (!('movedTo' in d)
+          || (d.movedTo is string && d.movedTo.matches(day)
+              && d.get('noService', false) == true && d.movedTo != d.get('dateKey', '')))
+        && (!('movedFrom' in d)
+          || (d.movedFrom is string && d.movedFrom.matches(day) && d.movedFrom != d.get('dateKey', '')));
+    }
+
     function hasValidDateKey() {
       return !('dateKey' in request.resource.data)
         || (request.resource.data.dateKey is string
@@ -521,10 +534,10 @@ service cloud.firestore {
         // zone. An admin may repair an unknown type to a configured one;
         // nobody can write a new unknown type. Never an event's roster.
         allow create: if !isEventRoster(request.resource.data) && !rosterId.matches('ev_.*')
-          && hasValidDateKey() && appVia() && validNoServiceReason()
+          && hasValidDateKey() && appVia() && validNoServiceReason() && validMove()
           && canEditRosterType(cid, request.resource.data.get('type', ''));
         allow update: if !isEventRoster(request.resource.data) && !isEventRoster(resource.data)
-          && hasValidDateKey() && appVia() && validNoServiceReason()
+          && hasValidDateKey() && appVia() && validNoServiceReason() && validMove()
           && canEditRosterType(cid, request.resource.data.get('type', ''))
           && (isAdmin(cid) || canEditRosterType(cid, resource.data.get('type', '')));
         allow delete: if !isEventRoster(resource.data)
@@ -571,13 +584,15 @@ service cloud.firestore {
       // its rosters: `everyWeek`, `every` 2 from `startsOn`, or
       // `monthWeeks` of each month. A 事工's 聚會時間 (#74) is here too, as
       // a 其他聚會's: `weekday`, and `every`, `startsOn` (on that weekday)
-      // or `monthWeeks`.
+      // or `monthWeeks`. A 小組's, 其他聚會's or 事工's meeting moved to
+      // another day (改到別天, #93): `moves`, {from dateKey: to dateKey}; a
+      // service's moves on its rosters (movedTo, movedFrom).
       match /attendance/{key} {
         allow read: if writesAttendance(cid, key) || seesAllAttendance(cid, key)
           || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []))
           || (isMember(cid) && key.matches('service:.+'));
         allow create, update: if writesAttendance(cid, key)
-          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'weekday', 'every', 'startsOn', 'monthWeeks'])
+          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'weekday', 'every', 'startsOn', 'monthWeeks', 'moves'])
           && request.resource.data.get('pauses', []) is list
           && request.resource.data.get('pauses', []).size() <= 50
           && request.resource.data.get('everyWeek', false) is bool
@@ -592,16 +607,18 @@ service cloud.firestore {
           && request.resource.data.get('monthWeeks', []).size() <= 4
           && request.resource.data.get('monthWeeks', []).hasOnly([1, 2, 3, 4])
           && request.resource.data.get('monthWeeks', []).toSet().size() == request.resource.data.get('monthWeeks', []).size()
+          && request.resource.data.get('moves', {}) is map
+          && request.resource.data.get('moves', {}).size() <= 50
           // A 小組's and a 其他聚會's 聚會時間 are on their own docs.
           && (key.matches('service:.+')
-              ? !('weekday' in request.resource.data)
+              ? !('weekday' in request.resource.data) && !('moves' in request.resource.data)
               : key.matches('ministry:.+')
-                ? request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'weekday', 'every', 'startsOn', 'monthWeeks'])
+                ? request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'weekday', 'every', 'startsOn', 'monthWeeks', 'moves'])
                   && (!('weekday' in request.resource.data)
                       || (request.resource.data.weekday is int && request.resource.data.weekday >= 1 && request.resource.data.weekday <= 7))
                   && (!('startsOn' in request.resource.data)
                       || request.resource.data.get('weekday', 0) == weekdayOfDay(request.resource.data.startsOn))
-                : request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers']));
+                : request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'moves']));
 
         match /days/{day} {
           allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key) || namesFillerDuties(cid, key);
