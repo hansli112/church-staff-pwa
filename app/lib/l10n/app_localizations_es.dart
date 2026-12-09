@@ -2817,6 +2817,21 @@ class L10nEs extends L10n {
   String get fundingRatesBy => 'Tipos de cambio: Exchange Rate API';
 
   @override
+  String get fundingSpent => 'Gastos';
+
+  @override
+  String get fundingReceivedAll => 'Apoyo recibido';
+
+  @override
+  String get fundingDetailShort => 'Faltan';
+
+  @override
+  String get fundingDetailOver => 'De más';
+
+  @override
+  String get fundingCostNote => 'Los gastos anuales y los dominios cuentan completos en el mes en que se pagan';
+
+  @override
   String get importAdvanced => 'Avanzado';
 
   @override

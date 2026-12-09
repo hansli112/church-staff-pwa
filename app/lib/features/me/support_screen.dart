@@ -521,17 +521,24 @@ class AppIconScreen extends ConsumerWidget {
 
 /// This month's support: a bar of what is in against the target, and one
 /// line for the balance since the start: short, even, or ahead and for
-/// how many months.
-class _FundingSection extends StatelessWidget {
+/// how many months. The line opens to show costs, support received and the gap.
+class _FundingSection extends StatefulWidget {
   const _FundingSection(this.funding);
 
   final Funding funding;
 
   @override
+  State<_FundingSection> createState() => _FundingSectionState();
+}
+
+class _FundingSectionState extends State<_FundingSection> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final f = funding;
+    final f = widget.funding;
     final balance = f.balance;
     final months = f.balanceMonths ?? 0;
     final status = switch (balance) {
@@ -561,14 +568,7 @@ class _FundingSection extends StatelessWidget {
                   semanticsLabel: l10n.fundingTitle,
                 ),
               ),
-              if (status != null) ...[
-                const SizedBox(height: Space.s),
-                BalancedText(
-                  status,
-                  textAlign: TextAlign.start,
-                  style: AppText.subheadline.copyWith(color: c.label),
-                ),
-              ],
+              if (status != null) _balanceLine(context, status),
               if (f.carried > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: Space.xs),
@@ -596,6 +596,66 @@ class _FundingSection extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  /// The balance line; it opens to what was spent and received when the
+  /// backend has the totals.
+  Widget _balanceLine(BuildContext context, String status) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final f = widget.funding;
+    final spent = f.spentSince;
+    final received = f.receivedSince;
+    final balance = f.balance ?? 0;
+    final line = AppText.subheadline.copyWith(color: c.label);
+    if (spent == null || received == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.s),
+        child: BalancedText(status, textAlign: TextAlign.start, style: line),
+      );
+    }
+    Widget row(String label, String value, {bool bold = false}) => Padding(
+      padding: const EdgeInsets.only(bottom: Space.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: line.copyWith(color: c.secondaryLabel)),
+          ),
+          Text(value, style: bold ? line.copyWith(fontWeight: FontWeight.w600) : line),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: Space.minTap(Theme.of(context).platform)),
+              child: Row(
+                children: [
+                  Expanded(child: Text(status, style: line)),
+                  Icon(_open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded, color: c.secondaryLabel),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_open) ...[
+          row(l10n.fundingSpent, money(l10n, spent)),
+          row(l10n.fundingReceivedAll, money(l10n, received)),
+          if (balance < 0) row(l10n.fundingDetailShort, money(l10n, -balance), bold: true),
+          if (balance > 0) row(l10n.fundingDetailOver, money(l10n, balance), bold: true),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: Text(l10n.fundingCostNote, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+          ),
+        ],
       ],
     );
   }

@@ -2624,6 +2624,21 @@ class L10nKo extends L10n {
   String get fundingRatesBy => '환율: Exchange Rate API';
 
   @override
+  String get fundingSpent => '비용';
+
+  @override
+  String get fundingReceivedAll => '받은 후원';
+
+  @override
+  String get fundingDetailShort => '부족';
+
+  @override
+  String get fundingDetailOver => '남음';
+
+  @override
+  String get fundingCostNote => '연간 비용과 도메인은 결제한 달에 전액 반영해요';
+
+  @override
   String get importAdvanced => '고급';
 
   @override

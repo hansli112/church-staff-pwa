@@ -884,6 +884,8 @@ class Funding {
     required this.monthsLeft,
     this.balance,
     this.balanceMonths,
+    this.spentSince,
+    this.receivedSince,
     this.costs = const [],
   });
 
@@ -909,6 +911,12 @@ class Funding {
 
   /// Months of an average month's spending a surplus covers; 0 under one.
   final int? balanceMonths;
+
+  /// What has gone out and what has come in since 2026-10, to the ten, so
+  /// that [receivedSince] less [spentSince] is [balance]. Null until the
+  /// backend publishes them.
+  final int? spentSince;
+  final int? receivedSince;
 
   /// Where the money goes: [target] is what these add up to.
   final List<FundingCost> costs;

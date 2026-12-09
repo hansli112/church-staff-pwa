@@ -117,6 +117,17 @@ describe('the balance since the start: everything received less everything spent
 });
 
 describe('what everyone sees of the balance', () => {
+  test('publishing also sets what was spent and received since the start, to the ten, so spent less received is the balance', async () => {
+    const d = withRates();
+    await db.doc('fundingMonths/2026-10').set({ received: 5004, cloud: { b1: { amount: 1003 } } });
+    await adminSetFundingCosts(d, op, { items: [{ name: 'Claude', amount: 1000, currency: 'TWD', per: 'month' }] });
+    const f = await funding();
+    assert.deepEqual(
+      { spentSince: f?.spentSince, receivedSince: f?.receivedSince, balance: f?.balance },
+      { spentSince: 2000, receivedSince: 5000, balance: 3000 },
+    );
+  });
+
   test('publishing sets the balance and the months it covers, beside the old summary fields', async () => {
     const d = withRates();
     await db.doc('fundingMonths/2026-10').set({ received: 5000, cloud: { b1: { amount: 1000 } } });

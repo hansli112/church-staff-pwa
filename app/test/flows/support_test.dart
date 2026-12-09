@@ -768,6 +768,43 @@ void main() {
       }
     });
 
+    testWidgets('the line for the balance opens to what was spent and received, closed at first', (tester) async {
+      final b = await open(
+        tester,
+        const Funding(
+          month: '2026-10',
+          target: 500,
+          received: 220,
+          carried: 0,
+          monthsLeft: 0,
+          balance: -4690,
+          balanceMonths: 0,
+          spentSince: 5980,
+          receivedSince: 1290,
+        ),
+      );
+      expect(findShown('費用'), findsNothing);
+      await tester.tap(findShown('到目前為止還差 NT\$4,690'));
+      await settle(tester);
+      expect(findShown('費用'), findsOneWidget);
+      expect(findShown('NT\$5,980'), findsOneWidget);
+      expect(findShown('收到的支持'), findsOneWidget);
+      expect(findShown('NT\$1,290'), findsOneWidget);
+      expect(findShown('還差'), findsOneWidget);
+      expect(findShown('NT\$4,690'), findsOneWidget);
+      expect(findShown('年費、網域付的那個月整筆算'), findsOneWidget);
+      await tester.tap(findShown('到目前為止還差 NT\$4,690'));
+      await settle(tester);
+      expect(findShown('費用'), findsNothing);
+
+      b.funding = const Funding(month: '2026-10', target: 500, received: 220, carried: 0, monthsLeft: 0, balance: -90);
+      b.notify();
+      await settle(tester);
+      await tester.tap(findShown('到目前為止還差 NT\$90'));
+      await settle(tester);
+      expect(findShown('費用'), findsNothing, reason: 'a backend without the totals has nothing to open');
+    });
+
     testWidgets('the balance in English', (tester) async {
       await open(
         tester,

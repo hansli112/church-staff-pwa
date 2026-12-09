@@ -2815,6 +2815,21 @@ class L10nIt extends L10n {
   String get fundingRatesBy => 'Tassi di cambio: Exchange Rate API';
 
   @override
+  String get fundingSpent => 'Costi';
+
+  @override
+  String get fundingReceivedAll => 'Sostegno ricevuto';
+
+  @override
+  String get fundingDetailShort => 'Mancano';
+
+  @override
+  String get fundingDetailOver => 'In più';
+
+  @override
+  String get fundingCostNote => 'I costi annuali e i domini contano per intero nel mese in cui si pagano';
+
+  @override
   String get importAdvanced => 'Avanzate';
 
   @override

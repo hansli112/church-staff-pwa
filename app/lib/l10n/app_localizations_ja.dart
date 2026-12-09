@@ -2625,6 +2625,21 @@ class L10nJa extends L10n {
   String get fundingRatesBy => '為替レート：Exchange Rate API';
 
   @override
+  String get fundingSpent => '費用';
+
+  @override
+  String get fundingReceivedAll => '受け取った支援';
+
+  @override
+  String get fundingDetailShort => '不足';
+
+  @override
+  String get fundingDetailOver => '余り';
+
+  @override
+  String get fundingCostNote => '年額の費用やドメイン代は、支払った月にまとめて計上します';
+
+  @override
   String get importAdvanced => '詳細設定';
 
   @override

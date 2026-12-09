@@ -78,6 +78,8 @@ describe('the operator sets the costs', () => {
         monthsLeft: 0,
         // this month's costs, as paid: 300 + 99 × 32
         balance: -3470,
+        spentSince: 3470,
+        receivedSince: 0,
         balanceMonths: 0,
         costs: [
           { name: '雲端', perMonth: 300, per: 'month' },
