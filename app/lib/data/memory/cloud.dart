@@ -267,7 +267,10 @@ class MemoryCloud implements CloudApi {
       if (existing != null) return churchId;
       throw const CloudException(CloudErrorCode.notFound);
     }
-    final byName = existing != null && p.email.isEmpty && namesAlike(existing.name, p.name);
+    final byName =
+        existing != null &&
+        p.email.isEmpty &&
+        _unclaimedNamed(_b.pendingMembers[churchId]!.values, existing.name)?.id == pendingId;
     if (!byName && !emails.contains(p.email.trim().toLowerCase())) {
       throw CloudException(emails.isEmpty ? CloudErrorCode.unverifiedEmail : CloudErrorCode.permissionDenied);
     }

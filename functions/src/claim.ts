@@ -30,7 +30,7 @@ import { withZones, zonesOf, type Zone } from './staff.js';
  *   under another email (e.g. switched to Google).
  *
  * - By name: a pending member with no email, by someone already in its
- *   church under the same name (joined by invite), who says it is them.
+ *   church under the same name or written their way (namesAlike; joined by invite), who says it is them.
  *
  * Either way the member gets the pending member's role (claim only),
  * groups and zones, and the 小組 their zones name (#85; a self-host 小組長
@@ -310,9 +310,16 @@ export async function claimPending(deps: ClaimDeps & PushDeps, caller: Caller | 
   // Not a member yet, most likely: anyone signed in, but the church open.
   const { cid } = await churchAccess(deps, c, data, 'anyone');
   let joins = false;
-  const took = await take(deps, cid, c, pid, (member, pending, byName) => {
+  const took = await take(deps, cid, c, pid, async (member, pending, byName, tx) => {
     joins = !member.exists;
-    return claimWrite(member.data() ?? null, pending.data() ?? null, keys, byName, c);
+    const write = claimWrite(member.data() ?? null, pending.data() ?? null, keys, byName, c);
+    if (write && !waits(pending.data()!, keys)) {
+      // By name: only the one pendingClaims asks about; with two alike, the admin merges.
+      const unclaimed = (await tx.get(deps.db.collection(`churches/${cid}/pendingMembers`))).docs.filter((p) => !p.get('emailHash'));
+      const one = oneByName(unclaimed, personName(member.get('name')), (p) => String(p.get('name') ?? ''));
+      if (one?.id !== pid) fail('permission-denied', 'permissionDenied');
+    }
+    return write;
   });
   if (took && joins) {
     // Joined as their pending data, as one joining by invite would (2026-11-24).

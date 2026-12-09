@@ -292,6 +292,8 @@ describe('claiming by name, a pending member with no email', () => {
     const cid = await noEmail('huang', '鎮台');
     await db.doc(`churches/${cid}/pendingMembers/old-lin`).set({ name: '林鎮台', email: null, emailHash: null, role: 'staff', zones: [], zoneTypes: [], rosterIds: [] });
     assert.deepEqual((await pendingClaims(cd, caller('huang'))).claims, []);
+    await rejectsWith(claimPending(cd, caller('huang'), { churchId: cid, pendingId: 'old-lin' }), 'permissionDenied');
+    await rejectsWith(claimPending(cd, caller('huang'), { churchId: cid, pendingId: 'old-huang' }), 'permissionDenied');
   });
 
   test('even with no verified email: the church let them in', async () => {

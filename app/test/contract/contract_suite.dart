@@ -2390,6 +2390,8 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signUp('ming@example.com', name: '志明');
       await g.cloud.redeemInvite(invite.code);
       expect(await cloud().pendingClaims(), isEmpty);
+      await expectLater(cloud().claimPending(g.cid, 'old-lin'), denied(), reason: 'two alike: the admin merges');
+      await expectLater(cloud().claimPending(g.cid, 'old-chen'), denied(), reason: 'two alike: the admin merges');
     });
 
     test(
