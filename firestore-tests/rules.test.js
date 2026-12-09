@@ -481,6 +481,9 @@ describe('服事表 (rosters)', () => {
     await assertFails(setDoc(from, { ...off, movedTo: 'soon' }));
     await assertFails(setDoc(to, { ...on, movedFrom: '2030-01-05' }));
     await assertFails(setDoc(to, { ...on, movedFrom: 20300106 }));
+    // A day moved to is not also a day with no meeting.
+    await assertFails(setDoc(to, { ...on, movedFrom: '2030-01-06', noService: true }));
+    await assertFails(setDoc(to, { ...on, movedFrom: '2030-01-06', noService: true, movedTo: '2030-01-07' }));
     await assertFails(
       setDoc(doc(as(MEMBER_A), `churches/${A}/rosters/2030-01-06_sunday`), { ...off, movedTo: '2030-01-05' }),
     );

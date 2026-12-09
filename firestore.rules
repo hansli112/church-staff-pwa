@@ -374,7 +374,8 @@ service cloud.firestore {
           || (d.movedTo is string && d.movedTo.matches(day)
               && d.get('noService', false) == true && d.movedTo != d.get('dateKey', '')))
         && (!('movedFrom' in d)
-          || (d.movedFrom is string && d.movedFrom.matches(day) && d.movedFrom != d.get('dateKey', '')));
+          || (d.movedFrom is string && d.movedFrom.matches(day) && d.movedFrom != d.get('dateKey', '')
+              && d.get('noService', false) != true && !('movedTo' in d)));
     }
 
     function hasValidDateKey() {

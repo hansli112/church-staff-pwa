@@ -684,6 +684,14 @@ describe('改到別天 (#93)', () => {
     assert.ok(sent.slice(1).every((s) => s.body.includes('12/5') && !s.body.includes('12/6')), sent.slice(1).map((s) => s.body).join('\n'));
   });
 
+  test('a roster that says moved in and out at once: not asked, as the app reads it', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-12-05_sunday').set({ type: 'sunday', dateKey: '2026-12-05', duties: [], noService: true, movedTo: '2026-12-06', movedFrom: '2026-12-04' });
+    const { sent, messaging } = fakePush();
+    await sendAttendanceReminders({ db, messaging, now: at('2026-12-05T21:00:00+08:00'), appUrl });
+    assert.deepEqual(sent.map((s) => s.body), []);
+  });
+
   test('a 小組 meeting moved: asked on the day it moved to, and once more the next evening', async () => {
     await church();
     const id = await joy();

@@ -335,7 +335,7 @@ async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Pr
         states[i]?.data(),
         s,
         roster.get('noService') === true,
-        typeof roster.get('movedFrom') === 'string' ? 'in' : roster.get('noService') === true && typeof roster.get('movedTo') === 'string' ? 'out' : undefined,
+        roster.get('noService') === true && typeof roster.get('movedTo') === 'string' ? 'out' : typeof roster.get('movedFrom') === 'string' ? 'in' : undefined,
       ),
     })),
     // A deleted service's 小組 went with it.

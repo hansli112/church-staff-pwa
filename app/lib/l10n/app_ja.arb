@@ -1272,7 +1272,7 @@
   "moveTo": "{day}に変更",
   "movedTo": "{day}に変更",
   "movedFrom": "{day}から変更",
-  "moveBack": "元に戻す",
+  "moveBack": "元の日に戻す",
   "movedBack": "{day}に戻しました",
   "moveDayTaken": "{day}にはすでに集会があります",
   "moveWhich": "どの集会ですか？",

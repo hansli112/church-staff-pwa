@@ -4428,7 +4428,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get moveBack => '元に戻す';
+  String get moveBack => '元の日に戻す';
 
   @override
   String movedBack(String day) {
