@@ -14,8 +14,11 @@ import 'session.dart';
 typedef TogetherOption = ({String key, String name});
 
 /// Writes for 回報人數 (#85): filling in a meeting's 人數 (聯合小組, #93),
-/// turning it on and off, its 負責回報, its 其他聚會, and 改到別天. What
-/// a screen asks, and the toast it shows, stay with the screen.
+/// turning it on and off, its 負責回報, renaming and deleting 其他聚會, and
+/// 改到別天. Adding and ordering 其他聚會, 提醒 and changing 聚會時間 are not
+/// here yet. Writes that can be taken back return a [ChurchWrite]; the rest
+/// return a Future. What a screen asks, and the toast it shows, stay with
+/// the screen.
 class AttendanceActions {
   AttendanceActions(this._ref);
 
