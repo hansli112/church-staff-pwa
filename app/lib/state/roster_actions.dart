@@ -510,6 +510,7 @@ class RosterActions {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
+    Set<Day> applyOff = const {},
   }) => planImport(
     rows: rows,
     service: _services.byId(type) ?? (throw StateError('No service $type')),
@@ -520,6 +521,7 @@ class RosterActions {
     mode: mode,
     people: people,
     keep: keep,
+    applyOff: applyOff,
   );
 
   /// Imports [rows] into [type], planned again now so edits made since the
@@ -532,9 +534,10 @@ class RosterActions {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
+    Set<Day> applyOff = const {},
     ImportPlan? preview,
   }) {
-    final plan = previewImport(type, rows, mode: mode, people: people, keep: keep);
+    final plan = previewImport(type, rows, mode: mode, people: people, keep: keep, applyOff: applyOff);
     if (!plan.canApply) throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.unparseable);
     final scope = _writes.scope();
     void validate() {

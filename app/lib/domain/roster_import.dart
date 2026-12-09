@@ -159,9 +159,65 @@ List<ImportDiffRow> importDiffRows(Roster? before, Roster after) {
   return rows;
 }
 
+/// A day of the sheet whose saved roster says there is no meeting, or that
+/// it moved to another day (#93): not written unless the person says so.
+class ImportOffDay {
+  const ImportOffDay({required this.day, this.movedTo, required this.applied, this.read = const []});
+  final Day day;
+
+  /// The day the meeting moved to; null for 沒有聚會.
+  final Day? movedTo;
+
+  /// Whether the person chose to write it anyway.
+  final bool applied;
+
+  /// The duties and names the sheet has for the day.
+  final List<({String role, List<String> names})> read;
+
+  /// How many different names the sheet has for the day.
+  int get nameCount => {for (final d in read) ...d.names}.length;
+}
+
+/// What a day's rows come to, for its one line in the preview: duties put
+/// where nobody was or are new ([added]), other changes such as an event's
+/// colour ([changed]), and duties that had people and would lose them
+/// ([filled]). What is in [keep] is left out.
+class ImportDaySummary {
+  const ImportDaySummary(this.added, this.changed, this.filled);
+  final int added;
+  final int changed;
+  final int filled;
+  bool get isEmpty => added + changed + filled == 0;
+}
+
+ImportDaySummary importDaySummary(Iterable<ImportDiffRow> rows, Set<ImportItem> keep) {
+  var added = 0, changed = 0, filled = 0;
+  for (final row in rows) {
+    if (keep.contains(row.item)) continue;
+    final hadPeople = row.item.kind == ImportItemKind.duty && (row.oldDuty?.people.isNotEmpty ?? false);
+    if (hadPeople && row.kind != ImportDiffKind.add) {
+      filled++;
+    } else if (row.kind == ImportDiffKind.add || row.item.kind == ImportItemKind.duty) {
+      added++;
+    } else {
+      changed++;
+    }
+  }
+  return ImportDaySummary(added, changed, filled);
+}
+
 class ImportPlan {
-  ImportPlan(this.rosters, this.order, this.report, {this.changes = const {}, Map<String, ImportChange>? proposed})
-    : _proposed = proposed;
+  ImportPlan(
+    this.rosters,
+    this.order,
+    this.report, {
+    this.changes = const {},
+    Map<String, ImportChange>? proposed,
+    this.offDays = const {},
+  }) : _proposed = proposed;
+
+  /// The sheet's days with no meeting or moved, in the sheet's order.
+  final Map<Day, ImportOffDay> offDays;
 
   /// The days to write, already merged with what was saved.
   final List<Roster> rosters;
@@ -338,8 +394,10 @@ ImportPlan planImport({
   Map<String, ImportPersonChoice> people = const {},
   ImportMode mode = ImportMode.merge,
   Set<ImportItem> keep = const {},
+  Set<Day> applyOff = const {},
 }) {
   final report = ImportReport();
+  final offDays = <Day, ImportOffDay>{};
   final matcher = NameMatcher(members);
   final byDay = <Day, Roster>{
     for (final r in saved)
@@ -372,6 +430,12 @@ ImportPlan planImport({
     if (day.isBefore(today)) {
       report.pastDays.add(day.key);
       continue;
+    }
+    final savedDay = byDay[day];
+    if (savedDay != null && (savedDay.noService || savedDay.movedTo != null)) {
+      final applied = applyOff.contains(day);
+      offDays[day] = ImportOffDay(day: day, movedTo: savedDay.movedTo, applied: applied, read: _read(row));
+      if (!applied) continue;
     }
     var roster = mode == ImportMode.replace
         ? Roster(
@@ -533,6 +597,7 @@ ImportPlan planImport({
     rosters,
     nextOrder,
     report,
+    offDays: offDays,
     changes: {
       for (final r in rosters) r.id: ImportChange(before: byDay[r.day], after: r),
     },
@@ -547,6 +612,7 @@ ImportPlan planImport({
             today: today,
             people: people,
             mode: mode,
+            applyOff: applyOff,
           ).changes,
   );
 }
@@ -642,3 +708,18 @@ List<Duty> _replace(List<Duty> duties, String role, List<String> names, Map<Stri
   final exists = duties.any((d) => d.role == role);
   return exists ? [for (final d in duties) d.role == role ? duty : d] : [...duties, duty];
 }
+
+/// The duties and names a row has, as written.
+List<({String role, List<String> names})> _read(Map<dynamic, dynamic> row) => [
+  if (row['duties'] case final List<dynamic> duties)
+    for (final d in duties)
+      if (d is Map && d['role'] is String)
+        (
+          role: (d['role'] as String).trim(),
+          names: [
+            if (d['people'] is List)
+              for (final p in d['people'] as List<dynamic>)
+                if (p is String && p.trim().isNotEmpty) p.trim(),
+          ],
+        ),
+];

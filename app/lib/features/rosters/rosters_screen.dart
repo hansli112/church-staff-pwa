@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -22,6 +25,21 @@ class SelectedService extends Notifier<String?> {
 
 final selectedServiceProvider = NotifierProvider<SelectedService, String?>(
   SelectedService.new,
+);
+
+/// A day of [service] to bring into view when 服事表 shows it: the first
+/// day an import wrote. Cleared once it is there.
+class RosterScrollRequest extends Notifier<({String service, Day day})?> {
+  @override
+  ({String service, Day day})? build() => null;
+
+  void request(String service, Day day) => state = (service: service, day: day);
+
+  void clear() => state = null;
+}
+
+final rosterScrollRequestProvider = NotifierProvider<RosterScrollRequest, ({String service, Day day})?>(
+  RosterScrollRequest.new,
 );
 
 /// The one spinner 服事表 shows while it waits for its services, my member
@@ -134,14 +152,60 @@ class RostersScreen extends ConsumerWidget {
 
 /// The days of one service. Rebuilds only when the set of days changes;
 /// each card watches its own day.
-class ServiceRosterList extends ConsumerWidget {
+class ServiceRosterList extends ConsumerStatefulWidget {
   const ServiceRosterList({super.key, required this.service});
 
   final Service service;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ServiceRosterList> createState() => _ServiceRosterListState();
+}
+
+class _ServiceRosterListState extends ConsumerState<ServiceRosterList> {
+  final _controller = ScrollController();
+  var _tries = 0;
+
+  Service get service => widget.service;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  // Kept per roster: a GlobalObjectKey of a new string would not be found again.
+  final _keys = <String, GlobalKey>{};
+
+  GlobalKey _scrollKey(String service, String id) => _keys.putIfAbsent(id, GlobalKey.new);
+
+  /// Brings the requested day into view: the list builds only what is on
+  /// screen, so it goes down a page at a time until the day is built.
+  void _scrollToRequested() {
+    if (!mounted) return;
+    final request = ref.read(rosterScrollRequestProvider);
+    if (request == null || request.service != service.id || !_controller.hasClients) return;
+    final notifier = ref.read(rosterScrollRequestProvider.notifier);
+    final context = _scrollKey(service.id, Roster.idFor(service.id, request.day)).currentContext;
+    if (context != null) {
+      notifier.clear();
+      Scrollable.ensureVisible(context);
+      return;
+    }
+    final position = _controller.position;
+    if (_tries++ > 40 || position.pixels >= position.maxScrollExtent) {
+      notifier.clear();
+      return;
+    }
+    _controller.jumpTo(math.min(position.pixels + position.viewportDimension * 0.8, position.maxScrollExtent));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRequested());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    if (ref.watch(rosterScrollRequestProvider)?.service == service.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRequested());
+    }
     final ids = ref.watch(
       serviceRostersProvider(
         service.id,
@@ -183,6 +247,7 @@ class ServiceRosterList extends ConsumerWidget {
         final top = pastRows + (nobodyArranged ? 1 : 0);
         return ListView.builder(
           key: PageStorageKey('rosters-${service.id}'),
+          controller: _controller,
           padding: const EdgeInsets.only(bottom: Space.l),
           itemCount: top + list.length + 1,
           itemBuilder: (context, index) {
@@ -208,11 +273,14 @@ class ServiceRosterList extends ConsumerWidget {
               );
             }
             final id = list[i];
-            return RosterCard(
-              key: ValueKey(id),
-              serviceType: service.id,
-              rosterId: id,
-              onTap: () => open(id),
+            return KeyedSubtree(
+              key: _scrollKey(service.id, id),
+              child: RosterCard(
+                key: ValueKey(id),
+                serviceType: service.id,
+                rosterId: id,
+                onTap: () => open(id),
+              ),
             );
           },
         );

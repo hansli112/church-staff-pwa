@@ -11,6 +11,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/features/rosters/rosters_screen.dart' show selectedServiceProvider;
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/app_update.dart';
 import 'package:martha/state/providers.dart';
@@ -761,7 +763,7 @@ void main() {
     await tapText(tester, '預覽');
     // Said on the day itself, not in a list to tap into.
     expect(findShownContaining('活動要有名稱和顏色'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '還有 1 處要修')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '還有 1 處要修')).onPressed, isNotNull);
     await tester.tap(find.byTooltip('編輯 JSON'));
     await settle(tester);
     await tester.enterText(
@@ -806,7 +808,7 @@ void main() {
       },
     ]);
     expect(findShown('看不出是哪一天'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '還有 1 處要修')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '還有 1 處要修')).onPressed, isNotNull);
     await tapText(tester, '點這裡選');
     await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text('18')));
     await settle(tester);
@@ -959,7 +961,9 @@ void main() {
     expect(peopleOn(b, 11, '招待'), ['陳志豪']);
   });
 
-  testWidgets('a change left clear keeps what is saved; 全選 and 取消全選 do a day at once', (tester) async {
+  testWidgets('a day is one line; opened, a change left clear keeps what is saved, and the day circle does them all', (
+    tester,
+  ) async {
     final b = agreedChurch();
     await pumpApp(tester, b);
     await previewPasted(tester, [
@@ -977,23 +981,185 @@ void main() {
         ],
       },
     ]);
-    await tester.scrollUntilVisible(find.text('取消全選'), 300);
+    Finder dayCircle() => find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.checked != null && w.properties.label == '10月11日 週日',
+    );
+    // 招待 already has somebody: that day says so and starts open.
+    await tester.scrollUntilVisible(find.text('新增 1 項 · 1 項已有人'), 300);
     expect(find.bySemanticsLabel('套用司琴的變更'), findsOneWidget);
     await tapText(tester, '司琴：待定 → 李美玉');
-    expect(find.text('司琴：待定'), findsOneWidget);
     expect(find.text('保留原本的'), findsOneWidget);
-    await tapText(tester, '全選');
-    expect(find.text('保留原本的'), findsNothing);
-    await tapText(tester, '取消全選');
-    expect(find.text('保留原本的'), findsNWidgets(2));
+    expect(find.text('已有人'), findsNothing);
+    await tester.tap(dayCircle());
+    await settle(tester);
+    expect(
+      find.text('保留原本的'),
+      findsNWidgets(3),
+      reason: 'the day circle clears what is left ticked: both rows, and the day line',
+    );
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '套用到服事表')).onPressed, isNull);
-    await tapText(tester, '全選');
-    await tapText(tester, '司琴：待定 → 李美玉');
+    await tester.tap(dayCircle());
+    await settle(tester);
+    expect(find.text('保留原本的'), findsNothing);
+    await tapText(tester, '招待：李美玉 → 陳志豪');
+    await tapText(tester, '10月11日 週日');
+    expect(find.text('司琴：待定 → 李美玉'), findsNothing, reason: 'a tap on the line closes the day');
+    await tapText(tester, '10月11日 週日');
     await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
     await tapText(tester, '套用到服事表');
-    expect(peopleOn(b, 11, '司琴'), isEmpty);
-    expect(peopleOn(b, 11, '招待'), ['陳志豪']);
-    expect(find.text('服事表已變更，請重新檢查差異後再套用'), findsNothing);
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(peopleOn(b, 11, '招待'), ['李美玉']);
+  });
+
+  testWidgets('a day with no meeting, or moved, is left alone until the person says so', (tester) async {
+    final b = agreedChurch();
+    b.rosters['grace']!['2026-10-18_sunday'] = Roster(type: 'sunday', day: Day(2026, 10, 18), noService: true);
+    b.rosters['grace']!['2026-10-25_sunday'] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 25),
+      movedTo: Day(2026, 10, 24),
+    );
+    await pumpApp(tester, b);
+    final read = [
+      for (final d in ['2026-10-11', '2026-10-18', '2026-10-25'])
+        {
+          'date': d,
+          'duties': [
+            {
+              'role': '司琴',
+              'people': ['李美玉'],
+            },
+            {
+              'role': '招待',
+              'people': ['陳志豪'],
+            },
+          ],
+        },
+    ];
+    await previewPasted(tester, read);
+    await tester.scrollUntilVisible(find.text('這天沒有聚會'), 300);
+    expect(find.text('沒有聚會'), findsOneWidget, reason: 'the grey tag');
+    expect(find.textContaining('已改到 '), findsOneWidget, reason: 'the yellow tag');
+    expect(find.text('聚會改到 10月24日'), findsOneWidget);
+    expect(find.text('讀到 2 個名字，預設不套用'), findsNWidgets(2));
+    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(b.rosters['grace']!['2026-10-18_sunday']!.duties, isEmpty);
+    expect(b.rosters['grace']!['2026-10-25_sunday']!.duties, isEmpty);
+  });
+
+  testWidgets('a day with no meeting opens to what was read, and 改成要套用 writes it', (tester) async {
+    final b = agreedChurch();
+    b.rosters['grace']!['2026-10-18_sunday'] = Roster(type: 'sunday', day: Day(2026, 10, 18), noService: true);
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['李美玉'],
+          },
+        ],
+      },
+    ]);
+    await tester.scrollUntilVisible(find.text('這天沒有聚會'), 300);
+    await tapText(tester, '這天沒有聚會');
+    expect(find.text('李美玉'), findsWidgets);
+    await tapText(tester, '改成要套用');
+    expect(find.text('改成要套用'), findsNothing);
+    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['李美玉']);
+  });
+
+  testWidgets('applying leaves the preview faded until it is done, then 服事表 shows the service at 已匯入', (
+    tester,
+  ) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['李美玉'],
+          },
+        ],
+      },
+    ]);
+    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
+    await tapText(tester, '套用到服事表');
+    expect(find.text('預覽'), findsNothing, reason: 'the preview is closed');
+    expect(findShownContaining('已匯入 1 天'), findsOneWidget);
+    expect(find.text('復原'), findsOneWidget);
+  });
+
+  testWidgets('還有 N 處要修 goes to the first place to fix, then the next, and round again', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    Map<String, Object> day(int d, {bool bad = false}) => {
+      'date': '2026-11-${d.toString().padLeft(2, '0')}',
+      'duties': [
+        {
+          'role': '司琴',
+          'people': ['李美玉'],
+        },
+      ],
+      if (bad) 'events': ['聖餐'],
+    };
+    await previewPasted(tester, [
+      for (var d = 1; d <= 12; d++) day(d, bad: d == 1 || d == 12),
+    ]);
+    final button = find.widgetWithText(FilledButton, '還有 2 處要修');
+    expect(button, findsOneWidget);
+    final fix = findShownContaining('活動要有名稱和顏色');
+    final height = tester.getSize(find.byType(Scaffold).first).height;
+    bool onScreen() {
+      if (fix.evaluate().isEmpty) return false;
+      final top = tester.getTopLeft(fix.first).dy;
+      return top > 0 && top < height;
+    }
+
+    await tester.tap(button);
+    await settle(tester);
+    expect(onScreen(), isTrue);
+    final first = tester.getTopLeft(fix.first).dy;
+    await tester.tap(button);
+    await settle(tester);
+    expect(onScreen(), isTrue);
+    expect(find.text('11月12日 週四'), findsWidgets, reason: 'the second one is the last day');
+    await tester.tap(button);
+    await settle(tester);
+    expect(find.text('11月1日 週日'), findsWidgets, reason: 'round to the first again');
+    expect(tester.getTopLeft(fix.first).dy, first);
+  });
+
+  testWidgets('after applying, 服事表 is on the imported service, at the first day imported', (tester) async {
+    final b = agreedChurch();
+    for (var d = 0; d < 14; d++) {
+      final day = Day(2026, 11, 1).addDays(7 * d);
+      b.rosters['grace']!['${day.key}_sunday'] = Roster(type: 'sunday', day: day);
+    }
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2027-03-07',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['李美玉'],
+          },
+        ],
+      },
+    ]);
+    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
+    await tapText(tester, '套用到服事表');
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    expect(container.read(selectedServiceProvider), 'sunday');
+    expect(find.text('3月'), findsOneWidget, reason: 'scrolled to the first day imported');
   });
 
   testWidgets('used-up photos say when they come back', (tester) async {

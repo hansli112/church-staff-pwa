@@ -4896,6 +4896,54 @@ abstract class L10n {
   /// **'未設為常用特別活動：{name}'**
   String importNotCommonEvent(String name);
 
+  /// No description provided for @importChangesHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'要套用的變更'**
+  String get importChangesHeader;
+
+  /// No description provided for @importSummaryAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 項'**
+  String importSummaryAdd(int count);
+
+  /// No description provided for @importSummaryChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'改 {count} 項'**
+  String importSummaryChange(int count);
+
+  /// No description provided for @importSummaryFilled.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項已有人'**
+  String importSummaryFilled(int count);
+
+  /// No description provided for @importOffMoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已改到 {day}'**
+  String importOffMoved(String day);
+
+  /// No description provided for @importOffMovedRow.
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會改到 {day}'**
+  String importOffMovedRow(String day);
+
+  /// No description provided for @importOffRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀到 {count} 個名字，預設不套用'**
+  String importOffRead(int count);
+
+  /// No description provided for @importApplyOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'改成要套用'**
+  String get importApplyOff;
+
   /// Import diff row left as saved: duty or event name and what it was
   ///
   /// In zh, this message translates to:

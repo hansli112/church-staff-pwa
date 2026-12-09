@@ -2772,6 +2772,42 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get importChangesHeader => '適用する変更';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '$count件追加';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '$count件変更';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count件はすでに入っています';
+  }
+
+  @override
+  String importOffMoved(String day) {
+    return '$dayに変更';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '集会は$dayに変更';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '$count人の名前を読み取りました。初期設定では適用しません';
+  }
+
+  @override
+  String get importApplyOff => '適用する';
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role：$name';
   }

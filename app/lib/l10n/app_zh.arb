@@ -1849,6 +1849,20 @@
       }
     }
   },
+  "importChangesHeader": "要套用的變更",
+  "importSummaryAdd": "新增 {count} 項",
+  "@importSummaryAdd": {"placeholders": {"count": {"type": "int"}}},
+  "importSummaryChange": "改 {count} 項",
+  "@importSummaryChange": {"placeholders": {"count": {"type": "int"}}},
+  "importSummaryFilled": "{count} 項已有人",
+  "@importSummaryFilled": {"placeholders": {"count": {"type": "int"}}},
+  "importOffMoved": "已改到 {day}",
+  "@importOffMoved": {"placeholders": {"day": {"type": "String"}}},
+  "importOffMovedRow": "聚會改到 {day}",
+  "@importOffMovedRow": {"placeholders": {"day": {"type": "String"}}},
+  "importOffRead": "讀到 {count} 個名字，預設不套用",
+  "@importOffRead": {"placeholders": {"count": {"type": "int"}}},
+  "importApplyOff": "改成要套用",
   "importKeepRowKept": "{role}：{name}",
   "@importKeepRowKept": {
     "description": "Import diff row left as saved: duty or event name and what it was",
