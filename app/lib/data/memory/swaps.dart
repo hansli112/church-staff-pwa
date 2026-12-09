@@ -48,7 +48,11 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
     final me = _b.requireMember(churchId);
     final saved = _b.rosters[churchId]![roster.id];
     final today = _b.churches[churchId]!.timeZone.today(_b.clock());
-    if (roster.isEvent || saved == null || saved.day.isBefore(today) || !isOnDuty(saved, duty, me.uid)) {
+    if (roster.isEvent ||
+        saved == null ||
+        saved.noService ||
+        saved.day.isBefore(today) ||
+        !isOnDuty(saved, duty, me.uid)) {
       throw const CloudException(CloudErrorCode.unknown);
     }
     return (me: me, saved: saved);

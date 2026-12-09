@@ -1913,6 +1913,25 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(days.firstWhere((x) => x.id == his.id).duties.single.people, ['李美玉']);
     });
 
+    test('a day with no 聚會 is refused for every way of asking', () async {
+      final (g, _, his) = await pianists();
+      final off = Roster(
+        type: 'sunday',
+        day: Day(2030, 1, 20),
+        duties: [
+          Duty(role: '司琴', people: const ['李美玉'], uids: {'李美玉': g.mei}),
+        ],
+        noService: true,
+      );
+      await g.church.putRosters([off]);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.askCover(off, '司琴'), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.askCover(off, '司琴', to: g.editor), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.askSwap(off, '司琴', his, g.editor), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.coverCandidates(off, '司琴'), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.swapCandidates(off, '司琴'), fails(CloudErrorCode.unknown));
+    });
+
     test('和別週交換: whom it may ask; not one who cannot serve my day', () async {
       final (g, mine, his) = await pianists();
       await w.signIn(Grace.meiEmail);

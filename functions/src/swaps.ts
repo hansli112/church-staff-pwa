@@ -298,6 +298,8 @@ async function asker(deps: Deps, caller: Caller | null, data: unknown) {
   const a = await churchAccess(deps, caller, data, 'member');
   const today = dateKeyIn(timeZoneOf(a.church), deps.now());
   const roster = await rosterOf(deps, a.cid, `${day.dateKey}_${day.serviceId}`).get();
+  // A day with no 聚会 has nobody serving to ask for, as the app hides it.
+  if (roster.get('noService') === true) fail('failed-precondition', 'unknown');
   const name = askerName(today, day.dateKey, roster.get('duties'), day.duty, a.caller.uid);
   const create = async (fields: Record<string, unknown>) => {
     const ref = requests(deps, a.cid).doc();

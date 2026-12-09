@@ -134,6 +134,15 @@ describe('請人代 (askCover)', () => {
     await rejectsWith(askCover(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' }), 'unknown');
   });
 
+  test('a day with no 聚會 (noService) is refused, for 請人代, 找一位同工代 and 交換 alike', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-11-15_sunday').update({ noService: true });
+    await rejectsWith(cover(), 'unknown');
+    await rejectsWith(swap(), 'unknown');
+    await rejectsWith(askCover(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴', to: 'mei' }), 'unknown');
+    await rejectsWith(coverCandidates(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' }), 'unknown');
+  });
+
   test('with nobody on the list free that day, the leads and the others serving that day hear it, and not again three days before', async () => {
     await church();
     await day('2026-11-08', [duty('司琴', ['王小明']), duty('招待', ['陳志豪', '張三'])]);
