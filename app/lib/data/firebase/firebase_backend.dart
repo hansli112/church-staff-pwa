@@ -17,6 +17,7 @@ import '../../core/where_it_opens.dart';
 import '../../domain/day.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
+import '../../domain/roster_import.dart' show normalizeImportRows;
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/roster_news.dart';
@@ -622,6 +623,18 @@ class _Profiles implements ProfileRepository {
       final now = readTime(seen is Map ? seen[churchId] : null);
       if (now == null || now.millisecondsSinceEpoch < upTo.millisecondsSinceEpoch) tx.update(ref, change);
     });
+  }
+
+  @override
+  Future<void> deleteNotifications(String uid, List<String> ids) async {
+    // A batch holds 500 writes at most.
+    for (var i = 0; i < ids.length; i += 500) {
+      final batch = _db.batch();
+      for (final id in ids.skip(i).take(500)) {
+        batch.delete(_db.doc('users/$uid/notifications/$id'));
+      }
+      await _guard(batch.commit);
+    }
   }
 
   @override
@@ -1679,7 +1692,7 @@ class _FirestorePhotos implements PhotoData {
       ],
     });
     return PhotoRecognition(
-      rows: d['rows'] as List<dynamic>? ?? const [],
+      rows: normalizeImportRows(d['rows'] as List<dynamic>? ?? const []),
       // Not there from a backend that does not read events yet.
       calendarEvents: d['calendarEvents'] as List<dynamic>? ?? const [],
     );
@@ -1712,6 +1725,7 @@ class _FirestoreAttendance implements AttendanceData {
                 : null,
             fillers: attendanceFillersFromJson(s.data()),
             fillerDuties: attendanceFillerDutiesFromJson(s.data()),
+            moves: attendanceMovesFromJson(s.data()),
           ),
         ),
     _attendanceDays(key, from).live().map(
@@ -1792,7 +1806,10 @@ class _FirestoreAttendance implements AttendanceData {
       // Where it is, as it is now: dragged meanwhile, it stays so. Gone (deleted, then 復原):
       // where it was, as [gathering] has it.
       final order = (await tx.get(ref)).data()?['order'] ?? gathering.order;
-      tx.set(ref, {...gatheringToJson(gathering.copyWith(name: gathering.name.trim())), 'order': ?(order as int?)});
+      tx.set(ref, {
+        ...gatheringToJson(gathering.copyWith(name: gathering.name.trim())),
+        'order': ?(order is num ? order.toInt() : null),
+      });
     });
     return ref.id;
   }
@@ -1852,6 +1869,13 @@ class _FirestoreAttendance implements AttendanceData {
   Future<void> savePauses(String key, List<AttendancePause> pauses) {
     final ref = _c._col('attendance').doc(key);
     return _c._write(ref, (tx) => tx.set(ref, attendancePausesToJson(pauses), SetOptions(merge: true)));
+  }
+
+  @override
+  Future<void> saveMoves(String key, Map<Day, Day> moves) {
+    final ref = _c._col('attendance').doc(key);
+    // The whole map: merged, it would keep the moves taken out.
+    return _c._write(ref, (tx) => tx.set(ref, attendanceMovesToJson(moves), SetOptions(mergeFields: ['moves'])));
   }
 
   @override

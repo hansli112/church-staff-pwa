@@ -44,6 +44,8 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   "request.resource.data.get('noServiceReason', '')": { text: 'noServiceReason' },
   // attendance/{key}.pauses: a group's pauses, kept once over (#85).
   "request.resource.data.get('pauses', [])": { other: 'attendancePauses' },
+  // attendance/{key}.moves: a 小組's, 其他聚會's or 事工's meetings moved (改到別天, #93).
+  "request.resource.data.get('moves', {})": { other: 'attendanceMoves' },
   // attendance/{key}.fillers: who else fills them in (負責回報).
   "request.resource.data.get('fillers', [])": { other: 'attendanceFillers' },
   "request.resource.data.get('fillerDuties', [])": { other: 'attendanceFillerDuties' },

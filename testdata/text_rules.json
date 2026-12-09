@@ -38,6 +38,28 @@
     { "name": "Grace Church", "query": "ce ch", "matches": true, "why": "spaces are ignored on both sides" },
     { "name": "İstanbul", "query": "istanbul", "matches": false, "why": "the combining dot from İ stays, so plain i does not match" }
   ],
+  "namesAlike": [
+    { "a": "黃忠秋", "b": "忠秋 黃", "alike": true, "why": "a Google name: the given name, then the surname" },
+    { "a": "蘇琬婷", "b": "琬婷", "alike": true, "why": "the given name alone" },
+    { "a": "歐陽娜娜", "b": "娜娜", "alike": true, "why": "the given name after a two-character surname" },
+    { "a": "王小明", "b": "王 小明", "alike": true, "why": "the same name however written" },
+    { "a": "Hans Lee", "b": "lee  HANS", "alike": true, "why": "English words the other way round, any case" },
+    { "a": "Ｈａｎｓ　Ｌｅｅ", "b": "hans lee", "alike": true, "why": "full-width letters and space" },
+    { "a": "蘇琬婷", "b": "婷", "alike": false, "why": "one character is too little" },
+    { "a": "蘇琬婷", "b": "蘇琬", "alike": false, "why": "the surname and part of the given name is not the given name" },
+    { "a": "陳志明", "b": "林志明", "alike": false, "why": "another surname" },
+    { "a": "王小明", "b": "小明明", "alike": false, "why": "not its end" },
+    { "a": "Hans Lee", "b": "Hans", "alike": false, "why": "an English first name alone is not enough" },
+    { "a": "黃忠秋", "b": "忠秋 林", "alike": false, "why": "the other way round, but another surname" },
+    { "a": "", "b": "琬婷", "alike": false, "why": "no name" }
+  ],
+  "oneByName": [
+    { "candidates": ["黃忠秋", "王小明"], "name": "忠秋 黃", "one": "黃忠秋", "why": "the only one alike" },
+    { "candidates": ["蘇琬婷", "林琬婷"], "name": "琬婷", "one": null, "why": "two alike: the admin merges" },
+    { "candidates": ["琬婷", "蘇琬婷"], "name": "琬婷", "one": "琬婷", "why": "the same name goes before one only alike" },
+    { "candidates": ["王小明", "王 小明"], "name": "王小明", "one": null, "why": "two the same" },
+    { "candidates": ["陳志明"], "name": "林志明", "one": null, "why": "none" }
+  ],
   "characterCount": [
     { "in": "恩典堂", "count": 3, "why": "one per CJK character" },
     { "in": "Grace", "count": 5, "why": "one per letter" },

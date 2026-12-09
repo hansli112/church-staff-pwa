@@ -1002,6 +1002,12 @@ abstract class L10n {
   /// **'選取'**
   String get pickerSeveralThisTime;
 
+  /// No description provided for @holdReplacePerson.
+  ///
+  /// In zh, this message translates to:
+  /// **'換人'**
+  String get holdReplacePerson;
+
   /// No description provided for @pickerOffList.
   ///
   /// In zh, this message translates to:
@@ -3675,7 +3681,7 @@ abstract class L10n {
   /// No description provided for @linkErrTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'對方網站 15 秒內沒有回應'**
+  /// **'對方網站 30 秒內沒有回應'**
   String get linkErrTimeout;
 
   /// No description provided for @linkErrTooLarge.
@@ -4845,7 +4851,7 @@ abstract class L10n {
   /// Imported name has no member candidate and requires an explicit decision
   ///
   /// In zh, this message translates to:
-  /// **'找不到這個人'**
+  /// **'找不到'**
   String get importNoCandidate;
 
   /// Unconfirmed import name member candidates
@@ -4854,11 +4860,53 @@ abstract class L10n {
   /// **'建議：{names}'**
   String importCandidates(String names);
 
-  /// Unconfirmed import names block all writes
+  /// Header over sheet names nobody in the church matches yet
   ///
   /// In zh, this message translates to:
-  /// **'確認人名後才能匯入'**
-  String get importNamesNeedConfirm;
+  /// **'還沒對到'**
+  String get importNamesNoMatch;
+
+  /// Header over sheet names put on a member (by itself or by choice) or arranged for this once; tap to change
+  ///
+  /// In zh, this message translates to:
+  /// **'已對到'**
+  String get importNamesMatched;
+
+  /// Header over a sheet name members are close to
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」對不到同工，但有相近的人'**
+  String importSimilarTitle(String name);
+
+  /// No description provided for @importIsMember.
+  ///
+  /// In zh, this message translates to:
+  /// **'是{name}'**
+  String importIsMember(String name);
+
+  /// No description provided for @importIsSomeoneElse.
+  ///
+  /// In zh, this message translates to:
+  /// **'是其他人'**
+  String get importIsSomeoneElse;
+
+  /// Grey line under a matched member: the name as the photo has it
+  ///
+  /// In zh, this message translates to:
+  /// **'照片：{name}'**
+  String importFromPhoto(String name);
+
+  /// Grey value on a matched name arranged for this once, no member behind it
+  ///
+  /// In zh, this message translates to:
+  /// **'只排這次'**
+  String get importOnceOnly;
+
+  /// No description provided for @importAddStaffTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 位同工'**
+  String importAddStaffTitle(int count);
 
   /// Admin-only optional import repair section heading
   ///
@@ -4896,6 +4944,42 @@ abstract class L10n {
   /// **'未設為常用特別活動：{name}'**
   String importNotCommonEvent(String name);
 
+  /// No description provided for @importChangesHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'要套用的變更'**
+  String get importChangesHeader;
+
+  /// No description provided for @importSummaryAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 項'**
+  String importSummaryAdd(int count);
+
+  /// No description provided for @importSummaryChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'改 {count} 項'**
+  String importSummaryChange(int count);
+
+  /// No description provided for @importSummaryFilled.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項已有人'**
+  String importSummaryFilled(int count);
+
+  /// No description provided for @importOffMovedRow.
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會改到 {day}'**
+  String importOffMovedRow(String day);
+
+  /// No description provided for @importOffRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀到 {count} 個名字'**
+  String importOffRead(int count);
+
   /// Import diff row left as saved: duty or event name and what it was
   ///
   /// In zh, this message translates to:
@@ -4908,29 +4992,11 @@ abstract class L10n {
   /// **'保留原本的'**
   String get importKeepOriginal;
 
-  /// Ticks every change of one day in the import preview
-  ///
-  /// In zh, this message translates to:
-  /// **'全選'**
-  String get importSelectAll;
-
-  /// Keeps every change of one day as saved in the import preview
-  ///
-  /// In zh, this message translates to:
-  /// **'取消全選'**
-  String get importDeselectAll;
-
   /// Screen reader label of the circle ticking one import change
   ///
   /// In zh, this message translates to:
   /// **'套用{name}的變更'**
   String importKeepToggleLabel(String name);
-
-  /// Import diff section heading with the existing localized date label
-  ///
-  /// In zh, this message translates to:
-  /// **'要套用的變更 · {date}'**
-  String importDiff(String date);
 
   /// Required import editor field validation
   ///
@@ -4947,19 +5013,19 @@ abstract class L10n {
   /// ImportIssueCode.rowObject
   ///
   /// In zh, this message translates to:
-  /// **'請填包含 date、duties 的物件'**
+  /// **'這一列要有日期和服事項目'**
   String get importIssueRowObject;
 
   /// ImportIssueCode.rowFields
   ///
   /// In zh, this message translates to:
-  /// **'只支援 date、duties、events 欄位'**
+  /// **'這一列只能有日期、服事項目和特別活動'**
   String get importIssueRowFields;
 
   /// ImportIssueCode.date
   ///
   /// In zh, this message translates to:
-  /// **'date 請填有效的 YYYY-MM-DD 日期'**
+  /// **'日期要填有效的年月日，例如 2026-12-06'**
   String get importIssueDate;
 
   /// ImportIssueCode.duplicateDate
@@ -4971,55 +5037,55 @@ abstract class L10n {
   /// ImportIssueCode.dutiesArray
   ///
   /// In zh, this message translates to:
-  /// **'duties 請填陣列'**
+  /// **'服事項目要填成清單，用 [ ] 括起來'**
   String get importIssueDutiesArray;
 
   /// ImportIssueCode.dutyFields; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個服事項目只支援 role、people'**
+  /// **'第 {index} 個服事項目只能有服事名稱和人名'**
   String importIssueDutyFields(int index);
 
   /// ImportIssueCode.role; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個 role 請填不重複的服事項目名稱'**
+  /// **'第 {index} 個服事項目要有名稱，且不能和其他項目重複'**
   String importIssueRole(int index);
 
   /// ImportIssueCode.peopleArray; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個 people 請填非空白人名的字串陣列；無人時填 []'**
+  /// **'第 {index} 個服事項目的人名要填成清單，名字不能空白；沒人服事就填 []'**
   String importIssuePeopleArray(int index);
 
   /// ImportIssueCode.duplicatePeople; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個 people 不可有重複人名'**
+  /// **'第 {index} 個服事項目的人名不能重複'**
   String importIssueDuplicatePeople(int index);
 
   /// ImportIssueCode.eventsArray
   ///
   /// In zh, this message translates to:
-  /// **'events 請填陣列'**
+  /// **'特別活動要填成清單，用 [ ] 括起來'**
   String get importIssueEventsArray;
 
-  /// ImportIssueCode.eventObject; example is a protocol JSON literal supplied by UI (field names untranslated, the name value is eventName); avoids ICU interpreting JSON braces
+  /// ImportIssueCode.eventObject; source event item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個特別活動請填 {example}'**
-  String importIssueEventObject(int index, String example);
+  /// **'第 {index} 個特別活動要有名稱和顏色'**
+  String importIssueEventObject(int index);
 
   /// ImportIssueCode.eventName; source event item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個特別活動的 name 請填不重複的名稱'**
+  /// **'第 {index} 個特別活動要有名稱，且不能和其他活動重複'**
   String importIssueEventName(int index);
 
   /// ImportIssueCode.eventColor; source event item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個特別活動的 color 請填 0 到 5 的整數'**
+  /// **'請為第 {index} 個特別活動選顏色'**
   String importIssueEventColor(int index);
 
   /// The release that actually booted the running PWA, never the server-latest release. Its opaque release id is shown as the row subtitle.
@@ -5099,6 +5165,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'儲存中…'**
   String get saving;
+
+  /// No description provided for @notSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未儲存'**
+  String get notSaved;
 
   /// Only after an explicit server check confirms the currently running release is latest.
   ///
@@ -6456,6 +6528,24 @@ abstract class L10n {
   /// **'最近 30 天沒有通知'**
   String get notifListEmpty;
 
+  /// No description provided for @notifRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'已讀'**
+  String get notifRead;
+
+  /// No description provided for @notifMarkAllRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部標示為已讀'**
+  String get notifMarkAllRead;
+
+  /// No description provided for @notifDeleteAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部刪除'**
+  String get notifDeleteAll;
+
   /// No description provided for @notifSettings.
   ///
   /// In zh, this message translates to:
@@ -7553,6 +7643,72 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'沒有聚會・{reason}'**
   String noServiceBecause(String reason);
+
+  /// A day's page: the row beside 這天沒有聚會 that moves this week's meeting to another day (#93), its people with it; also the title of the day picked, and on a 小組's or 其他聚會's 人數 page
+  ///
+  /// In zh, this message translates to:
+  /// **'改到別天'**
+  String get moveDay;
+
+  /// Asked before moving a day's meeting with people on it: day is like 1月23日 週六
+  ///
+  /// In zh, this message translates to:
+  /// **'改到 {day}？'**
+  String moveDayAsk(String day);
+
+  /// The button that moves the meeting: day is like 1月23日
+  ///
+  /// In zh, this message translates to:
+  /// **'改到 {day}'**
+  String moveTo(String day);
+
+  /// Said once moved, and on 服事表 after 沒有聚會・: day is like 1月23日
+  ///
+  /// In zh, this message translates to:
+  /// **'改到 {day}'**
+  String movedTo(String day);
+
+  /// A day's page, on the day a meeting was moved to: day is the day it was moved from
+  ///
+  /// In zh, this message translates to:
+  /// **'從 {day} 改過來'**
+  String movedFrom(String day);
+
+  /// The row that puts a moved meeting back on its own day
+  ///
+  /// In zh, this message translates to:
+  /// **'改回'**
+  String get moveBack;
+
+  /// Said once a moved meeting is back on its own day
+  ///
+  /// In zh, this message translates to:
+  /// **'改回 {day}'**
+  String movedBack(String day);
+
+  /// Refused: the day picked already has a meeting
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}已經有聚會'**
+  String moveDayTaken(String day);
+
+  /// Refused: the day picked is inside a pause of 回報人數, where it would never be asked
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}暫停回報人數'**
+  String moveDayPaused(String day);
+
+  /// A 小組's or 其他聚會's 人數 page: the title of the list of its next meetings, one to move
+  ///
+  /// In zh, this message translates to:
+  /// **'哪一次聚會？'**
+  String get moveWhich;
+
+  /// A 小組's or 其他聚會's 人數 page: a meeting moved, from and to like 1月16日
+  ///
+  /// In zh, this message translates to:
+  /// **'{from} 改到 {to}'**
+  String movedDays(String from, String to);
 
   /// Small words under a list put in order by holding a row (聚會, 小組, 其他聚會), two or more
   ///

@@ -278,6 +278,24 @@ describe('claiming by name, a pending member with no email', () => {
     assert.deepEqual((await pendingClaims(cd, huang)).claims, []);
   });
 
+  test('written their way: the given name first, or the given name alone, is asked about the full name', async () => {
+    const cid = await noEmail('huang', '鎮台 黃');
+    const huang = caller('huang');
+    assert.deepEqual((await pendingClaims(cd, huang)).claims.map((c) => [c.pendingId, c.name]), [['old-huang', '黃鎮台']]);
+    await db.doc(`churches/${cid}/members/huang`).update({ name: '鎮台' });
+    assert.deepEqual((await pendingClaims(cd, huang)).claims.map((c) => c.pendingId), ['old-huang']);
+    await claimPending(cd, huang, { churchId: cid, pendingId: 'old-huang' });
+    assert.deepEqual(await uidsOn(cid, '2026-10-11'), [{ 黃鎮台: 'huang' }]);
+  });
+
+  test('two alike are not asked, and neither can be taken by name', async () => {
+    const cid = await noEmail('huang', '鎮台');
+    await db.doc(`churches/${cid}/pendingMembers/old-lin`).set({ name: '林鎮台', email: null, emailHash: null, role: 'staff', zones: [], zoneTypes: [], rosterIds: [] });
+    assert.deepEqual((await pendingClaims(cd, caller('huang'))).claims, []);
+    await rejectsWith(claimPending(cd, caller('huang'), { churchId: cid, pendingId: 'old-lin' }), 'permissionDenied');
+    await rejectsWith(claimPending(cd, caller('huang'), { churchId: cid, pendingId: 'old-huang' }), 'permissionDenied');
+  });
+
   test('even with no verified email: the church let them in', async () => {
     await noEmail();
     assert.equal((await pendingClaims(cd, caller('huang', { emailVerified: false }))).claims.length, 1);

@@ -48,7 +48,7 @@ async function write(
   cid: string,
   day: string,
   duties: ReturnType<typeof duty>[],
-  opts: { via?: string; editedBy?: string; noService?: boolean } = {},
+  opts: { via?: string; editedBy?: string; noService?: boolean; movedTo?: string; movedFrom?: string } = {},
 ) {
   const ref = db.doc(`churches/${cid}/rosters/${day}_sunday`);
   const before = await ref.get();
@@ -58,8 +58,18 @@ async function write(
     duties,
     ...(opts.via ? { via: opts.via } : {}),
     ...(opts.noService ? { noService: true } : {}),
+    ...(opts.movedTo ? { movedTo: opts.movedTo } : {}),
+    ...(opts.movedFrom ? { movedFrom: opts.movedFrom } : {}),
   });
   return onRosterWritten(triggerDeps(), cid, before, await ref.get(), opts.editedBy ?? 'pastor', `ev${++n}`);
+}
+
+/** Deletes a roster day and runs the trigger on it. */
+async function remove(cid: string, day: string) {
+  const ref = db.doc(`churches/${cid}/rosters/${day}_sunday`);
+  const before = await ref.get();
+  await ref.delete();
+  return onRosterWritten(triggerDeps(), cid, before, await ref.get(), 'pastor', `ev${++n}`);
 }
 
 /** Writes (or with null deletes) event x1's roster and runs the trigger, as [editedBy]. */
@@ -198,6 +208,39 @@ describe('push', () => {
     await write('C1', '2026-10-04', [duty('司琴', []), duty('招待', [])], { noService: true });
     await told();
     assert.deepEqual(pushed.map((p) => p.body).sort(), ['10/4 主日崇拜 沒有聚會', '10/4 主日崇拜 沒有聚會']);
+  });
+
+  test('改到別天 (#93): everyone on it hears it moved, once, and not as put on the day it moved to', async () => {
+    await church();
+    const on = [duty('司琴', ['美玉']), duty('招待', ['志豪'])];
+    await write('C1', '2026-10-04', on);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-04', [duty('司琴', []), duty('招待', [])], { noService: true, movedTo: '2026-10-10' });
+    await write('C1', '2026-10-10', on, { movedFrom: '2026-10-04' });
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['10/4 主日崇拜 改到 10/10（週六）', '10/4 主日崇拜 改到 10/10（週六）']);
+
+    // 改回: back on the day it moved from; the day it moved to goes quietly.
+    pushed.length = 0;
+    await write('C1', '2026-10-04', on);
+    await remove('C1', '2026-10-10');
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body).sort(), ['你被排進 10/4 主日崇拜：司琴', '你被排進 10/4 主日崇拜：招待']);
+  });
+
+  test('改到別天 then 改回 before anyone heard: nothing to tell', async () => {
+    await church();
+    const on = [duty('司琴', ['美玉'])];
+    await write('C1', '2026-10-04', on);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-04', [duty('司琴', [])], { noService: true, movedTo: '2026-10-10' });
+    await write('C1', '2026-10-10', on, { movedFrom: '2026-10-04' });
+    await write('C1', '2026-10-04', on);
+    await remove('C1', '2026-10-10');
+    await told();
+    assert.deepEqual(pushed, []);
   });
 
   test("each in the language their app shows; the church's names as typed", async () => {

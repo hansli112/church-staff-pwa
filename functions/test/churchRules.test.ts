@@ -235,13 +235,13 @@ describe('attendanceReminded', () => {
 
 describe('attendanceDue', () => {
   for (const r of rows('attendanceDue')) {
-    test(r.why, () => assert.equal(attendanceDue(r.meets, { since: r.since, pauses: r.pauses ?? [] }, r.day), r.due));
+    test(r.why, () => assert.equal(attendanceDue(r.meets, { since: r.since, pauses: r.pauses ?? [], moves: r.moves }, r.day), r.due));
   }
 });
 
 describe('serviceMeets', () => {
   for (const r of rows('serviceMeets')) {
-    test(r.why, () => assert.equal(attendanceDue(serviceMeets(r.weekdays, r.roster, r.time, r.service, r.noService === true), { since: r.since, pauses: [] }, r.day), r.due));
+    test(r.why, () => assert.equal(attendanceDue(serviceMeets(r.weekdays, r.roster, r.time, r.service, r.noService === true, r.movedOut ? 'out' : r.movedIn ? 'in' : undefined), { since: r.since, pauses: [] }, r.day), r.due));
   }
 });
 

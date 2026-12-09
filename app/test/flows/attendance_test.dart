@@ -222,6 +222,34 @@ void main() {
     expect(b.attendance['grace']!['small:joy']!.days[Day(2026, 10, 3)]?.count, 12);
   });
 
+  testWidgets('改到別天 (#93): one meeting of a 小組 moved, the rest as they are; 改回 and 復原', (tester) async {
+    final b = withJoy(withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 4)))));
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/small/joy/attendance');
+    await scrollToShow(tester, find.text('改到別天'));
+    await tapText(tester, '改到別天');
+    expect(find.text('哪一次聚會？'), findsOneWidget);
+    await tester.tap(find.textContaining('10月9日'));
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text('16')));
+    await settle(tester);
+    expect(find.text('10月16日已經有聚會'), findsOneWidget, reason: 'it meets then anyway');
+    expect(b.attendance['grace']!['small:joy']?.moves ?? const {}, isEmpty);
+
+    await tapText(tester, '改到別天');
+    await tester.tap(find.textContaining('10月9日'));
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text('10')));
+    await settle(tester);
+    expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
+    expect(find.text('10月9日 改到 10月10日'), findsOneWidget);
+
+    await tapText(tester, '10月9日 改到 10月10日');
+    expect(b.attendance['grace']!['small:joy']!.moves, isEmpty);
+    await tapText(tester, '復原');
+    expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
+  });
+
   testWidgets("a service's 負責人 opens a 小組 and names its 小組長", (tester) async {
     final b = seededChurch(as: editor);
     await pumpApp(tester, b);
@@ -727,6 +755,7 @@ void main() {
       b.writeHeld = Completer();
       await tapText(tester, '提醒');
       // One where 提醒 was, one beside 儲存中….
+      await savingShows(tester);
       expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
       expect(find.text('儲存中…'), findsOneWidget);
       expect(find.text('提醒'), findsNothing, reason: 'not to be tapped again while it asks');
@@ -1050,6 +1079,19 @@ void main() {
       await tapText(tester, '儲存');
       expect(find.text('選的小組那天已經填了人數'), findsOneWidget);
       expect(b.attendance['grace']!['small:peace']!.days[Day(2026, 10, 9)], const AttendanceDay.count(12));
+    });
+
+    testWidgets('聯合小組 offers no 小組 whose meeting moved off that day (改到別天, #93)', (tester) async {
+      final b = church(as: staffHao);
+      // He leads 平安小組 too, so reads its record (rules: only who fills it).
+      b.members['grace']!['hao'] = staffHao.withIdentities(const [SmallGroupLead('joy'), SmallGroupLead('peace')]);
+      b.attendance['grace']!['small:peace'] = AttendanceRecord(moves: {Day(2026, 10, 9): Day(2026, 10, 10)});
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/small/joy/attendance');
+      await tester.tap(find.text('未填').first);
+      await settle(tester);
+      expect(find.text('和其他小組一起'), findsNothing);
+      expect(find.text('平安小組'), findsNothing);
     });
 
     testWidgets("a reminder's link opens that meeting's 填寫人數", (tester) async {
@@ -1568,6 +1610,7 @@ void main() {
     await tester.tap(find.byType(Switch));
     await settle(tester);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue, reason: 'on at once');
+    await savingShows(tester);
     expect(find.text('儲存中…'), findsOneWidget);
 
     b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));

@@ -19,7 +19,7 @@ Future<RosterActions> editing(MemoryBackend backend) async {
 }
 
 void main() {
-  test('未確認的縮寫不能繞過預覽直接寫入服事表', () async {
+  test('未確認的名字不能繞過預覽直接寫入服事表', () async {
     final backend = seededChurch();
     final actions = await editing(backend);
     final before = savedDay(backend, 11);
@@ -29,7 +29,7 @@ void main() {
         'duties': [
           {
             'role': '司琴',
-            'people': ['美玉'],
+            'people': ['小芬'],
           },
         ],
       },

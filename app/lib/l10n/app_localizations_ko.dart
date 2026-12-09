@@ -495,6 +495,9 @@ class L10nKo extends L10n {
   String get pickerSeveralThisTime => '선택';
 
   @override
+  String get holdReplacePerson => '교체';
+
+  @override
   String get pickerOffList => '목록에서 빼기';
 
   @override
@@ -2042,7 +2045,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '상대 사이트가 15초 안에 응답하지 않았어요';
+  String get linkErrTimeout => '상대 사이트가 30초 안에 응답하지 않았어요';
 
   @override
   String get linkErrTooLarge => '내용이 64KB를 넘어요';
@@ -2734,7 +2737,7 @@ class L10nKo extends L10n {
   String get importNoChange => '배정 변경 없음';
 
   @override
-  String get importNoCandidate => '이 이름의 사람이 없어요';
+  String get importNoCandidate => '찾을 수 없어요';
 
   @override
   String importCandidates(String names) {
@@ -2742,7 +2745,36 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => '이름을 확인해야 가져올 수 있어요';
+  String get importNamesNoMatch => '아직 연결 안 됨';
+
+  @override
+  String get importNamesMatched => '연결됨';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '“$name”은(는) 멤버에 없지만 비슷한 사람이 있어요';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '$name님';
+  }
+
+  @override
+  String get importIsSomeoneElse => '다른 사람';
+
+  @override
+  String importFromPhoto(String name) {
+    return '사진: $name';
+  }
+
+  @override
+  String get importOnceOnly => '이번만';
+
+  @override
+  String importAddStaffTitle(int count) {
+    return '멤버 $count명 추가';
+  }
 
   @override
   String get importRepairSettings => '교회 설정 수정(선택)';
@@ -2771,6 +2803,34 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get importChangesHeader => '적용할 변경 사항';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '$count개 추가';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '$count개 변경';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count개는 이미 배정됨';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '예배가 $day(으)로 변경됨';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '이름 $count개를 읽었어요';
+  }
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role: $name';
   }
@@ -2779,19 +2839,8 @@ class L10nKo extends L10n {
   String get importKeepOriginal => '기존 유지';
 
   @override
-  String get importSelectAll => '전체 선택';
-
-  @override
-  String get importDeselectAll => '전체 선택 해제';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '$name 변경 사항 적용';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '적용할 변경 사항 · $date';
   }
 
   @override
@@ -2803,56 +2852,56 @@ class L10nKo extends L10n {
   String get importColor => '색상';
 
   @override
-  String get importIssueRowObject => 'date와 duties가 있는 객체를 입력해 주세요';
+  String get importIssueRowObject => '각 행에는 날짜와 담당이 있어야 해요';
 
   @override
-  String get importIssueRowFields => 'date, duties, events 필드만 지원해요';
+  String get importIssueRowFields => '한 행에는 날짜, 담당, 특별 순서만 넣을 수 있어요';
 
   @override
-  String get importIssueDate => 'date에는 올바른 YYYY-MM-DD 날짜를 입력해 주세요';
+  String get importIssueDate => '날짜는 2026-12-06처럼 올바른 형식으로 입력해 주세요';
 
   @override
   String get importIssueDuplicateDate => '날짜가 중복돼요. 한 행으로 합쳐 주세요.';
 
   @override
-  String get importIssueDutiesArray => 'duties에는 배열을 입력해 주세요';
+  String get importIssueDutiesArray => '담당은 [ ]로 묶은 목록으로 입력해 주세요';
 
   @override
   String importIssueDutyFields(int index) {
-    return '$index번째 담당은 role, people만 지원해요';
+    return '$index번째 담당에는 담당 이름과 사람 이름만 넣을 수 있어요';
   }
 
   @override
   String importIssueRole(int index) {
-    return '$index번째 role에는 중복되지 않는 담당 이름을 입력해 주세요';
+    return '$index번째 담당에는 다른 담당과 겹치지 않는 이름을 입력해 주세요';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '$index번째 people에는 빈칸이 아닌 이름의 문자열 배열을 입력해 주세요. 아무도 없으면 []를 넣어요.';
+    return '$index번째 담당의 이름은 빈칸 없는 이름 목록으로 입력해 주세요. 아무도 없으면 []를 넣어요.';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '$index번째 people에 중복된 이름이 있으면 안 돼요';
+    return '$index번째 담당에 같은 이름이 두 번 들어 있어요';
   }
 
   @override
-  String get importIssueEventsArray => 'events에는 배열을 입력해 주세요';
+  String get importIssueEventsArray => '특별 순서는 [ ]로 묶은 목록으로 입력해 주세요';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '$index번째 특별 순서는 $example 형식으로 입력해 주세요';
+  String importIssueEventObject(int index) {
+    return '$index번째 특별 순서에는 이름과 색상이 있어야 해요';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '$index번째 특별 순서의 name에는 중복되지 않는 이름을 입력해 주세요';
+    return '$index번째 특별 순서에는 다른 순서와 겹치지 않는 이름을 입력해 주세요';
   }
 
   @override
   String importIssueEventColor(int index) {
-    return '$index번째 특별 순서의 color에는 0부터 5까지의 정수를 입력해 주세요';
+    return '$index번째 특별 순서의 색상을 선택해 주세요';
   }
 
   @override
@@ -2897,6 +2946,9 @@ class L10nKo extends L10n {
 
   @override
   String get saving => '저장 중…';
+
+  @override
+  String get notSaved => '저장되지 않음';
 
   @override
   String get appUpdateCurrent => '최신 버전이에요';
@@ -3688,6 +3740,15 @@ class L10nKo extends L10n {
   String get notifListEmpty => '최근 30일 동안 알림이 없어요';
 
   @override
+  String get notifRead => '읽음';
+
+  @override
+  String get notifMarkAllRead => '모두 읽음으로 표시';
+
+  @override
+  String get notifDeleteAll => '모두 삭제';
+
+  @override
   String get notifSettings => '알림 설정';
 
   @override
@@ -4398,6 +4459,55 @@ class L10nKo extends L10n {
   @override
   String noServiceBecause(String reason) {
     return '모임 없음 · $reason';
+  }
+
+  @override
+  String get moveDay => '다른 날로 변경';
+
+  @override
+  String moveDayAsk(String day) {
+    return '$day(으)로 변경할까요?';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '$day(으)로 변경';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '$day(으)로 변경됨';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '$day에서 변경됨';
+  }
+
+  @override
+  String get moveBack => '원래대로';
+
+  @override
+  String movedBack(String day) {
+    return '$day(으)로 되돌림';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$day에 이미 모임이 있습니다';
+  }
+
+  @override
+  String moveDayPaused(String day) {
+    return '$day에는 인원 기록이 중지되어 있습니다';
+  }
+
+  @override
+  String get moveWhich => '어느 모임인가요?';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from → $to';
   }
 
   @override

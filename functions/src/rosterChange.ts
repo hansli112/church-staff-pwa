@@ -47,6 +47,8 @@ export async function readRosterChange(
   const was = rosterDay(before)?.dateKey;
   const movedFrom = day.event && after?.exists && was && was !== day.dateKey ? was : null;
   const noService = after?.get('noService') === true && before?.get('noService') !== true;
+  // 改到別天 (#93): a service's day a meeting moved to, made or taken back.
+  const movedIn = !day.event && movedFromOf(before) !== movedFromOf(after);
   // A day marked 沒有聚會 with nobody on it yet is news to who oversees it.
   if (!diff.added.size && !diff.removed.size && !diff.duties.length && !movedFrom && !noService) return null;
   // A move calendarWrite made has no signed-in writer: it names who moved it.
@@ -82,8 +84,15 @@ export async function readRosterChange(
     after: dutiesAfter,
     wasNoService: before?.exists === true && before.get('noService') === true,
     isNoService: after?.exists === true && after.get('noService') === true,
+    movedIn,
     groups: day.event ? rosterGroups(doc!) : null,
   };
+}
+
+/** The day a service's meeting on [d] was moved from (改到別天, #93), or null. */
+function movedFromOf(d: DocumentSnapshot | undefined): string | null {
+  const from = d?.exists ? d.get('movedFrom') : undefined;
+  return typeof from === 'string' ? from : null;
 }
 
 /** The instant before [t]. */

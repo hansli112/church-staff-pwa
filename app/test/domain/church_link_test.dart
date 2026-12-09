@@ -7,6 +7,7 @@ void main() {
   const fixed = ChurchLink(title: '教會官網', body: '歡迎', url: 'https://grace.example', source: src);
   // 2026-10-04 09:00 in the church (UTC+8).
   final now = DateTime.utc(2026, 10, 4, 1);
+  const fixedShown = (title: '教會官網', body: '歡迎', url: 'https://grace.example');
   LinkContent fetched({
     DateTime? at,
     String source = src,
@@ -33,26 +34,26 @@ void main() {
     expect(shownChurchLink(noSource, null, now, ChurchTimeZone.taipei)!.url, 'https://grace.example');
   });
 
-  test('a sourced link shows nothing rather than stand in for missing content', () {
-    expect(shownChurchLink(fixed, null, now, ChurchTimeZone.taipei), isNull);
+  test('a sourced link without today’s content shows the link as set', () {
+    expect(shownChurchLink(fixed, null, now, ChurchTimeZone.taipei), fixedShown);
     expect(
       shownChurchLink(fixed, fetched(link: null), now, ChurchTimeZone.taipei),
-      isNull,
+      fixedShown,
       reason: 'the source must give its link',
     );
-    expect(shownChurchLink(fixed, fetched(source: 'https://old.example'), now, ChurchTimeZone.taipei), isNull);
+    expect(shownChurchLink(fixed, fetched(source: 'https://old.example'), now, ChurchTimeZone.taipei), fixedShown);
     expect(
       shownChurchLink(fixed, fetched(date: '2026-10-03'), now, ChurchTimeZone.taipei),
-      isNull,
+      fixedShown,
       reason: 'yesterday is not today',
     );
     expect(
       shownChurchLink(fixed, fetched(at: DateTime.utc(2026, 10, 3, 15, 59)), now, ChurchTimeZone.taipei),
-      isNull,
+      fixedShown,
       reason: 'fetched before the church’s midnight',
     );
     const failed = LinkContent(source: src, error: LinkFetchError.timeout);
-    expect(shownChurchLink(fixed, failed, now, ChurchTimeZone.taipei), isNull);
+    expect(shownChurchLink(fixed, failed, now, ChurchTimeZone.taipei), fixedShown);
   });
 
   test('fetch times read as HH:MM', () {

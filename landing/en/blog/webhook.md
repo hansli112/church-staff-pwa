@@ -294,7 +294,7 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
 ```
 
 - It goes once, on the day and at the time you set, in the church’s time zone. `from` is the day it’s sent, and `to` is 6 days later.
-- `services` is in date order, one entry for each day a ticked service meets. If a service isn’t meeting that day, `noService` is `true`, with `noServiceReason` when a reason was written.
+- `services` is in date order, one entry for each day a ticked service meets. If a service isn’t meeting that day, `noService` is `true`, with `noServiceReason` when a reason was written. When a meeting moves to another day, the original day also has `movedTo` (the new day) and the new day has `movedFrom` (the original day).
 - `theme` is that day’s theme, or `null` if there isn’t one. `specialEvents` are that day’s occasions. `events` lists both together, the theme first, for integrations built on it; use `theme` and `specialEvents` for new ones.
 - An empty `people` means TBD. `uid` is the person’s Martha, sit account; it’s `null` for team members without an account, small groups, and names typed in.
 - `changed: true` means someone in that role was replaced or taken off since the month’s schedule was last shared with Share as image. Nothing is marked if that month hasn’t been shared yet.
