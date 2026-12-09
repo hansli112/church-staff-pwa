@@ -317,7 +317,7 @@ void _addNames(List<dynamic> names, List<dynamic> more) {
 ///
 /// The only accepted format is an array of {date, duties, events?} rows:
 /// date is YYYY-MM-DD; duties contain {role, people: [name]}; events contain
-/// {name, color: 0..5}. Empty people is [], not a placeholder string.
+/// {name, color?: 0..5} (no color = weekly theme). Empty people is [], not a placeholder string.
 /// Invalid rows or unresolved identities block the entire apply; past dates
 /// are explicitly reported and omitted.
 ///
