@@ -2767,6 +2767,9 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get importOnceOnly => '今回だけ';
+
+  @override
   String importAddStaffTitle(int count) {
     return 'メンバー$count人を追加';
   }

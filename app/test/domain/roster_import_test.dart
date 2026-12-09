@@ -387,23 +387,23 @@ void main() {
     expect(p.report.ambiguous, {'大明'});
   });
 
-  test('a name only one member is close to is that member, and can be changed', () {
+  test('a name with the family name left off, and only one member, is that member, and can be changed', () {
     final rows = [
       {
         'date': '2026-10-04',
         'duties': [
           {
             'role': '司琴',
-            'people': ['陳志豪', '雅亭'],
+            'people': ['小明', '林大華'],
           },
         ],
       },
     ];
     final p = plan(rows);
     final piano = p.rosters.single.duties.firstWhere((d) => d.role == '司琴');
-    expect(piano.people, ['陳志明', '黃雅婷']);
-    expect(piano.uids, {'陳志明': 'u6', '黃雅婷': 'u3'});
-    expect({for (final e in p.report.guessed.entries) e.key: e.value.uid}, {'陳志豪': 'u6', '雅亭': 'u3'});
+    expect(piano.people, ['陳小明', '林大華']);
+    expect(piano.uids, {'陳小明': 'u1', '林大華': 'u2'});
+    expect({for (final e in p.report.guessed.entries) e.key: e.value.uid}, {'小明': 'u1'});
     expect(p.report.unresolved, isEmpty);
     expect(p.canApply, isTrue);
     // What someone chose wins over the guess.
@@ -416,13 +416,36 @@ void main() {
       today: today,
       people: choices,
     );
-    final guest = choosing({'陳志豪': const ImportPersonChoice.guest()});
-    expect(guest.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['陳志豪', '黃雅婷']);
-    expect(guest.report.guessed.keys, ['雅亭']);
-    final other = choosing({'雅亭': const ImportPersonChoice.member('u2')});
-    expect(other.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['陳志明', '林大華']);
-    expect(other.report.chosen['雅亭']?.uid, 'u2');
-    expect(other.report.guessed.keys, ['陳志豪']);
+    final guest = choosing({'小明': const ImportPersonChoice.guest()});
+    expect(guest.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['小明', '林大華']);
+    expect(guest.report.guessed, isEmpty);
+    expect(guest.report.guests, {'小明'}, reason: 'arranged this once stays listed, to change');
+    final other = choosing({'小明': const ImportPersonChoice.member('u2')});
+    expect(other.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['林大華']);
+    expect(other.report.chosen['小明']?.uid, 'u2');
+    expect(other.report.guessed, isEmpty);
+    // A member of the same name as the photo's is listed too.
+    final same = choosing({'林大華': const ImportPersonChoice.member('u2')});
+    expect(same.report.chosen['林大華']?.uid, 'u2');
+  });
+
+  test('a name one character off one member is asked, even when it is the only one', () {
+    final p = plan([
+      {
+        'date': '2026-10-04',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['陳志豪', '雅亭'],
+          },
+        ],
+      },
+    ]);
+    expect(p.report.guessed, isEmpty);
+    expect(p.report.unresolved['陳志豪']!.map((m) => m.uid), ['u6']);
+    expect(p.report.unresolved['雅亭']!.map((m) => m.uid), ['u3']);
+    expect(p.rosters.single.duties.firstWhere((d) => d.role == '司琴').uids, isEmpty);
+    expect(p.canApply, isFalse);
   });
 
   test('two or more members it could be, or one character, is asked', () {

@@ -59,9 +59,13 @@ class ImportReport {
   /// the member is 李美玉), put on the duty by itself. Open to change.
   final guessed = <String, Member>{};
 
-  /// Name on the sheet → the member someone chose for it, when the member's
-  /// name is not the sheet's.
+  /// Name on the sheet → the member someone chose for it (or added as a 同工
+  /// for it). Open to change.
   final chosen = <String, Member>{};
+
+  /// Names someone arranged for this once only, no member behind them. Open
+  /// to change.
+  final guests = <String>{};
 
   /// Names two or more members could be.
   final ambiguous = <String>{};
@@ -247,10 +251,22 @@ class ImportPlan {
   bool get canApply => rosters.isNotEmpty && report.badRows.isEmpty && report.unresolved.isEmpty;
 }
 
+/// The members whose name ends with the sheet's [name]: the family name left
+/// off (美玉 for 李美玉). The only ones a name is taken to be by itself.
+List<Member> familyNameLeftOff(String name, Iterable<Member> members) {
+  final n = name.trim();
+  if (n.runes.length < 2) return const [];
+  return [
+    for (final m in members)
+      if (m.name.trim().length > n.length && m.name.trim().endsWith(n)) m,
+  ];
+}
+
 /// The members a sheet name could be when no member has exactly that name:
-/// whose name ends with it (the sheet left off the family name, 美玉 for
-/// 李美玉), else whose name has the same ending but for one character (雅亭
-/// for 黃雅婷). A name of one character is not close to anyone.
+/// whose name ends with it (美玉 for 李美玉), else whose name has the same
+/// ending but for one character (雅亭 for 黃雅婷). A name of one character is
+/// not close to anyone. Only the first kind is put on a duty by itself; the
+/// second is asked.
 List<Member> similarMembers(String name, Iterable<Member> members) {
   final target = name.trim().runes.toList();
   if (target.length < 2) return const [];
@@ -258,10 +274,7 @@ List<Member> similarMembers(String name, Iterable<Member> members) {
     for (final m in members)
       if (m.name.trim().isNotEmpty) m,
   ];
-  final ending = [
-    for (final m in all)
-      if (m.name.trim().length > name.trim().length && m.name.trim().endsWith(name.trim())) m,
-  ];
+  final ending = familyNameLeftOff(name, all);
   if (ending.isNotEmpty) return ending;
   return [
     for (final m in all)
@@ -496,6 +509,7 @@ ImportPlan planImport({
           final choice = people[p];
           if (choice != null && choice.uid == null) {
             names.add(p);
+            report.guests.add(p);
           } else if (choice != null) {
             final member = members.where((m) => m.uid == choice.uid).firstOrNull;
             if (member == null) {
@@ -504,12 +518,12 @@ ImportPlan planImport({
             } else {
               names.add(member.name.trim());
               ids[member.name.trim()] = member.uid;
-              if (member.name.trim() != p) report.chosen[p] = member;
+              report.chosen[p] = member;
             }
           } else {
             final name = matcher.resolve(p, report);
             final uid = matcher.ids[name];
-            final only = report.notInList.containsKey(p) ? similarMembers(p, members) : const <Member>[];
+            final only = report.notInList.containsKey(p) ? familyNameLeftOff(p, members) : const <Member>[];
             if (uid == null && only.length == 1) {
               // Only one member it could be: put on the duty, open to change.
               report.notInList.remove(p);

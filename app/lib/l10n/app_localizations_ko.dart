@@ -2766,6 +2766,9 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get importOnceOnly => '이번만';
+
+  @override
   String importAddStaffTitle(int count) {
     return '멤버 $count명 추가';
   }

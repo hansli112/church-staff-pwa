@@ -2927,7 +2927,7 @@ class L10nEn extends L10n {
 
   @override
   String importSimilarTitle(String name) {
-    return '“$name” isn\'t a member, but these are close';
+    return '“$name” isn\'t a team member, but these are close';
   }
 
   @override
@@ -2942,6 +2942,9 @@ class L10nEn extends L10n {
   String importFromPhoto(String name) {
     return 'From photo: $name';
   }
+
+  @override
+  String get importOnceOnly => 'This time only';
 
   @override
   String importAddStaffTitle(int count) {

@@ -451,17 +451,89 @@ void main() {
         ],
       },
     ]);
-    expect(find.text('「美玉」對不到成員，但有相近的人'), findsOneWidget);
+    expect(find.text('「美玉」對不到同工，但有相近的人'), findsOneWidget);
     expect(find.widgetWithText(ListRow, '是李美玉'), findsOneWidget);
     expect(find.widgetWithText(ListRow, '是其他人'), findsOneWidget);
     expect(find.text('已對到'), findsNothing);
     expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget);
     await tester.tap(find.widgetWithText(ListRow, '是吳美玉'));
     await settle(tester);
-    expect(find.text('「美玉」對不到成員，但有相近的人'), findsNothing);
+    expect(find.text('「美玉」對不到同工，但有相近的人'), findsNothing);
     expect(find.text('照片：美玉'), findsOneWidget);
     await tapText(tester, '套用到服事表');
     expect(peopleOn(b, 18, '司琴'), ['吳美玉']);
+  });
+
+  testWidgets('a name one character off the only member is asked, not matched by itself', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['陳志鈞'],
+          },
+        ],
+      },
+    ]);
+    expect(find.text('「陳志鈞」對不到同工，但有相近的人'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '是陳志豪'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '是其他人'), findsOneWidget);
+    expect(find.text('已對到'), findsNothing);
+    expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListRow, '是陳志豪'));
+    await settle(tester);
+    expect(find.text('照片：陳志鈞'), findsOneWidget);
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['陳志豪']);
+  });
+
+  testWidgets('a name arranged this once, or added as a 同工, stays under matched and can be changed', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['吳小芬'],
+          },
+          {
+            'role': '招待',
+            'people': ['張大衛'],
+          },
+        ],
+      },
+    ]);
+    expect(find.text('已對到'), findsNothing);
+    await tester.tap(find.widgetWithText(ListRow, '吳小芬').first);
+    await settle(tester);
+    await tapText(tester, '臨時排「吳小芬」');
+    expect(find.text('已對到'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '只排這次'), findsOneWidget);
+    // Tapping it opens the picker again: now a member.
+    await tester.tap(find.widgetWithText(ListRow, '只排這次'));
+    await settle(tester);
+    expect(findShown('「吳小芬」是誰'), findsOneWidget);
+    await tapText(tester, '李美玉');
+    expect(find.text('只排這次'), findsNothing);
+    expect(find.text('照片：吳小芬'), findsOneWidget);
+    // Added as a 同工: listed too.
+    await tester.tap(find.widgetWithText(ListRow, '張大衛').first);
+    await settle(tester);
+    await tapText(tester, '新增同工「張大衛」');
+    expect(find.textContaining('個人名要確認'), findsNothing);
+    expect(find.text('照片：張大衛'), findsNothing, reason: 'same name: no line under it');
+    await tester.tap(find.widgetWithText(ListRow, '張大衛').first);
+    await settle(tester);
+    expect(findShown('「張大衛」是誰'), findsOneWidget, reason: 'listed as matched, open to change');
+    await tapText(tester, '張大衛');
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['李美玉']);
+    expect(peopleOn(b, 18, '招待'), ['張大衛']);
   });
 
   testWidgets('a name nobody has becomes one of the service\'s 同工 without an account, as in the picker', (

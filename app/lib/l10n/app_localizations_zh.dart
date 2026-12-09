@@ -2744,7 +2744,7 @@ class L10nZh extends L10n {
 
   @override
   String importSimilarTitle(String name) {
-    return '「$name」對不到成員，但有相近的人';
+    return '「$name」對不到同工，但有相近的人';
   }
 
   @override
@@ -2759,6 +2759,9 @@ class L10nZh extends L10n {
   String importFromPhoto(String name) {
     return '照片：$name';
   }
+
+  @override
+  String get importOnceOnly => '只排這次';
 
   @override
   String importAddStaffTitle(int count) {
@@ -7283,7 +7286,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importSimilarTitle(String name) {
-    return '“$name”对不到成员，但有相近的人';
+    return '“$name”对不到同工，但有相近的人';
   }
 
   @override
@@ -7298,6 +7301,9 @@ class L10nZhHans extends L10nZh {
   String importFromPhoto(String name) {
     return '照片：$name';
   }
+
+  @override
+  String get importOnceOnly => '只排这次';
 
   @override
   String importAddStaffTitle(int count) {

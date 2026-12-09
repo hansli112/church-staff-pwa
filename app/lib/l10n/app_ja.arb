@@ -816,6 +816,7 @@
   "importIsMember": "{name}さん",
   "importIsSomeoneElse": "ほかの人",
   "importFromPhoto": "写真：{name}",
+  "importOnceOnly": "今回だけ",
   "importAddStaffTitle": "メンバー{count}人を追加",
   "importRepairSettings": "教会の設定を修正（任意）",
   "importNoSettingsChange": "今回の割り当てでは、メンバーや教会の設定は変わりません",
