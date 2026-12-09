@@ -64,8 +64,8 @@ class RosterCard extends ConsumerWidget {
 }
 
 /// The content of a roster day: date, event tags, then each duty and its
-/// people. My own name is bold so I find it at a glance; the accent colour
-/// stays for actions and status.
+/// people. My own name is bold and in the accent colour, as in 表格, so I
+/// find it at a glance.
 class RosterDayView extends ConsumerWidget {
   const RosterDayView({
     super.key,
