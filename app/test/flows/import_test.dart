@@ -760,7 +760,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
     await tapText(tester, '預覽');
     // Said on the day itself, not in a list to tap into.
-    expect(findShownContaining('活動請填'), findsOneWidget);
+    expect(findShownContaining('活動要有名稱和顏色'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '還有 1 處要修')).onPressed, isNull);
     await tester.tap(find.byTooltip('編輯 JSON'));
     await settle(tester);

@@ -23,6 +23,16 @@ DateTime? readTime(Object? value) => switch (value) {
   _ => null,
 };
 
+/// [v] as an int when it is a whole-number double: the web build (dart2wasm) reads
+/// every number Firestore sends, 4 too, as a double, so `4 is int` is false there.
+Object? _whole(Object? v) => v is double && v.isFinite && v == v.roundToDouble() ? v.toInt() : v;
+
+/// [_whole] when it is an int, else null (4.5 and strings are not a count).
+int? _wholeInt(Object? v) => switch (_whole(v)) {
+  final int n => n,
+  _ => null,
+};
+
 List<String> _strings(Object? raw) => [
   if (raw is List)
     for (final v in raw)
@@ -90,11 +100,11 @@ Member memberFromJson(String uid, Json data) {
       prefs is Map ? prefs['reminderTiming'] : null,
       ReminderTiming.weekly,
     ),
-    reminderHour: switch (prefs is Map ? prefs['reminderHour'] : null) {
+    reminderHour: switch (_whole(prefs is Map ? prefs['reminderHour'] : null)) {
       final int h when ReminderHours.valid(h) => h,
       _ => ReminderHours.usual,
     },
-    reminderDays: switch (prefs is Map ? prefs['reminderDays'] : null) {
+    reminderDays: switch (_whole(prefs is Map ? prefs['reminderDays'] : null)) {
       final int d when ReminderDays.valid(d) => d,
       _ => ReminderDays.usual,
     },
@@ -155,7 +165,7 @@ SmallGroupDetails smallGroupFromJson(String id, Json data) => SmallGroupDetails(
   id: id,
   name: data['name'] as String? ?? '',
   service: data['service'] as String? ?? '',
-  weekday: switch (data['weekday']) {
+  weekday: switch (_whole(data['weekday'])) {
     final int w when w >= 1 && w <= 7 => w,
     _ => null,
   },
@@ -176,13 +186,13 @@ Json smallGroupToJson(SmallGroupDetails g) => {
 /// A 聚會時間's weeks of each month, 1–4, as read.
 List<int> _monthWeeks(Object? v) => [
   if (v is List)
-    for (final w in v)
+    for (final w in v.map(_whole))
       if (w is int && w >= 1 && w <= Limits.monthWeeks) w,
 ];
 
 /// A 聚會時間 as a 小組's, a 其他聚會's or a service's (with no weekday) doc has it.
 MeetingTime meetingTimeFromJson(Json? data) => MeetingTime(
-  weekday: switch (data?['weekday']) {
+  weekday: switch (_whole(data?['weekday'])) {
     final int w when w >= 1 && w <= 7 => w,
     _ => null,
   },
@@ -207,7 +217,7 @@ Gathering gatheringFromJson(String id, Json data) => Gathering(
 );
 
 /// Where a 小組 or a 其他聚會 is in its list, as dragged; null for one never placed.
-int? _order(Json data) => switch (data['order']) {
+int? _order(Json data) => switch (_whole(data['order'])) {
   final int o => o,
   _ => null,
 };
@@ -277,15 +287,15 @@ AttendanceDay? attendanceDayFromJson(Json data) {
       for (final k in data['together'] as List<dynamic>)
         if (k is String) k,
   ];
-  return switch (data) {
-    {'with': final String host} => AttendanceDay.joined(host),
-    {'none': true} => AttendanceDay.none(together: together),
-    {'count': final int n} => AttendanceDay.count(
+  if (data['with'] case final String host) return AttendanceDay.joined(host);
+  if (data['none'] == true) return AttendanceDay.none(together: together);
+  return switch (_whole(data['count'])) {
+    final int n => AttendanceDay.count(
       n,
       note: data['note'] as String? ?? '',
       together: together,
-      newcomers: data['newcomers'] as int?,
-      decisions: data['decisions'] as int?,
+      newcomers: _wholeInt(data['newcomers']),
+      decisions: _wholeInt(data['decisions']),
     ),
     _ => null,
   };
@@ -321,7 +331,7 @@ MinistrySettings ministrySettingsFromJson(Json? data) => MinistrySettings(
           Ministry(
             id: m['id'] as String,
             name: m['name'] as String,
-            color: switch (m['color']) {
+            color: switch (_whole(m['color'])) {
               final int c when c >= 0 && c < Ministry.colorCount => c,
               _ => null,
             },
@@ -411,12 +421,12 @@ WebhookSettings? webhookFromJson(Json? data) {
     roster: events is Map && events['roster'] == true,
     weekly: WeeklyRoster(
       on: events is Map && events['weekly'] == true,
-      weekday: switch (weekly) {
-        {'weekday': final int d} when d >= DateTime.monday && d <= DateTime.sunday => d,
+      weekday: switch (_whole(weekly is Map ? weekly['weekday'] : null)) {
+        final int d when d >= DateTime.monday && d <= DateTime.sunday => d,
         _ => DateTime.monday,
       },
-      hour: switch (weekly) {
-        {'hour': final int h} when ReminderHours.valid(h) => h,
+      hour: switch (_whole(weekly is Map ? weekly['hour'] : null)) {
+        final int h when ReminderHours.valid(h) => h,
         _ => ReminderHours.usual,
       },
       skip: [
@@ -425,7 +435,7 @@ WebhookSettings? webhookFromJson(Json? data) {
             if (s is String) s,
       ],
     ),
-    digestHour: switch (data['digestHour']) {
+    digestHour: switch (_whole(data['digestHour'])) {
       final int h when DigestHours.valid(h) => h,
       _ => null,
     },
@@ -544,7 +554,7 @@ List<String> mutedToJson(Set<NotificationKind> muted) => [
 /// one: [missing] is what it reads as there.
 EventTag? _event(Object? raw, {int? missing}) {
   if (raw is! Map || raw['name'] is! String) return null;
-  final color = raw['color'];
+  final color = _whole(raw['color']);
   return EventTag(name: raw['name'] as String, color: color is int ? color : missing);
 }
 

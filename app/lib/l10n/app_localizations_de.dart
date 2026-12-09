@@ -2997,51 +2997,51 @@ class L10nDe extends L10n {
   String get importColor => 'Farbe';
 
   @override
-  String get importIssueRowObject => 'Gib ein Objekt mit date und duties ein';
+  String get importIssueRowObject => 'Jede Zeile braucht ein Datum und Dienste';
 
   @override
-  String get importIssueRowFields => 'Unterstützt werden nur die Felder date, duties und events';
+  String get importIssueRowFields => 'Eine Zeile darf nur Datum, Dienste und Anlässe enthalten';
 
   @override
-  String get importIssueDate => 'date muss ein gültiges Datum im Format YYYY-MM-DD sein';
+  String get importIssueDate => 'Gib ein gültiges Datum ein, z. B. 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => 'Doppeltes Datum. Fasse sie in einer Zeile zusammen.';
 
   @override
-  String get importIssueDutiesArray => 'duties muss ein Array sein';
+  String get importIssueDutiesArray => 'Die Dienste müssen eine Liste in [ ] sein';
 
   @override
   String importIssueDutyFields(int index) {
-    return 'Dienst $index: Unterstützt werden nur die Felder role und people';
+    return 'Dienst $index: Erlaubt sind nur Dienstname und Namen der Personen';
   }
 
   @override
   String importIssueRole(int index) {
-    return 'Dienst $index: role muss ein eindeutiger Dienstname sein';
+    return 'Dienst $index: Braucht einen Namen, den kein anderer Dienst hat';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return 'Dienst $index: people muss ein Array nicht leerer Namen sein; nimm [], wenn niemand eingeteilt ist';
+    return 'Dienst $index: Die Namen müssen eine Liste ohne leere Namen sein; nimm [], wenn niemand eingeteilt ist';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return 'Dienst $index: people darf keine doppelten Namen enthalten';
+    return 'Dienst $index: Ein Name kommt doppelt vor';
   }
 
   @override
-  String get importIssueEventsArray => 'events muss ein Array sein';
+  String get importIssueEventsArray => 'Die Anlässe müssen eine Liste in [ ] sein';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return 'Anlass $index muss $example sein';
+  String importIssueEventObject(int index) {
+    return 'Anlass $index: Braucht einen Namen und eine Farbe';
   }
 
   @override
   String importIssueEventName(int index) {
-    return 'Anlass $index: name muss eindeutig sein';
+    return 'Anlass $index: Braucht einen Namen, den kein anderer Anlass hat';
   }
 
   @override

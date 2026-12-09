@@ -2804,51 +2804,51 @@ class L10nJa extends L10n {
   String get importColor => '色';
 
   @override
-  String get importIssueRowObject => 'date と duties を含むオブジェクトを入力してください';
+  String get importIssueRowObject => '各行には日付と担当が必要です';
 
   @override
-  String get importIssueRowFields => '使える項目は date、duties、events だけです';
+  String get importIssueRowFields => '1行に入れられるのは日付、担当、特別行事だけです';
 
   @override
-  String get importIssueDate => 'date には有効な YYYY-MM-DD 形式の日付を入力してください';
+  String get importIssueDate => '日付は 2026-12-06 のような有効な形式で入力してください';
 
   @override
   String get importIssueDuplicateDate => '日付が重複しています。1つの行にまとめてください。';
 
   @override
-  String get importIssueDutiesArray => 'duties には配列を入力してください';
+  String get importIssueDutiesArray => '担当は [ ] で囲んだリストで入力してください';
 
   @override
   String importIssueDutyFields(int index) {
-    return '$index番目の担当に使える項目は role と people だけです';
+    return '$index番目の担当に入れられるのは、担当名と担当者の名前だけです';
   }
 
   @override
   String importIssueRole(int index) {
-    return '$index番目の role には重複しない担当名を入力してください';
+    return '$index番目の担当には、ほかと重複しない名前を入力してください';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '$index番目の people には空白でない名前の文字列配列を入力してください。担当者がいない場合は [] にします。';
+    return '$index番目の担当の名前は、空白のない名前のリストで入力してください。担当者がいない場合は [] にします。';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '$index番目の people に同じ名前を重複させないでください';
+    return '$index番目の担当に同じ名前が2回入っています';
   }
 
   @override
-  String get importIssueEventsArray => 'events には配列を入力してください';
+  String get importIssueEventsArray => '特別行事は [ ] で囲んだリストで入力してください';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '$index番目の特別行事は $example の形式で入力してください';
+  String importIssueEventObject(int index) {
+    return '$index番目の特別行事には、名前と色が必要です';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '$index番目の特別行事の name には重複しない名前を入力してください';
+    return '$index番目の特別行事には、ほかと重複しない名前を入力してください';
   }
 
   @override

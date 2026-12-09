@@ -2981,51 +2981,51 @@ class L10nEn extends L10n {
   String get importColor => 'Color';
 
   @override
-  String get importIssueRowObject => 'Enter an object with date and duties';
+  String get importIssueRowObject => 'Each row needs a date and duties';
 
   @override
-  String get importIssueRowFields => 'Only the date, duties, and events fields are supported';
+  String get importIssueRowFields => 'A row can only have a date, duties, and events';
 
   @override
-  String get importIssueDate => 'date must be a valid YYYY-MM-DD date';
+  String get importIssueDate => 'Enter a valid date, like 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => 'Duplicate date. Combine them into one row.';
 
   @override
-  String get importIssueDutiesArray => 'duties must be an array';
+  String get importIssueDutiesArray => 'Duties must be a list, inside [ ]';
 
   @override
   String importIssueDutyFields(int index) {
-    return 'Role $index: only the role and people fields are supported';
+    return 'Role $index: only a role name and people are allowed';
   }
 
   @override
   String importIssueRole(int index) {
-    return 'Role $index: role must be a unique role name';
+    return 'Role $index: needs a name that no other role uses';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return 'Role $index: people must be an array of non-blank names; use [] if no one is serving';
+    return 'Role $index: names must be a list with no blank names; use [] if no one is serving';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return 'Role $index: people can’t have duplicate names';
+    return 'Role $index: the same name appears twice';
   }
 
   @override
-  String get importIssueEventsArray => 'events must be an array';
+  String get importIssueEventsArray => 'Occasions must be a list, inside [ ]';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return 'Occasion $index must be $example';
+  String importIssueEventObject(int index) {
+    return 'Occasion $index: needs a name and a color';
   }
 
   @override
   String importIssueEventName(int index) {
-    return 'Occasion $index: name must be unique';
+    return 'Occasion $index: needs a name that no other occasion uses';
   }
 
   @override
