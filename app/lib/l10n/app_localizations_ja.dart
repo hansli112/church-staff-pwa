@@ -36,6 +36,9 @@ class L10nJa extends L10n {
   String get done => '完了';
 
   @override
+  String get refresh => '更新';
+
+  @override
   String get retry => '再試行';
 
   @override
@@ -497,7 +500,9 @@ class L10nJa extends L10n {
   String get holdReplacePerson => '交代';
 
   @override
-  String get pickerOffList => 'リストから外す';
+  String pickerOffList(String duty) {
+    return '$dutyのリストから外す';
+  }
 
   @override
   String pickerUseName(String name) {
@@ -533,8 +538,8 @@ class L10nJa extends L10n {
   String get pickerSearchAddHintGroups => 'メンバーや小グループを検索、または追加';
 
   @override
-  String pickerTakeOff(String name) {
-    return '$nameをリストから外す';
+  String pickerTakeOff(String name, String duty) {
+    return '$nameを$dutyのリストから外す';
   }
 
   @override

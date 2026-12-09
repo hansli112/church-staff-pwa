@@ -36,6 +36,9 @@ class L10nPt extends L10n {
   String get done => 'Concluído';
 
   @override
+  String get refresh => 'Atualizar';
+
+  @override
   String get retry => 'Tentar novamente';
 
   @override
@@ -506,7 +509,9 @@ class L10nPt extends L10n {
   String get holdReplacePerson => 'Substituir';
 
   @override
-  String get pickerOffList => 'Remover da lista';
+  String pickerOffList(String duty) {
+    return 'Remover da lista de $duty';
+  }
 
   @override
   String pickerUseName(String name) {
@@ -542,8 +547,8 @@ class L10nPt extends L10n {
   String get pickerSearchAddHintGroups => 'Pesquisar colaboradores ou pequenos grupos, ou adicionar';
 
   @override
-  String pickerTakeOff(String name) {
-    return 'Remover $name da lista';
+  String pickerTakeOff(String name, String duty) {
+    return 'Remover $name da lista de $duty';
   }
 
   @override

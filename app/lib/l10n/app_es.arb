@@ -9,6 +9,7 @@
   "cancel": "Cancelar",
   "save": "Guardar",
   "done": "Listo",
+  "refresh": "Actualizar",
   "retry": "Reintentar",
   "search": "Buscar",
   "clear": "Borrar",
@@ -150,7 +151,14 @@
   "pickerSwapDay": "Cambiar con otra semana",
   "pickerSeveralThisTime": "Seleccionar",
   "holdReplacePerson": "Reemplazar",
-  "pickerOffList": "Quitar de la lista",
+  "pickerOffList": "Quitar de la lista de {duty}",
+  "@pickerOffList": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
   "pickerUseName": "Añadir «{name}»",
   "pickerLeaveEmpty": "Dejar vacío",
   "pickerAddStaff": "Añadir a «{name}» al equipo",
@@ -160,10 +168,13 @@
   "pickerSearchHintGroups": "Buscar personas del equipo o grupos pequeños",
   "pickerSearchAddHint": "Buscar o añadir personas al equipo",
   "pickerSearchAddHintGroups": "Buscar personas del equipo o grupos pequeños, o añadir",
-  "pickerTakeOff": "Quitar a {name} de la lista",
+  "pickerTakeOff": "Quitar a {name} de la lista de {duty}",
   "@pickerTakeOff": {
     "placeholders": {
       "name": {
+        "type": "String"
+      },
+      "duty": {
         "type": "String"
       }
     }

@@ -162,6 +162,12 @@ abstract class L10n {
   /// **'完成'**
   String get done;
 
+  /// No description provided for @refresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新整理'**
+  String get refresh;
+
   /// No description provided for @retry.
   ///
   /// In zh, this message translates to:
@@ -1011,8 +1017,8 @@ abstract class L10n {
   /// No description provided for @pickerOffList.
   ///
   /// In zh, this message translates to:
-  /// **'移出名單'**
-  String get pickerOffList;
+  /// **'從{duty}名單移除'**
+  String pickerOffList(String duty);
 
   /// No description provided for @pickerUseName.
   ///
@@ -1071,8 +1077,8 @@ abstract class L10n {
   /// Tooltip of the minus button beside a person in the picker's 編輯
   ///
   /// In zh, this message translates to:
-  /// **'把{name}移出名單'**
-  String pickerTakeOff(String name);
+  /// **'把{name}從{duty}名單移除'**
+  String pickerTakeOff(String name, String duty);
 
   /// No description provided for @dutyListRemoved.
   ///

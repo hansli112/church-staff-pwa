@@ -63,6 +63,9 @@ Future<void> _openList(WidgetTester tester) async {
   await settle(tester);
 }
 
+PopupMenuItem<String> markAllRead(WidgetTester tester) =>
+    tester.widget(find.widgetWithText(PopupMenuItem<String>, '全部標示為已讀'));
+
 void main() {
   testWidgets('the bell has a dot while this church has unread ones; the app icon counts every church', (tester) async {
     final push = FakePush(state: PushPermission.granted);
@@ -290,6 +293,7 @@ void main() {
       await openList(tester, b);
       await tester.tap(find.byType(PopupMenuButton<String>));
       await settle(tester);
+      expect(markAllRead(tester).enabled, isTrue);
       await tester.tap(find.text('全部標示為已讀'));
       await settle(tester);
       expect(dots(), findsNothing);
@@ -297,6 +301,7 @@ void main() {
 
       await tester.tap(find.byType(PopupMenuButton<String>));
       await settle(tester);
+      expect(markAllRead(tester).enabled, isFalse, reason: 'nothing unread: greyed, not gone');
       await tester.tap(find.text('全部刪除'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));

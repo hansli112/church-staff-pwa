@@ -2,6 +2,7 @@
 // 移出名單); dragged to another cell it trades as before.
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff.dart';
 import 'package:martha/state/providers.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +46,7 @@ void main() {
     await gesture.up();
     await settle(tester);
     expect(find.text('換人'), findsOneWidget);
-    expect(find.text('移出名單'), findsOneWidget);
+    expect(find.text('從招待名單移除'), findsOneWidget);
     expect(peopleOn(b, 4, '招待'), ['陳志豪', '李美玉'], reason: 'nothing changed yet');
   });
 
@@ -56,7 +57,7 @@ void main() {
     final gesture = await hold(tester, nameIn('招待', 4, '陳志豪'));
     await gesture.up();
     await settle(tester);
-    await tester.tap(find.text('移出名單'));
+    await tester.tap(find.text('從招待名單移除'));
     await settle(tester);
     expect(findShown('已把陳志豪移出招待名單'), findsOneWidget);
     expect(b.members['grace']!['hao']!.zones.expand((z) => z.duties), isNot(contains('招待')));
@@ -102,7 +103,21 @@ void main() {
     await gesture.up();
     await settle(tester);
     expect(find.text('換人'), findsOneWidget);
-    expect(find.text('移出名單'), findsNothing);
+    expect(find.text('從司會名單移除'), findsNothing);
+  });
+
+  // A 負責人 only sees the cells of their own duty in 安排服事 (the 表格 shows
+  // the others but lifting is off there), so "no right on this duty" cannot be
+  // reached from the screen; canTakeOffList itself is covered in the domain tests.
+  testWidgets('a 負責人 on their own duty: 移出名單 is there', (tester) async {
+    final lead = staffHao.withIdentities(const [DutyLead('sunday', '司琴')]);
+    final b = seededChurch(as: lead, extra: [lead]);
+    await pumpApp(tester, b);
+    await go(tester);
+    final gesture = await hold(tester, nameIn('司琴', 4, '李美玉'));
+    await gesture.up();
+    await settle(tester);
+    expect(find.text('從司琴名單移除'), findsOneWidget);
   });
 
   testWidgets('staff not loaded when it is let go: nothing thrown', (tester) async {
@@ -125,9 +140,11 @@ void main() {
     await gesture.up();
     await settle(tester);
     expect(tester.takeException(), isNull);
+    expect(find.text('換人'), findsOneWidget);
+    expect(find.text('從招待名單移除'), findsNothing, reason: 'no list to take anyone off yet');
   });
 
-  testWidgets('screen reader: the cell has 換人 and 移出名單 for each name', (tester) async {
+  testWidgets('screen reader: the cell has 換人 and 把…從名單移除 for each name', (tester) async {
     final b = seededChurch();
     final handle = tester.ensureSemantics();
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
@@ -143,7 +160,7 @@ void main() {
         .map(
           (id) => CustomSemanticsAction.getAction(id)!.label,
         );
-    expect(actions, containsAll(['換人', '移出名單 陳志豪', '移出名單 李美玉']));
+    expect(actions, containsAll(['換人', '把陳志豪從招待名單移除', '把李美玉從招待名單移除']));
     handle.dispose();
   });
 }

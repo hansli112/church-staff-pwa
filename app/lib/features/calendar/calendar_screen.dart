@@ -24,6 +24,7 @@ import '../common/calendar_read_notice.dart';
 import '../common/time_zones.dart';
 import '../rosters/day_block.dart';
 import '../rosters/format.dart';
+import '../common/refresh_button.dart';
 import '../common/saving_indicator.dart';
 import 'event_sheet.dart';
 import 'month_grid.dart';
@@ -164,6 +165,7 @@ class CalendarScreen extends ConsumerWidget {
               )
             : null,
         actions: savingActions([
+          if (ready) RefreshButton(onRefresh: () => ref.refresh(calendarEventsProvider(monthKey(month)).future)),
           if (ready)
             PopupMenuButton<Object>(
               tooltip: l10n.calFilter,

@@ -9,6 +9,7 @@
   "cancel": "취소",
   "save": "저장",
   "done": "완료",
+  "refresh": "새로고침",
   "retry": "다시 시도",
   "search": "검색",
   "clear": "지우기",
@@ -150,7 +151,14 @@
   "pickerSwapDay": "다른 주와 바꾸기",
   "pickerSeveralThisTime": "선택",
   "holdReplacePerson": "교체",
-  "pickerOffList": "목록에서 빼기",
+  "pickerOffList": "{duty} 목록에서 빼기",
+  "@pickerOffList": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
   "pickerUseName": "‘{name}’ 추가",
   "pickerLeaveEmpty": "비워 두기",
   "pickerAddStaff": "‘{name}’ 님을 멤버로 추가",
@@ -160,10 +168,13 @@
   "pickerSearchHintGroups": "멤버나 소그룹 검색",
   "pickerSearchAddHint": "멤버 검색 또는 추가",
   "pickerSearchAddHintGroups": "멤버나 소그룹 검색 또는 추가",
-  "pickerTakeOff": "{name} 님을 목록에서 빼기",
+  "pickerTakeOff": "{name} 님을 {duty} 목록에서 빼기",
   "@pickerTakeOff": {
     "placeholders": {
       "name": {
+        "type": "String"
+      },
+      "duty": {
         "type": "String"
       }
     }
