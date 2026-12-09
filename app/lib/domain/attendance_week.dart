@@ -59,6 +59,7 @@ bool attendanceAskedOn(
   group.meetsOn(day, time: record.time),
   since: since,
   pauses: record.pauses,
+  moves: record.moves,
   day: day,
 );
 
@@ -77,7 +78,8 @@ bool attendanceOffOn(
   if (day.isBefore(since) || record.days.containsKey(day)) return false;
   if (attendanceAskedOn(group, since: since, record: record, day: day)) return false;
   final meets = group.meetsOn(day, time: record.time);
-  if (!meets.onWeekdayOf(day)) return false;
+  // 改到別天 (#93): moved, not off.
+  if (meets.movedOut || record.moves.containsKey(day) || !meets.onWeekdayOf(day)) return false;
   if (record.pauseOn(day)?.until == AttendancePause.forever) return false;
   if (meets.off) return true;
   final start = meets.startsOn;

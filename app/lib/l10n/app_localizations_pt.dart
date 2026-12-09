@@ -4746,6 +4746,50 @@ class L10nPt extends L10n {
   }
 
   @override
+  String get moveDay => 'Mudar para outro dia';
+
+  @override
+  String moveDayAsk(String day) {
+    return 'Mudar para $day?';
+  }
+
+  @override
+  String moveTo(String day) {
+    return 'Mudar para $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return 'Mudado para $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return 'Mudado de $day';
+  }
+
+  @override
+  String get moveBack => 'Voltar ao dia original';
+
+  @override
+  String movedBack(String day) {
+    return 'Voltou para $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return 'Já há um culto em $day';
+  }
+
+  @override
+  String get moveWhich => 'Qual reunião?';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
   String get holdToReorder => 'Mantenha premido e arraste para reordenar';
 
   @override

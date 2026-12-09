@@ -11,6 +11,7 @@ import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/move_meeting.dart';
 import '../../domain/schedule.dart';
 import '../../domain/shown_roster.dart';
 import '../../domain/swap.dart';
@@ -178,6 +179,10 @@ class _DayPage extends ConsumerWidget {
     final editEvents = wholeDay ? () => _editEvents(context, ref, roster, service) : null;
     // From the 每週主題's line, or 「＋ 主題」, for the same people.
     final editTheme = wholeDay ? () => _editTheme(context, ref, roster) : null;
+    // 改到別天 (#93): the other day of a meeting moved, and whether it may
+    // be moved back, for who changes the whole day, neither day gone by.
+    final movedWith = roster.movedTo ?? roster.movedFrom;
+    final movesBack = canEdit && wholeDay && movedWith != null && !past && !movedWith.isBefore(today);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.xl),
@@ -185,9 +190,11 @@ class _DayPage extends ConsumerWidget {
         if (!past && !roster.noService) DayAsks(roster: roster),
         if (roster.noService) ...[
           _NoService(
-            reason: shownRoster(roster, on: RosterSurface.card).reason,
+            reason: offReasonOf(l10n, shownRoster(roster, on: RosterSurface.card)),
           ),
-          if (canEdit && wholeDay && !past)
+          if (roster.movedTo != null) ...[
+            if (movesBack) ListSection(children: [_moveBackRow(context, ref, roster)]),
+          ] else if (canEdit && wholeDay && !past)
             ListSection(
               children: [
                 ListRow(
@@ -230,10 +237,23 @@ class _DayPage extends ConsumerWidget {
                 ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
                 : null,
           ),
-        // Whoever changes the whole day says it has no meeting.
-        if (canEdit && wholeDay && !past && !roster.noService && !roster.isEvent)
+        // The day a meeting was moved to says where from.
+        if (roster.movedFrom case final from? when !roster.noService)
           ListSection(
             children: [
+              ListRow(title: l10n.movedFrom(DateFormat.MMMd().format(from.midnight))),
+              if (movesBack) _moveBackRow(context, ref, roster),
+            ],
+          )
+        // Whoever changes the whole day moves its meeting to another day,
+        // or says it has none.
+        else if (canEdit && wholeDay && !past && !roster.noService && !roster.isEvent)
+          ListSection(
+            children: [
+              ListRow(
+                title: l10n.moveDay,
+                onTap: () => _moveDay(context, ref, roster, service),
+              ),
               ListRow(
                 title: l10n.noServiceDay,
                 destructive: true,
@@ -271,6 +291,68 @@ class _DayPage extends ConsumerWidget {
       context,
       l10n.noServiceDone(date),
       () => ref.read(rosterActionsProvider).setNoService(roster, true),
+    );
+  }
+
+  /// 改到別天 (#93): a day picked, from today on; one it meets on or has a
+  /// roster for refused. Everyone on it goes with it, asked first when
+  /// anyone is, as they are told; 復原 moves it back.
+  Future<void> _moveDay(BuildContext context, WidgetRef ref, Roster roster, Service service) async {
+    final l10n = L10n.of(context);
+    final today = ref.read(todayProvider);
+    final picked = await pickDay(
+      context,
+      title: l10n.moveDay,
+      initial: roster.day.addDays(1).midnight,
+      first: today.midnight,
+      last: DateTime.utc(today.year + 1, today.month, today.day),
+    );
+    if (picked == null || !context.mounted) return;
+    final to = Day(picked.year, picked.month, picked.day);
+    if (to == roster.day) return;
+    final date = DateFormat.MMMd().format(to.midnight);
+    switch (moveRefused(service, roster, to, today: today, saved: ref.read(savedRostersProvider).value ?? const [])) {
+      case MoveRefused.taken:
+        showToast(context, l10n.moveDayTaken(date));
+        return;
+      case MoveRefused.day:
+        return;
+      case null:
+    }
+    final people = {
+      for (final d in roster.duties)
+        for (final p in d.people) p,
+    }.length;
+    if (people > 0 &&
+        !await confirmAction(
+          context,
+          title: l10n.moveDayAsk(DateFormat.MMMEd().format(to.midnight)),
+          message: l10n.noServiceTold(people),
+          action: l10n.moveTo(date),
+          cancel: l10n.cancel,
+        )) {
+      return;
+    }
+    if (!context.mounted) return;
+    await runWithUndo(
+      context,
+      l10n.movedTo(date),
+      () => ref.read(rosterActionsProvider).moveDay(roster, to),
+    );
+  }
+
+  /// 改回: the meeting back on the day it was moved from, with 復原.
+  Widget _moveBackRow(BuildContext context, WidgetRef ref, Roster roster) {
+    final l10n = L10n.of(context);
+    final home = roster.movedFrom ?? roster.day;
+    return ListRow(
+      title: l10n.moveBack,
+      tinted: true,
+      onTap: () => runWithUndo(
+        context,
+        l10n.movedBack(DateFormat.MMMd().format(home.midnight)),
+        () => ref.read(rosterActionsProvider).moveBack(roster),
+      ),
     );
   }
 

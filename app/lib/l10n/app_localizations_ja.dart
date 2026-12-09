@@ -4405,6 +4405,50 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get moveDay => '別の日に変更';
+
+  @override
+  String moveDayAsk(String day) {
+    return '$dayに変更しますか？';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '$dayに変更';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '$dayに変更';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '$dayから変更';
+  }
+
+  @override
+  String get moveBack => '元の日に戻す';
+
+  @override
+  String movedBack(String day) {
+    return '$dayに戻しました';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$dayにはすでに集会があります';
+  }
+
+  @override
+  String get moveWhich => 'どの集会ですか？';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from→$to';
+  }
+
+  @override
   String get holdToReorder => '長押しで並べ替え';
 
   @override

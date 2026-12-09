@@ -4400,6 +4400,50 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get moveDay => '改到別天';
+
+  @override
+  String moveDayAsk(String day) {
+    return '改到 $day？';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '從 $day 改過來';
+  }
+
+  @override
+  String get moveBack => '改回';
+
+  @override
+  String movedBack(String day) {
+    return '改回 $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$day已經有聚會';
+  }
+
+  @override
+  String get moveWhich => '哪一次聚會？';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from 改到 $to';
+  }
+
+  @override
   String get holdToReorder => '按住拖曳排序';
 
   @override
@@ -8844,6 +8888,50 @@ class L10nZhHans extends L10nZh {
   @override
   String noServiceBecause(String reason) {
     return '没有聚会・$reason';
+  }
+
+  @override
+  String get moveDay => '改到别天';
+
+  @override
+  String moveDayAsk(String day) {
+    return '改到 $day？';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '从 $day 改过来';
+  }
+
+  @override
+  String get moveBack => '改回';
+
+  @override
+  String movedBack(String day) {
+    return '改回 $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$day已经有聚会';
+  }
+
+  @override
+  String get moveWhich => '哪一次聚会？';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from 改到 $to';
   }
 
   @override

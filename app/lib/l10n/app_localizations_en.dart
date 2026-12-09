@@ -4727,6 +4727,50 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get moveDay => 'Move to another day';
+
+  @override
+  String moveDayAsk(String day) {
+    return 'Move to $day?';
+  }
+
+  @override
+  String moveTo(String day) {
+    return 'Move to $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return 'Moved to $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return 'Moved from $day';
+  }
+
+  @override
+  String get moveBack => 'Move back';
+
+  @override
+  String movedBack(String day) {
+    return 'Moved back to $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return 'There’s already a service on $day';
+  }
+
+  @override
+  String get moveWhich => 'Which meeting?';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from moved to $to';
+  }
+
+  @override
   String get holdToReorder => 'Hold and drag to reorder';
 
   @override
