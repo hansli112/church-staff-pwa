@@ -33,10 +33,9 @@ Set<String> _churchSmallGroupIds(WidgetRef ref) => ref
 /// than the line still breaks where it must.
 String keepNameWhole(String name) => name.characters.join('\u2060');
 
-/// [duty]'s people as a line: each name, mine in bold and the accent (as
-/// in 表格), and after a 小組
-/// given the duty its icon, so the names still start where every other
-/// row's do.
+/// [duty]'s people as a line: each name, mine in bold and the accent (as in
+/// 表格), and after a 小組 given the duty its icon, so the names still start
+/// where every other row's do.
 List<InlineSpan> dutyPeopleSpans(BuildContext context, ShownDuty duty) {
   final l10n = L10n.of(context);
   final c = AppColors.of(context);

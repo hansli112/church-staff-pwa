@@ -7,6 +7,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/core/design/tokens.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -392,7 +393,7 @@ void main() {
     expect(shownName(tester, '不同顯示姓名').style?.fontWeight, FontWeight.w700);
     expect(
       shownName(tester, '不同顯示姓名').style?.color,
-      const Color(0xFF1F5FD1),
+      AppColors.light.accent,
       reason: 'bold and in the accent, as in 表格',
     );
     expect(shownName(tester, 'John Chen').style?.color, isNull);
@@ -417,74 +418,83 @@ void main() {
     expect(shownName(tester, '不同顯示姓名').style?.fontWeight, FontWeight.w700);
     expect(
       shownName(tester, '不同顯示姓名').style?.color,
-      const Color(0xFF1F5FD1),
+      AppColors.light.accent,
       reason: 'bold and in the accent, as in 表格',
     );
     expect(shownName(tester, 'John Chen').style?.color, isNull);
   });
 
-  testWidgets('on a 390 wide phone, five Sundays of three-character names, mine in bold, none is cut', (tester) async {
-    final b = seededChurch(as: john);
-    const names = ['王小明', '李美玉', '陳大文', '張志豪', '林怡君'];
-    for (final (i, date) in [4, 11, 18, 25].indexed) {
-      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, date))] = Roster(
-        type: 'sunday',
-        day: Day(2026, 10, date),
-        duties: [
-          Duty(role: '講道', people: [names[i], names[(i + 1) % 5], names[(i + 2) % 5]]),
-          Duty(role: '招待', people: [names[(i + 3) % 5], '約翰'], uids: {'約翰': 'john'}),
-        ],
-      );
-    }
-    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 11, 1))] = Roster(
-      type: 'sunday',
-      day: Day(2026, 11, 1),
-      duties: [
-        Duty(role: '講道', people: ['約翰', ...names.take(2)], uids: {'約翰': 'john'}),
-      ],
-    );
-    await pumpApp(tester, b);
-    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
-    await settle(tester);
-    for (final day in ['2026-10-04', '2026-10-11', '2026-10-18', '2026-10-25', '2026-11-01']) {
-      await go(tester, '/rosters/sunday/$day');
-      expect(tester.takeException(), isNull);
-      final mine = find.byWidgetPredicate(
-        (w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').contains('約翰'),
-      );
-      expect(mine, findsWidgets, reason: '$day shows my name');
-      for (final line in tester.widgetList<RichText>(mine)) {
-        TextSpan? span;
-        line.text.visitChildren((s) {
-          if (s is TextSpan && s.text?.replaceAll('\u2060', '') == '約翰') span = s;
-          return true;
-        });
-        expect(span?.style?.fontWeight, FontWeight.w700);
-        expect(span?.style?.color, const Color(0xFF1F5FD1));
-      }
-      // Every name, mine or not, is on one line: no box of it sits lower than
-      // another box of the same name.
-      for (final name in [...names, '約翰']) {
-        for (final element
-            in find
-                .byWidgetPredicate((w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').contains(name))
-                .evaluate()) {
-          final paragraph = element.renderObject! as RenderParagraph;
-          final plain = paragraph.text.toPlainText();
-          final start = plain.replaceAll('\u2060', '').indexOf(name);
-          // Map the name's start back through the joiners.
-          var seen = 0, at = 0;
-          while (seen < start) {
-            if (plain[at] != '\u2060') seen++;
-            at++;
-          }
-          final end = at + name.length * 2 - 1;
-          final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: end));
-          expect(boxes, isNotEmpty);
-          expect(boxes.map((x) => x.top.round()).toSet(), hasLength(1), reason: '$name stays on one line');
+  for (final dark in [false, true]) {
+    testWidgets(
+      'on a 390 wide phone${dark ? ' in dark mode' : ''}, five Sundays of three-character names, mine in bold, none is cut',
+      (tester) async {
+        final accent = (dark ? AppColors.dark : AppColors.light).accent;
+        final b = seededChurch(as: john, extra: const [johnOnSunday]);
+        const names = ['王小明', '李美玉', '陳大文', '張志豪', '林怡君'];
+        for (final (i, date) in [4, 11, 18, 25].indexed) {
+          b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, date))] = Roster(
+            type: 'sunday',
+            day: Day(2026, 10, date),
+            duties: [
+              Duty(role: '講道', people: [names[i], names[(i + 1) % 5], names[(i + 2) % 5]]),
+              Duty(role: '招待', people: [names[(i + 3) % 5], '張約翰'], uids: {'張約翰': 'john'}),
+            ],
+          );
         }
-      }
-    }
-    expect(tester.takeException(), isNull);
-  });
+        b.rosters['grace']![Roster.idFor('sunday', Day(2026, 11, 1))] = Roster(
+          type: 'sunday',
+          day: Day(2026, 11, 1),
+          duties: [
+            Duty(role: '講道', people: ['張約翰', ...names.take(2)], uids: {'張約翰': 'john'}),
+          ],
+        );
+        await pumpApp(tester, b, brightness: dark ? Brightness.dark : Brightness.light);
+        tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+        addTearDown(tester.view.reset);
+        await settle(tester);
+        for (final day in ['month', '2026-10-04', '2026-10-11', '2026-10-18', '2026-10-25', '2026-11-01']) {
+          await go(tester, day == 'month' ? '/rosters' : '/rosters/sunday/$day');
+          expect(tester.takeException(), isNull);
+          final mine = find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').contains('張約翰'),
+          );
+          expect(mine, findsWidgets, reason: '$day shows my name');
+          for (final line in tester.widgetList<RichText>(mine)) {
+            TextSpan? span;
+            line.text.visitChildren((s) {
+              if (s is TextSpan && s.text?.replaceAll('\u2060', '') == '張約翰') span = s;
+              return true;
+            });
+            expect(span?.style?.fontWeight, FontWeight.w700);
+            expect(span?.style?.color, accent);
+          }
+          // Every name, mine or not, is on one line: no box of it sits lower than
+          // another box of the same name.
+          for (final name in [...names, '張約翰']) {
+            for (final element
+                in find
+                    .byWidgetPredicate(
+                      (w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').contains(name),
+                    )
+                    .evaluate()) {
+              final paragraph = element.renderObject! as RenderParagraph;
+              final plain = paragraph.text.toPlainText();
+              final start = plain.replaceAll('\u2060', '').indexOf(name);
+              // Map the name's start back through the joiners.
+              var seen = 0, at = 0;
+              while (seen < start) {
+                if (plain[at] != '\u2060') seen++;
+                at++;
+              }
+              final end = at + name.length * 2 - 1;
+              final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: end));
+              expect(boxes, isNotEmpty);
+              expect(boxes.map((x) => x.top.round()).toSet(), hasLength(1), reason: '$name stays on one line');
+            }
+          }
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }
