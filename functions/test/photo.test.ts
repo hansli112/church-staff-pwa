@@ -191,6 +191,11 @@ describe('calendar events on the same photos', () => {
     assert.match(buildPrompt(base), /color 是 0 到 5 的整數色票編號，不是 RGB/);
     assert.match(buildPrompt(base), /每列必須有 date 和 duties/);
     assert.doesNotMatch(buildPrompt({ ...base, calendar: true }), /色票編號|每列必須有 date/);
+    // 同一天只出現一次 is behaviour, a schema cannot enforce it: both prompts say it
+    for (const calendar of [false, true]) assert.match(buildPrompt({ ...base, calendar }), /同一天只出現一次/);
+    // theme merging names the colour, and the heading says 特別活動
+    assert.match(buildPrompt(base), /例如課名和顏色/);
+    assert.match(buildPrompt(base), /每週主題與特別活動/);
   });
 
   test('the prompt sorts cells into duties and events, and says what to skip', () => {

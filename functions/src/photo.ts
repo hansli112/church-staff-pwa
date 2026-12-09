@@ -118,8 +118,8 @@ export function buildPrompt(opts: { service: Service; names: string[]; today: st
     '跨多列的合併格，只有同一位或同一組人、明顯整段期間都由他們負責，要攤到它跨過的每一列，每一週都輸出同樣的內容，不要只放在其中一週；整列合併的特別日那一列除外。',
     '跨多列的合併格裡列了多組人或多個項目，表上看不出每週由誰負責、是每週都上還是輪流：整項不輸出，不要攤到每一週，不要猜、不要平均分配，也不要只挑其中一組。看不出每週分配就整項不輸出（不要輸出 people 為空的項目），留給使用者匯入後自己填。',
     '整列合併、橫跨全列的特別日（例如「感恩見證主日」那一列寫了「王大華+李小美」）：那一列裡寫明的人照樣輸出，服事項目名稱用特別日名稱，例如 {"role":"感恩見證主日","people":["王大華","李小美"]}；不要套整段共用的合併格，那一列沒有這些項目。',
-    '## 每週主題與活動',
-    '每週主題一天只有一個，只有 name，不給 color。同一週有好幾段主題文字（例如課名和附註）時，合成一個，用「 · 」接，例如 {"name":"第3週 · 感恩"}；不要輸出多個沒有 color 的 event。',
+    '## 每週主題與特別活動',
+    '每週主題一天只有一個，只有 name，不給 color。同一週有好幾段主題文字（例如課名和顏色）時，合成一個，用「 · 」接，例如 {"name":"第3週 · 感恩"}；不要輸出多個沒有 color 的 event。',
     calendar
       ? '特別日名稱同時當那一週的每週主題，那一天另有主題文字就和它用「 · 」接成一個（例如「第5週 · 感恩見證主日」），並照「行事曆活動」一節放 calendarEvents。'
       : '特別日名稱同時當那一週的每週主題，那一天另有主題文字就和它用「 · 」接成一個（例如「第5週 · 感恩見證主日」），沒有就只有它。',
@@ -128,12 +128,12 @@ export function buildPrompt(opts: { service: Service; names: string[]; today: st
     calendar
       ? 'rows 每個元素：{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}'
       : '[{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}]',
-    `標題沒寫年份時，今天是 ${today}，選照片月份離今天最近的年份。`,
+    `標題沒寫年份時，今天是 ${today}，選照片月份離今天最近的年份。同一天只出現一次。`,
     // Pasted JSON has no schema, so the prompt carries the rules the schema holds for the photo call.
     ...(calendar
       ? []
       : [
-          'date 一定是 YYYY-MM-DD。color 是 0 到 5 的整數色票編號，不是 RGB 或 ARGB。每列必須有 date 和 duties 陣列；同一天只出現一次；不輸出其他欄位。',
+          'date 一定是 YYYY-MM-DD。color 是 0 到 5 的整數色票編號，不是 RGB 或 ARGB。每列必須有 date 和 duties 陣列；不輸出其他欄位。',
         ]),
     ...(calendar ? CALENDAR_PROMPT : []),
   ].join('\n');
