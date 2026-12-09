@@ -2813,9 +2813,6 @@ class L10nEn extends L10n {
   String get fundingDetailOver => 'Ahead';
 
   @override
-  String get fundingCostNote => 'Yearly costs and domains count in full in the month they are paid';
-
-  @override
   String get importAdvanced => 'Advanced';
 
   @override

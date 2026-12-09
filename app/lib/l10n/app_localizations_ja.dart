@@ -2637,9 +2637,6 @@ class L10nJa extends L10n {
   String get fundingDetailOver => '余り';
 
   @override
-  String get fundingCostNote => '年額の費用やドメイン代は、支払った月にまとめて計上します';
-
-  @override
   String get importAdvanced => '詳細設定';
 
   @override

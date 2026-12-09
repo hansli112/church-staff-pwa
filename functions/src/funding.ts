@@ -27,7 +27,7 @@ import { loggable } from './redact.js';
  *   `cloud` and `cloudSpent` are what the GCP budgets reported
  *   (fundingCloud.ts).
  * - The balance since [FUNDING_START] ([ledger]): everything received less
- *   the cloud spending and the costs actually paid, on `platform/funding`.
+ *   the cloud spending and the costs so far (a yearly one spread by the month), on `platform/funding`.
  * - `fundingPayments/{store_id}`: one per payment (`apple_`, `google_`,
  *   `ecpay_`), so a notice sent twice counts once and a refund knows
  *   what to take off. A refund that comes before its payment leaves a
@@ -56,7 +56,7 @@ export type CostNames = Partial<Record<Exclude<Language, 'zh-Hant'>, string>>;
 
 /**
  * The month the balance starts from: what came in and went out before it
- * is not counted, and a cost paid before it counts in this month.
+ * is not counted, and a cost that began before it counts from this month.
  */
 export const FUNDING_START = '2026-10';
 
@@ -69,9 +69,10 @@ export interface CostItem {
   /** `once` is paid one time and is not a monthly cost. */
   per: 'month' | 'year' | 'once';
   /**
-   * `YYYY-MM` of the first payment; a yearly one is paid again every twelve
-   * months. For a `month` item, the first month it counts in. Without one
-   * (saved before there was one): [FUNDING_START].
+   * `YYYY-MM` of the first month it counts in: a monthly one counts in full
+   * each month from it, a yearly one a twelfth each month from it, a
+   * one-time one once, in it. Without one (saved before there was one):
+   * [FUNDING_START].
    */
   paidMonth?: string;
 }
@@ -160,24 +161,22 @@ const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(mo
 const MONTH_FORMAT = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /**
- * How many times a cost has been paid from [FUNDING_START] to [current].
- * One paid before the start counts as paid in the start month: a yearly
- * one only when that payment is still running at the start.
+ * How many times a cost has come due from [FUNDING_START] to [current]: a
+ * monthly or yearly one every month from its first (a yearly one spread,
+ * a twelfth of it each month), a one-time one once. One that began before
+ * the start counts from the start month.
  */
-function timesPaid(item: CostItem, current: string): number {
+function monthsCounted(item: CostItem, current: string): number {
   const start = monthIndex(FUNDING_START);
   const now = monthIndex(current);
   if (now < start) return 0;
   const first = item.paidMonth ? monthIndex(item.paidMonth) : start;
-  if (item.per === 'month') return Math.max(0, now - Math.max(first, start) + 1);
   if (item.per === 'once') return Math.max(first, start) <= now ? 1 : 0;
-  let times = 0;
-  for (let i = first; i <= now; i += 12) if (i >= start || i + 12 > start) times++;
-  return times;
+  return Math.max(0, now - Math.max(first, start) + 1);
 }
 
 export interface Ledger {
-  /** NT$ to the ten: costs paid and cloud spending since the start; worked out as received minus balance, so a gap under NT$100 is counted in here. */
+  /** NT$ to the ten: costs so far (a yearly one spread by the month) and cloud spending since the start; worked out as received minus balance, so a gap under NT$100 is counted in here. */
   spentSince: number;
   /** NT$ to the ten: everything received since the start. */
   receivedSince: number;
@@ -189,7 +188,8 @@ export interface Ledger {
 
 /**
  * Everything received from [FUNDING_START] to [current] less the cloud
- * spending and the costs actually paid. Null when a cost has no rate.
+ * spending and the costs so far, a yearly cost spread by the month.
+ * Null when a cost has no rate.
  *
  * An average month, for how long a surplus lasts: the cloud's average over
  * the last three full months that have a figure (this month's so far when
@@ -203,9 +203,9 @@ export function ledger(months: MonthTotal[], items: CostItem[], rates: Rates, cu
   for (const item of items) {
     const twd = toTwd(item.amount, item.currency, rates);
     if (twd === null) return null;
-    const times = timesPaid(item, current);
-    spent += twd * times;
-    if (item.per === 'month') monthly += times > 0 ? twd : 0;
+    const n = monthsCounted(item, current);
+    spent += item.per === 'year' ? (twd * n) / 12 : twd * n;
+    if (item.per === 'month') monthly += n > 0 ? twd : 0;
     else if (item.per === 'year') monthly += twd / 12;
   }
   spent += counted.reduce((sum, m) => sum + (m.cloud ?? 0), 0);

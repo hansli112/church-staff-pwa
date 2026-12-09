@@ -2829,9 +2829,6 @@ class L10nEs extends L10n {
   String get fundingDetailOver => 'De más';
 
   @override
-  String get fundingCostNote => 'Los gastos anuales y los dominios cuentan completos en el mes en que se pagan';
-
-  @override
   String get importAdvanced => 'Avanzado';
 
   @override
