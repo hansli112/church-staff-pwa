@@ -115,14 +115,14 @@ void main() {
     final (c, telemetry) = await _open(b);
     final actions = c.read(swapActionsProvider.notifier);
     final roster = _oct4(b);
-    final day = (uid: 'yu', name: '張雅雨', day: Day(2026, 10, 18));
+    final yuOn18 = (uid: 'yu', name: '張雅雨', day: Day(2026, 10, 18));
     b.unavailable['grace'] = {'yu': const UnavailableDays().add(Day(2026, 10, 4), Day(2026, 10, 4))};
-    await expectLater(actions.askSwap(roster, '司琴', day), throwsA(anything));
+    await expectLater(actions.askSwap(roster, '司琴', yuOn18), throwsA(anything));
     expect(_requests(b), isEmpty);
     expect(telemetry.named('swap_ask'), isEmpty);
     expect(c.read(swapActionsProvider), isEmpty);
     b.unavailable['grace'] = {};
-    expect(await actions.askSwap(roster, '司琴', day), isTrue);
+    expect(await actions.askSwap(roster, '司琴', yuOn18), isTrue);
     final r = _requests(b).single;
     expect((r.kind, r.to, r.toDay), (SwapKind.swap, 'yu', Day(2026, 10, 18)));
     expect(telemetry.named('swap_ask'), [
@@ -177,12 +177,12 @@ void main() {
     final roster = _oct4(b);
     await c.read(swapActionsProvider.notifier).askCover(roster, '司琴');
     await pumpEventQueue();
-    final open = c.read(myOpenAsksProvider(roster.id));
+    final open = openAsksOn(c.read(myOpenSwapRequestsProvider).value!, roster.id);
     expect(open.keys, ['司琴']);
     expect(await c.read(swapActionsProvider.notifier).withdraw(open['司琴']!), isTrue);
     await pumpEventQueue();
     expect(_requests(b).single.status, SwapStatus.withdrawn);
-    expect(c.read(myOpenAsksProvider(roster.id)), isEmpty);
+    expect(openAsksOn(c.read(myOpenSwapRequestsProvider).value!, roster.id), isEmpty);
   });
 
   test('我來 takes the duty and gives back what undoes it', () async {
@@ -210,24 +210,25 @@ void main() {
     ]);
   });
 
-  test('waiting on me: not one I said 不方便 to, nor one over', () async {
-    final b = _church(as: _yu);
-    b.swapRequests['grace'] = {'r1': _askedOfYu()};
-    final (c, _) = await _open(b);
-    c.listen(asksWaitingOnMeProvider, (_, _) {});
-    await pumpEventQueue();
-    expect([for (final r in c.read(asksWaitingOnMeProvider)) r.id], ['r1']);
-
-    b.swapRequests['grace'] = {
-      'r1': _askedOfYu(passed: const ['yu']),
-    };
-    b.notify();
-    await pumpEventQueue();
-    expect(c.read(asksWaitingOnMeProvider), isEmpty);
-
-    b.swapRequests['grace'] = {'r1': _askedOfYu(day: Day(2026, 9, 27))};
-    b.notify();
-    await pumpEventQueue();
-    expect(c.read(asksWaitingOnMeProvider), isEmpty);
+  test('waiting on me: not one I said 不方便 to, nor one over', () {
+    final today = Day(2026, 10, 1);
+    expect(
+      [
+        for (final r in waitingOnMe([_askedOfYu()], 'yu', today)) r.id,
+      ],
+      ['r1'],
+    );
+    expect(
+      waitingOnMe(
+        [
+          _askedOfYu(passed: const ['yu']),
+        ],
+        'yu',
+        today,
+      ),
+      isEmpty,
+    );
+    expect(waitingOnMe([_askedOfYu(day: Day(2026, 9, 27))], 'yu', today), isEmpty);
+    expect(waitingOnMe([_askedOfYu()], null, today), isEmpty);
   });
 }

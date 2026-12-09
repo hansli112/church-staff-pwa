@@ -25,7 +25,8 @@ bool asksForMyDuty(Roster roster, String duty, String? me, Day today) =>
     me != null && !roster.isEvent && !roster.day.isBefore(today) && isOnDuty(roster, duty, me);
 
 /// My request still open for [duty] on [roster], if any.
-SwapRequest? myOpenAsk(WidgetRef ref, Roster roster, String duty) => ref.read(myOpenAsksProvider(roster.id))[duty];
+SwapRequest? myOpenAsk(WidgetRef ref, Roster roster, String duty) =>
+    openAsksOn(ref.read(myOpenSwapRequestsProvider).value ?? const [], roster.id)[duty];
 
 /// How my open request [r] stands: no one has it yet, or, with nobody on
 /// the list to ask, the leads and those serving that day were told.
@@ -360,7 +361,7 @@ class DayAsks extends ConsumerStatefulWidget {
 
 class _DayAsksState extends ConsumerState<DayAsks> {
   /// Requests to me with an answer on its way: one tap does it once. My
-  /// own duties' asks are in [askingProvider].
+  /// own duties' asks are in [swapActionsProvider].
   final _busy = <String>{};
   final _warm = <WarmUp>{};
 
@@ -398,11 +399,11 @@ class _DayAsksState extends ConsumerState<DayAsks> {
       for (final d in roster.duties)
         if (asksForMyDuty(roster, d.role, me, today) || byGroup.containsKey(d.role)) d.role,
     ];
-    final open = ref.watch(myOpenAsksProvider(roster.id));
+    final open = openAsksOn(ref.watch(myOpenSwapRequestsProvider).value ?? const [], roster.id);
     final asked = roster.isEvent
         ? const <SwapRequest>[]
         : [
-            for (final r in ref.watch(asksWaitingOnMeProvider))
+            for (final r in waitingOnMe(ref.watch(swapRequestsToMeProvider).value ?? const [], me, today))
               if (r.rosterId == roster.id) r,
           ];
     // Asking and answering wait on the backend; they start while I look.
