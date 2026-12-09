@@ -270,7 +270,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       fields: [
         _ImportField(
           'JSON',
-          const JsonEncoder.withIndent('  ').convert(normalizeImportRows(_draft.rows)),
+          const JsonEncoder.withIndent('  ').convert(_draft.rows.toJson()),
           lines: 10,
           validate: (text) {
             try {
@@ -284,13 +284,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ],
     );
     if (result == null) return;
-    _session.edit(normalizeImportRows(jsonDecode(result.values.single) as List<dynamic>));
+    _session.edit(jsonDecode(result.values.single) as List<dynamic>);
   }
 
-  Future<void> _editDate(int index, Map<dynamic, dynamic> row) async {
+  Future<void> _editDate(int index, ImportRow row) async {
     final key = _session.draftKey;
     final today = ref.read(todayProvider);
-    final day = row['date'] is String ? Day.tryParse((row['date'] as String).trim()) : null;
+    final day = row.trimmedDate;
     // From today on: days before it are skipped by the import.
     final picked = await _during(
       () => pickDay(
@@ -305,16 +305,16 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     _session.setDate(index, Day(picked.year, picked.month, picked.day));
   }
 
-  Future<void> _editDuty(int index, Map<dynamic, dynamic> row, int? dutyIndex) async {
-    final duty = dutyIndex == null ? const <String, dynamic>{} : (row['duties'] as List<dynamic>)[dutyIndex];
-    if (duty is! Map) return _editJson();
+  Future<void> _editDuty(int index, ImportRow row, int? dutyIndex) async {
+    final duty = dutyIndex == null ? null : row.duties![dutyIndex];
+    if (duty != null && !duty.isObject) return _editJson();
     final result = await _edit(
       title: dutyIndex == null ? L10n.of(context).addDuty : L10n.of(context).importEditDuty,
       fields: [
-        _ImportField(L10n.of(context).importDutyLabel, duty['role'] is String ? duty['role'] as String : ''),
+        _ImportField(L10n.of(context).importDutyLabel, duty?.role ?? ''),
         _ImportField(
           L10n.of(context).importPeopleLines,
-          duty['people'] is List ? (duty['people'] as List<dynamic>).join('\n') : '',
+          duty?.people?.join('\n') ?? '',
           lines: 4,
           validate: (_) => null,
         ),
@@ -329,14 +329,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
   }
 
-  Future<void> _editEvent(int index, Map<dynamic, dynamic> row, int? eventIndex) async {
-    final event = eventIndex == null ? const <String, dynamic>{} : (row['events'] as List<dynamic>)[eventIndex];
-    if (event is! Map) return _editJson();
-    final color = event['color'];
+  Future<void> _editEvent(int index, ImportRow row, int? eventIndex) async {
+    final event = eventIndex == null ? null : row.events![eventIndex];
+    if (event != null && !event.isObject) return _editJson();
+    final color = event?.rawColor;
     final result = await _edit(
       colors: true,
       title: eventIndex == null ? L10n.of(context).importAddEventAction : L10n.of(context).importEditEvent,
-      fields: [_ImportField(L10n.of(context).eventName, event['name'] is String ? event['name'] as String : '')],
+      fields: [_ImportField(L10n.of(context).eventName, event?.name ?? '')],
       // None on one there: the day's 每週主題.
       color: color is num && color == color.roundToDouble() && color >= 0 && color < EventColors.count
           ? color.toInt()
@@ -603,21 +603,21 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// tapped, it is fixed there.
   Widget _inputRow(
     int index,
-    Map<dynamic, dynamic> row,
+    ImportRow row,
     List<ImportIssue> issues,
     ImportPlan plan,
     Set<ImportItem> keep,
     L10n l10n,
   ) {
-    final rawDate = row['date'];
-    final day = rawDate is String ? Day.tryParse(rawDate) : null;
+    final rawDate = row.rawDate;
+    final day = row.date;
     // What is saved on this day, shown in place of what the photo says for
     // the duties and events kept as they are.
     final saved = day == null ? null : plan.proposed.values.where((c) => c.after.day == day).firstOrNull?.before;
-    bool kept(ImportItemKind kind, Object? name) =>
-        day != null && name is String && keep.contains(ImportItem(day, kind, name.trim()));
-    final duties = row['duties'];
-    final events = row['events'];
+    bool kept(ImportItemKind kind, String? name) =>
+        day != null && name != null && keep.contains(ImportItem(day, kind, name.trim()));
+    final duties = row.duties;
+    final events = row.events;
     final enabled = _ready && !_busy;
     String? wrong(String place) {
       final texts = [
@@ -642,22 +642,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           subtitleAlert: dateIssue != null,
           onTap: enabled ? () => _editDate(index, row) : null,
         ),
-        if (duties is List)
+        if (duties != null)
           for (final (i, duty) in duties.indexed)
             ListRow(
-              title: duty is Map && duty['role'] is String ? duty['role'] as String : l10n.importFixDuty,
+              title: duty.role ?? l10n.importFixDuty,
               subtitle:
                   wrong('duty/${i + 1}') ??
-                  (duty is Map && kept(ImportItemKind.duty, duty['role'])
-                      ? _savedNames(
-                          saved?.duties.where((d) => d.role == (duty['role'] as String).trim()).firstOrNull,
-                          l10n,
-                        )
-                      : duty is Map && duty['people'] is List
-                      ? (duty['people'] as List<dynamic>).isEmpty
-                            ? l10n.nobodyYet
-                            : (duty['people'] as List<dynamic>).join(l10n.listSeparator)
-                      : l10n.importPeopleArrayHint),
+                  (kept(ImportItemKind.duty, duty.role)
+                      ? _savedNames(saved?.duties.where((d) => d.role == duty.role!.trim()).firstOrNull, l10n)
+                      : _peopleText(duty.people, l10n)),
               subtitleAlert: wrong('duty/${i + 1}') != null,
               onTap: enabled ? () => _editDuty(index, row, i) : null,
             ),
@@ -666,18 +659,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           leading: const Icon(Symbols.add_rounded),
           onTap: enabled ? () => _editDuty(index, row, null) : null,
         ),
-        if (events is List)
+        if (events != null)
           for (final (i, event) in events.indexed)
             ListRow(
-              title: event is Map && event['name'] is String ? event['name'] as String : l10n.importFixEvent,
+              title: event.name ?? l10n.importFixEvent,
               // Only ever what is wrong with it.
               subtitle: wrong('event/${i + 1}'),
               subtitleAlert: true,
-              leading: switch (_eventColor(
-                event,
-                saved,
-                kept(ImportItemKind.event, event is Map ? event['name'] : null),
-              )) {
+              leading: switch (_eventColor(event, saved, kept(ImportItemKind.event, event.name))) {
                 final int color when color >= 0 && color < EventColors.count => Tag.event(context, ' ', color),
                 // A 每週主題.
                 null => Tag.event(context, ' ', null),
@@ -694,6 +683,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
   }
 
+  /// Who is on a duty of the photo: nobody yet, or the names; null: its
+  /// people are not a list, a mistake to fix.
+  String _peopleText(List<Object?>? people, L10n l10n) => people == null
+      ? l10n.importPeopleArrayHint
+      : people.isEmpty
+      ? l10n.nobodyYet
+      : people.join(l10n.listSeparator);
+
   /// Who is on [duty] as saved, for a duty of the photo kept as it is.
   String _savedNames(Duty? duty, L10n l10n) =>
       duty == null || duty.people.isEmpty ? l10n.nobodyYet : duty.people.join(l10n.listSeparator);
@@ -701,14 +698,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// The colour an input row's 特別活動 shows: as saved when [kept] and
   /// saved on the day, else what the photo says (`null` a 每週主題, any
   /// other non-colour a mistake to fix).
-  Object? _eventColor(Object? event, Roster? saved, bool kept) {
-    if (event is! Map) return false;
-    final name = event['name'];
-    if (kept && name is String) {
+  Object? _eventColor(ImportRowEvent event, Roster? saved, bool kept) {
+    if (!event.isObject) return false;
+    final name = event.name;
+    if (kept && name != null) {
       final old = saved?.events.where((e) => e.name == name.trim()).firstOrNull;
       if (old != null) return old.color;
     }
-    return event['color'];
+    return event.rawColor;
   }
 
   /// The circle ticking a row, the same for a day's change and a photo's
@@ -741,8 +738,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// meeting, or moved, is left alone until the person says so.
   Widget _changes(ImportPlan plan, ImportDraft draft, L10n l10n) {
     final days = <Day>[];
-    for (final row in draft.rows) {
-      final day = row is Map && row['date'] is String ? Day.tryParse(row['date'] as String) : null;
+    for (final row in draft.rows.items) {
+      final day = row.date;
       if (day != null &&
           !days.contains(day) &&
           (plan.offDays.containsKey(day) || plan.proposed.containsKey(Roster.idFor(widget.serviceType, day)))) {
@@ -1106,8 +1103,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                       header: l10n.importPastDays,
                       children: [for (final day in report.pastDays) ListRow(title: day)],
                     ),
-                  for (final (i, row) in draft.rows.indexed)
-                    if (row is Map)
+                  for (final (i, row) in draft.rows.items.indexed)
+                    if (row.isObject)
                       KeyedSubtree(
                         key: _rowKey(i),
                         child: _inputRow(i, row, report.errors[i + 1] ?? const [], plan, draft.keep, l10n),

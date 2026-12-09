@@ -28,7 +28,7 @@ ImportPlan plan(
   Set<ImportItem> keep = const {},
   Set<Day> applyOff = const {},
 }) => planImport(
-  rows: rows,
+  rows: ImportRows.parse(rows),
   service: service,
   members: members,
   saved: saved,
@@ -78,7 +78,7 @@ void main() {
         },
       ];
       ImportPlan withMembers(List<Member> current, {Map<String, ImportPersonChoice> choices = const {}}) => planImport(
-        rows: rows,
+        rows: ImportRows.parse(rows),
         service: service,
         members: current,
         saved: const [],
@@ -199,7 +199,7 @@ void main() {
 
   test('confirmed candidate binds its UID; explicit guest never auto-links an exact name', () {
     final p = planImport(
-      rows: [
+      rows: ImportRows.parse([
         {
           'date': '2026-10-04',
           'duties': [
@@ -209,7 +209,7 @@ void main() {
             },
           ],
         },
-      ],
+      ]),
       service: service,
       members: members,
       saved: const [],
@@ -276,7 +276,7 @@ void main() {
     expect(merged.rosters.single.duties.map((d) => d.role), ['司會', '司琴']);
     expect(merged.rosters.single.events.map((e) => e.name), ['聖餐', '浸禮']);
     final replacement = planImport(
-      rows: rows,
+      rows: ImportRows.parse(rows),
       service: service,
       members: members,
       saved: [before],
@@ -408,7 +408,7 @@ void main() {
     expect(p.canApply, isTrue);
     // What someone chose wins over the guess.
     ImportPlan choosing(Map<String, ImportPersonChoice> choices) => planImport(
-      rows: rows,
+      rows: ImportRows.parse(rows),
       service: service,
       members: members,
       saved: const [],
@@ -568,7 +568,7 @@ void main() {
 
   test('two sheet labels confirmed as one person put them on the duty once', () {
     final p = planImport(
-      rows: [
+      rows: ImportRows.parse([
         {
           'date': '2026-10-04',
           'duties': [
@@ -578,7 +578,7 @@ void main() {
             },
           ],
         },
-      ],
+      ]),
       service: service,
       members: members,
       saved: const [],
@@ -595,7 +595,7 @@ void main() {
 
   test('a guest sharing a member name cannot alter that member staff ranking', () {
     final p = planImport(
-      rows: [
+      rows: ImportRows.parse([
         {
           'date': '2026-10-04',
           'duties': [
@@ -605,7 +605,7 @@ void main() {
             },
           ],
         },
-      ],
+      ]),
       service: service,
       members: members,
       saved: const [],
@@ -750,7 +750,7 @@ void main() {
 
     test('replacing puts a kept removal back', () {
       final p = planImport(
-        rows: [
+        rows: ImportRows.parse([
           {
             'date': '2026-10-11',
             'duties': [
@@ -760,7 +760,7 @@ void main() {
               },
             ],
           },
-        ],
+        ]),
         service: service,
         members: members,
         saved: [saved],
@@ -806,7 +806,7 @@ void main() {
     for (final mode in ImportMode.values) {
       test('keeps noService, movedTo and movedFrom on import ($mode)', () {
         final p = planImport(
-          rows: rows,
+          rows: ImportRows.parse(rows),
           service: service,
           members: members,
           saved: [out, into],

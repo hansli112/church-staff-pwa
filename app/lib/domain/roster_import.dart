@@ -422,7 +422,7 @@ void _addNames(List<dynamic> names, List<dynamic> more) {
 /// back): it is read, matched and learned from no more. A day with changes
 /// where all of them are kept is not written.
 ImportPlan planImport({
-  required List<dynamic> rows,
+  required ImportRows rows,
   required Service service,
   required List<Member> members,
   required Iterable<Roster> saved,
@@ -445,20 +445,13 @@ ImportPlan planImport({
   final seen = <Day>{};
   final unchanged = <Day>{};
 
-  for (final (i, row) in rows.indexed) {
-    if (row is! Map) {
+  for (final (i, row) in rows.items.indexed) {
+    if (row.issues.isNotEmpty) {
       report.badRows.add(i + 1);
-      report.errors[i + 1] = [const ImportIssue(ImportIssueCode.rowObject)];
+      report.errors[i + 1] = row.issues;
       continue;
     }
-    final errors = _rowErrors(row);
-    if (errors.isNotEmpty) {
-      report.badRows.add(i + 1);
-      report.errors[i + 1] = errors;
-      continue;
-    }
-    final rawDate = row['date'];
-    final day = rawDate is String ? Day.tryParse(rawDate) : null;
+    final day = row.date;
     if (day == null || !seen.add(day)) {
       report.badRows.add(i + 1);
       report.errors[i + 1] = [ImportIssue(day == null ? ImportIssueCode.date : ImportIssueCode.duplicateDate)];
@@ -471,7 +464,7 @@ ImportPlan planImport({
     final savedDay = byDay[day];
     if (savedDay != null && (savedDay.noService || savedDay.movedTo != null)) {
       final applied = applyOff.contains(day);
-      offDays[day] = ImportOffDay(day: day, movedTo: savedDay.movedTo, applied: applied, read: _read(row));
+      offDays[day] = ImportOffDay(day: day, movedTo: savedDay.movedTo, applied: applied, read: row.read);
       if (!applied) continue;
     }
     var roster = mode == ImportMode.replace
@@ -492,16 +485,14 @@ ImportPlan planImport({
                 duties: [for (final d in service.duties) Duty(role: d)],
               );
     final sheetDuties = <Duty>[];
-    final duties = row['duties'];
-    if (duties is List) {
+    final duties = row.duties;
+    if (duties != null) {
       for (final d in duties) {
-        if (d is! Map || d['role'] is! String) continue;
-        final role = (d['role'] as String).trim();
+        final rawRole = d.role;
+        if (rawRole == null) continue;
+        final role = rawRole.trim();
         if (keep.contains(ImportItem(day, ImportItemKind.duty, role))) continue;
-        final peopleOnDuty = [
-          for (final p in (d['people'] is List ? d['people'] as List<dynamic> : const <dynamic>[]))
-            if (p is String && p.trim().isNotEmpty) p.trim(),
-        ];
+        final peopleOnDuty = d.names;
         if (!service.duties.contains(role)) report.unknownDuties.add(role);
         final ids = <String, String>{};
         final names = <String>[];
@@ -562,13 +553,13 @@ ImportPlan planImport({
         roster = roster.copyWith(duties: _replace(roster.duties, role, names, ids));
       }
     }
-    final events = row['events'];
-    if (events is List) {
+    final events = row.events;
+    if (events != null) {
       final incoming = [
         // No colour: the day's 每週主題, as exported.
         for (final e in events)
-          if (!keep.contains(ImportItem(day, ImportItemKind.event, (e['name'] as String).trim())))
-            EventTag(name: (e['name'] as String).trim(), color: (e['color'] as num?)?.toInt()),
+          if (e.name case final name? when !keep.contains(ImportItem(day, ImportItemKind.event, name.trim())))
+            EventTag(name: name.trim(), color: e.color),
       ];
       for (final event in incoming) {
         if (!event.isTheme &&
@@ -757,17 +748,248 @@ List<Duty> _replace(List<Duty> duties, String role, List<String> names, Map<Stri
   return exists ? [for (final d in duties) d.role == role ? duty : d] : [...duties, duty];
 }
 
-/// The duties and names a row has, as written.
-List<({String role, List<String> names})> _read(Map<dynamic, dynamic> row) => [
-  if (row['duties'] case final List<dynamic> duties)
-    for (final d in duties)
-      if (d is Map && d['role'] is String)
-        (
-          role: (d['role'] as String).trim(),
-          names: [
-            if (d['people'] is List)
-              for (final p in d['people'] as List<dynamic>)
-                if (p is String && p.trim().isNotEmpty) p.trim(),
-          ],
-        ),
-];
+/// A duty of an imported row, as read: [role] and [people] only when it is
+/// an object with them, whatever else it is kept in [raw] for the JSON.
+class ImportRowDuty {
+  ImportRowDuty._(this.raw)
+    : role = raw is Map && raw['role'] is String ? raw['role'] as String : null,
+      people = raw is Map && raw['people'] is List ? List<Object?>.of(raw['people'] as List) : null;
+
+  final Object? raw;
+  bool get isObject => raw is Map;
+
+  /// As written, not trimmed.
+  final String? role;
+
+  /// As written: a name that is not a string is a mistake to fix.
+  final List<Object?>? people;
+
+  /// The names, trimmed, blank ones left out.
+  List<String> get names => [
+    for (final p in people ?? const <Object?>[])
+      if (p is String && p.trim().isNotEmpty) p.trim(),
+  ];
+}
+
+/// A 特別活動 of an imported row, as read.
+class ImportRowEvent {
+  ImportRowEvent._(this.raw)
+    : name = raw is Map && raw['name'] is String ? raw['name'] as String : null,
+      rawColor = raw is Map ? raw['color'] : null;
+
+  final Object? raw;
+  bool get isObject => raw is Map;
+
+  /// As written, not trimmed.
+  final String? name;
+
+  /// The colour as written: null for a 每週主題, anything not a colour is a
+  /// mistake to fix.
+  final Object? rawColor;
+
+  /// The colour when it is a number; null: a 每週主題.
+  int? get color {
+    final c = rawColor;
+    return c is num && c.isFinite ? c.toInt() : null;
+  }
+}
+
+/// One row of an import draft, read once: the date, the duties and events,
+/// and what is wrong with it. A row that is not an object (JSON pasted
+/// wrong) is kept for the person to fix.
+class ImportRow {
+  ImportRow._(this.json, {this.duties, this.events, this.issues = const []});
+
+  factory ImportRow._parse(Object? json) {
+    if (json is! Map) {
+      return ImportRow._(json, issues: [const ImportIssue(ImportIssueCode.rowObject)]);
+    }
+    return ImportRow._(
+      json,
+      duties: json['duties'] is List ? [for (final d in json['duties'] as List) ImportRowDuty._(d)] : null,
+      events: json['events'] is List ? [for (final e in json['events'] as List) ImportRowEvent._(e)] : null,
+      issues: _rowErrors(json),
+    );
+  }
+
+  /// The row as JSON, with every key it came with.
+  final Object? json;
+
+  /// Null when the row has no duties list.
+  final List<ImportRowDuty>? duties;
+
+  /// Null when the row has no events list.
+  final List<ImportRowEvent>? events;
+
+  /// What is wrong with it, not counting a day another row has too.
+  final List<ImportIssue> issues;
+
+  bool get isObject => json is Map;
+
+  /// The date as written.
+  Object? get rawDate => json is Map ? (json as Map)['date'] : null;
+
+  /// The day it is for; null when the date is missing or not YYYY-MM-DD.
+  Day? get date => rawDate is String ? Day.tryParse(rawDate as String) : null;
+
+  /// [date], read with the spaces around it left off: where it is picked.
+  Day? get trimmedDate => rawDate is String ? Day.tryParse((rawDate as String).trim()) : null;
+
+  /// Every name on its duties, trimmed.
+  Set<String> get names => {
+    for (final d in duties ?? const <ImportRowDuty>[]) ...d.names,
+  };
+
+  /// The duties and names it has, as written.
+  List<({String role, List<String> names})> get read => [
+    for (final d in duties ?? const <ImportRowDuty>[])
+      if (d.role case final role?) (role: role.trim(), names: d.names),
+  ];
+}
+
+/// An import draft's rows: read from JSON once, here, and written back to
+/// JSON only to show it or to hand it on. Editing gives new rows, the old
+/// ones stay as they were; a row that cannot be edited (no such row, not an
+/// object) leaves the rows as they are.
+class ImportRows {
+  const ImportRows._(this.items);
+
+  const ImportRows.empty() : items = const [];
+
+  /// Reads [json], a list of decoded JSON values, as a copy: an event colour
+  /// the web build decoded as a whole-number double is an int.
+  factory ImportRows.parse(List<dynamic> json) => ImportRows._([
+    for (final row in normalizeImportRows(json)) ImportRow._parse(_copy(row)),
+  ]);
+
+  final List<ImportRow> items;
+
+  bool get isEmpty => items.isEmpty;
+
+  /// Every name on the rows, trimmed.
+  Set<String> get names => {for (final row in items) ...row.names};
+
+  /// The rows in the documented JSON format, a copy.
+  List<dynamic> toJson() => [for (final row in items) _copy(row.json)];
+
+  /// Only the duties [leads] says yes to, and no 特別活動: what a 事工's
+  /// 負責人 may import.
+  ImportRows scopedTo(bool Function(String role) leads) => ImportRows._([
+    for (final row in items)
+      if (row.json case final Map<dynamic, dynamic> json)
+        ImportRow._parse(
+          _copy({
+            for (final e in json.entries)
+              if (e.key != 'events') e.key: e.value,
+            if (json['duties'] is List)
+              'duties': [
+                for (final d in json['duties'] as List)
+                  if (d is Map && d['role'] is String && leads(d['role'] as String)) d,
+              ],
+          }),
+        )
+      else
+        row,
+  ]);
+
+  /// Row [index] is for [date].
+  ImportRows withDate(int index, Day date) => _changed(index, (row) => row['date'] = date.toString());
+
+  /// Duty [at] of row [index] (null: a new one, last) is [role] served by
+  /// [people], each trimmed, blank ones left out.
+  ImportRows withDuty(
+    int index,
+    int? at, {
+    required String role,
+    required List<String> people,
+  }) => _changed(index, (row) {
+    final duties = _list(row, 'duties');
+    _put(duties, at, {
+      'role': role.trim(),
+      'people': [
+        for (final p in people)
+          if (p.trim().isNotEmpty) p.trim(),
+      ],
+    });
+    row['duties'] = duties;
+  });
+
+  /// Duty [at] of row [index] taken off.
+  ImportRows withoutDuty(int index, int at) => _changed(
+    index,
+    (row) => row['duties'] = _list(row, 'duties')..removeAt(at),
+  );
+
+  /// 特別活動 [at] of row [index] (null: a new one, last) is [name] in
+  /// [color]; none, the day's 每週主題.
+  ImportRows withEvent(
+    int index,
+    int? at, {
+    required String name,
+    required int? color,
+  }) => _changed(index, (row) {
+    final events = _list(row, 'events');
+    _put(events, at, {'name': name.trim(), 'color': ?color});
+    row['events'] = events;
+  });
+
+  /// 特別活動 [at] of row [index] taken off.
+  ImportRows withoutEvent(int index, int at) => _changed(
+    index,
+    (row) => row['events'] = _list(row, 'events')..removeAt(at),
+  );
+
+  /// [from] written as [to] wherever the rows have it, once on each duty.
+  ImportRows renamed(String from, String to) => ImportRows._([
+    for (final row in items)
+      if (row.json case final Map<dynamic, dynamic> json when json['duties'] is List)
+        ImportRow._parse(
+          _copy({
+            ...json,
+            'duties': [
+              for (final duty in json['duties'] as List)
+                if (duty case {
+                  'people': final List<dynamic> people,
+                } when people.any((n) => n is String && n.trim() == from))
+                  {
+                    for (final e in duty.entries) e.key: e.value,
+                    'people': {
+                      for (final name in people) name is String && name.trim() == from ? to : name,
+                    }.toList(),
+                  }
+                else
+                  duty,
+            ],
+          }),
+        )
+      else
+        row,
+  ]);
+
+  ImportRows _changed(
+    int index,
+    void Function(Map<String, dynamic> row) change,
+  ) {
+    if (index >= items.length || items[index].json is! Map) return this;
+    final row = Map<String, dynamic>.from(items[index].json! as Map);
+    change(row);
+    return ImportRows._([
+      for (final (i, old) in items.indexed) i == index ? ImportRow._parse(_copy(row)) : old,
+    ]);
+  }
+
+  /// [key]'s list in [row], a copy, empty when it has none.
+  static List<dynamic> _list(Map<String, dynamic> row, String key) =>
+      row[key] is List ? List<dynamic>.of(row[key] as List<dynamic>) : <dynamic>[];
+
+  /// Puts [item] at [at] of [list], or after the rest when null.
+  static void _put(List<dynamic> list, int? at, Object item) =>
+      at == null || at >= list.length ? list.add(item) : list[at] = item;
+}
+
+/// [v] as a deep copy, its map keys strings as JSON has them.
+Object? _copy(Object? v) => switch (v) {
+  Map() => {for (final e in v.entries) '${e.key}': _copy(e.value)},
+  List() => [for (final x in v) _copy(x)],
+  _ => v,
+};
