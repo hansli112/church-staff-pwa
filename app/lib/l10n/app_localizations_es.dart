@@ -3046,7 +3046,7 @@ class L10nEs extends L10n {
 
   @override
   String importIssueEventColor(int index) {
-    return 'La ocasión $index no tiene color seleccionado';
+    return 'Elige un color para la ocasión $index';
   }
 
   @override

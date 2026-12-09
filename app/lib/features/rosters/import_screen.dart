@@ -234,7 +234,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ],
     );
     if (result == null) return;
-    _session.edit(jsonDecode(result.values.single) as List<dynamic>);
+    _session.edit(normalizeImportRows(jsonDecode(result.values.single) as List<dynamic>));
   }
 
   Future<void> _editDate(int index, Map<dynamic, dynamic> row) async {

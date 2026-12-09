@@ -849,7 +849,7 @@
   "importIssueEventsArray": "events deve essere un array",
   "importIssueEventObject": "L’occasione {index} deve essere {example}",
   "importIssueEventName": "Occasione {index}: name deve essere univoco",
-  "importIssueEventColor": "All'occasione {index} non è stato scelto un colore",
+  "importIssueEventColor": "Scegli un colore per l’occasione {index}",
   "appRunningVersion": "Versione attuale",
   "appVersionWithFix": "{version} · correzione {patch}",
   "appVersionDevelopment": "Build di sviluppo (nessuna release)",

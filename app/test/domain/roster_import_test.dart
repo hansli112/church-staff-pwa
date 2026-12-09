@@ -138,6 +138,21 @@ void main() {
     expect(color, 4);
   });
 
+  test('normalizeImportRows leaves an infinite color alone instead of throwing', () {
+    final rows = [
+      {
+        'date': '2026-10-04',
+        'duties': [],
+        'events': [
+          {'name': '聖餐', 'color': double.infinity},
+        ],
+      },
+    ];
+    final normalized = normalizeImportRows(rows);
+    expect(((normalized.single as Map)['events'] as List).single['color'], double.infinity);
+    expect(plan(rows).canApply, isFalse);
+  });
+
   test('only exact unique names link a UID; an abbreviation remains a confirmation candidate', () {
     final p = plan([
       {

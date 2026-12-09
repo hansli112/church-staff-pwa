@@ -837,7 +837,7 @@
   "importIssueEventsArray": "events 请填数组",
   "importIssueEventObject": "第 {index} 个特别活动请填 {example}",
   "importIssueEventName": "第 {index} 个特别活动的 name 请填不重复的名称",
-  "importIssueEventColor": "第 {index} 个特别活动没有选颜色",
+  "importIssueEventColor": "请为第 {index} 个特别活动选颜色",
   "appRunningVersion": "当前版本",
   "appVersionWithFix": "{version} · 修正 {patch}",
   "appVersionDevelopment": "开发版本（还没有发布版本）",

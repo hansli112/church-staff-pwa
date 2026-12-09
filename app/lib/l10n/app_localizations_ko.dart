@@ -2852,7 +2852,7 @@ class L10nKo extends L10n {
 
   @override
   String importIssueEventColor(int index) {
-    return '$index번째 특별 순서에 색상이 선택되지 않았어요';
+    return '$index번째 특별 순서의 색상을 선택해 주세요';
   }
 
   @override

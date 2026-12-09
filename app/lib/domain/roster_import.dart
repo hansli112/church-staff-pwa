@@ -557,7 +557,10 @@ List<dynamic> normalizeImportRows(List<dynamic> rows) => [
         ...row,
         'events': [
           for (final e in row['events'] as List)
-            if (e is Map && e['color'] is double && (e['color'] as double) == (e['color'] as double).roundToDouble())
+            if (e is Map &&
+                e['color'] is double &&
+                (e['color'] as double).isFinite &&
+                (e['color'] as double) == (e['color'] as double).roundToDouble())
               {...e, 'color': (e['color'] as double).toInt()}
             else
               e,

@@ -2853,7 +2853,7 @@ class L10nJa extends L10n {
 
   @override
   String importIssueEventColor(int index) {
-    return '$index番目の特別行事に色が選ばれていません';
+    return '$index番目の特別行事の色を選んでください';
   }
 
   @override
