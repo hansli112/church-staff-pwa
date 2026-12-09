@@ -76,9 +76,9 @@ describe('the operator sets the costs', () => {
         received: 0,
         carried: 0,
         monthsLeft: 0,
-        // this month's costs, as paid: 300 + 99 × 32
-        balance: -3470,
-        spentSince: 3470,
+        // this month's costs, the year spread: 300 + 99 × 32 ÷ 12
+        balance: -560,
+        spentSince: 560,
         receivedSince: 0,
         balanceMonths: 0,
         costs: [

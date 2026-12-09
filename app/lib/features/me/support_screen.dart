@@ -651,10 +651,6 @@ class _FundingSectionState extends State<_FundingSection> {
           row(l10n.fundingReceivedAll, money(l10n, received)),
           if (balance < 0) row(l10n.fundingDetailShort, money(l10n, -balance), bold: true),
           if (balance > 0) row(l10n.fundingDetailOver, money(l10n, balance), bold: true),
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.xs),
-            child: Text(l10n.fundingCostNote, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
-          ),
         ],
       ],
     );

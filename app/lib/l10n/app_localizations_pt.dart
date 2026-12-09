@@ -2827,9 +2827,6 @@ class L10nPt extends L10n {
   String get fundingDetailOver => 'A mais';
 
   @override
-  String get fundingCostNote => 'Custos anuais e domínios contam por inteiro no mês em que são pagos';
-
-  @override
   String get importAdvanced => 'Avançado';
 
   @override

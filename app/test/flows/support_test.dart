@@ -791,7 +791,6 @@ void main() {
       expect(findShown('NT\$1,290'), findsOneWidget);
       expect(findShown('還差'), findsOneWidget);
       expect(findShown('NT\$4,690'), findsOneWidget);
-      expect(findShown('年費、網域付的那個月整筆算'), findsOneWidget);
       await tester.tap(findShown('到目前為止還差 NT\$4,690'));
       await settle(tester);
       expect(findShown('費用'), findsNothing);

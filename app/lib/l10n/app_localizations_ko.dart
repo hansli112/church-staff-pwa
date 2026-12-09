@@ -2636,9 +2636,6 @@ class L10nKo extends L10n {
   String get fundingDetailOver => '남음';
 
   @override
-  String get fundingCostNote => '연간 비용과 도메인은 결제한 달에 전액 반영해요';
-
-  @override
   String get importAdvanced => '고급';
 
   @override

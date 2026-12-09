@@ -782,7 +782,6 @@
   "fundingReceivedAll": "受け取った支援",
   "fundingDetailShort": "不足",
   "fundingDetailOver": "余り",
-  "fundingCostNote": "年額の費用やドメイン代は、支払った月にまとめて計上します",
   "importAdvanced": "詳細設定",
   "importCopyPrompt": "AI への指示をコピー",
   "importPromptCopied": "コピーしました。写真と一緒に AI に送り、返ってきた JSON を貼り付けてください",

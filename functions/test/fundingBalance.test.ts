@@ -68,14 +68,40 @@ describe('the balance since the start: everything received less everything spent
     assert.equal(balance([m('2026-10', 0)], items, rates, '2026-12'), -1050);
   });
 
-  test('a yearly cost counts again every twelve months; paid before the start, only the one still running counts, in the start month', () => {
-    const apple = item({ per: 'year', amount: 3000, paidMonth: '2026-03' });
-    assert.equal(balance([m('2026-10', 0)], [apple], rates, '2027-02'), -3000);
-    assert.equal(balance([m('2026-10', 0)], [apple], rates, '2027-03'), -6000);
-    // saved before there was a paid month: the start month
+  test('a yearly cost is spread: a twelfth for every month from its first one, this month included', () => {
+    const apple = item({ per: 'year', amount: 3000 });
+    assert.equal(balance([m('2026-10', 0)], [apple], rates, '2026-10'), -250);
+    assert.equal(balance([m('2026-10', 0)], [apple], rates, '2026-12'), -750);
+  });
+
+  test('a yearly cost over twelve months comes to the year, then goes on at a twelfth a month', () => {
     const old = item({ per: 'year', amount: 600 });
+    assert.equal(balance([m('2026-10', 0)], [old], rates, '2027-08'), -550);
     assert.equal(balance([m('2026-10', 0)], [old], rates, '2027-09'), -600);
-    assert.equal(balance([m('2026-10', 0)], [old], rates, '2027-10'), -1200);
+    assert.equal(balance([m('2026-10', 0)], [old], rates, '2027-10'), -650);
+    // paid before the start: counted from the start, not for the months before it
+    const apple = item({ per: 'year', amount: 3000, paidMonth: '2026-03' });
+    assert.equal(balance([m('2026-10', 0)], [apple], rates, '2027-02'), -1250);
+  });
+
+  test('a yearly cost paid later counts from its month on, and not at all before it', () => {
+    const later = item({ per: 'year', amount: 1200, paidMonth: '2026-12' });
+    assert.equal(balance([m('2026-10', 500)], [later], rates, '2026-11'), 500);
+    assert.equal(balance([m('2026-10', 500)], [later], rates, '2026-12'), 400);
+    assert.equal(balance([m('2026-10', 500)], [later], rates, '2027-01'), 300);
+  });
+
+  test('a prod-like set: the yearly costs are spread, the balance is the shortfall of the spread', () => {
+    const items = [
+      item({ amount: 33 }),
+      item({ per: 'year', amount: 3400 }),
+      item({ per: 'year', amount: 825 }),
+      item({ per: 'year', amount: 396 }),
+      item({ amount: 630, paidMonth: '2026-11' }),
+    ];
+    const all = [m('2026-10', 0), m('2026-11', 893), m('2026-12', 394)];
+    // 99 + 850 + 206.25 + 99 + 1,260 = 2,514.25; received 1,287
+    assert.equal(balance(all, items, rates, '2026-12'), -1230);
   });
 
   test('US dollars at today\'s rate; no rate, no balance', () => {
@@ -92,10 +118,10 @@ describe('the balance since the start: everything received less everything spent
       item({ per: 'once', amount: 99_999, paidMonth: '2027-01' }),
     ];
     const l = ledger(all, items, rates, '2026-12');
-    // spent: cloud 850, 630 × 3, the year's 1,200
-    assert.equal(l?.balance, 100_000 - 850 - 1890 - 1200);
+    // spent: cloud 850, 630 × 3, 100 × 3 of the year's 1,200
+    assert.equal(l?.balance, 100_000 - 850 - 1890 - 300);
     // a month: cloud (300 + 500) ÷ 2 = 400, 630, 1,200 ÷ 12 = 100: 1,130; the one-time cost is not in it
-    assert.equal(l?.balanceMonths, Math.floor(96_060 / 1130));
+    assert.equal(l?.balanceMonths, Math.floor(96_960 / 1130));
   });
 
   test('the cloud average takes the last three full months only', () => {
