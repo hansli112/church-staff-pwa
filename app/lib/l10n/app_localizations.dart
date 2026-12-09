@@ -4662,6 +4662,36 @@ abstract class L10n {
   /// **'匯率：Exchange Rate API'**
   String get fundingRatesBy;
 
+  /// No description provided for @fundingSpent.
+  ///
+  /// In zh, this message translates to:
+  /// **'費用'**
+  String get fundingSpent;
+
+  /// No description provided for @fundingReceivedAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到的支持'**
+  String get fundingReceivedAll;
+
+  /// No description provided for @fundingDetailShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'還差'**
+  String get fundingDetailShort;
+
+  /// No description provided for @fundingDetailOver.
+  ///
+  /// In zh, this message translates to:
+  /// **'多出'**
+  String get fundingDetailOver;
+
+  /// No description provided for @fundingCostNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'年費、網域付的那個月整筆算。'**
+  String get fundingCostNote;
+
   /// Import source advanced controls heading
   ///
   /// In zh, this message translates to:

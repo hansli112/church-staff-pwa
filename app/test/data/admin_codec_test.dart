@@ -61,6 +61,8 @@ void main() {
         'monthsLeft': 2,
         'balance': -1230,
         'balanceMonths': 0,
+        'spentSince': 1530,
+        'receivedSince': 300,
         'costs': [
           {
             'name': 'Apple 開發者',
@@ -90,6 +92,9 @@ void main() {
     final old = fundingFromJson({'month': '2026-10', 'target': 500, 'received': 1, 'carried': 0, 'monthsLeft': 0});
     expect(old.balance, isNull);
     expect(old.balanceMonths, isNull);
+    expect(old.spentSince, isNull);
+    expect(old.receivedSince, isNull);
     expect(fundingToJson(old).containsKey('balance'), isFalse);
+    expect(fundingToJson(old).containsKey('spentSince'), isFalse);
   });
 }

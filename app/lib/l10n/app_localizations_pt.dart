@@ -2815,6 +2815,21 @@ class L10nPt extends L10n {
   String get fundingRatesBy => 'Taxas de câmbio: Exchange Rate API';
 
   @override
+  String get fundingSpent => 'Custos';
+
+  @override
+  String get fundingReceivedAll => 'Apoio recebido';
+
+  @override
+  String get fundingDetailShort => 'Faltam';
+
+  @override
+  String get fundingDetailOver => 'A mais';
+
+  @override
+  String get fundingCostNote => 'Custos anuais e domínios contam por inteiro no mês em que são pagos.';
+
+  @override
   String get importAdvanced => 'Avançado';
 
   @override

@@ -2801,6 +2801,21 @@ class L10nEn extends L10n {
   String get fundingRatesBy => 'Exchange rates: Exchange Rate API';
 
   @override
+  String get fundingSpent => 'Costs';
+
+  @override
+  String get fundingReceivedAll => 'Support received';
+
+  @override
+  String get fundingDetailShort => 'Short';
+
+  @override
+  String get fundingDetailOver => 'Ahead';
+
+  @override
+  String get fundingCostNote => 'Yearly costs and domains count in full in the month they are paid.';
+
+  @override
   String get importAdvanced => 'Advanced';
 
   @override

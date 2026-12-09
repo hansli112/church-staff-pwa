@@ -180,6 +180,8 @@ Funding fundingFromJson(Map<String, Object?> d) {
     monthsLeft: n('monthsLeft'),
     balance: (d['balance'] as num?)?.round(),
     balanceMonths: (d['balanceMonths'] as num?)?.round(),
+    spentSince: (d['spentSince'] as num?)?.round(),
+    receivedSince: (d['receivedSince'] as num?)?.round(),
     costs: [
       for (final c in (d['costs'] as List?) ?? const [])
         if (c is Map)
@@ -201,6 +203,8 @@ Map<String, Object?> fundingToJson(Funding f) => {
   'monthsLeft': f.monthsLeft,
   'balance': ?f.balance,
   'balanceMonths': ?f.balanceMonths,
+  'spentSince': ?f.spentSince,
+  'receivedSince': ?f.receivedSince,
   'costs': [
     for (final c in f.costs)
       {

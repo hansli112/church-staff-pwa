@@ -2619,6 +2619,21 @@ class L10nZh extends L10n {
   String get fundingRatesBy => '匯率：Exchange Rate API';
 
   @override
+  String get fundingSpent => '費用';
+
+  @override
+  String get fundingReceivedAll => '收到的支持';
+
+  @override
+  String get fundingDetailShort => '還差';
+
+  @override
+  String get fundingDetailOver => '多出';
+
+  @override
+  String get fundingCostNote => '年費、網域付的那個月整筆算。';
+
+  @override
   String get importAdvanced => '進階';
 
   @override
@@ -7171,6 +7186,21 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get fundingRatesBy => '汇率：Exchange Rate API';
+
+  @override
+  String get fundingSpent => '费用';
+
+  @override
+  String get fundingReceivedAll => '收到的支持';
+
+  @override
+  String get fundingDetailShort => '还差';
+
+  @override
+  String get fundingDetailOver => '多出';
+
+  @override
+  String get fundingCostNote => '年费、域名付的那个月整笔算。';
 
   @override
   String get importAdvanced => '高级';

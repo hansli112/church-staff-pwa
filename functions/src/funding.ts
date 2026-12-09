@@ -177,6 +177,10 @@ function timesPaid(item: CostItem, current: string): number {
 }
 
 export interface Ledger {
+  /** NT$ to the ten: costs paid and cloud spending since the start. */
+  spentSince: number;
+  /** NT$ to the ten: everything received since the start. */
+  receivedSince: number;
   /** NT$ to the ten, 0 within NT$100 of even; negative is short. */
   balance: number;
   /** Whole months of an average month's spending that a surplus covers; 0 under one. */
@@ -215,8 +219,13 @@ export function ledger(months: MonthTotal[], items: CostItem[], rates: Rates, cu
   const raw = received - spent;
   const even = Math.abs(raw) < 100;
   const average = cloud + monthly;
+  const balance = even ? 0 : Math.sign(raw) * Math.round(Math.abs(raw) / 10) * 10;
+  const receivedShown = Math.round(received / 10) * 10;
   return {
-    balance: even ? 0 : Math.sign(raw) * Math.round(Math.abs(raw) / 10) * 10,
+    // Spent is what makes received less spent come to the balance shown.
+    spentSince: receivedShown - balance,
+    receivedSince: receivedShown,
+    balance,
     balanceMonths: !even && raw > 0 && average > 0 ? Math.floor(raw / average) : 0,
   };
 }
