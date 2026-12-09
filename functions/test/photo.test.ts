@@ -160,23 +160,37 @@ describe('calendar events on the same photos', () => {
     assert.equal((await db.doc('churches/C1/usage/2026-10').get()).get('photos'), 1);
   });
 
-  test('the prompt spreads merged cells, keeps non-names out of duties, and copies text as written', () => {
+  test('the prompt keeps to a whitelist of fields and states the merged-cell rules in general terms', () => {
     for (const calendar of [false, true]) {
       const p = buildPrompt({ service: { id: 'kids', name: '兒童主日學', duties: [] }, names: [], today: '2026-12-09', calendar });
       for (const rule of [
-        /跨多列的合併格.*每一列/, /不是人名.*不放 duties/, /服裝.*白.*黃.*紅/,
-        /每週主題.*只有 name.*不給 color/, /單字顏色、數字、課名/, /不要改寫.*愛餐/,
+        // whitelist of fields, positive definition of people
+        /只輸出：日期、服事項目和人名、每週主題、特別活動/, /其他格子的內容.*一律不輸出/, /people 只放人的名字/,
+        // duties not in the settings are still output
+        /參考，不是白名單/, /其他服事項目也照原文輸出/,
+        // a merged cell naming one person or one group is spread to every week
+        /只有同一位或同一組人.*攤到.*每一列/, /整列合併的特別日那一列除外/,
+        // a merged cell that does not say who serves which week is left out, not spread
+        /看不出每週由誰負責.*整項不輸出.*不要猜/, /不要攤到每一週.*不要只挑其中一組/, /留給使用者匯入後自己填/, /不要輸出 people 為空的項目/,
         // one theme a day, joined with ' · '
-        /每週主題一天只有一個.*合成一個主題.*1\. 上帝的禮物 · 白.*「 · 」/, /不要輸出多個沒有 color/,
+        /每週主題一天只有一個.*只有 name.*不給 color/, /合成一個.*「 · 」/, /不要輸出多個沒有 color/,
         // a merged special-day row keeps the people written on that row, under the special day's name
-        /那一列裡寫明的人照樣輸出/, /服事項目名稱用特別日名稱.*兒主故事屋.*捷仔.*允兒.*作婕/, /特別日名稱同時當那一週的每週主題.*「 · 」接成一個.*6\. 十誡之一 · 兒主故事屋/, /整列合併的特別日那一列除外/, /不要套整季共用/,
-        // a merged cell that lists several people or stations without saying who serves which week is left out, not spread
-        /只有同一位或同一組人.*整季.*攤到/, /多組人或多個站名.*積木.*黏土.*沙遊.*拼豆/, /看不出每週.*整項不輸出.*不要猜/, /留給使用者匯入後自己填/, /不要輸出 people 為空的項目/, /不要攤到每一週.*不要只挑其中一組/,
+        /那一列裡寫明的人照樣輸出/, /服事項目名稱用特別日名稱/, /特別日名稱同時當那一週的每週主題.*「 · 」接成一個/, /不要套整段共用/,
+        /不要改寫.*不要換近義詞/,
       ]) assert.match(p, rule);
-      assert.doesNotMatch(p, /duties 填 \[\]/);
-      assert.doesNotMatch(p, /站名不要丟|「回應-積木」/);
-      assert.doesNotMatch(p, /服裝顏色也放每週主題/);
+      // nothing in it is taken from one particular sheet, and no blacklist of what is not a name
+      assert.doesNotMatch(p, /回應|積木|黏土|沙遊|拼豆|上帝的禮物|十誡|兒主|故事屋|愛餐|愛宴|捷仔|允兒|作婕/);
+      assert.doesNotMatch(p, /服裝|單字顏色|不是人名/);
+      assert.doesNotMatch(p, /duties 填 \[\]|站名不要丟|「回應-積木」|服裝顏色也放每週主題/);
     }
+  });
+
+  test('format rules ride in the schema for the photo call, and stay in the prompt for pasted JSON', () => {
+    const base = { service: { id: 'sunday', name: '主日', duties: [] }, names: [], today: '2026-12-09' };
+    // pasted JSON has no schema: the prompt itself carries them
+    assert.match(buildPrompt(base), /color 是 0 到 5 的整數色票編號，不是 RGB/);
+    assert.match(buildPrompt(base), /每列必須有 date 和 duties/);
+    assert.doesNotMatch(buildPrompt({ ...base, calendar: true }), /色票編號|每列必須有 date/);
   });
 
   test('the prompt sorts cells into duties and events, and says what to skip', () => {
@@ -301,6 +315,16 @@ describe('geminiClient', () => {
     assert.equal(event.properties.color.type, 'INTEGER');
     assert.equal(event.properties.color.minimum, 0);
     assert.equal(event.properties.color.maximum, 5);
+    // the format rules the prompt no longer repeats live in the field descriptions
+    assert.match(event.properties.color.description, /0.*5.*色票.*不是 RGB/);
+    assert.match(event.properties.name.description, /「 · 」/);
+    const row = schema.rows.items;
+    assert.match(row.properties.date.description, /YYYY-MM-DD/);
+    assert.match(row.description, /同一天只出現一次/);
+    const duty = row.properties.duties.items.properties;
+    assert.match(duty.role.description, /服事項目/);
+    assert.match(duty.people.description, /只放人的名字/);
+    assert.match(schema.rows.description, /服事表/);
   });
 
   test('a bare array from the model is rows alone', async (t) => {
