@@ -16,6 +16,7 @@ import '../../state/attendance.dart';
 import '../../state/calendar.dart';
 import '../../state/calendar_filter.dart';
 import '../../state/providers.dart';
+import '../../state/swap_actions.dart';
 import '../church/add_to_home.dart';
 import '../church/church_logo.dart';
 import '../church/claims.dart';
@@ -34,7 +35,6 @@ import 'notification_list_screen.dart';
 import '../rosters/format.dart';
 import '../../domain/upcoming_events.dart';
 import '../rosters/day_block.dart';
-import '../rosters/swap_asking.dart';
 
 /// For admins: how many members are a 同工 of no service yet, so their
 /// 服事表 tab is empty.
@@ -160,11 +160,10 @@ class HomeScreen extends ConsumerWidget {
           final missing = AttendanceMissingRow.shown(ref);
           // 找人代／交換 asking me (#92): first among what is mine to do.
           // Not of a deleted service's day.
-          final asks = waitingOnMe(
-            ref.watch(swapRequestsToMeProvider).value ?? const [],
-            ref.watch(uidProvider),
-            today,
-          ).where((r) => services == null || services.byId(r.serviceId) != null).toList();
+          final asks = ref
+              .watch(asksWaitingOnMeProvider)
+              .where((r) => services == null || services.byId(r.serviceId) != null)
+              .toList();
           // 家人 asking me into their family.
           final familyAsks = ref.watch(familyAskingProvider).value ?? const [];
           final hasFamily = ref.watch(familyProvider).any((p) => !p.asked);

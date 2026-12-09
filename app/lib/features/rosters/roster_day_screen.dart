@@ -14,11 +14,11 @@ import '../../domain/models.dart';
 import '../../domain/move_meeting.dart';
 import '../../domain/schedule.dart';
 import '../../domain/shown_roster.dart';
-import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../../state/roster_day.dart';
+import '../../state/swap_actions.dart';
 import 'editable_roster.dart';
 import 'event_sheet.dart';
 import 'format.dart';
@@ -223,8 +223,8 @@ class _DayPage extends ConsumerWidget {
                 ? null
                 : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
             asked: {
-              for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
-                if (r.rosterId == roster.id) r.duty: myOpenAskTag(l10n, r),
+              for (final MapEntry(key: duty, value: r) in ref.watch(myOpenAsksProvider(roster.id)).entries)
+                duty: myOpenAskTag(l10n, r),
             },
           )
         else

@@ -9,17 +9,15 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show CoverCandidate, CoverCandidates, SwapCandidate, WarmUp;
+import '../../data/backend.dart' show CoverCandidate, SwapCandidate, WarmUp;
 import '../../domain/day.dart';
 import '../../domain/models.dart';
-import '../../domain/staff_order.dart';
-import '../../domain/stand_in.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/swap_actions.dart';
 import '../common/errors.dart';
 import 'format.dart';
-import '../../state/session.dart';
 
 /// Whether I may ask for a cover or a swap of my [duty] on [roster]: a
 /// service's day, today or later, with me on it.
@@ -27,10 +25,7 @@ bool asksForMyDuty(Roster roster, String duty, String? me, Day today) =>
     me != null && !roster.isEvent && !roster.day.isBefore(today) && isOnDuty(roster, duty, me);
 
 /// My request still open for [duty] on [roster], if any.
-SwapRequest? myOpenAsk(WidgetRef ref, Roster roster, String duty) =>
-    (ref.read(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
-        .where((r) => r.rosterId == roster.id && r.duty == duty)
-        .firstOrNull;
+SwapRequest? myOpenAsk(WidgetRef ref, Roster roster, String duty) => ref.read(myOpenAsksProvider(roster.id))[duty];
 
 /// How my open request [r] stands: no one has it yet, or, with nobody on
 /// the list to ask, the leads and those serving that day were told.
@@ -48,63 +43,37 @@ String myOpenAskTag(L10n l10n, SwapRequest r) => switch (r.kind) {
   SwapKind.swap => l10n.swapOutSwap,
 };
 
-/// My duties with an ask or a 收回 on its way, as `rosterId/duty`: one
-/// tap asks once, from the day's 你的服事 or the roster's menu alike.
-final askingProvider = NotifierProvider<Asking, Set<String>>(Asking.new);
-
-class Asking extends Notifier<Set<String>> {
-  @override
-  Set<String> build() => const {};
-
-  /// Runs [call] for [key] unless one already is.
-  Future<void> run(String key, Future<void> Function() call) async {
-    if (state.contains(key)) return;
-    state = {...state, key};
-    try {
-      await call();
-    } finally {
-      if (ref.mounted) state = {...state}..remove(key);
-    }
-  }
-}
-
-String _askKey(Roster roster, String duty) => '${roster.id}/$duty';
-
 /// Whether an ask or a 收回 for my [duty] on [roster] is on its way.
-bool askingFor(WidgetRef ref, Roster roster, String duty) => ref.watch(askingProvider).contains(_askKey(roster, duty));
+bool askingFor(WidgetRef ref, Roster roster, String duty) =>
+    ref.watch(swapActionsProvider).contains(swapAskKey(roster, duty));
 
 /// 請人代 for my [duty] on [roster], picked from 我不行's menu, which says
 /// what it does (no confirming again; 收回 undoes it): asks, and says how
 /// many were asked, or that the leads and those serving that day were told
 /// when nobody could be.
 Future<void> askForCover(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
-  await _asking(context, ref, _askKey(roster, duty), () async {
-    final telemetry = ref.read(telemetryProvider);
-    final asked = await ref.churchData.askCover(roster, duty);
-    telemetry.logEvent('swap_ask', {'kind': 'cover'});
-    if (!context.mounted) return;
-    final l10n = L10n.of(context);
-    showToast(context, asked == 0 ? l10n.swapToldCover : l10n.swapAskedCover(asked));
-  });
+  final l10n = L10n.of(context);
+  final asked = await _asking(context, () => ref.read(swapActionsProvider.notifier).askCover(roster, duty));
+  if (asked == null || !context.mounted) return;
+  showToast(context, asked == 0 ? l10n.swapToldCover : l10n.swapAskedCover(asked));
 }
 
 /// 收回 my open request [r].
-Future<void> withdrawAsk(BuildContext context, WidgetRef ref, SwapRequest r) =>
-    _asking(context, ref, '${r.rosterId}/${r.duty}', () async {
-      await ref.churchData.withdrawSwap(r.id);
-      if (context.mounted) showToast(context, L10n.of(context).swapWithdrawn);
-    });
-
-/// Runs [ask] for [key] unless one already is, saying why it failed.
-Future<void> _asking(BuildContext context, WidgetRef ref, String key, Future<void> Function() ask) {
+Future<void> withdrawAsk(BuildContext context, WidgetRef ref, SwapRequest r) async {
   final l10n = L10n.of(context);
-  return ref.read(askingProvider.notifier).run(key, () async {
-    try {
-      await ask();
-    } catch (e) {
-      if (context.mounted) showToast(context, errorText(l10n, e));
-    }
-  });
+  final sent = await _asking(context, () => ref.read(swapActionsProvider.notifier).withdraw(r));
+  if (sent == true && context.mounted) showToast(context, l10n.swapWithdrawn);
+}
+
+/// What [ask] came to, or null, saying why, when it failed.
+Future<T?> _asking<T>(BuildContext context, Future<T> Function() ask) async {
+  final l10n = L10n.of(context);
+  try {
+    return await ask();
+  } catch (e) {
+    if (context.mounted) showToast(context, errorText(l10n, e));
+    return null;
+  }
 }
 
 /// 找人代／交換 for my [duty] on [roster]: 請有空的人代, 找一位同工代 or
@@ -113,7 +82,7 @@ Future<void> _asking(BuildContext context, WidgetRef ref, String key, Future<voi
 /// picks people instead.
 Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   // One on its way: this tap waits for it.
-  if (ref.read(askingProvider).contains(_askKey(roster, duty))) return;
+  if (ref.read(swapActionsProvider).contains(swapAskKey(roster, duty))) return;
   final l10n = L10n.of(context);
   final today = ref.read(todayProvider);
   final service = ref.read(servicesProvider).value?.byId(roster.type)?.name ?? '';
@@ -169,22 +138,12 @@ Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, 
   }
 }
 
-/// 找一位同工代: whom, among those [askCover] would ask (only the backend
-/// knows them: the list and who is away), in the order 選人 lists them
-/// ([StandIns.suggest]), then asked alone.
+/// 找一位同工代: whom, among those [SwapActions.coverPicks] lists, then
+/// asked alone.
 Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   final l10n = L10n.of(context);
-  CoverCandidates? people;
-  await _asking(context, ref, _askKey(roster, duty), () async {
-    final found = await ref.churchData.coverCandidates(roster, duty);
-    // Its 同工排序, read once unless already on hand; without it, by name.
-    final order =
-        ref.read(staffOrderProvider(roster.type)).value ??
-        await ref.churchData.staffOrder(roster.type).first.catchError((_) => StaffOrder());
-    final standIns = StandIns(roster: roster, duty: duty, order: order);
-    people = (people: standIns.suggest(found.people), others: standIns.listOrder(found.others, (p) => p.name));
-  });
-  final found = people;
+  final actions = ref.read(swapActionsProvider.notifier);
+  final found = await _asking(context, () => actions.coverPicks(roster, duty));
   if (found == null || !context.mounted) return;
   final picked = await showAppSheet<CoverCandidate>(
     context,
@@ -214,24 +173,17 @@ Future<void> _askOne(BuildContext context, WidgetRef ref, Roster roster, String 
     ),
   );
   if (picked == null || !context.mounted) return;
-  await _asking(context, ref, _askKey(roster, duty), () async {
-    await ref.churchData.askCover(roster, duty, to: picked.uid);
-    ref.read(telemetryProvider).logEvent('swap_ask', {'kind': 'one'});
-    if (context.mounted) showToast(context, l10n.swapAskedOne(picked.name));
-  });
+  final sent = await _asking(context, () => actions.askOne(roster, duty, picked));
+  if (sent == true && context.mounted) showToast(context, l10n.swapAskedOne(picked.name));
 }
 
-/// 和別週交換: whom, among those on [duty] on the service's later days
-/// (only the backend knows who of them, or I, is away: [swapPartners]),
-/// then asked.
+/// 和別週交換: whom, among those [SwapActions.swapPicks] lists, then
+/// asked.
 Future<void> _askSwap(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   final l10n = L10n.of(context);
   final today = ref.read(todayProvider);
-  List<SwapCandidate>? found;
-  await _asking(context, ref, _askKey(roster, duty), () async {
-    found = await ref.churchData.swapCandidates(roster, duty);
-  });
-  final people = found;
+  final actions = ref.read(swapActionsProvider.notifier);
+  final people = await _asking(context, () => actions.swapPicks(roster, duty));
   if (people == null || !context.mounted) return;
   final picked = await showAppSheet<SwapCandidate>(
     context,
@@ -258,48 +210,32 @@ Future<void> _askSwap(BuildContext context, WidgetRef ref, Roster roster, String
     ),
   );
   if (picked == null || !context.mounted) return;
-  await _asking(context, ref, _askKey(roster, duty), () async {
-    await ref.churchData.askSwap(roster, duty, Roster(type: roster.type, day: picked.day), picked.uid);
-    ref.read(telemetryProvider).logEvent('swap_ask', {'kind': 'swap'});
-    if (context.mounted) showToast(context, l10n.swapAskedSwap(picked.name));
-  });
+  final sent = await _asking(context, () => actions.askSwap(roster, duty, picked));
+  if (sent == true && context.mounted) showToast(context, l10n.swapAskedSwap(picked.name));
 }
 
 /// 我來／接受 ([yes]) or 不方便 for [r], asked of me. Taken, it goes to the
 /// day I now serve on, with 復原.
 Future<void> answerAsk(BuildContext context, WidgetRef ref, SwapRequest r, {required bool yes}) async {
   final l10n = L10n.of(context);
-  final data = ref.churchData;
-  final telemetry = ref.read(telemetryProvider);
+  final actions = ref.read(swapActionsProvider.notifier);
   final router = GoRouter.of(context);
   final toasts = Navigator.of(context, rootNavigator: true).context;
   try {
-    await data.answerSwap(r.id, yes: yes);
-    telemetry.logEvent('swap_answer', {'kind': r.kind.name, 'result': yes ? 'yes' : 'no'});
-    if (!yes) {
+    final undo = await actions.answer(r, yes: yes);
+    if (undo == null) {
       if (context.mounted) showToast(context, l10n.swapDeclined);
       return;
     }
     // To the day I now serve on: theirs, either way.
     router.go('/rosters/${r.serviceId}/${r.day.key}');
     if (toasts.mounted) {
-      showToast(
-        toasts,
-        r.kind == SwapKind.cover ? l10n.swapTook : l10n.swapTraded,
-        onUndo: () => data.undoSwap(r.id),
-      );
+      showToast(toasts, r.kind == SwapKind.cover ? l10n.swapTook : l10n.swapTraded, onUndo: undo);
     }
   } catch (e) {
     if (context.mounted) showToast(context, errorText(l10n, e));
   }
 }
-
-/// What still waits on me of [asks] (swapRequestsToMeProvider): not over,
-/// and not one I said 不方便 to.
-List<SwapRequest> waitingOnMe(List<SwapRequest> asks, String? me, Day today) => [
-  for (final r in asks)
-    if (me != null && !r.passed.contains(me) && !r.day.isBefore(today)) r,
-];
 
 /// A request I was asked (or asked myself), from its push or the 通知列表:
 /// what it asks, and 我來／接受 or 不方便 while it is open.
@@ -462,14 +398,11 @@ class _DayAsksState extends ConsumerState<DayAsks> {
       for (final d in roster.duties)
         if (asksForMyDuty(roster, d.role, me, today) || byGroup.containsKey(d.role)) d.role,
     ];
-    final open = {
-      for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
-        if (r.rosterId == roster.id) r.duty: r,
-    };
+    final open = ref.watch(myOpenAsksProvider(roster.id));
     final asked = roster.isEvent
         ? const <SwapRequest>[]
         : [
-            for (final r in waitingOnMe(ref.watch(swapRequestsToMeProvider).value ?? const [], me, today))
+            for (final r in ref.watch(asksWaitingOnMeProvider))
               if (r.rosterId == roster.id) r,
           ];
     // Asking and answering wait on the backend; they start while I look.
