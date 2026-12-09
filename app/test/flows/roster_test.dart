@@ -1014,6 +1014,7 @@ void main() {
         b.writeDelay = const Duration(seconds: 3);
         await tapText(tester, '司會');
         await tapText(tester, '林同工');
+        await savingShows(tester);
         expect(find.text('儲存中…'), findsOneWidget);
         final title = find.descendant(of: find.byType(AppBar), matching: find.text('主日崇拜'));
         expect(tester.getCenter(title).dx, moreOrLessEquals(tester.getCenter(find.byType(AppBar)).dx, epsilon: 1));
@@ -1034,6 +1035,7 @@ void main() {
       await tapText(tester, '林同工');
       expect(peopleOn(b, 11, '司會'), isNot(contains('林同工')), reason: 'not written yet');
       expect(findShown('林同工'), findsOneWidget);
+      await savingShows(tester);
       expect(find.text('儲存中…'), findsOneWidget);
       expect(find.text('已更新司會'), findsNothing);
 

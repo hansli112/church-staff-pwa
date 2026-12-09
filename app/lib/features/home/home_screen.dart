@@ -95,11 +95,6 @@ class HomeScreen extends ConsumerWidget {
     final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final today = ref.watch(todayProvider);
     final link = ref.watch(shownChurchLinkProvider);
-    // A sourced link with nothing for today says so; it never falls back.
-    final sourceMissing =
-        link == null &&
-        ref.watch(churchLinkProvider).value?.source != null &&
-        !ref.watch(linkContentProvider).isLoading;
     final calendarReady = ref.watch(calendarSettingsProvider).value?.ready ?? false;
     final activityMonths = calendarReady
         ? [monthKey(DateTime.utc(today.year, today.month)), monthKey(DateTime.utc(today.year, today.month + 1))]
@@ -182,7 +177,6 @@ class HomeScreen extends ConsumerWidget {
           final above = <Widget>[
             // 首頁連結 (每日靈糧): the top of the page, above what is mine to do.
             if (link != null) ChurchLinkCard(title: link.title, body: link.body, url: link.url),
-            if (sourceMissing) ChurchLinkSourceStatus(key: ValueKey(ref.watch(churchDataProvider)?.churchId)),
           ];
           final mineToDo = <Widget>[
             if (welcome) WelcomeWaitCard(churchName: church?.name ?? ''),

@@ -94,6 +94,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: Env.current.startRoute,
     refreshListenable: refresh,
+    // A link to a page this app does not have (`from=/app` after signing
+    // in, `/zh-TW`, the error page's own 首頁 at `/`): home, not an error.
+    onException: (_, _, router) => router.go('/home'),
     redirect: (context, state) {
       // Done here, before any page is built, so the shell is never pushed
       // twice when a church URL switches church.

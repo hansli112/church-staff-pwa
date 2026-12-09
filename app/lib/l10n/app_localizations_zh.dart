@@ -2040,7 +2040,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '對方網站 15 秒內沒有回應';
+  String get linkErrTimeout => '對方網站 30 秒內沒有回應';
 
   @override
   String get linkErrTooLarge => '內容超過 64 KB';
@@ -2892,6 +2892,9 @@ class L10nZh extends L10n {
 
   @override
   String get saving => '儲存中…';
+
+  @override
+  String get notSaved => '尚未儲存';
 
   @override
   String get appUpdateCurrent => '已是最新版本';
@@ -6528,7 +6531,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get linkErrTimeout => '对方网站 15 秒内没有响应';
+  String get linkErrTimeout => '对方网站 30 秒内没有响应';
 
   @override
   String get linkErrTooLarge => '内容超过 64 KB';
@@ -7380,6 +7383,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get saving => '保存中…';
+
+  @override
+  String get notSaved => '尚未保存';
 
   @override
   String get appUpdateCurrent => '已是最新版本';

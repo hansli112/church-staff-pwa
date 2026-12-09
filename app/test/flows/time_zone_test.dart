@@ -113,6 +113,7 @@ void main() {
     await tapText(tester, '洛杉磯');
     await tapText(tester, '改成洛杉磯時間');
     expect(tester.widget<ListRow>(find.widgetWithText(ListRow, '洛杉磯')).selected, isTrue);
+    await savingShows(tester);
     expect(find.text('儲存中…'), findsOneWidget);
     expect(b.churches['grace']!.timeZone, ChurchTimeZone.taipei, reason: 'not written yet');
 
