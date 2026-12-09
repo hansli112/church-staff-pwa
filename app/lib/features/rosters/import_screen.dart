@@ -236,6 +236,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return true;
   }
 
+  /// Lists the [names] about to be added as 同工, and adds them once agreed.
+  Future<void> _confirmAddAllStaff(List<String> names) async {
+    final yes = await showAppSheet<bool>(context, builder: (_) => _AddStaffSheet(names: names));
+    if (yes == true && mounted) await _addAllStaff(names);
+  }
+
   Future<void> _addAllStaff(List<String> names) => _during(() async {
     if (!_ready || _busy) return;
     final key = _session.draftKey;
@@ -826,11 +832,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final tag = off == null
         ? null
         : off.movedTo != null
-        ? Tag(
-            label: l10n.importOffMoved(dayLabel(l10n, off.movedTo!, ref.read(todayProvider))),
-            background: EventColors.of(context, 2).bg,
-            foreground: EventColors.of(context, 2).fg,
-          )
+        ? Tag.event(context, l10n.movedTo(dayLabel(l10n, off.movedTo!, ref.read(todayProvider))), null)
         : Tag.event(context, l10n.noService, null);
     final header = InkWell(
       onTap: () => setState(() => _open[day] = !open),
@@ -897,11 +899,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             value: duty.names.isEmpty ? l10n.nobodyYet : duty.names.join(l10n.listSeparator),
             chevron: false,
           ),
-        ListRow(
-          title: l10n.importApplyOff,
-          tinted: true,
-          onTap: enabled ? () => _session.setApplyOff(day, apply: true) : null,
-        ),
       ] else if (open)
         for (final row in rows) _diffRow(row, keep.contains(row.item), l10n),
     ];
@@ -1015,6 +1012,16 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               if (candidates.isEmpty && !staff.hasName(name)) name,
           ]
         : const <String>[];
+    // Ask which member when it is two or more, but not for an exact name
+    // two members share.
+    final similar = [
+      for (final e in report.unresolved.entries)
+        if (e.value.length > 1 && !e.value.any((m) => m.name.trim() == e.key)) e,
+    ];
+    final unmatched = [
+      for (final e in report.unresolved.entries)
+        if (!similar.contains(e)) e,
+    ];
     final toFix = {
       for (final MapEntry(key: row, value: issues) in report.errors.entries)
         for (final issue in issues) (row, _placeOf(issue)),
@@ -1036,26 +1043,64 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 padding: const EdgeInsets.only(bottom: Space.xl),
                 children: [
                   if (draft.rows.isEmpty) EmptyState(message: l10n.importNothing),
-                  // Only those still to confirm: a name confirmed, or matched
-                  // by itself, leaves the list.
-                  if (report.unresolved.isNotEmpty)
+                  // A name two or more members are close to: which of them.
+                  for (final MapEntry(key: name, value: candidates) in similar)
                     ListSection(
-                      header: l10n.importNamesNeedConfirm,
+                      header: l10n.importSimilarTitle(name),
                       children: [
+                        for (final m in candidates)
+                          ListRow(
+                            title: l10n.importIsMember(m.name),
+                            subtitle: candidates.where((o) => o.name.trim() == m.name.trim()).length > 1
+                                ? m.email
+                                : null,
+                            chevron: false,
+                            onTap: _ready && !_busy
+                                ? () => _session.choose(name, ImportPersonChoice.member(m.uid))
+                                : null,
+                          ),
+                        ListRow(
+                          title: l10n.importIsSomeoneElse,
+                          onTap: _ready && !_busy ? () => _resolveName(name) : null,
+                        ),
+                      ],
+                    ),
+                  if (unmatched.isNotEmpty)
+                    ListSection(
+                      header: l10n.importNamesNoMatch,
+                      children: [
+                        for (final MapEntry(key: name, value: candidates) in unmatched)
+                          ListRow(
+                            title: name,
+                            value: candidates.isEmpty ? l10n.importNoCandidate : null,
+                            subtitle: candidates.isEmpty
+                                ? null
+                                : l10n.importCandidates(candidates.map((m) => m.name).join(l10n.listSeparator)),
+                            onTap: _ready && !_busy ? () => _resolveName(name) : null,
+                          ),
                         if (newStaff.length > 1)
                           ListRow(
                             title: l10n.importAddAllStaff,
-                            subtitle: newStaff.join(l10n.listSeparator),
                             leading: const Icon(Symbols.group_add_rounded),
                             tinted: true,
-                            onTap: _ready && !_busy ? () => _addAllStaff(newStaff) : null,
+                            chevron: false,
+                            onTap: _ready && !_busy ? () => _confirmAddAllStaff(newStaff) : null,
                           ),
-                        for (final MapEntry(key: name, value: candidates) in report.unresolved.entries)
+                      ],
+                    ),
+                  // Put on a member by itself, or by choice: the photo's name
+                  // under theirs, open to change.
+                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty)
+                    ListSection(
+                      header: l10n.importNamesMatched,
+                      children: [
+                        for (final MapEntry(key: name, value: member) in <MapEntry<String, Member>>[
+                          ...report.guessed.entries,
+                          ...report.chosen.entries,
+                        ])
                           ListRow(
-                            title: name,
-                            subtitle: candidates.isEmpty
-                                ? l10n.importNoCandidate
-                                : l10n.importCandidates(candidates.map((m) => m.name).join(l10n.listSeparator)),
+                            title: member.name,
+                            subtitle: l10n.importFromPhoto(name),
                             onTap: _ready && !_busy ? () => _resolveName(name) : null,
                           ),
                       ],
@@ -1434,6 +1479,33 @@ class _WhoSheetState extends State<_WhoSheet> {
                   onTap: () => Navigator.pop(context, _Once(name)),
                 ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The names to be added as 同工, to look over before they are.
+class _AddStaffSheet extends StatelessWidget {
+  const _AddStaffSheet({required this.names});
+  final List<String> names;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetBar(
+          title: l10n.importAddStaffTitle(names.length),
+          actions: [SecondaryButton(label: l10n.add, onPressed: () => Navigator.pop(context, true))],
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: Space.l),
+            children: [for (final name in names) ListRow(title: name, chevron: false)],
           ),
         ),
       ],

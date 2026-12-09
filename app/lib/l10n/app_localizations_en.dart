@@ -2912,7 +2912,7 @@ class L10nEn extends L10n {
   String get importNoChange => 'No changes to assignments';
 
   @override
-  String get importNoCandidate => 'No one by this name';
+  String get importNoCandidate => 'Not found';
 
   @override
   String importCandidates(String names) {
@@ -2920,7 +2920,39 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => 'Confirm names before importing';
+  String get importNamesNoMatch => 'Not matched yet';
+
+  @override
+  String get importNamesMatched => 'Matched';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '“$name” isn\'t a member, but these are close';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return 'It\'s $name';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'Someone else';
+
+  @override
+  String importFromPhoto(String name) {
+    return 'From photo: $name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count team members',
+      one: 'Add 1 team member',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get importRepairSettings => 'Fix church settings (optional)';
@@ -2985,11 +3017,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return 'Moved to $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return 'Service moved to $day';
   }
@@ -2999,14 +3026,11 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Read $count names, not applied by default',
-      one: 'Read 1 name, not applied by default',
+      other: 'Read $count names',
+      one: 'Read 1 name',
     );
     return '$_temp0';
   }
-
-  @override
-  String get importApplyOff => 'Apply Anyway';
 
   @override
   String importKeepRowKept(String role, String name) {

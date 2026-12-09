@@ -113,7 +113,7 @@ void main() {
     );
     await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
     await tapText(tester, '預覽');
-    await tapText(tester, '找不到這個人');
+    await tapText(tester, '找不到');
     expect(find.text('新增同工「小芬」'), findsNothing);
     await tapText(tester, '臨時排「小芬」');
     await tapText(tester, '套用到服事表');

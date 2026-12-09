@@ -451,19 +451,14 @@ class ImportSession extends Notifier<ImportDraft> {
   Future<void> addStaff(String name) =>
       _repair(() => ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType)));
 
-  /// The members [name] could be: same name, or what it may shorten.
+  /// The members [name] could be: same name, or close to it.
   List<Member> candidates(String name) {
     // The 同工 without an account too, as the plan matches them.
     final members = ref.read(staffProvider).value?.all ?? const <Member>[];
-    final hints = ImportReport();
-    NameMatcher(members).resolve(name, hints);
+    final similar = similarMembers(name, members).map((m) => m.uid).toSet();
     return [
       for (final member in members)
-        if (member.name.trim() == name ||
-            hints.notInList[name]?.contains(member.name.trim()) == true ||
-            (hints.ambiguous.contains(name) && member.name.trim().endsWith(name)) ||
-            member.uid == state.people[name]?.uid)
-          member,
+        if (member.name.trim() == name || similar.contains(member.uid) || member.uid == state.people[name]?.uid) member,
     ];
   }
 

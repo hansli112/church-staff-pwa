@@ -2926,7 +2926,7 @@ class L10nIt extends L10n {
   String get importNoChange => 'Nessuna modifica ai turni';
 
   @override
-  String get importNoCandidate => 'Nessuno con questo nome';
+  String get importNoCandidate => 'Non trovato';
 
   @override
   String importCandidates(String names) {
@@ -2934,7 +2934,39 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => 'Conferma i nomi prima di importare';
+  String get importNamesNoMatch => 'Non ancora abbinati';
+
+  @override
+  String get importNamesMatched => 'Abbinati';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '«$name» non è un membro, ma ci sono nomi simili';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return 'È $name';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'Un\'altra persona';
+
+  @override
+  String importFromPhoto(String name) {
+    return 'Nella foto: $name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aggiungi $count membri del team',
+      one: 'Aggiungi 1 membro del team',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get importRepairSettings => 'Correggi le impostazioni della chiesa (facoltativo)';
@@ -2999,11 +3031,6 @@ class L10nIt extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return 'Spostato al $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return 'Incontro spostato al $day';
   }
@@ -3013,14 +3040,11 @@ class L10nIt extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Letti $count nomi, non applicati per impostazione predefinita',
-      one: 'Letto 1 nome, non applicato per impostazione predefinita',
+      other: 'Letti $count nomi',
+      one: 'Letto 1 nome',
     );
     return '$_temp0';
   }
-
-  @override
-  String get importApplyOff => 'Applica comunque';
 
   @override
   String importKeepRowKept(String role, String name) {

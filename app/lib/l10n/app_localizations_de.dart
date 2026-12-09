@@ -2928,7 +2928,7 @@ class L10nDe extends L10n {
   String get importNoChange => 'Keine Änderungen an den Einteilungen';
 
   @override
-  String get importNoCandidate => 'Niemand mit diesem Namen';
+  String get importNoCandidate => 'Nicht gefunden';
 
   @override
   String importCandidates(String names) {
@@ -2936,7 +2936,39 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => 'Bestätige die Namen vor dem Import';
+  String get importNamesNoMatch => 'Noch nicht zugeordnet';
+
+  @override
+  String get importNamesMatched => 'Zugeordnet';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '„$name“ ist kein Mitglied, aber es gibt ähnliche Namen';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return 'Das ist $name';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'Jemand anderes';
+
+  @override
+  String importFromPhoto(String name) {
+    return 'Auf dem Foto: $name';
+  }
+
+  @override
+  String importAddStaffTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Teammitglieder hinzufügen',
+      one: '1 Teammitglied hinzufügen',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get importRepairSettings => 'Gemeinde-Einstellungen korrigieren (optional)';
@@ -3001,11 +3033,6 @@ class L10nDe extends L10n {
   }
 
   @override
-  String importOffMoved(String day) {
-    return 'Verschoben auf $day';
-  }
-
-  @override
   String importOffMovedRow(String day) {
     return 'Gottesdienst verschoben auf $day';
   }
@@ -3015,14 +3042,11 @@ class L10nDe extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Namen gelesen, standardmäßig nicht übernommen',
-      one: '1 Name gelesen, standardmäßig nicht übernommen',
+      other: '$count Namen gelesen',
+      one: '1 Name gelesen',
     );
     return '$_temp0';
   }
-
-  @override
-  String get importApplyOff => 'Trotzdem übernehmen';
 
   @override
   String importKeepRowKept(String role, String name) {

@@ -3,10 +3,11 @@ import 'models.dart';
 import 'roster_edit.dart';
 import 'staff_order.dart';
 
-/// A deliberate decision for a sheet name. Only a unique exact name
-/// auto-links a member; abbreviations, near matches and duplicate names
-/// need confirmation. A guest never acquires a UID, even if their name
-/// equals a member's name.
+/// A deliberate decision for a sheet name. A unique exact name links a
+/// member by itself, and so does a name only one member is close to (see
+/// [similarMembers]); duplicate names and names two or more members are
+/// close to need confirmation. A guest never acquires a UID, even if their
+/// name equals a member's name.
 class ImportPersonChoice {
   const ImportPersonChoice.member(this.uid);
   const ImportPersonChoice.guest() : uid = null;
@@ -50,8 +51,17 @@ class ImportReport {
   /// Names that still need a confirmed member or an explicit guest choice.
   final unresolved = <String, List<Member>>{};
 
-  /// Name on the sheet → suffix or near-name candidates (hints only).
+  /// Name on the sheet → suffix or near-name candidates, for names still
+  /// to confirm.
   final notInList = <String, List<String>>{};
+
+  /// Name on the sheet → the one member it is close to (the sheet says 美玉,
+  /// the member is 李美玉), put on the duty by itself. Open to change.
+  final guessed = <String, Member>{};
+
+  /// Name on the sheet → the member someone chose for it, when the member's
+  /// name is not the sheet's.
+  final chosen = <String, Member>{};
 
   /// Names two or more members could be.
   final ambiguous = <String>{};
@@ -237,24 +247,57 @@ class ImportPlan {
   bool get canApply => rosters.isNotEmpty && report.badRows.isEmpty && report.unresolved.isEmpty;
 }
 
+/// The members a sheet name could be when no member has exactly that name:
+/// whose name ends with it (the sheet left off the family name, 美玉 for
+/// 李美玉), else whose name has the same ending but for one character (雅亭
+/// for 黃雅婷). A name of one character is not close to anyone.
+List<Member> similarMembers(String name, Iterable<Member> members) {
+  final target = name.trim().runes.toList();
+  if (target.length < 2) return const [];
+  final all = [
+    for (final m in members)
+      if (m.name.trim().isNotEmpty) m,
+  ];
+  final ending = [
+    for (final m in all)
+      if (m.name.trim().length > name.trim().length && m.name.trim().endsWith(name.trim())) m,
+  ];
+  if (ending.isNotEmpty) return ending;
+  return [
+    for (final m in all)
+      if (_oneOff(target, m.name.trim().runes.toList())) m,
+  ];
+}
+
+bool _oneOff(List<int> target, List<int> full) {
+  if (full.length < target.length) return false;
+  final tail = full.sublist(full.length - target.length);
+  var diff = 0;
+  for (var i = 0; i < target.length; i++) {
+    if (target[i] != tail[i] && ++diff > 1) return false;
+  }
+  return diff == 1;
+}
+
 /// Matches sheet names to members.
 class NameMatcher {
-  NameMatcher(Iterable<Member> members) {
-    for (final m in members) {
-      final name = m.name.trim();
-      if (name.isEmpty) continue;
-      _names.add(name);
-    }
-    _ids = uniqueNameIds(members);
+  NameMatcher(Iterable<Member> members) : _members = members.toList() {
+    _ids = uniqueNameIds(_members);
   }
 
-  final _names = <String>[];
+  final List<Member> _members;
   late final Map<String, String> _ids;
 
   Map<String, String> get ids => _ids;
 
+  Iterable<String> get _names => [
+    for (final m in _members)
+      if (m.name.trim().isNotEmpty) m.name.trim(),
+  ];
+
   /// The exact name [raw], unchanged when unresolved. Only [ids] can link
-  /// unique exact names; [report] records candidates, never corrections.
+  /// unique exact names; [report] records the members it may be, for the
+  /// caller to default to when it is one.
   String resolve(String raw, ImportReport report) {
     final name = raw.trim();
     final exact = _names.where((n) => n == name).length;
@@ -263,33 +306,14 @@ class NameMatcher {
       report.ambiguous.add(name);
       return name;
     }
-    final suffix = _names.where((n) => n.length > name.length && n.endsWith(name)).toList();
+    final similar = similarMembers(name, _members);
+    final suffix = similar.where((m) => m.name.trim().length > name.length && m.name.trim().endsWith(name)).toList();
     if (suffix.length > 1) {
       report.ambiguous.add(name);
       return name;
     }
-    report.notInList[name] = suffix.isEmpty ? _nearMatches(name) : suffix;
+    report.notInList[name] = [for (final m in similar) m.name.trim()];
     return name;
-  }
-
-  /// Members whose same-length tail differs from [name] by one character.
-  List<String> _nearMatches(String name) {
-    final target = name.runes.toList();
-    if (target.length < 2) return const [];
-    return [
-      for (final full in _names)
-        if (_oneOff(target, full.runes.toList())) full,
-    ];
-  }
-
-  static bool _oneOff(List<int> target, List<int> full) {
-    if (full.length < target.length) return false;
-    final tail = full.sublist(full.length - target.length);
-    var diff = 0;
-    for (var i = 0; i < target.length; i++) {
-      if (target[i] != tail[i] && ++diff > 1) return false;
-    }
-    return diff == 1;
   }
 }
 
@@ -480,11 +504,21 @@ ImportPlan planImport({
             } else {
               names.add(member.name.trim());
               ids[member.name.trim()] = member.uid;
+              if (member.name.trim() != p) report.chosen[p] = member;
             }
           } else {
             final name = matcher.resolve(p, report);
-            names.add(name);
             final uid = matcher.ids[name];
+            final only = report.notInList.containsKey(p) ? similarMembers(p, members) : const <Member>[];
+            if (uid == null && only.length == 1) {
+              // Only one member it could be: put on the duty, open to change.
+              report.notInList.remove(p);
+              report.guessed[p] = only.single;
+              names.add(only.single.name.trim());
+              ids[only.single.name.trim()] = only.single.uid;
+              continue;
+            }
+            names.add(name);
             if (uid != null) {
               ids[name] = uid;
             } else {
