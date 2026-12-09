@@ -428,7 +428,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       position: RelativeRect.fromRect(at & const Size(1, 1), Offset.zero & overlay.size),
       items: [
         _menuItem('swap', Symbols.swap_horiz_rounded, l10n.holdReplacePerson),
-        if (canUnlist) _menuItem('unlist', Symbols.person_remove_rounded, l10n.pickerOffList),
+        if (canUnlist) _menuItem('unlist', Symbols.person_remove_rounded, l10n.pickerOffList(duty.role)),
       ],
     );
     if (!mounted) return;
@@ -1897,7 +1897,7 @@ class _DutyCell extends StatelessWidget {
           CustomSemanticsAction(label: l10n.holdReplacePerson): () => onTap(duty),
           for (final n in people)
             if (canUnlist(duty, n.name))
-              CustomSemanticsAction(label: '${l10n.pickerOffList} ${n.name}'): () => onUnlist(duty, n.name),
+              CustomSemanticsAction(label: l10n.pickerTakeOff(n.name, duty.role)): () => onUnlist(duty, n.name),
         },
       },
       excludeSemantics: true,

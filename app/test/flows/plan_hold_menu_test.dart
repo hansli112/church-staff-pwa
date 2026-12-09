@@ -2,7 +2,9 @@
 // 移出名單); dragged to another cell it trades as before.
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff.dart';
+import 'package:martha/state/duty_pick.dart';
 import 'package:martha/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -29,6 +31,13 @@ Future<TestGesture> hold(WidgetTester tester, Finder name) async {
   return gesture;
 }
 
+class _NoRights extends DutyPicking {
+  _NoRights(super.ref);
+
+  @override
+  DutyRights rightsOn(Roster roster, String duty) => const DutyRights();
+}
+
 class _Flag extends Notifier<bool> {
   @override
   bool build() => false;
@@ -45,7 +54,7 @@ void main() {
     await gesture.up();
     await settle(tester);
     expect(find.text('換人'), findsOneWidget);
-    expect(find.text('移出名單'), findsOneWidget);
+    expect(find.text('從招待名單移除'), findsOneWidget);
     expect(peopleOn(b, 4, '招待'), ['陳志豪', '李美玉'], reason: 'nothing changed yet');
   });
 
@@ -56,9 +65,9 @@ void main() {
     final gesture = await hold(tester, nameIn('招待', 4, '陳志豪'));
     await gesture.up();
     await settle(tester);
-    await tester.tap(find.text('移出名單'));
+    await tester.tap(find.text('從招待名單移除'));
     await settle(tester);
-    expect(findShown('已把陳志豪移出招待名單'), findsOneWidget);
+    expect(findShown('已從招待名單移除陳志豪'), findsOneWidget);
     expect(b.members['grace']!['hao']!.zones.expand((z) => z.duties), isNot(contains('招待')));
     expect(nameIn('招待', 4, '陳志豪'), findsOneWidget, reason: 'still on that day');
     await tester.tap(find.text('復原'));
@@ -102,7 +111,44 @@ void main() {
     await gesture.up();
     await settle(tester);
     expect(find.text('換人'), findsOneWidget);
-    expect(find.text('移出名單'), findsNothing);
+    expect(find.text('從司會名單移除'), findsNothing);
+  });
+
+  testWidgets('no right on the duty list: 換人 only, and no 移出名單 for the screen reader either', (tester) async {
+    final b = seededChurch();
+    final handle = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      accessibleNavigation: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester, b, overrides: [dutyPickingProvider.overrideWith(_NoRights.new)]);
+    await go(tester);
+    final actions = tester
+        .getSemantics(cell('招待', 4))
+        .getSemanticsData()
+        .customSemanticsActionIds!
+        .map((id) => CustomSemanticsAction.getAction(id)!.label);
+    expect(actions, contains('換人'));
+    expect(actions.where((a) => (a ?? '').contains('名單移除')), isEmpty);
+    final gesture = await hold(tester, nameIn('招待', 4, '陳志豪'));
+    await gesture.up();
+    await settle(tester);
+    expect(find.text('換人'), findsOneWidget);
+    expect(find.text('從招待名單移除'), findsNothing);
+    handle.dispose();
+  });
+
+  // A 負責人 only sees the cells of their own duty in 安排服事, so the no-right
+  // case above is made with an override; this is the same person with the right.
+  testWidgets('a 負責人 on their own duty: 移出名單 is there', (tester) async {
+    final lead = staffHao.withIdentities(const [DutyLead('sunday', '司琴')]);
+    final b = seededChurch(as: lead, extra: [lead]);
+    await pumpApp(tester, b);
+    await go(tester);
+    final gesture = await hold(tester, nameIn('司琴', 4, '李美玉'));
+    await gesture.up();
+    await settle(tester);
+    expect(find.text('從司琴名單移除'), findsOneWidget);
   });
 
   testWidgets('staff not loaded when it is let go: nothing thrown', (tester) async {
@@ -125,9 +171,11 @@ void main() {
     await gesture.up();
     await settle(tester);
     expect(tester.takeException(), isNull);
+    expect(find.text('換人'), findsOneWidget);
+    expect(find.text('從招待名單移除'), findsNothing, reason: 'no list to take anyone off yet');
   });
 
-  testWidgets('screen reader: the cell has 換人 and 移出名單 for each name', (tester) async {
+  testWidgets('screen reader: the cell has 換人 and 把…從名單移除 for each name', (tester) async {
     final b = seededChurch();
     final handle = tester.ensureSemantics();
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
@@ -143,7 +191,7 @@ void main() {
         .map(
           (id) => CustomSemanticsAction.getAction(id)!.label,
         );
-    expect(actions, containsAll(['換人', '移出名單 陳志豪', '移出名單 李美玉']));
+    expect(actions, containsAll(['換人', '把陳志豪從招待名單移除', '把李美玉從招待名單移除']));
     handle.dispose();
   });
 }

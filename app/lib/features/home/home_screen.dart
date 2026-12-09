@@ -23,6 +23,7 @@ import '../calendar/event_sheet.dart';
 import '../me/attendance.dart';
 import '../me/no_account_picker.dart';
 import '../common/errors.dart';
+import '../common/refresh_button.dart';
 import '../common/saving_indicator.dart';
 import '../me/turn_on_notifications.dart';
 import '../common/calendar_read_notice.dart';
@@ -122,7 +123,9 @@ class HomeScreen extends ConsumerWidget {
         centerTitle: false,
         titleSpacing: Space.m,
         title: church == null ? null : ChurchTitle(church: church),
-        actions: savingActions([if (church != null) const NotificationBell()]),
+        actions: savingActions([
+          if (church != null) ...[RefreshButton(onRefresh: refresh), const NotificationBell()],
+        ]),
       ),
       body: mine.when(
         skipLoadingOnReload: true,

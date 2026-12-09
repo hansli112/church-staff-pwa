@@ -9,6 +9,7 @@
   "cancel": "取消",
   "save": "保存",
   "done": "完成",
+  "refresh": "刷新",
   "retry": "重试",
   "search": "搜索",
   "clear": "清除",
@@ -150,7 +151,14 @@
   "pickerSwapDay": "和别的周交换",
   "pickerSeveralThisTime": "选择",
   "holdReplacePerson": "换人",
-  "pickerOffList": "移出名单",
+  "pickerOffList": "从{duty}名单移除",
+  "@pickerOffList": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
   "pickerUseName": "新增“{name}”",
   "pickerLeaveEmpty": "先空着",
   "pickerAddStaff": "新增同工“{name}”",
@@ -160,15 +168,18 @@
   "pickerSearchHintGroups": "搜索同工或小组",
   "pickerSearchAddHint": "搜索或新增同工",
   "pickerSearchAddHintGroups": "搜索同工、小组，或新增",
-  "pickerTakeOff": "把{name}移出名单",
+  "pickerTakeOff": "把{name}从{duty}名单移除",
   "@pickerTakeOff": {
     "placeholders": {
       "name": {
         "type": "String"
+      },
+      "duty": {
+        "type": "String"
       }
     }
   },
-  "dutyListRemoved": "已把{names}移出{duty}名单",
+  "dutyListRemoved": "已从{duty}名单移除{names}",
   "@dutyListRemoved": {
     "placeholders": {
       "duty": {

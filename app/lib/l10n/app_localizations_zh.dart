@@ -36,6 +36,9 @@ class L10nZh extends L10n {
   String get done => '完成';
 
   @override
+  String get refresh => '重新整理';
+
+  @override
   String get retry => '重試';
 
   @override
@@ -497,7 +500,9 @@ class L10nZh extends L10n {
   String get holdReplacePerson => '換人';
 
   @override
-  String get pickerOffList => '移出名單';
+  String pickerOffList(String duty) {
+    return '從$duty名單移除';
+  }
 
   @override
   String pickerUseName(String name) {
@@ -533,13 +538,13 @@ class L10nZh extends L10n {
   String get pickerSearchAddHintGroups => '搜尋同工、小組，或新增';
 
   @override
-  String pickerTakeOff(String name) {
-    return '把$name移出名單';
+  String pickerTakeOff(String name, String duty) {
+    return '把$name從$duty名單移除';
   }
 
   @override
   String dutyListRemoved(String duty, String names) {
-    return '已把$names移出$duty名單';
+    return '已從$duty名單移除$names';
   }
 
   @override
@@ -4610,6 +4615,9 @@ class L10nZhHans extends L10nZh {
   String get done => '完成';
 
   @override
+  String get refresh => '刷新';
+
+  @override
   String get retry => '重试';
 
   @override
@@ -5071,7 +5079,9 @@ class L10nZhHans extends L10nZh {
   String get holdReplacePerson => '换人';
 
   @override
-  String get pickerOffList => '移出名单';
+  String pickerOffList(String duty) {
+    return '从$duty名单移除';
+  }
 
   @override
   String pickerUseName(String name) {
@@ -5107,13 +5117,13 @@ class L10nZhHans extends L10nZh {
   String get pickerSearchAddHintGroups => '搜索同工、小组，或新增';
 
   @override
-  String pickerTakeOff(String name) {
-    return '把$name移出名单';
+  String pickerTakeOff(String name, String duty) {
+    return '把$name从$duty名单移除';
   }
 
   @override
   String dutyListRemoved(String duty, String names) {
-    return '已把$names移出$duty名单';
+    return '已从$duty名单移除$names';
   }
 
   @override

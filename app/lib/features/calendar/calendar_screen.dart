@@ -24,6 +24,7 @@ import '../common/calendar_read_notice.dart';
 import '../common/time_zones.dart';
 import '../rosters/day_block.dart';
 import '../rosters/format.dart';
+import '../common/refresh_button.dart';
 import '../common/saving_indicator.dart';
 import 'event_sheet.dart';
 import 'month_grid.dart';
@@ -164,6 +165,7 @@ class CalendarScreen extends ConsumerWidget {
               )
             : null,
         actions: savingActions([
+          if (ready) RefreshButton(onRefresh: () => _reloadMonth(ref, month)),
           if (ready)
             PopupMenuButton<Object>(
               tooltip: l10n.calFilter,
@@ -699,7 +701,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
             ],
             Expanded(
               child: RefreshIndicator.adaptive(
-                onRefresh: () => ref.refresh(calendarEventsProvider(monthKey(month)).future),
+                onRefresh: () => _reloadMonth(ref, month),
                 child: CustomScrollView(
                   controller: _scroll,
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -934,3 +936,8 @@ String eventWhen(L10n l10n, CalendarEvent e) {
   if (e.allDay) return '${day.format(e.start)} – ${day.format(e.lastDay.midnight)}';
   return '${day.format(e.start)} ${time.format(e.start)} – ${day.format(e.end)} ${time.format(e.end)}';
 }
+
+/// Reads [month]'s events again: the pull-down and 網頁's 重新整理. A failed
+/// read shows in the list itself, so it is not thrown at the one who asked.
+Future<void> _reloadMonth(WidgetRef ref, DateTime month) =>
+    ref.refresh(calendarEventsProvider(monthKey(month)).future).then<void>((_) {}, onError: (_) {});

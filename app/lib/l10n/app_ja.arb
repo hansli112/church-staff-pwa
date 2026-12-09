@@ -9,6 +9,7 @@
   "cancel": "キャンセル",
   "save": "保存",
   "done": "完了",
+  "refresh": "更新",
   "retry": "再試行",
   "search": "検索",
   "clear": "クリア",
@@ -150,7 +151,14 @@
   "pickerSwapDay": "別の週と交換",
   "pickerSeveralThisTime": "選択",
   "holdReplacePerson": "交代",
-  "pickerOffList": "リストから外す",
+  "pickerOffList": "{duty}のリストから外す",
+  "@pickerOffList": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
   "pickerUseName": "「{name}」を追加",
   "pickerLeaveEmpty": "空けておく",
   "pickerAddStaff": "「{name}」をメンバーに追加",
@@ -160,10 +168,13 @@
   "pickerSearchHintGroups": "メンバーや小グループを検索",
   "pickerSearchAddHint": "メンバーを検索・追加",
   "pickerSearchAddHintGroups": "メンバーや小グループを検索、または追加",
-  "pickerTakeOff": "{name}をリストから外す",
+  "pickerTakeOff": "{name}を{duty}のリストから外す",
   "@pickerTakeOff": {
     "placeholders": {
       "name": {
+        "type": "String"
+      },
+      "duty": {
         "type": "String"
       }
     }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/features/calendar/month_grid.dart';
+import 'package:martha/state/providers.dart';
 
 import '../support/calendar.dart';
 import '../support/harness.dart';
@@ -24,6 +25,32 @@ Future<void> tapText(WidgetTester tester, String text) async {
 Finder monthDay(int day) => find.descendant(of: find.byType(MonthGrid), matching: find.text('$day'));
 
 void main() {
+  testWidgets('on the web 行事曆 has 重新整理: an event added meanwhile shows', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      CalendarEvent(id: 'a', title: '同工會', start: DateTime(2026, 10, 5, 19), end: DateTime(2026, 10, 5, 20)),
+    ];
+    await pumpApp(tester, b, overrides: [isWebProvider.overrideWithValue(true)]);
+    await openCalendar(tester);
+    expect(agendaEvent('詩班練習'), findsNothing);
+    b.calendarEvents['grace'] = [
+      CalendarEvent(id: 'a', title: '同工會', start: DateTime(2026, 10, 5, 19), end: DateTime(2026, 10, 5, 20)),
+      CalendarEvent(id: 'b', title: '詩班練習', start: DateTime(2026, 10, 6, 19), end: DateTime(2026, 10, 6, 20)),
+    ];
+    await tester.tap(find.byTooltip('重新整理'));
+    await settle(tester);
+    expect(agendaEvent('詩班練習'), findsOneWidget);
+  });
+
+  testWidgets('in the app 行事曆 has only the pull down', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await openCalendar(tester);
+    expect(find.byTooltip('重新整理'), findsNothing);
+  });
+
   testWidgets('month grid brings a distant day into view after variable-height events and back again', (tester) async {
     final b = seededChurch(as: staffMei);
     b.connectCalendar('grace', calendarName: '教會行事曆');

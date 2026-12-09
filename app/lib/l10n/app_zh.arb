@@ -9,6 +9,7 @@
   "cancel": "取消",
   "save": "儲存",
   "done": "完成",
+  "refresh": "重新整理",
   "retry": "重試",
   "search": "搜尋",
   "clear": "清除",
@@ -288,7 +289,14 @@
   "pickerSwapDay": "和別週交換",
   "pickerSeveralThisTime": "選取",
   "holdReplacePerson": "換人",
-  "pickerOffList": "移出名單",
+  "pickerOffList": "從{duty}名單移除",
+  "@pickerOffList": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
   "pickerUseName": "新增「{name}」",
   "@pickerUseName": {
     "placeholders": {
@@ -322,16 +330,19 @@
   "@pickerSearchAddHint": {"description": "The people picker's search field, to one who may add a 同工 by typing a name nobody has"},
   "pickerSearchAddHintGroups": "搜尋同工、小組，或新增",
   "@pickerSearchAddHintGroups": {"description": "pickerSearchAddHint when the church has 小組: 同工 and 小組 are found, only a 同工 is added"},
-  "pickerTakeOff": "把{name}移出名單",
+  "pickerTakeOff": "把{name}從{duty}名單移除",
   "@pickerTakeOff": {
-    "description": "Tooltip of the minus button beside a person in the picker's 編輯",
+    "description": "Screen reader label of a person in the picker, and of the 安排服事 cell's action: takes them off the duty's list",
     "placeholders": {
       "name": {
+        "type": "String"
+      },
+      "duty": {
         "type": "String"
       }
     }
   },
-  "dutyListRemoved": "已把{names}移出{duty}名單",
+  "dutyListRemoved": "已從{duty}名單移除{names}",
   "@dutyListRemoved": {
     "placeholders": {
       "duty": {

@@ -300,8 +300,8 @@ class _PeoplePickerState extends State<PeoplePicker> {
     // Still listed after it, on the day or picked, it stays, off the list.
     return SwipeAction(
       key: ValueKey('off/${r.name}'),
-      label: l10n.pickerOffList,
-      semanticLabel: l10n.pickerTakeOff(r.name),
+      label: l10n.pickerOffList(_list.role),
+      semanticLabel: l10n.pickerTakeOff(r.name, _list.role),
       onAction: () => setState(() => _list.unlist(r.name)),
       child: row,
     );

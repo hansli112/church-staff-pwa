@@ -36,6 +36,9 @@ class L10nKo extends L10n {
   String get done => '완료';
 
   @override
+  String get refresh => '새로고침';
+
+  @override
   String get retry => '다시 시도';
 
   @override
@@ -498,7 +501,9 @@ class L10nKo extends L10n {
   String get holdReplacePerson => '교체';
 
   @override
-  String get pickerOffList => '목록에서 빼기';
+  String pickerOffList(String duty) {
+    return '$duty 목록에서 빼기';
+  }
 
   @override
   String pickerUseName(String name) {
@@ -534,8 +539,8 @@ class L10nKo extends L10n {
   String get pickerSearchAddHintGroups => '멤버나 소그룹 검색 또는 추가';
 
   @override
-  String pickerTakeOff(String name) {
-    return '$name 님을 목록에서 빼기';
+  String pickerTakeOff(String name, String duty) {
+    return '$name 님을 $duty 목록에서 빼기';
   }
 
   @override

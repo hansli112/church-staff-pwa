@@ -9,6 +9,7 @@
   "cancel": "Cancel",
   "save": "Save",
   "done": "Done",
+  "refresh": "Refresh",
   "retry": "Try again",
   "search": "Search",
   "clear": "Clear",
@@ -150,7 +151,14 @@
   "pickerSwapDay": "Swap with another week",
   "pickerSeveralThisTime": "Select",
   "holdReplacePerson": "Replace",
-  "pickerOffList": "Remove from list",
+  "pickerOffList": "Remove from {duty} list",
+  "@pickerOffList": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
   "pickerUseName": "Add “{name}”",
   "pickerLeaveEmpty": "Leave empty",
   "pickerAddStaff": "Add “{name}” as a team member",
@@ -160,15 +168,18 @@
   "pickerSearchHintGroups": "Search team members or small groups",
   "pickerSearchAddHint": "Search or add team members",
   "pickerSearchAddHintGroups": "Search team members or small groups, or add",
-  "pickerTakeOff": "Remove {name} from the list",
+  "pickerTakeOff": "Remove {name} from {duty} list",
   "@pickerTakeOff": {
     "placeholders": {
       "name": {
         "type": "String"
+      },
+      "duty": {
+        "type": "String"
       }
     }
   },
-  "dutyListRemoved": "Removed {names} from the {duty} list",
+  "dutyListRemoved": "Removed {names} from {duty} list",
   "@dutyListRemoved": {
     "placeholders": {
       "duty": {

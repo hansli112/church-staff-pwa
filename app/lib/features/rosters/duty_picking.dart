@@ -125,7 +125,7 @@ bool canTakeOffList(WidgetRef ref, L10n l10n, Roster roster, Duty duty, String n
     ref.read(staffProvider).hasValue && _listFor(ref, l10n, roster, duty).offersUnlist(name);
 
 /// [name] off [duty]'s list, as swiping them off in the picker does: still
-/// on the day, 「已把…移出…名單」 with 復原.
+/// on the day, 「已從…名單移除…」 with 復原.
 Future<void> takeOffDutyList(
   BuildContext context,
   WidgetRef ref,

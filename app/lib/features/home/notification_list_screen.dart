@@ -126,6 +126,8 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     final churchName = ref.watch(churchProvider).value?.name;
     final turnOn = TurnOnNotificationsCard.shown(ref);
     final all = ref.watch(churchNotificationListProvider)?.value;
+    final seen = all?.seenAt(_seenBefore);
+    final hasUnread = seen != null && all!.items.any((n) => seen.isUnread(n) && !_opened.contains(n.id));
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notifications),
@@ -140,7 +142,8 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
                 _ => null,
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'read', child: Text(l10n.notifMarkAllRead)),
+                // Greyed with nothing unread, not gone: it is there each time.
+                PopupMenuItem(value: 'read', enabled: hasUnread, child: Text(l10n.notifMarkAllRead)),
                 PopupMenuItem(value: 'delete', child: Text(l10n.notifDeleteAll)),
               ],
             ),
