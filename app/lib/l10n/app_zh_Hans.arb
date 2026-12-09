@@ -1275,6 +1275,7 @@
   "moveBack": "改回",
   "movedBack": "改回 {day}",
   "moveDayTaken": "{day}已经有聚会",
+  "moveDayPaused": "{day}暂停回报人数",
   "moveWhich": "哪一次聚会？",
   "movedDays": "{from} 改到 {to}",
   "holdToReorder": "按住拖动排序",

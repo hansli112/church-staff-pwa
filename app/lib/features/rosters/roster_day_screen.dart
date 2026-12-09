@@ -315,7 +315,7 @@ class _DayPage extends ConsumerWidget {
       case MoveRefused.taken:
         showToast(context, l10n.moveDayTaken(date));
         return;
-      case MoveRefused.day:
+      case MoveRefused.day || MoveRefused.paused:
         return;
       case null:
     }

@@ -1275,6 +1275,7 @@
   "moveBack": "元の日に戻す",
   "movedBack": "{day}に戻しました",
   "moveDayTaken": "{day}にはすでに集会があります",
+  "moveDayPaused": "{day}は人数の記録を停止中です",
   "moveWhich": "どの集会ですか？",
   "movedDays": "{from}→{to}",
   "holdToReorder": "長押しで並べ替え",

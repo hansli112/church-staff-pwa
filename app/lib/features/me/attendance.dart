@@ -381,6 +381,9 @@ class GroupAttendanceScreen extends ConsumerWidget {
       case MoveRefused.taken:
         showToast(context, l10n.moveDayTaken(DateFormat.MMMd().format(to.midnight)));
         return;
+      case MoveRefused.paused:
+        showToast(context, l10n.moveDayPaused(DateFormat.MMMd().format(to.midnight)));
+        return;
       case MoveRefused.day:
         return;
       case null:

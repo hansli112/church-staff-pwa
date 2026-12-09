@@ -4441,6 +4441,11 @@ class L10nJa extends L10n {
   }
 
   @override
+  String moveDayPaused(String day) {
+    return '$dayは人数の記録を停止中です';
+  }
+
+  @override
   String get moveWhich => 'どの集会ですか？';
 
   @override

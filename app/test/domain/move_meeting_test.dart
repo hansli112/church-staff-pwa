@@ -121,6 +121,17 @@ void main() {
       expect(refused(Day(2026, 10, 9), Day(2026, 10, 10)), isNull);
     });
 
+    test('not to a day inside a pause, where it would never be asked', () {
+      final paused = AttendanceRecord(
+        pauses: [AttendancePause(from: Day(2026, 10, 10), until: Day(2026, 10, 12))],
+      );
+      MoveRefused? refused(Day to) =>
+          groupMoveRefused(group, since: since, record: paused, from: Day(2026, 10, 9), to: to, today: today);
+      expect(refused(Day(2026, 10, 10)), MoveRefused.paused);
+      expect(refused(Day(2026, 10, 11)), MoveRefused.paused);
+      expect(refused(Day(2026, 10, 12)), isNull);
+    });
+
     test('a move added; ones gone by beyond the 人數 looked back on dropped, and past the limit', () {
       final old = {Day(2026, 6, 5): Day(2026, 6, 6), Day(2026, 10, 2): Day(2026, 10, 3)};
       expect(movesWith(old, Day(2026, 10, 9), Day(2026, 10, 10), today: today), {

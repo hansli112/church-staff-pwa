@@ -667,4 +667,55 @@ void main() {
       expect(names(p, '司會'), ['陳小明']);
     });
   });
+
+  group('a day whose meeting was moved (#93)', () {
+    final out = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 4),
+      noService: true,
+      noServiceReason: '改期',
+      movedTo: Day(2026, 10, 6),
+      duties: const [Duty(role: '司會')],
+    );
+    final into = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 11),
+      movedFrom: Day(2026, 10, 9),
+      duties: const [Duty(role: '司會')],
+    );
+    final rows = [
+      for (final d in ['2026-10-04', '2026-10-11'])
+        {
+          'date': d,
+          'duties': [
+            {
+              'role': '司會',
+              'people': ['陳小明'],
+            },
+          ],
+        },
+    ];
+
+    for (final mode in ImportMode.values) {
+      test('keeps noService, movedTo and movedFrom on import ($mode)', () {
+        final p = planImport(
+          rows: rows,
+          service: service,
+          members: members,
+          saved: [out, into],
+          order: StaffOrder(),
+          today: today,
+          mode: mode,
+        );
+        final a = p.rosters.firstWhere((r) => r.day == Day(2026, 10, 4));
+        final b = p.rosters.firstWhere((r) => r.day == Day(2026, 10, 11));
+        expect(a.duties.first.people, ['陳小明']);
+        expect(a.noService, isTrue);
+        expect(a.noServiceReason, '改期');
+        expect(a.movedTo, Day(2026, 10, 6));
+        expect(b.duties.first.people, ['陳小明']);
+        expect(b.movedFrom, Day(2026, 10, 9));
+      });
+    }
+  });
 }
