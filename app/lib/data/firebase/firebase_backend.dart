@@ -17,6 +17,7 @@ import '../../core/where_it_opens.dart';
 import '../../domain/day.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
+import '../../domain/roster_import.dart' show normalizeImportRows;
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/roster_news.dart';
@@ -1679,7 +1680,7 @@ class _FirestorePhotos implements PhotoData {
       ],
     });
     return PhotoRecognition(
-      rows: d['rows'] as List<dynamic>? ?? const [],
+      rows: normalizeImportRows(d['rows'] as List<dynamic>? ?? const []),
       // Not there from a backend that does not read events yet.
       calendarEvents: d['calendarEvents'] as List<dynamic>? ?? const [],
     );

@@ -1977,7 +1977,7 @@
       }
     }
   },
-  "importIssueEventColor": "第 {index} 個特別活動的 color 請填 0 到 5 的整數",
+  "importIssueEventColor": "請為第 {index} 個特別活動選顏色",
   "@importIssueEventColor": {
     "description": "ImportIssueCode.eventColor; source event item position is one-based",
     "placeholders": {

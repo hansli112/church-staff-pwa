@@ -5019,7 +5019,7 @@ abstract class L10n {
   /// ImportIssueCode.eventColor; source event item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個特別活動的 color 請填 0 到 5 的整數'**
+  /// **'請為第 {index} 個特別活動選顏色'**
   String importIssueEventColor(int index);
 
   /// The release that actually booted the running PWA, never the server-latest release. Its opaque release id is shown as the row subtitle.

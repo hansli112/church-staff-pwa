@@ -456,7 +456,7 @@ ImportPlan planImport({
         // No colour: the day's 每週主題, as exported.
         for (final e in events)
           if (!keep.contains(ImportItem(day, ImportItemKind.event, (e['name'] as String).trim())))
-            EventTag(name: (e['name'] as String).trim(), color: e['color'] as int?),
+            EventTag(name: (e['name'] as String).trim(), color: (e['color'] as num?)?.toInt()),
       ];
       for (final event in incoming) {
         if (!event.isTheme &&
@@ -551,6 +551,28 @@ ImportPlan planImport({
   );
 }
 
+/// Rows with every event colour that is a whole-number double (what the web
+/// build decodes `4` as) turned into an int, so it reads and re-encodes as `4`.
+List<dynamic> normalizeImportRows(List<dynamic> rows) => [
+  for (final row in rows)
+    if (row is Map && row['events'] is List)
+      {
+        ...row,
+        'events': [
+          for (final e in row['events'] as List)
+            if (e is Map &&
+                e['color'] is double &&
+                (e['color'] as double).isFinite &&
+                (e['color'] as double) == (e['color'] as double).roundToDouble())
+              {...e, 'color': (e['color'] as double).toInt()}
+            else
+              e,
+        ],
+      }
+    else
+      row,
+];
+
 List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
   final errors = <ImportIssue>[];
   if (row.keys.any((k) => !['date', 'duties', 'events'].contains(k))) {
@@ -600,7 +622,7 @@ List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
         }
         final color = event['color'];
         // None is a 每週主題; one given is one of the six.
-        if (color != null && (color is! int || color < 0 || color > 5)) {
+        if (color != null && (color is! num || color != color.roundToDouble() || color < 0 || color > 5)) {
           errors.add(ImportIssue(ImportIssueCode.eventColor, args: args));
         }
       }

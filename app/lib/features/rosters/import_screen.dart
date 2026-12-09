@@ -220,7 +220,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       fields: [
         _ImportField(
           'JSON',
-          const JsonEncoder.withIndent('  ').convert(_draft.rows),
+          const JsonEncoder.withIndent('  ').convert(normalizeImportRows(_draft.rows)),
           lines: 10,
           validate: (text) {
             try {
@@ -234,7 +234,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ],
     );
     if (result == null) return;
-    _session.edit(jsonDecode(result.values.single) as List<dynamic>);
+    _session.edit(normalizeImportRows(jsonDecode(result.values.single) as List<dynamic>));
   }
 
   Future<void> _editDate(int index, Map<dynamic, dynamic> row) async {
@@ -288,8 +288,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       title: eventIndex == null ? L10n.of(context).importAddEventAction : L10n.of(context).importEditEvent,
       fields: [_ImportField(L10n.of(context).eventName, event['name'] is String ? event['name'] as String : '')],
       // None on one there: the day's 每週主題.
-      color: color is int && color >= 0 && color < EventColors.count
-          ? color
+      color: color is num && color == color.roundToDouble() && color >= 0 && color < EventColors.count
+          ? color.toInt()
           : color == null && eventIndex != null
           ? null
           : 0,
