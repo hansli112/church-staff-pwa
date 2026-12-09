@@ -255,3 +255,16 @@ Roster replacedOnDuty(Roster roster, String duty, String replaced, String uid, S
         }(),
   ],
 );
+
+/// What of [asks] (to me, [me]) still waits on me on [today]: not over,
+/// and not one I said 不方便 to.
+List<SwapRequest> waitingOnMe(Iterable<SwapRequest> asks, String? me, Day today) => [
+  for (final r in asks)
+    if (me != null && !r.passed.contains(me) && !r.day.isBefore(today)) r,
+];
+
+/// Of my open requests [mine], those on the roster [rosterId], by duty.
+Map<String, SwapRequest> openAsksOn(Iterable<SwapRequest> mine, String rosterId) => {
+  for (final r in mine)
+    if (r.rosterId == rosterId) r.duty: r,
+};
