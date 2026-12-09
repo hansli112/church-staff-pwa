@@ -1483,7 +1483,7 @@ describe('全域個資 (users)', () => {
     await assertFails(updateDoc(doc(as(MEMBER_A), `users/${STRANGER}`), { [`notificationsSeenAt.${A}`]: Timestamp.now() }));
   });
 
-  it('通知列表 (#89)：只有本人讀得到，只有後端寫', async () => {
+  it('通知列表 (#89)：只有本人讀得到、本人可以刪，只有後端寫', async () => {
     await seed(`users/${MEMBER_A}/notifications/n1`, { cid: A, kind: 'reminder', title: 't', body: 'b', link: '/home', at: Timestamp.now() });
     await assertSucceeds(getDoc(doc(as(MEMBER_A), `users/${MEMBER_A}/notifications/n1`)));
     await assertSucceeds(getDocs(query(collection(as(MEMBER_A), `users/${MEMBER_A}/notifications`), where('cid', '==', A))));
@@ -1493,11 +1493,14 @@ describe('全域個資 (users)', () => {
       await assertFails(getDocs(collection(as(uid), `users/${MEMBER_A}/notifications`)));
     }
     await assertFails(getDocs(collectionGroup(as(ADMIN_A), 'notifications')));
-    // 本人也不能自己加、改、刪。
+    // 本人不能自己加、改；刪只有本人（別人的刪不掉）。
     const mine = collection(as(MEMBER_A), `users/${MEMBER_A}/notifications`);
     await assertFails(setDoc(doc(mine, 'n2'), { cid: A, kind: 'reminder', title: '假的', body: 'b', link: '/home', at: Timestamp.now() }));
     await assertFails(updateDoc(doc(mine, 'n1'), { title: '改過' }));
-    await assertFails(deleteDoc(doc(mine, 'n1')));
+    for (const uid of [ADMIN_A, STRANGER]) {
+      await assertFails(deleteDoc(doc(as(uid), `users/${MEMBER_A}/notifications/n1`)));
+    }
+    await assertSucceeds(deleteDoc(doc(mine, 'n1')));
   });
 
   it('不能夾帶權限欄位、不能寫別人的、不能自己刪（帳號刪除走 Cloud Functions）', async () => {

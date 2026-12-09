@@ -221,6 +221,10 @@ abstract interface class ProfileRepository {
   /// [onlyForward]: not when they are seen further already, maybe on another
   /// device since; online only.
   Future<void> markNotificationsSeen(String uid, String churchId, DateTime upTo, {bool onlyForward = false});
+
+  /// Deletes [uid]'s notifications [ids] from their 通知列表; one that is
+  /// gone already is no error. Only they can.
+  Future<void> deleteNotifications(String uid, List<String> ids);
 }
 
 abstract interface class MembershipRepository {

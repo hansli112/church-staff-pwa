@@ -625,6 +625,18 @@ class _Profiles implements ProfileRepository {
   }
 
   @override
+  Future<void> deleteNotifications(String uid, List<String> ids) async {
+    // A batch holds 500 writes at most.
+    for (var i = 0; i < ids.length; i += 500) {
+      final batch = _db.batch();
+      for (final id in ids.skip(i).take(500)) {
+        batch.delete(_db.doc('users/$uid/notifications/$id'));
+      }
+      await _guard(batch.commit);
+    }
+  }
+
+  @override
   Future<void> ensure(UserProfile profile) async {
     Future<bool> cachedOwnProfile() async {
       if (_auth.currentUser?.uid != profile.uid) return false;

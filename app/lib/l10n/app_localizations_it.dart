@@ -3932,6 +3932,15 @@ class L10nIt extends L10n {
   String get notifListEmpty => 'Nessuna notifica negli ultimi 30 giorni';
 
   @override
+  String get notifRead => 'Letto';
+
+  @override
+  String get notifMarkAllRead => 'Segna tutto come letto';
+
+  @override
+  String get notifDeleteAll => 'Elimina tutto';
+
+  @override
   String get notifSettings => 'Impostazioni delle notifiche';
 
   @override

@@ -3692,6 +3692,15 @@ class L10nJa extends L10n {
   String get notifListEmpty => '過去30日間の通知はありません';
 
   @override
+  String get notifRead => '既読';
+
+  @override
+  String get notifMarkAllRead => 'すべて既読にする';
+
+  @override
+  String get notifDeleteAll => 'すべて削除';
+
+  @override
   String get notifSettings => '通知設定';
 
   @override

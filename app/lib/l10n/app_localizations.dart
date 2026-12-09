@@ -6462,6 +6462,24 @@ abstract class L10n {
   /// **'最近 30 天沒有通知'**
   String get notifListEmpty;
 
+  /// No description provided for @notifRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'已讀'**
+  String get notifRead;
+
+  /// No description provided for @notifMarkAllRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部標示為已讀'**
+  String get notifMarkAllRead;
+
+  /// No description provided for @notifDeleteAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部刪除'**
+  String get notifDeleteAll;
+
   /// No description provided for @notifSettings.
   ///
   /// In zh, this message translates to:

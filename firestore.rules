@@ -406,8 +406,9 @@ service cloud.firestore {
       allow create, update: if isSelf(uid) && validProfile();
 
       // 通知列表 (#89): what the backend sent them, which only it writes.
+      // They delete their own (左滑刪除), none other: nothing can be put back.
       match /notifications/{id} {
-        allow read: if isSelf(uid);
+        allow read, delete: if isSelf(uid);
       }
     }
 

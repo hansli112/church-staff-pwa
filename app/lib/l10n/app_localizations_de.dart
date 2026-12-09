@@ -3936,6 +3936,15 @@ class L10nDe extends L10n {
   String get notifListEmpty => 'Keine Benachrichtigungen in den letzten 30 Tagen';
 
   @override
+  String get notifRead => 'Gelesen';
+
+  @override
+  String get notifMarkAllRead => 'Alle als gelesen markieren';
+
+  @override
+  String get notifDeleteAll => 'Alle löschen';
+
+  @override
   String get notifSettings => 'Benachrichtigungseinstellungen';
 
   @override

@@ -367,6 +367,26 @@ void contractTests(Future<ContractWorld> Function() open) {
           .timeout(const Duration(seconds: 30));
       expect([for (final n in left) n.id], ['there']);
     });
+
+    test('its owner deletes some of theirs; nobody else can, and the others stay', () async {
+      final uid = await w.signUp('a@example.com', name: '小明');
+      await w.backend.profiles.ensure(UserProfile(uid: uid, name: '小明', email: 'a@example.com'));
+      final profiles = w.backend.profiles;
+      final t = DateTime.utc(2026, 10, 25, 11);
+      await w.addNotification(uid, sent('n1', 'C1', t));
+      await w.addNotification(uid, sent('n2', 'C1', t.add(const Duration(hours: 1))));
+      await w.addNotification(uid, sent('n3', 'C2', t.add(const Duration(minutes: 30))));
+
+      await profiles.deleteNotifications(uid, ['n1', 'n3']);
+      expect([for (final n in await profiles.notifications(uid).first) n.id], ['n2']);
+      await profiles.deleteNotifications(uid, const []);
+      await profiles.deleteNotifications(uid, ['not-there']);
+
+      await w.signUp('b@example.com');
+      await expectLater(profiles.deleteNotifications(uid, ['n2']), denied());
+      await w.signIn('a@example.com');
+      expect([for (final n in await profiles.notifications(uid).first) n.id], ['n2']);
+    });
   });
 
   group('refusals', () {
