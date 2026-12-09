@@ -152,7 +152,9 @@ void main() {
       expect(find.widgetWithText(TextButton, '重試'), findsNothing);
     });
 
-    testWidgets('until the content comes, the link as the admin set it shows, then today’s content replaces it', (tester) async {
+    testWidgets('until the content comes, the link as the admin set it shows, then today’s content replaces it', (
+      tester,
+    ) async {
       final held = Completer<void>();
       final b = seededChurch(as: staffMei)
         ..churchLinks['grace'] = withBody
