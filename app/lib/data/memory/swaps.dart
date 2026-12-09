@@ -167,7 +167,11 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       final (:me, :saved) = _asking(roster, duty);
       final theirs = _b.rosters[churchId]![other.id];
       final today = _b.churches[churchId]!.timeZone.today(_b.clock());
-      if (theirs == null || theirs.type != saved.type || !theirs.day.isAfter(today) || theirs.id == saved.id) {
+      if (theirs == null ||
+          theirs.type != saved.type ||
+          theirs.noService ||
+          !theirs.day.isAfter(today) ||
+          theirs.id == saved.id) {
         throw const CloudException(CloudErrorCode.unknown);
       }
       final id = 'swap${++_b._swapIds}';
@@ -224,7 +228,11 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       final roster = rosters[r.rosterId];
       final other = r.toRosterId == null ? null : rosters[r.toRosterId];
       final today = _b.churches[churchId]!.timeZone.today(_b.clock());
-      if (r.day.isBefore(today) || !swapStillHolds(r, roster, other)) {
+      // As takenBy in functions/src/swaps.ts: void once either day has no 聚會.
+      if (r.day.isBefore(today) ||
+          (roster?.noService ?? false) ||
+          (other?.noService ?? false) ||
+          !swapStillHolds(r, roster, other)) {
         throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.swapClosed);
       }
       final taker = r.kind == SwapKind.cover ? me.name : r.toName!;

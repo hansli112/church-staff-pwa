@@ -143,6 +143,35 @@ describe('請人代 (askCover)', () => {
     await rejectsWith(coverCandidates(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' }), 'unknown');
   });
 
+  test('交換 with a day with no 聚會 on the other side is refused, and it is no candidate', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-11-22_sunday').update({ noService: true });
+    await rejectsWith(swap(), 'unknown');
+    assert.deepEqual(await swapCandidates(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' }), { people: [] });
+    await db.doc('churches/C1/rosters/2026-11-22_sunday').update({ noService: false });
+    await swap();
+  });
+
+  test('swapCandidates refuses my own day with no 聚會', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-11-15_sunday').update({ noService: true });
+    await rejectsWith(swapCandidates(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' }), 'unknown');
+  });
+
+  test('saying 我來 to an open request whose day (or the other day of a swap) has since no 聚會 is refused, and it is void', async () => {
+    await church();
+    const { id } = await cover();
+    await db.doc('churches/C1/rosters/2026-11-15_sunday').update({ noService: true });
+    await rejectsWith(answer(id, 'mei', true), 'unknown');
+    assert.deepEqual(await pianists('2026-11-15'), duty('司琴', ['王小明']));
+    await db.doc('churches/C1/rosters/2026-11-15_sunday').update({ noService: false });
+    await db.doc(`churches/C1/swapRequests/${id}`).update({ status: 'withdrawn' });
+    const { id: swapId } = await swap();
+    await db.doc('churches/C1/rosters/2026-11-22_sunday').update({ noService: true });
+    await rejectsWith(answer(swapId, 'hao', true), 'unknown');
+    assert.deepEqual(await pianists('2026-11-15'), duty('司琴', ['王小明']));
+  });
+
   test('with nobody on the list free that day, the leads and the others serving that day hear it, and not again three days before', async () => {
     await church();
     await day('2026-11-08', [duty('司琴', ['王小明']), duty('招待', ['陳志豪', '張三'])]);

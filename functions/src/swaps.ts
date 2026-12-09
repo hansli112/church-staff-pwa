@@ -112,6 +112,7 @@ interface ServiceDay {
   type: unknown;
   dateKey: unknown;
   duties: unknown;
+  noService?: unknown;
 }
 
 /**
@@ -136,7 +137,7 @@ export function swapPartners(
   const mine = days.find((d) => d.type === serviceId && d.dateKey === dateKey)?.duties;
   const later = days
     .filter((d): d is ServiceDay & { dateKey: string } =>
-      d.type === serviceId && typeof d.dateKey === 'string' && d.dateKey > today && d.dateKey !== dateKey
+      d.type === serviceId && typeof d.dateKey === 'string' && d.dateKey > today && d.dateKey !== dateKey && d.noService !== true
       && !onDuty(d.duties, duty, me) && !away(unavailable[me], d.dateKey))
     .sort((a, b) => (a.dateKey < b.dateKey ? -1 : a.dateKey > b.dateKey ? 1 : 0));
   return later.flatMap((d) => {
@@ -298,7 +299,7 @@ async function asker(deps: Deps, caller: Caller | null, data: unknown) {
   const a = await churchAccess(deps, caller, data, 'member');
   const today = dateKeyIn(timeZoneOf(a.church), deps.now());
   const roster = await rosterOf(deps, a.cid, `${day.dateKey}_${day.serviceId}`).get();
-  // A day with no 聚会 has nobody serving to ask for, as the app hides it.
+  // A day with no 聚會 has nobody serving to ask for, as the app hides it.
   if (roster.get('noService') === true) fail('failed-precondition', 'unknown');
   const name = askerName(today, day.dateKey, roster.get('duties'), day.duty, a.caller.uid);
   const create = async (fields: Record<string, unknown>) => {
@@ -445,7 +446,7 @@ export async function swapCandidates(deps: Deps, caller: Caller | null, data: un
   ]);
   const accounts = new Set(members.docs.map((m) => m.id));
   const mine = { type: a.serviceId, dateKey: a.dateKey, duties: a.roster.get('duties') };
-  const later = days.docs.filter((d) => !isEvent(d)).map((d) => ({ type: d.get('type'), dateKey: d.get('dateKey'), duties: d.get('duties') }));
+  const later = days.docs.filter((d) => !isEvent(d)).map((d) => ({ type: d.get('type'), dateKey: d.get('dateKey'), duties: d.get('duties'), noService: d.get('noService') }));
   return {
     people: swapPartners([mine, ...later], a.serviceId, a.dateKey, a.duty, a.caller.uid, a.today, (uid) => accounts.has(uid), spansOf(unavailable)),
   };
@@ -470,6 +471,8 @@ export async function askSwap(deps: Deps & PushDeps, caller: Caller | null, data
     deps.db.doc(`churches/${a.cid}/unavailable/${to}`).get(),
     deps.db.doc(`churches/${a.cid}/unavailable/${a.caller.uid}`).get(),
   ]);
+  // As the asker's own day: nothing to swap onto a day with no 聚會.
+  if (other.get('noService') === true) fail('failed-precondition', 'unknown');
   const ref = await a.create(swapFields(
     a.duty,
     a.caller.uid,
@@ -561,6 +564,7 @@ export async function answerSwap(deps: Deps & PushDeps, caller: Caller | null, d
     const took = takenBy(me, req, today, {
       roster: roster.get('duties'),
       other: other?.get('duties'),
+      off: roster.get('noService') === true || other?.get('noService') === true,
       member: member?.data() ?? {},
       spans: unavailable?.get('spans') as Spans | undefined,
     });
@@ -615,12 +619,12 @@ export function takenBy(
   me: string,
   req: Record<string, unknown>,
   today: string,
-  read: { roster: unknown; other: unknown; member: Record<string, unknown>; spans: Spans | undefined },
+  read: { roster: unknown; other: unknown; off?: boolean; member: Record<string, unknown>; spans: Spans | undefined },
 ) {
   const [duty, from, dateKey] = [String(req.duty), String(req.from), String(req.dateKey)];
   const swap = req.kind === 'swap';
   const late = dateKey < today || (swap && String(req.toDateKey) < today);
-  if (late || !stillHolds(req.kind as SwapKind, duty, from, swap ? String(req.to) : null, read.roster, read.other)) return null;
+  if (late || read.off || !stillHolds(req.kind as SwapKind, duty, from, swap ? String(req.to) : null, read.roster, read.other)) return null;
   const takerName = swap ? String(req.toName ?? '') : typeof read.member.name === 'string' ? read.member.name : '';
   if (!swap) {
     const listed = ((read.member.zones as Listed['zones']) ?? []).some((z) => z.serviceType === req.serviceId && strings(z.duties).includes(duty));
