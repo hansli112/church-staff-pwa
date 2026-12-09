@@ -307,10 +307,7 @@ class _NameCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 11),
           child: Row(
             children: [
-              IconTheme.merge(
-                data: IconThemeData(color: c.secondaryLabel, size: 22),
-                child: Avatar(name),
-              ),
+              Avatar(name),
               const SizedBox(width: Space.m),
               Expanded(
                 child: Column(
