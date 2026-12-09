@@ -123,7 +123,9 @@ class HomeScreen extends ConsumerWidget {
         centerTitle: false,
         titleSpacing: Space.m,
         title: church == null ? null : ChurchTitle(church: church),
-        actions: savingActions([RefreshButton(onRefresh: refresh), if (church != null) const NotificationBell()]),
+        actions: savingActions([
+          if (church != null) ...[RefreshButton(onRefresh: refresh), const NotificationBell()],
+        ]),
       ),
       body: mine.when(
         skipLoadingOnReload: true,

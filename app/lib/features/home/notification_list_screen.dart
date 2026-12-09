@@ -126,8 +126,8 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     final churchName = ref.watch(churchProvider).value?.name;
     final turnOn = TurnOnNotificationsCard.shown(ref);
     final all = ref.watch(churchNotificationListProvider)?.value;
-    final opened = all?.seenAt(_seenBefore);
-    final hasUnread = all != null && all.items.any((n) => opened!.isUnread(n) && !_opened.contains(n.id));
+    final seen = all?.seenAt(_seenBefore);
+    final hasUnread = seen != null && all!.items.any((n) => seen.isUnread(n) && !_opened.contains(n.id));
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notifications),

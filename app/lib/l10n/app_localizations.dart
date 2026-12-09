@@ -1074,7 +1074,7 @@ abstract class L10n {
   /// **'搜尋同工、小組，或新增'**
   String get pickerSearchAddHintGroups;
 
-  /// Tooltip of the minus button beside a person in the picker's 編輯
+  /// Screen reader label of a person in the picker, and of the 安排服事 cell's action: takes them off the duty's list
   ///
   /// In zh, this message translates to:
   /// **'把{name}從{duty}名單移除'**

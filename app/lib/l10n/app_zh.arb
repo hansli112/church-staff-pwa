@@ -332,7 +332,7 @@
   "@pickerSearchAddHintGroups": {"description": "pickerSearchAddHint when the church has 小組: 同工 and 小組 are found, only a 同工 is added"},
   "pickerTakeOff": "把{name}從{duty}名單移除",
   "@pickerTakeOff": {
-    "description": "Tooltip of the minus button beside a person in the picker's 編輯",
+    "description": "Screen reader label of a person in the picker, and of the 安排服事 cell's action: takes them off the duty's list",
     "placeholders": {
       "name": {
         "type": "String"

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff.dart';
+import 'package:martha/state/duty_pick.dart';
 import 'package:martha/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -28,6 +29,13 @@ Future<TestGesture> hold(WidgetTester tester, Finder name) async {
   final gesture = await tester.startGesture(tester.getCenter(name));
   await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
   return gesture;
+}
+
+class _NoRights extends DutyPicking {
+  _NoRights(super.ref);
+
+  @override
+  DutyRights rightsOn(Roster roster, String duty) => const DutyRights();
 }
 
 class _Flag extends Notifier<bool> {
@@ -106,9 +114,32 @@ void main() {
     expect(find.text('從司會名單移除'), findsNothing);
   });
 
-  // A 負責人 only sees the cells of their own duty in 安排服事 (the 表格 shows
-  // the others but lifting is off there), so "no right on this duty" cannot be
-  // reached from the screen; canTakeOffList itself is covered in the domain tests.
+  testWidgets('no right on the duty list: 換人 only, and no 移出名單 for the screen reader either', (tester) async {
+    final b = seededChurch();
+    final handle = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      accessibleNavigation: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester, b, overrides: [dutyPickingProvider.overrideWith(_NoRights.new)]);
+    await go(tester);
+    final actions = tester
+        .getSemantics(cell('招待', 4))
+        .getSemanticsData()
+        .customSemanticsActionIds!
+        .map((id) => CustomSemanticsAction.getAction(id)!.label);
+    expect(actions, contains('換人'));
+    expect(actions.where((a) => (a ?? '').contains('名單移除')), isEmpty);
+    final gesture = await hold(tester, nameIn('招待', 4, '陳志豪'));
+    await gesture.up();
+    await settle(tester);
+    expect(find.text('換人'), findsOneWidget);
+    expect(find.text('從招待名單移除'), findsNothing);
+    handle.dispose();
+  });
+
+  // A 負責人 only sees the cells of their own duty in 安排服事, so the no-right
+  // case above is made with an override; this is the same person with the right.
   testWidgets('a 負責人 on their own duty: 移出名單 is there', (tester) async {
     final lead = staffHao.withIdentities(const [DutyLead('sunday', '司琴')]);
     final b = seededChurch(as: lead, extra: [lead]);
