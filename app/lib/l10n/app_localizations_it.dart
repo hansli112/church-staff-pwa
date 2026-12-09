@@ -2995,51 +2995,51 @@ class L10nIt extends L10n {
   String get importColor => 'Colore';
 
   @override
-  String get importIssueRowObject => 'Inserisci un oggetto con date e duties';
+  String get importIssueRowObject => 'Ogni riga deve avere una data e dei ruoli';
 
   @override
-  String get importIssueRowFields => 'Sono supportati solo i campi date, duties ed events';
+  String get importIssueRowFields => 'Una riga può contenere solo data, ruoli e occasioni';
 
   @override
-  String get importIssueDate => 'date deve essere una data valida nel formato YYYY-MM-DD';
+  String get importIssueDate => 'Inserisci una data valida, ad esempio 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => 'Data duplicata. Uniscile in una sola riga.';
 
   @override
-  String get importIssueDutiesArray => 'duties deve essere un array';
+  String get importIssueDutiesArray => 'I ruoli devono essere un elenco tra [ ]';
 
   @override
   String importIssueDutyFields(int index) {
-    return 'Ruolo $index: sono supportati solo i campi role e people';
+    return 'Ruolo $index: sono ammessi solo il nome del ruolo e le persone';
   }
 
   @override
   String importIssueRole(int index) {
-    return 'Ruolo $index: role deve essere un nome di ruolo univoco';
+    return 'Ruolo $index: serve un nome che nessun altro ruolo usa';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return 'Ruolo $index: people deve essere un array di nomi non vuoti; usa [] se nessuno è di turno';
+    return 'Ruolo $index: i nomi devono essere un elenco senza nomi vuoti; usa [] se nessuno è di turno';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return 'Ruolo $index: people non può contenere nomi duplicati';
+    return 'Ruolo $index: c’è un nome ripetuto';
   }
 
   @override
-  String get importIssueEventsArray => 'events deve essere un array';
+  String get importIssueEventsArray => 'Le occasioni devono essere un elenco tra [ ]';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return 'L’occasione $index deve essere $example';
+  String importIssueEventObject(int index) {
+    return 'Occasione $index: servono un nome e un colore';
   }
 
   @override
   String importIssueEventName(int index) {
-    return 'Occasione $index: name deve essere univoco';
+    return 'Occasione $index: serve un nome che nessun’altra occasione usa';
   }
 
   @override

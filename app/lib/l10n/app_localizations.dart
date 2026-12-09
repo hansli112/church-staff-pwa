@@ -4947,19 +4947,19 @@ abstract class L10n {
   /// ImportIssueCode.rowObject
   ///
   /// In zh, this message translates to:
-  /// **'請填包含 date、duties 的物件'**
+  /// **'這一列要有日期和服事項目'**
   String get importIssueRowObject;
 
   /// ImportIssueCode.rowFields
   ///
   /// In zh, this message translates to:
-  /// **'只支援 date、duties、events 欄位'**
+  /// **'這一列只能有日期、服事項目和特別活動'**
   String get importIssueRowFields;
 
   /// ImportIssueCode.date
   ///
   /// In zh, this message translates to:
-  /// **'date 請填有效的 YYYY-MM-DD 日期'**
+  /// **'日期要填有效的年月日，例如 2026-12-06'**
   String get importIssueDate;
 
   /// ImportIssueCode.duplicateDate
@@ -4971,49 +4971,49 @@ abstract class L10n {
   /// ImportIssueCode.dutiesArray
   ///
   /// In zh, this message translates to:
-  /// **'duties 請填陣列'**
+  /// **'服事項目要填成清單，用 [ ] 括起來'**
   String get importIssueDutiesArray;
 
   /// ImportIssueCode.dutyFields; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個服事項目只支援 role、people'**
+  /// **'第 {index} 個服事項目只能有服事名稱和人名'**
   String importIssueDutyFields(int index);
 
   /// ImportIssueCode.role; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個 role 請填不重複的服事項目名稱'**
+  /// **'第 {index} 個服事項目要有名稱，且不能和其他項目重複'**
   String importIssueRole(int index);
 
   /// ImportIssueCode.peopleArray; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個 people 請填非空白人名的字串陣列；無人時填 []'**
+  /// **'第 {index} 個服事項目的人名要填成清單，名字不能空白；沒人服事就填 []'**
   String importIssuePeopleArray(int index);
 
   /// ImportIssueCode.duplicatePeople; source duty item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個 people 不可有重複人名'**
+  /// **'第 {index} 個服事項目的人名不能重複'**
   String importIssueDuplicatePeople(int index);
 
   /// ImportIssueCode.eventsArray
   ///
   /// In zh, this message translates to:
-  /// **'events 請填陣列'**
+  /// **'特別活動要填成清單，用 [ ] 括起來'**
   String get importIssueEventsArray;
 
-  /// ImportIssueCode.eventObject; example is a protocol JSON literal supplied by UI (field names untranslated, the name value is eventName); avoids ICU interpreting JSON braces
+  /// ImportIssueCode.eventObject; source event item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個特別活動請填 {example}'**
-  String importIssueEventObject(int index, String example);
+  /// **'第 {index} 個特別活動要有名稱和顏色'**
+  String importIssueEventObject(int index);
 
   /// ImportIssueCode.eventName; source event item position is one-based
   ///
   /// In zh, this message translates to:
-  /// **'第 {index} 個特別活動的 name 請填不重複的名稱'**
+  /// **'第 {index} 個特別活動要有名稱，且不能和其他活動重複'**
   String importIssueEventName(int index);
 
   /// ImportIssueCode.eventColor; source event item position is one-based

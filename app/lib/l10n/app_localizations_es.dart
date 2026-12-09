@@ -2997,51 +2997,51 @@ class L10nEs extends L10n {
   String get importColor => 'Color';
 
   @override
-  String get importIssueRowObject => 'Escribe un objeto con date y duties';
+  String get importIssueRowObject => 'Cada fila necesita una fecha y funciones';
 
   @override
-  String get importIssueRowFields => 'Solo se admiten los campos date, duties y events';
+  String get importIssueRowFields => 'Una fila solo puede tener fecha, funciones y ocasiones';
 
   @override
-  String get importIssueDate => 'date debe ser una fecha válida con formato YYYY-MM-DD';
+  String get importIssueDate => 'Escribe una fecha válida, como 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => 'Fecha duplicada. Únelas en una sola fila.';
 
   @override
-  String get importIssueDutiesArray => 'duties debe ser un array';
+  String get importIssueDutiesArray => 'Las funciones deben ser una lista entre [ ]';
 
   @override
   String importIssueDutyFields(int index) {
-    return 'Función $index: solo se admiten los campos role y people';
+    return 'Función $index: solo puede tener el nombre de la función y las personas';
   }
 
   @override
   String importIssueRole(int index) {
-    return 'Función $index: role debe ser un nombre de función único';
+    return 'Función $index: necesita un nombre que no use otra función';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return 'Función $index: people debe ser un array de nombres no vacíos; usa [] si nadie sirve';
+    return 'Función $index: los nombres deben ser una lista sin nombres vacíos; usa [] si nadie sirve';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return 'Función $index: people no puede tener nombres duplicados';
+    return 'Función $index: hay un nombre repetido';
   }
 
   @override
-  String get importIssueEventsArray => 'events debe ser un array';
+  String get importIssueEventsArray => 'Las ocasiones deben ser una lista entre [ ]';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return 'La ocasión $index debe ser $example';
+  String importIssueEventObject(int index) {
+    return 'Ocasión $index: necesita un nombre y un color';
   }
 
   @override
   String importIssueEventName(int index) {
-    return 'Ocasión $index: name debe ser único';
+    return 'Ocasión $index: necesita un nombre que no use otra ocasión';
   }
 
   @override

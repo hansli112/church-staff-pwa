@@ -1889,15 +1889,15 @@
   "@importColor": {
     "description": "Import event palette field label"
   },
-  "importIssueRowObject": "請填包含 date、duties 的物件",
+  "importIssueRowObject": "這一列要有日期和服事項目",
   "@importIssueRowObject": {
     "description": "ImportIssueCode.rowObject"
   },
-  "importIssueRowFields": "只支援 date、duties、events 欄位",
+  "importIssueRowFields": "這一列只能有日期、服事項目和特別活動",
   "@importIssueRowFields": {
     "description": "ImportIssueCode.rowFields"
   },
-  "importIssueDate": "date 請填有效的 YYYY-MM-DD 日期",
+  "importIssueDate": "日期要填有效的年月日，例如 2026-12-06",
   "@importIssueDate": {
     "description": "ImportIssueCode.date"
   },
@@ -1905,11 +1905,11 @@
   "@importIssueDuplicateDate": {
     "description": "ImportIssueCode.duplicateDate"
   },
-  "importIssueDutiesArray": "duties 請填陣列",
+  "importIssueDutiesArray": "服事項目要填成清單，用 [ ] 括起來",
   "@importIssueDutiesArray": {
     "description": "ImportIssueCode.dutiesArray"
   },
-  "importIssueDutyFields": "第 {index} 個服事項目只支援 role、people",
+  "importIssueDutyFields": "第 {index} 個服事項目只能有服事名稱和人名",
   "@importIssueDutyFields": {
     "description": "ImportIssueCode.dutyFields; source duty item position is one-based",
     "placeholders": {
@@ -1919,7 +1919,7 @@
       }
     }
   },
-  "importIssueRole": "第 {index} 個 role 請填不重複的服事項目名稱",
+  "importIssueRole": "第 {index} 個服事項目要有名稱，且不能和其他項目重複",
   "@importIssueRole": {
     "description": "ImportIssueCode.role; source duty item position is one-based",
     "placeholders": {
@@ -1929,7 +1929,7 @@
       }
     }
   },
-  "importIssuePeopleArray": "第 {index} 個 people 請填非空白人名的字串陣列；無人時填 []",
+  "importIssuePeopleArray": "第 {index} 個服事項目的人名要填成清單，名字不能空白；沒人服事就填 []",
   "@importIssuePeopleArray": {
     "description": "ImportIssueCode.peopleArray; source duty item position is one-based",
     "placeholders": {
@@ -1939,7 +1939,7 @@
       }
     }
   },
-  "importIssueDuplicatePeople": "第 {index} 個 people 不可有重複人名",
+  "importIssueDuplicatePeople": "第 {index} 個服事項目的人名不能重複",
   "@importIssueDuplicatePeople": {
     "description": "ImportIssueCode.duplicatePeople; source duty item position is one-based",
     "placeholders": {
@@ -1949,25 +1949,21 @@
       }
     }
   },
-  "importIssueEventsArray": "events 請填陣列",
+  "importIssueEventsArray": "特別活動要填成清單，用 [ ] 括起來",
   "@importIssueEventsArray": {
     "description": "ImportIssueCode.eventsArray"
   },
-  "importIssueEventObject": "第 {index} 個特別活動請填 {example}",
+  "importIssueEventObject": "第 {index} 個特別活動要有名稱和顏色",
   "@importIssueEventObject": {
-    "description": "ImportIssueCode.eventObject; example is a protocol JSON literal supplied by UI (field names untranslated, the name value is eventName); avoids ICU interpreting JSON braces",
+    "description": "ImportIssueCode.eventObject; source event item position is one-based",
     "placeholders": {
       "index": {
         "type": "int",
         "example": "1"
-      },
-      "example": {
-        "type": "String",
-        "example": "{\"name\":\"特別活動名稱\",\"color\":0}"
       }
     }
   },
-  "importIssueEventName": "第 {index} 個特別活動的 name 請填不重複的名稱",
+  "importIssueEventName": "第 {index} 個特別活動要有名稱，且不能和其他活動重複",
   "@importIssueEventName": {
     "description": "ImportIssueCode.eventName; source event item position is one-based",
     "placeholders": {

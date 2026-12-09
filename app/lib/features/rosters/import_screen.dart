@@ -1105,11 +1105,7 @@ String importIssueText(L10n l10n, ImportIssue issue) {
     ImportIssueCode.peopleArray => l10n.importIssuePeopleArray(index()),
     ImportIssueCode.duplicatePeople => l10n.importIssueDuplicatePeople(index()),
     ImportIssueCode.eventsArray => l10n.importIssueEventsArray,
-    // The protocol's field names are never translated; the example value is.
-    ImportIssueCode.eventObject => l10n.importIssueEventObject(
-      index(),
-      '{"name":${jsonEncode(l10n.eventName)},"color":0}',
-    ),
+    ImportIssueCode.eventObject => l10n.importIssueEventObject(index()),
     ImportIssueCode.eventName => l10n.importIssueEventName(index()),
     ImportIssueCode.eventColor => l10n.importIssueEventColor(index()),
   };

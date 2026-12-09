@@ -2803,51 +2803,51 @@ class L10nKo extends L10n {
   String get importColor => '색상';
 
   @override
-  String get importIssueRowObject => 'date와 duties가 있는 객체를 입력해 주세요';
+  String get importIssueRowObject => '각 행에는 날짜와 담당이 있어야 해요';
 
   @override
-  String get importIssueRowFields => 'date, duties, events 필드만 지원해요';
+  String get importIssueRowFields => '한 행에는 날짜, 담당, 특별 순서만 넣을 수 있어요';
 
   @override
-  String get importIssueDate => 'date에는 올바른 YYYY-MM-DD 날짜를 입력해 주세요';
+  String get importIssueDate => '날짜는 2026-12-06처럼 올바른 형식으로 입력해 주세요';
 
   @override
   String get importIssueDuplicateDate => '날짜가 중복돼요. 한 행으로 합쳐 주세요.';
 
   @override
-  String get importIssueDutiesArray => 'duties에는 배열을 입력해 주세요';
+  String get importIssueDutiesArray => '담당은 [ ]로 묶은 목록으로 입력해 주세요';
 
   @override
   String importIssueDutyFields(int index) {
-    return '$index번째 담당은 role, people만 지원해요';
+    return '$index번째 담당에는 담당 이름과 사람 이름만 넣을 수 있어요';
   }
 
   @override
   String importIssueRole(int index) {
-    return '$index번째 role에는 중복되지 않는 담당 이름을 입력해 주세요';
+    return '$index번째 담당에는 다른 담당과 겹치지 않는 이름을 입력해 주세요';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '$index번째 people에는 빈칸이 아닌 이름의 문자열 배열을 입력해 주세요. 아무도 없으면 []를 넣어요.';
+    return '$index번째 담당의 이름은 빈칸 없는 이름 목록으로 입력해 주세요. 아무도 없으면 []를 넣어요.';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '$index번째 people에 중복된 이름이 있으면 안 돼요';
+    return '$index번째 담당에 같은 이름이 두 번 들어 있어요';
   }
 
   @override
-  String get importIssueEventsArray => 'events에는 배열을 입력해 주세요';
+  String get importIssueEventsArray => '특별 순서는 [ ]로 묶은 목록으로 입력해 주세요';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '$index번째 특별 순서는 $example 형식으로 입력해 주세요';
+  String importIssueEventObject(int index) {
+    return '$index번째 특별 순서에는 이름과 색상이 있어야 해요';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '$index번째 특별 순서의 name에는 중복되지 않는 이름을 입력해 주세요';
+    return '$index번째 특별 순서에는 다른 순서와 겹치지 않는 이름을 입력해 주세요';
   }
 
   @override

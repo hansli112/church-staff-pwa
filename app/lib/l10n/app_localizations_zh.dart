@@ -2798,51 +2798,51 @@ class L10nZh extends L10n {
   String get importColor => '顏色';
 
   @override
-  String get importIssueRowObject => '請填包含 date、duties 的物件';
+  String get importIssueRowObject => '這一列要有日期和服事項目';
 
   @override
-  String get importIssueRowFields => '只支援 date、duties、events 欄位';
+  String get importIssueRowFields => '這一列只能有日期、服事項目和特別活動';
 
   @override
-  String get importIssueDate => 'date 請填有效的 YYYY-MM-DD 日期';
+  String get importIssueDate => '日期要填有效的年月日，例如 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => '日期重複，請合併成同一列';
 
   @override
-  String get importIssueDutiesArray => 'duties 請填陣列';
+  String get importIssueDutiesArray => '服事項目要填成清單，用 [ ] 括起來';
 
   @override
   String importIssueDutyFields(int index) {
-    return '第 $index 個服事項目只支援 role、people';
+    return '第 $index 個服事項目只能有服事名稱和人名';
   }
 
   @override
   String importIssueRole(int index) {
-    return '第 $index 個 role 請填不重複的服事項目名稱';
+    return '第 $index 個服事項目要有名稱，且不能和其他項目重複';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '第 $index 個 people 請填非空白人名的字串陣列；無人時填 []';
+    return '第 $index 個服事項目的人名要填成清單，名字不能空白；沒人服事就填 []';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '第 $index 個 people 不可有重複人名';
+    return '第 $index 個服事項目的人名不能重複';
   }
 
   @override
-  String get importIssueEventsArray => 'events 請填陣列';
+  String get importIssueEventsArray => '特別活動要填成清單，用 [ ] 括起來';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '第 $index 個特別活動請填 $example';
+  String importIssueEventObject(int index) {
+    return '第 $index 個特別活動要有名稱和顏色';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '第 $index 個特別活動的 name 請填不重複的名稱';
+    return '第 $index 個特別活動要有名稱，且不能和其他活動重複';
   }
 
   @override
@@ -7294,51 +7294,51 @@ class L10nZhHans extends L10nZh {
   String get importColor => '颜色';
 
   @override
-  String get importIssueRowObject => '请填包含 date、duties 的对象';
+  String get importIssueRowObject => '这一行要有日期和服事项目';
 
   @override
-  String get importIssueRowFields => '只支持 date、duties、events 字段';
+  String get importIssueRowFields => '这一行只能有日期、服事项目和特别活动';
 
   @override
-  String get importIssueDate => 'date 请填有效的 YYYY-MM-DD 日期';
+  String get importIssueDate => '日期要填有效的年月日，例如 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => '日期重复，请合并成同一行';
 
   @override
-  String get importIssueDutiesArray => 'duties 请填数组';
+  String get importIssueDutiesArray => '服事项目要填成列表，用 [ ] 括起来';
 
   @override
   String importIssueDutyFields(int index) {
-    return '第 $index 个服事项目只支持 role、people';
+    return '第 $index 个服事项目只能有服事名称和人名';
   }
 
   @override
   String importIssueRole(int index) {
-    return '第 $index 个 role 请填不重复的服事项目名称';
+    return '第 $index 个服事项目要有名称，且不能和其他项目重复';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '第 $index 个 people 请填非空白人名的字符串数组；没有人时填 []';
+    return '第 $index 个服事项目的人名要填成列表，名字不能为空；没人服事就填 []';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '第 $index 个 people 不可有重复人名';
+    return '第 $index 个服事项目的人名不能重复';
   }
 
   @override
-  String get importIssueEventsArray => 'events 请填数组';
+  String get importIssueEventsArray => '特别活动要填成列表，用 [ ] 括起来';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '第 $index 个特别活动请填 $example';
+  String importIssueEventObject(int index) {
+    return '第 $index 个特别活动要有名称和颜色';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '第 $index 个特别活动的 name 请填不重复的名称';
+    return '第 $index 个特别活动要有名称，且不能和其他活动重复';
   }
 
   @override
