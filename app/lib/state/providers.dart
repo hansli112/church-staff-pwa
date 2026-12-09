@@ -246,9 +246,8 @@ final shownChurchLinkProvider = Provider<({String title, String body, String url
   final link = ref.watch(churchLinkProvider).value;
   if (link == null) return null;
   final loaded = ref.watch(linkContentProvider);
-  // Until a sourced link's content has come, show nothing rather than the
-  // fixed link it may replace a moment later. If it fails, the fixed link.
-  if (link.source != null && !loaded.hasValue && !loaded.hasError) return null;
+  // Until today's content has come (or if it cannot be read), the link as
+  // the admin set it; it is swapped for today's text when that arrives.
   final content = loaded.value;
   ref.watch(todayProvider);
   final now = ref.watch(clockProvider)();

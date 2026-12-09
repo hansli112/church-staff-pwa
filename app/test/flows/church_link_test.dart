@@ -122,6 +122,7 @@ void main() {
   group('daily content source', () {
     const src = 'https://feed.example/today.json';
     const sourced = ChurchLink(title: '教會官網', url: 'https://grace.example', source: src);
+    const withBody = ChurchLink(title: '教會官網', body: '願神的話成為你每日的力量', url: 'https://grace.example', source: src);
 
     LinkContent today({String title = '今日經文', DateTime? at}) => LinkContent(
       source: src,
@@ -132,9 +133,9 @@ void main() {
       fetchedAt: at ?? testNow.subtract(const Duration(hours: 3)),
     );
 
-    testWidgets('the home page shows today’s content; never the fixed link in its place', (tester) async {
+    testWidgets('the home page shows today’s content; a failed fetch shows the fixed link, no error', (tester) async {
       final b = seededChurch(as: staffMei)
-        ..churchLinks['grace'] = sourced
+        ..churchLinks['grace'] = withBody
         ..linkContents['grace'] = today();
       await pumpApp(tester, b);
       expect(find.text('今日經文'), findsOneWidget);
@@ -144,44 +145,46 @@ void main() {
       b.notify();
       await settle(tester);
       expect(find.text('今日經文'), findsNothing, reason: 'a failed fetch keeps no old content');
-      expect(find.text('教會官網'), findsNothing);
-      expect(findShownContaining('對方網站回應錯誤（503）'), findsOneWidget);
+      expect(find.text('教會官網'), findsOneWidget);
+      expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
+      expect(findShownContaining('對方網站'), findsNothing);
+      expect(findShownContaining('沒有更新'), findsNothing);
+      expect(find.widgetWithText(TextButton, '重試'), findsNothing);
     });
 
-    testWidgets('until the content comes, neither it nor the fixed link shows', (tester) async {
+    testWidgets('until the content comes, the link as the admin set it shows, then today’s content replaces it', (
+      tester,
+    ) async {
       final held = Completer<void>();
       final b = seededChurch(as: staffMei)
-        ..churchLinks['grace'] = sourced
+        ..churchLinks['grace'] = withBody
         ..linkContents['grace'] = today()
         ..linkContentHeld = held;
       await pumpApp(tester, b);
       expect(find.text('我接下來的服事'), findsOneWidget, reason: 'the rest of the page is up');
-      expect(find.text('教會官網'), findsNothing, reason: 'not the fixed link it is about to replace');
+      expect(find.text('教會官網'), findsOneWidget, reason: 'the card is there from the start, so nothing below it jumps');
+      expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
       expect(find.text('今日經文'), findsNothing);
+      final servicesTop = tester.getTopLeft(find.text('我接下來的服事')).dy;
 
       held.complete();
       await settle(tester);
       expect(find.text('今日經文'), findsOneWidget);
       expect(find.text('教會官網'), findsNothing);
+      expect(tester.getTopLeft(find.text('我接下來的服事')).dy, servicesTop);
     });
 
-    testWidgets('if the content cannot be read, the page says so and can read it again', (tester) async {
+    testWidgets('if the content cannot be read, the fixed link shows without an error', (tester) async {
       final held = Completer<void>();
       final b = seededChurch(as: staffMei)
-        ..churchLinks['grace'] = sourced
+        ..churchLinks['grace'] = withBody
         ..linkContentHeld = held;
       await pumpApp(tester, b);
       held.completeError(StateError('offline'));
       await settle(tester);
-      expect(find.text('教會官網'), findsNothing);
-      expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
-
-      b
-        ..linkContentHeld = null
-        ..linkContents['grace'] = today();
-      await tester.tap(find.widgetWithText(TextButton, '重試'));
-      await settle(tester);
-      expect(find.text('今日經文'), findsOneWidget);
+      expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
+      expect(find.text('載入失敗，請檢查網路後再試一次'), findsNothing);
+      expect(find.widgetWithText(TextButton, '重試'), findsNothing);
     });
 
     testWidgets('today’s content gives way at the church’s midnight', (tester) async {
@@ -197,8 +200,8 @@ void main() {
       await tester.pump(const Duration(hours: 16));
       await settle(tester);
       expect(find.text('今日經文'), findsNothing);
-      expect(find.text('教會官網'), findsNothing);
-      expect(findShownContaining('來源還沒有今天的內容'), findsOneWidget);
+      expect(find.text('教會官網'), findsOneWidget);
+      expect(findShownContaining('來源還沒有今天的內容'), findsNothing);
     });
 
     testWidgets('an admin adds a source and a time; it is fetched at once', (tester) async {
@@ -253,7 +256,7 @@ void main() {
       await go(tester, '/me/link');
       await tester.enterText(field('內容網址（JSON）'), src);
       await tapText(tester, '儲存');
-      expect(find.text('上次沒有抓到：對方網站 15 秒內沒有回應'), findsOneWidget);
+      expect(find.text('上次沒有抓到：對方網站 30 秒內沒有回應'), findsOneWidget);
       expect(find.text('內容網址（JSON）'), findsOneWidget);
       expect(b.churchLinks['grace']!.source, src, reason: 'saved anyway; it runs again tomorrow');
     });

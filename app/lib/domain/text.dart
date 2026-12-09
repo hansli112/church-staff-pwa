@@ -51,6 +51,56 @@ bool matchesSearch(String name, String query) {
   return nameKey(name).contains(q);
 }
 
+final _han = RegExp(r'^\p{Script=Han}+$', unicode: true);
+
+/// [name] folded, as one key in its words' order and reversed: 「忠秋 黃」 is
+/// 「忠秋黃」 and 「黃忠秋」.
+List<String> _nameForms(String name) {
+  final words = foldWidthAndCase(name).trim().split(_whitespace).where((w) => w.isNotEmpty).toList();
+  if (words.length < 2) return [words.join()];
+  return [words.join(), words.reversed.join()];
+}
+
+/// Whether two people's names may be the same person's, for asking 「是你嗎？」
+/// (never for merging on its own): the same name however written
+/// ([nameKey]); the same words the other way round (「忠秋 黃」 and 「黃忠秋」,
+/// "Lee Hans" and "Hans Lee"); or a Chinese given name of two characters or
+/// more against the full name, a one- or two-character surname before it
+/// (「琬婷」 and 「蘇琬婷」). As functions/src/text.ts, by
+/// testdata/text_rules.json.
+bool namesAlike(String a, String b) {
+  final x = _nameForms(a);
+  final y = _nameForms(b);
+  if (x.first.isEmpty || y.first.isEmpty) return false;
+  if (x.any(y.contains)) return true;
+  bool givenOf(List<String> short, List<String> long) {
+    if (short.length != 1 || !_han.hasMatch(short.first) || characterCount(short.first) < 2) return false;
+    final n = characterCount(short.first);
+    return long.any((f) => _han.hasMatch(f) && [1, 2].contains(characterCount(f) - n) && f.endsWith(short.first));
+  }
+
+  return givenOf(x, y) || givenOf(y, x);
+}
+
+/// The one of [candidates] that is [name]'s by name: the only one with the
+/// same name however written, or, with none, the only one [namesAlike]; none
+/// when two are (the admin merges).
+T? oneByName<T>(Iterable<T> candidates, String name, String Function(T) nameOf) {
+  final key = nameKey(name);
+  if (key.isEmpty) return null;
+  final same = [
+    for (final c in candidates)
+      if (nameKey(nameOf(c)) == key) c,
+  ];
+  final pick = same.isNotEmpty
+      ? same
+      : [
+          for (final c in candidates)
+            if (namesAlike(nameOf(c), name)) c,
+        ];
+  return pick.length == 1 ? pick.first : null;
+}
+
 /// How closely two people's names agree, for whoever is picking someone by
 /// name: the same name (as [nameKey] has it), one inside the other (「小明」
 /// and 「王小明」, "Hans" and "Hans Lee"), or neither. One character is too

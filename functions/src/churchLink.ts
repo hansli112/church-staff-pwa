@@ -18,7 +18,11 @@ import { dateKeyIn, instantOf, nextDay, timeZoneOf, type ChurchTimeZone } from '
  * pending fetch to the settings that started it. Only the current attempt
  * can publish content, and an admin request must still be authorized then.
  */
-export const FETCH_LIMITS = { bytes: 64 * 1024, timeoutMs: 15000, redirects: 3 };
+export const FETCH_LIMITS = { bytes: 64 * 1024, timeoutMs: 30000, redirects: 3 };
+/** A scheduled fetch that failed for these reasons is tried again on later ticks of the same day, at most this many times. */
+export const RETRY_AFTER_MS = 15 * 60 * 1000;
+export const MAX_RETRIES = 2;
+const retryable = (r: Extract<FetchResult, { ok: false }>) => r.error === 'timeout' || r.error === 'network' || (r.error === 'http' && (r.status ?? 0) >= 500);
 export const DEFAULT_FETCH_MINUTE = 4 * 60 + 30;
 
 export type FetchError = 'timeout' | 'tooLarge' | 'badFormat' | 'notToday' | 'notHttps' | 'http' | 'network';
@@ -66,7 +70,7 @@ async function readLimited(res: Response, max: number): Promise<string | null> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** GET [url]: 15 seconds in all, at most 64KB, HTTPS redirects only; dated today in [timeZone]. Never throws. */
+/** GET [url]: 30 seconds in all, at most 64KB, HTTPS redirects only; dated today in [timeZone]. Never throws. */
 export async function fetchSource(deps: Pick<Deps, 'fetch' | 'now'>, url: string, timeZone: ChurchTimeZone): Promise<FetchResult> {
   const signal = AbortSignal.timeout(FETCH_LIMITS.timeoutMs);
   let current = url;
@@ -135,7 +139,7 @@ interface FetchLease {
   uid?: string;
 }
 
-/** Reserve the current settings before HTTP; scheduled jobs never retry twice in one day. */
+/** Reserve the current settings before HTTP; a scheduled job tries once a day, and again only after a failure that may pass. */
 async function prepareFetch(deps: Deps, cid: string, uid?: string, expectedEpoch?: string): Promise<FetchLease | null> {
   const attemptId = randomUUID();
   return deps.db.runTransaction(async (tx) => {
@@ -170,7 +174,9 @@ async function prepareFetch(deps: Deps, cid: string, uid?: string, expectedEpoch
     if (!uid) {
       const due = schedule.get('nextAt') as Timestamp | undefined;
       if (!due || due.toMillis() > now.getTime()) return null;
-      if (!isChurchOpen(church) || triedOn(schedule, today)) {
+      // A retry the last failure asked for is due even though today was tried.
+      const retrying = schedule.get('retryDay') === today && schedule.get('lastDay') !== today;
+      if (!isChurchOpen(church) || (triedOn(schedule, today) && !retrying)) {
         tx.update(scheduleRef, { nextAt });
         return null;
       }
@@ -207,10 +213,15 @@ async function runFetch(deps: Deps, lease: FetchLease): Promise<PublishedResult 
     tx.set(deps.db.doc(`churches/${lease.cid}/settings/linkContent`), result.ok
       ? { ...result.content, source: lease.source, fetchedAt: at, error: null, errorStatus: null, errorAt: null }
       : { source: lease.source, error: result.error, errorStatus: result.status ?? null, errorAt: at });
+    // A failure that may pass is tried again later the same day, a couple of times.
+    const tries = schedule.get('retryDay') === today ? (schedule.get('retries') as number | undefined) ?? 0 : 0;
+    const retryAt = new Date(now.getTime() + RETRY_AFTER_MS);
+    const again = !result.ok && retryable(result) && tries < MAX_RETRIES && dateKeyIn(timeZone, retryAt) === today;
     tx.update(scheduleRef, {
       attemptId: FieldValue.delete(), lastAttemptDay: today,
-      ...(result.ok ? { lastDay: today } : {}),
-      nextAt: Timestamp.fromDate(nextFetchAt(now, lease.fetchMinute, true, timeZone)),
+      ...(result.ok ? { lastDay: today, retryDay: FieldValue.delete(), retries: FieldValue.delete() } : {}),
+      ...(again ? { retryDay: today, retries: tries + 1 } : {}),
+      nextAt: Timestamp.fromDate(again ? retryAt : nextFetchAt(now, lease.fetchMinute, true, timeZone)),
     });
     return result.ok
       ? { ok: true, content: { ...result.content, source: lease.source, fetchedAt: now.getTime() } }
