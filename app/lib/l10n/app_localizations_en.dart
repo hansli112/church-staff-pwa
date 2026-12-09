@@ -552,7 +552,7 @@ class L10nEn extends L10n {
 
   @override
   String dutyListRemoved(String duty, String names) {
-    return 'Removed $names from the $duty list';
+    return 'Removed $names from $duty list';
   }
 
   @override

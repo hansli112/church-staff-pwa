@@ -179,7 +179,7 @@
       }
     }
   },
-  "dutyListRemoved": "已把{names}移出{duty}名单",
+  "dutyListRemoved": "已从{duty}名单移除{names}",
   "@dutyListRemoved": {
     "placeholders": {
       "duty": {

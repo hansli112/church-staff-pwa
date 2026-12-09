@@ -179,7 +179,7 @@
       }
     }
   },
-  "dutyListRemoved": "Removed {names} from the {duty} list",
+  "dutyListRemoved": "Removed {names} from {duty} list",
   "@dutyListRemoved": {
     "placeholders": {
       "duty": {

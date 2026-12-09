@@ -544,7 +544,7 @@ class L10nZh extends L10n {
 
   @override
   String dutyListRemoved(String duty, String names) {
-    return '已把$names移出$duty名單';
+    return '已從$duty名單移除$names';
   }
 
   @override
@@ -5118,7 +5118,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String dutyListRemoved(String duty, String names) {
-    return '已把$names移出$duty名单';
+    return '已从$duty名单移除$names';
   }
 
   @override

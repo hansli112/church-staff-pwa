@@ -1083,7 +1083,7 @@ abstract class L10n {
   /// No description provided for @dutyListRemoved.
   ///
   /// In zh, this message translates to:
-  /// **'已把{names}移出{duty}名單'**
+  /// **'已從{duty}名單移除{names}'**
   String dutyListRemoved(String duty, String names);
 
   /// No description provided for @orderSaved.

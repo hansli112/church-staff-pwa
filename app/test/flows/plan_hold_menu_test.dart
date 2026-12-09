@@ -67,7 +67,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('從招待名單移除'));
     await settle(tester);
-    expect(findShown('已把陳志豪移出招待名單'), findsOneWidget);
+    expect(findShown('已從招待名單移除陳志豪'), findsOneWidget);
     expect(b.members['grace']!['hao']!.zones.expand((z) => z.duties), isNot(contains('招待')));
     expect(nameIn('招待', 4, '陳志豪'), findsOneWidget, reason: 'still on that day');
     await tester.tap(find.text('復原'));

@@ -739,7 +739,7 @@ void main() {
       expect(b.members['grace']!['mei']!.serves('sunday', '司琴'), isTrue);
       expect(peopleOn(b, 11, '招待'), ['李美玉'], reason: 'this Sunday is as it was');
 
-      expect(find.text('已把李美玉移出招待名單'), findsOneWidget);
+      expect(find.text('已從招待名單移除李美玉'), findsOneWidget);
       await tapText(tester, '復原');
       expect(b.members['grace']!['mei']!.serves('sunday', '招待'), isTrue);
     });
