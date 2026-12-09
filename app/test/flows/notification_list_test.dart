@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/features/me/notifications_screen.dart';
 import 'package:martha/features/rosters/roster_day_screen.dart';
@@ -258,6 +259,19 @@ void main() {
       await waitOut(tester);
       expect(kept(b), ['hope', 'week']);
       expect(findShown('平安 李美玉，這週的服事'), findsOneWidget);
+    });
+
+    testWidgets('a refused delete puts it back', (tester) async {
+      final b = _withNotifications();
+      await openList(tester, b);
+      await tester.drag(findShown('你被排進 10/4 主日崇拜：司琴'), const Offset(-500, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(findShown('你被排進 10/4 主日崇拜：司琴'), findsNothing);
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      await waitOut(tester);
+      expect(findShown('你被排進 10/4 主日崇拜：司琴'), findsOneWidget, reason: 'back on the list');
+      expect(kept(b), ['hope', 'put-on', 'week'], reason: 'nothing was deleted');
     });
 
     testWidgets('right reads one: its dot goes, the others keep theirs', (tester) async {

@@ -24,6 +24,18 @@ class PickerResult extends DutyPick {
     super.undecided,
   });
 
+  /// What [list] hands back as it stands: only someone still picked is put
+  /// on the list.
+  factory PickerResult.of(PickList list) => PickerResult(
+    people: list.people,
+    ranking: list.ranking,
+    putOnList: list.putOnList,
+    takeOffList: list.takeOffList,
+    guestNames: list.guestNames,
+    newStaff: list.newStaff,
+    groupIds: list.groupIds,
+  );
+
   /// A name arranged this once, to take off the days ahead too
   /// (之後都不排), swiped in 臨時排過的人.
   final String? removeFutureGuest;
@@ -83,15 +95,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
 
   /// The result if the sheet closes now. Only someone still picked is put
   /// on the list.
-  PickerResult get result => PickerResult(
-    people: _list.people,
-    ranking: _list.ranking,
-    putOnList: _list.putOnList,
-    takeOffList: _list.takeOffList,
-    guestNames: _list.guestNames,
-    newStaff: _list.newStaff,
-    groupIds: _list.groupIds,
-  );
+  PickerResult get result => PickerResult.of(_list);
 
   /// After a pick: [done], a duty of one picked, closes with it; otherwise
   /// the list is drawn anew.
