@@ -662,6 +662,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
       events: loaded,
       selected: selected,
       onSelect: _select,
+      // Held, a day starts a new event: only for those who may add one.
+      onLongPress: canEdit ? (d) => editEvent(context, ref, null, month: month, day: d) : null,
       ministries: ministries,
     );
 
