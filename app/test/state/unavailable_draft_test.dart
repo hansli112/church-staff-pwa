@@ -64,6 +64,37 @@ void main() {
     expect(await draft.written, isTrue);
   });
 
+  test('kept twice before the first comes back: the second is made over the first', () async {
+    final b = seededChurch(as: staffMei);
+    final (c, _) = await _open(b, null);
+    final draft = c.read(unavailableDraftProvider(null).notifier);
+    final echo = b.unavailableEchoHeld = Completer<void>();
+    await draft.save(const UnavailableDays().add(_oct(20), _oct(20)));
+    await draft.save(const UnavailableDays().add(_oct(20), _oct(21)));
+    expect(b.unavailable['grace']!['mei']!.spans, [UnavailableSpan(_oct(20), _oct(21))]);
+    b.unavailableEchoHeld = null;
+    echo.complete();
+    b.notify();
+    await pumpEventQueue();
+    expect(c.read(unavailableDraftProvider(null)).spans, [UnavailableSpan(_oct(20), _oct(21))]);
+  });
+
+  test('closed while on its way: still kept', () async {
+    final b = seededChurch(as: pastor);
+    final c = ProviderContainer(overrides: await testOverrides(b));
+    addTearDown(c.dispose);
+    final sheet = c.listen(unavailableDraftProvider('mei'), (_, _) {});
+    await pumpEventQueue();
+    final saving = c
+        .read(unavailableDraftProvider('mei').notifier)
+        .save(const UnavailableDays().add(_oct(20), _oct(20)));
+    sheet.close();
+    await pumpEventQueue();
+    expect(c.exists(unavailableDraftProvider('mei')), isFalse);
+    await saving;
+    expect(b.unavailable['grace']!['mei']!.spans, [UnavailableSpan(_oct(20), _oct(20))]);
+  });
+
   test("someone's, kept for them, says who kept them", () async {
     final b = seededChurch(as: pastor);
     final (c, telemetry) = await _open(b, 'mei');

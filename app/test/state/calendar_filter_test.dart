@@ -171,7 +171,7 @@ void main() {
     expect(await shown(c, month), {'church'});
   });
 
-  test("a month whose read again fails keeps what it showed, to retry from", () async {
+  test('a month whose read again fails keeps what it showed, to retry from', () async {
     final b = church();
     final c = await open(b);
     final month = DateTime(2026, 10);

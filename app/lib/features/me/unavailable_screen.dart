@@ -71,7 +71,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     final telemetry = ref.read(telemetryProvider);
     setState(() => _sending = true);
     try {
-      if (!await ref.read(unavailableDraftProvider(null).notifier).written) return;
+      if (!await ref.read(unavailableDraftProvider(_owner).notifier).written) return;
       await data.sendUnavailable();
       telemetry.logEvent('unavailable_send', {'free': free});
     } catch (e) {
@@ -203,7 +203,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     final today = ref.watch(todayProvider);
     final months = monthsThroughNextYear(today.firstOfMonth, today: today);
     final saved = ref.watch(myUnavailableDaysProvider);
-    final days = ref.watch(unavailableDraftProvider(null)).since(today);
+    final days = ref.watch(unavailableDraftProvider(_owner)).since(today);
     final serving = [
       for (final s in ref.watch(myServicesProvider).value ?? const <MyService>[])
         if (days.during(s.roster.day, s.roster.lastDay) != null && !s.roster.lastDay.isBefore(today)) s,
@@ -481,7 +481,7 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
     final c = AppColors.of(context);
     final today = ref.watch(todayProvider);
     final months = monthsThroughNextYear(today.firstOfMonth, today: today);
-    final days = ref.watch(unavailableDraftProvider(widget.uid)).since(today);
+    final days = ref.watch(unavailableDraftProvider(_owner)).since(today);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,

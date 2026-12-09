@@ -64,8 +64,9 @@ class UnavailableDraft extends Notifier<UnavailableDays> {
   Future<bool> get written => _writing ?? Future.value(true);
 
   /// Keeps [next] (what is past dropped), showing it at once. Throws when
-  /// it is refused, as the backend has them shown again when someone kept
-  /// them meanwhile ([CloudErrorCode.conflict]) or nothing changed since.
+  /// it is refused. What the backend has then shows again:
+  /// - when someone kept them meanwhile ([CloudErrorCode.conflict]);
+  /// - otherwise, only when nothing was changed here after [next].
   Future<void> save(UnavailableDays next) async {
     final data = ref.churchData;
     final telemetry = ref.read(telemetryProvider);
