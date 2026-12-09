@@ -1002,6 +1002,12 @@ abstract class L10n {
   /// **'選取'**
   String get pickerSeveralThisTime;
 
+  /// No description provided for @holdReplacePerson.
+  ///
+  /// In zh, this message translates to:
+  /// **'換人'**
+  String get holdReplacePerson;
+
   /// No description provided for @pickerOffList.
   ///
   /// In zh, this message translates to:

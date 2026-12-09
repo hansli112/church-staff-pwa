@@ -149,6 +149,7 @@
   "pickerEveryone": "All team members",
   "pickerSwapDay": "Swap with another week",
   "pickerSeveralThisTime": "Select",
+  "holdReplacePerson": "Replace",
   "pickerOffList": "Remove from list",
   "pickerUseName": "Add “{name}”",
   "pickerLeaveEmpty": "Leave empty",

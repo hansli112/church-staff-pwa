@@ -494,6 +494,9 @@ class L10nJa extends L10n {
   String get pickerSeveralThisTime => '選択';
 
   @override
+  String get holdReplacePerson => '交代';
+
+  @override
   String get pickerOffList => 'リストから外す';
 
   @override

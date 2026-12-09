@@ -503,6 +503,9 @@ class L10nPt extends L10n {
   String get pickerSeveralThisTime => 'Selecionar';
 
   @override
+  String get holdReplacePerson => 'Substituir';
+
+  @override
   String get pickerOffList => 'Remover da lista';
 
   @override

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, HardwareKeyboard, KeyEvent, KeyDownEvent, KeyRepeatEvent;
@@ -236,7 +237,14 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// a day they cannot serve is not made by dragging (#169).
   SwapRule get _swapRule => SwapRule(ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{});
 
-  void _liftStart(Day? page, BuildContext cell, Roster day, String role, LongPressStartDetails d) {
+  void _liftStart(
+    Day? page,
+    BuildContext cell,
+    Roster day,
+    String role,
+    List<Roster> swapDays,
+    LongPressStartDetails d,
+  ) {
     _liftEnd(drop: false);
     _endReturn();
     // One person at a time: of several, the one held.
@@ -255,6 +263,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       size: lifted.size,
       grab: d.globalPosition - lifted.topLeft,
       at: d.globalPosition,
+      swapDays: swapDays,
       bounds: Rect.fromLTRB(table.left + laid.pinnedStart, table.top + laid.pinnedTop, table.right, table.bottom),
     );
     Haptics.light();
@@ -292,11 +301,18 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     switch (e) {
       case PointerMoveEvent():
         lift.at = e.position;
+        if ((e.position - lift.start).distance > kTouchSlop) lift.moved = true;
         _liftView?.markNeedsBuild();
         _retarget();
         _autoScroll();
       case PointerUpEvent():
-        _liftEnd();
+        // Held and let go where it was: not a move, its menu.
+        if (!lift.moved) {
+          _liftEnd(drop: false);
+          unawaited(_holdMenu(lift, e.position));
+        } else {
+          _liftEnd();
+        }
       case PointerCancelEvent():
         _liftEnd(drop: false);
       default:
@@ -397,6 +413,31 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       return;
     }
     _flashCells({_cellId(from, lift.role), _cellId(to, lift.role)});
+  }
+
+  /// 換人 and 移出名單, over the one held and let go in place.
+  Future<void> _holdMenu(_Lift lift, Offset at) async {
+    final day = _current(lift.page, lift.from);
+    final duty = day.duties.where((d) => d.role == lift.role).firstOrNull;
+    if (duty == null || !duty.people.contains(lift.person)) return;
+    final l10n = L10n.of(context);
+    final canUnlist = canTakeOffList(ref, l10n, day, duty, lift.person);
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(at & const Size(1, 1), Offset.zero & overlay.size),
+      items: [
+        _menuItem('swap', Symbols.swap_horiz_rounded, l10n.holdReplacePerson),
+        if (canUnlist) _menuItem('unlist', Symbols.person_remove_rounded, l10n.pickerOffList),
+      ],
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'swap':
+        await _pick(day, duty, lift.swapDays);
+      case 'unlist':
+        await takeOffDutyList(context, ref, day, duty, lift.person, RosterVia.plan);
+    }
   }
 
   /// [cells] light up for a moment: just traded, or just taken back.
@@ -1006,7 +1047,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
             _flash.contains(_cellId(day, role));
       },
       onTap: (duty) => _pick(day, duty, swapDays),
-      onLift: (cell, d) => _liftStart(page, cell, day, role, d),
+      onLift: (cell, d) => _liftStart(page, cell, day, role, swapDays, d),
       alone: alone,
       onSwap: swapDays.any((d) => canSwapDuty(role, day, d))
           ? (duty) => pickDayToSwap(context, ref, day, duty, swapDays, via: RosterVia.plan)
@@ -2131,8 +2172,9 @@ class _Lift {
     required this.size,
     required this.grab,
     required this.at,
+    required this.swapDays,
     required this.bounds,
-  });
+  }) : start = at;
 
   /// The table it is in: its month, null for the one duty's list.
   final Day? page;
@@ -2148,6 +2190,13 @@ class _Lift {
   final Size size;
   final Offset grab;
   final Rect bounds;
+
+  /// Where it was picked up, and whether the finger has moved from there.
+  final Offset start;
+  bool moved = false;
+
+  /// The days its duty can be traded with, as for a tap on the cell.
+  final List<Roster> swapDays;
   Offset at;
   Roster? to;
   String? toPerson;

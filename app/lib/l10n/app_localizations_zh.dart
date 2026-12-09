@@ -494,6 +494,9 @@ class L10nZh extends L10n {
   String get pickerSeveralThisTime => '選取';
 
   @override
+  String get holdReplacePerson => '換人';
+
+  @override
   String get pickerOffList => '移出名單';
 
   @override
@@ -4936,6 +4939,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get pickerSeveralThisTime => '选择';
+
+  @override
+  String get holdReplacePerson => '换人';
 
   @override
   String get pickerOffList => '移出名单';
