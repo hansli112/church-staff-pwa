@@ -2,7 +2,7 @@ import type { Storage } from 'firebase-admin/storage';
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { churchAccess, serviceTypes } from './access.js';
-import { DAY_MS, fail, record, type Caller, type Deps } from './common.js';
+import { DAY_MS, fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { isCancelled, isEvent } from './eventRosters.js';
 import { groupOf, type powersOf } from './powers.js';
@@ -26,7 +26,7 @@ export interface NoteFile {
   url: string;
 }
 
-const ROSTER_ID = /^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))_([A-Za-z0-9_-]{1,64})$/;
+const ROSTER_ID = /^(\d{4}-\d{2}-\d{2})_([A-Za-z0-9_-]{1,64})$/;
 const EVENT_ROSTER_ID = /^ev_[A-Za-z0-9_-]{1,1024}$/;
 const FILE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -82,9 +82,9 @@ export const eventDayOf = (roster: DocumentSnapshot): EventDay | null =>
 export function rosterNoteOf(input: Record<string, unknown>) {
   if (Object.keys(input).some((k) => !['churchId', 'rosterId', 'text', 'files'].includes(k))) fail('invalid-argument', 'unknown');
   const { rosterId, text } = input;
-  if (typeof rosterId !== 'string' || !(ROSTER_ID.test(rosterId) || EVENT_ROSTER_ID.test(rosterId))) {
-    fail('invalid-argument', 'unknown');
-  }
+  if (typeof rosterId !== 'string') fail('invalid-argument', 'unknown');
+  const m = ROSTER_ID.exec(rosterId);
+  if (m ? !isDateKey(m[1]) : !EVENT_ROSTER_ID.test(rosterId)) fail('invalid-argument', 'unknown');
   if (typeof text !== 'string' || !withinTextLimit(text, TEXT_LIMITS.rosterNote)) fail('invalid-argument', 'unknown');
   if (!Array.isArray(input.files) || input.files.length > LIMITS.noteFiles) fail('invalid-argument', 'unknown');
   const files = input.files.map((f) => record(f));
@@ -96,8 +96,7 @@ export function rosterNoteOf(input: Record<string, unknown>) {
     if (typeof f.name !== 'string' || f.name.trim() === '' || f.name.length > LIMITS.noteFileName
         || typeof f.url !== 'string' || f.url.length > LIMITS.noteFileUrl) fail('invalid-argument', 'unknown');
   }
-  const m = ROSTER_ID.exec(rosterId);
-  return { rosterId, text, files, service: m ? { type: m[4], dateKey: m[1] } : null };
+  return { rosterId, text, files, service: m ? { type: m[2], dateKey: m[1] } : null };
 }
 
 /**
