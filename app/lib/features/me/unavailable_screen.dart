@@ -17,6 +17,7 @@ import '../../domain/models.dart';
 import '../../domain/schedule.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/unavailable_draft.dart';
 import '../common/errors.dart';
 import '../rosters/format.dart';
 import '../rosters/rosters_screen.dart' show selectedServiceProvider;
@@ -45,9 +46,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
   @override
   String? get _owner => null;
 
-  @override
-  UnavailableDays? get _saved => ref.read(myUnavailableDaysProvider).value;
-
   /// Which month shows: this one, or so many after it.
   var _page = 0;
 
@@ -73,7 +71,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     final telemetry = ref.read(telemetryProvider);
     setState(() => _sending = true);
     try {
-      if (await _writing == false) return;
+      if (!await ref.read(unavailableDraftProvider(null).notifier).written) return;
       await data.sendUnavailable();
       telemetry.logEvent('unavailable_send', {'free': free});
     } catch (e) {
@@ -205,7 +203,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     final today = ref.watch(todayProvider);
     final months = monthsThroughNextYear(today.firstOfMonth, today: today);
     final saved = ref.watch(myUnavailableDaysProvider);
-    final days = (_shown ?? saved.value ?? const UnavailableDays()).since(today);
+    final days = ref.watch(unavailableDraftProvider(null)).since(today);
     final serving = [
       for (final s in ref.watch(myServicesProvider).value ?? const <MyService>[])
         if (days.during(s.roster.day, s.roster.lastDay) != null && !s.roster.lastDay.isBefore(today)) s,
@@ -219,7 +217,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     }
     final me = ref.watch(meProvider).value;
     final dimmed = me == null || services == null ? const <int>{} : dimmedWeekdays(me, services.services);
-    ref.listen(myUnavailableDaysProvider, (_, _) => _settle());
     final askedState = ref.watch(unavailableAskedProvider);
     final asked = askedState.value;
     if (askedState.hasValue && (!_opened || (!_moved && asked != null && asked.at != _openedOn))) {
@@ -384,72 +381,27 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
 }
 
 /// Keeping 不能服事的日子 from a page: mine ([_owner] null) or someone's
-/// I keep them for. A change shows at once and is kept in turn, made over
-/// what the backend had when it was made; refused because someone kept
-/// them meanwhile, what is kept now shows instead.
+/// I keep them for ([UnavailableDraft]), saying when they are refused.
 mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
-  /// What was last changed here, shown until the backend's days are the
-  /// same: they come back after the save, sometimes well after.
-  UnavailableDays? _shown;
-
-  /// The save on its way, if any, and whether it was kept. The next waits
-  /// for it, so they land in order, and one overtaken while waiting is left
-  /// to the next.
-  Future<bool>? _writing;
-
-  /// When what is shown was changed over was kept (null: nothing yet): the
-  /// next save is made over it.
-  DateTime? _base;
-
   /// Whose: null, mine.
   String? get _owner;
 
-  /// As the backend has them, once known.
-  UnavailableDays? get _saved;
-
-  UnavailableDays get _days => _shown ?? _saved ?? const UnavailableDays();
+  UnavailableDays get _days => ref.read(unavailableDraftProvider(_owner));
 
   /// Keeps [next] (what is past dropped), showing it at once; put back as
   /// the backend has it when it is refused.
   Future<bool> _save(UnavailableDays next) async {
     final l10n = L10n.of(context);
-    final data = ref.churchData;
-    final telemetry = ref.read(telemetryProvider);
-    if (_shown == null) _base = _saved?.updatedAt;
-    final kept = next.since(ref.read(todayProvider));
-    setState(() => _shown = kept);
-    final before = _writing;
-    final done = Completer<bool>();
-    _writing = done.future;
-    var ok = false;
     try {
-      await before;
-      if (!identical(_shown, kept)) return ok = true;
-      _base = await data.saveUnavailable(kept, uid: _owner, since: _base);
-      telemetry.logEvent(_owner == null ? 'unavailable_set' : 'unavailable_set_for');
-      return ok = true;
+      await ref.read(unavailableDraftProvider(_owner).notifier).save(next);
+      return true;
     } catch (e) {
       if (mounted) {
         // Someone kept them meanwhile: theirs show, to change again.
         final changed = e is CloudException && e.code == CloudErrorCode.conflict;
         showToast(context, changed ? l10n.unavailableChanged : errorText(l10n, e));
-        if (changed || identical(_shown, kept)) setState(() => _shown = null);
       }
       return false;
-    } finally {
-      done.complete(ok);
-      if (identical(_writing, done.future)) _writing = null;
-      _settle();
-    }
-  }
-
-  /// Back to the backend's days once nothing is on its way and they are
-  /// what was last shown.
-  void _settle() {
-    final shown = _shown;
-    if (!mounted || shown == null || _writing != null) return;
-    if (_saved?.since(ref.read(todayProvider)) == shown) {
-      setState(() => _shown = null);
     }
   }
 
@@ -519,12 +471,6 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
   @override
   String? get _owner => widget.uid;
 
-  @override
-  UnavailableDays? get _saved => ref.read(unavailableDaysProvider).value?[widget.uid] ?? _none;
-
-  /// Nobody's kept yet, once everyone's are known.
-  UnavailableDays? get _none => ref.read(unavailableDaysProvider).hasValue ? const UnavailableDays() : null;
-
   void _toggle(Day day) => _save(_days.on(day) != null ? _days.without(day) : _days.add(day, day));
 
   void _drag(Day from, Day to, {required bool clear}) => _save(clear ? _days.without(from, to) : _days.add(from, to));
@@ -535,9 +481,7 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
     final c = AppColors.of(context);
     final today = ref.watch(todayProvider);
     final months = monthsThroughNextYear(today.firstOfMonth, today: today);
-    final everyone = ref.watch(unavailableDaysProvider);
-    ref.listen(unavailableDaysProvider, (_, _) => _settle());
-    final days = (_shown ?? everyone.value?[widget.uid] ?? const UnavailableDays()).since(today);
+    final days = ref.watch(unavailableDraftProvider(widget.uid)).since(today);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
