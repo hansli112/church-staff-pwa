@@ -2196,7 +2196,7 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get linkErrTimeout => 'El sitio no respondió en 15 segundos';
+  String get linkErrTimeout => 'El sitio no respondió en 30 segundos';
 
   @override
   String get linkErrTooLarge => 'El contenido supera los 64 KB';
@@ -3094,6 +3094,9 @@ class L10nEs extends L10n {
 
   @override
   String get saving => 'Guardando…';
+
+  @override
+  String get notSaved => 'Sin guardar';
 
   @override
   String get appUpdateCurrent => 'Tienes la última versión';

@@ -3681,7 +3681,7 @@ abstract class L10n {
   /// No description provided for @linkErrTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'對方網站 15 秒內沒有回應'**
+  /// **'對方網站 30 秒內沒有回應'**
   String get linkErrTimeout;
 
   /// No description provided for @linkErrTooLarge.
@@ -5105,6 +5105,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'儲存中…'**
   String get saving;
+
+  /// No description provided for @notSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未儲存'**
+  String get notSaved;
 
   /// Only after an explicit server check confirms the currently running release is latest.
   ///

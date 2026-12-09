@@ -2045,7 +2045,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '상대 사이트가 15초 안에 응답하지 않았어요';
+  String get linkErrTimeout => '상대 사이트가 30초 안에 응답하지 않았어요';
 
   @override
   String get linkErrTooLarge => '내용이 64KB를 넘어요';
@@ -2900,6 +2900,9 @@ class L10nKo extends L10n {
 
   @override
   String get saving => '저장 중…';
+
+  @override
+  String get notSaved => '저장되지 않음';
 
   @override
   String get appUpdateCurrent => '최신 버전이에요';

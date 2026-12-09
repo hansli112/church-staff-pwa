@@ -727,6 +727,7 @@ void main() {
       b.writeHeld = Completer();
       await tapText(tester, '提醒');
       // One where 提醒 was, one beside 儲存中….
+      await savingShows(tester);
       expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
       expect(find.text('儲存中…'), findsOneWidget);
       expect(find.text('提醒'), findsNothing, reason: 'not to be tapped again while it asks');
@@ -1568,6 +1569,7 @@ void main() {
     await tester.tap(find.byType(Switch));
     await settle(tester);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue, reason: 'on at once');
+    await savingShows(tester);
     expect(find.text('儲存中…'), findsOneWidget);
 
     b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));

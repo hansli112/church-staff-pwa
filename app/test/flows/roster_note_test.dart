@@ -626,6 +626,7 @@ void main() {
         reason: 'closed, though the server has not answered',
       );
       expect(find.text('記得帶傘'), findsOneWidget, reason: 'on the day at once');
+      await savingShows(tester);
       expect(find.text('儲存中…'), findsOneWidget);
 
       b.writeHeld!.completeError(

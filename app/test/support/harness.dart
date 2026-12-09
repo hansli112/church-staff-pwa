@@ -278,3 +278,7 @@ Future<void> dragRow(WidgetTester tester, String text, int rows) async {
   await gesture.up();
   await settle(tester);
 }
+
+/// Waits out the second before the app bar 儲存中… shows (a change
+/// confirmed sooner never shows it).
+Future<void> savingShows(WidgetTester tester) => tester.pump(const Duration(milliseconds: 1100));

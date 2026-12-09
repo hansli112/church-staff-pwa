@@ -1187,7 +1187,7 @@
       }
     }
   },
-  "linkErrTimeout": "對方網站 15 秒內沒有回應",
+  "linkErrTimeout": "對方網站 30 秒內沒有回應",
   "linkErrTooLarge": "內容超過 64 KB",
   "linkErrBadFormat": "內容不是完整的 date、title、body、link JSON",
   "linkErrNotHttps": "網址或轉址不是 https",
@@ -2020,6 +2020,7 @@
   "appUpdateApply": "重新整理",
   "appUpdateApplying": "更新中…",
   "saving": "儲存中…",
+  "notSaved": "尚未儲存",
   "appUpdateCurrent": "已是最新版本",
   "@appUpdateCurrent": {
     "description": "Only after an explicit server check confirms the currently running release is latest."

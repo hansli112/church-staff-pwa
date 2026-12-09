@@ -5,6 +5,7 @@ import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { fail, id, record, requireCaller, serverTime, text, type Caller, type Deps } from './common.js';
 import { identitiesOf, withIdentities, type Identity } from './identities.js';
 import { personName, TEXT_LIMITS } from './limits.js';
+import { namesAlike, oneByName } from './text.js';
 import { namesOf, renameInChurch, renameWrite, rewriteDutiesOf } from './renames.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
 import { repointFamily } from './family.js';
@@ -29,7 +30,7 @@ import { withZones, zonesOf, type Zone } from './staff.js';
  *   under another email (e.g. switched to Google).
  *
  * - By name: a pending member with no email, by someone already in its
- *   church under the same name (joined by invite), who says it is them.
+ *   church under the same name or written their way (namesAlike; joined by invite), who says it is them.
  *
  * Either way the member gets the pending member's role (claim only),
  * groups and zones, and the 小組 their zones name (#85; a self-host 小組長
@@ -60,13 +61,11 @@ export async function pendingClaims(deps: ClaimDeps, caller: Caller | null) {
     const cid = m.ref.parent.parent!.id;
     const name = personName(m.get('name'));
     if (!name) continue;
-    const [church, named] = await Promise.all([
-      deps.db.doc(`churches/${cid}`).get(),
-      deps.db.collection(`churches/${cid}/pendingMembers`).where('name', '==', name).get(),
-    ]);
-    const unclaimed = named.docs.filter((p) => !p.get('emailHash'));
-    if (!isChurchOpen(church) || unclaimed.length !== 1 || m.get('claimedFrom') === unclaimed[0].id) continue;
-    claims.push({ churchId: cid, churchName: church.get('name') as string, pendingId: unclaimed[0].id, name, byName: true, serves: await servesOf(deps, church, unclaimed[0]) });
+    const [church, pending] = await Promise.all([deps.db.doc(`churches/${cid}`).get(), deps.db.collection(`churches/${cid}/pendingMembers`).get()]);
+    // Written their way: 「忠秋 黃」 for 「黃忠秋」, 「琬婷」 for 「蘇琬婷」 (namesAlike).
+    const one = oneByName(pending.docs.filter((p) => !p.get('emailHash')), name, (p) => String(p.get('name') ?? ''));
+    if (!isChurchOpen(church) || !one || m.get('claimedFrom') === one.id) continue;
+    claims.push({ churchId: cid, churchName: church.get('name') as string, pendingId: one.id, name: String(one.get('name') ?? ''), byName: true, serves: await servesOf(deps, church, one) });
   }
   return { claims };
 }
@@ -276,9 +275,9 @@ export const takeWrite = (member: Doc | null, pending: Doc, who: Who, byName: By
 /** Whether [pending] waits for the caller with one of [keys] (pendingMembers.ts callerKeys). */
 const waits = (pending: Doc, keys: string[]) => keys.includes(pending.emailHash as string);
 
-/** Whether [member] may take [pending] by name: it has no email, and their names are the same. */
+/** Whether [member] may take [pending] by name: it has no email, and their names may be one person's ([namesAlike]). */
 const takesByName = (member: Doc | null, pending: Doc) =>
-  !!member && !pending.emailHash && !!personName(member.name) && personName(member.name) === personName(pending.name);
+  !!member && !pending.emailHash && namesAlike(personName(member.name), personName(pending.name));
 
 /**
  * What claimPending writes for [who], their member doc [member] (null:
@@ -311,9 +310,16 @@ export async function claimPending(deps: ClaimDeps & PushDeps, caller: Caller | 
   // Not a member yet, most likely: anyone signed in, but the church open.
   const { cid } = await churchAccess(deps, c, data, 'anyone');
   let joins = false;
-  const took = await take(deps, cid, c, pid, (member, pending, byName) => {
+  const took = await take(deps, cid, c, pid, async (member, pending, byName, tx) => {
     joins = !member.exists;
-    return claimWrite(member.data() ?? null, pending.data() ?? null, keys, byName, c);
+    const write = claimWrite(member.data() ?? null, pending.data() ?? null, keys, byName, c);
+    if (write && !waits(pending.data()!, keys)) {
+      // By name: only the one pendingClaims asks about; with two alike, the admin merges.
+      const unclaimed = (await tx.get(deps.db.collection(`churches/${cid}/pendingMembers`))).docs.filter((p) => !p.get('emailHash'));
+      const one = oneByName(unclaimed, personName(member.get('name')), (p) => String(p.get('name') ?? ''));
+      if (one?.id !== pid) fail('permission-denied', 'permissionDenied');
+    }
+    return write;
   });
   if (took && joins) {
     // Joined as their pending data, as one joining by invite would (2026-11-24).

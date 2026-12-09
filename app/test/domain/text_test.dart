@@ -23,6 +23,24 @@ void main() {
     }
   });
 
+  group('namesAlike', () {
+    for (final r in _rows('namesAlike')) {
+      test(r['why'] as String, () {
+        expect(namesAlike(r['a'] as String, r['b'] as String), r['alike']);
+        expect(namesAlike(r['b'] as String, r['a'] as String), r['alike']);
+      });
+    }
+  });
+
+  group('oneByName', () {
+    for (final r in _rows('oneByName')) {
+      test(
+        r['why'] as String,
+        () => expect(oneByName((r['candidates'] as List).cast<String>(), r['name'] as String, (c) => c), r['one']),
+      );
+    }
+  });
+
   group('matchesSearch', () {
     for (final r in _rows('matchesSearch')) {
       test(r['why'] as String, () => expect(matchesSearch(r['name'] as String, r['query'] as String), r['matches']));

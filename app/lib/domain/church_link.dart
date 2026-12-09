@@ -1,7 +1,7 @@
 import 'models.dart';
 
-/// A sourced link is shown only when valid, dated the church's today;
-/// failures never replace it with old content or the fixed link.
+/// A sourced link shows today's content when it has it; otherwise (not
+/// fetched yet, failed, old) the link as the admin set it. Never old content.
 ({String title, String body, String url})? shownChurchLink(
   ChurchLink link,
   LinkContent? content,
@@ -23,7 +23,8 @@ import 'models.dart';
       // The server's clock: a phone a little slow must not hide it.
       fetched != null &&
       timeZone.today(fetched).key == today;
-  if (!fresh) return null;
+  // Nothing fresh to show (not fetched yet, or it failed): the link as set.
+  if (!fresh) return (title: link.title, body: link.body, url: link.url);
   return (title: content.title, body: content.body, url: url);
 }
 

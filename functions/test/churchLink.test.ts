@@ -3,9 +3,10 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { FETCH_CONCURRENCY, fetchDueLinks, fetchSource, nextFetchAt, parseContent, setLinkSource } from '../src/churchLink.js';
+import { FETCH_CONCURRENCY, FETCH_LIMITS, fetchDueLinks, fetchSource, nextFetchAt, parseContent, setLinkSource } from '../src/churchLink.js';
 import { caller, clearFirestore, db, deps, fakeFetch, rejectsWith, seedChurch, setNow, type FakeResponse } from './support.js';
 
+const REAL_TIMEOUT_MS = FETCH_LIMITS.timeoutMs;
 const SRC = 'https://feed.example/today.json';
 const good = { date: '2026-10-04', title: '今日經文', body: '耶和華是我的牧者', link: 'https://feed.example/1004' };
 
@@ -23,6 +24,7 @@ const content = async (cid = 'C1') => (await db.doc(`churches/${cid}/settings/li
 const schedule = async (cid = 'C1') => (await db.doc(`linkSources/${cid}`).get()).data();
 
 beforeEach(async () => {
+  FETCH_LIMITS.timeoutMs = 300; // tests wait in real time
   await clearFirestore();
   setNow(new Date('2026-10-04T03:00:00+08:00'));
 });
@@ -69,16 +71,20 @@ describe('fetching a content source', () => {
     assert.equal(requests[0].method, 'GET');
   });
 
-  test('a slow site that answers within 15 seconds still counts', async () => {
-    const { d } = withFetch({ [SRC]: { body: good, delayMs: 10600 } });
+  test('the real limit is 30 seconds: a slow n8n still counts', () => {
+    assert.equal(REAL_TIMEOUT_MS, 30000);
+  });
+
+  test('a slow site that answers within the limit still counts', async () => {
+    const { d } = withFetch({ [SRC]: { body: good, delayMs: 150 } });
     assert.ok((await fetchSource(d, SRC, 'Asia/Taipei')).ok);
   });
 
-  test('times out after 15 seconds', async () => {
-    const { d } = withFetch({ [SRC]: { body: good, delayMs: 16000 } });
+  test('times out at the limit', async () => {
+    const { d } = withFetch({ [SRC]: { body: good, delayMs: 1500 } });
     const started = Date.now();
     assert.deepEqual(await fetchSource(d, SRC, 'Asia/Taipei'), { ok: false, error: 'timeout' });
-    assert.ok(Date.now() - started < 15800);
+    assert.ok(Date.now() - started < 1200);
   });
 
   test('refuses more than 64KB', async () => {
@@ -485,7 +491,7 @@ describe('the 15-minute schedule', () => {
     await church();
     await scheduled('C1', 270);
     await db.doc('churches/C1/settings/linkContent').set({ ...good, source: SRC, fetchedAt: Timestamp.now(), error: null });
-    const { d } = withFetch({ [SRC]: { delayMs: 16000 } });
+    const { d } = withFetch({ [SRC]: { delayMs: 1500 } });
     setNow(new Date('2026-10-04T04:30:00+08:00'));
     await fetchDueLinks(d);
     const c = await content();
@@ -494,7 +500,60 @@ describe('the 15-minute schedule', () => {
     const next = await schedule();
     assert.equal(next!.lastDay, '2026-10-03', 'lastDay means success, not an attempted fetch');
     assert.equal(next!.lastAttemptDay, '2026-10-04');
-    assert.equal(next!.nextAt.toDate().toISOString(), new Date('2026-10-05T04:30:00+08:00').toISOString());
+    assert.equal(next!.nextAt.toDate().toISOString(), new Date('2026-10-04T04:45:00+08:00').toISOString(), 'a timeout is tried again at the next tick');
+  });
+
+  test('a timeout is tried again on later ticks the same day, twice at most, and stops once it works', async () => {
+    await church();
+    await scheduled('C1', 270);
+    let answer: 'slow' | 'ok' = 'slow';
+    const d = { ...deps, fetch: async (_url: string, init: RequestInit = {}) => {
+      if (answer === 'ok') return Response.json(good);
+      await new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal!.reason)));
+      throw new Error('unreachable');
+    } };
+    setNow(new Date('2026-10-04T04:30:00+08:00'));
+    assert.equal(await fetchDueLinks(d), 1);
+    assert.equal((await content())!.error, 'timeout');
+    setNow(new Date('2026-10-04T04:40:00+08:00'));
+    assert.equal(await fetchDueLinks(d), 0, 'not before the next tick');
+    setNow(new Date('2026-10-04T04:45:00+08:00'));
+    assert.equal(await fetchDueLinks(d), 1, 'first retry');
+    assert.equal((await content())!.error, 'timeout');
+    answer = 'ok';
+    setNow(new Date('2026-10-04T05:00:00+08:00'));
+    assert.equal(await fetchDueLinks(d), 1, 'second retry works');
+    assert.equal((await content())!.error, null);
+    assert.equal((await content())!.title, '今日經文');
+    assert.equal((await schedule())!.nextAt.toDate().toISOString(), new Date('2026-10-05T04:30:00+08:00').toISOString());
+    setNow(new Date('2026-10-04T05:15:00+08:00'));
+    assert.equal(await fetchDueLinks(d), 0, 'worked, so no more today');
+  });
+
+  test('a failure that keeps happening is tried three times a day, then left until tomorrow', async () => {
+    await church();
+    await scheduled('C1', 270);
+    const { d, requests } = withFetch({ [SRC]: { status: 503 } });
+    for (const t of ['04:30', '04:45', '05:00', '05:15', '06:00']) {
+      setNow(new Date(`2026-10-04T${t}:00+08:00`));
+      await fetchDueLinks(d);
+    }
+    assert.equal(requests.length, 3);
+    assert.equal((await schedule())!.nextAt.toDate().toISOString(), new Date('2026-10-05T04:30:00+08:00').toISOString());
+    setNow(new Date('2026-10-05T04:30:00+08:00'));
+    await fetchDueLinks(d);
+    assert.equal(requests.length, 4, 'tomorrow starts again');
+  });
+
+  test('a bad format or an old date is not retried', async () => {
+    await church();
+    await scheduled('C1', 270);
+    const { d, requests } = withFetch({ [SRC]: { body: 'not json' } });
+    setNow(new Date('2026-10-04T04:30:00+08:00'));
+    await fetchDueLinks(d);
+    setNow(new Date('2026-10-04T04:45:00+08:00'));
+    await fetchDueLinks(d);
+    assert.equal(requests.length, 1);
   });
 
   test('suspended churches are skipped; removed links are dropped', async () => {
