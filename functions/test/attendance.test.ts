@@ -699,6 +699,20 @@ describe('改到別天 (#93)', () => {
     assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-17`).get()).get('count'), 8);
   });
 
+  test('聯合小組: never over a 小組 whose meeting moved off that day', async () => {
+    await church();
+    const id = await joy();
+    const { id: peace } = await editSmallGroup(deps, caller('sundayLead'), {
+      churchId: 'C1', op: 'save', group: { name: '平安小組', service: 'sunday', weekday: 5, every: 1 }, leads: ['mei'],
+    });
+    await db.doc(`churches/C1/attendance/small:${peace}`).set({ moves: { '2026-10-16': '2026-10-17' } }, { merge: true });
+    await rejectsWith(fillAttendanceTogether(deps, caller('joyLead'), {
+      churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 30, together: [`small:${peace}`],
+    }), 'unknown');
+    assert.equal((await db.doc(`churches/C1/attendance/small:${peace}/days/2026-10-16`).get()).exists, false);
+    assert.equal((await db.doc(`churches/C1/attendance/small:${id}/days/2026-10-16`).get()).exists, false);
+  });
+
   test('a 事工 meeting moved to another weekday', async () => {
     await church();
     await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'media', name: '多媒體' }], ids: ['media'] });
