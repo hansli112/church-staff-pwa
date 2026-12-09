@@ -117,9 +117,8 @@ export function id(value: unknown): string {
 export const serverTime = () => FieldValue.serverTimestamp();
 
 /**
- * Whether [value] is a day there is, as `YYYY-MM-DD`: a roster's
- * `dateKey`, a 人數's day, when a schedule starts. 2026-02-30 is not one,
- * though `Date` would take it for 03-02.
+ * Whether [value] is a day there is, as `YYYY-MM-DD`. 2026-02-30 is not
+ * one, though `Date` would take it for 03-02.
  */
 export function isDateKey(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

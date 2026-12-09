@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
-import { fail, isHttps, type Caller, type Deps } from './common.js';
+import { fail, isDateKey, isHttps, type Caller, type Deps } from './common.js';
 import { cutText, LIMITS, TEXT_LIMITS } from './limits.js';
 import { loggable } from './redact.js';
 import { dateKeyIn, instantOf, nextDay, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
@@ -42,9 +42,7 @@ export function parseContent(raw: unknown): LinkContent | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   if (Object.keys(r).length !== 4 || !['date', 'title', 'body', 'link'].every((k) => Object.hasOwn(r, k))) return null;
-  if (typeof r.date !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.date) || r.date.startsWith('0000-')) return null;
-  const day = Date.parse(`${r.date}T00:00:00Z`);
-  if (Number.isNaN(day) || new Date(day).toISOString().slice(0, 10) !== r.date) return null;
+  if (!isDateKey(r.date) || r.date.startsWith('0000-')) return null;
   if (typeof r.title !== 'string' || !r.title.trim() || typeof r.body !== 'string') return null;
   if (typeof r.link !== 'string' || r.link.trim().length > LIMITS.url || !isHttps(r.link.trim())) return null;
   return { date: r.date, title: cutText(r.title, TEXT_LIMITS.linkTitle), body: cutText(r.body, TEXT_LIMITS.linkBody), link: r.link.trim() };
