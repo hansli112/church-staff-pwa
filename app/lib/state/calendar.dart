@@ -11,6 +11,7 @@ import 'connectivity.dart';
 import 'app_update.dart';
 import 'calendar_months.dart';
 import 'providers.dart';
+import 'session.dart';
 
 export 'calendar_months.dart' show CalendarReadStatus;
 
@@ -189,22 +190,28 @@ class CalendarActions {
   CalendarMonths? _months() => _ref.mounted ? _ref.read(_calendarMonthsProvider) : null;
 
   /// Saves [event], new or changed from [previous], and returns it as the
-  /// server saved it: a new one with its id.
+  /// server saved it: a new one with its id. A new one is counted once
+  /// saved (GA4 `event_create`), by [source]: `app`, or `photo` for one
+  /// read off a roster photo.
   Future<CalendarEvent> save(
     CalendarEvent event, {
     CalendarEvent? previous,
     RecurScope scope = RecurScope.thisDay,
+    String source = 'app',
   }) => withEditLock(_ref, () async {
     Future<CalendarEvent> send() => _ref.churchData.calendarWrites.save(event, previous: previous, scope: scope);
     // write answers null only for a deletion.
-    return (await (_months()?.write(
-          event,
-          previous: previous,
-          wide: scope != RecurScope.thisDay,
-          send: send,
-          now: _months,
-        ) ??
-        send()))!;
+    final saved =
+        (await (_months()?.write(
+              event,
+              previous: previous,
+              wide: scope != RecurScope.thisDay,
+              send: send,
+              now: _months,
+            ) ??
+            send()))!;
+    if (previous == null && _ref.mounted) _ref.read(telemetryProvider).logEvent('event_create', {'source': source});
+    return saved;
   });
 
   /// Deletes [event], which cancels its roster; with a [scope] wider than
