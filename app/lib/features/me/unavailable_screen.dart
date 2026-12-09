@@ -14,6 +14,7 @@ import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/swap.dart';
 import '../../domain/schedule.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -333,9 +334,8 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
                           ListRow(
                             title: '${s.roster.forEvent?.title ?? services?.byId(s.roster.type)?.name ?? ''} $duty',
                             subtitle: dayLabel(l10n, s.roster.day, today),
-                            // 找人代 for it, as on the roster (#92); an event's roster is the leads', and
-                            // a duty given to my 小組 not mine to hand on.
-                            trailing: s.roster.isEvent || uid == null || !s.roster.dutiesOf(uid: uid).contains(duty)
+                            // 找人代 for it, as on the roster (#92): where asksForMyDuty says so.
+                            trailing: !asksForMyDuty(s.roster, duty, uid, today)
                                 ? null
                                 : RowButton(
                                     label: l10n.swapMenu,

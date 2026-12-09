@@ -189,21 +189,50 @@ void main() {
     final b = _church(as: _yu);
     b.swapRequests['grace'] = {'r1': _askedOfYu()};
     final (c, telemetry) = await _open(b);
-    final undo = await c.read(swapActionsProvider.notifier).answer(_askedOfYu(), yes: true);
+    final answered = await c.read(swapActionsProvider.notifier).answer(_askedOfYu(), yes: true);
     expect(peopleOn(b, 4, '司琴'), ['張雅雨']);
     expect(telemetry.named('swap_answer'), [
       {'kind': 'cover', 'result': 'yes'},
     ]);
-    await undo!();
+    await answered!.undo!();
     expect(peopleOn(b, 4, '司琴'), ['李美玉']);
     expect(_requests(b).single.isOpen, isTrue);
+  });
+
+  test('while an answer is on its way, the same request is not answered again', () async {
+    final b = _church(as: _yu);
+    b.swapRequests['grace'] = {'r1': _askedOfYu()};
+    final (c, telemetry) = await _open(b);
+    final actions = c.read(swapActionsProvider.notifier);
+    b.writeHeld = Completer<void>();
+    final first = actions.answer(_askedOfYu(), yes: true);
+    expect(c.read(swapActionsProvider), {swapAnswerKey(_askedOfYu())});
+    expect(await actions.answer(_askedOfYu(), yes: true), isNull);
+    expect(await actions.answer(_askedOfYu(), yes: false), isNull);
+    b.writeHeld!.complete();
+    b.writeHeld = null;
+    expect((await first)!.undo, isNotNull);
+    expect(c.read(swapActionsProvider), isEmpty);
+    expect(telemetry.named('swap_answer'), hasLength(1));
+  });
+
+  test('a failed answer is thrown, and the request can be answered again', () async {
+    final b = _church(as: _yu);
+    final (c, telemetry) = await _open(b);
+    final actions = c.read(swapActionsProvider.notifier);
+    await expectLater(actions.answer(_askedOfYu(), yes: true), throwsA(anything));
+    expect(c.read(swapActionsProvider), isEmpty);
+    expect(telemetry.named('swap_answer'), isEmpty);
+    b.swapRequests['grace'] = {'r1': _askedOfYu()};
+    b.notify();
+    expect((await actions.answer(_askedOfYu(), yes: true))!.undo, isNotNull);
   });
 
   test('不方便 leaves the duty, with nothing to undo', () async {
     final b = _church(as: _yu);
     b.swapRequests['grace'] = {'r1': _askedOfYu()};
     final (c, telemetry) = await _open(b);
-    expect(await c.read(swapActionsProvider.notifier).answer(_askedOfYu(), yes: false), isNull);
+    expect((await c.read(swapActionsProvider.notifier).answer(_askedOfYu(), yes: false))!.undo, isNull);
     expect(peopleOn(b, 4, '司琴'), ['李美玉']);
     expect(telemetry.named('swap_answer'), [
       {'kind': 'cover', 'result': 'no'},
