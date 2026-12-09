@@ -27,7 +27,7 @@ import { loggable } from './redact.js';
  *   `cloud` and `cloudSpent` are what the GCP budgets reported
  *   (fundingCloud.ts).
  * - The balance since [FUNDING_START] ([ledger]): everything received less
- *   the cloud spending and the costs actually paid, on `platform/funding`.
+ *   the cloud spending and the costs so far (a yearly one spread by the month), on `platform/funding`.
  * - `fundingPayments/{store_id}`: one per payment (`apple_`, `google_`,
  *   `ecpay_`), so a notice sent twice counts once and a refund knows
  *   what to take off. A refund that comes before its payment leaves a
@@ -166,7 +166,7 @@ const MONTH_FORMAT = /^\d{4}-(0[1-9]|1[0-2])$/;
  * a twelfth of it each month), a one-time one once. One that began before
  * the start counts from the start month.
  */
-function timesPaid(item: CostItem, current: string): number {
+function monthsCounted(item: CostItem, current: string): number {
   const start = monthIndex(FUNDING_START);
   const now = monthIndex(current);
   if (now < start) return 0;
@@ -176,7 +176,7 @@ function timesPaid(item: CostItem, current: string): number {
 }
 
 export interface Ledger {
-  /** NT$ to the ten: costs paid and cloud spending since the start; worked out as received minus balance, so a gap under NT$100 is counted in here. */
+  /** NT$ to the ten: costs so far (a yearly one spread by the month) and cloud spending since the start; worked out as received minus balance, so a gap under NT$100 is counted in here. */
   spentSince: number;
   /** NT$ to the ten: everything received since the start. */
   receivedSince: number;
@@ -188,7 +188,8 @@ export interface Ledger {
 
 /**
  * Everything received from [FUNDING_START] to [current] less the cloud
- * spending and the costs so far, a yearly cost spread by the month. Null when a cost has no rate.
+ * spending and the costs so far, a yearly cost spread by the month.
+ * Null when a cost has no rate.
  *
  * An average month, for how long a surplus lasts: the cloud's average over
  * the last three full months that have a figure (this month's so far when
@@ -202,9 +203,9 @@ export function ledger(months: MonthTotal[], items: CostItem[], rates: Rates, cu
   for (const item of items) {
     const twd = toTwd(item.amount, item.currency, rates);
     if (twd === null) return null;
-    const times = timesPaid(item, current);
-    spent += item.per === 'year' ? (twd * times) / 12 : twd * times;
-    if (item.per === 'month') monthly += times > 0 ? twd : 0;
+    const n = monthsCounted(item, current);
+    spent += item.per === 'year' ? (twd * n) / 12 : twd * n;
+    if (item.per === 'month') monthly += n > 0 ? twd : 0;
     else if (item.per === 'year') monthly += twd / 12;
   }
   spent += counted.reduce((sum, m) => sum + (m.cloud ?? 0), 0);
