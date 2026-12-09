@@ -209,26 +209,4 @@ void main() {
       {'kind': 'cover', 'result': 'no'},
     ]);
   });
-
-  test('waiting on me: not one I said 不方便 to, nor one over', () {
-    final today = Day(2026, 10, 1);
-    expect(
-      [
-        for (final r in waitingOnMe([_askedOfYu()], 'yu', today)) r.id,
-      ],
-      ['r1'],
-    );
-    expect(
-      waitingOnMe(
-        [
-          _askedOfYu(passed: const ['yu']),
-        ],
-        'yu',
-        today,
-      ),
-      isEmpty,
-    );
-    expect(waitingOnMe([_askedOfYu(day: Day(2026, 9, 27))], 'yu', today), isEmpty);
-    expect(waitingOnMe([_askedOfYu()], null, today), isEmpty);
-  });
 }

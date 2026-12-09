@@ -171,4 +171,49 @@ void main() {
       }
     });
   });
+  group('waitingOnMe', () {
+    final today = Day(2026, 10, 1);
+    test('not one I said 不方便 to, nor one over', () {
+      expect(
+        [
+          for (final r in waitingOnMe([_ask()], 'yu', today)) r.id,
+        ],
+        ['r1'],
+      );
+      expect(
+        waitingOnMe(
+          [
+            _ask(passed: const ['yu']),
+          ],
+          'yu',
+          today,
+        ),
+        isEmpty,
+      );
+      expect(waitingOnMe([_ask(day: Day(2026, 9, 27))], 'yu', today), isEmpty);
+      expect(waitingOnMe([_ask()], null, today), isEmpty);
+    });
+  });
+
+  group('openAsksOn', () {
+    test('only that roster, by duty', () {
+      final piano = _ask();
+      final other = _ask(id: 'r2', day: Day(2026, 10, 11));
+      final asks = openAsksOn([piano, other], piano.rosterId);
+      expect(asks.keys, ['司琴']);
+      expect(asks['司琴']!.id, 'r1');
+    });
+  });
 }
+
+SwapRequest _ask({String id = 'r1', Day? day, List<String> passed = const []}) => SwapRequest(
+  id: id,
+  kind: SwapKind.cover,
+  serviceId: 'sunday',
+  day: day ?? Day(2026, 10, 4),
+  duty: '司琴',
+  from: 'mei',
+  fromName: '李美玉',
+  asked: const ['yu'],
+  passed: passed,
+);
