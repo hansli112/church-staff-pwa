@@ -676,10 +676,12 @@ describe('改到別天 (#93)', () => {
     await db.doc('churches/C1/rosters/2026-12-06_sunday').set({ type: 'sunday', dateKey: '2026-12-06', duties: [], noService: true, movedTo: '2026-12-05' });
     await db.doc('churches/C1/rosters/2026-12-05_sunday').set({ type: 'sunday', dateKey: '2026-12-05', duties: [], movedFrom: '2026-12-06' });
     const { sent, messaging } = fakePush();
-    await sendAttendanceReminders({ db, messaging, now: at('2026-12-06T21:00:00+08:00'), appUrl });
-    assert.equal(sent.length, 0);
     await sendAttendanceReminders({ db, messaging, now: at('2026-12-05T21:00:00+08:00'), appUrl });
     assert.deepEqual(sent.map((s) => [s.tokens, s.body]), [[['tok-sundayLead'], '「主日崇拜」12/5（週六）的聚會有幾個人？']]);
+    // The next evening: 12/5 once more, nothing of 12/6.
+    await sendAttendanceReminders({ db, messaging, now: at('2026-12-06T21:00:00+08:00'), appUrl });
+    assert.ok(sent.length >= 2, 'asked again of 12/5');
+    assert.ok(sent.slice(1).every((s) => s.body.includes('12/5') && !s.body.includes('12/6')), sent.slice(1).map((s) => s.body).join('\n'));
   });
 
   test('a 小組 meeting moved: asked on the day it moved to, and once more the next evening', async () => {

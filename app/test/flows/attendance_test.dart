@@ -1080,6 +1080,19 @@ void main() {
       expect(b.attendance['grace']!['small:peace']!.days[Day(2026, 10, 9)], const AttendanceDay.count(12));
     });
 
+    testWidgets('聯合小組 offers no 小組 whose meeting moved off that day (改到別天, #93)', (tester) async {
+      final b = church(as: staffHao);
+      // He leads 平安小組 too, so reads its record (rules: only who fills it).
+      b.members['grace']!['hao'] = staffHao.withIdentities(const [SmallGroupLead('joy'), SmallGroupLead('peace')]);
+      b.attendance['grace']!['small:peace'] = AttendanceRecord(moves: {Day(2026, 10, 9): Day(2026, 10, 10)});
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/small/joy/attendance');
+      await tester.tap(find.text('未填').first);
+      await settle(tester);
+      expect(find.text('和其他小組一起'), findsNothing);
+      expect(find.text('平安小組'), findsNothing);
+    });
+
     testWidgets("a reminder's link opens that meeting's 填寫人數", (tester) async {
       final b = church(as: staffHao);
       await pumpApp(tester, b);

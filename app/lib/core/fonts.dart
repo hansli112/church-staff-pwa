@@ -191,6 +191,10 @@ const _rosterKeys = {
   'noServiceDay',
   'restoreService',
   'noServiceReason',
+  'moveDay',
+  'movedTo',
+  'movedFrom',
+  'moveBack',
 };
 
 const _churchInfoKeys = {

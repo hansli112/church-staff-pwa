@@ -520,14 +520,32 @@ Future<void> fillAttendance(
 ) async {
   final l10n = L10n.of(context);
   final since = ref.read(churchProvider).value?.attendanceSince;
+  // 改到別天 (#93): another 小組's meeting moved off or onto [day]; read
+  // only where I may, a refused listener never listening again.
+  Future<Map<Day, Day>> movesOf(SmallGroupDetails g) async {
+    if (ref.read(fillsAttendanceProvider(g.group)) != true) return const {};
+    try {
+      final record = await ref.churchData.attendance
+          .watch(g.group.key, from: day)
+          .first
+          .timeout(const Duration(seconds: 3));
+      return record.moves;
+    } catch (_) {
+      return const {};
+    }
+  }
+
   final others = switch (group.group) {
     SmallGroup(:final id, :final service?) when since != null => [
       for (final g in ref.read(smallGroupsProvider).value ?? const <SmallGroupDetails>[])
-        if (g.id != id && g.service == service && attendanceDue(g.meets, since: since, day: day))
+        if (g.id != id &&
+            g.service == service &&
+            attendanceDue(g.meets, since: since, moves: await movesOf(g), day: day))
           (key: g.group.key, name: g.name),
     ],
     _ => const <({String key, String name})>[],
   };
+  if (!context.mounted) return;
   // Filled in together through the backend; it starts while they type.
   if (others.isNotEmpty || (was?.together.isNotEmpty ?? false)) {
     ref.read(backendProvider).warmUp(WarmUp.attendanceTogether);
