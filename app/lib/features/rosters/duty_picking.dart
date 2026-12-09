@@ -46,11 +46,45 @@ Future<void> pickPeople(
   // Read now, not in the sheet's builder: it builds again on every layout
   // (the keyboard, a turn), and this page can be gone by then (a back, a
   // link), its ref with it. One list for the opening, kept across builds.
-  final actions = ref.read(rosterActionsProvider);
   final l10n = L10n.of(context);
+  final list = _listFor(ref, l10n, roster, duty, swapDays: swapDays, showUnavailable: showUnavailable);
+  final fill = showUnavailable == null || roster.isEvent ? null : ref.read(fillAskProvider(roster.type));
+  // Which day it is for, under the duty's name: from a cell of a month,
+  // nothing else in the sheet says.
+  final day = dayLabel(l10n, roster.day, ref.read(todayProvider));
+  final result = await showAppSheet<PickerResult>(
+    context,
+    expand: true,
+    builder: (_) => PeoplePicker(
+      list: list,
+      day: day,
+      onNotFilled: fill == null ? null : showUnavailable,
+    ),
+  );
+  if (result != null && context.mounted) {
+    if (result.removeFutureGuest case final name?) {
+      await _removeFutureGuest(context, ref, roster.type, duty.role, name);
+    } else if (result.swapDay) {
+      await pickDayToSwap(context, ref, roster, duty, swapDays, via: via);
+    } else {
+      await _savePicked(context, ref, roster, duty, result, via, unavailable: list.cannotServe);
+    }
+  }
+}
+
+/// The 選人清單 for [duty] on [roster], as the picker opens it.
+PickList _listFor(
+  WidgetRef ref,
+  L10n l10n,
+  Roster roster,
+  Duty duty, {
+  List<Roster> swapDays = const [],
+  Future<void> Function()? showUnavailable,
+}) {
+  final actions = ref.read(rosterActionsProvider);
   final unavailableDays = ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
   final fill = showUnavailable == null || roster.isEvent ? null : ref.read(fillAskProvider(roster.type));
-  final list = PickList(
+  return PickList(
     roster: roster,
     duty: duty,
     staff: ref.read(staffProvider).requireValue,
@@ -76,27 +110,42 @@ Future<void> pickPeople(
             today: ref.read(todayProvider),
           ),
   );
-  // Which day it is for, under the duty's name: from a cell of a month,
-  // nothing else in the sheet says.
-  final day = dayLabel(l10n, roster.day, ref.read(todayProvider));
-  final result = await showAppSheet<PickerResult>(
+}
+
+/// Whether [name] on [duty] can be taken off the duty's list from where
+/// they are held: the picker's swipe, without the picker.
+bool canTakeOffList(WidgetRef ref, L10n l10n, Roster roster, Duty duty, String name) =>
+    _listFor(ref, l10n, roster, duty).offersUnlist(name);
+
+/// [name] off [duty]'s list, as swiping them off in the picker does: still
+/// on the day, 「已把…移出…名單」 with 復原.
+Future<void> takeOffDutyList(
+  BuildContext context,
+  WidgetRef ref,
+  Roster roster,
+  Duty duty,
+  String name,
+  RosterVia via,
+) async {
+  final list = _listFor(ref, L10n.of(context), roster, duty);
+  if (!list.offersUnlist(name)) return;
+  list.unlist(name);
+  await _savePicked(
     context,
-    expand: true,
-    builder: (_) => PeoplePicker(
-      list: list,
-      day: day,
-      onNotFilled: fill == null ? null : showUnavailable,
+    ref,
+    roster,
+    duty,
+    PickerResult(
+      people: list.people,
+      ranking: list.ranking,
+      putOnList: list.putOnList,
+      takeOffList: list.takeOffList,
+      guestNames: list.guestNames,
+      newStaff: list.newStaff,
+      groupIds: list.groupIds,
     ),
+    via,
   );
-  if (result != null && context.mounted) {
-    if (result.removeFutureGuest case final name?) {
-      await _removeFutureGuest(context, ref, roster.type, duty.role, name);
-    } else if (result.swapDay) {
-      await pickDayToSwap(context, ref, roster, duty, swapDays, via: via);
-    } else {
-      await _savePicked(context, ref, roster, duty, result, via, unavailable: list.cannotServe);
-    }
-  }
 }
 
 /// 之後都不排: [name], arranged this once, off [role] on the days ahead

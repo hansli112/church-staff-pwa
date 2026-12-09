@@ -494,6 +494,9 @@ class L10nZh extends L10n {
   String get pickerSeveralThisTime => '選取';
 
   @override
+  String get holdReplacePerson => '換人';
+
+  @override
   String get pickerOffList => '移出名單';
 
   @override
@@ -3732,6 +3735,15 @@ class L10nZh extends L10n {
   String get notifListEmpty => '最近 30 天沒有通知';
 
   @override
+  String get notifRead => '已讀';
+
+  @override
+  String get notifMarkAllRead => '全部標示為已讀';
+
+  @override
+  String get notifDeleteAll => '全部刪除';
+
+  @override
   String get notifSettings => '通知設定';
 
   @override
@@ -5034,6 +5046,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get pickerSeveralThisTime => '选择';
+
+  @override
+  String get holdReplacePerson => '换人';
 
   @override
   String get pickerOffList => '移出名单';
@@ -8272,6 +8287,15 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get notifListEmpty => '最近 30 天没有通知';
+
+  @override
+  String get notifRead => '已读';
+
+  @override
+  String get notifMarkAllRead => '全部标为已读';
+
+  @override
+  String get notifDeleteAll => '全部删除';
 
   @override
   String get notifSettings => '通知设置';

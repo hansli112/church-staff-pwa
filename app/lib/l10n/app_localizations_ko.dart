@@ -495,6 +495,9 @@ class L10nKo extends L10n {
   String get pickerSeveralThisTime => '선택';
 
   @override
+  String get holdReplacePerson => '교체';
+
+  @override
   String get pickerOffList => '목록에서 빼기';
 
   @override
@@ -3735,6 +3738,15 @@ class L10nKo extends L10n {
 
   @override
   String get notifListEmpty => '최근 30일 동안 알림이 없어요';
+
+  @override
+  String get notifRead => '읽음';
+
+  @override
+  String get notifMarkAllRead => '모두 읽음으로 표시';
+
+  @override
+  String get notifDeleteAll => '모두 삭제';
 
   @override
   String get notifSettings => '알림 설정';

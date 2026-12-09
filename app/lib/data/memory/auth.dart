@@ -362,6 +362,13 @@ class _Profiles implements ProfileRepository {
     if (onlyForward && !(p.notificationsSeen[churchId]?.isBefore(at) ?? true)) return;
     await _b.write(() => _b.users[uid] = p.copyWith(notificationsSeen: {...p.notificationsSeen, churchId: at}));
   }
+
+  @override
+  Future<void> deleteNotifications(String uid, List<String> ids) async {
+    if (_b.auth.currentUser?.uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
+    if (ids.isEmpty) return;
+    await _b.write(() => _b.notifications[uid]?.removeWhere((n) => ids.contains(n.id)));
+  }
 }
 
 class _Memberships implements MembershipRepository {

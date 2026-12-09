@@ -502,6 +502,9 @@ class L10nEn extends L10n {
   String get pickerSeveralThisTime => 'Select';
 
   @override
+  String get holdReplacePerson => 'Replace';
+
+  @override
   String get pickerOffList => 'Remove from list';
 
   @override
@@ -3989,6 +3992,15 @@ class L10nEn extends L10n {
 
   @override
   String get notifListEmpty => 'No notifications in the last 30 days';
+
+  @override
+  String get notifRead => 'Read';
+
+  @override
+  String get notifMarkAllRead => 'Mark All as Read';
+
+  @override
+  String get notifDeleteAll => 'Delete All';
 
   @override
   String get notifSettings => 'Notification settings';
