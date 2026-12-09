@@ -10,7 +10,6 @@ import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
 import '../../state/support.dart';
 import '../../env.dart';
-import '../../domain/apple_relay.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -43,38 +42,30 @@ class SettingsScreen extends ConsumerWidget {
     final family = ref.watch(familyProvider);
     final isOperator = ref.watch(isOperatorProvider).value ?? false;
     final store = ref.watch(supportStoreProvider);
-    final supporter = store.available && ref.watch(supporterProvider);
-    // 身分 under the name, wrapping between one and the next, never inside
-    // one (「主日崇／拜 負責人」); nothing for a plain 同工.
+    // 身分 under the name, on one line: those that fit whole, 「+N」 for the
+    // rest; nothing for a plain 同工.
     final identity = me == null
-        ? ''
+        ? const <String>[]
         : identityLabels(
             l10n,
             me,
             services: ref.watch(servicesProvider).value,
             ministries: ref.watch(ministriesProvider).value,
             smallGroups: ref.watch(smallGroupsProvider).value,
-          ).map((label) => label.replaceAll(' ', '\u00A0').characters.join('\u2060')).join(l10n.listSeparator);
-    final email = profile == null || shownEmail(profile.email).isEmpty ? null : profile.email;
-    final subtitle = [if (identity.isNotEmpty) identity, ?email].join('\n');
+          );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabSettings)),
       body: ListView(
         children: [
           ListSection(
             children: [
-              ListRow(
-                leading: Avatar(profile?.name ?? me?.name ?? ''),
-                title: profile?.name ?? me?.name ?? '',
-                subtitle: subtitle.isEmpty ? null : subtitle,
-                trailing: supporter
-                    ? Tag(
-                        label: l10n.supporterBadge,
-                        background: AppColors.of(context).accentSoft,
-                        foreground: AppColors.of(context).accent,
-                      )
-                    : null,
-                chevron: true,
+              // The name in the church, as the rosters show it (data-model:
+              // never users/{uid}'s, which is the sign-in's); the email is on
+              // 帳號.
+              _NameCard(
+                name: me?.name ?? profile?.name ?? '',
+                identity: identity,
+                separator: l10n.listSeparator,
                 onTap: () => context.push('/me/profile'),
               ),
             ],
@@ -290,5 +281,109 @@ class _AttendanceRow extends StatelessWidget {
       value: on ? null : l10n.attendanceOff,
       onTap: () => context.push('/me/attendance'),
     );
+  }
+}
+
+/// The card on top of 設定: avatar, the name on one line and under it the
+/// 身分 on one line, however long either is.
+class _NameCard extends StatelessWidget {
+  const _NameCard({required this.name, required this.identity, required this.separator, required this.onTap});
+
+  final String name;
+  final List<String> identity;
+  final String separator;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final platform = Theme.of(context).platform;
+    final subStyle = AppText.subheadline.copyWith(color: c.secondaryLabel);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: Space.minTap(platform)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 11),
+          child: Row(
+            children: [
+              IconTheme.merge(
+                data: IconThemeData(color: c.secondaryLabel, size: 22),
+                child: Avatar(name),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body.copyWith(color: c.label),
+                    ),
+                    if (identity.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final line = _fit(context, box.maxWidth, subStyle);
+                            return Semantics(
+                              label: identity.join(separator),
+                              child: ExcludeSemantics(
+                                child: Text(
+                                  line,
+                                  key: const ValueKey('identity-line'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  softWrap: false,
+                                  style: subStyle,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.xs),
+                child: Icon(Symbols.chevron_right_rounded, color: c.tertiaryLabel, size: 22),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The most 身分 that fit [width] whole, then 「 +N」 for the rest; the
+  /// first alone, cut with an ellipsis, when not even it and its 「 +N」 fit.
+  String _fit(BuildContext context, double width, TextStyle style) {
+    bool fits(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout(maxWidth: width);
+      try {
+        return !painter.didExceedMaxLines;
+      } finally {
+        painter.dispose();
+      }
+    }
+
+    String join(int n) {
+      final shown = identity.take(n).join(separator);
+      return n == identity.length ? shown : '$shown +${identity.length - n}';
+    }
+
+    for (var n = identity.length; n >= 1; n--) {
+      if (fits(join(n))) return join(n);
+    }
+    return join(1);
   }
 }
