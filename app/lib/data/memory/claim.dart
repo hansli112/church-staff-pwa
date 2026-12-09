@@ -12,7 +12,7 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
     final pending = _b.pendingMembers[churchId] ?? {};
     final p = pending[id];
     if (p == null) throw const CloudException(CloudErrorCode.notFound);
-    if (!me.isAdmin && p.role == Role.admin) throw const CloudException(CloudErrorCode.permissionDenied);
+    if (!me.editsMember(p.role)) throw const CloudException(CloudErrorCode.permissionDenied);
     final key = nameKey(named);
     if ([
       ..._b.members[churchId]!.values.map((m) => m.name),
@@ -45,7 +45,7 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
     final members = _b.members[churchId]!;
     final m = members[uid];
     if (m == null) throw const CloudException(CloudErrorCode.notFound);
-    if (!me.isAdmin && m.isAdmin) throw const CloudException(CloudErrorCode.permissionDenied);
+    if (!me.editsMember(m.role)) throw const CloudException(CloudErrorCode.permissionDenied);
     final key = nameKey(named);
     if ([
       for (final o in members.values)

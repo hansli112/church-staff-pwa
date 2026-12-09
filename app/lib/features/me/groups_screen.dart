@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,7 +155,7 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
     maxLength: TextLimits.profileName,
   );
   if (name == null || !context.mounted) return;
-  final id = newMinistryId(settings.ids);
+  final id = newSettingsId('m', settings.ids);
   final before = settings.ministries;
   final ok = await runWithUndo(
     context,
@@ -167,15 +166,6 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
     ]),
   );
   if (ok && context.mounted) unawaited(context.push('/me/groups/ministry/$id'));
-}
-
-/// A fresh 事工 ID that was never used in this church.
-String newMinistryId(List<String> taken) {
-  final rng = Random();
-  while (true) {
-    final id = 'm${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${rng.nextInt(1296).toRadixString(36)}';
-    if (!taken.contains(id)) return id;
-  }
 }
 
 /// Under a 事工 in 聚會與事工: who leads it, 「林豪佳、何宗婷」; null for

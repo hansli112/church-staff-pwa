@@ -34,7 +34,7 @@ const huang = PendingMember(
 );
 
 MemoryBackend church({Member as = pastor}) {
-  final b = seededChurch(as: as);
+  final b = seededChurch(as: as, extra: [if (as == office) office]);
   b.addPending('grace', huang);
   return b;
 }
@@ -86,11 +86,21 @@ void main() {
   });
 
   testWidgets('行政 sets no 身分 for him: not theirs to give', (tester) async {
+    final b = church(as: office);
+    await pumpApp(tester, b);
+    await go(tester, '/me/members/old-huang');
+    expect(find.text('黃鎮台'), findsWidgets);
+    expect(find.text('招待'), findsOneWidget);
+    expect(find.text('加入後的身分'), findsNothing);
+  });
+
+  testWidgets('a 負責人 by a link sees nothing of his to change', (tester) async {
     final b = church(as: editor);
     await pumpApp(tester, b);
     await go(tester, '/me/members/old-huang');
     expect(find.text('黃鎮台'), findsWidgets);
-    expect(find.text('加入後的身分'), findsNothing);
+    expect(find.text('招待'), findsNothing);
+    expect(find.textContaining('沒有帳號'), findsNothing);
   });
 
   testWidgets("he is one of the service's 同工, whose 負責人 sets what he serves", (tester) async {

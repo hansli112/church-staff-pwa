@@ -165,7 +165,7 @@ class MemberEditorScreen extends ConsumerWidget {
     if (member == null || services == null) return unreadPage(context, ref, [membersProvider, servicesProvider]);
     final me = ref.watch(meProvider).value;
     final admin = me?.isAdmin ?? false;
-    if (!admin && !(me?.inGroup(Group.rosterEditors) ?? false) || member.isAdmin && !admin) {
+    if (!(me?.editsMember(member.role) ?? false)) {
       return Scaffold(appBar: AppBar(title: Text(member.name)));
     }
     final writes = ref.read(churchWritesProvider);
@@ -371,9 +371,11 @@ class _NoAccountScreen extends ConsumerWidget {
       return unreadPage(context, ref, [pendingMembersProvider, servicesProvider]);
     }
     final name = pending.name.isEmpty ? pending.email : pending.name;
-    final admin = ref.watch(meProvider).value?.isAdmin ?? false;
-    // 行政 change anyone but an admin (one moved from self-host).
-    if (!admin && pending.role == Role.admin) return Scaffold(appBar: AppBar(title: Text(name)));
+    final me = ref.watch(meProvider).value;
+    final admin = me?.isAdmin ?? false;
+    // As with an account's page: an admin opens anyone's, 行政 anyone's but an
+    // admin's (one moved from self-host), nobody else, a 負責人 by a link neither (#104i).
+    if (!(me?.editsMember(pending.role) ?? false)) return Scaffold(appBar: AppBar(title: Text(name)));
     final person = pending.asMember(smallGroups);
     final writes = ref.read(churchWritesProvider);
     Future<bool> saved(Future<void> write) => savedOrSaid(context, write);
