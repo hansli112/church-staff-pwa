@@ -35,3 +35,45 @@ export function matchesSearch(name: string, query: string): boolean {
   const q = nameKey(query);
   return q === '' || nameKey(name).includes(q);
 }
+
+const HAN = /^\p{Script=Han}+$/u;
+
+/** [name] folded, as one key in its words' order and reversed: 「忠秋 黃」 is 「忠秋黃」 and 「黃忠秋」. */
+function nameForms(name: string): string[] {
+  const words = foldWidthAndCase(name).trim().split(/\s+/u).filter((w) => w !== '');
+  if (words.length < 2) return [words.join('')];
+  return [words.join(''), [...words].reverse().join('')];
+}
+
+/**
+ * Whether two people's names may be the same person's, for asking 「是你嗎？」
+ * (never for merging on its own): the same name however written
+ * ([nameKey]); the same words the other way round (「忠秋 黃」 and 「黃忠秋」,
+ * "Lee Hans" and "Hans Lee"); or a Chinese given name of two characters or
+ * more against the full name, a one- or two-character surname before it
+ * (「琬婷」 and 「蘇琬婷」).
+ */
+export function namesAlike(a: string, b: string): boolean {
+  const x = nameForms(a);
+  const y = nameForms(b);
+  if (x[0] === '' || y[0] === '') return false;
+  if (x.some((f) => y.includes(f))) return true;
+  const givenOf = (short: string[], long: string[]) =>
+    short.length === 1 &&
+    HAN.test(short[0]) &&
+    characterCount(short[0]) >= 2 &&
+    long.some((f) => HAN.test(f) && [1, 2].includes(characterCount(f) - characterCount(short[0])) && f.endsWith(short[0]));
+  return givenOf(x, y) || givenOf(y, x);
+}
+
+/**
+ * The one of [candidates] that is [name]'s by name: the only one with the
+ * same name however written, or, with none, the only one [namesAlike]; none
+ * when two are (the admin merges).
+ */
+export function oneByName<T>(candidates: T[], name: string, nameOf: (c: T) => string): T | null {
+  if (nameKey(name) === '') return null;
+  const same = candidates.filter((c) => nameKey(nameOf(c)) === nameKey(name));
+  const pick = same.length ? same : candidates.filter((c) => namesAlike(nameOf(c), name));
+  return pick.length === 1 ? pick[0] : null;
+}
