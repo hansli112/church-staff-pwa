@@ -164,9 +164,17 @@ describe('calendar events on the same photos', () => {
     for (const calendar of [false, true]) {
       const p = buildPrompt({ service: { id: 'kids', name: '兒童主日學', duties: [] }, names: [], today: '2026-12-09', calendar });
       for (const rule of [
-        /跨多列的合併格.*每一列/, /不是人名.*不放 duties/, /服裝.*白.*黃.*紅/, /課程.*每週主題/,
-        /每週主題.*只有 name.*不給 color/, /單字顏色、數字、課名/, /整列合併.*整季共用/, /不要改寫.*愛餐/,
+        /跨多列的合併格.*每一列/, /不是人名.*不放 duties/, /服裝.*白.*黃.*紅/,
+        /每週主題.*只有 name.*不給 color/, /單字顏色、數字、課名/, /不要改寫.*愛餐/,
+        // one theme a day, joined with ' · '
+        /每週主題一天只有一個.*合成一個主題.*1\. 上帝的禮物 · 白.*「 · 」/, /不要輸出多個沒有 color/,
+        // a merged special-day row keeps the people written on that row, under the special day's name
+        /那一列裡寫明的人照樣輸出.*「兒主故事屋」|服事項目名稱用特別日名稱.*兒主故事屋.*捷仔.*允兒.*作婕/, /特別日名稱同時當那一週的每週主題/, /不要套整季共用/,
+        // stations inside a merged cell become role-station
+        /站名.*積木.*黏土.*沙遊.*拼豆.*「回應-積木」/, /站名不要丟/,
       ]) assert.match(p, rule);
+      assert.doesNotMatch(p, /duties 填 \[\]/);
+      assert.doesNotMatch(p, /服裝顏色也放每週主題/);
     }
   });
 
