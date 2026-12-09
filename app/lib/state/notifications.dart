@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/models.dart';
 import 'providers.dart';
 
-/// My 通知列表 (#89), every church's, newest first: the last 30 days, also
-/// before the backend's daily clean-up has taken the older ones out.
-final myNotificationsProvider = StreamProvider<List<NotificationItem>>((ref) {
+/// My 通知列表 (#89) as stored, every church's, newest first: the last 30
+/// days, also before the backend's daily clean-up has taken the older ones
+/// out.
+final storedNotificationsProvider = StreamProvider<List<NotificationItem>>((ref) {
   final uid = ref.watch(uidProvider);
   if (uid == null) return Stream.value(const []);
   final now = ref.watch(clockProvider);
@@ -20,6 +21,34 @@ final myNotificationsProvider = StreamProvider<List<NotificationItem>>((ref) {
           for (final n in list)
             if (now().difference(n.at) < notificationDays) n,
         ],
+      );
+});
+
+/// Notifications deleted from the list that the write for waits out 復原:
+/// out of sight, here and in the counts, until it is written or taken back.
+class HiddenNotifications extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void hide(Iterable<String> ids) => state = {...state, ...ids};
+  void show(Iterable<String> ids) => state = {...state}..removeAll(ids);
+}
+
+final hiddenNotificationsProvider = NotifierProvider<HiddenNotifications, Set<String>>(HiddenNotifications.new);
+
+/// My 通知列表 (#89): [storedNotificationsProvider] less what is deleted
+/// and waiting out 復原.
+final myNotificationsProvider = Provider<AsyncValue<List<NotificationItem>>>((ref) {
+  final hidden = ref.watch(hiddenNotificationsProvider);
+  return ref
+      .watch(storedNotificationsProvider)
+      .whenData(
+        (all) => hidden.isEmpty
+            ? all
+            : [
+                for (final n in all)
+                  if (!hidden.contains(n.id)) n,
+              ],
       );
 });
 

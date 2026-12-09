@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/notifications.dart';
 import '../../state/providers.dart';
+import '../common/errors.dart';
 import '../common/time_zones.dart';
 import '../me/turn_on_notifications.dart';
 
@@ -47,7 +48,8 @@ class NotificationBell extends ConsumerWidget {
 /// 通知列表 (#89): what was sent to me in this church over the last 30 days,
 /// newest first, the kinds I muted too. Opening it reads them all, here and
 /// on the app icon; those unread when it opened keep a dot while it is open,
-/// until opened themselves. Each opens the page its push opens.
+/// until opened themselves. Each opens the page its push opens. Swiped
+/// left it is deleted, with 復原; swiped right it is read (its dot goes).
 class NotificationListScreen extends ConsumerStatefulWidget {
   const NotificationListScreen({super.key});
 
@@ -79,6 +81,32 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     ref.read(backendProvider).profiles.markNotificationsSeen(uid, list.churchId, newest).catchError((Object _) {});
   }
 
+  /// [n] read: its dot goes. Opening the list has read them all already.
+  void _markRead(Iterable<NotificationItem> items) => setState(() => _opened.addAll([for (final n in items) n.id]));
+
+  /// [items] deleted: out of the list at once, written once 復原 is gone.
+  void _delete(List<NotificationItem> items) {
+    final uid = ref.read(uidProvider);
+    if (items.isEmpty || uid == null) return;
+    final ids = [for (final n in items) n.id];
+    final l10n = L10n.of(context);
+    final profiles = ref.read(backendProvider).profiles;
+    final hidden = ref.read(hiddenNotificationsProvider.notifier);
+    hidden.hide(ids);
+    showDeferredUndo(
+      context,
+      l10n.deleted,
+      commit: () async {
+        await profiles.deleteNotifications(uid, ids);
+        hidden.show(ids);
+      },
+      onUndo: () => hidden.show(ids),
+      onError: (e) {
+        if (mounted) showToast(context, errorText(l10n, e));
+      },
+    );
+  }
+
   void _open(NotificationItem n) {
     setState(() => _opened.add(n.id));
     final location = appLocation(n.link);
@@ -97,10 +125,25 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     final now = ref.watch(clockProvider)();
     final churchName = ref.watch(churchProvider).value?.name;
     final turnOn = TurnOnNotificationsCard.shown(ref);
+    final all = ref.watch(churchNotificationListProvider)?.value;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notifications),
         actions: [
+          if (all != null && all.items.isNotEmpty)
+            PopupMenuButton<String>(
+              tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+              icon: const Icon(Symbols.more_horiz_rounded),
+              onSelected: (v) => switch (v) {
+                'read' => _markRead(all.items),
+                'delete' => _delete(all.items),
+                _ => null,
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'read', child: Text(l10n.notifMarkAllRead)),
+                PopupMenuItem(value: 'delete', child: Text(l10n.notifDeleteAll)),
+              ],
+            ),
           IconButton(
             tooltip: l10n.notifSettings,
             icon: const Icon(Symbols.tune_rounded),
@@ -113,7 +156,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
         loading: () => const SizedBox.shrink(),
         error: (_, _) => ErrorRetry(
           message: l10n.loadFailed,
-          onRetry: () => ref.invalidate(myNotificationsProvider),
+          onRetry: () => ref.invalidate(storedNotificationsProvider),
         ),
         data: (list) {
           // Those unread when it opened keep their dot while it is open.
@@ -127,15 +170,20 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
                 ListSection(
                   children: [
                     for (final n in list.items)
-                      _row(
+                      _swipeable(
                         l10n,
-                        c,
                         n,
-                        // Most pushes are headed with the church's name,
-                        // which this list is already about.
-                        headline: n.title.isEmpty || n.title == churchName ? n.body : n.title,
-                        when: clock.ago(n.at, now),
                         unread: opened.isUnread(n) && !_opened.contains(n.id),
+                        child: _row(
+                          l10n,
+                          c,
+                          n,
+                          // Most pushes are headed with the church's name,
+                          // which this list is already about.
+                          headline: n.title.isEmpty || n.title == churchName ? n.body : n.title,
+                          when: clock.ago(n.at, now),
+                          unread: opened.isUnread(n) && !_opened.contains(n.id),
+                        ),
                       ),
                   ],
                 ),
@@ -145,6 +193,15 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
       ),
     );
   }
+
+  /// [child] swiped left to delete, right to read when [unread].
+  Widget _swipeable(L10n l10n, NotificationItem n, {required bool unread, required Widget child}) => SwipeAction(
+    key: ValueKey(n.id),
+    onAction: () => _delete([n]),
+    onStartAction: unread ? () => _markRead([n]) : null,
+    startLabel: l10n.notifRead,
+    child: child,
+  );
 
   ListRow _row(
     L10n l10n,

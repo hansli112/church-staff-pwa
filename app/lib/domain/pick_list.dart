@@ -428,6 +428,10 @@ class PickList {
     return _choose(name, guest: !asStaff, staff: asStaff);
   }
 
+  /// Whether [name] can be taken off the duty's list: on it, not a name
+  /// arranged this once, and [rights] allow it.
+  bool offersUnlist(String name) => _swipesOff && _servingMembers.containsKey(name) && !initialGuests.contains(name);
+
   /// Swiped off the list: [name] listed with everyone else, still picked
   /// for this day.
   void unlist(String name) => _unlist(name);

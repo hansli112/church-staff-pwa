@@ -287,6 +287,7 @@
   "pickerEveryone": "所有同工",
   "pickerSwapDay": "和別週交換",
   "pickerSeveralThisTime": "選取",
+  "holdReplacePerson": "換人",
   "pickerOffList": "移出名單",
   "pickerUseName": "新增「{name}」",
   "@pickerUseName": {
@@ -2471,6 +2472,9 @@
   "notifJoinRequestSub": "有人申請加入教會時",
   "notifListEmpty": "最近 30 天沒有通知",
   "@notifListEmpty": {"description": "通知列表 is empty (#89)"},
+  "notifRead": "已讀",
+  "notifMarkAllRead": "全部標示為已讀",
+  "notifDeleteAll": "全部刪除",
   "notifSettings": "通知設定",
   "notifUnread": "未讀",
   "notifUnreadLabel": "通知，有未讀的",

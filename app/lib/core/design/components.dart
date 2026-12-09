@@ -1856,6 +1856,9 @@ class _SearchFieldState extends State<SearchField> {
 /// letting go. A tap on the row while open closes it; opening another
 /// closes this one. Whatever it does, the row's list decides whether it
 /// stays: this springs back.
+///
+/// With [onStartAction], the other way does a second thing, [startLabel],
+/// in the accent (已讀, as Mail has it); the same rules.
 class SwipeAction extends StatefulWidget {
   const SwipeAction({
     super.key,
@@ -1864,7 +1867,10 @@ class SwipeAction extends StatefulWidget {
     this.label,
     this.semanticLabel,
     this.enabled = true,
-  });
+    this.onStartAction,
+    this.startLabel,
+    this.startSemanticLabel,
+  }) : assert(onStartAction == null || startLabel != null, 'a swipe the other way needs its word');
 
   final VoidCallback onAction;
   final Widget child;
@@ -1877,6 +1883,15 @@ class SwipeAction extends StatefulWidget {
 
   /// Off: the row as it is, nothing to swipe.
   final bool enabled;
+
+  /// What swiping the other way does; null: that way does not move.
+  final VoidCallback? onStartAction;
+
+  /// Its word.
+  final String? startLabel;
+
+  /// What a screen reader offers in its place, if not [startLabel].
+  final String? startSemanticLabel;
 
   @override
   State<SwipeAction> createState() => _SwipeActionState();
@@ -1891,13 +1906,18 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+    _ctrl = AnimationController(vsync: this, lowerBound: -1, duration: const Duration(milliseconds: 220), value: 0);
   }
 
-  /// How far it has moved toward its start, in logical pixels.
+  /// How far it has moved toward its start, in logical pixels; negative,
+  /// the other way.
   double get _dx => _ctrl.value * _width;
   double _width = 1;
   double _button = 80;
+  double _startButton = 80;
+
+  bool get _hasStart => widget.onStartAction != null;
+  double get _least => _hasStart ? -1.0 : 0.0;
 
   @override
   void dispose() {
@@ -1907,13 +1927,13 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
   }
 
   void _to(double dx) {
-    final to = (dx / _width).clamp(0.0, 1.0);
+    final to = (dx / _width).clamp(_least, 1.0);
     if (MediaQuery.disableAnimationsOf(context)) {
       _ctrl.value = to;
     } else {
       _ctrl.animateTo(to, curve: Curves.easeOutCubic);
     }
-    if (dx > 0) {
+    if (dx != 0) {
       if (_open != this) _open?._close();
       _open = this;
     } else if (_open == this) {
@@ -1928,15 +1948,20 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
     widget.onAction();
   }
 
+  void _actStart() {
+    _close();
+    widget.onStartAction?.call();
+  }
+
   bool get _rtl => Directionality.of(context) == TextDirection.rtl;
 
   void _update(DragUpdateDetails d) {
     final toward = _rtl ? d.primaryDelta! : -d.primaryDelta!;
-    final wasPast = _dx > _width / 2;
-    _ctrl.value = ((_dx + toward) / _width).clamp(0.0, 1.0);
+    final wasPast = _dx.abs() > _width / 2;
+    _ctrl.value = ((_dx + toward) / _width).clamp(_least, 1.0);
     // Past half, letting go does it: felt as it crosses, either way.
-    if (wasPast != _dx > _width / 2) Haptics.light();
-    if (_dx > 0 && _open != this) {
+    if (wasPast != _dx.abs() > _width / 2) Haptics.light();
+    if (_dx != 0 && _open != this) {
       _open?._close();
       _open = this;
     }
@@ -1946,11 +1971,70 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
     final v = _rtl ? d.primaryVelocity ?? 0 : -(d.primaryVelocity ?? 0);
     if (_dx > _width / 2) {
       _act();
+    } else if (_dx < -_width / 2) {
+      _actStart();
     } else if (_dx > _button / 2 || v > 300 && _dx > 0) {
       _to(v < -300 ? 0 : _button);
+    } else if (_dx < -_startButton / 2 || v < -300 && _dx < 0) {
+      _to(v > 300 ? 0 : -_startButton);
     } else {
       _close();
     }
+  }
+
+  /// The button [word] the row has moved off from, [dx] wide so far (not
+  /// signed), at its end or, [atStart], its start. Coloured only where the
+  /// row has moved off: rows are clear, and a colour the row's width showed
+  /// through all of it.
+  Widget _revealed(
+    double dx, {
+    required double button,
+    required String word,
+    required TextStyle style,
+    required Color color,
+    required VoidCallback onTap,
+    required bool atStart,
+  }) {
+    final wide = dx < button ? button : dx;
+    return Positioned.fill(
+      child: Align(
+        alignment: atStart ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+        child: SizedBox(
+          width: dx,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: atStart ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+              minWidth: 0,
+              maxWidth: wide,
+              child: ColoredBox(
+                color: color,
+                child: SizedBox(
+                  width: wide,
+                  height: double.infinity,
+                  child: Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTap,
+                      child: Align(
+                        // Past the button, the word rides at the row's edge.
+                        alignment: dx > button
+                            ? (atStart ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart)
+                            : AlignmentDirectional.center,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Space.l),
+                          child: Text(word, style: style, maxLines: 1, softWrap: false),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -1958,28 +2042,45 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
     if (!widget.enabled) return widget.child;
     final c = AppColors.of(context);
     final label = widget.label ?? L10n.of(context).delete;
+    final startLabel = widget.startLabel;
     // Measured as drawn, in the app's font: measured in another, the
     // button came out narrower than the word, and only 刪 showed.
     final style = DefaultTextStyle.of(context).style.merge(AppText.body.copyWith(color: c.onAccent));
     final locale = Localizations.maybeLocaleOf(context);
     return Semantics(
-      customSemanticsActions: {CustomSemanticsAction(label: widget.semanticLabel ?? label): widget.onAction},
+      customSemanticsActions: {
+        CustomSemanticsAction(label: widget.semanticLabel ?? label): widget.onAction,
+        if (widget.onStartAction != null && startLabel != null)
+          CustomSemanticsAction(label: widget.startSemanticLabel ?? startLabel): widget.onStartAction!,
+      },
       child: LayoutBuilder(
         builder: (context, box) {
           _width = box.maxWidth.isFinite && box.maxWidth > 0 ? box.maxWidth : 1;
-          final painter = TextPainter(
-            text: TextSpan(text: label, style: style),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-            locale: locale,
-          )..layout();
-          _button = (painter.width.ceilToDouble() + Space.l * 2).clamp(80.0, _width / 2);
-          painter.dispose();
+          double buttonFor(String word) {
+            final painter = TextPainter(
+              text: TextSpan(text: word, style: style),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              locale: locale,
+            )..layout();
+            final width = (painter.width.ceilToDouble() + Space.l * 2).clamp(80.0, _width / 2);
+            painter.dispose();
+            return width;
+          }
+
+          _button = buttonFor(label);
+          if (startLabel != null) _startButton = buttonFor(startLabel);
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
             onHorizontalDragUpdate: _update,
             onHorizontalDragEnd: _end,
-            onHorizontalDragCancel: () => _to(_dx > _button / 2 ? _button : 0),
+            onHorizontalDragCancel: () => _to(
+              _dx > _button / 2
+                  ? _button
+                  : _dx < -_startButton / 2
+                  ? -_startButton
+                  : 0,
+            ),
             child: AnimatedBuilder(
               animation: _ctrl,
               builder: (context, child) {
@@ -1987,55 +2088,34 @@ class _SwipeActionState extends State<SwipeAction> with SingleTickerProviderStat
                 return Stack(
                   children: [
                     // Kept in place when shut, so the row below keeps its state.
-                    // Red only where the row has moved off: rows are clear,
-                    // and a red the row's width showed through all of it.
-                    Positioned.fill(
-                      child: dx == 0
-                          ? const SizedBox.shrink()
-                          : Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: SizedBox(
-                                width: dx,
-                                child: ClipRect(
-                                  child: OverflowBox(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    minWidth: 0,
-                                    maxWidth: dx < _button ? _button : dx,
-                                    child: ColoredBox(
-                                      color: c.destructive,
-                                      child: SizedBox(
-                                        width: dx < _button ? _button : dx,
-                                        height: double.infinity,
-                                        child: Semantics(
-                                          button: true,
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: _act,
-                                            child: Align(
-                                              // Past the button, the word rides at the row's edge.
-                                              alignment: dx > _button
-                                                  ? AlignmentDirectional.centerStart
-                                                  : AlignmentDirectional.center,
-                                              child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: Space.l),
-                                                child: Text(label, style: style, maxLines: 1, softWrap: false),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                    ),
+                    if (dx == 0)
+                      const Positioned.fill(child: SizedBox.shrink())
+                    else if (dx > 0)
+                      _revealed(
+                        dx,
+                        button: _button,
+                        word: label,
+                        style: style,
+                        color: c.destructive,
+                        onTap: _act,
+                        atStart: false,
+                      )
+                    else
+                      _revealed(
+                        -dx,
+                        button: _startButton,
+                        word: startLabel ?? '',
+                        style: style,
+                        color: c.accent,
+                        onTap: _actStart,
+                        atStart: true,
+                      ),
                     Transform.translate(
                       offset: Offset(_rtl ? dx : -dx, 0),
                       child: Stack(
                         children: [
-                          IgnorePointer(ignoring: dx > 0, child: child),
-                          if (dx > 0)
+                          IgnorePointer(ignoring: dx != 0, child: child),
+                          if (dx != 0)
                             Positioned.fill(
                               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _close),
                             ),

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../core/design/components.dart' show Haptics;
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
@@ -22,6 +23,7 @@ class MonthGrid extends StatelessWidget {
     required this.events,
     required this.selected,
     required this.onSelect,
+    this.onLongPress,
     this.ministries = const MinistrySettings(),
   });
 
@@ -33,6 +35,9 @@ class MonthGrid extends StatelessWidget {
   final List<CalendarEvent> events;
   final Day? selected;
   final ValueChanged<Day> onSelect;
+
+  /// A day held: where a new event on it starts. Null: holding does nothing.
+  final ValueChanged<Day>? onLongPress;
 
   /// Whose colors the bars take (an event shows its 事工's).
   final MinistrySettings ministries;
@@ -157,6 +162,12 @@ class _Week extends StatelessWidget {
         hasEvents: titles.isNotEmpty,
         metrics: m,
         onTap: () => grid.onSelect(d),
+        onLongPress: grid.onLongPress == null
+            ? null
+            : () {
+                Haptics.light();
+                grid.onLongPress!(d);
+              },
       );
     }
 
@@ -288,6 +299,7 @@ class _DayCell extends StatelessWidget {
     required this.hasEvents,
     required this.metrics,
     required this.onTap,
+    this.onLongPress,
   });
 
   final int number;
@@ -297,6 +309,7 @@ class _DayCell extends StatelessWidget {
   final bool hasEvents;
   final _Metrics metrics;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -314,9 +327,11 @@ class _DayCell extends StatelessWidget {
       selected: isSelected,
       label: label,
       excludeSemantics: true,
+      onLongPress: onLongPress,
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.s),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Column(
           mainAxisAlignment: m.showsNames ? MainAxisAlignment.start : MainAxisAlignment.center,
           children: [
