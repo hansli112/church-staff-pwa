@@ -256,6 +256,21 @@ Json attendancePausesToJson(List<AttendancePause> pauses) => {
   ],
 };
 
+/// 改到別天 (#93): attendance/{key}.moves, from: to.
+Map<Day, Day> attendanceMovesFromJson(Json? data) => {
+  if (data?['moves'] is Map)
+    for (final e in (data!['moves'] as Map<dynamic, dynamic>).entries)
+      if ((Day.tryParse(e.key as String?), Day.tryParse(e.value is String ? e.value as String : null)) case (
+        final from?,
+        final to?,
+      ))
+        from: to,
+};
+
+Json attendanceMovesToJson(Map<Day, Day> moves) => {
+  'moves': {for (final e in moves.entries) e.key.key: e.value.key},
+};
+
 AttendanceDay? attendanceDayFromJson(Json data) {
   final together = [
     if (data['together'] is List)
@@ -668,6 +683,8 @@ Roster? rosterFromJson(Json data) {
     noServiceReason: data['noService'] == true && data['noServiceReason'] is String
         ? (data['noServiceReason'] as String).trim()
         : '',
+    movedTo: data['noService'] == true ? Day.tryParse(data['movedTo'] as String?) : null,
+    movedFrom: Day.tryParse(data['movedFrom'] as String?),
   );
 }
 
@@ -712,6 +729,8 @@ Json rosterToJson(Roster r) => {
   'events': [for (final e in r.events) _eventToJson(e)],
   if (r.noService) 'noService': true,
   'noServiceReason': ?r.offReason,
+  if (r.noService) 'movedTo': ?r.movedTo?.key,
+  'movedFrom': ?r.movedFrom?.key,
 };
 
 Invite inviteFromJson(String code, Json data) => Invite(

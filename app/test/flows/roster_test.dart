@@ -274,6 +274,81 @@ void main() {
     });
   });
 
+  group('改到別天 (#93)', () {
+    Future<void> moveTo(WidgetTester tester, String day) async {
+      await tester.scrollUntilVisible(find.text('改到別天'), 300);
+      await tapText(tester, '改到別天');
+      await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text(day)));
+      await settle(tester);
+    }
+
+    testWidgets('a day moved asks first, takes everyone along, and 改回 brings them back', (tester) async {
+      final b = seededChurch(as: pastor);
+      final before = b.rosters['grace']!['2026-10-04_sunday']!;
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      expect(find.text('這天沒有聚會'), findsOneWidget, reason: 'side by side');
+      await moveTo(tester, '10');
+      expect(find.textContaining('位會收到通知'), findsOneWidget);
+      await tapText(tester, '取消');
+      expect(b.rosters['grace']!['2026-10-10_sunday'], isNull);
+
+      await moveTo(tester, '10');
+      await tapText(tester, '改到 10月10日');
+      final from = b.rosters['grace']!['2026-10-04_sunday']!;
+      final to = b.rosters['grace']!['2026-10-10_sunday']!;
+      expect(from.noService, isTrue);
+      expect(from.movedTo, Day(2026, 10, 10));
+      expect(from.duties.every((d) => d.people.isEmpty), isTrue);
+      expect(to.movedFrom, Day(2026, 10, 4));
+      expect(to.duties, before.duties, reason: 'everyone goes with it');
+      expect(find.text('改到 10月10日'), findsWidgets, reason: 'on the day, and with 復原');
+      expect(find.text('恢復聚會'), findsNothing);
+      expect(find.text('原因'), findsNothing);
+
+      await tapText(tester, '改回');
+      final back = b.rosters['grace']!['2026-10-04_sunday']!;
+      expect(back.noService, isFalse);
+      expect(back.movedTo, isNull);
+      expect(back.duties, before.duties);
+      expect(b.rosters['grace']!['2026-10-10_sunday'], isNull);
+    });
+
+    testWidgets('a day it meets on already is refused', (tester) async {
+      final b = seededChurch(as: pastor);
+      final next = b.rosters['grace']!['2026-10-11_sunday'];
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      await moveTo(tester, '11');
+      expect(find.text('10月11日已經有聚會'), findsOneWidget);
+      expect(b.rosters['grace']!['2026-10-04_sunday']!.noService, isFalse);
+      expect(b.rosters['grace']!['2026-10-11_sunday'], next);
+    });
+
+    testWidgets('the day moved to says where from, and moves back from there too', (tester) async {
+      final b = seededChurch(as: pastor);
+      final before = b.rosters['grace']!['2026-10-04_sunday']!;
+      b.rosters['grace']!['2026-10-04_sunday'] = before.copyWith(
+        noService: true,
+        movedTo: () => Day(2026, 10, 10),
+        duties: [for (final d in before.duties) Duty(role: d.role, people: const [])],
+      );
+      b.rosters['grace']!['2026-10-10_sunday'] = before.copyWith(
+        day: Day(2026, 10, 10),
+        movedFrom: () => Day(2026, 10, 4),
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-10');
+      expect(find.text('從 10月4日 改過來'), findsOneWidget);
+      expect(find.text('改到別天'), findsNothing, reason: 'moves back only');
+      expect(find.text('這天沒有聚會'), findsNothing);
+      await tester.scrollUntilVisible(find.text('改回'), 300);
+      await tapText(tester, '改回');
+      expect(b.rosters['grace']!['2026-10-04_sunday']!.duties, before.duties);
+      expect(b.rosters['grace']!['2026-10-10_sunday'], isNull);
+    });
+  });
+
   group('沒有聚會', () {
     testWidgets('a day marked as having no meeting asks first, takes everyone off, and comes back empty', (
       tester,

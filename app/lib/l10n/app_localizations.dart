@@ -7554,6 +7554,66 @@ abstract class L10n {
   /// **'沒有聚會・{reason}'**
   String noServiceBecause(String reason);
 
+  /// A day's page: the row beside 這天沒有聚會 that moves this week's meeting to another day (#93), its people with it; also the title of the day picked, and on a 小組's or 其他聚會's 人數 page
+  ///
+  /// In zh, this message translates to:
+  /// **'改到別天'**
+  String get moveDay;
+
+  /// Asked before moving a day's meeting with people on it: day is like 1月23日 週六
+  ///
+  /// In zh, this message translates to:
+  /// **'改到 {day}？'**
+  String moveDayAsk(String day);
+
+  /// The button that moves the meeting: day is like 1月23日
+  ///
+  /// In zh, this message translates to:
+  /// **'改到 {day}'**
+  String moveTo(String day);
+
+  /// Said once moved, and on 服事表 after 沒有聚會・: day is like 1月23日
+  ///
+  /// In zh, this message translates to:
+  /// **'改到 {day}'**
+  String movedTo(String day);
+
+  /// A day's page, on the day a meeting was moved to: day is the day it was moved from
+  ///
+  /// In zh, this message translates to:
+  /// **'從 {day} 改過來'**
+  String movedFrom(String day);
+
+  /// The row that puts a moved meeting back on its own day
+  ///
+  /// In zh, this message translates to:
+  /// **'改回'**
+  String get moveBack;
+
+  /// Said once a moved meeting is back on its own day
+  ///
+  /// In zh, this message translates to:
+  /// **'改回 {day}'**
+  String movedBack(String day);
+
+  /// Refused: the day picked already has a meeting
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}已經有聚會'**
+  String moveDayTaken(String day);
+
+  /// A 小組's or 其他聚會's 人數 page: the title of the list of its next meetings, one to move
+  ///
+  /// In zh, this message translates to:
+  /// **'哪一次聚會？'**
+  String get moveWhich;
+
+  /// A 小組's or 其他聚會's 人數 page: a meeting moved, from and to like 1月16日
+  ///
+  /// In zh, this message translates to:
+  /// **'{from} 改到 {to}'**
+  String movedDays(String from, String to);
+
   /// Small words under a list put in order by holding a row (聚會, 小組, 其他聚會), two or more
   ///
   /// In zh, this message translates to:

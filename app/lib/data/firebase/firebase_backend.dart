@@ -1712,6 +1712,7 @@ class _FirestoreAttendance implements AttendanceData {
                 : null,
             fillers: attendanceFillersFromJson(s.data()),
             fillerDuties: attendanceFillerDutiesFromJson(s.data()),
+            moves: attendanceMovesFromJson(s.data()),
           ),
         ),
     _attendanceDays(key, from).live().map(
@@ -1852,6 +1853,13 @@ class _FirestoreAttendance implements AttendanceData {
   Future<void> savePauses(String key, List<AttendancePause> pauses) {
     final ref = _c._col('attendance').doc(key);
     return _c._write(ref, (tx) => tx.set(ref, attendancePausesToJson(pauses), SetOptions(merge: true)));
+  }
+
+  @override
+  Future<void> saveMoves(String key, Map<Day, Day> moves) {
+    final ref = _c._col('attendance').doc(key);
+    // The whole map: merged, it would keep the moves taken out.
+    return _c._write(ref, (tx) => tx.set(ref, attendanceMovesToJson(moves), SetOptions(mergeFields: ['moves'])));
   }
 
   @override

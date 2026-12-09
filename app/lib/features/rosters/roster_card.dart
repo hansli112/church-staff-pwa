@@ -228,7 +228,7 @@ class RosterDayView extends ConsumerWidget {
                         const SizedBox(width: Space.s),
                         Expanded(
                           child: Text(
-                            noServiceLine(l10n, shown.reason),
+                            noServiceLine(l10n, offReasonOf(l10n, shown)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.body.copyWith(color: c.secondaryLabel),

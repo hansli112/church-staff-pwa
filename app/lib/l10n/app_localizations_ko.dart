@@ -4401,6 +4401,50 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get moveDay => '다른 날로 변경';
+
+  @override
+  String moveDayAsk(String day) {
+    return '$day(으)로 변경할까요?';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '$day(으)로 변경';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '$day(으)로 변경됨';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '$day에서 변경됨';
+  }
+
+  @override
+  String get moveBack => '원래대로';
+
+  @override
+  String movedBack(String day) {
+    return '$day(으)로 되돌림';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$day에 이미 모임이 있습니다';
+  }
+
+  @override
+  String get moveWhich => '어느 모임인가요?';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
   String get holdToReorder => '길게 눌러 순서 변경';
 
   @override

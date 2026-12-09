@@ -171,6 +171,15 @@ List<AttendanceGroup> attendanceGroupsOf({
     for (final r in rosters)
       if (!r.isEvent && r.noService) (r.type, r.day),
   };
+  // 改到別天 (#93): meeting on the day it moved to, not the one it left.
+  final movedIn = {
+    for (final r in rosters)
+      if (!r.isEvent && r.movedFrom != null) (r.type, r.day),
+  };
+  final movedOut = {
+    for (final r in rosters)
+      if (!r.isEvent && r.noService && r.movedTo != null) (r.type, r.day),
+  };
   return [
     for (final s in services)
       (
@@ -180,6 +189,8 @@ List<AttendanceGroup> attendanceGroupsOf({
           s.weekdays,
           roster: held.contains((s.id, day)),
           noService: off.contains((s.id, day)),
+          movedIn: movedIn.contains((s.id, day)),
+          movedOut: movedOut.contains((s.id, day)),
           time: time,
           weeks: s.weeks,
         ),

@@ -420,7 +420,7 @@ class RosterImage extends StatelessWidget {
                                       position: DecorationPosition.foreground,
                                       decoration: BoxDecoration(border: Border(bottom: line)),
                                       child: NoServiceBlock(
-                                        reason: day.reason ?? '',
+                                        reason: offReasonOf(L10n.of(context), day) ?? '',
                                         height: heights.fold<double>(0, (a, b) => a + b),
                                       ),
                                     ),

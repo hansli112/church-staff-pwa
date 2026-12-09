@@ -222,6 +222,34 @@ void main() {
     expect(b.attendance['grace']!['small:joy']!.days[Day(2026, 10, 3)]?.count, 12);
   });
 
+  testWidgets('改到別天 (#93): one meeting of a 小組 moved, the rest as they are; 改回 and 復原', (tester) async {
+    final b = withJoy(withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 4)))));
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/small/joy/attendance');
+    await scrollToShow(tester, find.text('改到別天'));
+    await tapText(tester, '改到別天');
+    expect(find.text('哪一次聚會？'), findsOneWidget);
+    await tester.tap(find.textContaining('10月9日'));
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text('16')));
+    await settle(tester);
+    expect(find.text('10月16日已經有聚會'), findsOneWidget, reason: 'it meets then anyway');
+    expect(b.attendance['grace']!['small:joy']?.moves ?? const {}, isEmpty);
+
+    await tapText(tester, '改到別天');
+    await tester.tap(find.textContaining('10月9日'));
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text('10')));
+    await settle(tester);
+    expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
+    expect(find.text('10月9日 改到 10月10日'), findsOneWidget);
+
+    await tapText(tester, '10月9日 改到 10月10日');
+    expect(b.attendance['grace']!['small:joy']!.moves, isEmpty);
+    await tapText(tester, '復原');
+    expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
+  });
+
   testWidgets("a service's 負責人 opens a 小組 and names its 小組長", (tester) async {
     final b = seededChurch(as: editor);
     await pumpApp(tester, b);

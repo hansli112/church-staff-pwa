@@ -1035,6 +1035,8 @@ class Roster {
     this.forEvent,
     this.noService = false,
     this.noServiceReason = '',
+    this.movedTo,
+    this.movedFrom,
   });
 
   /// Document ID: one roster per service per day.
@@ -1073,7 +1075,15 @@ class Roster {
   final String noServiceReason;
 
   /// [noServiceReason] while the day has no meeting, or null.
-  String? get offReason => noService && noServiceReason.isNotEmpty ? noServiceReason : null;
+  String? get offReason => noService && noServiceReason.isNotEmpty && movedTo == null ? noServiceReason : null;
+
+  /// 改到別天 (#93): this week's meeting moved to [movedTo], its people
+  /// with it; the day has no meeting ([noService]) meanwhile.
+  final Day? movedTo;
+
+  /// 改到別天 (#93): the day this one's meeting was moved from, a day it
+  /// does not meet otherwise.
+  final Day? movedFrom;
 
   bool get isEvent => forEvent != null;
 
@@ -1088,6 +1098,8 @@ class Roster {
     RosterEvent? forEvent,
     bool? noService,
     String? noServiceReason,
+    Day? Function()? movedTo,
+    Day? Function()? movedFrom,
   }) => Roster(
     type: type,
     day: day ?? this.day,
@@ -1097,6 +1109,8 @@ class Roster {
     forEvent: forEvent ?? this.forEvent,
     noService: noService ?? this.noService,
     noServiceReason: noServiceReason ?? this.noServiceReason,
+    movedTo: movedTo == null ? this.movedTo : movedTo(),
+    movedFrom: movedFrom == null ? this.movedFrom : movedFrom(),
   );
 
   /// Duties explicitly bound to [uid]. Unbound names are guests, never a
@@ -1139,6 +1153,8 @@ class Roster {
       other.forEvent == forEvent &&
       other.noService == noService &&
       other.noServiceReason == noServiceReason &&
+      other.movedTo == movedTo &&
+      other.movedFrom == movedFrom &&
       listEquals(other.duties, duties) &&
       listEquals(other.events, events);
 
@@ -1150,6 +1166,8 @@ class Roster {
     forEvent,
     noService,
     noServiceReason,
+    movedTo,
+    movedFrom,
     Object.hashAll(duties),
     Object.hashAll(events),
   );
