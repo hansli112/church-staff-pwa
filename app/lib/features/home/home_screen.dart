@@ -10,11 +10,11 @@ import '../../core/design/tokens.dart';
 import '../../domain/family.dart';
 import '../../domain/getting_started.dart';
 import '../../domain/models.dart';
-import '../../domain/my_events.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/attendance.dart';
 import '../../state/calendar.dart';
+import '../../state/calendar_filter.dart';
 import '../../state/providers.dart';
 import '../church/add_to_home.dart';
 import '../church/church_logo.dart';
@@ -42,17 +42,6 @@ final _waitingForZoneProvider = Provider.autoDispose<int>((ref) {
   final members = ref.watch(membersProvider).value ?? const [];
   final services = ref.watch(servicesProvider).value?.services ?? const [];
   return members.where((m) => m.waitsForZone(services)).length;
-});
-
-/// The events I serve at, by the rosters ahead, for 首頁's 活動: worked
-/// out when those change, not on every build of 首頁. Not
-/// servedAtProvider: watched by 首頁, it rebuilt during a church switch's
-/// build (church_url_test).
-final _homeServedAtProvider = Provider.autoDispose<Set<String>>((ref) {
-  final uid = ref.watch(uidProvider);
-  if (uid == null) return const {};
-  final myGroups = ref.watch(mySmallGroupsProvider);
-  return servedAt(ref.watch(savedRostersProvider).value ?? const <Roster>[], uid, myGroups);
 });
 
 /// Whether what the rows above my days come from has been read, so 首頁
@@ -111,9 +100,8 @@ class HomeScreen extends ConsumerWidget {
     final now = ref.watch(churchTimeZoneProvider).clock(ref.watch(clockProvider)());
     // Only mine, as 行事曆's 跟我有關的: a church with many groups' events
     // would fill it otherwise.
-    final me = ref.watch(meProvider).value;
     // Only with events to show.
-    final servedAt = calendarReady ? ref.watch(_homeServedAtProvider) : const <String>{};
+    final isMine = calendarReady ? ref.watch(homeMineEventProvider) : (CalendarEvent _) => false;
     // Not those already among my days above (2026-12-06).
     final shownEvents = {
       for (final s in mine.value?.take(homeServicesShown) ?? const <FamilyServing>[])
@@ -124,7 +112,7 @@ class HomeScreen extends ConsumerWidget {
         for (final state in activityStates)
           if (!state.hasError) state.value ?? const <CalendarEvent>[],
       ], now: now))
-        if (calendarShows(const {'mine'}, e, me, servedAt) && !shownEvents.contains(e.id)) e,
+        if (isMine(e) && !shownEvents.contains(e.id)) e,
     ];
     final activityError = activityStates.any((state) => state.hasError);
     final activityLoading = activityStates.any((state) => state.isLoading);

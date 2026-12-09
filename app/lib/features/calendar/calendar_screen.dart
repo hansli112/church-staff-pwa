@@ -18,6 +18,7 @@ import '../../domain/models.dart';
 import '../../domain/my_events.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
+import '../../state/calendar_filter.dart';
 import '../../state/providers.dart';
 import '../common/calendar_read_notice.dart';
 import '../common/time_zones.dart';
@@ -74,93 +75,6 @@ class MonthGridShown extends Notifier<bool> {
 
 final monthGridShownProvider = NotifierProvider<MonthGridShown, bool>(MonthGridShown.new);
 
-/// Which events the calendar shows (#84): any of `mine` (跟我有關的), `all`
-/// or a service's or 事工's ([ChurchGroup.key]); the union of those ticked.
-/// Remembered per church on this device; at first `all` for admins and 行政,
-/// who look after the whole church, and `mine` for everyone else.
-class CalendarFilter extends Notifier<Set<String>> {
-  String? get _church => ref.read(currentChurchIdProvider);
-  // The one picked, before it was several: still read, never written.
-  String get _legacyKey => 'calendar_filter/$_church';
-  String get _key => 'calendar_filters/$_church';
-
-  @override
-  Set<String> build() {
-    ref.watch(currentChurchIdProvider);
-    ref.watch(meProvider.select((m) => m.value?.inGroup(Group.calendarEditors)));
-    final prefs = ref.read(prefsProvider);
-    final saved = prefs.getStringList(_key) ?? [?prefs.getString(_legacyKey)];
-    return saved.isEmpty ? {first} : saved.toSet();
-  }
-
-  /// The one this member starts on.
-  String get first => (ref.read(meProvider).value?.inGroup(Group.calendarEditors) ?? false) ? 'all' : 'mine';
-
-  void set(Set<String> filters) {
-    state = filters;
-    ref.read(prefsProvider).setStringList(_key, filters.toList());
-  }
-}
-
-final calendarFilterProvider = NotifierProvider<CalendarFilter, Set<String>>(CalendarFilter.new);
-
-/// The filters to pick from, with their names: 跟我有關的, 全部, each
-/// service's, with its 小組 under it, and each 事工's (with its colour).
-/// 全教會 alone is not one: 跟我有關的 has the church's, and it read the same
-/// as 全部. A 小組 in no service shows under none, but in 全部 and, for its
-/// people, 跟我有關的.
-final _calendarFiltersProvider = Provider<List<_FilterOption>?>((ref) {
-  final groups = ref.watch(churchGroupsProvider);
-  if (groups == null) return null;
-  final ministries = ref.watch(ministriesProvider).value;
-  final all = groups.all;
-  return [
-    const _FilterOption('mine', ''),
-    const _FilterOption('all', ''),
-    for (final g in all)
-      if (g.group is ServiceGroup)
-        _FilterOption(
-          g.group.key,
-          g.name,
-          children: [
-            for (final s in all)
-              if (s.group case SmallGroup(:final service) when service == (g.group as ServiceGroup).id)
-                _FilterOption(s.group.key, s.name),
-          ],
-        )
-      else if (g.group is MinistryGroup)
-        _FilterOption(
-          g.group.key,
-          g.name,
-          color: switch (g.group) {
-            MinistryGroup(:final id) => ministries?.colorOf(id),
-            _ => null,
-          },
-        ),
-  ];
-});
-
-/// Each 小組's key and its service's, for those in one.
-final calendarSmallGroupServiceProvider = Provider<Map<String, String>>((ref) {
-  final groups = ref.watch(churchGroupsProvider);
-  return {
-    for (final g in groups?.all ?? const <NamedGroup>[])
-      if (g.group case SmallGroup(:final service?)) g.group.key: ServiceGroup(service).key,
-  };
-});
-
-class _FilterOption {
-  const _FilterOption(this.key, this.name, {this.color, this.children = const []});
-  final String key;
-  final String name;
-  final int? color;
-
-  /// The 小組 of a service, under it.
-  final List<_FilterOption> children;
-
-  _FilterOption named(String name) => _FilterOption(key, name, color: color, children: children);
-}
-
 /// The line under the month that says what is ticked.
 const _summaryHeight = 28.0;
 
@@ -171,35 +85,6 @@ const _tickWidth = Space.xl;
 
 /// Whether [key] is the one filter ticked.
 bool _isOnly(Set<String> filter, String key) => filter.length == 1 && filter.single == key;
-
-/// The filters in effect: those picked that are still offered (a group
-/// gone, or a 小組 or 全教會 picked before they left the menu are dropped),
-/// in the menu's order; none left shows what this member starts on instead.
-final shownCalendarFilterProvider = Provider<Set<String>>((ref) {
-  final picked = ref.watch(calendarFilterProvider);
-  final filters = ref.watch(_calendarFiltersProvider);
-  if (filters == null) return picked;
-  final offered = offeredCalendarFilters(picked, [
-    for (final f in filters) ...[f.key, for (final c in f.children) c.key],
-  ]);
-  return offered.isEmpty ? {ref.read(calendarFilterProvider.notifier).first} : offered.toSet();
-});
-
-/// Every event's roster, read once: for 跟我有關的 in a month gone by,
-/// which the rosters still to come do not cover.
-final _eventRostersProvider = FutureProvider<List<Roster>>((ref) {
-  ref.watch(churchDataProvider);
-  return ref.churchData.eventRosters();
-});
-
-/// The events whose roster I am on, by event id: for 跟我有關的. With
-/// [past], those gone by as well.
-final servedAtProvider = Provider.family<Set<String>, bool>((ref, past) {
-  final uid = ref.watch(uidProvider);
-  final mine = ref.watch(mySmallGroupsProvider);
-  final rosters = [...?ref.watch(savedRostersProvider).value, if (past) ...?ref.watch(_eventRostersProvider).value];
-  return uid == null ? const {} : servedAt(rosters, uid, mine);
-});
 
 /// 行事曆: the church's Google Calendar month by month, a month grid above
 /// an agenda of the days with events.
@@ -220,7 +105,7 @@ class CalendarScreen extends ConsumerWidget {
     final gridShown = ref.watch(monthGridShownProvider);
     final filter = ref.watch(shownCalendarFilterProvider);
     final filters = [
-      for (final f in ref.watch(_calendarFiltersProvider) ?? const <_FilterOption>[])
+      for (final f in ref.watch(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[])
         switch (f.key) {
           'mine' => f.named(l10n.calFilterMine),
           'all' => f.named(l10n.calFilterAll),
@@ -372,7 +257,7 @@ class CalendarScreen extends ConsumerWidget {
 class _FilterRow extends ConsumerWidget {
   const _FilterRow({required this.option, this.indent = false, this.wrap = false});
 
-  final _FilterOption option;
+  final CalendarFilterOption option;
 
   /// A 小組, one step in under its service.
   final bool indent;
@@ -444,7 +329,7 @@ Widget _tick(_Tick t) => SizedBox(
 class _ServiceFilter extends ConsumerStatefulWidget {
   const _ServiceFilter({required this.option});
 
-  final _FilterOption option;
+  final CalendarFilterOption option;
 
   @override
   ConsumerState<_ServiceFilter> createState() => _ServiceFilterState();
@@ -646,15 +531,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
     final gridShown = ref.watch(monthGridShownProvider);
     final me = ref.watch(meProvider).value;
     final filter = ref.watch(shownCalendarFilterProvider);
-    final servedAt = ref.watch(
-      servedAtProvider(filter.contains('mine') && month.isBefore(DateTime(today.year, today.month))),
-    );
-    final smallOf = ref.watch(calendarSmallGroupServiceProvider);
     final churchGroups = ref.watch(churchGroupsProvider);
-    final loaded = [
-      for (final e in events.value ?? const <CalendarEvent>[])
-        if (calendarShows(filter, e, me, servedAt, smallGroupService: smallOf)) e,
-    ];
+    final loaded = calendarShownEvents(ref.watch, month).value ?? const <CalendarEvent>[];
     final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
     final grid = MonthGrid(
       month: shownMonth,
