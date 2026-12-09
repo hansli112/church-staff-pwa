@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/memory/memory_backend.dart';
@@ -150,5 +152,37 @@ void main() {
       ],
       ['church'],
     );
+  });
+
+  test("a month read again keeps what it showed until the new read is in, so 行事曆 doesn't empty meanwhile", () async {
+    final b = church();
+    final c = await open(b);
+    final month = DateTime(2026, 10);
+    expect(await shown(c, month), {'church'});
+    final held = Completer<void>();
+    b.calendarEventsHeld = held;
+    c.invalidate(calendarEventsProvider(monthKey(month)));
+    // Read at once: the month is loading again, its events not yet back.
+    await pumpEventQueue();
+    final reading = c.read(calendarShownEventsProvider(month));
+    expect(reading.value?.map((e) => e.id), ['church']);
+    held.complete();
+    await pumpEventQueue();
+    expect(await shown(c, month), {'church'});
+  });
+
+  test("a month whose read again fails keeps what it showed, to retry from", () async {
+    final b = church();
+    final c = await open(b);
+    final month = DateTime(2026, 10);
+    expect(await shown(c, month), {'church'});
+    final held = Completer<void>();
+    b.calendarEventsHeld = held;
+    c.invalidate(calendarEventsProvider(monthKey(month)));
+    await pumpEventQueue();
+    held.completeError(Exception('offline'));
+    await pumpEventQueue();
+    final reading = c.read(calendarShownEventsProvider(month));
+    expect(reading.value?.map((e) => e.id), ['church']);
   });
 }
