@@ -124,6 +124,8 @@ export interface Words {
   takenOff(day: string, duties: string[]): string;
   /** [day] (date and service) has no meeting: the people who were on it. */
   noService(day: string): string;
+  /** [day]'s meeting (date and service) moved to [to] (改到別天, #93; dateWithWeekday's): the people who were on it. */
+  meetingMoved(day: string, to: string): string;
   /**
    * 安排服事's 通知同工 (rosterNewsPeople.ts): one push to a person for every
    * day of [service] they were put on ([on]) or taken off ([off]), each
@@ -263,6 +265,7 @@ const zhHant: Words = {
   putOn: (day, duties) => `你被排進 ${day}：${duties.join('、')}`,
   takenOff: (day, duties) => `你被移出 ${day}：${duties.join('、')}`,
   noService: (day) => `${day} 沒有聚會`,
+  meetingMoved: (day, to) => `${day} 改到 ${to}`,
   planned: (service, on, off) => [`${service}的服事排好了`, ...on.map((l) => `排進 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
   familyAsked: (name) => `「${name}」想加你為家人`,
   familyPutOn: (who, day, duties) => `「${who}」被排進 ${day}：${duties.join('、')}`,
@@ -349,6 +352,7 @@ const zhHans: Words = {
   putOn: (day, duties) => `你被排入 ${day}：${duties.join('、')}`,
   takenOff: (day, duties) => `你被移出 ${day}：${duties.join('、')}`,
   noService: (day) => `${day} 没有聚会`,
+  meetingMoved: (day, to) => `${day} 改到 ${to}`,
   planned: (service, on, off) => [`${service}的服事排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
   familyAsked: (name) => `“${name}”想加你为家人`,
   familyPutOn: (who, day, duties) => `“${who}”被排入 ${day}：${duties.join('、')}`,
@@ -435,6 +439,7 @@ const en: Words = {
   putOn: (day, duties) => `You’re on ${day}: ${duties.join(', ')}`,
   takenOff: (day, duties) => `You’re no longer on ${day}: ${duties.join(', ')}`,
   noService: (day) => `No service on ${day}`,
+  meetingMoved: (day, to) => `${day} moved to ${to}`,
   planned: (service, on, off) => [`${service}: your serving is arranged`, ...on.map((l) => `On ${l}`), ...off.map((l) => `Off ${l}`)].join('\n'),
   familyAsked: (name) => `${name} wants to add you as family`,
   familyPutOn: (who, day, duties) => `${who} is on ${day}: ${duties.join(', ')}`,
@@ -524,6 +529,7 @@ const ja: Words = {
   putOn: (day, duties) => `${day}の担当になりました：${duties.join('、')}`,
   takenOff: (day, duties) => `${day}の担当から外れました：${duties.join('、')}`,
   noService: (day) => `${day}は集会なしになりました`,
+  meetingMoved: (day, to) => `${day}は${to}に変更されました`,
   planned: (service, on, off) => [`${service}の奉仕が決まりました`, ...on.map((l) => `担当 ${l}`), ...off.map((l) => `解除 ${l}`)].join('\n'),
   familyAsked: (name) => `${name}さんが家族に追加したいと言っています`,
   familyPutOn: (who, day, duties) => `${who}さんが${day}の担当になりました：${duties.join('、')}`,
@@ -608,6 +614,7 @@ const ko: Words = {
   putOn: (day, duties) => `${day} 봉사에 배정됐어요: ${duties.join(', ')}`,
   takenOff: (day, duties) => `${day} 봉사에서 빠졌어요: ${duties.join(', ')}`,
   noService: (day) => `${day} 모임이 없어요`,
+  meetingMoved: (day, to) => `${day} 일정 변경: ${to}`,
   planned: (service, on, off) => [`${service} 봉사가 정해졌어요`, ...on.map((l) => `배정 ${l}`), ...off.map((l) => `제외 ${l}`)].join('\n'),
   familyAsked: (name) => `${name} 님이 가족으로 추가하려고 해요`,
   familyPutOn: (who, day, duties) => `${who} 님이 ${day} 봉사에 배정됐어요: ${duties.join(', ')}`,
@@ -695,6 +702,7 @@ const it: Words = {
   putOn: (day, duties) => `Sei in turno ${day}: ${duties.join(', ')}`,
   takenOff: (day, duties) => `Non sei più in turno ${day}: ${duties.join(', ')}`,
   noService: (day) => `Nessun incontro ${day}`,
+  meetingMoved: (day, to) => `${day} spostato a ${to}`,
   planned: (service, on, off) => [`${service}: i turni sono stati definiti`, ...on.map((l) => `In turno ${l}`), ...off.map((l) => `Tolto ${l}`)].join('\n'),
   familyAsked: (name) => `${name} vuole aggiungerti ai suoi familiari`,
   familyPutOn: (who, day, duties) => `${who} è in turno ${day}: ${duties.join(', ')}`,
@@ -783,6 +791,7 @@ const de: Words = {
   putOn: (day, duties) => `Du bist eingeteilt am ${day}: ${duties.join(', ')}`,
   takenOff: (day, duties) => `Du bist nicht mehr eingeteilt am ${day}: ${duties.join(', ')}`,
   noService: (day) => `Kein Treffen am ${day}`,
+  meetingMoved: (day, to) => `${day} verschoben auf ${to}`,
   planned: (service, on, off) => [`${service}: Dein Dienst ist eingeteilt`, ...on.map((l) => `Eingeteilt ${l}`), ...off.map((l) => `Entfernt ${l}`)].join('\n'),
   familyAsked: (name) => `${name} möchte dich als Familie hinzufügen`,
   familyPutOn: (who, day, duties) => `${who} ist eingeteilt am ${day}: ${duties.join(', ')}`,
@@ -872,6 +881,7 @@ const es: Words = {
   putOn: (day, duties) => `Te asignaron el ${day}: ${duties.join(', ')}`,
   takenOff: (day, duties) => `Ya no tienes asignado el ${day}: ${duties.join(', ')}`,
   noService: (day) => `No hay reunión el ${day}`,
+  meetingMoved: (day, to) => `${day} se movió a ${to}`,
   planned: (service, on, off) => [`${service}: ya está tu programación`, ...on.map((l) => `Asignado ${l}`), ...off.map((l) => `Quitado ${l}`)].join('\n'),
   familyAsked: (name) => `${name} quiere añadirte como familiar`,
   familyPutOn: (who, day, duties) => `${who} tiene asignado el ${day}: ${duties.join(', ')}`,
@@ -961,6 +971,7 @@ const ptPT: Words = {
   putOn: (day, duties) => `Tem escala em ${day}: ${duties.join(', ')}`,
   takenOff: (day, duties) => `Já não tem escala em ${day}: ${duties.join(', ')}`,
   noService: (day) => `Sem reunião em ${day}`,
+  meetingMoved: (day, to) => `${day} mudou para ${to}`,
   planned: (service, on, off) => [`${service}: a escala está feita`, ...on.map((l) => `Escalado ${l}`), ...off.map((l) => `Removido ${l}`)].join('\n'),
   familyAsked: (name) => `Pedido de família: ${name}`,
   familyPutOn: (who, day, duties) => `${who} tem escala em ${day}: ${duties.join(', ')}`,

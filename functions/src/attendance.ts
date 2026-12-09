@@ -49,6 +49,10 @@ export interface Meets {
   monthWeeks?: number[];
   /** A service's that meets on fewer weeks than every one: those weeks only, when not by its rosters. */
   weeks?: Weeks;
+  /** 改到別天 (#93): a service's meeting was moved to the day asked about (its roster has movedFrom). */
+  movedIn?: boolean;
+  /** 改到別天 (#93): moved away from the day asked about (its roster has movedTo). */
+  movedOut?: boolean;
 }
 
 /** Which weeks a service meets on its weekdays: every other (`every` 2) from `startsOn`, or `monthWeeks` of each month. */
@@ -75,6 +79,8 @@ export interface Pause {
 export interface AttendanceState {
   since: string;
   pauses: Pause[];
+  /** 改到別天 (#93): a 小組's, 其他聚會's or 事工's meetings moved, from: to. */
+  moves?: Record<string, string>;
 }
 
 const WEEK_MS = 7 * 86_400_000;
@@ -93,6 +99,10 @@ export const weekOfMonth = (day: string) => Math.floor((Number(day.slice(8)) - 1
 export function attendanceDue(meets: Meets, state: AttendanceState, day: string): boolean {
   if (day < state.since) return false;
   if (state.pauses.some((p) => p.from <= day && day < p.until)) return false;
+  // 改到別天 (#93): a service's by its rosters (movedIn, movedOut).
+  const moves = state.moves ?? {};
+  if (meets.movedOut || Object.hasOwn(moves, day)) return false;
+  if (meets.movedIn || Object.values(moves).includes(day)) return true;
   const on = meets.weekdays?.length ? meets.weekdays.includes(weekdayOf(day)) : weekdayOf(day) === meets.weekday;
   if (!on) return false;
   // A service by its rosters, or, on a 聚會時間 of its own, before it began.
@@ -162,7 +172,7 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
     deps.db.doc(`churches/${cid}/attendance/${g.key}/days/${day}`),
   );
   if (filled.exists) return null;
-  if (!attendanceDue(g.meets, { since, pauses: pausesOf(state) }, day)) return null;
+  if (!attendanceDue(g.meets, { since, pauses: pausesOf(state), moves: movesOf(state) }, day)) return null;
   const group = attendanceGroupOf(g.key)!;
   const leads = await findMembers(deps.db.collection(`churches/${cid}/members`), mayBeRemindedOfAttendance(group));
   // A service's 負責回報 by 服事項目: those on them that day are asked too.
@@ -177,6 +187,13 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
   return [...new Set([...leads, ...asked.filter((m) => m.exists)]
     .filter((m) => powersOf({ ...m.data(), uid: m.id }).remindedOfAttendance(group, fillers))
     .map((m) => m.id))];
+}
+
+/** 改到別天 (#93): a 小組's, 其他聚會's or 事工's meetings moved, from: to, as attendance/{key} [d] has them. */
+export function movesOf(d: DocumentSnapshot | undefined): Record<string, string> {
+  const moves = d?.get('moves');
+  if (!moves || typeof moves !== 'object') return {};
+  return Object.fromEntries(Object.entries(moves as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
 }
 
 /** Who else fills in a group's 人數 (負責回報), as attendance/{key} [d] has them. */
@@ -252,7 +269,10 @@ export function serviceMeets(
   time: Record<string, unknown> | undefined,
   weeks?: Weeks,
   noService = false,
+  moved?: 'in' | 'out',
 ): Meets {
+  if (moved === 'out') return { weekdays, movedOut: true };
+  if (moved === 'in') return { weekdays, movedIn: true };
   if (noService) return { weekdays, roster: false };
   const own = meetsFrom(time);
   const repeats = weeks && (weeks.every === 2 || (weeks.monthWeeks?.length ?? 0) > 0);
@@ -273,43 +293,65 @@ export function serviceMeets(
 /** The services, 小組, 其他聚會 and 事工 of church [cid] meeting on [day], before pauses and what was filled in. */
 async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Promise<Due[]> {
   const weekday = weekdayOf(day);
-  const [services, smallGroups, gatherings, ministryTimes, ministries] = await Promise.all([
+  const [services, smallGroups, gatherings, ministryTimes, ministries, moved] = await Promise.all([
     deps.db.doc(`churches/${cid}/settings/services`).get(),
     deps.db.collection(`churches/${cid}/smallGroups`).where('weekday', '==', weekday).get(),
     deps.db.collection(`churches/${cid}/gatherings`).where('weekday', '==', weekday).get(),
     // Only a 事工's attendance/{key} has a weekday.
     deps.db.collection(`churches/${cid}/attendance`).where('weekday', '==', weekday).get(),
     deps.db.doc(`churches/${cid}/settings/ministries`).get(),
+    // 改到別天 (#93): those with a meeting moved, to this day maybe.
+    deps.db.collection(`churches/${cid}/attendance`).where('moves', '!=', null).get(),
   ]);
   const ministryNames = new Map(ministriesOf(ministries).map((m) => [`ministry:${m.id}`, m.name]));
   const kept = keptServices<Service>(services);
-  const meetingServices = kept.filter((s) => weekdaysOf(s).includes(weekday));
-  const [rosters, states] = meetingServices.length === 0
-    ? [[], []]
-    : await Promise.all([
-      deps.db.getAll(...meetingServices.map((s) => deps.db.doc(`churches/${cid}/rosters/${day}_${s.id}`))),
-      deps.db.getAll(...meetingServices.map((s) => deps.db.doc(`churches/${cid}/attendance/service:${s.id}`))),
-    ]);
+  // Every service's day: one it does not meet on may have its meeting moved to it.
+  const rosters = kept.length === 0
+    ? []
+    : await deps.db.getAll(...kept.map((s) => deps.db.doc(`churches/${cid}/rosters/${day}_${s.id}`)));
+  const meeting = kept
+    .map((s, i) => ({ s, roster: rosters[i] }))
+    .filter(({ s, roster }) => weekdaysOf(s).includes(weekday) || typeof roster.get('movedFrom') === 'string');
+  const states = meeting.length === 0
+    ? []
+    : await deps.db.getAll(...meeting.map(({ s }) => deps.db.doc(`churches/${cid}/attendance/service:${s.id}`)));
+  // Moved here, not on this weekday: the 小組, 其他聚會 and 事工 to read.
+  const listed = new Set([...smallGroups.docs.map((g) => `small:${g.id}`), ...gatherings.docs.map((g) => `gathering:${g.id}`), ...ministryTimes.docs.map((d) => d.id)]);
+  const movedIn = moved.docs.filter((d) => !listed.has(d.id) && Object.values(movesOf(d)).includes(day));
+  const docOf = (key: string) => {
+    const [kind, id] = key.split(':');
+    return kind === 'small' ? `smallGroups/${id}` : kind === 'gathering' ? `gatherings/${id}` : null;
+  };
+  const movedDocs = await Promise.all(movedIn.map((d) => (docOf(d.id) ? deps.db.doc(`churches/${cid}/${docOf(d.id)}`).get() : d)));
   return [
-    ...meetingServices.map((s, i) => ({
+    ...meeting.map(({ s, roster }, i) => ({
       key: `service:${s.id}`,
       name: s.name ?? '',
-      // 沒有聚會 (noService): no 人數 to fill in.
-      meets: serviceMeets(weekdaysOf(s), rosters[i].exists, states[i]?.data(), s, rosters[i].get('noService') === true),
+      // 沒有聚會 (noService): no 人數 to fill in; 改到別天 (#93), on the day it moved to.
+      meets: serviceMeets(
+        weekdaysOf(s),
+        roster.exists,
+        states[i]?.data(),
+        s,
+        roster.get('noService') === true,
+        typeof roster.get('movedFrom') === 'string' ? 'in' : roster.get('noService') === true && typeof roster.get('movedTo') === 'string' ? 'out' : undefined,
+      ),
     })),
     // A deleted service's 小組 went with it.
-    ...smallGroups.docs.filter((g) => kept.some((s) => s.id === g.get('service'))).map((g) => ({
-      key: `small:${g.id}`,
-      name: (g.get('name') as string | undefined) ?? '',
-      meets: meetsOf(g),
-    })),
-    ...gatherings.docs.map((g) => ({
+    ...[...smallGroups.docs, ...movedDocs.filter((g) => g.ref.parent.id === 'smallGroups' && g.exists)]
+      .filter((g) => kept.some((s) => s.id === g.get('service')))
+      .map((g) => ({
+        key: `small:${g.id}`,
+        name: (g.get('name') as string | undefined) ?? '',
+        meets: meetsOf(g),
+      })),
+    ...[...gatherings.docs, ...movedDocs.filter((g) => g.ref.parent.id === 'gatherings' && g.exists)].map((g) => ({
       key: `gathering:${g.id}`,
       name: (g.get('name') as string | undefined) ?? '',
       meets: meetsOf(g),
     })),
     // A deleted 事工's 聚會時間 went with it.
-    ...ministryTimes.docs.filter((d) => ministryNames.has(d.id)).map((d) => ({
+    ...[...ministryTimes.docs, ...movedDocs.filter((d) => d.ref.parent.id === 'attendance')].filter((d) => ministryNames.has(d.id)).map((d) => ({
       key: d.id,
       name: ministryNames.get(d.id) ?? '',
       meets: meetsOf(d),
@@ -430,7 +472,7 @@ export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, 
     ]);
     others.forEach((_, i) => {
       const g = groups[i];
-      if (!g.exists || g.get('service') !== service || !attendanceDue(meetsOf(g), { since, pauses: pausesOf(states[i]) }, day)) {
+      if (!g.exists || g.get('service') !== service || !attendanceDue(meetsOf(g), { since, pauses: pausesOf(states[i]), moves: movesOf(states[i]) }, day)) {
         fail('invalid-argument', 'unknown');
       }
       if (days[i].exists && days[i].get('with') !== key) fail('failed-precondition', 'unknown', 'togetherFilled');

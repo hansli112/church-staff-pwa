@@ -49,6 +49,8 @@ export const LIMITS = {
   attendanceCount: 100000,
   /** A group's pauses, kept once over (回報人數, #85). */
   attendancePauses: 50,
+  /** A group's meetings moved to another day (改到別天, #93), the last weeks' only. */
+  attendanceMoves: 50,
   /** The other 小組 one met with (聯合小組, #93). */
   attendanceTogether: 20,
   /** Who else fills in a group's 人數 (負責回報). */

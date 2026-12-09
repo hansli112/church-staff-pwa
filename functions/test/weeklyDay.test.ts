@@ -85,4 +85,25 @@ describe('weeklyDay', () => {
       { duty: '招待', people: [] },
     ]);
   });
+
+  test('改到別天 (#93): the day moved from has no meeting and says where it went; the day moved to says where from', () => {
+    const service = { id: 'sunday', name: '主日崇拜', duties: ['司琴'] };
+    const from = weeklyDay({
+      service, day: '2026-12-06', roster: { noService: true, movedTo: '2026-12-05', duties: [] }, shared: undefined, members: new Set(),
+    });
+    assert.equal(from.noService, true);
+    assert.equal(from.movedTo, '2026-12-05');
+    assert.equal(from.movedFrom, undefined);
+    const to = weeklyDay({
+      service,
+      day: '2026-12-05',
+      roster: { movedFrom: '2026-12-06', duties: [{ role: '司琴', people: ['路人'], uids: {} }] },
+      shared: undefined,
+      members: new Set(),
+    });
+    assert.equal(to.noService, false);
+    assert.equal(to.movedFrom, '2026-12-06');
+    assert.equal(to.movedTo, undefined);
+    assert.deepEqual(to.duties, [{ duty: '司琴', people: [{ name: '路人', uid: null }] }]);
+  });
 });
