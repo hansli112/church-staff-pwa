@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../data/backend.dart';
 import '../domain/day.dart';
@@ -470,24 +471,30 @@ class RosterActions {
   Future<void> revokeDuty(Member member, String type, String role) => _data.revokeDuty(member.uid, type, role);
 
   /// What importing [rows] into [type] would do, against the rosters as
-  /// they are now.
+  /// they are now. Everything it depends on is read through [read], so a
+  /// provider can pass its `ref.watch` and be planned again when any of it
+  /// changes; by default it is read once, now.
   ImportPlan previewImport(
     String type,
     List<dynamic> rows, {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
-  }) => planImport(
-    rows: rows,
-    service: _services.byId(type) ?? (throw StateError('No service $type')),
-    members: _loaded(_ref.read(staffProvider), 'members').all,
-    saved: _saved,
-    order: _order(type),
-    today: _ref.read(todayProvider),
-    mode: mode,
-    people: people,
-    keep: keep,
-  );
+    T Function<T>(ProviderListenable<T>)? read,
+  }) {
+    final get = read ?? _ref.read;
+    return planImport(
+      rows: rows,
+      service: _loaded(get(servicesProvider), 'services').byId(type) ?? (throw StateError('No service $type')),
+      members: _loaded(get(staffProvider), 'members').all,
+      saved: _loaded(get(savedRostersProvider), 'rosters'),
+      order: _loaded(get(staffOrderProvider(type)), 'staff order'),
+      today: get(todayProvider),
+      mode: mode,
+      people: people,
+      keep: keep,
+    );
+  }
 
   /// Imports [rows] into [type], planned again now so edits made since the
   /// preview are not overwritten, and the staff order the plan grew. Undo

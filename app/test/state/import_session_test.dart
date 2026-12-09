@@ -6,6 +6,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/photo_events.dart';
 import 'package:martha/domain/roster_import.dart';
 import 'package:martha/state/import_session.dart';
 import 'package:martha/state/providers.dart';
@@ -30,6 +31,7 @@ Future<ProviderContainer> opened(MemoryBackend b) async {
   addTearDown(container.dispose);
   container.listen(appStageProvider, (_, _) {});
   container.listen(importPlanProvider('sunday'), (_, _) {});
+  container.listen(importEventsProvider('sunday'), (_, _) {});
   await pumpEventQueue();
   return container;
 }
@@ -157,6 +159,152 @@ void main() {
     );
     await session(c).apply(plan(c)).done;
     expect(savedDay(b, 11).duties.firstWhere((d) => d.role == '司琴').people, ['李美玉']);
+  });
+
+  group('applyShown', () {
+    // 陳志豪 serves 招待 only: 司琴 for him is a duty to remember.
+    final remembering = [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['陳志豪'],
+          },
+        ],
+      },
+    ];
+
+    MemoryBackend church({Member as = pastor, List<dynamic> events = const []}) {
+      final b = seededChurch(as: as);
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      b.recognizedEvents = events;
+      return b;
+    }
+
+    Future<ProviderContainer> photoLoaded(MemoryBackend b, List<dynamic> rows) async {
+      b.recognized = rows;
+      final c = await opened(b);
+      await session(c).recognize(const [
+        PhotoInput(mimeType: 'image/jpeg', bytes: [1, 2, 3]),
+      ]);
+      await pumpEventQueue();
+      return c;
+    }
+
+    const baptism = {'title': '受洗', 'date': '2026-10-25', 'allDay': true, 'confidence': 'high'};
+    List<String> titles(MemoryBackend b) => [for (final e in b.calendarEvents['grace'] ?? <CalendarEvent>[]) e.title];
+    List<String> haoSunday(MemoryBackend b) => [
+      for (final z in b.members['grace']!['hao']!.zones)
+        if (z.serviceType == 'sunday') ...z.duties,
+    ];
+    List<ImportEvent> ticked(ProviderContainer c) => [
+      for (final r in c.read(importEventsProvider('sunday')))
+        if (r.checked) r.event,
+    ];
+    Future<ImportApplied> applyShown(ProviderContainer c) => session(c).applyShown(plan(c), ticked(c));
+    ImportEvent notMine() => ImportEvent(title: '受洗', day: Day(2026, 10, 25), group: 'service:youth');
+
+    test('days only: written, with an undo, and no event made', () async {
+      final b = church();
+      final c = await photoLoaded(b, _rows);
+      final applied = await applyShown(c);
+      expect(applied.outcome, ImportOutcome.daysOnly);
+      expect((applied.days, applied.eventsMade), (1, 0));
+      expect(applied.eventsFailed, isEmpty);
+      expect(applied.undo, isNotNull);
+      expect(savedDay(b, 11).duties.firstWhere((d) => d.role == '司琴').people, ['李美玉']);
+      expect(titles(b), isEmpty);
+    });
+
+    test('days and events: the events are made once the days are written', () async {
+      final b = church(events: const [baptism]);
+      final c = await photoLoaded(b, _rows);
+      final applied = await applyShown(c);
+      expect(applied.outcome, ImportOutcome.daysAndEvents);
+      expect((applied.days, applied.eventsMade), (1, 1));
+      expect(titles(b), ['受洗']);
+    });
+
+    test('only events: no days are written and there is nothing to undo', () async {
+      final b = church(events: const [baptism]);
+      final c = await photoLoaded(b, const []);
+      final shown = plan(c);
+      expect(ImportSession.eventsOnly(shown, ticked(c)), isTrue);
+      final applied = await session(c).applyShown(shown, ticked(c));
+      expect(applied.outcome, ImportOutcome.eventsOnly);
+      expect((applied.days, applied.eventsMade), (0, 1));
+      expect(applied.undo, isNull, reason: 'events are not undone');
+      expect(titles(b), ['受洗']);
+    });
+
+    test('only events, none made: the failed ones are named', () async {
+      final b = church(as: editor, events: const [baptism]);
+      final c = await photoLoaded(b, const []);
+      session(c).editCalendarEvent(0, notMine());
+      final applied = await applyShown(c);
+      expect(applied.outcome, ImportOutcome.nothingDone);
+      expect(applied.eventsFailed, ['受洗']);
+      expect(titles(b), isEmpty);
+    });
+
+    test('days with every event failed are just the days; some made are both', () async {
+      final b = church(
+        as: editor,
+        events: const [
+          baptism,
+          {'title': '野餐', 'date': '2026-10-26', 'allDay': true, 'confidence': 'high'},
+        ],
+      );
+      final c = await photoLoaded(b, _rows);
+      session(c).editCalendarEvent(0, notMine());
+      session(c).editCalendarEvent(1, ImportEvent(title: '野餐', day: Day(2026, 10, 26), group: 'service:sunday'));
+      var applied = await applyShown(c);
+      expect(applied.outcome, ImportOutcome.daysAndEvents);
+      expect(applied.eventsMade, 1);
+      expect(applied.eventsFailed, ['受洗']);
+      expect(titles(b), ['野餐']);
+
+      final c2 = await photoLoaded(church(as: editor, events: const [baptism]), _rows);
+      session(c2).editCalendarEvent(0, notMine());
+      applied = await applyShown(c2);
+      expect(applied.outcome, ImportOutcome.daysOnly);
+      expect(applied.eventsFailed, ['受洗']);
+    });
+
+    test('an admin has the duties scheduled for remembered, and undo takes them back with the days', () async {
+      final b = church();
+      final c = await photoLoaded(b, remembering);
+      final applied = await applyShown(c);
+      await pumpEventQueue();
+      expect(haoSunday(b), containsAll(['司琴', '招待']));
+      await applied.undo!();
+      await pumpEventQueue();
+      expect(haoSunday(b), ['招待']);
+    });
+
+    test('someone who may not change the service settings remembers nothing', () async {
+      final b = church(as: editor);
+      final c = await photoLoaded(b, remembering);
+      await applyShown(c);
+      await pumpEventQueue();
+      expect(haoSunday(b), ['招待']);
+    });
+
+    test('rosters changed since the preview: a conflict, and no event made', () async {
+      final b = church(events: const [baptism]);
+      final c = await photoLoaded(b, _rows);
+      final shown = plan(c);
+      final day = savedDay(b, 11);
+      b.rosters['grace']![day.id] = day.copyWith(events: const [EventTag(name: '聖餐', color: 0)]);
+      b.notify();
+      await pumpEventQueue();
+      await expectLater(
+        session(c).applyShown(shown, ticked(c)),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+      );
+      expect(titles(b), isEmpty, reason: 'events wait for the days');
+    });
   });
 
   group('editing a row', () {

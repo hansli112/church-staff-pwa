@@ -20,7 +20,6 @@ import '../../state/app_update.dart';
 import '../../state/import_session.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
-import '../../state/session.dart';
 import '../calendar/calendar_screen.dart' show eventWhen;
 import '../calendar/event_sheet.dart' show editImportEvent;
 import '../common/errors.dart';
@@ -322,59 +321,28 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (row.checked) row.event,
   ];
 
-  /// Whether [shown] has no days to write, but is clear of what is wrong
-  /// with them: only events are imported.
-  bool _eventsOnly(ImportPlan shown) =>
-      shown.rosters.isEmpty && shown.report.badRows.isEmpty && shown.report.unresolved.isEmpty && _ticked.isNotEmpty;
-
   Future<void> _applyShown(ImportPlan shown) async {
     final l10n = L10n.of(context);
-    final eventsOnly = _eventsOnly(shown);
-    if (!_ready || _busy || !(shown.canApply || eventsOnly)) return;
+    if (!_ready || _busy || !(shown.canApply || ImportSession.eventsOnly(shown, _ticked))) return;
     final key = _session.draftKey;
-    // Taken before the roster is written: the day count and the ticks as
-    // the person saw them.
-    final events = _ticked;
+    // Taken before the roster is written: the ticks as the person saw them.
+    final ticked = _ticked;
     setState(() => _applying = true);
     try {
-      final write = eventsOnly ? null : _session.apply(shown);
-      await write?.done;
-      // Only once the days are written; the calendar's permission is checked
-      // for each, and those that did not get there are said.
-      final failed = events.isEmpty ? const <String>[] : await _session.createEvents(events);
-      Future<void> Function()? forget;
-      if (!eventsOnly && (ref.read(meProvider).value?.editsServiceSettings ?? false)) {
-        // Goes on after this page closes: one that fails only means a
-        // search next time, so it is recorded, not shown.
-        final telemetry = ref.read(telemetryProvider);
-        final remembered = _session.rememberDuties(shown);
-        unawaited(remembered.done.catchError((Object e, StackTrace s) => telemetry.recordError(e, s)));
-        forget = remembered.undo;
-      }
+      final applied = await _session.applyShown(shown, ticked);
       if (!(mounted && _sameDraft(key))) return;
-      final made = events.length - failed.length;
-      final days = shown.rosters.length;
-      final done = switch ((eventsOnly, made)) {
-        (true, 0) => null,
-        (true, _) => l10n.importAppliedEvents(made),
-        (false, 0) when events.isEmpty || failed.length == events.length => l10n.importApplied(days),
-        _ => l10n.importAppliedBoth(days, made),
+      final days = applied.days, made = applied.eventsMade;
+      final done = switch (applied.outcome) {
+        ImportOutcome.nothingDone => null,
+        ImportOutcome.eventsOnly => l10n.importAppliedEvents(made),
+        ImportOutcome.daysOnly => l10n.importApplied(days),
+        ImportOutcome.daysAndEvents => l10n.importAppliedBoth(days, made),
       };
       final text = [
         ?done,
-        if (failed.isNotEmpty) l10n.importEventsFailed(failed.join(l10n.listSeparator)),
+        if (applied.eventsFailed.isNotEmpty) l10n.importEventsFailed(applied.eventsFailed.join(l10n.listSeparator)),
       ].join('\n');
-      // Events are not undone: the days' 復原 only takes the days back.
-      showToast(
-        context,
-        text,
-        onUndo: write == null
-            ? null
-            : () async {
-                await write.undo();
-                await forget?.call();
-              },
-      );
+      showToast(context, text, onUndo: applied.undo);
       Navigator.of(context).pop();
     } on CloudException catch (error) {
       if (mounted && _sameDraft(key)) {
@@ -850,7 +818,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }.length;
     final events = ref.watch(importEventsProvider(widget.serviceType));
     final eventsTicked = events.where((e) => e.checked).length;
-    final eventsOnly = _eventsOnly(plan);
+    final eventsOnly = ImportSession.eventsOnly(plan, _ticked);
     return Column(
       children: [
         Expanded(
