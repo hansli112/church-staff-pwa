@@ -1052,6 +1052,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       onSwap: swapDays.any((d) => canSwapDuty(role, day, d))
           ? (duty) => pickDayToSwap(context, ref, day, duty, swapDays, via: RosterVia.plan)
           : null,
+      canUnlist: (duty, name) => canTakeOffList(ref, L10n.of(context), day, duty, name),
+      onUnlist: (duty, name) => takeOffDutyList(context, ref, day, duty, name, RosterVia.plan),
     );
   }
 
@@ -1803,6 +1805,8 @@ class _DutyCell extends StatelessWidget {
     required this.onLift,
     required this.alone,
     required this.onSwap,
+    required this.canUnlist,
+    required this.onUnlist,
     required this.shown,
     required this.people,
     this.top = false,
@@ -1851,6 +1855,11 @@ class _DutyCell extends StatelessWidget {
   /// other day can trade.
   final ValueChanged<Duty>? onSwap;
 
+  /// Whether a name on [duty] can be taken off its list, and doing so:
+  /// the held name's 移出名單, for screen readers in place of holding.
+  final bool Function(Duty duty, String name) canUnlist;
+  final void Function(Duty duty, String name) onUnlist;
+
   /// The only duty shown: a list of days, not a table, with no duty's
   /// name above to line up under.
   final bool alone;
@@ -1881,6 +1890,15 @@ class _DutyCell extends StatelessWidget {
       customSemanticsActions: {
         if (onSwap case final swap? when duty != null)
           CustomSemanticsAction(label: l10n.pickerSwapDay): () => swap(duty),
+        // What holding a name opens, said to a screen reader: 換人 is the
+        // tap; 移出名單 names whom, a cell having several. Asked only when
+        // one is on, each name's check builds a list.
+        if (duty != null && MediaQuery.of(context).accessibleNavigation) ...{
+          CustomSemanticsAction(label: l10n.holdReplacePerson): () => onTap(duty),
+          for (final n in people)
+            if (canUnlist(duty, n.name))
+              CustomSemanticsAction(label: '${l10n.pickerOffList} ${n.name}'): () => onUnlist(duty, n.name),
+        },
       },
       excludeSemantics: true,
       child: GestureDetector(

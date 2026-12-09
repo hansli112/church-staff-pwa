@@ -48,7 +48,7 @@ Future<void> pickPeople(
   // link), its ref with it. One list for the opening, kept across builds.
   final l10n = L10n.of(context);
   final list = _listFor(ref, l10n, roster, duty, swapDays: swapDays, showUnavailable: showUnavailable);
-  final fill = showUnavailable == null || roster.isEvent ? null : ref.read(fillAskProvider(roster.type));
+  final fill = _fillAskFor(ref, roster, showUnavailable);
   // Which day it is for, under the duty's name: from a cell of a month,
   // nothing else in the sheet says.
   final day = dayLabel(l10n, roster.day, ref.read(todayProvider));
@@ -72,6 +72,11 @@ Future<void> pickPeople(
   }
 }
 
+/// Who has not filled theirs in, for the picker's last line: only where
+/// 安排服事 opens 不能服事的日子 ([showUnavailable]), and not for an event.
+FillAsk? _fillAskFor(WidgetRef ref, Roster roster, Future<void> Function()? showUnavailable) =>
+    showUnavailable == null || roster.isEvent ? null : ref.read(fillAskProvider(roster.type));
+
 /// The 選人清單 for [duty] on [roster], as the picker opens it.
 PickList _listFor(
   WidgetRef ref,
@@ -83,7 +88,7 @@ PickList _listFor(
 }) {
   final actions = ref.read(rosterActionsProvider);
   final unavailableDays = ref.read(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
-  final fill = showUnavailable == null || roster.isEvent ? null : ref.read(fillAskProvider(roster.type));
+  final fill = _fillAskFor(ref, roster, showUnavailable);
   return PickList(
     roster: roster,
     duty: duty,
@@ -114,8 +119,10 @@ PickList _listFor(
 
 /// Whether [name] on [duty] can be taken off the duty's list from where
 /// they are held: the picker's swipe, without the picker.
+///
+/// Not before the staff are loaded: nobody to take off yet.
 bool canTakeOffList(WidgetRef ref, L10n l10n, Roster roster, Duty duty, String name) =>
-    _listFor(ref, l10n, roster, duty).offersUnlist(name);
+    ref.read(staffProvider).hasValue && _listFor(ref, l10n, roster, duty).offersUnlist(name);
 
 /// [name] off [duty]'s list, as swiping them off in the picker does: still
 /// on the day, 「已把…移出…名單」 with 復原.
@@ -127,6 +134,7 @@ Future<void> takeOffDutyList(
   String name,
   RosterVia via,
 ) async {
+  if (!ref.read(staffProvider).hasValue) return;
   final list = _listFor(ref, L10n.of(context), roster, duty);
   if (!list.offersUnlist(name)) return;
   list.unlist(name);
@@ -135,15 +143,7 @@ Future<void> takeOffDutyList(
     ref,
     roster,
     duty,
-    PickerResult(
-      people: list.people,
-      ranking: list.ranking,
-      putOnList: list.putOnList,
-      takeOffList: list.takeOffList,
-      guestNames: list.guestNames,
-      newStaff: list.newStaff,
-      groupIds: list.groupIds,
-    ),
+    PickerResult.of(list),
     via,
   );
 }

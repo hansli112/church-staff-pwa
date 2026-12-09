@@ -1,7 +1,11 @@
 // 安排服事: a name held and let go without moving opens its menu (換人,
 // 移出名單); dragged to another cell it trades as before.
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:martha/domain/staff.dart';
+import 'package:martha/state/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,6 +27,12 @@ Future<TestGesture> hold(WidgetTester tester, Finder name) async {
   final gesture = await tester.startGesture(tester.getCenter(name));
   await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
   return gesture;
+}
+
+class _Flag extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set() => state = true;
 }
 
 void main() {
@@ -82,5 +92,52 @@ void main() {
     expect(find.text('換人'), findsNothing);
     expect(nameIn('司會', 4, '王牧師'), findsOneWidget);
     expect(nameIn('司會', 11, '林同工'), findsOneWidget);
+  });
+
+  testWidgets('a name not on the duty’s list: 換人 only', (tester) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester);
+    final gesture = await hold(tester, nameIn('司會', 11, '王牧師'));
+    await gesture.up();
+    await settle(tester);
+    expect(find.text('換人'), findsOneWidget);
+    expect(find.text('移出名單'), findsNothing);
+  });
+
+  testWidgets('staff not loaded when it is let go: 換人 only and nothing thrown', (tester) async {
+    final b = seededChurch();
+    final unloaded = _Flag();
+    final flag = NotifierProvider<_Flag, bool>(() => unloaded);
+    await pumpApp(
+      tester,
+      b,
+      overrides: [
+        staffProvider.overrideWith((ref) {
+          if (ref.watch(flag)) return const AsyncLoading<Staff>();
+          return ref.watch(membersProvider).whenData((m) => Staff(m));
+        }),
+      ],
+    );
+    await go(tester);
+    final gesture = await hold(tester, nameIn('招待', 4, '陳志豪'));
+    unloaded.set();
+    await gesture.up();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('screen reader: the cell has 換人 and 移出名單 for each name', (tester) async {
+    final b = seededChurch();
+    final handle = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester, b);
+    await go(tester);
+    final actions = tester.getSemantics(cell('招待', 4)).getSemanticsData().customSemanticsActionIds!.map(
+      (id) => CustomSemanticsAction.getAction(id)!.label,
+    );
+    expect(actions, containsAll(['換人', '移出名單 陳志豪', '移出名單 李美玉']));
+    handle.dispose();
   });
 }
