@@ -77,11 +77,10 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     ];
     final hidden = ref.watch(pendingRemovalsProvider);
     final uid = ref.watch(uidProvider);
-    final isAdmin = ref.watch(
-      meProvider.select((m) => m.value?.isAdmin ?? false),
-    );
-    // 行政 open anyone but an admin, to change their name and services.
-    final isOffice = ref.watch(meProvider.select((m) => m.value?.inGroup(Group.rosterEditors) ?? false));
+    final me = ref.watch(meProvider.select((m) => m.value));
+    final isAdmin = me?.isAdmin ?? false;
+    // Whose page opens, to change their name and services.
+    bool opens(Role role) => me?.editsMember(role) ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.members), actions: const [SavingIndicator()]),
       body: members.when(
@@ -233,7 +232,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                                         semanticsLabel: l10n.mergeSuggestionLabel(m.name),
                                         onPressed: () => mergePendingInto(context, ref, samePending, m),
                                       ),
-                                onTap: isAdmin || (isOffice && !m.isAdmin) ? () => _open(m) : null,
+                                onTap: opens(m.role) ? () => _open(m) : null,
                               ),
                             );
                           }
@@ -260,9 +259,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                                 ...smallGroupLabels(p),
                               ].join(l10n.dotSeparator).ifEmpty(null),
                               value: p.role == Role.admin ? l10n.roleAdmin : null,
-                              onTap: isAdmin || (isOffice && p.role != Role.admin)
-                                  ? () => context.push('/me/members/${p.id}')
-                                  : null,
+                              onTap: opens(p.role) ? () => context.push('/me/members/${p.id}') : null,
                             ),
                           );
                         },

@@ -165,7 +165,7 @@ class MemberEditorScreen extends ConsumerWidget {
     if (member == null || services == null) return unreadPage(context, ref, [membersProvider, servicesProvider]);
     final me = ref.watch(meProvider).value;
     final admin = me?.isAdmin ?? false;
-    if (!admin && !(me?.inGroup(Group.rosterEditors) ?? false) || member.isAdmin && !admin) {
+    if (!(me?.editsMember(member.role) ?? false)) {
       return Scaffold(appBar: AppBar(title: Text(member.name)));
     }
     final writes = ref.read(churchWritesProvider);

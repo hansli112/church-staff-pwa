@@ -63,4 +63,24 @@ void main() {
       isTrue,
     );
   });
+
+  group("someone's page in 同工", () {
+    const admin = Member(uid: 'a', name: '牧師', role: Role.admin);
+    const office = Member(uid: 'o', name: '行政', groups: {Group.rosterEditors});
+    final lead = const Member(uid: 'l', name: '負責人').withIdentities(const [ServiceLead('sunday')]);
+
+    test("admins change anyone's, an admin's too", () {
+      expect(admin.editsMember(Role.admin), isTrue);
+      expect(admin.editsMember(Role.member), isTrue);
+    });
+
+    test("行政 change anyone's but an admin's", () {
+      expect(office.editsMember(Role.member), isTrue);
+      expect(office.editsMember(Role.admin), isFalse);
+    });
+
+    test("a 負責人 changes nobody's, a plain 同工's neither", () {
+      expect(lead.editsMember(Role.member), isFalse);
+    });
+  });
 }
