@@ -2042,7 +2042,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '상대 사이트가 15초 안에 응답하지 않았어요';
+  String get linkErrTimeout => '상대 사이트가 30초 안에 응답하지 않았어요';
 
   @override
   String get linkErrTooLarge => '내용이 64KB를 넘어요';
