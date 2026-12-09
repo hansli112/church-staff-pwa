@@ -1933,6 +1933,52 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(days.firstWhere((x) => x.id == his.id).duties.single.people, ['李美玉']);
     });
 
+    test('a day with no 聚會 is refused for every way of asking, each on a day of its own', () async {
+      final (g, mine, his) = await pianists();
+      Roster off(int day, String who, String uid, {bool noService = true}) => Roster(
+        type: 'sunday',
+        day: Day(2030, 3, day),
+        duties: [
+          Duty(role: '司琴', people: [who], uids: {who: uid}),
+        ],
+        noService: noService,
+      );
+      // Each refusal on a day nothing was asked on yet, so none can be
+      // the answer of an open request.
+      final days = [for (var i = 0; i < 4; i++) off(3 + 7 * i, '李美玉', g.mei)];
+      final theirs = off(3 + 7 * 4, '林同工', g.editor);
+      await g.church.putRosters([...days, theirs]);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.askCover(days[0], '司琴'), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.askCover(days[1], '司琴', to: g.editor), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.askSwap(days[2], '司琴', his, g.editor), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.coverCandidates(days[3], '司琴'), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.swapCandidates(days[3], '司琴'), fails(CloudErrorCode.unknown));
+      // The other day of a swap with none: not asked, nor a candidate.
+      await expectLater(g.church.askSwap(mine, '司琴', theirs, g.editor), fails(CloudErrorCode.unknown));
+      expect(await g.church.swapCandidates(mine, '司琴'), [(uid: g.editor, name: '林同工', day: his.day)]);
+    });
+
+    test('taking a request whose day, or the other day of a swap, has since no 聚會 is refused', () async {
+      final (g, mine, his) = await pianists();
+      await w.signIn(Grace.meiEmail);
+      await g.church.askSwap(mine, '司琴', his, g.editor);
+      final id = (await g.church.swaps.mineOpen().firstWhere((l) => l.isNotEmpty).timeout(wait)).single.id;
+      await w.signIn(Grace.editorEmail);
+      await g.church.putRosters(
+        [Roster(type: his.type, day: his.day, duties: his.duties, noService: true)],
+        over: [his],
+      );
+      await expectLater(
+        g.church.answerSwap(id, yes: true),
+        fails(CloudErrorCode.unknown, reason: CloudReason.swapClosed),
+      );
+      expect(
+        (await g.church.rosters(from: mine.day).first).firstWhere((x) => x.id == mine.id).duties.single.people,
+        ['李美玉'],
+      );
+    });
+
     test('和別週交換: whom it may ask; not one who cannot serve my day', () async {
       final (g, mine, his) = await pianists();
       await w.signIn(Grace.meiEmail);

@@ -187,6 +187,7 @@ List<SwapPartner> swapPartners(
   final days = [
     for (final r in rosters)
       if (!r.isEvent &&
+          !r.noService &&
           r.type == roster.type &&
           r.day.isAfter(today) &&
           r.id != roster.id &&
