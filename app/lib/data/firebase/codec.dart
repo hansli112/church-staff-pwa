@@ -470,6 +470,10 @@ PendingMember pendingMemberFromJson(String id, Json data) {
     ministryStaff: m.ministryStaff,
     mutedNotifications: m.mutedNotifications,
     heardBy: {for (final u in data['heardBy'] as List? ?? const []) ?(u is String ? u : null)},
+    identities: [
+      if (data['identities'] is List)
+        for (final i in data['identities'] as List<dynamic>) ?Identity.fromJson(i),
+    ],
   );
 }
 

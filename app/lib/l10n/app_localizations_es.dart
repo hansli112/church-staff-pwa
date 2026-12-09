@@ -2624,6 +2624,17 @@ class L10nEs extends L10n {
   String get mergePendingBody => 'Una vez combinados, no se pueden separar';
 
   @override
+  String get presetIdentities => 'Rol al unirse';
+
+  @override
+  String get presetIdentitiesFooter => 'Tendrán estos roles cuando se unan';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return 'Los roles fijados de antemano para $name ($identities) se añadirán a $member';
+  }
+
+  @override
   String get mergePendingAction => 'Combinar';
 
   @override

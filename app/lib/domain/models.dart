@@ -1731,6 +1731,7 @@ class PendingMember {
     this.ministryStaff = const {},
     this.mutedNotifications = const {},
     this.heardBy = const {},
+    this.identities = const [],
   });
 
   final String id;
@@ -1739,6 +1740,12 @@ class PendingMember {
   final Role role;
   final Set<Group> groups;
   final List<Zone> zones;
+
+  /// The 身分 an admin set for them to have once they join (#107): 管理員,
+  /// 牧者 or 行政, and what they get at a claim by their email or a merge by
+  /// an admin, not at one by name (functions/src/claim.ts presetIdentities).
+  /// Not what they hold: no account, so nothing they can do.
+  final List<Identity> identities;
 
   /// The 小組 they were put in here, by ID, besides those [zones] name
   /// from the move.
@@ -1790,6 +1797,7 @@ class PendingMember {
     Set<String>? smallGroups,
     Set<String>? ministryStaff,
     Set<String>? heardBy,
+    List<Identity>? identities,
   }) => PendingMember(
     id: id,
     name: name ?? this.name,
@@ -1801,6 +1809,7 @@ class PendingMember {
     ministryStaff: ministryStaff ?? this.ministryStaff,
     mutedNotifications: mutedNotifications,
     heardBy: heardBy ?? this.heardBy,
+    identities: identities ?? this.identities,
   );
 
   @override
@@ -1815,7 +1824,8 @@ class PendingMember {
       setEquals(other.smallGroups, smallGroups) &&
       setEquals(other.ministryStaff, ministryStaff) &&
       setEquals(other.mutedNotifications, mutedNotifications) &&
-      setEquals(other.heardBy, heardBy);
+      setEquals(other.heardBy, heardBy) &&
+      listEquals(other.identities, identities);
 
   @override
   int get hashCode => Object.hash(
@@ -1829,6 +1839,7 @@ class PendingMember {
     Object.hashAllUnordered(ministryStaff),
     Object.hashAllUnordered(mutedNotifications),
     Object.hashAllUnordered(heardBy),
+    Object.hashAll(identities),
   );
 }
 

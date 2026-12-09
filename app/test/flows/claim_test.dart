@@ -304,6 +304,45 @@ void main() {
     expect(b.pendingMembers['grace'], isEmpty);
   });
 
+  testWidgets(
+    'the merge dialog says the 身分 set before they joined go to the member',
+    (tester) async {
+      final b = seededChurch(
+        extra: const [
+          Member(uid: 'mei-google', name: '美玉', email: 'mei@gmail.com'),
+        ],
+      );
+      b.addPending(
+        'grace',
+        meiPending.copyWith(
+          identities: const [
+            OfficeIdentity(),
+            PastorIdentity(['sunday']),
+          ],
+        ),
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/me/members/mei-google');
+      await tester.scrollUntilVisible(
+        find.text('合併沒有帳號的同工'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tapText(tester, '合併沒有帳號的同工');
+      await tapText(tester, '李美玉');
+      expect(findShownContaining('李美玉先設好的行政、主日崇拜 牧者會一起加給美玉'), findsOneWidget);
+      await tapText(tester, '合併');
+      final m = b.members['grace']!['mei-google']!;
+      expect(
+        m.identities,
+        containsAll(const [
+          OfficeIdentity(),
+          PastorIdentity(['sunday']),
+        ]),
+      );
+    },
+  );
+
   testWidgets('an admin merges pending data into someone who joined with another email', (tester) async {
     final b = seededChurch(
       extra: const [Member(uid: 'mei-google', name: '美玉', email: 'mei@gmail.com')],

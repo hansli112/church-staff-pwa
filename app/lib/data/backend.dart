@@ -305,6 +305,11 @@ abstract interface class ChurchData {
   /// Drops a pending member (admins). Their names stay on the rosters.
   Future<void> deletePendingMember(String id);
 
+  /// The 身分 pending member [id] gets once they join (admins, #107): the
+  /// whole list. Only 管理員, 牧者 and 行政 count when they do
+  /// (functions/src/claim.ts presetIdentities).
+  Future<void> setPendingIdentities(String id, List<Identity> identities);
+
   Stream<ServiceSettings> services();
 
   /// The church's 事工 (#82); none until an admin makes one.

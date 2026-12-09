@@ -503,10 +503,15 @@ service cloud.firestore {
       }
 
       // Members moved from self-host who have not signed in yet. Listed
-      // with the members; only an admin may drop one. The backend creates
-      // them (a move) and turns them into members (a claim or a merge).
+      // with the members; only an admin may drop one, or set the 身分 they
+      // get once they join (#107: `identities` alone, a list; claim.ts keeps
+      // only 管理員, 牧者 and 行政 of it). The backend creates them (a move)
+      // and turns them into members (a claim or a merge).
       match /pendingMembers/{id} {
         allow read: if readsMembers(cid);
+        allow update: if isAdmin(cid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['identities'])
+          && request.resource.data.identities is list;
         allow delete: if isAdmin(cid);
       }
 

@@ -23,6 +23,19 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
   }, equals: _sameList);
 
   @override
+  Future<void> setPendingIdentities(
+    String id,
+    List<Identity> identities,
+  ) async {
+    _requireAdmin();
+    final pending = _b.pendingMembers[churchId];
+    final p = pending?[id];
+    if (p == null) throw const CloudException(CloudErrorCode.notFound);
+    pending![id] = p.copyWith(identities: identities);
+    _b.notify();
+  }
+
+  @override
   Future<void> deletePendingMember(String id) async {
     _requireAdmin();
     await _b.write(() {

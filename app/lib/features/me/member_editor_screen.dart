@@ -13,6 +13,7 @@ import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/shown_changes.dart';
 import '../common/errors.dart';
+import '../common/labels.dart';
 import '../common/saving_indicator.dart';
 import 'identity_section.dart';
 import 'unavailable_screen.dart' show UnavailableFillSheet, unavailableDaysSummary;
@@ -320,10 +321,28 @@ Future<bool> confirmMerge(BuildContext context, WidgetRef ref, PendingMember pen
     ref.read(servicesProvider).value,
     ref.read(smallGroupsProvider).value ?? const [],
   );
+  // The 身分 set for them before they joined go to the member (#107).
+  final services = ref.read(servicesProvider).value;
+  final smallGroups = ref.read(smallGroupsProvider).value;
+  final carried = [
+    for (final i in pending.identities)
+      if (identityStands(i, services: services, smallGroups: smallGroups))
+        identityLabel(
+          l10n,
+          i,
+          services: services,
+          ministries: ref.read(ministriesProvider).value,
+          smallGroups: smallGroups ?? const [],
+        ),
+  ];
   final ok = await askChoice(
     context,
     title: name == memberName ? l10n.mergePendingSameName(name) : l10n.mergePendingTitle(name, memberName),
-    message: [if (details.isNotEmpty) details, l10n.mergePendingBody].join('\n\n'),
+    message: [
+      if (details.isNotEmpty) details,
+      if (carried.isNotEmpty) l10n.mergePendingIdentities(name, carried.join(l10n.listSeparator), memberName),
+      l10n.mergePendingBody,
+    ].join('\n\n'),
     yes: l10n.mergePendingAction,
     no: l10n.cancel,
   );
@@ -332,8 +351,9 @@ Future<bool> confirmMerge(BuildContext context, WidgetRef ref, PendingMember pen
 
 /// One of the 同工 without an account yet (moved, or added by name), for
 /// an admin or 行政 (who deletes nobody, and changes no admin): as a
-/// member's page, but no 身分 (not using the app, they lead
-/// nothing), each change through the backend, and 刪除 at the end.
+/// member's page, but 身分 only as those they get once they join (an
+/// admin's, #107: not using the app, they lead nothing), each change
+/// through the backend, and 刪除 at the end.
 class _NoAccountScreen extends ConsumerWidget {
   const _NoAccountScreen({required this.id});
 
@@ -381,6 +401,9 @@ class _NoAccountScreen extends ConsumerWidget {
                 ListRow(title: l10n.name, value: pending.name, onTap: () => _rename(context, ref, pending.name)),
               ],
             ),
+          // Theirs once they join by their email or an admin merges them
+          // (#107); only an admin gives 身分.
+          if (admin) IdentitySection.pending(pending: pending),
           for (final s in services.services)
             if (zoneTypes.contains(s.id))
               ServiceStaffSection(

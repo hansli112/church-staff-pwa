@@ -493,3 +493,51 @@ describe('renaming', () => {
     await rejectsWith(renamePending(deps, caller('office'), { churchId: cid, pendingId: 'old-mei', name: '李美玉' }), 'permissionDenied');
   });
 });
+
+describe('身分 set before they joined (#107)', () => {
+  const preset = [
+    { kind: 'office' },
+    { kind: 'pastor', services: ['sunday'] },
+    { kind: 'lead', service: 'sunday' },
+    { kind: 'bogus' },
+  ];
+  const pd = () => ({ ...deps, messaging: fakePush().messaging, appUrl: 'https://app.example' });
+
+  test('a claim by verified email brings 管理員, 牧者 and 行政, and drops the rest', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/pendingMembers/old-hao`).update({ identities: [{ kind: 'admin' }, ...preset] });
+    await claimPending(cd, caller('new-hao', { email: 'hao@example.com' }), { churchId: cid, pendingId: 'old-hao' });
+    const m = await db.doc(`churches/${cid}/members/new-hao`).get();
+    assert.equal(m.get('role'), 'admin');
+    assert.deepEqual(m.get('identities'), [{ kind: 'admin' }, { kind: 'office' }, { kind: 'pastor', services: ['sunday'] }]);
+    assert.deepEqual(m.get('groups'), ['roster-editors', 'calendar-editors']);
+  });
+
+  test('joining by invite under that email brings them too', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/pendingMembers/old-hao`).update({ identities: [{ kind: 'office' }] });
+    await db.doc('invites/MOVED2026').set({ cid, churchName: '恩典堂', expiresAt: Timestamp.fromDate(new Date('2099-01-01')), revoked: false });
+    await redeemInvite(pd(), caller('new-hao', { email: 'hao@example.com' }), { code: 'MOVED2026' });
+    assert.deepEqual((await db.doc(`churches/${cid}/members/new-hao`).get()).get('identities'), [{ kind: 'office' }]);
+  });
+
+  test('an admin merging adds them to what the member has', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/members/hao-google`).set({ uid: 'hao-google', name: '志豪', email: 'hao@gmail.com', role: 'staff', groups: [], zones: [], zoneTypes: [] });
+    await db.doc(`churches/${cid}/pendingMembers/old-hao`).update({ identities: [{ kind: 'office' }, { kind: 'lead', service: 'sunday' }] });
+    await mergePending(deps, caller('mover'), { churchId: cid, pendingId: 'old-hao', uid: 'hao-google' });
+    const m = await db.doc(`churches/${cid}/members/hao-google`).get();
+    assert.deepEqual(m.get('identities'), [{ kind: 'office' }]);
+    assert.deepEqual(m.get('groups'), ['roster-editors', 'calendar-editors']);
+  });
+
+  test('a claim by name brings none: nobody checked it is them', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/pendingMembers/old-huang`).set({ name: '黃鎮台', email: null, emailHash: null, role: 'staff', zones: [], zoneTypes: [], identities: [{ kind: 'admin' }] });
+    await db.doc(`churches/${cid}/members/huang`).set({ uid: 'huang', name: '黃鎮台', email: 'huang@example.com', role: 'staff', groups: [], zones: [], zoneTypes: [] });
+    await claimPending(cd, caller('huang', { email: 'huang@example.com' }), { churchId: cid, pendingId: 'old-huang' });
+    const m = await db.doc(`churches/${cid}/members/huang`).get();
+    assert.equal(m.get('role'), 'staff');
+    assert.deepEqual(m.get('identities') ?? [], []);
+  });
+});

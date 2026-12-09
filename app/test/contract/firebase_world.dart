@@ -85,6 +85,9 @@ class FirebaseWorld implements ContractWorld {
     )..remove('uid');
     await _write('churches/$churchId/pendingMembers/${pending.id}', {
       ...member,
+      // Not the Member's own, derived from role and groups: the 身分 set on
+      // the pending member (#107).
+      'identities': [for (final i in pending.identities) i.toJson()],
       'email': pending.email,
       'emailHash': hash,
       'rosterIds': rosterIds,

@@ -3,7 +3,7 @@ import { logger } from 'firebase-functions/v2';
 
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { fail, id, record, requireCaller, serverTime, text, type Caller, type Deps } from './common.js';
-import { identitiesOf, withIdentities, type Identity } from './identities.js';
+import { identitiesOf, parse, withIdentities, type Identity } from './identities.js';
 import { personName, TEXT_LIMITS } from './limits.js';
 import { namesAlike, oneByName } from './text.js';
 import { namesOf, renameInChurch, renameWrite, rewriteDutiesOf } from './renames.js';
@@ -215,11 +215,21 @@ export function claimedGroups(groups: unknown, zoneTypes: unknown): Identity[] {
 
 type Doc = Record<string, unknown>;
 
+/**
+ * 身分 an admin set on [pending] before they joined (#107): only 管理員,
+ * 牧者 and 行政 (what the app lets an admin pick for someone with no
+ * account; 負責人 need one), whatever else was written.
+ */
+export function presetIdentities(pending: Doc): Identity[] {
+  const list = Array.isArray(pending.identities) ? pending.identities : [];
+  return list.map(parse).filter((i): i is Identity => !!i && (i.kind === 'admin' || i.kind === 'office' || i.kind === 'pastor'));
+}
+
 /** The 小組 of a church by service and name (smallGroups.ts smallGroupsByName). */
 type ByName = Map<string, string>;
 
 /** Member doc [member] with what pending member [pending] had added: the fields to update. */
-function mergedMember(member: Doc, pending: Doc, byName: ByName) {
+function mergedMember(member: Doc, pending: Doc, byName: ByName, carry: boolean) {
   // Their old role is not taken over, but leading a 小組 is a 身分.
   const small = claimedSmallGroups(pending.zones, pending.role, byName);
   const prefs = (d: Doc) => (d.notificationPrefs as { muted?: unknown } | undefined)?.muted;
@@ -228,6 +238,7 @@ function mergedMember(member: Doc, pending: Doc, byName: ByName) {
       ...identitiesOf(member),
       ...claimedGroups(pending.groups, pending.zoneTypes),
       ...small.identities,
+      ...(carry ? presetIdentities(pending) : []),
     ]),
     smallGroups: union(member.smallGroups, union(small.smallGroups, pending.smallGroups)),
     ministryStaff: union(member.ministryStaff, pending.ministryStaff),
@@ -239,7 +250,7 @@ function mergedMember(member: Doc, pending: Doc, byName: ByName) {
 }
 
 /** A new member doc for [who], as pending member [pending] was. */
-function joinedMember(pending: Doc, who: Who, byName: ByName) {
+function joinedMember(pending: Doc, who: Who, byName: ByName, carry: boolean) {
   const role = pending.role ?? 'member';
   const small = claimedSmallGroups(pending.zones, role, byName);
   return {
@@ -250,6 +261,7 @@ function joinedMember(pending: Doc, who: Who, byName: ByName) {
       ...identitiesOf({ role }),
       ...claimedGroups(pending.groups, pending.zoneTypes),
       ...small.identities,
+      ...(carry ? presetIdentities(pending) : []),
     ]),
     smallGroups: union(small.smallGroups, pending.smallGroups),
     ministryStaff: union(pending.ministryStaff, []),
@@ -268,9 +280,12 @@ interface Who {
 /** What taking a pending member writes on [who]'s member doc: a new one, or fields of theirs. */
 export type TakeWrite = { create: Doc } | { update: Doc };
 
-/** What [who], their member doc [member] (null: none), taking pending member [pending] writes. */
-export const takeWrite = (member: Doc | null, pending: Doc, who: Who, byName: ByName): TakeWrite =>
-  member ? { update: mergedMember(member, pending, byName) } : { create: joinedMember(pending, who, byName) };
+/**
+ * What [who], their member doc [member] (null: none), taking pending member [pending] writes.
+ * [carry]: whether the 身分 set on it come along (#107), when it is known to be them.
+ */
+export const takeWrite = (member: Doc | null, pending: Doc, who: Who, byName: ByName, carry: boolean): TakeWrite =>
+  member ? { update: mergedMember(member, pending, byName, carry) } : { create: joinedMember(pending, who, byName, carry) };
 
 /** Whether [pending] waits for the caller with one of [keys] (pendingMembers.ts callerKeys). */
 const waits = (pending: Doc, keys: string[]) => keys.includes(pending.emailHash as string);
@@ -295,7 +310,8 @@ export function claimWrite(member: Doc | null, pending: Doc | null, keys: string
     if (!keys.length) fail('failed-precondition', 'unverifiedEmail');
     fail('permission-denied', 'permissionDenied');
   }
-  return takeWrite(member, pending, who, byName);
+  // Their verified email is the one it waits for; by name, an admin has not checked it is them.
+  return takeWrite(member, pending, who, byName, waits(pending, keys));
 }
 
 /**
@@ -352,7 +368,7 @@ export async function takeWaiting(
   try {
     return await take(deps, cid, who, pid, async (member, pending, byName, tx) => {
       if (!pending.exists) fail('not-found', 'notFound');
-      return !member.exists && waits(pending.data()!, [key]) && (await still(tx)) ? takeWrite(null, pending.data()!, who, byName) : null;
+      return !member.exists && waits(pending.data()!, [key]) && (await still(tx)) ? takeWrite(null, pending.data()!, who, byName, true) : null;
     });
   } catch (e) {
     // Taken or dropped meanwhile: they join as anyone else.
@@ -423,7 +439,7 @@ export async function mergePending(deps: Deps, caller: Caller | null, data: unkn
 export function mergeWrite(me: Doc, member: Doc | null, pending: Doc | null, byName: ByName): Doc {
   if (me.role !== 'admin') fail('permission-denied', 'permissionDenied');
   if (!pending || !member) fail('not-found', 'notFound');
-  return mergedMember(member, pending, byName);
+  return mergedMember(member, pending, byName, true);
 }
 
 /**

@@ -32,6 +32,7 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
       smallGroups: p.smallGroups,
       ministryStaff: p.ministryStaff,
       mutedNotifications: p.mutedNotifications,
+      identities: p.identities,
     );
     _b.notify();
   }
@@ -140,7 +141,7 @@ mixin _MemoryClaim on _MemoryChurchBase implements ClaimData {
     final p = _b.pendingMembers[churchId]?[pendingId];
     final m = _b.memberOf(churchId, uid);
     if (p == null || m == null) throw const CloudException(CloudErrorCode.notFound);
-    _b.members[churchId]![uid] = _merged(_b, churchId, m, p);
+    _b.members[churchId]![uid] = _merged(_b, churchId, m, p, carry: true);
     _settlePending(_b, churchId, pendingId, uid);
     _b.notify();
   }

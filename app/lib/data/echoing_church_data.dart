@@ -497,6 +497,12 @@ class EchoingChurchData implements ChurchData {
   });
 
   @override
+  Future<void> setPendingIdentities(String id, List<Identity> identities) => _send(
+    _Echo(pending: {id: (p) => p?.copyWith(identities: identities)}),
+    () => _inner.setPendingIdentities(id, identities),
+  );
+
+  @override
   Future<void> deletePendingMember(String id) => _send(_Echo(pendingGone: {id}), () => _inner.deletePendingMember(id));
 
   @override
