@@ -156,12 +156,14 @@ AsyncValue<List<CalendarEvent>> calendarShownEvents(T Function<T>(ProviderListen
   final past = filter.contains('mine') && month.isBefore(DateTime(today.year, today.month));
   final served = watch(_servedAtProvider(past));
   final smallOf = watch(calendarSmallGroupServiceProvider);
-  return events.whenData(
-    (list) => [
-      for (final e in list)
-        if (calendarShows(filter, e, me, served, smallGroupService: smallOf)) e,
-    ],
-  );
+  // Filter the value kept through a reload, so a refresh doesn't empty the page.
+  final shown = [
+    for (final e in events.value ?? const <CalendarEvent>[])
+      if (calendarShows(filter, e, me, served, smallGroupService: smallOf)) e,
+  ];
+  // Data kept through a reload stays data; only a month never read is loading or an error.
+  if (events.hasValue) return AsyncData(shown);
+  return events.whenData((_) => shown);
 }
 
 /// [calendarShownEvents] for whoever is not a page of 行事曆.
