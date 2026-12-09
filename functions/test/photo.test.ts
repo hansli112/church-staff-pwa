@@ -169,7 +169,7 @@ describe('calendar events on the same photos', () => {
         // one theme a day, joined with ' · '
         /每週主題一天只有一個.*合成一個主題.*1\. 上帝的禮物 · 白.*「 · 」/, /不要輸出多個沒有 color/,
         // a merged special-day row keeps the people written on that row, under the special day's name
-        /那一列裡寫明的人照樣輸出.*「兒主故事屋」|服事項目名稱用特別日名稱.*兒主故事屋.*捷仔.*允兒.*作婕/, /特別日名稱同時當那一週的每週主題/, /不要套整季共用/,
+        /那一列裡寫明的人照樣輸出/, /服事項目名稱用特別日名稱.*兒主故事屋.*捷仔.*允兒.*作婕/, /特別日名稱同時當那一週的每週主題.*「 · 」接成一個.*6\. 十誡之一 · 兒主故事屋/, /整列合併的特別日那一列除外/, /不要套整季共用/,
         // stations inside a merged cell become role-station
         /站名.*積木.*黏土.*沙遊.*拼豆.*「回應-積木」/, /站名不要丟/,
       ]) assert.match(p, rule);
