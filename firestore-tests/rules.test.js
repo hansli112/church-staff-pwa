@@ -1384,9 +1384,21 @@ describe('待認領的同工 (pendingMembers) 與索引', () => {
     await assertFails(getDoc(doc(as(ADMIN_B), path)));
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/pendingMembers/new`), { name: 'x' }));
     await assertFails(updateDoc(doc(as(ADMIN_A), path), { role: 'admin' }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), path), { identities: [{ kind: 'office' }], role: 'admin' }));
     await assertFails(deleteDoc(doc(as(EDITOR_A), path)));
     await assertFails(deleteDoc(doc(as(ADMIN_B), path)));
     await assertSucceeds(deleteDoc(doc(as(ADMIN_A), path)));
+  });
+
+  it('只有管理員能先設定他們認領後的身分（identities），別的欄位都不行（#107）', async () => {
+    const path = `churches/${A}/pendingMembers/old-1`;
+    await seed(path, { name: '舊同工', email: 'old@example.com', role: 'staff' });
+    await assertSucceeds(updateDoc(doc(as(ADMIN_A), path), { identities: [{ kind: 'office' }, { kind: 'pastor' }] }));
+    await assertSucceeds(updateDoc(doc(as(ADMIN_A), path), { identities: [] }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), path), { identities: 'admin' }));
+    await assertFails(updateDoc(doc(as(EDITOR_A), path), { identities: [{ kind: 'office' }] }));
+    await assertFails(updateDoc(doc(as(MEMBER_A), path), { identities: [{ kind: 'office' }] }));
+    await assertFails(updateDoc(doc(as(ADMIN_B), path), { identities: [{ kind: 'office' }] }));
   });
 
   it('待認領索引任何 client 都不能讀寫', async () => {

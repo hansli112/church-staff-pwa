@@ -2596,6 +2596,30 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.answerClaim(uid, allow: false), fails(CloudErrorCode.notFound));
     });
 
+    test('only admins set the identities they get once they join', () async {
+      final g = await moved();
+      await w.signIn(Grace.editorEmail);
+      await expectLater(
+        g.church.setPendingIdentities(pid, const [PastorIdentity(null)]),
+        denied(),
+      );
+      await w.signIn(Grace.pastorEmail);
+      await g.church.setPendingIdentities(pid, const [PastorIdentity(null)]);
+      expect(
+        (await g.church.pendingMembers().firstWhere(
+          (l) => l.single.identities.isNotEmpty,
+        )).single.identities,
+        const [PastorIdentity(null)],
+      );
+      await g.church.setPendingIdentities(pid, const []);
+      expect(
+        (await g.church.pendingMembers().firstWhere(
+          (l) => l.single.identities.isEmpty,
+        )).single.identities,
+        isEmpty,
+      );
+    });
+
     test('only admins merge or delete them', () async {
       final g = await moved();
       await w.signIn(Grace.editorEmail);

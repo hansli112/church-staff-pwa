@@ -2622,6 +2622,14 @@ class L10nPt extends L10n {
   String get mergePendingBody => 'Depois de juntos, não se podem separar';
 
   @override
+  String get presetIdentities => 'Função na igreja ao entrar';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return 'As funções definidas antes para $name ($identities) serão adicionadas a $member';
+  }
+
+  @override
   String get mergePendingAction => 'Juntar';
 
   @override

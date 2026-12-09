@@ -2440,6 +2440,14 @@ class L10nZh extends L10n {
   String get mergePendingBody => '合併後無法分開';
 
   @override
+  String get presetIdentities => '加入後的身分';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return '$name先設好的$identities會一起加給$member';
+  }
+
+  @override
   String get mergePendingAction => '合併';
 
   @override
@@ -7004,6 +7012,14 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get mergePendingBody => '合并后无法分开';
+
+  @override
+  String get presetIdentities => '认领后的身份';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return '$name先设好的$identities会一起加给$member';
+  }
 
   @override
   String get mergePendingAction => '合并';

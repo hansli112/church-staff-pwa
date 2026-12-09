@@ -2445,6 +2445,14 @@ class L10nJa extends L10n {
   String get mergePendingBody => '統合すると元に戻せません';
 
   @override
+  String get presetIdentities => '参加後の役割';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return '$nameさんに先に設定した$identitiesが、$memberさんに追加されます';
+  }
+
+  @override
   String get mergePendingAction => '統合';
 
   @override

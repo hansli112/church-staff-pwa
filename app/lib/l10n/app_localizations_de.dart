@@ -2628,6 +2628,14 @@ class L10nDe extends L10n {
   String get mergePendingBody => 'Nach dem Zusammenführen lassen sie sich nicht mehr trennen';
 
   @override
+  String get presetIdentities => 'Rolle in der Gemeinde nach dem Beitritt';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return 'Die für $name vorab gesetzten Rollen ($identities) werden $member hinzugefügt';
+  }
+
+  @override
   String get mergePendingAction => 'Zusammenführen';
 
   @override

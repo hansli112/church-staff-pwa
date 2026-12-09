@@ -741,6 +741,8 @@
   "mergePendingTitle": "{pending} e {member} sono la stessa persona?",
   "mergePendingSameName": "Questi due {name} sono la stessa persona?",
   "mergePendingBody": "Una volta uniti, non si possono più separare",
+  "presetIdentities": "Ruolo nella chiesa dopo l’ingresso",
+  "mergePendingIdentities": "I ruoli impostati in anticipo per {name} ({identities}) saranno aggiunti a {member}",
   "mergePendingAction": "Unisci",
   "merged": "Uniti",
   "mergeSuggestion": "Compare anche con questo nome, senza account",

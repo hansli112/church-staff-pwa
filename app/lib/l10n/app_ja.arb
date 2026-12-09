@@ -729,6 +729,8 @@
   "mergePendingTitle": "{pending}さんと{member}さんは同じ人ですか？",
   "mergePendingSameName": "この2人の{name}さんは同じ人ですか？",
   "mergePendingBody": "統合すると元に戻せません",
+  "presetIdentities": "参加後の役割",
+  "mergePendingIdentities": "{name}さんに先に設定した{identities}が、{member}さんに追加されます",
   "mergePendingAction": "統合",
   "merged": "統合しました",
   "mergeSuggestion": "同じ名前でアカウントのないメンバーがいます",

@@ -966,6 +966,17 @@ class FirestoreChurchData implements ChurchData {
   }
 
   @override
+  Future<void> setPendingIdentities(String id, List<Identity> identities) {
+    final ref = _col('pendingMembers').doc(id);
+    return _write(
+      ref,
+      (tx) => tx.update(ref, {
+        'identities': [for (final i in identities) i.toJson()],
+      }),
+    );
+  }
+
+  @override
   Stream<ServiceSettings> services() => _setting('services').map(serviceSettingsFromJson).translated();
 
   @override

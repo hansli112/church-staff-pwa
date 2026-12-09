@@ -568,7 +568,7 @@ bool _takeWaiting(MemoryBackend b, String cid, String uid, String email) {
   if (key.isEmpty) return false;
   final p = b.pendingMembers[cid]?.values.where((p) => p.email.trim().toLowerCase() == key).firstOrNull;
   if (p == null) return false;
-  b.members[cid]![uid] = _joined(b, cid, p, uid: uid, email: email);
+  b.members[cid]![uid] = _joined(b, cid, p, uid: uid, email: email, carry: true);
   _settlePending(b, cid, p.id, uid);
   b.notify();
   return true;
@@ -654,17 +654,29 @@ Set<String> _namedSmallGroups(MemoryBackend b, String cid, PendingMember p) {
 }
 
 /// [m] also holding the 身分 pending member [p] brings: those its groups
-/// give, and for a 小組長 there (role leader) leading the 小組 [named].
-Member _withClaimedLeads(Member m, PendingMember p, {Set<String> named = const {}}) => m.withIdentities([
-  ...m.identities,
-  ..._claimedLeads(p),
-  if (p.role == Role.leader)
-    for (final id in named) SmallGroupLead(id),
-]);
+/// give, and for a 小組長 there (role leader) leading the 小組 [named]; and,
+/// when [carry] (known to be them: their verified email, or an admin's
+/// merge), those set on it (#107, presetIdentities in claim.ts: 管理員,
+/// 牧者 and 行政 only).
+Member _withClaimedLeads(Member m, PendingMember p, {Set<String> named = const {}, bool carry = false}) =>
+    m.withIdentities([
+      ...m.identities,
+      ..._claimedLeads(p),
+      if (p.role == Role.leader)
+        for (final id in named) SmallGroupLead(id),
+      if (carry) ...p.identities.where((i) => i is AdminIdentity || i is OfficeIdentity || i is PastorIdentity),
+    ]);
 
 /// [uid], new to church [cid], joining as pending member [p] was, signed
 /// in with [email]: as claim.ts joinedMember.
-Member _joined(MemoryBackend b, String cid, PendingMember p, {required String uid, required String email}) {
+Member _joined(
+  MemoryBackend b,
+  String cid,
+  PendingMember p, {
+  required String uid,
+  required String email,
+  required bool carry,
+}) {
   final named = _namedSmallGroups(b, cid, p);
   return _withClaimedLeads(
     Member(
@@ -680,18 +692,19 @@ Member _joined(MemoryBackend b, String cid, PendingMember p, {required String ui
     ),
     p,
     named: named,
+    carry: carry,
   );
 }
 
 /// Member [m] of church [cid] with pending member [p] merged in: as
-/// claim.ts mergedMember.
-Member _merged(MemoryBackend b, String cid, Member m, PendingMember p) =>
-    _absorb(m, p, named: _namedSmallGroups(b, cid, p));
+/// claim.ts mergedMember. [carry]: as [_withClaimedLeads].
+Member _merged(MemoryBackend b, String cid, Member m, PendingMember p, {required bool carry}) =>
+    _absorb(m, p, named: _namedSmallGroups(b, cid, p), carry: carry);
 
 /// [m] with the groups, zones and leads of pending member [p] added, and
 /// the 小組 [named] its zones name.
-Member _absorb(Member m, PendingMember p, {Set<String> named = const {}}) =>
-    _withClaimedLeads(m, p, named: named).copyWith(
+Member _absorb(Member m, PendingMember p, {Set<String> named = const {}, bool carry = false}) =>
+    _withClaimedLeads(m, p, named: named, carry: carry).copyWith(
       mutedNotifications: {...m.mutedNotifications, ...p.mutedNotifications},
       smallGroups: {...m.smallGroups, ...named, ...p.smallGroups},
       ministryStaff: {...m.ministryStaff, ...p.ministryStaff},

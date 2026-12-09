@@ -741,6 +741,8 @@
   "mergePendingTitle": "{pending} e {member} são a mesma pessoa?",
   "mergePendingSameName": "Estes dois {name} são a mesma pessoa?",
   "mergePendingBody": "Depois de juntos, não se podem separar",
+  "presetIdentities": "Função na igreja ao entrar",
+  "mergePendingIdentities": "As funções definidas antes para {name} ({identities}) serão adicionadas a {member}",
   "mergePendingAction": "Juntar",
   "merged": "Juntados",
   "mergeSuggestion": "Também aparece com este nome, sem conta",

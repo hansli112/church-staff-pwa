@@ -729,6 +729,8 @@
   "mergePendingTitle": "Are {pending} and {member} the same person?",
   "mergePendingSameName": "Are these two {name} the same person?",
   "mergePendingBody": "Once merged, they can’t be separated",
+  "presetIdentities": "Church role once they join",
+  "mergePendingIdentities": "The church roles set for {name}, {identities}, will be added to {member}",
   "mergePendingAction": "Merge",
   "merged": "Merged",
   "mergeSuggestion": "Also listed by this name, without an account",

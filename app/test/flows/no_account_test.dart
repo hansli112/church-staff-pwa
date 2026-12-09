@@ -53,18 +53,44 @@ void main() {
     expect(duty.uids['黃鎮台'], 'old-huang', reason: 'his, for when he signs in');
   });
 
-  testWidgets('an admin opens his page from 同工 and sets what he serves; he holds no 身分', (tester) async {
+  testWidgets('an admin opens his page from 同工 and sets what he serves', (tester) async {
     final b = church();
     await pumpApp(tester, b);
     await go(tester, '/me/members');
     expect(find.textContaining('沒有帳號'), findsWidgets);
     expect(find.textContaining('還沒登入'), findsNothing);
     await tapText(tester, '黃鎮台');
-    expect(find.text('新增身分'), findsNothing);
     expect(find.text('招待'), findsOneWidget);
     await tapText(tester, '服事項目');
     await tapText(tester, '司琴');
     expect(b.pendingMembers['grace']!['old-huang']!.zones.single.duties, ['招待', '司琴']);
+  });
+
+  testWidgets('an admin sets the 身分 he gets on joining, and takes one back', (
+    tester,
+  ) async {
+    final b = church();
+    await pumpApp(tester, b);
+    await go(tester, '/me/members/old-huang');
+    expect(find.text('加入後的身分'), findsOneWidget);
+    await tapText(tester, '新增身分');
+    expect(find.text('管理員'), findsOneWidget);
+    await tapText(tester, '行政');
+    expect(b.pendingMembers['grace']!['old-huang']!.identities, [
+      const OfficeIdentity(),
+    ]);
+    expect(find.text('已加上「行政」'), findsOneWidget);
+    await tapText(tester, '移除');
+    expect(b.pendingMembers['grace']!['old-huang']!.identities, isEmpty);
+    expect(find.text('已移除「行政」'), findsOneWidget);
+  });
+
+  testWidgets('行政 sets no 身分 for him: not theirs to give', (tester) async {
+    final b = church(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/me/members/old-huang');
+    expect(find.text('黃鎮台'), findsWidgets);
+    expect(find.text('加入後的身分'), findsNothing);
   });
 
   testWidgets("he is one of the service's 同工, whose 負責人 sets what he serves", (tester) async {

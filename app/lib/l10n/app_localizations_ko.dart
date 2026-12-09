@@ -2444,6 +2444,14 @@ class L10nKo extends L10n {
   String get mergePendingBody => '합치면 다시 나눌 수 없어요';
 
   @override
+  String get presetIdentities => '가입 후 역할';
+
+  @override
+  String mergePendingIdentities(String name, String identities, String member) {
+    return '$name님에게 미리 정해 둔 $identities이(가) $member님에게 함께 추가돼요';
+  }
+
+  @override
   String get mergePendingAction => '합치기';
 
   @override

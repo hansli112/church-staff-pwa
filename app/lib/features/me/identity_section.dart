@@ -17,10 +17,21 @@ import '../common/labels.dart';
 ///
 /// An admin cannot take away what makes themself an admin (the rules
 /// refuse it too), so that row offers no removal on their own page.
+///
+/// For a 同工 without an account ([IdentitySection.pending], #107) the same,
+/// as the 身分 they get once they join: the church-wide three only, nothing
+/// held yet, so any can be taken back.
 class IdentitySection extends ConsumerWidget {
-  const IdentitySection({super.key, required this.member, required this.self});
+  const IdentitySection({super.key, required Member this.member, required this.self}) : pending = null;
 
-  final Member member;
+  const IdentitySection.pending({
+    super.key,
+    required PendingMember this.pending,
+  }) : member = null,
+       self = false;
+
+  final Member? member;
+  final PendingMember? pending;
   final bool self;
 
   @override
@@ -30,11 +41,11 @@ class IdentitySection extends ConsumerWidget {
     final ministries = ref.watch(ministriesProvider).value;
     final groups = ref.watch(smallGroupsProvider).value;
     final smallGroups = groups ?? const <SmallGroupDetails>[];
-    final held = member.identities;
+    final held = member?.identities ?? pending!.identities;
     String label(Identity i) =>
         identityLabel(l10n, i, services: services, ministries: ministries, smallGroups: smallGroups);
     return ListSection(
-      header: l10n.role,
+      header: pending == null ? l10n.role : l10n.presetIdentities,
       children: [
         // Not one of a deleted service: it comes back with 復原.
         for (final i in held)
@@ -68,7 +79,8 @@ class IdentitySection extends ConsumerWidget {
 
   /// Whether [i] may be taken away here: not, on their own page, the last
   /// thing that makes them an admin.
-  bool _removable(Identity i) => !self || member.withIdentities([...member.identities]..remove(i)).isAdmin;
+  bool _removable(Identity i) =>
+      member == null || !self || member!.withIdentities([...member!.identities]..remove(i)).isAdmin;
 
   /// [held] with [added]: a second service for a 牧者 joins the first.
   static List<Identity> _with(List<Identity> held, Identity added) {
@@ -88,7 +100,18 @@ class IdentitySection extends ConsumerWidget {
 
   Future<void> _set(BuildContext context, WidgetRef ref, List<Identity> next, String done) async {
     final l10n = L10n.of(context);
-    final write = ref.read(churchWritesProvider).member(member, member.withIdentities(next));
+    final ChurchWrite write;
+    if (member case final m?) {
+      write = ref.read(churchWritesProvider).member(m, m.withIdentities(next));
+    } else {
+      final data = ref.churchData;
+      final id = pending!.id;
+      final before = pending!.identities;
+      write = (
+        done: data.setPendingIdentities(id, next),
+        undo: () => data.setPendingIdentities(id, before),
+      );
+    }
     try {
       await write.done;
     } catch (e) {
