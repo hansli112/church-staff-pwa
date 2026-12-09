@@ -816,6 +816,7 @@
   "importIsMember": "{name}님",
   "importIsSomeoneElse": "다른 사람",
   "importFromPhoto": "사진: {name}",
+  "importOnceOnly": "이번만",
   "importAddStaffTitle": "멤버 {count}명 추가",
   "importRepairSettings": "교회 설정 수정(선택)",
   "importNoSettingsChange": "이번 배정은 멤버나 교회 설정을 바꾸지 않아요",

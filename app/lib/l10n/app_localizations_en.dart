@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -949,11 +950,7 @@ class L10nEn extends L10n {
 
   @override
   String calFilterSummary(String name, int count, int others) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '');
     return '$name + $others more$_temp0';
   }
 
@@ -2927,7 +2924,7 @@ class L10nEn extends L10n {
 
   @override
   String importSimilarTitle(String name) {
-    return '“$name” isn\'t a member, but these are close';
+    return '“$name” isn\'t a team member, but these are close';
   }
 
   @override
@@ -2942,6 +2939,9 @@ class L10nEn extends L10n {
   String importFromPhoto(String name) {
     return 'From photo: $name';
   }
+
+  @override
+  String get importOnceOnly => 'This time only';
 
   @override
   String importAddStaffTitle(int count) {
@@ -3776,13 +3776,10 @@ class L10nEn extends L10n {
       other: '$days days',
       one: '1 day',
     );
-    String _temp2 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties duties, 2 or more on $_temp0',
-        'other': '$duties duties, 2 on $_temp1',
-      },
-    );
+    String _temp2 = intl.Intl.selectLogic(more, {
+      'true': '$duties duties, 2 or more on $_temp0',
+      'other': '$duties duties, 2 on $_temp1',
+    });
     return '$_temp2';
   }
 

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1237,11 +1238,7 @@ class L10nZh extends L10n {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '天',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
     return '$_temp0';
   }
 
@@ -2744,7 +2741,7 @@ class L10nZh extends L10n {
 
   @override
   String importSimilarTitle(String name) {
-    return '「$name」對不到成員，但有相近的人';
+    return '「$name」對不到同工，但有相近的人';
   }
 
   @override
@@ -2759,6 +2756,9 @@ class L10nZh extends L10n {
   String importFromPhoto(String name) {
     return '照片：$name';
   }
+
+  @override
+  String get importOnceOnly => '只排這次';
 
   @override
   String importAddStaffTitle(int count) {
@@ -3523,13 +3523,10 @@ class L10nZh extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties 項，有 $days 天排兩項以上',
-        'other': '$duties 項，有 $days 天排兩項',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties 項，有 $days 天排兩項以上',
+      'other': '$duties 項，有 $days 天排兩項',
+    });
     return '$_temp0';
   }
 
@@ -5776,11 +5773,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String notifReminderDaysTrail(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '天',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '天');
     return '$_temp0';
   }
 
@@ -7283,7 +7276,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importSimilarTitle(String name) {
-    return '“$name”对不到成员，但有相近的人';
+    return '“$name”对不到同工，但有相近的人';
   }
 
   @override
@@ -7298,6 +7291,9 @@ class L10nZhHans extends L10nZh {
   String importFromPhoto(String name) {
     return '照片：$name';
   }
+
+  @override
+  String get importOnceOnly => '只排这次';
 
   @override
   String importAddStaffTitle(int count) {
@@ -8062,13 +8058,10 @@ class L10nZhHans extends L10nZh {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties 项，有 $days 天排两项以上',
-        'other': '$duties 项，有 $days 天排两项',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties 项，有 $days 天排两项以上',
+      'other': '$duties 项，有 $days 天排两项',
+    });
     return '$_temp0';
   }
 

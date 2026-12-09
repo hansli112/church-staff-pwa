@@ -227,6 +227,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     for (final name in names) {
       try {
         await _session.addStaff(name);
+        if (mounted && _sameDraft(key)) _session.chooseStaff(name);
       } catch (e) {
         if (mounted && _sameDraft(key)) showToast(context, nameErrorText(l10n, e, name));
         return false;
@@ -1012,11 +1013,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               if (candidates.isEmpty && !staff.hasName(name)) name,
           ]
         : const <String>[];
-    // Ask which member when it is two or more, but not for an exact name
-    // two members share.
+    // Ask which member when some are close to the name (even one), but not
+    // for an exact name two members share.
     final similar = [
       for (final e in report.unresolved.entries)
-        if (e.value.length > 1 && !e.value.any((m) => m.name.trim() == e.key)) e,
+        if (e.value.isNotEmpty && !e.value.any((m) => m.name.trim() == e.key)) e,
     ];
     final unmatched = [
       for (final e in report.unresolved.entries)
@@ -1043,7 +1044,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 padding: const EdgeInsets.only(bottom: Space.xl),
                 children: [
                   if (draft.rows.isEmpty) EmptyState(message: l10n.importNothing),
-                  // A name two or more members are close to: which of them.
+                  // A name members are close to: which of them.
                   for (final MapEntry(key: name, value: candidates) in similar)
                     ListSection(
                       header: l10n.importSimilarTitle(name),
@@ -1088,9 +1089,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                           ),
                       ],
                     ),
-                  // Put on a member by itself, or by choice: the photo's name
-                  // under theirs, open to change.
-                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty)
+                  // Put on a member by itself, by choice, or arranged for this
+                  // once: the photo's name under theirs, open to change.
+                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty || report.once.isNotEmpty)
                     ListSection(
                       header: l10n.importNamesMatched,
                       children: [
@@ -1100,7 +1101,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                         ])
                           ListRow(
                             title: member.name,
-                            subtitle: l10n.importFromPhoto(name),
+                            subtitle: member.name.trim() == name ? null : l10n.importFromPhoto(name),
+                            onTap: _ready && !_busy ? () => _resolveName(name) : null,
+                          ),
+                        for (final name in report.once)
+                          ListRow(
+                            title: name,
+                            value: l10n.importOnceOnly,
                             onTap: _ready && !_busy ? () => _resolveName(name) : null,
                           ),
                       ],

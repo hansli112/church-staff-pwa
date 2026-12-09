@@ -451,6 +451,14 @@ class ImportSession extends Notifier<ImportDraft> {
   Future<void> addStaff(String name) =>
       _repair(() => ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType)));
 
+  /// Puts the 同工 just added as [name] on the sheet's name, so it stays
+  /// listed as matched and can be changed.
+  void chooseStaff(String name) {
+    final members = ref.read(staffProvider).value?.all ?? const <Member>[];
+    final matches = members.where((m) => m.name.trim() == name).toList();
+    if (matches.length == 1) choose(name, ImportPersonChoice.member(matches.single.uid));
+  }
+
   /// The members [name] could be: same name, or close to it.
   List<Member> candidates(String name) {
     // The 同工 without an account too, as the plan matches them.

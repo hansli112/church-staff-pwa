@@ -4869,7 +4869,7 @@ abstract class L10n {
   /// Header over a sheet name two or more members are close to
   ///
   /// In zh, this message translates to:
-  /// **'「{name}」對不到成員，但有相近的人'**
+  /// **'「{name}」對不到同工，但有相近的人'**
   String importSimilarTitle(String name);
 
   /// No description provided for @importIsMember.
@@ -4889,6 +4889,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'照片：{name}'**
   String importFromPhoto(String name);
+
+  /// Grey value on a matched name arranged for this once, no member behind it
+  ///
+  /// In zh, this message translates to:
+  /// **'只排這次'**
+  String get importOnceOnly;
 
   /// No description provided for @importAddStaffTitle.
   ///
@@ -7744,8 +7750,16 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['de', 'en', 'es', 'it', 'ja', 'ko', 'pt', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'de',
+    'en',
+    'es',
+    'it',
+    'ja',
+    'ko',
+    'pt',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_L10nDelegate old) => false;

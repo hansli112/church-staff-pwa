@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2767,6 +2768,9 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get importOnceOnly => '今回だけ';
+
+  @override
   String importAddStaffTitle(int count) {
     return 'メンバー$count人を追加';
   }
@@ -3529,13 +3533,10 @@ class L10nJa extends L10n {
 
   @override
   String serveCountsTwice(int duties, int days, String more) {
-    String _temp0 = intl.Intl.selectLogic(
-      more,
-      {
-        'true': '$duties件、2件以上の日が$days日',
-        'other': '$duties件、2件の日が$days日',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(more, {
+      'true': '$duties件、2件以上の日が$days日',
+      'other': '$duties件、2件の日が$days日',
+    });
     return '$_temp0';
   }
 
