@@ -160,6 +160,16 @@ describe('calendar events on the same photos', () => {
     assert.equal((await db.doc('churches/C1/usage/2026-10').get()).get('photos'), 1);
   });
 
+  test('the prompt spreads merged cells, keeps non-names out of duties, and copies text as written', () => {
+    for (const calendar of [false, true]) {
+      const p = buildPrompt({ service: { id: 'kids', name: '兒童主日學', duties: [] }, names: [], today: '2026-12-09', calendar });
+      for (const rule of [
+        /跨多列的合併格.*每一列/, /不是人名.*不放 duties/, /服裝.*白.*黃.*紅/, /課程.*每週主題/,
+        /每週主題.*只有 name.*不給 color/, /單字顏色、數字、課名/, /整列合併.*整季共用/, /不要改寫.*愛餐/,
+      ]) assert.match(p, rule);
+    }
+  });
+
   test('the prompt sorts cells into duties and events, and says what to skip', () => {
     const p = buildPrompt({ service: { id: 'sunday', name: '主日', duties: [] }, names: [], today: '2026-10-02', calendar: true });
     for (const rule of [/沒有人名、像活動名稱/, /欄位標題帶時間/, /格子裡自己寫了別的日期/, /整列合併/, /腳註/, /節期標籤/]) {
@@ -278,7 +288,7 @@ describe('geminiClient', () => {
       'allDay', 'confidence', 'date', 'endDate', 'endTime', 'notes', 'startTime', 'title',
     ]);
     const event = schema.rows.items.properties.events.items;
-    assert.deepEqual(event.required, ['name', 'color']);
+    assert.deepEqual(event.required, ['name']); // no color = 每週主題
     assert.equal(event.properties.color.type, 'INTEGER');
     assert.equal(event.properties.color.minimum, 0);
     assert.equal(event.properties.color.maximum, 5);

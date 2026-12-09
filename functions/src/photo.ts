@@ -116,9 +116,17 @@ export function buildPrompt(opts: { service: Service; names: string[]; today: st
     names.join('、'),
     '一格有多人（/ 或 + 分隔）拆成多個字串，保留照片先後順序。',
     `空白或${[...new Set(LANGUAGES.map((l) => words(l).placeholder))].map((p) => `「${p}」`).join('')}填 "people": []；「暫停」的服事項目不輸出。`,
+    '## 合併格與不是人名的欄位',
+    '跨多列的合併格（例如「回應」一格橫跨 3、4 週，格子裡是同一組人或站名）要攤到它跨過的每一列，每一週都輸出同樣的內容，不要只放在其中一週。',
+    '不是人名的欄位不放 duties 當人：服裝顏色（白、黃、紅）、課程名稱（「1. 上帝的禮物」）、標題、備註都不是人。單字顏色、數字、課名不要列成人名。',
+    '課程名稱放成那一週的每週主題：events 裡的 {"name":"1. 上帝的禮物"}，只有 name，不給 color。服裝顏色也放每週主題，一週有多個時各自一項。',
+    calendar
+      ? '整列合併、橫跨全列的特別日（例如「兒主故事屋」）不是服事：照「行事曆活動」一節放 calendarEvents，那一列的 duties 填 []，不要再套整季共用的格子（例如小組）。'
+      : '整列合併、橫跨全列的特別日（例如「兒主故事屋」）不是服事：放成那一週的每週主題，那一列的 duties 填 []，不要再套整季共用的格子（例如小組）。',
+    '所有名稱照原圖文字輸出，不要改寫、不要換近義詞（「愛餐」不要改成「愛宴」）。',
     '## 活動',
-    'events 每個元素固定是 {"name":"活動名稱","color":0}，color 是 0 到 5 的整數色票編號，不是 RGB 或 ARGB。',
-    `教會常用活動：${events}。名稱完全相同時使用該 color；其他活動照原文抄，color 填 4。`,
+    'events 每個特別活動是 {"name":"活動名稱","color":0}，color 是 0 到 5 的整數色票編號，不是 RGB 或 ARGB。每週主題只有 name，不給 color。',
+    `教會常用活動：${events}。名稱完全相同時使用該 color；其他特別活動照原文抄，color 填 4。`,
     '沒有活動時可省略 events。',
     '## 格式',
     calendar
@@ -266,7 +274,7 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
                   },
                   events: {
                     type: 'ARRAY', items: {
-                      type: 'OBJECT', required: ['name', 'color'],
+                      type: 'OBJECT', required: ['name'], // no color = 每週主題
                       properties: { name: { type: 'STRING' }, color: { type: 'INTEGER', minimum: 0, maximum: 5 } },
                     },
                   },
