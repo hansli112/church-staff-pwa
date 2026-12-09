@@ -152,21 +152,24 @@ void main() {
       expect(find.widgetWithText(TextButton, '重試'), findsNothing);
     });
 
-    testWidgets('until the content comes, neither it nor the fixed link shows', (tester) async {
+    testWidgets('until the content comes, the link as the admin set it shows, then today’s content replaces it', (tester) async {
       final held = Completer<void>();
       final b = seededChurch(as: staffMei)
-        ..churchLinks['grace'] = sourced
+        ..churchLinks['grace'] = withBody
         ..linkContents['grace'] = today()
         ..linkContentHeld = held;
       await pumpApp(tester, b);
       expect(find.text('我接下來的服事'), findsOneWidget, reason: 'the rest of the page is up');
-      expect(find.text('教會官網'), findsNothing, reason: 'not the fixed link it is about to replace');
+      expect(find.text('教會官網'), findsOneWidget, reason: 'the card is there from the start, so nothing below it jumps');
+      expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
       expect(find.text('今日經文'), findsNothing);
+      final servicesTop = tester.getTopLeft(find.text('我接下來的服事')).dy;
 
       held.complete();
       await settle(tester);
       expect(find.text('今日經文'), findsOneWidget);
       expect(find.text('教會官網'), findsNothing);
+      expect(tester.getTopLeft(find.text('我接下來的服事')).dy, servicesTop);
     });
 
     testWidgets('if the content cannot be read, the fixed link shows without an error', (tester) async {
