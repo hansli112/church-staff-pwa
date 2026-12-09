@@ -130,13 +130,19 @@ void main() {
   testWidgets('screen reader: the cell has 換人 and 移出名單 for each name', (tester) async {
     final b = seededChurch();
     final handle = tester.ensureSemantics();
-    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(accessibleNavigation: true);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      accessibleNavigation: true,
+    );
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpApp(tester, b);
     await go(tester);
-    final actions = tester.getSemantics(cell('招待', 4)).getSemanticsData().customSemanticsActionIds!.map(
-      (id) => CustomSemanticsAction.getAction(id)!.label,
-    );
+    final actions = tester
+        .getSemantics(cell('招待', 4))
+        .getSemanticsData()
+        .customSemanticsActionIds!
+        .map(
+          (id) => CustomSemanticsAction.getAction(id)!.label,
+        );
     expect(actions, containsAll(['換人', '移出名單 陳志豪', '移出名單 李美玉']));
     handle.dispose();
   });
