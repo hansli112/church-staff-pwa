@@ -262,7 +262,7 @@ void main() {
     await tester.pump();
     await tapText(tester, '儲存');
     expect(telemetry.named('event_create'), [
-      {'source': 'app'},
+      {'via': 'app'},
     ]);
 
     await tapText(tester, '同工會');

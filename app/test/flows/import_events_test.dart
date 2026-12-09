@@ -114,14 +114,14 @@ void main() {
     expect(saved.every((e) => e.group == null), isTrue, reason: 'the whole church by default');
   });
 
-  testWidgets('each event made from the photo is counted as event_create, source photo', (tester) async {
+  testWidgets('each event made from the photo is counted as event_create, via photo', (tester) async {
     final b = church();
     final telemetry = RecordingTelemetry();
     await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
     await readPhoto(tester);
     await tapText(tester, '匯入 1 天、1 個活動');
     expect(telemetry.named('event_create'), [
-      {'source': 'photo'},
+      {'via': 'photo'},
     ]);
   });
 

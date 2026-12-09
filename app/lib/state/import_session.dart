@@ -271,7 +271,7 @@ class ImportSession extends Notifier<ImportDraft> {
         continue;
       }
       try {
-        await calendar.save(made, source: 'photo');
+        await calendar.save(made, via: 'photo');
       } catch (_) {
         failed.add(event.title);
       }

@@ -191,13 +191,13 @@ class CalendarActions {
 
   /// Saves [event], new or changed from [previous], and returns it as the
   /// server saved it: a new one with its id. A new one is counted once
-  /// saved (GA4 `event_create`), by [source]: `app`, or `photo` for one
+  /// saved (GA4 `event_create`), by [via]: `app`, or `photo` for one
   /// read off a roster photo.
   Future<CalendarEvent> save(
     CalendarEvent event, {
     CalendarEvent? previous,
     RecurScope scope = RecurScope.thisDay,
-    String source = 'app',
+    String via = 'app',
   }) => withEditLock(_ref, () async {
     Future<CalendarEvent> send() => _ref.churchData.calendarWrites.save(event, previous: previous, scope: scope);
     // write answers null only for a deletion.
@@ -210,7 +210,7 @@ class CalendarActions {
               now: _months,
             ) ??
             send()))!;
-    if (previous == null && _ref.mounted) _ref.read(telemetryProvider).logEvent('event_create', {'source': source});
+    if (previous == null && _ref.mounted) _ref.read(telemetryProvider).logEvent('event_create', {'via': via});
     return saved;
   });
 
