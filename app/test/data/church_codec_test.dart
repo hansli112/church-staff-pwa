@@ -4,6 +4,58 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
 void main() {
+  // The web build (dart2wasm) reads every number Firestore sends as a double, 4 as 4.0.
+  test('a whole number read as a double (web) reads as that int', () {
+    final roster = rosterFromJson({
+      'type': 'sunday',
+      'dateKey': '2026-10-04',
+      'duties': <Object>[],
+      'events': [
+        {'name': '聖餐', 'color': 4.0},
+        {'name': '受洗', 'color': 4.5},
+      ],
+    })!;
+    expect(roster.events, const [EventTag(name: '聖餐', color: 4), EventTag(name: '受洗', color: null)]);
+    final service = serviceFromJson({
+      'id': 's',
+      'events': [
+        {'name': '聖餐', 'color': 2.0},
+      ],
+    });
+    expect(service.events.single.color, 2);
+
+    final time = meetingTimeFromJson({
+      'weekday': 3.0,
+      'every': 2.0,
+      'monthWeeks': [1.0, 2.0, 9.0, 1.5],
+    });
+    expect(time.weekday, 3);
+    expect(time.monthWeeks, [1, 2]);
+    expect(gatheringFromJson('g', {'name': '禱告會', 'order': 2.0}).order, 2);
+
+    final ministries = ministrySettingsFromJson({
+      'ministries': [
+        {'id': 'a', 'name': '敬拜團', 'color': 3.0},
+      ],
+      'ids': ['a'],
+    });
+    expect(ministries.ministries.single.color, 3);
+
+    final day = attendanceDayFromJson({'count': 12.0, 'newcomers': 2.0, 'decisions': 1.0})!;
+    expect((day.count, day.newcomers, day.decisions), (12, 2, 1));
+
+    final member = memberFromJson('u', {
+      'notificationPrefs': {'reminderHour': 9.0, 'reminderDays': 2.0},
+    });
+    expect((member.reminderHour, member.reminderDays), (9, 2));
+    final hook = webhookFromJson({
+      'url': 'https://x.test',
+      'weekly': {'weekday': 5.0, 'hour': 9.0},
+      'digestHour': 8.0,
+    })!;
+    expect((hook.weekly.weekday, hook.weekly.hour, hook.digestHour), (5, 9, 8));
+  });
+
   test('a 每週主題 is a 特別活動 with no colour: none is written, and one with none reads as a theme', () {
     final json = {
       'type': 'sunday',

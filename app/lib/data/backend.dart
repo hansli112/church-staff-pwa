@@ -682,6 +682,12 @@ abstract interface class AttendanceData {
   /// to a day.
   Future<void> savePauses(String key, List<AttendancePause> pauses);
 
+  /// Sets 小組, 其他聚會 or 事工 [key]'s meetings moved to another day
+  /// (改到別天, #93, AttendanceRecord.moves), from: to, every one of them, by
+  /// who sets its 人數 (Member.writesAttendance); at most
+  /// Limits.attendanceMoves. A service's are on its rosters.
+  Future<void> saveMoves(String key, Map<Day, Day> moves);
+
   /// 提醒 on 人數總覽 (#93), by who fills in group [key]'s 人數
   /// (Member.writesAttendance): asks whoever is reminded of them
   /// (Member.remindedAttendance) for [day]'s, still without them; once a

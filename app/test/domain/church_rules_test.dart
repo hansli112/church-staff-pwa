@@ -515,12 +515,18 @@ void main() {
               every: meets['every'] as int? ?? 1,
               startsOn: Day.tryParse(meets['startsOn'] as String?),
               monthWeeks: (meets['monthWeeks'] as List? ?? const []).cast<int>(),
+              movedIn: meets['movedIn'] as bool? ?? false,
+              movedOut: meets['movedOut'] as bool? ?? false,
             ),
             since: Day.parse(r['since'] as String),
             pauses: [
               for (final p in pauses)
                 AttendancePause(from: Day.parse(p['from'] as String), until: Day.parse(p['until'] as String)),
             ],
+            moves: {
+              for (final e in (r['moves'] as Map<String, dynamic>? ?? const {}).entries)
+                Day.parse(e.key): Day.parse(e.value as String),
+            },
             day: Day.parse(r['day'] as String),
           ),
           r['due'],
@@ -571,6 +577,8 @@ void main() {
           (r['weekdays'] as List).cast<int>(),
           roster: r['roster'] as bool,
           noService: r['noService'] as bool? ?? false,
+          movedIn: r['movedIn'] as bool? ?? false,
+          movedOut: r['movedOut'] as bool? ?? false,
           time: serviceTimeFromJson(r['time'] as Map<String, dynamic>?),
           weeks: switch (r['service']) {
             final Map<String, dynamic> w => (

@@ -28,10 +28,20 @@ class Meets {
     this.monthWeeks = const [],
     this.weeks,
     this.off = false,
+    this.movedIn = false,
+    this.movedOut = false,
   });
 
   final int? weekday;
   final List<int> weekdays;
+
+  /// 改到別天 (#93): a service's meeting was moved to the day asked about
+  /// (its roster has movedFrom), so it meets that day, whatever its weekday.
+  final bool movedIn;
+
+  /// 改到別天 (#93): moved away from the day asked about (its roster has
+  /// movedTo): it does not meet, nor is it listed 沒聚會.
+  final bool movedOut;
 
   /// Marked 沒有聚會 on the day asked about: a service's day with that on
   /// its roster (人數總覽 lists it, greyed).
@@ -101,9 +111,13 @@ Meets serviceMeets(
   List<int> weekdays, {
   required bool roster,
   bool noService = false,
+  bool movedIn = false,
+  bool movedOut = false,
   MeetingTime? time,
   MeetingWeeks? weeks,
 }) {
+  if (movedOut) return Meets(weekdays: weekdays, movedOut: true);
+  if (movedIn) return Meets(weekdays: weekdays, movedIn: true);
   if (noService) return Meets(weekdays: weekdays, roster: false, off: true);
   final repeats = weeks != null && (weeks.every == 2 || weeks.monthWeeks.isNotEmpty);
   final everyWeek = time != null && time.every == 1 && time.monthWeeks.isEmpty;
@@ -202,9 +216,14 @@ bool attendanceDue(
   Meets meets, {
   required Day since,
   List<AttendancePause> pauses = const [],
+  Map<Day, Day> moves = const {},
   required Day day,
 }) {
   if (day.isBefore(since) || pauses.any((p) => p.covers(day))) return false;
+  // 改到別天 (#93): [moves] a 小組's or 其他聚會's, from: to; a service's
+  // by its rosters (Meets.movedIn, Meets.movedOut).
+  if (meets.movedOut || moves.containsKey(day)) return false;
+  if (meets.movedIn || moves.containsValue(day)) return true;
   if (!meets.onWeekdayOf(day)) return false;
   final start = meets.startsOn;
   // A service by its rosters, or, on a 聚會時間 of its own, before it began.
@@ -328,9 +347,14 @@ class AttendanceRecord {
     this.time,
     this.fillers = const [],
     this.fillerDuties = const [],
+    this.moves = const {},
   });
 
   final List<AttendancePause> pauses;
+
+  /// 改到別天 (#93): a 小組's, 其他聚會's or 事工's meetings moved, from:
+  /// to (a service's are on its rosters, Roster.movedTo).
+  final Map<Day, Day> moves;
   final Map<Day, AttendanceDay> days;
   final MeetingTime? time;
   final List<String> fillers;
@@ -345,12 +369,14 @@ class AttendanceRecord {
     MeetingTime? Function()? time,
     List<String>? fillers,
     List<String>? fillerDuties,
+    Map<Day, Day>? moves,
   }) => AttendanceRecord(
     pauses: pauses ?? this.pauses,
     days: days ?? this.days,
     time: time == null ? this.time : time(),
     fillers: fillers ?? this.fillers,
     fillerDuties: fillerDuties ?? this.fillerDuties,
+    moves: moves ?? this.moves,
   );
 
   @override
@@ -360,7 +386,8 @@ class AttendanceRecord {
       mapEquals(other.days, days) &&
       other.time == time &&
       listEquals(other.fillers, fillers) &&
-      listEquals(other.fillerDuties, fillerDuties);
+      listEquals(other.fillerDuties, fillerDuties) &&
+      mapEquals(other.moves, moves);
 
   @override
   int get hashCode => Object.hash(
@@ -369,5 +396,6 @@ class AttendanceRecord {
     Object.hashAll(fillerDuties),
     Object.hashAll(pauses),
     Object.hashAllUnordered(days.entries.map((e) => Object.hash(e.key, e.value))),
+    Object.hashAllUnordered(moves.entries.map((e) => Object.hash(e.key, e.value))),
   );
 }

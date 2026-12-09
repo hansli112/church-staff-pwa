@@ -2738,7 +2738,7 @@ class L10nJa extends L10n {
   String get importNoChange => '割り当ての変更はありません';
 
   @override
-  String get importNoCandidate => 'この名前の人はいません';
+  String get importNoCandidate => '見つかりません';
 
   @override
   String importCandidates(String names) {
@@ -2746,7 +2746,36 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => '名前を確認すると読み込めます';
+  String get importNamesNoMatch => '未照合';
+
+  @override
+  String get importNamesMatched => '照合済み';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '「$name」はメンバーに見つかりませんが、近い人がいます';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '$nameさん';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'ほかの人';
+
+  @override
+  String importFromPhoto(String name) {
+    return '写真：$name';
+  }
+
+  @override
+  String get importOnceOnly => '今回だけ';
+
+  @override
+  String importAddStaffTitle(int count) {
+    return 'メンバー$count人を追加';
+  }
 
   @override
   String get importRepairSettings => '教会の設定を修正（任意）';
@@ -2775,6 +2804,34 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get importChangesHeader => '適用する変更';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '$count件追加';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '$count件変更';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count件はすでに入っています';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '集会は$dayに変更';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '$count人の名前を読み取りました';
+  }
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role：$name';
   }
@@ -2783,19 +2840,8 @@ class L10nJa extends L10n {
   String get importKeepOriginal => '元のまま';
 
   @override
-  String get importSelectAll => 'すべて選択';
-
-  @override
-  String get importDeselectAll => 'すべての選択を解除';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '$nameの変更を適用';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '適用する変更・$date';
   }
 
   @override
@@ -2807,56 +2853,56 @@ class L10nJa extends L10n {
   String get importColor => '色';
 
   @override
-  String get importIssueRowObject => 'date と duties を含むオブジェクトを入力してください';
+  String get importIssueRowObject => '各行には日付と担当が必要です';
 
   @override
-  String get importIssueRowFields => '使える項目は date、duties、events だけです';
+  String get importIssueRowFields => '1行に入れられるのは日付、担当、特別行事だけです';
 
   @override
-  String get importIssueDate => 'date には有効な YYYY-MM-DD 形式の日付を入力してください';
+  String get importIssueDate => '日付は 2026-12-06 のような有効な形式で入力してください';
 
   @override
   String get importIssueDuplicateDate => '日付が重複しています。1つの行にまとめてください。';
 
   @override
-  String get importIssueDutiesArray => 'duties には配列を入力してください';
+  String get importIssueDutiesArray => '担当は [ ] で囲んだリストで入力してください';
 
   @override
   String importIssueDutyFields(int index) {
-    return '$index番目の担当に使える項目は role と people だけです';
+    return '$index番目の担当に入れられるのは、担当名と担当者の名前だけです';
   }
 
   @override
   String importIssueRole(int index) {
-    return '$index番目の role には重複しない担当名を入力してください';
+    return '$index番目の担当には、ほかと重複しない名前を入力してください';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '$index番目の people には空白でない名前の文字列配列を入力してください。担当者がいない場合は [] にします。';
+    return '$index番目の担当の名前は、空白のない名前のリストで入力してください。担当者がいない場合は [] にします。';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '$index番目の people に同じ名前を重複させないでください';
+    return '$index番目の担当に同じ名前が2回入っています';
   }
 
   @override
-  String get importIssueEventsArray => 'events には配列を入力してください';
+  String get importIssueEventsArray => '特別行事は [ ] で囲んだリストで入力してください';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '$index番目の特別行事は $example の形式で入力してください';
+  String importIssueEventObject(int index) {
+    return '$index番目の特別行事には、名前と色が必要です';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '$index番目の特別行事の name には重複しない名前を入力してください';
+    return '$index番目の特別行事には、ほかと重複しない名前を入力してください';
   }
 
   @override
   String importIssueEventColor(int index) {
-    return '$index番目の特別行事の color には 0〜5 の整数を入力してください';
+    return '$index番目の特別行事の色を選んでください';
   }
 
   @override
@@ -4414,6 +4460,55 @@ class L10nJa extends L10n {
   @override
   String noServiceBecause(String reason) {
     return '集会なし・$reason';
+  }
+
+  @override
+  String get moveDay => '別の日に変更';
+
+  @override
+  String moveDayAsk(String day) {
+    return '$dayに変更しますか？';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '$dayに変更';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '$dayに変更';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '$dayから変更';
+  }
+
+  @override
+  String get moveBack => '元の日に戻す';
+
+  @override
+  String movedBack(String day) {
+    return '$dayに戻しました';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$dayにはすでに集会があります';
+  }
+
+  @override
+  String moveDayPaused(String day) {
+    return '$dayは人数の記録を停止中です';
+  }
+
+  @override
+  String get moveWhich => 'どの集会ですか？';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from→$to';
   }
 
   @override

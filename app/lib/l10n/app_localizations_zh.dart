@@ -2732,7 +2732,7 @@ class L10nZh extends L10n {
   String get importNoChange => '安排沒有變更';
 
   @override
-  String get importNoCandidate => '找不到這個人';
+  String get importNoCandidate => '找不到';
 
   @override
   String importCandidates(String names) {
@@ -2740,7 +2740,36 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => '確認人名後才能匯入';
+  String get importNamesNoMatch => '還沒對到';
+
+  @override
+  String get importNamesMatched => '已對到';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '「$name」對不到同工，但有相近的人';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '是$name';
+  }
+
+  @override
+  String get importIsSomeoneElse => '是其他人';
+
+  @override
+  String importFromPhoto(String name) {
+    return '照片：$name';
+  }
+
+  @override
+  String get importOnceOnly => '只排這次';
+
+  @override
+  String importAddStaffTitle(int count) {
+    return '新增 $count 位同工';
+  }
 
   @override
   String get importRepairSettings => '修正教會設定（選填）';
@@ -2769,6 +2798,34 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get importChangesHeader => '要套用的變更';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '新增 $count 項';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '改 $count 項';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count 項已有人';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '聚會改到 $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '讀到 $count 個名字';
+  }
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role：$name';
   }
@@ -2777,19 +2834,8 @@ class L10nZh extends L10n {
   String get importKeepOriginal => '保留原本的';
 
   @override
-  String get importSelectAll => '全選';
-
-  @override
-  String get importDeselectAll => '取消全選';
-
-  @override
   String importKeepToggleLabel(String name) {
     return '套用$name的變更';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '要套用的變更 · $date';
   }
 
   @override
@@ -2801,56 +2847,56 @@ class L10nZh extends L10n {
   String get importColor => '顏色';
 
   @override
-  String get importIssueRowObject => '請填包含 date、duties 的物件';
+  String get importIssueRowObject => '這一列要有日期和服事項目';
 
   @override
-  String get importIssueRowFields => '只支援 date、duties、events 欄位';
+  String get importIssueRowFields => '這一列只能有日期、服事項目和特別活動';
 
   @override
-  String get importIssueDate => 'date 請填有效的 YYYY-MM-DD 日期';
+  String get importIssueDate => '日期要填有效的年月日，例如 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => '日期重複，請合併成同一列';
 
   @override
-  String get importIssueDutiesArray => 'duties 請填陣列';
+  String get importIssueDutiesArray => '服事項目要填成清單，用 [ ] 括起來';
 
   @override
   String importIssueDutyFields(int index) {
-    return '第 $index 個服事項目只支援 role、people';
+    return '第 $index 個服事項目只能有服事名稱和人名';
   }
 
   @override
   String importIssueRole(int index) {
-    return '第 $index 個 role 請填不重複的服事項目名稱';
+    return '第 $index 個服事項目要有名稱，且不能和其他項目重複';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '第 $index 個 people 請填非空白人名的字串陣列；無人時填 []';
+    return '第 $index 個服事項目的人名要填成清單，名字不能空白；沒人服事就填 []';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '第 $index 個 people 不可有重複人名';
+    return '第 $index 個服事項目的人名不能重複';
   }
 
   @override
-  String get importIssueEventsArray => 'events 請填陣列';
+  String get importIssueEventsArray => '特別活動要填成清單，用 [ ] 括起來';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '第 $index 個特別活動請填 $example';
+  String importIssueEventObject(int index) {
+    return '第 $index 個特別活動要有名稱和顏色';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '第 $index 個特別活動的 name 請填不重複的名稱';
+    return '第 $index 個特別活動要有名稱，且不能和其他活動重複';
   }
 
   @override
   String importIssueEventColor(int index) {
-    return '第 $index 個特別活動的 color 請填 0 到 5 的整數';
+    return '請為第 $index 個特別活動選顏色';
   }
 
   @override
@@ -4409,6 +4455,55 @@ class L10nZh extends L10n {
   @override
   String noServiceBecause(String reason) {
     return '沒有聚會・$reason';
+  }
+
+  @override
+  String get moveDay => '改到別天';
+
+  @override
+  String moveDayAsk(String day) {
+    return '改到 $day？';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '從 $day 改過來';
+  }
+
+  @override
+  String get moveBack => '改回';
+
+  @override
+  String movedBack(String day) {
+    return '改回 $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$day已經有聚會';
+  }
+
+  @override
+  String moveDayPaused(String day) {
+    return '$day暫停回報人數';
+  }
+
+  @override
+  String get moveWhich => '哪一次聚會？';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from 改到 $to';
   }
 
   @override
@@ -7191,7 +7286,7 @@ class L10nZhHans extends L10nZh {
   String get importNoChange => '安排没有更改';
 
   @override
-  String get importNoCandidate => '找不到这个人';
+  String get importNoCandidate => '找不到';
 
   @override
   String importCandidates(String names) {
@@ -7199,7 +7294,36 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importNamesNeedConfirm => '确认人名后才能导入';
+  String get importNamesNoMatch => '还没对到';
+
+  @override
+  String get importNamesMatched => '已对到';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '“$name”对不到同工，但有相近的人';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return '是$name';
+  }
+
+  @override
+  String get importIsSomeoneElse => '是其他人';
+
+  @override
+  String importFromPhoto(String name) {
+    return '照片：$name';
+  }
+
+  @override
+  String get importOnceOnly => '只排这次';
+
+  @override
+  String importAddStaffTitle(int count) {
+    return '添加 $count 位同工';
+  }
 
   @override
   String get importRepairSettings => '修正教会设置（选填）';
@@ -7228,6 +7352,34 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
+  String get importChangesHeader => '要应用的更改';
+
+  @override
+  String importSummaryAdd(int count) {
+    return '新增 $count 项';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    return '改 $count 项';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    return '$count 项已有人';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return '聚会改到 $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    return '读到 $count 个名字';
+  }
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role：$name';
   }
@@ -7236,19 +7388,8 @@ class L10nZhHans extends L10nZh {
   String get importKeepOriginal => '保留原本的';
 
   @override
-  String get importSelectAll => '全选';
-
-  @override
-  String get importDeselectAll => '取消全选';
-
-  @override
   String importKeepToggleLabel(String name) {
-    return '应用$name的变更';
-  }
-
-  @override
-  String importDiff(String date) {
-    return '要应用的变更 · $date';
+    return '应用$name的更改';
   }
 
   @override
@@ -7260,56 +7401,56 @@ class L10nZhHans extends L10nZh {
   String get importColor => '颜色';
 
   @override
-  String get importIssueRowObject => '请填包含 date、duties 的对象';
+  String get importIssueRowObject => '这一行要有日期和服事项目';
 
   @override
-  String get importIssueRowFields => '只支持 date、duties、events 字段';
+  String get importIssueRowFields => '这一行只能有日期、服事项目和特别活动';
 
   @override
-  String get importIssueDate => 'date 请填有效的 YYYY-MM-DD 日期';
+  String get importIssueDate => '日期要填有效的年月日，例如 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => '日期重复，请合并成同一行';
 
   @override
-  String get importIssueDutiesArray => 'duties 请填数组';
+  String get importIssueDutiesArray => '服事项目要填成列表，用 [ ] 括起来';
 
   @override
   String importIssueDutyFields(int index) {
-    return '第 $index 个服事项目只支持 role、people';
+    return '第 $index 个服事项目只能有服事名称和人名';
   }
 
   @override
   String importIssueRole(int index) {
-    return '第 $index 个 role 请填不重复的服事项目名称';
+    return '第 $index 个服事项目要有名称，且不能和其他项目重复';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return '第 $index 个 people 请填非空白人名的字符串数组；没有人时填 []';
+    return '第 $index 个服事项目的人名要填成列表，名字不能为空；没人服事就填 []';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return '第 $index 个 people 不可有重复人名';
+    return '第 $index 个服事项目的人名不能重复';
   }
 
   @override
-  String get importIssueEventsArray => 'events 请填数组';
+  String get importIssueEventsArray => '特别活动要填成列表，用 [ ] 括起来';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return '第 $index 个特别活动请填 $example';
+  String importIssueEventObject(int index) {
+    return '第 $index 个特别活动要有名称和颜色';
   }
 
   @override
   String importIssueEventName(int index) {
-    return '第 $index 个特别活动的 name 请填不重复的名称';
+    return '第 $index 个特别活动要有名称，且不能和其他活动重复';
   }
 
   @override
   String importIssueEventColor(int index) {
-    return '第 $index 个特别活动的 color 请填 0 到 5 的整数';
+    return '请为第 $index 个特别活动选颜色';
   }
 
   @override
@@ -8868,6 +9009,55 @@ class L10nZhHans extends L10nZh {
   @override
   String noServiceBecause(String reason) {
     return '没有聚会・$reason';
+  }
+
+  @override
+  String get moveDay => '改到别天';
+
+  @override
+  String moveDayAsk(String day) {
+    return '改到 $day？';
+  }
+
+  @override
+  String moveTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return '改到 $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return '从 $day 改过来';
+  }
+
+  @override
+  String get moveBack => '改回';
+
+  @override
+  String movedBack(String day) {
+    return '改回 $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return '$day已经有聚会';
+  }
+
+  @override
+  String moveDayPaused(String day) {
+    return '$day暂停回报人数';
+  }
+
+  @override
+  String get moveWhich => '哪一次聚会？';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from 改到 $to';
   }
 
   @override

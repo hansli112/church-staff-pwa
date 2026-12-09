@@ -1,16 +1,25 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/limits.dart';
+import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 
 /// 沒有聚會, or 沒有聚會・{reason} with why: one line, each language's own
 /// joiner.
 String noServiceLine(L10n l10n, String? reason) =>
     reason == null || reason.isEmpty ? l10n.noService : l10n.noServiceBecause(reason);
+
+/// What a day with no meeting says after 沒有聚會: why, or the day its
+/// meeting was moved to (改到別天, #93); null for neither.
+String? offReasonOf(L10n l10n, ShownRoster shown) => switch (shown.roster.movedTo) {
+  final to? => l10n.movedTo(DateFormat.MMMd().format(to.midnight)),
+  null => shown.reason,
+};
 
 /// Whether 沒有聚會 is written down, a character a line, in [locale]:
 /// Chinese and Japanese, which are written that way too. Korean and

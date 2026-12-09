@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
@@ -14,6 +15,7 @@ import '../../domain/day.dart';
 import '../../domain/export.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/move_meeting.dart';
 import '../../l10n/app_localizations.dart';
 import '../../domain/text.dart' show matchesSearch;
 import '../../state/attendance.dart';
@@ -210,6 +212,29 @@ class GroupAttendanceScreen extends ConsumerWidget {
                   ),
               ],
             ),
+          // 改到別天 (#93): one meeting on another day, the others as they
+          // are; a service's moves on its roster.
+          if (manages && shown && group.group is! ServiceGroup)
+            ListSection(
+              children: [
+                for (final MapEntry(key: from, value: to)
+                    in record.moves.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))
+                  if (!from.isBefore(today) && !to.isBefore(today))
+                    ListRow(
+                      title: l10n.movedDays(
+                        DateFormat.MMMd().format(from.midnight),
+                        DateFormat.MMMd().format(to.midnight),
+                      ),
+                      value: l10n.moveBack,
+                      onTap: () => _moveBack(context, ref, group, record, from),
+                    ),
+                ListRow(
+                  title: l10n.moveDay,
+                  leading: const Icon(Symbols.event_repeat_rounded),
+                  onTap: () => _moveMeeting(context, ref, group, record, since, today),
+                ),
+              ],
+            ),
           if (gathering != null && manages)
             ListSection(
               children: [
@@ -324,6 +349,88 @@ class GroupAttendanceScreen extends ConsumerWidget {
     }
   }
 
+  /// 改到別天: which of its next meetings, then the day it moves to, from
+  /// today on; a day it meets on, or one moved to or from, refused. 復原
+  /// moves it back.
+  Future<void> _moveMeeting(
+    BuildContext context,
+    WidgetRef ref,
+    AttendanceGroup group,
+    AttendanceRecord record,
+    Day since,
+    Day today,
+  ) async {
+    final l10n = L10n.of(context);
+    final from = await pickOne<Day>(
+      context,
+      title: l10n.moveWhich,
+      options: movableMeetings(group, since: since, record: record, today: today),
+      label: (d) => DateFormat.MMMEd().format(d.midnight),
+    );
+    if (from == null || !context.mounted) return;
+    final picked = await pickDay(
+      context,
+      title: l10n.moveDay,
+      initial: from.addDays(1).midnight,
+      first: today.midnight,
+      last: DateTime.utc(today.year + 1, today.month, today.day),
+    );
+    if (picked == null || !context.mounted) return;
+    final to = Day(picked.year, picked.month, picked.day);
+    switch (groupMoveRefused(group, since: since, record: record, from: from, to: to, today: today)) {
+      case MoveRefused.taken:
+        showToast(context, l10n.moveDayTaken(DateFormat.MMMd().format(to.midnight)));
+        return;
+      case MoveRefused.paused:
+        showToast(context, l10n.moveDayPaused(DateFormat.MMMd().format(to.midnight)));
+        return;
+      case MoveRefused.day:
+        return;
+      case null:
+    }
+    await _saveMoves(
+      context,
+      ref,
+      group,
+      record.moves,
+      movesWith(record.moves, from, to, today: today),
+      l10n.movedTo(DateFormat.MMMd().format(to.midnight)),
+    );
+  }
+
+  /// 改回: the meeting moved from [from] back on it, with 復原.
+  Future<void> _moveBack(
+    BuildContext context,
+    WidgetRef ref,
+    AttendanceGroup group,
+    AttendanceRecord record,
+    Day from,
+  ) => _saveMoves(
+    context,
+    ref,
+    group,
+    record.moves,
+    {...record.moves}..remove(from),
+    L10n.of(context).movedBack(DateFormat.MMMd().format(from.midnight)),
+  );
+
+  Future<void> _saveMoves(
+    BuildContext context,
+    WidgetRef ref,
+    AttendanceGroup group,
+    Map<Day, Day> before,
+    Map<Day, Day> after,
+    String message,
+  ) async {
+    final attendance = ref.churchData.attendance;
+    final key = group.group.key;
+    await runWithUndo(
+      context,
+      message,
+      () => (done: attendance.saveMoves(key, after), undo: () => attendance.saveMoves(key, before)),
+    );
+  }
+
   /// 新增一次聚會: a day picked, back to a year ago, then 填寫人數 for it.
   Future<void> _otherDay(
     BuildContext context,
@@ -416,14 +523,32 @@ Future<void> fillAttendance(
 ) async {
   final l10n = L10n.of(context);
   final since = ref.read(churchProvider).value?.attendanceSince;
+  // 改到別天 (#93): another 小組's meeting moved off or onto [day]; read
+  // only where I may, a refused listener never listening again.
+  Future<Map<Day, Day>> movesOf(SmallGroupDetails g) async {
+    if (ref.read(fillsAttendanceProvider(g.group)) != true) return const {};
+    try {
+      final record = await ref.churchData.attendance
+          .watch(g.group.key, from: day)
+          .first
+          .timeout(const Duration(seconds: 3));
+      return record.moves;
+    } catch (_) {
+      return const {};
+    }
+  }
+
   final others = switch (group.group) {
     SmallGroup(:final id, :final service?) when since != null => [
       for (final g in ref.read(smallGroupsProvider).value ?? const <SmallGroupDetails>[])
-        if (g.id != id && g.service == service && attendanceDue(g.meets, since: since, day: day))
+        if (g.id != id &&
+            g.service == service &&
+            attendanceDue(g.meets, since: since, moves: await movesOf(g), day: day))
           (key: g.group.key, name: g.name),
     ],
     _ => const <({String key, String name})>[],
   };
+  if (!context.mounted) return;
   // Filled in together through the backend; it starts while they type.
   if (others.isNotEmpty || (was?.together.isNotEmpty ?? false)) {
     ref.read(backendProvider).warmUp(WarmUp.attendanceTogether);

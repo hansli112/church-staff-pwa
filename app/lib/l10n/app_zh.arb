@@ -1784,7 +1784,7 @@
   "@importNoChange": {
     "description": "Import diff has no arrangement changes"
   },
-  "importNoCandidate": "找不到這個人",
+  "importNoCandidate": "找不到",
   "@importNoCandidate": {
     "description": "Imported name has no member candidate and requires an explicit decision"
   },
@@ -1798,10 +1798,21 @@
       }
     }
   },
-  "importNamesNeedConfirm": "確認人名後才能匯入",
-  "@importNamesNeedConfirm": {
-    "description": "Unconfirmed import names block all writes"
-  },
+  "importNamesNoMatch": "還沒對到",
+  "@importNamesNoMatch": {"description": "Header over sheet names nobody in the church matches yet"},
+  "importNamesMatched": "已對到",
+  "@importNamesMatched": {"description": "Header over sheet names put on a member (by itself or by choice) or arranged for this once; tap to change"},
+  "importSimilarTitle": "「{name}」對不到同工，但有相近的人",
+  "@importSimilarTitle": {"description": "Header over a sheet name members are close to", "placeholders": {"name": {"type": "String", "example": "梓糅"}}},
+  "importIsMember": "是{name}",
+  "@importIsMember": {"placeholders": {"name": {"type": "String", "example": "梓媃"}}},
+  "importIsSomeoneElse": "是其他人",
+  "importFromPhoto": "照片：{name}",
+  "@importFromPhoto": {"description": "Grey line under a matched member: the name as the photo has it", "placeholders": {"name": {"type": "String", "example": "美玉"}}},
+  "importOnceOnly": "只排這次",
+  "@importOnceOnly": {"description": "Grey value on a matched name arranged for this once, no member behind it"},
+  "importAddStaffTitle": "新增 {count} 位同工",
+  "@importAddStaffTitle": {"placeholders": {"count": {"type": "int"}}},
   "importRepairSettings": "修正教會設定（選填）",
   "@importRepairSettings": {
     "description": "Admin-only optional import repair section heading"
@@ -1850,6 +1861,17 @@
       }
     }
   },
+  "importChangesHeader": "要套用的變更",
+  "importSummaryAdd": "新增 {count} 項",
+  "@importSummaryAdd": {"placeholders": {"count": {"type": "int"}}},
+  "importSummaryChange": "改 {count} 項",
+  "@importSummaryChange": {"placeholders": {"count": {"type": "int"}}},
+  "importSummaryFilled": "{count} 項已有人",
+  "@importSummaryFilled": {"placeholders": {"count": {"type": "int"}}},
+  "importOffMovedRow": "聚會改到 {day}",
+  "@importOffMovedRow": {"placeholders": {"day": {"type": "String"}}},
+  "importOffRead": "讀到 {count} 個名字",
+  "@importOffRead": {"placeholders": {"count": {"type": "int"}}},
   "importKeepRowKept": "{role}：{name}",
   "@importKeepRowKept": {
     "description": "Import diff row left as saved: duty or event name and what it was",
@@ -1857,24 +1879,10 @@
   },
   "importKeepOriginal": "保留原本的",
   "@importKeepOriginal": {"description": "Second line of an import diff row left as saved"},
-  "importSelectAll": "全選",
-  "@importSelectAll": {"description": "Ticks every change of one day in the import preview"},
-  "importDeselectAll": "取消全選",
-  "@importDeselectAll": {"description": "Keeps every change of one day as saved in the import preview"},
   "importKeepToggleLabel": "套用{name}的變更",
   "@importKeepToggleLabel": {
     "description": "Screen reader label of the circle ticking one import change",
     "placeholders": {"name": {"type": "String", "example": "司會"}}
-  },
-  "importDiff": "要套用的變更 · {date}",
-  "@importDiff": {
-    "description": "Import diff section heading with the existing localized date label",
-    "placeholders": {
-      "date": {
-        "type": "String",
-        "example": "10/18（日）"
-      }
-    }
   },
   "importRequiredField": "請填{field}",
   "@importRequiredField": {
@@ -1890,15 +1898,15 @@
   "@importColor": {
     "description": "Import event palette field label"
   },
-  "importIssueRowObject": "請填包含 date、duties 的物件",
+  "importIssueRowObject": "這一列要有日期和服事項目",
   "@importIssueRowObject": {
     "description": "ImportIssueCode.rowObject"
   },
-  "importIssueRowFields": "只支援 date、duties、events 欄位",
+  "importIssueRowFields": "這一列只能有日期、服事項目和特別活動",
   "@importIssueRowFields": {
     "description": "ImportIssueCode.rowFields"
   },
-  "importIssueDate": "date 請填有效的 YYYY-MM-DD 日期",
+  "importIssueDate": "日期要填有效的年月日，例如 2026-12-06",
   "@importIssueDate": {
     "description": "ImportIssueCode.date"
   },
@@ -1906,11 +1914,11 @@
   "@importIssueDuplicateDate": {
     "description": "ImportIssueCode.duplicateDate"
   },
-  "importIssueDutiesArray": "duties 請填陣列",
+  "importIssueDutiesArray": "服事項目要填成清單，用 [ ] 括起來",
   "@importIssueDutiesArray": {
     "description": "ImportIssueCode.dutiesArray"
   },
-  "importIssueDutyFields": "第 {index} 個服事項目只支援 role、people",
+  "importIssueDutyFields": "第 {index} 個服事項目只能有服事名稱和人名",
   "@importIssueDutyFields": {
     "description": "ImportIssueCode.dutyFields; source duty item position is one-based",
     "placeholders": {
@@ -1920,7 +1928,7 @@
       }
     }
   },
-  "importIssueRole": "第 {index} 個 role 請填不重複的服事項目名稱",
+  "importIssueRole": "第 {index} 個服事項目要有名稱，且不能和其他項目重複",
   "@importIssueRole": {
     "description": "ImportIssueCode.role; source duty item position is one-based",
     "placeholders": {
@@ -1930,7 +1938,7 @@
       }
     }
   },
-  "importIssuePeopleArray": "第 {index} 個 people 請填非空白人名的字串陣列；無人時填 []",
+  "importIssuePeopleArray": "第 {index} 個服事項目的人名要填成清單，名字不能空白；沒人服事就填 []",
   "@importIssuePeopleArray": {
     "description": "ImportIssueCode.peopleArray; source duty item position is one-based",
     "placeholders": {
@@ -1940,7 +1948,7 @@
       }
     }
   },
-  "importIssueDuplicatePeople": "第 {index} 個 people 不可有重複人名",
+  "importIssueDuplicatePeople": "第 {index} 個服事項目的人名不能重複",
   "@importIssueDuplicatePeople": {
     "description": "ImportIssueCode.duplicatePeople; source duty item position is one-based",
     "placeholders": {
@@ -1950,25 +1958,21 @@
       }
     }
   },
-  "importIssueEventsArray": "events 請填陣列",
+  "importIssueEventsArray": "特別活動要填成清單，用 [ ] 括起來",
   "@importIssueEventsArray": {
     "description": "ImportIssueCode.eventsArray"
   },
-  "importIssueEventObject": "第 {index} 個特別活動請填 {example}",
+  "importIssueEventObject": "第 {index} 個特別活動要有名稱和顏色",
   "@importIssueEventObject": {
-    "description": "ImportIssueCode.eventObject; example is a protocol JSON literal supplied by UI (field names untranslated, the name value is eventName); avoids ICU interpreting JSON braces",
+    "description": "ImportIssueCode.eventObject; source event item position is one-based",
     "placeholders": {
       "index": {
         "type": "int",
         "example": "1"
-      },
-      "example": {
-        "type": "String",
-        "example": "{\"name\":\"特別活動名稱\",\"color\":0}"
       }
     }
   },
-  "importIssueEventName": "第 {index} 個特別活動的 name 請填不重複的名稱",
+  "importIssueEventName": "第 {index} 個特別活動要有名稱，且不能和其他活動重複",
   "@importIssueEventName": {
     "description": "ImportIssueCode.eventName; source event item position is one-based",
     "placeholders": {
@@ -1978,7 +1982,7 @@
       }
     }
   },
-  "importIssueEventColor": "第 {index} 個特別活動的 color 請填 0 到 5 的整數",
+  "importIssueEventColor": "請為第 {index} 個特別活動選顏色",
   "@importIssueEventColor": {
     "description": "ImportIssueCode.eventColor; source event item position is one-based",
     "placeholders": {
@@ -2788,6 +2792,28 @@
   "noServiceReasonHint": "過年暫停、聯合聚會…",
   "noServiceBecause": "沒有聚會・{reason}",
   "@noServiceBecause": {"description": "沒有聚會 with why, on one line (the card on 服事表, a day a row on 安排服事); each language its own joiner", "placeholders": {"reason": {"type": "String"}}},
+  "moveDay": "改到別天",
+  "@moveDay": {"description": "A day's page: the row beside 這天沒有聚會 that moves this week's meeting to another day (#93), its people with it; also the title of the day picked, and on a 小組's or 其他聚會's 人數 page"},
+  "moveDayAsk": "改到 {day}？",
+  "@moveDayAsk": {"description": "Asked before moving a day's meeting with people on it: day is like 1月23日 週六", "placeholders": {"day": {"type": "String"}}},
+  "moveTo": "改到 {day}",
+  "@moveTo": {"description": "The button that moves the meeting: day is like 1月23日", "placeholders": {"day": {"type": "String"}}},
+  "movedTo": "改到 {day}",
+  "@movedTo": {"description": "Said once moved, and on 服事表 after 沒有聚會・: day is like 1月23日", "placeholders": {"day": {"type": "String"}}},
+  "movedFrom": "從 {day} 改過來",
+  "@movedFrom": {"description": "A day's page, on the day a meeting was moved to: day is the day it was moved from", "placeholders": {"day": {"type": "String"}}},
+  "moveBack": "改回",
+  "@moveBack": {"description": "The row that puts a moved meeting back on its own day"},
+  "movedBack": "改回 {day}",
+  "@movedBack": {"description": "Said once a moved meeting is back on its own day", "placeholders": {"day": {"type": "String"}}},
+  "moveDayTaken": "{day}已經有聚會",
+  "@moveDayTaken": {"description": "Refused: the day picked already has a meeting", "placeholders": {"day": {"type": "String"}}},
+  "moveDayPaused": "{day}暫停回報人數",
+  "@moveDayPaused": {"description": "Refused: the day picked is inside a pause of 回報人數, where it would never be asked", "placeholders": {"day": {"type": "String"}}},
+  "moveWhich": "哪一次聚會？",
+  "@moveWhich": {"description": "A 小組's or 其他聚會's 人數 page: the title of the list of its next meetings, one to move"},
+  "movedDays": "{from} 改到 {to}",
+  "@movedDays": {"description": "A 小組's or 其他聚會's 人數 page: a meeting moved, from and to like 1月16日", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "holdToReorder": "按住拖曳排序",
   "@holdToReorder": {"description": "Small words under a list put in order by holding a row (聚會, 小組, 其他聚會), two or more"},
   "dutyLeadName": "{service}{duty}",

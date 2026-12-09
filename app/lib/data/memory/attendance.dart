@@ -87,7 +87,7 @@ class _MemoryAttendance implements AttendanceData {
         final record = _all[k] ?? const AttendanceRecord();
         if (details == null ||
             details.service != host.service ||
-            !attendanceDue(details.meets, since: since, pauses: record.pauses, day: day)) {
+            !attendanceDue(details.meets, since: since, pauses: record.pauses, moves: record.moves, day: day)) {
           throw const CloudException(CloudErrorCode.unknown);
         }
         final had = record.days[day];
@@ -103,6 +103,15 @@ class _MemoryAttendance implements AttendanceData {
         _setDay(k, day, AttendanceDay.joined(key));
       }
     });
+  }
+
+  @override
+  Future<void> saveMoves(String key, Map<Day, Day> moves) async {
+    _c._requireAttendanceWriter(key);
+    if (key.startsWith('service:') || moves.length > Limits.attendanceMoves) {
+      throw const CloudException(CloudErrorCode.permissionDenied);
+    }
+    await _c._b.write(() => _all[key] = (_all[key] ?? const AttendanceRecord()).copyWith(moves: moves));
   }
 
   @override
@@ -216,6 +225,8 @@ class _MemoryAttendance implements AttendanceData {
           s.weekdays,
           roster: b.rosters[cid]![Roster.idFor(id, day)] != null,
           noService: b.rosters[cid]![Roster.idFor(id, day)]?.noService ?? false,
+          movedIn: b.rosters[cid]![Roster.idFor(id, day)]?.movedFrom != null,
+          movedOut: b.rosters[cid]![Roster.idFor(id, day)]?.movedTo != null,
           time: record.time,
           weeks: s.weeks,
         ),
@@ -230,7 +241,7 @@ class _MemoryAttendance implements AttendanceData {
         day.isAfter(today) ||
         meets == null ||
         record.days.containsKey(day) ||
-        !attendanceDue(meets, since: since, pauses: record.pauses, day: day)) {
+        !attendanceDue(meets, since: since, pauses: record.pauses, moves: record.moves, day: day)) {
       throw const CloudException(CloudErrorCode.conflict);
     }
     if (b.attendanceReminders[cid]?[key]?.on == today) {

@@ -82,11 +82,11 @@ interface Service {
 /** Added to the prompt when the same photos may also carry 行事曆活動. */
 const CALENDAR_PROMPT = [
   '## 行事曆活動 calendarEvents',
-  '格子裡有人名的是服事，放 rows；沒有人名、像活動名稱的格子（退修會、受洗、聖誕崇拜、愛宴）是行事曆活動，放 calendarEvents。每一項只放一邊，不重複。',
+  '格子裡有人名的是服事，放 rows；沒有人名、像活動名稱的格子（退修會、受洗、聖誕崇拜、園遊會）是行事曆活動，放 calendarEvents。每一項只放一邊，不重複。',
   '每個活動：{"title":"活動名稱","date":"2026-07-04","endDate":"2026-07-05","startTime":"19:30","endTime":"21:00","allDay":false,"notes":"","confidence":"high"}。',
   'date 是活動第一天 YYYY-MM-DD，看不出日期填 null；endDate 是最後一天，單日活動省略；startTime、endTime 是 24 小時制 HH:mm，沒寫就省略；沒寫時間的活動 allDay 填 true。',
   '欄位標題帶時間（例如「週五 19:30」那一欄）的活動，用那個時間。格子裡自己寫了別的日期（例如「7/12 野餐」），用格子裡的日期，不用該列的日期。',
-  '整列合併、橫跨全列的特別日（例如「家有囍事」「全教會禁食禱告」），放 calendarEvents，confidence 填 "low"，date 用那一列的日期。',
+  '整列合併、橫跨全列的特別日（例如「全教會禁食禱告」「感恩見證主日」），放 calendarEvents，confidence 填 "low"，date 用那一列的日期。',
   '節期標籤（降臨節第一主日、復活節、聖餐主日）是服事表的特別活動，放 rows 的 events，不放 calendarEvents。',
   '表格下方的備註、腳註、說明文字不是活動，略過。看不清楚或沒把握的活動 confidence 填 "low"，否則 "high"。',
   '沒有行事曆活動時 calendarEvents 填 []。',
@@ -101,33 +101,40 @@ export function buildPrompt(opts: { service: Service; names: string[]; today: st
     calendar
       ? `把「${service.name}」的服事表照片轉成 JSON 物件 {"rows":[...],"calendarEvents":[...]}，不加 Markdown 或說明文字。rows 是服事表各日，calendarEvents 是照片上的行事曆活動。`
       : `把「${service.name}」的服事表照片轉成 JSON。只輸出 JSON 陣列，不加 Markdown 或說明文字。`,
-    '照原文辨識，不要翻譯：英文、日文、韓文或其他語言的服事表，服事項目、人名、活動都照照片上的文字輸出。',
-    '## 只要這些',
-    calendar
-      ? '日期、服事項目、人名、特別活動、行事曆活動。其他不要輸出。逐格讀取，不要漏掉看得見的服事項目或人名。'
-      : '日期、服事項目、人名、活動。其他不要輸出。逐格讀取，不要漏掉看得見的服事項目或人名。',
+    '照原文辨識，不要翻譯：英文、日文、韓文或其他語言的服事表，服事項目、人名、活動都照照片上的文字輸出，不要改寫、不要換近義詞。',
+    '## 輸出範圍',
+    `只輸出：日期、服事項目和人名、每週主題、特別活動${calendar ? '、行事曆活動' : ''}。其他格子的內容（備註、標題、說明、不是人也不是服事項目的欄位）一律不輸出。逐格讀取，不要漏掉看得見的服事項目或人名（看不出每週分配的合併格除外，見「合併格」一節）。`,
     '## 服事項目',
     '教會目前的服事項目（參考，不是白名單）：',
     roles,
-    '照片上其他服事項目也照原文輸出，不要略過、不自行改名。',
+    '照片上其他服事項目也照原文輸出，不要略過、不自行改名（看不出每週分配的合併格除外）。',
     '## 人名',
-    '照照片原文抄寫。不要還原簡稱、稱謂、錯字，不憑相似字形選同工，不猜身分。確認身分由匯入預覽處理。',
+    'people 只放人的名字，照照片原文抄寫。不要還原簡稱、稱謂、錯字，不憑相似字形選同工，不猜身分。確認身分由匯入預覽處理。',
     '以下同工名單僅供辨識已寫完整的人名，不能拿來補字或替換：',
     names.join('、'),
     '一格有多人（/ 或 + 分隔）拆成多個字串，保留照片先後順序。',
     `空白或${[...new Set(LANGUAGES.map((l) => words(l).placeholder))].map((p) => `「${p}」`).join('')}填 "people": []；「暫停」的服事項目不輸出。`,
-    '## 活動',
-    'events 每個元素固定是 {"name":"活動名稱","color":0}，color 是 0 到 5 的整數色票編號，不是 RGB 或 ARGB。',
-    `教會常用活動：${events}。名稱完全相同時使用該 color；其他活動照原文抄，color 填 4。`,
-    '沒有活動時可省略 events。',
+    '## 合併格',
+    '跨多列的合併格，只有同一位或同一組人、明顯整段期間都由他們負責，要攤到它跨過的每一列，每一週都輸出同樣的內容，不要只放在其中一週；整列合併的特別日那一列除外。',
+    '跨多列的合併格裡列了多組人或多個項目，表上看不出每週由誰負責、是每週都上還是輪流：整項不輸出，不要攤到每一週，不要猜、不要平均分配，也不要只挑其中一組。看不出每週分配就整項不輸出（不要輸出 people 為空的項目），留給使用者匯入後自己填。',
+    '整列合併、橫跨全列的特別日（例如「感恩見證主日」那一列寫了「王大華+李小美」）：那一列裡寫明的人照樣輸出，服事項目名稱用特別日名稱，例如 {"role":"感恩見證主日","people":["王大華","李小美"]}；不要套整段共用的合併格，那一列沒有這些項目。',
+    '## 每週主題與特別活動',
+    '每週主題一天只有一個，只有 name，不給 color。同一週有好幾段主題文字（例如課名和顏色）時，合成一個，用「 · 」接，例如 {"name":"第3週 · 感恩"}；不要輸出多個沒有 color 的 event。',
+    calendar
+      ? '特別日名稱同時當那一週的每週主題，那一天另有主題文字就和它用「 · 」接成一個（例如「第5週 · 感恩見證主日」），並照「行事曆活動」一節放 calendarEvents。'
+      : '特別日名稱同時當那一週的每週主題，那一天另有主題文字就和它用「 · 」接成一個（例如「第5週 · 感恩見證主日」），沒有就只有它。',
+    `特別活動 {"name":"活動名稱","color":0}：教會常用活動：${events}。名稱完全相同時使用該 color；其他特別活動照原文抄，color 填 4。沒有活動時可省略 events。`,
     '## 格式',
     calendar
       ? 'rows 每個元素：{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}'
       : '[{"date":"2026-07-04","duties":[{"role":"司會","people":["陳小明"]}],"events":[{"name":"聖餐","color":0}]}]',
-    `date 一定是 YYYY-MM-DD。標題沒寫年份時，今天是 ${today}，選照片月份離今天最近的年份。`,
-    calendar
-      ? '每列必須有 date 和 duties 陣列；同一天只出現一次；rows 不輸出其他欄位。'
-      : '每列必須有 date 和 duties 陣列；同一天只出現一次；不輸出其他欄位。',
+    `標題沒寫年份時，今天是 ${today}，選照片月份離今天最近的年份。同一天只出現一次。`,
+    // Pasted JSON has no schema, so the prompt carries the rules the schema holds for the photo call.
+    ...(calendar
+      ? []
+      : [
+          'date 一定是 YYYY-MM-DD。color 是 0 到 5 的整數色票編號，不是 RGB 或 ARGB。每列必須有 date 和 duties 陣列；不輸出其他欄位。',
+        ]),
     ...(calendar ? CALENDAR_PROMPT : []),
   ].join('\n');
 }
@@ -253,21 +260,28 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
           type: 'OBJECT', required: ['rows', 'calendarEvents'],
           properties: {
             rows: {
-              type: 'ARRAY',
+              type: 'ARRAY', description: '服事表各日，一天一列',
               items: {
-                type: 'OBJECT', required: ['date', 'duties'],
+                type: 'OBJECT', required: ['date', 'duties'], description: '同一天只出現一次',
                 properties: {
                   date: { type: 'STRING', description: 'YYYY-MM-DD' },
                   duties: {
+                    description: '服事項目和人名，照片原文',
                     type: 'ARRAY', items: {
                       type: 'OBJECT', required: ['role', 'people'],
-                      properties: { role: { type: 'STRING' }, people: { type: 'ARRAY', items: { type: 'STRING' } } },
+                      properties: {
+                        role: { type: 'STRING', description: '服事項目，照片原文' },
+                        people: { type: 'ARRAY', items: { type: 'STRING' }, description: '只放人的名字，照原文；沒有人填空陣列' },
+                      },
                     },
                   },
                   events: {
                     type: 'ARRAY', items: {
-                      type: 'OBJECT', required: ['name', 'color'],
-                      properties: { name: { type: 'STRING' }, color: { type: 'INTEGER', minimum: 0, maximum: 5 } },
+                      type: 'OBJECT', required: ['name'], // no color = 每週主題
+                      properties: {
+                        name: { type: 'STRING', description: '活動或每週主題名稱，照原文；每週主題一天只有一個，多段文字用「 · 」接成一個' },
+                        color: { type: 'INTEGER', minimum: 0, maximum: 5, description: '0 到 5 的色票編號，不是 RGB；每週主題不給 color' },
+                      },
                     },
                   },
                 },

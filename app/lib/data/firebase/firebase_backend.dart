@@ -17,6 +17,7 @@ import '../../core/where_it_opens.dart';
 import '../../domain/day.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
+import '../../domain/roster_import.dart' show normalizeImportRows;
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/roster_news.dart';
@@ -1691,7 +1692,7 @@ class _FirestorePhotos implements PhotoData {
       ],
     });
     return PhotoRecognition(
-      rows: d['rows'] as List<dynamic>? ?? const [],
+      rows: normalizeImportRows(d['rows'] as List<dynamic>? ?? const []),
       // Not there from a backend that does not read events yet.
       calendarEvents: d['calendarEvents'] as List<dynamic>? ?? const [],
     );
@@ -1724,6 +1725,7 @@ class _FirestoreAttendance implements AttendanceData {
                 : null,
             fillers: attendanceFillersFromJson(s.data()),
             fillerDuties: attendanceFillerDutiesFromJson(s.data()),
+            moves: attendanceMovesFromJson(s.data()),
           ),
         ),
     _attendanceDays(key, from).live().map(
@@ -1804,7 +1806,10 @@ class _FirestoreAttendance implements AttendanceData {
       // Where it is, as it is now: dragged meanwhile, it stays so. Gone (deleted, then 復原):
       // where it was, as [gathering] has it.
       final order = (await tx.get(ref)).data()?['order'] ?? gathering.order;
-      tx.set(ref, {...gatheringToJson(gathering.copyWith(name: gathering.name.trim())), 'order': ?(order as int?)});
+      tx.set(ref, {
+        ...gatheringToJson(gathering.copyWith(name: gathering.name.trim())),
+        'order': ?(order is num ? order.toInt() : null),
+      });
     });
     return ref.id;
   }
@@ -1864,6 +1869,13 @@ class _FirestoreAttendance implements AttendanceData {
   Future<void> savePauses(String key, List<AttendancePause> pauses) {
     final ref = _c._col('attendance').doc(key);
     return _c._write(ref, (tx) => tx.set(ref, attendancePausesToJson(pauses), SetOptions(merge: true)));
+  }
+
+  @override
+  Future<void> saveMoves(String key, Map<Day, Day> moves) {
+    final ref = _c._col('attendance').doc(key);
+    // The whole map: merged, it would keep the moves taken out.
+    return _c._write(ref, (tx) => tx.set(ref, attendanceMovesToJson(moves), SetOptions(mergeFields: ['moves'])));
   }
 
   @override

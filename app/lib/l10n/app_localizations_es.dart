@@ -2931,7 +2931,7 @@ class L10nEs extends L10n {
   String get importNoChange => 'No hay cambios en las asignaciones';
 
   @override
-  String get importNoCandidate => 'Nadie con este nombre';
+  String get importNoCandidate => 'No se encontró';
 
   @override
   String importCandidates(String names) {
@@ -2939,7 +2939,42 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get importNamesNeedConfirm => 'Confirma los nombres antes de importar';
+  String get importNamesNoMatch => 'Aún sin asignar';
+
+  @override
+  String get importNamesMatched => 'Asignados';
+
+  @override
+  String importSimilarTitle(String name) {
+    return '«$name» no es del equipo, pero hay nombres parecidos';
+  }
+
+  @override
+  String importIsMember(String name) {
+    return 'Es $name';
+  }
+
+  @override
+  String get importIsSomeoneElse => 'Otra persona';
+
+  @override
+  String importFromPhoto(String name) {
+    return 'En la foto: $name';
+  }
+
+  @override
+  String get importOnceOnly => 'Solo esta vez';
+
+  @override
+  String importAddStaffTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadir $count miembros del equipo',
+      one: 'Añadir 1 miembro del equipo',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get importRepairSettings => 'Corregir la configuración de la iglesia (opcional)';
@@ -2968,6 +3003,58 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get importChangesHeader => 'Cambios que se aplicarán';
+
+  @override
+  String importSummaryAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nuevas',
+      one: '1 nueva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryChange(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios',
+      one: '1 cambio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryFilled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ya tienen a alguien',
+      one: '1 ya tiene a alguien',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importOffMovedRow(String day) {
+    return 'Reunión movida al $day';
+  }
+
+  @override
+  String importOffRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se leyeron $count nombres',
+      one: 'Se leyó 1 nombre',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String importKeepRowKept(String role, String name) {
     return '$role: $name';
   }
@@ -2976,19 +3063,8 @@ class L10nEs extends L10n {
   String get importKeepOriginal => 'Mantener el actual';
 
   @override
-  String get importSelectAll => 'Seleccionar todo';
-
-  @override
-  String get importDeselectAll => 'Deseleccionar todo';
-
-  @override
   String importKeepToggleLabel(String name) {
     return 'Aplicar los cambios a $name';
-  }
-
-  @override
-  String importDiff(String date) {
-    return 'Cambios por aplicar · $date';
   }
 
   @override
@@ -3000,56 +3076,56 @@ class L10nEs extends L10n {
   String get importColor => 'Color';
 
   @override
-  String get importIssueRowObject => 'Escribe un objeto con date y duties';
+  String get importIssueRowObject => 'Cada fila necesita una fecha y funciones';
 
   @override
-  String get importIssueRowFields => 'Solo se admiten los campos date, duties y events';
+  String get importIssueRowFields => 'Una fila solo puede tener fecha, funciones y ocasiones';
 
   @override
-  String get importIssueDate => 'date debe ser una fecha válida con formato YYYY-MM-DD';
+  String get importIssueDate => 'Escribe una fecha válida, como 2026-12-06';
 
   @override
   String get importIssueDuplicateDate => 'Fecha duplicada. Únelas en una sola fila.';
 
   @override
-  String get importIssueDutiesArray => 'duties debe ser un array';
+  String get importIssueDutiesArray => 'Las funciones deben ser una lista entre [ ]';
 
   @override
   String importIssueDutyFields(int index) {
-    return 'Función $index: solo se admiten los campos role y people';
+    return 'Función $index: solo puede tener el nombre de la función y las personas';
   }
 
   @override
   String importIssueRole(int index) {
-    return 'Función $index: role debe ser un nombre de función único';
+    return 'Función $index: necesita un nombre que no use otra función';
   }
 
   @override
   String importIssuePeopleArray(int index) {
-    return 'Función $index: people debe ser un array de nombres no vacíos; usa [] si nadie sirve';
+    return 'Función $index: los nombres deben ser una lista sin nombres vacíos; usa [] si nadie sirve';
   }
 
   @override
   String importIssueDuplicatePeople(int index) {
-    return 'Función $index: people no puede tener nombres duplicados';
+    return 'Función $index: hay un nombre repetido';
   }
 
   @override
-  String get importIssueEventsArray => 'events debe ser un array';
+  String get importIssueEventsArray => 'Las ocasiones deben ser una lista entre [ ]';
 
   @override
-  String importIssueEventObject(int index, String example) {
-    return 'La ocasión $index debe ser $example';
+  String importIssueEventObject(int index) {
+    return 'Ocasión $index: necesita un nombre y un color';
   }
 
   @override
   String importIssueEventName(int index) {
-    return 'Ocasión $index: name debe ser único';
+    return 'Ocasión $index: necesita un nombre que no use otra ocasión';
   }
 
   @override
   String importIssueEventColor(int index) {
-    return 'Ocasión $index: color debe ser un número entero de 0 a 5';
+    return 'Elige un color para la ocasión $index';
   }
 
   @override
@@ -4758,6 +4834,55 @@ class L10nEs extends L10n {
   @override
   String noServiceBecause(String reason) {
     return 'Sin culto · $reason';
+  }
+
+  @override
+  String get moveDay => 'Cambiar a otro día';
+
+  @override
+  String moveDayAsk(String day) {
+    return '¿Cambiar al $day?';
+  }
+
+  @override
+  String moveTo(String day) {
+    return 'Cambiar al $day';
+  }
+
+  @override
+  String movedTo(String day) {
+    return 'Cambiado al $day';
+  }
+
+  @override
+  String movedFrom(String day) {
+    return 'Cambiado desde el $day';
+  }
+
+  @override
+  String get moveBack => 'Devolver a su día';
+
+  @override
+  String movedBack(String day) {
+    return 'Devuelto al $day';
+  }
+
+  @override
+  String moveDayTaken(String day) {
+    return 'Ya hay un culto el $day';
+  }
+
+  @override
+  String moveDayPaused(String day) {
+    return 'La asistencia está en pausa el $day';
+  }
+
+  @override
+  String get moveWhich => '¿Qué reunión?';
+
+  @override
+  String movedDays(String from, String to) {
+    return '$from → $to';
   }
 
   @override

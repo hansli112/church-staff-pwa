@@ -1172,7 +1172,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Space.s),
                         child: Text(
-                          noServiceLine(L10n.of(context), shownOf(day).reason),
+                          noServiceLine(L10n.of(context), offReasonOf(L10n.of(context), shownOf(day))),
                           softWrap: false,
                           overflow: TextOverflow.visible,
                           style: AppText.subheadline.copyWith(color: c.secondaryLabel),
@@ -1492,7 +1492,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                 child: role != duties.first
                     ? null
                     : Text(
-                        noServiceLine(L10n.of(context), shown.reason),
+                        noServiceLine(L10n.of(context), offReasonOf(L10n.of(context), shown)),
                         softWrap: false,
                         overflow: TextOverflow.visible,
                         style: _noServiceStyle.copyWith(color: c.secondaryLabel),
@@ -1543,7 +1543,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               final day? when shownOf(day).noService => TableViewCell(
                 rowMergeStart: 1,
                 rowMergeSpan: down,
-                child: NoServiceBlock(reason: shownOf(day).reason ?? '', onTap: () => _openDay(day)),
+                child: NoServiceBlock(
+                  reason: offReasonOf(L10n.of(context), shownOf(day)) ?? '',
+                  onTap: () => _openDay(day),
+                ),
               ),
               _ => TableViewCell(child: cellAt(at)),
             },

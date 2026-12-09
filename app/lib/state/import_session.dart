@@ -42,6 +42,7 @@ class ImportDraft {
     this.fromPhotos = false,
     this.events = const [],
     this.keep = const {},
+    this.applyOff = const {},
   });
 
   /// The rows in the documented JSON format, each a decoded JSON value.
@@ -74,6 +75,10 @@ class ImportDraft {
   /// its role or a 特別活動 by its name, in a day.
   final Set<ImportItem> keep;
 
+  /// Days with no meeting, or moved (#93), the person chose to write
+  /// anyway: left alone otherwise.
+  final Set<Day> applyOff;
+
   /// Every name on the rows, trimmed.
   Set<String> get names => {
     for (final row in rows)
@@ -94,6 +99,7 @@ class ImportDraft {
     bool? fromPhotos,
     List<DraftEvent>? events,
     Set<ImportItem>? keep,
+    Set<Day>? applyOff,
   }) => ImportDraft(
     rows: rows ?? this.rows,
     loaded: loaded ?? this.loaded,
@@ -104,6 +110,7 @@ class ImportDraft {
     fromPhotos: fromPhotos ?? this.fromPhotos,
     events: events ?? this.events,
     keep: keep ?? this.keep,
+    applyOff: applyOff ?? this.applyOff,
   );
 }
 
@@ -214,6 +221,7 @@ class ImportSession extends Notifier<ImportDraft> {
       clearError: true,
       fromPhotos: fromPhotos,
       keep: const {},
+      applyOff: const {},
       events: [
         for (final json in fromPhotos ? calendarEvents : const [])
           if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
@@ -331,6 +339,7 @@ class ImportSession extends Notifier<ImportDraft> {
     if (from == null) return;
     state = state.copyWith(
       keep: {for (final k in state.keep) k.day == from ? ImportItem(date, k.kind, k.name) : k},
+      applyOff: {for (final d in state.applyOff) d == from ? date : d},
     );
   }
 
@@ -401,6 +410,11 @@ class ImportSession extends Notifier<ImportDraft> {
   void setKept(Iterable<ImportItem> items, {required bool kept}) =>
       state = state.copyWith(keep: kept ? {...state.keep, ...items} : state.keep.difference(items.toSet()));
 
+  /// A day with no meeting, or moved, written as the photo says
+  /// ([apply]), or left alone again.
+  void setApplyOff(Day day, {required bool apply}) =>
+      state = state.copyWith(applyOff: apply ? {...state.applyOff, day} : state.applyOff.difference({day}));
+
   void choose(String name, ImportPersonChoice choice) =>
       state = state.copyWith(people: {...state.people, name: choice});
 
@@ -431,25 +445,26 @@ class ImportSession extends Notifier<ImportDraft> {
   ]);
 
   /// Makes [name] one of the service's 同工 without an account (新增同工),
-  /// as picking someone for a duty does. Done once the church's list has
-  /// them, the rows' [name] theirs: until then, busy, so nobody adds them
-  /// twice.
-  Future<void> addStaff(String name) =>
-      _repair(() => ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType)));
+  /// as picking someone for a duty does, and puts them on the sheet's
+  /// [name] so it stays listed as matched, open to change. Done once the
+  /// church's list has them, the rows' [name] theirs: until then, busy, so
+  /// nobody adds them twice.
+  Future<void> addStaff(String name) {
+    final draft = _draft;
+    return _repair(() async {
+      final uid = await ref.read(staffActionsProvider).add(name, ServiceGroup(serviceType));
+      if (_isCurrent(draft)) choose(name, ImportPersonChoice.member(uid));
+    });
+  }
 
-  /// The members [name] could be: same name, or what it may shorten.
+  /// The members [name] could be: same name, or close to it.
   List<Member> candidates(String name) {
     // The 同工 without an account too, as the plan matches them.
     final members = ref.read(staffProvider).value?.all ?? const <Member>[];
-    final hints = ImportReport();
-    NameMatcher(members).resolve(name, hints);
+    final similar = similarMembers(name, members).map((m) => m.uid).toSet();
     return [
       for (final member in members)
-        if (member.name.trim() == name ||
-            hints.notInList[name]?.contains(member.name.trim()) == true ||
-            (hints.ambiguous.contains(name) && member.name.trim().endsWith(name)) ||
-            member.uid == state.people[name]?.uid)
-          member,
+        if (member.name.trim() == name || similar.contains(member.uid) || member.uid == state.people[name]?.uid) member,
     ];
   }
 
@@ -506,7 +521,14 @@ class ImportSession extends Notifier<ImportDraft> {
   ChurchWrite apply(ImportPlan shown) {
     final write = ref
         .read(rosterActionsProvider)
-        .applyImport(serviceType, state.rows, people: state.people, keep: state.keep, preview: shown);
+        .applyImport(
+          serviceType,
+          state.rows,
+          people: state.people,
+          keep: state.keep,
+          applyOff: state.applyOff,
+          preview: shown,
+        );
     final telemetry = ref.read(telemetryProvider);
     final method = state.fromPhotos ? 'photo' : 'text';
     // Counted once written (GA4), by where the rows came from: photos go
@@ -537,7 +559,9 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
     ..watch(staffOrderProvider(serviceType))
     ..watch(todayProvider);
   if (!draft.loaded || !ready) return null;
-  return ref.read(rosterActionsProvider).previewImport(serviceType, draft.rows, people: draft.people, keep: draft.keep);
+  return ref
+      .read(rosterActionsProvider)
+      .previewImport(serviceType, draft.rows, people: draft.people, keep: draft.keep, applyOff: draft.applyOff);
 });
 
 /// Whose events I may make ([ChurchGroup.key], null the church's) from an

@@ -90,10 +90,22 @@ const duty = (role: string, people: string[]) => ({
 
 let n = 0;
 /** Writes 主日崇拜 on [day] and runs the trigger, as [editedBy]. */
-async function write(day: string, duties: ReturnType<typeof duty>[], opts: { via?: string; editedBy?: string; noService?: boolean } = {}) {
+async function write(
+  day: string,
+  duties: ReturnType<typeof duty>[],
+  opts: { via?: string; editedBy?: string; noService?: boolean; movedTo?: string; movedFrom?: string } = {},
+) {
   const ref = db.doc(`churches/C1/rosters/${day}_sunday`);
   const before = await ref.get();
-  await ref.set({ type: 'sunday', dateKey: day, duties, ...(opts.via ? { via: opts.via } : {}), ...(opts.noService ? { noService: true } : {}) });
+  await ref.set({
+    type: 'sunday',
+    dateKey: day,
+    duties,
+    ...(opts.via ? { via: opts.via } : {}),
+    ...(opts.noService ? { noService: true } : {}),
+    ...(opts.movedTo ? { movedTo: opts.movedTo } : {}),
+    ...(opts.movedFrom ? { movedFrom: opts.movedFrom } : {}),
+  });
   return onRosterWritten(d(), 'C1', before, await ref.get(), opts.editedBy ?? 'pastor', `ev${++n}`);
 }
 
@@ -198,6 +210,15 @@ describe('服事表異動 to who oversees the day', () => {
     assert.deepEqual(to('office').sort(), ['1/3 主日崇拜 沒有聚會', '12/27 主日崇拜 沒有聚會']);
     assert.deepEqual(to('sound'), ['12/27 主日崇拜 沒有聚會']);
     assert.deepEqual(to('mei'), ['12/27 主日崇拜 沒有聚會']);
+  });
+
+  test('改到別天 (#93): who oversees it hears the day it moved to, once', async () => {
+    await saved('2026-12-27', [duty('音控', ['蔡美玲'])]);
+    await write('2026-12-27', [duty('音控', [])], { editedBy: 'lead', noService: true, movedTo: '2026-12-26' });
+    await write('2026-12-26', [duty('音控', ['蔡美玲'])], { editedBy: 'lead', movedFrom: '2026-12-27' });
+    await told();
+    assert.deepEqual(to('office'), ['12/27 主日崇拜 改到 12/26（週六）']);
+    assert.deepEqual(to('mei'), ['12/27 主日崇拜 改到 12/26（週六）']);
   });
 
   test('an import, 安排服事 or a claim meanwhile is taken as given', async () => {

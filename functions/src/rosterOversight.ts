@@ -57,10 +57,12 @@ export interface OverseenChange {
   pressers?: Pressers;
   /** The day was just marked 沒有聚會. */
   noService?: boolean;
+  /** And the day its meeting was moved to (改到別天, #93). */
+  movedTo?: string;
 }
 
 /** What one overseer hears of a day: its lines, or that it has no meeting; and who made the changes. */
-export type Heard = { noService: true; by: readonly string[] } | { noService?: false; lines: DutyLine[]; by: readonly string[] };
+export type Heard = { noService: true; movedTo?: string; by: readonly string[] } | { noService?: false; lines: DutyLine[]; by: readonly string[] };
 
 /** Who was put on or taken off which duties on [day], uid → those duties. */
 export function changedOn(day: Pick<OverseenChange, 'before' | 'now' | 'groups'>) {
@@ -104,7 +106,7 @@ export function overseerHears(
     ...[...changes].flatMap(([id, ds]) => (families.get(id)?.to.includes(uid) ? [...ds] : [])),
   ]);
   // Told 沒有聚會 already, as one on the day.
-  if (day.noService) return heard.size ? null : { noService: true, by: whole ?? [] };
+  if (day.noService) return heard.size ? null : { noService: true, ...(day.movedTo ? { movedTo: day.movedTo } : {}), by: whole ?? [] };
   const told = inScope(day.scope);
   const pressed = day.pressers?.has(uid) ? inScope(day.pressers.get(uid)) : () => false;
   const lines = diffDuties(day.before, day.now).duties.filter((d) => told(d.duty) && sees(sight, d.duty) && !heard.has(d.duty) && !pressed(d.duty));
@@ -115,7 +117,7 @@ export function overseerHears(
 
 /** The push body of [heard], a day labelled [label]. */
 const bodyOf = (w: Words, heard: Heard, label: string, nameOf: (uid: string) => string | undefined) => {
-  if (heard.noService) return w.noService(label);
+  if (heard.noService) return heard.movedTo ? w.meetingMoved(label, w.dateWithWeekday(heard.movedTo)) : w.noService(label);
   const by = heard.by.map(nameOf).filter((x): x is string => !!x);
   return w.rosterEdited(by, label, heard.lines.map((d) => w.dutyChange(d.duty, d.added, d.removed)));
 };
@@ -359,6 +361,7 @@ export const overseers: Audience = {
       groups,
       by: (h.get('by') as string[] | undefined) ?? [],
       noService: noService && h.get('noServiceBefore') !== true,
+      ...(noService && typeof roster.get('movedTo') === 'string' ? { movedTo: roster.get('movedTo') as string } : {}),
     }]));
     // Who was told as the one put on or taken off, or as their 家人.
     const families = await familiesOf(deps, cid, [...new Set([...changes.values()].flatMap((x) => [...changedOn(x).keys()]))]);
