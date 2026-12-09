@@ -247,7 +247,8 @@ final shownChurchLinkProvider = Provider<({String title, String body, String url
   if (link == null) return null;
   final loaded = ref.watch(linkContentProvider);
   // Until a sourced link's content has come, show nothing rather than the
-  // fixed link it may replace a moment later. If it fails, the fixed link.
+  // fixed link it may replace a moment later. If it cannot be read, the
+  // fixed link, with no error.
   if (link.source != null && !loaded.hasValue && !loaded.hasError) return null;
   final content = loaded.value;
   ref.watch(todayProvider);

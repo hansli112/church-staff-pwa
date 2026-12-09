@@ -625,7 +625,7 @@
   "linkSourceUpdated": "Zuletzt aktualisiert: {time}",
   "linkSourceFailed": "Letzter Abruf fehlgeschlagen: {reason}",
   "linkSourceFetched": "Gespeichert. „{title}“ abgerufen.",
-  "linkErrTimeout": "Die Seite hat nicht innerhalb von 15 Sekunden geantwortet",
+  "linkErrTimeout": "Die Seite hat nicht innerhalb von 30 Sekunden geantwortet",
   "linkErrTooLarge": "Der Inhalt ist größer als 64 KB",
   "linkErrBadFormat": "Der Inhalt ist kein vollständiges JSON mit Datum, Titel, Text und Link",
   "linkErrNotHttps": "Die URL oder eine Weiterleitung ist nicht https",

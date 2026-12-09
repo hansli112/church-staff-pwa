@@ -625,7 +625,7 @@
   "linkSourceUpdated": "Ultimo aggiornamento: {time}",
   "linkSourceFailed": "Ultimo recupero non riuscito: {reason}",
   "linkSourceFetched": "Salvato. Recuperato “{title}”.",
-  "linkErrTimeout": "Il sito non ha risposto entro 15 secondi",
+  "linkErrTimeout": "Il sito non ha risposto entro 30 secondi",
   "linkErrTooLarge": "Il contenuto supera i 64 KB",
   "linkErrBadFormat": "Il contenuto non è un JSON completo con data, titolo, testo e link",
   "linkErrNotHttps": "L’URL o un reindirizzamento non è https",

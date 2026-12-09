@@ -2041,7 +2041,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get linkErrTimeout => '相手のサイトが15秒以内に応答しませんでした';
+  String get linkErrTimeout => '相手のサイトが30秒以内に応答しませんでした';
 
   @override
   String get linkErrTooLarge => '内容が64KBを超えています';

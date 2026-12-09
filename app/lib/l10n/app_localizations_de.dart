@@ -2195,7 +2195,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get linkErrTimeout => 'Die Seite hat nicht innerhalb von 15 Sekunden geantwortet';
+  String get linkErrTimeout => 'Die Seite hat nicht innerhalb von 30 Sekunden geantwortet';
 
   @override
   String get linkErrTooLarge => 'Der Inhalt ist größer als 64 KB';
