@@ -1,0 +1,155 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/backend.dart';
+import '../domain/day.dart';
+import '../domain/move_meeting.dart';
+import '../domain/models.dart';
+import 'attendance.dart';
+import 'church_writes.dart';
+import 'meeting_times.dart';
+import 'providers.dart';
+import 'session.dart';
+
+/// A 小組 [AttendanceActions.togetherOptions] offers to have met with.
+typedef TogetherOption = ({String key, String name});
+
+/// Writes for 回報人數 (#85): filling in a meeting's 人數 (聯合小組, #93),
+/// turning it on and off, its 負責回報, renaming and deleting 其他聚會, and
+/// 改到別天. Adding and ordering 其他聚會, 提醒 and changing 聚會時間 are not
+/// here yet. Writes that can be taken back return a [ChurchWrite]; the rest
+/// return a Future. What a screen asks, and the toast it shows, stay with
+/// the screen.
+class AttendanceActions {
+  AttendanceActions(this._ref);
+
+  final Ref _ref;
+
+  AttendanceData get _attendance => _ref.churchData.attendance;
+
+  /// The 小組 of [group]'s service that meet on [day] too, to fill in
+  /// together with it (聯合小組, #93); none for any but a 小組 of a service,
+  /// or before 回報人數 came on.
+  ///
+  /// Another 小組's meeting moved off or onto [day] is read where I may,
+  /// from its record, which is read as nothing when not read in 3 seconds
+  /// or refused: a refused listener never listens again.
+  ///
+  /// Filled in together goes through the backend, which starts while they
+  /// type: with any to offer, or one already together ([was]), it is warmed
+  /// up here.
+  Future<List<TogetherOption>> togetherOptions(AttendanceGroup group, Day day, {AttendanceDay? was}) async {
+    final since = _ref.read(churchProvider).value?.attendanceSince;
+    Future<Map<Day, Day>> movesOf(SmallGroupDetails g) async {
+      if (_ref.read(fillsAttendanceProvider(g.group)) != true) return const {};
+      try {
+        final record = await _attendance.watch(g.group.key, from: day).first.timeout(const Duration(seconds: 3));
+        return record.moves;
+      } catch (_) {
+        return const {};
+      }
+    }
+
+    final others = switch (group.group) {
+      SmallGroup(:final id, :final service?) when since != null => [
+        for (final g in _ref.read(smallGroupsProvider).value ?? const <SmallGroupDetails>[])
+          if (g.id != id &&
+              g.service == service &&
+              attendanceDue(g.meets, since: since, moves: await movesOf(g), day: day))
+            (key: g.group.key, name: g.name),
+      ],
+      _ => const <TogetherOption>[],
+    };
+    if (others.isNotEmpty || (was?.together.isNotEmpty ?? false)) {
+      _ref.read(backendProvider).warmUp(WarmUp.attendanceTogether);
+    }
+    return others;
+  }
+
+  /// Fills in [group]'s 人數 of [day] with [value]; one that names others,
+  /// or that was together ([was]) so that those it no longer names are
+  /// cleared, is written together through the backend.
+  Future<void> fill(AttendanceGroup group, Day day, AttendanceDay value, {AttendanceDay? was}) async {
+    final telemetry = _ref.read(telemetryProvider);
+    if (value.together.isNotEmpty || (was?.together.isNotEmpty ?? false)) {
+      await _attendance.saveTogether(group.group.key, day, value);
+    } else {
+      await _attendance.save(group.group.key, day, value);
+    }
+    telemetry.logEvent('attendance_report');
+  }
+
+  /// Whether turning [group]'s 回報人數 [on] first needs a 聚會時間: a 事工
+  /// with none, which stays off until one is picked.
+  bool turnNeedsTime(ChurchGroup group, AttendanceRecord record, {required bool on}) =>
+      on && group is MinistryGroup && record.time?.weekday == null;
+
+  /// Turns [group]'s 回報人數 [on] or off. A 事工 with no 聚會時間 needs
+  /// [picked] (see [turnNeedsTime]) and stays off without one: on without
+  /// one asks for nothing. Its 聚會時間 stays through an off and on.
+  Future<void> turn(
+    ChurchGroup group,
+    AttendanceRecord record, {
+    required bool on,
+    MeetingTime? picked,
+  }) async {
+    final today = _ref.read(todayProvider);
+    if (turnNeedsTime(group, record, on: on)) {
+      if (picked?.weekday == null) return;
+      await _ref.read(meetingTimesProvider).set(group, picked);
+      if (record.pauseOn(today) == null) return;
+    }
+    await _attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
+  }
+
+  /// Sets who else fills in [group]'s 人數, and for a service the 服事項目
+  /// whose people do.
+  Future<void> saveFillers(ChurchGroup group, List<String> people, {List<String> duties = const []}) =>
+      _attendance.saveFillers(group.key, people, duties: duties);
+
+  /// Renames [gathering], a 其他聚會.
+  Future<void> renameGathering(Gathering gathering, String name) =>
+      _attendance.saveGathering(gathering.copyWith(name: name)).then((_) {});
+
+  /// Deletes [gathering], a 其他聚會: its 人數 and who fills them in stay.
+  /// Undo makes it again.
+  ChurchWrite deleteGathering(Gathering gathering) => (
+    done: _attendance.deleteGathering(gathering.id),
+    undo: () => _attendance.saveGathering(gathering).then((_) {}),
+  );
+
+  /// Which of [group]'s next meetings may move (改到別天, #93).
+  List<Day> movable(AttendanceGroup group, AttendanceRecord record) => movableMeetings(
+    group,
+    since: _since,
+    record: record,
+    today: _ref.read(todayProvider),
+  );
+
+  /// Why [group]'s meeting on [from] may not move to [to], or null.
+  MoveRefused? moveRefused(AttendanceGroup group, AttendanceRecord record, Day from, Day to) => groupMoveRefused(
+    group,
+    since: _since,
+    record: record,
+    from: from,
+    to: to,
+    today: _ref.read(todayProvider),
+  );
+
+  /// Moves [group]'s meeting of [from] to [to], which [moveRefused] let
+  /// by; undo puts back the moves [record] had.
+  ChurchWrite moveMeeting(AttendanceGroup group, AttendanceRecord record, Day from, Day to) =>
+      _saveMoves(group, record.moves, movesWith(record.moves, from, to, today: _ref.read(todayProvider)));
+
+  /// 改回: the meeting moved from [from] back on it.
+  ChurchWrite moveBack(AttendanceGroup group, AttendanceRecord record, Day from) =>
+      _saveMoves(group, record.moves, {...record.moves}..remove(from));
+
+  ChurchWrite _saveMoves(AttendanceGroup group, Map<Day, Day> before, Map<Day, Day> after) {
+    final key = group.group.key;
+    return (done: _attendance.saveMoves(key, after), undo: () => _attendance.saveMoves(key, before));
+  }
+
+  Day get _since => _ref.read(churchProvider).value?.attendanceSince ?? (throw StateError('回報人數 not on'));
+}
+
+final attendanceActionsProvider = Provider<AttendanceActions>(AttendanceActions.new);

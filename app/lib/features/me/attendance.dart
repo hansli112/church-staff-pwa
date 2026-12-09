@@ -10,7 +10,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show WarmUp;
 import '../../domain/day.dart';
 import '../../domain/export.dart';
 import '../../domain/limits.dart';
@@ -19,6 +18,7 @@ import '../../domain/move_meeting.dart';
 import '../../l10n/app_localizations.dart';
 import '../../domain/text.dart' show matchesSearch;
 import '../../state/attendance.dart';
+import '../../state/attendance_actions.dart';
 import '../../state/meeting_times.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
@@ -26,7 +26,6 @@ import '../common/labels.dart';
 import '../rosters/format.dart';
 import '../rosters/future_changes.dart' show runWithUndo;
 import 'groups_screen.dart' show attendancePage;
-import '../../state/session.dart';
 import '../common/saving_indicator.dart';
 import 'unread_page.dart';
 
@@ -231,7 +230,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
                 ListRow(
                   title: l10n.moveDay,
                   leading: const Icon(Symbols.event_repeat_rounded),
-                  onTap: () => _moveMeeting(context, ref, group, record, since, today),
+                  onTap: () => _moveMeeting(context, ref, group, record, today),
                 ),
               ],
             ),
@@ -262,13 +261,14 @@ class GroupAttendanceScreen extends ConsumerWidget {
     Day today, {
     required bool on,
   }) async {
-    if (on && group is MinistryGroup && record.time?.weekday == null) {
-      final picked = await pickMeetingTime(context, time: record.time, today: today);
-      if (picked?.time?.weekday == null || !context.mounted) return;
-      await ref.read(meetingTimesProvider).set(group, picked!.time);
-      if (record.pauseOn(today) == null) return;
+    final actions = ref.read(attendanceActionsProvider);
+    MeetingTime? picked;
+    if (actions.turnNeedsTime(group, record, on: on)) {
+      final choice = await pickMeetingTime(context, time: record.time, today: today);
+      if (choice?.time?.weekday == null || !context.mounted) return;
+      picked = choice!.time;
     }
-    await ref.churchData.attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
+    await actions.turn(group, record, on: on, picked: picked);
   }
 
   Future<void> _pickFillers(
@@ -299,8 +299,8 @@ class GroupAttendanceScreen extends ConsumerWidget {
         !context.mounted) {
       return;
     }
-    final attendance = ref.churchData.attendance;
-    await _save(context, () => attendance.saveFillers(group.group.key, picked.people, duties: picked.duties));
+    final actions = ref.read(attendanceActionsProvider);
+    await _save(context, () => actions.saveFillers(group.group, picked.people, duties: picked.duties));
   }
 
   Future<void> _renameGathering(BuildContext context, WidgetRef ref, Gathering gathering) async {
@@ -313,14 +313,14 @@ class GroupAttendanceScreen extends ConsumerWidget {
       maxLength: TextLimits.profileName,
     );
     if (name == null || name == gathering.name || !context.mounted) return;
-    final attendance = ref.churchData.attendance;
-    await _save(context, () => attendance.saveGathering(gathering.copyWith(name: name)));
+    final actions = ref.read(attendanceActionsProvider);
+    await _save(context, () => actions.renameGathering(gathering, name));
   }
 
   /// Deletes it, with 復原: its 人數 and who fills them in stay. Back at
   /// once, off the list while the backend deletes it.
   void _deleteGathering(BuildContext context, WidgetRef ref, Gathering gathering) {
-    final attendance = ref.churchData.attendance;
+    final actions = ref.read(attendanceActionsProvider);
     final message = L10n.of(context).gatheringDeleted(gathering.name);
     final navigator = Navigator.of(context).context;
     context.pop();
@@ -332,10 +332,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
         runWithUndo(
           navigator,
           message,
-          () => (
-            done: attendance.deleteGathering(gathering.id),
-            undo: () => attendance.saveGathering(gathering).then((_) {}),
-          ),
+          () => actions.deleteGathering(gathering),
         ),
       );
     });
@@ -357,14 +354,13 @@ class GroupAttendanceScreen extends ConsumerWidget {
     WidgetRef ref,
     AttendanceGroup group,
     AttendanceRecord record,
-    Day since,
     Day today,
   ) async {
     final l10n = L10n.of(context);
     final from = await pickOne<Day>(
       context,
       title: l10n.moveWhich,
-      options: movableMeetings(group, since: since, record: record, today: today),
+      options: ref.read(attendanceActionsProvider).movable(group, record),
       label: (d) => DateFormat.MMMEd().format(d.midnight),
     );
     if (from == null || !context.mounted) return;
@@ -377,7 +373,8 @@ class GroupAttendanceScreen extends ConsumerWidget {
     );
     if (picked == null || !context.mounted) return;
     final to = Day(picked.year, picked.month, picked.day);
-    switch (groupMoveRefused(group, since: since, record: record, from: from, to: to, today: today)) {
+    final actions = ref.read(attendanceActionsProvider);
+    switch (actions.moveRefused(group, record, from, to)) {
       case MoveRefused.taken:
         showToast(context, l10n.moveDayTaken(DateFormat.MMMd().format(to.midnight)));
         return;
@@ -388,13 +385,10 @@ class GroupAttendanceScreen extends ConsumerWidget {
         return;
       case null:
     }
-    await _saveMoves(
+    await runWithUndo(
       context,
-      ref,
-      group,
-      record.moves,
-      movesWith(record.moves, from, to, today: today),
       l10n.movedTo(DateFormat.MMMd().format(to.midnight)),
+      () => actions.moveMeeting(group, record, from, to),
     );
   }
 
@@ -405,31 +399,11 @@ class GroupAttendanceScreen extends ConsumerWidget {
     AttendanceGroup group,
     AttendanceRecord record,
     Day from,
-  ) => _saveMoves(
+  ) => runWithUndo(
     context,
-    ref,
-    group,
-    record.moves,
-    {...record.moves}..remove(from),
     L10n.of(context).movedBack(DateFormat.MMMd().format(from.midnight)),
+    () => ref.read(attendanceActionsProvider).moveBack(group, record, from),
   );
-
-  Future<void> _saveMoves(
-    BuildContext context,
-    WidgetRef ref,
-    AttendanceGroup group,
-    Map<Day, Day> before,
-    Map<Day, Day> after,
-    String message,
-  ) async {
-    final attendance = ref.churchData.attendance;
-    final key = group.group.key;
-    await runWithUndo(
-      context,
-      message,
-      () => (done: attendance.saveMoves(key, after), undo: () => attendance.saveMoves(key, before)),
-    );
-  }
 
   /// 新增一次聚會: a day picked, back to a year ago, then 填寫人數 for it.
   Future<void> _otherDay(
@@ -522,37 +496,8 @@ Future<void> fillAttendance(
   AttendanceDay? was,
 ) async {
   final l10n = L10n.of(context);
-  final since = ref.read(churchProvider).value?.attendanceSince;
-  // 改到別天 (#93): another 小組's meeting moved off or onto [day]; read
-  // only where I may, a refused listener never listening again.
-  Future<Map<Day, Day>> movesOf(SmallGroupDetails g) async {
-    if (ref.read(fillsAttendanceProvider(g.group)) != true) return const {};
-    try {
-      final record = await ref.churchData.attendance
-          .watch(g.group.key, from: day)
-          .first
-          .timeout(const Duration(seconds: 3));
-      return record.moves;
-    } catch (_) {
-      return const {};
-    }
-  }
-
-  final others = switch (group.group) {
-    SmallGroup(:final id, :final service?) when since != null => [
-      for (final g in ref.read(smallGroupsProvider).value ?? const <SmallGroupDetails>[])
-        if (g.id != id &&
-            g.service == service &&
-            attendanceDue(g.meets, since: since, moves: await movesOf(g), day: day))
-          (key: g.group.key, name: g.name),
-    ],
-    _ => const <({String key, String name})>[],
-  };
+  final others = await ref.read(attendanceActionsProvider).togetherOptions(group, day, was: was);
   if (!context.mounted) return;
-  // Filled in together through the backend; it starts while they type.
-  if (others.isNotEmpty || (was?.together.isNotEmpty ?? false)) {
-    ref.read(backendProvider).warmUp(WarmUp.attendanceTogether);
-  }
   final title = [group.name, dayLabel(l10n, day, ref.read(todayProvider))].join(l10n.dotSeparator);
   final value = await showAppSheet<AttendanceDay>(
     context,
@@ -564,15 +509,9 @@ Future<void> fillAttendance(
   );
   if (!context.mounted) return;
   if (value == null) return;
-  final attendance = ref.churchData.attendance;
-  final telemetry = ref.read(telemetryProvider);
+  final actions = ref.read(attendanceActionsProvider);
   try {
-    if (value.together.isNotEmpty || (was?.together.isNotEmpty ?? false)) {
-      await attendance.saveTogether(group.group.key, day, value);
-    } else {
-      await attendance.save(group.group.key, day, value);
-    }
-    telemetry.logEvent('attendance_report');
+    await actions.fill(group, day, value, was: was);
     if (context.mounted) showToast(context, l10n.saved);
   } catch (e) {
     if (context.mounted) showToast(context, saveErrorText(l10n, e));
