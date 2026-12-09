@@ -2622,10 +2622,7 @@ class L10nIt extends L10n {
   String get mergePendingBody => 'Una volta uniti, non si possono più separare';
 
   @override
-  String get presetIdentities => 'Ruolo dopo l’ingresso';
-
-  @override
-  String get presetIdentitiesFooter => 'Avranno questi ruoli quando entreranno';
+  String get presetIdentities => 'Ruolo nella chiesa dopo l’ingresso';
 
   @override
   String mergePendingIdentities(String name, String identities, String member) {

@@ -46,7 +46,6 @@ class IdentitySection extends ConsumerWidget {
         identityLabel(l10n, i, services: services, ministries: ministries, smallGroups: smallGroups);
     return ListSection(
       header: pending == null ? l10n.role : l10n.presetIdentities,
-      footer: pending == null ? null : l10n.presetIdentitiesFooter,
       children: [
         // Not one of a deleted service: it comes back with 復原.
         for (final i in held)

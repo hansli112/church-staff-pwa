@@ -2447,9 +2447,6 @@ class L10nKo extends L10n {
   String get presetIdentities => '가입 후 역할';
 
   @override
-  String get presetIdentitiesFooter => '가입하면 이 역할이 생겨요';
-
-  @override
   String mergePendingIdentities(String name, String identities, String member) {
     return '$name님에게 미리 정해 둔 $identities이(가) $member님에게 함께 추가돼요';
   }

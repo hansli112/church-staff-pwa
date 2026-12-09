@@ -72,8 +72,7 @@ void main() {
     final b = church();
     await pumpApp(tester, b);
     await go(tester, '/me/members/old-huang');
-    expect(find.text('認領後的身分'), findsOneWidget);
-    expect(find.text('對方加入後就會有這些身分'), findsOneWidget);
+    expect(find.text('加入後的身分'), findsOneWidget);
     await tapText(tester, '新增身分');
     expect(find.text('管理員'), findsOneWidget);
     await tapText(tester, '行政');
@@ -91,7 +90,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/members/old-huang');
     expect(find.text('黃鎮台'), findsWidgets);
-    expect(find.text('認領後的身分'), findsNothing);
+    expect(find.text('加入後的身分'), findsNothing);
   });
 
   testWidgets("he is one of the service's 同工, whose 負責人 sets what he serves", (tester) async {

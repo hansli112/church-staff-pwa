@@ -4371,14 +4371,8 @@ abstract class L10n {
   /// Header of the section on a page of 同工 without an account (#107): the 身分 (管理員, 牧者, 行政) set for them to have once they join
   ///
   /// In zh, this message translates to:
-  /// **'認領後的身分'**
+  /// **'加入後的身分'**
   String get presetIdentities;
-
-  /// Under presetIdentities: said once, they are theirs at a claim by their email or a merge, not by name
-  ///
-  /// In zh, this message translates to:
-  /// **'對方加入後就會有這些身分'**
-  String get presetIdentitiesFooter;
 
   /// In the merge dialog, when the 同工 without an account has 身分 set: they go to the member; identities joined by listSeparator
   ///

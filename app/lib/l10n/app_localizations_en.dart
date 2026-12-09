@@ -2614,14 +2614,11 @@ class L10nEn extends L10n {
   String get mergePendingBody => 'Once merged, they can’t be separated';
 
   @override
-  String get presetIdentities => 'Role once they join';
-
-  @override
-  String get presetIdentitiesFooter => 'They get these roles when they join';
+  String get presetIdentities => 'Church role once they join';
 
   @override
   String mergePendingIdentities(String name, String identities, String member) {
-    return 'The roles set for $name, $identities, will be added to $member';
+    return 'The church roles set for $name, $identities, will be added to $member';
   }
 
   @override

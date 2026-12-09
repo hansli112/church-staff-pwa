@@ -730,7 +730,6 @@
   "mergePendingSameName": "这两位{name}是同一个人？",
   "mergePendingBody": "合并后无法分开",
   "presetIdentities": "认领后的身份",
-  "presetIdentitiesFooter": "对方加入后就会有这些身份",
   "mergePendingIdentities": "{name}先设好的{identities}会一起加给{member}",
   "mergePendingAction": "合并",
   "merged": "已合并",

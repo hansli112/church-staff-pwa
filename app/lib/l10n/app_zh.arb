@@ -1455,10 +1455,8 @@
   "@mergePendingBody": {
     "description": "Under mergePendingTitle: a merge has no 復原"
   },
-  "presetIdentities": "認領後的身分",
+  "presetIdentities": "加入後的身分",
   "@presetIdentities": { "description": "Header of the section on a page of 同工 without an account (#107): the 身分 (管理員, 牧者, 行政) set for them to have once they join" },
-  "presetIdentitiesFooter": "對方加入後就會有這些身分",
-  "@presetIdentitiesFooter": { "description": "Under presetIdentities: said once, they are theirs at a claim by their email or a merge, not by name" },
   "mergePendingIdentities": "{name}先設好的{identities}會一起加給{member}",
   "@mergePendingIdentities": { "description": "In the merge dialog, when the 同工 without an account has 身分 set: they go to the member; identities joined by listSeparator", "placeholders": { "name": {"type": "String", "example": "林佳穎"}, "identities": {"type": "String", "example": "行政、主日崇拜 牧者"}, "member": {"type": "String", "example": "林豪佳"} } },
   "mergePendingAction": "合併",
