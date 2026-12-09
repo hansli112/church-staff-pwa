@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:martha/core/design/components.dart';
 import 'package:martha/domain/models.dart';
 
 import '../support/harness.dart';
@@ -13,33 +12,12 @@ Future<void> openSettings(WidgetTester tester) async {
   await settle(tester);
 }
 
-/// The lines the subtitle under [name] is laid out in, as read (no joiners).
-List<String> subtitleLines(WidgetTester tester, String first) {
-  final finder = find.byWidgetPredicate(
-    (w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').contains(first),
-  );
-  final paragraph = tester.renderObject<RenderParagraph>(finder.first);
-  final text = paragraph.text.toPlainText();
-  final painter = TextPainter(
-    text: paragraph.text,
-    textDirection: TextDirection.ltr,
-    textScaler: paragraph.textScaler,
-  )..layout(maxWidth: paragraph.size.width);
-  final ends = lineEnds(painter);
-  final lines = [
-    for (var i = 0; i < ends.length; i++)
-      text
-          .substring(i == 0 ? 0 : ends[i - 1], ends[i])
-          .replaceAll('\u2060', '')
-          .replaceAll('\u00A0', ' ')
-          .replaceAll('\n', '')
-          .trim(),
-  ];
-  return lines.where((l) => l.isNotEmpty).toList();
-}
+final identityLine = find.byKey(const ValueKey('identity-line'));
+
+String identityText(WidgetTester tester) => tester.widget<Text>(identityLine).data!;
 
 void main() {
-  testWidgets('settings: a 身分 is one line under the name', (tester) async {
+  testWidgets('settings card: the 身分 on one line, no email', (tester) async {
     final b = seededChurch(
       extra: [
         staffMei.withIdentities(const [AdminIdentity(), ServiceLead('sunday')]),
@@ -49,20 +27,21 @@ void main() {
     await pumpApp(tester, b);
     await openSettings(tester);
 
-    expect(subtitleLines(tester, '管理員'), ['管理員、主日崇拜 負責人', 'mei@example.com']);
+    expect(identityText(tester), '管理員、主日崇拜 負責人');
+    expect(find.text('mei@example.com'), findsNothing);
   });
 
-  testWidgets('settings: a plain 同工 has only the email under the name', (tester) async {
+  testWidgets('settings card: a plain 同工 has the name only', (tester) async {
     final b = seededChurch(as: staffMei);
     await pumpApp(tester, b);
     await openSettings(tester);
 
-    expect(find.text('mei@example.com'), findsOneWidget);
-    expect(find.textContaining('負責人'), findsNothing);
-    expect(find.text('管理員'), findsNothing);
+    expect(find.text('李美玉'), findsOneWidget);
+    expect(identityLine, findsNothing);
+    expect(find.text('mei@example.com'), findsNothing);
   });
 
-  testWidgets('settings: the 小組長 of a 小組 that went with its service shows no id', (tester) async {
+  testWidgets('settings card: the 小組長 of a 小組 that went with its service shows no id', (tester) async {
     final b = seededChurch(
       extra: [
         staffMei.withIdentities(const [ServiceLead('sunday'), SmallGroupLead('joy')]),
@@ -73,8 +52,7 @@ void main() {
     await pumpApp(tester, b);
     await openSettings(tester);
 
-    expect(subtitleLines(tester, '主日崇拜'), ['主日崇拜 負責人', 'mei@example.com']);
-    expect(find.textContaining('小組長', skipOffstage: false), findsNothing);
+    expect(identityText(tester), '主日崇拜 負責人');
     expect(find.textContaining('joy', skipOffstage: false), findsNothing);
   });
 
@@ -88,7 +66,7 @@ void main() {
   const labels = {'管理員', '全教會 牧者', '主日崇拜 負責人', '青年崇拜 負責人', '行政'};
 
   for (final (name, scale) in [('390 wide', 1.0), ('390 wide, large text', 1.6)]) {
-    testWidgets('settings: many 身分, $name, wrap between them and the email stays last', (tester) async {
+    testWidgets('settings card: many 身分, $name, one line, whole labels and +N', (tester) async {
       tester.view.physicalSize = const Size(390 * 3, 852 * 3);
       tester.view.devicePixelRatio = 3;
       tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -98,23 +76,23 @@ void main() {
       await pumpApp(tester, b);
       await openSettings(tester);
 
-      expect(find.text('李美玉'), findsOneWidget);
       final title = tester.renderObject<RenderParagraph>(
         find.descendant(of: find.text('李美玉'), matching: find.byType(RichText)).first,
       );
       expect(title.didExceedMaxLines, isFalse);
-      expect(title.text.toPlainText(), '李美玉');
+      final line = tester.renderObject<RenderParagraph>(
+        find.descendant(of: identityLine, matching: find.byType(RichText)).first,
+      );
+      expect(line.didExceedMaxLines, isFalse);
 
-      final lines = subtitleLines(tester, '管理員');
-      expect(lines.last, 'mei@example.com');
-      final identityLines = lines.sublist(0, lines.length - 1);
-      expect(identityLines.length, greaterThan(1), reason: 'wraps: $lines');
-      for (final line in identityLines) {
-        for (final part in line.split('、').where((p) => p.isNotEmpty)) {
-          expect(labels, contains(part), reason: 'a 身分 broken apart in $lines');
-        }
+      final text = identityText(tester);
+      final m = RegExp(r'^(.*?)(?: \+(\d+))?$').firstMatch(text)!;
+      final shown = m.group(1)!.split('、');
+      for (final part in shown) {
+        expect(labels, contains(part), reason: 'cut in $text');
       }
-      expect(identityLines.join('、').replaceAll('、、', '、'), contains('行政'));
+      expect(shown.length + int.parse(m.group(2) ?? '0'), 5);
+      if (scale > 1) expect(m.group(2), isNotNull);
       expect(tester.takeException(), isNull);
     });
   }

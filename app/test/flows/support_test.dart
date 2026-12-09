@@ -252,7 +252,6 @@ void main() {
     await pumpWithStore(tester, store, icons);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me');
     await settle(tester);
-    expect(find.text('支持者'), findsNothing);
     await tester.tap(find.text('支持馬大別忙'));
     await settle(tester);
 
@@ -280,7 +279,7 @@ void main() {
     expect(find.text('紫'), findsOneWidget, reason: 'the icon in use');
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me');
     await settle(tester);
-    expect(find.text('支持者'), findsOneWidget);
+    expect(find.text('支持者'), findsNothing, reason: 'the name card carries no badge (#105)');
   });
 
   testWidgets('a tip is thanked on a sheet that says where it goes; 完成 closes it', (tester) async {
@@ -535,19 +534,19 @@ void main() {
     /// The app opened again on [now].
     Future<void> reopen(WidgetTester tester) async {
       ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).invalidate(supporterPlanProvider);
-      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me');
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/support');
       await settle(tester);
     }
 
-    testWidgets('lapsed, the badge goes and the icon is the default again', (tester) async {
+    testWidgets('lapsed, the subscriber’s icons go and the icon is the default again', (tester) async {
       await subscribe(tester);
       now = testNow.add(const Duration(days: 34));
       await reopen(tester);
-      expect(find.text('支持者'), findsOneWidget, reason: 'a month and a few days to renew');
+      expect(findShownContaining('每月支持者可以換 App 圖示'), findsNothing, reason: 'a month and a few days to renew');
 
       now = testNow.add(const Duration(days: 36));
       await reopen(tester);
-      expect(find.text('支持者'), findsNothing);
+      expect(findShownContaining('每月支持者可以換 App 圖示'), findsOneWidget);
       expect(icons.icon, isNull);
     });
 
@@ -556,7 +555,7 @@ void main() {
       store.renew(testNow.add(const Duration(days: 30)));
       now = testNow.add(const Duration(days: 60));
       await reopen(tester);
-      expect(find.text('支持者'), findsOneWidget);
+      expect(findShownContaining('每月支持者可以換 App 圖示'), findsNothing);
       expect(icons.icon, 'Purple');
     });
 
@@ -565,7 +564,7 @@ void main() {
       store.renew(testNow.add(const Duration(days: 10)), plan: 'supporter_monthly_plus');
       now = testNow.add(const Duration(days: 40));
       await reopen(tester);
-      expect(find.text('支持者'), findsOneWidget);
+      expect(findShownContaining('每月支持者可以換 App 圖示'), findsNothing);
       expect(icons.icon, 'Purple');
       GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/support');
       await settle(tester);
