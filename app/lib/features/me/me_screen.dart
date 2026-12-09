@@ -360,7 +360,8 @@ class _NameCard extends StatelessWidget {
   }
 
   /// The most 身分 that fit [width] whole, then 「 +N」 for the rest; the
-  /// first alone, cut with an ellipsis, when not even it and its 「 +N」 fit.
+  /// first with its 「 +N」, which the ellipsis may then cut, when not even
+  /// that fits.
   String _fit(BuildContext context, double width, TextStyle style) {
     bool fits(String text) {
       final painter = TextPainter(
