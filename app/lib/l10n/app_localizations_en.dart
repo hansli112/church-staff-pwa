@@ -2984,7 +2984,7 @@ class L10nEn extends L10n {
   String get importIssueRowObject => 'Each row needs a date and duties';
 
   @override
-  String get importIssueRowFields => 'A row can only have a date, duties, and events';
+  String get importIssueRowFields => 'A row can only have a date, duties, and occasions';
 
   @override
   String get importIssueDate => 'Enter a valid date, like 2026-12-06';
