@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
-import { fail, record, type Caller, type Deps } from './common.js';
+import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { powersOf, type MemberFields } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
@@ -293,8 +293,6 @@ export function sendWrite(asked: Months | null, sent: Sent) {
   return last ? { sentMonths: months, sentThrough: last.to } : {};
 }
 
-const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-
 /**
  * A stretch of 不能服事的日子 as unavailable/{uid} keeps it: `by` who wrote
  * it, when not its owner, and `byName` their name then, for the owner's
@@ -402,7 +400,7 @@ export function keptSpans(spans: unknown): { from: string; to: string; note: str
   if (!Array.isArray(spans) || spans.length > LIMITS.unavailableSpans) fail('invalid-argument', 'unknown');
   return spans.map((s) => {
     const { from, to, note = '' } = record(s);
-    if (typeof from !== 'string' || !DAY.test(from) || typeof to !== 'string' || !DAY.test(to) || to < from
+    if (!isDateKey(from) || !isDateKey(to) || to < from
         || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.unavailableNote)
         || Object.keys(record(s)).some((k) => !['from', 'to', 'note'].includes(k))) fail('invalid-argument', 'unknown');
     return { from, to, note: note.trim() };
@@ -426,7 +424,7 @@ function dayAfter(day: string) {
 export function joinedSpans(theirs: unknown, pending: unknown): KeptSpan[] {
   const valid = (list: unknown) =>
     (Array.isArray(list) ? list : []).filter(
-      (s): s is KeptSpan => !!s && typeof s.from === 'string' && DAY.test(s.from) && typeof s.to === 'string' && DAY.test(s.to) && s.from <= s.to,
+      (s): s is KeptSpan => !!s && isDateKey(s.from) && isDateKey(s.to) && s.from <= s.to,
     );
   const writer = (s: KeptSpan) =>
     typeof s.by === 'string' ? { by: s.by, ...(typeof s.byName === 'string' ? { byName: s.byName } : {}) } : {};

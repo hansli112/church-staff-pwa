@@ -149,6 +149,13 @@ describe('小組 (#85)', () => {
       }),
       'unknown',
     );
+    // On a day there is: 2/30 is not taken for 3/2, a Monday.
+    await rejectsWith(
+      editSmallGroup(deps, caller('pastor'), {
+        churchId: 'C1', op: 'save', group: { name: '平安', service: 'sunday', weekday: 1, startsOn: '2026-02-30' },
+      }),
+      'unknown',
+    );
   });
 
   test("a service's 負責人 puts its 小組 in order; saving one keeps its place, and an older app's undo still works", async () => {

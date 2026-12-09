@@ -2,7 +2,7 @@ import { FieldValue, type DocumentSnapshot, type Transaction } from 'firebase-ad
 import { isDeepStrictEqual } from 'node:util';
 
 import { accessIn, churchAccess, type ChurchAccess } from './access.js';
-import { fail, record, strings, text, type Caller, type Deps } from './common.js';
+import { fail, isDateKey, record, strings, text, type Caller, type Deps } from './common.js';
 import { weekdayOf } from './attendance.js';
 import { givenBy, identitiesOf, withIdentities, type Identity } from './identities.js';
 import { LIMITS, TEXT_LIMITS } from './limits.js';
@@ -19,8 +19,6 @@ import { renameGroupOnRosters } from './renames.js';
  * with `leadSmallGroups` for the rules), which the rules cannot let them
  * write on another member: all of it is done here.
  */
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Makes or takes away [m]'s 小組長 of [id], as [by] asked, with the projection the rules read, and writes [also] with it. */
 function setLead(tx: Transaction, m: DocumentSnapshot, id: string, lead: boolean, by: string, also: Record<string, unknown> = {}) {
@@ -247,7 +245,7 @@ export function meetingTimeFields(g: Record<string, unknown>): Record<string, un
   }
   if (g.startsOn !== undefined && g.startsOn !== null) {
     // A day it meets: on its weekday.
-    if (typeof g.startsOn !== 'string' || !DAY.test(g.startsOn) || out.weekday === undefined
+    if (!isDateKey(g.startsOn) || out.weekday === undefined
         || weekdayOf(g.startsOn) !== out.weekday) return null;
     out.startsOn = g.startsOn;
   }
@@ -264,7 +262,6 @@ function smallGroupFields(g: Record<string, unknown>) {
   Object.assign(out, time);
   return out;
 }
-
 
 // From the names self-host and older versions kept (`zones[].smallGroups`).
 

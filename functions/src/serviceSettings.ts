@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
 import { weekdayOf } from './attendance.js';
-import { fail, id, record, serverTime, type Caller, type Deps } from './common.js';
+import { fail, id, isDateKey, record, serverTime, type Caller, type Deps } from './common.js';
 import { givenBy, identitiesOf, renamedDuty, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
 import { powersOf, type Powers } from './powers.js';
@@ -120,7 +120,7 @@ export function validServiceTime(weekdays: number[], every: unknown, startsOn: u
   if (often !== 1 && often !== 2) return false;
   if ((often === 2) !== (startsOn !== undefined)) return false;
   if (startsOn !== undefined
-      && (typeof startsOn !== 'string' || !DAY.test(startsOn) || new Date(`${startsOn}T00:00:00Z`).toISOString().slice(0, 10) !== startsOn
+      && (!isDateKey(startsOn)
         || weekdays.length !== 1 || weekdayOf(startsOn) !== weekdays[0])) {
     return false;
   }
@@ -128,8 +128,6 @@ export function validServiceTime(weekdays: number[], every: unknown, startsOn: u
   return Array.isArray(monthWeeks) && monthWeeks.length > 0 && weekdays.length === 1 && often === 1
     && monthWeeks.every((w, i) => Number.isInteger(w) && w >= 1 && w <= LIMITS.monthWeeks && (i === 0 || w > monthWeeks[i - 1]));
 }
-
-const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /**
  * Whether [after] is [before] with duty [from] renamed [to] in place and

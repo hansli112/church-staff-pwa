@@ -117,6 +117,17 @@ export function id(value: unknown): string {
 export const serverTime = () => FieldValue.serverTimestamp();
 
 /**
+ * Whether [value] is a day there is, as `YYYY-MM-DD`: a roster's
+ * `dateKey`, a 人數's day, when a schedule starts. 2026-02-30 is not one,
+ * though `Date` would take it for 03-02.
+ */
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ms = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+}
+
+/**
  * `YYYY-MM-DD` of [date] in Asia/Taipei (UTC+8): the platform's own day,
  * for its stats, costs and payments. A church's is in its own time zone
  * (zones.ts).

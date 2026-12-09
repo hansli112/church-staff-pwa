@@ -1,7 +1,7 @@
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { churchAccess, isChurchOpen } from './access.js';
-import { fail, record, type Caller, type Deps } from './common.js';
+import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { ministriesOf } from './ministries.js';
 import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type AttendanceGroup, type ChurchGroup } from './powers.js';
@@ -385,7 +385,6 @@ const smallGroupIn = (doc: DocumentSnapshot): Extract<ChurchGroup, { kind: 'smal
   return { kind: 'small', id: doc.id, service: typeof service === 'string' ? service : null };
 };
 const SMALL = /^small:[A-Za-z0-9_-]{1,64}$/;
-const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /**
  * 提醒 on 人數總覽 (#93), by who fills in group `data.key`'s 人數
@@ -397,7 +396,7 @@ const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export async function remindAttendance(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
   const input = record(data);
   const { key, day } = input;
-  if (typeof key !== 'string' || !KEY.test(key) || typeof day !== 'string' || !DAY.test(day)
+  if (typeof key !== 'string' || !KEY.test(key) || !isDateKey(day)
       || Object.keys(input).some((k) => !['churchId', 'key', 'day'].includes(k))) fail('invalid-argument', 'unknown');
   const { cid, church, powers, member } = await churchAccess(deps, caller, data, 'member');
   if (!powers.overseesAttendance) {
@@ -442,7 +441,7 @@ export async function remindAttendance(deps: Deps & PushDeps, caller: Caller | n
 export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
   const { key, day, together } = input;
-  if (typeof key !== 'string' || !SMALL.test(key) || typeof day !== 'string' || !DAY.test(day)
+  if (typeof key !== 'string' || !SMALL.test(key) || !isDateKey(day)
       || !Array.isArray(together) || together.length > LIMITS.attendanceTogether
       || together.some((t) => typeof t !== 'string' || !SMALL.test(t) || t === key)
       || new Set(together).size !== together.length
@@ -539,7 +538,7 @@ const SERVICE = /^service:[A-Za-z0-9_-]{1,64}$/;
 export async function fillAttendanceByDuty(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
   const { key, day, count, note = '', none, clear, newcomers, decisions } = input;
-  if (typeof key !== 'string' || !SERVICE.test(key) || typeof day !== 'string' || !DAY.test(day)
+  if (typeof key !== 'string' || !SERVICE.test(key) || !isDateKey(day)
       || (clear === true
         ? count !== undefined || note !== '' || none !== undefined || newcomers !== undefined || decisions !== undefined
         : clear !== undefined)
