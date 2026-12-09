@@ -65,6 +65,9 @@
        draws anything. The app removes it once past its own loading page;
        the server fills in the church, or the invite (churchPage.ts). -->
   <style>
+    /* The app has its own pull-to-refresh (#94); keep the browser's from
+       reloading the page as well. */
+    html, body { overscroll-behavior-y: contain; }
     #splash {
       position: fixed; inset: 0; z-index: 2147483647;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
