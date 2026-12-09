@@ -101,7 +101,7 @@ void main() {
       '聖餐',
       {'name': '聖餐', 'color': 0xffe53935},
       {'name': '聖餐', 'color': '0'},
-      {'name': '聖餐', 'color': 0.0},
+      {'name': '聖餐', 'color': 4.5},
       {'name': '聖餐', 'color': -1},
       {'name': '聖餐', 'color': 6},
       // None is a 每週主題 now: see export_test.
@@ -117,6 +117,25 @@ void main() {
       expect(p.canApply, isFalse, reason: '$event');
       expect(p.report.errors[1], isNotEmpty, reason: '$event');
     }
+  });
+
+  test('a whole-number color that arrives as a double (web) is accepted and becomes an int', () {
+    final rows = [
+      {
+        'date': '2026-10-04',
+        'duties': [],
+        'events': [
+          {'name': '聖餐', 'color': 4.0},
+        ],
+      },
+    ];
+    final p = plan(rows);
+    expect(p.report.errors[1] ?? const [], isEmpty);
+    expect(p.canApply, isTrue);
+    final normalized = normalizeImportRows(rows);
+    final color = ((normalized.single as Map)['events'] as List).single['color'];
+    expect(color, isA<int>());
+    expect(color, 4);
   });
 
   test('only exact unique names link a UID; an abbreviation remains a confirmation candidate', () {

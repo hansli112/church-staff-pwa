@@ -837,7 +837,7 @@
   "importIssueEventsArray": "events には配列を入力してください",
   "importIssueEventObject": "{index}番目の特別行事は {example} の形式で入力してください",
   "importIssueEventName": "{index}番目の特別行事の name には重複しない名前を入力してください",
-  "importIssueEventColor": "{index}番目の特別行事の color には 0〜5 の整数を入力してください",
+  "importIssueEventColor": "{index}番目の特別行事に色が選ばれていません",
   "appRunningVersion": "現在のバージョン",
   "appVersionWithFix": "{version} · 修正 {patch}",
   "appVersionDevelopment": "開発版（リリース版はまだありません）",

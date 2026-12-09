@@ -2847,7 +2847,7 @@ class L10nZh extends L10n {
 
   @override
   String importIssueEventColor(int index) {
-    return '第 $index 個特別活動的 color 請填 0 到 5 的整數';
+    return '第 $index 個特別活動沒有選顏色';
   }
 
   @override
@@ -7291,7 +7291,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importIssueEventColor(int index) {
-    return '第 $index 个特别活动的 color 请填 0 到 5 的整数';
+    return '第 $index 个特别活动没有选颜色';
   }
 
   @override

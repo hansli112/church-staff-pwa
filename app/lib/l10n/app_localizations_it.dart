@@ -3044,7 +3044,7 @@ class L10nIt extends L10n {
 
   @override
   String importIssueEventColor(int index) {
-    return 'Occasione $index: color deve essere un numero intero da 0 a 5';
+    return 'All\'occasione $index non è stato scelto un colore';
   }
 
   @override

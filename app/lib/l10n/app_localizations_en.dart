@@ -3030,7 +3030,7 @@ class L10nEn extends L10n {
 
   @override
   String importIssueEventColor(int index) {
-    return 'Occasion $index: color must be a whole number from 0 to 5';
+    return 'Occasion $index has no color selected';
   }
 
   @override
