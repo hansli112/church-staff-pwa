@@ -27,6 +27,12 @@ DateTime? readTime(Object? value) => switch (value) {
 /// every number Firestore sends, 4 too, as a double, so `4 is int` is false there.
 Object? _whole(Object? v) => v is double && v.isFinite && v == v.roundToDouble() ? v.toInt() : v;
 
+/// [_whole] when it is an int, else null (4.5 and strings are not a count).
+int? _wholeInt(Object? v) => switch (_whole(v)) {
+  final int n => n,
+  _ => null,
+};
+
 List<String> _strings(Object? raw) => [
   if (raw is List)
     for (final v in raw)
@@ -288,8 +294,8 @@ AttendanceDay? attendanceDayFromJson(Json data) {
       n,
       note: data['note'] as String? ?? '',
       together: together,
-      newcomers: _whole(data['newcomers']) as int?,
-      decisions: _whole(data['decisions']) as int?,
+      newcomers: _wholeInt(data['newcomers']),
+      decisions: _wholeInt(data['decisions']),
     ),
     _ => null,
   };

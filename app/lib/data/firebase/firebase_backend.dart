@@ -1794,7 +1794,10 @@ class _FirestoreAttendance implements AttendanceData {
       // Where it is, as it is now: dragged meanwhile, it stays so. Gone (deleted, then 復原):
       // where it was, as [gathering] has it.
       final order = (await tx.get(ref)).data()?['order'] ?? gathering.order;
-      tx.set(ref, {...gatheringToJson(gathering.copyWith(name: gathering.name.trim())), 'order': ?(order as int?)});
+      tx.set(ref, {
+        ...gatheringToJson(gathering.copyWith(name: gathering.name.trim())),
+        'order': ?(order is num ? order.toInt() : null),
+      });
     });
     return ref.id;
   }

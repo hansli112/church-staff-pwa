@@ -826,7 +826,7 @@
   "importRequiredField": "Enter {field}",
   "importColor": "Color",
   "importIssueRowObject": "Each row needs a date and duties",
-  "importIssueRowFields": "A row can only have a date, duties, and events",
+  "importIssueRowFields": "A row can only have a date, duties, and occasions",
   "importIssueDate": "Enter a valid date, like 2026-12-06",
   "importIssueDuplicateDate": "Duplicate date. Combine them into one row.",
   "importIssueDutiesArray": "Duties must be a list, inside [ ]",
