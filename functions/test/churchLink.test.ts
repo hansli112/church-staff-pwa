@@ -509,7 +509,16 @@ describe('the 15-minute schedule', () => {
     let answer: 'slow' | 'ok' = 'slow';
     const d = { ...deps, fetch: async (_url: string, init: RequestInit = {}) => {
       if (answer === 'ok') return Response.json(good);
-      await new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal!.reason)));
+      // AbortSignal.timeout's timer does not keep Node running: with nothing
+      // else pending the test runner sees an empty event loop and cancels the
+      // test (it did on CI). A timer of our own holds it until the abort.
+      await new Promise((_, reject) => {
+        const alive = setTimeout(() => {}, 60_000);
+        init.signal?.addEventListener('abort', () => {
+          clearTimeout(alive);
+          reject(init.signal!.reason);
+        });
+      });
       throw new Error('unreachable');
     } };
     setNow(new Date('2026-10-04T04:30:00+08:00'));
