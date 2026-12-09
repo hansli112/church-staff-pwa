@@ -177,7 +177,7 @@ function timesPaid(item: CostItem, current: string): number {
 }
 
 export interface Ledger {
-  /** NT$ to the ten: costs paid and cloud spending since the start. */
+  /** NT$ to the ten: costs paid and cloud spending since the start; worked out as received minus balance, so a gap under NT$100 is counted in here. */
   spentSince: number;
   /** NT$ to the ten: everything received since the start. */
   receivedSince: number;

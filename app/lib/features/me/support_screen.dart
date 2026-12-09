@@ -521,7 +521,7 @@ class AppIconScreen extends ConsumerWidget {
 
 /// This month's support: a bar of what is in against the target, and one
 /// line for the balance since the start: short, even, or ahead and for
-/// how many months.
+/// how many months. The line opens to show costs, support received and the gap.
 class _FundingSection extends StatefulWidget {
   const _FundingSection(this.funding);
 
@@ -640,7 +640,7 @@ class _FundingSectionState extends State<_FundingSection> {
               child: Row(
                 children: [
                   Expanded(child: Text(status, style: line)),
-                  Icon(_open ? Icons.expand_less : Icons.expand_more, color: c.secondaryLabel),
+                  Icon(_open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded, color: c.secondaryLabel),
                 ],
               ),
             ),

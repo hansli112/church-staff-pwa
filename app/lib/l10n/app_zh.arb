@@ -1587,7 +1587,7 @@
   "fundingReceivedAll": "收到的支持",
   "fundingDetailShort": "還差",
   "fundingDetailOver": "多出",
-  "fundingCostNote": "年費、網域付的那個月整筆算。",
+  "fundingCostNote": "年費、網域付的那個月整筆算",
   "importAdvanced": "進階",
   "@importAdvanced": {
     "description": "Import source advanced controls heading"

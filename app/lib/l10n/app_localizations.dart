@@ -4689,7 +4689,7 @@ abstract class L10n {
   /// No description provided for @fundingCostNote.
   ///
   /// In zh, this message translates to:
-  /// **'年費、網域付的那個月整筆算。'**
+  /// **'年費、網域付的那個月整筆算'**
   String get fundingCostNote;
 
   /// Import source advanced controls heading

@@ -782,7 +782,7 @@
   "fundingReceivedAll": "Support received",
   "fundingDetailShort": "Short",
   "fundingDetailOver": "Ahead",
-  "fundingCostNote": "Yearly costs and domains count in full in the month they are paid.",
+  "fundingCostNote": "Yearly costs and domains count in full in the month they are paid",
   "importAdvanced": "Advanced",
   "importCopyPrompt": "Copy AI prompt",
   "importPromptCopied": "Copied. Send it to an AI with the photo, then paste the JSON it replies with",

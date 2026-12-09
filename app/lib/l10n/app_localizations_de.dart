@@ -2827,7 +2827,7 @@ class L10nDe extends L10n {
   String get fundingDetailOver => 'Im Plus';
 
   @override
-  String get fundingCostNote => 'Jahreskosten und Domains zählen in dem Monat, in dem sie bezahlt werden, voll.';
+  String get fundingCostNote => 'Jahreskosten und Domains zählen in dem Monat, in dem sie bezahlt werden, voll';
 
   @override
   String get importAdvanced => 'Erweitert';

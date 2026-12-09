@@ -794,7 +794,7 @@
   "fundingReceivedAll": "Apoyo recibido",
   "fundingDetailShort": "Faltan",
   "fundingDetailOver": "De más",
-  "fundingCostNote": "Los gastos anuales y los dominios cuentan completos en el mes en que se pagan.",
+  "fundingCostNote": "Los gastos anuales y los dominios cuentan completos en el mes en que se pagan",
   "importAdvanced": "Avanzado",
   "importCopyPrompt": "Copiar el prompt para la IA",
   "importPromptCopied": "Copiado. Envíalo a una IA junto con la foto y pega aquí el JSON que te responda",

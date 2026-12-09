@@ -782,7 +782,7 @@
   "fundingReceivedAll": "收到的支持",
   "fundingDetailShort": "还差",
   "fundingDetailOver": "多出",
-  "fundingCostNote": "年费、域名付的那个月整笔算。",
+  "fundingCostNote": "年费、域名付的那个月整笔算",
   "importAdvanced": "高级",
   "importCopyPrompt": "复制 AI 指令",
   "importPromptCopied": "已复制，连同照片发给 AI，再把它回复的 JSON 粘贴进来",
