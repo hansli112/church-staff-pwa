@@ -4782,6 +4782,11 @@ class L10nIt extends L10n {
   }
 
   @override
+  String moveDayPaused(String day) {
+    return 'Le presenze sono in pausa il $day';
+  }
+
+  @override
   String get moveWhich => 'Quale incontro?';
 
   @override

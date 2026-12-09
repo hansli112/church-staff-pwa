@@ -4440,6 +4440,11 @@ class L10nKo extends L10n {
   }
 
   @override
+  String moveDayPaused(String day) {
+    return '$day에는 인원 기록이 중지되어 있습니다';
+  }
+
+  @override
   String get moveWhich => '어느 모임인가요?';
 
   @override

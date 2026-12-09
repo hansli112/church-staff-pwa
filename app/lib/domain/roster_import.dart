@@ -374,7 +374,15 @@ ImportPlan planImport({
       continue;
     }
     var roster = mode == ImportMode.replace
-        ? Roster(type: service.id, day: day, saved: byDay.containsKey(day))
+        ? Roster(
+            type: service.id,
+            day: day,
+            saved: byDay.containsKey(day),
+            noService: byDay[day]?.noService ?? false,
+            noServiceReason: byDay[day]?.noServiceReason ?? '',
+            movedTo: byDay[day]?.movedTo,
+            movedFrom: byDay[day]?.movedFrom,
+          )
         : byDay[day] ??
               Roster(
                 type: service.id,
@@ -438,13 +446,8 @@ ImportPlan planImport({
           }
         }
         sheetDuties.add(Duty(role: role, people: names, uids: ids));
-        roster = Roster(
-          type: roster.type,
-          day: roster.day,
-          events: roster.events,
-          saved: roster.saved,
-          duties: _replace(roster.duties, role, names, ids),
-        );
+        // Only the names change: 沒有聚會 and 改到別天 (#93) stay as they are.
+        roster = roster.copyWith(duties: _replace(roster.duties, role, names, ids));
       }
     }
     final events = row['events'];

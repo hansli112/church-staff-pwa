@@ -7608,6 +7608,12 @@ abstract class L10n {
   /// **'{day}已經有聚會'**
   String moveDayTaken(String day);
 
+  /// Refused: the day picked is inside a pause of 回報人數, where it would never be asked
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}暫停回報人數'**
+  String moveDayPaused(String day);
+
   /// A 小組's or 其他聚會's 人數 page: the title of the list of its next meetings, one to move
   ///
   /// In zh, this message translates to:

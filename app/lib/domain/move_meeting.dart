@@ -11,6 +11,9 @@ enum MoveRefused {
   /// A day it meets anyway, or one it has a roster for, or one a meeting
   /// was moved to or from.
   taken,
+
+  /// A day inside a pause of 回報人數, which asks nothing then.
+  paused,
 }
 
 /// Why [roster], a service's day, may not be moved to [to], or null when
@@ -77,7 +80,7 @@ List<Day> movableMeetings(
 
 /// Why [group]'s meeting on [from] may not move to [to], or null when it
 /// may: on [today] or after, not a day it meets on, nor one a meeting was
-/// moved to or from.
+/// moved to or from, nor one in a pause.
 MoveRefused? groupMoveRefused(
   AttendanceGroup group, {
   required Day since,
@@ -92,6 +95,7 @@ MoveRefused? groupMoveRefused(
       attendanceAskedOn(group, since: since, record: record, day: to)) {
     return MoveRefused.taken;
   }
+  if (record.pauseOn(to) != null) return MoveRefused.paused;
   return null;
 }
 

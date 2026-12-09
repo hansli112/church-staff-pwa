@@ -4436,6 +4436,11 @@ class L10nZh extends L10n {
   }
 
   @override
+  String moveDayPaused(String day) {
+    return '$day暫停回報人數';
+  }
+
+  @override
   String get moveWhich => '哪一次聚會？';
 
   @override
@@ -8924,6 +8929,11 @@ class L10nZhHans extends L10nZh {
   @override
   String moveDayTaken(String day) {
     return '$day已经有聚会';
+  }
+
+  @override
+  String moveDayPaused(String day) {
+    return '$day暂停回报人数';
   }
 
   @override

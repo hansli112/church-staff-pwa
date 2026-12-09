@@ -2800,6 +2800,8 @@
   "@movedBack": {"description": "Said once a moved meeting is back on its own day", "placeholders": {"day": {"type": "String"}}},
   "moveDayTaken": "{day}已經有聚會",
   "@moveDayTaken": {"description": "Refused: the day picked already has a meeting", "placeholders": {"day": {"type": "String"}}},
+  "moveDayPaused": "{day}暫停回報人數",
+  "@moveDayPaused": {"description": "Refused: the day picked is inside a pause of 回報人數, where it would never be asked", "placeholders": {"day": {"type": "String"}}},
   "moveWhich": "哪一次聚會？",
   "@moveWhich": {"description": "A 小組's or 其他聚會's 人數 page: the title of the list of its next meetings, one to move"},
   "movedDays": "{from} 改到 {to}",

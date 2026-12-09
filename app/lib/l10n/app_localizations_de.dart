@@ -4787,6 +4787,11 @@ class L10nDe extends L10n {
   }
 
   @override
+  String moveDayPaused(String day) {
+    return 'Am $day ist die Anwesenheit pausiert';
+  }
+
+  @override
   String get moveWhich => 'Welches Treffen?';
 
   @override

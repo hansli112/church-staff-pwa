@@ -1319,6 +1319,7 @@
   "moveBack": "Zurückverlegen",
   "movedBack": "Zurück auf {day} verlegt",
   "moveDayTaken": "Am {day} gibt es schon einen Gottesdienst",
+  "moveDayPaused": "Am {day} ist die Anwesenheit pausiert",
   "moveWhich": "Welches Treffen?",
   "movedDays": "{from} → {to}",
   "holdToReorder": "Gedrückt halten und ziehen zum Umsortieren",

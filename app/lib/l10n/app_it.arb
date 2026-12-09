@@ -1319,6 +1319,7 @@
   "moveBack": "Riporta al suo giorno",
   "movedBack": "Riportato a {day}",
   "moveDayTaken": "C’è già un culto il {day}",
+  "moveDayPaused": "Le presenze sono in pausa il {day}",
   "moveWhich": "Quale incontro?",
   "movedDays": "{from} → {to}",
   "holdToReorder": "Tieni premuto e trascina per riordinare",

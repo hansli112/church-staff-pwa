@@ -1275,6 +1275,7 @@
   "moveBack": "원래대로",
   "movedBack": "{day}(으)로 되돌림",
   "moveDayTaken": "{day}에 이미 모임이 있습니다",
+  "moveDayPaused": "{day}에는 인원 기록이 중지되어 있습니다",
   "moveWhich": "어느 모임인가요?",
   "movedDays": "{from} → {to}",
   "holdToReorder": "길게 눌러 순서 변경",

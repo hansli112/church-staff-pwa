@@ -1275,6 +1275,7 @@
   "moveBack": "Move back",
   "movedBack": "Moved back to {day}",
   "moveDayTaken": "There’s already a service on {day}",
+  "moveDayPaused": "Attendance is paused on {day}",
   "moveWhich": "Which meeting?",
   "movedDays": "{from} moved to {to}",
   "holdToReorder": "Hold and drag to reorder",
