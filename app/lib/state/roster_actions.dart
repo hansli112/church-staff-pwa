@@ -509,7 +509,7 @@ class RosterActions {
   /// changes; by default it is read once, now.
   ImportPlan previewImport(
     String type,
-    List<dynamic> rows, {
+    ImportRows rows, {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
@@ -537,7 +537,7 @@ class RosterActions {
   /// edit made to it since is lost), and the staff order.
   ChurchWrite applyImport(
     String type,
-    List<dynamic> rows, {
+    ImportRows rows, {
     ImportMode mode = ImportMode.merge,
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},

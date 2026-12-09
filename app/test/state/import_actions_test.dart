@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/roster_import.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/roster_actions.dart';
 
@@ -34,9 +35,9 @@ void main() {
         ],
       },
     ];
-    expect(actions.previewImport('sunday', rows).canApply, isFalse);
+    expect(actions.previewImport('sunday', ImportRows.parse(rows)).canApply, isFalse);
     await expectLater(
-      Future<void>.sync(() => actions.applyImport('sunday', rows).done),
+      Future<void>.sync(() => actions.applyImport('sunday', ImportRows.parse(rows)).done),
       throwsA(isA<CloudException>()),
     );
     expect(savedDay(backend, 11), before);
@@ -56,7 +57,7 @@ void main() {
         ],
       },
     ];
-    final write = actions.applyImport('sunday', rows);
+    final write = actions.applyImport('sunday', ImportRows.parse(rows));
     await write.done;
     await pumpEventQueue();
     final newer = savedDay(backend, 11).copyWith(events: const [EventTag(name: '另一位同工新增', color: 3)]);
@@ -84,13 +85,13 @@ void main() {
         ],
       },
     ];
-    final preview = actions.previewImport('sunday', rows);
+    final preview = actions.previewImport('sunday', ImportRows.parse(rows));
     final newer = savedDay(backend, 11).copyWith(events: const [EventTag(name: '預覽後新增', color: 2)]);
     backend.rosters['grace']![newer.id] = newer;
     backend.notify();
     await pumpEventQueue();
     await expectLater(
-      Future<void>.sync(() => actions.applyImport('sunday', rows, preview: preview).done),
+      Future<void>.sync(() => actions.applyImport('sunday', ImportRows.parse(rows), preview: preview).done),
       throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
     );
     expect(savedDay(backend, 11), newer);

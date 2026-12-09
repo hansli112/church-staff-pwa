@@ -33,7 +33,7 @@ class DraftEvent {
 @immutable
 class ImportDraft {
   const ImportDraft({
-    this.rows = const [],
+    this.rows = const ImportRows.empty(),
     this.loaded = false,
     this.people = const {},
     this.busy = false,
@@ -45,8 +45,8 @@ class ImportDraft {
     this.applyOff = const {},
   });
 
-  /// The rows in the documented JSON format, each a decoded JSON value.
-  final List<dynamic> rows;
+  /// The rows in the documented JSON format, read.
+  final ImportRows rows;
 
   /// Whether rows were loaded: an empty list from a photo still previews.
   final bool loaded;
@@ -80,17 +80,10 @@ class ImportDraft {
   final Set<Day> applyOff;
 
   /// Every name on the rows, trimmed.
-  Set<String> get names => {
-    for (final row in rows)
-      if (row case {'duties': final List<dynamic> duties})
-        for (final duty in duties)
-          if (duty case {'people': final List<dynamic> people})
-            for (final name in people)
-              if (name is String && name.trim().isNotEmpty) name.trim(),
-  };
+  Set<String> get names => rows.names;
 
   ImportDraft copyWith({
-    List<dynamic>? rows,
+    ImportRows? rows,
     bool? loaded,
     Map<String, ImportPersonChoice>? people,
     bool? busy,
@@ -228,25 +221,9 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// [rows] as given, or for a 事工's 負責人 with only the duties it leads
   /// and no 特別活動: the rest of the day is not theirs to import.
-  List<dynamic> _scoped(List<dynamic> rows) {
-    final copy = jsonDecode(jsonEncode(rows)) as List<dynamic>;
+  ImportRows _scoped(ImportRows rows) {
     final arranges = this.arranges;
-    if (arranges.all) return copy;
-    return [
-      for (final row in copy)
-        if (row is Map)
-          {
-            for (final e in row.entries)
-              if (e.key != 'events') e.key: e.value,
-            if (row['duties'] is List)
-              'duties': [
-                for (final d in row['duties'] as List)
-                  if (d is Map && d['role'] is String && arranges.has(d['role'] as String)) d,
-              ],
-          }
-        else
-          row,
-    ];
+    return arranges.all ? rows : rows.scopedTo(arranges.has);
   }
 
   /// Loads [rows] as new: who each name is is asked again. [fromPhotos]:
@@ -256,8 +233,8 @@ class ImportSession extends Notifier<ImportDraft> {
   void load(List<dynamic> rows, {bool fromPhotos = false, List<dynamic> calendarEvents = const []}) {
     final group = _defaultGroup;
     state = state.copyWith(
-      // Never share the recognizer's response or a caller's list.
-      rows: _scoped(fromPhotos ? mergeRepeats(rows) : rows),
+      // Read as a copy: never shares the recognizer's response or a caller's list.
+      rows: _scoped(ImportRows.parse(fromPhotos ? mergeRepeats(rows) : rows)),
       loaded: true,
       people: const {},
       clearError: true,
@@ -344,37 +321,27 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// Replaces the rows with [rows], edited: who each name is stays.
-  void edit(List<dynamic> rows) => state = state.copyWith(rows: _scoped(rows), clearError: true);
+  void edit(List<dynamic> rows) => _set(ImportRows.parse(rows));
 
-  /// Row [index] as it is now, changed by [change]; a row that is not an
-  /// object (JSON pasted wrong) is left.
-  void _change(int index, void Function(Map<String, dynamic> row) change) {
-    final rows = state.rows;
-    if (index >= rows.length || rows[index] is! Map) return;
-    final row = Map<String, dynamic>.from(rows[index] as Map);
-    change(row);
-    edit([for (final (i, old) in rows.indexed) i == index ? row : old]);
+  void _set(ImportRows rows) => state = state.copyWith(rows: _scoped(rows), clearError: true);
+
+  /// [next], the rows as changed from [rows]; nothing when no row changed
+  /// (a row that is not an object, JSON pasted wrong, is left).
+  void _edited(ImportRows rows, ImportRows next) {
+    if (!identical(rows, next)) _set(next);
   }
-
-  /// [key]'s list in [row], a copy, empty when it has none.
-  static List<dynamic> _list(Map<String, dynamic> row, String key) =>
-      row[key] is List ? List<dynamic>.of(row[key] as List<dynamic>) : <dynamic>[];
-
-  /// Puts [item] at [at] of [list], or after the rest when null.
-  static void _put(List<dynamic> list, int? at, Object item) =>
-      at == null || at >= list.length ? list.add(item) : list[at] = item;
 
   /// Row [index] is for [date].
   void setDate(int index, Day date) {
     final rows = state.rows;
-    final old = index < rows.length && rows[index] is Map ? (rows[index] as Map)['date'] : null;
-    _change(index, (row) => row['date'] = date.toString());
+    final old = index < rows.items.length ? rows.items[index].rawDate : null;
+    _edited(rows, rows.withDate(index, date));
     // What was kept on that day stays kept on the day it moved to, unless
     // another row still has the old day.
     if (old is! String || old == date.toString()) return;
     final stays = [
-      for (final (i, r) in rows.indexed)
-        if (i != index && r is Map && r['date'] == old) r,
+      for (final (i, r) in rows.items.indexed)
+        if (i != index && r.rawDate == old) r,
     ].isNotEmpty;
     if (stays) return;
     final from = Day.tryParse(old);
@@ -388,8 +355,7 @@ class ImportSession extends Notifier<ImportDraft> {
   /// A kept [kind] item named [from] on row [index] is now named [to].
   void _rekey(int index, ImportItemKind kind, String? from, String to) {
     final rows = state.rows;
-    final date = index < rows.length && rows[index] is Map ? (rows[index] as Map)['date'] : null;
-    final day = date is String ? Day.tryParse(date) : null;
+    final day = index < rows.items.length ? rows.items[index].date : null;
     if (day == null || from == null || from == to) return;
     state = state.copyWith(
       keep: {
@@ -398,55 +364,29 @@ class ImportSession extends Notifier<ImportDraft> {
     );
   }
 
-  /// The [key] ('role' or 'name') of item [at] in [list] of row [index], if any.
-  String? _oldName(int index, String list, int? at, String key) {
-    final rows = state.rows;
-    if (at == null || index >= rows.length || rows[index] is! Map) return null;
-    final items = (rows[index] as Map)[list];
-    if (items is! List || at >= items.length || items[at] is! Map) return null;
-    final v = (items[at] as Map)[key];
-    return v is String ? v : null;
-  }
-
   /// Duty [at] of row [index] (null: a new one, last) is [role], served by
   /// [people], each trimmed, blank ones left out.
   void putDuty(int index, int? at, {required String role, required List<String> people}) {
-    final was = _oldName(index, 'duties', at, 'role');
-    _putDuty(index, at, role: role, people: people);
+    final rows = state.rows;
+    final was = at == null || index >= rows.items.length ? null : rows.items[index].duties?.elementAtOrNull(at)?.role;
+    _edited(rows, rows.withDuty(index, at, role: role, people: people));
     _rekey(index, ImportItemKind.duty, was, role.trim());
   }
 
-  void _putDuty(int index, int? at, {required String role, required List<String> people}) => _change(index, (row) {
-    final duties = _list(row, 'duties');
-    _put(duties, at, {
-      'role': role.trim(),
-      'people': [
-        for (final p in people)
-          if (p.trim().isNotEmpty) p.trim(),
-      ],
-    });
-    row['duties'] = duties;
-  });
-
   /// Takes duty [at] off row [index].
-  void removeDuty(int index, int at) => _change(index, (row) => row['duties'] = _list(row, 'duties')..removeAt(at));
+  void removeDuty(int index, int at) => _edited(state.rows, state.rows.withoutDuty(index, at));
 
   /// 特別活動 [at] of row [index] (null: a new one, last) is [name] in
   /// [color]; none, the day's 每週主題.
   void putEvent(int index, int? at, {required String name, required int? color}) {
-    final was = _oldName(index, 'events', at, 'name');
-    _putEvent(index, at, name: name, color: color);
+    final rows = state.rows;
+    final was = at == null || index >= rows.items.length ? null : rows.items[index].events?.elementAtOrNull(at)?.name;
+    _edited(rows, rows.withEvent(index, at, name: name, color: color));
     _rekey(index, ImportItemKind.event, was, name.trim());
   }
 
-  void _putEvent(int index, int? at, {required String name, required int? color}) => _change(index, (row) {
-    final events = _list(row, 'events');
-    _put(events, at, {'name': name.trim(), 'color': ?color});
-    row['events'] = events;
-  });
-
   /// Takes 特別活動 [at] off row [index].
-  void removeEvent(int index, int at) => _change(index, (row) => row['events'] = _list(row, 'events')..removeAt(at));
+  void removeEvent(int index, int at) => _edited(state.rows, state.rows.withoutEvent(index, at));
 
   /// [items] kept as they are saved, or taken from the photo again.
   void setKept(Iterable<ImportItem> items, {required bool kept}) =>
@@ -462,29 +402,7 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// [from] written as [to] wherever the rows have it: a name the person
   /// typed for one on the sheet. Who [to] is is asked as for any name.
-  void rename(String from, String to) => edit([
-    for (final row in state.rows)
-      if (row case {'duties': final List<dynamic> duties})
-        {
-          for (final e in row.entries) e.key: e.value,
-          'duties': [
-            for (final duty in duties)
-              if (duty case {
-                'people': final List<dynamic> people,
-              } when people.any((n) => n is String && n.trim() == from))
-                {
-                  for (final e in duty.entries) e.key: e.value,
-                  'people': {
-                    for (final name in people) name is String && name.trim() == from ? to : name,
-                  }.toList(),
-                }
-              else
-                duty,
-          ],
-        }
-      else
-        row,
-  ]);
+  void rename(String from, String to) => _set(state.rows.renamed(from, to));
 
   /// Makes [name] one of the service's 同工 without an account (新增同工),
   /// as picking someone for a duty does, and puts them on the sheet's

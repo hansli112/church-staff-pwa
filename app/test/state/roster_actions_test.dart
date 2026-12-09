@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/roster_import.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/roster_actions.dart';
 
@@ -57,10 +58,10 @@ void main() {
         ],
       },
     ];
-    final plan = actions.previewImport('sunday', rows);
+    final plan = actions.previewImport('sunday', ImportRows.parse(rows));
     expect(plan.rosters.map((r) => r.day), [Day(2026, 10, 11), Day(2026, 10, 18)]);
 
-    final write = actions.applyImport('sunday', rows);
+    final write = actions.applyImport('sunday', ImportRows.parse(rows));
     await write.done;
     await pumpEventQueue();
     expect(savedDay(b, 11).duties.firstWhere((d) => d.role == '招待').people, ['王牧師']);

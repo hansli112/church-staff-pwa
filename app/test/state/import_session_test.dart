@@ -87,7 +87,7 @@ void main() {
     b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
     await pumpEventQueue();
     final draft = c.read(importSessionProvider('sunday'));
-    expect(draft.rows, isEmpty);
+    expect(draft.rows.isEmpty, isTrue);
     expect(draft.scopeChanged, isTrue);
     expect(c.read(importPlanProvider('sunday')), isNull);
     session(c).load(_rows);
@@ -108,7 +108,7 @@ void main() {
     held.complete();
     await reading;
     await pumpEventQueue();
-    expect(c.read(importSessionProvider('sunday')).rows, isEmpty);
+    expect(c.read(importSessionProvider('sunday')).rows.isEmpty, isTrue);
   });
 
   test('who a name is survives editing the rows, not loading new ones', () async {
@@ -312,7 +312,7 @@ void main() {
       final c = await opened(seededChurch());
       session(c).load(_rows);
       session(c).setDate(0, Day(2026, 10, 18));
-      expect(c.read(importSessionProvider('sunday')).rows.single['date'], '2026-10-18');
+      expect((c.read(importSessionProvider('sunday')).rows.toJson().single as Map)['date'], '2026-10-18');
       expect(plan(c).changes.keys.single, contains('2026-10-18'));
     });
 
@@ -321,7 +321,7 @@ void main() {
       session(c).load(_rows);
       session(c).putDuty(0, null, role: ' 招待 ', people: const ['陳志豪', '  ', ' 李美玉 ']);
       session(c).putDuty(0, 0, role: '司琴', people: const ['王小明']);
-      expect(c.read(importSessionProvider('sunday')).rows.single['duties'], [
+      expect((c.read(importSessionProvider('sunday')).rows.toJson().single as Map)['duties'], [
         {
           'role': '司琴',
           'people': ['王小明'],
@@ -332,7 +332,10 @@ void main() {
         },
       ]);
       session(c).removeDuty(0, 0);
-      expect((c.read(importSessionProvider('sunday')).rows.single['duties'] as List).single['role'], '招待');
+      expect(
+        ((c.read(importSessionProvider('sunday')).rows.toJson().single as Map)['duties'] as List).single['role'],
+        '招待',
+      );
     });
 
     test('a 特別活動 is added with its color, changed and taken away', () async {
@@ -341,14 +344,22 @@ void main() {
       session(c).putEvent(0, null, name: ' 聖餐 ', color: 2);
       session(c).putEvent(0, 0, name: '浸禮', color: 4);
       session(c).putEvent(0, null, name: '愛宴', color: 1);
-      expect(c.read(importSessionProvider('sunday')).rows.single['events'], [
+      expect((c.read(importSessionProvider('sunday')).rows.toJson().single as Map)['events'], [
         {'name': '浸禮', 'color': 4},
         {'name': '愛宴', 'color': 1},
       ]);
       session(c).removeEvent(0, 1);
-      expect(c.read(importSessionProvider('sunday')).rows.single['events'], [
+      expect((c.read(importSessionProvider('sunday')).rows.toJson().single as Map)['events'], [
         {'name': '浸禮', 'color': 4},
       ]);
+    });
+
+    test('pasted JSON with a whole-number colour as a double is read as an int', () async {
+      final c = await opened(seededChurch());
+      session(c).paste('[{"date": "2026-10-11", "duties": [], "events": [{"name": "聖餐", "color": 4.0}]}]');
+      final row = c.read(importSessionProvider('sunday')).rows.items.single;
+      expect(row.events!.single.rawColor, isA<int>());
+      expect(row.issues, isEmpty);
     });
 
     test('a row is changed as it is now, not as the sheet saw it', () async {
@@ -356,7 +367,7 @@ void main() {
       session(c).load(_rows);
       session(c).putEvent(0, null, name: '聖餐', color: 0);
       session(c).setDate(0, Day(2026, 10, 18));
-      final row = c.read(importSessionProvider('sunday')).rows.single as Map;
+      final row = c.read(importSessionProvider('sunday')).rows.toJson().single as Map;
       expect(row['events'], isNotEmpty, reason: 'the date kept what was added before');
       expect(row['duties'], isNotEmpty);
     });

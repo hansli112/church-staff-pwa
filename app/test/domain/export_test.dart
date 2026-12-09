@@ -375,7 +375,7 @@ void main() {
       {'name': '恩典夠用'},
     ]);
     final plan = planImport(
-      rows: [
+      rows: ImportRows.parse([
         {
           'date': out['date'],
           'duties': [
@@ -383,7 +383,7 @@ void main() {
           ],
           'events': out['events'],
         },
-      ],
+      ]),
       service: sunday,
       members: snapshot().members,
       saved: const [],
