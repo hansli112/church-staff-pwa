@@ -226,4 +226,97 @@ void main() {
     await write.undo();
     expect(b.gatherings['grace']!.values.map((g) => g.name), ['早禱會']);
   });
+
+  group('提醒 a week', () {
+    final sunday = Day(2026, 9, 27);
+    final thursday = Day(2026, 10, 1);
+    final friday = Day(2026, 10, 2);
+    const meal = Gathering(
+      id: 'meal',
+      name: '長者共餐',
+      time: MeetingTime(weekday: DateTime.thursday),
+    );
+
+    AttendanceRow row(ProviderContainer c, String key, Day? day, {AttendanceDay? value, bool off = false}) =>
+        (group: _group(c, key), day: day, value: value, next: null, nobodyOn: const [], off: off);
+
+    MemoryBackend church({Member? as}) {
+      final b = _church(as: as);
+      b.gatherings['grace'] = {'meal': meal};
+      return b;
+    }
+
+    test("asks each group's latest 未填 meeting, not today's, filled or off; each told is sent", () async {
+      final b = church(as: pastor);
+      final (c, actions) = await _open(b);
+      final week = AttendanceWeek(sunday, [
+        row(c, 'small:joy', friday),
+        row(c, 'small:peace', friday, value: const AttendanceDay.count(9)),
+        row(c, 'service:sunday', Day(2026, 10, 4)),
+        row(c, 'service:sunday', sunday, off: true),
+      ], today: Day(2026, 10, 4));
+      final outcome = await actions.remind(week);
+      expect(outcome.sent, isTrue);
+      expect(outcome.nobody, isEmpty);
+      expect(outcome.failed, isEmpty);
+      expect(outcome.setup, isNull);
+      expect(b.attendanceReminders['grace']!.keys, ['small:joy']);
+      expect(b.attendanceReminders['grace']!['small:joy']!.told, ['hao']);
+    });
+
+    test('a group with nobody to ask by name is named, and with only it, is the one to set up', () async {
+      final b = church(as: pastor);
+      final (c, actions) = await _open(b);
+      final week = AttendanceWeek(sunday, [row(c, 'gathering:meal', thursday)], today: Day(2026, 10, 4));
+      final outcome = await actions.remind(week);
+      expect(outcome.sent, isFalse);
+      expect(outcome.nobody.map((n) => n.name), ['長者共餐']);
+      expect(outcome.setup?.group, const GatheringGroup('meal'));
+    });
+
+    test('one already reminded today does not stop the rest, and is said to have failed', () async {
+      final b = church(as: pastor);
+      b.attendanceReminders['grace'] = {
+        'small:peace': (on: Day(2026, 10, 4), day: friday, told: const ['hao']),
+      };
+      final (c, actions) = await _open(b);
+      final week = AttendanceWeek(sunday, [
+        row(c, 'small:joy', friday),
+        row(c, 'small:peace', friday),
+        row(c, 'gathering:meal', thursday),
+      ], today: Day(2026, 10, 4));
+      final outcome = await actions.remind(week);
+      expect(outcome.sent, isTrue);
+      expect(outcome.failed, [isA<CloudException>()]);
+      expect(outcome.nobody.map((n) => n.name), ['長者共餐']);
+      expect(outcome.setup?.group, const GatheringGroup('meal'));
+    });
+
+    test('a failure with none sent sets nothing up; only the groups I fill in are asked', () async {
+      final b = church(as: pastor);
+      b.attendanceReminders['grace'] = {
+        'small:peace': (on: Day(2026, 10, 4), day: friday, told: const ['hao']),
+      };
+      final (c, actions) = await _open(b);
+      final failed = await actions.remind(
+        AttendanceWeek(sunday, [
+          row(c, 'small:peace', friday),
+          row(c, 'gathering:meal', thursday),
+        ], today: Day(2026, 10, 4)),
+      );
+      expect(failed.sent, isFalse);
+      expect(failed.failed, hasLength(1));
+      expect(failed.setup, isNull);
+
+      final lead = church(as: staffHao);
+      final (c2, leads) = await _open(lead);
+      final none = await leads.remind(
+        AttendanceWeek(sunday, [row(c2, 'gathering:meal', thursday)], today: Day(2026, 10, 4)),
+      );
+      expect(none.sent, isFalse);
+      expect(none.nobody, isEmpty);
+      expect(none.failed, isEmpty);
+      expect(lead.attendanceReminders['grace'], isNull);
+    });
+  });
 }

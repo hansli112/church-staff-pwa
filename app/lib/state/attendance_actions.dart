@@ -13,10 +13,27 @@ import 'session.dart';
 /// A 小組 [AttendanceActions.togetherOptions] offers to have met with.
 typedef TogetherOption = ({String key, String name});
 
+/// A group [AttendanceActions.remind] found nobody to ask by name in.
+typedef RemindNobody = ({ChurchGroup group, String name});
+
+/// What came of 提醒 ([AttendanceActions.remind]): whether anyone was
+/// asked, the groups with nobody to ask by name, and what failed.
+class RemindOutcome {
+  const RemindOutcome({this.sent = false, this.nobody = const [], this.failed = const []});
+
+  final bool sent;
+  final List<RemindNobody> nobody;
+  final List<Object> failed;
+
+  /// The group whose 負責回報 to set, nobody being asked in it: only when
+  /// it is the one such group, and not when all failed.
+  RemindNobody? get setup => failed.isNotEmpty && !sent || nobody.length != 1 ? null : nobody.single;
+}
+
 /// Writes for 回報人數 (#85): filling in a meeting's 人數 (聯合小組, #93),
-/// turning it on and off, its 負責回報, renaming and deleting 其他聚會, and
-/// 改到別天. Adding and ordering 其他聚會, 提醒 and changing 聚會時間 are not
-/// here yet. Writes that can be taken back return a [ChurchWrite]; the rest
+/// turning it on and off, its 負責回報, adding, ordering, renaming and
+/// deleting 其他聚會, 提醒 and 改到別天. Changing 聚會時間 is
+/// [meetingTimesProvider]'s. Writes that can be taken back return a [ChurchWrite]; the rest
 /// return a Future. What a screen asks, and the toast it shows, stay with
 /// the screen.
 class AttendanceActions {
@@ -105,6 +122,49 @@ class AttendanceActions {
   /// whose people do.
   Future<void> saveFillers(ChurchGroup group, List<String> people, {List<String> duties = const []}) =>
       _attendance.saveFillers(group.key, people, duties: duties);
+
+  /// 提醒: whoever fills in each group 未填 in [week] (not today's) is
+  /// asked for its latest, a group once a day. Only groups I fill in: a
+  /// whole church's 牧者 asks for no 其他聚會's. Each on its own: one
+  /// already reminded today does not stop the rest.
+  Future<RemindOutcome> remind(AttendanceWeek week) async {
+    final me = _ref.read(meProvider).value;
+    final latest = <String, ({ChurchGroup group, String name, Day day})>{};
+    for (final r in week.rows) {
+      if (me == null || !me.writesAttendance(r.group.group)) continue;
+      if (r.day case final day? when day != week.today && !r.off && r.value == null) {
+        if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
+        latest[r.group.group.key] = (group: r.group.group, name: r.group.name, day: day);
+      }
+    }
+    final results = await Future.wait([
+      for (final MapEntry(:key, :value) in latest.entries)
+        _attendance
+            .remind(key, value.day)
+            .then<Object>(
+              (told) => told > 0 ? true : (group: value.group, name: value.name),
+              onError: (Object e) => e,
+            ),
+    ]);
+    return RemindOutcome(
+      sent: results.contains(true),
+      nobody: results.whereType<RemindNobody>().toList(),
+      failed: [
+        for (final r in results)
+          if (r is! bool && r is! RemindNobody) r,
+      ],
+    );
+  }
+
+  /// Turns 回報人數 on for the whole church, from today, or off.
+  Future<void> turnChurch({required bool on}) =>
+      _ref.churchData.save(ChurchFields(attendanceSince: (on ? _ref.read(todayProvider) : null,)));
+
+  /// Adds a 其他聚會 named [name]; its ID.
+  Future<String> addGathering(String name) => _attendance.saveGathering(Gathering(id: '', name: name));
+
+  /// Puts the 其他聚會 in [ids]' order.
+  Future<void> orderGatherings(List<String> ids) => _attendance.orderGatherings(ids);
 
   /// Renames [gathering], a 其他聚會.
   Future<void> renameGathering(Gathering gathering, String name) =>
