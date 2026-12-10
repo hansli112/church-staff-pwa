@@ -1199,7 +1199,7 @@ class FirestoreChurchData implements ChurchData {
         if (current.sameAdminFields(after)) return;
         throw const CloudException(CloudErrorCode.conflict);
       }
-      tx.update(ref, memberToJson(after));
+      tx.update(ref, {...memberToJson(after), ...tempDutyLeadsAfterSave(data, after)});
     });
   }
 

@@ -160,6 +160,29 @@ Json memberToJson(Member m) => {
   'ministryStaff': m.ministryStaff.toList(),
 };
 
+/// What an admin saving [after] changes in the notes of temporary 負責人
+/// (`tempDutyLeads`, kept by the backend when a 負責人 adds a duty for one
+/// day; #115): a name they put in or took out is theirs to give now, so
+/// it is not taken back when the day is over. Names held before and after
+/// keep their note.
+Map<String, Object?> tempDutyLeadsAfterSave(Json current, Member after) {
+  final notes = current['tempDutyLeads'];
+  if (notes is! Map) return const {};
+  Set<String> held(Iterable<Identity> identities) => {
+    for (final i in identities)
+      if (i is DutyLead) i.key,
+  };
+  final before = held(memberFromJson('', current).identities);
+  final now = held(after.identities);
+  final kept = {
+    for (final MapEntry(:key, :value) in notes.entries)
+      if (key is String && value is String && before.contains(key) == now.contains(key)) key: value,
+  };
+  if (kept.length == notes.length) return const {};
+  if (kept.isEmpty) return {'tempDutyLeads': FieldValue.delete(), 'tempDutyLeadsEnd': FieldValue.delete()};
+  return {'tempDutyLeads': kept, 'tempDutyLeadsEnd': kept.values.reduce((a, b) => a.compareTo(b) <= 0 ? a : b)};
+}
+
 /// churches/{cid}/smallGroups/{id} (#85).
 SmallGroupDetails smallGroupFromJson(String id, Json data) => SmallGroupDetails(
   id: id,

@@ -28,14 +28,39 @@ export async function revokeOverDutyLeads(deps: Deps) {
   for (const church of (await deps.db.collection('churches').get()).docs) {
     if (!isChurchOpen(church)) continue;
     const today = dateKeyIn(timeZoneOf(church), now);
-    const over = await church.ref.collection('members').where('tempDutyLeadsEnd', '<', today).get();
-    for (const { ref } of over.docs) {
+    // The last day each duty is still on a roster not yet over, whoever put
+    // it there; read once, and only when something is to be taken back.
+    let planned: Map<string, string> | null = null;
+    const plannedDays = async () => {
+      if (planned) return planned;
+      planned = new Map();
+      for (const day of (await church.ref.collection('rosters').where('dateKey', '>=', today).get()).docs) {
+        const { type, dateKey, duties } = day.data();
+        if (typeof type !== 'string' || typeof dateKey !== 'string' || !Array.isArray(duties)) continue;
+        for (const d of duties) {
+          if (typeof d?.role !== 'string') continue;
+          const key = dutyKey(type, d.role);
+          if ((planned.get(key) ?? '') < dateKey) planned.set(key, dateKey);
+        }
+      }
+      return planned;
+    };
+    const due = await church.ref.collection('members').where('tempDutyLeadsEnd', '<', today).get();
+    for (const { ref } of due.docs) {
+      const days = await plannedDays();
       revoked += await deps.db.runTransaction(async (tx) => {
         const member = await tx.get(ref);
         const marks = (member.get('tempDutyLeads') ?? {}) as Record<string, string>;
-        const gone = Object.entries(marks).filter(([, day]) => day < today).map(([k]) => k);
-        if (!member.exists || gone.length === 0) return 0;
-        const kept = Object.fromEntries(Object.entries(marks).filter(([k]) => !gone.includes(k)));
+        const over = Object.entries(marks).filter(([, day]) => day < today).map(([k]) => k);
+        if (!member.exists || over.length === 0) return 0;
+        // A name still on a later day, put there by anyone, is not taken
+        // back yet: its note moves to that day.
+        const later = over.filter((k) => days.has(k));
+        const gone = over.filter((k) => !days.has(k));
+        const kept = {
+          ...Object.fromEntries(Object.entries(marks).filter(([k]) => !over.includes(k))),
+          ...Object.fromEntries(later.map((k) => [k, days.get(k)!])),
+        };
         const held = identitiesOf(member.data()!);
         const rest = held.filter((i) => !(i.kind === 'dutyLead' && gone.includes(dutyKey(i.service, i.duty))));
         const ends = Object.values(kept);

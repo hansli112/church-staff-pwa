@@ -84,3 +84,39 @@ test('run again: nothing changes, and a note of a duty already gone is only clea
   assert.deepEqual(once.identities, [media]);
   assert.equal(once.tempDutyLeads, undefined);
 });
+
+const planned = (dateKey: string, role: string, type = 'sunday') =>
+  db.doc(`churches/C1/rosters/${dateKey}_${type}`).set({ type, dateKey, duties: [{ role, people: ['美玉'] }], events: [] });
+
+test('a later day someone else put the name on keeps it, the note moves to that day', async () => {
+  await member({
+    identities: [media, lead('攝影')],
+    leadDuties: ['sunday/攝影'],
+    tempDutyLeads: { 'sunday/攝影': '2030-10-06' },
+    tempDutyLeadsEnd: '2030-10-06',
+  });
+  await planned('2030-10-20', '攝影');
+  await planned('2030-10-13', '攝影');
+  await planned('2030-10-27', '音控');
+  setNow(new Date('2030-10-08T10:00:00+08:00'));
+  await revokeOverDutyLeads(deps);
+  const m = await read();
+  assert.deepEqual(m.identities, [media, lead('攝影')]);
+  assert.deepEqual(m.leadDuties, ['sunday/攝影']);
+  assert.deepEqual(m.tempDutyLeads, { 'sunday/攝影': '2030-10-20' });
+  assert.equal(m.tempDutyLeadsEnd, '2030-10-20');
+});
+
+test('the same name in another service, or only on days already over, does not keep it', async () => {
+  await member({
+    identities: [media, lead('攝影')],
+    leadDuties: ['sunday/攝影'],
+    tempDutyLeads: { 'sunday/攝影': '2030-10-06' },
+    tempDutyLeadsEnd: '2030-10-06',
+  });
+  await planned('2030-10-20', '攝影', 'youth');
+  await planned('2030-10-01', '攝影');
+  setNow(new Date('2030-10-08T10:00:00+08:00'));
+  await revokeOverDutyLeads(deps);
+  assert.deepEqual((await read()).identities, [media]);
+});
