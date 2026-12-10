@@ -236,7 +236,8 @@ async function tellDays(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnap
         name: day ? day.name(services) : (e.get('serviceName') as string),
       };
     })
-    .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    // By day, and of one day by service: not by how they were read.
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.serviceId.localeCompare(b.serviceId));
   const told = days.filter((x) => x.lines.length);
   let sent = 0;
   if (told.length) {
