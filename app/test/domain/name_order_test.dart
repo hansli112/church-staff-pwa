@@ -45,6 +45,19 @@ void main() {
       expect(compareNames('王小明', '王小明'), 0);
     });
 
+    test('a name that is the start of another comes first', () {
+      expect(sorted(['王小明', '王', '王小']), ['王', '王小', '王小明']);
+      expect(sorted(['Amy Lin', 'Amy']), ['Amy', 'Amy Lin']);
+    });
+
+    test('Chinese and English mixed in one name: the Chinese character before the letter', () {
+      expect(sorted(['王Amy', '王小明', 'Amy王', 'Amy小']), ['王小明', '王Amy', 'Amy小', 'Amy王']);
+    });
+
+    test('a space or a digit inside a name comes after a character in that place', () {
+      expect(sorted(['王 小明', '王小明', '第1小組', '第一小組']), ['第一小組', '第1小組', '王小明', '王 小明']);
+    });
+
     test('spaces around a name do not move it', () {
       expect(sorted([' 王小明 ', '陳大明', '林小美 ']), ['林小美 ', '陳大明', ' 王小明 ']);
     });

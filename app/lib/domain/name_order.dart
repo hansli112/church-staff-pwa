@@ -1,6 +1,7 @@
 /// How the app orders people by name: 注音 (Bopomofo) order, as a Taiwan
 /// phone book or contact list does. The one place names are compared; every
-/// list of people by name goes through [compareNames].
+/// list of people by name goes through [compareNames], and so do the names of
+/// 小組 and 其他聚會 where nobody has put them in order.
 library;
 
 import 'zhuyin_data.dart';
@@ -16,8 +17,7 @@ final Map<int, int> _keys = () {
   return map;
 }();
 
-// A character's place: its 注音 first, then any other character by code
-// point, then a Latin letter (case folded), so Chinese names come before
+// A character's place: its 注音 first, then // point, then a Latin letter (case folded), so Chinese names come before
 // English ones.
 const _known = 0, _other = 1, _latin = 2;
 
@@ -32,9 +32,9 @@ const _known = 0, _other = 1, _latin = 2;
 /// Orders [a] and [b] by 注音: by the 注音 of each character in turn (the
 /// symbols ㄅㄆㄇㄈ... ㄦ, ㄧㄨㄩ, then the tone), a name that is the start of
 /// the other first. A character the table does not have comes after the ones
-/// it has, by code point; English names come after Chinese ones and compare
+/// it has, by code unit; English names come after Chinese ones and compare
 /// without regard to case. Names equal but for case still compare unequal
-/// (by code point), so the order is total. Spaces around a name do not count.
+/// (by code unit), so the order is total. Spaces around a name do not count.
 int compareNames(String a, String b) {
   final byName = _compare(a.trim(), b.trim());
   return byName != 0 ? byName : a.compareTo(b);
@@ -49,7 +49,7 @@ int _compare(String a, String b) {
     final (cy, vy) = _place(y);
     if (cx != cy) return cx.compareTo(cy);
     if (vx != vy) return vx.compareTo(vy);
-    // Two different characters read alike (江 姜): by code point, so one
+    // Two different characters read alike (江 姜): by code unit, so one
     // surname's names are not split by another's.
     if (cx == _known) return x.compareTo(y);
   }
