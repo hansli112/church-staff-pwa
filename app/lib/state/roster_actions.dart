@@ -423,10 +423,10 @@ class RosterActions {
     );
   }
 
-  /// 通知同工 in 安排服事 (#90): tells everyone whose days of [type]
-  /// changed there since, one push each.
-  Future<PlannedNotice> notifyPlanned(String type, {List<String> rosterIds = const []}) async {
-    final notice = await _data.notifyPlanned(type, rosterIds: rosterIds);
+  /// 通知同工 in 安排服事 (#90): tells everyone whose days of [types]
+  /// changed there since, one push each however many of them it spans.
+  Future<PlannedNotice> notifyPlanned(List<String> types, {List<String> rosterIds = const []}) async {
+    final notice = await _data.notifyPlanned(types, rosterIds: rosterIds);
     // The rosters going out to the staff (GA4).
     if (notice.people > 0) _ref.read(telemetryProvider).logEvent('roster_notify', {'people': notice.people});
     return notice;

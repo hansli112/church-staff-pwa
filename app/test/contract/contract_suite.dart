@@ -1046,11 +1046,11 @@ void contractTests(Future<ContractWorld> Function() open) {
         reason: 'what she had before: nothing',
       );
       expect(await g.church.plannedWaiting('youth').first, isEmpty, reason: 'each service its own');
-      await expectLater(g.church.notifyPlanned('youth'), denied(), reason: 'not a service he arranges');
+      await expectLater(g.church.notifyPlanned(['youth']), denied(), reason: 'not a service he arranges');
       await w.signIn(Grace.meiEmail);
-      await expectLater(g.church.notifyPlanned('sunday'), denied());
+      await expectLater(g.church.notifyPlanned(['sunday']), denied());
       await w.signIn(Grace.editorEmail);
-      final told = await g.church.notifyPlanned('sunday');
+      final told = await g.church.notifyPlanned(['sunday']);
       expect(told.people, 1);
       expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
       // Pressed in quiet hours (the backend's own clock), it waits for the

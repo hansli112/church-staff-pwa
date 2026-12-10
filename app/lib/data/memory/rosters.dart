@@ -173,22 +173,25 @@ mixin _MemoryRosters on _MemoryChurchBase {
     ];
   }, equals: _sameList);
 
-  Future<PlannedNotice> notifyPlanned(String serviceType) async {
+  Future<PlannedNotice> notifyPlanned(List<String> serviceTypes) async {
     var people = 0;
     await _b.write(() {
       final me = _b.requireMember(churchId);
-      if (!_b.services[churchId]!.ids.contains(serviceType) || !me.arranges(serviceType).any) {
-        throw const CloudException(CloudErrorCode.permissionDenied);
+      for (final serviceType in serviceTypes) {
+        if (!_b.services[churchId]!.ids.contains(serviceType) || !me.arranges(serviceType).any) {
+          throw const CloudException(CloudErrorCode.permissionDenied);
+        }
       }
-      // As functions/src/rosterNewsQueue.ts notifyPlanned: of the duties I
-      // arrange, everyone but me; the rest still waits.
-      final arranges = me.arranges(serviceType);
       final saved = _b.rosters[churchId] ?? const <String, Roster>{};
       final today = _b.churches[churchId]!.timeZone.today(_b.clock());
       final waiting = _b.planned[churchId] ??= {};
+      // Each person once, whatever number of the services they are on.
       final told = <String>{};
       for (final MapEntry(:key, :value) in waiting.entries.toList()) {
-        if (value.service != serviceType) continue;
+        if (!serviceTypes.contains(value.service)) continue;
+        // As functions/src/rosterNewsQueue.ts notifyPlanned: of the duties I
+        // arrange, everyone but me; the rest still waits.
+        final arranges = me.arranges(value.service);
         final [rosterId, uid] = key.split('/');
         final day = saved[rosterId];
         if (day != null && day.lastDay.isBefore(today)) {

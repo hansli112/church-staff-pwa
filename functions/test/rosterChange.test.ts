@@ -48,12 +48,13 @@ async function write(
   cid: string,
   day: string,
   duties: ReturnType<typeof duty>[],
-  opts: { via?: string; editedBy?: string; noService?: boolean; movedTo?: string; movedFrom?: string } = {},
+  opts: { via?: string; editedBy?: string; noService?: boolean; movedTo?: string; movedFrom?: string; service?: string } = {},
 ) {
-  const ref = db.doc(`churches/${cid}/rosters/${day}_sunday`);
+  const service = opts.service ?? 'sunday';
+  const ref = db.doc(`churches/${cid}/rosters/${day}_${service}`);
   const before = await ref.get();
   await ref.set({
-    type: 'sunday',
+    type: service,
     dateKey: day,
     duties,
     ...(opts.via ? { via: opts.via } : {}),
@@ -539,6 +540,73 @@ describe('安排服事 (#90)', () => {
     assert.deepEqual(await notify(), { people: 0, later: false }, 'nothing left to tell');
   });
 
+  test('通知 for two services at once: one push each, the lines naming their service; alone in one, as for one', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }],
+      ids: ['sunday', 'youth'],
+    });
+    await plan('2026-10-11', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-11', [duty('招待', ['美玉', '志豪'])], { via: 'plan', editedBy: 'pastor', service: 'youth' });
+    await write('C1', '2026-10-18', [duty('招待', ['美玉'])], { via: 'plan', editedBy: 'pastor', service: 'youth' });
+    assert.deepEqual(await notifyPlanned(triggerDeps(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] }), { people: 2, later: false });
+    const to = (tok: string) => pushed.filter((p) => p.tokens.includes(tok)).map((p) => [p.body, p.link]);
+    assert.deepEqual(to('tok-mei'), [
+      ['主日崇拜 / 青年崇拜的服事排好了\n排進 主日崇拜 10/11 司琴\n排進 青年崇拜 10/11 招待\n排進 青年崇拜 10/18 招待', '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11'],
+    ]);
+    assert.deepEqual(to('tok-hao'), [['青年崇拜的服事排好了\n排進 10/11 招待', '/c/C1?to=%2Frosters%2Fyouth%2F2026-10-11']]);
+    assert.deepEqual(await listed('mei'), ['主日崇拜 / 青年崇拜的服事排好了\n排進 主日崇拜 10/11 司琴\n排進 青年崇拜 10/11 招待\n排進 青年崇拜 10/18 招待']);
+    assert.deepEqual(await planned(), []);
+  });
+
+  test('通知 for two services on one day: the link is the same whichever was read first, the lines by service', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }],
+      ids: ['sunday', 'youth'],
+    });
+    await write('C1', '2026-10-11', [duty('招待', ['美玉'])], { via: 'plan', editedBy: 'pastor', service: 'youth' });
+    await plan('2026-10-11', [duty('司琴', ['美玉'])]);
+    await notifyPlanned(triggerDeps(), caller('pastor'), { churchId: 'C1', serviceIds: ['youth', 'sunday'] });
+    assert.deepEqual(pushed.filter((p) => p.tokens.includes('tok-mei')).map((p) => [p.body, p.link]), [
+      ['主日崇拜 / 青年崇拜的服事排好了\n排進 主日崇拜 10/11 司琴\n排進 青年崇拜 10/11 招待', '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11'],
+    ]);
+  });
+
+  test('通知 for two services: one with a 家人 on both hears once, in the family’s words, nothing missing', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }],
+      ids: ['sunday', 'youth'],
+    });
+    await db.doc('churches/C1/pendingMembers/kid').set({ name: '小恩' });
+    await db.doc('churches/C1/households/h1').set({ people: ['hao', 'kid'], noAccount: ['kid'], invited: [], names: { hao: '志豪', kid: '小恩' } });
+    const kid = (role: string) => ({ role, people: ['小恩'], uids: { 小恩: 'kid' } });
+    await write('C1', '2026-10-11', [kid('司琴')], { via: 'plan', editedBy: 'pastor' });
+    await write('C1', '2026-10-11', [kid('招待')], { via: 'plan', editedBy: 'pastor', service: 'youth' });
+    await notifyPlanned(triggerDeps(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] });
+    assert.deepEqual(pushed.filter((p) => p.tokens.includes('tok-hao')).map((p) => p.body), [
+      '「小恩」的主日崇拜 / 青年崇拜服事排好了\n排進 主日崇拜 10/11 司琴\n排進 青年崇拜 10/11 招待',
+    ]);
+  });
+
+  test('通知 for several services is refused unless the caller arranges every one of them', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }],
+      ids: ['sunday', 'youth'],
+    });
+    await db.doc('churches/C1/members/hao').update({ leadTypes: ['youth'] });
+    await plan('2026-10-11', [duty('司琴', ['美玉'])]);
+    await assert.rejects(
+      notifyPlanned(triggerDeps(), caller('hao'), { churchId: 'C1', serviceIds: ['youth', 'sunday'] }),
+      /permission/i,
+    );
+    for (const data of [{ serviceIds: [] }, { serviceIds: 'sunday' }, { serviceIds: [7] }, { serviceIds: ['sunday'], serviceId: 'sunday' }]) {
+      await assert.rejects(notifyPlanned(triggerDeps(), caller('pastor'), { churchId: 'C1', ...data }), { code: 'invalid-argument' });
+    }
+  });
+
   test('完成 saves the days and tells at once: told once the backend has read them, not before', async () => {
     await church();
     // Saved, its trigger not run yet.
@@ -608,6 +676,24 @@ describe('安排服事 (#90)', () => {
     setNow(new Date('2026-10-04T07:00:00+08:00'));
     assert.equal(await sendPlannedPushes(triggerDeps()), 1);
     assert.deepEqual(pushed.map((p) => p.body), ['主日崇拜的服事排好了\n排進 10/11 司琴']);
+    assert.deepEqual(await planned(), []);
+  });
+
+  test('two services pressed in quiet hours: one push each at 7:00', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }],
+      ids: ['sunday', 'youth'],
+    });
+    await plan('2026-10-11', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-11', [duty('招待', ['美玉'])], { via: 'plan', editedBy: 'pastor', service: 'youth' });
+    setNow(new Date('2026-10-03T23:00:00+08:00'));
+    assert.deepEqual(await notifyPlanned(triggerDeps(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] }), { people: 1, later: true });
+    setNow(new Date('2026-10-04T07:00:00+08:00'));
+    assert.equal(await sendPlannedPushes(triggerDeps()), 1);
+    assert.deepEqual(pushed.filter((p) => p.tokens.includes('tok-mei')).map((p) => p.body), [
+      '主日崇拜 / 青年崇拜的服事排好了\n排進 主日崇拜 10/11 司琴\n排進 青年崇拜 10/11 招待',
+    ]);
     assert.deepEqual(await planned(), []);
   });
 
