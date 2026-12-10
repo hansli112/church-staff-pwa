@@ -209,7 +209,7 @@ void main() {
     expect((tester.widget<DecoratedBox>(card).decoration as BoxDecoration).color, colors.accentSoft);
     final button = find.widgetWithText(FilledButton, '開啟通知');
     expect(button, findsOneWidget);
-    expect(tester.getSize(button).width, tester.getSize(card).width - 2 * 16, reason: 'full width inside the card');
+    expect(tester.getSize(button).width, tester.getSize(card).width - 2 * Space.m, reason: 'full width inside the card');
     expect(find.byTooltip('不再顯示'), findsOneWidget);
   });
 
