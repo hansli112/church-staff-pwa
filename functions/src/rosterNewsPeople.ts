@@ -349,8 +349,10 @@ export const people: Audience = {
         if (news.added.length) on.push([dateKey, service, news.added]);
         if (news.removed.length) off.push([dateKey, service, news.removed]);
         served.add(service);
-        if (!first || dateKey < first.dateKey) {
-          first = { serviceId: day?.serviceId ?? (e.get('serviceId') as string | null), dateKey, event: day?.event ?? null };
+        const serviceId = day?.serviceId ?? (e.get('serviceId') as string | null);
+        // The earliest day; of two on one day, the first by service, not by how they were read.
+        if (!first || dateKey < first.dateKey || (dateKey === first.dateKey && (serviceId ?? '') < (first.serviceId ?? ''))) {
+          first = { serviceId, dateKey, event: day?.event ?? null };
         }
       }
       if (first) {
