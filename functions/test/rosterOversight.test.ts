@@ -122,6 +122,13 @@ async function saved(day: string, duties: ReturnType<typeof duty>[]) {
   pushed.length = 0;
 }
 
+/** A 青年崇拜 day saved before, told already, with nothing held. */
+async function savedYouth(day: string, duties: ReturnType<typeof duty>[]) {
+  await write(day, duties, { service: 'youth' });
+  await told();
+  pushed.length = 0;
+}
+
 describe('服事表異動 to who oversees the day', () => {
   beforeEach(church);
 
@@ -145,27 +152,60 @@ describe('服事表異動 to who oversees the day', () => {
     await write('2026-12-20', [duty('音控', ['李柏嘉']), duty('投影', []), duty('Vocal', ['楊捷伃']), duty('招待', [])], { editedBy: 'lead' });
     await write('2026-12-20', [duty('音控', ['李柏嘉']), duty('投影', ['周子洪']), duty('Vocal', []), duty('招待', [])], { editedBy: 'lead' });
     await told();
-    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜\n音控「林京彧」→「李柏嘉」\n投影 排進「周子洪」\nVocal 移出「楊捷伃」']);
+    // 投影: a blank filled in is not told (#116f).
+    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜\n音控「林京彧」→「李柏嘉」\nVocal 移出「楊捷伃」']);
     assert.deepEqual(to('pastor'), to('office'));
     assert.deepEqual(to('sound'), ['你被移出 12/20 主日崇拜：音控'], 'taken off it: told so, and that alone');
     assert.deepEqual(to('lead'), [], 'who alone made the changes');
   });
 
   test('a duty’s 負責人 hears their duty’s lines alone', async () => {
-    await saved('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', [])]);
+    await saved('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', ['吳小明'])]);
     await write('2026-12-20', [duty('音控', ['蔡美玲']), duty('投影', ['周子洪'])], { editedBy: 'office' });
     await told();
     assert.deepEqual(to('sound'), ['「陳行政」改了 12/20 主日崇拜：音控「黃鎮台」→「蔡美玲」']);
-    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜\n音控「黃鎮台」→「蔡美玲」\n投影 排進「周子洪」']);
+    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜\n音控「黃鎮台」→「蔡美玲」\n投影「吳小明」→「周子洪」']);
   });
 
   test('two people editing: both named, and each hears it', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('投影', [])]);
-    await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', [])], { editedBy: 'office' });
+    await saved('2026-12-20', [duty('音控', ['吳小明']), duty('投影', ['吳小華'])]);
+    await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', ['吳小華'])], { editedBy: 'office' });
     await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', ['楊捷伃'])], { editedBy: 'lead' });
     await told();
-    const said = '「陳行政」、「李柏嘉」改了 12/20 主日崇拜\n音控 排進「黃鎮台」\n投影 排進「楊捷伃」';
+    const said = '「陳行政」、「李柏嘉」改了 12/20 主日崇拜\n音控「吳小明」→「黃鎮台」\n投影「吳小華」→「楊捷伃」';
     for (const uid of ['pastor', 'office', 'lead']) assert.deepEqual(to(uid), [said], uid);
+  });
+
+  test('a blank filled in, or one more beside who was there, is not told; a swap and a removal are (#116f)', async () => {
+    await saved('2026-12-20', [duty('音控', []), duty('投影', ['吳小明']), duty('Vocal', ['楊捷伃', '吳小華']), duty('招待', ['黃鎮台'])]);
+    await write(
+      '2026-12-20',
+      [duty('音控', ['蔡美玲']), duty('投影', ['吳小明', '周子洪']), duty('Vocal', ['楊捷伃', '周子洪']), duty('招待', ['李柏嘉', '陳行政'])],
+      { editedBy: 'lead' },
+    );
+    await told();
+    // 音控 a blank, 投影 one more; Vocal 吳小華 swapped for 周子洪; 招待 one swapped, the other beside.
+    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜\nVocal「吳小華」→「周子洪」\n招待「黃鎮台」→「李柏嘉」']);
+  });
+
+  test('only blanks filled in: nobody who oversees the day is told, and nothing is left held', async () => {
+    await saved('2026-12-20', [duty('音控', []), duty('投影', ['吳小明'])]);
+    await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', ['吳小明', '楊捷伃'])], { editedBy: 'office' });
+    await told();
+    assert.deepEqual(pushed, []);
+    assert.deepEqual(await listed('pastor'), []);
+    assert.equal((await db.collection('heldPushes').get()).size, 0);
+  });
+
+  test('two days: one push for each who oversees them, a day after another, opening the home page', async () => {
+    await saved('2026-12-20', [duty('音控', ['吳小明'])]);
+    await saved('2026-12-27', [duty('音控', ['吳小華'])]);
+    await write('2026-12-27', [duty('音控', [])], { editedBy: 'office' });
+    await write('2026-12-20', [duty('音控', ['黃鎮台'])], { editedBy: 'office' });
+    await told();
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小明」→「黃鎮台」\n「陳行政」改了 12/27 主日崇拜：音控 移出「吳小華」']);
+    assert.equal(pushed.find((p) => p.tokens.includes('tok-pastor'))!.link, '/c/C1?to=%2Fhome');
+    assert.equal((await listed('pastor')).length, 1, 'one entry');
   });
 
   test('put on and taken off again: nothing', async () => {
@@ -179,7 +219,7 @@ describe('服事表異動 to who oversees the day', () => {
   });
 
   test('one put on or taken off themself, or a 家人 of one who was, hears that, and the day’s other lines apart', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
+    await saved('2026-12-20', [duty('音控', ['黃鎮台']), duty('招待', ['楊捷伃'])]);
     await db.doc('churches/C1/pendingMembers/kid').set({ name: '小恩' });
     await db.doc('churches/C1/households/h1').set({ people: ['pastor', 'kid'], noAccount: ['kid'], invited: [], names: { pastor: '王牧師', kid: '小恩' } });
     await write(
@@ -188,19 +228,19 @@ describe('服事表異動 to who oversees the day', () => {
       { editedBy: 'lead' },
     );
     await told();
-    assert.deepEqual(to('office'), ['你被排進 12/20 主日崇拜：音控', '「李柏嘉」改了 12/20 主日崇拜：招待 排進「小恩」']);
-    assert.deepEqual(to('pastor'), ['「小恩」被排進 12/20 主日崇拜：招待', '「李柏嘉」改了 12/20 主日崇拜：音控 排進「陳行政」']);
+    assert.deepEqual(to('office'), ['你被排進 12/20 主日崇拜：音控', '「李柏嘉」改了 12/20 主日崇拜：招待「楊捷伃」→「小恩」']);
+    assert.deepEqual(to('pastor'), ['「小恩」被排進 12/20 主日崇拜：招待', '「李柏嘉」改了 12/20 主日崇拜：音控「黃鎮台」→「陳行政」']);
     assert.deepEqual((await listed('office')).map(([kind]) => kind), ['rosterChange', 'rosterOversight']);
     assert.equal(to('sound').length, 1, 'the 音控 負責人 hears it as who oversees it');
   });
 
   test('one put on with nothing else changed that day hears only that', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', ['黃鎮台'])]);
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['黃鎮台'])]);
     await write('2026-12-20', [duty('音控', ['陳行政']), duty('招待', ['黃鎮台'])], { editedBy: 'lead' });
     await write('2026-12-20', [duty('音控', ['陳行政', '蔡美玲']), duty('招待', ['黃鎮台'])], { editedBy: 'lead' });
     await told();
     assert.deepEqual(to('office'), ['你被排進 12/20 主日崇拜：音控'], 'their own duty’s line not again');
-    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「陳行政」、「蔡美玲」']);
+    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控「楊捷伃」→「陳行政」'], 'one more beside is not told');
   });
 
   test('沒有聚會: who oversees it hears the day has no meeting, an empty day too', async () => {
@@ -208,7 +248,7 @@ describe('服事表異動 to who oversees the day', () => {
     await write('2026-12-27', [duty('音控', [])], { editedBy: 'lead', noService: true });
     await write('2027-01-03', [duty('音控', [])], { editedBy: 'lead', noService: true });
     await told();
-    assert.deepEqual(to('office').sort(), ['1/3 主日崇拜 沒有聚會', '12/27 主日崇拜 沒有聚會']);
+    assert.deepEqual(to('office'), ['12/27 主日崇拜 沒有聚會\n1/3 主日崇拜 沒有聚會'], 'two days, one push (#116f)');
     assert.deepEqual(to('sound'), ['12/27 主日崇拜 沒有聚會']);
     assert.deepEqual(to('mei'), ['12/27 主日崇拜 沒有聚會']);
   });
@@ -223,11 +263,11 @@ describe('服事表異動 to who oversees the day', () => {
   });
 
   test('an import, 安排服事 or a claim meanwhile is taken as given', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('投影', [])]);
+    await saved('2026-12-20', [duty('音控', ['吳小明']), duty('投影', [])]);
     await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', [])], { editedBy: 'office' });
     await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('投影', ['楊捷伃'])], { editedBy: 'lead', via: 'plan' });
     await told();
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「黃鎮台」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小明」→「黃鎮台」']);
     pushed.length = 0;
     await write('2027-01-03', [duty('音控', ['黃鎮台'])], { via: 'import' });
     await told();
@@ -236,11 +276,11 @@ describe('服事表異動 to who oversees the day', () => {
   });
 
   test('one who put themself on while another edited too hears the other’s change', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
-    await write('2026-12-20', [duty('音控', []), duty('招待', ['陳行政'])], { editedBy: 'office' });
-    await write('2026-12-20', [duty('音控', ['黃鎮台']), duty('招待', ['陳行政'])], { editedBy: 'lead' });
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['吳小明'])]);
+    await write('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['陳行政'])], { editedBy: 'office' });
+    await write('2026-12-20', [duty('音控', []), duty('招待', ['陳行政'])], { editedBy: 'lead' });
     await told();
-    assert.deepEqual(to('office'), ['「陳行政」、「李柏嘉」改了 12/20 主日崇拜\n音控 排進「黃鎮台」\n招待 排進「陳行政」']);
+    assert.deepEqual(to('office'), ['「陳行政」、「李柏嘉」改了 12/20 主日崇拜\n音控 移出「楊捷伃」\n招待「吳小明」→「陳行政」']);
   });
 
   test('a swap taken meanwhile on the same duty leaves the change made in the app told', async () => {
@@ -252,26 +292,26 @@ describe('服事表異動 to who oversees the day', () => {
   });
 
   test('held over the night: at 7:00', async () => {
-    await saved('2026-12-20', [duty('音控', [])]);
+    await saved('2026-12-20', [duty('音控', ['黃鎮台'])]);
     setNow(new Date('2026-12-01T23:00:00+08:00'));
-    await write('2026-12-20', [duty('音控', ['黃鎮台'])], { editedBy: 'office' });
+    await write('2026-12-20', [duty('音控', [])], { editedBy: 'office' });
     await told();
     assert.deepEqual(pushed, []);
     setNow(new Date('2026-12-02T06:50:00+08:00'));
     await told();
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「黃鎮台」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 移出「黃鎮台」']);
   });
 
   test('an event’s roster: admins, 行政 and its group’s 負責人', async () => {
     await db.doc('churches/C1/members/youth').update({ leadMinistries: ['media'] });
     const ref = db.doc('churches/C1/rosters/ev_x1');
     const data = { kind: 'event', eventId: 'x1', title: '聖誕晚會', dateKey: '2026-12-24', endDateKey: '2026-12-24', group: 'ministry:media' };
-    await ref.set({ ...data, duties: [duty('音控', [])] });
+    await ref.set({ ...data, duties: [duty('音控', ['吳小明'])] });
     const before = await ref.get();
     await ref.set({ ...data, duties: [duty('音控', ['黃鎮台'])] });
     await onRosterWritten(d(), 'C1', before, await ref.get(), 'office', `ev${++n}`);
     await told();
-    const said = '「陳行政」改了 12/24 聖誕晚會：音控 排進「黃鎮台」';
+    const said = '「陳行政」改了 12/24 聖誕晚會：音控「吳小明」→「黃鎮台」';
     assert.deepEqual(to('youth'), [said]);
     assert.deepEqual(to('pastor'), [said]);
     assert.deepEqual([...to('lead'), ...to('sound')], [], 'a service’s 負責人, a duty’s: not an event’s');
@@ -285,12 +325,12 @@ describe('服事表異動 to who oversees the day', () => {
       kind: 'event', eventId: 'x2', title: '聖誕晚會', dateKey: '2026-12-24', endDateKey: '2026-12-24',
       group: 'ministry:worship', groups: ['ministry:worship', 'ministry:media'],
     };
-    await ref.set({ ...data, duties: [duty('音控', [])] });
+    await ref.set({ ...data, duties: [duty('音控', ['吳小明'])] });
     const before = await ref.get();
     await ref.set({ ...data, duties: [duty('音控', ['黃鎮台'])] });
     await onRosterWritten(d(), 'C1', before, await ref.get(), 'office', `ev${++n}`);
     await told();
-    assert.deepEqual(to('youth'), ['「陳行政」改了 12/24 聖誕晚會：音控 排進「黃鎮台」']);
+    assert.deepEqual(to('youth'), ['「陳行政」改了 12/24 聖誕晚會：音控「吳小明」→「黃鎮台」']);
   });
 });
 
@@ -303,16 +343,16 @@ describe('安排服事的「通知」 to who oversees the days', () => {
   const waiting = async () => (await db.collection('plannedPushes').get()).docs.filter((x) => x.get('role') === 'overseer');
 
   test('one push each for all the days told, as the usual one reads; not who pressed it, nor counted', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
-    await saved('2026-12-27', [duty('投影', [])]);
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['吳小明'])]);
+    await saved('2026-12-27', [duty('投影', ['楊捷伃'])]);
     await plan('2026-12-27', [duty('投影', ['周子洪'])]);
     await plan('2026-12-20', [duty('音控', ['蔡美玲']), duty('招待', ['黃鎮台'])]);
     await told();
     assert.deepEqual(pushed, [], 'not yet: 安排服事 waits for 通知');
     assert.deepEqual(await notify(), { people: 2, later: false }, 'the 同工 alone');
-    const said = '「李柏嘉」改了 12/20 主日崇拜\n音控 排進「蔡美玲」\n招待 排進「黃鎮台」\n「李柏嘉」改了 12/27 主日崇拜：投影 排進「周子洪」';
+    const said = '「李柏嘉」改了 12/20 主日崇拜\n音控「楊捷伃」→「蔡美玲」\n招待「吳小明」→「黃鎮台」\n「李柏嘉」改了 12/27 主日崇拜：投影「楊捷伃」→「周子洪」';
     for (const uid of ['pastor', 'office']) assert.deepEqual(to(uid), [said], uid);
-    assert.deepEqual(to('sound'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「蔡美玲」'], 'their duty alone');
+    assert.deepEqual(to('sound'), ['「李柏嘉」改了 12/20 主日崇拜：音控「楊捷伃」→「蔡美玲」'], 'their duty alone');
     assert.deepEqual(to('lead'), [], 'who pressed it');
     assert.deepEqual(to('youth'), [], 'another service');
     assert.deepEqual(to('mei'), ['主日崇拜的服事排好了\n排進 12/20 音控']);
@@ -326,11 +366,13 @@ describe('安排服事的「通知」 to who oversees the days', () => {
   });
 
   test('通知 for two services at once: one push each for who oversees both, the days of both in it', async () => {
+    await saved('2026-12-27', [duty('音控', ['吳小華'])]);
+    await savedYouth('2026-12-20', [duty('音控', ['吳小明'])]);
     await plan('2026-12-27', [duty('音控', ['蔡美玲'])]);
     await write('2026-12-20', [duty('音控', ['周子洪'])], { via: 'plan', editedBy: 'youth', service: 'youth' });
     await told();
     assert.deepEqual(await notifyPlanned(d(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] }), { people: 2, later: false });
-    const said = '「青年負責」改了 12/20 青年崇拜：音控 排進「周子洪」\n「李柏嘉」改了 12/27 主日崇拜：音控 排進「蔡美玲」';
+    const said = '「青年負責」改了 12/20 青年崇拜：音控「吳小明」→「周子洪」\n「李柏嘉」改了 12/27 主日崇拜：音控「吳小華」→「蔡美玲」';
     assert.deepEqual(to('office'), [said]);
     assert.deepEqual((await listed('office')).filter(([kind]) => kind === 'rosterOversight'), [['rosterOversight', said]]);
     assert.deepEqual(to('lead'), [], 'who made the sunday one');
@@ -340,69 +382,73 @@ describe('安排服事的「通知」 to who oversees the days', () => {
   });
 
   test('通知 for two services: one who oversees only one hears only its lines', async () => {
+    await saved('2026-12-20', [duty('音控', ['吳小華'])]);
+    await savedYouth('2026-12-20', [duty('音控', ['吳小明'])]);
     await write('2026-12-20', [duty('音控', ['蔡美玲'])], { via: 'plan', editedBy: 'office' });
     await write('2026-12-20', [duty('音控', ['周子洪'])], { via: 'plan', editedBy: 'office', service: 'youth' });
     await told();
     await notifyPlanned(d(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] });
-    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「蔡美玲」']);
-    assert.deepEqual(to('sound'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「蔡美玲」']);
-    assert.deepEqual(to('youth'), ['「陳行政」改了 12/20 青年崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小華」→「蔡美玲」']);
+    assert.deepEqual(to('sound'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小華」→「蔡美玲」']);
+    assert.deepEqual(to('youth'), ['「陳行政」改了 12/20 青年崇拜：音控「吳小明」→「周子洪」']);
     assert.deepEqual(to('office'), [], 'who made them');
   });
 
   test('通知 for two services on one day: the lines and the link go by service, not by how they were read', async () => {
+    await saved('2026-12-20', [duty('音控', ['吳小華'])]);
+    await savedYouth('2026-12-20', [duty('音控', ['吳小明'])]);
     await write('2026-12-20', [duty('音控', ['周子洪'])], { via: 'plan', editedBy: 'youth', service: 'youth' });
     await write('2026-12-20', [duty('音控', ['蔡美玲'])], { via: 'plan', editedBy: 'lead' });
     await told();
     await notifyPlanned(d(), caller('pastor'), { churchId: 'C1', serviceIds: ['youth', 'sunday'] });
-    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「蔡美玲」\n「青年負責」改了 12/20 青年崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜：音控「吳小華」→「蔡美玲」\n「青年負責」改了 12/20 青年崇拜：音控「吳小明」→「周子洪」']);
     assert.equal(pushed.find((p) => p.tokens.includes('tok-office'))!.link, '/c/C1?to=%2Frosters%2Fsunday%2F2026-12-20');
   });
 
   test('who else made the changes is named; one who alone made them hears nothing', async () => {
-    await saved('2026-12-20', [duty('音控', [])]);
+    await saved('2026-12-20', [duty('音控', ['吳小明'])]);
     await plan('2026-12-20', [duty('音控', ['周子洪'])], 'office');
     await notify();
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小明」→「周子洪」']);
     assert.deepEqual(to('office'), [], 'who alone made them');
   });
 
   test('one put on or taken off there hears that, and the other lines apart', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
-    await saved('2026-12-27', [duty('音控', [])]);
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['吳小明'])]);
+    await saved('2026-12-27', [duty('音控', ['吳小華'])]);
     await plan('2026-12-20', [duty('音控', ['陳行政']), duty('招待', ['黃鎮台'])]);
     await plan('2026-12-27', [duty('音控', ['陳行政'])]);
     await notify();
-    assert.deepEqual(to('office'), ['主日崇拜的服事排好了\n排進 12/20 音控\n排進 12/27 音控', '「李柏嘉」改了 12/20 主日崇拜：招待 排進「黃鎮台」']);
+    assert.deepEqual(to('office'), ['主日崇拜的服事排好了\n排進 12/20 音控\n排進 12/27 音控', '「李柏嘉」改了 12/20 主日崇拜：招待「吳小明」→「黃鎮台」']);
     assert.deepEqual((await listed('office')).map(([kind]) => kind), ['rosterChange', 'rosterOversight']);
   });
 
   test('a duty’s 負責人 pressing it tells only of their duty; the rest waits for whoever arranges it', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['吳小明'])]);
     await plan('2026-12-20', [duty('音控', ['蔡美玲']), duty('招待', ['周子洪'])], 'office');
     assert.deepEqual(await notify('sound'), { people: 1, later: false });
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「蔡美玲」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「楊捷伃」→「蔡美玲」']);
     assert.deepEqual(to('lead'), to('pastor'));
     assert.deepEqual(to('sound'), [], 'who pressed it');
     pushed.length = 0;
     assert.deepEqual(await notify('sound'), { people: 0, later: false });
     assert.deepEqual(pushed, [], 'nothing of theirs left');
     await notify('pastor');
-    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜：招待 排進「周子洪」']);
+    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜：招待「吳小明」→「周子洪」']);
     assert.deepEqual(to('sound'), [], 'not their duty');
     assert.deepEqual(to('pastor'), [], 'who pressed it');
     assert.deepEqual(await waiting(), []);
   });
 
   test('what a duty’s 負責人 left to tell names only who changed it, and who alone did is not told', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
-    await plan('2026-12-20', [duty('音控', ['蔡美玲']), duty('招待', [])], 'office');
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['吳小明'])]);
+    await plan('2026-12-20', [duty('音控', ['蔡美玲']), duty('招待', ['吳小明'])], 'office');
     await plan('2026-12-20', [duty('音控', ['蔡美玲']), duty('招待', ['周子洪'])], 'lead');
     await notify('sound');
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「蔡美玲」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「楊捷伃」→「蔡美玲」']);
     pushed.length = 0;
     await notify('pastor');
-    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜：招待 排進「周子洪」']);
+    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜：招待「吳小明」→「周子洪」']);
     assert.deepEqual(to('lead'), [], 'who alone changed 招待');
   });
 
@@ -417,8 +463,17 @@ describe('安排服事的「通知」 to who oversees the days', () => {
     assert.deepEqual(pushed, [], 'nothing left: nothing done');
   });
 
+  test('only blanks filled in there: who oversees the day is not told, the 同工 are, and nothing waits (#116f)', async () => {
+    await saved('2026-12-20', [duty('音控', []), duty('投影', ['吳小明'])]);
+    await plan('2026-12-20', [duty('音控', ['周子洪']), duty('投影', ['吳小明', '楊捷伃'])]);
+    assert.deepEqual(await notify(), { people: 1, later: false });
+    assert.deepEqual(to('hao'), ['主日崇拜的服事排好了\n排進 12/20 音控']);
+    assert.deepEqual([...to('pastor'), ...to('office'), ...to('sound')], []);
+    assert.deepEqual(await waiting(), []);
+  });
+
   test('先不要: nobody hears, until someone presses 通知', async () => {
-    await saved('2026-12-20', [duty('音控', [])]);
+    await saved('2026-12-20', [duty('音控', ['吳小明'])]);
     await plan('2026-12-20', [duty('音控', ['周子洪'])]);
     await told();
     setNow(new Date('2026-12-02T10:00:00+08:00'));
@@ -426,7 +481,7 @@ describe('安排服事的「通知」 to who oversees the days', () => {
     await told();
     assert.deepEqual(pushed, []);
     await notify('office');
-    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控「吳小明」→「周子洪」']);
   });
 
   test('put on and taken off again before 通知: nothing', async () => {
@@ -439,18 +494,18 @@ describe('安排服事的「通知」 to who oversees the days', () => {
   });
 
   test('a change in the app meanwhile is told the usual way, not again', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
-    await plan('2026-12-20', [duty('音控', ['周子洪']), duty('招待', [])]);
+    await saved('2026-12-20', [duty('音控', ['吳小明']), duty('招待', ['吳小華'])]);
+    await plan('2026-12-20', [duty('音控', ['周子洪']), duty('招待', ['吳小華'])]);
     await write('2026-12-20', [duty('音控', ['周子洪']), duty('招待', ['黃鎮台'])], { editedBy: 'office' });
     await told();
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：招待 排進「黃鎮台」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：招待「吳小華」→「黃鎮台」']);
     pushed.length = 0;
     await notify();
-    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('pastor'), ['「李柏嘉」改了 12/20 主日崇拜：音控「吳小明」→「周子洪」']);
   });
 
   test('pressed in quiet hours: at 7:00, still not who pressed it', async () => {
-    await saved('2026-12-20', [duty('音控', [])]);
+    await saved('2026-12-20', [duty('音控', ['吳小明'])]);
     await plan('2026-12-20', [duty('音控', ['周子洪'])], 'office');
     setNow(new Date('2026-12-01T23:00:00+08:00'));
     assert.deepEqual(await notify(), { people: 1, later: true });
@@ -458,20 +513,20 @@ describe('安排服事的「通知」 to who oversees the days', () => {
     assert.deepEqual(pushed, []);
     setNow(new Date('2026-12-02T07:00:00+08:00'));
     await sendPlannedPushes(d());
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小明」→「周子洪」']);
     assert.deepEqual(to('lead'), [], 'who pressed it');
     assert.deepEqual(await waiting(), []);
   });
 
   test('pressed at night by a duty’s 負責人, then by whoever arranges it all: all of it at 7:00, neither of them told', async () => {
-    await saved('2026-12-20', [duty('音控', []), duty('招待', [])]);
+    await saved('2026-12-20', [duty('音控', ['楊捷伃']), duty('招待', ['吳小明'])]);
     await plan('2026-12-20', [duty('音控', ['蔡美玲']), duty('招待', ['周子洪'])], 'office');
     setNow(new Date('2026-12-01T23:00:00+08:00'));
     await notify('sound');
     await notify('lead');
     setNow(new Date('2026-12-02T07:00:00+08:00'));
     await sendPlannedPushes(d());
-    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜\n音控 排進「蔡美玲」\n招待 排進「周子洪」']);
+    assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜\n音控「楊捷伃」→「蔡美玲」\n招待「吳小明」→「周子洪」']);
     assert.deepEqual([...to('lead'), ...to('sound')], []);
     assert.deepEqual(await waiting(), []);
   });

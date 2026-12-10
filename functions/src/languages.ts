@@ -140,6 +140,15 @@ export interface Words {
   familyPutOn(who: string, day: string, duties: string[]): string;
   familyTakenOff(who: string, day: string, duties: string[]): string;
   familyPlanned(who: string, service: string, on: string[], off: string[]): string;
+  /**
+   * One push for everything that changed for a person on the days held for
+   * them (rosterNewsPeople.ts tellHeld): a line a day, [changeLine]'s of a
+   * day (its short date and the service's name) and the duties put on
+   * and taken off, or a line of its own (沒有聚會, moved).
+   */
+  rosterChanged(lines: string[]): string;
+  familyRosterChanged(who: string, lines: string[]): string;
+  changeLine(day: string, on: string[], off: string[]): string;
   /** A reminder's line ([line]) of [who]'s. */
   familyLine(who: string, line: string): string;
 
@@ -271,6 +280,10 @@ const zhHant: Words = {
   familyPutOn: (who, day, duties) => `「${who}」被排進 ${day}：${duties.join('、')}`,
   familyTakenOff: (who, day, duties) => `「${who}」被移出 ${day}：${duties.join('、')}`,
   familyPlanned: (who, service, on, off) => [`「${who}」的${service}服事排好了`, ...on.map((l) => `排進 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`你的服事有異動`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`「${who}」的服事有異動`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day} ${[...(on.length ? [`排進${on.join('、')}`] : []), ...(off.length ? [`移出${off.join('、')}`] : [])].join('；')}`,
   familyLine: (who, line) => `${who}：${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.map((x) => `「${x}」`).join('、')}改了 ${day}` : `${day} 有異動`;
@@ -358,6 +371,10 @@ const zhHans: Words = {
   familyPutOn: (who, day, duties) => `“${who}”被排入 ${day}：${duties.join('、')}`,
   familyTakenOff: (who, day, duties) => `“${who}”被移出 ${day}：${duties.join('、')}`,
   familyPlanned: (who, service, on, off) => [`“${who}”的${service}服事排好了`, ...on.map((l) => `排入 ${l}`), ...off.map((l) => `移出 ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`你的服事有变动`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`“${who}”的服事有变动`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day} ${[...(on.length ? [`排入${on.join('、')}`] : []), ...(off.length ? [`移出${off.join('、')}`] : [])].join('；')}`,
   familyLine: (who, line) => `${who}：${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.map((x) => `“${x}”`).join('、')}改了 ${day}` : `${day} 有变动`;
@@ -445,6 +462,10 @@ const en: Words = {
   familyPutOn: (who, day, duties) => `${who} is on ${day}: ${duties.join(', ')}`,
   familyTakenOff: (who, day, duties) => `${who} is no longer on ${day}: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${service}: ${who}’s serving is arranged`, ...on.map((l) => `On ${l}`), ...off.map((l) => `Off ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`Your serving changed`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`${who}’s serving changed`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day}: ${[...(on.length ? [`On ${on.join(', ')}`] : []), ...(off.length ? [`Off ${off.join(', ')}`] : [])].join('; ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} changed ${day}` : `${day} changed`;
@@ -535,6 +556,10 @@ const ja: Words = {
   familyPutOn: (who, day, duties) => `${who}さんが${day}の担当になりました：${duties.join('、')}`,
   familyTakenOff: (who, day, duties) => `${who}さんが${day}の担当から外れました：${duties.join('、')}`,
   familyPlanned: (who, service, on, off) => [`${who}さんの${service}の奉仕が決まりました`, ...on.map((l) => `担当 ${l}`), ...off.map((l) => `解除 ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`奉仕に変更があります`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`${who}さんの奉仕に変更があります`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day} ${[...(on.length ? [`担当 ${on.join('、')}`] : []), ...(off.length ? [`解除 ${off.join('、')}`] : [])].join('、')}`,
   familyLine: (who, line) => `${who}：${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join('、')}が${day}を変更しました` : `${day}が変更されました`;
@@ -620,6 +645,10 @@ const ko: Words = {
   familyPutOn: (who, day, duties) => `${who} 님이 ${day} 봉사에 배정됐어요: ${duties.join(', ')}`,
   familyTakenOff: (who, day, duties) => `${who} 님이 ${day} 봉사에서 빠졌어요: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${who} 님의 ${service} 봉사가 정해졌어요`, ...on.map((l) => `배정 ${l}`), ...off.map((l) => `제외 ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`봉사가 변경됐어요`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`${who} 님의 봉사가 변경됐어요`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day} ${[...(on.length ? [`배정 ${on.join(', ')}`] : []), ...(off.length ? [`제외 ${off.join(', ')}`] : [])].join(', ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} 님이 ${day}을(를) 바꿨어요` : `${day}이(가) 바뀌었어요`;
@@ -708,6 +737,10 @@ const it: Words = {
   familyPutOn: (who, day, duties) => `${who} è in turno ${day}: ${duties.join(', ')}`,
   familyTakenOff: (who, day, duties) => `${who} non è più in turno ${day}: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${service}: i turni di ${who} sono stati definiti`, ...on.map((l) => `In turno ${l}`), ...off.map((l) => `Tolto ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`I tuoi turni sono cambiati`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`I turni di ${who} sono cambiati`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day}: ${[...(on.length ? [`In turno ${on.join(', ')}`] : []), ...(off.length ? [`Tolto ${off.join(', ')}`] : [])].join('; ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} ha modificato ${day}` : `${day} è stato modificato`;
@@ -797,6 +830,10 @@ const de: Words = {
   familyPutOn: (who, day, duties) => `${who} ist eingeteilt am ${day}: ${duties.join(', ')}`,
   familyTakenOff: (who, day, duties) => `${who} ist nicht mehr eingeteilt am ${day}: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${service}: Der Dienst von ${who} ist eingeteilt`, ...on.map((l) => `Eingeteilt ${l}`), ...off.map((l) => `Entfernt ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`Dein Dienst hat sich geändert`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`Der Dienst von ${who} hat sich geändert`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day}: ${[...(on.length ? [`Eingeteilt ${on.join(', ')}`] : []), ...(off.length ? [`Entfernt ${off.join(', ')}`] : [])].join('; ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} hat ${day} geändert` : `${day} wurde geändert`;
@@ -887,6 +924,10 @@ const es: Words = {
   familyPutOn: (who, day, duties) => `${who} tiene asignado el ${day}: ${duties.join(', ')}`,
   familyTakenOff: (who, day, duties) => `${who} ya no tiene asignado el ${day}: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${service}: ya está la programación de ${who}`, ...on.map((l) => `Asignado ${l}`), ...off.map((l) => `Quitado ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`Tu programación cambió`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`La programación de ${who} cambió`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day}: ${[...(on.length ? [`Asignado ${on.join(', ')}`] : []), ...(off.length ? [`Quitado ${off.join(', ')}`] : [])].join('; ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} cambió ${day}` : `Se cambió ${day}`;
@@ -977,6 +1018,10 @@ const ptPT: Words = {
   familyPutOn: (who, day, duties) => `${who} tem escala em ${day}: ${duties.join(', ')}`,
   familyTakenOff: (who, day, duties) => `${who} já não tem escala em ${day}: ${duties.join(', ')}`,
   familyPlanned: (who, service, on, off) => [`${service}: a escala de ${who} está feita`, ...on.map((l) => `Escalado ${l}`), ...off.map((l) => `Removido ${l}`)].join('\n'),
+  rosterChanged: (lines) => [`A tua escala mudou`, ...lines].join('\n'),
+  familyRosterChanged: (who, lines) => [`A escala de ${who} mudou`, ...lines].join('\n'),
+  changeLine: (day, on, off) =>
+    `${day}: ${[...(on.length ? [`Escalado ${on.join(', ')}`] : []), ...(off.length ? [`Removido ${off.join(', ')}`] : [])].join('; ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} alterou ${day}` : `${day} foi alterado`;

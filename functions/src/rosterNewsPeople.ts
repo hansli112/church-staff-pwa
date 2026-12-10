@@ -63,33 +63,73 @@ function pushDay(church: DocumentSnapshot, day: Pick<RosterDay, 'dateKey' | 'ser
   };
 }
 
+/** One day of what [uid] hears in one push: [news] of [day], and [except], who alone made the changes. */
+interface Told {
+  day: PushDay;
+  news: News;
+  except?: string;
+}
+
 /**
- * Tells [uid] their [news] of [day]; of one without an account, their
- * 家人 (family.ts), but [except], who made the change.
+ * Tells [uid] their news of [days] in one push; of one without an account,
+ * their 家人 (family.ts), but [Told.except], who made the changes. One news
+ * alone reads as it always did (you were put on, taken off); more are a
+ * line a day. The push opens the day when it is of one, the home page
+ * (which lists them) when of more.
  */
-async function tell(deps: PushDeps, day: PushDay, uid: string, news: News, except?: string) {
-  const family = (await familiesOf(deps, day.cid, [uid])).get(uid) ?? null;
-  const push = (body: (w: Words, who: string | null) => string) =>
-    notifyAbout(deps, day.cid, uid, 'rosterChange', (w, who) => ({ title: day.title, body: body(w, who), link: day.link }), except, family);
-  const label = (w: Words) => `${w.shortDate(day.dateKey)} ${day.name}`;
-  const names = await groupNamesIn(deps, day.cid, [...news.added, ...news.removed]);
-  let sent = 0;
-  if (news.movedTo && day.event) {
-    const { title } = day.event;
-    sent += await push((w) => w.eventMoved(title, w.dateWithWeekday(news.movedTo!)));
-  }
-  if (news.added.length) {
+async function tell(deps: PushDeps, cid: string, uid: string, days: Told[]) {
+  if (!days.length) return 0;
+  const family = (await familiesOf(deps, cid, [uid])).get(uid) ?? null;
+  const names = await groupNamesIn(deps, cid, days.flatMap(({ news }) => [...news.added, ...news.removed]));
+  const label = (w: Words, day: PushDay) => `${w.shortDate(day.dateKey)} ${day.name}`;
+  // What each says: eventMoved, then what was put on, then what was taken off.
+  const parts = (t: Told) => {
+    const { day, news } = t;
+    // [alone]: how it reads when it is all there is; none when it is a line of its own only.
+    const out: { alone?: (w: Words, who: string | null) => string; line: (w: Words) => string }[] = [];
+    if (news.movedTo && day.event) {
+      const { title } = day.event;
+      const say = (w: Words) => w.eventMoved(title, w.dateWithWeekday(news.movedTo!));
+      out.push({ alone: say, line: say });
+    }
     const added = (w: Words) => shownDuties(w, news.added, names);
-    sent += await push((w, who) => (who ? w.familyPutOn(who, label(w), added(w)) : w.putOn(label(w), added(w))));
-  }
-  if (news.removed.length && news.noService && news.meetingTo) {
-    const to = news.meetingTo;
-    sent += await push((w) => w.meetingMoved(label(w), w.dateWithWeekday(to)));
-  } else if (news.removed.length && news.noService) {
-    sent += await push((w) => w.noService(label(w)));
-  } else if (news.removed.length) {
     const removed = (w: Words) => shownDuties(w, news.removed, names);
-    sent += await push((w, who) => (who ? w.familyTakenOff(who, label(w), removed(w)) : w.takenOff(label(w), removed(w))));
+    if (news.added.length) {
+      // Put on and taken off on one day are one line.
+      const both = news.removed.length > 0 && !news.noService;
+      out.push({
+        ...(both ? {} : { alone: (w: Words, who: string | null) => (who ? w.familyPutOn(who, label(w, day), added(w)) : w.putOn(label(w, day), added(w))) }),
+        line: (w) => w.changeLine(label(w, day), added(w), both ? removed(w) : []),
+      });
+    }
+    if (news.removed.length && news.noService && news.meetingTo) {
+      const to = news.meetingTo;
+      const say = (w: Words) => w.meetingMoved(label(w, day), w.dateWithWeekday(to));
+      out.push({ alone: say, line: say });
+    } else if (news.removed.length && news.noService) {
+      const say = (w: Words) => w.noService(label(w, day));
+      out.push({ alone: say, line: say });
+    } else if (news.removed.length && !news.added.length) {
+      out.push({
+        alone: (w, who) => (who ? w.familyTakenOff(who, label(w, day), removed(w)) : w.takenOff(label(w, day), removed(w))),
+        line: (w) => w.changeLine(label(w, day), [], removed(w)),
+      });
+    }
+    return out;
+  };
+  // Those who made the changes are not told of them: a push each by who, when it differs from day to day.
+  const byExcept = new Map<string | undefined, Told[]>();
+  for (const t of days) byExcept.set(t.except, [...(byExcept.get(t.except) ?? []), t]);
+  let sent = 0;
+  for (const [except, mine] of byExcept) {
+    const all = mine.map((t) => ({ t, parts: parts(t) })).filter(({ parts: p }) => p.length);
+    if (!all.length) continue;
+    const alone = all.length === 1 && all[0].parts.length === 1 ? all[0].parts[0].alone : undefined;
+    const lines = (w: Words) => all.flatMap(({ parts: p }) => p.map((x) => x.line(w)));
+    const body = (w: Words, who: string | null) => (alone ? alone(w, who) : who ? w.familyRosterChanged(who, lines(w)) : w.rosterChanged(lines(w)));
+    const first = all[0].t.day;
+    const link = all.length === 1 ? first.link : '/home';
+    sent += await notifyAbout(deps, cid, uid, 'rosterChange', (w, who) => ({ title: first.title, body: body(w, who), link }), except, family);
   }
   return sent;
 }
@@ -284,36 +324,40 @@ export const people: Audience = {
   given,
 
   /**
-   * Each the difference between what the person had on the day then and
-   * has now. A day that has passed, a cancelled event, or a church no
-   * longer open tells nothing.
+   * One push for what changed for the person on their [days]: on each the
+   * difference between what they had then and have now. A day that has
+   * passed, a cancelled event, or a church no longer open tells nothing.
    */
-  async tellHeld(deps, { church, roster, services, first }, held, take) {
+  async tellHeld(deps, church, services, days, take) {
     const cid = church.id;
-    // A deleted day reads as it was when first held.
-    const day = rosterDay(roster, await groupMembersOn(deps, cid, roster.get('duties')));
-    const was = {
-      dateKey: first.get('dateKey') as string,
-      serviceId: first.get('serviceId') as string | null,
-      event: first.get('event') as PushDay['event'],
-    };
-    const lastDay = day?.lastDay ?? was.dateKey;
-    const isNews = isChurchOpen(church) && !day?.cancelled && lastDay >= dateKeyIn(timeZoneOf(church), deps.now());
-    const about = day ? pushDay(church, day, day.name(services)) : pushDay(church, was, first.get('serviceName') as string);
-    const noService = roster.get('noService') === true;
-    const movedTo = noService ? (roster.get('movedTo') as string | undefined) : undefined;
-    let sent = 0;
-    for (const h of held) {
-      if (!(await take(h)) || !isNews) continue;
-      const uid = h.get('uid') as string;
-      try {
-        const news = newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null, noService && h.get('noService') === true, movedTo);
-        sent += await tell(deps, about, uid, news, soleEditor(h));
-      } catch (e) {
-        logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });
-      }
+    const uid = days[0].held.get('uid') as string;
+    const open = isChurchOpen(church);
+    const today = dateKeyIn(timeZoneOf(church), deps.now());
+    const groups = await groupMembersOn(deps, cid, ...days.map(({ roster }) => roster.get('duties')));
+    const told: Told[] = [];
+    for (const { held: h, roster } of days) {
+      if (!(await take(h)) || !open) continue;
+      // A deleted day reads as it was when first held.
+      const day = rosterDay(roster, groups);
+      const was = {
+        dateKey: h.get('dateKey') as string,
+        serviceId: h.get('serviceId') as string | null,
+        event: h.get('event') as PushDay['event'],
+      };
+      if (day?.cancelled || (day?.lastDay ?? was.dateKey) < today) continue;
+      const about = day ? pushDay(church, day, day.name(services)) : pushDay(church, was, h.get('serviceName') as string);
+      const noService = roster.get('noService') === true;
+      const movedTo = noService ? (roster.get('movedTo') as string | undefined) : undefined;
+      const news = newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null, noService && h.get('noService') === true, movedTo);
+      told.push({ day: about, news, except: soleEditor(h) });
     }
-    return sent;
+    told.sort((x, y) => x.day.dateKey.localeCompare(y.day.dateKey) || x.day.name.localeCompare(y.day.name));
+    try {
+      return await tell(deps, cid, uid, told);
+    } catch (e) {
+      logger.error('Held roster push failed', { cid, uid, error: loggable(e).message });
+      return 0;
+    }
   },
 
   /**

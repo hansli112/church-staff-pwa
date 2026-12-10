@@ -404,12 +404,82 @@ describe('waiting for the editing to settle', () => {
     assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-hao 你被移出 10/4 主日崇拜：招待', 'tok-mei 10/4 主日崇拜 沒有聚會']);
   });
 
-  test('another day is another push', async () => {
+  test('another day is another line of the same push, and one entry in the 通知列表 (#116f)', async () => {
     await church();
     await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
     await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
     await told();
-    assert.deepEqual(pushed.map((p) => p.body).sort(), ['你被排進 10/11 主日崇拜：司琴', '你被排進 10/18 主日崇拜：司琴']);
+    assert.deepEqual(pushed.map((p) => p.body), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
+    assert.equal(pushed[0].link, '/c/C1?to=%2Fhome', 'two days: the home page, which lists them');
+    assert.deepEqual(await listed('mei'), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
+  });
+
+  test('put on and taken off, on one day or two: one push, a line a day', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('招待', ['美玉'])]);
+    await write('C1', '2026-10-18', [duty('音控', ['美玉'])]);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-18', [duty('音控', [])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你的服事有異動\n10/11 主日崇拜 排進司琴；移出招待\n10/18 主日崇拜 移出音控']);
+  });
+
+  test('one day alone reads as before, and its link opens that day', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴']);
+    assert.equal(pushed[0].link, '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11');
+  });
+
+  test('another day still being edited keeps all of a person\'s days waiting, and they go together', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    at('2026-10-03T19:10:00+08:00');
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
+    at('2026-10-03T19:16:00+08:00');
+    await send();
+    assert.equal(pushed.length, 0, 'the first day settled, the second did not');
+    at('2026-10-03T19:26:00+08:00');
+    await send();
+    assert.deepEqual(pushed.map((p) => p.body), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
+    assert.deepEqual(await held(), []);
+  });
+
+  test('the hour is counted from the earliest day of the batch, not the one still being edited', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    for (const m of [30, 40, 50]) {
+      at(`2026-10-03T19:${m}:00+08:00`);
+      await write('C1', '2026-10-18', [duty('司琴', ['美玉']), duty('招待', m % 20 ? ['志豪'] : [])]);
+    }
+    at('2026-10-03T19:59:00+08:00');
+    await send();
+    assert.equal(pushed.length, 0);
+    at('2026-10-03T20:00:00+08:00');
+    await send();
+    assert.deepEqual(pushed.filter((p) => p.tokens[0] === 'tok-mei').map((p) => p.body), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
+  });
+
+  test('each person has their own batch: another one still editing does not keep theirs waiting', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    at('2026-10-03T19:10:00+08:00');
+    await write('C1', '2026-10-18', [duty('司琴', ['志豪'])]);
+    at('2026-10-03T19:16:00+08:00');
+    await send();
+    assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-mei 你被排進 10/11 主日崇拜：司琴']);
+  });
+
+  test('a day that came to nothing is not a line: the others still go', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-18', [duty('司琴', [])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴']);
   });
 });
 
@@ -461,11 +531,10 @@ describe('quiet hours', () => {
     await write('C1', '2026-10-11', [duty('司琴', []), duty('招待', ['美玉', '志豪'])]);
     at('2026-10-04T07:00:00+08:00');
     await sendHeldPushes(triggerDeps());
-    // 志豪: 司琴, then 招待 instead; 美玉: off 司琴, back on, then 招待 instead.
+    // 志豪: 司琴, then 招待 instead; 美玉: off 司琴, back on, then 招待 instead: put on and taken off in one push (#116f).
     assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`).sort(), [
       'tok-hao 你被排進 10/11 主日崇拜：招待',
-      'tok-mei 你被排進 10/11 主日崇拜：招待',
-      'tok-mei 你被移出 10/11 主日崇拜：司琴',
+      'tok-mei 你的服事有異動\n10/11 主日崇拜 排進招待；移出司琴',
     ]);
   });
 

@@ -11,7 +11,7 @@ import { notifyMembers, type PushDeps } from './push.js';
 import { loggable } from './redact.js';
 import { diffDuties, fromOlder, NOT_FOUND, type DutyDiff, type RosterChange } from './heldPushes.js';
 import { inScope } from './rosterNews.js';
-import type { Audience, Pressers, Press } from './rosterNewsQueue.js';
+import type { Audience, HeldDay, Pressers, Press } from './rosterNewsQueue.js';
 import { duties, dutiesByUid, dutyOfRole, names, groupMembersOn, rosterDay, rosterLink, serviceNames, type GroupMembers } from './rosters.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
 
@@ -41,6 +41,18 @@ import { dateKeyIn, timeZoneOf } from './timeZones.js';
 
 /** One duty's names put on and taken off. */
 export type DutyLine = DutyDiff['duties'][number];
+
+/**
+ * Of [lines] (the duties' names put on and taken off), what who oversees
+ * the day hears (#116f), as 分享成圖片 marks a change: a swap, or someone
+ * taken off; not a blank filled in, nor one more beside who was there. So
+ * of a duty one name is swapped for each one taken off, in order, and who
+ * is put on beyond them is left out; a duty with nobody taken off tells
+ * nothing.
+ */
+export function swapsAndRemovals(lines: DutyLine[]): DutyLine[] {
+  return lines.filter((l) => l.removed.length).map((l) => ({ ...l, added: l.added.slice(0, l.removed.length) }));
+}
 
 /** A day's change as who oversees it hears of it. */
 export interface OverseenChange {
@@ -109,7 +121,9 @@ export function overseerHears(
   if (day.noService) return heard.size ? null : { noService: true, ...(day.movedTo ? { movedTo: day.movedTo } : {}), by: whole ?? [] };
   const told = inScope(day.scope);
   const pressed = day.pressers?.has(uid) ? inScope(day.pressers.get(uid)) : () => false;
-  const lines = diffDuties(day.before, day.now).duties.filter((d) => told(d.duty) && sees(sight, d.duty) && !heard.has(d.duty) && !pressed(d.duty));
+  const lines = swapsAndRemovals(
+    diffDuties(day.before, day.now).duties.filter((d) => told(d.duty) && sees(sight, d.duty) && !heard.has(d.duty) && !pressed(d.duty)),
+  );
   if (!lines.length) return null;
   const by = whole ?? [...new Set(lines.flatMap((d) => byDuty![d.duty] ?? []))];
   return alone(by) ? null : { lines, by };
@@ -223,7 +237,7 @@ async function tellDays(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnap
       const { scope, by: pressers } = press(e);
       const change: OverseenChange = { before: e.get('dutiesBefore'), now, groups, by: editorsOf(e.get('editedBy')), scope, pressers };
       const arranged = inScope(scope);
-      const lines = gone ? [] : diffDuties(change.before, now).duties.filter((d) => arranged(d.duty));
+      const lines = gone ? [] : swapsAndRemovals(diffDuties(change.before, now).duties.filter((d) => arranged(d.duty)));
       return {
         e,
         dateKey,
@@ -340,64 +354,69 @@ export const overseers: Audience = {
     for (const h of (await q.held()).values()) await takeAsGiven(h, c);
   },
 
-  /** Each what changed on the day since it was held, the lines they see. */
-  async tellHeld(deps, { church, roster, services, first }, held, take) {
+  /** One push for what changed on their days since they were held, the lines they see: a line a day. */
+  async tellHeld(deps, church, services, days, take) {
     const cid = church.id;
-    const taken: DocumentSnapshot[] = [];
-    for (const h of held) if (await take(h)) taken.push(h);
-    const nowDuties = roster.exists ? roster.get('duties') : [];
-    const groups = await groupMembersOn(deps, cid, nowDuties, ...taken.map((h) => h.get('dutiesBefore')));
-    const day = rosterDay(roster, groups);
-    const was = {
-      dateKey: first.get('dateKey') as string,
-      serviceId: first.get('serviceId') as string | null,
-      event: first.get('event') as { id: string; title: string } | null,
-    };
-    const about = day ?? was;
-    const lastDay = day?.lastDay ?? was.dateKey;
-    if (!taken.length || !isChurchOpen(church) || day?.cancelled || lastDay < dateKeyIn(timeZoneOf(church), deps.now())) return 0;
-    const name = day ? day.name(services) : (first.get('serviceName') as string);
-    // Held before #87 says only `group`.
-    const heldGroups = (first.get('groups') as string[] | undefined) ?? (first.get('group') ? [first.get('group') as string] : []);
-    const of = { serviceId: about.serviceId, groups: roster.exists ? rosterGroups(roster) : heldGroups };
-    const title = church.get('name') as string;
-    const link = rosterLink(about);
-    const noService = roster.get('noService') === true;
-
-    const changes = new Map(taken.map((h): [string, OverseenChange] => [h.id, {
-      before: h.get('dutiesBefore'),
-      now: nowDuties,
-      groups,
-      by: (h.get('by') as string[] | undefined) ?? [],
-      noService: noService && h.get('noServiceBefore') !== true,
-      ...(noService && typeof roster.get('movedTo') === 'string' ? { movedTo: roster.get('movedTo') as string } : {}),
-    }]));
+    const uid = days[0].held.get('uid') as string;
+    const taken: HeldDay[] = [];
+    for (const d of days) if (await take(d.held)) taken.push(d);
+    if (!taken.length || !isChurchOpen(church)) return 0;
+    const dutiesNow = (roster: DocumentSnapshot) => (roster.exists ? roster.get('duties') : []);
+    const groups = await groupMembersOn(deps, cid, ...taken.flatMap(({ held, roster }) => [dutiesNow(roster), held.get('dutiesBefore')]));
+    const today = dateKeyIn(timeZoneOf(church), deps.now());
+    const heldDays = taken.flatMap(({ held: h, roster }) => {
+      const day = rosterDay(roster, groups);
+      const was = {
+        dateKey: h.get('dateKey') as string,
+        serviceId: h.get('serviceId') as string | null,
+        event: h.get('event') as { id: string; title: string } | null,
+      };
+      const about = day ?? was;
+      if (day?.cancelled || (day?.lastDay ?? was.dateKey) < today) return [];
+      // Held before #87 says only `group`.
+      const heldGroups = (h.get('groups') as string[] | undefined) ?? (h.get('group') ? [h.get('group') as string] : []);
+      const noService = roster.get('noService') === true;
+      const change: OverseenChange = {
+        before: h.get('dutiesBefore'),
+        now: dutiesNow(roster),
+        groups,
+        by: (h.get('by') as string[] | undefined) ?? [],
+        noService: noService && h.get('noServiceBefore') !== true,
+        ...(noService && typeof roster.get('movedTo') === 'string' ? { movedTo: roster.get('movedTo') as string } : {}),
+      };
+      return [{
+        about,
+        name: day ? day.name(services) : (h.get('serviceName') as string),
+        of: { serviceId: about.serviceId, groups: roster.exists ? rosterGroups(roster) : heldGroups },
+        change,
+      }];
+    });
+    if (!heldDays.length) return 0;
     // Who was told as the one put on or taken off, or as their 家人.
-    const families = await familiesOf(deps, cid, [...new Set([...changes.values()].flatMap((x) => [...changedOn(x).keys()]))]);
-    const editors = [...new Set(taken.flatMap((h) => (h.get('by') as string[] | undefined) ?? []).filter(Boolean))];
-    const people = await deps.db.getAll(
-      ...[...new Set([...taken.map((h) => h.get('uid') as string), ...editors])].map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)),
-    );
+    const families = await familiesOf(deps, cid, [...new Set(heldDays.flatMap((x) => [...changedOn(x.change).keys()]))]);
+    const editors = [...new Set(heldDays.flatMap((x) => [...(x.change.by as string[])]).filter(Boolean))];
+    const people = await deps.db.getAll(...[...new Set([uid, ...editors])].map((id) => deps.db.doc(`churches/${cid}/members/${id}`)));
     const member = new Map(people.map((m) => [m.id, m]));
-
-    let sent = 0;
-    for (const h of taken) {
-      const uid = h.get('uid') as string;
-      const m = member.get(uid);
-      const sight = m?.exists ? sightOf(m.data() ?? {}, of) : null;
-      const heard = sight && overseerHears(changes.get(h.id)!, families, uid, sight);
-      if (!heard) continue;
-      try {
-        sent += await notifyMembers(deps, cid, [uid], 'rosterOversight', (w) => ({
-          title,
-          body: bodyOf(w, heard, `${w.shortDate(about.dateKey)} ${name}`, (e) => member.get(e)?.get('name') as string | undefined),
-          link,
-        }));
-      } catch (e) {
-        logger.error('Oversight push failed', { cid, uid, error: loggable(e).message });
-      }
+    const me = member.get(uid);
+    if (!me?.exists) return 0;
+    const mine = heldDays
+      .flatMap((x) => {
+        const sight = sightOf(me.data() ?? {}, x.of);
+        const heard = sight && overseerHears(x.change, families, uid, sight);
+        return heard ? [{ x, heard }] : [];
+      })
+      .sort((a, b) => a.x.about.dateKey.localeCompare(b.x.about.dateKey) || a.x.name.localeCompare(b.x.name));
+    if (!mine.length) return 0;
+    try {
+      return await notifyMembers(deps, cid, [uid], 'rosterOversight', (w) => ({
+        title: church.get('name') as string,
+        body: mine.map(({ x, heard }) => bodyOf(w, heard, `${w.shortDate(x.about.dateKey)} ${x.name}`, (e) => member.get(e)?.get('name') as string | undefined)).join('\n'),
+        link: mine.length === 1 ? rosterLink(mine[0].x.about) : '/home',
+      }));
+    } catch (e) {
+      logger.error('Oversight push failed', { cid, uid, error: loggable(e).message });
+      return 0;
     }
-    return sent;
   },
 
   /** Every service's days at once, one push each. */
