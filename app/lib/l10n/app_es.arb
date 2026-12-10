@@ -925,6 +925,7 @@
   "errOfflineReadOnly": "Estás sin conexión. Conéctate para guardar los cambios.",
   "errTooManyChanges": "Puedes cambiar hasta 500 programaciones a la vez. Haz los cambios en lotes más pequeños.",
   "errTooManyLedDuties": "Has llegado al límite de lo que puedes dirigir. No se puede añadir otro servicio.",
+  "errDutyHasLead": "Este servicio ya tiene un responsable.",
   "undoDone": "Deshecho",
   "undoFailed": "No se pudo deshacer. Inténtalo de nuevo.",
   "offlineReadOnlyBanner": "Sin conexión. Se muestra lo último cargado. Conéctate para guardar los cambios.",

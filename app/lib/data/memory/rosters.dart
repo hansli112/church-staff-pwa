@@ -135,7 +135,7 @@ mixin _MemoryRosters on _MemoryChurchBase {
         final others = _b.members[churchId]!.values.where((m) => m.uid != me.uid);
         for (final g in grants) {
           if (others.any((m) => m.ledDuties(g.service).contains(g.duty))) {
-            throw const CloudException(CloudErrorCode.permissionDenied);
+            throw const CloudException(CloudErrorCode.permissionDenied, reason: CloudReason.dutyHasLead);
           }
         }
         final led = [

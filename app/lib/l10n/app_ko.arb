@@ -913,6 +913,7 @@
   "errOfflineReadOnly": "오프라인이에요. 연결되면 저장할 수 있어요.",
   "errTooManyChanges": "한 번에 봉사표를 500개까지 바꿀 수 있어요. 여러 번에 나눠서 바꿔 주세요.",
   "errTooManyLedDuties": "맡을 수 있는 수를 모두 채워서 봉사 항목을 더 추가할 수 없어요.",
+  "errDutyHasLead": "이 봉사 항목에는 이미 담당자가 있어요.",
   "undoDone": "되돌렸어요",
   "undoFailed": "되돌리지 못했어요. 다시 시도해 주세요.",
   "offlineReadOnlyBanner": "오프라인이에요. 마지막으로 불러온 내용을 보여 드려요. 연결되면 저장할 수 있어요.",

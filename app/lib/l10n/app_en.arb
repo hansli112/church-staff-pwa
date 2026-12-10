@@ -913,6 +913,7 @@
   "errOfflineReadOnly": "You’re offline. Connect to save changes.",
   "errTooManyChanges": "You can change up to 500 schedules at a time. Make the changes in smaller batches.",
   "errTooManyLedDuties": "You’ve reached the limit of what you can lead, so you can’t add another duty.",
+  "errDutyHasLead": "This duty already has someone leading it.",
   "undoDone": "Undone",
   "undoFailed": "Couldn’t undo. Try again.",
   "offlineReadOnlyBanner": "Offline. Showing what was last loaded. Connect to save changes.",

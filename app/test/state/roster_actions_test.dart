@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:martha/data/backend.dart' show CloudErrorCode, CloudException;
+import 'package:martha/data/backend.dart' show CloudErrorCode, CloudException, CloudReason;
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
@@ -120,7 +120,10 @@ void main() {
       b.ministries['grace'] = const MinistrySettings(ministries: [worship], ids: ['worship']);
       final (_, actions) = await open(b);
       final day = savedDay(b, 11);
-      await expectLater(actions.addDuty(day, '攝影').done, throwsA(isA<CloudException>()));
+      await expectLater(
+        actions.addDuty(day, '攝影').done,
+        throwsA(isA<CloudException>().having((e) => e.reason, 'reason', CloudReason.dutyHasLead)),
+      );
       expect(savedDay(b, 11), day);
       expect(b.members['grace']!['hao']!.ledDuties('sunday'), isEmpty);
     });

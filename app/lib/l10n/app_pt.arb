@@ -925,6 +925,7 @@
   "errOfflineReadOnly": "Está offline. Ligue-se para guardar as alterações.",
   "errTooManyChanges": "Pode alterar no máximo 500 escalas de cada vez. Faça as alterações em lotes mais pequenos.",
   "errTooManyLedDuties": "Atingiu o limite do que pode liderar. Não é possível adicionar outro serviço.",
+  "errDutyHasLead": "Este serviço já tem um responsável.",
   "undoDone": "Anulado",
   "undoFailed": "Não foi possível anular. Tente novamente.",
   "offlineReadOnlyBanner": "Offline. A mostrar o último conteúdo carregado. Ligue-se para guardar as alterações.",

@@ -385,3 +385,16 @@ test('a name someone else already leads in the service is not added this way, on
   });
   assert.deepEqual((await db.doc('churches/C1/members/media').get()).get('leadDuties'), ['youth/攝影']);
 });
+
+test('a name someone else leads is refused with a reason of its own', async () => {
+  await ministryChurch();
+  await db.doc('churches/C1/members/staff').update({
+    leadDuties: ['sunday/攝影'], identities: [{ kind: 'dutyLead', service: 'sunday', duty: '攝影' }],
+  });
+  const before = day([duty('司會'), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  await assert.rejects(
+    editLedDuties(deps, caller('media'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: day([...before.duties, duty('攝影')]) }, via: 'app' }),
+    (e: { code: string; details: { reason?: string; detail?: string } }) => e.code === 'permission-denied' && e.details.detail === 'dutyHasLead',
+  );
+});

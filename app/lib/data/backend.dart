@@ -758,6 +758,9 @@ enum CloudReason {
   /// A 事工's 負責人 who would lead more duties than a member can.
   tooManyLedDuties,
 
+  /// A duty a 事工's 負責人 would add that someone else already leads.
+  dutyHasLead,
+
   /// A URL that is not https (church link source, webhook).
   notHttps,
 

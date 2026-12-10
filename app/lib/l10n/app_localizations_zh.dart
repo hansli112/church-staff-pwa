@@ -3082,6 +3082,9 @@ class L10nZh extends L10n {
   String get errTooManyLedDuties => '你負責的項目已達上限，沒辦法再新增';
 
   @override
+  String get errDutyHasLead => '這個服事項目已經有負責人了';
+
+  @override
   String get undoDone => '已復原';
 
   @override
@@ -7680,6 +7683,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get errTooManyLedDuties => '你负责的项目已达上限，没办法再新增';
+
+  @override
+  String get errDutyHasLead => '这个服事项目已经有负责人了';
 
   @override
   String get undoDone => '已撤销';

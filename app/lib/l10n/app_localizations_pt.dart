@@ -3323,6 +3323,9 @@ class L10nPt extends L10n {
   String get errTooManyLedDuties => 'Atingiu o limite do que pode liderar. Não é possível adicionar outro serviço.';
 
   @override
+  String get errDutyHasLead => 'Este serviço já tem um responsável.';
+
+  @override
   String get undoDone => 'Anulado';
 
   @override

@@ -5412,6 +5412,12 @@ abstract class L10n {
   /// **'你負責的項目已達上限，沒辦法再新增'**
   String get errTooManyLedDuties;
 
+  /// No description provided for @errDutyHasLead.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個服事項目已經有負責人了'**
+  String get errDutyHasLead;
+
   /// No description provided for @undoDone.
   ///
   /// In zh, this message translates to:

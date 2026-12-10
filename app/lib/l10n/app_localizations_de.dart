@@ -3327,6 +3327,9 @@ class L10nDe extends L10n {
       'Du hast die Höchstzahl an Aufgaben erreicht, die du leiten kannst. Es kann keine weitere hinzugefügt werden.';
 
   @override
+  String get errDutyHasLead => 'Diese Aufgabe hat bereits eine verantwortliche Person.';
+
+  @override
   String get undoDone => 'Rückgängig gemacht';
 
   @override

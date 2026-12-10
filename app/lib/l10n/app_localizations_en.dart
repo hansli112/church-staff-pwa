@@ -3307,6 +3307,9 @@ class L10nEn extends L10n {
   String get errTooManyLedDuties => 'You’ve reached the limit of what you can lead, so you can’t add another duty.';
 
   @override
+  String get errDutyHasLead => 'This duty already has someone leading it.';
+
+  @override
   String get undoDone => 'Undone';
 
   @override

@@ -3323,6 +3323,9 @@ class L10nIt extends L10n {
       'Hai raggiunto il limite di ciò che puoi guidare. Non puoi aggiungere un altro servizio.';
 
   @override
+  String get errDutyHasLead => 'Questo servizio ha già un responsabile.';
+
+  @override
   String get undoDone => 'Annullato';
 
   @override

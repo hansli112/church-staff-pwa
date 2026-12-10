@@ -3087,6 +3087,9 @@ class L10nKo extends L10n {
   String get errTooManyLedDuties => '맡을 수 있는 수를 모두 채워서 봉사 항목을 더 추가할 수 없어요.';
 
   @override
+  String get errDutyHasLead => '이 봉사 항목에는 이미 담당자가 있어요.';
+
+  @override
   String get undoDone => '되돌렸어요';
 
   @override

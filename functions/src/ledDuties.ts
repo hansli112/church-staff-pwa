@@ -243,7 +243,7 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
         if (a.kind !== 'dutyLead') continue;
         const leaders = await tx.get(deps.db.collection(`churches/${cid}/members`)
           .where('leadDuties', 'array-contains', dutyKey(a.service, a.duty)));
-        if (leaders.docs.some((d) => d.id !== access.caller.uid)) fail('permission-denied', 'permissionDenied');
+        if (leaders.docs.some((d) => d.id !== access.caller.uid)) fail('permission-denied', 'permissionDenied', 'dutyHasLead');
       }
       writes.push(() => tx.update(meRef, withIdentities(me.data()!, now)));
     }

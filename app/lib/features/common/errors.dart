@@ -34,7 +34,8 @@ String errorText(L10n l10n, Object error) {
       CloudErrorCode.duplicateName => l10n.errDuplicateName,
       CloudErrorCode.inviteInvalid => l10n.errInviteInvalid,
       CloudErrorCode.inviteExpired => l10n.errInviteExpired,
-      CloudErrorCode.permissionDenied => l10n.noPermission,
+      CloudErrorCode.permissionDenied =>
+        error.reason == CloudReason.dutyHasLead ? l10n.errDutyHasLead : l10n.noPermission,
       CloudErrorCode.conflict => l10n.errConflict,
       CloudErrorCode.unavailable =>
         error.reason == CloudReason.offlineReadOnly ? l10n.errOfflineReadOnly : l10n.errNetwork,
