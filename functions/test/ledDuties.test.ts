@@ -398,3 +398,44 @@ test('a name someone else leads is refused with a reason of its own', async () =
     (e: { code: string; details: { reason?: string; detail?: string } }) => e.code === 'permission-denied' && e.details.detail === 'dutyHasLead',
   );
 });
+
+test('a duty added on a day is theirs until that day is over: noted by day, the latest day of that name kept', async () => {
+  await ministryChurch();
+  const later = { type: 'sunday', dateKey: '2030-10-13', duties: [duty('司會'), duty('司琴')], events: [] };
+  const laterId = '2030-10-13_sunday';
+  const earlier = day([duty('司會'), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${laterId}`).set(later);
+  await db.doc(`churches/C1/rosters/${ID}`).set(earlier);
+  const add = (id: string, before: { duties: ReturnType<typeof duty>[] }) =>
+    editLedDuties(deps, caller('media'), {
+      churchId: 'C1',
+      before: { [id]: id === ID ? earlier : later },
+      after: { [id]: { ...(id === ID ? earlier : later), duties: [...before.duties, duty('攝影')] } },
+      via: 'app',
+    });
+  await add(laterId, later);
+  let me = await db.doc('churches/C1/members/media').get();
+  assert.deepEqual(me.get('tempDutyLeads'), { 'sunday/攝影': '2030-10-13' });
+  assert.equal(me.get('tempDutyLeadsEnd'), '2030-10-13');
+  // The same name on an earlier day: they lead it already, the later day stays.
+  await add(ID, earlier);
+  me = await db.doc('churches/C1/members/media').get();
+  assert.deepEqual(me.get('tempDutyLeads'), { 'sunday/攝影': '2030-10-13' });
+  assert.deepEqual(me.get('leadDuties'), ['sunday/攝影']);
+});
+
+test('a duty an admin gave them stays theirs: adding that name on a day notes nothing to take back', async () => {
+  await ministryChurch();
+  await db.doc('churches/C1/members/media').update({
+    leadDuties: ['sunday/攝影'],
+    identities: [{ kind: 'lead', ministry: 'media' }, { kind: 'dutyLead', service: 'sunday', duty: '攝影' }],
+  });
+  const before = day([duty('司會'), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  await editLedDuties(deps, caller('media'), {
+    churchId: 'C1', before: { [ID]: before }, after: { [ID]: day([...before.duties, duty('攝影')]) }, via: 'app',
+  });
+  const me = await db.doc('churches/C1/members/media').get();
+  assert.equal(me.get('tempDutyLeads'), undefined);
+  assert.equal(me.get('tempDutyLeadsEnd'), undefined);
+});

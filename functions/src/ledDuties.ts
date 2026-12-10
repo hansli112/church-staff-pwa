@@ -203,6 +203,8 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
     const templates = (services.get('services') as { id: string; duties?: string[] }[] | undefined) ?? [];
     /** The duties added, which their adder leads from now on. */
     const added: Identity[] = [];
+    /** Each duty added, with the day it was added to. */
+    const addedOn: { duty: Identity; day: string }[] = [];
     /** The writes, made once every read is done. */
     const writes: (() => void)[] = [];
     for (const [i, id] of ids.entries()) {
@@ -220,6 +222,7 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
       const ministryLead = type !== null && powers.ministries.length > 0;
       const role = addedLedRole(ministryLead, template, was, next);
       if (!ledAddAllowed(ministryLead, roles, template, was, next, role)) fail('permission-denied', 'permissionDenied');
+      if (role !== null) addedOn.push({ duty: { kind: 'dutyLead', service: type!, duty: role }, day: String((next ?? was)!.dateKey) });
       if (role !== null && !roles.has(role)) added.push({ kind: 'dutyLead', service: type!, duty: role });
       if (was === null) {
         newDay(id, next!, (services.get('ids') as string[] | undefined) ?? []);
@@ -228,7 +231,7 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
         writes.push(() => tx.update(refs[i], { duties: next!.duties, via, updatedAt: stamp, editedBy }));
       }
     }
-    if (added.length > 0) {
+    if (addedOn.length > 0) {
       // Who adds a duty leads it: one 身分 of their own doing, so nobody
       // tells them of it (no `identitiesBy`). Only a name nobody else leads
       // in that service: the 負責人 it has keeps it.
@@ -238,14 +241,29 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
       // What firestore.rules lets a member document hold, so that a later
       // edit of it (by an admin) is not refused as a whole.
       const leading = new Set(now.flatMap((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])));
-      if (now.length > MAX_IDENTITIES || leading.size > MAX_LED_DUTIES) fail('resource-exhausted', 'quotaExceeded', 'tooManyLedDuties');
+      if (fresh.length > 0 && (now.length > MAX_IDENTITIES || leading.size > MAX_LED_DUTIES)) fail('resource-exhausted', 'quotaExceeded', 'tooManyLedDuties');
       for (const a of fresh) {
         if (a.kind !== 'dutyLead') continue;
         const leaders = await tx.get(deps.db.collection(`churches/${cid}/members`)
           .where('leadDuties', 'array-contains', dutyKey(a.service, a.duty)));
         if (leaders.docs.some((d) => d.id !== access.caller.uid)) fail('permission-denied', 'permissionDenied', 'dutyHasLead');
       }
-      writes.push(() => tx.update(meRef, withIdentities(me.data()!, now)));
+      // Led for the day only: each such duty keeps the last day it was
+      // added to (`tempDutyLeads`), and is taken back after it
+      // (tempDutyLeads.ts). One an admin gave, or that they led before
+      // adding it to a day, is not noted: it is theirs to keep.
+      const marks = { ...(me.get('tempDutyLeads') as Record<string, string> | undefined) };
+      for (const { duty: a, day } of addedOn) {
+        if (a.kind !== 'dutyLead') continue;
+        const k = dutyKey(a.service, a.duty);
+        if (k in marks || fresh.some((f) => sameIdentity(f, a))) marks[k] = marks[k] !== undefined && marks[k] > day ? marks[k] : day;
+      }
+      const ends = Object.values(marks);
+      const update = {
+        ...(fresh.length > 0 ? withIdentities(me.data()!, now) : {}),
+        ...(ends.length > 0 ? { tempDutyLeads: marks, tempDutyLeadsEnd: ends.reduce((a, b) => (a < b ? a : b)) } : {}),
+      };
+      if (Object.keys(update).length > 0) writes.push(() => tx.update(meRef, update));
     }
     for (const write of writes) write();
   });
