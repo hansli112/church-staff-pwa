@@ -169,43 +169,56 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
       padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
       child: DecoratedBox(
         decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(Radii.m)),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(Space.m),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Clear of the close button in the corner.
                   Padding(
-                    padding: const EdgeInsets.only(right: Space.xxl),
-                    child: BalancedText(l10n.notifAskTitle, style: AppText.headline, textAlign: TextAlign.start),
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Symbols.notifications_active_rounded, size: 28, fill: 1, color: c.accent),
                   ),
-                  const SizedBox(height: Space.xs),
-                  BalancedText(
-                    l10n.notifAskBody,
-                    style: AppText.subheadline.copyWith(color: c.secondaryLabel),
-                    textAlign: TextAlign.start,
+                  const SizedBox(width: Space.s + Space.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        BalancedText(l10n.notifAskTitle, style: AppText.headline, textAlign: TextAlign.start),
+                        const SizedBox(height: 2),
+                        BalancedText(
+                          l10n.notifAskBody,
+                          style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                          textAlign: TextAlign.start,
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: Space.m),
-                  PrimaryButton(
-                    label: off ? l10n.notifOpenSettings : l10n.notifEnable,
-                    busy: _busy,
-                    onPressed: off ? () => openNotificationSettings(context, ref) : _enable,
+                  // Pulled into the card's corner, as drawn.
+                  Transform.translate(
+                    offset: const Offset(Space.s, -Space.xs - 2),
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Symbols.close_rounded, size: 20),
+                        tooltip: l10n.notifCardHide,
+                        onPressed: _busy ? null : () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-            Positioned(
-              top: Space.xs,
-              right: Space.xs,
-              child: IconButton(
-                icon: const Icon(Symbols.close_rounded, size: 20),
-                tooltip: l10n.notifCardHide,
-                onPressed: _busy ? null : () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
+              const SizedBox(height: Space.m),
+              PrimaryButton(
+                label: off ? l10n.notifOpenSettings : l10n.notifEnable,
+                busy: _busy,
+                onPressed: off ? () => openNotificationSettings(context, ref) : _enable,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

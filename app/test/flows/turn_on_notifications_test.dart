@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
@@ -215,6 +216,9 @@ void main() {
       reason: 'full width inside the card',
     );
     expect(find.byTooltip('不再顯示'), findsOneWidget);
+    final bell = find.descendant(of: card, matching: find.byIcon(Symbols.notifications_active_rounded));
+    expect(bell, findsOneWidget, reason: 'the filled bell drawn on the canvas');
+    expect(tester.widget<Icon>(bell).color, colors.accent);
   });
 
   testWidgets('a phone that already allows them is not asked', (tester) async {
