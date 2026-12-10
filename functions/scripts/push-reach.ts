@@ -43,6 +43,7 @@ async function main(argv: string[]) {
   if (!project) throw new Error('Need --project (or the emulators)');
   if (project === PROD_PROJECT && !argv.includes('--really')) throw new Error(`Refusing to read ${project} without --really`);
   const days = Number(flag('days') ?? 7);
+  if (!Number.isInteger(days) || days < 1) throw new Error('--days must be a whole number of 1 or more');
   const since = dateKeyUtc8(new Date(Date.now() - (days - 1) * 86400e3));
   const reach = await countPushReach(getFirestore(initializeApp({ projectId: project })), since);
   console.log(JSON.stringify({ since, reach }, null, 2));

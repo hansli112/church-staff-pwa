@@ -216,7 +216,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 children: [
                   ListRow(
                     title: l10n.notifTroubleTitle,
-                    subtitle: trouble == PushTrouble.retry ? l10n.notifRegisterFailed : l10n.notifTroubleOther,
+                    subtitle: trouble == PushTrouble.retry ? null : l10n.notifTroubleOther,
                     leading: const Icon(Symbols.notifications_off_rounded),
                   ),
                   if (trouble == PushTrouble.retry)

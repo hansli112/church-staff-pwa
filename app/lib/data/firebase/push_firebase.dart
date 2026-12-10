@@ -156,7 +156,8 @@ class FirebasePushService implements PushService {
           'permission': permission,
           'platform': platform,
           'tokenSaved': tokenSaved,
-          'failure': ?failure,
+          // Merged into what is there: no failure must say so, or the last one stays.
+          'failure': failure ?? FieldValue.delete(),
           'updatedAt': FieldValue.serverTimestamp(),
         },
       }, SetOptions(merge: true)),
@@ -164,8 +165,8 @@ class FirebasePushService implements PushService {
     );
   }
 
-  /// Registering failed this many times, across launches, before the
-  /// settings page says so.
+  /// Registering failed this many times (launches and returns to the app
+  /// count alike) before the settings page says so.
   static const troubleAfter = 3;
   static const _failuresKey = 'push_register_failures';
   static const _failureKindKey = 'push_register_failure';
@@ -191,7 +192,12 @@ class FirebasePushService implements PushService {
   static String _failureKind(Object e) {
     final text = '${e is FirebaseException ? e.code : ''} $e'.toLowerCase();
     if (text.contains('apns-token-not-set')) return 'apns-not-set';
-    if (text.contains('network') || text.contains('unavailable') || text.contains('timeout')) return 'network';
+    if (text.contains('network') ||
+        text.contains('unavailable') ||
+        text.contains('service_not_available') ||
+        text.contains('timeout')) {
+      return 'network';
+    }
     return 'other';
   }
 

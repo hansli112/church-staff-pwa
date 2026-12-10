@@ -206,9 +206,26 @@ void main() {
       });
     });
 
+    test('a token saved after a failure deletes the failure that was recorded', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('network error');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.lastRaw['failure'], 'network');
+      messaging.tokenError = null;
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.lastRaw['failure'], isA<FieldValue>());
+      expect(db.statuses.last['tokenSaved'], true);
+    });
+
     test('a network failure and any other are told apart', () async {
       await push.unregister('mei');
       messaging.tokenError = Exception('network error');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.statuses.last['failure'], 'network');
+      messaging.tokenError = Exception('SERVICE_NOT_AVAILABLE');
       await expectLater(push.refresh('jun'), throwsException);
       await pumpEventQueue();
       expect(db.statuses.last['failure'], 'network');
@@ -328,6 +345,7 @@ class _Firestore extends Fake implements FirebaseFirestore {
 
   /// What users/{uid}.pushStatus was set to, each time, without the time.
   final statuses = <Map<String, Object?>>[];
+  Map<String, dynamic> lastRaw = {};
   var offline = false;
 
   /// Rules refusing every write.
@@ -361,7 +379,10 @@ class _User extends Fake implements DocumentReference<Map<String, dynamic>> {
     await db._sent();
     if (db.refuse) throw FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
     final status = data['pushStatus'] as Map<String, dynamic>?;
-    if (status != null) db.statuses.add({...status}..remove('updatedAt'));
+    if (status != null) {
+      db.lastRaw = status;
+      db.statuses.add({...status}..removeWhere((k, v) => k == 'updatedAt' || v is FieldValue));
+    }
     final fcm = data['fcm'] as Map?;
     if (fcm != null) db._fcm.putIfAbsent(uid, () => {}).addAll(fcm.cast<String, String>());
   }
