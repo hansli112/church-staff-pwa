@@ -178,7 +178,7 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
                 children: [
                   // Clear of the close button in the corner.
                   Padding(
-                    padding: const EdgeInsets.only(right: Space.xl),
+                    padding: const EdgeInsets.only(right: Space.xxl),
                     child: BalancedText(l10n.notifAskTitle, style: AppText.headline, textAlign: TextAlign.start),
                   ),
                   const SizedBox(height: Space.xs),
@@ -202,7 +202,7 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
               child: IconButton(
                 icon: const Icon(Symbols.close_rounded, size: 20),
                 tooltip: l10n.notifCardHide,
-                onPressed: () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
+                onPressed: _busy ? null : () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
               ),
             ),
           ],
