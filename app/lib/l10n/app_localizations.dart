@@ -2418,6 +2418,24 @@ abstract class L10n {
   /// **'通知還沒設定好，下次打開 App 會再試'**
   String get notifRegisterFailed;
 
+  /// No description provided for @notifTroubleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知還沒開好'**
+  String get notifTroubleTitle;
+
+  /// No description provided for @notifTroubleRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'再試一次'**
+  String get notifTroubleRetry;
+
+  /// No description provided for @notifTroubleOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'這支手機目前沒辦法開啟通知，更新 App 後再試看看'**
+  String get notifTroubleOther;
+
   /// No description provided for @pushView.
   ///
   /// In zh, this message translates to:
@@ -7727,6 +7745,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'改回 {day}'**
   String movedBack(String day);
+
+  /// Said once the duties of one day are put in another order by dragging (just that day, over the service's order)
+  ///
+  /// In zh, this message translates to:
+  /// **'已調整這天的順序'**
+  String get dutyOrderChanged;
+
+  /// Said once a day's duties are back in its service's order
+  ///
+  /// In zh, this message translates to:
+  /// **'已還原這天的順序'**
+  String get dutyOrderReset;
+
+  /// The blue button under a day's duties, shown while the day's order differs from its service's: puts it back, with no question
+  ///
+  /// In zh, this message translates to:
+  /// **'還原成聚會的順序'**
+  String get dutyOrderResetAction;
 
   /// Refused: the day picked already has a meeting
   ///

@@ -107,6 +107,40 @@ void main() {
     );
   });
 
+  test("a day's own duty order (dutyOrder) goes and comes back; none writes none, a wrong one reads as none", () {
+    final day = Roster(
+      type: 'sunday',
+      day: Day(2026, 12, 27),
+      duties: const [
+        Duty(role: '司會'),
+        Duty(role: '司琴'),
+      ],
+      dutyOrder: const ['司琴', '司會'],
+    );
+    final json = rosterToJson(day);
+    expect(json['dutyOrder'], ['司琴', '司會']);
+    expect(rosterFromJson(json), day);
+    expect(rosterToJson(day.copyWith(dutyOrder: const [])).containsKey('dutyOrder'), isFalse);
+    final base = {'type': 'sunday', 'dateKey': '2026-12-27'};
+    expect(rosterFromJson(base)!.dutyOrder, isEmpty, reason: 'a day from an older version');
+    expect(rosterFromJson({...base, 'dutyOrder': 'x'})!.dutyOrder, isEmpty);
+    expect(
+      rosterFromJson({
+        ...base,
+        'dutyOrder': ['司琴', 3, '司琴', '司會'],
+      })!.dutyOrder,
+      ['司琴', '司會'],
+      reason: 'strings only, each once',
+    );
+    final event = Roster(
+      type: '',
+      day: Day(2026, 12, 27),
+      dutyOrder: const ['司會'],
+      forEvent: RosterEvent(eventId: 'e', title: 't', lastDay: Day(2026, 12, 27)),
+    );
+    expect(rosterToJson(event).containsKey('dutyOrder'), isFalse, reason: "an event's roster has none");
+  });
+
   test('待定 (先空著) goes and comes back on its duty; a duty with people, or one not marked, writes none', () {
     final day = Roster(
       type: 'sunday',

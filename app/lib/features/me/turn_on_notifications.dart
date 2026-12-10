@@ -7,6 +7,7 @@ import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/device_flag.dart';
+import '../../state/providers.dart';
 import '../../state/push.dart';
 import '../../state/session.dart';
 import '../church/add_to_home.dart';
@@ -14,10 +15,19 @@ import '../church/add_to_home.dart';
 /// The page after joining was shown on this device: it comes once.
 final notificationsAskedProvider = NotifierProvider<DeviceFlag, bool>(() => DeviceFlag('notifications_asked'));
 
-/// The home page's 開啟通知 was dismissed on this device.
-final notificationsCardHiddenProvider = NotifierProvider<DeviceFlag, bool>(
-  () => DeviceFlag('notifications_card_hidden'),
+/// When the home page's 開啟通知 was dismissed on this device: it comes
+/// back after 30 days. Dismissed for good before that, counts as now.
+final notificationsCardDismissedProvider = NotifierProvider<DeviceDismissedAt, DateTime?>(
+  () => DeviceDismissedAt(
+    'notifications_card_dismissed_at',
+    returnsAfter: const Duration(days: 30),
+    legacyKey: 'notifications_card_hidden',
+  ),
 );
+
+/// The ask when the home page first shows I am in a service was shown on
+/// this device: it comes once.
+final rosterAskedProvider = NotifierProvider<DeviceFlag, bool>(() => DeviceFlag('roster_notifications_asked'));
 
 /// Whether joining or starting a church goes through
 /// [TurnOnNotificationsScreen] first. The permission is the one the session
@@ -115,14 +125,16 @@ class _TurnOnNotificationsScreenState extends ConsumerState<TurnOnNotificationsS
   }
 }
 
-/// The home page's 開啟通知, until it is on or dismissed. Turned off on the
+/// The home page's 開啟通知, until it is on or dismissed (for 30 days). Turned off on the
 /// phone, it opens the phone's settings, since the phone will not ask
 /// again; a browser has no such page, so there it is not shown.
 class TurnOnNotificationsCard extends ConsumerStatefulWidget {
   const TurnOnNotificationsCard({super.key});
 
   static bool shown(WidgetRef ref) {
-    if (ref.watch(notificationsCardHiddenProvider) || ref.watch(addToHomeProvider) != null) return false;
+    ref.watch(notificationsCardDismissedProvider);
+    final hidden = ref.read(notificationsCardDismissedProvider.notifier).hiddenAt(ref.watch(clockProvider)());
+    if (hidden || ref.watch(addToHomeProvider) != null) return false;
     return switch (ref.watch(pushPermissionProvider).value) {
       PushPermission.notAsked => true,
       PushPermission.denied => ref.watch(pushServiceProvider).canOpenSettings,
@@ -151,32 +163,143 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final off = ref.watch(pushPermissionProvider).value == PushPermission.denied;
-    return ListSection(
-      children: [
-        ListRow(
-          title: off ? l10n.notifOpenSettings : l10n.notifEnable,
-          subtitle: l10n.notifAskTitle,
-          leading: const Icon(Symbols.notifications_active_rounded),
-          trailing: _busy
-              // Where the close button was, as big, so the row keeps its size.
-              ? const SizedBox.square(
-                  dimension: 48,
-                  child: Center(
-                    child: SizedBox.square(dimension: 20, child: CircularProgressIndicator.adaptive(strokeWidth: 2)),
+    final c = AppColors.of(context);
+    // Tinted so it reads as asking, not as one more row of the list below.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(Radii.m)),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Symbols.notifications_active_rounded, size: 28, fill: 1, color: c.accent),
                   ),
-                )
-              : IconButton(
-                  icon: const Icon(Symbols.close_rounded, size: 20),
-                  tooltip: l10n.notifCardHide,
-                  onPressed: () => ref.read(notificationsCardHiddenProvider.notifier).mark(),
-                ),
-          onTap: _busy
-              ? null
-              : off
-              ? () => openNotificationSettings(context, ref)
-              : _enable,
+                  const SizedBox(width: Space.s + Space.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        BalancedText(l10n.notifAskTitle, style: AppText.headline, textAlign: TextAlign.start),
+                        const SizedBox(height: 2),
+                        BalancedText(
+                          l10n.notifAskBody,
+                          style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                          textAlign: TextAlign.start,
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Pulled into the card's corner, as drawn.
+                  Transform.translate(
+                    offset: const Offset(Space.s, -Space.xs - 2),
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Symbols.close_rounded, size: 20),
+                        tooltip: l10n.notifCardHide,
+                        onPressed: _busy ? null : () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.m),
+              PrimaryButton(
+                label: off ? l10n.notifOpenSettings : l10n.notifEnable,
+                busy: _busy,
+                onPressed: off ? () => openNotificationSettings(context, ref) : _enable,
+              ),
+            ],
+          ),
         ),
-      ],
+      ),
+    );
+  }
+}
+
+/// On the home page while I am in a service: the first time, asks to turn
+/// notifications on in a sheet, once per device. Not when the card is held
+/// back (加入主畫面 first), and a phone with notifications off and no
+/// settings page to open has nothing to offer.
+class FirstRosterAsk extends ConsumerStatefulWidget {
+  const FirstRosterAsk({super.key});
+
+  @override
+  ConsumerState<FirstRosterAsk> createState() => _FirstRosterAskState();
+}
+
+class _FirstRosterAskState extends ConsumerState<FirstRosterAsk> {
+  bool _scheduled = false;
+
+  Future<void> _ask() async {
+    if (!mounted) return;
+    ref.read(rosterAskedProvider.notifier).mark();
+    final off = ref.read(pushPermissionProvider).value == PushPermission.denied;
+    final go = await showAppSheet<bool>(context, builder: (_) => _RosterAskSheet(off: off));
+    if (go != true || !mounted) return;
+    if (off) {
+      await openNotificationSettings(context, ref);
+    } else {
+      await enableNotifications(context, nudge: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final due =
+        !_scheduled &&
+        !ref.watch(rosterAskedProvider) &&
+        ref.watch(addToHomeProvider) == null &&
+        switch (ref.watch(pushPermissionProvider).value) {
+          PushPermission.notAsked => true,
+          PushPermission.denied => ref.watch(pushServiceProvider).canOpenSettings,
+          _ => false,
+        };
+    if (due) {
+      _scheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
+    }
+    return const SizedBox.shrink();
+  }
+}
+
+class _RosterAskSheet extends StatelessWidget {
+  const _RosterAskSheet({required this.off});
+
+  final bool off;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BalancedText(l10n.notifAskTitle, style: AppText.title),
+            const SizedBox(height: Space.s),
+            BalancedText(l10n.notifAskBody, style: AppText.body.copyWith(color: c.secondaryLabel)),
+            const SizedBox(height: Space.xl),
+            PrimaryButton(
+              label: off ? l10n.notifOpenSettings : l10n.notifEnable,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: Space.s),
+            SecondaryButton(label: l10n.notifAskLater, expand: true, onPressed: () => Navigator.pop(context, false)),
+          ],
+        ),
+      ),
     );
   }
 }

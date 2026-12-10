@@ -93,12 +93,13 @@ let n = 0;
 async function write(
   day: string,
   duties: ReturnType<typeof duty>[],
-  opts: { via?: string; editedBy?: string; noService?: boolean; movedTo?: string; movedFrom?: string } = {},
+  opts: { via?: string; editedBy?: string; noService?: boolean; movedTo?: string; movedFrom?: string; service?: string } = {},
 ) {
-  const ref = db.doc(`churches/C1/rosters/${day}_sunday`);
+  const service = opts.service ?? 'sunday';
+  const ref = db.doc(`churches/C1/rosters/${day}_${service}`);
   const before = await ref.get();
   await ref.set({
-    type: 'sunday',
+    type: service,
     dateKey: day,
     duties,
     ...(opts.via ? { via: opts.via } : {}),
@@ -322,6 +323,40 @@ describe('安排服事的「通知」 to who oversees the days', () => {
     await notify('pastor');
     await told();
     assert.deepEqual(pushed, [], 'told once');
+  });
+
+  test('通知 for two services at once: one push each for who oversees both, the days of both in it', async () => {
+    await plan('2026-12-27', [duty('音控', ['蔡美玲'])]);
+    await write('2026-12-20', [duty('音控', ['周子洪'])], { via: 'plan', editedBy: 'youth', service: 'youth' });
+    await told();
+    assert.deepEqual(await notifyPlanned(d(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] }), { people: 2, later: false });
+    const said = '「青年負責」改了 12/20 青年崇拜：音控 排進「周子洪」\n「李柏嘉」改了 12/27 主日崇拜：音控 排進「蔡美玲」';
+    assert.deepEqual(to('office'), [said]);
+    assert.deepEqual((await listed('office')).filter(([kind]) => kind === 'rosterOversight'), [['rosterOversight', said]]);
+    assert.deepEqual(to('lead'), [], 'who made the sunday one');
+    assert.deepEqual(to('youth'), [], 'who made the youth one');
+    assert.deepEqual(to('pastor'), [], 'who pressed it');
+    assert.deepEqual(await waiting(), []);
+  });
+
+  test('通知 for two services: one who oversees only one hears only its lines', async () => {
+    await write('2026-12-20', [duty('音控', ['蔡美玲'])], { via: 'plan', editedBy: 'office' });
+    await write('2026-12-20', [duty('音控', ['周子洪'])], { via: 'plan', editedBy: 'office', service: 'youth' });
+    await told();
+    await notifyPlanned(d(), caller('pastor'), { churchId: 'C1', serviceIds: ['sunday', 'youth'] });
+    assert.deepEqual(to('lead'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「蔡美玲」']);
+    assert.deepEqual(to('sound'), ['「陳行政」改了 12/20 主日崇拜：音控 排進「蔡美玲」']);
+    assert.deepEqual(to('youth'), ['「陳行政」改了 12/20 青年崇拜：音控 排進「周子洪」']);
+    assert.deepEqual(to('office'), [], 'who made them');
+  });
+
+  test('通知 for two services on one day: the lines and the link go by service, not by how they were read', async () => {
+    await write('2026-12-20', [duty('音控', ['周子洪'])], { via: 'plan', editedBy: 'youth', service: 'youth' });
+    await write('2026-12-20', [duty('音控', ['蔡美玲'])], { via: 'plan', editedBy: 'lead' });
+    await told();
+    await notifyPlanned(d(), caller('pastor'), { churchId: 'C1', serviceIds: ['youth', 'sunday'] });
+    assert.deepEqual(to('office'), ['「李柏嘉」改了 12/20 主日崇拜：音控 排進「蔡美玲」\n「青年負責」改了 12/20 青年崇拜：音控 排進「周子洪」']);
+    assert.equal(pushed.find((p) => p.tokens.includes('tok-office'))!.link, '/c/C1?to=%2Frosters%2Fsunday%2F2026-12-20');
   });
 
   test('who else made the changes is named; one who alone made them hears nothing', async () => {

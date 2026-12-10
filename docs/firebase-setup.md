@@ -88,6 +88,12 @@ cd app
 
 每一版都要這樣建，之後才能對它推修補；直接用 `flutter build` 上架的版本收不到修補。
 
+**iOS 要能對商店版推修補**，修補時建出來的原生程式要和商店版一模一樣，所以：
+
+- SwiftPM 的套件版本鎖在 `app/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved`（`Runner.xcodeproj/project.xcworkspace` 底下也有一份），兩份都要進 git。建版後這兩個檔有變，就和 release 一起 commit；沒進 git，之後重建會拿到較新的套件，修補會被判成原生差異（1.0.11+38 就是這樣）。
+- 建版時資料夾的絕對路徑會編進主程式，所以 iOS 一律在固定的 `.claude/worktrees/release` 建 release，之後對它推修補時，把那一版的 commit checkout 到同一個路徑再建。換資料夾建，約 1000 個函式會被判成原生差異。
+- 1.0.11+38 的鎖檔在 `ios-38-package-resolved` 分支，它是在 `.claude/worktrees/release-1.0.11` 建的。
+
 **iOS 簽章與上傳**（不用 Xcode 登入）：Release 用手動簽章，憑證「Apple Distribution: Hsueh Han Lee」和描述檔「Martha sit App Store」都是用 App Store Connect API 金鑰建的（見 `app/ios/ExportOptions.plist`）。私鑰在 Mac 的登入鑰匙圈，備份在 `~/.appstoreconnect/signing/`；換電腦要把那裡的 `distribution.p12` 匯入鑰匙圈，描述檔放進 `~/Library/MobileDevice/Provisioning Profiles/`。第一次簽章時 macOS 會問 codesign 能不能用這把鑰匙，輸入 Mac 密碼按「永遠允許」。用上面的 `shorebird release ios` 建好，再上傳到 TestFlight：
 
 ```sh

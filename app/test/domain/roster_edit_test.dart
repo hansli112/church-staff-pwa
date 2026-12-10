@@ -98,6 +98,14 @@ void main() {
     });
   });
 
+  test("withoutDuty takes the duty out of the day's own order too, so one added again starts at the end", () {
+    final r = withoutDuty(
+      day(4, {'司會': [], '翻譯': []}).copyWith(dutyOrder: const ['翻譯', '司會']),
+      '翻譯',
+    );
+    expect(r.dutyOrder, ['司會']);
+  });
+
   group('swap', () {
     test('the main person stays first after swapping into another week', () {
       final a = day(4, {

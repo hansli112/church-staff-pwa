@@ -261,6 +261,9 @@ void main() {
 
   testWidgets('刪除這筆資料 goes back at once, off 同工 while the backend deletes it', (tester) async {
     final b = church();
+    b.attendance['grace'] = {
+      'service:sunday': const AttendanceRecord(fillers: ['old-huang', 'mei']),
+    };
     await pumpApp(tester, b);
     await go(tester, '/me/members');
     await tapText(tester, '黃鎮台');
@@ -272,6 +275,7 @@ void main() {
     b.writeHeld!.complete();
     await settle(tester);
     expect(b.pendingMembers['grace'], isEmpty);
+    expect(b.attendance['grace']!['service:sunday']!.fillers, ['mei'], reason: 'asked to 負責回報 no more (#112)');
     expect(find.text('已刪除'), findsOneWidget);
   });
 }

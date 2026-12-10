@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/push.dart';
+import '../../state/session.dart';
 import '../church/add_to_home.dart';
 import 'turn_on_notifications.dart';
 import '../common/errors.dart';
@@ -32,6 +33,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// Turned on while the phone asks, and until it is saved: shown on, the
   /// rest waiting.
   NotificationKind? _asking;
+
+  bool _retrying = false;
+
+  /// 再試一次: registers this device again; a failure is recorded, and
+  /// the row stays for another try.
+  Future<void> _retry() async {
+    final uid = ref.read(uidProvider);
+    if (uid == null) return;
+    setState(() => _retrying = true);
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      await container.read(pushServiceProvider).refresh(uid);
+    } catch (e, stack) {
+      container.read(telemetryProvider).recordError(e, stack);
+    } finally {
+      container.invalidate(pushTroubleProvider);
+      if (mounted) setState(() => _retrying = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +210,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ),
               ],
             ),
+          if (permission == PushPermission.granted && !needsHomeScreen)
+            if (ref.watch(pushTroubleProvider).value case final trouble?)
+              ListSection(
+                children: [
+                  ListRow(
+                    title: l10n.notifTroubleTitle,
+                    subtitle: trouble == PushTrouble.retry ? null : l10n.notifTroubleOther,
+                    leading: const Icon(Symbols.notifications_off_rounded),
+                  ),
+                  if (trouble == PushTrouble.retry)
+                    ListRow(
+                      title: l10n.notifTroubleRetry,
+                      leading: const Icon(Symbols.refresh_rounded),
+                      onTap: _retrying ? null : () => _retry(),
+                    ),
+                ],
+              ),
           // 服事提醒 and what sets it are one group: the switch first, the
           // rest only while it is on (2026-12-06).
           ListSection(

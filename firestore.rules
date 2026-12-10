@@ -364,6 +364,15 @@ service cloud.firestore {
         && request.resource.data.get('noServiceReason', '').size() <= 120;
     }
 
+    // 這天自己的服事項目順序 (dutyOrder, 2026-12-10) on a service's day: the
+    // duties' roles in the order the day shows them, a list of at most 100.
+    // Whoever may write the day writes it (a 服事項目's 負責人 only through
+    // editLedDuties, which writes the duties alone).
+    function validDutyOrder() {
+      return !('dutyOrder' in request.resource.data)
+        || (request.resource.data.dutyOrder is list && request.resource.data.dutyOrder.size() <= 100);
+    }
+
     // 改到別天 (#93): the day a service's meeting was moved to (movedTo,
     // on its day, which has none) or from (movedFrom, on the day it moved
     // to): a dateKey, not the day's own.
@@ -391,7 +400,7 @@ service cloud.firestore {
       function validProfile() {
         return request.resource.data.keys().hasOnly(
             ['name', 'email', 'locale', 'appLocale', 'fcm', 'photoAiConsentAt', 'notificationsSeenAt',
-             'seenOn', 'createdAt', 'updatedAt'])
+             'seenOn', 'pushStatus', 'createdAt', 'updatedAt'])
           && hasValidName()
           // Push tokens, {deviceId: token}: one per install, dropped by the
           // backend once FCM says they are dead.
@@ -409,6 +418,21 @@ service cloud.firestore {
           && (!('notificationsSeenAt' in request.resource.data)
               || (request.resource.data.notificationsSeenAt is map
                   && request.resource.data.notificationsSeenAt.size() <= 100))
+          // This device's notification permission and whether its token was
+          // saved, so the platform can tell who has not turned them on from
+          // who chose them off. A kind of failure, never a message.
+          && (!('pushStatus' in request.resource.data)
+              || (request.resource.data.pushStatus is map
+                  && request.resource.data.pushStatus.keys().hasOnly(
+                      ['permission', 'platform', 'tokenSaved', 'failure', 'updatedAt'])
+                  && request.resource.data.pushStatus.get('permission', '')
+                      in ['notAsked', 'denied', 'granted', 'provisional']
+                  && request.resource.data.pushStatus.get('platform', '')
+                      in ['iOS', 'android', 'web', 'macOS', 'windows', 'linux', 'fuchsia']
+                  && request.resource.data.pushStatus.get('tokenSaved', null) is bool
+                  && request.resource.data.pushStatus.get('failure', 'other')
+                      in ['apns-not-set', 'network', 'other']
+                  && request.resource.data.pushStatus.get('updatedAt', null) is timestamp))
           // The last day the app was open (UTC+8), for the platform's
           // weekly count of who opened it.
           && (!('seenOn' in request.resource.data)
@@ -541,10 +565,10 @@ service cloud.firestore {
         // zone. An admin may repair an unknown type to a configured one;
         // nobody can write a new unknown type. Never an event's roster.
         allow create: if !isEventRoster(request.resource.data) && !rosterId.matches('ev_.*')
-          && hasValidDateKey() && appVia() && validNoServiceReason() && validMove()
+          && hasValidDateKey() && appVia() && validNoServiceReason() && validMove() && validDutyOrder()
           && canEditRosterType(cid, request.resource.data.get('type', ''));
         allow update: if !isEventRoster(request.resource.data) && !isEventRoster(resource.data)
-          && hasValidDateKey() && appVia() && validNoServiceReason() && validMove()
+          && hasValidDateKey() && appVia() && validNoServiceReason() && validMove() && validDutyOrder()
           && canEditRosterType(cid, request.resource.data.get('type', ''))
           && (isAdmin(cid) || canEditRosterType(cid, resource.data.get('type', '')));
         allow delete: if !isEventRoster(resource.data)

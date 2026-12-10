@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/text.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -101,7 +102,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           final pending = [
             for (final p in ref.watch(pendingMembersProvider).value ?? const <PendingMember>[])
               if (matchesSearch(p.name, _query) || matchesSearch(p.email, _query)) p,
-          ]..sort((a, b) => a.name.compareTo(b.name));
+          ]..sort((a, b) => compareNames(a.name, b.name));
           final list =
               [
                 for (final m in all)
@@ -117,7 +118,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                   _ => 3,
                 };
                 final ra = rank(a).compareTo(rank(b));
-                return ra != 0 ? ra : a.name.compareTo(b.name);
+                return ra != 0 ? ra : compareNames(a.name, b.name);
               });
           // Someone who joined under a name still on the pending list (no
           // email to claim it with, say): offered to the admin to merge.

@@ -807,7 +807,8 @@ void main() {
       await tapText(tester, '匯出');
       final rows = utf8.decode(saver.files.single.$2).split('\r\n');
       expect(rows[1], '2026-05-08,喜樂小組,7,');
-      expect(rows[2], '2026-07-24,喜樂小組,未填,', reason: '12 weeks before 10/11 on');
+      expect(rows[2], '2026-07-24,平安小組,未填,', reason: '12 weeks before 10/11 on, 注音 order within a week');
+      expect(rows[3], '2026-07-24,喜樂小組,未填,');
     });
 
     testWidgets("a service's 負責人 exports its own and its 小組' only", (tester) async {
@@ -1118,6 +1119,18 @@ void main() {
       expect(inRow('負責回報', '林同工、李美玉'), findsOneWidget);
     });
 
+    testWidgets('one without an account can be asked too, and shows as asked (#112)', (tester) async {
+      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
+      b.addPending('grace', const PendingMember(id: 'old-huang', name: '黃鎮台'));
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/sunday/attendance');
+      await tapText(tester, '負責回報');
+      await tapText(tester, '黃鎮台');
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['service:sunday']!.fillers, ['old-huang']);
+      expect(inRow('負責回報', '林同工、黃鎮台'), findsOneWidget);
+    });
+
     testWidgets('負責回報 lists who is asked first, then the service\'s 同工; anyone else by searching', (tester) async {
       final others = [for (var i = 1; i <= 6; i++) Member(uid: 'p$i', name: '路人$i')];
       final b = withAttendance(seededChurch(as: editor, extra: others, clock: eveningOf(Day(2026, 10, 4))));
@@ -1152,13 +1165,13 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/me/groups/service/sunday/small-groups');
       double at(String text) => tester.getTopLeft(find.text(text).first).dy;
-      expect(at('平安小組'), greaterThan(at('喜樂小組')), reason: 'by name, never placed');
+      expect(at('平安小組'), lessThan(at('喜樂小組')), reason: 'by name (注音), never placed');
       await scrollToShow(tester, find.text('按住拖曳排序'));
       expect(find.text('按住拖曳排序'), findsOneWidget, reason: 'two or more, and mine to put in order');
-      await dragRow(tester, '平安小組', -1);
-      expect(b.smallGroups['grace']!['peace']!.order, 0);
-      expect(b.smallGroups['grace']!['joy']!.order, 1);
-      expect(at('平安小組'), lessThan(at('喜樂小組')));
+      await dragRow(tester, '喜樂小組', -1);
+      expect(b.smallGroups['grace']!['joy']!.order, 0);
+      expect(b.smallGroups['grace']!['peace']!.order, 1);
+      expect(at('喜樂小組'), lessThan(at('平安小組')));
     });
 
     testWidgets("其他聚會 are dragged in order on the page their section's 編輯 opens, and listed so", (tester) async {
@@ -1175,11 +1188,11 @@ void main() {
       await tapText(tester, '編輯');
       expect(find.text('兒童學習天地'), findsOneWidget, reason: 'all of them');
       double at(String text) => tester.getTopLeft(find.text(text).last).dy;
-      expect(at('兒童學習天地'), lessThan(at('長者共餐')));
+      expect(at('長者共餐'), lessThan(at('兒童學習天地')), reason: 'by name (注音), never placed');
       expect(find.text('按住拖曳排序'), findsOneWidget);
-      await dragRow(tester, '長者共餐', -1);
-      expect([b.gatherings['grace']!['meal']!.order, b.gatherings['grace']!['kids']!.order], [0, 1]);
-      expect(at('長者共餐'), lessThan(at('兒童學習天地')));
+      await dragRow(tester, '兒童學習天地', -1);
+      expect([b.gatherings['grace']!['kids']!.order, b.gatherings['grace']!['meal']!.order], [0, 1]);
+      expect(at('兒童學習天地'), lessThan(at('長者共餐')));
     });
 
     testWidgets('who cannot open 小組 sees them in order, with nothing to drag', (tester) async {

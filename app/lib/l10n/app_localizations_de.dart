@@ -1393,6 +1393,16 @@ class L10nDe extends L10n {
       'Benachrichtigungen sind noch nicht eingerichtet. Die App versucht es beim nächsten Öffnen erneut.';
 
   @override
+  String get notifTroubleTitle => 'Benachrichtigungen funktionieren noch nicht';
+
+  @override
+  String get notifTroubleRetry => 'Erneut versuchen';
+
+  @override
+  String get notifTroubleOther =>
+      'Auf diesem Telefon lassen sich Benachrichtigungen gerade nicht aktivieren. Aktualisiere die App und versuche es erneut.';
+
+  @override
   String get pushView => 'Ansehen';
 
   @override
@@ -4893,6 +4903,15 @@ class L10nDe extends L10n {
   String movedBack(String day) {
     return 'Zurück auf $day verlegt';
   }
+
+  @override
+  String get dutyOrderChanged => 'Reihenfolge für diesen Tag geändert';
+
+  @override
+  String get dutyOrderReset => 'Reihenfolge für diesen Tag zurückgesetzt';
+
+  @override
+  String get dutyOrderResetAction => 'Auf die Reihenfolge des Gottesdienstes zurücksetzen';
 
   @override
   String moveDayTaken(String day) {

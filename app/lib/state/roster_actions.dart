@@ -7,12 +7,14 @@ import '../domain/day.dart';
 import '../domain/event_roster.dart';
 import '../domain/limits.dart';
 import '../domain/models.dart';
+import '../domain/name_order.dart';
 import '../domain/move_meeting.dart';
 import '../domain/roster_edit.dart';
 import '../domain/roster_import.dart';
 import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
 import '../domain/serving_around.dart';
+import '../domain/shown_roster.dart';
 import '../domain/staff_order.dart';
 import '../domain/swap_rule.dart';
 import 'church_writes.dart';
@@ -191,7 +193,7 @@ class RosterActions {
             if (d.role == role)
               for (final name in d.people)
                 if (name.trim().isNotEmpty && !d.uids.containsKey(name) && !d.groups.containsKey(name)) name,
-    }.toList()..sort();
+    }.toList()..sort(compareNames);
     return type == null ? names : _order(type).sort(role, names);
   }
 
@@ -308,6 +310,30 @@ class RosterActions {
     return _writes.saveNow(RosterChange(before: {roster.id: null}, after: {roster.id: roster})).done;
   }
 
+  /// This day's own order of its duties (2026-12-10): [roles] top down. The
+  /// service's own order is kept as none, so a day dragged back to it
+  /// follows the service again.
+  ChurchWrite setDutyOrder(Roster roster, List<String> roles) {
+    final template = _services.byId(roster.type)?.duties;
+    final byService = template == null
+        ? const <String>[]
+        : [
+            for (final d in shownRoster(
+              roster.copyWith(dutyOrder: const []),
+              on: RosterSurface.card,
+              template: template,
+            ).duties)
+              d.role,
+          ];
+    final order = listEquals(byService, roles) ? const <String>[] : roles;
+    if (listEquals(order, roster.dutyOrder)) return (done: Future<void>.value(), undo: () async {});
+    final next = roster.copyWith(dutyOrder: order);
+    return _writes.rosters(RosterChange(before: {roster.id: _persisted(roster)}, after: {next.id: next}));
+  }
+
+  /// 還原成聚會的順序: the day follows the service's order again.
+  ChurchWrite resetDutyOrder(Roster roster) => setDutyOrder(roster, const []);
+
   /// Sets the day's tags (特別活動). A newer day refuses the write.
   ChurchWrite setEvents(Roster roster, List<EventTag> events) {
     final next = roster.copyWith(events: events);
@@ -422,10 +448,10 @@ class RosterActions {
     );
   }
 
-  /// 通知同工 in 安排服事 (#90): tells everyone whose days of [type]
-  /// changed there since, one push each.
-  Future<PlannedNotice> notifyPlanned(String type, {List<String> rosterIds = const []}) async {
-    final notice = await _data.notifyPlanned(type, rosterIds: rosterIds);
+  /// 通知同工 in 安排服事 (#90): tells everyone whose days of [types]
+  /// changed there since, one push each however many of them it spans.
+  Future<PlannedNotice> notifyPlanned(List<String> types, {List<String> rosterIds = const []}) async {
+    final notice = await _data.notifyPlanned(types, rosterIds: rosterIds);
     // The rosters going out to the staff (GA4).
     if (notice.people > 0) _ref.read(telemetryProvider).logEvent('roster_notify', {'people': notice.people});
     return notice;

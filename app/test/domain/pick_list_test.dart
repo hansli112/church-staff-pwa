@@ -96,7 +96,7 @@ void main() {
           '司琴': ['雨晴', '美玉'],
         }),
       );
-      expect(shown(list), ['# serves', '雨晴', '美玉', '安安', '小豪']);
+      expect(shown(list), ['# serves', '雨晴', '美玉', '小豪', '安安']);
     });
 
     test('those on the day first, ticked, in the staff order; then the free, 同一場, 這天不行', () {
@@ -138,7 +138,7 @@ void main() {
       final other = member('ru', '如意', duties: ['司琴'], service: 'youth');
       final list = pickList(roster: event(const [piano]), members: [mei, other, lin]);
       expect(list.serviceType, isNull);
-      expect(shown(list), ['# serves', '如意', '美玉']);
+      expect(shown(list), ['# serves', '美玉', '如意']);
     });
 
     test('a name on the day off the list: a 同工 picks as one, a guest as a guest', () {
@@ -239,8 +239,8 @@ void main() {
       expect(list.tap(row(list, '林恩')), isFalse);
       expect(list.putOnList, [lin]);
       list.query = '';
-      expect(shown(list), ['# serves', '安安', '小豪', '美玉', '雨晴', '✓林恩']);
-      expect(list.ranking, ['安安', '小豪', '美玉', '雨晴', '林恩']);
+      expect(shown(list), ['# serves', '美玉', '小豪', '安安', '雨晴', '✓林恩']);
+      expect(list.ranking, ['美玉', '小豪', '安安', '雨晴', '林恩']);
       list.tap(row(list, '林恩'));
       expect(list.putOnList, isEmpty);
       expect(list.changed, isFalse, reason: 'back as it opened');
@@ -250,7 +250,7 @@ void main() {
       final list = pickList()..query = '林';
       list.tap(row(list, '林恩'));
       list.query = '';
-      expect(shown(list), ['# serves', '安安', '小豪', '美玉', '雨晴', '# others', '✓林恩']);
+      expect(shown(list), ['# serves', '美玉', '小豪', '安安', '雨晴', '# others', '✓林恩']);
       expect(list.putOnList, isEmpty);
     });
   });
@@ -272,8 +272,8 @@ void main() {
     test('a drag moves a name within its part, and writes the order', () {
       final list = pickList(rights: const DutyRights(reorders: true));
       list.reorder(list.rows, 4, 1);
-      expect(shown(list), ['# serves', '雨晴', '安安', '小豪', '美玉']);
-      expect(list.ranking, ['雨晴', '安安', '小豪', '美玉']);
+      expect(shown(list), ['# serves', '雨晴', '美玉', '小豪', '安安']);
+      expect(list.ranking, ['雨晴', '美玉', '小豪', '安安']);
     });
   });
 
@@ -296,7 +296,7 @@ void main() {
       expect(shown(list), ['+同工 林恩x', '+一次 林恩x']);
       list.useTyped(asStaff: true);
       list.query = '';
-      expect(shown(list), ['# serves', '安安', '小豪', '美玉', '雨晴', '✓林恩x']);
+      expect(shown(list), ['# serves', '美玉', '小豪', '安安', '雨晴', '✓林恩x']);
       expect(list.newStaff, {'林恩x'});
     });
 
@@ -306,7 +306,7 @@ void main() {
       final noRights = pickList(roster: event(const [piano]))..query = 'zz';
       expect(shown(noRights), ['+一次 zz']);
       final blank = pickList()..query = ' 　 ';
-      expect(shown(blank), ['# serves', '安安', '小豪', '美玉', '雨晴']);
+      expect(shown(blank), ['# serves', '美玉', '小豪', '安安', '雨晴']);
     });
 
     test('one on the day found by name: listed, and nothing under them', () {

@@ -1339,6 +1339,15 @@ class L10nJa extends L10n {
   String get notifRegisterFailed => '通知の設定が完了していません。次にアプリを開いたときにもう一度試します。';
 
   @override
+  String get notifTroubleTitle => '通知がまだ使えません';
+
+  @override
+  String get notifTroubleRetry => 'もう一度試す';
+
+  @override
+  String get notifTroubleOther => 'この端末では今、通知をオンにできません。アプリを更新してからもう一度お試しください。';
+
+  @override
   String get pushView => '表示';
 
   @override
@@ -4517,6 +4526,15 @@ class L10nJa extends L10n {
   String movedBack(String day) {
     return '$dayに戻しました';
   }
+
+  @override
+  String get dutyOrderChanged => 'この日の順番を変えました';
+
+  @override
+  String get dutyOrderReset => 'この日の順番を戻しました';
+
+  @override
+  String get dutyOrderResetAction => '集会の順番に戻す';
 
   @override
   String moveDayTaken(String day) {

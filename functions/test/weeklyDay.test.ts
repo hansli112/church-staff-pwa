@@ -107,3 +107,28 @@ describe('weeklyDay', () => {
     assert.deepEqual(to.duties, [{ duty: '司琴', people: [{ name: '路人', uid: null }] }]);
   });
 });
+
+describe('weeklyDay: 這天自己的服事項目順序 (dutyOrder, #114c)', () => {
+  const service = { id: 'sunday', name: '主日崇拜', duties: ['司會', '司琴', '招待'] };
+  const duty = (role: string, people: string[] = []) => ({ role, people });
+  const order = (roster: Record<string, unknown>) =>
+    weeklyDay({ service, day: '2026-12-13', roster, shared: undefined, members: new Set() }).duties.map((d) => d.duty);
+
+  test("follows the day's own order; with none, the service's", () => {
+    const duties = [duty('司會'), duty('司琴'), duty('招待')];
+    assert.deepEqual(order({ duties, dutyOrder: ['招待', '司會', '司琴'] }), ['招待', '司會', '司琴']);
+    assert.deepEqual(order({ duties }), ['司會', '司琴', '招待']);
+    assert.deepEqual(order({ duties, dutyOrder: [] }), ['司會', '司琴', '招待']);
+  });
+
+  test('a duty the order does not list follows the listed ones, in the service order; a name no longer there is ignored', () => {
+    const duties = [duty('司會'), duty('司琴'), duty('招待')];
+    assert.deepEqual(order({ duties, dutyOrder: ['招待', '已刪掉'] }), ['招待', '司會', '司琴']);
+  });
+
+  test('a duty only this day has, with people, goes where the order puts it', () => {
+    const duties = [duty('司會'), duty('司琴'), duty('招待'), duty('翻譯', ['小明'])];
+    assert.deepEqual(order({ duties, dutyOrder: ['翻譯', '招待'] }), ['翻譯', '招待', '司會', '司琴']);
+    assert.deepEqual(order({ duties }), ['司會', '司琴', '招待', '翻譯']);
+  });
+});

@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:martha/core/design/components.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/core/telemetry.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
@@ -65,6 +68,10 @@ Future<void> resume(WidgetTester tester) async {
   }
   await settle(tester);
 }
+
+/// The sheet that asks when I am first in a service has been seen, so a
+/// test of the card is not in its way.
+const rosterAsked = {'roster_notifications_asked': true};
 
 void main() {
   testWidgets('joining asks for notifications, and the phone asks only once 開啟通知 is tapped', (tester) async {
@@ -129,7 +136,12 @@ void main() {
     ) async {
       final prompt = Completer<void>();
       final push = FakePush(answer: PushPermission.granted, prompt: prompt);
-      await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: rosterAsked,
+      );
 
       await tapText(tester, '開啟通知');
       // Android's prompt pauses the app; back, it sees notifications on and
@@ -147,11 +159,18 @@ void main() {
   testWidgets('開啟通知 on the home page asks once, however often tapped while the phone asks', (tester) async {
     final prompt = Completer<void>();
     final push = FakePush(answer: PushPermission.granted, prompt: prompt);
-    await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+      savedPrefs: rosterAsked,
+    );
 
     await tapText(tester, '開啟通知');
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tapText(tester, '開啟通知');
+    // The button shows the spinner in place of its label.
+    await tester.tap(find.byType(FilledButton));
+    await settle(tester);
     expect(push.asked, 1);
     prompt.complete();
     await settle(tester);
@@ -166,6 +185,7 @@ void main() {
       tester,
       seededChurch(as: staffMei),
       overrides: [pushServiceProvider.overrideWithValue(push), telemetryProvider.overrideWithValue(telemetry)],
+      savedPrefs: rosterAsked,
     );
 
     await tapText(tester, '開啟通知');
@@ -173,6 +193,32 @@ void main() {
     prompt.complete();
     await settle(tester);
     expect(telemetry.errors, hasLength(1));
+  });
+
+  testWidgets('the home page card says why in a tinted card with a full-width button and a close', (tester) async {
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+      savedPrefs: rosterAsked,
+    );
+
+    expect(find.text('被排到服事時通知你'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is BalancedText && w.text.startsWith('服事表有變動')), findsOneWidget);
+    final card = find.ancestor(of: find.text('被排到服事時通知你'), matching: find.byType(DecoratedBox)).first;
+    final colors = AppColors.of(tester.element(card));
+    expect((tester.widget<DecoratedBox>(card).decoration as BoxDecoration).color, colors.accentSoft);
+    final button = find.widgetWithText(FilledButton, '開啟通知');
+    expect(button, findsOneWidget);
+    expect(
+      tester.getSize(button).width,
+      tester.getSize(card).width - 2 * Space.m,
+      reason: 'full width inside the card',
+    );
+    expect(find.byTooltip('不再顯示'), findsOneWidget);
+    final bell = find.descendant(of: card, matching: find.byIcon(Symbols.notifications_active_rounded));
+    expect(bell, findsOneWidget, reason: 'the filled bell drawn on the canvas');
+    expect(tester.widget<Icon>(bell).color, colors.accent);
   });
 
   testWidgets('a phone that already allows them is not asked', (tester) async {
@@ -189,7 +235,12 @@ void main() {
     tester,
   ) async {
     final push = FakePush(state: PushPermission.denied);
-    await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+      savedPrefs: rosterAsked,
+    );
 
     await tapText(tester, '到系統設定開啟通知');
     expect(push.settingsOpened, 1);
@@ -218,9 +269,144 @@ void main() {
 
   testWidgets('a phone with no settings page to open says where to look', (tester) async {
     final push = FakePush(state: PushPermission.denied, hasSettings: false);
-    await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+      savedPrefs: rosterAsked,
+    );
 
     await tapText(tester, '到系統設定開啟通知');
     expect(find.text('通知被關掉了，請到系統設定打開'), findsOneWidget);
+  });
+
+  group('the card after ✕', () {
+    Future<void> openWith(WidgetTester tester, Map<String, Object> prefs) => pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+      savedPrefs: {...rosterAsked, ...prefs},
+    );
+
+    int dismissedAgo(Duration ago) => testNow.subtract(ago).millisecondsSinceEpoch;
+
+    testWidgets('tapping ✕ hides it, and it is back after 30 days', (tester) async {
+      await openWith(tester, {});
+      await tester.tap(find.byTooltip('不再顯示'));
+      await settle(tester);
+      expect(find.text('開啟通知'), findsNothing);
+      final saved = await phonePrefs();
+      expect(saved['notifications_card_dismissed_at'], testNow.millisecondsSinceEpoch);
+
+      await openWith(tester, {...saved, 'notifications_card_dismissed_at': dismissedAgo(const Duration(days: 29))});
+      expect(find.text('開啟通知'), findsNothing, reason: '29 days later');
+      await openWith(tester, {'notifications_card_dismissed_at': dismissedAgo(const Duration(days: 31))});
+      expect(find.text('開啟通知'), findsOneWidget, reason: '31 days later');
+    });
+
+    testWidgets('dismissed for good before: counts as dismissed now, and comes back in 30 days', (tester) async {
+      await openWith(tester, {'notifications_card_hidden': true});
+      expect(find.text('開啟通知'), findsNothing);
+      final saved = await phonePrefs();
+      expect(saved['notifications_card_dismissed_at'], testNow.millisecondsSinceEpoch);
+      expect(saved.containsKey('notifications_card_hidden'), isFalse);
+
+      await openWith(tester, {'notifications_card_dismissed_at': dismissedAgo(const Duration(days: 31))});
+      expect(find.text('開啟通知'), findsOneWidget);
+    });
+  });
+
+  group('the ask when first in a service', () {
+    Future<FakePush> openAs(WidgetTester tester, PushPermission state, {Map<String, Object> prefs = const {}}) async {
+      final push = FakePush(state: state, answer: PushPermission.granted);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: prefs,
+      );
+      return push;
+    }
+
+    testWidgets('asks once, and 開啟通知 in it asks the phone', (tester) async {
+      final push = await openAs(tester, PushPermission.notAsked);
+      expect(find.text('稍後再說'), findsOneWidget);
+      expect(push.asked, 0);
+
+      await tester.tap(find.text('開啟通知').last);
+      await settle(tester);
+      expect(push.asked, 1);
+      expect(find.text('稍後再說'), findsNothing);
+    });
+
+    testWidgets('稍後再說 closes it, and opening the app again does not ask', (tester) async {
+      await openAs(tester, PushPermission.notAsked);
+      await tapText(tester, '稍後再說');
+      expect(find.text('稍後再說'), findsNothing);
+      expect(find.text('開啟通知'), findsOneWidget, reason: 'the card is still there');
+
+      await openAs(tester, PushPermission.notAsked, prefs: await phonePrefs());
+      expect(find.text('稍後再說'), findsNothing);
+    });
+
+    testWidgets('turned off on the phone: the sheet opens its settings', (tester) async {
+      final push = await openAs(tester, PushPermission.denied);
+      expect(find.text('稍後再說'), findsOneWidget);
+      await tester.tap(find.text('到系統設定開啟通知').last);
+      await settle(tester);
+      expect(push.settingsOpened, 1);
+      expect(push.asked, 0);
+    });
+
+    testWidgets('a phone that allows them is not asked', (tester) async {
+      await openAs(tester, PushPermission.granted);
+      expect(find.text('稍後再說'), findsNothing);
+    });
+  });
+
+  group('coming back to the app', () {
+    testWidgets('registers again although notifications were on already, but not within five minutes', (tester) async {
+      final push = FakePush(state: PushPermission.granted);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: rosterAsked,
+      );
+      final atStart = push.refreshed;
+      await resume(tester);
+      expect(push.refreshed, atStart + 1);
+      await resume(tester);
+      expect(push.refreshed, atStart + 1, reason: 'asked a moment ago');
+    });
+
+    testWidgets('back from the settings with them turned on registers at once', (tester) async {
+      final push = FakePush(state: PushPermission.denied);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: rosterAsked,
+      );
+      await resume(tester);
+      final before = push.refreshed;
+      push.state = PushPermission.granted;
+      await resume(tester);
+      expect(push.refreshed, before + 1);
+    });
+
+    testWidgets('a failure is recorded, and shows nothing', (tester) async {
+      final push = FakePush(state: PushPermission.granted)..refreshError = Exception('apns-token-not-set');
+      final telemetry = _Errors();
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push), telemetryProvider.overrideWithValue(telemetry)],
+        savedPrefs: rosterAsked,
+      );
+      await resume(tester);
+      expect(telemetry.errors, isNotEmpty);
+      expect(find.text('通知還沒設定好，下次打開 App 會再試'), findsNothing);
+    });
   });
 }

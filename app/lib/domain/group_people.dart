@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'name_order.dart';
 import 'staff_order.dart';
 
 // Who is in a group, who leads it, and who may be added to it: what the
@@ -12,7 +13,7 @@ typedef Candidate = ({Member member, Map<String, int> served});
 /// service who served it without being one, those who may be added.
 typedef GroupPeople = ({List<Member> staff, List<Member> addable, List<Candidate> candidates});
 
-int _byName(Member a, Member b) => a.name.compareTo(b.name);
+int _byName(Member a, Member b) => compareNames(a.name, b.name);
 
 /// Who served service [group] on [rosters] and is not one of its 同工,
 /// most served first.
@@ -36,7 +37,7 @@ List<Candidate> groupCandidates(ServiceGroup group, List<Roster> rosters, List<M
     for (final e in served.entries) (member: byUid[e.key]!, served: e.value),
   ]..sort((a, b) {
     final t = total(b.served).compareTo(total(a.served));
-    return t != 0 ? t : a.member.name.compareTo(b.member.name);
+    return t != 0 ? t : compareNames(a.member.name, b.member.name);
   });
 }
 
@@ -80,6 +81,6 @@ List<Member> dutyPeople(List<Member> members, String serviceType, String duty, S
       if (m.serves(serviceType, duty)) m.name: m,
   };
   return [
-    for (final name in order.orderedCandidates(duty, [...byName.keys]..sort())) byName[name]!,
+    for (final name in order.orderedCandidates(duty, [...byName.keys]..sort(compareNames))) byName[name]!,
   ];
 }

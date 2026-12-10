@@ -184,82 +184,111 @@ class _DayPage extends ConsumerWidget {
     final movedWith = roster.movedTo ?? roster.movedFrom;
     final movesBack = canEdit && wholeDay && movedWith != null && !past && !movedWith.isBefore(today);
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: Space.xl),
-      children: [
-        if (!past && !roster.noService) DayAsks(roster: roster),
-        if (roster.noService) ...[
-          _NoService(
-            reason: offReasonOf(l10n, shownRoster(roster, on: RosterSurface.card)),
-          ),
-          if (roster.movedTo != null) ...[
-            if (movesBack) ListSection(children: [_moveBackRow(context, ref, roster)]),
-          ] else if (canEdit && wholeDay && !past)
-            ListSection(
-              children: [
-                ListRow(
-                  title: l10n.noServiceReason,
-                  value: roster.noServiceReason.isEmpty ? null : roster.noServiceReason,
-                  onTap: () => _reason(context, ref, roster),
+    // Whoever changes the whole day drags its duties into the day's own
+    // order (2026-12-10); a sliver, so the page scrolls at its edge.
+    final reorder = canEdit && wholeDay && !past && !roster.noService && !roster.isEvent;
+    final onAddDuty = wholeDay || addable.isNotEmpty
+        ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
+        : null;
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!past && !roster.noService) DayAsks(roster: roster),
+              if (roster.noService) ...[
+                _NoService(
+                  reason: offReasonOf(l10n, shownRoster(roster, on: RosterSurface.card)),
                 ),
-                ListRow(
-                  title: l10n.restoreService,
-                  tinted: true,
-                  onTap: () => runWithUndo(
-                    context,
-                    l10n.restoreService,
-                    () => ref.read(rosterActionsProvider).setNoService(roster, false),
+                if (roster.movedTo != null) ...[
+                  if (movesBack) ListSection(children: [_moveBackRow(context, ref, roster)]),
+                ] else if (canEdit && wholeDay && !past)
+                  ListSection(
+                    children: [
+                      ListRow(
+                        title: l10n.noServiceReason,
+                        value: roster.noServiceReason.isEmpty ? null : roster.noServiceReason,
+                        onTap: () => _reason(context, ref, roster),
+                      ),
+                      ListRow(
+                        title: l10n.restoreService,
+                        tinted: true,
+                        onTap: () => runWithUndo(
+                          context,
+                          l10n.restoreService,
+                          () => ref.read(rosterActionsProvider).setNoService(roster, false),
+                        ),
+                      ),
+                    ],
                   ),
+              ] else if (!canEdit)
+                RosterDayView(
+                  roster: roster,
+                  themeStyle: AppText.body,
+                  highlightUid: ref.watch(uidProvider),
+                  // Mine to ask about where [canAskOnDay].
+                  onMyDuty: !canAskOnDay(roster, today)
+                      ? null
+                      : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
+                  asked: {
+                    for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
+                      if (r.rosterId == roster.id) r.duty: myOpenAskTag(l10n, r),
+                  },
+                )
+              else if (!reorder)
+                EditableRoster(
+                  roster: roster,
+                  arranges: led,
+                  onEditEvents: editEvents,
+                  onEditTheme: editTheme,
+                  onAddDuty: onAddDuty,
                 ),
-              ],
-            ),
-        ] else if (!canEdit)
-          RosterDayView(
-            roster: roster,
-            themeStyle: AppText.body,
-            highlightUid: ref.watch(uidProvider),
-            // Mine to ask about where [canAskOnDay].
-            onMyDuty: !canAskOnDay(roster, today) ? null : (duty) => showMyDutyMenu(context, ref, roster, duty.role),
-            asked: {
-              for (final r in ref.watch(myOpenSwapRequestsProvider).value ?? const <SwapRequest>[])
-                if (r.rosterId == roster.id) r.duty: myOpenAskTag(l10n, r),
-            },
-          )
-        else
-          EditableRoster(
+            ],
+          ),
+        ),
+        if (reorder)
+          ReorderableRoster(
             roster: roster,
             arranges: led,
             onEditEvents: editEvents,
             onEditTheme: editTheme,
-            onAddDuty: wholeDay || addable.isNotEmpty
-                ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
-                : null,
+            onAddDuty: onAddDuty,
           ),
-        // The day a meeting was moved to says where from.
-        if (roster.movedFrom case final from? when !roster.noService)
-          ListSection(
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ListRow(title: l10n.movedFrom(DateFormat.MMMd().format(from.midnight))),
-              if (movesBack) _moveBackRow(context, ref, roster),
-            ],
-          )
-        // Whoever changes the whole day moves its meeting to another day,
-        // or says it has none.
-        else if (canEdit && wholeDay && !past && !roster.noService && !roster.isEvent)
-          ListSection(
-            children: [
-              ListRow(
-                title: l10n.moveDay,
-                onTap: () => _moveDay(context, ref, roster, service),
-              ),
-              ListRow(
-                title: l10n.noServiceDay,
-                destructive: true,
-                onTap: () => _noService(context, ref, roster),
-              ),
+              // The day a meeting was moved to says where from.
+              if (roster.movedFrom case final from? when !roster.noService)
+                ListSection(
+                  children: [
+                    ListRow(title: l10n.movedFrom(DateFormat.MMMd().format(from.midnight))),
+                    if (movesBack) _moveBackRow(context, ref, roster),
+                  ],
+                )
+              // Whoever changes the whole day moves its meeting to another day,
+              // or says it has none.
+              else if (reorder)
+                ListSection(
+                  children: [
+                    ListRow(
+                      title: l10n.moveDay,
+                      onTap: () => _moveDay(context, ref, roster, service),
+                    ),
+                    ListRow(
+                      title: l10n.noServiceDay,
+                      destructive: true,
+                      onTap: () => _noService(context, ref, roster),
+                    ),
+                  ],
+                ),
+              RosterNoteSection(rosterId: roster.id, canEdit: canEdit),
+              const SizedBox(height: Space.xl),
             ],
           ),
-        RosterNoteSection(rosterId: roster.id, canEdit: canEdit),
+        ),
       ],
     );
   }

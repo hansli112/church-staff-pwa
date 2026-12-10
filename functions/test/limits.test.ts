@@ -38,6 +38,8 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   'roster.title': { text: 'eventTitle' },
   // An event roster's groups, as many as the event has (MAX_EVENT_GROUPS, #87).
   'roster.groups': { rulesOnly: 10 },
+  // rosters/{id}.dutyOrder: a service day's own order of its duties (#114c).
+  'request.resource.data.dutyOrder': { rulesOnly: 100 },
   // attendance/{key}/days/{day}.note (#85).
   "request.resource.data.get('note', '')": { text: 'attendanceNote' },
   // rosters/{id}.noServiceReason: why a day has no meeting.

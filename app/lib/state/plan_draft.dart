@@ -258,27 +258,20 @@ class PlanDraft extends Notifier<PlanDraftState> {
   static bool _same(Roster? a, Roster? b) => a?.copyWith(saved: true) == b?.copyWith(saved: true);
 }
 
-/// Tells the people waiting on [types], one notice each: how many, and
-/// whether some hear later.
+/// Tells the people waiting on [types], one notice each however many of
+/// the services they are on: how many, and whether some hear later.
 Future<PlannedNotice> _tellPlanned(
   RosterActions actions,
   Set<String> types,
   Map<String, List<String>> rosterIds,
-) async {
-  // Side by side: each may wait for the backend to read its days.
-  final told = await Future.wait([
-    for (final type in types) actions.notifyPlanned(type, rosterIds: rosterIds[type] ?? const []),
-  ]);
-  return (people: told.fold(0, (n, r) => n + r.people), later: told.any((r) => r.later));
-}
+) => actions.notifyPlanned([...types], rosterIds: [for (final type in types) ...?rosterIds[type]]);
 
 /// 通知 for [rosterIds]' services with none of the 同工 to tell: the backend
 /// tells who oversees the days, if anything; a failure is not said.
 Future<PlannedNotice> _tellOverseers(RosterActions actions, Map<String, List<String>> rosterIds) async {
+  if (rosterIds.isEmpty) return (people: 0, later: false);
   try {
-    await Future.wait([
-      for (final MapEntry(:key, :value) in rosterIds.entries) actions.notifyPlanned(key, rosterIds: value),
-    ]);
+    await actions.notifyPlanned([...rosterIds.keys], rosterIds: [for (final ids in rosterIds.values) ...ids]);
   } catch (_) {
     // Quiet: the 同工 heard nothing either way.
   }

@@ -1392,6 +1392,15 @@ class L10nIt extends L10n {
   String get notifRegisterFailed => 'Le notifiche non sono ancora configurate. L’app riproverà alla prossima apertura.';
 
   @override
+  String get notifTroubleTitle => 'Le notifiche non funzionano ancora';
+
+  @override
+  String get notifTroubleRetry => 'Riprova';
+
+  @override
+  String get notifTroubleOther => 'Questo telefono non può attivare le notifiche al momento. Aggiorna l’app e riprova.';
+
+  @override
   String get pushView => 'Vedi';
 
   @override
@@ -4888,6 +4897,15 @@ class L10nIt extends L10n {
   String movedBack(String day) {
     return 'Riportato a $day';
   }
+
+  @override
+  String get dutyOrderChanged => 'Ordine di questo giorno modificato';
+
+  @override
+  String get dutyOrderReset => 'Ordine di questo giorno ripristinato';
+
+  @override
+  String get dutyOrderResetAction => 'Ripristina l’ordine del culto';
 
   @override
   String moveDayTaken(String day) {

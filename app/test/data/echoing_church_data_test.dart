@@ -412,10 +412,10 @@ void main() {
     final gatherings = Seen(data.attendance.gatherings());
     final record = Seen(data.attendance.watch('gathering:$a'));
     await pumpEventQueue();
-    expect(gatherings.last.map((g) => g.name), ['查經', '禱告會']);
+    expect(gatherings.last.map((g) => g.name), ['禱告會', '查經']);
 
     final counted = data.attendance.save('gathering:$a', Day(2026, 10, 7), const AttendanceDay.count(12));
-    final renamed = data.attendance.saveGathering(gatherings.last.last.copyWith(name: '週三禱告會'));
+    final renamed = data.attendance.saveGathering(gatherings.last.first.copyWith(name: '週三禱告會'));
     final moved = data.attendance.orderGatherings([a, c]);
     await pumpEventQueue();
     expect(record.last.days[Day(2026, 10, 7)]?.count, 12, reason: 'before the backend answers');
@@ -519,7 +519,7 @@ void main() {
       '收回': (d) => d.run(const WithdrawSwap('s1')),
       '通知同工填': (d) => d.run(AskUnavailable('sunday', from: Day(2026, 11, 1), to: Day(2026, 11, 30))),
       '提醒同工填': (d) => d.run(RemindUnavailable('sunday', from: Day(2026, 11, 1), to: Day(2026, 11, 30))),
-      '通知排班': (d) => d.run(const NotifyPlanned('sunday')),
+      '通知排班': (d) => d.run(const NotifyPlanned(['sunday'])),
       '申請加入': (d) => d.run(const AnswerJoinRequest('mei', allow: true)),
       '送出': (d) => d.sendUnavailable(),
       '提醒回報人數': (d) => d.attendance.remind('k', Day(2026, 10, 11)),

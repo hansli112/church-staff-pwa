@@ -15,6 +15,7 @@ import '../../data/backend.dart';
 import '../../domain/apple_relay.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../l10n/app_localizations.dart';
 import '../../domain/day.dart';
 import '../../state/providers.dart';
@@ -488,7 +489,8 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
             ListSection(
               header: l10n.members,
               children: [
-                for (final m in saved.value)
+                // The server lists them by code unit; shown by 注音.
+                for (final m in [...saved.value]..sort((a, b) => compareNames(a.name, b.name)))
                   // A church keeps one admin: theirs is not taken away here.
                   if (_isAdmin(m) && saved.value.where(_isAdmin).length == 1)
                     ListRow(

@@ -72,6 +72,11 @@ Roster withoutDuty(Roster roster, String role) => roster.copyWith(
     for (final d in roster.duties)
       if (d.role != role) d,
   ],
+  // Gone from the day's own order too: added again, it starts at the end.
+  dutyOrder: [
+    for (final o in roster.dutyOrder)
+      if (o != role) o,
+  ],
 );
 
 /// The person in one duty on one day, a side of a swap.
@@ -293,6 +298,8 @@ FutureRosterPlan planDutyRename({
       duties: [
         for (final d in r.duties) d.role == from ? d.copyWith(role: to) : d,
       ],
+      // The day's own order keeps its place for the renamed duty.
+      dutyOrder: [for (final o in r.dutyOrder) o == from ? to : o],
     );
   }
   return FutureRosterPlan(before: before, after: after, conflicts: conflicts);

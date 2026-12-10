@@ -178,6 +178,7 @@ class HomeScreen extends ConsumerWidget {
             if (welcome) WelcomeWaitCard(churchName: church?.name ?? ''),
             if (addToHome) const AddToHomeCard(),
             if (notifications) const TurnOnNotificationsCard(),
+            if (list.isNotEmpty) const FirstRosterAsk(),
             // 填寫人數 (#85): what a lead is asked, first among their own things.
             if (asks.isNotEmpty || familyAsks.isNotEmpty)
               ListSection(

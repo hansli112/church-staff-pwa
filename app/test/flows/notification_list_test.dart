@@ -170,7 +170,12 @@ void main() {
 
   testWidgets('none yet: it says so, with 開啟通知 until they are on, and the way to the settings', (tester) async {
     final b = seededChurch(as: staffMei);
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(FakePush())]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+    );
     await tester.tap(find.byTooltip('通知'));
     await settle(tester);
     expect(findShown('最近 30 天沒有通知'), findsOneWidget);

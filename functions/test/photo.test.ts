@@ -169,9 +169,12 @@ describe('calendar events on the same photos', () => {
         // duties not in the settings are still output
         /參考，不是白名單/, /其他服事項目也照原文輸出/,
         // a merged cell naming one person or one group is spread to every week
-        /只有同一位或同一組人.*攤到.*每一列/, /整列合併的特別日那一列除外/,
+        /只有一位或一組人.*攤到.*每一列/, /整列合併的特別日那一列除外/,
         // a merged cell that does not say who serves which week is left out, not spread
-        /看不出每週由誰負責.*整項不輸出.*不要猜/, /不要攤到每一週.*不要只挑其中一組/, /留給使用者匯入後自己填/, /不要輸出 people 為空的項目/,
+        /看不出每週由誰負責/, /整項不輸出.*不猜/, /每一週都不要出現/, /不只挑一組/, /留給使用者匯入後自己填/, /連 people 為空的項目也不要/,
+        // told apart by the labels stacked in one cell, with a worked example, and it outranks the duty list
+        /好幾個小標.*每個小標底下各有人名/, /上下位置不對應任何一週/, /不要丟掉站名只留人名/, /分享.*繪本.*手作.*站數和週數對不上/,
+        /優先於教會目前的服事項目清單/,
         // one theme a day, joined with ' · '
         /每週主題一天只有一個.*只有 name.*不給 color/, /合成一個.*「 · 」/, /不要輸出多個沒有 color/,
         // a merged special-day row keeps the people written on that row, under the special day's name
@@ -179,7 +182,7 @@ describe('calendar events on the same photos', () => {
         /不要改寫.*不要換近義詞/,
       ]) assert.match(p, rule);
       // nothing in it is taken from one particular sheet, and no blacklist of what is not a name
-      assert.doesNotMatch(p, /回應|積木|黏土|沙遊|拼豆|上帝的禮物|十誡|兒主|故事屋|愛餐|愛宴|捷仔|允兒|作婕/);
+      assert.doesNotMatch(p, /整季|回應|積木|黏土|沙遊|拼豆|上帝的禮物|十誡|兒主|故事屋|愛餐|愛宴|捷仔|允兒|作婕/);
       assert.doesNotMatch(p, /服裝|單字顏色|不是人名/);
       assert.doesNotMatch(p, /duties 填 \[\]|站名不要丟|「回應-積木」|服裝顏色也放每週主題/);
     }

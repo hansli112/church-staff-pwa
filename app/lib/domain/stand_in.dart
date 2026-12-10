@@ -6,6 +6,7 @@ library;
 
 import 'event_roster.dart' show servesAnywhere;
 import 'models.dart';
+import 'name_order.dart';
 import 'staff_order.dart';
 
 /// How one stands for a duty on a day, in the order suggested: the free
@@ -69,7 +70,7 @@ class StandIns {
     ];
     keyed.sort((a, b) {
       if (a.rank != b.rank) return a.rank.compareTo(b.rank);
-      final byName = a.name.compareTo(b.name);
+      final byName = compareNames(a.name, b.name);
       return byName != 0 ? byName : a.at.compareTo(b.at);
     });
     return [for (final k in keyed) k.p];

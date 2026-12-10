@@ -62,7 +62,23 @@ class FakePush implements PushService {
   }
 
   @override
-  Future<void> refresh(String uid) async {}
+  Future<void> refresh(String uid) async {
+    refreshed++;
+    final error = refreshError;
+    if (error != null) throw error;
+    troubled = null;
+  }
+
+  /// How many times the app asked to register this device, and what that
+  /// throws.
+  int refreshed = 0;
+  Object? refreshError;
+
+  /// What registering is in trouble with; a successful refresh clears it.
+  PushTrouble? troubled;
+
+  @override
+  Future<PushTrouble?> trouble() async => state == PushPermission.granted ? troubled : null;
 
   @override
   Future<void> unregister(String uid) async {
