@@ -234,17 +234,17 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
       // in that service: the 負責人 it has keeps it.
       const held = identitiesOf(me.data()!);
       const fresh = added.filter((a, i) => added.findIndex((b) => sameIdentity(a, b)) === i && !held.some((h) => sameIdentity(h, a)));
+      const now = [...held, ...fresh];
+      // What firestore.rules lets a member document hold, so that a later
+      // edit of it (by an admin) is not refused as a whole.
+      const leading = new Set(now.flatMap((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])));
+      if (now.length > MAX_IDENTITIES || leading.size > MAX_LED_DUTIES) fail('resource-exhausted', 'quotaExceeded', 'tooManyLedDuties');
       for (const a of fresh) {
         if (a.kind !== 'dutyLead') continue;
         const leaders = await tx.get(deps.db.collection(`churches/${cid}/members`)
           .where('leadDuties', 'array-contains', dutyKey(a.service, a.duty)));
         if (leaders.docs.some((d) => d.id !== access.caller.uid)) fail('permission-denied', 'permissionDenied');
       }
-      const now = [...held, ...fresh];
-      // What firestore.rules lets a member document hold, so that a later
-      // edit of it (by an admin) is not refused as a whole.
-      const leading = new Set(now.flatMap((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])));
-      if (now.length > MAX_IDENTITIES || leading.size > MAX_LED_DUTIES) fail('resource-exhausted', 'quotaExceeded', 'tooManyLedDuties');
       writes.push(() => tx.update(meRef, withIdentities(me.data()!, now)));
     }
     for (const write of writes) write();
