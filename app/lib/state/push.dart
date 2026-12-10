@@ -109,7 +109,7 @@ final pushPermissionProvider = FutureProvider<PushPermission>((ref) {
   return ref.watch(pushServiceProvider).permission();
 });
 
-final pushTroubleProvider = FutureProvider<PushTrouble?>((ref) {
+final pushTroubleProvider = FutureProvider.autoDispose<PushTrouble?>((ref) {
   ref.watch(uidProvider);
   return ref.watch(pushServiceProvider).trouble();
 });

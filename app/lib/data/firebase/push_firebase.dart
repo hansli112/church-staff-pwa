@@ -95,7 +95,7 @@ class FirebasePushService implements PushService {
       try {
         await registering.timeout(_answerWithin);
       } on TimeoutException {
-        registering.ignore();
+        _background(registering);
       }
     }
     return status;
@@ -267,6 +267,7 @@ class FirebasePushService implements PushService {
     if (_uid != uid) return;
     // Also after a failure: the token that comes later is saved then.
     _refresh = _messaging.onTokenRefresh.listen((t) {
+      prefs.setString(_ownerKey, uid);
       _background(_save(uid, t));
       _countFailure(null);
       _reportNow(uid, tokenSaved: true).ignore();
