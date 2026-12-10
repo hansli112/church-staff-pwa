@@ -4895,6 +4895,15 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get dutyOrderChanged => 'Reihenfolge für diesen Tag geändert';
+
+  @override
+  String get dutyOrderReset => 'Reihenfolge für diesen Tag zurückgesetzt';
+
+  @override
+  String get dutyOrderResetAction => 'Auf die Reihenfolge des Gottesdienstes zurücksetzen';
+
+  @override
   String moveDayTaken(String day) {
     return 'Am $day gibt es schon einen Gottesdienst';
   }

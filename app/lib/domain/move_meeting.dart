@@ -48,6 +48,7 @@ MoveRefused? moveRefused(
     type: roster.type,
     day: to,
     duties: roster.duties,
+    dutyOrder: roster.dutyOrder,
     events: roster.events,
     movedFrom: roster.day,
   ),
@@ -61,6 +62,7 @@ Roster movedBack(Roster from, Roster? to) => from.copyWith(
   noServiceReason: '',
   movedTo: () => null,
   duties: to?.duties ?? [for (final d in from.duties) Duty(role: d.role, people: const [])],
+  dutyOrder: to?.dutyOrder,
   events: to?.events ?? from.events,
 );
 

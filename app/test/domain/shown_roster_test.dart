@@ -56,6 +56,84 @@ void main() {
       ]);
     });
 
+    group("a day's own order (dutyOrder, 2026-12-10)", () {
+      const template = ['司會', '歌者 2', '司琴'];
+      final day = saved.copyWith(dutyOrder: const ['司琴', '奉獻禱告', '司會', '歌者 2']);
+
+      test("on the card it comes before the service's order", () {
+        expect(roles(shownRoster(day, on: RosterSurface.card, template: template)), ['司琴', '奉獻禱告', '司會', '歌者 2']);
+      });
+
+      test("without a dutyOrder the service's order, as before", () {
+        expect(
+          roles(
+            shownRoster(
+              saved.copyWith(dutyOrder: const []),
+              on: RosterSurface.card,
+              template: template,
+            ),
+          ),
+          [
+            '司會',
+            '歌者 2',
+            '司琴',
+            '奉獻禱告',
+          ],
+        );
+      });
+
+      test('a duty taken off the day, still listed, is ignored', () {
+        final fewer = day.copyWith(
+          duties: [
+            for (final d in day.duties)
+              if (d.role != '司會') d,
+          ],
+        );
+        expect(roles(shownRoster(fewer, on: RosterSurface.card, template: template)), ['司琴', '奉獻禱告', '歌者 2']);
+      });
+
+      test("a duty added after it comes last, among such in the service's order, else as saved", () {
+        final more = day.copyWith(
+          duties: [
+            ...day.duties,
+            const Duty(role: '音控'),
+            const Duty(role: '招待'),
+          ],
+          dutyOrder: const ['司琴', '司會'],
+        );
+        expect(
+          roles(shownRoster(more, on: RosterSurface.card, template: const ['招待', '司會', '歌者 2', '司琴'])),
+          ['司琴', '司會', '招待', '歌者 2', '奉獻禱告', '音控'],
+        );
+      });
+
+      test("the table, the picture and an event's roster keep the service's / saved order", () {
+        for (final on in [RosterSurface.arranging, RosterSurface.table, RosterSurface.gone, RosterSurface.picture]) {
+          expect(roles(shownRoster(day, on: on, template: template)), ['司會', '歌者 2', '司琴', '奉獻禱告'], reason: '$on');
+        }
+        final event = Roster(
+          type: '',
+          day: Day(2026, 12, 24),
+          duties: saved.duties,
+          dutyOrder: const ['司會'],
+          forEvent: RosterEvent(eventId: 'xmas', title: '聖誕晚會', lastDay: Day(2026, 12, 24)),
+        );
+        expect(roles(shownRoster(event, on: RosterSurface.card, template: template)), [
+          '司琴',
+          '奉獻禱告',
+          '司會',
+          '歌者 2',
+        ]);
+      });
+
+      test('has its own order only while it shows differently from the service\'s', () {
+        expect(hasOwnDutyOrder(day, template), isTrue);
+        expect(hasOwnDutyOrder(saved, template), isFalse);
+        expect(hasOwnDutyOrder(saved.copyWith(dutyOrder: const ['司會', '歌者 2', '司琴']), template), isFalse);
+        expect(hasOwnDutyOrder(day, null), isFalse, reason: 'service not read yet');
+      });
+    });
+
     test('a duty by its name; null for one the day does not have', () {
       final shown = shownRoster(saved, on: RosterSurface.picture);
       expect(shown.duty('司會')?.duty, const Duty(role: '司會'));

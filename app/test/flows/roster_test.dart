@@ -168,7 +168,7 @@ void main() {
       expect(top('招待'), lessThan(top('司會')), reason: '10/4 was saved 司會, 司琴, 招待');
       await tester.tap(findDay('10月4日'));
       await tester.pumpAndSettle();
-      expect(find.byType(EditableRoster), findsOneWidget);
+      expect(find.byType(ReorderableRoster), findsOneWidget);
       expect(top('招待'), lessThan(top('司會')));
     });
 
@@ -964,7 +964,7 @@ void main() {
       tester.view.viewInsets = FakeViewPadding(bottom: half);
       addTearDown(tester.view.resetViewInsets);
       await tester.pump();
-      await tester.fling(find.byType(ListView).last, const Offset(0, -20000), 5000);
+      await tester.fling(find.byType(CustomScrollView).first, const Offset(0, -20000), 5000);
       await settle(tester);
       expect(
         tester.getRect(find.text('這一天沒有這項服事')).bottom,

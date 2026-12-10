@@ -4871,6 +4871,15 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get dutyOrderChanged => 'Reordered this day’s duties';
+
+  @override
+  String get dutyOrderReset => 'Restored this day’s order';
+
+  @override
+  String get dutyOrderResetAction => 'Restore the service’s order';
+
+  @override
   String moveDayTaken(String day) {
     return 'There’s already a service on $day';
   }

@@ -64,6 +64,15 @@ void main() {
     expect(moved.to.events, roster.events);
   });
 
+  test("the day's own duty order goes with the meeting, and comes back with it", () {
+    final ordered = roster.copyWith(dutyOrder: const ['司琴', '領詩']);
+    final moved = movedMeeting(ordered, Day(2027, 1, 23));
+    expect(moved.to.dutyOrder, ['司琴', '領詩']);
+    final changed = moved.to.copyWith(dutyOrder: const ['領詩', '司琴']);
+    expect(movedBack(moved.from, changed).dutyOrder, ['領詩', '司琴']);
+    expect(movedBack(moved.from, null).dutyOrder, ['司琴', '領詩'], reason: 'its own, with the new day gone');
+  });
+
   group('movedBack', () {
     test('takes what the new day has now', () {
       final moved = movedMeeting(roster, Day(2027, 1, 23));

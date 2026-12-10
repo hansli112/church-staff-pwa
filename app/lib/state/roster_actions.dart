@@ -13,6 +13,7 @@ import '../domain/roster_import.dart';
 import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
 import '../domain/serving_around.dart';
+import '../domain/shown_roster.dart';
 import '../domain/staff_order.dart';
 import '../domain/swap_rule.dart';
 import 'church_writes.dart';
@@ -307,6 +308,30 @@ class RosterActions {
     if (_saved.any((r) => r.id == roster.id)) return Future<void>.value();
     return _writes.saveNow(RosterChange(before: {roster.id: null}, after: {roster.id: roster})).done;
   }
+
+  /// This day's own order of its duties (2026-12-10): [roles] top down. The
+  /// service's own order is kept as none, so a day dragged back to it
+  /// follows the service again.
+  ChurchWrite setDutyOrder(Roster roster, List<String> roles) {
+    final template = _services.byId(roster.type)?.duties;
+    final byService = template == null
+        ? const <String>[]
+        : [
+            for (final d in shownRoster(
+              roster.copyWith(dutyOrder: const []),
+              on: RosterSurface.card,
+              template: template,
+            ).duties)
+              d.role,
+          ];
+    final order = listEquals(byService, roles) ? const <String>[] : roles;
+    if (listEquals(order, roster.dutyOrder)) return (done: Future<void>.value(), undo: () async {});
+    final next = roster.copyWith(dutyOrder: order);
+    return _writes.rosters(RosterChange(before: {roster.id: _persisted(roster)}, after: {next.id: next}));
+  }
+
+  /// 還原成聚會的順序: the day follows the service's order again.
+  ChurchWrite resetDutyOrder(Roster roster) => setDutyOrder(roster, const []);
 
   /// Sets the day's tags (特別活動). A newer day refuses the write.
   ChurchWrite setEvents(Roster roster, List<EventTag> events) {

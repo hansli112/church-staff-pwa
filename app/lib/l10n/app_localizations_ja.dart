@@ -4519,6 +4519,15 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get dutyOrderChanged => 'この日の順番を変えました';
+
+  @override
+  String get dutyOrderReset => 'この日の順番を戻しました';
+
+  @override
+  String get dutyOrderResetAction => '集会の順番に戻す';
+
+  @override
   String moveDayTaken(String day) {
     return '$dayにはすでに集会があります';
   }

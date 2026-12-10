@@ -689,6 +689,13 @@ Roster? rosterFromJson(Json data) {
     type: type,
     day: day,
     duties: _duties(data['duties']),
+    // 這天自己的順序: only names, each once; a day from an older version has none.
+    dutyOrder: [
+      if (data['dutyOrder'] is List) ...{
+        for (final role in data['dutyOrder'] as List<dynamic>)
+          if (role is String) role,
+      },
+    ],
     events: [
       if (data['events'] is List)
         for (final e in data['events'] as List<dynamic>) ?_event(e),
@@ -740,6 +747,8 @@ Json rosterToJson(Roster r) => {
         if (d.undecided && d.people.isEmpty) 'undecided': true,
       },
   ],
+  // Only a service's day with an order of its own, so other days look as they did.
+  if (!r.isEvent && r.dutyOrder.isNotEmpty) 'dutyOrder': r.dutyOrder,
   'events': [for (final e in r.events) _eventToJson(e)],
   if (r.noService) 'noService': true,
   'noServiceReason': ?r.offReason,

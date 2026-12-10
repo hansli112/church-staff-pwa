@@ -18,6 +18,7 @@ import '../../state/roster_actions.dart';
 import 'duty_people.dart';
 import 'duty_picking.dart';
 import 'empty_slot.dart';
+import 'future_changes.dart';
 
 /// Whether what editing [roster] reads is loaded; watching it keeps it so.
 bool _editingReady(WidgetRef ref, Roster roster) =>
@@ -74,6 +75,143 @@ class EditableRoster extends ConsumerWidget {
     ref.watch(unavailableDaysProvider);
     ref.watch(myOpenSwapRequestsProvider);
     final shown = watchShownCard(ref, roster);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _RosterHeader(shown: shown, ready: ready, title: title, onEditEvents: onEditEvents, onEditTheme: onEditTheme),
+        ListSection(
+          children: [
+            for (final duty in shown.duties)
+              _DutyRow(
+                key: ValueKey('${roster.id}/${duty.role}'),
+                roster: roster,
+                shown: duty,
+                editable: arranges.has(duty.role),
+              ),
+            if (onAddDuty != null && (roster.duties.isNotEmpty || whenEmpty == null))
+              ListRow(
+                title: l10n.addDuty,
+                leading: const Icon(Symbols.add_rounded),
+                onTap: ready ? onAddDuty : null,
+              ),
+          ],
+        ),
+        if (roster.duties.isEmpty && (whenEmpty != null || onAddDuty == null))
+          whenEmpty ?? EmptyState(message: l10n.addDuty),
+        // Its buttons stay grey until what editing reads is read.
+        if (_editingError(ref, roster) != null)
+          ErrorRetry(
+            message: l10n.loadFailed,
+            onRetry: () => readEditingAgain(ref, type: roster.isEvent ? null : roster.type),
+          ),
+      ],
+    );
+  }
+}
+
+/// A service day as its whole-day editors see it (2026-12-10): as
+/// [EditableRoster], but a sliver, its duties put in this day's own order by
+/// holding one and dragging it. Under them, while that order differs from
+/// the service's, 「還原成聚會的順序」.
+class ReorderableRoster extends ConsumerWidget {
+  const ReorderableRoster({
+    super.key,
+    required this.roster,
+    this.arranges = const Arranges.all(),
+    this.onEditEvents,
+    this.onEditTheme,
+    this.onAddDuty,
+  });
+
+  final Roster roster;
+  final Arranges arranges;
+  final VoidCallback? onEditEvents;
+  final VoidCallback? onEditTheme;
+  final VoidCallback? onAddDuty;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context);
+    final ready = _editingReady(ref, roster);
+    ref.watch(unavailableDaysProvider);
+    ref.watch(myOpenSwapRequestsProvider);
+    final shown = watchShownCard(ref, roster);
+    final template = ref.watch(servicesProvider.select((s) => s.value?.byId(roster.type)?.duties));
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: _RosterHeader(shown: shown, ready: ready, onEditEvents: onEditEvents, onEditTheme: onEditTheme),
+        ),
+        ReorderableSection<ShownDuty>(
+          items: shown.duties,
+          keyOf: (d) => '${roster.id}/${d.role}',
+          row: (d) => _DutyRow(roster: roster, shown: d, editable: arranges.has(d.role)),
+          after: [
+            if (onAddDuty != null)
+              ListRow(
+                title: l10n.addDuty,
+                leading: const Icon(Symbols.add_rounded),
+                onTap: ready ? onAddDuty : null,
+              ),
+          ],
+          onReorder: (next) => runWithUndo(
+            context,
+            l10n.dutyOrderChanged,
+            () => ref.read(rosterActionsProvider).setDutyOrder(roster, [for (final d in next) d.role]),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              if (_editingError(ref, roster) != null)
+                ErrorRetry(
+                  message: l10n.loadFailed,
+                  onRetry: () => readEditingAgain(ref, type: roster.type),
+                ),
+              if (hasOwnDutyOrder(roster, template))
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                    child: TextButton(
+                      onPressed: ready
+                          ? () => runWithUndo(
+                              context,
+                              l10n.dutyOrderReset,
+                              () => ref.read(rosterActionsProvider).resetDutyOrder(roster),
+                            )
+                          : null,
+                      child: Text(l10n.dutyOrderResetAction),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The day's title, and under the date its 每週主題 and tags.
+class _RosterHeader extends StatelessWidget {
+  const _RosterHeader({
+    required this.shown,
+    required this.ready,
+    this.title,
+    this.onEditEvents,
+    this.onEditTheme,
+  });
+
+  final ShownRoster shown;
+  final bool ready;
+  final String? title;
+  final VoidCallback? onEditEvents;
+  final VoidCallback? onEditTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -145,31 +283,6 @@ class EditableRoster extends ConsumerWidget {
                 );
               },
             ),
-          ),
-        ListSection(
-          children: [
-            for (final duty in shown.duties)
-              _DutyRow(
-                key: ValueKey('${roster.id}/${duty.role}'),
-                roster: roster,
-                shown: duty,
-                editable: arranges.has(duty.role),
-              ),
-            if (onAddDuty != null && (roster.duties.isNotEmpty || whenEmpty == null))
-              ListRow(
-                title: l10n.addDuty,
-                leading: const Icon(Symbols.add_rounded),
-                onTap: ready ? onAddDuty : null,
-              ),
-          ],
-        ),
-        if (roster.duties.isEmpty && (whenEmpty != null || onAddDuty == null))
-          whenEmpty ?? EmptyState(message: l10n.addDuty),
-        // Its buttons stay grey until what editing reads is read.
-        if (_editingError(ref, roster) != null)
-          ErrorRetry(
-            message: l10n.loadFailed,
-            onRetry: () => readEditingAgain(ref, type: roster.isEvent ? null : roster.type),
           ),
       ],
     );
