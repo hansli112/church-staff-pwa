@@ -71,12 +71,12 @@ void main() {
       (uid: 'wu', name: '吳美玉'),
       (uid: 'zhao', name: '趙青'),
     ];
-    expect([for (final p in s.suggest(people)) p.uid], ['zhao', 'wu', 'hao', 'office', 'mei']);
+    expect([for (final p in s.suggest(people)) p.uid], ['zhao', 'hao', 'wu', 'office', 'mei']);
     expect(
       [
         for (final p in StandIns(roster: roster, duty: '司琴').suggest(people)) p.uid,
       ],
-      ['wu', 'zhao', 'hao', 'office', 'mei'],
+      ['zhao', 'hao', 'wu', 'mei', 'office'],
     );
   });
 
@@ -87,9 +87,9 @@ void main() {
         for (final p in s.suggest([(uid: 'wu', name: '吳美玉'), (uid: 'zhao', name: ' 趙青 '), (uid: 'hao', name: ' 陳志豪')]))
           p.uid,
       ],
-      ['zhao', 'wu', 'hao'],
+      ['zhao', 'hao', 'wu'],
     );
-    expect(s.listOrder([' 陳志豪', '吳美玉 ', '趙青 '], (n) => n), ['趙青 ', '吳美玉 ', ' 陳志豪']);
+    expect(s.listOrder([' 陳志豪', '吳美玉 ', '趙青 '], (n) => n), ['趙青 ', ' 陳志豪', '吳美玉 ']);
   });
 
   test("找一位同工代 lists them as 選人's 建議 does, those who cannot serve the day left out", () {
@@ -121,6 +121,6 @@ void main() {
         if (m.uid != 'wang' && s.lists(m) && s.standingOf(m.uid) != Standing.cannotServe) (uid: m.uid, name: m.name),
     ];
     expect([for (final p in s.suggest(asked)) p.name], suggested);
-    expect(suggested, ['趙青', '吳美玉', '陳志豪', '張行政', '李美玉']);
+    expect(suggested, ['趙青', '陳志豪', '吳美玉', '張行政', '李美玉']);
   });
 }

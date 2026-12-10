@@ -717,7 +717,7 @@ void main() {
       await tester.tap(find.text('平安小組').last);
       await tester.pump();
       expect(find.byIcon(Symbols.remove_rounded), findsOneWidget, reason: 'all of them, not the service');
-      expect(await calendarFiltersShown(tester), ['喜樂小組', '平安小組']);
+      expect(await calendarFiltersShown(tester), ['平安小組', '喜樂小組']);
       await settle(tester);
       expect(find.text('喜樂小組烤肉'), findsWidgets);
       expect(find.text('平安小組烤肉'), findsWidgets);

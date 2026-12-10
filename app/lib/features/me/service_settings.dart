@@ -13,6 +13,7 @@ import '../../domain/day.dart';
 import '../../domain/group_people.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/service_changes.dart';
 import '../../domain/staff_order.dart';
 import '../../l10n/app_localizations.dart';
@@ -511,7 +512,7 @@ class _DutyScreenState extends ConsumerState<DutyScreen> {
       duty,
       ref.watch(staffOrderProvider(service.id)).value ?? StaffOrder(),
     );
-    final byName = [...members]..sort((a, b) => a.name.compareTo(b.name));
+    final byName = [...members]..sort((a, b) => compareNames(a.name, b.name));
     final staff = _staffAtOpen ??= {
       for (final m in members)
         if (m.zoneTypes.contains(service.id)) m.uid,

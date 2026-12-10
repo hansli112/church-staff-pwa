@@ -13,6 +13,7 @@ import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/meeting_time.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/service_changes.dart';
 import '../../domain/share_changes.dart';
 import '../../domain/roster_news.dart';

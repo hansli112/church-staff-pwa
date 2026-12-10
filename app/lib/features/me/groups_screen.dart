@@ -12,6 +12,7 @@ import '../../core/design/tokens.dart';
 import '../../domain/group_people.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/staff.dart';
 import '../../domain/text.dart';
 import '../../domain/upcoming_events.dart';
@@ -1234,7 +1235,7 @@ Future<Member?> pickLead(BuildContext context, WidgetRef ref, List<Member> other
   final sorted = [
     for (final m in others)
       if (!noAccount.contains(m.uid)) m,
-  ]..sort((a, b) => a.name.compareTo(b.name));
+  ]..sort((a, b) => compareNames(a.name, b.name));
   return showAppSheet<Member>(
     context,
     expand: true,

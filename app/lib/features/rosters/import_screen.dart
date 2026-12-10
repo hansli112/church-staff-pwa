@@ -14,6 +14,7 @@ import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/photo_events.dart';
 import '../../domain/roster_import.dart';
 import '../../domain/staff.dart';
@@ -1388,7 +1389,7 @@ class _WhoSheetState extends State<_WhoSheet> {
     final typed = _query.trim();
     final name = typed.isEmpty ? widget.name : typed;
     final suggested = {for (final m in widget.suggested) m.uid};
-    int byName(Member a, Member b) => a.name.compareTo(b.name);
+    int byName(Member a, Member b) => compareNames(a.name, b.name);
     final others = [
       for (final m in widget.staff.all)
         if (!suggested.contains(m.uid)) m,

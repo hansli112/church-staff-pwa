@@ -393,7 +393,7 @@ class MemoryCloud implements CloudApi {
   @override
   Future<List<Member>> adminChurchMembers(String churchId) async {
     _requireOperator();
-    return _b.members[churchId]!.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+    return _b.members[churchId]!.values.toList()..sort((a, b) => compareNames(a.name, b.name));
   }
 
   @override

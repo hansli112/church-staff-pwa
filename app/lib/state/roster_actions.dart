@@ -7,6 +7,7 @@ import '../domain/day.dart';
 import '../domain/event_roster.dart';
 import '../domain/limits.dart';
 import '../domain/models.dart';
+import '../domain/name_order.dart';
 import '../domain/move_meeting.dart';
 import '../domain/roster_edit.dart';
 import '../domain/roster_import.dart';
@@ -191,7 +192,7 @@ class RosterActions {
             if (d.role == role)
               for (final name in d.people)
                 if (name.trim().isNotEmpty && !d.uids.containsKey(name) && !d.groups.containsKey(name)) name,
-    }.toList()..sort();
+    }.toList()..sort(compareNames);
     return type == null ? names : _order(type).sort(role, names);
   }
 

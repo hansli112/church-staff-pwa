@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/text.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -74,7 +75,7 @@ class _NoAccountPickerState<T> extends State<NoAccountPicker<T>> {
     int rank(T p) => nameMatch(widget.nameOf(p), widget.name).index;
     return [...widget.people]..sort((a, b) {
       final r = rank(a).compareTo(rank(b));
-      return r != 0 ? r : widget.nameOf(a).compareTo(widget.nameOf(b));
+      return r != 0 ? r : compareNames(widget.nameOf(a), widget.nameOf(b));
     });
   }();
 
