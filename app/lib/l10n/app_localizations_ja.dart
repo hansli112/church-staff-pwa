@@ -3085,6 +3085,9 @@ class L10nJa extends L10n {
   String get errTooManyChanges => '一度に変更できる奉仕表は500件までです。何回かに分けて変更してください。';
 
   @override
+  String get errTooManyLedDuties => '担当できる数の上限に達しているため、これ以上奉仕項目を追加できません。';
+
+  @override
   String get undoDone => '元に戻しました';
 
   @override

@@ -924,6 +924,7 @@
   "errConflict": "Jemand anderes im Team hat das gerade geändert. Lade neu und nimm deine Änderung noch einmal vor.",
   "errOfflineReadOnly": "Du bist offline. Verbinde dich, um Änderungen zu speichern.",
   "errTooManyChanges": "Du kannst höchstens 500 Dienstpläne auf einmal ändern. Nimm die Änderungen in kleineren Schritten vor.",
+  "errTooManyLedDuties": "Du hast die Höchstzahl an Aufgaben erreicht, die du leiten kannst. Es kann keine weitere hinzugefügt werden.",
   "undoDone": "Rückgängig gemacht",
   "undoFailed": "Rückgängig machen nicht möglich. Versuche es erneut.",
   "offlineReadOnlyBanner": "Offline. Du siehst den zuletzt geladenen Stand. Verbinde dich, um Änderungen zu speichern.",

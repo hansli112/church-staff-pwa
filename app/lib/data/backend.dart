@@ -755,6 +755,9 @@ enum CloudReason {
   /// An atomic bulk edit exceeds the backend's transaction write bound.
   tooManyChanges,
 
+  /// A 事工's 負責人 who would lead more duties than a member can.
+  tooManyLedDuties,
+
   /// A URL that is not https (church link source, webhook).
   notHttps,
 

@@ -48,6 +48,7 @@ String errorText(L10n l10n, Object error) {
       CloudErrorCode.quotaExceeded => switch (error.reason) {
         CloudReason.platform => l10n.photoPlatformOff,
         CloudReason.tooManyChanges => l10n.errTooManyChanges,
+        CloudReason.tooManyLedDuties => l10n.errTooManyLedDuties,
         _ => l10n.errUnknown,
       },
       CloudErrorCode.unknown => switch (error.reason) {

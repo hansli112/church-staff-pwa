@@ -3319,6 +3319,10 @@ class L10nIt extends L10n {
       'Puoi modificare al massimo 500 turni alla volta. Fai le modifiche a gruppi più piccoli.';
 
   @override
+  String get errTooManyLedDuties =>
+      'Hai raggiunto il limite di ciò che puoi guidare. Non puoi aggiungere un altro servizio.';
+
+  @override
   String get undoDone => 'Annullato';
 
   @override

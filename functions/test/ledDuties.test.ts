@@ -307,3 +307,81 @@ test('a day not made yet is made with the new duty, and its other duties empty; 
     'permissionDenied',
   );
 });
+
+test('a name with a new line or another control character is no name: it could pass for another service\'s duty line', async () => {
+  await ministryChurch();
+  const before = day([duty('司會', ['老王'], { 老王: 'admin' }), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  for (const name of ['x\nyouth/y', '攝\n影', '攝\r影', '攝\t影', '攝\u0085影', '攝\u0000影']) {
+    await rejectsWith(
+      editLedDuties(deps, caller('media'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: day([...before.duties, duty(name)]) }, via: 'app' }),
+      'permissionDenied',
+    );
+  }
+  const me = await db.doc('churches/C1/members/media').get();
+  assert.equal(me.get('leadDuties'), undefined);
+  assert.deepEqual(me.get('identities'), [{ kind: 'lead', ministry: 'media' }]);
+  assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), before.duties);
+});
+
+test('the 身分 a member may hold are firestore.rules\': past 20 nothing is added, and says so', async () => {
+  await ministryChurch();
+  const held = (n: number) => Array.from({ length: n }, (_, i) => ({ kind: 'dutyLead', service: 'youth', duty: `項目${i}` }));
+  const lead = { kind: 'lead', ministry: 'media' };
+  const before = day([duty('司會'), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  const ask = () =>
+    editLedDuties(deps, caller('media'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: day([...before.duties, duty('攝影')]) }, via: 'app' });
+
+  const full = [lead, ...held(19)];
+  await db.doc('churches/C1/members/media').update({ identities: full, leadDuties: held(19).map((h) => `youth/${h.duty}`) });
+  await rejectsWith(ask(), 'quotaExceeded');
+  const me = await db.doc('churches/C1/members/media').get();
+  assert.equal(me.get('identities').length, 20, 'as it was');
+  assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), before.duties);
+
+  // One short of it: the twentieth is the last.
+  await db.doc('churches/C1/members/media').update({ identities: [lead, ...held(18)], leadDuties: held(18).map((h) => `youth/${h.duty}`) });
+  await ask();
+  assert.equal((await db.doc('churches/C1/members/media').get()).get('identities').length, 20);
+});
+
+test('a day not made yet keeps the service\'s duties when a new one is added: not made with only the new one', async () => {
+  await ministryChurch();
+  await rejectsWith(
+    editLedDuties(deps, caller('media'), {
+      churchId: 'C1', before: { [ID]: null }, after: { [ID]: day([duty('司會'), duty('攝影', ['美玉'], { 美玉: 'staff' })]) }, via: 'app',
+    }),
+    'permissionDenied',
+  );
+  await rejectsWith(
+    editLedDuties(deps, caller('media'), { churchId: 'C1', before: { [ID]: null }, after: { [ID]: day([duty('攝影')]) }, via: 'app' }),
+    'permissionDenied',
+  );
+  assert.equal((await db.doc(`churches/C1/rosters/${ID}`).get()).exists, false);
+  assert.equal((await db.doc('churches/C1/members/media').get()).get('leadDuties'), undefined);
+});
+
+test('a name someone else already leads in the service is not added this way, on any day', async () => {
+  await ministryChurch();
+  // 攝影 is staff's, given by an admin; it is on some days, not on this one.
+  await db.doc('churches/C1/members/staff').update({
+    leadDuties: ['sunday/攝影'], identities: [{ kind: 'dutyLead', service: 'sunday', duty: '攝影' }],
+  });
+  const before = day([duty('司會'), duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(before);
+  await rejectsWith(
+    editLedDuties(deps, caller('media'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: day([...before.duties, duty('攝影')]) }, via: 'app' }),
+    'permissionDenied',
+  );
+  assert.equal((await db.doc('churches/C1/members/media').get()).get('leadDuties'), undefined);
+  assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), before.duties);
+  // The same name in another service is another duty: free to add there.
+  const youthId = '2030-10-05_youth';
+  const youth = { type: 'youth', dateKey: '2030-10-05', duties: [duty('司會')], events: [] };
+  await db.doc(`churches/C1/rosters/${youthId}`).set(youth);
+  await editLedDuties(deps, caller('media'), {
+    churchId: 'C1', before: { [youthId]: youth }, after: { [youthId]: { ...youth, duties: [duty('司會'), duty('攝影')] } }, via: 'app',
+  });
+  assert.deepEqual((await db.doc('churches/C1/members/media').get()).get('leadDuties'), ['youth/攝影']);
+});

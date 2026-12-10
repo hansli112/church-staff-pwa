@@ -912,6 +912,7 @@
   "errConflict": "其他同工刚改过，刷新后再改一次",
   "errOfflineReadOnly": "离线中，联网后才能保存",
   "errTooManyChanges": "一次最多改 500 份服事表，请分几次改",
+  "errTooManyLedDuties": "你负责的项目已达上限，没办法再新增",
   "undoDone": "已撤销",
   "undoFailed": "撤销失败，请再试一次",
   "offlineReadOnlyBanner": "离线中，显示上次的数据，联网后才能保存",

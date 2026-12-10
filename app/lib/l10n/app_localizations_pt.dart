@@ -3320,6 +3320,9 @@ class L10nPt extends L10n {
       'Pode alterar no máximo 500 escalas de cada vez. Faça as alterações em lotes mais pequenos.';
 
   @override
+  String get errTooManyLedDuties => 'Atingiu o limite do que pode liderar. Não é possível adicionar outro serviço.';
+
+  @override
   String get undoDone => 'Anulado';
 
   @override

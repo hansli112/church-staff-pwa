@@ -48,6 +48,9 @@ abstract final class TextLimits {
 
   /// A day's 每週主題, typed in its sheet.
   static const dayTheme = 30;
+
+  /// A duty a 事工's 負責人 adds to a day (#115).
+  static const ledDutyName = 40;
 }
 
 /// Limits whose unit is the same everywhere: URLs in UTF-16 code units,

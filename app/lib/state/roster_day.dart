@@ -35,7 +35,8 @@ class RosterDay {
   final List<String> addable;
 
   /// Whether I may add a duty of my own to this day, and lead it: a 事工's
-  /// 負責人 who arranges none of it, on a day ahead.
+  /// 負責人 who does not arrange the whole of it (those who do add duties as
+  /// they always could), on a day ahead.
   final bool addsOwn;
 
   /// The duties the church has used, for [addsOwn] to pick from: not on the

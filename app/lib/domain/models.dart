@@ -1200,18 +1200,30 @@ bool mayChangeLedDuties(Set<String> roles, Roster? before, Roster? after) {
     for (final d in r.duties)
       if (!roles.contains(d.role)) d,
   ];
-  return before.copyWith(duties: const [], saved: true) == after.copyWith(duties: const [], saved: true) &&
+  // The day's order is not the duties' to write (the backend keeps it).
+  return before.copyWith(duties: const [], dutyOrder: const [], saved: true) ==
+          after.copyWith(duties: const [], dutyOrder: const [], saved: true) &&
       listEquals(others(before), others(after));
 }
 
-/// The longest name of a duty a 事工's 負責人 adds to a day.
-const ledDutyNameLimit = 40;
+/// Line breaks, other control and format characters (but not the joiner
+/// inside an emoji): a name with one could read as another service's
+/// `service/duty` line in firestore.rules. As BAD_DUTY_CHAR in
+/// functions/src/ledDuties.ts.
+final _badDutyChar = RegExp(r'[\p{Cc}\p{Zl}\p{Zp}]|(?!\u200d)\p{Cf}', unicode: true);
+
+/// Whether [name] is one a 事工's 負責人 may give a duty: 1 to
+/// [TextLimits.ledDutyName] characters, nothing around them, no control
+/// character. The input field of the add-duty sheet refuses the same.
+bool isLedDutyName(String name) {
+  final length = characterCount(name);
+  return name == name.trim() && !_badDutyChar.hasMatch(name) && length >= 1 && length <= TextLimits.ledDutyName;
+}
 
 /// The one duty a 事工's 負責人 adds to a day (2026-12-10, as
 /// functions/src/ledDuties.ts addedLedRole): in [after] and not in [before]
 /// (a day not made yet: not among the service's [template] duties, which
-/// it is made with), named 1 to [ledDutyNameLimit] characters with nothing
-/// around them. Null when [ministryLead] is false, when none is added, more
+/// it is made with), named as [isLedDutyName] says. Null when [ministryLead] is false, when none is added, more
 /// than one, one of the [template] (those have their own 負責人), or one
 /// named badly.
 String? addedLedDuty({
@@ -1226,8 +1238,7 @@ String? addedLedDuty({
   final added = roles.where((r) => !known.contains(r)).toList();
   if (added.length != 1 || roles.toSet().length != roles.length) return null;
   final role = added.single;
-  final length = characterCount(role);
-  return role == role.trim() && length >= 1 && length <= ledDutyNameLimit && !template.contains(role) ? role : null;
+  return isLedDutyName(role) && !template.contains(role) ? role : null;
 }
 
 /// [mayChangeLedDuties] for a 事工's 負責人 ([ministryLead]) who leads
@@ -1242,6 +1253,13 @@ bool mayAddLedDuty({
   required Roster? after,
 }) {
   final added = addedLedDuty(ministryLead: ministryLead, template: template, before: before, after: after);
+  // A day not made yet is made as its template plus that one duty, so none
+  // of the template's duties is lost.
+  if (added != null &&
+      before == null &&
+      (after!.duties.length != template.length + 1 || !template.every((t) => after.duties.any((d) => d.role == t)))) {
+    return false;
+  }
   return mayChangeLedDuties(added == null ? roles : {...roles, added}, before, after);
 }
 

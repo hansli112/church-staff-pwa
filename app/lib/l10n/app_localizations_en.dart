@@ -3304,6 +3304,9 @@ class L10nEn extends L10n {
   String get errTooManyChanges => 'You can change up to 500 schedules at a time. Make the changes in smaller batches.';
 
   @override
+  String get errTooManyLedDuties => 'You’ve reached the limit of what you can lead, so you can’t add another duty.';
+
+  @override
   String get undoDone => 'Undone';
 
   @override

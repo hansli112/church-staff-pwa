@@ -113,11 +113,10 @@ mixin _MemoryRosters on _MemoryChurchBase {
         }
         final roles = me.ledDuties(day.isEvent ? null : day.type);
         final template = day.isEvent ? const <String>[] : _b.services[churchId]!.byId(day.type)?.duties ?? const [];
-        final added = day.isEvent
-            ? null
-            : addedLedDuty(ministryLead: me.leadMinistries.isNotEmpty, template: template, before: was, after: next);
+        final ministryLead = !day.isEvent && me.leadMinistries.isNotEmpty;
+        final added = addedLedDuty(ministryLead: ministryLead, template: template, before: was, after: next);
         if (!mayAddLedDuty(
-          ministryLead: !day.isEvent && me.leadMinistries.isNotEmpty,
+          ministryLead: ministryLead,
           roles: roles,
           template: template,
           before: was,
@@ -131,13 +130,29 @@ mixin _MemoryRosters on _MemoryChurchBase {
         }
       }
       if (grants.isNotEmpty) {
-        final led = [...me.identities, ...grants];
-        if (led.whereType<DutyLead>().length > 100) throw const CloudException(CloudErrorCode.permissionDenied);
+        // Only a name nobody else leads in that service, and what the
+        // rules let a member document hold.
+        final others = _b.members[churchId]!.values.where((m) => m.uid != me.uid);
+        for (final g in grants) {
+          if (others.any((m) => m.ledDuties(g.service).contains(g.duty))) {
+            throw const CloudException(CloudErrorCode.permissionDenied);
+          }
+        }
+        final led = [
+          ...me.identities,
+          for (final g in grants)
+            if (!me.identities.contains(g)) g,
+        ];
+        final leading = {for (final d in led.whereType<DutyLead>()) '${d.service}/${d.duty}'};
+        if (led.length > 20 || leading.length > 100) {
+          throw const CloudException(CloudErrorCode.quotaExceeded, reason: CloudReason.tooManyLedDuties);
+        }
         _b.members[churchId]![me.uid] = me.withIdentities(led);
       }
       _plan(change);
       for (final entry in change.after.entries) {
-        saved[entry.key] = entry.value!.copyWith(saved: true);
+        // The day's order stays as it was: only the duties are written.
+        saved[entry.key] = entry.value!.copyWith(saved: true, dutyOrder: saved[entry.key]?.dutyOrder ?? const []);
       }
     });
   }
