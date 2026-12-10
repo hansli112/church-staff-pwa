@@ -182,7 +182,7 @@ describe('calendar events on the same photos', () => {
         /不要改寫.*不要換近義詞/,
       ]) assert.match(p, rule);
       // nothing in it is taken from one particular sheet, and no blacklist of what is not a name
-      assert.doesNotMatch(p, /回應|積木|黏土|沙遊|拼豆|上帝的禮物|十誡|兒主|故事屋|愛餐|愛宴|捷仔|允兒|作婕/);
+      assert.doesNotMatch(p, /整季|回應|積木|黏土|沙遊|拼豆|上帝的禮物|十誡|兒主|故事屋|愛餐|愛宴|捷仔|允兒|作婕/);
       assert.doesNotMatch(p, /服裝|單字顏色|不是人名/);
       assert.doesNotMatch(p, /duties 填 \[\]|站名不要丟|「回應-積木」|服裝顏色也放每週主題/);
     }
