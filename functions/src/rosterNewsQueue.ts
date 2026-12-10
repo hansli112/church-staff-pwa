@@ -69,13 +69,11 @@ export interface Queue {
   wait(h: DocumentSnapshot): Promise<void>;
 }
 
-/** One roster day's due held pushes as read, before they are taken. */
+/** One person's held push of a roster day as read, before it is taken, with the day. */
 export interface HeldDay {
-  church: DocumentSnapshot;
+  /** The held push: one person's news of the day. */
+  held: DocumentSnapshot;
   roster: DocumentSnapshot;
-  services: ServiceNames;
-  /** The first of them: the day as it was when held. */
-  first: DocumentSnapshot;
 }
 
 /**
@@ -106,11 +104,11 @@ export interface Audience {
   /** A change told some other way, or not at all: taken as given. */
   given(deps: PushDeps, c: RosterChange, q: Queue): Promise<void>;
   /**
-   * Tells what changed on [day] since [held] (its due pushes of the day)
-   * were held: each taken first ([take], false when it was held longer
-   * meanwhile). Returns how many devices it reached.
+   * Tells one person (of [church]) what changed on [days], each day's held
+   * push taken first ([take], false when it was held longer meanwhile):
+   * one push for all of them. Returns how many devices it reached.
    */
-  tellHeld(deps: PushDeps & Pick<Deps, 'now'>, day: HeldDay, held: DocumentSnapshot[], take: (h: DocumentSnapshot) => Promise<boolean>): Promise<number>;
+  tellHeld(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, services: ServiceNames, days: HeldDay[], take: (h: DocumentSnapshot) => Promise<boolean>): Promise<number>;
   /**
    * Tells what 通知 of [entries] (its planned pushes of [church], not
    * pressed or due) tells of, each by [press]. Returns how many it told.
@@ -256,33 +254,48 @@ export async function takeRosterChange(deps: Deps & PushDeps, cid: string, c: Ro
 }
 
 /**
- * Sends the held roster pushes that are due ([sendTime]), a roster day at a
- * time, the people on it first, then who oversees it: each what changed
- * for them since it was held, and with it its line in their 通知列表;
- * nothing at all when that is nothing. A day that has passed, a cancelled
+ * Sends the held roster pushes that are due ([sendTime]): to each person
+ * (and each of the two audiences: the people on a day first, then who
+ * oversees it) one push for all their days, each what changed for them
+ * since it was held, and with it its one line in their 通知列表; nothing
+ * at all when that is nothing. A person's days go together: once all of
+ * them have settled, or an hour after the earliest was first held, for
+ * someone who keeps editing another. A day that has passed, a cancelled
  * event, or a church no longer open tells nothing. Runs every 5 minutes
  * (index.ts). Returns how many devices it reached.
  */
 export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
-  const due = await deps.db.collection('heldPushes').where('sendAt', '<=', deps.now()).get();
-  const byRoster = new Map(AUDIENCES.map((a) => [a, new Map<string, DocumentSnapshot[]>()]));
+  const now = deps.now();
+  const due = await deps.db.collection('heldPushes').where('sendAt', '<=', now).get();
+  const persons = new Map(AUDIENCES.map((a) => [a, new Map<string, { cid: string; uid: string }>()]));
   for (const d of due.docs) {
-    const days = byRoster.get(audienceOf(d))!;
-    const key = `${d.get('cid')}_${d.get('rosterId')}`;
-    days.set(key, [...(days.get(key) ?? []), d]);
+    const cid = d.get('cid') as string;
+    const uid = (d.get('uid') as string | undefined) ?? '';
+    persons.get(audienceOf(d))!.set(`${cid}_${uid}`, { cid, uid });
   }
+  const churches = new Map<string, Promise<DocumentSnapshot>>();
+  const churchOf = (cid: string) => churches.get(cid) ?? churches.set(cid, deps.db.doc(`churches/${cid}`).get()).get(cid)!;
+  const settled = (d: DocumentSnapshot) => {
+    const at = d.get('sendAt');
+    return at instanceof Timestamp && at.toDate() <= now;
+  };
   let sent = 0;
-  for (const [a, days] of byRoster) {
-    for (const held of days.values()) {
-      const first = held[0];
-      const cid = first.get('cid') as string;
+  for (const [a, who] of persons) {
+    for (const { cid, uid } of who.values()) {
       sent += await guarded(a, 'held', cid, async () => {
-        const [church, roster, services] = await Promise.all([
-          deps.db.doc(`churches/${cid}`).get(),
-          deps.db.doc(`churches/${cid}/rosters/${first.get('rosterId') as string}`).get(),
+        // All of theirs, due or not: they go together once none is still being edited.
+        const all = (await deps.db.collection('heldPushes').where('cid', '==', cid).where('uid', '==', uid).get()).docs.filter((d) => audienceOf(d) === a);
+        const church = await churchOf(cid);
+        if (!all.length) return 0;
+        const earliest = new Date(Math.min(...all.map((d) => firstAtOf(d, now).getTime())));
+        // The latest one alone from the earliest is told at (an hour that runs into the night starts again at 7:00).
+        const capped = sendTime(timeZoneOf(church), earliest, new Date(8.64e15)) <= now;
+        if (!capped && !all.every(settled)) return 0;
+        const [rosters, services] = await Promise.all([
+          deps.db.getAll(...all.map((d) => deps.db.doc(`churches/${cid}/rosters/${d.get('rosterId') as string}`))),
           serviceNames(deps, cid),
         ]);
-        return a.tellHeld(deps, { church, roster, services, first }, held, take);
+        return a.tellHeld(deps, church, services, all.map((held, i) => ({ held, roster: rosters[i] })), take);
       });
     }
   }
