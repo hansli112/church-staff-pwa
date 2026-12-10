@@ -85,6 +85,21 @@ void main() {
     expect(next.duties.single.role, '司琴');
   });
 
+  test("renaming a duty keeps a day's own order (dutyOrder, #114c)", () {
+    final day = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 4),
+      duties: const [
+        Duty(role: '司會'),
+        Duty(role: '司琴'),
+        Duty(role: '招待'),
+      ],
+      dutyOrder: const ['招待', '司琴', '司會'],
+    );
+    final plan = planDutyRename(saved: [day], type: 'sunday', from: '司琴', to: '鋼琴', today: Day(2026, 10, 1));
+    expect(plan.after.values.single!.dutyOrder, ['招待', '鋼琴', '司會']);
+  });
+
   test('common-event renaming previews future wording without recoloring old assignments', () {
     final old = Roster(
       type: 'sunday',

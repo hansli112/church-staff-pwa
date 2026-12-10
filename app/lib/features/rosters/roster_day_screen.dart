@@ -270,7 +270,7 @@ class _DayPage extends ConsumerWidget {
                 )
               // Whoever changes the whole day moves its meeting to another day,
               // or says it has none.
-              else if (canEdit && wholeDay && !past && !roster.noService && !roster.isEvent)
+              else if (reorder)
                 ListSection(
                   children: [
                     ListRow(

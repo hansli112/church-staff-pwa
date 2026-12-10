@@ -481,6 +481,9 @@ describe('服事表 (rosters)', () => {
     await assertFails(setDoc(doc(as(EDITOR_A), path), { ...day, dutyOrder: '司琴' }));
     await assertFails(setDoc(doc(as(EDITOR_A), path), { ...day, dutyOrder: { 0: '司琴' } }));
     await seed(path, day);
+    const DUTY_LEAD = 'duty-lead-order';
+    await seed(`churches/${A}/members/${DUTY_LEAD}`, memberDoc(DUTY_LEAD, 'staff', [], [], { duties: ['sunday/司琴'] }));
+    await assertFails(updateDoc(doc(as(DUTY_LEAD), path), { dutyOrder: ['司琴'] }), '服事項目負責人');
     await assertFails(updateDoc(doc(as(MEMBER_A), path), { dutyOrder: ['司琴'] }));
     await assertFails(updateDoc(doc(as(STRANGER), path), { dutyOrder: ['司琴'] }));
     await assertFails(updateDoc(doc(as(ADMIN_B), path), { dutyOrder: ['司琴'] }));
