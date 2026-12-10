@@ -473,6 +473,24 @@ describe('waiting for the editing to settle', () => {
     assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-mei 你被排進 10/11 主日崇拜：司琴']);
   });
 
+  test('days each edited by someone else alone are still one push for who is told (#116f review)', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])], { editedBy: 'hao' });
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])], { editedBy: 'pastor' });
+    await told();
+    assert.deepEqual(pushed.map((p) => `${p.tokens[0]} ${p.body}`), ['tok-mei 你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
+    assert.deepEqual(await listed('mei'), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
+  });
+
+  test('one day edited by the person alone is left out; the other days still go in one push', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])], { editedBy: 'mei' });
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])], { editedBy: 'hao' });
+    await write('C1', '2026-10-25', [duty('司琴', ['美玉'])], { editedBy: 'pastor' });
+    await told();
+    assert.deepEqual(pushed.map((p) => p.body), ['你的服事有異動\n10/18 主日崇拜 排進司琴\n10/25 主日崇拜 排進司琴']);
+  });
+
   test('a day that came to nothing is not a line: the others still go', async () => {
     await church();
     await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
@@ -518,6 +536,22 @@ describe('quiet hours', () => {
     assert.deepEqual(await listed('mei'), ['你被排進 10/4 主日崇拜：司琴'], 'in the 通知列表 as pushed');
     await sendHeldPushes(triggerDeps());
     assert.equal(pushed.length, 1, 'once');
+  });
+
+  test('the hour of a batch that began at night is counted from 7:00, so it ends at 8:00 (#116f review)', async () => {
+    await church();
+    at('2026-10-03T23:00:00+08:00');
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    for (const m of ['00:20', '10', '20', '30', '40', '50']) {
+      at(`2026-10-04T07:${m.length === 2 ? m + ':00' : m}+08:00`);
+      await write('C1', '2026-10-18', [duty('司琴', ['美玉']), duty('招待', m === '20' || m === '40' ? ['志豪'] : [])]);
+    }
+    at('2026-10-04T07:59:00+08:00');
+    await sendHeldPushes(triggerDeps());
+    assert.equal(pushed.length, 0, 'the second day is still being edited, and the hour is not over');
+    at('2026-10-04T08:00:00+08:00');
+    await sendHeldPushes(triggerDeps());
+    assert.deepEqual(pushed.filter((p) => p.tokens[0] === 'tok-mei').map((p) => p.body), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
   });
 
   test('what changed over the night, all told: on and off again is no news, a swap is', async () => {

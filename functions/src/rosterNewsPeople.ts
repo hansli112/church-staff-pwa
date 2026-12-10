@@ -117,9 +117,13 @@ async function tell(deps: PushDeps, cid: string, uid: string, days: Told[]) {
     }
     return out;
   };
-  // Those who made the changes are not told of them: a push each by who, when it differs from day to day.
+  // Those who made the changes are not told of them: a push each by who, but only when that is one of those told
+  // (themself or a family); another's edits are one push with the rest.
   const byExcept = new Map<string | undefined, Told[]>();
-  for (const t of days) byExcept.set(t.except, [...(byExcept.get(t.except) ?? []), t]);
+  for (const t of days) {
+    const key = t.except !== undefined && (t.except === uid || family?.to.includes(t.except)) ? t.except : undefined;
+    byExcept.set(key, [...(byExcept.get(key) ?? []), t]);
+  }
   let sent = 0;
   for (const [except, mine] of byExcept) {
     const all = mine.map((t) => ({ t, parts: parts(t) })).filter(({ parts: p }) => p.length);
@@ -337,6 +341,7 @@ export const people: Audience = {
     const told: Told[] = [];
     for (const { held: h, roster } of days) {
       if (!(await take(h)) || !open) continue;
+      try {
       // A deleted day reads as it was when first held.
       const day = rosterDay(roster, groups);
       const was = {
@@ -350,6 +355,10 @@ export const people: Audience = {
       const movedTo = noService ? (roster.get('movedTo') as string | undefined) : undefined;
       const news = newsSince(h, day?.holders.get(uid) ?? [], about.dateKey, about.event !== null, noService && h.get('noService') === true, movedTo);
       told.push({ day: about, news, except: soleEditor(h) });
+      } catch (e) {
+        // One day that cannot be read does not stop the others.
+        logger.error('Held roster push failed', { cid, uid, rosterId: h.get('rosterId'), error: loggable(e).message });
+      }
     }
     told.sort((x, y) => x.day.dateKey.localeCompare(y.day.dateKey) || x.day.name.localeCompare(y.day.name));
     try {

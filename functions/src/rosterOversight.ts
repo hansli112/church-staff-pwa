@@ -444,5 +444,5 @@ export const overseers: Audience = {
 /** What of [e] (a day kept for who oversees it) 通知 of [scope] tells, as the day is now. */
 async function linesOf(deps: Pick<Deps, 'db'>, e: DocumentSnapshot, scope: unknown) {
   const roster = await deps.db.doc(`churches/${e.get('cid') as string}/rosters/${e.get('rosterId') as string}`).get();
-  return diffDuties(e.get('dutiesBefore'), roster.exists ? roster.get('duties') : []).duties.filter((d) => inScope(scope)(d.duty));
+  return swapsAndRemovals(diffDuties(e.get('dutiesBefore'), roster.exists ? roster.get('duties') : []).duties.filter((d) => inScope(scope)(d.duty)));
 }

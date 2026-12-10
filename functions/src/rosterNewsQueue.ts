@@ -5,7 +5,7 @@ import { churchAccess } from './access.js';
 import { fail, record, runEach, type Caller, type Deps } from './common.js';
 import type { PushDeps } from './push.js';
 import { loggable } from './redact.js';
-import { FAILED_PRECONDITION, fromOlder, MAX_WAIT_MS, NOT_FOUND, quietUntil, sendTime, type RosterChange } from './heldPushes.js';
+import { FAILED_PRECONDITION, fromOlder, NOT_FOUND, quietUntil, sendTime, type RosterChange } from './heldPushes.js';
 import { tellsOf, viaOf, type Scope } from './rosterNews.js';
 import { overseers } from './rosterOversight.js';
 import { people } from './rosterNewsPeople.js';
@@ -286,9 +286,10 @@ export async function sendHeldPushes(deps: PushDeps & Pick<Deps, 'now'>) {
         // All of theirs, due or not: they go together once none is still being edited.
         const all = (await deps.db.collection('heldPushes').where('cid', '==', cid).where('uid', '==', uid).get()).docs.filter((d) => audienceOf(d) === a);
         const church = await churchOf(cid);
+        if (!all.length) return 0;
         const earliest = new Date(Math.min(...all.map((d) => firstAtOf(d, now).getTime())));
-        // An hour from the earliest: as one alone is told at the latest.
-        const capped = sendTime(timeZoneOf(church), earliest, new Date(earliest.getTime() + MAX_WAIT_MS)) <= now;
+        // The latest one alone from the earliest is told at (an hour that runs into the night starts again at 7:00).
+        const capped = sendTime(timeZoneOf(church), earliest, new Date(8.64e15)) <= now;
         if (!capped && !all.every(settled)) return 0;
         const [rosters, services] = await Promise.all([
           deps.db.getAll(...all.map((d) => deps.db.doc(`churches/${cid}/rosters/${d.get('rosterId') as string}`))),

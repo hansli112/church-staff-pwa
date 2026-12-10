@@ -559,7 +559,7 @@ const ja: Words = {
   rosterChanged: (lines) => [`奉仕に変更があります`, ...lines].join('\n'),
   familyRosterChanged: (who, lines) => [`${who}さんの奉仕に変更があります`, ...lines].join('\n'),
   changeLine: (day, on, off) =>
-    `${day} ${[...(on.length ? [`担当 ${on.join('、')}`] : []), ...(off.length ? [`解除 ${off.join('、')}`] : [])].join('、')}`,
+    `${day} ${[...(on.length ? [`担当 ${on.join('、')}`] : []), ...(off.length ? [`解除 ${off.join('；')}`] : [])].join('；')}`,
   familyLine: (who, line) => `${who}：${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join('、')}が${day}を変更しました` : `${day}が変更されました`;
@@ -648,7 +648,7 @@ const ko: Words = {
   rosterChanged: (lines) => [`봉사가 변경됐어요`, ...lines].join('\n'),
   familyRosterChanged: (who, lines) => [`${who} 님의 봉사가 변경됐어요`, ...lines].join('\n'),
   changeLine: (day, on, off) =>
-    `${day} ${[...(on.length ? [`배정 ${on.join(', ')}`] : []), ...(off.length ? [`제외 ${off.join(', ')}`] : [])].join(', ')}`,
+    `${day} ${[...(on.length ? [`배정 ${on.join(', ')}`] : []), ...(off.length ? [`제외 ${off.join('; ')}`] : [])].join('; ')}`,
   familyLine: (who, line) => `${who}: ${line}`,
   rosterEdited: (editors, day, lines) => {
     const head = editors.length ? `${editors.join(', ')} 님이 ${day}을(를) 바꿨어요` : `${day}이(가) 바뀌었어요`;
