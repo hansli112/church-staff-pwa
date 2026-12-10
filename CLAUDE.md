@@ -4,7 +4,7 @@
 
 ## 驗證
 
-改完先跑相關的測試就好，不要每改一點就跑 `scripts/check.sh`，整套要兩分鐘左右。
+改完先跑相關的測試就好，不要每改一點就跑 `scripts/check.sh`，整套要五分鐘左右（中位數 311 秒），失敗了先看 log、單檔重跑，不要整份重跑。
 
 - App：`cd app && flutter test --no-pub test/<相關的檔>`，再跑 `flutter analyze`。改了 `.arb` 先跑 `flutter gen-l10n`。
 - Functions：`cd functions && npm run typecheck`，測試只跑相關的檔：`npx firebase emulators:exec --only firestore,auth,storage --project demo-martha --config ../firebase.json "node --import tsx --test --test-concurrency=1 test/<相關的檔>.test.ts"`。
