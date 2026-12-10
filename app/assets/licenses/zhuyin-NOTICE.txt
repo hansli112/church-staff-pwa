@@ -1,0 +1,9 @@
+注音 table in lib/domain/zhuyin_data.dart (name sorting)
+
+Readings: Unicode Unihan database, kMandarin (https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip),
+(c) Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt).
+
+Taiwan tones where they differ: Chewing / libchewing-data word.csv
+(https://codeberg.org/chewing/libchewing-data), (c) libchewing Core Team, LGPL-2.1-or-later,
+derived from the Ministry of Education (Taiwan) dictionaries.
+Only the tone of a syllable was taken from it; the table is otherwise built from Unihan.

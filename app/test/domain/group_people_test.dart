@@ -74,7 +74,23 @@ void main() {
         [
           for (final c in groupCandidates(_sunday, even, [_amy, _john])) c.member.uid,
         ],
-        ['john', 'amy'],
+        ['amy', 'john'],
+      );
+    });
+
+    test('the same count: by 注音, 林 before 張, though 張 has the smaller code point', () {
+      const zhang = Member(uid: 'zhang', name: '張大同');
+      const lin = Member(uid: 'lin', name: '林小明');
+      final rosters = [
+        _served(Day(2026, 10, 11), const [
+          Duty(role: '招待', people: ['張大同', '林小明'], uids: {'張大同': 'zhang', '林小明': 'lin'}),
+        ]),
+      ];
+      expect(
+        [
+          for (final c in groupCandidates(_sunday, rosters, [zhang, lin])) c.member.uid,
+        ],
+        ['lin', 'zhang'],
       );
     });
 
@@ -117,8 +133,8 @@ void main() {
 
     test('its 同工 and who may be added, each by name; for a service who served it', () {
       final people = groupPeople(_admin, [_mei, _hao, _john, _amy, _admin], _sunday, rosters: rosters);
-      expect([for (final m in people.staff) m.uid], ['mei', 'admin', 'hao']);
-      expect([for (final m in people.addable) m.uid], ['john', 'amy']);
+      expect([for (final m in people.staff) m.uid], ['mei', 'hao', 'admin']);
+      expect([for (final m in people.addable) m.uid], ['amy', 'john']);
       expect([for (final c in people.candidates) c.member.uid], ['john']);
     });
 
@@ -147,7 +163,7 @@ void main() {
       const inJoy = Member(uid: 'joy1', name: '張喜樂', smallGroups: {'joy'});
       final people = groupPeople(_admin, [_mei, inJoy, _john], joy, rosters: rosters);
       expect([for (final m in people.staff) m.uid], ['joy1']);
-      expect([for (final m in people.addable) m.uid], ['john', 'mei']);
+      expect([for (final m in people.addable) m.uid], ['mei', 'john']);
       expect(people.candidates, isEmpty);
     });
   });

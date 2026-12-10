@@ -7,6 +7,7 @@ import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/staff.dart';
 import '../../domain/text.dart' show matchesSearch, nameKey;
 import '../../l10n/app_localizations.dart';
@@ -140,7 +141,7 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
     ];
     final found = searching && !byParts
         ? [
-            for (final m in byUid.values.toList()..sort((a, b) => a.name.compareTo(b.name)))
+            for (final m in byUid.values.toList()..sort((a, b) => compareNames(a.name, b.name)))
               if (matchesSearch(m.name, typed)) m,
           ]
         : const <Member>[];

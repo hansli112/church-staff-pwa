@@ -10,6 +10,7 @@ import 'package:archive/archive.dart';
 
 import 'day.dart';
 import 'models.dart';
+import 'name_order.dart';
 import 'staff_order.dart';
 
 /// What the export is made from: what an admin can already read.
@@ -127,7 +128,7 @@ Map<String, Object?> exportJson(ChurchSnapshot s, DateTime exportedAt) => {
     'ids': s.services.ids,
   },
   'members': [
-    for (final m in [...s.members]..sort((a, b) => a.name.compareTo(b.name)))
+    for (final m in [...s.members]..sort((a, b) => compareNames(a.name, b.name)))
       {
         'uid': m.uid,
         'name': m.name,
@@ -144,7 +145,7 @@ Map<String, Object?> exportJson(ChurchSnapshot s, DateTime exportedAt) => {
       },
   ],
   'pendingMembers': [
-    for (final p in [...s.pendingMembers]..sort((a, b) => a.name.compareTo(b.name)))
+    for (final p in [...s.pendingMembers]..sort((a, b) => compareNames(a.name, b.name)))
       {
         'id': p.id,
         'name': p.name,

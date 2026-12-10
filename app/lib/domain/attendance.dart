@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'day.dart';
 import 'limits.dart';
 import 'models.dart';
+import 'name_order.dart';
 
 /// 回報人數 (#85): with it on (Church.attendanceSince), the leads of each
 /// group fill in how many came to its meetings, and whoever else it asks
@@ -179,7 +180,7 @@ int byOrder(Place a, Place b) => switch ((a.order, b.order)) {
   (final x?, final y?) when x != y => x.compareTo(y),
   (_?, null) => -1,
   (null, _?) => 1,
-  _ => a.name.compareTo(b.name),
+  _ => compareNames(a.name, b.name),
 };
 
 /// One of a group's pauses: no meeting is asked for from [from] until,

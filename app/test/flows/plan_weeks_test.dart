@@ -2107,7 +2107,7 @@ void main() {
       await go(tester, '/rosters/plan/sunday');
       await tester.tap(cell('招待', 18));
       await settle(tester);
-      final line = find.text('陳志豪、李美玉、吳宗翰、黃鎮台還沒填不能服事的日子');
+      final line = find.text('陳志豪、李美玉、黃鎮台、吳宗翰還沒填不能服事的日子');
       expect(line, findsOneWidget);
       expect(tester.getRect(line).right, lessThanOrEqualTo(390));
       expect(tester.getTopLeft(line).dy, greaterThan(tester.getTopLeft(find.text('黃鎮台').last).dy));

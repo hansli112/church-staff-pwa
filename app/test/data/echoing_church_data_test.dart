@@ -412,10 +412,10 @@ void main() {
     final gatherings = Seen(data.attendance.gatherings());
     final record = Seen(data.attendance.watch('gathering:$a'));
     await pumpEventQueue();
-    expect(gatherings.last.map((g) => g.name), ['查經', '禱告會']);
+    expect(gatherings.last.map((g) => g.name), ['禱告會', '查經']);
 
     final counted = data.attendance.save('gathering:$a', Day(2026, 10, 7), const AttendanceDay.count(12));
-    final renamed = data.attendance.saveGathering(gatherings.last.last.copyWith(name: '週三禱告會'));
+    final renamed = data.attendance.saveGathering(gatherings.last.first.copyWith(name: '週三禱告會'));
     final moved = data.attendance.orderGatherings([a, c]);
     await pumpEventQueue();
     expect(record.last.days[Day(2026, 10, 7)]?.count, 12, reason: 'before the backend answers');

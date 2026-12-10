@@ -6,6 +6,7 @@ library;
 import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 
 import 'models.dart';
+import 'name_order.dart';
 import 'serving_around.dart';
 import 'staff.dart';
 import 'staff_order.dart';
@@ -237,7 +238,7 @@ class PickList {
       }
     }
     _serving = _servingAtOpen = standIns.listOrder(serving, (n) => n);
-    others.sort((a, b) => a.name.compareTo(b.name));
+    others.sort((a, b) => compareNames(a.name, b.name));
     _others = others;
     _selected = [...initial];
     _guests = {...initialGuests};
@@ -504,7 +505,7 @@ class PickList {
       if (!_grant.remove(m)) _takeOff.add(m);
       if (!_others.contains(m)) _others.add(m);
     }
-    _others.sort((a, b) => a.name.compareTo(b.name));
+    _others.sort((a, b) => compareNames(a.name, b.name));
     _serving = [
       for (final n in _serving)
         if (n != name) n,

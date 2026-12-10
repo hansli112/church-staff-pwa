@@ -407,7 +407,7 @@ void main() {
     await tapText(tester, '李美玉');
     expect(
       find.byWidgetPredicate(
-        (w) => w is BalancedText && w.text.startsWith('小組：信實小組、喜樂小組\n主日崇拜：司琴、招待\n青年崇拜：司會\n\n'),
+        (w) => w is BalancedText && w.text.startsWith('小組：喜樂小組、信實小組\n主日崇拜：司琴、招待\n青年崇拜：司會\n\n'),
       ),
       findsOneWidget,
     );

@@ -14,6 +14,7 @@ import '../../domain/day.dart';
 import '../../domain/export.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/name_order.dart';
 import '../../domain/move_meeting.dart';
 import '../../l10n/app_localizations.dart';
 import '../../domain/text.dart' show matchesSearch;
@@ -797,7 +798,7 @@ class AttendanceDueCard extends ConsumerWidget {
 List<Member> attendanceLeads(WidgetRef ref, ChurchGroup group) => [
   for (final m in ref.watch(membersProvider).value ?? const <Member>[])
     if (m.remindedAttendance.contains(group.key)) m,
-]..sort((a, b) => a.name.compareTo(b.name));
+]..sort((a, b) => compareNames(a.name, b.name));
 
 /// The 同工 [uids] name, in that order, those without an account too (by
 /// their pendingMembers ID, #112); one gone is left out.
@@ -851,7 +852,7 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
     final everyone = [
       for (final m in ref.watch(staffProvider).value?.all ?? const <Member>[])
         if (!leads.contains(m.uid)) m,
-    ]..sort((a, b) => a.name.compareTo(b.name));
+    ]..sort((a, b) => compareNames(a.name, b.name));
     final searches = everyone.length > _searchFrom;
     final staff = [
       for (final m in everyone)
