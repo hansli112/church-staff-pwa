@@ -1392,6 +1392,15 @@ class L10nIt extends L10n {
   String get notifRegisterFailed => 'Le notifiche non sono ancora configurate. L’app riproverà alla prossima apertura.';
 
   @override
+  String get notifTroubleTitle => 'Le notifiche non funzionano ancora';
+
+  @override
+  String get notifTroubleRetry => 'Riprova';
+
+  @override
+  String get notifTroubleOther => 'Questo telefono non può attivare le notifiche al momento. Aggiorna l’app e riprova.';
+
+  @override
   String get pushView => 'Vedi';
 
   @override

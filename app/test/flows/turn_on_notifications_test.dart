@@ -66,6 +66,10 @@ Future<void> resume(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// The sheet that asks when I am first in a service has been seen, so a
+/// test of the card is not in its way.
+const rosterAsked = {'roster_notifications_asked': true};
+
 void main() {
   testWidgets('joining asks for notifications, and the phone asks only once 開啟通知 is tapped', (tester) async {
     final push = FakePush(answer: PushPermission.granted);
@@ -129,7 +133,12 @@ void main() {
     ) async {
       final prompt = Completer<void>();
       final push = FakePush(answer: PushPermission.granted, prompt: prompt);
-      await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: rosterAsked,
+      );
 
       await tapText(tester, '開啟通知');
       // Android's prompt pauses the app; back, it sees notifications on and
@@ -147,7 +156,12 @@ void main() {
   testWidgets('開啟通知 on the home page asks once, however often tapped while the phone asks', (tester) async {
     final prompt = Completer<void>();
     final push = FakePush(answer: PushPermission.granted, prompt: prompt);
-    await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+      savedPrefs: rosterAsked,
+    );
 
     await tapText(tester, '開啟通知');
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -166,6 +180,7 @@ void main() {
       tester,
       seededChurch(as: staffMei),
       overrides: [pushServiceProvider.overrideWithValue(push), telemetryProvider.overrideWithValue(telemetry)],
+      savedPrefs: rosterAsked,
     );
 
     await tapText(tester, '開啟通知');
@@ -189,7 +204,12 @@ void main() {
     tester,
   ) async {
     final push = FakePush(state: PushPermission.denied);
-    await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+      savedPrefs: rosterAsked,
+    );
 
     await tapText(tester, '到系統設定開啟通知');
     expect(push.settingsOpened, 1);
@@ -218,9 +238,144 @@ void main() {
 
   testWidgets('a phone with no settings page to open says where to look', (tester) async {
     final push = FakePush(state: PushPermission.denied, hasSettings: false);
-    await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+      savedPrefs: rosterAsked,
+    );
 
     await tapText(tester, '到系統設定開啟通知');
     expect(find.text('通知被關掉了，請到系統設定打開'), findsOneWidget);
+  });
+
+  group('the card after ✕', () {
+    Future<void> openWith(WidgetTester tester, Map<String, Object> prefs) => pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+      savedPrefs: {...rosterAsked, ...prefs},
+    );
+
+    int dismissedAgo(Duration ago) => testNow.subtract(ago).millisecondsSinceEpoch;
+
+    testWidgets('tapping ✕ hides it, and it is back after 30 days', (tester) async {
+      await openWith(tester, {});
+      await tester.tap(find.byTooltip('不再顯示'));
+      await settle(tester);
+      expect(find.text('開啟通知'), findsNothing);
+      final saved = await phonePrefs();
+      expect(saved['notifications_card_dismissed_at'], testNow.millisecondsSinceEpoch);
+
+      await openWith(tester, {...saved, 'notifications_card_dismissed_at': dismissedAgo(const Duration(days: 29))});
+      expect(find.text('開啟通知'), findsNothing, reason: '29 days later');
+      await openWith(tester, {'notifications_card_dismissed_at': dismissedAgo(const Duration(days: 31))});
+      expect(find.text('開啟通知'), findsOneWidget, reason: '31 days later');
+    });
+
+    testWidgets('dismissed for good before: counts as dismissed now, and comes back in 30 days', (tester) async {
+      await openWith(tester, {'notifications_card_hidden': true});
+      expect(find.text('開啟通知'), findsNothing);
+      final saved = await phonePrefs();
+      expect(saved['notifications_card_dismissed_at'], testNow.millisecondsSinceEpoch);
+      expect(saved.containsKey('notifications_card_hidden'), isFalse);
+
+      await openWith(tester, {'notifications_card_dismissed_at': dismissedAgo(const Duration(days: 31))});
+      expect(find.text('開啟通知'), findsOneWidget);
+    });
+  });
+
+  group('the ask when first in a service', () {
+    Future<FakePush> openAs(WidgetTester tester, PushPermission state, {Map<String, Object> prefs = const {}}) async {
+      final push = FakePush(state: state, answer: PushPermission.granted);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: prefs,
+      );
+      return push;
+    }
+
+    testWidgets('asks once, and 開啟通知 in it asks the phone', (tester) async {
+      final push = await openAs(tester, PushPermission.notAsked);
+      expect(find.text('稍後再說'), findsOneWidget);
+      expect(push.asked, 0);
+
+      await tester.tap(find.text('開啟通知').last);
+      await settle(tester);
+      expect(push.asked, 1);
+      expect(find.text('稍後再說'), findsNothing);
+    });
+
+    testWidgets('稍後再說 closes it, and opening the app again does not ask', (tester) async {
+      await openAs(tester, PushPermission.notAsked);
+      await tapText(tester, '稍後再說');
+      expect(find.text('稍後再說'), findsNothing);
+      expect(find.text('開啟通知'), findsOneWidget, reason: 'the card is still there');
+
+      await openAs(tester, PushPermission.notAsked, prefs: await phonePrefs());
+      expect(find.text('稍後再說'), findsNothing);
+    });
+
+    testWidgets('turned off on the phone: the sheet opens its settings', (tester) async {
+      final push = await openAs(tester, PushPermission.denied);
+      expect(find.text('稍後再說'), findsOneWidget);
+      await tester.tap(find.text('到系統設定開啟通知').last);
+      await settle(tester);
+      expect(push.settingsOpened, 1);
+      expect(push.asked, 0);
+    });
+
+    testWidgets('a phone that allows them is not asked', (tester) async {
+      await openAs(tester, PushPermission.granted);
+      expect(find.text('稍後再說'), findsNothing);
+    });
+  });
+
+  group('coming back to the app', () {
+    testWidgets('registers again although notifications were on already, but not within five minutes', (tester) async {
+      final push = FakePush(state: PushPermission.granted);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: rosterAsked,
+      );
+      final atStart = push.refreshed;
+      await resume(tester);
+      expect(push.refreshed, atStart + 1);
+      await resume(tester);
+      expect(push.refreshed, atStart + 1, reason: 'asked a moment ago');
+    });
+
+    testWidgets('back from the settings with them turned on registers at once', (tester) async {
+      final push = FakePush(state: PushPermission.denied);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: rosterAsked,
+      );
+      await resume(tester);
+      final before = push.refreshed;
+      push.state = PushPermission.granted;
+      await resume(tester);
+      expect(push.refreshed, before + 1);
+    });
+
+    testWidgets('a failure is recorded, and shows nothing', (tester) async {
+      final push = FakePush(state: PushPermission.granted)..refreshError = Exception('apns-token-not-set');
+      final telemetry = _Errors();
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push), telemetryProvider.overrideWithValue(telemetry)],
+        savedPrefs: rosterAsked,
+      );
+      await resume(tester);
+      expect(telemetry.errors, isNotEmpty);
+      expect(find.text('通知還沒設定好，下次打開 App 會再試'), findsNothing);
+    });
   });
 }

@@ -77,6 +77,192 @@ void main() {
     expect(db.tokens('jun'), {push.deviceId: messaging.live});
   });
 
+  group('registering in the background', () {
+    late List<Duration> pauses;
+
+    FirebasePushService iphone({void Function(Object, StackTrace)? onError}) {
+      pauses = [];
+      return FirebasePushService(
+        prefs: push.prefs,
+        firestore: db,
+        messaging: messaging,
+        waitForApns: true,
+        onError: onError,
+        pause: (d) async => pauses.add(d),
+      );
+    }
+
+    test('waits for the APNs token before asking FCM for its own', () async {
+      messaging.apnsAfter = 2;
+      final phone = iphone();
+      await phone.unregister('mei');
+      db.statuses.clear();
+      await phone.refresh('jun');
+      expect(messaging.apnsAsked, 3);
+      expect(pauses, hasLength(2));
+      expect(pauses[1], greaterThan(pauses[0]), reason: 'a longer wait each time');
+      await pumpEventQueue();
+      expect(db.tokens('jun'), {phone.deviceId: messaging.live});
+    });
+
+    test('gives up on APNs after five tries, without throwing for it', () async {
+      messaging.apnsAfter = null;
+      final phone = iphone();
+      await phone.refresh('jun');
+      expect(messaging.apnsAsked, 5);
+      expect(pauses, hasLength(4));
+    });
+
+    test('getToken failing still leaves the listener, and a token that comes later is saved', () async {
+      final errors = <Object>[];
+      final phone = iphone(onError: (e, _) => errors.add(e));
+      await phone.unregister('mei');
+      messaging.tokenError = Exception('apns-token-not-set');
+      await expectLater(phone.refresh('jun'), throwsException);
+      expect(messaging.refreshes.hasListener, isTrue);
+
+      messaging.refreshes.add('token-late');
+      await pumpEventQueue();
+      expect(db.tokens('jun'), {phone.deviceId: 'token-late'});
+      expect(errors, isEmpty);
+    });
+
+    test('a save that fails goes to onError, not nowhere', () async {
+      final errors = <Object>[];
+      final phone = iphone(onError: (e, _) => errors.add(e));
+      await phone.unregister('mei');
+      db.refuse = true;
+      await phone.refresh('jun');
+      await pumpEventQueue();
+      expect(errors, isNotEmpty);
+    });
+  });
+
+  group('trouble', () {
+    test('only after three failures, and a token saved clears it', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('apns-token-not-set');
+      for (var i = 0; i < 2; i++) {
+        await expectLater(push.refresh('jun'), throwsException);
+      }
+      expect(await push.trouble(), isNull);
+      await expectLater(push.refresh('jun'), throwsException);
+      expect(await push.trouble(), PushTrouble.retry);
+
+      messaging.tokenError = null;
+      await push.refresh('jun');
+      expect(await push.trouble(), isNull);
+    });
+
+    test('a failure of another kind is not offered a retry', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('boom');
+      for (var i = 0; i < 3; i++) {
+        await expectLater(push.refresh('jun'), throwsException);
+      }
+      expect(await push.trouble(), PushTrouble.other);
+    });
+
+    test('not while notifications are off on the phone', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('boom');
+      for (var i = 0; i < 3; i++) {
+        await expectLater(push.refresh('jun'), throwsException);
+      }
+      messaging.status = AuthorizationStatus.denied;
+      expect(await push.trouble(), isNull);
+    });
+  });
+
+  group('pushStatus', () {
+    setUp(() => db.statuses.clear());
+
+    test('written once for a token saved, and not again on the next launch', () async {
+      await push.refresh('mei');
+      await push.refresh('mei');
+      await pumpEventQueue();
+      // setUp's own refresh wrote it before the clear; nothing more now.
+      await pumpEventQueue();
+      expect(db.statuses, isEmpty);
+    });
+
+    test('says allowed with a token saved', () async {
+      await push.unregister('mei');
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.statuses.last, {'permission': 'granted', 'platform': 'android', 'tokenSaved': true});
+    });
+
+    test('says allowed with no token, and the kind of failure', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('apns-token-not-set: secret text');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.statuses.last, {
+        'permission': 'granted',
+        'platform': 'android',
+        'tokenSaved': false,
+        'failure': 'apns-not-set',
+      });
+    });
+
+    test('a token saved after a failure deletes the failure that was recorded', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('network error');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.lastRaw['failure'], 'network');
+      messaging.tokenError = null;
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.lastRaw['failure'], isA<FieldValue>());
+      expect(db.statuses.last['tokenSaved'], true);
+    });
+
+    test('a network failure and any other are told apart', () async {
+      await push.unregister('mei');
+      messaging.tokenError = Exception('network error');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.statuses.last['failure'], 'network');
+      messaging.tokenError = Exception('SERVICE_NOT_AVAILABLE');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.statuses.last['failure'], 'network');
+      messaging.tokenError = Exception('boom');
+      await expectLater(push.refresh('jun'), throwsException);
+      await pumpEventQueue();
+      expect(db.statuses.last['failure'], 'other');
+    });
+
+    test('not asked and turned off are told apart, and a change is written', () async {
+      await push.unregister('mei');
+      messaging.status = AuthorizationStatus.notDetermined;
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.statuses.last, {'permission': 'notAsked', 'platform': 'android', 'tokenSaved': false});
+      messaging.status = AuthorizationStatus.denied;
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.statuses.last['permission'], 'denied');
+      messaging.status = AuthorizationStatus.provisional;
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.statuses.last['permission'], 'provisional');
+      await pumpEventQueue();
+      expect(db.statuses, hasLength(3));
+    });
+
+    test('turning it on writes what the person chose', () async {
+      await push.unregister('mei');
+      await push.refresh('jun');
+      messaging.status = AuthorizationStatus.denied;
+      await push.enable();
+      await pumpEventQueue();
+      expect(db.statuses.last['permission'], 'denied');
+    });
+  });
+
   test('signed out normally, nothing is deleted again', () async {
     await push.unregister('mei');
     expect(db.tokens('mei'), isEmpty);
@@ -93,13 +279,25 @@ class _Messaging extends Fake implements FirebaseMessaging {
   var deleted = 0;
   var offline = false;
 
+  /// Throws on getToken while set, as FCM does with no APNs token yet.
+  Object? tokenError;
+
+  /// How many times getAPNSToken is asked before it has one; null: never.
+  int? apnsAfter = 0;
+  var apnsAsked = 0;
+  var status = AuthorizationStatus.authorized;
+  final refreshes = StreamController<String>.broadcast();
+
+  @override
+  Future<String?> getAPNSToken() async => apnsAsked++ >= (apnsAfter ?? 1 << 30) ? 'apns' : null;
+
   String get live => 'token-$_tokenNumber';
 
   @override
-  Future<NotificationSettings> getNotificationSettings() async => const NotificationSettings(
+  Future<NotificationSettings> getNotificationSettings() async => NotificationSettings(
     alert: AppleNotificationSetting.enabled,
     announcement: AppleNotificationSetting.disabled,
-    authorizationStatus: AuthorizationStatus.authorized,
+    authorizationStatus: status,
     badge: AppleNotificationSetting.enabled,
     carPlay: AppleNotificationSetting.disabled,
     lockScreen: AppleNotificationSetting.enabled,
@@ -124,7 +322,10 @@ class _Messaging extends Fake implements FirebaseMessaging {
   }) => getNotificationSettings();
 
   @override
-  Future<String?> getToken({String? vapidKey, String? serviceWorkerScriptPath}) async => live;
+  Future<String?> getToken({String? vapidKey, String? serviceWorkerScriptPath}) async {
+    if (tokenError != null) throw tokenError!;
+    return live;
+  }
 
   @override
   Future<void> deleteToken() async {
@@ -134,14 +335,21 @@ class _Messaging extends Fake implements FirebaseMessaging {
   }
 
   @override
-  Stream<String> get onTokenRefresh => const Stream.empty();
+  Stream<String> get onTokenRefresh => refreshes.stream;
 }
 
 /// users/{uid}.fcm on the server. With no connection, a write waits for
 /// one, as Firestore's do, until [reconnect].
 class _Firestore extends Fake implements FirebaseFirestore {
   final _fcm = <String, Map<String, String>>{};
+
+  /// What users/{uid}.pushStatus was set to, each time, without the time.
+  final statuses = <Map<String, Object?>>[];
+  Map<String, dynamic> lastRaw = {};
   var offline = false;
+
+  /// Rules refusing every write.
+  var refuse = false;
   var _connection = Completer<void>();
 
   Map<String, String> tokens(String uid) => _fcm[uid] ?? {};
@@ -169,7 +377,14 @@ class _User extends Fake implements DocumentReference<Map<String, dynamic>> {
   @override
   Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async {
     await db._sent();
-    db._fcm.putIfAbsent(uid, () => {}).addAll((data['fcm'] as Map).cast<String, String>());
+    if (db.refuse) throw FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
+    final status = data['pushStatus'] as Map<String, dynamic>?;
+    if (status != null) {
+      db.lastRaw = status;
+      db.statuses.add({...status}..removeWhere((k, v) => k == 'updatedAt' || v is FieldValue));
+    }
+    final fcm = data['fcm'] as Map?;
+    if (fcm != null) db._fcm.putIfAbsent(uid, () => {}).addAll(fcm.cast<String, String>());
   }
 
   @override

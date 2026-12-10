@@ -1394,6 +1394,16 @@ class L10nPt extends L10n {
       'As notificações ainda não estão configuradas. A app volta a tentar na próxima vez que a abrir.';
 
   @override
+  String get notifTroubleTitle => 'As notificações ainda não funcionam';
+
+  @override
+  String get notifTroubleRetry => 'Tentar de novo';
+
+  @override
+  String get notifTroubleOther =>
+      'Este telemóvel não consegue ativar as notificações neste momento. Atualize a app e tente de novo.';
+
+  @override
   String get pushView => 'Ver';
 
   @override

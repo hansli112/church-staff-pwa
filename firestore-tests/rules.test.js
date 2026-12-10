@@ -1503,6 +1503,20 @@ describe('全域個資 (users)', () => {
     await assertFails(updateDoc(doc(as(MEMBER_A), `users/${STRANGER}`), { appLocale: 'en' }));
   });
 
+  it('本人記下這台裝置的通知狀態：只能是約定的幾個值', async () => {
+    const ref = doc(as(STRANGER), `users/${STRANGER}`);
+    await assertSucceeds(setDoc(ref, { name: '新人', email: 's@example.com' }));
+    const status = { permission: 'granted', platform: 'iOS', tokenSaved: true, updatedAt: Timestamp.now() };
+    await assertSucceeds(updateDoc(ref, { pushStatus: status }));
+    await assertSucceeds(updateDoc(ref, { pushStatus: { ...status, tokenSaved: false, failure: 'apns-not-set' } }));
+    await assertFails(updateDoc(ref, { pushStatus: { ...status, permission: 'maybe' } }));
+    await assertFails(updateDoc(ref, { pushStatus: { ...status, failure: 'long message with details' } }));
+    await assertFails(updateDoc(ref, { pushStatus: { ...status, token: 'abc' } }), 'no other fields');
+    await assertFails(updateDoc(ref, { pushStatus: { ...status, tokenSaved: 'yes' } }));
+    await assertFails(updateDoc(ref, { pushStatus: 'granted' }));
+    await assertFails(updateDoc(doc(as(MEMBER_A), `users/${STRANGER}`), { pushStatus: status }));
+  });
+
   it('本人記下今天打開過 App，給平台統計：只能是日期', async () => {
     const ref = doc(as(STRANGER), `users/${STRANGER}`);
     await assertSucceeds(setDoc(ref, { name: '新人', email: 's@example.com' }));

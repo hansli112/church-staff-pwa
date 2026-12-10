@@ -208,7 +208,12 @@ void main() {
 
     Future<FakePush> open(WidgetTester tester, PushPermission answer, Completer<void> prompt) async {
       final push = FakePush(answer: answer, prompt: prompt);
-      await pumpApp(tester, seededChurch(as: staffMei), overrides: [pushServiceProvider.overrideWithValue(push)]);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: {'roster_notifications_asked': true},
+      );
       GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
       await settle(tester);
       return push;
@@ -240,6 +245,54 @@ void main() {
       prompt.complete();
       await settle(tester);
       expect(shownOn(tester, '服事提醒'), isFalse);
+    });
+  });
+
+  group('通知還沒開好', () {
+    Future<FakePush> open(
+      WidgetTester tester, {
+      PushTrouble? trouble,
+      PushPermission state = PushPermission.granted,
+    }) async {
+      final push = FakePush(state: state);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        savedPrefs: {'roster_notifications_asked': true},
+      );
+      push.troubled = trouble;
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
+      await settle(tester);
+      return push;
+    }
+
+    testWidgets('not shown while registering works', (tester) async {
+      await open(tester);
+      expect(find.text('通知還沒開好'), findsNothing);
+    });
+
+    testWidgets('after it kept failing: says so, and 再試一次 registers again and takes it away', (tester) async {
+      final push = await open(tester, trouble: PushTrouble.retry);
+      expect(find.text('通知還沒開好'), findsOneWidget);
+      final before = push.refreshed;
+      await tester.tap(find.text('再試一次'));
+      await settle(tester);
+      expect(push.refreshed, before + 1);
+      expect(find.text('通知還沒開好'), findsNothing);
+    });
+
+    testWidgets('a failure that trying again will not fix has other words and no button', (tester) async {
+      await open(tester, trouble: PushTrouble.other);
+      expect(find.text('通知還沒開好'), findsOneWidget);
+      expect(find.text('再試一次'), findsNothing);
+      expect(find.textContaining('更新 App'), findsOneWidget);
+    });
+
+    testWidgets('turned off on the phone: the settings row, not this one', (tester) async {
+      await open(tester, trouble: PushTrouble.retry, state: PushPermission.denied);
+      expect(find.text('通知還沒開好'), findsNothing);
+      expect(find.text('到系統設定開啟通知'), findsOneWidget);
     });
   });
 }

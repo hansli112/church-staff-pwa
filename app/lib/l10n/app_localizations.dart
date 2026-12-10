@@ -2418,6 +2418,24 @@ abstract class L10n {
   /// **'通知還沒設定好，下次打開 App 會再試'**
   String get notifRegisterFailed;
 
+  /// No description provided for @notifTroubleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知還沒開好'**
+  String get notifTroubleTitle;
+
+  /// No description provided for @notifTroubleRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'再試一次'**
+  String get notifTroubleRetry;
+
+  /// No description provided for @notifTroubleOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'這支手機目前沒辦法開啟通知，更新 App 後再試看看'**
+  String get notifTroubleOther;
+
   /// No description provided for @pushView.
   ///
   /// In zh, this message translates to:

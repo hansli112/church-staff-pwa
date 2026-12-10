@@ -412,6 +412,9 @@
   "notifOpenSettings": "Attiva nelle impostazioni di sistema",
   "notifNotAllowed": "Le notifiche non sono ancora attive. Quando te lo chiede, tocca “Consenti”.",
   "notifRegisterFailed": "Le notifiche non sono ancora configurate. L’app riproverà alla prossima apertura.",
+  "notifTroubleTitle": "Le notifiche non funzionano ancora",
+  "notifTroubleRetry": "Riprova",
+  "notifTroubleOther": "Questo telefono non può attivare le notifiche al momento. Aggiorna l’app e riprova.",
   "pushView": "Vedi",
   "nameTaken": "Qui c’è già qualcuno che si chiama {name}",
   "@nameTaken": {
