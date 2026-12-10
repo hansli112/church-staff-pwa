@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -154,11 +155,16 @@ class ReorderableRoster extends ConsumerWidget {
                 onTap: ready ? onAddDuty : null,
               ),
           ],
-          onReorder: (next) => runWithUndo(
-            context,
-            l10n.dutyOrderChanged,
-            () => ref.read(rosterActionsProvider).setDutyOrder(roster, [for (final d in next) d.role]),
-          ),
+          onReorder: (next) async {
+            final roles = [for (final d in next) d.role];
+            // Dropped where it was: nothing written, nothing said.
+            if (listEquals(roles, [for (final d in shown.duties) d.role])) return;
+            await runWithUndo(
+              context,
+              l10n.dutyOrderChanged,
+              () => ref.read(rosterActionsProvider).setDutyOrder(roster, roles),
+            );
+          },
         ),
         SliverToBoxAdapter(
           child: Column(

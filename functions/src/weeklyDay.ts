@@ -89,7 +89,7 @@ export function weeklyDay({
     ...(typeof roster?.movedFrom === 'string' ? { movedFrom: roster.movedFrom } : {}),
     events: tagNames(roster?.events),
     ...themeAndSpecialEvents(roster?.events),
-    duties: dutiesInOrder(service.duties, roster?.duties).map(({ role, duty }) => {
+    duties: dutiesInOrder(service.duties, roster?.duties, roster?.dutyOrder).map(({ role, duty }) => {
       const people = duty ? names(duty.people) : [];
       const uids = duty ? uidsOf(duty) : {};
       const groups = duty ? groupsOf(duty) : {};
@@ -119,12 +119,16 @@ function noServiceOf(roster: Data): { noService: boolean; noServiceReason?: stri
  * [WeeklyDuty.undecided] when left so on purpose), then those on
  * the roster ([onRoster]) no longer the service's, while someone is on one,
  * as saved. Each with the roster's duty of it, the first, if it has one.
+ * The day's own order ([own], `dutyOrder`, #114c) comes first when it has
+ * one, as app/lib/domain/shown_roster.dart: the ones it lists, then the rest
+ * as above; a name in it that is neither is ignored.
  */
-function dutiesInOrder(listed: unknown, onRoster: unknown) {
+function dutiesInOrder(listed: unknown, onRoster: unknown, own?: unknown) {
   const roles = Array.isArray(listed) ? listed.filter((d): d is string => typeof d === 'string') : [];
   const saved = dutiesOf(onRoster);
   const extra = saved.map((d) => d.role as string).filter((r, i, all) => !roles.includes(r) && all.indexOf(r) === i);
-  return [...roles, ...extra]
+  const first = Array.isArray(own) ? own.filter((d): d is string => typeof d === 'string') : [];
+  return [...new Set([...first, ...roles, ...extra])]
     .map((role) => ({ role, duty: saved.find((d) => d.role === role) }))
     .filter(({ role, duty }) => roles.includes(role) || (duty !== undefined && names(duty.people).length > 0));
 }

@@ -70,6 +70,28 @@ void main() {
     expect(find.text('還原成聚會的順序'), findsNothing);
   });
 
+  testWidgets('a duty dropped where it was changes nothing, and says nothing', (tester) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-11');
+    final row = find
+        .ancestor(of: find.text('司琴').first, matching: find.byType(ReorderableDelayedDragStartListener))
+        .first;
+    final height = tester.getSize(row).height;
+    final gesture = await tester.startGesture(tester.getCenter(row));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    await gesture.moveBy(Offset(0, height * 1.2));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.moveBy(Offset(0, -height * 1.2));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await settle(tester);
+
+    expect(shownRoles(tester), ['司會', '司琴', '招待']);
+    expect(day(b, 11).dutyOrder, isEmpty);
+    expect(find.text('已調整這天的順序'), findsNothing);
+  });
+
   testWidgets('還原成聚會的順序 puts it back at once, without asking; 復原 takes it back', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);
