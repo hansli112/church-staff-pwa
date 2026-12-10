@@ -163,32 +163,64 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final off = ref.watch(pushPermissionProvider).value == PushPermission.denied;
-    return ListSection(
-      children: [
-        ListRow(
-          title: off ? l10n.notifOpenSettings : l10n.notifEnable,
-          subtitle: l10n.notifAskTitle,
-          leading: const Icon(Symbols.notifications_active_rounded),
-          trailing: _busy
-              // Where the close button was, as big, so the row keeps its size.
-              ? const SizedBox.square(
-                  dimension: 48,
-                  child: Center(
-                    child: SizedBox.square(dimension: 20, child: CircularProgressIndicator.adaptive(strokeWidth: 2)),
+    final c = AppColors.of(context);
+    // Tinted so it reads as asking, not as one more row of the list below.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(Radii.m)),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Symbols.notifications_active_rounded, size: 28, fill: 1, color: c.accent),
                   ),
-                )
-              : IconButton(
-                  icon: const Icon(Symbols.close_rounded, size: 20),
-                  tooltip: l10n.notifCardHide,
-                  onPressed: () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
-                ),
-          onTap: _busy
-              ? null
-              : off
-              ? () => openNotificationSettings(context, ref)
-              : _enable,
+                  const SizedBox(width: Space.s + Space.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        BalancedText(l10n.notifAskTitle, style: AppText.headline, textAlign: TextAlign.start),
+                        const SizedBox(height: 2),
+                        BalancedText(
+                          l10n.notifAskBody,
+                          style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                          textAlign: TextAlign.start,
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Pulled into the card's corner, as drawn.
+                  Transform.translate(
+                    offset: const Offset(Space.s, -Space.xs - 2),
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Symbols.close_rounded, size: 20),
+                        tooltip: l10n.notifCardHide,
+                        onPressed: _busy ? null : () => ref.read(notificationsCardDismissedProvider.notifier).dismiss(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.m),
+              PrimaryButton(
+                label: off ? l10n.notifOpenSettings : l10n.notifEnable,
+                busy: _busy,
+                onPressed: off ? () => openNotificationSettings(context, ref) : _enable,
+              ),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
 }

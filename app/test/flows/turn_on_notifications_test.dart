@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:martha/core/design/components.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/core/telemetry.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
@@ -165,7 +168,9 @@ void main() {
 
     await tapText(tester, '開啟通知');
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tapText(tester, '開啟通知');
+    // The button shows the spinner in place of its label.
+    await tester.tap(find.byType(FilledButton));
+    await settle(tester);
     expect(push.asked, 1);
     prompt.complete();
     await settle(tester);
@@ -188,6 +193,32 @@ void main() {
     prompt.complete();
     await settle(tester);
     expect(telemetry.errors, hasLength(1));
+  });
+
+  testWidgets('the home page card says why in a tinted card with a full-width button and a close', (tester) async {
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+      savedPrefs: rosterAsked,
+    );
+
+    expect(find.text('被排到服事時通知你'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is BalancedText && w.text.startsWith('服事表有變動')), findsOneWidget);
+    final card = find.ancestor(of: find.text('被排到服事時通知你'), matching: find.byType(DecoratedBox)).first;
+    final colors = AppColors.of(tester.element(card));
+    expect((tester.widget<DecoratedBox>(card).decoration as BoxDecoration).color, colors.accentSoft);
+    final button = find.widgetWithText(FilledButton, '開啟通知');
+    expect(button, findsOneWidget);
+    expect(
+      tester.getSize(button).width,
+      tester.getSize(card).width - 2 * Space.m,
+      reason: 'full width inside the card',
+    );
+    expect(find.byTooltip('不再顯示'), findsOneWidget);
+    final bell = find.descendant(of: card, matching: find.byIcon(Symbols.notifications_active_rounded));
+    expect(bell, findsOneWidget, reason: 'the filled bell drawn on the canvas');
+    expect(tester.widget<Icon>(bell).color, colors.accent);
   });
 
   testWidgets('a phone that already allows them is not asked', (tester) async {
