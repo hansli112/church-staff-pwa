@@ -195,14 +195,15 @@ async function planOversight(deps: Pick<Deps, 'db'>, c: RosterChange) {
 }
 
 /**
- * Tells who oversees them what 通知 told of [entries] (one service's days
- * kept for who oversees them): one push each for all the days, of the
- * duties each entry's [press] told of, as they see them ([overseerHears]).
+ * Tells who oversees them what 通知 told of [entries] (the days of one or
+ * several services kept for who oversees them): one push each for all the
+ * days, of every service they oversee, of the duties each entry's [press]
+ * told of, as they see them ([overseerHears]).
  * What is told is taken from the entries; what is not still waits. A day
  * gone by, or a church no longer open, tells nothing. Returns how many
  * devices it reached.
  */
-async function tellService(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, entries: DocumentSnapshot[], press: (e: DocumentSnapshot) => Press) {
+async function tellDays(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, entries: DocumentSnapshot[], press: (e: DocumentSnapshot) => Press) {
   if (!entries.length) return 0;
   const cid = church.id;
   const [rosters, services] = await Promise.all([
@@ -239,14 +240,21 @@ async function tellService(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentS
   const told = days.filter((x) => x.lines.length);
   let sent = 0;
   if (told.length) {
-    const overseers = await overseersIn(deps, cid, { serviceId: told[0].serviceId }, [...new Set(told.flatMap((x) => x.lines.map((l) => l.duty)))]);
+    // Who oversees each service, by the duties told of it.
+    const overseen = new Map<string, Awaited<ReturnType<typeof overseersIn>>>();
+    for (const serviceId of new Set(told.map((x) => x.serviceId))) {
+      const of = told.filter((x) => x.serviceId === serviceId);
+      overseen.set(serviceId, await overseersIn(deps, cid, { serviceId }, [...new Set(of.flatMap((x) => x.lines.map((l) => l.duty)))]));
+    }
     const families = await familiesOf(deps, cid, [...new Set(told.flatMap((x) => [...changedOn(x.change).keys()]))]);
     const editors = [...new Set(told.flatMap((x) => x.lines.flatMap((l) => (x.change.by as Record<string, string[]>)[l.duty] ?? [])).filter(Boolean))];
     const people = editors.length ? await deps.db.getAll(...editors.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`))) : [];
     const nameOf = new Map(people.map((m) => [m.id, m.get('name') as string | undefined]));
     const title = church.get('name') as string;
-    for (const [uid, sight] of overseers) {
+    for (const uid of new Set([...overseen.values()].flatMap((m) => [...m.keys()]))) {
       const mine = told.flatMap((x) => {
+        const sight = overseen.get(x.serviceId)?.get(uid);
+        if (!sight) return [];
         const heard = overseerHears(x.change, families, uid, sight);
         return heard ? [{ x, heard }] : [];
       });
@@ -391,27 +399,17 @@ export const overseers: Audience = {
     return sent;
   },
 
-  /** A service at a time: one failing never stops the others. */
+  /** Every service's days at once, one push each. */
   async tellPlanned(deps, church, entries, press) {
-    const byService = new Map<string, DocumentSnapshot[]>();
-    for (const d of entries) byService.set(d.get('serviceId') as string, [...(byService.get(d.get('serviceId') as string) ?? []), d]);
-    let sent = 0;
-    for (const service of byService.values()) {
-      try {
-        sent += await tellService(deps, church, service, press);
-      } catch (e) {
-        logger.error('Planned oversight failed', { cid: church.id, error: loggable(e).message });
-      }
-    }
-    return sent;
+    return tellDays(deps, church, entries, press);
   },
 
   /** Those not pressed yet with something of [scope] go at 7:00; those pressed tonight already, so far wider. */
-  async pressAtNight(deps, _church, entries, scope, by, press) {
+  async pressAtNight(deps, _church, entries, scopeOf, by, press) {
     for (const e of entries) {
-      if (e.get('sendAt') == null && !(await linesOf(deps, e, scope)).length) continue;
+      if (e.get('sendAt') == null && !(await linesOf(deps, e, scopeOf(e))).length) continue;
       try {
-        await press(e, { [`pressedBy.${by}`]: scope });
+        await press(e, { [`pressedBy.${by}`]: scopeOf(e) });
       } catch (err) {
         // Gone meanwhile: nothing waits.
         if ((err as { code?: number }).code !== NOT_FOUND) throw err;

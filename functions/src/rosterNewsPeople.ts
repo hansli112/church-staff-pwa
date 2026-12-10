@@ -336,26 +336,32 @@ export const people: Audience = {
     for (const r of await readPlanned(deps, church, entries, (e) => press(e).scope)) byUid.set(r.uid, [...(byUid.get(r.uid) ?? []), r]);
     let told = 0;
     for (const [uid, mine] of byUid) {
-      const on: [string, string[]][] = [];
-      const off: [string, string[]][] = [];
-      let service = '';
+      // [date, service, duties]
+      const on: [string, string, string[]][] = [];
+      const off: [string, string, string[]][] = [];
+      const served = new Set<string>();
       let first: { serviceId: string | null; dateKey: string; event: PushDay['event'] } | null = null;
       for (const { e, day, dateKey, told: news } of mine) {
         // Their own 通知: they know.
         if (!news || uid === byOf(e)) continue;
-        if (news.added.length) on.push([dateKey, news.added]);
-        if (news.removed.length) off.push([dateKey, news.removed]);
         if (!news.added.length && !news.removed.length) continue;
-        service ||= day ? day.name(services) : (e.get('serviceName') as string);
+        const service = day ? day.name(services) : (e.get('serviceName') as string);
+        if (news.added.length) on.push([dateKey, service, news.added]);
+        if (news.removed.length) off.push([dateKey, service, news.removed]);
+        served.add(service);
         if (!first || dateKey < first.dateKey) {
           first = { serviceId: day?.serviceId ?? (e.get('serviceId') as string | null), dateKey, event: day?.event ?? null };
         }
       }
       if (first) {
+        // Of several services, one push for all: each line says its own.
+        const service = [...served].join(' / ');
         const about = pushDay(church, first, service);
-        const names = await groupNamesIn(deps, cid, [...on, ...off].flatMap(([, duties]) => duties));
-        const lines = (w: Words, list: [string, string[]][]) =>
-          list.sort(([a], [b]) => a.localeCompare(b)).map(([k, duties]) => w.dutyLine(w.shortDate(k), shownDuties(w, duties, names)));
+        const names = await groupNamesIn(deps, cid, [...on, ...off].flatMap(([, , duties]) => duties));
+        const lines = (w: Words, list: [string, string, string[]][]) =>
+          [...list]
+            .sort(([a, x], [b, y]) => a.localeCompare(b) || x.localeCompare(y))
+            .map(([k, name, duties]) => w.dutyLine(served.size > 1 ? `${name} ${w.shortDate(k)}` : w.shortDate(k), shownDuties(w, duties, names)));
         const by = mine.map(({ e }) => byOf(e)).find(Boolean);
         try {
           const family = (await familiesOf(deps, cid, [uid])).get(uid) ?? null;
@@ -384,9 +390,9 @@ export const people: Audience = {
    * it: they know, and theirs is told); those pressed tonight already, for
    * other duties, go with theirs.
    */
-  async pressAtNight(deps, church, entries, scope, by, press) {
+  async pressAtNight(deps, church, entries, scopeOf, by, press) {
     const people = new Set<string>();
-    for (const { e, uid, told } of await readPlanned(deps, church, entries.filter((d) => d.get('sendAt') == null), () => scope)) {
+    for (const { e, uid, told } of await readPlanned(deps, church, entries.filter((d) => d.get('sendAt') == null), scopeOf)) {
       if (!told?.added.length && !told?.removed.length) {
         // Back as it was: nothing waits, as by day.
         if (told && told.next === null) await keepPlanned(e, null);
@@ -400,7 +406,7 @@ export const people: Audience = {
       }
     }
     // Pressed tonight already, for other duties: theirs go at 7:00 too.
-    for (const { e, uid, told } of await readPlanned(deps, church, entries.filter((d) => d.get('sendAt') != null), () => scope)) {
+    for (const { e, uid, told } of await readPlanned(deps, church, entries.filter((d) => d.get('sendAt') != null), scopeOf)) {
       if ((!told?.added.length && !told?.removed.length) || uid === by) continue;
       await press(e, {});
       people.add(uid);

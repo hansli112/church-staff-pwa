@@ -65,8 +65,10 @@ final class OrderSmallGroups extends _Write {
 }
 
 final class NotifyPlanned extends ChurchCall<PlannedNotice> {
-  const NotifyPlanned(this.serviceType, {this.rosterIds = const []});
-  final String serviceType;
+  const NotifyPlanned(this.serviceTypes, {this.rosterIds = const []});
+
+  /// The services told at once: one notice each person, whatever their number.
+  final List<String> serviceTypes;
 
   /// Days of it just saved: told once the backend has read them.
   final List<String> rosterIds;
@@ -75,7 +77,7 @@ final class NotifyPlanned extends ChurchCall<PlannedNotice> {
   String get callable => 'notifyPlanned';
 
   @override
-  Map<String, Object?> get data => {'serviceId': serviceType, if (rosterIds.isNotEmpty) 'rosterIds': rosterIds};
+  Map<String, Object?> get data => {'serviceIds': serviceTypes, if (rosterIds.isNotEmpty) 'rosterIds': rosterIds};
 
   @override
   PlannedNotice answer(Map<String, Object?> data) => (people: _count(data['people']), later: data['later'] == true);
@@ -562,13 +564,14 @@ extension ChurchCalls on ChurchData {
   /// ([CloudErrorCode.conflict]) once its 小組 are not [ids].
   Future<void> orderSmallGroups(String service, List<String> ids) => run(OrderSmallGroups(service, ids));
 
-  /// 通知同工 for [serviceType], by someone who arranges it: everyone put
-  /// on or taken off its days in 安排服事 since hears it, one push each.
-  /// In quiet hours ([PlannedNotice.later]) they wait until 7:00.
-  /// [rosterIds]: its days saved a moment ago (安排服事's 完成), whose news
+  /// 通知同工 for [serviceTypes], by someone who arranges every one of them:
+  /// everyone put on or taken off their days in 安排服事 since hears it, one
+  /// push each however many services it spans. In quiet hours
+  /// ([PlannedNotice.later]) they wait until 7:00.
+  /// [rosterIds]: their days saved a moment ago (安排服事's 完成), whose news
   /// the backend reads first.
-  Future<PlannedNotice> notifyPlanned(String serviceType, {List<String> rosterIds = const []}) =>
-      run(NotifyPlanned(serviceType, rosterIds: rosterIds));
+  Future<PlannedNotice> notifyPlanned(List<String> serviceTypes, {List<String> rosterIds = const []}) =>
+      run(NotifyPlanned(serviceTypes, rosterIds: rosterIds));
 
   /// 請人代 for my [duty] on [roster], a service's day from today on:
   /// everyone on the duty's list free that day ([coverAsked]). How many it

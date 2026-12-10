@@ -116,8 +116,8 @@ export interface Audience {
    * pressed or due) tells of, each by [press]. Returns how many it told.
    */
   tellPlanned(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, entries: DocumentSnapshot[], press: (e: DocumentSnapshot) => Press): Promise<number>;
-  /** 通知 by [by] of [scope] in quiet hours, on [entries] (its planned pushes of the service): how many it will tell. */
-  pressAtNight(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, entries: DocumentSnapshot[], scope: Scope, by: string, press: PressAtNight): Promise<number>;
+  /** 通知 by [by] of [scopeOf] each in quiet hours, on [entries] (its planned pushes of the services): how many it will tell. */
+  pressAtNight(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, entries: DocumentSnapshot[], scopeOf: (e: DocumentSnapshot) => Scope, by: string, press: PressAtNight): Promise<number>;
   /** Set when a push to it that fails is logged as this and not tried again; otherwise the failure is thrown. */
   failed?: { held: string; planned: string };
 }
@@ -364,42 +364,54 @@ async function markRead(deps: Deps, cid: string, after: DocumentSnapshot | undef
 }
 
 /**
- * 通知同工 in 安排服事 (#90), by anyone who arranges service
- * `data.serviceId`: everyone but them whose days of it changed there since
- * the last time hears, one push each, of the duties they arrange: all of
- * them (admin, 行政, its 負責人), or a duty's 負責人 only theirs; the
- * rest still waits. Who oversees the days hears with them. In quiet hours
- * they wait until 7:00 ([sendPlannedPushes]). Returns how many people (not
- * who oversees the days), and whether later.
+ * 通知同工 in 安排服事 (#90), by anyone who arranges the services
+ * `data.serviceIds` (or the one `data.serviceId`, as older apps send it):
+ * everyone but them whose days of them changed there since the last time
+ * hears, one push each however many services it spans, of the duties they
+ * arrange: all of them (admin, 行政, its 負責人), or a duty's 負責人 only
+ * theirs; the rest still waits. Who oversees the days hears with them,
+ * also one push each. In quiet hours they wait until 7:00
+ * ([sendPlannedPushes]). Returns how many people (not who oversees the
+ * days), and whether later.
  */
 export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
   const input = record(data);
-  const serviceId = input.serviceId;
   const rosterIds = input.rosterIds ?? [];
-  if (typeof serviceId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(serviceId)
+  const one = input.serviceId;
+  const many = input.serviceIds;
+  const named = (id: unknown) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+  const serviceIds = many === undefined ? [one] : many;
+  if (!Array.isArray(serviceIds) || serviceIds.length < 1 || serviceIds.length > 30 || !serviceIds.every(named)
+      || (many !== undefined && one !== undefined)
       || !Array.isArray(rosterIds) || rosterIds.length > 500
       || rosterIds.some((id) => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id))
-      || Object.keys(input).some((k) => !['churchId', 'serviceId', 'rosterIds'].includes(k))) fail('invalid-argument', 'unknown');
-  const { cid, church, caller: c, powers } = await churchAccess(deps, caller, data, { arranges: serviceId });
-  const scope: Scope = powers.editsRosters(serviceId) ? null : [...powers.ledDuties(serviceId)];
+      || Object.keys(input).some((k) => !['churchId', 'serviceId', 'serviceIds', 'rosterIds'].includes(k))) fail('invalid-argument', 'unknown');
+  const services = [...new Set(serviceIds as string[])];
+  // The caller must arrange every one of them.
+  let access = await churchAccess(deps, caller, data, { arranges: services[0] });
+  for (const id of services.slice(1)) access = await churchAccess(deps, caller, data, { arranges: id });
+  const { cid, church, caller: c, powers } = access;
+  const scopes = new Map<string, Scope>(services.map((id) => [id, powers.editsRosters(id) ? null : [...powers.ledDuties(id)]]));
+  // Only of the services asked for ([q]).
+  const scopeOf = (e: DocumentSnapshot) => scopes.get(e.get('serviceId') as string) as Scope;
   await readThrough(deps, cid, rosterIds as string[]);
   const q = await deps.db
     .collection('plannedPushes')
     .where('cid', '==', cid)
-    .where('serviceId', '==', serviceId)
+    .where('serviceId', 'in', services)
     .get();
   const of = (a: Audience) => q.docs.filter((d) => audienceOf(d) === a);
   const until = quietUntil(timeZoneOf(church), deps.now());
   if (until) {
     const press: PressAtNight = (e, fields) =>
-      e.ref.update(e.get('sendAt') != null ? { scope: wider(e.get('scope'), scope), ...fields } : { sendAt: until, scope, ...fields });
-    await guarded(overseers, 'planned', cid, () => overseers.pressAtNight(deps, church, of(overseers), scope, c.uid, press));
-    const told = await people.pressAtNight(deps, church, of(people), scope, c.uid, press);
+      e.ref.update(e.get('sendAt') != null ? { scope: wider(e.get('scope'), scopeOf(e)), ...fields } : { sendAt: until, scope: scopeOf(e), ...fields });
+    await guarded(overseers, 'planned', cid, () => overseers.pressAtNight(deps, church, of(overseers), scopeOf, c.uid, press));
+    const told = await people.pressAtNight(deps, church, of(people), scopeOf, c.uid, press);
     return { people: told, later: true };
   }
   // Those pressed tonight already go at 7:00.
   const unpressed = (a: Audience) => of(a).filter((d) => d.get('sendAt') == null);
-  const now = (): Press => ({ scope, by: new Map([[c.uid, scope]]) });
+  const now = (e: DocumentSnapshot): Press => ({ scope: scopeOf(e), by: new Map([[c.uid, scopeOf(e)]]) });
   const told = await people.tellPlanned(deps, church, unpressed(people), now);
   await guarded(overseers, 'planned', cid, () => overseers.tellPlanned(deps, church, unpressed(overseers), now));
   return { people: told, later: false };

@@ -87,8 +87,8 @@ class NotifyingBackend extends MemoryBackend {
   /// just saved.
   bool lagging = false;
 
-  /// The services 通知 was called for, in order.
-  final told = <String>[];
+  /// The services each call of 通知 was for, in order.
+  final told = <List<String>>[];
 
   @override
   ChurchData church(String churchId) => _NotifyingData(this, churchId);
@@ -110,12 +110,12 @@ class _NotifyingData extends MemoryChurchData {
       backend.lagging ? Stream.value(const []) : super.plannedWaiting(serviceType);
 
   @override
-  Future<PlannedNotice> notifyPlanned(String serviceType) async {
-    backend.told.add(serviceType);
+  Future<PlannedNotice> notifyPlanned(List<String> serviceTypes) async {
+    backend.told.add(serviceTypes);
     await backend.held?.future;
     final error = backend.error;
     if (error != null) throw error;
-    await super.notifyPlanned(serviceType);
+    await super.notifyPlanned(serviceTypes);
     return backend.notice;
   }
 }
@@ -657,7 +657,9 @@ void main() {
     expect(offered, findsNothing, reason: 'none of the 同工 to tell');
     expect(path(tester), '/rosters');
     expect(peopleOn(b, 11, '司琴'), ['林小恩']);
-    expect(b.told, ['sunday'], reason: 'who oversees the day hears');
+    expect(b.told, [
+      ['sunday'],
+    ], reason: 'who oversees the day hears');
     expect(find.textContaining('通知'), findsNothing, reason: 'nothing said');
 
     // A failure says nothing either.
@@ -665,7 +667,10 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 18, '林小恩');
     await finish(tester);
-    expect(b.told, ['sunday', 'sunday']);
+    expect(b.told, [
+      ['sunday'],
+      ['sunday'],
+    ]);
     expect(path(tester), '/rosters');
     expect(find.text('重試'), findsNothing);
   });
@@ -680,7 +685,9 @@ void main() {
     expect(peopleOn(b, 18, '司會'), ['林同工']);
     expect(offered, findsNothing, reason: 'nobody else to tell');
     expect(path(tester), '/rosters');
-    expect(b.told, ['sunday']);
+    expect(b.told, [
+      ['sunday'],
+    ]);
   });
 
   testWidgets('通知 left untapped tells nobody, then or later; the next 完成 offers them too', (tester) async {
@@ -757,7 +764,9 @@ void main() {
       await tester.tap(find.text('通知').last);
       await settle(tester);
       expect(peopleOn(b, 11, '司琴'), ['李美玉'], reason: 'saved first');
-      expect(b.told, ['sunday']);
+      expect(b.told, [
+        ['sunday'],
+      ]);
       expect(waiting(b), isEmpty);
       expect(find.text('已通知 1 位同工'), findsOneWidget);
       expect(path(tester), '/rosters/plan/sunday', reason: 'still arranging');
@@ -839,6 +848,30 @@ void main() {
     await notify(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget, reason: 'as many as asked about');
     expect(waiting(b), {'john'}, reason: 'his 招待 still waits for whoever arranges it');
+  });
+
+  testWidgets('通知 for two services is one call, so each person hears once', (tester) async {
+    final b = NotifyingBackend()..notice = (people: 2, later: false);
+    seededChurch(into: b, extra: [johnOnSunday]);
+    // 青年崇拜's change, waiting since a 先不要.
+    b.rosters['grace']![Roster.idFor('youth', Day(2026, 10, 10))] = Roster(
+      type: 'youth',
+      day: Day(2026, 10, 10),
+      duties: const [
+        Duty(role: '司會', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    b.planned['grace'] = {
+      '${Roster.idFor('youth', Day(2026, 10, 10))}/john': (service: 'youth', roles: const <String>[]),
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await finish(tester);
+    expect(find.text('通知 2 位同工'), findsOneWidget, reason: 'one of each service');
+    await notify(tester);
+    expect(b.told, hasLength(1), reason: 'one call for both services');
+    expect(b.told.single.toSet(), {'sunday', 'youth'});
   });
 
   testWidgets('one without an account whose family hears of them is counted, and told', (tester) async {
