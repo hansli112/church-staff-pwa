@@ -1118,6 +1118,18 @@ void main() {
       expect(inRow('負責回報', '林同工、李美玉'), findsOneWidget);
     });
 
+    testWidgets('one without an account can be asked too, and shows as asked (#112)', (tester) async {
+      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
+      b.addPending('grace', const PendingMember(id: 'old-huang', name: '黃鎮台'));
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/sunday/attendance');
+      await tapText(tester, '負責回報');
+      await tapText(tester, '黃鎮台');
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['service:sunday']!.fillers, ['old-huang']);
+      expect(inRow('負責回報', '林同工、黃鎮台'), findsOneWidget);
+    });
+
     testWidgets('負責回報 lists who is asked first, then the service\'s 同工; anyone else by searching', (tester) async {
       final others = [for (var i = 1; i <= 6; i++) Member(uid: 'p$i', name: '路人$i')];
       final b = withAttendance(seededChurch(as: editor, extra: others, clock: eveningOf(Day(2026, 10, 4))));

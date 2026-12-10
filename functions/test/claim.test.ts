@@ -381,6 +381,41 @@ describe('claiming with a linked Google or Apple account', () => {
   });
 });
 
+describe('負責回報 named before they joined', () => {
+  const fillersOf = async (cid: string, key: string) => (await db.doc(`churches/${cid}/attendance/${key}`).get()).get('fillers');
+
+  test('claiming makes them the one asked, where they were asked', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/attendance/service:sunday`).set({ fillers: ['someone', 'old-mei'] });
+    await db.doc(`churches/${cid}/attendance/gathering:pray`).set({ fillers: ['old-mei'] });
+    await db.doc(`churches/${cid}/attendance/small:joy`).set({ fillers: ['old-hao'] });
+    await claimPending(cd, mei(), { churchId: cid, pendingId: 'old-mei' });
+    assert.deepEqual(await fillersOf(cid, 'service:sunday'), ['someone', 'new-mei']);
+    assert.deepEqual(await fillersOf(cid, 'gathering:pray'), ['new-mei']);
+    assert.deepEqual(await fillersOf(cid, 'small:joy'), ['old-hao'], 'not them');
+  });
+
+  test('merged into someone asked already, they are asked once', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/members/hao-google`).set({ uid: 'hao-google', name: '志豪', email: 'hao@gmail.com', role: 'staff', groups: [], zones: [], zoneTypes: [] });
+    await db.doc(`churches/${cid}/attendance/service:sunday`).set({ fillers: ['hao-google', 'old-hao'] });
+    await db.doc(`churches/${cid}/attendance/gathering:pray`).set({ fillers: ['old-hao', 'someone'] });
+    await mergePending(deps, caller('mover'), { churchId: cid, pendingId: 'old-hao', uid: 'hao-google' });
+    assert.deepEqual(await fillersOf(cid, 'service:sunday'), ['hao-google']);
+    assert.deepEqual(await fillersOf(cid, 'gathering:pray'), ['hao-google', 'someone']);
+  });
+
+  test('deleted, they are asked no more', async () => {
+    const cid = await moved();
+    await db.doc(`churches/${cid}/attendance/service:sunday`).set({ fillers: ['old-hao', 'someone'] });
+    const ref = db.doc(`churches/${cid}/pendingMembers/old-hao`);
+    const snap = await ref.get();
+    await ref.delete();
+    await onPendingMemberDeleted(deps, cid, snap);
+    assert.deepEqual(await fillersOf(cid, 'service:sunday'), ['someone']);
+  });
+});
+
 describe('dropping pending data', () => {
   test('when an admin deletes a pending member, its index entry goes too', async () => {
     const cid = await moved();

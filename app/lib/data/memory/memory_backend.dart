@@ -581,6 +581,7 @@ void _settlePending(MemoryBackend b, String cid, String pid, String uid) {
   b.pendingRosterIds[cid]?.remove(pid);
   b.claimAsks[cid]?.removeWhere((_, a) => a.pendingId == pid);
   _repointFamily(b, cid, pid, uid, b.members[cid]?[uid]?.name ?? '');
+  _repointFillers(b, cid, pid, uid);
   // As moveUnavailable: their days joined with the member's own.
   final unavailable = b.unavailable[cid];
   if (unavailable?.remove(pid) case final theirs?) {
@@ -602,6 +603,23 @@ void _settlePending(MemoryBackend b, String cid, String pid, String uid) {
         for (final d in value.duties)
           d.copyWith(uids: {for (final e in d.uids.entries) e.key: e.value == pid ? uid : e.value}),
       ],
+    );
+  }
+}
+
+/// 負責回報 naming pending member [pid] name [uid] instead, once (null:
+/// deleted, dropped); as functions/src/attendance.ts repointFillers.
+void _repointFillers(MemoryBackend b, String cid, String pid, String? uid) {
+  final records = b.attendance[cid];
+  if (records == null) return;
+  for (final key in [...records.keys]) {
+    final record = records[key]!;
+    if (!record.fillers.contains(pid)) continue;
+    records[key] = record.copyWith(
+      fillers: {
+        for (final u in record.fillers)
+          if (u != pid) u else ?uid,
+      }.toList(),
     );
   }
 }
