@@ -40,6 +40,7 @@ const SUSPENDED = 'church-s';
 const ADMIN_A = 'admin-a';
 const MEMBER_A = 'member-a';
 const EDITOR_A = 'editor-a'; // sunday 的負責人（leadTypes），不在任何權限群組
+const MINISTRY_LEAD_A = 'ministry-lead-a'; // 事工負責人（2026-12-10：只經 editLedDuties 加服事項目，不能直接寫服事表）
 const OFFICE_A = 'office-a'; // 行政：roster-editors 和 calendar-editors
 const ADMIN_B = 'admin-b';
 const MEMBER_S = 'member-s'; // 停用教會的同工
@@ -89,6 +90,7 @@ before(async () => {
     await put(`churches/${A}/members/${ADMIN_A}`, memberDoc(ADMIN_A, 'admin'));
     await put(`churches/${A}/members/${MEMBER_A}`, memberDoc(MEMBER_A, 'member'));
     await put(`churches/${A}/members/${EDITOR_A}`, memberDoc(EDITOR_A, 'staff', [], ['sunday'], { types: ['sunday'] }));
+    await put(`churches/${A}/members/${MINISTRY_LEAD_A}`, memberDoc(MINISTRY_LEAD_A, 'staff', [], ['sunday'], { ministries: ['worship'], duties: ['sunday/攝影'] }));
     await put(`churches/${A}/members/${OFFICE_A}`, memberDoc(OFFICE_A, 'staff', ['roster-editors', 'calendar-editors']));
     await put(`churches/${B}/members/${ADMIN_B}`, memberDoc(ADMIN_B, 'admin'));
     await put(`churches/${SUSPENDED}/members/${MEMBER_S}`, memberDoc(MEMBER_S, 'admin'));
@@ -144,6 +146,15 @@ describe('跨教會隔離', () => {
     await assertFails(
       setDoc(doc(as(ADMIN_B), `churches/${A}/members/${ADMIN_B}`), memberDoc(ADMIN_B, 'admin')),
     );
+  });
+
+  it('事工負責人（含已負責某服事項目）不能直接寫服事表，只能經 editLedDuties', async () => {
+    const db = as(MINISTRY_LEAD_A);
+    await assertSucceeds(getDoc(doc(db, `churches/${A}/rosters/r-sunday`)));
+    await assertFails(updateDoc(doc(db, `churches/${A}/rosters/r-sunday`), { duties: [{ role: '攝影', people: [] }] }));
+    await assertFails(updateDoc(doc(db, `churches/${A}/rosters/r-sunday`), { dutyOrder: ['攝影'] }));
+    await assertFails(setDoc(doc(db, `churches/${A}/rosters/new-day`), { type: 'sunday', duties: [] }));
+    await assertFails(deleteDoc(doc(db, `churches/${A}/rosters/r-sunday`)));
   });
 
   it('A 的 sunday 編輯者動不了 B 的 sunday 服事表', async () => {

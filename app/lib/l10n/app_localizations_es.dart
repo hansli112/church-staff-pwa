@@ -3322,6 +3322,12 @@ class L10nEs extends L10n {
       'Puedes cambiar hasta 500 programaciones a la vez. Haz los cambios en lotes más pequeños.';
 
   @override
+  String get errTooManyLedDuties => 'Has llegado al límite de lo que puedes dirigir. No se puede añadir otro servicio.';
+
+  @override
+  String get errDutyHasLead => 'Este servicio ya tiene un responsable.';
+
+  @override
   String get undoDone => 'Deshecho';
 
   @override

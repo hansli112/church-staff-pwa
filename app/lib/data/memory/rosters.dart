@@ -100,6 +100,7 @@ mixin _MemoryRosters on _MemoryChurchBase {
       if (_uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
       final me = _b.requireMember(churchId);
       final saved = _b.rosters[churchId]!;
+      final grants = <DutyLead>[];
       for (final id in change.before.keys) {
         if (!change.expects(id, saved[id])) throw const CloudException(CloudErrorCode.conflict);
       }
@@ -111,14 +112,47 @@ mixin _MemoryRosters on _MemoryChurchBase {
           throw const CloudException(CloudErrorCode.permissionDenied);
         }
         final roles = me.ledDuties(day.isEvent ? null : day.type);
-        if (!mayChangeLedDuties(roles, was, next)) throw const CloudException(CloudErrorCode.permissionDenied);
+        final template = day.isEvent ? const <String>[] : _b.services[churchId]!.byId(day.type)?.duties ?? const [];
+        final ministryLead = !day.isEvent && me.leadMinistries.isNotEmpty;
+        final added = addedLedDuty(ministryLead: ministryLead, template: template, before: was, after: next);
+        if (!mayAddLedDuty(
+          ministryLead: ministryLead,
+          roles: roles,
+          template: template,
+          before: was,
+          after: next,
+        )) {
+          throw const CloudException(CloudErrorCode.permissionDenied);
+        }
+        if (added != null && !roles.contains(added)) grants.add(DutyLead(day.type, added));
         if (was == null && !day.isEvent && !_b.services[churchId]!.ids.contains(day.type)) {
           throw const CloudException(CloudErrorCode.unknown);
         }
       }
+      if (grants.isNotEmpty) {
+        // Only a name nobody else leads in that service, and what the
+        // rules let a member document hold.
+        final others = _b.members[churchId]!.values.where((m) => m.uid != me.uid);
+        for (final g in grants) {
+          if (others.any((m) => m.ledDuties(g.service).contains(g.duty))) {
+            throw const CloudException(CloudErrorCode.permissionDenied, reason: CloudReason.dutyHasLead);
+          }
+        }
+        final led = [
+          ...me.identities,
+          for (final g in grants)
+            if (!me.identities.contains(g)) g,
+        ];
+        final leading = {for (final d in led.whereType<DutyLead>()) '${d.service}/${d.duty}'};
+        if (led.length > 20 || leading.length > 100) {
+          throw const CloudException(CloudErrorCode.quotaExceeded, reason: CloudReason.tooManyLedDuties);
+        }
+        _b.members[churchId]![me.uid] = me.withIdentities(led);
+      }
       _plan(change);
       for (final entry in change.after.entries) {
-        saved[entry.key] = entry.value!.copyWith(saved: true);
+        // The day's order stays as it was: only the duties are written.
+        saved[entry.key] = entry.value!.copyWith(saved: true, dutyOrder: saved[entry.key]?.dutyOrder ?? const []);
       }
     });
   }

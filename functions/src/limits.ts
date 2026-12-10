@@ -31,6 +31,8 @@ export const TEXT_LIMITS = {
   noServiceReason: 30,
   /** A day's 主題, kept as an uncoloured event tag on its roster. */
   dayTheme: 30,
+  /** A duty a 事工's 負責人 adds to a day (#115). */
+  ledDutyName: 40,
 } as const;
 
 /** URLs in UTF-16 code units, services as a count. */

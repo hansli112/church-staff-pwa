@@ -9,7 +9,7 @@ import { identitiesOf, withIdentities, type Identity } from '../src/identities.j
 import { mapMember } from '../src/importer.js';
 import { unreadCount } from '../src/notificationList.js';
 import { standing } from '../src/joinRequests.js';
-import { ledChangeAllowed } from '../src/ledDuties.js';
+import { ledAddAllowed, ledChangeAllowed } from '../src/ledDuties.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { meetingTimeFields } from '../src/smallGroups.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
@@ -123,6 +123,13 @@ describe('ledDuties', () => {
   const day = (duties: unknown, events: unknown) => (duties === null ? null : { type: 'sunday', dateKey: '2030-10-06', duties, events });
   for (const r of rows('ledDuties')) {
     test(r.why, () => assert.equal(ledChangeAllowed(new Set(r.roles), day(r.before, r.beforeEvents), day(r.after, r.afterEvents)), r.may));
+  }
+});
+
+describe('ledDutyAdding', () => {
+  const day = (duties: unknown) => (duties === null ? null : { type: 'sunday', dateKey: '2030-10-06', duties, events: [] });
+  for (const r of rows('ledDutyAdding')) {
+    test(r.why, () => assert.equal(ledAddAllowed(r.ministryLead, new Set(r.roles), r.template, day(r.before), day(r.after)), r.may));
   }
 });
 

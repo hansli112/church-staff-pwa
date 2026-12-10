@@ -3323,6 +3323,13 @@ class L10nDe extends L10n {
       'Du kannst höchstens 500 Dienstpläne auf einmal ändern. Nimm die Änderungen in kleineren Schritten vor.';
 
   @override
+  String get errTooManyLedDuties =>
+      'Du hast die Höchstzahl an Aufgaben erreicht, die du leiten kannst. Es kann keine weitere hinzugefügt werden.';
+
+  @override
+  String get errDutyHasLead => 'Diese Aufgabe hat bereits eine verantwortliche Person.';
+
+  @override
   String get undoDone => 'Rückgängig gemacht';
 
   @override

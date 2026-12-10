@@ -6,11 +6,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
@@ -494,9 +496,17 @@ class _AddDutySheetState extends State<AddDutySheet> {
                           controller: _name,
                           autofocus: widget.suggestions.isEmpty,
                           textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(hintText: l10n.dutyName),
+                          maxLength: TextLimits.ledDutyName,
+                          // No line break or other control character, as the
+                          // backend refuses ([isLedDutyName]).
+                          inputFormatters: [
+                            FilteringTextInputFormatter.deny(RegExp(r'[\p{Cc}\p{Zl}\p{Zp}]', unicode: true)),
+                          ],
+                          decoration: InputDecoration(hintText: l10n.dutyName, counterText: ''),
                           onChanged: (_) => setState(() {}),
-                          onSubmitted: (v) => Navigator.pop(context, v),
+                          onSubmitted: (v) {
+                            if (v.trim().isNotEmpty) Navigator.pop(context, v.trim());
+                          },
                         ),
                       ),
                   ],

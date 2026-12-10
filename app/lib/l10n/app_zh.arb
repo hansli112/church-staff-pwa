@@ -2135,6 +2135,8 @@
   "errConflict": "其他同工剛改過，重新整理後再改一次",
   "errOfflineReadOnly": "離線中，連線後才能儲存",
   "errTooManyChanges": "一次最多改 500 份服事表，請分成幾次改",
+  "errTooManyLedDuties": "你負責的項目已達上限，沒辦法再新增",
+  "errDutyHasLead": "這個服事項目已經有負責人了",
   "undoDone": "已復原",
   "undoFailed": "復原失敗，請再試一次",
   "offlineReadOnlyBanner": "離線中，顯示上次的資料，連線後才能儲存",

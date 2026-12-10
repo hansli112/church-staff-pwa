@@ -924,6 +924,8 @@
   "errConflict": "Un altro membro del team ha appena cambiato questo. Ricarica e rifai la modifica.",
   "errOfflineReadOnly": "Sei offline. Connettiti per salvare le modifiche.",
   "errTooManyChanges": "Puoi modificare al massimo 500 turni alla volta. Fai le modifiche a gruppi più piccoli.",
+  "errTooManyLedDuties": "Hai raggiunto il limite di ciò che puoi guidare. Non puoi aggiungere un altro servizio.",
+  "errDutyHasLead": "Questo servizio ha già un responsabile.",
   "undoDone": "Annullato",
   "undoFailed": "Impossibile annullare. Riprova.",
   "offlineReadOnlyBanner": "Offline. Vedi l’ultimo contenuto caricato. Connettiti per salvare le modifiche.",

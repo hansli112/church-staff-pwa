@@ -2,8 +2,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 
 import { accessIn, churchAccess } from './access.js';
+import { dutyKey, identitiesOf, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { APP_VIAS, type Via } from './rosterNews.js';
+import { TEXT_LIMITS } from './limits.js';
+import { characterCount } from './text.js';
 import { logRosterEdit } from './usage.js';
 
 /**
@@ -125,6 +128,50 @@ export function ledChangeAllowed(roles: Set<string>, before: Roster | null, afte
   return isDeepStrictEqual(others(b), others(a));
 }
 
+/**
+ * The one duty a 事工's 負責人 adds to a day (2026-12-10): in [after] and
+ * not in [before] (a day not made yet: not among the service's [template]
+ * duties, which it is made with), named 1 to 40 characters with nothing
+ * around them. Null when [ministryLead] is not true, when none is added,
+ * more than one, one of the [template] (those have their own 負責人), or
+ * one named badly.
+ */
+export function addedLedRole(ministryLead: boolean, template: string[], before: Roster | null, after: Roster | null): string | null {
+  if (!ministryLead || after === null) return null;
+  const known = new Set((before?.duties.map((d) => d.role) ?? template));
+  const added = after.duties.map((d) => d.role).filter((r) => !known.has(r));
+  if (added.length !== 1 || new Set(after.duties.map((d) => d.role)).size !== after.duties.length) return null;
+  const [role] = added;
+  return role === role.trim() && !BAD_DUTY_CHAR.test(role) && characterCount(role) >= 1
+    && characterCount(role) <= TEXT_LIMITS.ledDutyName && !template.includes(role) ? role : null;
+}
+
+/**
+ * Line breaks, other control and format characters (but not the joiner
+ * inside an emoji): a name with one could read as another service's
+ * `service/duty` line in firestore.rules. As BAD_DUTY_CHAR in
+ * app/lib/domain/models.dart.
+ */
+const BAD_DUTY_CHAR = /[\p{Cc}\p{Zl}\p{Zp}]|(?!\u200d)\p{Cf}/u;
+
+/** What firestore.rules keeps of a member's `leadDuties` and `identities`. */
+const MAX_LED_DUTIES = 100;
+const MAX_IDENTITIES = 20;
+
+/**
+ * [ledChangeAllowed] for a 事工's 負責人 ([ministryLead]) who leads [roles]
+ * on a day of a service with [template] duties, who may also add one duty
+ * of their own ([addedLedRole]) and arrange it (testdata/church_rules.json,
+ * ledDutyAdding).
+ */
+export function ledAddAllowed(ministryLead: boolean, roles: Set<string>, template: string[], before: Roster | null, after: Roster | null, added = addedLedRole(ministryLead, template, before, after)) {
+  // A day not made yet is made as its template plus that one duty, so none
+  // of the template's duties is lost.
+  if (added !== null && before === null && (after!.duties.length !== template.length + 1
+      || !template.every((t) => after!.duties.some((d) => d.role === t)))) return false;
+  return ledChangeAllowed(added === null ? roles : new Set([...roles, added]), before, after);
+}
+
 export async function editLedDuties(deps: Deps, caller: Caller | null, data: unknown) {
   const access = await churchAccess(deps, caller, data, 'member');
   const { cid } = access;
@@ -144,13 +191,22 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
   const editedBy = { uid: access.caller.uid, at: stamp };
   await deps.db.runTransaction(async (tx) => {
     const refs = ids.map((id) => deps.db.doc(`churches/${cid}/rosters/${id}`));
-    const { powers, docs: [services, ...days] } = await accessIn(
+    const meRef = deps.db.doc(`churches/${cid}/members/${access.caller.uid}`);
+    const { powers, docs: [services, me, ...days] } = await accessIn(
       tx,
       deps,
       access,
       deps.db.doc(`churches/${cid}/settings/services`),
+      meRef,
       ...refs,
     );
+    const templates = (services.get('services') as { id: string; duties?: string[] }[] | undefined) ?? [];
+    /** The duties added, which their adder leads from now on. */
+    const added: Identity[] = [];
+    /** Each duty added, with the day it was added to. */
+    const addedOn: { duty: Identity; day: string }[] = [];
+    /** The writes, made once every read is done. */
+    const writes: (() => void)[] = [];
     for (const [i, id] of ids.entries()) {
       const stored = days[i];
       const was = roster(before[id]);
@@ -160,15 +216,56 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
       }
       if (stored.get('cancelledAt') !== undefined) fail('permission-denied', 'permissionDenied');
       const day = next ?? was;
-      const roles = powers.ledDuties(day?.kind === 'event' ? null : (day?.type as string));
-      if (!ledChangeAllowed(roles, was, next)) fail('permission-denied', 'permissionDenied');
+      const type = day?.kind === 'event' ? null : (day?.type as string);
+      const roles = powers.ledDuties(type);
+      const template = templates.find((t) => t.id === type)?.duties ?? [];
+      const ministryLead = type !== null && powers.ministries.length > 0;
+      const role = addedLedRole(ministryLead, template, was, next);
+      if (!ledAddAllowed(ministryLead, roles, template, was, next, role)) fail('permission-denied', 'permissionDenied');
+      if (role !== null) addedOn.push({ duty: { kind: 'dutyLead', service: type!, duty: role }, day: String((next ?? was)!.dateKey) });
+      if (role !== null && !roles.has(role)) added.push({ kind: 'dutyLead', service: type!, duty: role });
       if (was === null) {
         newDay(id, next!, (services.get('ids') as string[] | undefined) ?? []);
-        tx.create(refs[i], { ...next, events: [], via, updatedAt: stamp, editedBy });
-        continue;
+        writes.push(() => tx.create(refs[i], { ...next, events: [], via, updatedAt: stamp, editedBy }));
+      } else {
+        writes.push(() => tx.update(refs[i], { duties: next!.duties, via, updatedAt: stamp, editedBy }));
       }
-      tx.update(refs[i], { duties: next!.duties, via, updatedAt: stamp, editedBy });
     }
+    if (addedOn.length > 0) {
+      // Who adds a duty leads it: one 身分 of their own doing, so nobody
+      // tells them of it (no `identitiesBy`). Only a name nobody else leads
+      // in that service: the 負責人 it has keeps it.
+      const held = identitiesOf(me.data()!);
+      const fresh = added.filter((a, i) => added.findIndex((b) => sameIdentity(a, b)) === i && !held.some((h) => sameIdentity(h, a)));
+      const now = [...held, ...fresh];
+      // What firestore.rules lets a member document hold, so that a later
+      // edit of it (by an admin) is not refused as a whole.
+      const leading = new Set(now.flatMap((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])));
+      if (fresh.length > 0 && (now.length > MAX_IDENTITIES || leading.size > MAX_LED_DUTIES)) fail('resource-exhausted', 'quotaExceeded', 'tooManyLedDuties');
+      for (const a of fresh) {
+        if (a.kind !== 'dutyLead') continue;
+        const leaders = await tx.get(deps.db.collection(`churches/${cid}/members`)
+          .where('leadDuties', 'array-contains', dutyKey(a.service, a.duty)));
+        if (leaders.docs.some((d) => d.id !== access.caller.uid)) fail('permission-denied', 'permissionDenied', 'dutyHasLead');
+      }
+      // Led for the day only: each such duty keeps the last day it was
+      // added to (`tempDutyLeads`), and is taken back after it
+      // (tempDutyLeads.ts). One an admin gave, or that they led before
+      // adding it to a day, is not noted: it is theirs to keep.
+      const marks = { ...(me.get('tempDutyLeads') as Record<string, string> | undefined) };
+      for (const { duty: a, day } of addedOn) {
+        if (a.kind !== 'dutyLead') continue;
+        const k = dutyKey(a.service, a.duty);
+        if (k in marks || fresh.some((f) => sameIdentity(f, a))) marks[k] = marks[k] !== undefined && marks[k] > day ? marks[k] : day;
+      }
+      const ends = Object.values(marks);
+      const update = {
+        ...(fresh.length > 0 ? withIdentities(me.data()!, now) : {}),
+        ...(ends.length > 0 ? { tempDutyLeads: marks, tempDutyLeadsEnd: ends.reduce((a, b) => (a < b ? a : b)) } : {}),
+      };
+      if (Object.keys(update).length > 0) writes.push(() => tx.update(meRef, update));
+    }
+    for (const write of writes) write();
   });
   for (const id of ids) logRosterEdit(cid, id, access.caller.uid, 'dutyLead');
 }

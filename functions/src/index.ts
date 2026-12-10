@@ -62,6 +62,7 @@ import * as photo from './photo.js';
 import { writeDailyStats } from './stats.js';
 import * as rosterChange from './rosterChange.js';
 import * as rosterNewsQueue from './rosterNewsQueue.js';
+import * as tempDutyLeads from './tempDutyLeads.js';
 import * as rosterNotes from './rosterNotes.js';
 import * as serviceSettings from './serviceSettings.js';
 import * as sharedSettings from './sharedSettings.js';
@@ -172,6 +173,7 @@ export const purgeDeletedChurches = using(
         churches: () => church.purgeDeletedChurches({ ...make(), bucket: bucket() }),
         joinRequests: () => joinRequests.forgetOldJoinRequests(deps()),
         notifications: () => notificationList.forgetOldNotifications(deps()),
+        tempDutyLeads: () => tempDutyLeads.revokeOverDutyLeads(deps()),
         rosterNotes: () => rosterNotes.forgetOldRosterNotes({ ...deps(), bucket: bucket() }),
       });
     }),

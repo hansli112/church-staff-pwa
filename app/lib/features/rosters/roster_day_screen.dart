@@ -173,7 +173,8 @@ class _DayPage extends ConsumerWidget {
             )
           : const SizedBox.shrink();
     }
-    final RosterDay(:roster, :past, arranges: led, :addable, :canEdit, :wholeDay) = page.requireValue;
+    final RosterDay(:roster, :past, arranges: led, :addable, :canEdit, :wholeDay, :addsOwn, :ownDuties) =
+        page.requireValue;
     final today = ref.watch(todayProvider);
     // From the day's tags, or 「＋ 特別活動」, for who changes the whole day.
     final editEvents = wholeDay ? () => _editEvents(context, ref, roster, service) : null;
@@ -187,8 +188,10 @@ class _DayPage extends ConsumerWidget {
     // Whoever changes the whole day drags its duties into the day's own
     // order (2026-12-10); a sliver, so the page scrolls at its edge.
     final reorder = canEdit && wholeDay && !past && !roster.noService && !roster.isEvent;
-    final onAddDuty = wholeDay || addable.isNotEmpty
-        ? () => _addDuty(context, ref, roster, addable, any: wholeDay)
+    // A 事工's 負責人 types one in too, or picks one the church has used, and
+    // leads it (2026-12-10).
+    final onAddDuty = wholeDay || addsOwn || addable.isNotEmpty
+        ? () => _addDuty(context, ref, roster, [...addable, ...ownDuties], any: wholeDay || addsOwn)
         : null;
 
     return CustomScrollView(
@@ -223,7 +226,7 @@ class _DayPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-              ] else if (!canEdit)
+              ] else if (!canEdit && !addsOwn)
                 RosterDayView(
                   roster: roster,
                   themeStyle: AppText.body,
