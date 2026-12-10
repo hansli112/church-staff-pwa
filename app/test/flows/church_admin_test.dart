@@ -233,6 +233,10 @@ void main() {
       ) async {
         final b = seededChurch();
         b.addPending('grace', const PendingMember(id: 'old-huang', name: '黃鎮台'));
+        b.attendance['grace'] = {
+          'service:sunday': const AttendanceRecord(fillers: ['mei', 'old-huang']),
+          'gathering:pray': const AttendanceRecord(fillers: ['old-huang']),
+        };
         await pumpApp(tester, b);
         await go(tester, '/me/members/mei');
         await tapText(tester, '李美玉');
@@ -244,6 +248,8 @@ void main() {
         await tapText(tester, '合併');
         expect(b.pendingMembers['grace']!.containsKey('old-huang'), isFalse);
         expect(b.members['grace']!['mei']!.name, '黃鎮台');
+        expect(b.attendance['grace']!['service:sunday']!.fillers, ['mei'], reason: '負責回報 once (#112)');
+        expect(b.attendance['grace']!['gathering:pray']!.fillers, ['mei']);
         expect(find.text('已合併'), findsOneWidget);
       },
     );

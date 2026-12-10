@@ -799,16 +799,18 @@ List<Member> attendanceLeads(WidgetRef ref, ChurchGroup group) => [
     if (m.remindedAttendance.contains(group.key)) m,
 ]..sort((a, b) => a.name.compareTo(b.name));
 
-/// The members [uids] name, in that order; one gone is left out.
+/// The 同工 [uids] name, in that order, those without an account too (by
+/// their pendingMembers ID, #112); one gone is left out.
 List<Member> attendanceFillerMembers(WidgetRef ref, List<String> uids) {
-  final byUid = {for (final m in ref.watch(membersProvider).value ?? const <Member>[]) m.uid: m};
+  final byUid = {for (final m in ref.watch(staffProvider).value?.all ?? const <Member>[]) m.uid: m};
   return [for (final u in uids) ?byUid[u]];
 }
 
 /// What 負責回報 holds: [people] by uid, and a service's 服事項目 [duties].
 typedef _Fillers = ({List<String> people, List<String> duties});
 
-/// 負責回報: anyone in the church ticked, besides [leads], who always are.
+/// 負責回報: anyone in the church ticked, those without an account too,
+/// besides [leads], who always are.
 /// A service's 服事項目 ([roles]) can be ticked too: whoever is on one that
 /// day fills in that day's.
 /// Who is asked comes first, the leads fixed in; then the group's 同工,
@@ -845,8 +847,9 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final leads = {for (final m in widget.leads) m.uid};
+    // Those without an account too (#112): asked once they join.
     final everyone = [
-      for (final m in ref.watch(membersProvider).value ?? const <Member>[])
+      for (final m in ref.watch(staffProvider).value?.all ?? const <Member>[])
         if (!leads.contains(m.uid)) m,
     ]..sort((a, b) => a.name.compareTo(b.name));
     final searches = everyone.length > _searchFrom;

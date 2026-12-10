@@ -43,8 +43,9 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       _b.pendingRosterIds[churchId]?.remove(id);
       _b.claimAsks[churchId]?.removeWhere((_, a) => a.pendingId == id);
       _leaveFamilies(_b, churchId, id);
-      // As onPendingMemberDeleted (dropUnavailable).
+      // As onPendingMemberDeleted (dropUnavailable, repointFillers).
       _b.unavailable[churchId]?.remove(id);
+      _repointFillers(_b, churchId, id, null);
     });
   }
 

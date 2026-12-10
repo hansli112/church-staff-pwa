@@ -6,6 +6,7 @@ import { FieldValue, type BulkWriter, type DocumentSnapshot } from 'firebase-adm
 import { dropAsksFor } from './claimAsks.js';
 import { leaveFamilies } from './family.js';
 import { dropUnavailable } from './unavailable.js';
+import { repointFillers } from './attendance.js';
 import type { Caller, Deps } from './common.js';
 
 /**
@@ -86,7 +87,8 @@ export async function forgetPending(deps: Pick<Deps, 'db'>, cid: string) {
 /**
  * After any pending member is deleted (an admin dropping it, too, which the
  * app does directly): asks naming it go (claimAsks.ts), so does it from
- * its 家人 (family.ts), and its index entry, if it still points at it.
+ * its 家人 (family.ts), and 負責回報 (attendance.ts), and its index entry,
+ * if it still points at it.
  */
 export async function onPendingMemberDeleted(deps: Pick<Deps, 'db'>, cid: string, pending: DocumentSnapshot) {
   await dropAsksFor(deps, cid, pending.id);
@@ -94,6 +96,8 @@ export async function onPendingMemberDeleted(deps: Pick<Deps, 'db'>, cid: string
   await leaveFamilies(deps, cid, pending.id);
   // Claimed or merged, they were moved first (moveUnavailable).
   await dropUnavailable(deps, cid, pending.id);
+  // Claimed or merged, they were put in their place first (repointFillers).
+  await repointFillers(deps, cid, pending.id, null);
   const hash = pending.get('emailHash') as string | null;
   if (!hash) return false;
   const ref = indexOf(deps, hash);

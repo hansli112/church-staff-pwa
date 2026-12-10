@@ -202,6 +202,22 @@ export function fillersOf(d: DocumentSnapshot | undefined): string[] {
   return (Array.isArray(list) ? list : []).filter((u): u is string => typeof u === 'string');
 }
 
+/**
+ * 負責回報 named [pid], one without an account (#112): [uid] in their place
+ * once they claim it or an admin merges them, asked once if already asked;
+ * with [uid] null (deleted), dropped.
+ */
+export async function repointFillers(deps: Pick<Deps, 'db'>, cid: string, pid: string, uid: string | null) {
+  const asked = await deps.db.collection(`churches/${cid}/attendance`).where('fillers', 'array-contains', pid).get();
+  for (const d of asked.docs) {
+    await deps.db.runTransaction(async (tx) => {
+      const now = fillersOf(await tx.get(d.ref));
+      if (!now.includes(pid)) return;
+      tx.update(d.ref, { fillers: [...new Set(now.flatMap((u) => (u !== pid ? [u] : uid ? [uid] : [])))] });
+    });
+  }
+}
+
 /** The 服事項目 whose people fill in a service's 人數, as attendance/{key} [d] has them (fillerDuties). */
 export function fillerDutiesOf(d: DocumentSnapshot | undefined): string[] {
   const list = d?.get('fillerDuties');
