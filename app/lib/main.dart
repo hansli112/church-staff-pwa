@@ -104,7 +104,7 @@ Future<void> main() async {
         )
       : const NoTelemetry();
   telemetry.setPatch(build?.patch);
-  final PushService push = real ? FirebasePushService(prefs: prefs) : const NoPush();
+  final PushService push = real ? FirebasePushService(prefs: prefs, onError: telemetry.recordError) : const NoPush();
   // Tips and the subscription exist only in the store apps; the web build
   // never shows them.
   final native = !kIsWeb && env != Env.demo;

@@ -391,7 +391,7 @@ service cloud.firestore {
       function validProfile() {
         return request.resource.data.keys().hasOnly(
             ['name', 'email', 'locale', 'appLocale', 'fcm', 'photoAiConsentAt', 'notificationsSeenAt',
-             'seenOn', 'createdAt', 'updatedAt'])
+             'seenOn', 'pushStatus', 'createdAt', 'updatedAt'])
           && hasValidName()
           // Push tokens, {deviceId: token}: one per install, dropped by the
           // backend once FCM says they are dead.
@@ -409,6 +409,21 @@ service cloud.firestore {
           && (!('notificationsSeenAt' in request.resource.data)
               || (request.resource.data.notificationsSeenAt is map
                   && request.resource.data.notificationsSeenAt.size() <= 100))
+          // This device's notification permission and whether its token was
+          // saved, so the platform can tell who has not turned them on from
+          // who chose them off. A kind of failure, never a message.
+          && (!('pushStatus' in request.resource.data)
+              || (request.resource.data.pushStatus is map
+                  && request.resource.data.pushStatus.keys().hasOnly(
+                      ['permission', 'platform', 'tokenSaved', 'failure', 'updatedAt'])
+                  && request.resource.data.pushStatus.get('permission', '')
+                      in ['notAsked', 'denied', 'granted', 'provisional']
+                  && request.resource.data.pushStatus.get('platform', '')
+                      in ['iOS', 'android', 'web', 'macOS', 'windows', 'linux', 'fuchsia']
+                  && request.resource.data.pushStatus.get('tokenSaved', null) is bool
+                  && request.resource.data.pushStatus.get('failure', 'other')
+                      in ['apns-not-set', 'network', 'other']
+                  && request.resource.data.pushStatus.get('updatedAt', null) is timestamp))
           // The last day the app was open (UTC+8), for the platform's
           // weekly count of who opened it.
           && (!('seenOn' in request.resource.data)

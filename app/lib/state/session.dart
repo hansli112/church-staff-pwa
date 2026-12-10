@@ -29,6 +29,10 @@ UserProfile firstProfile(AuthUser user) => UserProfile(
   email: user.email,
 );
 
+/// The least time between two tries to register this device for pushes when
+/// the app comes back to the front with notifications on.
+const pushRetryEvery = Duration(minutes: 5);
+
 /// Side effects of who is signed in and which church is open. Watched once
 /// by the app root.
 final sessionEffectsProvider = Provider<void>((ref) {
@@ -50,10 +54,13 @@ final sessionEffectsProvider = Provider<void>((ref) {
     });
   }, fireImmediately: true);
 
+  // A push failure nobody is waiting for: recorded, nothing shown.
+  void recordPushError(Object e, StackTrace stack) => ref.read(telemetryProvider).recordError(e, stack);
+
   ref.listen(uidProvider, (_, uid) {
     ref.read(telemetryProvider).setUser(uid);
     final push = ref.read(pushServiceProvider);
-    (uid != null ? push.refresh(uid) : push.signedOut()).ignore();
+    (uid != null ? push.refresh(uid) : push.signedOut()).catchError(recordPushError);
   }, fireImmediately: true);
 
   // Known before joining, which decides at once whether to ask for it.
@@ -66,12 +73,23 @@ final sessionEffectsProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 
   // Back from the phone's settings, maybe with notifications turned on.
+  // Also when it was on already: allowed without a token is not fixed by
+  // anything else until the next launch. One at a time, and not again within
+  // [pushRetryEvery] unless it was off before (back from the settings).
+  var refreshing = false;
+  DateTime? refreshedAt;
   final lifecycle = AppLifecycleListener(
     onResume: () {
       final uid = ref.read(uidProvider);
       final wasOn = ref.read(pushPermissionProvider).value == PushPermission.granted;
       ref.invalidate(pushPermissionProvider);
-      if (uid != null && !wasOn) ref.read(pushServiceProvider).refresh(uid).ignore();
+      if (uid == null || refreshing) return;
+      final now = ref.read(clockProvider)();
+      final last = refreshedAt;
+      if (wasOn && last != null && now.difference(last) < pushRetryEvery) return;
+      refreshing = true;
+      refreshedAt = now;
+      ref.read(pushServiceProvider).refresh(uid).catchError(recordPushError).whenComplete(() => refreshing = false);
     },
   );
   ref.onDispose(lifecycle.dispose);

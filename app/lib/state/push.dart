@@ -4,6 +4,11 @@ import 'providers.dart';
 
 enum PushPermission { notAsked, granted, denied, unsupported }
 
+/// Allowed on the phone, yet registering keeps failing: [retry] when trying
+/// again may help (no connection, APNs not there yet), [other] when it
+/// will not (signing or setup of this build).
+enum PushTrouble { retry, other }
+
 /// Push notifications on this device: permission and the FCM token stored
 /// at users/{uid}.fcm.{deviceId}. The Firebase implementation lives in
 /// data/firebase/push_firebase.dart; tests and the demo use [NoPush].
@@ -22,6 +27,11 @@ abstract interface class PushService {
   /// Registers the token again if permission was granted earlier, e.g. at
   /// sign-in. Never prompts.
   Future<void> refresh(String uid);
+
+  /// Set once registering has failed several times in a row across launches;
+  /// null while it works, and when the permission is not allowed (that has
+  /// its own words).
+  Future<PushTrouble?> trouble();
 
   /// Removes this device's token, at sign-out.
   Future<void> unregister(String uid);
@@ -73,6 +83,9 @@ class NoPush implements PushService {
   Future<void> refresh(String uid) async {}
 
   @override
+  Future<PushTrouble?> trouble() async => null;
+
+  @override
   Future<void> unregister(String uid) async {}
 
   @override
@@ -94,6 +107,11 @@ final pushServiceProvider = Provider<PushService>((ref) => const NoPush());
 final pushPermissionProvider = FutureProvider<PushPermission>((ref) {
   ref.watch(uidProvider);
   return ref.watch(pushServiceProvider).permission();
+});
+
+final pushTroubleProvider = FutureProvider<PushTrouble?>((ref) {
+  ref.watch(uidProvider);
+  return ref.watch(pushServiceProvider).trouble();
 });
 
 final pushLinksProvider = StreamProvider<String>((ref) => ref.watch(pushServiceProvider).openedLinks);

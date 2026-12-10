@@ -1393,6 +1393,16 @@ class L10nDe extends L10n {
       'Benachrichtigungen sind noch nicht eingerichtet. Die App versucht es beim nächsten Öffnen erneut.';
 
   @override
+  String get notifTroubleTitle => 'Benachrichtigungen funktionieren noch nicht';
+
+  @override
+  String get notifTroubleRetry => 'Erneut versuchen';
+
+  @override
+  String get notifTroubleOther =>
+      'Auf diesem Telefon lassen sich Benachrichtigungen gerade nicht aktivieren. Aktualisiere die App und versuche es erneut.';
+
+  @override
   String get pushView => 'Ansehen';
 
   @override

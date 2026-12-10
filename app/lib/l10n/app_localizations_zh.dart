@@ -1339,6 +1339,15 @@ class L10nZh extends L10n {
   String get notifRegisterFailed => '通知還沒設定好，下次打開 App 會再試';
 
   @override
+  String get notifTroubleTitle => '通知還沒開好';
+
+  @override
+  String get notifTroubleRetry => '再試一次';
+
+  @override
+  String get notifTroubleOther => '這支手機目前沒辦法開啟通知，更新 App 後再試看看';
+
+  @override
   String get pushView => '查看';
 
   @override
@@ -5916,6 +5925,15 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get notifRegisterFailed => '通知还没设置好，下次打开 App 时会再试';
+
+  @override
+  String get notifTroubleTitle => '通知还没开好';
+
+  @override
+  String get notifTroubleRetry => '再试一次';
+
+  @override
+  String get notifTroubleOther => '这部手机目前没办法开启通知，更新 App 后再试试';
 
   @override
   String get pushView => '查看';

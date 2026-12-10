@@ -15,11 +15,27 @@ import 'push_clicks.dart';
 /// (firestore.rules). iOS goes through APNs; the web needs a VAPID key and
 /// web/firebase-messaging-sw.js.
 class FirebasePushService implements PushService {
-  FirebasePushService({required this.prefs, FirebaseFirestore? firestore, FirebaseMessaging? messaging})
-    : _db = firestore ?? FirebaseFirestore.instance,
-      _messaging = messaging ?? FirebaseMessaging.instance;
+  FirebasePushService({
+    required this.prefs,
+    FirebaseFirestore? firestore,
+    FirebaseMessaging? messaging,
+    this.onError,
+    this.waitForApns,
+    Future<void> Function(Duration)? pause,
+  }) : _db = firestore ?? FirebaseFirestore.instance,
+       _messaging = messaging ?? FirebaseMessaging.instance,
+       _pause = pause ?? Future<void>.delayed;
 
   final SharedPreferences prefs;
+
+  /// Where a failure nobody is waiting for goes (a save, a refresh in the
+  /// background): the app's error reporting.
+  final void Function(Object error, StackTrace stack)? onError;
+
+  /// Whether to wait for the APNs token before asking for the FCM one;
+  /// by default, on an iPhone.
+  final bool? waitForApns;
+  final Future<void> Function(Duration) _pause;
   final FirebaseFirestore _db;
   final FirebaseMessaging _messaging;
   StreamSubscription<String>? _refresh;
@@ -37,6 +53,14 @@ class FirebasePushService implements PushService {
     prefs.setString(key, id);
     return id;
   }
+
+  /// The permission as users/{uid}.pushStatus records it.
+  static String _statusName(AuthorizationStatus s) => switch (s) {
+    AuthorizationStatus.authorized => 'granted',
+    AuthorizationStatus.provisional => 'provisional',
+    AuthorizationStatus.denied || AuthorizationStatus.deniedPermanently => 'denied',
+    AuthorizationStatus.notDetermined => 'notAsked',
+  };
 
   static PushPermission _map(AuthorizationStatus s) => switch (s) {
     AuthorizationStatus.authorized || AuthorizationStatus.provisional => PushPermission.granted,
@@ -62,6 +86,7 @@ class FirebasePushService implements PushService {
     final settings = await _messaging.requestPermission();
     final status = _map(settings.authorizationStatus);
     final uid = _uid;
+    if (uid != null && status != PushPermission.granted) _report(uid, _statusName(settings.authorizationStatus));
     if (status == PushPermission.granted && uid != null) {
       // A failure that comes quickly (no APNs token yet) reaches the caller;
       // one still under way after [_answerWithin] goes on by itself, and the
@@ -92,8 +117,90 @@ class FirebasePushService implements PushService {
   @override
   Future<void> refresh(String uid) async {
     _uid = uid;
-    if (await permission() != PushPermission.granted) return;
+    final permission = await this.permission();
+    if (permission != PushPermission.granted) {
+      if (permission != PushPermission.unsupported) await _reportNow(uid);
+      return;
+    }
     await _register(uid);
+  }
+
+  /// The permission as it is now, for [_report]; null where there is none.
+  Future<String?> _permissionName() async {
+    if (kIsWeb && _vapidKey.isEmpty) return null;
+    try {
+      return _statusName((await _messaging.getNotificationSettings()).authorizationStatus);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _reportNow(String uid, {bool tokenSaved = false, String? failure}) async {
+    final permission = await _permissionName();
+    if (permission != null) _report(uid, permission, tokenSaved: tokenSaved, failure: failure);
+  }
+
+  /// Writes users/{uid}.pushStatus (who has notifications on, and who chose
+  /// them off, are told apart by it), only when it differs from what this
+  /// device wrote last: no write on every launch. [failure] is a kind of
+  /// failure, never a message.
+  void _report(String uid, String permission, {bool tokenSaved = false, String? failure}) {
+    final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
+    final signature = '$uid|$permission|$platform|$tokenSaved|${failure ?? ''}';
+    const key = 'push_status_sent';
+    if (prefs.getString(key) == signature) return;
+    prefs.setString(key, signature);
+    _background(
+      _db.doc('users/$uid').set({
+        'pushStatus': {
+          'permission': permission,
+          'platform': platform,
+          'tokenSaved': tokenSaved,
+          'failure': ?failure,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+      }, SetOptions(merge: true)),
+      onFail: () => prefs.remove(key),
+    );
+  }
+
+  /// Registering failed this many times, across launches, before the
+  /// settings page says so.
+  static const troubleAfter = 3;
+  static const _failuresKey = 'push_register_failures';
+  static const _failureKindKey = 'push_register_failure';
+
+  void _countFailure(String? failure) {
+    if (failure == null) {
+      prefs.remove(_failuresKey);
+      prefs.remove(_failureKindKey);
+      return;
+    }
+    prefs.setInt(_failuresKey, (prefs.getInt(_failuresKey) ?? 0) + 1);
+    prefs.setString(_failureKindKey, failure);
+  }
+
+  @override
+  Future<PushTrouble?> trouble() async {
+    if ((prefs.getInt(_failuresKey) ?? 0) < troubleAfter) return null;
+    if (await permission() != PushPermission.granted) return null;
+    return prefs.getString(_failureKindKey) == 'other' ? PushTrouble.other : PushTrouble.retry;
+  }
+
+  /// A kind of failure to register, for [_report].
+  static String _failureKind(Object e) {
+    final text = '${e is FirebaseException ? e.code : ''} $e'.toLowerCase();
+    if (text.contains('apns-token-not-set')) return 'apns-not-set';
+    if (text.contains('network') || text.contains('unavailable') || text.contains('timeout')) return 'network';
+    return 'other';
+  }
+
+  /// A write nobody waits for: a failure goes to [onError], not nowhere.
+  void _background(Future<void> work, {void Function()? onFail}) {
+    work.catchError((Object e, StackTrace stack) {
+      onFail?.call();
+      onError?.call(e, stack);
+    });
   }
 
   Future<void>? _registering;
@@ -138,7 +245,16 @@ class FirebasePushService implements PushService {
     // new one makes the old one stop working, and the backend drops it.
     final owner = prefs.getString(_ownerKey);
     if (owner != null && owner != uid) await _deleteToken();
-    final token = await _messaging.getToken(vapidKey: kIsWeb ? _vapidKey : null);
+    String? token;
+    Object? failed;
+    StackTrace? failedAt;
+    try {
+      await _apnsToken();
+      token = await _messaging.getToken(vapidKey: kIsWeb ? _vapidKey : null);
+    } catch (e, stack) {
+      failed = e;
+      failedAt = stack;
+    }
     // Signed out, or into another account, while the token came: it is not
     // this account's to save any more (its rules refuse it).
     if (_uid != uid) return;
@@ -146,10 +262,33 @@ class FirebasePushService implements PushService {
       await prefs.setString(_ownerKey, uid);
       // Kept in Firestore's cache at once and sent once connected: not
       // waited for, or a phone with no connection never answers.
-      _save(uid, token).ignore();
+      _background(_save(uid, token));
     }
     if (_uid != uid) return;
-    _refresh = _messaging.onTokenRefresh.listen((t) => _save(uid, t).ignore());
+    // Also after a failure: the token that comes later is saved then.
+    _refresh = _messaging.onTokenRefresh.listen((t) {
+      _background(_save(uid, t));
+      _countFailure(null);
+      _reportNow(uid, tokenSaved: true).ignore();
+    });
+    final failure = failed == null ? null : _failureKind(failed);
+    if (failure != null || token != null) _countFailure(failure);
+    await _reportNow(uid, tokenSaved: token != null, failure: failure);
+    if (failed != null) Error.throwWithStackTrace(failed, failedAt!);
+  }
+
+  /// On an iPhone FCM has no token to give before APNs has one, and APNs
+  /// may come a moment after launch: waits for it a few times, then goes
+  /// on (the FCM call then fails and is recorded).
+  Future<void> _apnsToken() async {
+    if (kIsWeb || !(waitForApns ?? defaultTargetPlatform == TargetPlatform.iOS)) return;
+    var wait = const Duration(milliseconds: 500);
+    for (var attempt = 0; attempt < 5; attempt++) {
+      if (await _messaging.getAPNSToken() != null) return;
+      if (attempt == 4) return;
+      await _pause(wait);
+      wait *= 2;
+    }
   }
 
   Future<void> _deleteToken() async {

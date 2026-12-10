@@ -412,6 +412,9 @@
   "notifOpenSettings": "In den Systemeinstellungen einschalten",
   "notifNotAllowed": "Benachrichtigungen sind noch nicht aktiv. Tippe bei der Nachfrage auf „Erlauben“.",
   "notifRegisterFailed": "Benachrichtigungen sind noch nicht eingerichtet. Die App versucht es beim nächsten Öffnen erneut.",
+  "notifTroubleTitle": "Benachrichtigungen funktionieren noch nicht",
+  "notifTroubleRetry": "Erneut versuchen",
+  "notifTroubleOther": "Auf diesem Telefon lassen sich Benachrichtigungen gerade nicht aktivieren. Aktualisiere die App und versuche es erneut.",
   "pushView": "Ansehen",
   "nameTaken": "Hier heißt schon jemand {name}",
   "@nameTaken": {

@@ -1394,6 +1394,16 @@ class L10nEs extends L10n {
       'Las notificaciones aún no están configuradas. La app lo intentará de nuevo la próxima vez que la abras.';
 
   @override
+  String get notifTroubleTitle => 'Las notificaciones aún no funcionan';
+
+  @override
+  String get notifTroubleRetry => 'Reintentar';
+
+  @override
+  String get notifTroubleOther =>
+      'Este teléfono no puede activar las notificaciones ahora. Actualiza la app y vuelve a probar.';
+
+  @override
   String get pushView => 'Ver';
 
   @override

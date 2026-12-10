@@ -15,7 +15,12 @@ import '../support/seed.dart';
 void main() {
   testWidgets('a notification arriving with the app open shows, and opens its page', (tester) async {
     final push = FakePush();
-    await pumpApp(tester, seededChurch(), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(),
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
 
     push.notices.add(const PushNotice(title: '恩典堂', body: '你被排進 10/4 主日崇拜：司琴', link: '/rosters'));
     await settle(tester);
@@ -29,7 +34,12 @@ void main() {
 
   testWidgets('a notification linking outside the app shows without a way to open it', (tester) async {
     final push = FakePush();
-    await pumpApp(tester, seededChurch(), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(),
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
 
     push.notices.add(const PushNotice(title: '恩典堂', body: '有新消息', link: '//evil.example'));
     await settle(tester);
@@ -38,7 +48,12 @@ void main() {
   });
 
   testWidgets('turning notifications on without allowing them says what to do', (tester) async {
-    await pumpApp(tester, seededChurch(), overrides: [pushServiceProvider.overrideWithValue(FakePush())]);
+    await pumpApp(
+      tester,
+      seededChurch(),
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+    );
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
     await settle(tester);
 
@@ -50,7 +65,12 @@ void main() {
 
   testWidgets('allowed, but the device cannot get a token: says it will try again', (tester) async {
     final push = FakePush(answer: PushPermission.granted, registers: false);
-    await pumpApp(tester, seededChurch(), overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      seededChurch(),
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
     await settle(tester);
 
@@ -64,7 +84,12 @@ void main() {
     final b = seededChurch();
     final pastor = b.members['grace']!['pastor']!;
     b.members['grace']!['pastor'] = pastor.copyWith(mutedNotifications: {NotificationKind.reminder});
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
     await settle(tester);
 
@@ -87,7 +112,12 @@ void main() {
   ) async {
     final push = FakePush(answer: PushPermission.granted);
     final b = seededChurch();
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
     await settle(tester);
 
@@ -121,7 +151,12 @@ void main() {
     final b = seededChurch();
     final pastor = b.members['grace']!['pastor']!;
     b.members['grace']!['pastor'] = pastor.copyWith(mutedNotifications: {NotificationKind.reminder});
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
     router.go('/me/notifications');
     await settle(tester);
@@ -147,7 +182,12 @@ void main() {
   testWidgets('not allowed when asked: the switch stays off', (tester) async {
     final push = FakePush(answer: PushPermission.denied);
     final b = seededChurch();
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
     await settle(tester);
 
@@ -159,7 +199,12 @@ void main() {
 
   testWidgets('signing out with no connection signs out, without waiting to forget this device', (tester) async {
     final b = seededChurch();
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(FakePush(forgetting: Completer()))]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(FakePush(forgetting: Completer()))],
+    );
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/profile');
     await settle(tester);
 
@@ -172,7 +217,12 @@ void main() {
   testWidgets('登出 tapped again while still signing out signs out once', (tester) async {
     final push = FakePush(forgetting: Completer());
     final b = MemoryBackend(clock: testClock)..auth.googleAccount = 'alice@gmail.com';
-    await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      b,
+      savedPrefs: {'roster_notifications_asked': true},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     await tester.tap(find.text('使用 Google 登入'));
     await settle(tester);
     for (var i = 0; i < 2; i++) {

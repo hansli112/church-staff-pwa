@@ -1340,6 +1340,15 @@ class L10nKo extends L10n {
   String get notifRegisterFailed => '알림 설정을 아직 마치지 못했어요. 다음에 앱을 열 때 다시 시도할게요.';
 
   @override
+  String get notifTroubleTitle => '알림이 아직 켜지지 않았어요';
+
+  @override
+  String get notifTroubleRetry => '다시 시도';
+
+  @override
+  String get notifTroubleOther => '이 휴대폰에서는 지금 알림을 켤 수 없어요. 앱을 업데이트한 뒤 다시 시도해 주세요.';
+
+  @override
   String get pushView => '보기';
 
   @override
