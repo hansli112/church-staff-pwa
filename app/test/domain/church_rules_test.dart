@@ -370,6 +370,32 @@ void main() {
     }
   });
 
+  group('ledDutyAdding', () {
+    Roster? day(Object? duties) => duties == null
+        ? null
+        : Roster(
+            type: 'sunday',
+            day: Day(2030, 10, 6),
+            duties: [
+              for (final d in duties as List) Duty(role: d['role'] as String, people: _strings(d['people'])),
+            ],
+          );
+    for (final r in _rows('ledDutyAdding')) {
+      test(r['why'] as String, () {
+        expect(
+          mayAddLedDuty(
+            ministryLead: r['ministryLead'] as bool,
+            roles: _strings(r['roles']).toSet(),
+            template: _strings(r['template']),
+            before: day(r['before']),
+            after: day(r['after']),
+          ),
+          r['may'],
+        );
+      });
+    }
+  });
+
   group('groupMembership', () {
     const member = _member;
     for (final r in _rows('groupMembership')) {

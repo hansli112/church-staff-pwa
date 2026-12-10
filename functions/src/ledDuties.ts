@@ -2,8 +2,10 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 
 import { accessIn, churchAccess } from './access.js';
+import { dutyKey, identitiesOf, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { APP_VIAS, type Via } from './rosterNews.js';
+import { characterCount } from './text.js';
 import { logRosterEdit } from './usage.js';
 
 /**
@@ -125,6 +127,40 @@ export function ledChangeAllowed(roles: Set<string>, before: Roster | null, afte
   return isDeepStrictEqual(others(b), others(a));
 }
 
+/**
+ * The one duty a 事工's 負責人 adds to a day (2026-12-10): in [after] and
+ * not in [before] (a day not made yet: not among the service's [template]
+ * duties, which it is made with), named 1 to 40 characters with nothing
+ * around them. Null when [ministryLead] is not true, when none is added,
+ * more than one, one of the [template] (those have their own 負責人), or
+ * one named badly.
+ */
+export function addedLedRole(ministryLead: boolean, template: string[], before: Roster | null, after: Roster | null): string | null {
+  if (!ministryLead || after === null) return null;
+  const known = new Set((before?.duties.map((d) => d.role) ?? template));
+  const added = after.duties.map((d) => d.role).filter((r) => !known.has(r));
+  if (added.length !== 1 || new Set(after.duties.map((d) => d.role)).size !== after.duties.length) return null;
+  const [role] = added;
+  return role === role.trim() && characterCount(role) >= 1 && characterCount(role) <= LED_DUTY_NAME && !template.includes(role) ? role : null;
+}
+
+/** What firestore.rules keeps of a member's `leadDuties`. */
+const MAX_LED_DUTIES = 100;
+
+/** The longest name of a duty a 事工's 負責人 adds. */
+const LED_DUTY_NAME = 40;
+
+/**
+ * [ledChangeAllowed] for a 事工's 負責人 ([ministryLead]) who leads [roles]
+ * on a day of a service with [template] duties, who may also add one duty
+ * of their own ([addedLedRole]) and arrange it (testdata/church_rules.json,
+ * ledDutyAdding).
+ */
+export function ledAddAllowed(ministryLead: boolean, roles: Set<string>, template: string[], before: Roster | null, after: Roster | null) {
+  const added = addedLedRole(ministryLead, template, before, after);
+  return ledChangeAllowed(added === null ? roles : new Set([...roles, added]), before, after);
+}
+
 export async function editLedDuties(deps: Deps, caller: Caller | null, data: unknown) {
   const access = await churchAccess(deps, caller, data, 'member');
   const { cid } = access;
@@ -144,13 +180,18 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
   const editedBy = { uid: access.caller.uid, at: stamp };
   await deps.db.runTransaction(async (tx) => {
     const refs = ids.map((id) => deps.db.doc(`churches/${cid}/rosters/${id}`));
-    const { powers, docs: [services, ...days] } = await accessIn(
+    const meRef = deps.db.doc(`churches/${cid}/members/${access.caller.uid}`);
+    const { powers, docs: [services, me, ...days] } = await accessIn(
       tx,
       deps,
       access,
       deps.db.doc(`churches/${cid}/settings/services`),
+      meRef,
       ...refs,
     );
+    const templates = (services.get('services') as { id: string; duties?: string[] }[] | undefined) ?? [];
+    /** The duties added, which their adder leads from now on. */
+    const added: Identity[] = [];
     for (const [i, id] of ids.entries()) {
       const stored = days[i];
       const was = roster(before[id]);
@@ -160,14 +201,28 @@ export async function editLedDuties(deps: Deps, caller: Caller | null, data: unk
       }
       if (stored.get('cancelledAt') !== undefined) fail('permission-denied', 'permissionDenied');
       const day = next ?? was;
-      const roles = powers.ledDuties(day?.kind === 'event' ? null : (day?.type as string));
-      if (!ledChangeAllowed(roles, was, next)) fail('permission-denied', 'permissionDenied');
+      const type = day?.kind === 'event' ? null : (day?.type as string);
+      const roles = powers.ledDuties(type);
+      const template = templates.find((t) => t.id === type)?.duties ?? [];
+      const ministryLead = type !== null && powers.ministries.length > 0;
+      if (!ledAddAllowed(ministryLead, roles, template, was, next)) fail('permission-denied', 'permissionDenied');
+      const role = addedLedRole(ministryLead, template, was, next);
+      if (role !== null && !roles.has(role)) added.push({ kind: 'dutyLead', service: type!, duty: role });
       if (was === null) {
         newDay(id, next!, (services.get('ids') as string[] | undefined) ?? []);
         tx.create(refs[i], { ...next, events: [], via, updatedAt: stamp, editedBy });
         continue;
       }
       tx.update(refs[i], { duties: next!.duties, via, updatedAt: stamp, editedBy });
+    }
+    if (added.length > 0) {
+      // Who adds a duty leads it: one 身分 of their own doing, so nobody
+      // tells them of it (no `identitiesBy`).
+      const held = identitiesOf(me.data()!);
+      const now = [...held, ...added.filter((a, i) => added.findIndex((b) => sameIdentity(a, b)) === i && !held.some((h) => sameIdentity(h, a)))];
+      const leading = new Set(now.flatMap((i) => (i.kind === 'dutyLead' ? [dutyKey(i.service, i.duty)] : [])));
+      if (leading.size > MAX_LED_DUTIES) fail('permission-denied', 'permissionDenied');
+      tx.update(meRef, withIdentities(me.data()!, now));
     }
   });
   for (const id of ids) logRosterEdit(cid, id, access.caller.uid, 'dutyLead');

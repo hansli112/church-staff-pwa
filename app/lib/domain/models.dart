@@ -11,6 +11,7 @@ import 'church_time.dart';
 import 'day.dart';
 import 'identities.dart';
 import 'limits.dart';
+import 'text.dart';
 
 export 'church_time.dart' show ChurchTimeZone;
 export 'attendance.dart';
@@ -1201,6 +1202,47 @@ bool mayChangeLedDuties(Set<String> roles, Roster? before, Roster? after) {
   ];
   return before.copyWith(duties: const [], saved: true) == after.copyWith(duties: const [], saved: true) &&
       listEquals(others(before), others(after));
+}
+
+/// The longest name of a duty a 事工's 負責人 adds to a day.
+const ledDutyNameLimit = 40;
+
+/// The one duty a 事工's 負責人 adds to a day (2026-12-10, as
+/// functions/src/ledDuties.ts addedLedRole): in [after] and not in [before]
+/// (a day not made yet: not among the service's [template] duties, which
+/// it is made with), named 1 to [ledDutyNameLimit] characters with nothing
+/// around them. Null when [ministryLead] is false, when none is added, more
+/// than one, one of the [template] (those have their own 負責人), or one
+/// named badly.
+String? addedLedDuty({
+  required bool ministryLead,
+  required List<String> template,
+  required Roster? before,
+  required Roster? after,
+}) {
+  if (!ministryLead || after == null) return null;
+  final known = {for (final d in before?.duties ?? const <Duty>[]) d.role, if (before == null) ...template};
+  final roles = [for (final d in after.duties) d.role];
+  final added = roles.where((r) => !known.contains(r)).toList();
+  if (added.length != 1 || roles.toSet().length != roles.length) return null;
+  final role = added.single;
+  final length = characterCount(role);
+  return role == role.trim() && length >= 1 && length <= ledDutyNameLimit && !template.contains(role) ? role : null;
+}
+
+/// [mayChangeLedDuties] for a 事工's 負責人 ([ministryLead]) who leads
+/// [roles] on a day of a service with [template] duties, who may also add
+/// one duty of their own ([addedLedDuty]) and arrange it
+/// (testdata/church_rules.json, ledDutyAdding).
+bool mayAddLedDuty({
+  required bool ministryLead,
+  required Set<String> roles,
+  required List<String> template,
+  required Roster? before,
+  required Roster? after,
+}) {
+  final added = addedLedDuty(ministryLead: ministryLead, template: template, before: before, after: after);
+  return mayChangeLedDuties(added == null ? roles : {...roles, added}, before, after);
 }
 
 /// The global profile at users/{uid}.

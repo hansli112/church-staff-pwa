@@ -64,6 +64,38 @@ void main() {
     expect(page.addable, isEmpty, reason: '司琴 is on the day already');
   });
 
+  test("a 事工's 負責人 adds a duty of their own to a day, from what the church has used", () async {
+    final lead = staffHao.withIdentities(const [MinistryLead('worship')]);
+    final b = seededChurch(extra: [lead], as: lead);
+    b.ministries['grace'] = const MinistrySettings(ministries: [_worship], ids: ['worship']);
+    b.setServices('grace', [
+      sundayService,
+      youthService.copyWith(duties: const ['司會', '音控']),
+    ]);
+    final day = Day(2026, 10, 25);
+    final c = await opened(b, day);
+    final page = shown(c, day);
+    expect(page.canEdit, isFalse, reason: 'the rest of the day is not theirs');
+    expect(page.addsOwn, isTrue);
+    expect(page.ownDuties, ['音控'], reason: "not the service's own duties, which they may not take");
+  });
+
+  test('a 同工 who leads no 事工 adds no duty of their own', () async {
+    final b = seededChurch(as: staffMei);
+    final day = Day(2026, 10, 25);
+    final c = await opened(b, day);
+    expect(shown(c, day).addsOwn, isFalse);
+  });
+
+  test('a day gone by is not added to, by a 事工 負責人', () async {
+    final lead = staffHao.withIdentities(const [MinistryLead('worship')]);
+    final b = seededChurch(extra: [lead], as: lead, clock: () => _later);
+    b.ministries['grace'] = const MinistrySettings(ministries: [_worship], ids: ['worship']);
+    final day = Day(2026, 10, 11);
+    final c = await opened(b, day);
+    expect(shown(c, day).addsOwn, isFalse);
+  });
+
   test('a day gone by is only looked at, by an admin too, read as it was saved', () async {
     final b = seededChurch(clock: () => _later);
     final day = Day(2026, 10, 11);

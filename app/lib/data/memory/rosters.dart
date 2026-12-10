@@ -100,6 +100,7 @@ mixin _MemoryRosters on _MemoryChurchBase {
       if (_uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
       final me = _b.requireMember(churchId);
       final saved = _b.rosters[churchId]!;
+      final grants = <DutyLead>[];
       for (final id in change.before.keys) {
         if (!change.expects(id, saved[id])) throw const CloudException(CloudErrorCode.conflict);
       }
@@ -111,10 +112,28 @@ mixin _MemoryRosters on _MemoryChurchBase {
           throw const CloudException(CloudErrorCode.permissionDenied);
         }
         final roles = me.ledDuties(day.isEvent ? null : day.type);
-        if (!mayChangeLedDuties(roles, was, next)) throw const CloudException(CloudErrorCode.permissionDenied);
+        final template = day.isEvent ? const <String>[] : _b.services[churchId]!.byId(day.type)?.duties ?? const [];
+        final added = day.isEvent
+            ? null
+            : addedLedDuty(ministryLead: me.leadMinistries.isNotEmpty, template: template, before: was, after: next);
+        if (!mayAddLedDuty(
+          ministryLead: !day.isEvent && me.leadMinistries.isNotEmpty,
+          roles: roles,
+          template: template,
+          before: was,
+          after: next,
+        )) {
+          throw const CloudException(CloudErrorCode.permissionDenied);
+        }
+        if (added != null && !roles.contains(added)) grants.add(DutyLead(day.type, added));
         if (was == null && !day.isEvent && !_b.services[churchId]!.ids.contains(day.type)) {
           throw const CloudException(CloudErrorCode.unknown);
         }
+      }
+      if (grants.isNotEmpty) {
+        final led = [...me.identities, ...grants];
+        if (led.whereType<DutyLead>().length > 100) throw const CloudException(CloudErrorCode.permissionDenied);
+        _b.members[churchId]![me.uid] = me.withIdentities(led);
       }
       _plan(change);
       for (final entry in change.after.entries) {

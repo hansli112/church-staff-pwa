@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/data/backend.dart' show CloudException;
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
@@ -71,5 +72,36 @@ void main() {
     expect(savedDay(b, 11), before11);
     expect(b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))], isNull);
     expect(b.staffOrders['grace']!['sunday'], orderBefore);
+  });
+  group("a 事工's 負責人 adds a duty to a day", () {
+    final lead = staffHao.withIdentities(const [MinistryLead('worship')]);
+    const worship = Ministry(id: 'worship', name: '敬拜團');
+
+    test('and leads it from then on, the day alone getting it', () async {
+      final b = seededChurch(extra: [lead], as: lead);
+      b.ministries['grace'] = const MinistrySettings(ministries: [worship], ids: ['worship']);
+      final (container, actions) = await open(b);
+      final day = savedDay(b, 11);
+      await actions.addDuty(day, '攝影').done;
+      await pumpEventQueue();
+      expect(savedDay(b, 11).duties.map((d) => d.role), [...day.duties.map((d) => d.role), '攝影']);
+      expect(b.members['grace']!['hao']!.ledDuties('sunday'), {'攝影'});
+      expect(b.services['grace']!.byId('sunday')!.duties, sundayService.duties);
+      expect(container.read(arrangesProvider('sunday')).has('攝影'), isTrue);
+      expect(container.read(arrangesProvider('sunday')).has('司會'), isFalse);
+    });
+
+    test('not a duty the service has, nor by someone who leads no 事工', () async {
+      final b = seededChurch(extra: [lead], as: lead);
+      b.ministries['grace'] = const MinistrySettings(ministries: [worship], ids: ['worship']);
+      final (_, actions) = await open(b);
+      final day = savedDay(b, 11);
+      await expectLater(actions.addDuty(day, '招待').done, throwsA(isA<CloudException>()));
+      expect(savedDay(b, 11), day);
+
+      final b2 = seededChurch(as: staffMei);
+      final (_, actions2) = await open(b2);
+      await expectLater(actions2.addDuty(savedDay(b2, 11), '攝影').done, throwsA(isA<CloudException>()));
+    });
   });
 }

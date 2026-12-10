@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/day.dart';
+import '../domain/event_roster.dart';
 import '../domain/models.dart';
 import '../domain/roster_edit.dart';
 import '../domain/schedule.dart';
@@ -11,7 +12,14 @@ import 'providers.dart';
 /// may change on it.
 @immutable
 class RosterDay {
-  const RosterDay({required this.roster, required this.past, required this.arranges, required this.addable});
+  const RosterDay({
+    required this.roster,
+    required this.past,
+    required this.arranges,
+    required this.addable,
+    this.addsOwn = false,
+    this.ownDuties = const [],
+  });
 
   /// The roster shown: saved, or the one it starts from.
   final Roster roster;
@@ -25,6 +33,14 @@ class RosterDay {
 
   /// The service's duties I may add to it.
   final List<String> addable;
+
+  /// Whether I may add a duty of my own to this day, and lead it: a 事工's
+  /// 負責人 who arranges none of it, on a day ahead.
+  final bool addsOwn;
+
+  /// The duties the church has used, for [addsOwn] to pick from: not on the
+  /// day, nor any of its service's own.
+  final List<String> ownDuties;
 
   /// Whether I change anything on it: a day ahead I arrange some of.
   bool get canEdit => !past && arranges.any;
@@ -68,8 +84,26 @@ final rosterDayProvider = Provider.autoDispose.family<AsyncValue<RosterDay>?, (S
     roster = saved.requireValue.where((r) => r.day == day).firstOrNull ?? draftRoster(service, day);
   }
   final arranges = ref.watch(arrangesProvider(serviceType));
+  final addsOwn =
+      !past &&
+      !arranges.all &&
+      !roster.noService &&
+      ref.watch(meProvider.select((m) => m.value?.leadMinistries.isNotEmpty ?? false));
+  final taken = {for (final d in roster.duties) d.role, ...service.duties};
   return AsyncData(
-    RosterDay(roster: roster, past: past, arranges: arranges, addable: addableDuties(roster, service.duties, arranges)),
+    RosterDay(
+      roster: roster,
+      past: past,
+      arranges: arranges,
+      addable: addableDuties(roster, service.duties, arranges),
+      addsOwn: addsOwn,
+      ownDuties: addsOwn
+          ? [
+              for (final d in eventDutySuggestions(ref.watch(servicesProvider).value?.services ?? const []))
+                if (!taken.contains(d)) d,
+            ]
+          : const [],
+    ),
   );
 });
 
