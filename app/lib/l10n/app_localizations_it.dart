@@ -4899,6 +4899,15 @@ class L10nIt extends L10n {
   }
 
   @override
+  String get dutyOrderChanged => 'Ordine di questo giorno modificato';
+
+  @override
+  String get dutyOrderReset => 'Ordine di questo giorno ripristinato';
+
+  @override
+  String get dutyOrderResetAction => 'Ripristina l’ordine del culto';
+
+  @override
   String moveDayTaken(String day) {
     return 'C’è già un culto il $day';
   }

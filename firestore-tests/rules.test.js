@@ -469,6 +469,35 @@ describe('服事表 (rosters)', () => {
     );
   });
 
+  it('這天自己的服事項目順序（dutyOrder）：能改這天服事表的人寫，要是字串清單、最多 100 項；別人、服事項目負責人不能；活動的服事表沒有這個欄位', async () => {
+    const path = `churches/${A}/rosters/2030-01-06_sunday`;
+    const day = { type: 'sunday', dateKey: '2030-01-06', duties: [], events: [] };
+    await seed(path, day);
+    await assertSucceeds(updateDoc(doc(as(EDITOR_A), path), { dutyOrder: ['司琴', '司會'] }));
+    await assertSucceeds(updateDoc(doc(as(OFFICE_A), path), { dutyOrder: ['司會'] }));
+    await assertSucceeds(updateDoc(doc(as(EDITOR_A), path), { dutyOrder: deleteField() }));
+    await assertSucceeds(setDoc(doc(as(EDITOR_A), path), { ...day, dutyOrder: Array(100).fill('司') }));
+    await assertFails(setDoc(doc(as(EDITOR_A), path), { ...day, dutyOrder: Array(101).fill('司') }));
+    await assertFails(setDoc(doc(as(EDITOR_A), path), { ...day, dutyOrder: '司琴' }));
+    await assertFails(setDoc(doc(as(EDITOR_A), path), { ...day, dutyOrder: { 0: '司琴' } }));
+    await seed(path, day);
+    const DUTY_LEAD = 'duty-lead-order';
+    await seed(`churches/${A}/members/${DUTY_LEAD}`, memberDoc(DUTY_LEAD, 'staff', [], [], { duties: ['sunday/司琴'] }));
+    await assertFails(updateDoc(doc(as(DUTY_LEAD), path), { dutyOrder: ['司琴'] }), '服事項目負責人');
+    await assertFails(updateDoc(doc(as(MEMBER_A), path), { dutyOrder: ['司琴'] }));
+    await assertFails(updateDoc(doc(as(STRANGER), path), { dutyOrder: ['司琴'] }));
+    await assertFails(updateDoc(doc(as(ADMIN_B), path), { dutyOrder: ['司琴'] }));
+    await assertFails(
+      setDoc(doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-05_youth`), {
+        type: 'youth', dateKey: '2030-01-05', duties: [], events: [], dutyOrder: ['司琴'],
+      }),
+    );
+    const event = doc(as(OFFICE_A), `churches/${A}/rosters/ev_x`);
+    const base = { kind: 'event', eventId: 'x', title: '聚餐', dateKey: '2030-01-06', endDateKey: '2030-01-06', duties: [], events: [] };
+    await assertSucceeds(setDoc(event, base));
+    await assertFails(setDoc(event, { ...base, dutyOrder: ['司琴'] }));
+  });
+
   it('改到別天：movedTo 只在沒有聚會的那天、movedFrom 在改過去的那天，都是別天的 dateKey', async () => {
     const from = doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-06_sunday`);
     const to = doc(as(EDITOR_A), `churches/${A}/rosters/2030-01-05_sunday`);

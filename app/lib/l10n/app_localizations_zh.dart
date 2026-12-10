@@ -4523,6 +4523,15 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get dutyOrderChanged => '已調整這天的順序';
+
+  @override
+  String get dutyOrderReset => '已還原這天的順序';
+
+  @override
+  String get dutyOrderResetAction => '還原成聚會的順序';
+
+  @override
   String moveDayTaken(String day) {
     return '$day已經有聚會';
   }
@@ -9109,6 +9118,15 @@ class L10nZhHans extends L10nZh {
   String movedBack(String day) {
     return '改回 $day';
   }
+
+  @override
+  String get dutyOrderChanged => '已调整这天的顺序';
+
+  @override
+  String get dutyOrderReset => '已还原这天的顺序';
+
+  @override
+  String get dutyOrderResetAction => '还原成聚会的顺序';
 
   @override
   String moveDayTaken(String day) {

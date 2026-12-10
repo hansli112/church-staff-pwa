@@ -4527,6 +4527,15 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get dutyOrderChanged => '이날의 순서를 바꿨어요';
+
+  @override
+  String get dutyOrderReset => '이날의 순서를 되돌렸어요';
+
+  @override
+  String get dutyOrderResetAction => '모임 순서로 되돌리기';
+
+  @override
   String moveDayTaken(String day) {
     return '$day에 이미 모임이 있습니다';
   }

@@ -1030,6 +1030,7 @@ class Roster {
     required this.type,
     required this.day,
     this.duties = const [],
+    this.dutyOrder = const [],
     this.events = const [],
     this.saved = true,
     this.forEvent,
@@ -1054,6 +1055,12 @@ class Roster {
   /// The day; an event's first day.
   final Day day;
   final List<Duty> duties;
+
+  /// 這天自己的服事項目順序 (2026-12-10): the roles of [duties] in the order
+  /// this day shows them, over its service's. Empty (none saved) follows the
+  /// service's 服事項目; roles no longer on the day are ignored, duties added
+  /// since come after. Never on an event's roster.
+  final List<String> dutyOrder;
 
   /// Special-event tags (聖餐, 浸禮…); never on an event's roster.
   final List<EventTag> events;
@@ -1092,6 +1099,7 @@ class Roster {
 
   Roster copyWith({
     List<Duty>? duties,
+    List<String>? dutyOrder,
     List<EventTag>? events,
     Day? day,
     bool? saved,
@@ -1104,6 +1112,7 @@ class Roster {
     type: type,
     day: day ?? this.day,
     duties: duties ?? this.duties,
+    dutyOrder: dutyOrder ?? this.dutyOrder,
     events: events ?? this.events,
     saved: saved ?? this.saved,
     forEvent: forEvent ?? this.forEvent,
@@ -1156,6 +1165,7 @@ class Roster {
       other.movedTo == movedTo &&
       other.movedFrom == movedFrom &&
       listEquals(other.duties, duties) &&
+      listEquals(other.dutyOrder, dutyOrder) &&
       listEquals(other.events, events);
 
   @override
@@ -1169,6 +1179,7 @@ class Roster {
     movedTo,
     movedFrom,
     Object.hashAll(duties),
+    Object.hashAll(dutyOrder),
     Object.hashAll(events),
   );
 }

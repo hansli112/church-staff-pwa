@@ -4,6 +4,8 @@
 /// what it draws is decided here.
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'models.dart';
 
 /// Where a day's roster is shown. Each shows only its own marks:
@@ -18,7 +20,7 @@ import 'models.dart';
 enum RosterSurface {
   /// The 服事表 tab's card, a day's page and an event's (活動的服事表):
   /// a 小組 given a duty has its icon, my own name stands out.
-  card(smallGroup: true, mine: true),
+  card(smallGroup: true, mine: true, ownOrder: true),
 
   /// 安排服事, a day from today on to arrange: after a name on two duties
   /// or more that day, how many; who cannot serve the day greyed (#91).
@@ -39,12 +41,17 @@ enum RosterSurface {
     this.mine = false,
     this.atOnce = false,
     this.unavailable = false,
+    this.ownOrder = false,
   });
 
   final bool smallGroup;
   final bool mine;
   final bool atOnce;
   final bool unavailable;
+
+  /// Duties in the day's own order ([Roster.dutyOrder]), not only the
+  /// service's: where the day is looked at by itself, not in a table of days.
+  final bool ownOrder;
 }
 
 /// One name on a shown duty, and its marks. A mark its [RosterSurface]
@@ -150,6 +157,12 @@ class ShownRoster {
 /// service no longer has follow, as saved. An event's (活動的服事表), or one
 /// with no [template] (the service not read yet), keeps its saved order.
 ///
+/// A day with its own order ([Roster.dutyOrder], 2026-12-10) shows it where
+/// [on] looks at one day ([RosterSurface.ownOrder]): the duties it lists
+/// first, in its order (one no longer on the day is skipped); those it does
+/// not list (added since) after them, in the service's order, the rest as
+/// saved.
+///
 /// [smallGroups]: the church's 小組 by id, for the 小組 icon. [unavailable]:
 /// everyone's 不能服事的日子 by uid. [me]: the uid of the one looking. Each
 /// is read only where [on] shows its mark.
@@ -171,7 +184,12 @@ ShownRoster shownRoster(
 
   final atOnce = on.atOnce ? _dutiesAtOnce(roster) : const <String, int>{};
   final off = on.unavailable && unavailable.isNotEmpty ? unavailableOn(roster, unavailable) : const {};
-  final ordered = roster.isEvent || template == null ? roster.duties : _inOrder(roster.duties, template);
+  final ordered = roster.isEvent || template == null
+      ? roster.duties
+      : _inOrder(roster.duties, [
+          if (on.ownOrder) ...roster.dutyOrder,
+          ...template,
+        ]);
   return ShownRoster._(
     roster,
     [
@@ -191,6 +209,17 @@ ShownRoster shownRoster(
     theme,
     tags,
   );
+}
+
+/// Whether [roster] shows its duties differently from its service's
+/// ([template], null while the service is not read): the day has its own
+/// order (the one to 還原成聚會的順序).
+bool hasOwnDutyOrder(Roster roster, List<String>? template) {
+  if (roster.isEvent || template == null || roster.dutyOrder.isEmpty) return false;
+  List<String> roles(Roster r) => [
+    for (final d in shownRoster(r, on: RosterSurface.card, template: template).duties) d.role,
+  ];
+  return !listEquals(roles(roster), roles(roster.copyWith(dutyOrder: const [])));
 }
 
 /// [duties] in [template]'s order, the rest after them as they were.

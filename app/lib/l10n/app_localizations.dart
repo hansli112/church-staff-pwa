@@ -7746,6 +7746,24 @@ abstract class L10n {
   /// **'改回 {day}'**
   String movedBack(String day);
 
+  /// Said once the duties of one day are put in another order by dragging (just that day, over the service's order)
+  ///
+  /// In zh, this message translates to:
+  /// **'已調整這天的順序'**
+  String get dutyOrderChanged;
+
+  /// Said once a day's duties are back in its service's order
+  ///
+  /// In zh, this message translates to:
+  /// **'已還原這天的順序'**
+  String get dutyOrderReset;
+
+  /// The blue button under a day's duties, shown while the day's order differs from its service's: puts it back, with no question
+  ///
+  /// In zh, this message translates to:
+  /// **'還原成聚會的順序'**
+  String get dutyOrderResetAction;
+
   /// Refused: the day picked already has a meeting
   ///
   /// In zh, this message translates to:
