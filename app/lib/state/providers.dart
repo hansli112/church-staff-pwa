@@ -203,6 +203,13 @@ final churchGroupsProvider = Provider<ChurchGroups?>((ref) {
   );
 });
 
+/// Brings [churchGroupsProvider] and what it is made of up to date, here
+/// and now. Called before a page of a group just made opens: with nothing
+/// left listening to them while the services changed, the page, the first
+/// to read them since, would bring them up to date in its own build, where
+/// Riverpod marking its scope dirty is an error (#121).
+void settleChurchGroups(WidgetRef ref) => ref.read(churchGroupsProvider);
+
 /// The colors of the church's groups (GroupColors): what an event of a
 /// service, 事工 or 小組 shows, and the next free color for a new one.
 /// Built from the three settings as the screen watches them.

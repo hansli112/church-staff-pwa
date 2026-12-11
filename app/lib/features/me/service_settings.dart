@@ -60,7 +60,9 @@ class ServiceListSection extends ConsumerWidget {
         ...list,
         Service(id: id, name: name, weekdays: [DateTime.sunday], color: readGroupColors(ref).nextColor()),
       ]);
-      if (context.mounted) await context.push('/me/groups/service/$id');
+      if (!context.mounted) return;
+      settleChurchGroups(ref);
+      await context.push('/me/groups/service/$id');
     }
 
     return ReorderableSection<Service>(
