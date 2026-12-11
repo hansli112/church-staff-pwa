@@ -184,7 +184,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 行事曆連接完成時（`calendarCallback`），在向 Google 換 token 前後都重新確認這位仍是這間啟用中教會的管理員；中途被降級、移除或教會停用，就撤銷剛拿到的授權、不寫入。連接中的 `calendarStates/{state}` 帶後端專用的 `exchanging`，避免同一個 state 被用兩次。
 
 行事曆授權被 Google 拒絕（換 token 回 `invalid_grant`，#123b）：後端在 `churches/{cid}/settings/calendar` 記 `needsReconnect: true`、`reconnectReason`（Google 回的 `error_description`，最多 200 字、不含 token，沒回就是 `null`；授權沒勾全記 `scopes missing`）、`reconnectAt`（時間），同時 `console.info` 一行純文字寫進 log。重新連接時整份設定重寫，這三個欄位一起清掉。`needsReconnect` 已經是 `true` 的教會，後端不再向 Google 換 token（排程同步、列行事曆、讀活動都直接回要重新連接）。撤銷 Google 授權（`revoke`）會讓這個 Google 帳號對整個 App 的授權全部失效，所以斷開、刪教會、連結者離開或降級、連接失敗要丟掉新拿到的 token 時，先查 `calendarTokens` 還有沒有別的教會的 `connectedBy` 是同一個人：有就只刪本教會的 token、不 revoke。存的只有連結者的帳號 uid、沒有 Google 帳號，所以同一個人為不同教會連不同 Google 帳號時也會跳過 revoke，多留一個沒用的 token，影響很小。
-`needsReconnect` 從沒有或 `false` 變成 `true` 的那一次（在同一個交易裡看舊值，排程一天三次、好幾個人同時開都只有一個贏），後端推播通知這間教會的管理員（#122c，`functions/src/calendar.ts` 的 `tellLinkBroken`）：種類 `calendar`，標題「Google 日曆連結已中斷」、內文「到「行事曆設定」重新連結」（各語言見 `languages.ts` 的 `calendarLinkBroken`），連結 `/me/calendar`，進通知列表（圖示 `event_busy_rounded`）；夜裡照一般規則等 7:00。重新連接成功清回 `false` 後再失效，會再通知一次。推播失敗只記 warn，不影響標記。這個種類目前「設定 → 通知」還沒有開關（要加的話先上畫布），`muted` 允許 `calendar`。
+`needsReconnect` 從沒有或 `false` 變成 `true` 的那一次（在同一個交易裡看舊值，排程一天三次、好幾個人同時開都只有一個贏），後端推播通知這間教會的管理員（#122c，`functions/src/calendar.ts` 的 `tellLinkBroken`）：種類 `calendar`，標題「Google 日曆連結已中斷」、內文「點一下重新連結」（各語言見 `languages.ts` 的 `calendarLinkBroken`），連結 `/me/calendar`，進通知列表（圖示 `event_busy_rounded`）；夜裡照一般規則等 7:00。重新連接成功清回 `false` 後再失效，會再通知一次。推播失敗只記 warn，不影響標記。這個種類目前「設定 → 通知」還沒有開關（要加的話先上畫布），`muted` 允許 `calendar`。
 
 在某間教會裡做事的 Function 都先經過 `functions/src/access.ts`，判斷和上表的規則一樣，依序：
 

@@ -235,7 +235,7 @@ void main() {
         churchId: 'grace',
         kind: NotificationKind.calendar,
         title: 'Google 日曆連結已中斷',
-        body: '到「行事曆設定」重新連結',
+        body: '點一下重新連結',
         link: '/me/calendar',
         at: testNow.subtract(const Duration(minutes: 5)),
       ),

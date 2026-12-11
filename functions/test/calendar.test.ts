@@ -1469,7 +1469,7 @@ describe('the admins hear the calendar link broke (#122c)', () => {
     assert.equal(await calendarAccess(d, 'C1'), null);
     assert.deepEqual(
       sent.map((s) => [s.tokens, s.title, s.body, s.link]),
-      [[['tok-pastor'], 'Google 日曆連結已中斷', '到「行事曆設定」重新連結', '/c/C1?to=%2Fme%2Fcalendar']],
+      [[['tok-pastor'], 'Google 日曆連結已中斷', '點一下重新連結', '/c/C1?to=%2Fme%2Fcalendar']],
     );
     const [item] = await notified('pastor');
     assert.deepEqual([item.cid, item.kind, item.title, item.link], ['C1', 'calendar', 'Google 日曆連結已中斷', '/me/calendar']);
