@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { inspect } from 'node:util';
 
+import { HttpsError } from 'firebase-functions/v2/https';
+
 import { loggable, scrub } from '../src/redact.js';
 
 describe('what errors log', () => {
@@ -35,5 +37,17 @@ describe('what errors log', () => {
 
   test('what is not an error logs as its scrubbed text', () => {
     assert.equal(loggable('mei@example.com refused').message, '<email> refused');
+  });
+
+  test('an HttpsError logs its detail code, not the rest of its details', () => {
+    const e = new HttpsError('failed-precondition', 'unknown', { reason: 'unknown', detail: 'reconnect', token: 'ya29.secret' });
+    const logged = inspect(loggable(e));
+    assert.match(logged, /reconnect/);
+    assert.doesNotMatch(logged, /ya29/);
+  });
+
+  test('a detail that is not a plain code is not logged', () => {
+    const e = new HttpsError('internal', 'unknown', { detail: { email: 'mei@example.com' } });
+    assert.doesNotMatch(inspect(loggable(e)), /mei@example\.com/);
   });
 });

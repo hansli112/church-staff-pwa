@@ -291,10 +291,17 @@ export async function calendarAccess(deps: CalDeps, churchId: string) {
   try {
     return await access(deps, churchId);
   } catch (e) {
+    const detail = e instanceof HttpsError ? (e.details as { detail?: unknown } | undefined)?.detail : undefined;
     // Most churches never connect a calendar: nothing to tell.
-    if (!(e instanceof HttpsError && (e.details as { detail?: unknown } | undefined)?.detail === 'notConnected')) {
-      console.warn(`calendar access ${churchId}`, loggable(e));
+    if (detail === 'notConnected') return null;
+    // A grant the church's admin revoked (already marked for reconnecting)
+    // or a connection changed under us is expected: plain text, no stack,
+    // so Error Reporting does not take it for a failure.
+    if (detail === 'reconnect' || detail === 'calendarChanged') {
+      console.info(`calendar access ${churchId}: ${detail}`);
+      return null;
     }
+    console.warn(`calendar access ${churchId}`, loggable(e));
     return null;
   }
 }
