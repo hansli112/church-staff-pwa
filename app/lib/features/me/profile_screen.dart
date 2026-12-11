@@ -13,10 +13,11 @@ import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
+import '../common/labels.dart';
 import '../common/saving_indicator.dart';
 import 'unread_page.dart';
 
-/// 帳號, behind my name at the top of 設定: my name, how I sign in, signing
+/// 帳號, behind my name at the top of 設定: my name, my 身分, how I sign in, signing
 /// out and deleting the account, which are rarely needed.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -26,6 +27,16 @@ class ProfileScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final profile = ref.watch(profileProvider).value;
     final me = ref.watch(meProvider).value;
+    // 身分, by name only, one to a row; nothing for a plain 同工.
+    final identity = me == null
+        ? const <String>[]
+        : identityLabels(
+            l10n,
+            me,
+            services: ref.watch(servicesProvider).value,
+            ministries: ref.watch(ministriesProvider).value,
+            smallGroups: ref.watch(smallGroupsProvider).value,
+          );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.account), actions: const [SavingIndicator()]),
       body: ListView(
@@ -41,6 +52,11 @@ class ProfileScreen extends ConsumerWidget {
                 ListRow(title: l10n.email, value: profile.email),
             ],
           ),
+          if (identity.isNotEmpty)
+            ListSection(
+              header: l10n.role,
+              children: [for (final label in identity) ListRow(title: label, chevron: false)],
+            ),
           ListSection(
             children: [
               ListRow(
