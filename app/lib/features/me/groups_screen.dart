@@ -101,6 +101,7 @@ class GroupsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final ministries = ref.watch(ministriesProvider).value;
+    final colors = watchGroupColors(ref);
     final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
     return Scaffold(
@@ -123,7 +124,7 @@ class GroupsScreen extends ConsumerWidget {
             row: (m) => ListRow(
               title: m.name,
               subtitle: ministryLine(l10n, m, members),
-              leading: switch (ministries?.colorOf(m.id)) {
+              leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
                 final c? => ColorSwatchDot(c),
                 null => null,
               },
@@ -163,7 +164,7 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
     l10n.saved,
     () => ref.read(churchWritesProvider).ministries(before, [
       ...before,
-      Ministry(id: id, name: name, color: settings.nextColor()),
+      Ministry(id: id, name: name, color: readGroupColors(ref).nextColor()),
     ]),
   );
   if (ok && context.mounted) unawaited(context.push('/me/groups/ministry/$id'));
@@ -497,6 +498,7 @@ class GroupScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final services = ref.watch(servicesProvider).value;
     final ministries = ref.watch(ministriesProvider).value;
+    final colors = watchGroupColors(ref);
     final smallGroups = ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[];
     final everyone = ref.watch(staffProvider).value;
     final members = everyone?.all;
@@ -509,7 +511,7 @@ class GroupScreen extends ConsumerWidget {
       MinistryGroup(:final id) => ministries?.byId(id),
       _ => null,
     };
-    final ministryColor = ministry == null ? 0 : ministries?.colorOf(ministry.id) ?? 0;
+    final ministryColor = ministry == null ? 0 : colors.colorOfMinistry(ministry.id) ?? 0;
     final small = switch (group) {
       SmallGroup(:final id) => smallGroups.byId(id),
       _ => null,
@@ -554,7 +556,16 @@ class GroupScreen extends ConsumerWidget {
       ),
       body: CustomScrollView(
         slivers: [
-          if (service != null) box(serviceBasicsSection(context, ref, service, admin: me.editsServiceSettings)),
+          if (service != null)
+            box(
+              serviceBasicsSection(
+                context,
+                ref,
+                service,
+                admin: me.editsServiceSettings,
+                pickColor: me.editsService(service.id, const {'color'}),
+              ),
+            ),
           if (admin && ministry != null)
             box(
               ListSection(
@@ -969,21 +980,7 @@ class GroupScreen extends ConsumerWidget {
   /// 顏色: six dots in a sheet, one tap applies it and closes the sheet.
   Future<void> _pickColor(BuildContext context, WidgetRef ref, Ministry ministry, int current) async {
     final l10n = L10n.of(context);
-    final picked = await showAppSheet<int>(
-      context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetBar(title: l10n.eventColor, cancel: false, actions: const []),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
-              child: ColorDots(selected: current, onPick: (i) => Navigator.pop(context, i)),
-            ),
-          ],
-        ),
-      ),
-    );
+    final picked = await showColorSheet(context, current: current);
     if (picked == null || picked == current || !context.mounted) return;
     await runWithUndo(
       context,
@@ -1130,7 +1127,7 @@ class MinistryEvents extends ConsumerWidget {
     final ready = ref.watch(calendarSettingsProvider).value?.ready ?? false;
     if (!ready) return const SizedBox.shrink();
     final me = ref.watch(meProvider).value;
-    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
+    final colors = watchGroupColors(ref);
     final group = MinistryGroup(ministry.id).key;
     final today = ref.watch(todayProvider);
     final now = ref.watch(churchTimeZoneProvider).clock(ref.watch(clockProvider)());
@@ -1148,7 +1145,7 @@ class MinistryEvents extends ConsumerWidget {
         for (final e in events)
           ListRow(
             // As 首頁's 近期活動: one already under way is on today.
-            leading: dayBlock(e.day.isBefore(today) ? today : e.day, today, color: ministries.colorOf(ministry.id)),
+            leading: dayBlock(e.day.isBefore(today) ? today : e.day, today, color: colors.colorOfMinistry(ministry.id)),
             title: e.title,
             subtitle: [
               dayBesideBlock(l10n, e.day.isBefore(today) ? today : e.day, today),

@@ -176,8 +176,8 @@ export async function findMembers(members: CollectionReference, queries: MemberQ
   return [...found.values()];
 }
 
-/** What of a service its 負責人 and 牧者 change: its duties (serviceDutyEditing). */
-const SERVICE_DUTY_KEYS = new Set(['duties', 'manyDuties']);
+/** What of a service its 負責人 and 牧者 change: its duties and color (serviceDutyEditing). */
+const SERVICE_DUTY_KEYS = new Set(['duties', 'manyDuties', 'color']);
 
 export function powersOf(m: MemberFields) {
   const admin = m.role === 'admin';
@@ -253,7 +253,8 @@ export function powersOf(m: MemberFields) {
      * Whether they may save a change to service [service] that changes
      * [changes], its keys in settings/services that differ
      * (serviceDutyEditing): admins anything; its 負責人 and 牧者 only its
-     * duties and which take several people (2026-12-02).
+     * duties, which take several people (2026-12-02) and its color
+     * (2026-12-11).
      */
     editsService: (service: string, changes: Iterable<string>) =>
       admin || (leadsService(service) && [...changes].every((k) => SERVICE_DUTY_KEYS.has(k))),

@@ -58,7 +58,7 @@ class ServiceListSection extends ConsumerWidget {
       final id = newSettingsId('s', settings.ids);
       await save([
         ...list,
-        Service(id: id, name: name, weekdays: [DateTime.sunday]),
+        Service(id: id, name: name, weekdays: [DateTime.sunday], color: readGroupColors(ref).nextColor()),
       ]);
       if (context.mounted) await context.push('/me/groups/service/$id');
     }
@@ -163,6 +163,13 @@ class ServiceEdits {
     );
     leave();
     return deleted;
+  }
+
+  /// 顏色: six dots in a sheet, one tap saves it and closes the sheet.
+  Future<void> pickColor(int current) async {
+    final picked = await showColorSheet(context, current: current);
+    if (picked == null || picked == current || !context.mounted) return;
+    await save(service.copyWith(color: picked), message: _l10n.saved);
   }
 
   /// 改名 for the service.
@@ -333,9 +340,16 @@ class ServiceEdits {
 
 /// The top of a service's page: its name and 聚會時間; an admin changes
 /// them, anyone else reads them.
-Widget serviceBasicsSection(BuildContext context, WidgetRef ref, Service service, {required bool admin}) {
+Widget serviceBasicsSection(
+  BuildContext context,
+  WidgetRef ref,
+  Service service, {
+  required bool admin,
+  bool pickColor = false,
+}) {
   final l10n = L10n.of(context);
   final edits = ServiceEdits(context, ref, service);
+  final color = watchGroupColors(ref).colorOfService(service.id) ?? 0;
   return ListSection(
     children: [
       ListRow(
@@ -350,6 +364,24 @@ Widget serviceBasicsSection(BuildContext context, WidgetRef ref, Service service
         chevron: admin,
         onTap: admin ? edits.pickTime : null,
       ),
+      // Its 負責人 and admins pick the color its events and its 小組's show.
+      if (pickColor)
+        ListRow(
+          title: l10n.eventColor,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ColorSwatchDot(color),
+              const SizedBox(width: Space.s),
+              Text(
+                eventColorName(l10n, color),
+                style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+              ),
+            ],
+          ),
+          chevron: true,
+          onTap: () => edits.pickColor(color),
+        ),
     ],
   );
 }

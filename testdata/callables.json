@@ -1590,6 +1590,16 @@
       "after": {"duties": ["司會", "司琴"], "manyDuties": []}
     },
     {
+      "why": "a service's 負責人 its color (2026-12-11)",
+      "caller": {"leadTypes": ["sunday"]},
+      "after": {"color": 3}
+    },
+    {
+      "why": "an admin its color too",
+      "caller": {"role": "admin"},
+      "after": {"color": 5}
+    },
+    {
       "why": "its 牧者 too",
       "caller": {"identities": [{"kind": "pastor", "services": ["sunday"]}], "leadTypes": ["sunday"]},
       "after": {"manyDuties": ["司會"]}
@@ -1673,6 +1683,38 @@
       "caller": {"leadDuties": ["sunday/司琴"]},
       "refused": "permissionDenied",
       "after": {"duties": ["司會", "招待"], "manyDuties": []}
+    },
+    {
+      "why": "a 事工's 負責人 not its color either",
+      "caller": {"leadMinistries": ["worship"]},
+      "refused": "permissionDenied",
+      "after": {"color": 3}
+    },
+    {
+      "why": "nor its color along with its name",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "permissionDenied",
+      "after": {"color": 3, "name": "主日聚會"}
+    },
+    {
+      "why": "nor another service's color",
+      "caller": {"leadTypes": ["sunday"]},
+      "before": {"id": "youth", "name": "青年崇拜", "weekday": 6, "duties": ["敬拜"], "events": [], "manyDuties": null},
+      "refused": "permissionDenied",
+      "after": {"color": 3}
+    },
+    {
+      "why": "a color beyond the six is not one",
+      "caller": {"leadTypes": ["sunday"]},
+      "refused": "unknown",
+      "after": {"color": 6}
+    },
+    {
+      "why": "nor a color that is not a whole number",
+      "caller": {"role": "admin"},
+      "refused": "unknown",
+      "app": false,
+      "after": {"color": 1.5}
     },
     {
       "why": "a 事工's 負責人 none",

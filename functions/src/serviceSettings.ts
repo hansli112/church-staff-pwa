@@ -25,6 +25,8 @@ interface Service {
   events: { name: string; color: number }[];
   /** The duties that take several people; absent until an admin sets one. */
   manyDuties?: string[];
+  /** One of the app's six colors (0-5, 2026-12-11): what its events and its 小組's show; absent until picked. */
+  color?: number;
 }
 
 interface DutyRename { from: string; to: string }
@@ -42,7 +44,7 @@ function service(value: unknown): Service {
   const s = record(value);
   exactKeys(s, [
     'id', 'name', 'weekday', 'enabled', 'duties', 'events',
-    ...['weekdays', 'every', 'startsOn', 'monthWeeks', 'manyDuties'].filter((k) => Object.hasOwn(s, k)),
+    ...['weekdays', 'every', 'startsOn', 'monthWeeks', 'manyDuties', 'color'].filter((k) => Object.hasOwn(s, k)),
   ]);
   const serviceId = id(s.id);
   const name = label(s.name);
@@ -77,10 +79,12 @@ function service(value: unknown): Service {
     if (!Array.isArray(s.manyDuties)) fail('invalid-argument', 'unknown');
     manyDuties = s.manyDuties.map(label);
   }
-  if (!validServiceShape(duties, events, manyDuties)) fail('invalid-argument', 'unknown');
+  if (Object.hasOwn(s, 'color') && typeof s.color !== 'number') fail('invalid-argument', 'unknown');
+  const color = Object.hasOwn(s, 'color') ? (s.color as number) : undefined;
+  if (!validServiceShape(duties, events, manyDuties, color)) fail('invalid-argument', 'unknown');
   return {
     id: serviceId, name, weekday: s.weekday as number, ...(weekdays && { weekdays }), ...time,
-    enabled: s.enabled, duties, events, ...(manyDuties && { manyDuties }),
+    enabled: s.enabled, duties, events, ...(manyDuties && { manyDuties }), ...(color !== undefined && { color }),
   };
 }
 
@@ -100,12 +104,19 @@ function rename(value: unknown, before: Service, after: Service): DutyRename | u
  * Whether a service with [duties], [events] and [manyDuties] (多人服事;
  * none: never set) may be saved: no duty or 特別活動 name twice, each
  * 特別活動 in one of the six colors, 多人服事 only of its duties, each once
- * (testdata/church_rules.json, serviceShape).
+ * (testdata/church_rules.json, serviceShape); the service's own [color]
+ * (none: not picked yet) one of the six too.
  */
-export function validServiceShape(duties: string[], events: { name: string; color: number }[], manyDuties?: string[]) {
+export function validServiceShape(
+  duties: string[],
+  events: { name: string; color: number }[],
+  manyDuties?: string[],
+  color?: number,
+) {
   const names = events.map((e) => e.name);
   return new Set(duties).size === duties.length && new Set(names).size === names.length
     && events.every((e) => e.color >= 0 && e.color <= 5)
+    && (color === undefined || (Number.isInteger(color) && color >= 0 && color <= 5))
     && (manyDuties === undefined || (new Set(manyDuties).size === manyDuties.length && manyDuties.every((d) => duties.includes(d))));
 }
 
@@ -163,7 +174,8 @@ export function parseServiceEdit(data: unknown): ServiceEdit {
 
 /**
  * Whether [powers] may save [edit], as the keys it changes say
- * (serviceDutyEditing): admins anything; its 負責人 and 牧者 only its duties.
+ * (serviceDutyEditing): admins anything; its 負責人 and 牧者 only its
+ * duties, 多人服事 and color.
  */
 export function serviceEditPermitted(powers: Powers, edit: ServiceEdit) {
   if (!powers.editsService(edit.before.id, changedKeys(edit.before, edit.after))) fail('permission-denied', 'permissionDenied');
@@ -176,8 +188,8 @@ export function serviceEditCurrent(edit: ServiceEdit, stored: Service | undefine
 
 /**
  * Edits one configured service; saved roster wording is never rewritten
- * here. Admins anything; a service's 負責人 and 牧者 only its duties and
- * 多人服事 (serviceDutyEditing, 2026-12-02).
+ * here. Admins anything; a service's 負責人 and 牧者 only its duties,
+ * 多人服事 (serviceDutyEditing, 2026-12-02) and color (2026-12-11).
  */
 export async function editService(deps: Deps, caller: Caller | null, data: unknown) {
   const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');

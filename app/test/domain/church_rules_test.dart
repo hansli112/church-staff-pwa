@@ -574,6 +574,7 @@ void main() {
               EventTag(name: e['name'] as String, color: e['color'] as int),
           ],
           manyDuties: (r['manyDuties'] as List?)?.cast<String>(),
+          color: r['color'] as int?,
         );
         expect(validServiceShape(service), r['ok']);
       });

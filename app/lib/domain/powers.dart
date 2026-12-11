@@ -218,8 +218,8 @@ extension MemberPowers on Member {
   /// Whether this member may save a change to service [serviceId] that
   /// changes [changes], its keys in settings/services that differ
   /// (testdata/church_rules.json, serviceDutyEditing): admins anything;
-  /// its 負責人 and 牧者 only its duties and which take several people
-  /// (2026-12-02).
+  /// its 負責人 and 牧者 only its duties, which take several people
+  /// (2026-12-02) and its color (2026-12-11).
   bool editsService(String serviceId, Set<String> changes) =>
       isAdmin || (leadsService(serviceId) && changes.every(_serviceDutyKeys.contains));
 
@@ -289,4 +289,4 @@ class DutyRights {
 }
 
 /// What of a service its 負責人 and 牧者 change (serviceDutyEditing).
-const _serviceDutyKeys = {'duties', 'manyDuties'};
+const _serviceDutyKeys = {'duties', 'manyDuties', 'color'};

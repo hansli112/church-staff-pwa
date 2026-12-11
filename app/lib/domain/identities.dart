@@ -252,46 +252,12 @@ class MinistrySettings {
 
   /// The color of 事工 [id] (an index of `EventColors`); null for one gone.
   /// One without its own takes one from where its ID sits in [ids], so it
-  /// keeps the same until it is picked.
+  /// keeps the same until it is picked. On its own it ignores the other
+  /// colors; what is shown is [GroupColors.colorOfMinistry].
   int? colorOf(String id) {
     final m = byId(id);
     if (m == null) return null;
     return m.color ?? (ids.indexOf(id).clamp(0, ids.length) % Ministry.colorCount);
-  }
-
-  /// The color an event of [group] ([ChurchGroup.key]) shows in: its 事工's.
-  /// Null grey: the whole church's, or a service's or 小組's.
-  int? colorOfGroup(String? group) {
-    const prefix = 'ministry:';
-    if (group == null || !group.startsWith(prefix)) return null;
-    return colorOf(group.substring(prefix.length));
-  }
-
-  /// The color an event of [groups] shows in: the first group's (#87).
-  int? colorOfGroups(List<String> groups) => groups.isEmpty ? null : colorOfGroup(groups.first);
-
-  /// Every group's color of an event of [groups], in order, at most
-  /// [maxEventColors]; null a group with none (grey). Empty when all are
-  /// grey: nothing to tell apart.
-  List<int?> colorsOfGroups(List<String> groups) {
-    final colors = [for (final g in groups.take(maxEventColors)) colorOfGroup(g)];
-    return colors.every((c) => c == null) ? const [] : colors;
-  }
-
-  /// How many colors of one event are shown (#87).
-  static const maxEventColors = 4;
-
-  /// The color for a new 事工: the first no other has, else the least used.
-  int nextColor() {
-    final used = List.filled(Ministry.colorCount, 0);
-    for (final m in ministries) {
-      used[colorOf(m.id)!]++;
-    }
-    var best = 0;
-    for (var i = 1; i < used.length; i++) {
-      if (used[i] < used[best]) best = i;
-    }
-    return best;
   }
 
   /// With 事工 [id] in color [color].

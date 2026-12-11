@@ -2189,6 +2189,27 @@ class ColorDots extends StatelessWidget {
   }
 }
 
+/// 顏色 in a sheet: the six dots with [current] ringed, one tap picks and
+/// closes it. The color picked; null when it was closed without one.
+Future<int?> showColorSheet(BuildContext context, {required int current}) {
+  final l10n = L10n.of(context);
+  return showAppSheet<int>(
+    context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetBar(title: l10n.eventColor, cancel: false, actions: const []),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+            child: ColorDots(selected: current, onPick: (i) => Navigator.pop(context, i)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _ColorDot extends StatelessWidget {
   const _ColorDot({
     required this.index,

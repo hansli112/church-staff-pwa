@@ -417,8 +417,12 @@ void main() {
     expect(soft(), findsOneWidget);
   });
 
-  testWidgets('顯示與篩選: a 事工 has its color dot, the other items none', (tester) async {
+  testWidgets('顯示與篩選: a 事工 and a 聚會 have their color dot, the other items none', (tester) async {
     final b = seededChurch(as: staffMei);
+    b.services['grace'] = ServiceSettings(
+      services: [sundayService.copyWith(color: 1), youthService.copyWith(color: 2)],
+      ids: const ['sunday', 'youth'],
+    );
     b.ministries['grace'] = const MinistrySettings(
       ministries: [Ministry(id: 'worship', name: '敬拜團', color: 3)],
       ids: ['worship'],
@@ -438,7 +442,9 @@ void main() {
     for (final label in ['跟我有關的', '全部', '月曆和列表', '只看列表']) {
       expect(dotIn(label), findsNothing, reason: label);
     }
-    expect(find.byType(ColorSwatchDot), findsOneWidget, reason: 'services get none');
+    expect(tester.widget<ColorSwatchDot>(dotIn('主日崇拜')).index, 1);
+    expect(tester.widget<ColorSwatchDot>(dotIn('青年崇拜')).index, 2);
+    expect(find.byType(ColorSwatchDot), findsNWidgets(3), reason: 'the 事工 and the two services; 小組 have none');
   });
 
   testWidgets('顯示與篩選: a 40-character 事工 name wraps in the menu at 390 wide, its dot kept', (tester) async {
@@ -457,6 +463,8 @@ void main() {
     await openCalendar(tester);
     await openCalendarMenu(tester);
     expect(tester.takeException(), isNull);
-    expect(find.byType(ColorSwatchDot), findsOneWidget);
+    final row = find.ancestor(of: find.text(name), matching: find.byType(Row)).evaluate().first;
+    final dot = find.descendant(of: find.byElementPredicate((e) => e == row), matching: find.byType(ColorSwatchDot));
+    expect(tester.widget<ColorSwatchDot>(dot).index, 3, reason: 'the 事工 dot kept beside its long name');
   });
 }

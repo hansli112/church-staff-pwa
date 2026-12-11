@@ -1,0 +1,116 @@
+import 'models.dart';
+
+/// The colors of the church's groups (2026-12-11): a service's and a 事工's
+/// own, one of the six of `EventColors`, and what an event of a group
+/// shows. A 小組's is its service's; the whole church's is none (grey).
+class GroupColors {
+  const GroupColors({
+    this.services = const ServiceSettings(services: []),
+    this.ministries = const MinistrySettings(),
+    this.smallGroups = const [],
+  });
+
+  final ServiceSettings services;
+  final MinistrySettings ministries;
+  final List<SmallGroupDetails> smallGroups;
+
+  /// The color an event of [group] ([ChurchGroup.key]) shows in: its
+  /// service's or 事工's, a 小組's its service's. Null grey: the whole
+  /// church's, or a group that is gone.
+  int? colorOfGroup(String? group) {
+    if (group == null) return null;
+    return switch (ChurchGroup.parse(group)) {
+      ServiceGroup(:final id) => colorOfService(id),
+      MinistryGroup(:final id) => colorOfMinistry(id),
+      SmallGroup(:final id) => switch (smallGroups.where((g) => g.id == id).firstOrNull) {
+        final g? => colorOfService(g.service),
+        null => null,
+      },
+      GatheringGroup() || null => null,
+    };
+  }
+
+  /// The color an event of [groups] shows in: the first group's (#87).
+  int? colorOfGroups(List<String> groups) => groups.isEmpty ? null : colorOfGroup(groups.first);
+
+  /// Every group's color of an event of [groups], in order, at most
+  /// [maxEventColors]; null a group with none (grey). Empty when all are
+  /// grey: nothing to tell apart.
+  List<int?> colorsOfGroups(List<String> groups) {
+    final colors = [for (final g in groups.take(maxEventColors)) colorOfGroup(g)];
+    return colors.every((c) => c == null) ? const [] : colors;
+  }
+
+  /// How many colors of one event are shown (#87).
+  static const maxEventColors = 4;
+
+  /// The color of service [id]; null for one gone.
+  int? colorOfService(String id) => _resolved().services[id];
+
+  /// The color of 事工 [id]; null for one gone.
+  int? colorOfMinistry(String id) => _resolved().ministries[id];
+
+  /// Every color, the stored ones as they are. One without its own takes
+  /// the least used color so far, the stored ones counted first and then
+  /// those without in the order of their IDs (services, then 事工): a
+  /// service from the last color back, a 事工 from the first on, so ties
+  /// do not meet. Past six colors it repeats the least used one.
+  ({Map<String, int> services, Map<String, int> ministries}) _resolved() {
+    final used = List.filled(Ministry.colorCount, 0);
+    bool valid(int? c) => c != null && c >= 0 && c < Ministry.colorCount;
+    final sColors = <String, int>{};
+    final mColors = <String, int>{};
+    for (final s in services.services) {
+      if (valid(s.color)) {
+        sColors[s.id] = s.color!;
+        used[s.color!]++;
+      }
+    }
+    for (final m in ministries.ministries) {
+      if (valid(m.color)) {
+        mColors[m.id] = m.color!;
+        used[m.color!]++;
+      }
+    }
+    int take({required bool fromEnd}) {
+      var best = fromEnd ? Ministry.colorCount - 1 : 0;
+      for (var k = 0; k < used.length; k++) {
+        final i = fromEnd ? Ministry.colorCount - 1 - k : k;
+        if (used[i] < used[best]) best = i;
+      }
+      used[best]++;
+      return best;
+    }
+
+    int rank(List<String> ids, String id) {
+      final i = ids.indexOf(id);
+      return i < 0 ? ids.length : i;
+    }
+
+    final sOrder = [...services.services]..sort((a, b) => rank(services.ids, a.id).compareTo(rank(services.ids, b.id)));
+    for (final s in sOrder) {
+      if (!sColors.containsKey(s.id)) sColors[s.id] = take(fromEnd: true);
+    }
+    final mOrder = [...ministries.ministries]
+      ..sort((a, b) => rank(ministries.ids, a.id).compareTo(rank(ministries.ids, b.id)));
+    for (final m in mOrder) {
+      if (!mColors.containsKey(m.id)) mColors[m.id] = take(fromEnd: false);
+    }
+    return (services: sColors, ministries: mColors);
+  }
+
+  /// The color for a new service or 事工: the first none has, else the
+  /// least used; services and 事工 counted together.
+  int nextColor() {
+    final used = List.filled(Ministry.colorCount, 0);
+    final all = _resolved();
+    for (final c in [...all.services.values, ...all.ministries.values]) {
+      used[c]++;
+    }
+    var best = 0;
+    for (var i = 1; i < used.length; i++) {
+      if (used[i] < used[best]) best = i;
+    }
+    return best;
+  }
+}

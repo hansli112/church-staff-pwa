@@ -41,6 +41,7 @@ extension ServiceChanges on Service {
     if (!listEquals(duties, after.duties)) 'duties',
     if (!listEquals(events, after.events)) 'events',
     if (!listEquals(manyDuties, after.manyDuties)) 'manyDuties',
+    if (color != after.color) 'color',
   };
 
   /// With duty [from] named [to] in its place, its 多人服事 with it
@@ -91,8 +92,8 @@ extension ServiceChanges on Service {
 
 /// Whether [service] may be saved as it is (testdata/church_rules.json,
 /// serviceShape; functions/src/serviceSettings.ts validServiceShape): no
-/// duty or 特別活動 name twice, each 特別活動 in one of the six colors, and
-/// 多人服事 only of its duties, each once.
+/// duty or 特別活動 name twice, each 特別活動 and the service itself in one
+/// of the six colors, and 多人服事 only of its duties, each once.
 bool validServiceShape(Service service) {
   final duties = service.duties;
   final names = [for (final e in service.events) e.name];
@@ -105,7 +106,8 @@ bool validServiceShape(Service service) {
           null => false,
         },
       ) &&
-      (many == null || (many.toSet().length == many.length && many.every(duties.contains)));
+      (many == null || (many.toSet().length == many.length && many.every(duties.contains))) &&
+      (service.color == null || (service.color! >= 0 && service.color! <= 5));
 }
 
 /// Whether [service]'s 聚會時間 may be saved (testdata/church_rules.json,
