@@ -1468,10 +1468,20 @@ class L10nKo extends L10n {
   String get photoPick => '사진 선택';
 
   @override
-  String get photoRecognizing => '인식하는 중이에요. 1분 정도 걸려요.';
+  String photoRecognizing(String elapsed) {
+    return '인식하는 중 · $elapsed 경과';
+  }
 
   @override
-  String get photoStillRecognizing => '아직 인식하는 중이에요. 조금만 기다려 주세요.';
+  String get photoRecognizingHint => '보통 1분 정도 걸려요';
+
+  @override
+  String photoStillRecognizing(String elapsed) {
+    return '아직 인식하는 중 · $elapsed 경과';
+  }
+
+  @override
+  String get photoStillRecognizingHint => '평소보다 오래 걸려요. 조금만 기다려 주세요.';
 
   @override
   String photoChurchLimit(int limit) {
@@ -2688,7 +2698,7 @@ class L10nKo extends L10n {
   String get importDutyLabel => '담당';
 
   @override
-  String get importPeopleLines => '이름(한 줄에 한 명)';
+  String get importPeopleLines => '이름';
 
   @override
   String get importAddEventAction => '특별 순서 추가';
@@ -2785,6 +2795,9 @@ class L10nKo extends L10n {
   String get importNamesMatched => '연결됨';
 
   @override
+  String get importGuestsHeader => '멤버가 아닌 사람 (이름만)';
+
+  @override
   String importSimilarTitle(String name) {
     return '“$name”은(는) 멤버에 없지만 비슷한 사람이 있어요';
   }
@@ -2799,11 +2812,8 @@ class L10nKo extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '사진: $name';
+    return '사진에는 ‘$name’';
   }
-
-  @override
-  String get importOnceOnly => '이번만';
 
   @override
   String importAddStaffTitle(int count) {
@@ -2817,8 +2827,8 @@ class L10nKo extends L10n {
   String get importNoSettingsChange => '이번 배정은 멤버나 교회 설정을 바꾸지 않아요';
 
   @override
-  String importAddConfiguredDuty(String role) {
-    return '담당 추가: $role';
+  String importAddConfiguredDuty(String role, String service) {
+    return '“$role”을(를) $service의 담당에 추가';
   }
 
   @override
@@ -2827,8 +2837,8 @@ class L10nKo extends L10n {
   }
 
   @override
-  String importAddCommonEvent(String name) {
-    return '자주 쓰는 특별 순서에 추가: $name';
+  String importAddCommonEvent(String name, String service) {
+    return '“$name”을(를) $service의 자주 쓰는 특별 순서에 추가';
   }
 
   @override
@@ -2850,8 +2860,8 @@ class L10nKo extends L10n {
   }
 
   @override
-  String importSummaryFilled(int count) {
-    return '$count개는 이미 배정됨';
+  String importSummaryReplace(String names) {
+    return '$names 교체';
   }
 
   @override

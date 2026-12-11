@@ -66,7 +66,11 @@ class PickerResult extends DutyPick {
 /// closing it any other way after a change, asks to discard it
 /// ([UnsavedChanges]).
 class PeoplePicker extends StatefulWidget {
-  const PeoplePicker({super.key, required this.list, this.day, this.onNotFilled});
+  const PeoplePicker({super.key, required this.list, this.day, this.onNotFilled, this.bare = false});
+
+  /// Only the names: no 先空著, 這一天沒有這項服事 or 和別週交換, which are for a
+  /// day of the roster. Where the names are picked for a preview.
+  final bool bare;
 
   /// Who is listed and what picking there changes: one per opening.
   final PickList list;
@@ -161,9 +165,9 @@ class _PeoplePickerState extends State<PeoplePicker> {
             onTap: widget.onNotFilled!,
           ),
         ),
-      if (_list.offersSwap || _list.offersLeaveEmpty || _list.offersRemove)
+      if (!widget.bare && (_list.offersSwap || _list.offersLeaveEmpty || _list.offersRemove))
         ('gap', (_) => const SizedBox(height: Space.l)),
-      if (_list.offersSwap)
+      if (!widget.bare && _list.offersSwap)
         (
           'swap',
           (_) => ListRow(
@@ -172,7 +176,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
             onTap: () => Navigator.pop(context, PickerResult(people: initial, swapDay: true)),
           ),
         ),
-      if (_list.offersLeaveEmpty)
+      if (!widget.bare && _list.offersLeaveEmpty)
         (
           'empty',
           (_) => ListRow(
@@ -187,7 +191,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
             ),
           ),
         ),
-      if (_list.offersRemove)
+      if (!widget.bare && _list.offersRemove)
         (
           'remove',
           (_) => ListRow(

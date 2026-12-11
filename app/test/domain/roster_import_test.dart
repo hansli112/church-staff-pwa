@@ -938,6 +938,24 @@ void main() {
       expect((s.added, s.changed, s.filled), (3, 0, 1));
     });
 
+    test('names the duties whose people it would replace, in the order of the day', () {
+      final s = importDaySummary([
+        add('司會'),
+        change('司琴', const ['丁']),
+        change('敬拜', const []),
+        change('招待', const ['丙']),
+      ], const {});
+      expect(s.filledRoles, ['司琴', '招待']);
+    });
+
+    test('a kept duty is not named as replaced', () {
+      final rows = [
+        change('司琴', const ['丁']),
+        change('招待', const ['丙']),
+      ];
+      expect(importDaySummary(rows, {rows[0].item}).filledRoles, ['招待']);
+    });
+
     test('leaves out what is kept', () {
       final rows = [
         add('司會'),

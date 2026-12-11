@@ -195,29 +195,33 @@ class ImportOffDay {
 /// What a day's rows come to, for its one line in the preview: duties put
 /// where nobody was or are new ([added]), other changes such as an event's
 /// colour ([changed]), and duties that had people and would lose them
-/// ([filled]). What is in [keep] is left out.
+/// ([filled]), by their roles ([filledRoles], in the day's order). What is
+/// in [keep] is left out.
 class ImportDaySummary {
-  const ImportDaySummary(this.added, this.changed, this.filled);
+  const ImportDaySummary(this.added, this.changed, this.filled, [this.filledRoles = const []]);
   final int added;
   final int changed;
   final int filled;
+  final List<String> filledRoles;
   bool get isEmpty => added + changed + filled == 0;
 }
 
 ImportDaySummary importDaySummary(Iterable<ImportDiffRow> rows, Set<ImportItem> keep) {
   var added = 0, changed = 0, filled = 0;
+  final filledRoles = <String>[];
   for (final row in rows) {
     if (keep.contains(row.item)) continue;
     final hadPeople = row.item.kind == ImportItemKind.duty && (row.oldDuty?.people.isNotEmpty ?? false);
     if (hadPeople && row.kind != ImportDiffKind.add) {
       filled++;
+      filledRoles.add(row.item.name);
     } else if (row.kind == ImportDiffKind.add || row.item.kind == ImportItemKind.duty) {
       added++;
     } else {
       changed++;
     }
   }
-  return ImportDaySummary(added, changed, filled);
+  return ImportDaySummary(added, changed, filled, filledRoles);
 }
 
 class ImportPlan {

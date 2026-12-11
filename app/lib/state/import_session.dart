@@ -43,6 +43,8 @@ class ImportDraft {
     this.events = const [],
     this.keep = const {},
     this.applyOff = const {},
+    this.photo,
+    this.readingSince,
   });
 
   /// The rows in the documented JSON format, read.
@@ -79,6 +81,12 @@ class ImportDraft {
   /// anyway: left alone otherwise.
   final Set<Day> applyOff;
 
+  /// The first photo being read, to show while it is: only until read.
+  final Uint8List? photo;
+
+  /// When reading the photos began.
+  final DateTime? readingSince;
+
   /// Every name on the rows, trimmed.
   Set<String> get names => rows.names;
 
@@ -93,6 +101,9 @@ class ImportDraft {
     List<DraftEvent>? events,
     Set<ImportItem>? keep,
     Set<Day>? applyOff,
+    Uint8List? photo,
+    DateTime? readingSince,
+    bool clearReading = false,
   }) => ImportDraft(
     rows: rows ?? this.rows,
     loaded: loaded ?? this.loaded,
@@ -104,6 +115,8 @@ class ImportDraft {
     events: events ?? this.events,
     keep: keep ?? this.keep,
     applyOff: applyOff ?? this.applyOff,
+    photo: clearReading ? null : photo ?? this.photo,
+    readingSince: clearReading ? null : readingSince ?? this.readingSince,
   );
 }
 
@@ -189,7 +202,16 @@ class ImportSession extends Notifier<ImportDraft> {
     final draft = _draft;
     _kept ??= ref.keepAlive();
     _reading++;
-    state = state.copyWith(busy: true, clearError: true);
+    state = state.copyWith(
+      busy: true,
+      clearError: true,
+      photo: switch (images.firstOrNull?.bytes) {
+        final Uint8List bytes => bytes,
+        final List<int> bytes => Uint8List.fromList(bytes),
+        null => null,
+      },
+      readingSince: DateTime.now(),
+    );
     try {
       final read = await ref.churchData.photos.recognize(serviceType, images);
       if (_isCurrent(draft)) load(read.rows, fromPhotos: true, calendarEvents: read.calendarEvents);
@@ -197,7 +219,7 @@ class ImportSession extends Notifier<ImportDraft> {
       if (_isCurrent(draft)) fail(e);
     } finally {
       _reading--;
-      if (_isCurrent(draft)) state = state.copyWith(busy: false);
+      if (_isCurrent(draft)) state = state.copyWith(busy: false, clearReading: true);
     }
   }
 

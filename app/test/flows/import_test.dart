@@ -12,6 +12,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/features/rosters/people_picker.dart';
 import 'package:martha/features/rosters/rosters_screen.dart' show selectedServiceProvider;
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/app_update.dart';
@@ -48,6 +49,14 @@ Future<void> previewPasted(WidgetTester tester, List<Object> rows) async {
   await tester.enterText(find.byType(TextField), jsonEncode(rows));
   await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
   await tapText(tester, '預覽');
+}
+
+/// The system's back, as a swipe or the back button does it.
+Finder inPicker(String text) => find.descendant(of: find.byType(PeoplePicker), matching: find.text(text));
+
+Future<void> back(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await settle(tester);
 }
 
 /// The editor's church, the editor having agreed that photo recognition
@@ -181,7 +190,7 @@ void main() {
     expect(b.photosUsed['grace'], 1);
   });
 
-  testWidgets('a photo read for over a minute says it is still being read', (tester) async {
+  Future<Completer<void>> readingPhoto(WidgetTester tester) async {
     final oldPicker = ImagePickerPlatform.instance;
     ImagePickerPlatform.instance = _PhotoPicker();
     addTearDown(() => ImagePickerPlatform.instance = oldPicker);
@@ -192,12 +201,48 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
     await tapText(tester, '選照片');
-    expect(findShown('辨識中，大約需要一分鐘'), findsOneWidget);
+    return reading;
+  }
+
+  testWidgets('a photo being read shows itself, the time gone, and how long it usually takes', (tester) async {
+    final reading = await readingPhoto(tester);
+    expect(find.byType(Image), findsOneWidget, reason: 'the photo that was picked');
+    expect(findShown('辨識中・已過 0:00'), findsOneWidget);
+    expect(findShown('通常要 1 分鐘左右'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 25));
+    expect(findShown('辨識中・已過 0:25'), findsOneWidget);
+    reading.complete();
+    await settle(tester);
+  });
+
+  testWidgets('a photo read for over a minute says it is still being read', (tester) async {
+    final reading = await readingPhoto(tester);
     await tester.pump(const Duration(seconds: 59));
-    expect(findShown('還在辨識，再等一下'), findsNothing);
-    await tester.pump(const Duration(seconds: 2));
-    expect(findShown('還在辨識，再等一下'), findsOneWidget);
-    expect(findShown('辨識中，大約需要一分鐘'), findsNothing);
+    expect(findShown('還在辨識・已過 0:59'), findsNothing);
+    await tester.pump(const Duration(seconds: 21));
+    expect(findShown('還在辨識・已過 1:20'), findsOneWidget);
+    expect(findShown('比平常久一點，再等一下'), findsOneWidget);
+    expect(find.textContaining('辨識中・'), findsNothing);
+    expect(find.text('通常要 1 分鐘左右'), findsNothing);
+    reading.complete();
+    await settle(tester);
+  });
+
+  testWidgets('a scan line sweeps the photo while it is read', (tester) async {
+    final reading = await readingPhoto(tester);
+    expect(find.byKey(const ValueKey('scan-line')), findsOneWidget);
+    reading.complete();
+    await settle(tester);
+  });
+
+  testWidgets('with motion turned off the scan line is not there', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final reading = await readingPhoto(tester);
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byKey(const ValueKey('scan-line')), findsNothing);
     reading.complete();
     await settle(tester);
   });
@@ -415,7 +460,7 @@ void main() {
     expect(find.widgetWithText(ListRow, '找不到'), findsOneWidget);
     expect(find.text('已對到'), findsOneWidget);
     expect(find.widgetWithText(ListRow, '李美玉'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListRow, '照片：美玉'));
+    await tester.tap(find.widgetWithText(ListRow, '照片上寫「美玉」'));
     await settle(tester);
     // Its name heads the sheet: a heading, not a choice.
     expect(findShown('「美玉」是誰'), findsOneWidget);
@@ -459,7 +504,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListRow, '是吳美玉'));
     await settle(tester);
     expect(find.text('「美玉」對不到同工，但有相近的人'), findsNothing);
-    expect(find.text('照片：美玉'), findsOneWidget);
+    expect(find.text('照片上寫「美玉」'), findsOneWidget);
     await tapText(tester, '套用到服事表');
     expect(peopleOn(b, 18, '司琴'), ['吳美玉']);
   });
@@ -485,7 +530,7 @@ void main() {
     expect(find.widgetWithText(FilledButton, '還有 1 個人名要確認'), findsOneWidget);
     await tester.tap(find.widgetWithText(ListRow, '是陳志豪'));
     await settle(tester);
-    expect(find.text('照片：陳志鈞'), findsOneWidget);
+    expect(find.text('照片上寫「陳志鈞」'), findsOneWidget);
     await tapText(tester, '套用到服事表');
     expect(peopleOn(b, 18, '司琴'), ['陳志豪']);
   });
@@ -512,21 +557,24 @@ void main() {
     await tester.tap(find.widgetWithText(ListRow, '吳小芬').first);
     await settle(tester);
     await tapText(tester, '臨時排「吳小芬」');
-    expect(find.text('已對到'), findsOneWidget);
-    expect(find.widgetWithText(ListRow, '只排這次'), findsOneWidget);
+    // Not a 同工: a block of their own, the name with nothing beside it.
+    expect(find.text('已對到'), findsNothing);
+    expect(find.text('不是同工，只寫名字'), findsOneWidget);
+    expect(find.text('只排這次'), findsNothing);
     // Tapping it opens the picker again: now a member.
-    await tester.tap(find.widgetWithText(ListRow, '只排這次'));
+    await tester.tap(find.widgetWithText(ListRow, '吳小芬').first);
     await settle(tester);
     expect(findShown('「吳小芬」是誰'), findsOneWidget);
     await tapText(tester, '李美玉');
-    expect(find.text('只排這次'), findsNothing);
-    expect(find.text('照片：吳小芬'), findsOneWidget);
+    expect(find.text('不是同工，只寫名字'), findsNothing);
+    expect(find.text('已對到'), findsOneWidget);
+    expect(find.text('照片上寫「吳小芬」'), findsOneWidget);
     // Added as a 同工: listed too.
     await tester.tap(find.widgetWithText(ListRow, '張大衛').first);
     await settle(tester);
     await tapText(tester, '新增同工「張大衛」');
     expect(find.textContaining('個人名要確認'), findsNothing);
-    expect(find.text('照片：張大衛'), findsNothing, reason: 'same name: no line under it');
+    expect(find.text('照片上寫「張大衛」'), findsNothing, reason: 'same name: no line under it');
     await tester.tap(find.widgetWithText(ListRow, '張大衛').first);
     await settle(tester);
     expect(findShown('「張大衛」是誰'), findsOneWidget, reason: 'listed as matched, open to change');
@@ -582,7 +630,7 @@ void main() {
         ],
       },
     ]);
-    await tester.tap(find.widgetWithText(ListRow, '照片：美玉'));
+    await tester.tap(find.widgetWithText(ListRow, '照片上寫「美玉」'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, '陳志豪');
     await settle(tester);
@@ -692,7 +740,15 @@ void main() {
     await settle(tester);
     await tapText(tester, '司琴');
     await tester.enterText(find.byType(TextField).at(0), '招待');
-    await tester.enterText(find.byType(TextField).at(1), '陳志豪');
+    // The names are picked from the church, as a duty is: 李美玉 off, a
+    // visitor typed and arranged this once.
+    await tapText(tester, '名字');
+    await tester.tap(inPicker('李美玉'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, '周大衛');
+    await settle(tester);
+    await tapText(tester, '臨時排「周大衛」');
+    await tapText(tester, '完成');
     await tapText(tester, '完成');
     await tester.ensureVisible(find.text('聖餐').first);
     await tester.tap(find.text('聖餐').first);
@@ -704,9 +760,118 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard went for the colours, and stays away');
     await tapText(tester, '完成');
     await tapText(tester, '套用到服事表');
-    expect(peopleOn(b, 25, '招待'), ['陳志豪']);
+    expect(peopleOn(b, 25, '招待'), ['周大衛']);
     expect(savedDay(b, 25).events, [const EventTag(name: '浸禮', color: 5)]);
     expect(b.rosters['grace']!.keys.any((id) => id.startsWith('2026-10-18_')), isFalse);
+  });
+
+  testWidgets('a duty row opens its names as one grey row, picked from the church as a duty is', (tester) async {
+    await pumpApp(tester, agreedChurch());
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-25',
+        'duties': [
+          {
+            'role': '招待',
+            'people': ['李美玉', '陳志豪'],
+          },
+        ],
+      },
+    ]);
+    await tapText(tester, '招待');
+    expect(find.byType(TextField), findsOneWidget, reason: 'the duty name only: names are not typed in a box');
+    expect(find.text('名字'), findsOneWidget);
+    expect(find.text('李美玉、陳志豪'), findsNWidgets(2), reason: 'on the day, and in the editor');
+    await tester.tap(find.text('李美玉、陳志豪').last);
+    await settle(tester);
+    // The picker of a duty: the people there, ticked.
+    expect(find.text('招待'), findsWidgets);
+    expect(find.text('先空著'), findsNothing, reason: 'nothing here to leave empty or take off the day');
+    expect(find.text('這一天沒有這項服事'), findsNothing);
+    await tester.tap(inPicker('陳志豪'));
+    await settle(tester);
+    await tapText(tester, '完成');
+    expect(find.text('李美玉'), findsWidgets);
+    expect(find.text('李美玉、陳志豪'), findsOneWidget, reason: 'only on the day: the editor has one name');
+  });
+
+  testWidgets('leaving the duty editor after changing its names asks whether to discard them', (tester) async {
+    await pumpApp(tester, agreedChurch());
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-25',
+        'duties': [
+          {
+            'role': '招待',
+            'people': ['李美玉'],
+          },
+        ],
+      },
+    ]);
+    await tapText(tester, '招待');
+    await tapText(tester, '名字');
+    await tester.tap(inPicker('陳志豪'));
+    await settle(tester);
+    await tapText(tester, '完成');
+    await back(tester);
+    expect(find.text('放棄變更？'), findsOneWidget);
+    await tapText(tester, '放棄變更');
+    expect(find.text('李美玉'), findsOneWidget, reason: 'the day still has its names');
+  });
+
+  testWidgets('a picker left with changes asks to discard, and discarding leaves the names and the people alone', (
+    tester,
+  ) async {
+    await pumpApp(tester, agreedChurch());
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-25',
+        'duties': [
+          {
+            'role': '招待',
+            'people': ['周大衛'],
+          },
+        ],
+      },
+    ]);
+    await tapText(tester, '招待');
+    await tester.tap(find.text('周大衛').last);
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, '吳新');
+    await settle(tester);
+    await tapText(tester, '臨時排「吳新」');
+    await back(tester);
+    expect(find.text('放棄變更？'), findsOneWidget);
+    await tapText(tester, '放棄變更');
+    await back(tester);
+    expect(find.text('吳新'), findsNothing);
+    expect(find.text('周大衛'), findsWidgets);
+  });
+
+  testWidgets('three-character names fit a 390-wide screen in the summary and the duty row', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, agreedChurch());
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-25',
+        'duties': [
+          {
+            'role': '招待',
+            'people': ['李美玉', '陳志豪'],
+          },
+        ],
+      },
+    ]);
+    expect(find.text('李美玉、陳志豪'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tapText(tester, '招待');
+    final names = find.text('李美玉、陳志豪');
+    expect(names, findsNWidgets(2));
+    final box = tester.getRect(names.last);
+    expect(box.right, lessThanOrEqualTo(390 - 16));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a row dated before today, which would be skipped, is moved to a day from today on', (tester) async {
@@ -822,10 +987,17 @@ void main() {
     );
     await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
     await tapText(tester, '預覽');
-    await tester.scrollUntilVisible(find.text('新增服事項目：鼓'), 200);
-    await tapText(tester, '新增服事項目：鼓');
-    await tester.scrollUntilVisible(find.text('加入常用特別活動：浸禮'), 200);
-    await tapText(tester, '加入常用特別活動：浸禮');
+    await tester.scrollUntilVisible(find.text('新增「鼓」到主日崇拜的服事項目'), 200);
+    // Under the duty it is for, not in a block of its own.
+    expect(find.text('修正教會設定（選填）'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('新增「鼓」到主日崇拜的服事項目')).dy,
+      greaterThan(tester.getBottomLeft(find.text('鼓')).dy),
+    );
+    await tapText(tester, '新增「鼓」到主日崇拜的服事項目');
+    expect(find.text('新增「鼓」到主日崇拜的服事項目'), findsNothing, reason: 'set, so nothing left to add');
+    await tester.scrollUntilVisible(find.text('新增「浸禮」到主日崇拜的常用特別活動'), 200);
+    await tapText(tester, '新增「浸禮」到主日崇拜的常用特別活動');
     expect(b.services['grace']!.byId('sunday')!.duties, contains('鼓'));
     expect(b.members['grace']!['hao']!.serves('sunday', '鼓'), isFalse, reason: 'not until applied');
     expect(b.services['grace']!.byId('sunday')!.events, contains(const EventTag(name: '浸禮', color: 2)));
@@ -834,6 +1006,34 @@ void main() {
       isFalse,
       reason: 'repair does not apply the import',
     );
+  });
+
+  testWidgets('the long repair line wraps whole on a 390-wide screen, three-character names', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, seededChurch());
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '招待組',
+            'people': ['陳志豪'],
+          },
+        ],
+        'events': [
+          {'name': '聖誕晚會', 'color': 2},
+        ],
+      },
+    ]);
+    for (final line in ['新增「招待組」到主日崇拜的服事項目', '新增「聖誕晚會」到主日崇拜的常用特別活動']) {
+      await tester.scrollUntilVisible(find.text(line), 200);
+      final box = tester.getRect(find.text(line));
+      expect(box.left, greaterThanOrEqualTo(0));
+      expect(box.right, lessThanOrEqualTo(390));
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('invalid rows block the entire import with an actionable error and editable JSON', (tester) async {
@@ -943,8 +1143,8 @@ void main() {
     );
     await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
     await tapText(tester, '預覽');
-    expect(find.text('新增服事項目：鼓'), findsNothing);
-    expect(find.text('加入常用特別活動：浸禮'), findsNothing);
+    expect(find.text('新增「鼓」到主日崇拜的服事項目'), findsNothing);
+    expect(find.text('新增「浸禮」到主日崇拜的常用特別活動'), findsNothing);
     await tapText(tester, '套用到服事表');
     expect(peopleOn(b, 18, '鼓'), ['陳志豪']);
     expect(b.services['grace']!.byId('sunday')!.duties, isNot(contains('鼓')));
@@ -1087,7 +1287,7 @@ void main() {
       (w) => w is Semantics && w.properties.checked != null && w.properties.label == '10月11日 週日',
     );
     // 招待 already has somebody: that day says so and starts open.
-    await tester.scrollUntilVisible(find.text('新增 1 項 · 1 項已有人'), 300);
+    await tester.scrollUntilVisible(find.text('新增 1 項 · 取代招待'), 300);
     expect(find.bySemanticsLabel('套用司琴的變更'), findsOneWidget);
     await tapText(tester, '司琴：待定 → 李美玉');
     expect(find.text('保留原本的'), findsOneWidget);

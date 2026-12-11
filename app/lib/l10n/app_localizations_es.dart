@@ -1547,10 +1547,20 @@ class L10nEs extends L10n {
   String get photoPick => 'Elegir foto';
 
   @override
-  String get photoRecognizing => 'Leyendo la foto. Tarda cerca de un minuto.';
+  String photoRecognizing(String elapsed) {
+    return 'Leyendo · $elapsed';
+  }
 
   @override
-  String get photoStillRecognizing => 'Sigo leyendo. Un momento más.';
+  String get photoRecognizingHint => 'Suele tardar cerca de un minuto';
+
+  @override
+  String photoStillRecognizing(String elapsed) {
+    return 'Sigo leyendo · $elapsed';
+  }
+
+  @override
+  String get photoStillRecognizingHint => 'Está tardando más de lo normal. Un momento más.';
 
   @override
   String photoChurchLimit(int limit) {
@@ -2883,7 +2893,7 @@ class L10nEs extends L10n {
   String get importDutyLabel => 'Función';
 
   @override
-  String get importPeopleLines => 'Nombres (uno por línea)';
+  String get importPeopleLines => 'Nombres';
 
   @override
   String get importAddEventAction => 'Añadir ocasión';
@@ -2980,6 +2990,9 @@ class L10nEs extends L10n {
   String get importNamesMatched => 'Asignados';
 
   @override
+  String get importGuestsHeader => 'No son del equipo, solo el nombre';
+
+  @override
   String importSimilarTitle(String name) {
     return '«$name» no es del equipo, pero hay nombres parecidos';
   }
@@ -2994,11 +3007,8 @@ class L10nEs extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'En la foto: $name';
+    return 'En la foto pone «$name»';
   }
-
-  @override
-  String get importOnceOnly => 'Solo esta vez';
 
   @override
   String importAddStaffTitle(int count) {
@@ -3018,8 +3028,8 @@ class L10nEs extends L10n {
   String get importNoSettingsChange => 'Esto no cambia al equipo ni la configuración de la iglesia';
 
   @override
-  String importAddConfiguredDuty(String role) {
-    return 'Añadir función: $role';
+  String importAddConfiguredDuty(String role, String service) {
+    return 'Añadir «$role» a las funciones de $service';
   }
 
   @override
@@ -3028,8 +3038,8 @@ class L10nEs extends L10n {
   }
 
   @override
-  String importAddCommonEvent(String name) {
-    return 'Añadir a las ocasiones frecuentes: $name';
+  String importAddCommonEvent(String name, String service) {
+    return 'Añadir «$name» a las ocasiones frecuentes de $service';
   }
 
   @override
@@ -3063,14 +3073,8 @@ class L10nEs extends L10n {
   }
 
   @override
-  String importSummaryFilled(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count ya tienen a alguien',
-      one: '1 ya tiene a alguien',
-    );
-    return '$_temp0';
+  String importSummaryReplace(String names) {
+    return 'Reemplaza $names';
   }
 
   @override

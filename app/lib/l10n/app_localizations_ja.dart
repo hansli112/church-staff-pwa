@@ -1467,10 +1467,20 @@ class L10nJa extends L10n {
   String get photoPick => '写真を選ぶ';
 
   @override
-  String get photoRecognizing => '読み取り中です。1分ほどかかります。';
+  String photoRecognizing(String elapsed) {
+    return '読み取り中・$elapsed経過';
+  }
 
   @override
-  String get photoStillRecognizing => 'まだ読み取り中です。もう少しお待ちください。';
+  String get photoRecognizingHint => '通常は1分ほどかかります';
+
+  @override
+  String photoStillRecognizing(String elapsed) {
+    return 'まだ読み取り中・$elapsed経過';
+  }
+
+  @override
+  String get photoStillRecognizingHint => 'いつもより時間がかかっています。もう少しお待ちください';
 
   @override
   String photoChurchLimit(int limit) {
@@ -2689,7 +2699,7 @@ class L10nJa extends L10n {
   String get importDutyLabel => '担当';
 
   @override
-  String get importPeopleLines => '名前（1行に1人）';
+  String get importPeopleLines => '名前';
 
   @override
   String get importAddEventAction => '特別行事を追加';
@@ -2786,6 +2796,9 @@ class L10nJa extends L10n {
   String get importNamesMatched => '照合済み';
 
   @override
+  String get importGuestsHeader => 'メンバーではない人（名前だけ）';
+
+  @override
   String importSimilarTitle(String name) {
     return '「$name」はメンバーに見つかりませんが、近い人がいます';
   }
@@ -2800,11 +2813,8 @@ class L10nJa extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '写真：$name';
+    return '写真には「$name」';
   }
-
-  @override
-  String get importOnceOnly => '今回だけ';
 
   @override
   String importAddStaffTitle(int count) {
@@ -2818,8 +2828,8 @@ class L10nJa extends L10n {
   String get importNoSettingsChange => '今回の割り当てでは、メンバーや教会の設定は変わりません';
 
   @override
-  String importAddConfiguredDuty(String role) {
-    return '担当を追加：$role';
+  String importAddConfiguredDuty(String role, String service) {
+    return '「$role」を$serviceの担当に追加';
   }
 
   @override
@@ -2828,8 +2838,8 @@ class L10nJa extends L10n {
   }
 
   @override
-  String importAddCommonEvent(String name) {
-    return 'よく使う特別行事に追加：$name';
+  String importAddCommonEvent(String name, String service) {
+    return '「$name」を$serviceのよく使う特別行事に追加';
   }
 
   @override
@@ -2851,8 +2861,8 @@ class L10nJa extends L10n {
   }
 
   @override
-  String importSummaryFilled(int count) {
-    return '$count件はすでに入っています';
+  String importSummaryReplace(String names) {
+    return '$namesを置き換え';
   }
 
   @override

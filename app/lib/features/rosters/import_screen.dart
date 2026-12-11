@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -16,6 +17,7 @@ import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/name_order.dart';
 import '../../domain/photo_events.dart';
+import '../../domain/pick_list.dart';
 import '../../domain/roster_import.dart';
 import '../../domain/staff.dart';
 import '../../l10n/app_localizations.dart';
@@ -27,6 +29,7 @@ import '../calendar/calendar_screen.dart' show eventWhen;
 import '../calendar/event_sheet.dart' show editImportEvent;
 import '../common/errors.dart';
 import 'format.dart';
+import 'people_picker.dart';
 import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServiceProvider;
 
 final _quotaProvider = FutureProvider.autoDispose<PhotoQuota>((ref) => openChurch(ref).photos.quota());
@@ -254,12 +257,22 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     bool colors = false,
     int? color,
     bool removable = false,
+    List<String>? people,
+    Future<_PickedPeople?> Function(String role, List<String> current)? pickPeople,
   }) async {
     final key = _session.draftKey;
     final result = await _during(
       () => showAppSheet<_ImportEdit>(
         context,
-        builder: (_) => _ImportEditor(title: title, fields: fields, colors: colors, color: color, removable: removable),
+        builder: (_) => _ImportEditor(
+          title: title,
+          fields: fields,
+          colors: colors,
+          color: color,
+          removable: removable,
+          people: people,
+          pickPeople: pickPeople,
+        ),
       ),
     );
     return mounted && _sameDraft(key) && _ready ? result : null;
@@ -313,21 +326,75 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       title: dutyIndex == null ? L10n.of(context).addDuty : L10n.of(context).importEditDuty,
       fields: [
         _ImportField(L10n.of(context).importDutyLabel, duty?.role ?? ''),
-        _ImportField(
-          L10n.of(context).importPeopleLines,
-          duty?.people?.join('\n') ?? '',
-          lines: 4,
-          validate: (_) => null,
-        ),
       ],
       removable: dutyIndex != null,
+      people: [
+        for (final p in duty?.people ?? const <Object?>[])
+          if (p is String && p.trim().isNotEmpty) p.trim(),
+      ],
+      pickPeople: (role, current) => _pickPeople(role, current, row),
     );
     if (result == null) return;
     if (result.remove) {
       _session.removeDuty(index, dutyIndex!);
     } else {
-      _session.putDuty(index, dutyIndex, role: result.values[0], people: result.values[1].split('\n'));
+      final key = _session.draftKey;
+      _session.putDuty(index, dutyIndex, role: result.values[0], people: result.people);
+      // What the picker settled about the names, once the duty is saved.
+      for (final name in result.guests) {
+        _session.choose(name, const ImportPersonChoice.guest());
+      }
+      if (result.newStaff.isNotEmpty) await _during(() => _addStaff(result.newStaff, key));
     }
+  }
+
+  /// Opens the picker of a duty for [current] names on [row]'s day, as it
+  /// opens for a duty of the roster: who is on it ticked, the church below.
+  /// Nothing is written here; what it settled comes back for the editor.
+  Future<_PickedPeople?> _pickPeople(String role, List<String> current, ImportRow row) async {
+    final l10n = L10n.of(context);
+    final staff = ref.read(staffProvider).value ?? Staff.empty;
+    final actions = ref.read(rosterActionsProvider);
+    final today = ref.read(todayProvider);
+    final day = row.trimmedDate ?? today;
+    final chosen = _draft.people;
+    final uids = <String, String>{};
+    for (final name in current) {
+      final uid =
+          chosen[name]?.uid ?? staff.all.where((m) => m.name.trim() == name.trim()).map((m) => m.uid).firstOrNull;
+      if (uid != null) uids[name] = uid;
+    }
+    final duty = Duty(role: role.trim(), people: current, uids: uids);
+    final roster = Roster(type: widget.serviceType, day: day, duties: [duty]);
+    final list = PickList(
+      roster: roster,
+      duty: duty,
+      staff: staff,
+      order: actions.orderOf(roster),
+      // Only the names: nobody is put on a duty's list or off it from here.
+      rights: DutyRights(addsStaff: _addsStaff(ref.read(meProvider).value), reorders: true),
+      around: actions.servingAroundOf(roster),
+      unavailableDays: ref.read(unavailableDaysProvider).value ?? const {},
+      guestSuggestions: actions.guestSuggestions(widget.serviceType, duty.role),
+      undecidedWords: {l10n.nobodyYet, l10n.emptySlot, '待定'},
+    );
+    final result = await showAppSheet<PickerResult>(
+      context,
+      expand: true,
+      builder: (_) => PeoplePicker(list: list, day: dayLabel(l10n, day, today), bare: true),
+    );
+    if (result == null) return null;
+    var names = result.people;
+    if (result.ranking case final order?) {
+      final at = {for (final (i, n) in order.indexed) n: i};
+      final listed = [...names.where(at.containsKey)]..sort((a, b) => at[a]!.compareTo(at[b]!));
+      names = [...listed, ...names.where((n) => !at.containsKey(n))];
+    }
+    return _PickedPeople(
+      names,
+      guests: {...result.guestNames}..removeAll(current),
+      newStaff: [...result.newStaff],
+    );
   }
 
   Future<void> _editEvent(int index, ImportRow row, int? eventIndex) async {
@@ -510,7 +577,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ),
         ),
         if (_busy)
-          const _Recognizing()
+          _Recognizing(photo: draft.photo, since: draft.readingSince)
         else ...[
           PrimaryButton(
             label: l10n.photoTake,
@@ -629,6 +696,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
 
     final dateIssue = issues.where((i) => _placeOf(i) == 'date').firstOrNull;
+    final serviceName = ref.watch(servicesProvider).value?.byId(widget.serviceType)?.name ?? '';
     return ListSection(
       header: day == null ? l10n.importNoDay : dayLabel(l10n, day, ref.read(todayProvider)),
       children: [
@@ -644,7 +712,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           onTap: enabled ? () => _editDate(index, row) : null,
         ),
         if (duties != null)
-          for (final (i, duty) in duties.indexed)
+          for (final (i, duty) in duties.indexed) ...[
             ListRow(
               title: duty.role ?? l10n.importFixDuty,
               subtitle:
@@ -655,13 +723,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               subtitleAlert: wrong('duty/${i + 1}') != null,
               onTap: enabled ? () => _editDuty(index, row, i) : null,
             ),
+            if (duty.role?.trim() case final role? when plan.report.unknownDuties.contains(role))
+              _repairLine(
+                l10n.importAddConfiguredDuty(role, serviceName),
+                l10n.importUnconfiguredDuty(role),
+                () => _session.addDuty(role),
+              ),
+          ],
         ListRow(
           title: l10n.addDuty,
           leading: const Icon(Symbols.add_rounded),
           onTap: enabled ? () => _editDuty(index, row, null) : null,
         ),
         if (events != null)
-          for (final (i, event) in events.indexed)
+          for (final (i, event) in events.indexed) ...[
             ListRow(
               title: event.name ?? l10n.importFixEvent,
               // Only ever what is wrong with it.
@@ -675,12 +750,50 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               },
               onTap: enabled ? () => _editEvent(index, row, i) : null,
             ),
+            if (plan.report.unknownEvents.where((e) => e.name == event.name?.trim()).firstOrNull case final unknown?)
+              _repairLine(
+                l10n.importAddCommonEvent(unknown.name, serviceName),
+                l10n.importNotCommonEvent(unknown.name),
+                () => _session.addCommonEvent(unknown),
+              ),
+          ],
         ListRow(
           title: l10n.importAddEventAction,
           leading: const Icon(Symbols.add_rounded),
           onTap: enabled ? () => _editEvent(index, row, null) : null,
         ),
       ],
+    );
+  }
+
+  /// Under a duty or event the service's settings lack: for an admin, one
+  /// tap adds it to them ([text]); for anyone else, what is lacking
+  /// ([said]) in grey.
+  Widget _repairLine(String text, String said, Future<void> Function() write) {
+    final c = AppColors.of(context);
+    if (ref.watch(meProvider).value?.editsServiceSettings != true) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+        child: Text(said, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+      );
+    }
+    return InkWell(
+      onTap: _ready && !_busy ? () => _repair(write) : null,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: Space.minTap(Theme.of(context).platform)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+          child: Row(
+            children: [
+              Icon(Symbols.add_circle_rounded, size: 20, color: c.accent),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: Text(text, style: AppText.subheadline.copyWith(color: c.accent)),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -766,7 +879,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final open = _open[day] ?? (!skipped && warned);
     final enabled = _ready && !_busy;
     final on = !skipped && rows.any((r) => !keep.contains(r.item));
-    final filled = !skipped && summary.filled > 0 ? l10n.importSummaryFilled(summary.filled) : null;
+    final filled = !skipped && summary.filled > 0
+        ? l10n.importSummaryReplace(summary.filledRoles.join(l10n.listSeparator))
+        : null;
     final String line;
     if (skipped) {
       line = off.movedTo != null
@@ -966,9 +1081,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   Widget _preview(ImportPlan plan, ImportDraft draft, L10n l10n) {
+    final c = AppColors.of(context);
     final report = plan.report;
     final editsSettings = ref.watch(meProvider).value?.editsServiceSettings ?? false;
-    final repairable = _ready && !_busy && editsSettings;
     // Names on the sheet nobody in the church has, nor could be: added at
     // once, the first time a church's rosters come in.
     final staff = ref.watch(staffProvider).value ?? Staff.empty;
@@ -1054,9 +1169,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                           ),
                       ],
                     ),
-                  // Put on a member by itself, by choice, or arranged for this
-                  // once: the photo's name under theirs, open to change.
-                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty || report.guests.isNotEmpty)
+                  // Put on a member by itself or by choice: the photo's name
+                  // under theirs, open to change.
+                  if (report.guessed.isNotEmpty || report.chosen.isNotEmpty)
                     ListSection(
                       header: l10n.importNamesMatched,
                       children: [
@@ -1069,35 +1184,27 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                             subtitle: member.name.trim() == name ? null : l10n.importFromPhoto(name),
                             onTap: _ready && !_busy ? () => _resolveName(name) : null,
                           ),
-                        for (final name in report.guests)
-                          ListRow(
-                            title: name,
-                            value: l10n.importOnceOnly,
-                            onTap: _ready && !_busy ? () => _resolveName(name) : null,
-                          ),
                       ],
                     ),
-                  // Who was scheduled for a duty they are not on the list for
-                  // is put on it when applied (admins), not asked about here.
-                  if (report.unknownDuties.isNotEmpty || report.unknownEvents.isNotEmpty)
+                  // Arranged for this once, who are no 同工: just the name,
+                  // open to change.
+                  if (report.guests.isNotEmpty)
                     ListSection(
-                      header: editsSettings ? l10n.importRepairSettings : l10n.importNoSettingsChange,
+                      header: l10n.importGuestsHeader,
                       children: [
-                        for (final role in report.unknownDuties)
-                          ListRow(
-                            title: editsSettings
-                                ? l10n.importAddConfiguredDuty(role)
-                                : l10n.importUnconfiguredDuty(role),
-                            onTap: repairable ? () => _repair(() => _session.addDuty(role)) : null,
-                          ),
-                        for (final event in report.unknownEvents)
-                          ListRow(
-                            title: editsSettings
-                                ? l10n.importAddCommonEvent(event.name)
-                                : l10n.importNotCommonEvent(event.name),
-                            onTap: repairable ? () => _repair(() => _session.addCommonEvent(event)) : null,
-                          ),
+                        for (final name in report.guests)
+                          ListRow(title: name, onTap: _ready && !_busy ? () => _resolveName(name) : null),
                       ],
+                    ),
+                  // What the service's settings lack is offered under the duty or
+                  // event it is for; those who cannot change them are told so.
+                  if (!editsSettings && (report.unknownDuties.isNotEmpty || report.unknownEvents.isNotEmpty))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
+                      child: Text(
+                        l10n.importNoSettingsChange,
+                        style: AppText.footnote.copyWith(color: c.secondaryLabel),
+                      ),
                     ),
                   if (report.pastDays.isNotEmpty)
                     ListSection(
@@ -1179,10 +1286,33 @@ class _ImportField {
 }
 
 class _ImportEdit {
-  const _ImportEdit(this.values, {this.color, this.remove = false});
+  const _ImportEdit(
+    this.values, {
+    this.color,
+    this.remove = false,
+    this.people = const [],
+    this.guests = const {},
+    this.newStaff = const [],
+  });
   final List<String> values;
   final int? color;
   final bool remove;
+
+  /// A duty's names, as picked.
+  final List<String> people;
+
+  /// Of [people], those newly arranged for this once; and those typed as
+  /// 新增同工, to add.
+  final Set<String> guests;
+  final List<String> newStaff;
+}
+
+/// What the duty picker settled for a duty's names.
+class _PickedPeople {
+  const _PickedPeople(this.names, {this.guests = const {}, this.newStaff = const []});
+  final List<String> names;
+  final Set<String> guests;
+  final List<String> newStaff;
 }
 
 class _ImportEditor extends StatefulWidget {
@@ -1192,9 +1322,16 @@ class _ImportEditor extends StatefulWidget {
     this.colors = false,
     this.color,
     this.removable = false,
+    this.people,
+    this.pickPeople,
   });
   final String title;
   final List<_ImportField> fields;
+
+  /// A duty's names, under its name as one row opening the picker: null,
+  /// no such row.
+  final List<String>? people;
+  final Future<_PickedPeople?> Function(String role, List<String> current)? pickPeople;
 
   /// A 特別活動's: its colour, or 主題 (none), picked under its name.
   final bool colors;
@@ -1209,6 +1346,19 @@ class _ImportEditorState extends State<_ImportEditor> {
   final _form = GlobalKey<FormState>();
   late final _controllers = [for (final field in widget.fields) TextEditingController(text: field.initial)];
   late int? _color = widget.color;
+  late List<String> _people = [...?widget.people];
+  final _guests = <String>{};
+  final _newStaff = <String>[];
+
+  Future<void> _pick() async {
+    final picked = await widget.pickPeople!(_controllers.first.text, _people);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _people = picked.names;
+      _guests.addAll(picked.guests);
+      _newStaff.addAll(picked.newStaff.where((n) => !_newStaff.contains(n)));
+    });
+  }
 
   @override
   void dispose() {
@@ -1224,6 +1374,7 @@ class _ImportEditorState extends State<_ImportEditor> {
     return UnsavedChanges(
       changed: () =>
           _color != widget.color ||
+          !listEquals(_people, widget.people ?? const []) ||
           [for (final (i, f) in widget.fields.indexed) _controllers[i].text != f.initial].any((c) => c),
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -1242,7 +1393,13 @@ class _ImportEditorState extends State<_ImportEditor> {
                         if (_form.currentState!.validate()) {
                           Navigator.pop(
                             context,
-                            _ImportEdit([for (final controller in _controllers) controller.text], color: _color),
+                            _ImportEdit(
+                              [for (final controller in _controllers) controller.text],
+                              color: _color,
+                              people: _people,
+                              guests: {..._guests.where(_people.contains)},
+                              newStaff: [..._newStaff.where(_people.contains)],
+                            ),
                           );
                         }
                       },
@@ -1267,6 +1424,22 @@ class _ImportEditorState extends State<_ImportEditor> {
                                 : (value?.trim().isEmpty ?? true)
                                 ? l10n.importRequiredField(field.label)
                                 : null,
+                          ),
+                        ),
+                      if (widget.people != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.m),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(Radii.m),
+                            onTap: widget.pickPeople == null ? null : _pick,
+                            child: InputDecorator(
+                              isEmpty: _people.isEmpty,
+                              decoration: InputDecoration(
+                                labelText: l10n.importPeopleLines,
+                                suffixIcon: const Icon(Symbols.chevron_right_rounded),
+                              ),
+                              child: Text(_people.join(l10n.listSeparator)),
+                            ),
                           ),
                         ),
                       if (widget.colors)
@@ -1485,44 +1658,100 @@ class _AddStaffSheet extends StatelessWidget {
   }
 }
 
-/// The spinner while photos are read: about a minute, it says, and once a
-/// minute has gone by, that it is still going.
+/// While photos are read: the first of them with a line sweeping over it,
+/// the time gone, and how long it usually takes. Once a minute has gone by
+/// it says it is still going. Seconds are counted here, from what the
+/// session says has gone already, so coming back to the page carries on.
 class _Recognizing extends StatefulWidget {
-  const _Recognizing();
+  const _Recognizing({this.photo, this.since});
+
+  final Uint8List? photo;
+  final DateTime? since;
 
   @override
   State<_Recognizing> createState() => _RecognizingState();
 }
 
-class _RecognizingState extends State<_Recognizing> {
-  late final Timer _minute;
-  bool _long = false;
+class _RecognizingState extends State<_Recognizing> with SingleTickerProviderStateMixin {
+  late final Timer _tick;
+  late final AnimationController _sweep;
+  late int _seconds;
 
   @override
   void initState() {
     super.initState();
-    _minute = Timer(const Duration(minutes: 1), () => setState(() => _long = true));
+    final since = widget.since;
+    _seconds = since == null ? 0 : math.max(0, DateTime.now().difference(since).inSeconds);
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _seconds++));
+    _sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sweep.stop();
+    } else if (!_sweep.isAnimating) {
+      _sweep.repeat(reverse: true);
+    }
   }
 
   @override
   void dispose() {
-    _minute.cancel();
+    _tick.cancel();
+    _sweep.dispose();
     super.dispose();
   }
+
+  /// m:ss, as 0:25 and 1:20.
+  String get _elapsed => '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final long = _seconds >= 60;
+    final still = MediaQuery.disableAnimationsOf(context);
     return Padding(
-      padding: const EdgeInsets.all(Space.l),
+      padding: const EdgeInsets.symmetric(vertical: Space.m),
       child: Column(
         children: [
-          const CircularProgressIndicator.adaptive(),
+          Container(
+            width: 240,
+            height: 300,
+            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.m)),
+            padding: const EdgeInsets.all(Space.xs),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.s),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (widget.photo case final bytes?)
+                    Image.memory(bytes, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink())
+                  else
+                    const Center(child: CircularProgressIndicator.adaptive()),
+                  if (!still)
+                    AnimatedBuilder(
+                      animation: _sweep,
+                      builder: (_, _) => Align(
+                        alignment: Alignment(0, _sweep.value * 2 - 1),
+                        child: Container(key: const ValueKey('scan-line'), height: 3, color: c.accent),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: Space.m),
-          BalancedText(
-            _long ? l10n.photoStillRecognizing : l10n.photoRecognizing,
-            textAlign: TextAlign.start,
-            style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+          Text(
+            long ? l10n.photoStillRecognizing(_elapsed) : l10n.photoRecognizing(_elapsed),
+            textAlign: TextAlign.center,
+            style: AppText.body.copyWith(color: c.secondaryLabel),
+          ),
+          Text(
+            long ? l10n.photoStillRecognizingHint : l10n.photoRecognizingHint,
+            textAlign: TextAlign.center,
+            style: AppText.subheadline.copyWith(color: c.tertiaryLabel),
           ),
         ],
       ),
