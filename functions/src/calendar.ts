@@ -87,7 +87,22 @@ export interface GoogleApi {
 /** What a series is changed to, as a whole (GoogleApi.patchSeries): left out keeps it. */
 export type SeriesPatch = Partial<Pick<CalendarEvent, 'title' | 'location' | 'description' | 'groups' | 'start' | 'end' | 'allDay'>>;
 
-export class GoogleAuthRevoked extends Error {}
+export class GoogleAuthRevoked extends Error {
+  /** What Google said (error_description, at most 200 characters, never a token), when it said. */
+  constructor(readonly reason?: string) {
+    super(reason ?? 'revoked');
+  }
+}
+
+/** Google's `error_description` of a refused token (400 or 401), cut short; undefined when it gave none. */
+function refusalReason(text: string) {
+  try {
+    const d = (JSON.parse(text) as { error_description?: unknown }).error_description;
+    return typeof d === 'string' && d ? d.slice(0, 200) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Google refused to change one of its own events (googleOnly). */
 export class GoogleOnlyEvent extends Error {}
@@ -233,7 +248,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
   if (scopes && !grantsAll(scopes.join(' '))) {
     await ref.delete();
     try {
-      await deps.google.revoke(refreshToken);
+      if (!(await connectedElsewhere(deps, grant.uid, grant.churchId))) await deps.google.revoke(refreshToken);
     } catch (e) {
       console.warn('calendarCallback: partial grant revocation failed', loggable(e));
     }
@@ -272,7 +287,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
         await ref.delete();
       } finally {
         try {
-          await deps.google.revoke(refreshToken);
+          if (!(await connectedElsewhere(deps, uid, churchId))) await deps.google.revoke(refreshToken);
         } catch (e) {
           // Never install an unauthorized token, even when Google is unreachable.
           console.warn('calendarCallback: unused grant revocation failed', loggable(e));
@@ -306,9 +321,28 @@ export async function calendarAccess(deps: CalDeps, churchId: string) {
   }
 }
 
+/**
+ * Whether [uid] has another church's calendar connected. Google revokes
+ * every grant a person gave this app when one refresh token is revoked, so
+ * a token is only revoked when it is their last one. (Connecting a
+ * different Google account for each church cannot be told apart from
+ * connecting one: the stored grant says who connected it, not which
+ * Google account. The token is kept then, which is harmless.)
+ */
+async function connectedElsewhere(deps: CalDeps, uid: string | undefined, churchId: string) {
+  if (!uid) return false;
+  const snap = await deps.db.collection('calendarTokens').where('connectedBy', '==', uid).get();
+  return snap.docs.some((d) => d.id !== churchId);
+}
+
 async function access(deps: CalDeps, churchId: string) {
-  const tokenDoc = await deps.db.doc(`calendarTokens/${churchId}`).get();
+  const [tokenDoc, settings] = await Promise.all([
+    deps.db.doc(`calendarTokens/${churchId}`).get(),
+    deps.db.doc(`churches/${churchId}/settings/calendar`).get(),
+  ]);
   if (!tokenDoc.exists) fail('failed-precondition', 'unknown', 'notConnected');
+  // Already refused: Google is asked again only after they reconnect.
+  if (settings.get('needsReconnect') === true) fail('failed-precondition', 'unknown', 'reconnect');
   try {
     const revision = tokenDoc.updateTime!;
     const token = await deps.google.accessToken(
@@ -321,10 +355,16 @@ async function access(deps: CalDeps, churchId: string) {
     return { token, calendarId: tokenDoc.get('calendarId') as string | null };
   } catch (e) {
     if (e instanceof GoogleAuthRevoked) {
+      // Plain text, so Error Reporting does not take it for a failure.
+      console.info(`calendar access ${churchId}: Google refused the grant (${e.reason ?? 'no reason given'})`);
       const sameGrant = await deps.db.runTransaction(async (tx) => {
         const current = await tx.get(tokenDoc.ref);
         if (!current.updateTime?.isEqual(tokenDoc.updateTime!)) return false;
-        tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), { needsReconnect: true }, { merge: true });
+        tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
+          needsReconnect: true,
+          reconnectReason: e.reason ?? null,
+          reconnectAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
         return true;
       });
       if (!sameGrant) fail('aborted', 'unknown', 'calendarChanged');
@@ -387,7 +427,10 @@ async function forgetGrant(deps: CalDeps, churchId: string, connectorUid?: strin
   await Promise.all(states.docs.map((d) => d.ref.delete()));
   if (tokenDoc.exists) {
     try {
-      await deps.google.revoke(unseal(tokenDoc.get('token') as string, deps.config.tokenKey));
+      // Google drops every grant of this person when one token is revoked.
+      if (!(await connectedElsewhere(deps, tokenDoc.get('connectedBy') as string | undefined, churchId))) {
+        await deps.google.revoke(unseal(tokenDoc.get('token') as string, deps.config.tokenKey));
+      }
     } catch {
       // Already revoked on Google's side; it has still been forgotten here.
     }
@@ -1062,14 +1105,14 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         });
         if (res.status === 400 || res.status === 401) {
           const text = await res.text();
-          if (text.includes('invalid_grant')) throw new GoogleAuthRevoked();
+          if (text.includes('invalid_grant')) throw new GoogleAuthRevoked(refusalReason(text));
           throw new Error(`token ${res.status}: ${text.slice(0, 200)}`);
         }
         const body = (await json(res)) as { access_token?: string; expires_in?: number; scope?: string };
         if (typeof body.access_token !== 'string' || !body.access_token) throw new Error('Google returned no access token');
         // Connected before the callback checked what was ticked: it cannot
         // read the calendar, so it is reconnected like a revoked one.
-        if (!grantsAll(body.scope)) throw new GoogleAuthRevoked();
+        if (!grantsAll(body.scope)) throw new GoogleAuthRevoked('scopes missing');
         const expiresAt = typeof body.expires_in === 'number' ? startedAt + body.expires_in * 1000 - 60_000 : NaN;
         if (key && refreshes.get(key)?.pending === pending && Number.isFinite(expiresAt) && expiresAt > now().getTime()) {
           if (tokens.size >= 128) tokens.delete(tokens.keys().next().value!);

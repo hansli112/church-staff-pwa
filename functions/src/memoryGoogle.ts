@@ -41,10 +41,10 @@ export function shifted(t: string, ms: number): string {
  * does not see.
  */
 export function memoryGoogle(events: CalendarEvent[] = []) {
-  const calls = { events: 0, get: 0, removed: [] as string[], revoked: [] as string[] };
+  const calls = { tokens: 0, events: 0, get: 0, removed: [] as string[], revoked: [] as string[] };
   const revoked = new Set<string>();
   let down = false;
-  let allRevoked = false;
+  let allRevoked: string | false = false;
   let unshared = false;
   let made = 0;
   // Days of a series changed on their own, which no longer follow it.
@@ -65,7 +65,8 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
       return { refreshToken: `refresh-${code}`, scopes: code === 'partial' ? SCOPES.slice(1) : SCOPES };
     },
     async accessToken(refreshToken) {
-      if (allRevoked || revoked.has(refreshToken)) throw new GoogleAuthRevoked();
+      calls.tokens++;
+      if (allRevoked !== false || revoked.has(refreshToken)) throw new GoogleAuthRevoked(allRevoked || undefined);
       reach();
       return 'access';
     },
@@ -174,7 +175,7 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
     events,
     calls,
     goDown: () => void (down = true),
-    revokeAll: () => void (allRevoked = true),
+    revokeAll: (reason = '') => void (allRevoked = reason),
     unshare: () => void (unshared = true),
   };
 }
