@@ -205,9 +205,7 @@ final churchGroupsProvider = Provider<ChurchGroups?>((ref) {
 
 /// The colors of the church's groups (GroupColors): what an event of a
 /// service, 事工 or 小組 shows, and the next free color for a new one.
-/// Watched through the three settings themselves, not a provider of its
-/// own: a provider kept alive over them gets invalidated mid-build when a
-/// page mounts after a save.
+/// Built from the three settings as the screen watches them.
 GroupColors watchGroupColors(WidgetRef ref) => GroupColors(
   services: ref.watch(servicesProvider).value ?? const ServiceSettings(services: []),
   ministries: ref.watch(ministriesProvider).value ?? const MinistrySettings(),

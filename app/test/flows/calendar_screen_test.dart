@@ -463,6 +463,8 @@ void main() {
     await openCalendar(tester);
     await openCalendarMenu(tester);
     expect(tester.takeException(), isNull);
-    expect(find.byType(ColorSwatchDot), findsAtLeastNWidgets(1), reason: 'the 事工 dot kept, beside the services');
+    final row = find.ancestor(of: find.text(name), matching: find.byType(Row)).evaluate().first;
+    final dot = find.descendant(of: find.byElementPredicate((e) => e == row), matching: find.byType(ColorSwatchDot));
+    expect(tester.widget<ColorSwatchDot>(dot).index, 3, reason: 'the 事工 dot kept beside its long name');
   });
 }
