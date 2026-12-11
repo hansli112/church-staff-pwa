@@ -2634,17 +2634,29 @@ abstract class L10n {
   /// **'選照片'**
   String get photoPick;
 
-  /// No description provided for @photoRecognizing.
+  /// Under the photo while it is read: the time gone, m:ss
   ///
   /// In zh, this message translates to:
-  /// **'辨識中，大約需要一分鐘'**
-  String get photoRecognizing;
+  /// **'辨識中・已過 {elapsed}'**
+  String photoRecognizing(String elapsed);
+
+  /// No description provided for @photoRecognizingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'通常要 1 分鐘左右'**
+  String get photoRecognizingHint;
 
   /// Replaces photoRecognizing once reading has taken over a minute
   ///
   /// In zh, this message translates to:
-  /// **'還在辨識，再等一下'**
-  String get photoStillRecognizing;
+  /// **'還在辨識・已過 {elapsed}'**
+  String photoStillRecognizing(String elapsed);
+
+  /// No description provided for @photoStillRecognizingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'比平常久一點，再等一下'**
+  String get photoStillRecognizingHint;
 
   /// No description provided for @photoChurchLimit.
   ///
@@ -4785,7 +4797,7 @@ abstract class L10n {
   /// Import people multiline field label
   ///
   /// In zh, this message translates to:
-  /// **'名字（每行一人）'**
+  /// **'名字'**
   String get importPeopleLines;
 
   /// Add an import event action and editor sheet title
@@ -4932,6 +4944,12 @@ abstract class L10n {
   /// **'已對到'**
   String get importNamesMatched;
 
+  /// Header over names arranged for this once, who are not 同工; tap to change
+  ///
+  /// In zh, this message translates to:
+  /// **'不是同工，只寫名字'**
+  String get importGuestsHeader;
+
   /// Header over a sheet name members are close to
   ///
   /// In zh, this message translates to:
@@ -4953,14 +4971,8 @@ abstract class L10n {
   /// Grey line under a matched member: the name as the photo has it
   ///
   /// In zh, this message translates to:
-  /// **'照片：{name}'**
+  /// **'照片上寫「{name}」'**
   String importFromPhoto(String name);
-
-  /// Grey value on a matched name arranged for this once, no member behind it
-  ///
-  /// In zh, this message translates to:
-  /// **'只排這次'**
-  String get importOnceOnly;
 
   /// No description provided for @importAddStaffTitle.
   ///
@@ -4983,8 +4995,8 @@ abstract class L10n {
   /// Admin adds an imported duty to the service's 服事項目
   ///
   /// In zh, this message translates to:
-  /// **'新增服事項目：{role}'**
-  String importAddConfiguredDuty(String role);
+  /// **'新增「{role}」到{service}的服事項目'**
+  String importAddConfiguredDuty(String role, String service);
 
   /// Imported one-day duty is not in the service template
   ///
@@ -4995,8 +5007,8 @@ abstract class L10n {
   /// Admin keeps an imported event as a common service option
   ///
   /// In zh, this message translates to:
-  /// **'加入常用特別活動：{name}'**
-  String importAddCommonEvent(String name);
+  /// **'新增「{name}」到{service}的常用特別活動'**
+  String importAddCommonEvent(String name, String service);
 
   /// Imported event remains a one-day event rather than a common option
   ///
@@ -5022,11 +5034,11 @@ abstract class L10n {
   /// **'改 {count} 項'**
   String importSummaryChange(int count);
 
-  /// No description provided for @importSummaryFilled.
+  /// Day line: the duties whose people the photo replaces, after the count added
   ///
   /// In zh, this message translates to:
-  /// **'{count} 項已有人'**
-  String importSummaryFilled(int count);
+  /// **'取代{names}'**
+  String importSummaryReplace(String names);
 
   /// No description provided for @importOffMovedRow.
   ///

@@ -1547,10 +1547,20 @@ class L10nPt extends L10n {
   String get photoPick => 'Escolher foto';
 
   @override
-  String get photoRecognizing => 'A ler a foto. Demora cerca de um minuto.';
+  String photoRecognizing(String elapsed) {
+    return 'A ler · há $elapsed';
+  }
 
   @override
-  String get photoStillRecognizing => 'Ainda a ler. Só mais um momento.';
+  String get photoRecognizingHint => 'Costuma demorar cerca de um minuto';
+
+  @override
+  String photoStillRecognizing(String elapsed) {
+    return 'Ainda a ler · há $elapsed';
+  }
+
+  @override
+  String get photoStillRecognizingHint => 'Está a demorar mais do que o normal. Só mais um momento.';
 
   @override
   String photoChurchLimit(int limit) {
@@ -2881,7 +2891,7 @@ class L10nPt extends L10n {
   String get importDutyLabel => 'Função';
 
   @override
-  String get importPeopleLines => 'Nomes (um por linha)';
+  String get importPeopleLines => 'Nomes';
 
   @override
   String get importAddEventAction => 'Adicionar ocasião';
@@ -2978,6 +2988,9 @@ class L10nPt extends L10n {
   String get importNamesMatched => 'Com correspondência';
 
   @override
+  String get importGuestsHeader => 'Não são colaboradores, só o nome';
+
+  @override
   String importSimilarTitle(String name) {
     return '“$name” não é colaborador, mas há nomes parecidos';
   }
@@ -2992,11 +3005,8 @@ class L10nPt extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Na foto: $name';
+    return 'Na foto: «$name»';
   }
-
-  @override
-  String get importOnceOnly => 'Só desta vez';
 
   @override
   String importAddStaffTitle(int count) {
@@ -3016,8 +3026,8 @@ class L10nPt extends L10n {
   String get importNoSettingsChange => 'Isto não altera os colaboradores nem as definições da igreja';
 
   @override
-  String importAddConfiguredDuty(String role) {
-    return 'Adicionar função: $role';
+  String importAddConfiguredDuty(String role, String service) {
+    return 'Adicionar “$role” às funções de $service';
   }
 
   @override
@@ -3026,8 +3036,8 @@ class L10nPt extends L10n {
   }
 
   @override
-  String importAddCommonEvent(String name) {
-    return 'Adicionar às ocasiões frequentes: $name';
+  String importAddCommonEvent(String name, String service) {
+    return 'Adicionar “$name” às ocasiões frequentes de $service';
   }
 
   @override
@@ -3061,14 +3071,8 @@ class L10nPt extends L10n {
   }
 
   @override
-  String importSummaryFilled(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count já preenchidos',
-      one: '1 já preenchido',
-    );
-    return '$_temp0';
+  String importSummaryReplace(String names) {
+    return 'Substitui $names';
   }
 
   @override

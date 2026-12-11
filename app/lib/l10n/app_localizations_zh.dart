@@ -1467,10 +1467,20 @@ class L10nZh extends L10n {
   String get photoPick => '選照片';
 
   @override
-  String get photoRecognizing => '辨識中，大約需要一分鐘';
+  String photoRecognizing(String elapsed) {
+    return '辨識中・已過 $elapsed';
+  }
 
   @override
-  String get photoStillRecognizing => '還在辨識，再等一下';
+  String get photoRecognizingHint => '通常要 1 分鐘左右';
+
+  @override
+  String photoStillRecognizing(String elapsed) {
+    return '還在辨識・已過 $elapsed';
+  }
+
+  @override
+  String get photoStillRecognizingHint => '比平常久一點，再等一下';
 
   @override
   String photoChurchLimit(int limit) {
@@ -2683,7 +2693,7 @@ class L10nZh extends L10n {
   String get importDutyLabel => '服事項目';
 
   @override
-  String get importPeopleLines => '名字（每行一人）';
+  String get importPeopleLines => '名字';
 
   @override
   String get importAddEventAction => '新增特別活動';
@@ -2780,6 +2790,9 @@ class L10nZh extends L10n {
   String get importNamesMatched => '已對到';
 
   @override
+  String get importGuestsHeader => '不是同工，只寫名字';
+
+  @override
   String importSimilarTitle(String name) {
     return '「$name」對不到同工，但有相近的人';
   }
@@ -2794,11 +2807,8 @@ class L10nZh extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '照片：$name';
+    return '照片上寫「$name」';
   }
-
-  @override
-  String get importOnceOnly => '只排這次';
 
   @override
   String importAddStaffTitle(int count) {
@@ -2812,8 +2822,8 @@ class L10nZh extends L10n {
   String get importNoSettingsChange => '這次安排不會變更同工或教會設定';
 
   @override
-  String importAddConfiguredDuty(String role) {
-    return '新增服事項目：$role';
+  String importAddConfiguredDuty(String role, String service) {
+    return '新增「$role」到$service的服事項目';
   }
 
   @override
@@ -2822,8 +2832,8 @@ class L10nZh extends L10n {
   }
 
   @override
-  String importAddCommonEvent(String name) {
-    return '加入常用特別活動：$name';
+  String importAddCommonEvent(String name, String service) {
+    return '新增「$name」到$service的常用特別活動';
   }
 
   @override
@@ -2845,8 +2855,8 @@ class L10nZh extends L10n {
   }
 
   @override
-  String importSummaryFilled(int count) {
-    return '$count 項已有人';
+  String importSummaryReplace(String names) {
+    return '取代$names';
   }
 
   @override
@@ -6070,10 +6080,20 @@ class L10nZhHans extends L10nZh {
   String get photoPick => '选择照片';
 
   @override
-  String get photoRecognizing => '识别中，大约需要一分钟';
+  String photoRecognizing(String elapsed) {
+    return '识别中・已过 $elapsed';
+  }
 
   @override
-  String get photoStillRecognizing => '还在识别，再等一下';
+  String get photoRecognizingHint => '通常要 1 分钟左右';
+
+  @override
+  String photoStillRecognizing(String elapsed) {
+    return '还在识别・已过 $elapsed';
+  }
+
+  @override
+  String get photoStillRecognizingHint => '比平常久一点，再等一下';
 
   @override
   String photoChurchLimit(int limit) {
@@ -7286,7 +7306,7 @@ class L10nZhHans extends L10nZh {
   String get importDutyLabel => '服事项目';
 
   @override
-  String get importPeopleLines => '名字（每行一人）';
+  String get importPeopleLines => '名字';
 
   @override
   String get importAddEventAction => '添加特别活动';
@@ -7383,6 +7403,9 @@ class L10nZhHans extends L10nZh {
   String get importNamesMatched => '已对到';
 
   @override
+  String get importGuestsHeader => '不是同工，只写名字';
+
+  @override
   String importSimilarTitle(String name) {
     return '“$name”对不到同工，但有相近的人';
   }
@@ -7397,11 +7420,8 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importFromPhoto(String name) {
-    return '照片：$name';
+    return '照片上写“$name”';
   }
-
-  @override
-  String get importOnceOnly => '只排这次';
 
   @override
   String importAddStaffTitle(int count) {
@@ -7415,8 +7435,8 @@ class L10nZhHans extends L10nZh {
   String get importNoSettingsChange => '这次安排不会更改同工或教会设置';
 
   @override
-  String importAddConfiguredDuty(String role) {
-    return '添加服事项目：$role';
+  String importAddConfiguredDuty(String role, String service) {
+    return '添加“$role”到$service的服事项目';
   }
 
   @override
@@ -7425,8 +7445,8 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String importAddCommonEvent(String name) {
-    return '加入常用特别活动：$name';
+  String importAddCommonEvent(String name, String service) {
+    return '添加“$name”到$service的常用特别活动';
   }
 
   @override
@@ -7448,8 +7468,8 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String importSummaryFilled(int count) {
-    return '$count 项已有人';
+  String importSummaryReplace(String names) {
+    return '取代$names';
   }
 
   @override
