@@ -403,6 +403,36 @@ void main() {
     expect(b.services['grace']!.services.last.color, 4, reason: '0 to 3 are taken');
   });
 
+  testWidgets('a 聚會 added right after a 事工, without leaving its page, opens its own page without an error (#121)', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    b.services['grace'] = ServiceSettings(
+      services: [sundayService.copyWith(color: 0), youthService.copyWith(color: 1)],
+      ids: const ['sunday', 'youth'],
+    );
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [Ministry(id: 'worship', name: '敬拜團', color: 2)],
+      ids: ['worship'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(find.text('新增事工'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '新增事工');
+    await tester.enterText(find.byType(TextField), '關懷事工');
+    await tapText(tester, '儲存');
+    expect(b.ministries['grace']!.ministries.last.name, '關懷事工');
+
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(find.text('新增聚會'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '新增聚會');
+    await tester.enterText(find.byType(TextField), '禱告會');
+    await tapText(tester, '儲存');
+    expect(b.services['grace']!.services.last.name, '禱告會');
+    expect(b.services['grace']!.services.last.color, 4, reason: 'after the 事工 took 3');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an admin picks a 聚會 its color: one tap applies it, 復原 gives the old one back (2026-12-11)', (
     tester,
   ) async {

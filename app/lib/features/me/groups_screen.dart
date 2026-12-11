@@ -167,7 +167,10 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
       Ministry(id: id, name: name, color: readGroupColors(ref).nextColor()),
     ]),
   );
-  if (ok && context.mounted) unawaited(context.push('/me/groups/ministry/$id'));
+  if (ok && context.mounted) {
+    settleChurchGroups(ref);
+    unawaited(context.push('/me/groups/ministry/$id'));
+  }
 }
 
 /// Under a 事工 in 聚會與事工: who leads it, 「林豪佳、何宗婷」; null for
