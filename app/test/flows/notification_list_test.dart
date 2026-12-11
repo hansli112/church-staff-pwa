@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/features/calendar/calendar_settings_screen.dart';
 import 'package:martha/features/me/notifications_screen.dart';
 import 'package:martha/features/rosters/roster_day_screen.dart';
 import 'package:martha/state/push.dart';
@@ -222,6 +223,33 @@ void main() {
     expect(findShownContaining('投影 排進「周子洪」'), findsOneWidget);
     expect(find.byIcon(Symbols.edit_calendar_rounded), findsOneWidget);
     expect(find.byIcon(Symbols.person_remove_rounded), findsNWidgets(3));
+  });
+
+  testWidgets('the calendar link breaking: listed with its own icon, opens the calendar settings', (tester) async {
+    final b = seededChurch();
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.addNotification(
+      'pastor',
+      NotificationItem(
+        id: 'broken',
+        churchId: 'grace',
+        kind: NotificationKind.calendar,
+        title: 'Google 日曆連結已中斷',
+        body: '到「行事曆設定」重新連結',
+        link: '/me/calendar',
+        at: testNow.subtract(const Duration(minutes: 5)),
+      ),
+    );
+    await pumpApp(
+      tester,
+      b,
+      overrides: [pushServiceProvider.overrideWithValue(FakePush(state: PushPermission.granted))],
+    );
+    await _openList(tester);
+    expect(find.byIcon(Symbols.event_busy_rounded), findsOneWidget);
+    await tester.tap(findShownContaining('重新連結'));
+    await settle(tester);
+    expect(find.byType(CalendarSettingsScreen), findsOneWidget);
   });
 
   group('swiping a notification', () {

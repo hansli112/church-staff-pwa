@@ -28,7 +28,7 @@ import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal, unseal } from '../src/sealing.js';
 import { notify, webhookSave } from '../src/webhook.js';
 import type { ChurchTimeZone } from '../src/timeZones.js';
-import { caller, clearFirestore, db, deps as plain, fakeFetch, rejectsWith, seedChurch, setNow } from './support.js';
+import { caller, clearFirestore, db, deps as plain, fakeFetch, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 const config: OAuthConfig = {
   clientId: 'client',
@@ -1447,5 +1447,75 @@ describe("a group's events (#84)", () => {
       churchId: 'C1', op: 'upsert', event: { id: 'e1', title: '同工會', group: '', start: '2026-10-10', end: '2026-10-11', allDay: true },
     });
     assert.equal((await db.doc('churches/C1/rosters/ev_e1').get()).get('group'), undefined, "the church's again");
+  });
+});
+
+describe('the admins hear the calendar link broke (#122c)', () => {
+  async function adminsWithPhones() {
+    await church();
+    await db.doc('users/pastor').set({ name: 'pastor', fcm: { phone: 'tok-pastor' } });
+    await db.doc('users/staff').set({ name: 'staff', fcm: { phone: 'tok-staff' } });
+    await db.doc('users/other').set({ name: 'other', fcm: { phone: 'tok-other' } });
+    const p = fakePush();
+    const f = fakeGoogle();
+    return { f, sent: p.sent, d: { ...deps, google: f.google, config, messaging: p.messaging, appUrl: 'https://app.example' } };
+  }
+  const notified = async (uid: string) => (await db.collection(`users/${uid}/notifications`).get()).docs.map((n) => n.data());
+
+  test("this church's admins only, once, with the page to reconnect on", async () => {
+    const { f, sent, d } = await adminsWithPhones();
+    await connect(f.google);
+    f.revokeAll();
+    assert.equal(await calendarAccess(d, 'C1'), null);
+    assert.deepEqual(
+      sent.map((s) => [s.tokens, s.title, s.body, s.link]),
+      [[['tok-pastor'], 'Google 日曆連結已中斷', '到「行事曆設定」重新連結', '/c/C1?to=%2Fme%2Fcalendar']],
+    );
+    const [item] = await notified('pastor');
+    assert.deepEqual([item.cid, item.kind, item.title, item.link], ['C1', 'calendar', 'Google 日曆連結已中斷', '/me/calendar']);
+    assert.deepEqual(await notified('staff'), []);
+
+    // Every later sync, and someone opening the calendar, finds it still broken: nothing more.
+    await calendarAccess(d, 'C1');
+    await rejectsWith(calendarList(d, caller('pastor'), { churchId: 'C1' }), 'unknown');
+    assert.equal(sent.length, 1);
+  });
+
+  test('two runs finding it broken at the same moment tell once', async () => {
+    const { f, sent, d } = await adminsWithPhones();
+    await connect(f.google);
+    f.revokeAll();
+    await Promise.all([calendarAccess(d, 'C1'), calendarAccess(d, 'C1'), calendarAccess(d, 'C1')]);
+    assert.equal(sent.length, 1);
+  });
+
+  test('connecting again and breaking again tells again', async () => {
+    const { f, sent, d } = await adminsWithPhones();
+    await connect(f.google);
+    f.revokeAll();
+    await calendarAccess(d, 'C1');
+    const g = fakeGoogle();
+    await connect(g.google);
+    g.revokeAll();
+    await calendarAccess({ ...d, google: g.google }, 'C1');
+    assert.equal(sent.length, 2);
+  });
+
+  test('an admin who muted it gets it in the list only', async () => {
+    const { f, sent, d } = await adminsWithPhones();
+    await db.doc('churches/C1/members/pastor').update({ 'notificationPrefs.muted': ['calendar'] });
+    await connect(f.google);
+    f.revokeAll();
+    await calendarAccess(d, 'C1');
+    assert.equal(sent.length, 0);
+    assert.equal((await notified('pastor')).length, 1);
+  });
+
+  test('without a way to push, the church is still marked and nothing breaks', async () => {
+    const { f } = await adminsWithPhones();
+    await connect(f.google);
+    f.revokeAll();
+    assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
+    assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
   });
 });

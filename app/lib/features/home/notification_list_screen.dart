@@ -253,4 +253,5 @@ const _icons = {
   NotificationKind.family: Symbols.family_restroom_rounded,
   NotificationKind.rosterOversight: Symbols.edit_calendar_rounded,
   NotificationKind.event: Symbols.event_rounded,
+  NotificationKind.calendar: Symbols.event_busy_rounded,
 };
