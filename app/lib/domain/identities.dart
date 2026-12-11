@@ -252,7 +252,8 @@ class MinistrySettings {
 
   /// The color of 事工 [id] (an index of `EventColors`); null for one gone.
   /// One without its own takes one from where its ID sits in [ids], so it
-  /// keeps the same until it is picked.
+  /// keeps the same until it is picked. On its own it ignores the other
+  /// colors; what is shown is [GroupColors.colorOfMinistry].
   int? colorOf(String id) {
     final m = byId(id);
     if (m == null) return null;

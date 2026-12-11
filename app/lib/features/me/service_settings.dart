@@ -349,7 +349,7 @@ Widget serviceBasicsSection(
 }) {
   final l10n = L10n.of(context);
   final edits = ServiceEdits(context, ref, service);
-  final color = ref.watch(servicesProvider).value?.colorOf(service.id) ?? 0;
+  final color = watchGroupColors(ref).colorOfService(service.id) ?? 0;
   return ListSection(
     children: [
       ListRow(

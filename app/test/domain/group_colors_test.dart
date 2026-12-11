@@ -26,6 +26,45 @@ void main() {
     expect(colors.colorOfGroup('service:a'), 5);
   });
 
+  test('a service or 事工 without a color avoids the colors already stored', () {
+    final colors = GroupColors(
+      services: const ServiceSettings(
+        services: [],
+      ).withServices([_service('a', color: 4), _service('b'), _service('c')]),
+      ministries: const MinistrySettings().withMinistries([
+        const Ministry(id: 'm', name: 'M', color: 0),
+        const Ministry(id: 'n', name: 'N'),
+      ]),
+    );
+    expect(colors.colorOfGroup('service:a'), 4);
+    expect(colors.colorOfGroup('service:b'), 5, reason: '4 is a stored one; from the end');
+    expect(colors.colorOfGroup('service:c'), 3);
+    expect(colors.colorOfGroup('ministry:n'), 1, reason: '0 stored, 3 to 5 taken by services; from the start');
+  });
+
+  test('colors without their own do not fall on each other while six colors are enough', () {
+    final colors = GroupColors(
+      services: const ServiceSettings(services: []).withServices([_service('a'), _service('b'), _service('c')]),
+      ministries: const MinistrySettings().withMinistries([
+        for (var i = 0; i < 3; i++) Ministry(id: 'm$i', name: 'M$i'),
+      ]),
+    );
+    final all = [
+      for (final g in ['service:a', 'service:b', 'service:c', 'ministry:m0', 'ministry:m1', 'ministry:m2'])
+        colors.colorOfGroup(g),
+    ];
+    expect(all.toSet().length, 6);
+  });
+
+  test('past six, a color without its own repeats the least used', () {
+    final colors = GroupColors(
+      ministries: const MinistrySettings().withMinistries([
+        for (var i = 0; i < 7; i++) Ministry(id: 'm$i', name: 'M$i'),
+      ]),
+    );
+    expect(colors.colorOfGroup('ministry:m6'), 0);
+  });
+
   test('a new service or 事工 gets a color neither the services nor the 事工 have, the first free one', () {
     final colors = GroupColors(
       services: const ServiceSettings(services: []).withServices([_service('a', color: 0), _service('b', color: 1)]),

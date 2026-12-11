@@ -792,6 +792,8 @@ class ServiceSettings {
   /// gone. One without its own takes one from where its ID sits in [ids],
   /// counted from the last color, so it keeps the same until it is picked
   /// and does not start where a 事工 without a color does (the first).
+  /// On its own it ignores the other colors; what is shown is
+  /// [GroupColors.colorOfService], which also avoids those.
   int? colorOf(String id) {
     final s = byId(id);
     if (s == null) return null;
