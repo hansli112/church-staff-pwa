@@ -7,7 +7,7 @@ import { quietUntil } from './heldPushes.js';
 import { timeZoneOf } from './timeZones.js';
 
 /** Matches NotificationKind in app/lib/domain/models.dart and firestore.rules (test/parity.test.ts). */
-export const NOTIFICATION_KINDS = ['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event'] as const;
+export const NOTIFICATION_KINDS = ['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface PushMessage {

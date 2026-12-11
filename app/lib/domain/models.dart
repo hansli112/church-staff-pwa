@@ -165,6 +165,8 @@ class Zone {
 /// service's 負責人 and 牧者, the duty's 負責人): its 服事表異動, a
 /// 找人代／交換 on it, someone on it leaving; not yet a switch in 設定 → 通知.
 /// [event] is a ministry's new or cancelled event, to its 同工 (2026-12-06).
+/// [calendar] is to admins: Google refused the church's calendar link, so it
+/// has to be connected again (#122c); not a switch in 設定 → 通知.
 enum NotificationKind {
   reminder,
   rosterChange,
@@ -177,6 +179,7 @@ enum NotificationKind {
   family,
   rosterOversight,
   event,
+  calendar,
 }
 
 /// When a member is reminded of their duties: Monday of the week's duties

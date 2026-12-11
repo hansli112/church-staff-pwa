@@ -7,7 +7,7 @@ import { churchAccess, isChurchOpen } from './access.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
-import type { PushDeps } from './push.js';
+import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto, rosterGroups } from './eventRosters.js';
 import { cancelSeriesRosters, followSeriesWrite } from './eventSync.js';
 import { seal, unseal } from './sealing.js';
@@ -335,6 +335,20 @@ async function connectedElsewhere(deps: CalDeps, uid: string | undefined, church
   return snap.docs.some((d) => d.id !== churchId);
 }
 
+/** Tells the church's admins its calendar link broke and has to be connected again (a push failing holds nothing up). */
+async function tellLinkBroken(deps: CalDeps, churchId: string) {
+  if (!deps.messaging || !deps.appUrl) return;
+  try {
+    const push = { ...deps, messaging: deps.messaging, appUrl: deps.appUrl };
+    await notifyMembers(push, churchId, await adminUids(deps.db, churchId), 'calendar', (w) => ({
+      ...w.calendarLinkBroken,
+      link: '/me/calendar',
+    }));
+  } catch (e) {
+    console.warn(`calendar link broken push ${churchId}`, loggable(e));
+  }
+}
+
 async function access(deps: CalDeps, churchId: string) {
   const [tokenDoc, settings] = await Promise.all([
     deps.db.doc(`calendarTokens/${churchId}`).get(),
@@ -357,17 +371,20 @@ async function access(deps: CalDeps, churchId: string) {
     if (e instanceof GoogleAuthRevoked) {
       // Plain text, so Error Reporting does not take it for a failure.
       console.info(`calendar access ${churchId}: Google refused the grant (${e.reason ?? 'no reason given'})`);
-      const sameGrant = await deps.db.runTransaction(async (tx) => {
-        const current = await tx.get(tokenDoc.ref);
-        if (!current.updateTime?.isEqual(tokenDoc.updateTime!)) return false;
-        tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
+      const settingsRef = deps.db.doc(`churches/${churchId}/settings/calendar`);
+      // Whether this run is the one that found it broken: only then are the admins told.
+      const marked = await deps.db.runTransaction(async (tx) => {
+        const [current, before] = await Promise.all([tx.get(tokenDoc.ref), tx.get(settingsRef)]);
+        if (!current.updateTime?.isEqual(tokenDoc.updateTime!)) return null;
+        tx.set(settingsRef, {
           needsReconnect: true,
           reconnectReason: e.reason ?? null,
           reconnectAt: FieldValue.serverTimestamp(),
         }, { merge: true });
-        return true;
+        return { first: before.get('needsReconnect') !== true };
       });
-      if (!sameGrant) fail('aborted', 'unknown', 'calendarChanged');
+      if (!marked) fail('aborted', 'unknown', 'calendarChanged');
+      if (marked.first) await tellLinkBroken(deps, churchId);
       fail('failed-precondition', 'unknown', 'reconnect');
     }
     throw e;
