@@ -163,7 +163,7 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
     l10n.saved,
     () => ref.read(churchWritesProvider).ministries(before, [
       ...before,
-      Ministry(id: id, name: name, color: settings.nextColor()),
+      Ministry(id: id, name: name, color: readGroupColors(ref).nextColor()),
     ]),
   );
   if (ok && context.mounted) unawaited(context.push('/me/groups/ministry/$id'));
@@ -554,7 +554,16 @@ class GroupScreen extends ConsumerWidget {
       ),
       body: CustomScrollView(
         slivers: [
-          if (service != null) box(serviceBasicsSection(context, ref, service, admin: me.editsServiceSettings)),
+          if (service != null)
+            box(
+              serviceBasicsSection(
+                context,
+                ref,
+                service,
+                admin: me.editsServiceSettings,
+                pickColor: me.editsService(service.id, const {'color'}),
+              ),
+            ),
           if (admin && ministry != null)
             box(
               ListSection(
@@ -969,21 +978,7 @@ class GroupScreen extends ConsumerWidget {
   /// 顏色: six dots in a sheet, one tap applies it and closes the sheet.
   Future<void> _pickColor(BuildContext context, WidgetRef ref, Ministry ministry, int current) async {
     final l10n = L10n.of(context);
-    final picked = await showAppSheet<int>(
-      context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetBar(title: l10n.eventColor, cancel: false, actions: const []),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
-              child: ColorDots(selected: current, onPick: (i) => Navigator.pop(context, i)),
-            ),
-          ],
-        ),
-      ),
-    );
+    final picked = await showColorSheet(context, current: current);
     if (picked == null || picked == current || !context.mounted) return;
     await runWithUndo(
       context,

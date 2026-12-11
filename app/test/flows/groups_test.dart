@@ -361,6 +361,83 @@ void main() {
     expect(find.text('顏色'), findsNothing, reason: 'not its 負責人');
   });
 
+  testWidgets('a new 事工 gets a color no service or 事工 has yet (2026-12-11)', (tester) async {
+    final b = seededChurch();
+    b.services['grace'] = ServiceSettings(
+      services: [sundayService.copyWith(color: 0), youthService.copyWith(color: 1)],
+      ids: const ['sunday', 'youth'],
+    );
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [Ministry(id: 'worship', name: '敬拜團', color: 2)],
+      ids: ['worship'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(find.text('新增事工'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '新增事工');
+    await tester.enterText(find.byType(TextField), '關懷事工');
+    await tapText(tester, '儲存');
+    expect(b.ministries['grace']!.ministries.last.color, 3, reason: 'neither the services nor the 事工 use it');
+  });
+
+  testWidgets('a new 聚會 gets a color no other service or 事工 has (2026-12-11)', (tester) async {
+    final b = seededChurch();
+    b.services['grace'] = ServiceSettings(
+      services: [sundayService.copyWith(color: 0), youthService.copyWith(color: 1)],
+      ids: const ['sunday', 'youth'],
+    );
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [
+        Ministry(id: 'worship', name: '敬拜團', color: 2),
+        Ministry(id: 'care', name: '關懷事工', color: 3),
+      ],
+      ids: ['worship', 'care'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    await tester.scrollUntilVisible(find.text('新增聚會'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '新增聚會');
+    await tester.enterText(find.byType(TextField), '禱告會');
+    await tapText(tester, '儲存');
+    expect(b.services['grace']!.services.last.name, '禱告會');
+    expect(b.services['grace']!.services.last.color, 4, reason: '0 to 3 are taken');
+  });
+
+  testWidgets('an admin picks a 聚會 its color: one tap applies it, 復原 gives the old one back (2026-12-11)', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    b.services['grace'] = ServiceSettings(
+      services: [sundayService.copyWith(color: 0), youthService],
+      ids: const ['sunday', 'youth'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday');
+    await tapText(tester, '顏色');
+    await tester.tap(find.bySemanticsLabel('藍'));
+    await settle(tester);
+    expect(b.services['grace']!.byId('sunday')!.color, 4);
+    await tester.tap(find.text('復原'));
+    await settle(tester);
+    expect(b.services['grace']!.byId('sunday')!.color, 0);
+  });
+
+  testWidgets("a 聚會's 負責人 picks its color; nothing else of it changes (2026-12-11)", (tester) async {
+    final lead = staffHao.withIdentities(const [ServiceLead('sunday')]);
+    final b = seededChurch(as: lead, extra: [lead]);
+    b.services['grace'] = ServiceSettings(
+      services: [sundayService.copyWith(color: 0), youthService.copyWith(color: 1)],
+      ids: const ['sunday', 'youth'],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday');
+    await tapText(tester, '顏色');
+    await tester.tap(find.bySemanticsLabel('綠'));
+    await settle(tester);
+    expect(b.services['grace']!.byId('sunday')!.color, 3);
+    expect(b.services['grace']!.byId('sunday')!.duties, sundayService.duties, reason: 'nothing else changed');
+  });
+
   testWidgets("a duty's 負責人 puts anyone on the list of their duty, who becomes the service's 同工 (#94)", (tester) async {
     final b = seededChurch(
       as: staffHao,

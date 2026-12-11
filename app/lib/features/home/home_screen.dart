@@ -81,7 +81,7 @@ class HomeScreen extends ConsumerWidget {
     final church = ref.watch(churchProvider).value;
     final mine = ref.watch(servingWithFamilyProvider);
     final services = ref.watch(servicesProvider).value;
-    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
+    final colors = watchGroupColors(ref);
     final today = ref.watch(todayProvider);
     final link = ref.watch(shownChurchLinkProvider);
     final calendarReady = ref.watch(calendarSettingsProvider).value?.ready ?? false;
@@ -273,8 +273,8 @@ class HomeScreen extends ConsumerWidget {
                           leading: dayBlock(
                             underway ? today : event.day,
                             today,
-                            color: ministries.colorOfGroups(event.groups),
-                            colors: ministries.colorsOfGroups(event.groups),
+                            color: colors.colorOfGroups(event.groups),
+                            colors: colors.colorsOfGroups(event.groups),
                           ),
                           title: event.title,
                           subtitle: [

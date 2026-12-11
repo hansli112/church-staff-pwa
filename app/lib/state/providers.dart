@@ -8,6 +8,7 @@ import '../data/backend.dart';
 import '../domain/church_link.dart';
 import '../domain/day.dart';
 import '../domain/family.dart';
+import '../domain/group_colors.dart';
 import '../domain/models.dart';
 import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
@@ -201,6 +202,25 @@ final churchGroupsProvider = Provider<ChurchGroups?>((ref) {
     gatherings: ref.watch(gatheringsProvider).value ?? const [],
   );
 });
+
+/// The colors of the church's groups (GroupColors): what an event of a
+/// service, 事工 or 小組 shows, and the next free color for a new one.
+/// Watched through the three settings themselves, not a provider of its
+/// own: a provider kept alive over them gets invalidated mid-build when a
+/// page mounts after a save.
+GroupColors watchGroupColors(WidgetRef ref) => GroupColors(
+  services: ref.watch(servicesProvider).value ?? const ServiceSettings(services: []),
+  ministries: ref.watch(ministriesProvider).value ?? const MinistrySettings(),
+  smallGroups: ref.watch(smallGroupsProvider).value ?? const [],
+);
+
+/// The same, read once for a write (a new group's color) rather than
+/// watched: nothing is left listening to the three settings afterwards.
+GroupColors readGroupColors(WidgetRef ref) => GroupColors(
+  services: ref.read(servicesProvider).value ?? const ServiceSettings(services: []),
+  ministries: ref.read(ministriesProvider).value ?? const MinistrySettings(),
+  smallGroups: ref.read(smallGroupsProvider).value ?? const [],
+);
 
 /// What I arrange on a day of [serviceType] (Member.arranges); nothing
 /// while signed out.

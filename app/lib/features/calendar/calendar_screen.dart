@@ -535,7 +535,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     final filter = ref.watch(shownCalendarFilterProvider);
     final churchGroups = ref.watch(churchGroupsProvider);
     final loaded = calendarShownEvents(ref.watch, month).value ?? const <CalendarEvent>[];
-    final ministries = ref.watch(ministriesProvider).value ?? const MinistrySettings();
+    final colors = watchGroupColors(ref);
     final grid = MonthGrid(
       month: shownMonth,
       today: today,
@@ -544,7 +544,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
       onSelect: _select,
       // Held, a day starts a new event: only for those who may add one.
       onLongPress: canEdit ? (d) => editEvent(context, ref, null, month: month, day: d) : null,
-      ministries: ministries,
+      colors: colors,
     );
 
     Widget row(CalendarEvent e, {Key? key, Widget? leading}) {
@@ -630,8 +630,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
                       ? dayBlock(
                           d,
                           today,
-                          color: ministries.colorOfGroups(e.groups),
-                          colors: ministries.colorsOfGroups(e.groups),
+                          color: colors.colorOfGroups(e.groups),
+                          colors: colors.colorsOfGroups(e.groups),
                         )
                       : const SizedBox(width: DateBlock.minWidth),
                 ),

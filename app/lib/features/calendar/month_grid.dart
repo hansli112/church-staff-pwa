@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/design/components.dart' show Haptics;
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
+import '../../domain/group_colors.dart';
 import '../../domain/models.dart';
 import '../../domain/month_weeks.dart';
 import '../../l10n/app_localizations.dart';
@@ -24,7 +25,7 @@ class MonthGrid extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.onLongPress,
-    this.ministries = const MinistrySettings(),
+    this.colors = const GroupColors(),
   });
 
   /// Any day of the month on screen.
@@ -39,8 +40,8 @@ class MonthGrid extends StatelessWidget {
   /// A day held: where a new event on it starts. Null: holding does nothing.
   final ValueChanged<Day>? onLongPress;
 
-  /// Whose colors the bars take (an event shows its 事工's).
-  final MinistrySettings ministries;
+  /// Whose colors the bars take (an event shows its group's).
+  final GroupColors colors;
 
   /// How tall the grid is for a month of six weeks, the most a month takes,
   /// at this text size. Events do not change it.
@@ -194,8 +195,8 @@ class _Week extends StatelessWidget {
                       child: ExcludeSemantics(
                         child: _Bar(
                           bar: bar,
-                          color: grid.ministries.colorOfGroups(bar.event.groups),
-                          colors: grid.ministries.colorsOfGroups(bar.event.groups),
+                          color: grid.colors.colorOfGroups(bar.event.groups),
+                          colors: grid.colors.colorsOfGroups(bar.event.groups),
                         ),
                       ),
                     ),

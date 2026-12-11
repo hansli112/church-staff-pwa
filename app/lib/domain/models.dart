@@ -649,6 +649,7 @@ class Service {
     this.duties = const [],
     this.events = const [],
     this.manyDuties,
+    this.color,
   });
 
   /// Stable ID. Never reused, never deleted (settings/services `ids`).
@@ -690,12 +691,18 @@ class Service {
   /// (RosterActions.takesOnePerson).
   final List<String>? manyDuties;
 
+  /// Its color, an index of `EventColors` (2026-12-11): what its events and
+  /// its 小組's show on the calendar. Null for one made before colors:
+  /// [ServiceSettings.colorOf] gives it a stable one.
+  final int? color;
+
   Service copyWith({
     String? name,
     List<int>? weekdays,
     List<String>? duties,
     List<EventTag>? events,
     List<String>? manyDuties,
+    int? color,
   }) => Service(
     id: id,
     name: name ?? this.name,
@@ -703,6 +710,7 @@ class Service {
     duties: duties ?? this.duties,
     events: events ?? this.events,
     manyDuties: manyDuties ?? this.manyDuties,
+    color: color ?? this.color,
   ).meetingOn(weekdays ?? this.weekdays, every: every, startsOn: startsOn, monthWeeks: monthWeeks);
 
   /// It meeting on [weekdays], every [every] weeks from [startsOn] or on
@@ -725,6 +733,7 @@ class Service {
       duties: duties,
       events: events,
       manyDuties: manyDuties,
+      color: color,
     );
   }
 
@@ -739,7 +748,8 @@ class Service {
       listEquals(other.monthWeeks, monthWeeks) &&
       listEquals(other.duties, duties) &&
       listEquals(other.events, events) &&
-      listEquals(other.manyDuties, manyDuties);
+      listEquals(other.manyDuties, manyDuties) &&
+      other.color == color;
 
   @override
   int get hashCode => Object.hash(
@@ -752,6 +762,7 @@ class Service {
     Object.hashAll(duties),
     Object.hashAll(events),
     manyDuties == null ? null : Object.hashAll(manyDuties!),
+    color,
   );
 }
 
@@ -776,6 +787,18 @@ class ServiceSettings {
   /// Whether [roster] is seen anywhere: an event's, or a service the church
   /// still has. A deleted service's stay saved for 復原, out of sight.
   bool shows(Roster roster) => roster.isEvent || byId(roster.type) != null;
+
+  /// The color of service [id] (an index of `EventColors`); null for one
+  /// gone. One without its own takes one from where its ID sits in [ids],
+  /// counted from the last color, so it keeps the same until it is picked
+  /// and does not start where a 事工 without a color does (the first).
+  int? colorOf(String id) {
+    final s = byId(id);
+    if (s == null) return null;
+    final own = s.color;
+    if (own != null && own >= 0 && own < Ministry.colorCount) return own;
+    return ((Ministry.colorCount - 1) - ids.indexOf(id).clamp(0, ids.length)) % Ministry.colorCount;
+  }
 
   /// [services] with [ids] grown to include every new ID.
   ServiceSettings withServices(List<Service> services) => ServiceSettings(

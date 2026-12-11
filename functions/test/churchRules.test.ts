@@ -33,7 +33,7 @@ test("a new church starts with the default services, in its maker's language", (
 
 describe('serviceShape', () => {
   for (const r of rows('serviceShape')) {
-    test(r.why, () => assert.equal(validServiceShape(r.duties, r.events, r.manyDuties), r.ok));
+    test(r.why, () => assert.equal(validServiceShape(r.duties, r.events, r.manyDuties, r.color), r.ok));
   }
 });
 

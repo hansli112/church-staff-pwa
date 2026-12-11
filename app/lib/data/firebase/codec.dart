@@ -599,6 +599,7 @@ Service serviceFromJson(Json data) =>
           for (final e in data['events'] as List<dynamic>) ?_event(e, missing: 0),
       ],
       manyDuties: data['manyDuties'] is List ? _strings(data['manyDuties']) : null,
+      color: data['color'] is num ? (data['color'] as num).toInt() : null,
     ).meetingOn(
       _weekdays(data),
       every: data['every'] == 2 ? 2 : 1,
@@ -644,6 +645,7 @@ Json serviceToJson(Service s) => {
   'duties': s.duties,
   'events': [for (final e in s.events) _eventToJson(e)],
   'manyDuties': ?s.manyDuties,
+  'color': ?s.color,
 };
 
 ServiceSettings serviceSettingsFromJson(Json? data) {

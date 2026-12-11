@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../domain/group_colors.dart';
 import '../domain/models.dart';
 import '../domain/my_events.dart';
 import 'calendar.dart';
@@ -62,7 +63,7 @@ class CalendarFilterOption {
 }
 
 /// The filters to pick from, with their names: 跟我有關的, 全部, each
-/// service's, with its 小組 under it, and each 事工's (with its colour).
+/// service's, with its 小組 under it, and each 事工's (service and 事工 with their colour).
 /// 全教會 alone is not one: 跟我有關的 has the church's, and it read the same
 /// as 全部. A 小組 in no service shows under none, but in 全部 and, for its
 /// people, 跟我有關的. Null until the groups are read.
@@ -71,7 +72,11 @@ final calendarFilterOptionsProvider = Provider<List<CalendarFilterOption>?>((
 ) {
   final groups = ref.watch(churchGroupsProvider);
   if (groups == null) return null;
-  final ministries = ref.watch(ministriesProvider).value;
+  final colors = GroupColors(
+    services: ref.watch(servicesProvider).value ?? const ServiceSettings(services: []),
+    ministries: ref.watch(ministriesProvider).value ?? const MinistrySettings(),
+    smallGroups: ref.watch(smallGroupsProvider).value ?? const [],
+  );
   final all = groups.all;
   return [
     const CalendarFilterOption('mine', ''),
@@ -81,6 +86,7 @@ final calendarFilterOptionsProvider = Provider<List<CalendarFilterOption>?>((
         CalendarFilterOption(
           g.group.key,
           g.name,
+          color: colors.colorOfGroup(g.group.key),
           children: [
             for (final s in all)
               if (s.group case SmallGroup(:final service) when service == (g.group as ServiceGroup).id)
@@ -91,10 +97,7 @@ final calendarFilterOptionsProvider = Provider<List<CalendarFilterOption>?>((
         CalendarFilterOption(
           g.group.key,
           g.name,
-          color: switch (g.group) {
-            MinistryGroup(:final id) => ministries?.colorOf(id),
-            _ => null,
-          },
+          color: colors.colorOfGroup(g.group.key),
         ),
   ];
 });
