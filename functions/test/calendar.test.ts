@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, test } from 'node:test';
 
 import {
+  calendarAccess,
   calendarAuthUrl,
   calendarCallback,
   calendarDisconnect,
@@ -545,6 +546,69 @@ describe('reading', () => {
     );
     assert.equal((err as { details: { detail: string } }).details.detail, 'reconnect');
     assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
+  });
+
+  describe('what the scheduled jobs log when they cannot get access', () => {
+    async function logged(run: () => Promise<unknown>) {
+      const seen: { level: string; args: unknown[] }[] = [];
+      const saved = { warn: console.warn, error: console.error, info: console.info };
+      for (const level of ['warn', 'error', 'info'] as const) console[level] = (...args: unknown[]) => void seen.push({ level, args });
+      try {
+        const result = await run();
+        return { result, seen };
+      } finally {
+        Object.assign(console, saved);
+      }
+    }
+    const errors = (seen: { level: string; args: unknown[] }[]) =>
+      seen.filter((l) => l.level !== 'info' || l.args.some((a) => a instanceof Error));
+
+    test('a revoked grant is told as plain text, not as an error', async () => {
+      await church();
+      const f = fakeGoogle();
+      await connect(f.google);
+      f.revokeAll();
+      const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
+      assert.equal(result, null);
+      assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
+      assert.deepEqual(errors(seen), []);
+      const text = seen.map((l) => l.args.join(' ')).join('\n');
+      assert.match(text, /C1/);
+      assert.match(text, /reconnect/);
+    });
+
+    test('a church without a calendar says nothing', async () => {
+      await church();
+      const { result, seen } = await logged(() => calendarAccess({ ...deps, config }, 'C1'));
+      assert.equal(result, null);
+      assert.deepEqual(seen, []);
+    });
+
+    test('a grant changed while it was read is not an error either', async () => {
+      await church();
+      const f = fakeGoogle();
+      await connect(f.google);
+      const accessToken = f.google.accessToken;
+      f.google.accessToken = async (...args) => {
+        const token = await accessToken(...args);
+        await db.doc('calendarTokens/C1').update({ touched: true });
+        return token;
+      };
+      const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
+      assert.equal(result, null);
+      assert.deepEqual(errors(seen), []);
+      assert.match(seen.map((l) => l.args.join(' ')).join('\n'), /calendarChanged/);
+    });
+
+    test('anything unexpected is still reported as an error', async () => {
+      await church();
+      const f = fakeGoogle();
+      await connect(f.google);
+      f.google.accessToken = async () => { throw new Error('Google 503'); };
+      const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
+      assert.equal(result, null);
+      assert.equal(seen.filter((l) => l.level === 'warn').length, 1);
+    });
   });
 });
 
