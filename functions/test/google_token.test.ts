@@ -371,3 +371,17 @@ test('ending a series: an all-day one ends the day before, its other rules kept'
   await google.endSeries('access', 'cal', 'main', '2026-10-21', true);
   assert.deepEqual(requests[1].body, { recurrence: ['RRULE:FREQ=WEEKLY;UNTIL=20261020', 'EXDATE;VALUE=DATE:20261014'] });
 });
+
+test("a refused refresh token carries Google's reason (cut to 200 characters, never the token)", async () => {
+  const answer = (error_description: string) => googleApi({ fetch: async () => Response.json(
+    { error: 'invalid_grant', error_description }, { status: 400 },
+  ) });
+  const refused = (e: unknown) => e instanceof GoogleAuthRevoked ? e.reason : assert.fail(`not revoked: ${e}`);
+  const reason = await answer('Token has been expired or revoked.').accessToken('synthetic-refresh', config, grant).catch(refused);
+  assert.equal(reason, 'Token has been expired or revoked.');
+  const long = await answer('x'.repeat(500)).accessToken('synthetic-refresh', config, grant).catch(refused);
+  assert.equal(long, 'x'.repeat(200));
+  // An answer that is not JSON still means revoked, with no reason to give.
+  const plain = googleApi({ fetch: async () => new Response('invalid_grant', { status: 400 }) });
+  assert.equal(await plain.accessToken('synthetic-refresh', config, grant).catch(refused), undefined);
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, test } from 'node:test';
+import { beforeEach, describe, mock, test } from 'node:test';
 
 import {
   calendarAccess,
@@ -609,6 +609,85 @@ describe('reading', () => {
       assert.equal(result, null);
       assert.equal(seen.filter((l) => l.level === 'warn').length, 1);
     });
+  });
+});
+
+describe('a grant Google refuses (#123b)', () => {
+  test("Google's reason is kept on the church's calendar settings and logged as plain text", async () => {
+    await church();
+    const f = fakeGoogle();
+    await connect(f.google);
+    f.revokeAll('Token has been expired or revoked.');
+    const info = mock.method(console, 'info', () => {});
+    try {
+      assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
+      const lines = info.mock.calls.map((c) => c.arguments.join(' '));
+      assert.ok(lines.some((l) => l.includes('calendar access C1') && l.includes('Token has been expired or revoked.')), lines.join('\n'));
+    } finally {
+      info.mock.restore();
+    }
+    const settings = await db.doc('churches/C1/settings/calendar').get();
+    assert.equal(settings.get('needsReconnect'), true);
+    assert.equal(settings.get('reconnectReason'), 'Token has been expired or revoked.');
+    assert.ok(settings.get('reconnectAt'));
+    assert.equal(settings.get('connected'), true);
+    // Connecting again starts clean.
+    await connect(fakeGoogle().google);
+    const again = await db.doc('churches/C1/settings/calendar').get();
+    assert.equal(again.get('needsReconnect'), false);
+    assert.equal(again.get('reconnectReason'), undefined);
+  });
+
+  test('a church already needing to reconnect is not sent to Google again', async () => {
+    await church();
+    const f = fakeGoogle();
+    await connect(f.google);
+    const d = { ...deps, google: f.google, config };
+    f.revokeAll('gone');
+    assert.equal(await calendarAccess(d, 'C1'), null);
+    const before = f.calls.tokens;
+    assert.equal(await calendarAccess(d, 'C1'), null);
+    const err = await rejectsWith(calendarList(d, caller('pastor'), { churchId: 'C1' }), 'unknown');
+    assert.equal((err as { details: { detail: string } }).details.detail, 'reconnect');
+    assert.equal(f.calls.tokens, before, 'no token exchange after the first refusal');
+  });
+
+  /** The pastor connects C1 and also C2. */
+  async function sameConnector() {
+    await church();
+    await seedChurch('C2', { other: 'admin', pastor: 'admin' });
+    const f = fakeGoogle();
+    const d = { ...deps, google: f.google, config };
+    await connect(f.google);
+    const { url } = await calendarAuthUrl(d, caller('pastor'), { churchId: 'C2' });
+    await calendarCallback(d, { state: new URL(url).searchParams.get('state')!, code: 'second' });
+    assert.equal((await db.doc('calendarTokens/C2').get()).get('connectedBy'), 'pastor');
+    return { f, d };
+  }
+
+  test('disconnecting one church does not revoke the Google grant while the same person has another church connected', async () => {
+    const { f, d } = await sameConnector();
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    assert.deepEqual(f.calls.revoked, []);
+    assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
+    assert.equal((await db.doc('calendarTokens/C2').get()).exists, true);
+    // The last one goes with the grant.
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C2' });
+    assert.deepEqual(f.calls.revoked, ['refresh-second']);
+  });
+
+  test('the connector leaving one church keeps the grant for their other church', async () => {
+    const { f, d } = await sameConnector();
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.deepEqual(f.calls.revoked, []);
+    assert.equal((await db.doc('calendarTokens/C2').get()).exists, true);
+  });
+
+  test('a consent with a permission unticked is not revoked while the same person has another church connected', async () => {
+    const { f, d } = await sameConnector();
+    const { url } = await calendarAuthUrl(d, caller('pastor'), { churchId: 'C1' });
+    assert.match(await calendarCallback(d, { state: new URL(url).searchParams.get('state')!, code: 'partial' }), /result=scopes/);
+    assert.deepEqual(f.calls.revoked, []);
   });
 });
 
