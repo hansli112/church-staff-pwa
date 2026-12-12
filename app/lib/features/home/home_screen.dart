@@ -81,7 +81,6 @@ class HomeScreen extends ConsumerWidget {
     final church = ref.watch(churchProvider).value;
     final mine = ref.watch(servingWithFamilyProvider);
     final services = ref.watch(servicesProvider).value;
-    final colors = watchGroupColors(ref);
     final today = ref.watch(todayProvider);
     final link = ref.watch(shownChurchLinkProvider);
     final calendarReady = ref.watch(calendarSettingsProvider).value?.ready ?? false;
@@ -270,12 +269,8 @@ class HomeScreen extends ConsumerWidget {
                         ListRow(
                           // One already under way is on today, without the time it
                           // started: that would read as today's.
-                          leading: dayBlock(
-                            underway ? today : event.day,
-                            today,
-                            color: colors.colorOfGroups(event.groups),
-                            colors: colors.colorsOfGroups(event.groups),
-                          ),
+                          // No event color here: the calendar page has them.
+                          leading: dayBlock(underway ? today : event.day, today),
                           title: event.title,
                           subtitle: [
                             dayBesideBlock(l10n, underway ? today : event.day, today),
