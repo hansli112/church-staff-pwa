@@ -1,4 +1,4 @@
-import { duties as dutiesOf, names } from './rosters.js';
+import { duties as dutiesOf, holders, names } from './rosters.js';
 
 /**
  * One service's day as 每週服事表 (`roster.weekly`, weeklyRoster.ts) sends
@@ -153,10 +153,8 @@ function themeAndSpecialEvents(v: unknown): { theme: string | null; specialEvent
 }
 
 /** A duty's names bound to an account, to its uid. */
-export const uidsOf = (d: { uids?: unknown }): Record<string, string> =>
-  d.uids && typeof d.uids === 'object' && !Array.isArray(d.uids)
-    ? Object.fromEntries(Object.entries(d.uids as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''))
-    : {};
+export const uidsOf = (d: Parameters<typeof holders>[0]): Record<string, string> =>
+  Object.fromEntries(holders(d).map((h) => [h.name, h.uid]));
 
 const groupsOf = (d: { groups?: unknown }): Record<string, string> =>
   d.groups && typeof d.groups === 'object' && !Array.isArray(d.groups)

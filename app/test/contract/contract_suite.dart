@@ -2586,6 +2586,28 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await cloud().pendingClaims(), isEmpty);
     });
 
+    test('a day the pending member was taken off is not listed to know them by', () async {
+      final g = await Grace.open(w);
+      await w.addPending(
+        g.cid,
+        const PendingMember(id: 'old-huang', name: '黃鎮台'),
+        rosterIds: [sundayOn(11).id],
+      );
+      // 黃鎮台 was replaced on the day: his old binding is left, his name is not listed.
+      await g.church.putRoster(
+        sundayOn(
+          11,
+          duties: const [
+            Duty(role: '招待', people: ['王小明'], uids: {'黃鎮台': 'old-huang', '王小明': 'wang'}),
+          ],
+        ),
+      );
+      final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
+      await w.signUp('huang@example.com', name: '黃鎮台');
+      await g.cloud.redeemInvite(invite.code);
+      expect((await cloud().pendingClaims()).single.serves, isEmpty);
+    });
+
     test('one with no email is asked of someone who joined under the name written their way', () async {
       final g = await Grace.open(w);
       await w.addPending(g.cid, const PendingMember(id: 'old-huang', name: '黃忠秋'));

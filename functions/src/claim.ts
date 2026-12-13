@@ -17,7 +17,7 @@ import { loggable } from './redact.js';
 import { callerKeys, dropPending, emailKey, waitingFor, waitsFor, type ClaimDeps } from './pendingMembers.js';
 import { claimedSmallGroups, smallGroupsByName } from './smallGroups.js';
 import { isEvent } from './eventRosters.js';
-import { keptServices } from './rosters.js';
+import { duties, holders, keptServices } from './rosters.js';
 import { withZones, zonesOf, type Zone } from './staff.js';
 
 /**
@@ -105,8 +105,7 @@ export async function servesOf(
   );
   const today = dateKeyIn(timeZoneOf(church), deps.now());
   const serveOn = (r: FirebaseFirestore.DocumentSnapshot): Serve | null => {
-    const duty = ((r.get('duties') as { role?: unknown; uids?: Record<string, unknown> }[] | undefined) ?? [])
-      .find((d) => Object.values(d?.uids ?? {}).includes(pid));
+    const duty = duties(r.get('duties')).find((d) => holders(d).some((h) => h.uid === pid));
     if (!r.exists || r.get('cancelledAt') !== undefined || typeof duty?.role !== 'string') return null;
     // Not a deleted service's day: its roster stays saved, out of sight.
     if (!isEvent(r) && !services.has(r.get('type') as string)) return null;

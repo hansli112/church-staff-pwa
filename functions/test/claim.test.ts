@@ -339,6 +339,13 @@ describe('claiming by name, a pending member with no email', () => {
     assert.deepEqual(await serves(), ['主日崇拜・招待']);
   });
 
+  test('a day they were taken off is not listed to know them by: the old binding is no duty', async () => {
+    const cid = await noEmail();
+    await db.doc(`churches/${cid}/pendingMembers/old-huang`).update({ zones: [] });
+    await db.doc(`churches/${cid}/rosters/2026-10-11_sunday`).update({ duties: [{ role: '招待', people: ['王小明'], uids: { 黃鎮台: 'old-huang', 王小明: 'wang' } }] });
+    assert.deepEqual((await pendingClaims(cd, caller('huang'))).claims[0].serves, []);
+  });
+
   test('two with no email under the name: nobody is asked, the admin merges', async () => {
     const cid = await noEmail();
     await db.doc(`churches/${cid}/pendingMembers/old-huang-2`).set({ name: '黃鎮台', email: null, emailHash: null, role: 'staff', zones: [], rosterIds: [] });
