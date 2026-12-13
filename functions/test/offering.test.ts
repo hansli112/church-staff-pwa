@@ -1,8 +1,9 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { fillOffering } from '../src/offering.js';
-import { caller, clearFirestore, db, deps, rejectsWith, seedChurch, setNow } from './support.js';
+import { fillOffering, readOffering, sendOfferingReminders } from '../src/offering.js';
+import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 // Sunday 2026-10-18, evening.
 const today = '2026-10-18';
@@ -86,5 +87,98 @@ describe('fillOffering', () => {
     await fillOffering(deps, caller('filler'), { churchId: 'C1', key, day: today, clear: true });
     assert.equal((await db.doc(`churches/C1/offerings/${key}/days/${today}`).get()).exists, false);
     assert.equal((await db.doc(`churches/C1/offerings/${key}/filled/${today}`).get()).exists, false);
+  });
+});
+
+describe('readOffering', () => {
+  const read = (uid: string, k = key) => readOffering(deps, caller(uid), { churchId: 'C1', key: k });
+
+  test('a filler reads back what is filled in for this week, and no other week', async () => {
+    await church();
+    await fill('filler', { confirmedBy: '王弟兄' });
+    await fill('money', { day: '2026-10-11' });
+    const { days } = await read('filler');
+    assert.deepEqual(days, [{ day: today, amounts: { a: 1000, b: 250 }, none: false, confirmedBy: '王弟兄' }]);
+  });
+
+  test('a day marked none comes back as none', async () => {
+    await church();
+    await fillOffering(deps, caller('filler'), { churchId: 'C1', key, day: today, none: true });
+    assert.deepEqual((await read('filler')).days, [{ day: today, amounts: {}, none: true, confirmedBy: '' }]);
+  });
+
+  test('refused to one who neither fills nor sees', async () => {
+    await church();
+    await rejectsWith(read('plain'), 'permissionDenied');
+    await rejectsWith(read('filler', 'service:youth'), 'permissionDenied');
+  });
+});
+
+describe('fillOffering and a deleted type', () => {
+  test('a type taken away (removed) takes no new amount, but the day that had it keeps it', async () => {
+    await church();
+    await db.doc('churches/C1/settings/offering').update({
+      categories: [{ id: 'a', name: '十一奉獻', order: 0 }, { id: 'b', name: '感恩', order: 1, removed: true }],
+    });
+    await rejectsWith(fill('filler'), 'unknown');
+    await fill('filler', { amounts: { a: 5 } });
+    await db.doc(`churches/C1/offerings/${key}/days/${today}`).update({ amounts: { a: 5, b: 7 } });
+    await fill('filler', { amounts: { a: 6, b: 7 } });
+    assert.deepEqual((await db.doc(`churches/C1/offerings/${key}/days/${today}`).get()).get('amounts'), { a: 6, b: 7 });
+  });
+});
+
+describe('奉獻提醒', () => {
+  const appUrl = 'https://app.example';
+  const sundayEvening = () => new Date('2026-10-18T21:00:00+08:00');
+
+  async function remindable() {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜', weekday: 7, duties: [] }],
+      ids: ['sunday'],
+    });
+    for (const uid of ['filler', 'money', 'pastor']) await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
+    // A service met on a day it has a roster.
+    await db.doc('churches/C1/rosters/2026-10-18_sunday').set({ type: 'sunday', dateKey: '2026-10-18', duties: [] });
+  }
+
+  test('at 21:00 those who fill a service that met today are asked, once, and the link opens 奉獻統計', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 1);
+    assert.deepEqual(sent.map((s) => [s.tokens, s.title, s.body, s.link]), [
+      [['tok-filler'], '填寫奉獻', '「主日崇拜」10/18（週日）的奉獻記了多少？', '/c/C1?to=%2Fme%2Foffering'],
+    ]);
+    assert.equal(await sendOfferingReminders({ db, messaging, now: () => new Date('2026-10-18T22:00:00+08:00'), appUrl }), 0);
+  });
+
+  test('not when it is filled in, or the church has it off, or no filler is named', async () => {
+    await remindable();
+    const { messaging } = fakePush();
+    await fill('filler');
+    assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 0);
+    await db.doc(`churches/C1/offerings/${key}/filled/${today}`).delete();
+    await db.doc(`churches/C1/offerings/${key}`).set({ fillers: [] });
+    assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 0);
+    await db.doc(`churches/C1/offerings/${key}`).set({ fillers: ['filler'] });
+    await db.doc('churches/C1').update({ offeringSince: FieldValue.delete() });
+    assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 0);
+  });
+
+  test('the day after, still unfilled, once more; and not on a day it did not meet', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    assert.equal(await sendOfferingReminders({ db, messaging, now: () => new Date('2026-10-19T21:00:00+08:00'), appUrl }), 1);
+    assert.deepEqual(sent.map((s) => s.body), ['「主日崇拜」10/18（週日）的奉獻還沒填']);
+    assert.equal(await sendOfferingReminders({ db, messaging, now: () => new Date('2026-10-20T21:00:00+08:00'), appUrl }), 0);
+  });
+
+  test('one who muted 奉獻提醒 gets it in the list only', async () => {
+    await remindable();
+    await db.doc('churches/C1/members/filler').update({ 'notificationPrefs.muted': ['offering'] });
+    const { sent, messaging } = fakePush();
+    await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl });
+    assert.equal(sent.length, 0);
   });
 });

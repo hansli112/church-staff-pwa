@@ -185,6 +185,10 @@ export interface Words {
   attendanceBody(group: string, day: string): string;
   /** 回報人數: asked again, the next day or by 提醒 (#93). */
   attendanceAgainBody(group: string, day: string): string;
+  /** 奉獻統計 (offering.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's), then asked again. */
+  offeringTitle: string;
+  offeringBody(group: string, day: string): string;
+  offeringAgainBody(group: string, day: string): string;
   /** 通知同工填 (#91): the months `YYYY-MM` [from] to [to]. */
   askUnavailable(from: string, to: string): string;
   /**
@@ -324,6 +328,9 @@ const zhHant: Words = {
   attendanceTitle: '填寫人數',
   attendanceBody: (group, day) => `「${group}」${day}的聚會有幾個人？`,
   attendanceAgainBody: (group, day) => `「${group}」${day}的聚會人數還沒填`,
+  offeringTitle: '填寫奉獻',
+  offeringBody: (group, day) => `「${group}」${day}的奉獻記了多少？`,
+  offeringAgainBody: (group, day) => `「${group}」${day}的奉獻還沒填`,
   askUnavailable: (from, to) => `請填 ${months(from, to, (m) => `${m} 月`, '到 ')}不能服事的日子`,
   coverAsked: (name, day, line) => `「${name}」想請你代 ${day}${line}`,
   swapAsked: (name, theirDay, yourDay, line) => `「${name}」想用 ${theirDay}和你交換 ${yourDay}${line}`,
@@ -416,6 +423,9 @@ const zhHans: Words = {
   attendanceTitle: '填写人数',
   attendanceBody: (group, day) => `“${group}”${day}的聚会有几个人？`,
   attendanceAgainBody: (group, day) => `“${group}”${day}的聚会人数还没填`,
+  offeringTitle: '填写奉献',
+  offeringBody: (group, day) => `“${group}”${day}的奉献记了多少？`,
+  offeringAgainBody: (group, day) => `“${group}”${day}的奉献还没填`,
   askUnavailable: (from, to) => `请填 ${months(from, to, (m) => `${m} 月`, '到 ')}不能服事的日子`,
   coverAsked: (name, day, line) => `“${name}”想请你代 ${day}${line}`,
   swapAsked: (name, theirDay, yourDay, line) => `“${name}”想用 ${theirDay}和你交换 ${yourDay}${line}`,
@@ -510,6 +520,9 @@ const en: Words = {
   attendanceTitle: 'Attendance',
   attendanceBody: (group, day) => `How many came to ${group} on ${day}?`,
   attendanceAgainBody: (group, day) => `${group} on ${day} has no attendance yet`,
+  offeringTitle: 'Offering',
+  offeringBody: (group, day) => `How much was the offering for ${group} on ${day}?`,
+  offeringAgainBody: (group, day) => `${group} on ${day} has no offering recorded yet`,
   askUnavailable: (from, to) => `Please mark the days you can't serve in ${months(from, to, (m) => EN_MONTH_NAMES[m - 1], '–')}`,
   coverAsked: (name, day, line) => `${name} asks you to cover ${line} on ${day}`,
   swapAsked: (name, theirDay, yourDay, line) => `${name} asks to swap ${line}: their ${theirDay} for your ${yourDay}`,
@@ -602,6 +615,9 @@ const ja: Words = {
   attendanceTitle: '人数の記録',
   attendanceBody: (group, day) => `${day}の「${group}」には何人集まりましたか？`,
   attendanceAgainBody: (group, day) => `${day}の「${group}」の人数がまだ記録されていません`,
+  offeringTitle: '献金の記録',
+  offeringBody: (group, day) => `${day}の「${group}」の献金額を記録してください`,
+  offeringAgainBody: (group, day) => `${day}の「${group}」の献金がまだ記録されていません`,
   askUnavailable: (from, to) => `${months(from, to, (m) => `${m}月`, '〜')}で奉仕できない日を入力してください`,
   coverAsked: (name, day, line) => `${name}さんから${day}の${line}の代わりを頼まれています`,
   swapAsked: (name, theirDay, yourDay, line) => `${name}さんが${line}の交換を希望しています：${name}さんの${theirDay}とあなたの${yourDay}`,
@@ -694,6 +710,9 @@ const ko: Words = {
   attendanceTitle: '인원 기록',
   attendanceBody: (group, day) => `${day} ${group}에 몇 명이 모였나요?`,
   attendanceAgainBody: (group, day) => `${day} ${group}의 인원이 아직 기록되지 않았어요`,
+  offeringTitle: '헌금 기록',
+  offeringBody: (group, day) => `${day} ${group}의 헌금은 얼마였나요?`,
+  offeringAgainBody: (group, day) => `${day} ${group}의 헌금이 아직 기록되지 않았어요`,
   askUnavailable: (from, to) => `${months(from, to, (m) => `${m}월`, '~')} 중 봉사할 수 없는 날을 입력해 주세요`,
   coverAsked: (name, day, line) => `${name} 님이 ${day} ${line} 대신 봉사를 부탁했어요`,
   swapAsked: (name, theirDay, yourDay, line) => `${name} 님이 ${line} 교환을 원해요: ${name} 님의 ${theirDay} ↔ 내 ${yourDay}`,
@@ -786,6 +805,9 @@ const it: Words = {
   attendanceTitle: 'Presenze',
   attendanceBody: (group, day) => `Quante persone c’erano a ${group} ${day}?`,
   attendanceAgainBody: (group, day) => `Per ${group} ${day} non sono ancora state registrate le presenze`,
+  offeringTitle: 'Offerte',
+  offeringBody: (group, day) => `Quanto è stata l'offerta di ${group} del ${day}?`,
+  offeringAgainBody: (group, day) => `Per ${group} ${day} non è ancora stata registrata l'offerta`,
   askUnavailable: (from, to) => `Segna i giorni in cui non puoi servire a ${months(from, to, (m) => IT_MONTH_NAMES[m - 1], '–')}`,
   coverAsked: (name, day, line) => `${name} ti chiede una sostituzione: ${line}, ${day}`,
   swapAsked: (name, theirDay, yourDay, line) => `${name} chiede di scambiare ${line}: il suo ${theirDay} con il tuo ${yourDay}`,
@@ -881,6 +903,9 @@ const de: Words = {
   attendanceTitle: 'Teilnehmerzahl',
   attendanceBody: (group, day) => `Wie viele waren bei ${group} am ${day}?`,
   attendanceAgainBody: (group, day) => `Für ${group} am ${day} fehlt noch die Teilnehmerzahl`,
+  offeringTitle: 'Kollekte',
+  offeringBody: (group, day) => `Wie viel Kollekte gab es bei ${group} am ${day}?`,
+  offeringAgainBody: (group, day) => `Für ${group} am ${day} fehlt noch die Kollekte`,
   askUnavailable: (from, to) => `Bitte trage ein, an welchen Tagen du im ${months(from, to, (m) => DE_MONTH_NAMES[m - 1], '–')} nicht dienen kannst`,
   coverAsked: (name, day, line) => `${name} bittet dich um Vertretung: ${line}, ${day}`,
   swapAsked: (name, theirDay, yourDay, line) => `${name} möchte tauschen (${line}): ${theirDay} gegen dein ${yourDay}`,
@@ -976,6 +1001,9 @@ const es: Words = {
   attendanceTitle: 'Asistencia',
   attendanceBody: (group, day) => `¿Cuántas personas vinieron a ${group} el ${day}?`,
   attendanceAgainBody: (group, day) => `Falta la asistencia de ${group} del ${day}`,
+  offeringTitle: 'Ofrenda',
+  offeringBody: (group, day) => `¿Cuánto fue la ofrenda de ${group} del ${day}?`,
+  offeringAgainBody: (group, day) => `Falta la ofrenda de ${group} del ${day}`,
   askUnavailable: (from, to) => `Marca los días en que no puedes servir en ${months(from, to, (m) => ES_MONTH_NAMES[m - 1], ' a ')}`,
   coverAsked: (name, day, line) => `${name} te pide un reemplazo: ${line}, ${day}`,
   swapAsked: (name, theirDay, yourDay, line) => `${name} quiere cambiar ${line}: su ${theirDay} por tu ${yourDay}`,
@@ -1071,6 +1099,9 @@ const ptPT: Words = {
   attendanceTitle: 'Presenças',
   attendanceBody: (group, day) => `Quantas pessoas vieram a ${group} em ${day}?`,
   attendanceAgainBody: (group, day) => `Ainda não há presenças de ${group} em ${day}`,
+  offeringTitle: 'Ofertas',
+  offeringBody: (group, day) => `Quanto foi a oferta de ${group} em ${day}?`,
+  offeringAgainBody: (group, day) => `Ainda não há oferta de ${group} em ${day}`,
   askUnavailable: (from, to) => `Indique os dias em que não pode servir em ${months(from, to, (m) => PT_MONTH_NAMES[m - 1], ' a ')}`,
   coverAsked: (name, day, line) => `${name} pede-lhe uma substituição: ${line}, ${day}`,
   swapAsked: (name, theirDay, yourDay, line) => `${name} quer trocar ${line}: ${theirDay} por ${yourDay}`,

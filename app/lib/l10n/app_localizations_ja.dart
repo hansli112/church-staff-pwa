@@ -4734,4 +4734,42 @@ class L10nJa extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => '献金のお知らせ';
+
+  @override
+  String get notifOfferingSub => '集まりの日の21時に献金が未入力のとき、翌日にもう一度';
+
+  @override
+  String get offeringStats => '統計';
+
+  @override
+  String get offeringFill => '献金を入力';
+
+  @override
+  String get offeringExport => 'エクスポート';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '直近$count週';
+  }
+
+  @override
+  String get offeringCsvFile => '献金.csv';
+
+  @override
+  String get offeringCsvDate => '日付';
+
+  @override
+  String get offeringCsvGroup => '集会';
+
+  @override
+  String get offeringCsvType => '種類';
+
+  @override
+  String get offeringCsvAmount => '金額';
+
+  @override
+  String get offeringCsvBy => '入力した人';
 }

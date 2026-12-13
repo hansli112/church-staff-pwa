@@ -1399,5 +1399,17 @@
   "offeringConfirmedBy": "Confirmado por",
   "offeringTotal": "Total",
   "offeringNoTypes": "Configure primeiro os tipos de oferta",
-  "offeringCurrencyName": "{code, select, TWD{Novo dólar taiwanês} CNY{Yuan chinês} USD{Dólar americano} JPY{Iene japonês} KRW{Won sul-coreano} EUR{Euro (€)} BRL{Real brasileiro} HKD{Dólar de Hong Kong} MYR{Ringgit malaio} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{Novo dólar taiwanês} CNY{Yuan chinês} USD{Dólar americano} JPY{Iene japonês} KRW{Won sul-coreano} EUR{Euro (€)} BRL{Real brasileiro} HKD{Dólar de Hong Kong} MYR{Ringgit malaio} other{{code}}}",
+  "notifOffering": "Lembretes de oferta",
+  "notifOfferingSub": "Às 21h00 do dia da reunião, se a oferta não estiver registrada, e mais uma vez no dia seguinte",
+  "offeringStats": "Estatísticas",
+  "offeringFill": "Registrar oferta",
+  "offeringExport": "Exportar",
+  "offeringStatsWeeks": "Últimas {count} semanas",
+  "offeringCsvFile": "Ofertas.csv",
+  "offeringCsvDate": "Data",
+  "offeringCsvGroup": "Reunião",
+  "offeringCsvType": "Tipo",
+  "offeringCsvAmount": "Valor",
+  "offeringCsvBy": "Registrada por"
 }

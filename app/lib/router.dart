@@ -291,7 +291,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   page(
                     'offering',
                     (_) => const OfferingScreen(),
-                    routes: [page('settings', (_) => const OfferingSettingsScreen())],
+                    routes: [
+                      page('settings', (_) => const OfferingSettingsScreen()),
+                      page('stats', (_) => const OfferingStatsScreen()),
+                    ],
                   ),
                   page('notifications', (_) => const NotificationsScreen()),
                   page('unavailable', (_) => const UnavailableScreen()),

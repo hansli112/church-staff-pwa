@@ -21,6 +21,7 @@ import '../church/church_logo.dart';
 import '../church/claims.dart';
 import '../calendar/event_sheet.dart';
 import '../me/attendance.dart';
+import '../me/offering.dart' show OfferingDueCard;
 import '../me/no_account_picker.dart';
 import '../common/errors.dart';
 import '../common/refresh_button.dart';
@@ -156,6 +157,7 @@ class HomeScreen extends ConsumerWidget {
           final notifications = TurnOnNotificationsCard.shown(ref);
           final attendance = AttendanceDueCard.shown(ref);
           final missing = AttendanceMissingRow.shown(ref);
+          final offeringDue = OfferingDueCard.shown(ref);
           // 找人代／交換 asking me (#92): first among what is mine to do.
           // Not of a deleted service's day.
           final asks = waitingOnMe(
@@ -210,6 +212,7 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             if (attendance) const AttendanceDueCard(),
+            if (offeringDue) const OfferingDueCard(),
             if (missing) const AttendanceMissingRow(),
             for (final start in gettingStarted) GettingStartedSection(start),
             if (waiting > 0)

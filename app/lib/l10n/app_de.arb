@@ -1399,5 +1399,17 @@
   "offeringConfirmedBy": "Bestätigt von",
   "offeringTotal": "Summe",
   "offeringNoTypes": "Lege zuerst Kollektenarten fest",
-  "offeringCurrencyName": "{code, select, TWD{Neuer Taiwan-Dollar} CNY{Chinesischer Yuan} USD{US-Dollar} JPY{Japanischer Yen} KRW{Südkoreanischer Won} EUR{Euro (€)} BRL{Brasilianischer Real} HKD{Hongkong-Dollar} MYR{Malaysischer Ringgit} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{Neuer Taiwan-Dollar} CNY{Chinesischer Yuan} USD{US-Dollar} JPY{Japanischer Yen} KRW{Südkoreanischer Won} EUR{Euro (€)} BRL{Brasilianischer Real} HKD{Hongkong-Dollar} MYR{Malaysischer Ringgit} other{{code}}}",
+  "notifOffering": "Kollekten-Erinnerungen",
+  "notifOfferingSub": "Am Tag des Treffens um 21 Uhr, wenn die Kollekte nicht eingetragen ist, und am Tag danach noch einmal",
+  "offeringStats": "Statistik",
+  "offeringFill": "Kollekte eintragen",
+  "offeringExport": "Exportieren",
+  "offeringStatsWeeks": "Letzte {count} Wochen",
+  "offeringCsvFile": "Kollekten.csv",
+  "offeringCsvDate": "Datum",
+  "offeringCsvGroup": "Treffen",
+  "offeringCsvType": "Art",
+  "offeringCsvAmount": "Betrag",
+  "offeringCsvBy": "Eingetragen von"
 }

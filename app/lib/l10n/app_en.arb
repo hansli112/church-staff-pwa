@@ -1355,5 +1355,17 @@
   "offeringConfirmedBy": "Confirmed by",
   "offeringTotal": "Total",
   "offeringNoTypes": "Set up offering types first",
-  "offeringCurrencyName": "{code, select, TWD{New Taiwan dollar} CNY{Chinese yuan} USD{US dollar} JPY{Japanese yen} KRW{Korean won} EUR{Euro (€)} BRL{Brazilian real} HKD{Hong Kong dollar} MYR{Malaysian ringgit} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{New Taiwan dollar} CNY{Chinese yuan} USD{US dollar} JPY{Japanese yen} KRW{Korean won} EUR{Euro (€)} BRL{Brazilian real} HKD{Hong Kong dollar} MYR{Malaysian ringgit} other{{code}}}",
+  "notifOffering": "Offering reminders",
+  "notifOfferingSub": "At 9 PM on a meeting day when the offering is not filled in, and once more the day after",
+  "offeringStats": "Statistics",
+  "offeringFill": "Fill in offerings",
+  "offeringExport": "Export",
+  "offeringStatsWeeks": "Last {count} weeks",
+  "offeringCsvFile": "Offerings.csv",
+  "offeringCsvDate": "Date",
+  "offeringCsvGroup": "Meeting",
+  "offeringCsvType": "Type",
+  "offeringCsvAmount": "Amount",
+  "offeringCsvBy": "Filled in by"
 }

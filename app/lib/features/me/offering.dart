@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,13 +13,16 @@ import '../../core/languages.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/day.dart';
+import '../../domain/export.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/offering.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/export.dart';
 import '../../state/offering.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
+import '../rosters/format.dart';
 import 'service_staff.dart' show savedOrSaid;
 
 /// 奉獻統計 (#135), from 設定: what each service's meetings were given, the
@@ -48,6 +55,16 @@ class OfferingScreen extends ConsumerWidget {
                   leading: const IconTile(Symbols.tune_rounded, color: TileColors.manage),
                   title: l10n.offeringSettings,
                   onTap: () => context.push('/me/offering/settings'),
+                ),
+              ],
+            ),
+          if (on && sees)
+            ListSection(
+              children: [
+                ListRow(
+                  leading: const IconTile(Symbols.bar_chart_rounded, color: TileColors.manage),
+                  title: l10n.offeringStats,
+                  onTap: () => context.push('/me/offering/stats'),
                 ),
               ],
             ),
@@ -142,30 +159,88 @@ class _DayRow extends ConsumerWidget {
     return ListRow(
       title: DateFormat.MMMEd().format(day.midnight),
       value: value,
-      onTap: () => _fill(context, ref, key, amounts),
+      onTap: () => fillOffering(context, ref, service, day, settings),
     );
   }
+}
 
-  Future<void> _fill(BuildContext context, WidgetRef ref, String key, OfferingDay? was) async {
-    final l10n = L10n.of(context);
-    final types = settings?.categories ?? const <OfferingCategory>[];
-    if (types.isEmpty) {
-      showToast(context, l10n.offeringNoTypes);
+/// The sheet to fill in [service]'s 奉獻 of [day], with what is there: who see
+/// the amounts read it; a filler asks the backend for the week she may
+/// change. A type taken away shows only where the day has an amount under it.
+Future<void> fillOffering(
+  BuildContext context,
+  WidgetRef ref,
+  Service service,
+  Day day,
+  OfferingSettings? settings,
+) async {
+  final l10n = L10n.of(context);
+  final key = 'service:${service.id}';
+  if (settings == null || settings.active.isEmpty) {
+    showToast(context, l10n.offeringNoTypes);
+    return;
+  }
+  final data = ref.churchData;
+  final sees = ref.read(seesOfferingProvider);
+  final from = ref.read(todayProvider).addDays(-7 * offeringWeeks);
+  OfferingDay? was;
+  if (sees) {
+    was = ref.read(offeringDaysProvider((key, from))).value?[day];
+  } else {
+    try {
+      was = (await data.offering.week(key))[day];
+    } catch (e) {
+      if (context.mounted) showToast(context, errorText(l10n, e));
       return;
     }
-    final given = await showAppSheet<OfferingDay?>(
-      context,
-      expand: true,
-      builder: (_) => _FillSheet(
-        title: DateFormat.MMMEd().format(day.midnight),
-        subtitle: service.name,
-        types: types,
-        currency: settings!.currency,
-        was: was,
-      ),
+  }
+  if (!context.mounted) return;
+  final types = [
+    for (final t in settings.categories)
+      if (!t.removed || (was?.amounts.containsKey(t.id) ?? false)) t,
+  ];
+  final given = await showAppSheet<OfferingDay?>(
+    context,
+    expand: true,
+    builder: (_) => _FillSheet(
+      title: DateFormat.MMMEd().format(day.midnight),
+      subtitle: service.name,
+      types: types,
+      currency: settings.currency,
+      was: was,
+    ),
+  );
+  if (given == null || !context.mounted) return;
+  await savedOrSaid(context, data.offering.save(key, day, given));
+}
+
+/// 填寫奉獻 on 首頁: each meeting of the last week of a service that names
+/// me, still waiting for its 奉獻.
+class OfferingDueCard extends ConsumerWidget {
+  const OfferingDueCard({super.key});
+
+  /// Whether it has anything to show.
+  static bool shown(WidgetRef ref) => ref.watch(offeringDueProvider).isNotEmpty;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context);
+    final due = ref.watch(offeringDueProvider);
+    final today = ref.watch(todayProvider);
+    final settings = ref.watch(offeringSettingsProvider).value;
+    if (due.isEmpty) return const SizedBox.shrink();
+    return ListSection(
+      header: l10n.offeringFill,
+      children: [
+        for (final d in due)
+          ListRow(
+            leading: const Icon(Symbols.volunteer_activism_rounded),
+            title: d.service.name,
+            subtitle: dayLabel(l10n, d.day, today),
+            onTap: () => fillOffering(context, ref, d.service, d.day, settings),
+          ),
+      ],
     );
-    if (given == null || !context.mounted) return;
-    await savedOrSaid(context, ref.churchData.offering.save(key, day, given));
   }
 }
 
@@ -317,109 +392,291 @@ class OfferingSettingsScreen extends ConsumerWidget {
       await savedOrSaid(context, ref.churchData.offering.saveSettings(next));
     }
 
+    Widget typeRow(OfferingCategory t) => ListRow(
+      title: t.name,
+      onTap: () async {
+        final name = await promptText(
+          context,
+          title: l10n.offeringTypeName,
+          initial: t.name,
+          maxLength: TextLimits.offeringCategoryName,
+        );
+        if (name == null || name == t.name) return;
+        await save(
+          settings.copyWith(
+            categories: [for (final c in settings.categories) c.id == t.id ? c.copyWith(name: name) : c],
+          ),
+        );
+      },
+      trailing: IconButton(
+        tooltip: l10n.delete,
+        icon: const Icon(Symbols.delete_rounded),
+        // Kept, as removed: what was counted under it still reads by its name.
+        onPressed: () => save(
+          settings.copyWith(
+            categories: [for (final c in settings.categories) c.id == t.id ? c.copyWith(removed: true) : c],
+          ),
+        ),
+      ),
+    );
+    final addRow = ListRow(
+      leading: const IconTile(Symbols.add_rounded, color: TileColors.manage),
+      title: l10n.offeringAddType,
+      onTap: () async {
+        final name = await promptText(
+          context,
+          title: l10n.offeringAddType,
+          label: l10n.offeringTypeName,
+          maxLength: TextLimits.offeringCategoryName,
+        );
+        if (name == null) return;
+        final id = 'c${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+        await save(
+          settings.copyWith(
+            categories: [
+              ...settings.categories,
+              OfferingCategory(id: id, name: name, order: settings.active.length),
+            ],
+          ),
+        );
+      },
+    );
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.offeringSettings)),
       body: church == null
+          ? const SizedBox.shrink()
+          : CustomScrollView(
+              slivers: [
+                if (admin)
+                  ReorderableSection<OfferingCategory>(
+                    header: l10n.offeringTypes,
+                    items: settings.active,
+                    keyOf: (t) => t.id,
+                    row: typeRow,
+                    after: [addRow],
+                    onReorder: (next) async {
+                      if (listEquals([for (final t in next) t.id], [for (final t in settings.active) t.id])) return;
+                      await save(
+                        settings.copyWith(
+                          categories: [
+                            for (var i = 0; i < next.length; i++) next[i].copyWith(order: i),
+                            ...settings.categories.where((t) => t.removed),
+                          ],
+                        ),
+                      );
+                    },
+                  )
+                else
+                  SliverToBoxAdapter(
+                    child: ListSection(
+                      header: l10n.offeringTypes,
+                      children: [for (final t in settings.active) ListRow(title: t.name)],
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      ListSection(
+                        children: [
+                          ListRow(
+                            title: l10n.offeringCurrency,
+                            value: l10n.offeringCurrencyName(settings.currency.code),
+                            onTap: admin
+                                ? () async {
+                                    final picked = await pickOne<OfferingCurrency>(
+                                      context,
+                                      title: l10n.offeringCurrency,
+                                      options: OfferingCurrency.all,
+                                      label: (c) => l10n.offeringCurrencyName(c.code),
+                                    );
+                                    if (picked != null) await save(settings.copyWith(currency: picked));
+                                  }
+                                : null,
+                          ),
+                        ],
+                      ),
+                      if (admin)
+                        ListSection(
+                          header: l10n.offeringWho,
+                          footer: l10n.offeringWhoSub,
+                          children: [
+                            SwitchRow(
+                              title: l10n.offeringOfficeSees,
+                              value: settings.access.officeSees,
+                              onChanged: (on) => save(
+                                settings.copyWith(
+                                  access: OfferingAccess(finance: settings.access.finance, officeSees: on),
+                                ),
+                              ),
+                            ),
+                            MultiSelectRow<String>(
+                              title: l10n.offeringFinance,
+                              options: [for (final m in people) m.uid],
+                              selected: settings.access.finance.toSet(),
+                              label: (uid) => people.where((m) => m.uid == uid).map((m) => m.name).firstOrNull ?? uid,
+                              none: l10n.offeringNobody,
+                              onChanged: (uid, on) async {
+                                final finance = [...settings.access.finance.where((u) => u != uid), if (on) uid];
+                                return savedOrSaid(
+                                  context,
+                                  ref.churchData.offering.saveSettings(
+                                    settings.copyWith(
+                                      access: OfferingAccess(finance: finance, officeSees: settings.access.officeSees),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// 統計 (#135): the last [offeringStatsWeeks] weeks a bar each, the total,
+/// and each type's amount and share. For who see the amounts.
+class OfferingStatsScreen extends ConsumerStatefulWidget {
+  const OfferingStatsScreen({super.key});
+
+  @override
+  ConsumerState<OfferingStatsScreen> createState() => _OfferingStatsScreenState();
+}
+
+class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
+  bool _exporting = false;
+
+  /// 匯出: every meeting 奉獻統計 has, as 奉獻.csv, to keep or send on.
+  Future<void> _export() async {
+    final l10n = L10n.of(context);
+    final saver = ref.read(fileSaverProvider);
+    setState(() => _exporting = true);
+    try {
+      final lines = await loadOfferingLines(ref);
+      if (!mounted) return;
+      final words = OfferingCsvWords(
+        fileName: l10n.offeringCsvFile,
+        date: l10n.offeringCsvDate,
+        group: l10n.offeringCsvGroup,
+        type: l10n.offeringCsvType,
+        amount: l10n.offeringCsvAmount,
+        by: l10n.offeringCsvBy,
+        none: l10n.offeringNone,
+      );
+      await saver.save(words.fileName, utf8.encode(offeringCsv(lines, words)), 'text/csv');
+    } catch (e) {
+      if (mounted) showToast(context, errorText(l10n, e));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final sees = ref.watch(seesOfferingProvider);
+    final on = ref.watch(churchProvider.select((c) => c.value?.offeringSince != null));
+    final stats = ref.watch(offeringStatsProvider);
+    final settings = ref.watch(offeringSettingsProvider).value;
+    final currency = settings?.currency ?? OfferingCurrency.twd;
+    final shown = on && sees;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.offeringStats),
+        actions: [
+          if (shown)
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.5,
+              child: TextButton(
+                onPressed: _exporting ? null : _export,
+                child: Text(l10n.offeringExport),
+              ),
+            ),
+        ],
+      ),
+      body: !shown || stats == null
           ? const SizedBox.shrink()
           : ListView(
               padding: const EdgeInsets.only(bottom: Space.xl),
               children: [
                 ListSection(
-                  header: l10n.offeringTypes,
-                  children: [
-                    for (final t in settings.categories)
-                      ListRow(
-                        title: t.name,
-                        trailing: admin
-                            ? IconButton(
-                                tooltip: l10n.delete,
-                                icon: const Icon(Symbols.delete_rounded),
-                                onPressed: () => save(
-                                  settings.copyWith(categories: [...settings.categories.where((c) => c.id != t.id)]),
-                                ),
-                              )
-                            : null,
-                      ),
-                    if (admin)
-                      ListRow(
-                        leading: const IconTile(Symbols.add_rounded, color: TileColors.manage),
-                        title: l10n.offeringAddType,
-                        onTap: () async {
-                          final name = await promptText(
-                            context,
-                            title: l10n.offeringAddType,
-                            label: l10n.offeringTypeName,
-                            maxLength: TextLimits.offeringCategoryName,
-                          );
-                          if (name == null) return;
-                          final id = 'c${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
-                          await save(
-                            settings.copyWith(
-                              categories: [
-                                ...settings.categories,
-                                OfferingCategory(id: id, name: name, order: settings.categories.length),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                  ],
+                  header: l10n.offeringStatsWeeks(offeringStatsWeeks),
+                  children: [_WeekBars(weeks: stats.weeks, currency: currency)],
                 ),
                 ListSection(
                   children: [
-                    ListRow(
-                      title: l10n.offeringCurrency,
-                      value: l10n.offeringCurrencyName(settings.currency.code),
-                      onTap: admin
-                          ? () async {
-                              final picked = await pickOne<OfferingCurrency>(
-                                context,
-                                title: l10n.offeringCurrency,
-                                options: OfferingCurrency.all,
-                                label: (c) => l10n.offeringCurrencyName(c.code),
-                              );
-                              if (picked != null) await save(settings.copyWith(currency: picked));
-                            }
-                          : null,
-                    ),
+                    ListRow(title: l10n.offeringTotal, value: currency.format(stats.total, symbol: true)),
                   ],
                 ),
-                if (admin)
-                  ListSection(
-                    header: l10n.offeringWho,
-                    footer: l10n.offeringWhoSub,
-                    children: [
-                      SwitchRow(
-                        title: l10n.offeringOfficeSees,
-                        value: settings.access.officeSees,
-                        onChanged: (on) => save(
-                          settings.copyWith(
-                            access: OfferingAccess(finance: settings.access.finance, officeSees: on),
-                          ),
+                ListSection(
+                  header: l10n.offeringTypes,
+                  children: [
+                    for (final t in settings?.categories ?? const <OfferingCategory>[])
+                      // A type taken away shows while it has something counted.
+                      if (!t.removed || (stats.byType[t.id] ?? 0) > 0)
+                        ListRow(
+                          title: t.name,
+                          value:
+                              '${currency.format(stats.byType[t.id] ?? 0, symbol: true)} · '
+                              '${NumberFormat.percentPattern(Localizations.localeOf(context).toString()).format(stats.share(t.id))}',
                         ),
-                      ),
-                      MultiSelectRow<String>(
-                        title: l10n.offeringFinance,
-                        options: [for (final m in people) m.uid],
-                        selected: settings.access.finance.toSet(),
-                        label: (uid) => people.where((m) => m.uid == uid).map((m) => m.name).firstOrNull ?? uid,
-                        none: l10n.offeringNobody,
-                        onChanged: (uid, on) async {
-                          final finance = [...settings.access.finance.where((u) => u != uid), if (on) uid];
-                          return savedOrSaid(
-                            context,
-                            ref.churchData.offering.saveSettings(
-                              settings.copyWith(
-                                access: OfferingAccess(finance: finance, officeSees: settings.access.officeSees),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                  ],
+                ),
               ],
             ),
+    );
+  }
+}
+
+/// A bar a week, from its Monday, as tall as its total against the biggest.
+class _WeekBars extends StatelessWidget {
+  const _WeekBars({required this.weeks, required this.currency});
+
+  final List<OfferingWeek> weeks;
+  final OfferingCurrency currency;
+
+  static const _tallest = 120.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final biggest = weeks.fold<int>(0, (a, w) => w.total > a ? w.total : a);
+    return Padding(
+      padding: const EdgeInsets.all(Space.m),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final w in weeks)
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(w.total == 0 ? '' : currency.format(w.total), style: AppText.caption),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Container(
+                    key: ValueKey('offering-week-${w.start.key}'),
+                    height: biggest == 0 ? 2 : (_tallest * w.total / biggest).clamp(2, _tallest),
+                    margin: const EdgeInsets.symmetric(horizontal: Space.xs),
+                    decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(Radii.s)),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    DateFormat.Md().format(w.start.midnight),
+                    style: AppText.caption.copyWith(color: c.secondaryLabel),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -8033,6 +8033,78 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{code, select, TWD{新臺幣} CNY{人民幣} USD{美元} JPY{日圓} KRW{韓元} EUR{歐元} BRL{巴西雷亞爾} HKD{港幣} MYR{馬幣} other{{code}}}'**
   String offeringCurrencyName(String code);
+
+  /// Switch in 通知設定, for whoever fills in a service's 奉獻
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻提醒'**
+  String get notifOffering;
+
+  /// Under the 奉獻提醒 switch
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會當天 21:00，還沒填奉獻時；隔天再提醒一次'**
+  String get notifOfferingSub;
+
+  /// Row on 奉獻統計: the last weeks as bars, and each type's share
+  ///
+  /// In zh, this message translates to:
+  /// **'統計'**
+  String get offeringStats;
+
+  /// Header on 首頁: meetings of the last week whose 奉獻 is not filled in
+  ///
+  /// In zh, this message translates to:
+  /// **'填寫奉獻'**
+  String get offeringFill;
+
+  /// Text button at the top right of 統計: shares 奉獻.csv
+  ///
+  /// In zh, this message translates to:
+  /// **'匯出'**
+  String get offeringExport;
+
+  /// Header of the bars on 統計
+  ///
+  /// In zh, this message translates to:
+  /// **'近 {count} 週'**
+  String offeringStatsWeeks(int count);
+
+  /// The exported offerings' file name; Excel opens it
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻.csv'**
+  String get offeringCsvFile;
+
+  /// Column of the exported offerings: the day
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get offeringCsvDate;
+
+  /// Column of the exported offerings: the service
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會'**
+  String get offeringCsvGroup;
+
+  /// Column of the exported offerings: the type
+  ///
+  /// In zh, this message translates to:
+  /// **'類型'**
+  String get offeringCsvType;
+
+  /// Column of the exported offerings: the amount, a number alone
+  ///
+  /// In zh, this message translates to:
+  /// **'金額'**
+  String get offeringCsvAmount;
+
+  /// Column of the exported offerings: who filled it in
+  ///
+  /// In zh, this message translates to:
+  /// **'填寫人'**
+  String get offeringCsvBy;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

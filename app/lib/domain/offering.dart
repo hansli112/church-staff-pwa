@@ -84,6 +84,14 @@ class OfferingCurrency {
     return symbol ? '${this.symbol}$text' : text;
   }
 
+  /// [minor] as a number alone, for a sheet: its places when it has some, no
+  /// thousands apart, so Excel adds them up.
+  String plain(int minor) {
+    final fraction = minor % _scale;
+    final whole = (minor ~/ _scale).toString();
+    return fraction == 0 ? whole : '$whole.${fraction.toString().padLeft(decimals, '0')}';
+  }
+
   @override
   bool operator ==(Object other) => other is OfferingCurrency && other.code == code;
 
@@ -95,18 +103,28 @@ class OfferingCurrency {
 /// what was counted under it, shown by its name then.
 @immutable
 class OfferingCategory {
-  const OfferingCategory({required this.id, required this.name, this.order = 0});
+  const OfferingCategory({required this.id, required this.name, this.order = 0, this.removed = false});
 
   final String id;
   final String name;
   final int order;
 
-  @override
-  bool operator ==(Object other) =>
-      other is OfferingCategory && other.id == id && other.name == name && other.order == order;
+  /// Taken away: no new amount, but what was counted under it still reads.
+  final bool removed;
+
+  OfferingCategory copyWith({String? name, int? order, bool? removed}) =>
+      OfferingCategory(id: id, name: name ?? this.name, order: order ?? this.order, removed: removed ?? this.removed);
 
   @override
-  int get hashCode => Object.hash(id, name, order);
+  bool operator ==(Object other) =>
+      other is OfferingCategory &&
+      other.id == id &&
+      other.name == name &&
+      other.order == order &&
+      other.removed == removed;
+
+  @override
+  int get hashCode => Object.hash(id, name, order, removed);
 }
 
 /// Who the church lets see the amounts besides admins and 牧者
@@ -132,9 +150,16 @@ class OfferingAccess {
 class OfferingSettings {
   const OfferingSettings({required this.categories, required this.currency, this.access = const OfferingAccess()});
 
+  /// All of them, those taken away ([OfferingCategory.removed]) too.
   final List<OfferingCategory> categories;
   final OfferingCurrency currency;
   final OfferingAccess access;
+
+  /// The types an amount may be given under now, in order.
+  List<OfferingCategory> get active => [
+    for (final c in categories)
+      if (!c.removed) c,
+  ];
 
   OfferingSettings copyWith({List<OfferingCategory>? categories, OfferingCurrency? currency, OfferingAccess? access}) =>
       OfferingSettings(
@@ -167,6 +192,12 @@ class OfferingDay {
   final String confirmedBy;
 
   int get total => amounts.values.fold(0, (a, b) => a + b);
+
+  OfferingDay copyWith({Map<String, int>? amounts, bool? none, String? confirmedBy}) => OfferingDay(
+    amounts: amounts ?? this.amounts,
+    none: none ?? this.none,
+    confirmedBy: confirmedBy ?? this.confirmedBy,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -206,4 +237,52 @@ class OfferingFilled {
 
   @override
   int get hashCode => Object.hash(day, none, by);
+}
+
+/// How many weeks 統計 turns over.
+const offeringStatsWeeks = 6;
+
+/// The Monday [offeringStatsWeeks] weeks to the one [today] is in start on.
+Day offeringStatsFrom(Day today) => today.addDays(1 - today.weekday - 7 * (offeringStatsWeeks - 1));
+
+/// One week of 統計, from its Monday, and what its meetings came to.
+@immutable
+class OfferingWeek {
+  const OfferingWeek(this.start, this.total);
+
+  final Day start;
+  final int total;
+}
+
+/// 統計 (#135): the last [offeringStatsWeeks] weeks, a total each, and a
+/// total a type over all of them.
+class OfferingStats {
+  const OfferingStats({required this.weeks, required this.byType});
+
+  final List<OfferingWeek> weeks;
+  final Map<String, int> byType;
+
+  int get total => byType.values.fold(0, (a, b) => a + b);
+
+  /// [type]'s part of [total], 0 to 1; 0 while nothing is counted.
+  double share(String type) => total == 0 ? 0 : (byType[type] ?? 0) / total;
+}
+
+/// [days] (every meeting's, of every service) over the weeks to the one
+/// [today] is in; a day before them counts for nothing.
+OfferingStats offeringStats(Iterable<(Day, OfferingDay)> days, Day today) {
+  final from = offeringStatsFrom(today);
+  final totals = List<int>.filled(offeringStatsWeeks, 0);
+  final byType = <String, int>{};
+  for (final (day, value) in days) {
+    if (day.isBefore(from) || day.isAfter(today)) continue;
+    totals[from.daysUntil(day) ~/ 7] += value.total;
+    for (final MapEntry(:key, value: amount) in value.amounts.entries) {
+      byType[key] = (byType[key] ?? 0) + amount;
+    }
+  }
+  return OfferingStats(
+    weeks: [for (var i = 0; i < offeringStatsWeeks; i++) OfferingWeek(from.addDays(7 * i), totals[i])],
+    byType: byType,
+  );
 }

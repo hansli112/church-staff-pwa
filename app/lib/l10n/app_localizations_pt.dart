@@ -5106,4 +5106,43 @@ class L10nPt extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => 'Lembretes de oferta';
+
+  @override
+  String get notifOfferingSub =>
+      'Às 21h00 do dia da reunião, se a oferta não estiver registrada, e mais uma vez no dia seguinte';
+
+  @override
+  String get offeringStats => 'Estatísticas';
+
+  @override
+  String get offeringFill => 'Registrar oferta';
+
+  @override
+  String get offeringExport => 'Exportar';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return 'Últimas $count semanas';
+  }
+
+  @override
+  String get offeringCsvFile => 'Ofertas.csv';
+
+  @override
+  String get offeringCsvDate => 'Data';
+
+  @override
+  String get offeringCsvGroup => 'Reunião';
+
+  @override
+  String get offeringCsvType => 'Tipo';
+
+  @override
+  String get offeringCsvAmount => 'Valor';
+
+  @override
+  String get offeringCsvBy => 'Registrada por';
 }

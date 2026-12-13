@@ -1782,6 +1782,16 @@ class _FirestoreOffering implements OfferingData {
       .translated();
 
   @override
+  Future<Map<Day, OfferingDay>> week(String key) async {
+    final answer = await _c._call('readOffering', {'key': key});
+    return {
+      for (final d in (answer['days'] as List?) ?? const [])
+        if (d is Map && Day.tryParse(d['day'] as String?) != null)
+          Day.tryParse(d['day'] as String?)!: offeringDayFromJson(Map<String, Object?>.from(d)),
+    };
+  }
+
+  @override
   Future<void> save(String key, Day day, OfferingDay? value) => _c._call('fillOffering', {
     'key': key,
     'day': day.key,

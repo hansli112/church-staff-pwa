@@ -279,6 +279,40 @@ String attendanceCsv(List<AttendanceLine> lines, AttendanceCsvWords w) => _csv([
     ],
 ]);
 
+/// A row of 奉獻.csv: a type's amount of a meeting, as a number alone; a
+/// meeting that took none has no [type] and no [amount]. [by] is who
+/// filled it in ('' when not known).
+typedef OfferingLine = ({Day day, String group, String? type, String? amount, String by});
+
+/// 奉獻.csv in the language of whoever exports it.
+class OfferingCsvWords {
+  const OfferingCsvWords({
+    required this.fileName,
+    required this.date,
+    required this.group,
+    required this.type,
+    required this.amount,
+    required this.by,
+    required this.none,
+  });
+
+  final String fileName;
+  final String date;
+  final String group;
+  final String type;
+  final String amount;
+  final String by;
+
+  /// 沒收奉獻, in the type column of a meeting that took none.
+  final String none;
+}
+
+/// 奉獻.csv (#135): a row a type counted at each meeting of [lines], as listed.
+String offeringCsv(List<OfferingLine> lines, OfferingCsvWords w) => _csv([
+  [w.date, w.group, w.type, w.amount, w.by],
+  for (final l in lines) [l.day.key, l.group, l.type ?? w.none, l.amount ?? '', l.by],
+]);
+
 /// The zip an admin downloads: [exportJsonName] and the CSV, in [csv]'s
 /// words; with 回報人數 on, 聚會人數.csv too, in [attendance]'s.
 Uint8List exportZip(ChurchSnapshot s, DateTime exportedAt, CsvWords csv, {required AttendanceCsvWords attendance}) {

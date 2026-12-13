@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/export.dart';
 import '../domain/day.dart';
 import '../domain/models.dart';
 import '../domain/offering.dart';
@@ -58,3 +59,102 @@ List<Day> offeringDaysOf(Service service, Day today) => [
   for (var i = 0; i < offeringWeeks * 7; i++)
     if (service.weekdays.contains(today.addDays(-i).weekday)) today.addDays(-i),
 ];
+
+/// Whether a service names me to fill in its 奉獻.
+final offeringFillerProvider = Provider.autoDispose<bool>((ref) {
+  final me = ref.watch(uidProvider);
+  final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
+  return services.any((s) => ref.watch(offeringFillersProvider('service:${s.id}')).value?.contains(me) ?? false);
+});
+
+/// A meeting of the last week of a service that names me, not yet filled in.
+typedef OfferingDue = ({Service service, Day day});
+
+/// What 首頁 asks me to fill in, latest first: each meeting of the last week
+/// (the days a filler may) of a service that names me, since 奉獻統計 came on.
+final offeringDueProvider = Provider.autoDispose<List<OfferingDue>>((ref) {
+  final since = ref.watch(churchProvider.select((c) => c.value?.offeringSince));
+  if (since == null) return const [];
+  final today = ref.watch(todayProvider);
+  final me = ref.watch(uidProvider);
+  final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
+  final out = <OfferingDue>[];
+  for (final s in services) {
+    final key = 'service:${s.id}';
+    if (!(ref.watch(offeringFillersProvider(key)).value?.contains(me) ?? false)) continue;
+    // Not until what is filled is known: no flash of what is done.
+    final filled = ref.watch(offeringFilledProvider((key, today.addDays(-6)))).value;
+    if (filled == null) continue;
+    for (final day in offeringDaysOf(s, today)) {
+      if (day.daysUntil(today) < 7 && !day.isBefore(since) && !filled.containsKey(day)) out.add((service: s, day: day));
+    }
+  }
+  out.sort((a, b) => b.day.compareTo(a.day));
+  return out;
+});
+
+/// 統計 (#135): the last [offeringStatsWeeks] weeks of every service, for
+/// who see the amounts; null while they are read.
+final offeringStatsProvider = Provider.autoDispose<OfferingStats?>((ref) {
+  if (!ref.watch(seesOfferingProvider)) return null;
+  final today = ref.watch(todayProvider);
+  final from = offeringStatsFrom(today);
+  final services = ref.watch(servicesProvider).value?.services;
+  if (services == null) return null;
+  final days = <(Day, OfferingDay)>[];
+  for (final s in services) {
+    final read = ref.watch(offeringDaysProvider(('service:${s.id}', from))).value;
+    if (read == null) return null;
+    for (final MapEntry(:key, :value) in read.entries) {
+      days.add((key, value));
+    }
+  }
+  return offeringStats(days, today);
+});
+
+/// Reads, once, every meeting 奉獻統計 has, as [OfferingLine]s, oldest first,
+/// a service's order within a day. For who see the amounts.
+Future<List<OfferingLine>> loadOfferingLines(WidgetRef ref) async {
+  final data = ref.churchData;
+  final services = (await ref.read(servicesProvider.future)).services;
+  final settings = await ref.read(offeringSettingsProvider.future);
+  final people = ref.read(membersProvider).value ?? const <Member>[];
+  String name(String uid) => people.where((m) => m.uid == uid).map((m) => m.name).firstOrNull ?? '';
+  final types = settings?.categories ?? const <OfferingCategory>[];
+  final currency = settings?.currency ?? OfferingCurrency.twd;
+  final lines = <OfferingLine>[];
+  final reads = await Future.wait([
+    for (final s in services)
+      Future.wait([data.offering.days('service:${s.id}').first, data.offering.filled('service:${s.id}').first]),
+  ]);
+  for (var i = 0; i < services.length; i++) {
+    final (days, filled) = (reads[i][0] as Map<Day, OfferingDay>, reads[i][1] as Map<Day, OfferingFilled>);
+    for (final MapEntry(key: day, value: value) in days.entries) {
+      final by = name(filled[day]?.by ?? '');
+      if (value.none || value.amounts.isEmpty) {
+        lines.add((day: day, group: services[i].name, type: null, amount: null, by: by));
+        continue;
+      }
+      // The church's order of types, then any a church no longer lists.
+      final ids = [...types.map((t) => t.id), ...value.amounts.keys.where((k) => !types.any((t) => t.id == k))];
+      for (final id in ids) {
+        final amount = value.amounts[id];
+        if (amount == null) continue;
+        lines.add((
+          day: day,
+          group: services[i].name,
+          type: types.where((t) => t.id == id).map((t) => t.name).firstOrNull ?? id,
+          amount: currency.plain(amount),
+          by: by,
+        ));
+      }
+    }
+  }
+  // Stable: the day, then the services' order they were read in.
+  final order = {for (var i = 0; i < lines.length; i++) lines[i]: i};
+  lines.sort((a, b) {
+    final c = a.day.compareTo(b.day);
+    return c != 0 ? c : order[a]!.compareTo(order[b]!);
+  });
+  return lines;
+}

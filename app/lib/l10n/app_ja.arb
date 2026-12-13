@@ -1355,5 +1355,17 @@
   "offeringConfirmedBy": "確認した人",
   "offeringTotal": "合計",
   "offeringNoTypes": "先に献金の種類を設定してください",
-  "offeringCurrencyName": "{code, select, TWD{新台湾ドル} CNY{人民元} USD{米ドル} JPY{日本円} KRW{韓国ウォン} EUR{ユーロ} BRL{ブラジルレアル} HKD{香港ドル} MYR{マレーシアリンギット} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{新台湾ドル} CNY{人民元} USD{米ドル} JPY{日本円} KRW{韓国ウォン} EUR{ユーロ} BRL{ブラジルレアル} HKD{香港ドル} MYR{マレーシアリンギット} other{{code}}}",
+  "notifOffering": "献金のお知らせ",
+  "notifOfferingSub": "集まりの日の21時に献金が未入力のとき、翌日にもう一度",
+  "offeringStats": "統計",
+  "offeringFill": "献金を入力",
+  "offeringExport": "エクスポート",
+  "offeringStatsWeeks": "直近{count}週",
+  "offeringCsvFile": "献金.csv",
+  "offeringCsvDate": "日付",
+  "offeringCsvGroup": "集会",
+  "offeringCsvType": "種類",
+  "offeringCsvAmount": "金額",
+  "offeringCsvBy": "入力した人"
 }

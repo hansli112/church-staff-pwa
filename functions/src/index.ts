@@ -287,6 +287,7 @@ export const remindAttendance = callable(attendance.remindAttendance, pushDeps);
 export const fillAttendanceTogether = callable(attendance.fillAttendanceTogether);
 export const fillAttendanceByDuty = callable(attendance.fillAttendanceByDuty);
 export const fillOffering = callable(offering.fillOffering);
+export const readOffering = callable(offering.readOffering);
 export const askCover = callable(swaps.askCover, pushDeps);
 export const coverCandidates = callable(swaps.coverCandidates);
 export const swapCandidates = callable(swaps.swapCandidates);
@@ -609,6 +610,7 @@ export const sendReminders = onSchedule(
       reminders: () => notifications.sendReminders(d),
       planned: () => rosterNewsQueue.sendPlannedPushes(d),
       attendance: () => attendance.sendAttendanceReminders(d),
+      offering: () => offering.sendOfferingReminders(d),
       swaps: () => swaps.sendSwapPushes(d),
     });
   },

@@ -1355,5 +1355,17 @@
   "offeringConfirmedBy": "确认的人",
   "offeringTotal": "合计",
   "offeringNoTypes": "先设定奉献类型",
-  "offeringCurrencyName": "{code, select, TWD{新台币} CNY{人民币} USD{美元} JPY{日元} KRW{韩元} EUR{欧元} BRL{巴西雷亚尔} HKD{港币} MYR{马币} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{新台币} CNY{人民币} USD{美元} JPY{日元} KRW{韩元} EUR{欧元} BRL{巴西雷亚尔} HKD{港币} MYR{马币} other{{code}}}",
+  "notifOffering": "奉献提醒",
+  "notifOfferingSub": "聚会当天 21:00，还没填奉献时；隔天再提醒一次",
+  "offeringStats": "统计",
+  "offeringFill": "填写奉献",
+  "offeringExport": "导出",
+  "offeringStatsWeeks": "近 {count} 周",
+  "offeringCsvFile": "奉献.csv",
+  "offeringCsvDate": "日期",
+  "offeringCsvGroup": "聚会",
+  "offeringCsvType": "类型",
+  "offeringCsvAmount": "金额",
+  "offeringCsvBy": "填写人"
 }

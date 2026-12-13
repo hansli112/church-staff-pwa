@@ -1355,5 +1355,17 @@
   "offeringConfirmedBy": "확인한 사람",
   "offeringTotal": "합계",
   "offeringNoTypes": "먼저 헌금 종류를 설정하세요",
-  "offeringCurrencyName": "{code, select, TWD{신 타이완 달러} CNY{위안} USD{미국 달러} JPY{일본 엔} KRW{한국 원} EUR{유로} BRL{브라질 헤알} HKD{홍콩 달러} MYR{말레이시아 링깃} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{신 타이완 달러} CNY{위안} USD{미국 달러} JPY{일본 엔} KRW{한국 원} EUR{유로} BRL{브라질 헤알} HKD{홍콩 달러} MYR{말레이시아 링깃} other{{code}}}",
+  "notifOffering": "헌금 알림",
+  "notifOfferingSub": "모임 당일 오후 9시에 헌금이 입력되지 않았을 때, 다음 날 한 번 더",
+  "offeringStats": "통계",
+  "offeringFill": "헌금 입력하기",
+  "offeringExport": "내보내기",
+  "offeringStatsWeeks": "최근 {count}주",
+  "offeringCsvFile": "헌금.csv",
+  "offeringCsvDate": "날짜",
+  "offeringCsvGroup": "모임",
+  "offeringCsvType": "종류",
+  "offeringCsvAmount": "금액",
+  "offeringCsvBy": "입력한 사람"
 }

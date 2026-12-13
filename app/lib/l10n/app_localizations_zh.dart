@@ -4726,6 +4726,44 @@ class L10nZh extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => '奉獻提醒';
+
+  @override
+  String get notifOfferingSub => '聚會當天 21:00，還沒填奉獻時；隔天再提醒一次';
+
+  @override
+  String get offeringStats => '統計';
+
+  @override
+  String get offeringFill => '填寫奉獻';
+
+  @override
+  String get offeringExport => '匯出';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '近 $count 週';
+  }
+
+  @override
+  String get offeringCsvFile => '奉獻.csv';
+
+  @override
+  String get offeringCsvDate => '日期';
+
+  @override
+  String get offeringCsvGroup => '聚會';
+
+  @override
+  String get offeringCsvType => '類型';
+
+  @override
+  String get offeringCsvAmount => '金額';
+
+  @override
+  String get offeringCsvBy => '填寫人';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9450,4 +9488,42 @@ class L10nZhHans extends L10nZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => '奉献提醒';
+
+  @override
+  String get notifOfferingSub => '聚会当天 21:00，还没填奉献时；隔天再提醒一次';
+
+  @override
+  String get offeringStats => '统计';
+
+  @override
+  String get offeringFill => '填写奉献';
+
+  @override
+  String get offeringExport => '导出';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '近 $count 周';
+  }
+
+  @override
+  String get offeringCsvFile => '奉献.csv';
+
+  @override
+  String get offeringCsvDate => '日期';
+
+  @override
+  String get offeringCsvGroup => '聚会';
+
+  @override
+  String get offeringCsvType => '类型';
+
+  @override
+  String get offeringCsvAmount => '金额';
+
+  @override
+  String get offeringCsvBy => '填写人';
 }

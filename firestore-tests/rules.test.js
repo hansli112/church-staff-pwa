@@ -775,7 +775,8 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
       const knows = r.sees || r.filler === true;
       await (knows ? assertSucceeds(read('/filled/2030-11-03')) : assertFails(read('/filled/2030-11-03')));
       await (knows ? assertSucceeds(list('filled')) : assertFails(list('filled')));
-      await (knows ? assertSucceeds(read('')) : assertFails(read('')));
+      // 誰來填（只有 uid，沒有金額）：同工都讀得到，被指定時監聽才不會被拒絕後再也收不到。
+      await assertSucceeds(read(''));
       // 誰來填：看得到的人設。
       const set = setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday`), { fillers: [uid, 'someone'] });
       await (r.sees ? assertSucceeds(set) : assertFails(set));
@@ -790,6 +791,7 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
     await seed(`churches/${A}/offerings/service:sunday`, { fillers: [] });
     await seed(`churches/${A}/offerings/service:sunday/days/2030-11-03`, { amounts: { tithe: 100 }, by: 'x' });
     for (const db of [as(ADMIN_B), as(STRANGER), asAnon()]) {
+      await assertFails(getDoc(doc(db, `churches/${A}/offerings/service:sunday`)));
       await assertFails(getDoc(doc(db, `churches/${A}/offerings/service:sunday/days/2030-11-03`)));
       await assertFails(getDocs(collection(db, `churches/${A}/offerings/service:sunday/days`)));
       await assertFails(setDoc(doc(db, `churches/${A}/offerings/service:sunday`), { fillers: ['x'] }));

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/languages.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/export.dart';
 import 'package:martha/domain/offering.dart';
 
 /// 奉獻統計 (#135): money kept as whole minor units (角分), one currency a church.
@@ -98,6 +100,85 @@ void main() {
       const access = OfferingAccess();
       expect(access.finance, isEmpty);
       expect(access.officeSees, isFalse);
+    });
+  });
+
+  group('近 6 週統計', () {
+    // Weeks run Monday to Sunday, the service's own Sunday last in its week.
+    final today = Day(2026, 10, 4);
+    const tithe = OfferingDay(amounts: {'tithe': 100000, 'thanks': 50000});
+
+    test('six weeks to the one today is in, each a total; a day before them counts for nothing', () {
+      final stats = offeringStats([
+        (Day(2026, 10, 4), tithe),
+        (Day(2026, 9, 28), const OfferingDay(amounts: {'tithe': 1000})),
+        (Day(2026, 8, 24), const OfferingDay(amounts: {'thanks': 2000})),
+        (Day(2026, 8, 23), const OfferingDay(amounts: {'tithe': 99999})),
+        (Day(2026, 9, 6), const OfferingDay.none()),
+      ], today);
+      expect(
+        [for (final w in stats.weeks) w.start.key],
+        [
+          '2026-08-24',
+          '2026-08-31',
+          '2026-09-07',
+          '2026-09-14',
+          '2026-09-21',
+          '2026-09-28',
+        ],
+      );
+      expect([for (final w in stats.weeks) w.total], [2000, 0, 0, 0, 0, 151000]);
+      expect(stats.total, 153000);
+    });
+
+    test('a total a type, the biggest share first by the church order given', () {
+      final stats = offeringStats([(Day(2026, 10, 4), tithe), (Day(2026, 9, 27), tithe)], today);
+      expect(stats.byType, {'tithe': 200000, 'thanks': 100000});
+      expect(stats.share('tithe'), closeTo(2 / 3, 1e-9));
+      expect(offeringStats(const [], today).share('tithe'), 0);
+    });
+  });
+
+  group('奉獻.csv', () {
+    const words = OfferingCsvWords(
+      fileName: '奉獻.csv',
+      date: '日期',
+      group: '聚會',
+      type: '類型',
+      amount: '金額',
+      by: '填寫人',
+      none: '沒收奉獻',
+    );
+
+    test('a row a type counted: the amount as a number alone; a day with none says 沒收奉獻', () {
+      expect(
+        offeringCsv([
+          (day: Day(2026, 9, 27), group: '主日崇拜', type: null, amount: null, by: '李美玉'),
+          (day: Day(2026, 10, 4), group: '主日崇拜', type: '十一奉獻', amount: '1000', by: '李美玉'),
+          (day: Day(2026, 10, 4), group: '主日崇拜', type: '感恩, 特別', amount: '250.50', by: ''),
+        ], words),
+        '\uFEFF日期,聚會,類型,金額,填寫人\r\n'
+        '2026-09-27,主日崇拜,沒收奉獻,,李美玉\r\n'
+        '2026-10-04,主日崇拜,十一奉獻,1000,李美玉\r\n'
+        '2026-10-04,主日崇拜,"感恩, 特別",250.50,\r\n',
+      );
+    });
+
+    test('plain: the amount with its places and no thousands apart, so Excel adds them', () {
+      expect(OfferingCurrency.twd.plain(100000), '1000');
+      expect(OfferingCurrency.twd.plain(2505000), '25050');
+      expect(OfferingCurrency.twd.plain(25050), '250.50');
+      expect(OfferingCurrency.jpy.plain(1234567), '1234567');
+    });
+  });
+
+  group('類型', () {
+    test('taking one away keeps it, out of the ones to fill in', () {
+      const a = OfferingCategory(id: 'a', name: '甲');
+      final b = const OfferingCategory(id: 'b', name: '乙', order: 1).copyWith(removed: true);
+      final s = OfferingSettings(categories: [a, b], currency: OfferingCurrency.twd);
+      expect(s.active, [a]);
+      expect(s.categories, [a, b]);
     });
   });
 }

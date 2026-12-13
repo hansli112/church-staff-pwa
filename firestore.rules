@@ -540,7 +540,7 @@ service cloud.firestore {
             || (p is map
               && changed.hasOnly(['muted', 'reminderTiming', 'reminderHour', 'reminderDays'])
               && (!changed.hasAny(['muted']) || !('muted' in p)
-                  || (p.muted is list && p.muted.hasOnly(['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar'])))
+                  || (p.muted is list && p.muted.hasOnly(['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar', 'offering'])))
               && (!changed.hasAny(['reminderTiming']) || !('reminderTiming' in p)
                   || p.reminderTiming in ['weekly', 'dayBefore', 'both'])
               && (!changed.hasAny(['reminderHour']) || !('reminderHour' in p)
@@ -704,12 +704,15 @@ service cloud.firestore {
       }
 
       // 奉獻統計 (#135) of service {key} (`service:<id>`): who fills it in
-      // (`fillers`, uids, 負責填寫), set by those who see the amounts. Each
+      // (`fillers`, uids, 負責填寫), set by those who see the amounts and read by every 同工. Each
       // meeting's amounts (days/{day}) are read by them alone, and what a
       // filler sees is whether it is filled in (filled/{day}); none of
       // these is written from the app: fillOffering is.
       match /offerings/{key} {
-        allow read: if key.matches('service:[A-Za-z0-9_-]{1,64}') && knowsOfferingFilled(cid, key);
+        // Every 同工 reads who fills it in (uids, no amount): one named a
+        // filler later then sees it without opening the screen again, a
+        // refused listener never being heard from.
+        allow read: if key.matches('service:[A-Za-z0-9_-]{1,64}') && isMember(cid);
         allow create, update: if key.matches('service:[A-Za-z0-9_-]{1,64}') && seesOffering(cid)
           && request.resource.data.keys().hasOnly(['fillers', 'updatedAt'])
           && request.resource.data.get('fillers', []) is list

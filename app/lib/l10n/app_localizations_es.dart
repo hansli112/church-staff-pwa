@@ -5109,4 +5109,43 @@ class L10nEs extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => 'Recordatorios de ofrenda';
+
+  @override
+  String get notifOfferingSub =>
+      'A las 21:00 del día de la reunión si no se ha registrado la ofrenda, y una vez más al día siguiente';
+
+  @override
+  String get offeringStats => 'Estadísticas';
+
+  @override
+  String get offeringFill => 'Registrar ofrenda';
+
+  @override
+  String get offeringExport => 'Exportar';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return 'Últimas $count semanas';
+  }
+
+  @override
+  String get offeringCsvFile => 'Ofrendas.csv';
+
+  @override
+  String get offeringCsvDate => 'Fecha';
+
+  @override
+  String get offeringCsvGroup => 'Reunión';
+
+  @override
+  String get offeringCsvType => 'Tipo';
+
+  @override
+  String get offeringCsvAmount => 'Importe';
+
+  @override
+  String get offeringCsvBy => 'Registrada por';
 }

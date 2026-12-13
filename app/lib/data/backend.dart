@@ -656,6 +656,11 @@ abstract interface class OfferingData {
   /// ([CloudErrorCode.permissionDenied]) unless Member.seesOffering.
   Stream<Map<Day, OfferingDay>> days(String key, {Day? from});
 
+  /// The amounts of service [key]'s days of the last week, for who fills in
+  /// it or sees them: what a filler may read back and change. Through the
+  /// backend; refused ([CloudErrorCode.permissionDenied]) to anyone else.
+  Future<Map<Day, OfferingDay>> week(String key);
+
   /// Fills in [day]'s of service [key], or with null clears it: by who see
   /// the amounts, or a filler within a week of it. Through the backend,
   /// which writes the amounts and what a filler learns.

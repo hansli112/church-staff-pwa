@@ -81,6 +81,18 @@ class _MemoryOffering implements OfferingData {
   }, equals: mapEquals);
 
   @override
+  Future<Map<Day, OfferingDay>> week(String key) async {
+    _requireService(key);
+    final me = _c._b.requireMember(_c.churchId);
+    if (!me.writesOffering(_access, _fillers[key] ?? const [])) throw _denied;
+    final today = _c._b.churches[_c.churchId]!.timeZone.today(_c._b.clock());
+    return {
+      for (final MapEntry(key: day, value: (d, _)) in _days(key).entries)
+        if (day.daysUntil(today) >= 0 && day.daysUntil(today) < 7) day: d,
+    };
+  }
+
+  @override
   Future<void> save(String key, Day day, OfferingDay? value) async {
     _requireService(key);
     final me = _c._b.requireMember(_c.churchId);
@@ -92,7 +104,7 @@ class _MemoryOffering implements OfferingData {
       final age = day.daysUntil(church.timeZone.today(_c._b.clock()));
       if (age < 0 || age >= 7) throw _denied;
     }
-    final ids = (_c._b.offeringSettings[_c.churchId]?.categories ?? const <OfferingCategory>[]).map((c) => c.id);
+    final ids = (_c._b.offeringSettings[_c.churchId]?.active ?? const <OfferingCategory>[]).map((c) => c.id);
     final had = _days(key)[day]?.$1.amounts.keys ?? const <String>[];
     if (value != null && !validOfferingDay(value, {...ids, ...had})) {
       throw const CloudException(CloudErrorCode.unknown);

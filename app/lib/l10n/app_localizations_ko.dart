@@ -4733,4 +4733,42 @@ class L10nKo extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => '헌금 알림';
+
+  @override
+  String get notifOfferingSub => '모임 당일 오후 9시에 헌금이 입력되지 않았을 때, 다음 날 한 번 더';
+
+  @override
+  String get offeringStats => '통계';
+
+  @override
+  String get offeringFill => '헌금 입력하기';
+
+  @override
+  String get offeringExport => '내보내기';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '최근 $count주';
+  }
+
+  @override
+  String get offeringCsvFile => '헌금.csv';
+
+  @override
+  String get offeringCsvDate => '날짜';
+
+  @override
+  String get offeringCsvGroup => '모임';
+
+  @override
+  String get offeringCsvType => '종류';
+
+  @override
+  String get offeringCsvAmount => '금액';
+
+  @override
+  String get offeringCsvBy => '입력한 사람';
 }

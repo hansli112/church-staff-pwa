@@ -641,6 +641,7 @@ void contractTests(Future<ContractWorld> Function() open) {
         reason: 'a filler fills this week only',
       );
       await expectLater(g.church.offering.saveFillers('service:sunday', [g.mei, g.editor]), denied());
+      expect(await g.church.offering.week('service:sunday'), {today: given}, reason: 'a filler reads back this week');
       await w.signIn(Grace.pastorEmail);
       expect((await g.church.offering.days('service:sunday').firstWhere((d) => d.isNotEmpty))[today], given);
       await g.church.offering.save('service:sunday', Day(2026, 1, 4), const OfferingDay.none());
@@ -660,6 +661,29 @@ void contractTests(Future<ContractWorld> Function() open) {
           denied(),
         );
       }
+    });
+
+    test('a filler who is not named reads no week; a viewer reads the week too', () async {
+      final (g, today) = await opened();
+      const given = OfferingDay(amounts: {'tithe': 5});
+      await g.church.offering.save('service:sunday', today, given);
+      expect(await g.church.offering.week('service:sunday'), {today: given});
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.offering.week('service:sunday'), denied());
+    });
+
+    test('a type taken away stays under its name for what was counted; no new amount takes it', () async {
+      final (g, today) = await opened();
+      const was = OfferingDay(amounts: {'tithe': 5, 'thanks': 7});
+      await g.church.offering.save('service:sunday', today, was);
+      const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
+      await g.church.offering.saveSettings(settings.copyWith(categories: [tithe, gone]));
+      expect((await g.church.offering.settings().first)!.categories, [tithe, gone]);
+      await g.church.offering.save('service:sunday', today, was.copyWith(confirmedBy: '王'));
+      await expectLater(
+        g.church.offering.save('service:sunday', today.addDays(-1), const OfferingDay(amounts: {'thanks': 1})),
+        throwsA(isA<CloudException>()),
+      );
     });
 
     test('an amount of a type the church has not, a negative or a too large one is refused', () async {

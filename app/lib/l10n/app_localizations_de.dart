@@ -5111,4 +5111,43 @@ class L10nDe extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => 'Kollekten-Erinnerungen';
+
+  @override
+  String get notifOfferingSub =>
+      'Am Tag des Treffens um 21 Uhr, wenn die Kollekte nicht eingetragen ist, und am Tag danach noch einmal';
+
+  @override
+  String get offeringStats => 'Statistik';
+
+  @override
+  String get offeringFill => 'Kollekte eintragen';
+
+  @override
+  String get offeringExport => 'Exportieren';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return 'Letzte $count Wochen';
+  }
+
+  @override
+  String get offeringCsvFile => 'Kollekten.csv';
+
+  @override
+  String get offeringCsvDate => 'Datum';
+
+  @override
+  String get offeringCsvGroup => 'Treffen';
+
+  @override
+  String get offeringCsvType => 'Art';
+
+  @override
+  String get offeringCsvAmount => 'Betrag';
+
+  @override
+  String get offeringCsvBy => 'Eingetragen von';
 }

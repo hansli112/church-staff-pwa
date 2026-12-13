@@ -5085,4 +5085,43 @@ class L10nEn extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notifOffering => 'Offering reminders';
+
+  @override
+  String get notifOfferingSub =>
+      'At 9 PM on a meeting day when the offering is not filled in, and once more the day after';
+
+  @override
+  String get offeringStats => 'Statistics';
+
+  @override
+  String get offeringFill => 'Fill in offerings';
+
+  @override
+  String get offeringExport => 'Export';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return 'Last $count weeks';
+  }
+
+  @override
+  String get offeringCsvFile => 'Offerings.csv';
+
+  @override
+  String get offeringCsvDate => 'Date';
+
+  @override
+  String get offeringCsvGroup => 'Meeting';
+
+  @override
+  String get offeringCsvType => 'Type';
+
+  @override
+  String get offeringCsvAmount => 'Amount';
+
+  @override
+  String get offeringCsvBy => 'Filled in by';
 }

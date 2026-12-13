@@ -355,7 +355,12 @@ OfferingSettings? offeringSettingsFromJson(Json? data) {
     categories: [
       for (final c in (data['categories'] as List?) ?? const [])
         if (c is Map && c['id'] is String && c['name'] is String)
-          OfferingCategory(id: c['id'] as String, name: c['name'] as String, order: (c['order'] as num?)?.toInt() ?? 0),
+          OfferingCategory(
+            id: c['id'] as String,
+            name: c['name'] as String,
+            order: (c['order'] as num?)?.toInt() ?? 0,
+            removed: c['removed'] == true,
+          ),
     ],
     currency: currency,
     access: OfferingAccess(
@@ -370,7 +375,7 @@ OfferingSettings? offeringSettingsFromJson(Json? data) {
 
 Json offeringSettingsToJson(OfferingSettings s) => {
   'categories': [
-    for (final c in s.categories) {'id': c.id, 'name': c.name, 'order': c.order},
+    for (final c in s.categories) {'id': c.id, 'name': c.name, 'order': c.order, if (c.removed) 'removed': true},
   ],
   'currency': s.currency.code,
   'finance': s.access.finance,

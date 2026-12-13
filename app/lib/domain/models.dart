@@ -187,6 +187,7 @@ enum NotificationKind {
   rosterOversight,
   event,
   calendar,
+  offering,
 }
 
 /// When a member is reminded of their duties: Monday of the week's duties
