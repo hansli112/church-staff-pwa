@@ -94,9 +94,35 @@ void main() {
   });
 
   group('toggleCalendarFilter', () {
+    test('every row ticked again is 全部 again, so a later 聚會 shows', () {
+      const rows = {'service:sunday', 'ministry:worship'};
+      expect(toggleCalendarFilter({'service:sunday'}, 'ministry:worship', everything: rows), {'all'});
+      // With 跟我有關的 beside them, which 全部 holds too.
+      expect(toggleCalendarFilter({'mine', 'service:sunday'}, 'ministry:worship', everything: rows), {'all'});
+    });
+
     test('ticking one drops 全部', () {
-      expect(toggleCalendarFilter({'all'}, 'service:sunday'), {'service:sunday'});
       expect(toggleCalendarFilter({'mine'}, 'service:sunday'), {'mine', 'service:sunday'});
+    });
+
+    test('from 全部 every row shows ticked: a tap unticks that one and the rest stay (2026-12-13)', () {
+      const rows = {'service:sunday', 'service:youth', 'ministry:worship'};
+      expect(toggleCalendarFilter({'all'}, 'ministry:worship', everything: rows), {'service:sunday', 'service:youth'});
+      expect(
+        toggleCalendarFilter({'all'}, 'service:sunday', everything: const {'service:sunday'}, fallback: 'mine'),
+        {'mine'},
+        reason: 'the last one unticked',
+      );
+      expect(
+        toggleCalendarFilter(
+          {'all'},
+          'small:joy',
+          everything: rows,
+          smallGroupService: const {'small:joy': 'service:youth', 'small:peace': 'service:youth'},
+        ),
+        {'service:sunday', 'ministry:worship', 'small:peace'},
+        reason: 'a 小組 unticked: its service gives way to the other 小組',
+      );
     });
 
     test('ticking 全部 clears the rest', () {

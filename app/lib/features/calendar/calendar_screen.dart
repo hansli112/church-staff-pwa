@@ -320,12 +320,7 @@ class _PaletteButton extends ConsumerWidget {
     final l10n = L10n.of(feedback);
     final writes = ref.read(churchWritesProvider);
     final write = switch (ChurchGroup.parse(option.key)) {
-      ServiceGroup(:final id) => switch (ref
-          .read(servicesProvider)
-          .value
-          ?.services
-          .where((s) => s.id == id)
-          .firstOrNull) {
+      ServiceGroup(:final id) => switch (ref.read(servicesProvider).value?.byId(id)) {
         final service? => () => writes.service(service, service.copyWith(color: picked)),
         null => null,
       },
@@ -419,6 +414,10 @@ void _toggle(WidgetRef ref, String key) => ref
         key,
         smallGroupService: ref.read(calendarSmallGroupServiceProvider),
         fallback: ref.read(calendarFilterProvider.notifier).first,
+        everything: {
+          for (final f in ref.read(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[])
+            if (f.key != 'mine' && f.key != 'all') f.key,
+        },
       ),
     );
 
@@ -472,8 +471,9 @@ class _ServiceFilterState extends ConsumerState<_ServiceFilter> {
                             // Its own target, so the row's tap is the tick.
                             InkWell(
                               onTap: () => setState(() => _open = !_open),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                              child: Container(
+                                constraints: const BoxConstraints(minHeight: _paletteSize),
+                                alignment: Alignment.centerLeft,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [

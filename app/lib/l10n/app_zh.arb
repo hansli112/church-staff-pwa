@@ -594,7 +594,7 @@
   },
   "calFilterSmallGroups": "含 {count} 個小組",
   "@calFilterSmallGroups": {
-    "description": "In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open",
+    "description": "In the calendar menu, under the name of a service that has 小組 under it: how many, and that they open",
     "placeholders": { "count": { "type": "int" } }
   },
   "removeShort": "移除",

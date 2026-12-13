@@ -566,7 +566,7 @@ class GroupScreen extends ConsumerWidget {
                 ref,
                 service,
                 admin: me.editsServiceSettings,
-                pickColor: me.editsService(service.id, const {'color'}),
+                pickColor: me.editsGroupColor(group),
               ),
             ),
           if (admin && ministry != null)
@@ -671,11 +671,11 @@ class GroupScreen extends ConsumerWidget {
             ),
           // Its 負責人 and admins pick the color its events show; with
           // 回報人數 on, who fills in its 人數 under it (#74).
-          if (ministry != null && ((admin || isLead(me)) || ministryFillers != null))
+          if (ministry != null && (me.editsGroupColor(group) || ministryFillers != null))
             box(
               ListSection(
                 children: [
-                  if (admin || isLead(me))
+                  if (me.editsGroupColor(group))
                     ListRow(
                       title: l10n.eventColor,
                       trailing: Row(

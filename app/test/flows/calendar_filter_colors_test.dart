@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/features/calendar/calendar_screen.dart';
@@ -151,27 +152,20 @@ void main() {
         ))
           if (box.decoration case BoxDecoration(:final color?)) color,
       ];
-      expect(
-        strip(),
-        contains(const Color(0xFFFCE4E4)),
-        reason: '敬拜團 starts red',
-      );
+      Color bg(int i) => EventColors.of(tester.element(find.byType(MonthGrid)), i).bg;
+      expect(strip(), contains(bg(0)), reason: '敬拜團 starts red');
       await openCalendarMenu(tester);
       await tester.tap(paletteIn('敬拜團'));
       await settle(tester);
       await tester.tap(find.bySemanticsLabel('綠'));
       await settle(tester);
       expect(b.ministries['grace']!.ministries.single.color, 3);
-      expect(
-        strip(),
-        contains(const Color(0xFFDDF3E2)),
-        reason: 'the calendar is green now',
-      );
+      expect(strip(), contains(bg(3)), reason: 'the calendar is green now');
       expect(find.text('敬拜團改成綠'), findsOneWidget);
       await tester.tap(find.text('復原'));
       await settle(tester);
       expect(b.ministries['grace']!.ministries.single.color, 0);
-      expect(strip(), contains(const Color(0xFFFCE4E4)));
+      expect(strip(), contains(bg(0)));
     },
   );
 
@@ -189,21 +183,47 @@ void main() {
     expect(tester.widget<CalendarFilterTick>(tickIn('青年崇拜')).index, 4);
   });
 
-  testWidgets('全部 shows every row ticked; one tap leaves only that one', (
+  testWidgets('全部 shows every row ticked; a tap unticks that one and the rest stay', (
     tester,
   ) async {
     await openMenu(tester, church(as: pastor));
     for (final n in ['全部', '主日崇拜', '青年崇拜', '敬拜團']) {
-      expect(
-        tester.widget<CalendarFilterTick>(tickIn(n)).on,
-        isTrue,
-        reason: n,
-      );
+      expect(tester.widget<CalendarFilterTick>(tickIn(n)).on, isTrue, reason: n);
     }
+    expect(tester.widget<CalendarFilterTick>(tickIn('跟我有關的')).on, isFalse);
     await tester.tap(find.text('敬拜團').last);
     await tester.pump();
-    expect(tester.widget<CalendarFilterTick>(tickIn('敬拜團')).on, isTrue);
+    expect(tester.widget<CalendarFilterTick>(tickIn('敬拜團')).on, isFalse);
     expect(tester.widget<CalendarFilterTick>(tickIn('全部')).on, isFalse);
-    expect(tester.widget<CalendarFilterTick>(tickIn('主日崇拜')).on, isFalse);
+    expect(tester.widget<CalendarFilterTick>(tickIn('主日崇拜')).on, isTrue);
+    expect(tester.widget<CalendarFilterTick>(tickIn('青年崇拜')).on, isTrue);
+    expect(await calendarFiltersShown(tester), ['主日崇拜', '青年崇拜']);
+  });
+
+  testWidgets("a whole church's 牧者 has a palette on every 聚會, none on a 事工", (
+    tester,
+  ) async {
+    const lin = Member(uid: 'lin', name: '林牧師', identities: [PastorIdentity(null)], groups: {Group.pastors});
+    await openMenu(tester, church(as: lin, extra: [lin]));
+    expect(paletteIn('主日崇拜'), findsOneWidget);
+    expect(paletteIn('青年崇拜'), findsOneWidget);
+    expect(paletteIn('敬拜團'), findsNothing);
+  });
+
+  testWidgets('「含 N 個小組」 has a 44-high target that opens them; the rest of the row still ticks', (
+    tester,
+  ) async {
+    final b = church(as: pastor);
+    b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'youth')};
+    await openMenu(tester, b);
+    final line = find.ancestor(of: find.text('含 1 個小組'), matching: find.byType(InkWell)).first;
+    expect(tester.getSize(line).height, greaterThanOrEqualTo(44));
+    await tester.tap(line);
+    await tester.pump();
+    expect(find.text('喜樂小組'), findsOneWidget, reason: 'opened');
+    expect(tester.widget<CalendarFilterTick>(tickIn('青年崇拜')).on, isTrue, reason: 'not toggled');
+    await tester.tap(find.text('青年崇拜').last);
+    await tester.pump();
+    expect(tester.widget<CalendarFilterTick>(tickIn('青年崇拜')).on, isFalse);
   });
 }

@@ -56,9 +56,14 @@ Set<String> toggleCalendarFilter(
   String key, {
   Map<String, String> smallGroupService = const {},
   String fallback = 'all',
+  Set<String> everything = const {},
 }) {
   if (key == 'all') return {'all'};
-  final next = {...picked}..remove('all');
+  // 「跟我有關的」 shows unticked in 「全部」: a tap on it is the one filter.
+  if (key == 'mine' && picked.contains('all')) return {'mine'};
+  // 「全部」 shows every row ticked, so a tap there unticks that one and the
+  // rest stay (as in Google Calendar and iPhone Calendar).
+  final next = picked.contains('all') ? {...everything} : ({...picked}..remove('all'));
   List<String> smallOf(String service) => [
     for (final e in smallGroupService.entries)
       if (e.value == service) e.key,
@@ -76,7 +81,11 @@ Set<String> toggleCalendarFilter(
       ..removeAll(smallOf(key))
       ..add(key);
   }
-  return next.isEmpty ? {fallback} : next;
+  if (next.isEmpty) return {fallback};
+  // Every row ticked again is 「全部」 again (a later 聚會 shows, and so do
+  // the church's own events).
+  if (everything.isNotEmpty && next.containsAll(everything)) return {'all'};
+  return next;
 }
 
 /// Those of [saved] still among [offered], in the order of [offered]: what

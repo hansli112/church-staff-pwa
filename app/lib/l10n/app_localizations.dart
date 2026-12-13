@@ -1794,7 +1794,7 @@ abstract class L10n {
   /// **'{name}改成{color}'**
   String calFilterColorChanged(String name, String color);
 
-  /// In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open
+  /// In the calendar menu, under the name of a service that has 小組 under it: how many, and that they open
   ///
   /// In zh, this message translates to:
   /// **'含 {count} 個小組'**

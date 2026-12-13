@@ -543,13 +543,17 @@ void main() {
       await go(tester, '/calendar');
       await tickInCalendarMenu(tester, '全部');
       expect(await calendarFiltersShown(tester), ['全部']);
+      // 全部 shows every row ticked: a tap unticks that one, the rest stay.
       await tickInCalendarMenu(tester, '敬拜團');
-      expect(await calendarFiltersShown(tester), ['敬拜團']);
+      expect(await calendarFiltersShown(tester), ['主日崇拜', '青年崇拜']);
       await tickInCalendarMenu(tester, '青年崇拜');
-      expect(await calendarFiltersShown(tester), ['青年崇拜', '敬拜團']);
-      await tickInCalendarMenu(tester, '全部');
-      expect(await calendarFiltersShown(tester), ['全部']);
+      expect(await calendarFiltersShown(tester), ['主日崇拜']);
       await tickInCalendarMenu(tester, '敬拜團');
+      expect(await calendarFiltersShown(tester), ['主日崇拜', '敬拜團']);
+      await tickInCalendarMenu(tester, '青年崇拜');
+      expect(await calendarFiltersShown(tester), ['全部'], reason: 'every row ticked again');
+      await tickInCalendarMenu(tester, '主日崇拜');
+      await tickInCalendarMenu(tester, '青年崇拜');
       await tickInCalendarMenu(tester, '敬拜團');
       expect(await calendarFiltersShown(tester), ['跟我有關的'], reason: 'where a 同工 starts, as when a group is gone');
     });
@@ -725,8 +729,10 @@ void main() {
       await pumpApp(tester, withSmall());
       await go(tester, '/calendar');
       await tickInCalendarMenu(tester, '全部');
+      await tickInCalendarMenu(tester, '跟我有關的');
       await tickInCalendarMenu(tester, '含 2 個小組');
       await tickInCalendarMenu(tester, '喜樂小組');
+      await tickInCalendarMenu(tester, '跟我有關的');
       expect(find.byIcon(Symbols.remove_rounded), findsOneWidget, reason: '部分選取');
       await tester.tapAt(const Offset(5, 300));
       await settle(tester);
