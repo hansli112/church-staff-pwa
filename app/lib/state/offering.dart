@@ -68,25 +68,33 @@ final _officeFillsProvider = Provider.autoDispose<bool>((ref) {
 
 /// The days service [serviceId] met, from today back as far as I may change
 /// or see them, latest first, and so asked for its 奉獻 ([offeringAsked]).
-/// Null until 奉獻統計 is on.
+/// None while 奉獻統計 is off. Null until what it is made of is read: the
+/// groups and the time it meets, who sees the amounts (how far back it
+/// lists) and, for who do not, what is filled in.
 final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>((ref, serviceId) {
-  final since = ref.watch(churchProvider.select((c) => c.value?.offeringSince));
-  if (since == null) return null;
+  final church = ref.watch(churchProvider);
+  final since = church.value?.offeringSince;
+  if (since == null) return isRead(church) ? const [] : null;
   final today = ref.watch(todayProvider);
-  final group = ref.watch(attendanceGroupsProvider).where((g) => g.group == ServiceGroup(serviceId)).firstOrNull;
-  if (group == null) return const [];
-  final time = ref.watch(attendanceProvider(ServiceGroup(serviceId).key)).value?.time;
+  final key = ServiceGroup(serviceId).key;
+  final meState = ref.watch(meProvider);
+  final settings = ref.watch(offeringSettingsProvider);
   final sees = ref.watch(seesOfferingProvider);
+  final groups = ref.watch(attendanceGroupsProvider);
+  final time = ref.watch(attendanceProvider(key));
+  // Who sees the amounts is not asked what is filled.
+  final filled = sees ? null : ref.watch(offeringFilledProvider((key, today.addDays(1 - offeringFillerDays))));
+  if (!isRead(meState) || !isRead(settings) || groups == null) return null;
+  final group = groups.where((g) => g.group == ServiceGroup(serviceId)).firstOrNull;
+  if (group == null) return const [];
+  if (!isRead(time) || (filled != null && !isRead(filled))) return null;
   return offeringAsked(
-    meetsOn: (day) => group.meetsOn(day, time: time),
+    meetsOn: (day) => group.meetsOn(day, time: time.value?.time),
     since: since,
     today: today,
     sees: sees,
     me: ref.watch(uidProvider) ?? '',
-    // Who sees the amounts is not asked what is filled.
-    filled: sees
-        ? null
-        : ref.watch(offeringFilledProvider((ServiceGroup(serviceId).key, today.addDays(1 - offeringFillerDays)))).value,
+    filled: filled?.value,
   );
 });
 
@@ -104,18 +112,15 @@ typedef OfferingDue = ({Service service, Day day});
 /// (the days a filler may) of a service that names me, since 奉獻統計 came on.
 /// Null until what it takes is read, so 首頁 shows it with my days, not a
 /// moment after: who fills in each service and, for those that name me, what
-/// is filled in, when it meets and the days it met.
+/// is filled in and the days it met ([offeringMeetingsProvider]).
 final offeringDueProvider = Provider.autoDispose<List<OfferingDue>?>((ref) {
   final church = ref.watch(churchProvider);
   final since = church.value?.offeringSince;
   if (since == null) return isRead(church) ? const [] : null;
   final today = ref.watch(todayProvider);
   final me = ref.watch(uidProvider);
-  final settings = ref.watch(offeringSettingsProvider);
   final servicesRead = ref.watch(servicesProvider);
-  final rosters = ref.watch(attendanceRostersProvider);
   var pending = !isRead(servicesRead);
-  var fills = false;
   final out = <OfferingDue>[];
   for (final s in servicesRead.value?.services ?? const <Service>[]) {
     final key = ServiceGroup(s.id).key;
@@ -125,21 +130,17 @@ final offeringDueProvider = Provider.autoDispose<List<OfferingDue>?>((ref) {
       continue;
     }
     if (!(fillers.value?.contains(me) ?? false)) continue;
-    fills = true;
     final filled = ref.watch(offeringFilledProvider((key, today.addDays(1 - offeringFillerDays))));
-    // The time a service meets is in its 人數 ([offeringMeetingsProvider]).
-    final time = ref.watch(attendanceProvider(key));
-    if (!isRead(filled) || !isRead(time)) pending = true;
-    final listed = ref.watch(offeringMeetingsProvider(s.id)) ?? const <Day>[];
+    if (!isRead(filled)) pending = true;
+    final listed = ref.watch(offeringMeetingsProvider(s.id));
+    if (listed == null) pending = true;
     // Not until what is filled is known: no flash of what is done.
-    if (filled.value case final done?) {
+    if (filled.value case final done? when listed != null) {
       for (final day in offeringDueDays(listed, today: today, filled: done)) {
         out.add((service: s, day: day));
       }
     }
   }
-  // What the days it met, and who sees the amounts, are made of.
-  if (fills && (!isRead(settings) || !isRead(rosters))) pending = true;
   if (pending) return null;
   out.sort((a, b) => b.day.compareTo(a.day));
   return out;

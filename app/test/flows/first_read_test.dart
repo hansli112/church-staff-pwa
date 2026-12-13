@@ -158,6 +158,39 @@ void main() {
     });
   });
 
+  group('人數總覽', () {
+    // Opened cold (a page refreshed on its address): no week of its own
+    // before the groups it lists are read, then the week they say.
+    final previous = find.byTooltip('上一週');
+
+    testWidgets('the groups not read: no week yet; then the week, which stays', (tester) async {
+      final gate = Completer<void>();
+      final b = seededChurch(
+        as: pastor,
+        clock: () => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 4, 21, 30)),
+      );
+      b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2026, 10, 1));
+      b.smallGroups['grace'] = {
+        'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday', weekday: DateTime.friday),
+      };
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          smallGroupsProvider.overrideWith(
+            (ref) => gate.future.asStream().asyncExpand((_) => openChurch(ref).smallGroups()),
+          ),
+        ],
+      );
+      await open(tester, '/me/attendance');
+      await wait(tester, const Duration(milliseconds: 500));
+      expect(previous, findsNothing, reason: 'which week it opens on depends on the groups');
+      gate.complete();
+      await settle(tester);
+      expect(previous, findsOneWidget);
+    });
+  });
+
   group('服事表', () {
     testWidgets('services not read: blank for a second, then a spinner; then the days', (tester) async {
       final gate = Completer<void>();
