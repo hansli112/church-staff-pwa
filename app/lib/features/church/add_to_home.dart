@@ -504,11 +504,14 @@ class _GuideScreenshots extends StatelessWidget {
   }
 }
 
+/// Whether the home page's 加入主畫面 is shown.
+final addToHomeShownProvider = Provider.autoDispose<bool>(
+  (ref) => ref.watch(addToHomeProvider) != null && !ref.watch(addToHomeHiddenProvider),
+);
+
 /// The home page's 加入主畫面 row, on a phone's browser until dismissed.
 class AddToHomeCard extends ConsumerWidget {
   const AddToHomeCard({super.key});
-
-  static bool shown(WidgetRef ref) => ref.watch(addToHomeProvider) != null && !ref.watch(addToHomeHiddenProvider);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
