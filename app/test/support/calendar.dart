@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:martha/domain/my_events.dart';
 import 'package:martha/features/calendar/calendar_screen.dart';
 import 'package:martha/state/calendar_filter.dart';
 
@@ -75,7 +76,15 @@ Future<List<String>> calendarFiltersShown(WidgetTester tester) async {
     'mine': '跟我有關的',
     'all': '全部',
   };
-  return [for (final k in container.read(shownCalendarFilterProvider)) names[k] ?? k];
+  final shown = container.read(shownCalendarFilterProvider);
+  // 全部 with some left out: the rows still ticked.
+  if (shown.contains('all') && shown.length > 1) {
+    return [
+      for (final o in container.read(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[])
+        if (o.key != 'mine' && o.key != 'all' && calendarFilterTicked(shown, o.key)) o.name,
+    ];
+  }
+  return [for (final k in shown) names[k] ?? k];
 }
 
 /// The one filter shown by the calendar.

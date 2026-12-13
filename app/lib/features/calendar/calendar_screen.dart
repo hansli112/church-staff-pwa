@@ -124,10 +124,10 @@ class CalendarScreen extends ConsumerWidget {
     // alone is named.
     final ticked = [
       for (final f in filters) ...[
-        if (filter.contains(f.key)) f.name,
-        if (!filter.contains(f.key))
+        if (calendarFilterTicked(filter, f.key)) f.name,
+        if (!calendarFilterTicked(filter, f.key))
           for (final c in f.children)
-            if (filter.contains(c.key)) c.name,
+            if (calendarFilterTicked(filter, c.key)) c.name,
       ],
     ];
     final ready = settings?.ready ?? false;
@@ -352,11 +352,6 @@ bool _mayRecolor(WidgetRef ref, CalendarFilterOption option) {
   return me != null && group != null && option.color != null && me.editsGroupColor(group);
 }
 
-/// Whether [key] shows: ticked, its service ticked, or 全部 (every row but
-/// 跟我有關的 shows ticked in it, and a tap leaves only that one).
-bool _shows(Set<String> shown, String key, {String? parent}) =>
-    shown.contains(key) || (parent != null && shown.contains(parent)) || (key != 'mine' && shown.contains('all'));
-
 /// A filter's row in the menu, ticked or not. A tap ticks it and leaves the
 /// menu open, to tick on: the popup closes only for a tap on its own item,
 /// and this row, inside it, takes the tap first.
@@ -375,7 +370,7 @@ class _FilterRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(shownCalendarFilterProvider);
     final smallOf = ref.watch(calendarSmallGroupServiceProvider);
-    final checked = _shows(shown, option.key, parent: smallOf[option.key]);
+    final checked = calendarFilterTicked(shown, option.key, parent: smallOf[option.key]);
     final color = _liveColor(ref, option.key);
     final palette = color != null && _mayRecolor(ref, option);
     return Semantics(
@@ -441,7 +436,7 @@ class _ServiceFilterState extends ConsumerState<_ServiceFilter> {
     final l10n = L10n.of(context);
     final option = widget.option;
     final shown = ref.watch(shownCalendarFilterProvider);
-    final on = _shows(shown, option.key);
+    final on = calendarFilterTicked(shown, option.key);
     final some = !on && option.children.any((c) => shown.contains(c.key));
     final color = _liveColor(ref, option.key);
     final palette = color != null && _mayRecolor(ref, option);

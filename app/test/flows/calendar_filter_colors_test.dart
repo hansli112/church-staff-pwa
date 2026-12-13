@@ -37,6 +37,12 @@ MemoryBackend church({Member as = staffMei, List<Member> extra = const []}) {
       end: DateTime(2026, 10, 17, 21),
       group: 'ministry:worship',
     ),
+    CalendarEvent(
+      id: 'prayer',
+      title: '全教會禱告',
+      start: DateTime(2026, 10, 18, 19),
+      end: DateTime(2026, 10, 18, 20),
+    ),
   ];
   return b;
 }
@@ -198,6 +204,15 @@ void main() {
     expect(tester.widget<CalendarFilterTick>(tickIn('主日崇拜')).on, isTrue);
     expect(tester.widget<CalendarFilterTick>(tickIn('青年崇拜')).on, isTrue);
     expect(await calendarFiltersShown(tester), ['主日崇拜', '青年崇拜']);
+    // Only that row is hidden: the church's own events stay.
+    expect(find.text('敬拜團練習'), findsNothing);
+    expect(find.text('全教會禱告'), findsWidgets);
+    // Ticked again, it is 全部 again.
+    await openCalendarMenu(tester);
+    await tester.tap(find.text('敬拜團').last);
+    await settle(tester);
+    expect(await calendarFiltersShown(tester), ['全部']);
+    expect(find.text('敬拜團練習'), findsWidgets);
   });
 
   testWidgets("a whole church's 牧者 has a palette on every 聚會, none on a 事工", (
