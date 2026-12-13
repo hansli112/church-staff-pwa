@@ -115,21 +115,37 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.fill,
+      fillColor: c.inputFill,
       hintStyle: AppText.body.copyWith(fontFamily: appFontFamily, color: c.secondaryLabel),
+      labelStyle: AppText.body.copyWith(fontFamily: appFontFamily, color: c.secondaryLabel),
+      floatingLabelStyle: AppText.subheadline.copyWith(fontFamily: appFontFamily, color: c.secondaryLabel),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: Space.m,
         vertical: 14,
       ),
+      // A hairline outline says "type here"; the fill alone was 1.2:1 on
+      // white and 1.0:1 in a dark dialog.
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.m),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: c.inputBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.m),
+        borderSide: BorderSide(color: c.inputBorder),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.m),
+        borderSide: BorderSide(color: c.separator),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.m),
         borderSide: BorderSide(color: c.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.m),
+        borderSide: BorderSide(color: c.destructive, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.m),
         borderSide: BorderSide(color: c.destructive, width: 1.5),
       ),

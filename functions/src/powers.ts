@@ -345,16 +345,17 @@ export function powersOf(m: MemberFields) {
     /**
      * Whether they are reminded of the 人數 of [group] (attendanceReminded):
      * a service's 負責人, by a `lead` 身分 of it, not its 牧者; a 小組's
-     * 小組長; a 事工's 負責人 (#74). Those asked to fill them in are too, by the group's
-     * `fillers`.
+     * 小組長; a 事工's 負責人 (#74), unless taken off its 負責回報 (`leadsOff`). Those asked to
+     * fill them in are too, by the group's `fillers`.
      */
-    remindedOfAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
+    remindedOfAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = [], leadsOff: string[] = []) =>
       (typeof m.uid === 'string' && fillers.includes(m.uid))
-      || (group.kind === 'small'
-        ? smallGroups.includes(group.id)
-        : group.kind === 'ministry'
-          ? ministries.includes(group.id)
-          : group.kind === 'service' && identities.some((i) => i.kind === 'lead' && 'service' in i && i.service === group.id)),
+      || (!(typeof m.uid === 'string' && leadsOff.includes(m.uid))
+        && (group.kind === 'small'
+          ? smallGroups.includes(group.id)
+          : group.kind === 'ministry'
+            ? ministries.includes(group.id)
+            : group.kind === 'service' && identities.some((i) => i.kind === 'lead' && 'service' in i && i.service === group.id))),
   };
   return self;
 }

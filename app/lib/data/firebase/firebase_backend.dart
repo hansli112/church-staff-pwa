@@ -1736,6 +1736,7 @@ class _FirestoreAttendance implements AttendanceData {
                 : null,
             fillers: attendanceFillersFromJson(s.data()),
             fillerDuties: attendanceFillerDutiesFromJson(s.data()),
+            leadsOff: attendanceLeadsOffFromJson(s.data()),
             moves: attendanceMovesFromJson(s.data()),
           ),
         ),
@@ -1775,7 +1776,12 @@ class _FirestoreAttendance implements AttendanceData {
       .translated();
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []}) {
+  Future<void> saveFillers(
+    String key,
+    List<String> fillers, {
+    List<String> duties = const [],
+    List<String>? leadsOff,
+  }) {
     final ref = _c._col('attendance').doc(key);
     // Only a service names 服事項目; the rules allow no other group's.
     return _c._write(
@@ -1783,6 +1789,8 @@ class _FirestoreAttendance implements AttendanceData {
       (tx) => tx.set(ref, {
         'fillers': fillers,
         if (key.startsWith('service:')) 'fillerDuties': duties,
+        // Left as it is when not given: an older call does not clear it.
+        'leadsOff': ?leadsOff,
       }, SetOptions(merge: true)),
     );
   }

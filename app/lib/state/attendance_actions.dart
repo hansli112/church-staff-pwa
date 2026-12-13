@@ -120,8 +120,12 @@ class AttendanceActions {
 
   /// Sets who else fills in [group]'s 人數, and for a service the 服事項目
   /// whose people do.
-  Future<void> saveFillers(ChurchGroup group, List<String> people, {List<String> duties = const []}) =>
-      _attendance.saveFillers(group.key, people, duties: duties);
+  Future<void> saveFillers(
+    ChurchGroup group,
+    List<String> people, {
+    List<String> duties = const [],
+    List<String>? leadsOff,
+  }) => _attendance.saveFillers(group.key, people, duties: duties, leadsOff: leadsOff);
 
   /// 提醒: whoever fills in each group 未填 in [week] (not today's) is
   /// asked for its latest, a group once a day. Only groups I fill in: a

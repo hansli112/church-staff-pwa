@@ -295,8 +295,6 @@
   "groupStaffTitle": "Team {group}",
   "groupStaffCount": "{count, plural, =1{1 Person} other{{count} Personen}}",
   "noGroupStaff": "Noch keine Mitarbeitenden",
-  "groupCandidates": "Haben bei {group} mitgeholfen, noch nicht im Team",
-  "groupCandidateServed": "{duty} ×{count}",
   "removeFromGroup": "Aus {group} entfernen",
   "addedToGroup": "{name} zu {group} hinzugefügt",
   "removedFromGroup": "{name} aus {group} entfernt",

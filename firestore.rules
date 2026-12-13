@@ -607,6 +607,9 @@ service cloud.firestore {
       // (補填) or change it. A 小組 met with others (聯合小組, #93) says so,
       // `together` on the one filled in and `with` on the others: those
       // are fillAttendanceTogether's, which checks the others.
+      // A 負責人 taken off the 負責回報 (`leadsOff`, uids) is not reminded;
+      // it is kept whole by an older app's merge writes, so every branch below
+      // names it.
       // Who else fills them in (`fillers`, 負責回報) finds the groups that
       // ask them, a query on `fillers`. A service may ask those on a 服事項目
       // of the day too (`fillerDuties`, namesFillerDuties): a service's doc is read by
@@ -623,7 +626,7 @@ service cloud.firestore {
           || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []))
           || (isMember(cid) && key.matches('service:.+'));
         allow create, update: if writesAttendance(cid, key)
-          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'weekday', 'every', 'startsOn', 'monthWeeks', 'moves'])
+          && request.resource.data.keys().hasOnly(['pauses', 'everyWeek', 'updatedAt', 'fillers', 'fillerDuties', 'leadsOff', 'weekday', 'every', 'startsOn', 'monthWeeks', 'moves'])
           && request.resource.data.get('pauses', []) is list
           && request.resource.data.get('pauses', []).size() <= 50
           && request.resource.data.get('everyWeek', false) is bool
@@ -631,6 +634,8 @@ service cloud.firestore {
           && request.resource.data.get('fillers', []).size() <= 20
           && request.resource.data.get('fillerDuties', []) is list
           && request.resource.data.get('fillerDuties', []).size() <= 20
+          && request.resource.data.get('leadsOff', []) is list
+          && request.resource.data.get('leadsOff', []).size() <= 20
           && request.resource.data.get('every', 1) in [1, 2]
           && (!('startsOn' in request.resource.data)
               || (request.resource.data.startsOn is string && request.resource.data.startsOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')))
@@ -644,12 +649,12 @@ service cloud.firestore {
           && (key.matches('service:.+')
               ? !('weekday' in request.resource.data) && !('moves' in request.resource.data)
               : key.matches('ministry:.+')
-                ? request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'weekday', 'every', 'startsOn', 'monthWeeks', 'moves'])
+                ? request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'leadsOff', 'weekday', 'every', 'startsOn', 'monthWeeks', 'moves'])
                   && (!('weekday' in request.resource.data)
                       || (request.resource.data.weekday is int && request.resource.data.weekday >= 1 && request.resource.data.weekday <= 7))
                   && (!('startsOn' in request.resource.data)
                       || request.resource.data.get('weekday', 0) == weekdayOfDay(request.resource.data.startsOn))
-                : request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'moves']));
+                : request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'leadsOff', 'moves']));
 
         match /days/{day} {
           allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key) || namesFillerDuties(cid, key);

@@ -1704,7 +1704,7 @@ abstract class L10n {
   /// **'{group}的同工'**
   String groupStaffTitle(String group);
 
-  /// How many team members a service has, or how many served it without being one, beside the row opening them
+  /// How many team members a service has, beside the row opening them
   ///
   /// In zh, this message translates to:
   /// **'{count} 人'**
@@ -1715,18 +1715,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'還沒有同工'**
   String get noGroupStaff;
-
-  /// Row and picker header: people who served the group's roles but are not its team members
-  ///
-  /// In zh, this message translates to:
-  /// **'排過{group}的服事，還不是同工'**
-  String groupCandidates(String group);
-
-  /// Under a candidate: a role and how many times they served it
-  ///
-  /// In zh, this message translates to:
-  /// **'{duty} {count} 次'**
-  String groupCandidateServed(String duty, int count);
 
   /// Row: take someone out of a group (not out of the church)
   ///
@@ -6378,7 +6366,7 @@ abstract class L10n {
   /// **'{name}的聚會人數'**
   String attendanceOf(String name);
 
-  /// A group's 人數 page: who reports its 人數 and is reminded (負責回報); its leads always are
+  /// A group's 人數 page: who reports its 人數 and is reminded (負責回報); its leads are ticked at first and can be taken off
   ///
   /// In zh, this message translates to:
   /// **'負責回報'**

@@ -59,6 +59,8 @@ export const LIMITS = {
   attendanceFillers: 20,
   /** The 服事項目 whose people fill in a service's 人數 (2026-12-06). */
   attendanceFillerDuties: 20,
+  /** The 負責人 taken off a group's 負責回報 (2026-12-13). */
+  attendanceLeadsOff: 20,
   /** A 聚會時間's weeks of each month: the first four, a fifth is not in every month. */
   monthWeeks: 4,
   /** A member's stretches of 不能服事的日子 (#91). */

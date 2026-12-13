@@ -146,8 +146,10 @@ extension MemberPowers on Member {
   ];
 
   /// Whether this member is reminded of group [key]'s 人數, whose
-  /// [fillers] (負責回報) they may be one of.
-  bool remindedOf(String key, List<String> fillers) => remindedAttendance.contains(key) || fillers.contains(uid);
+  /// [fillers] (負責回報) they may be one of; a 負責人 taken off it
+  /// ([leadsOff], 2026-12-13) is only when asked by name.
+  bool remindedOf(String key, List<String> fillers, [List<String> leadsOff = const []]) =>
+      (remindedAttendance.contains(key) && !leadsOff.contains(uid)) || fillers.contains(uid);
 
   /// [leadsGroup] by an event's group key; the church's ('') nobody leads.
   bool _leadsKey(String key) => switch (ChurchGroup.parse(key)) {

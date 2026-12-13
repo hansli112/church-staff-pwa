@@ -31,7 +31,6 @@ This is for service leads. Go to **Settings** → **I lead** and tap the service
 
 - Tap **Team members**, then **Add team members**. Tick people on the whole church list, then tap **Done** to add them.
 - When someone stops serving, tap **Remove** next to their name. Tapped it by mistake? Tap **Undo** to bring them back.
-- If people who came to help have served here but aren’t team members yet, a row **Served with Youth Service, not on the team yet** shows under **Add team members**. Tap it to open **Add team members** with them already ticked, then tap **Done** to add them.
 
 ![A small group’s team: tick the people to add, then tap Done](shot:addStaff-still)
 

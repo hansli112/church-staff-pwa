@@ -190,7 +190,7 @@ void main() {
     );
     final saturdays = MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 3));
 
-    test('meets by the 聚會時間 its record has, in a section of its own between the services and the 其他聚會', () {
+    test('meets by the 聚會時間 its record has, in a section of its own after the 其他聚會', () {
       final records = <AttendanceOf>[
         (group: service, record: AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)})),
         (group: media, record: AttendanceRecord(time: saturdays)),
@@ -210,7 +210,7 @@ void main() {
         [
           for (final s in week.sections([service, media, kids, meal])) (s.service, s.rows.length),
         ],
-        [('sunday', 1), (ministriesSection, 1), (null, 1)],
+        [('sunday', 1), (null, 1), (ministriesSection, 1)],
       );
     });
 
