@@ -53,6 +53,9 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   "request.resource.data.get('fillerDuties', [])": { other: 'attendanceFillerDuties' },
   // A 聚會時間's weeks of the month (第 1、3 個週五): at most the first four.
   "request.resource.data.get('monthWeeks', [])": { other: 'monthWeeks' },
+  // settings/offering: a church's types of 奉獻 and its 財務 (#135).
+  'data.categories': { other: 'offeringCategories' },
+  "data.get('finance', [])": { rulesOnly: 20 },
   // Where an event roster's event is, copied from Google: abuse guards only.
   "roster.get('calendarId', '')": { rulesOnly: 1024 },
   "roster.get('recurringEventId', '')": { rulesOnly: 1024 },

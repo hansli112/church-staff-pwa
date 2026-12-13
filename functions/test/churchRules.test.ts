@@ -209,6 +209,17 @@ describe('attendanceAccess', () => {
   }
 });
 
+describe('offeringAccess', () => {
+  for (const r of rows('offeringAccess')) {
+    test(r.why, () => {
+      const powers = powersOf({ ...r.member, uid: 'u' });
+      const config = { finance: r.finance ? ['u'] : [], officeSees: r.officeSees === true };
+      assert.equal(powers.seesOffering(config), r.sees, 'sees');
+      assert.equal(powers.writesOffering(config, r.filler ? ['u'] : []), r.writes, 'writes');
+    });
+  }
+});
+
 describe('dutyFillers', () => {
   for (const r of rows('dutyFillers')) {
     test(r.why, () => assert.deepEqual(holdersOf(r.duties, r.roles).sort(), r.holders));

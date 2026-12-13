@@ -554,6 +554,17 @@
     { "why": "a service's 負責人 nothing of a 事工's", "member": {"leadTypes": ["sunday"]}, "group": "ministry:media", "writes": false, "reads": false },
     { "why": "a 同工 who leads nothing, nothing", "member": {}, "group": "ministry:media", "writes": false, "reads": false }
   ],
+  "offeringAccess": [
+    { "why": "an admin sees every service's 奉獻 and may fill it in", "member": {"role": "admin"}, "sees": true, "writes": true },
+    { "why": "a whole church's 牧者 sees them by default", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "sees": true, "writes": true },
+    { "why": "行政 does not, the switch being off", "member": {"groups": ["roster-editors", "calendar-editors"]}, "sees": false, "writes": false },
+    { "why": "行政 does once the church turns the switch on", "member": {"groups": ["roster-editors", "calendar-editors"]}, "officeSees": true, "sees": true, "writes": true },
+    { "why": "the switch is 行政's alone: it gives a plain 同工 nothing", "member": {}, "officeSees": true, "sees": false, "writes": false },
+    { "why": "nor a 負責人 of a service", "member": {"leadTypes": ["sunday"]}, "officeSees": true, "sees": false, "writes": false },
+    { "why": "a 同工 the church named 財務 sees them whoever else they are", "member": {}, "finance": true, "sees": true, "writes": true },
+    { "why": "a 同工 asked to fill a service's in fills it in and sees none", "member": {}, "filler": true, "sees": false, "writes": true },
+    { "why": "an ordinary 同工 neither", "member": {}, "sees": false, "writes": false }
+  ],
   "dutyFillers": [
     { "why": "who is on the duty named is one", "duties": [{ "role": "招待", "people": ["小美", "阿宏"], "uids": { "小美": "mei", "阿宏": "hong" } }, { "role": "司琴", "people": ["小琴"], "uids": { "小琴": "qin" } }], "roles": ["招待"], "holders": ["hong", "mei"] },
     { "why": "more than one duty named", "duties": [{ "role": "招待", "people": ["小美"], "uids": { "小美": "mei" } }, { "role": "司琴", "people": ["小琴"], "uids": { "小琴": "qin" } }], "roles": ["招待", "司琴"], "holders": ["mei", "qin"] },

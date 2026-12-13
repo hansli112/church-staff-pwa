@@ -51,6 +51,12 @@ abstract final class TextLimits {
 
   /// A duty a 事工's 負責人 adds to a day (#115).
   static const ledDutyName = 40;
+
+  /// A type of 奉獻 (奉獻統計, #135).
+  static const offeringCategoryName = 20;
+
+  /// Who counted a meeting's 奉獻 with them (確認的人).
+  static const offeringConfirmedBy = 40;
 }
 
 /// Limits whose unit is the same everywhere: URLs in UTF-16 code units,
@@ -89,6 +95,12 @@ abstract final class Limits {
 
   /// Who else fills in a group's 人數 (負責回報).
   static const attendanceFillers = 20;
+
+  /// The most an amount of 奉獻 can be, in minor units (奉獻統計, #135).
+  static const offeringAmount = 1000000000000;
+
+  /// The types of 奉獻 a church counts.
+  static const offeringCategories = 20;
 
   /// The 服事項目 whose people fill in a service's 人數 (2026-12-06).
   static const attendanceFillerDuties = 20;

@@ -11,6 +11,7 @@ import 'church_time.dart';
 import 'day.dart';
 import 'identities.dart';
 import 'limits.dart';
+import 'offering.dart';
 import 'text.dart';
 
 export 'church_time.dart' show ChurchTimeZone;
