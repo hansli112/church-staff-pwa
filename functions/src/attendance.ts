@@ -185,7 +185,7 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
     ? deps.db.getAll(...fillers.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)))
     : []);
   return [...new Set([...leads, ...asked.filter((m) => m.exists)]
-    .filter((m) => powersOf({ ...m.data(), uid: m.id }).remindedOfAttendance(group, fillers))
+    .filter((m) => powersOf({ ...m.data(), uid: m.id }).remindedOfAttendance(group, fillers, leadsOffOf(state)))
     .map((m) => m.id))];
 }
 
@@ -199,6 +199,12 @@ export function movesOf(d: DocumentSnapshot | undefined): Record<string, string>
 /** Who else fills in a group's 人數 (負責回報), as attendance/{key} [d] has them. */
 export function fillersOf(d: DocumentSnapshot | undefined): string[] {
   const list = d?.get('fillers');
+  return (Array.isArray(list) ? list : []).filter((u): u is string => typeof u === 'string');
+}
+
+/** The 負責人 taken off a group's 負責回報 (leadsOff, uids), as attendance/{key} [d] has them: not reminded of its 人數. */
+export function leadsOffOf(d: DocumentSnapshot | undefined): string[] {
+  const list = d?.get('leadsOff');
   return (Array.isArray(list) ? list : []).filter((u): u is string => typeof u === 'string');
 }
 

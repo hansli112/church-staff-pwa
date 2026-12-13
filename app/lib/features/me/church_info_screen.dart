@@ -247,15 +247,6 @@ class _ChurchInfoScreenState extends ConsumerState<ChurchInfoScreen> {
                   onTap: _uploading || _picking ? null : _pickLogo,
                 ),
               ],
-            )
-          else if (me.inGroup(Group.rosterEditors))
-            ListSection(
-              children: [
-                ListRow(
-                  title: l10n.members,
-                  onTap: () => context.push('/me/members'),
-                ),
-              ],
             ),
           // For whoever in the church writes code: last of the tools.
           if (admin)

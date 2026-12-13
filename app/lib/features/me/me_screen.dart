@@ -18,6 +18,7 @@ import '../../state/session.dart';
 import '../common/labels.dart';
 import '../common/site_pages.dart';
 import 'groups_screen.dart';
+import 'service_settings.dart' show dutyPage;
 import '../../core/links.dart';
 
 /// The LINE OpenChat (馬大別忙 Martha, sit): help, and churches meeting each other.
@@ -27,8 +28,9 @@ final lineCommunity = Uri.parse('https://line.me/ti/g2/irPvG8tKHa9Iwf2hK7D9lcjdW
 /// Kong, who use WhatsApp rather than LINE.
 final whatsAppGroup = Uri.parse('https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6');
 
-/// 設定: my account, my church, settings. An admin's most used pages sit at
-/// the top under 管理教會, the rest in 教會資訊, so staff see a short page.
+/// 設定: my account, my church, settings. The most used pages of an admin,
+/// and a few for 行政, sit at the top under 管理教會, the rest in 教會資訊,
+/// so staff see a short page.
 /// What is rarely needed is a level down: signing in and out under my
 /// name, the version and the fine print under 關於.
 class SettingsScreen extends ConsumerWidget {
@@ -120,12 +122,29 @@ class SettingsScreen extends ConsumerWidget {
                 // 奉獻統計 (#135), beside it: turned on or off on its page.
                 if (church != null) _OfferingRow(on: church.offeringSince != null),
               ],
+            )
+          // 行政 arrange every roster and keep the 同工 (2026-12-13): the same
+          // pages, but no invites, and 回報人數 only once an admin turned it on.
+          else if (me != null && me.inGroup(Group.rosterEditors))
+            ListSection(
+              header: l10n.manageChurch,
+              children: [
+                ListRow(
+                  leading: const IconTile(Symbols.group_rounded, color: TileColors.manage),
+                  title: l10n.members,
+                  onTap: () => context.push('/me/members'),
+                ),
+                ListRow(
+                  leading: const IconTile(Symbols.diversity_3_rounded, color: TileColors.manage),
+                  title: l10n.groupsTitle,
+                  subtitle: l10n.groupsSub,
+                  onTap: () => context.push('/me/groups'),
+                ),
+                if (church?.attendanceSince != null) const _AttendanceRow(on: true),
+              ],
             ),
           // A lead's groups, one tap away (#82); admins have them all above.
           if (me != null && !me.isAdmin && me.leads) _LedGroups(me: me),
-          // 行政 puts every group's 人數 together (#93).
-          if (me != null && !me.isAdmin && me.overseesAttendance && church?.attendanceSince != null)
-            const ListSection(children: [_AttendanceRow(on: true)]),
           // Who sees the amounts, or fills them in, has 奉獻統計 here; an admin has it above.
           if (me != null && !me.isAdmin && church?.offeringSince != null && ref.watch(_takesPartInOffering))
             const ListSection(children: [_OfferingRow(on: true)]),
@@ -243,7 +262,8 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// 我負責的: the services and 事工 [me] leads, each opening its page.
+/// 我負責的: the services, 事工, 小組 and 服事項目 [me] leads, each opening
+/// its page (a 服事項目's from 2026-12-13).
 class _LedGroups extends ConsumerWidget {
   const _LedGroups({required this.me});
 
@@ -252,20 +272,38 @@ class _LedGroups extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
+    final led = ref.watch(churchGroupsProvider)?.ledBy(me) ?? const <NamedGroup>[];
+    // The duties they lead, as the church has them now: one taken off the
+    // service has no page to open.
+    final services = ref.watch(servicesProvider).value;
+    final duties = [
+      for (final i in me.identities)
+        if (i case DutyLead(:final service, :final duty))
+          if (services?.byId(service) case final s? when s.duties.contains(duty)) (service: s, duty: duty),
+    ];
+    // A service's 負責人 and 牧者 put its 人數 and its 小組' together (#95).
+    final attendance =
+        !me.overseesAttendance &&
+        me.seesAttendanceOverview &&
+        ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null));
+    // Nothing to list (a church's list not read yet): no empty header and box.
+    if (led.isEmpty && duties.isEmpty && !attendance) return const SizedBox.shrink();
     return ListSection(
       header: l10n.myGroups,
       children: [
-        for (final g in ref.watch(churchGroupsProvider)?.ledBy(me) ?? const <NamedGroup>[])
+        for (final g in led)
           ListRow(
             leading: const IconTile(Symbols.diversity_3_rounded, color: TileColors.manage),
             title: g.name,
             onTap: () => context.push(groupPage(g.group)),
           ),
-        // A service's 負責人 and 牧者 put its 人數 and its 小組' together (#95).
-        if (!me.overseesAttendance &&
-            me.seesAttendanceOverview &&
-            ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null)))
-          const _AttendanceRow(on: true),
+        for (final d in duties)
+          ListRow(
+            leading: const IconTile(Symbols.diversity_3_rounded, color: TileColors.manage),
+            title: l10n.dutyLeadName(d.service.name, d.duty),
+            onTap: () => context.push(dutyPage(d.service.id, d.duty)),
+          ),
+        if (attendance) const _AttendanceRow(on: true),
       ],
     );
   }

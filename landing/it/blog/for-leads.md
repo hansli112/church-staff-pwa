@@ -31,7 +31,6 @@ Questo vale per i responsabili di un culto. Vai su “Impostazioni” → “Di 
 
 - Tocca “Membri del team”, poi “Aggiungi membri del team”. Seleziona le persone nell’elenco di tutta la chiesa e tocca “Fine” per aggiungerle.
 - Quando qualcuno smette di servire, tocca “Rimuovi” accanto al suo nome. L’hai toccato per sbaglio? Tocca “Annulla” per rimetterlo.
-- Se alcune persone venute a dare una mano hanno già servito qui ma non sono ancora membri del team, sotto “Aggiungi membri del team” compare una riga come “Hanno servito con Culto giovani, non ancora nel team”. Toccala per aprire “Aggiungi membri del team” con loro già selezionati, poi tocca “Fine” per aggiungerli.
 
 ![Il team di un piccolo gruppo: seleziona le persone da aggiungere, poi tocca Fine](shot:addStaff-still)
 

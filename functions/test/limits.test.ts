@@ -51,6 +51,7 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   // attendance/{key}.fillers: who else fills them in (負責回報).
   "request.resource.data.get('fillers', [])": { other: 'attendanceFillers' },
   "request.resource.data.get('fillerDuties', [])": { other: 'attendanceFillerDuties' },
+  "request.resource.data.get('leadsOff', [])": { other: 'attendanceLeadsOff' },
   // A 聚會時間's weeks of the month (第 1、3 個週五): at most the first four.
   "request.resource.data.get('monthWeeks', [])": { other: 'monthWeeks' },
   // settings/offering: a church's types of 奉獻 and its 財務 (#135).

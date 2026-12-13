@@ -1462,6 +1462,20 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('a 負責人 taken off 負責回報 is kept, and an older save leaves it', () async {
+      final g = await Grace.open(w);
+      await w.signIn(Grace.editorEmail);
+      await g.church.attendance.saveFillers('service:sunday', const [], leadsOff: [g.editor]);
+      final off = await g.church.attendance.watch('service:sunday').firstWhere((r) => r.leadsOff.isNotEmpty);
+      expect(off.leadsOff, [g.editor]);
+      await g.church.attendance.saveFillers('service:sunday', [g.mei]);
+      final kept = await g.church.attendance.watch('service:sunday').firstWhere((r) => r.fillers.isNotEmpty);
+      expect(kept.leadsOff, [g.editor], reason: 'a save without it leaves it');
+      await g.church.attendance.saveFillers('service:sunday', [g.mei], leadsOff: const []);
+      final back = await g.church.attendance.watch('service:sunday').firstWhere((r) => r.leadsOff.isEmpty);
+      expect(back.fillers, [g.mei]);
+    });
+
     test('a group\'s 人數 from a day on leave out the days before it, its pauses kept', () async {
       final g = await Grace.open(w);
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 1, 1),)));

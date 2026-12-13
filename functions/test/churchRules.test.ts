@@ -245,7 +245,7 @@ describe('attendanceReminded', () => {
   for (const r of rows('attendanceReminded')) {
     test(r.why, () =>
       assert.equal(
-        powersOf({ ...r.member, uid: 'u' }).remindedOfAttendance(attendanceGroupOf(r.group)!, r.filler ? ['u'] : []),
+        powersOf({ ...r.member, uid: 'u' }).remindedOfAttendance(attendanceGroupOf(r.group)!, r.filler ? ['u'] : [], r.leadOff ? ['u'] : []),
         r.reminded,
       ));
   }

@@ -900,16 +900,6 @@ class L10nKo extends L10n {
   String get noGroupStaff => '아직 멤버가 없어요';
 
   @override
-  String groupCandidates(String group) {
-    return '$group에서 봉사했지만 아직 멤버가 아닌 사람';
-  }
-
-  @override
-  String groupCandidateServed(String duty, int count) {
-    return '$duty $count회';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return '$group에서 빼기';
   }

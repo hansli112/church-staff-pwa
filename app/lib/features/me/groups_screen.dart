@@ -29,6 +29,7 @@ import '../rosters/day_block.dart';
 import '../rosters/format.dart';
 import '../rosters/future_changes.dart';
 import 'attendance.dart';
+import 'attendance_overview.dart' show addGathering;
 import 'service_settings.dart';
 import 'service_staff.dart';
 import 'staff_picker.dart';
@@ -92,8 +93,10 @@ String groupStaffPage(ChurchGroup group) => switch (group) {
   _ => groupPage(group),
 };
 
-/// 聚會與事工 (#82, #94), for admins: every service, put in order and
-/// added here, and every 事工, with who leads it; each opens its page.
+/// 聚會與事工 (#82, #94), for admins and 行政: every service, put in order
+/// and added here by admins, then the 其他聚會 with 回報人數 on, then every
+/// 事工, with who leads it; each opens its page. 行政 only open them
+/// (2026-12-13).
 class GroupsScreen extends ConsumerWidget {
   const GroupsScreen({super.key});
 
@@ -104,41 +107,74 @@ class GroupsScreen extends ConsumerWidget {
     final colors = watchGroupColors(ref);
     final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
+    final admin = ref.watch(meProvider.select((m) => m.value?.isAdmin ?? false));
+    // 其他聚會 have only their 人數 page: with 回報人數 off there is nothing to show.
+    final gatherings =
+        ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null)) &&
+            ref.watch(meProvider.select((m) => m.value?.overseesAttendance ?? false))
+        ? ref.watch(gatheringsProvider).value
+        : null;
+    ListRow open(Ministry m) => ListRow(
+      title: m.name,
+      subtitle: ministryLine(l10n, m, members),
+      leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
+        final c? => ColorSwatchDot(c),
+        null => null,
+      },
+      onTap: () => context.push('/me/groups/ministry/${m.id}'),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.groupsTitle), actions: const [SavingIndicator()]),
       body: CustomScrollView(
         slivers: [
           const ServiceListSection(),
-          ReorderableSection<Ministry>(
-            header: l10n.ministries,
-            footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
-            items: ministryList,
-            keyOf: (m) => m.id,
-            onReorder: (next) async {
-              try {
-                await ref.read(churchWritesProvider).ministries(ministryList, next).done;
-              } catch (e) {
-                if (context.mounted) showToast(context, saveErrorText(l10n, e));
-              }
-            },
-            row: (m) => ListRow(
-              title: m.name,
-              subtitle: ministryLine(l10n, m, members),
-              leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
-                final c? => ColorSwatchDot(c),
-                null => null,
-              },
-              onTap: () => context.push('/me/groups/ministry/${m.id}'),
-            ),
-            after: [
-              ListRow(
-                title: l10n.addMinistry,
-                leading: const Icon(Symbols.add_rounded),
-                chevron: false,
-                onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
+          if (gatherings != null)
+            SliverToBoxAdapter(
+              child: ListSection(
+                header: l10n.gatherings,
+                children: [
+                  for (final g in gatherings)
+                    ListRow(
+                      title: g.name,
+                      value: meetingTimeLabel(l10n, g.time),
+                      onTap: () => context.push(attendancePage(GatheringGroup(g.id))),
+                    ),
+                  ListRow(
+                    title: l10n.addGathering,
+                    leading: const Icon(Symbols.add_rounded),
+                    chevron: false,
+                    onTap: () => addGathering(context, ref),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          if (!admin)
+            SliverToBoxAdapter(
+              child: ListSection(header: l10n.ministries, children: [for (final m in ministryList) open(m)]),
+            )
+          else
+            ReorderableSection<Ministry>(
+              header: l10n.ministries,
+              footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
+              items: ministryList,
+              keyOf: (m) => m.id,
+              onReorder: (next) async {
+                try {
+                  await ref.read(churchWritesProvider).ministries(ministryList, next).done;
+                } catch (e) {
+                  if (context.mounted) showToast(context, saveErrorText(l10n, e));
+                }
+              },
+              row: open,
+              after: [
+                ListRow(
+                  title: l10n.addMinistry,
+                  leading: const Icon(Symbols.add_rounded),
+                  chevron: false,
+                  onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
+                ),
+              ],
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
         ],
       ),
@@ -180,21 +216,8 @@ String? ministryLine(L10n l10n, Ministry ministry, List<Member> members) {
   return leads.isEmpty ? null : leads.map((m) => m.name).join(l10n.listSeparator);
 }
 
-/// Every roster saved, read once when a group's page opens: who served
-/// what, for 排過…的服事.
-final _allRostersProvider = FutureProvider.autoDispose<List<Roster>>((ref) => ref.churchData.readOnce.rosters());
-
-/// [groupPeople] from the 同工 and, for a service, every roster saved.
-GroupPeople _groupPeople(WidgetRef ref, Member me, List<Member> members, ChurchGroup group) => groupPeople(
-  me,
-  members,
-  group,
-  rosters: group is ServiceGroup ? ref.watch(_allRostersProvider).value ?? const [] : const [],
-);
-
 /// A service's 同工, which may be a hundred: searched, 加入同工 at the
-/// top with a row for who served it without being one, then each 同工 to
-/// 移出.
+/// top, then each 同工 to 移出.
 class GroupStaffScreen extends ConsumerStatefulWidget {
   const GroupStaffScreen({super.key, required this.group});
 
@@ -258,18 +281,8 @@ class GroupStaffSections extends ConsumerWidget {
     final members = everyone?.all;
     if (me == null || everyone == null || members == null) return const SizedBox.shrink();
     String? lineOf(List<String> parts) => parts.isEmpty ? null : parts.join(l10n.dotSeparator);
-    final (:staff, :addable, :candidates) = _groupPeople(ref, me, members, group);
-    Future<void> add({bool tickServed = false}) => addServiceStaff(
-      context,
-      ref,
-      group,
-      name,
-      me: me,
-      staff: everyone,
-      addable: addable,
-      candidates: candidates,
-      tickServed: tickServed,
-    );
+    final (:staff, :addable) = groupPeople(me, members, group);
+    Future<void> add() => addServiceStaff(context, ref, group, name, me: me, staff: everyone, addable: addable);
     // Someone new by name too, for who may add a plain 同工.
     final adds = addable.isNotEmpty || me.addsStaffTo(group);
     final shownStaff = [
@@ -287,13 +300,6 @@ class GroupStaffSections extends ConsumerWidget {
                 chevron: false,
                 onTap: add,
               ),
-              if (candidates.isNotEmpty)
-                ListRow(
-                  title: l10n.groupCandidates(name),
-                  leading: const Icon(Symbols.history_rounded),
-                  value: l10n.groupStaffCount(candidates.length),
-                  onTap: () => add(tickServed: true),
-                ),
             ],
           ),
         ListSection(
@@ -335,12 +341,10 @@ class GroupStaffSections extends ConsumerWidget {
   }
 }
 
-/// 加入同工 on [group] (named [name]): anyone in the church [me] may add
-/// ([addable]), several ticked at once: who served it without being one
-/// ([candidates]) first, with the duties they served, ticked already with
-/// [tickServed] (2026-11-28); then everyone else; or someone nobody here is
-/// named, who does not use the app (addByName), for who may add a plain
-/// 同工. One added goes on to what they serve there.
+/// 加入同工 on [group]: anyone in the church [me] may add ([addable]),
+/// several ticked at once; or someone nobody here is named, who does not use
+/// the app (addByName), for who may add a plain 同工. One added goes on to
+/// what they serve there.
 Future<void> addServiceStaff(
   BuildContext context,
   WidgetRef ref,
@@ -349,57 +353,22 @@ Future<void> addServiceStaff(
   required Member me,
   required Staff staff,
   required List<Member> addable,
-  required List<Candidate> candidates,
-  bool tickServed = false,
 }) async {
   final l10n = L10n.of(context);
-  final served = {for (final c in candidates) c.member.uid: c.served};
   final picked = await pickStaff(
     context,
     title: l10n.addGroupStaff,
-    ticked: tickServed ? served.keys.toSet() : const {},
     movable: (_) => true,
-    sections: [
-      (
-        header: l10n.groupCandidates(name),
-        people: [for (final c in candidates) c.member],
-        subtitles: {
-          for (final c in candidates)
-            c.member.uid: [
-              for (final e in c.served.entries) l10n.groupCandidateServed(e.key, e.value),
-            ].join(l10n.listSeparator),
-        },
-      ),
-      (
-        header: candidates.isEmpty ? null : l10n.pickerOthers,
-        people: [
-          for (final m in addable)
-            if (!served.containsKey(m.uid)) m,
-        ],
-        subtitles: const {},
-      ),
-    ],
+    sections: [(header: null, people: addable, subtitles: const {})],
     searched: addable,
     byName: me.addsStaffTo(group) ? staff : null,
   );
   if (picked == null || !context.mounted) return;
   final added = await saveGroupStaff(context, ref, group, name, [
     for (final m in addable)
-      if (picked.uids.contains(m.uid))
-        (who: m, member: true, duties: _stillServed(ref, group, served[m.uid] ?? const {})),
+      if (picked.uids.contains(m.uid)) (who: m, member: true, duties: const <String>[]),
   ], names: picked.names);
   if (added case [final one] when context.mounted) await _editServiceStaff(context, group, one);
-}
-
-/// Of the duties [served] on its rosters, those the service still has: a
-/// renamed one keeps its old name on old rosters, which the backend
-/// refuses.
-List<String> _stillServed(WidgetRef ref, ServiceGroup group, Map<String, int> served) {
-  final duties = ref.read(servicesProvider).value?.byId(group.id)?.duties ?? const <String>[];
-  return [
-    for (final d in served.keys)
-      if (duties.contains(d)) d,
-  ];
 }
 
 /// What [person] serves in [group] and their 小組 in it, each
@@ -449,7 +418,7 @@ class ServicePartScreen extends ConsumerWidget {
     final service = ref.watch(servicesProvider).value?.byId(serviceId);
     final members = ref.watch(staffProvider).value?.all;
     final group = ServiceGroup(serviceId);
-    // Who sees the service's page, 行政 too (#93).
+    // Who sees the service's page: 行政 too, from 管理教會 (2026-12-13), changing its 同工 and 名單.
     if (me == null || service == null || members == null || !(me.managesGroup(group) || me.readsAttendance(group))) {
       return unreadPage(context, ref, [meProvider, servicesProvider, staffProvider]);
     }
@@ -519,7 +488,7 @@ class GroupScreen extends ConsumerWidget {
       SmallGroup(:final id) => smallGroups.byId(id),
       _ => null,
     };
-    // 行政 sees its 人數 here too, from 人數總覽 (#93), and changes nothing else.
+    // 行政 sees it from 管理教會 (2026-12-13) or 人數總覽 (#93): 同工, 名單, 人數 and 活動, not its settings.
     final sees = me != null && (me.managesGroup(group) || me.readsAttendance(group));
     if (me == null || name == null || members == null || !sees) {
       return unreadPage(context, ref, [
@@ -535,7 +504,7 @@ class GroupScreen extends ConsumerWidget {
     final editsSmall = small != null && me.mayEditSmallGroup(small.service, small.service);
     bool isLead(Member m) => m.leadsGroup(group);
     final leaders = groupLeads(group, members);
-    final (:staff, :addable, :candidates) = _groupPeople(ref, me, members, group);
+    final (:staff, :addable) = groupPeople(me, members, group);
     final serviceSmallGroups = switch (group) {
       ServiceGroup(:final id) => [...smallGroups.where((g) => g.service == id)],
       _ => const <SmallGroupDetails>[],
@@ -569,14 +538,32 @@ class GroupScreen extends ConsumerWidget {
                 pickColor: me.editsService(service.id, const {'color'}),
               ),
             ),
-          if (admin && ministry != null)
+          // Its name, and the color its events show: its 負責人 and admins pick it.
+          if (ministry != null && (admin || isLead(me)))
             box(
               ListSection(
                 children: [
+                  if (admin)
+                    ListRow(
+                      title: l10n.ministryName,
+                      value: ministry.name,
+                      onTap: () => _rename(context, ref, ministry),
+                    ),
                   ListRow(
-                    title: l10n.ministryName,
-                    value: ministry.name,
-                    onTap: () => _rename(context, ref, ministry),
+                    title: l10n.eventColor,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ColorSwatchDot(ministryColor),
+                        const SizedBox(width: Space.s),
+                        Text(
+                          eventColorName(l10n, ministryColor),
+                          style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+                        ),
+                      ],
+                    ),
+                    chevron: true,
+                    onTap: () => _pickColor(context, ref, ministry, ministryColor),
                   ),
                 ],
               ),
@@ -669,33 +656,6 @@ class GroupScreen extends ConsumerWidget {
                 ],
               ),
             ),
-          // Its 負責人 and admins pick the color its events show; with
-          // 回報人數 on, who fills in its 人數 under it (#74).
-          if (ministry != null && ((admin || isLead(me)) || ministryFillers != null))
-            box(
-              ListSection(
-                children: [
-                  if (admin || isLead(me))
-                    ListRow(
-                      title: l10n.eventColor,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ColorSwatchDot(ministryColor),
-                          const SizedBox(width: Space.s),
-                          Text(
-                            eventColorName(l10n, ministryColor),
-                            style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
-                          ),
-                        ],
-                      ),
-                      chevron: true,
-                      onTap: () => _pickColor(context, ref, ministry, ministryColor),
-                    ),
-                  ?ministryFillers,
-                ],
-              ),
-            ),
           if (ministry != null) box(MinistryEvents(ministry: ministry, leaders: leaders)),
           // A service's lists each a row, on their own pages, so its page
           // keeps to a screen however long they are (2026-11-23). Its 同工
@@ -720,32 +680,17 @@ class GroupScreen extends ConsumerWidget {
                     value: l10n.groupStaffCount(staff.length),
                     onTap: () => context.push(groupStaffPage(group)),
                   ),
-                  // 加入同工 with them ticked (2026-11-28).
-                  if (candidates.isNotEmpty && group is ServiceGroup && everyone != null)
-                    ListRow(
-                      title: l10n.groupCandidates(name),
-                      value: l10n.groupStaffCount(candidates.length),
-                      onTap: () => addServiceStaff(
-                        context,
-                        ref,
-                        group,
-                        name,
-                        me: me,
-                        staff: everyone,
-                        addable: addable,
-                        candidates: candidates,
-                        tickServed: true,
-                      ),
-                    ),
                   if (attendance != null) ?groupAttendanceRow(context, ref, attendance),
                 ],
               ),
             )
           else ...[
-            if (attendance != null) ?_attendanceSection(context, ref, attendance),
             // A 小組's or a 事工's, one row opening them.
             if (small != null || ministry != null)
               box(_groupStaff(context, ref, me, everyone!, members, group, name, staff)),
+            if (attendance != null) ?_attendanceSection(context, ref, attendance),
+            // A 事工's, with 回報人數 on: who fills in its 人數 (#74).
+            if (ministryFillers != null) box(ListSection(children: [ministryFillers])),
           ],
           if (admin && service != null)
             box(
@@ -809,7 +754,7 @@ class GroupScreen extends ConsumerWidget {
     List<Member> staff,
   ) {
     final l10n = L10n.of(context);
-    final (staff: _, :addable, candidates: _) = _groupPeople(ref, me, members, group);
+    final addable = groupPeople(me, members, group).addable;
     return ListSection(
       children: [
         ListRow(

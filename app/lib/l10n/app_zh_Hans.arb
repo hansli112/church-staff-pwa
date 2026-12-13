@@ -295,8 +295,6 @@
   "groupStaffTitle": "{group}的同工",
   "groupStaffCount": "{count} 人",
   "noGroupStaff": "还没有同工",
-  "groupCandidates": "排过{group}的服事，还不是同工",
-  "groupCandidateServed": "{duty} {count} 次",
   "removeFromGroup": "移出{group}",
   "addedToGroup": "已把{name}加为{group}同工",
   "removedFromGroup": "已把{name}移出{group}",

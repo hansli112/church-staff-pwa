@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/core/design/theme.dart';
 import 'package:martha/core/design/tokens.dart';
 import 'package:martha/core/languages.dart';
 import 'package:martha/features/dev/component_gallery.dart';
@@ -58,6 +59,47 @@ void main() {
         expect(c.segment, isNot(c.fill));
         expect(contrast(c.label, c.segment), greaterThanOrEqualTo(4.5));
         expect(contrast(c.label, c.fill), greaterThanOrEqualTo(4.5));
+      });
+    }
+
+    for (final (name, brightness, c) in [
+      ('light', Brightness.light, AppColors.light),
+      ('dark', Brightness.dark, AppColors.dark),
+    ]) {
+      test('$name text field has an outline of 3:1 against every surface it sits on (WCAG 1.4.11)', () {
+        final t = buildTheme(brightness).inputDecorationTheme;
+        for (final border in [t.enabledBorder, t.border]) {
+          final side = (border! as OutlineInputBorder).borderSide;
+          expect(side.style, BorderStyle.solid);
+          expect(side.width, greaterThanOrEqualTo(1));
+          for (final bg in [c.background, c.surface, c.surfaceRaised]) {
+            expect(contrast(side.color, bg), greaterThanOrEqualTo(3), reason: '${side.color} on $bg');
+          }
+        }
+      });
+
+      test('$name text field: disabled and focused-error outlines are set', () {
+        final t = buildTheme(brightness).inputDecorationTheme;
+        expect((t.disabledBorder! as OutlineInputBorder).borderSide.color, c.separator);
+        final fe = (t.focusedErrorBorder! as OutlineInputBorder).borderSide;
+        expect(fe.color, c.destructive);
+        expect(contrast(fe.color, t.fillColor!), greaterThanOrEqualTo(3));
+      });
+
+      test('$name text field: typed text and hint are readable on its fill', () {
+        final t = buildTheme(brightness).inputDecorationTheme;
+        expect(t.filled, isTrue);
+        expect(contrast(c.label, t.fillColor!), greaterThanOrEqualTo(4.5));
+        expect(contrast(t.hintStyle!.color!, t.fillColor!), greaterThanOrEqualTo(4.5));
+        expect(contrast(t.labelStyle!.color!, t.fillColor!), greaterThanOrEqualTo(4.5));
+        expect(
+          contrast((t.focusedBorder! as OutlineInputBorder).borderSide.color, t.fillColor!),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          contrast((t.errorBorder! as OutlineInputBorder).borderSide.color, t.fillColor!),
+          greaterThanOrEqualTo(3),
+        );
       });
     }
 

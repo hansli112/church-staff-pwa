@@ -517,6 +517,47 @@ describe('負責回報, 聚會時間 and 其他聚會', () => {
     assert.deepEqual(sent.map((s) => [...s.tokens].sort()), [['tok-mei', 'tok-sundayLead']]);
   });
 
+  describe('a 負責人 taken off 負責回報 (leadsOff)', () => {
+    test('is not reminded at 21:00 nor the next evening, but who is asked by name still is; put back, they are again', async () => {
+      await church();
+      await roster('2026-10-18');
+      const asked = async (now: () => Date) => {
+        const { sent, messaging } = fakePush();
+        await sendAttendanceReminders({ db, messaging, now, appUrl });
+        return sent.flatMap((s) => [...s.tokens]).sort();
+      };
+      await db.doc('churches/C1/attendance/service:sunday').set({ fillers: ['mei'], leadsOff: ['sundayLead'] });
+      assert.deepEqual(await asked(sundayEvening), ['tok-mei']);
+      assert.deepEqual(await asked(() => new Date('2026-10-19T21:00:00+08:00')), ['tok-mei']);
+      await db.doc('churches/C1/attendance/service:sunday').update({ leadsOff: [] });
+      assert.deepEqual(await asked(() => new Date('2026-10-18T21:00:00+08:00')), ['tok-mei', 'tok-sundayLead']);
+    });
+
+    test('with every 負責人 off and nobody else, nobody is asked, and 提醒 tells nobody', async () => {
+      await church();
+      await db.doc('churches/C1/members/mei').update({ groups: ['roster-editors', 'calendar-editors'], identities: [{ kind: 'office' }] });
+      await roster('2026-10-18');
+      await db.doc('churches/C1/attendance/service:sunday').set({ leadsOff: ['sundayLead'] });
+      const { sent, messaging } = fakePush();
+      assert.equal(await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl }), 0);
+      const people = await remindAttendance({ ...deps, now: at('2026-10-20T09:00:00+08:00'), messaging, appUrl }, caller('mei'), {
+        churchId: 'C1', key: 'service:sunday', day: '2026-10-18',
+      });
+      assert.deepEqual(people, { people: 0 });
+      assert.deepEqual(sent, []);
+    });
+
+    test("a 事工's 負責人 off: only who fills it in is asked", async () => {
+      await church();
+      await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'media', name: '多媒體' }], ids: ['media'] });
+      await db.doc('churches/C1/members/joyLead').update({ leadMinistries: ['media'] });
+      await db.doc('churches/C1/attendance/ministry:media').set({ weekday: 7, fillers: ['mei'], leadsOff: ['joyLead'] });
+      const { sent, messaging } = fakePush();
+      await sendAttendanceReminders({ db, messaging, now: sundayEvening, appUrl });
+      assert.deepEqual(sent.flatMap((s) => [...s.tokens]), ['tok-mei']);
+    });
+  });
+
   describe('服事項目 as 負責回報 (2026-12-06)', () => {
     const usherDay = (day: string, duties: unknown[]) =>
       db.doc(`churches/C1/rosters/${day}_sunday`).set({ type: 'sunday', dateKey: day, duties });

@@ -106,6 +106,17 @@ void main() {
       expect(find.text('新增身分'), findsNothing, reason: "身分 are an admin's to give");
     });
 
+    testWidgets("a 服事項目 負責人's 我負責的 lists it, and opens its page (2026-12-13)", (tester) async {
+      final lead = staffMei.withIdentities(const [DutyLead('sunday', '司琴')]);
+      final b = seededChurch(as: lead, extra: [lead]);
+      await pumpApp(tester, b);
+      await go(tester, '/me');
+      expect(find.text('我負責的'), findsOneWidget);
+      expect(find.text('主日崇拜司琴'), findsOneWidget);
+      await tapText(tester, '主日崇拜司琴');
+      expect(find.widgetWithText(AppBar, '司琴'), findsOneWidget, reason: 'the page of that duty');
+    });
+
     testWidgets('加入聚會 adds a service, and writes the flattened zoneTypes', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);

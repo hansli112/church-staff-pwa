@@ -31,7 +31,6 @@ Esto es para los responsables de un culto. Ve a «Configuración» → «Dirijo�
 
 - Toca «Equipo» y luego «Añadir al equipo». Marca a las personas en la lista de toda la iglesia y toca «Listo» para añadirlas.
 - Cuando alguien deja de servir, toca «Quitar» junto a su nombre. ¿Lo tocaste sin querer? Toca «Deshacer» para volver a ponerlo.
-- Si hay personas que vinieron a ayudar, ya han servido aquí y todavía no están en el equipo, debajo de «Añadir al equipo» aparece una fila como «Han servido en Culto de jóvenes, aún no están en el equipo». Tócala para abrir «Añadir al equipo» con ellas ya marcadas y toca «Listo» para añadirlas.
 
 ![El equipo de un pequeño grupo: marca a las personas que quieres añadir y toca Listo](shot:addStaff-still)
 

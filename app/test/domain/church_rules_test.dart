@@ -534,7 +534,10 @@ void main() {
     for (final r in _rows('attendanceReminded')) {
       test(r['why'] as String, () {
         final m = _member('u', r['member'] as Map<String, dynamic>);
-        expect(m.remindedOf(r['group'] as String, [if (r['filler'] == true) m.uid]), r['reminded']);
+        expect(
+          m.remindedOf(r['group'] as String, [if (r['filler'] == true) m.uid], [if (r['leadOff'] == true) m.uid]),
+          r['reminded'],
+        );
       });
     }
   });
