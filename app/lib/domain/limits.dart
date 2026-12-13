@@ -90,6 +90,9 @@ abstract final class Limits {
   /// Who else fills in a group's 人數 (負責回報).
   static const attendanceFillers = 20;
 
+  /// The 負責人 taken off a group's 負責回報 (2026-12-13).
+  static const attendanceLeadsOff = 20;
+
   /// The 服事項目 whose people fill in a service's 人數 (2026-12-06).
   static const attendanceFillerDuties = 20;
 

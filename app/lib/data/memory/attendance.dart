@@ -122,9 +122,15 @@ class _MemoryAttendance implements AttendanceData {
   }
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []}) async {
+  Future<void> saveFillers(
+    String key,
+    List<String> fillers, {
+    List<String> duties = const [],
+    List<String>? leadsOff,
+  }) async {
     _c._requireAttendanceWriter(key);
     if (fillers.length > Limits.attendanceFillers ||
+        (leadsOff?.length ?? 0) > Limits.attendanceLeadsOff ||
         duties.length > Limits.attendanceFillerDuties ||
         (duties.isNotEmpty && !key.startsWith('service:'))) {
       throw const CloudException(CloudErrorCode.permissionDenied);
@@ -133,6 +139,7 @@ class _MemoryAttendance implements AttendanceData {
       () => _all[key] = (_all[key] ?? const AttendanceRecord()).copyWith(
         fillers: [...fillers],
         fillerDuties: [...duties],
+        leadsOff: leadsOff == null ? null : [...leadsOff],
       ),
     );
   }
@@ -251,7 +258,7 @@ class _MemoryAttendance implements AttendanceData {
     final me = b.requireMember(cid).uid;
     final told = [
       for (final m in b.members[cid]!.values)
-        if (m.uid != me && m.remindedOf(key, record.fillers)) m.uid,
+        if (m.uid != me && m.remindedOf(key, record.fillers, record.leadsOff)) m.uid,
     ];
     if (told.isEmpty) return 0;
     await b.write(() => (b.attendanceReminders[cid] ??= {})[key] = (on: today, day: day, told: told));
