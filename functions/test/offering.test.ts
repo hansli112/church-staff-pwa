@@ -96,6 +96,23 @@ describe('fillOffering', () => {
     assert.deepEqual((await db.doc(`churches/C1/offerings/${key}/days/${today}`).get()).get('amounts'), { a: 5 });
   });
 
+  test('saving at the same time: a filler never overwrites what 財務 filled in the same moment', async () => {
+    await church();
+    const days = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', today];
+    for (let round = 0; round < 3; round++) {
+      await Promise.allSettled(days.flatMap((day) => [
+        fill('filler', { day, amounts: { a: 1 } }),
+        fill('money', { day, amounts: { a: 5 } }),
+      ]));
+      for (const day of days) {
+        const d = (await db.doc(`churches/C1/offerings/${key}/days/${day}`).get()).data()!;
+        assert.equal(d.by, 'money', day);
+        assert.deepEqual(d.amounts, { a: 5 }, day);
+        await fillOffering(deps, caller('money'), { churchId: 'C1', key, day, clear: true });
+      }
+    }
+  });
+
   test('fails when the church has not turned 奉獻統計 on', async () => {
     await church({});
     await rejectsWith(fill('filler'), 'unknown');

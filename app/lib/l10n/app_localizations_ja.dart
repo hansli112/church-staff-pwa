@@ -4649,7 +4649,7 @@ class L10nJa extends L10n {
   String get offering => '献金の集計';
 
   @override
-  String get offeringSub => '集会ごとの献金の合計を記録します。個人別には記録しません。オンにすると、金額を見られる人と入力を任された人にだけ表示されます。';
+  String get offeringSub => '集会ごとの献金の合計を記録します。個人別には記録しません。';
 
   @override
   String get offeringSettings => '献金の設定';

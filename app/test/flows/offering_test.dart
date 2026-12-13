@@ -91,7 +91,7 @@ void main() {
     expect(find.textContaining('200'), findsNothing);
   });
 
-  testWidgets('a filler is listed the last 7 days only, and cannot open what another filled', (tester) async {
+  testWidgets('a filler is listed the last 7 days only, and not the day another filled', (tester) async {
     final b = withOffering(seededChurch(as: staffMei, clock: sundayEvening()));
     b.offeringDays['grace'] = {
       'service:sunday': {
@@ -102,10 +102,25 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
     expect(find.text('9月27日 週日'), findsNothing, reason: 'a week ago is out of her days');
-    expect(inRow('10月4日 週日', '已填'), findsOneWidget);
+    expect(find.text('10月4日 週日'), findsNothing, reason: "another's day is not hers: not listed");
     expect(find.textContaining('9,000'), findsNothing, reason: 'no amount for a filler');
-    await tapText(tester, '10月4日 週日');
-    expect(find.widgetWithText(TextField, '十一奉獻'), findsNothing, reason: "another's day does not open");
+  });
+
+  testWidgets('a church that kept 100 types, few of them in use, is told 100 and not 20', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    b.offeringSettings['grace'] = OfferingSettings(
+      categories: [
+        for (var i = 0; i < 100; i++) OfferingCategory(id: 't$i', name: '類型$i', order: i, removed: i >= 5),
+      ],
+      currency: OfferingCurrency.twd,
+      access: const OfferingAccess(officeSees: false),
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    await tapText(tester, '奉獻設定');
+    await tapText(tester, '新增類型');
+    expect(find.text('奉獻類型最多 100 個'), findsOneWidget);
+    expect(find.text('奉獻類型最多 20 個'), findsNothing);
   });
 
   testWidgets('a viewer is listed the four weeks, not only the last 7 days', (tester) async {

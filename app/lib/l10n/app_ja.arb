@@ -1334,7 +1334,7 @@
   "ministryOnceLeadsEvents": "指名すると、リーダーはこれらの活動を追加・変更し、奉仕を組めます",
   "addAnotherSmallGroupLead": "リーダーをもう一人指名",
   "offering": "献金の集計",
-  "offeringSub": "集会ごとの献金の合計を記録します。個人別には記録しません。オンにすると、金額を見られる人と入力を任された人にだけ表示されます。",
+  "offeringSub": "集会ごとの献金の合計を記録します。個人別には記録しません。",
   "offeringSettings": "献金の設定",
   "offeringTypes": "献金の種類",
   "offeringAddType": "種類を追加",

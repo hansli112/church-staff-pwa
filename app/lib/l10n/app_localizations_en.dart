@@ -4999,8 +4999,7 @@ class L10nEn extends L10n {
   String get offering => 'Offerings';
 
   @override
-  String get offeringSub =>
-      'Record each meeting\'s total offering, not by person. Once on, only those who can see amounts and those named to fill them in see this.';
+  String get offeringSub => 'Record each meeting\'s total offering, not by person.';
 
   @override
   String get offeringSettings => 'Offering settings';

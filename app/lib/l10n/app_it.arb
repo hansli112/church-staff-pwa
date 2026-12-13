@@ -1378,7 +1378,7 @@
   "ministryOnceLeadsEvents": "Una volta assegnati, i suoi responsabili potranno aggiungere e modificare questi eventi e pianificarne i turni",
   "addAnotherSmallGroupLead": "Aggiungi un altro responsabile",
   "offering": "Offerte",
-  "offeringSub": "Registra il totale dell'offerta di ogni incontro, non per persona. Se attivo, lo vedono solo chi può vedere gli importi e chi li inserisce.",
+  "offeringSub": "Registra il totale dell'offerta di ogni incontro, non per persona.",
   "offeringSettings": "Impostazioni offerte",
   "offeringTypes": "Tipi di offerta",
   "offeringAddType": "Aggiungi tipo",

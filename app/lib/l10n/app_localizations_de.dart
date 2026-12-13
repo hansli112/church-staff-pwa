@@ -5025,8 +5025,7 @@ class L10nDe extends L10n {
   String get offering => 'Kollekten';
 
   @override
-  String get offeringSub =>
-      'Erfasst die Gesamtsumme je Treffen, nicht je Person. Wenn aktiv, sehen es nur, wer Beträge sehen darf, und die Eintragenden.';
+  String get offeringSub => 'Erfasst die Gesamtsumme je Treffen, nicht je Person.';
 
   @override
   String get offeringSettings => 'Kollekten-Einstellungen';

@@ -74,14 +74,21 @@ final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>
   final group = ref.watch(attendanceGroupsProvider).where((g) => g.group == ServiceGroup(serviceId)).firstOrNull;
   if (group == null) return const [];
   final time = ref.watch(attendanceProvider(ServiceGroup(serviceId).key)).value?.time;
-  final span = ref.watch(seesOfferingProvider) ? offeringWeeks * 7 : offeringFillerDays;
+  final sees = ref.watch(seesOfferingProvider);
+  final span = sees ? offeringWeeks * 7 : offeringFillerDays;
+  // Who merely fills in is listed the days that are hers: empty, or filled by her (mayChangeOffering).
+  final me = ref.watch(uidProvider);
+  final filled = sees
+      ? null
+      : ref.watch(offeringFilledProvider((ServiceGroup(serviceId).key, today.addDays(1 - offeringFillerDays)))).value;
   return [
     for (var i = 0; i < span; i++)
       if (attendanceDue(
-        group.meetsOn(today.addDays(-i), time: time),
-        since: since,
-        day: today.addDays(-i),
-      ))
+            group.meetsOn(today.addDays(-i), time: time),
+            since: since,
+            day: today.addDays(-i),
+          ) &&
+          (filled?[today.addDays(-i)]?.by ?? me) == me)
         today.addDays(-i),
   ];
 });

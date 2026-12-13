@@ -1378,7 +1378,7 @@
   "ministryOnceLeadsEvents": "Depois de atribuídos, os responsáveis poderão adicionar e alterar estes eventos e organizar as respetivas escalas",
   "addAnotherSmallGroupLead": "Adicionar outro responsável",
   "offering": "Ofertas",
-  "offeringSub": "Registra o total da oferta de cada reunião, não por pessoa. Ao ativar, só vê quem pode ver os valores e quem a registra.",
+  "offeringSub": "Registra o total da oferta de cada reunião, não por pessoa.",
   "offeringSettings": "Configurações de ofertas",
   "offeringTypes": "Tipos de oferta",
   "offeringAddType": "Adicionar tipo",

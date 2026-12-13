@@ -4648,7 +4648,7 @@ class L10nKo extends L10n {
   String get offering => '헌금 집계';
 
   @override
-  String get offeringSub => '모임별 헌금 총액만 기록하며 개인별로는 기록하지 않습니다. 켜면 금액을 볼 수 있는 사람과 지정된 사람에게만 보입니다.';
+  String get offeringSub => '모임별 헌금 총액만 기록하며 개인별로는 기록하지 않습니다.';
 
   @override
   String get offeringSettings => '헌금 설정';

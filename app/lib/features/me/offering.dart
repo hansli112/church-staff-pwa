@@ -159,10 +159,7 @@ class _DayRow extends ConsumerWidget {
     return ListRow(
       title: DateFormat.MMMEd().format(day.midnight),
       value: value,
-      // What another filled is not hers to change (mayChangeOffering): 已填, no more.
-      onTap: !sees && filled != null && filled.by != ref.watch(uidProvider)
-          ? null
-          : () => fillOffering(context, ref, service, day, settings),
+      onTap: () => fillOffering(context, ref, service, day, settings),
     );
   }
 }
@@ -429,7 +426,14 @@ class OfferingSettingsScreen extends ConsumerWidget {
         // The most a church counts at once, and what it keeps (those taken away stay for what was counted).
         if (settings.active.length >= Limits.offeringCategories ||
             settings.categories.length >= Limits.offeringCategoriesKept) {
-          showToast(context, l10n.offeringTypesFull(Limits.offeringCategories));
+          showToast(
+            context,
+            l10n.offeringTypesFull(
+              settings.active.length >= Limits.offeringCategories
+                  ? Limits.offeringCategories
+                  : Limits.offeringCategoriesKept,
+            ),
+          );
           return;
         }
         final name = await promptText(

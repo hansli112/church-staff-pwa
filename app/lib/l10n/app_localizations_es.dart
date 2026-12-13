@@ -5022,8 +5022,7 @@ class L10nEs extends L10n {
   String get offering => 'Ofrendas';
 
   @override
-  String get offeringSub =>
-      'Registra el total de la ofrenda de cada reunión, no por persona. Al activarlo, solo lo ven quienes pueden ver los importes y quienes la registran.';
+  String get offeringSub => 'Registra el total de la ofrenda de cada reunión, no por persona.';
 
   @override
   String get offeringSettings => 'Ajustes de ofrendas';

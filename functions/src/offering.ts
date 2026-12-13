@@ -65,36 +65,36 @@ export async function fillOffering(deps: Deps, caller: Caller | null, data: unkn
   const { cid, settings, sees, today, member } = await offeringAccess(deps, caller, data, key);
   const days = deps.db.doc(`churches/${cid}/offerings/${key}/days/${day}`);
   const filled = deps.db.doc(`churches/${cid}/offerings/${key}/filled/${day}`);
-  const was = await days.get();
-  // Who merely fills in: this week's, and not what another filled.
-  if (!mayChangeOffering(sees, today, day, was.exists ? (was.get('by') ?? '') : null, member.id)) fail('permission-denied', 'permissionDenied');
-  // The two are written together: an amount without its marker would be asked for again.
-  const batch = deps.db.batch();
-  if (clear === true) {
-    batch.delete(days);
-    batch.delete(filled);
-    await batch.commit();
-    return {};
-  }
-  const by = { by: member.id, updatedAt: FieldValue.serverTimestamp() };
-  if (none === true) {
-    batch.set(days, { none: true, amounts: {}, confirmedBy, ...by });
-    batch.set(filled, { none: true, by: member.id, at: FieldValue.serverTimestamp() });
-    await batch.commit();
-    return {};
-  }
-  // A type taken away (`removed`) takes no new amount, unless the day already has it.
-  const ids = new Set(((settings.get('categories') as { id: string; removed?: boolean }[] | undefined) ?? []).filter((c) => c.removed !== true).map((c) => c.id));
-  const had = was.get('amounts') as Record<string, number> | undefined;
-  const clean: Record<string, number> = {};
-  for (const [id, v] of Object.entries(amounts as Record<string, unknown>)) {
-    if (!ids.has(id) && !(had && id in had)) fail('invalid-argument', 'unknown');
-    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > LIMITS.offeringAmount) fail('invalid-argument', 'unknown');
-    if (v > 0) clean[id] = v;
-  }
-  batch.set(days, { amounts: clean, none: false, confirmedBy, ...by });
-  batch.set(filled, { none: false, by: member.id, at: FieldValue.serverTimestamp() });
-  await batch.commit();
+  // Read, check and write in one transaction: a filler saving the moment 財務 does
+  // (both having read an empty day) must not write over what the other wrote.
+  await deps.db.runTransaction(async (tx) => {
+    const was = await tx.get(days);
+    // Who merely fills in: this week's, and not what another filled.
+    if (!mayChangeOffering(sees, today, day, was.exists ? (was.get('by') ?? '') : null, member.id)) fail('permission-denied', 'permissionDenied');
+    // The two are written together: an amount without its marker would be asked for again.
+    if (clear === true) {
+      tx.delete(days);
+      tx.delete(filled);
+      return;
+    }
+    const by = { by: member.id, updatedAt: FieldValue.serverTimestamp() };
+    if (none === true) {
+      tx.set(days, { none: true, amounts: {}, confirmedBy, ...by });
+      tx.set(filled, { none: true, by: member.id, at: FieldValue.serverTimestamp() });
+      return;
+    }
+    // A type taken away (`removed`) takes no new amount, unless the day already has it.
+    const ids = new Set(((settings.get('categories') as { id: string; removed?: boolean }[] | undefined) ?? []).filter((c) => c.removed !== true).map((c) => c.id));
+    const had = was.get('amounts') as Record<string, number> | undefined;
+    const clean: Record<string, number> = {};
+    for (const [id, v] of Object.entries(amounts as Record<string, unknown>)) {
+      if (!ids.has(id) && !(had && id in had)) fail('invalid-argument', 'unknown');
+      if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > LIMITS.offeringAmount) fail('invalid-argument', 'unknown');
+      if (v > 0) clean[id] = v;
+    }
+    tx.set(days, { amounts: clean, none: false, confirmedBy, ...by });
+    tx.set(filled, { none: false, by: member.id, at: FieldValue.serverTimestamp() });
+  });
   return {};
 }
 

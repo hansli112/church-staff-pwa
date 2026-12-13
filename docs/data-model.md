@@ -136,7 +136,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 改奉獻統計的開關（`offeringSince`，#135） | admin |
 | 讀奉獻統計的設定、改設定（`settings/offering`） | 讀：同工；寫：admin |
 | 讀奉獻金額（`offerings/*/days`）、改誰來填（`offerings/{key}`） | 照 `testdata/church_rules.json` 的 `offeringAccess`：admin、全教會的牧者、`settings/offering.finance` 裡的人、行政（只在 `officeSees` 開著時）。行政不論 `officeSees`，都能讀 `filled` 和 `offerings/{key}`（和 `fillers` 一樣能填）。聚會的負責人和牧者（只管一個聚會的）看不到。`fillers` 讀得到 `filled`，看不到金額；`offerings/{key}` 同工都讀得到 |
-| 讀自己能填的那幾天的金額（`readOffering`，只經後端） | 看得到金額的人，和 `fillers`；只回今天起算 0 到 6 天前（教會時區）的那幾天，同一個聚會。其他人拒絕 |
+| 讀自己能填的那幾天的金額（`readOffering`，只經後端） | 看得到金額的人（0 到 6 天前的每一天）；`fillers` 和行政（不論 `officeSees`）只回自己填的那幾天（`mayChangeOffering`）；今天起算 0 到 6 天前（教會時區），同一個聚會。其他人拒絕 |
 | 填奉獻（`fillOffering`，只經後端） | 看得到金額的人（任何一天，包括別人填的），和 `fillers`、行政（不論 `officeSees`）：只能填今天起算 0 到 6 天前（教會時區）、而且沒人填過或自己填的那幾天；別人填的那天，改金額、標沒收奉獻、清除都不行，`readOffering` 也不回（`mayChangeOffering`，`testdata/church_rules.json` 的 `offeringChange`，App 和 functions 共用）。開關開著才能填，類型要在設定裡（刪掉的類型那天原本有才接受） |
 | 關掉、打開申請加入（`joinRequestsClosed`，只能是 `true` 或拿掉） | admin |
 | 讀申請加入 | admin；寫入都是後端 |
