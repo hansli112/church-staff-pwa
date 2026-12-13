@@ -923,16 +923,6 @@ class L10nEn extends L10n {
   String get noGroupStaff => 'No team members yet';
 
   @override
-  String groupCandidates(String group) {
-    return 'Served with $group, not on the team yet';
-  }
-
-  @override
-  String groupCandidateServed(String duty, int count) {
-    return '$duty ×$count';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return 'Remove from $group';
   }

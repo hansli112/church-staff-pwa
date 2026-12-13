@@ -229,7 +229,10 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         out.add((service: s.service, rows: [...s.rows], named: named));
       }
     }
-    if (gatherings && !out.any((s) => s.service == null)) out.add((service: null, rows: [], named: true));
+    if (gatherings && !out.any((s) => s.service == null)) {
+      final at = out.indexWhere((s) => s.service == ministriesSection);
+      out.insert(at < 0 ? out.length : at, (service: null, rows: [], named: true));
+    }
     // 未填 first, the oldest first, today's too: what is left to do, not
     // under the rest (2026-11-24). Then the rest as they were.
     bool missing(AttendanceRow r) => r.day != null && !r.off && r.value == null;
@@ -260,7 +263,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     title: L10n.of(context).addGathering,
     leading: const Icon(Symbols.add_rounded),
     chevron: false,
-    onTap: () => _addGathering(context, ref),
+    onTap: () => addGathering(context, ref),
   );
 
   /// A meeting of [week]: its 人數, 未填, or the day it next meets.
@@ -425,7 +428,7 @@ class GatheringsScreen extends ConsumerWidget {
                 title: l10n.addGathering,
                 leading: const Icon(Symbols.add_rounded),
                 chevron: false,
-                onTap: () => _addGathering(context, ref),
+                onTap: () => addGathering(context, ref),
               ),
             ],
           ),
@@ -437,7 +440,7 @@ class GatheringsScreen extends ConsumerWidget {
 }
 
 /// 新增其他聚會: named, then its 人數 page, to set when it meets and who fills it in.
-Future<void> _addGathering(BuildContext context, WidgetRef ref) async {
+Future<void> addGathering(BuildContext context, WidgetRef ref) async {
   final l10n = L10n.of(context);
   final name = await promptText(
     context,

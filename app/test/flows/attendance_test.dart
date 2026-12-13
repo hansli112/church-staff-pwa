@@ -1658,6 +1658,35 @@ void main() {
       expect(b.attendance['grace']!['ministry:media']!.days[Day(2026, 10, 10)], const AttendanceDay.count(6));
     });
 
+    testWidgets('人數總覽 lists the 其他聚會 before the 事工: 聚會, 其他聚會, 事工 (2026-12-13)', (tester) async {
+      final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 10))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      b.gatherings['grace'] = {
+        'meal': Gathering(
+          id: 'meal',
+          name: '長者共餐',
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 3)),
+        ),
+      };
+      b.attendance['grace'] = {
+        'service:sunday': AttendanceRecord(days: {Day(2026, 10, 4): const AttendanceDay.count(120)}),
+        'ministry:media': AttendanceRecord(
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 3)),
+          days: {Day(2026, 10, 10): const AttendanceDay.count(8)},
+        ),
+        'gathering:meal': AttendanceRecord(days: {Day(2026, 10, 10): const AttendanceDay.count(30)}),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await scrollToShow(tester, inRow('多媒體', '8 人'));
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('其他聚會'), lessThan(top('事工')));
+      expect(top('長者共餐'), lessThan(top('多媒體')));
+    });
+
     testWidgets('人數總覽 lists a 事工 with a 聚會時間 under 事工 (#74)', (tester) async {
       final b = withAttendance(seededChurch(as: office, extra: [office], clock: eveningOf(Day(2026, 10, 10))));
       b.ministries['grace'] = const MinistrySettings(

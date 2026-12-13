@@ -899,16 +899,6 @@ class L10nJa extends L10n {
   String get noGroupStaff => 'メンバーはまだいません';
 
   @override
-  String groupCandidates(String group) {
-    return '$groupで奉仕したが、まだメンバーではない人';
-  }
-
-  @override
-  String groupCandidateServed(String duty, int count) {
-    return '$duty $count回';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return '$groupから外す';
   }

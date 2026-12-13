@@ -31,7 +31,6 @@ Das ist für Gottesdienstleitungen. Geh zu „Einstellungen“ → „Ich leite�
 
 - Tippe auf „Mitarbeitende“ und dann auf „Mitarbeitende hinzufügen“. Hake in der Liste der ganzen Gemeinde die Leute an und tippe auf „Fertig“, um sie hinzuzufügen.
 - Wenn jemand nicht mehr dient, tippe neben dem Namen auf „Entfernen“. Aus Versehen getippt? Tippe auf „Rückgängig“, dann ist die Person wieder da.
-- Wenn Leute, die ausgeholfen haben, schon hier gedient haben, aber noch nicht im Team sind, erscheint unter „Mitarbeitende hinzufügen“ eine Zeile wie „Haben bei Jugendgottesdienst mitgeholfen, noch nicht im Team“. Tippe darauf, um „Mitarbeitende hinzufügen“ mit ihnen schon angehakt zu öffnen, und tippe dann auf „Fertig“.
 
 ![Das Team einer Kleingruppe: Leute anhaken, die hinzukommen sollen, dann auf Fertig tippen](shot:addStaff-still)
 

@@ -899,16 +899,6 @@ class L10nZh extends L10n {
   String get noGroupStaff => '還沒有同工';
 
   @override
-  String groupCandidates(String group) {
-    return '排過$group的服事，還不是同工';
-  }
-
-  @override
-  String groupCandidateServed(String duty, int count) {
-    return '$duty $count 次';
-  }
-
-  @override
   String removeFromGroup(String group) {
     return '移出$group';
   }
@@ -5541,16 +5531,6 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get noGroupStaff => '还没有同工';
-
-  @override
-  String groupCandidates(String group) {
-    return '排过$group的服事，还不是同工';
-  }
-
-  @override
-  String groupCandidateServed(String duty, int count) {
-    return '$duty $count 次';
-  }
 
   @override
   String removeFromGroup(String group) {
