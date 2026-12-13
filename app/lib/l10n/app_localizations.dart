@@ -1716,18 +1716,6 @@ abstract class L10n {
   /// **'還沒有同工'**
   String get noGroupStaff;
 
-  /// Row and picker header: people who served the group's roles but are not its team members
-  ///
-  /// In zh, this message translates to:
-  /// **'排過{group}的服事，還不是同工'**
-  String groupCandidates(String group);
-
-  /// Under a candidate: a role and how many times they served it
-  ///
-  /// In zh, this message translates to:
-  /// **'{duty} {count} 次'**
-  String groupCandidateServed(String duty, int count);
-
   /// Row: take someone out of a group (not out of the church)
   ///
   /// In zh, this message translates to:

@@ -31,7 +31,6 @@ Isto é para os responsáveis por um culto. Vá a «Definições» → «Eu diri
 
 - Toque em «Colaboradores» e depois em «Adicionar colaboradores». Assinale as pessoas na lista de toda a igreja e toque em «Concluído» para as adicionar.
 - Quando alguém deixa de servir, toque em «Remover» junto ao nome. Tocou por engano? Toque em «Anular» para o voltar a pôr.
-- Se houver pessoas que vieram ajudar, já serviram aqui e ainda não são colaboradores, aparece por baixo de «Adicionar colaboradores» uma linha como «Serviram em Culto de jovens, ainda não estão na equipa». Toque nela para abrir «Adicionar colaboradores» com essas pessoas já assinaladas e depois toque em «Concluído» para as adicionar.
 
 ![A equipa de um pequeno grupo: assinale as pessoas a adicionar e toque em Concluído](shot:addStaff-still)
 

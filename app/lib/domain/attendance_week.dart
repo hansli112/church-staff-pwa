@@ -207,8 +207,8 @@ class AttendanceWeek {
   final Day today;
 
   /// Its rows by the service they are of, the service's own first, then
-  /// its 小組', as [groups] has them; then the 事工 ([ministriesSection]);
-  /// the 其他聚會 last, with no service.
+  /// its 小組', as [groups] has them; then the 其他聚會, with no service;
+  /// the 事工 ([ministriesSection]) last (2026-12-13).
   List<({String? service, List<AttendanceRow> rows})> sections(List<AttendanceGroup> groups) {
     String? serviceOf(AttendanceRow r) => switch (r.group.group) {
       ServiceGroup(:final id) => id,
@@ -223,8 +223,8 @@ class AttendanceWeek {
     final keys = {...order.where((id) => rows.any((r) => serviceOf(r) == id)), ...rows.map(serviceOf)};
     final sorted = [
       ...keys.whereType<String>().where((k) => k != ministriesSection),
-      if (keys.contains(ministriesSection)) ministriesSection,
       if (keys.contains(null)) null,
+      if (keys.contains(ministriesSection)) ministriesSection,
     ];
     return [
       for (final key in sorted) (service: key, rows: [...rows.where((r) => serviceOf(r) == key)]),
