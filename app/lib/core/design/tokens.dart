@@ -39,6 +39,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.tertiaryLabel,
     required this.separator,
     required this.fill,
+    required this.inputFill,
+    required this.inputBorder,
     required this.segment,
     required this.accent,
     required this.onAccent,
@@ -63,6 +65,12 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Search fields, chips, pressed rows.
   final Color fill;
 
+  /// Text fields. The outline is what says "type here": 3:1 against the
+  /// page, cells and dialogs it sits on (WCAG 1.4.11). In dark the fill is
+  /// darker than the dialog it sits in, so the field reads as a well.
+  final Color inputFill;
+  final Color inputBorder;
+
   /// The chosen part of a segmented control, on a [fill] track. Neutral:
   /// the accent is for actions and status, not for where one is.
   final Color segment;
@@ -83,6 +91,8 @@ class AppColors extends ThemeExtension<AppColors> {
     tertiaryLabel: Color(0xFF8A8A8F), // 3.4:1 on white
     separator: Color(0xFFD1D1D6),
     fill: Color(0xFFE9E9EE),
+    inputFill: Color(0xFFE9E9EE),
+    inputBorder: Color(0xFF8A8A8F), // 3.4:1 on white, 3.1:1 on F2F2F7
     segment: Color(0xFFFFFFFF),
     accent: Color(0xFF1F5FD1), // 5.9:1 on white
     onAccent: Color(0xFFFFFFFF),
@@ -100,6 +110,8 @@ class AppColors extends ThemeExtension<AppColors> {
     tertiaryLabel: Color(0xFF7C7C80), // 4.1:1 on 1C1C1E, 3.4:1 on 2C2C2E
     separator: Color(0xFF38383A),
     fill: Color(0xFF2C2C2E),
+    inputFill: Color(0xFF1C1C1E),
+    inputBorder: Color(0xFF7C7C80), // 3.4:1 on 2C2C2E, 4.1:1 on 1C1C1E
     segment: Color(0xFF636366),
     accent: Color(0xFF6EA2FF), // 6.4:1 on 1C1C1E
     onAccent: Color(0xFF00194A),
