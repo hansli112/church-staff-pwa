@@ -33,7 +33,8 @@ import 'unread_page.dart';
 // under its ID, out of sight, and 復原 brings it back as it was.
 
 /// 聚會 in 聚會與事工: every service, put in order by dragging, and
-/// 新增聚會; each opens its page. Admins only.
+/// 新增聚會; each opens its page. Admins change them; 行政 only open them
+/// (2026-12-13).
 class ServiceListSection extends ConsumerWidget {
   const ServiceListSection({super.key});
 
@@ -43,6 +44,18 @@ class ServiceListSection extends ConsumerWidget {
     final settings = ref.watch(servicesProvider).value;
     if (settings == null) return const SliverToBoxAdapter();
     final list = settings.services;
+    ListRow open(Service s) => ListRow(
+      title: s.name,
+      subtitle: serviceTimeLabel(l10n, s),
+      chevron: true,
+      onTap: () => context.push('/me/groups/service/${s.id}'),
+    );
+    // Not the admin's: the list as it is, nothing to put in order or add.
+    if (!(ref.watch(meProvider).value?.editsServiceSettings ?? false)) {
+      return SliverToBoxAdapter(
+        child: ListSection(header: l10n.servicesTitle, children: [for (final s in list) open(s)]),
+      );
+    }
 
     Future<void> save(List<Service> next) async {
       try {
@@ -71,12 +84,7 @@ class ServiceListSection extends ConsumerWidget {
       items: list,
       keyOf: (s) => s.id,
       onReorder: save,
-      row: (s) => ListRow(
-        title: s.name,
-        subtitle: serviceTimeLabel(l10n, s),
-        chevron: true,
-        onTap: () => context.push('/me/groups/service/${s.id}'),
-      ),
+      row: open,
       after: [ListRow(title: l10n.serviceAdd, leading: const Icon(Symbols.add_rounded), onTap: add)],
     );
   }

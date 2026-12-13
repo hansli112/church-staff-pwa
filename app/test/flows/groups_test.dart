@@ -751,6 +751,37 @@ void main() {
     expect(find.text('找不到這位同工'), findsOneWidget);
   });
 
+  testWidgets('行政 read 聚會與事工: each opens its page, with nothing to add or put in order (2026-12-13)', (tester) async {
+    final b = seededChurch(as: office, extra: [office]);
+    b.ministries['grace'] = media;
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups');
+    expect(find.text('主日崇拜'), findsOneWidget);
+    expect(find.text('多媒體'), findsOneWidget);
+    expect(find.text('新增聚會'), findsNothing);
+    expect(find.text('新增事工'), findsNothing);
+    await tapText(tester, '主日崇拜');
+    expect(find.text('服事項目'), findsOneWidget);
+  });
+
+  testWidgets("行政 are not told who served a service without being its 同工, on its page or its 同工'", (tester) async {
+    final b = seededChurch(as: office, extra: [office]);
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 10, 18),
+      duties: const [
+        Duty(role: '招待', people: ['John Chen'], uids: {'John Chen': 'john'}),
+      ],
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday');
+    await tester.scrollUntilVisible(find.text('同工'), 200, scrollable: find.byType(Scrollable).last);
+    expect(findShown('排過主日崇拜的服事，還不是同工'), findsNothing);
+    await go(tester, '/me/groups/service/sunday/staff');
+    expect(find.text('加入同工'), findsOneWidget, reason: 'they still add by name');
+    expect(findShown('排過主日崇拜的服事，還不是同工'), findsNothing);
+  });
+
   testWidgets("a service's page keeps to a screen: each of its lists a row saying how many, opening its own page", (
     tester,
   ) async {
