@@ -4653,4 +4653,84 @@ class L10nKo extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => '리더 한 명 더 지정';
+
+  @override
+  String get offering => '헌금 집계';
+
+  @override
+  String get offeringSub => '모임별 헌금 총액만 기록하며 개인별로는 기록하지 않습니다. 켜면 금액을 볼 수 있는 사람과 지정된 사람에게만 보입니다';
+
+  @override
+  String get offeringSettings => '헌금 설정';
+
+  @override
+  String get offeringTypes => '헌금 종류';
+
+  @override
+  String get offeringAddType => '종류 추가';
+
+  @override
+  String get offeringTypeName => '종류 이름';
+
+  @override
+  String get offeringCurrency => '통화';
+
+  @override
+  String get offeringWho => '볼 수 있는 사람';
+
+  @override
+  String get offeringWhoSub => '관리자와 목회자는 금액을 볼 수 있고, 행정과 재정은 따로 지정합니다';
+
+  @override
+  String get offeringOfficeSees => '행정도 금액 보기';
+
+  @override
+  String get offeringFinance => '재정';
+
+  @override
+  String get offeringFillers => '입력할 사람';
+
+  @override
+  String get offeringNobody => '없음';
+
+  @override
+  String get offeringFilled => '입력함';
+
+  @override
+  String get offeringUnfilled => '미입력';
+
+  @override
+  String get offeringNone => '헌금 없음';
+
+  @override
+  String get offeringThisNone => '이번에는 헌금 없음';
+
+  @override
+  String get offeringConfirmedBy => '확인한 사람';
+
+  @override
+  String get offeringTotal => '합계';
+
+  @override
+  String get offeringNoTypes => '먼저 헌금 종류를 설정하세요';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': '신 타이완 달러',
+        'CNY': '위안',
+        'USD': '미국 달러',
+        'JPY': '일본 엔',
+        'KRW': '한국 원',
+        'EUR': '유로',
+        'BRL': '브라질 헤알',
+        'HKD': '홍콩 달러',
+        'MYR': '말레이시아 링깃',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
 }

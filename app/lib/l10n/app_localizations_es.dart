@@ -5027,4 +5027,86 @@ class L10nEs extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => 'Añadir otro líder';
+
+  @override
+  String get offering => 'Ofrendas';
+
+  @override
+  String get offeringSub =>
+      'Registra el total de la ofrenda de cada reunión, no por persona. Al activarlo, solo lo ven quienes pueden ver los importes y quienes la registran';
+
+  @override
+  String get offeringSettings => 'Ajustes de ofrendas';
+
+  @override
+  String get offeringTypes => 'Tipos de ofrenda';
+
+  @override
+  String get offeringAddType => 'Añadir tipo';
+
+  @override
+  String get offeringTypeName => 'Nombre del tipo';
+
+  @override
+  String get offeringCurrency => 'Moneda';
+
+  @override
+  String get offeringWho => 'Quién puede verlo';
+
+  @override
+  String get offeringWhoSub =>
+      'Administradores y pastores ven los importes; administración y finanzas se asignan aparte';
+
+  @override
+  String get offeringOfficeSees => 'Administración también ve los importes';
+
+  @override
+  String get offeringFinance => 'Finanzas';
+
+  @override
+  String get offeringFillers => 'Quién la registra';
+
+  @override
+  String get offeringNobody => 'Nadie';
+
+  @override
+  String get offeringFilled => 'Registrada';
+
+  @override
+  String get offeringUnfilled => 'Sin registrar';
+
+  @override
+  String get offeringNone => 'Sin ofrenda';
+
+  @override
+  String get offeringThisNone => 'Sin ofrenda esta vez';
+
+  @override
+  String get offeringConfirmedBy => 'Confirmado por';
+
+  @override
+  String get offeringTotal => 'Total';
+
+  @override
+  String get offeringNoTypes => 'Primero configura los tipos de ofrenda';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': 'Nuevo dólar taiwanés',
+        'CNY': 'Yuan',
+        'USD': 'Dólar estadounidense',
+        'JPY': 'Yen',
+        'KRW': 'Won',
+        'EUR': 'Euro',
+        'BRL': 'Real brasileño',
+        'HKD': 'Dólar de Hong Kong',
+        'MYR': 'Ringgit',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
 }

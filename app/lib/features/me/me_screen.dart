@@ -13,6 +13,7 @@ import '../../env.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/offering.dart';
 import '../../state/session.dart';
 import '../common/labels.dart';
 import '../common/site_pages.dart';
@@ -116,6 +117,8 @@ class SettingsScreen extends ConsumerWidget {
                 // 回報人數 (#85): turned on or off on its page, which then
                 // lists every group's 人數 (#93).
                 if (church != null) _AttendanceRow(on: church.attendanceSince != null),
+                // 奉獻統計 (#135), beside it: turned on or off on its page.
+                if (church != null) _OfferingRow(on: church.offeringSince != null),
               ],
             ),
           // A lead's groups, one tap away (#82); admins have them all above.
@@ -123,6 +126,9 @@ class SettingsScreen extends ConsumerWidget {
           // 行政 puts every group's 人數 together (#93).
           if (me != null && !me.isAdmin && me.overseesAttendance && church?.attendanceSince != null)
             const ListSection(children: [_AttendanceRow(on: true)]),
+          // Who sees the amounts, or fills them in, has 奉獻統計 here; an admin has it above.
+          if (me != null && !me.isAdmin && church?.offeringSince != null && ref.watch(_takesPartInOffering))
+            const ListSection(children: [_OfferingRow(on: true)]),
           ListSection(
             children: [
               // Most used first: everyone's notifications; the church's
@@ -267,6 +273,28 @@ class _LedGroups extends ConsumerWidget {
 
 /// 回報人數, for admins and 行政, and a service's 負責人 and 牧者: [on] or
 /// 未開啟, opening its page.
+/// Whether I see 奉獻統計's amounts or fill some in.
+final _takesPartInOffering = Provider.autoDispose<bool>(
+  (ref) => ref.watch(seesOfferingProvider) || ref.watch(offeringServicesProvider).isNotEmpty,
+);
+
+class _OfferingRow extends StatelessWidget {
+  const _OfferingRow({required this.on});
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return ListRow(
+      leading: const IconTile(Symbols.volunteer_activism_rounded, color: TileColors.manage),
+      title: l10n.offering,
+      value: on ? null : l10n.attendanceOff,
+      onTap: () => context.push('/me/offering'),
+    );
+  }
+}
+
 class _AttendanceRow extends StatelessWidget {
   const _AttendanceRow({required this.on});
 

@@ -7907,6 +7907,132 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'再加一位小組長'**
   String get addAnotherSmallGroupLead;
+
+  /// Offering statistics (#135): offering
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻統計'**
+  String get offering;
+
+  /// Offering statistics (#135): offeringSub
+  ///
+  /// In zh, this message translates to:
+  /// **'記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項'**
+  String get offeringSub;
+
+  /// Offering statistics (#135): offeringSettings
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻設定'**
+  String get offeringSettings;
+
+  /// Offering statistics (#135): offeringTypes
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻類型'**
+  String get offeringTypes;
+
+  /// Offering statistics (#135): offeringAddType
+  ///
+  /// In zh, this message translates to:
+  /// **'新增類型'**
+  String get offeringAddType;
+
+  /// Offering statistics (#135): offeringTypeName
+  ///
+  /// In zh, this message translates to:
+  /// **'類型名稱'**
+  String get offeringTypeName;
+
+  /// Offering statistics (#135): offeringCurrency
+  ///
+  /// In zh, this message translates to:
+  /// **'幣別'**
+  String get offeringCurrency;
+
+  /// Offering statistics (#135): offeringWho
+  ///
+  /// In zh, this message translates to:
+  /// **'誰能查看'**
+  String get offeringWho;
+
+  /// Offering statistics (#135): offeringWhoSub
+  ///
+  /// In zh, this message translates to:
+  /// **'管理員和牧者可以查看金額，行政和財務另外指定'**
+  String get offeringWhoSub;
+
+  /// Offering statistics (#135): offeringOfficeSees
+  ///
+  /// In zh, this message translates to:
+  /// **'行政也能查看金額'**
+  String get offeringOfficeSees;
+
+  /// Offering statistics (#135): offeringFinance
+  ///
+  /// In zh, this message translates to:
+  /// **'財務'**
+  String get offeringFinance;
+
+  /// Offering statistics (#135): offeringFillers
+  ///
+  /// In zh, this message translates to:
+  /// **'誰來填'**
+  String get offeringFillers;
+
+  /// Offering statistics (#135): offeringNobody
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有'**
+  String get offeringNobody;
+
+  /// Offering statistics (#135): offeringFilled
+  ///
+  /// In zh, this message translates to:
+  /// **'已填'**
+  String get offeringFilled;
+
+  /// Offering statistics (#135): offeringUnfilled
+  ///
+  /// In zh, this message translates to:
+  /// **'未填'**
+  String get offeringUnfilled;
+
+  /// Offering statistics (#135): offeringNone
+  ///
+  /// In zh, this message translates to:
+  /// **'沒收奉獻'**
+  String get offeringNone;
+
+  /// Offering statistics (#135): offeringThisNone
+  ///
+  /// In zh, this message translates to:
+  /// **'這次沒收奉獻'**
+  String get offeringThisNone;
+
+  /// Offering statistics (#135): offeringConfirmedBy
+  ///
+  /// In zh, this message translates to:
+  /// **'確認的人'**
+  String get offeringConfirmedBy;
+
+  /// Offering statistics (#135): offeringTotal
+  ///
+  /// In zh, this message translates to:
+  /// **'合計'**
+  String get offeringTotal;
+
+  /// Offering statistics (#135): offeringNoTypes
+  ///
+  /// In zh, this message translates to:
+  /// **'先設定奉獻類型'**
+  String get offeringNoTypes;
+
+  /// Offering currency name by ISO code
+  ///
+  /// In zh, this message translates to:
+  /// **'{code, select, TWD{新臺幣} CNY{人民幣} USD{美元} JPY{日圓} KRW{韓元} EUR{歐元} BRL{巴西雷亞爾} HKD{港幣} MYR{馬幣} other{{code}}}'**
+  String offeringCurrencyName(String code);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

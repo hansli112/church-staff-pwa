@@ -5024,4 +5024,86 @@ class L10nPt extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => 'Adicionar outro responsável';
+
+  @override
+  String get offering => 'Ofertas';
+
+  @override
+  String get offeringSub =>
+      'Registra o total da oferta de cada reunião, não por pessoa. Ao ativar, só vê quem pode ver os valores e quem a registra';
+
+  @override
+  String get offeringSettings => 'Configurações de ofertas';
+
+  @override
+  String get offeringTypes => 'Tipos de oferta';
+
+  @override
+  String get offeringAddType => 'Adicionar tipo';
+
+  @override
+  String get offeringTypeName => 'Nome do tipo';
+
+  @override
+  String get offeringCurrency => 'Moeda';
+
+  @override
+  String get offeringWho => 'Quem pode ver';
+
+  @override
+  String get offeringWhoSub =>
+      'Administradores e pastores veem os valores; secretaria e finanças são definidas à parte';
+
+  @override
+  String get offeringOfficeSees => 'A secretaria também vê os valores';
+
+  @override
+  String get offeringFinance => 'Finanças';
+
+  @override
+  String get offeringFillers => 'Quem registra';
+
+  @override
+  String get offeringNobody => 'Ninguém';
+
+  @override
+  String get offeringFilled => 'Registrada';
+
+  @override
+  String get offeringUnfilled => 'Não registrada';
+
+  @override
+  String get offeringNone => 'Sem oferta';
+
+  @override
+  String get offeringThisNone => 'Sem oferta desta vez';
+
+  @override
+  String get offeringConfirmedBy => 'Confirmado por';
+
+  @override
+  String get offeringTotal => 'Total';
+
+  @override
+  String get offeringNoTypes => 'Configure primeiro os tipos de oferta';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': 'Novo dólar taiwanês',
+        'CNY': 'Yuan',
+        'USD': 'Dólar americano',
+        'JPY': 'Iene',
+        'KRW': 'Won',
+        'EUR': 'Euro',
+        'BRL': 'Real',
+        'HKD': 'Dólar de Hong Kong',
+        'MYR': 'Ringgit',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
 }

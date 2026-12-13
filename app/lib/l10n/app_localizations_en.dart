@@ -5004,4 +5004,85 @@ class L10nEn extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => 'Add another leader';
+
+  @override
+  String get offering => 'Offerings';
+
+  @override
+  String get offeringSub =>
+      'Record each meeting\'s total offering, not by person. Once on, only those who can see amounts and those named to fill them in see this';
+
+  @override
+  String get offeringSettings => 'Offering settings';
+
+  @override
+  String get offeringTypes => 'Offering types';
+
+  @override
+  String get offeringAddType => 'Add type';
+
+  @override
+  String get offeringTypeName => 'Type name';
+
+  @override
+  String get offeringCurrency => 'Currency';
+
+  @override
+  String get offeringWho => 'Who can see';
+
+  @override
+  String get offeringWhoSub => 'Admins and pastors can see amounts; assign office and finance separately';
+
+  @override
+  String get offeringOfficeSees => 'Office staff can see amounts';
+
+  @override
+  String get offeringFinance => 'Finance';
+
+  @override
+  String get offeringFillers => 'Who fills it in';
+
+  @override
+  String get offeringNobody => 'None';
+
+  @override
+  String get offeringFilled => 'Filled';
+
+  @override
+  String get offeringUnfilled => 'Not filled';
+
+  @override
+  String get offeringNone => 'No offering';
+
+  @override
+  String get offeringThisNone => 'No offering this time';
+
+  @override
+  String get offeringConfirmedBy => 'Confirmed by';
+
+  @override
+  String get offeringTotal => 'Total';
+
+  @override
+  String get offeringNoTypes => 'Set up offering types first';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': 'New Taiwan dollar',
+        'CNY': 'Chinese yuan',
+        'USD': 'US dollar',
+        'JPY': 'Japanese yen',
+        'KRW': 'Korean won',
+        'EUR': 'Euro',
+        'BRL': 'Brazilian real',
+        'HKD': 'Hong Kong dollar',
+        'MYR': 'Malaysian ringgit',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
 }
