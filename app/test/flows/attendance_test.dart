@@ -1119,6 +1119,59 @@ void main() {
       expect(inRow('負責回報', '林同工、李美玉'), findsOneWidget);
     });
 
+    testWidgets('a 負責人 is ticked in 負責回報 and can take themself off: no 填寫人數 on 首頁, until ticked again', (
+      tester,
+    ) async {
+      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(find.text('填寫人數'), findsOneWidget);
+
+      await go(tester, '/me/groups/service/sunday/attendance');
+      await tapText(tester, '負責回報');
+      expect(tester.widget<ListRow>(find.widgetWithText(ListRow, '林同工').last).selected, isTrue, reason: 'ticked');
+      await tapText(tester, '林同工');
+      expect(tester.widget<ListRow>(find.widgetWithText(ListRow, '林同工').last).selected, isFalse);
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['service:sunday']!.leadsOff, ['editor']);
+      expect(inRow('負責回報', '未設定'), findsOneWidget, reason: 'nobody else asked');
+
+      await go(tester, '/home');
+      expect(find.text('填寫人數'), findsNothing, reason: 'taken off: not asked');
+      await go(tester, '/me/groups/service/sunday/attendance');
+      expect(find.text('新增一次聚會'), findsOneWidget, reason: 'still fills it in');
+
+      await tapText(tester, '負責回報');
+      await tapText(tester, '林同工');
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['service:sunday']!.leadsOff, isEmpty);
+      expect(inRow('負責回報', '林同工'), findsOneWidget);
+      await go(tester, '/home');
+      expect(find.text('填寫人數'), findsOneWidget, reason: 'ticked again: asked again');
+    });
+
+    testWidgets("a 事工's 負責人 taken off shows only who else is asked", (tester) async {
+      final b = withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 10))));
+      b.ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'media', name: '多媒體')],
+        ids: ['media'],
+      );
+      b.members['grace']!['hao'] = staffHao.withIdentities(const [MinistryLead('media')]);
+      b.attendance['grace'] = {
+        'ministry:media': AttendanceRecord(
+          time: MeetingTime(weekday: DateTime.saturday, startsOn: Day(2026, 10, 10)),
+          fillers: const ['mei'],
+          leadsOff: const ['hao'],
+        ),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/home');
+      expect(find.text('填寫人數'), findsNothing, reason: 'taken off');
+      await go(tester, '/me/groups/ministry/media/attendance');
+      expect(inRow('負責回報', '李美玉'), findsOneWidget);
+      expect(inRow('負責回報', '陳志豪、李美玉'), findsNothing);
+    });
+
     testWidgets('one without an account can be asked too, and shows as asked (#112)', (tester) async {
       final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
       b.addPending('grace', const PendingMember(id: 'old-huang', name: '黃鎮台'));

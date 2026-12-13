@@ -6372,7 +6372,7 @@ abstract class L10n {
   /// **'{name}的聚會人數'**
   String attendanceOf(String name);
 
-  /// A group's 人數 page: who reports its 人數 and is reminded (負責回報); its leads always are
+  /// A group's 人數 page: who reports its 人數 and is reminded (負責回報); its leads are ticked at first and can be taken off
   ///
   /// In zh, this message translates to:
   /// **'負責回報'**

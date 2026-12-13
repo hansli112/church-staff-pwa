@@ -81,7 +81,7 @@ ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup 
     );
   }
   final names = [
-    ...attendanceLeads(ref, group).map((m) => m.name),
+    ...attendanceLeads(ref, group).where((m) => !record.leadsOff.contains(m.uid)).map((m) => m.name),
     ...attendanceFillerMembers(ref, record.fillers).map((m) => m.name),
   ];
   return ListRow(
@@ -138,7 +138,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final nameOf = attendanceGroupName(ref);
     final time = ref.watch(meetingTimeProvider(group.group));
     final fillers = [
-      ...attendanceLeads(ref, group.group).map((m) => m.name),
+      ...attendanceLeads(ref, group.group).where((m) => !record.leadsOff.contains(m.uid)).map((m) => m.name),
       ...attendanceFillerMembers(ref, record.fillers).map((m) => m.name),
       ...record.fillerDuties,
     ];
@@ -291,17 +291,29 @@ class GroupAttendanceScreen extends ConsumerWidget {
         group: group,
         leads: leads,
         picked: record.fillers,
+        leadsOff: record.leadsOff,
         roles: {...roles, ...record.fillerDuties}.toList(),
         pickedRoles: record.fillerDuties,
       ),
     );
     if (picked == null ||
-        (listEquals(picked.people, record.fillers) && listEquals(picked.duties, record.fillerDuties)) ||
+        (listEquals(picked.people, record.fillers) &&
+            listEquals(picked.duties, record.fillerDuties) &&
+            listEquals(picked.leadsOff, record.leadsOff)) ||
         !context.mounted) {
       return;
     }
     final actions = ref.read(attendanceActionsProvider);
-    await _save(context, () => actions.saveFillers(group.group, picked.people, duties: picked.duties));
+    await _save(
+      context,
+      () => actions.saveFillers(
+        group.group,
+        picked.people,
+        duties: picked.duties,
+        // Left as it is, for an older record, when none changed.
+        leadsOff: listEquals(picked.leadsOff, record.leadsOff) ? null : picked.leadsOff,
+      ),
+    );
   }
 
   Future<void> _renameGathering(BuildContext context, WidgetRef ref, Gathering gathering) async {
@@ -793,8 +805,9 @@ class AttendanceDueCard extends ConsumerWidget {
   }
 }
 
-/// Who is always asked to fill in [group]'s 人數, by 身分 (Member.remindedAttendance): a
-/// service's or a 事工's 負責人, a 小組's 小組長; a 其他聚會 has none.
+/// Who is asked to fill in [group]'s 人數 by 身分 (Member.remindedAttendance):
+/// a service's or a 事工's 負責人, a 小組's 小組長; a 其他聚會 has none. Those
+/// taken off ([AttendanceRecord.leadsOff]) are among them still.
 List<Member> attendanceLeads(WidgetRef ref, ChurchGroup group) => [
   for (final m in ref.watch(membersProvider).value ?? const <Member>[])
     if (m.remindedAttendance.contains(group.key)) m,
@@ -807,11 +820,13 @@ List<Member> attendanceFillerMembers(WidgetRef ref, List<String> uids) {
   return [for (final u in uids) ?byUid[u]];
 }
 
-/// What 負責回報 holds: [people] by uid, and a service's 服事項目 [duties].
-typedef _Fillers = ({List<String> people, List<String> duties});
+/// What 負責回報 holds: [people] by uid, a service's 服事項目 [duties], and
+/// the 負責人 taken off it ([leadsOff]).
+typedef _Fillers = ({List<String> people, List<String> duties, List<String> leadsOff});
 
 /// 負責回報: anyone in the church ticked, those without an account too,
-/// besides [leads], who always are.
+/// besides [leads], who are ticked at first and can be taken off
+/// ([leadsOff]): still seen and filled in by them, but not reminded.
 /// A service's 服事項目 ([roles]) can be ticked too: whoever is on one that
 /// day fills in that day's.
 /// Who is asked comes first, the leads fixed in; then the group's 同工,
@@ -822,6 +837,7 @@ class _FillersSheet extends ConsumerStatefulWidget {
     required this.group,
     required this.leads,
     required this.picked,
+    required this.leadsOff,
     required this.roles,
     required this.pickedRoles,
   });
@@ -829,6 +845,7 @@ class _FillersSheet extends ConsumerStatefulWidget {
   final AttendanceGroup group;
   final List<Member> leads;
   final List<String> picked;
+  final List<String> leadsOff;
   final List<String> roles;
   final List<String> pickedRoles;
 
@@ -839,6 +856,7 @@ class _FillersSheet extends ConsumerStatefulWidget {
 class _FillersSheetState extends ConsumerState<_FillersSheet> {
   late final _picked = [...widget.picked];
   late final _pickedRoles = [...widget.pickedRoles];
+  late final _leadsOff = [...widget.leadsOff];
   var _query = '';
 
   /// More than this many to pick from, and there is a search field.
@@ -884,7 +902,10 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
           : () => setState(() => _picked.contains(m.uid) ? _picked.remove(m.uid) : _picked.add(m.uid)),
     );
     return UnsavedChanges(
-      changed: () => !listEquals(_picked, widget.picked) || !listEquals(_pickedRoles, widget.pickedRoles),
+      changed: () =>
+          !listEquals(_picked, widget.picked) ||
+          !listEquals(_pickedRoles, widget.pickedRoles) ||
+          !listEquals(_leadsOff, widget.leadsOff),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -894,7 +915,15 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
               actions: [
                 SecondaryButton(
                   label: l10n.done,
-                  onPressed: () => Navigator.pop<_Fillers>(context, (people: _picked, duties: _pickedRoles)),
+                  onPressed: () => Navigator.pop<_Fillers>(context, (
+                    people: _picked,
+                    duties: _pickedRoles,
+                    // Only of those who lead it now.
+                    leadsOff: [
+                      for (final u in _leadsOff)
+                        if (leads.contains(u)) u,
+                    ],
+                  )),
                 ),
               ],
             ),
@@ -916,9 +945,10 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
                             ListRow(
                               title: m.name,
                               value: _leadOf(l10n, m),
-                              selected: true,
-                              dimmed: true,
-                              chevron: false,
+                              selected: !_leadsOff.contains(m.uid),
+                              onTap: () => setState(
+                                () => _leadsOff.contains(m.uid) ? _leadsOff.remove(m.uid) : _leadsOff.add(m.uid),
+                              ),
                             ),
                           for (final m in asked) row(m),
                         ],

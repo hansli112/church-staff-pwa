@@ -589,7 +589,11 @@
     { "why": "a 事工's 負責人 is, of their 事工's (#74)", "member": {"leadMinistries": ["media"]}, "group": "ministry:media", "reminded": true },
     { "why": "not of another 事工's", "member": {"leadMinistries": ["worship"]}, "group": "ministry:media", "reminded": false },
     { "why": "who is asked to fill in a 事工's is", "member": {}, "filler": true, "group": "ministry:media", "reminded": true },
-    { "why": "an admin is not", "member": {"role": "admin"}, "group": "ministry:media", "reminded": false }
+    { "why": "an admin is not", "member": {"role": "admin"}, "group": "ministry:media", "reminded": false },
+    { "why": "a service's 負責人 taken off its 負責回報 (leadsOff) is not", "member": {"leadTypes": ["sunday"]}, "group": "service:sunday", "leadOff": true, "reminded": false },
+    { "why": "nor a 小組長 taken off theirs", "member": {"leadSmallGroups": ["joy"]}, "group": "small:joy", "leadOff": true, "reminded": false },
+    { "why": "nor a 事工's 負責人 taken off theirs", "member": {"leadMinistries": ["media"]}, "group": "ministry:media", "leadOff": true, "reminded": false },
+    { "why": "taken off, still reminded when asked by name", "member": {"leadMinistries": ["media"]}, "group": "ministry:media", "leadOff": true, "filler": true, "reminded": true }
   ],
   "attendanceDue": [
     { "why": "a service meets on its weekday when that day has a roster", "meets": {"weekday": 7, "roster": true}, "since": "2026-10-01", "day": "2026-10-18", "due": true },

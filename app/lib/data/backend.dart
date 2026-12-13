@@ -653,8 +653,14 @@ abstract interface class AttendanceData {
   /// Sets who else fills in group [key]'s 人數, by uid (負責回報), by who
   /// sets it (Member.writesAttendance). A service also names [duties]: those
   /// on one that day fill in that day's (AttendanceRecord.fillerDuties); no
-  /// other group has any.
-  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []});
+  /// other group has any. [leadsOff] are the 負責人 taken off it, who are not
+  /// reminded of it (AttendanceRecord.leadsOff); null leaves them as they are.
+  Future<void> saveFillers(
+    String key,
+    List<String> fillers, {
+    List<String> duties = const [],
+    List<String>? leadsOff,
+  });
 
   /// Sets 事工 [key]'s 聚會時間 (#74), kept on its 回報人數
   /// (AttendanceRecord.time), by who sets its 人數 (Member.writesAttendance);

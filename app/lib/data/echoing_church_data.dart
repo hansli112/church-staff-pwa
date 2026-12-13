@@ -678,16 +678,24 @@ class _EchoingAttendance implements AttendanceData {
   );
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers, {List<String> duties = const []}) => _d._send(
+  Future<void> saveFillers(
+    String key,
+    List<String> fillers, {
+    List<String> duties = const [],
+    List<String>? leadsOff,
+  }) => _d._send(
     _Echo(
       at: {
         _at(key): _record(
-          (r) => r.copyWith(fillers: fillers, fillerDuties: duties),
-          (r) => listEquals(r.fillers, fillers) && listEquals(r.fillerDuties, duties),
+          (r) => r.copyWith(fillers: fillers, fillerDuties: duties, leadsOff: leadsOff),
+          (r) =>
+              listEquals(r.fillers, fillers) &&
+              listEquals(r.fillerDuties, duties) &&
+              (leadsOff == null || listEquals(r.leadsOff, leadsOff)),
         ),
       },
     ),
-    () => _inner.saveFillers(key, fillers, duties: duties),
+    () => _inner.saveFillers(key, fillers, duties: duties, leadsOff: leadsOff),
   );
 
   @override
