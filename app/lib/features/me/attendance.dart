@@ -107,7 +107,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
     final me = ref.watch(meProvider).value;
-    final group = ref.watch(attendanceGroupsProvider).where((g) => g.group.key == this.group.key).firstOrNull;
+    final group = ref.watch(attendanceGroupsProvider)?.where((g) => g.group.key == this.group.key).firstOrNull;
     final record = group == null ? null : ref.watch(attendanceHistoryProvider(group.group.key)).value;
     // Who fills it in: on a 服事項目 it names, some day, reads it and fills
     // in those days.

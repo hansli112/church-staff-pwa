@@ -57,7 +57,7 @@ Future<(ProviderContainer, AttendanceActions)> _open(MemoryBackend b, {Recording
 
 /// The group [key] names, as 人數總覽 lists it.
 AttendanceGroup _group(ProviderContainer c, String key) =>
-    c.read(attendanceGroupsProvider).firstWhere((g) => g.group.key == key);
+    c.read(attendanceGroupsProvider)!.firstWhere((g) => g.group.key == key);
 
 AttendanceRecord _record(MemoryBackend b, String key) => b.attendance['grace']?[key] ?? const AttendanceRecord();
 

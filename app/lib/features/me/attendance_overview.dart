@@ -81,7 +81,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     final sunday = _sunday ?? range?.opens;
     final week = sunday == null ? null : ref.watch(attendanceOverviewProvider(sunday));
     final nameOf = attendanceGroupName(ref);
-    final groups = ref.watch(attendanceGroupsProvider);
+    final groups = ref.watch(attendanceGroupsProvider) ?? const <AttendanceGroup>[];
     final oversees = ref.watch(meProvider).value?.overseesAttendance ?? false;
     return Scaffold(
       appBar: AppBar(
@@ -536,7 +536,7 @@ class _FillFromLinkState extends ConsumerState<FillFromLink> {
     if (key == null || day == null) {
       _opened = null;
     } else if (_opened != link) {
-      final group = ref.watch(attendanceGroupsProvider).where((g) => g.group.key == key).firstOrNull;
+      final group = ref.watch(attendanceGroupsProvider)?.where((g) => g.group.key == key).firstOrNull;
       final me = ref.watch(meProvider).value;
       final fills = group == null ? null : ref.watch(fillsAttendanceProvider(group.group));
       final record = me != null && (fills ?? false) ? ref.watch(attendanceHistoryProvider(key)).value : null;

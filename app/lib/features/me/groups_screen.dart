@@ -514,7 +514,7 @@ class GroupScreen extends ConsumerWidget {
       _ => false,
     };
     final attendance = attendanceOn && group is! MinistryGroup
-        ? ref.watch(attendanceGroupsProvider).where((g) => g.group == group).firstOrNull
+        ? ref.watch(attendanceGroupsProvider)?.where((g) => g.group == group).firstOrNull
         : null;
     final ministryFillers = attendanceOn && ministry != null ? ministryAttendanceRow(context, ref, group) : null;
     Widget box(Widget child) => SliverToBoxAdapter(child: child);
