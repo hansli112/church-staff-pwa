@@ -749,20 +749,15 @@ class _FillSheetState extends State<_FillSheet> {
 /// 回報人數 on 首頁, for admins and 行政: how many meetings of the week it
 /// opens on are still 未填, or that today's is still to fill in, opening
 /// it, named as the page it opens.
-class AttendanceMissingRow extends ConsumerWidget {
-  const AttendanceMissingRow({super.key});
+class AttendanceMissingRow extends StatelessWidget {
+  const AttendanceMissingRow(this.week, {super.key});
 
-  /// Whether it has anything to show.
-  static bool shown(WidgetRef ref) => switch (ref.watch(attendanceHomeWeekProvider)) {
-    final week? => week.missing > 0 || week.waiting,
-    null => false,
-  };
+  /// The week it says of, with something still to fill in.
+  final AttendanceWeek week;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final week = ref.watch(attendanceHomeWeekProvider);
-    if (week == null || (week.missing == 0 && !week.waiting)) return const SizedBox.shrink();
     return ListSection(
       children: [
         ListRow(
@@ -779,17 +774,15 @@ class AttendanceMissingRow extends ConsumerWidget {
 /// 填寫人數 on 首頁: each meeting of the last two weeks of a group I lead,
 /// or that asked me to fill theirs in, still waiting for its 人數.
 class AttendanceDueCard extends ConsumerWidget {
-  const AttendanceDueCard({super.key});
+  const AttendanceDueCard(this.due, {super.key});
 
-  /// Whether it has anything to show.
-  static bool shown(WidgetRef ref) => ref.watch(attendanceDueProvider).isNotEmpty;
+  /// What is waiting, not empty.
+  final List<AttendanceDue> due;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
-    final due = ref.watch(attendanceDueProvider);
     final today = ref.watch(todayProvider);
-    if (due.isEmpty) return const SizedBox.shrink();
     return ListSection(
       header: l10n.attendanceFill,
       children: [

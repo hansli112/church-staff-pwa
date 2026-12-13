@@ -5,6 +5,7 @@ import '../domain/export.dart';
 import '../domain/attendance_week.dart';
 import '../domain/models.dart';
 import 'providers.dart';
+import 'read.dart';
 
 export '../domain/attendance_week.dart';
 
@@ -32,7 +33,7 @@ Day attendanceFrom(Day today) => weekOf(today).addDays(-7 * attendanceWeeks);
 final myFillsProvider = StreamProvider.autoDispose<Set<String>>((ref) => openChurch(ref).attendance.mine());
 
 /// Rosters from [attendanceWeeks] back on: which days a service met.
-final _recentRostersProvider = StreamProvider.autoDispose<List<Roster>>((ref) {
+final attendanceRostersProvider = StreamProvider.autoDispose<List<Roster>>((ref) {
   final today = ref.watch(todayProvider);
   return openChurch(ref).rosters(from: today.addDays(-7 * attendanceWeeks));
 });
@@ -55,7 +56,7 @@ Map<Day, List<Duty>>? _dutiesByDay(List<Roster>? rosters, ChurchGroup group) {
 final attendanceFillersProvider =
     Provider.autoDispose<AttendanceFillers Function(ChurchGroup group, AttendanceRecord record)>(
       (ref) {
-        final rosters = ref.watch(_recentRostersProvider).value;
+        final rosters = ref.watch(attendanceRostersProvider).value;
         return (group, record) => AttendanceFillers(
           group,
           fillers: record.fillers,
@@ -78,19 +79,33 @@ final _fillerDutiesProvider = StreamProvider.autoDispose.family<List<String>, St
 final _myDutyFillersProvider = Provider.autoDispose<Map<String, AttendanceFillers>>((ref) {
   final uid = ref.watch(meProvider.select((m) => m.value?.uid));
   if (uid == null) return const {};
-  final rosters = ref.watch(_recentRostersProvider).value ?? const <Roster>[];
-  final mine = {
-    for (final r in rosters)
-      if (!r.isEvent && dutyHolders(r.duties, [for (final d in r.duties) d.role]).contains(uid)) r.type,
-  };
+  final rosters = ref.watch(attendanceRostersProvider).value ?? const <Roster>[];
   final out = <String, AttendanceFillers>{};
-  for (final id in mine) {
+  for (final id in _servicesIAmOnDutyOf(rosters, uid)) {
     final group = ServiceGroup(id);
     final roles = ref.watch(_fillerDutiesProvider(group.key)).value ?? const <String>[];
     if (roles.isEmpty) continue;
     out[group.key] = AttendanceFillers(group, fillerDuties: roles, duties: _dutiesByDay(rosters, group));
   }
   return out;
+});
+
+/// The IDs of the services whose recent [rosters] have [uid] on a duty.
+Set<String> _servicesIAmOnDutyOf(List<Roster> rosters, String uid) => {
+  for (final r in rosters)
+    if (!r.isEvent && dutyHolders(r.duties, [for (final d in r.duties) d.role]).contains(uid)) r.type,
+};
+
+/// Whether what [_myDutyFillersProvider] is made of is read: the rosters and
+/// the 服事項目 each of their services names.
+final _myDutyFillersReadProvider = Provider.autoDispose<bool>((ref) {
+  final uid = ref.watch(meProvider.select((m) => m.value?.uid));
+  final rosters = ref.watch(attendanceRostersProvider);
+  if (uid == null || !isRead(rosters)) return false;
+  return [
+    for (final id in _servicesIAmOnDutyOf(rosters.value ?? const <Roster>[], uid))
+      ref.watch(_fillerDutiesProvider(ServiceGroup(id).key)),
+  ].every(isRead);
 });
 
 /// The services that ask those on one of their 服事項目 to fill in a day's
@@ -148,7 +163,7 @@ final attendanceGroupsProvider = Provider.autoDispose<List<AttendanceGroup>>(
     smallGroups: ref.watch(smallGroupsProvider).value ?? const <SmallGroupDetails>[],
     gatherings: ref.watch(gatheringsProvider).value ?? const <Gathering>[],
     ministries: ref.watch(ministriesProvider).value?.ministries ?? const <Ministry>[],
-    rosters: ref.watch(_recentRostersProvider).value ?? const <Roster>[],
+    rosters: ref.watch(attendanceRostersProvider).value ?? const <Roster>[],
   ),
 );
 
@@ -203,76 +218,80 @@ List<AttendanceGroup> attendanceGroupsOf({
   ];
 }
 
-/// Every [AttendanceDue] of the groups I am reminded of
-/// (Member.remindedAttendance, and those that asked me to fill theirs in),
-/// for 首頁.
-final attendanceDueProvider = Provider.autoDispose<List<AttendanceDue>>((ref) {
-  final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
-  final me = ref.watch(meProvider).value;
-  if (since == null || me == null) return const [];
-  final today = ref.watch(todayProvider);
-  final fills = ref.watch(myFillsProvider).value ?? const <String>{};
-  final mine = {...me.remindedAttendance, ...fills};
-  // The days I am on a 服事項目 it names, where that is all I am asked.
-  final onDuty = ref.watch(myDutyFillsProvider);
-  // Nobody else reads the weeks of rosters it takes.
-  if (mine.isEmpty && onDuty.isEmpty) return const [];
-  return [
-    for (final g in ref.watch(attendanceGroupsProvider))
-      if (mine.contains(g.group.key) || onDuty.containsKey(g.group.key))
-        if (ref.watch(attendanceProvider(g.group.key)).value case final record?)
-          for (final day in attendanceMissing(g, since: since, record: record, today: today))
-            // A 負責人 taken off its 負責回報 (leadsOff) is not asked, but by name or on a duty.
-            if (me.remindedOf(g.group.key, [if (fills.contains(g.group.key)) me.uid], record.leadsOff) ||
-                (onDuty[g.group.key]?.contains(day) ?? false))
-              (group: g, day: day),
-  ];
-});
-
-/// Whether what 首頁 says of 人數 has been read: 填寫人數 for the groups I
-/// am reminded of or asked to fill in, and for admins and 行政 回報人數's
-/// 未填 of every group they fill in. Read side by side from this phone's
-/// copy, so 首頁 shows them with my days, not a moment later; one that
-/// cannot be read does not hold it up. Nothing to wait for with 回報人數
-/// off, or for whom it asks nothing.
-final attendanceHomeReadProvider = Provider.autoDispose<bool>((ref) {
-  bool read(AsyncValue<Object?> v) => (v.hasValue || v.hasError) && !v.isReloading;
-  final me = ref.watch(meProvider).value;
-  final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
-  if (me == null || since == null) return true;
-  final fills = ref.watch(myFillsProvider);
-  final mine = {...me.remindedAttendance, ...?fills.value, ...ref.watch(myDutyFillsProvider).keys};
-  // Only for whom 首頁 has something of 人數 to show.
-  if (read(fills) && mine.isEmpty && !me.overseesAttendance) return true;
-  final reads = [
-    fills,
-    ref.watch(_recentRostersProvider),
+/// Whether what [attendanceGroupsProvider] is made of is read.
+final _attendanceGroupsReadProvider = Provider.autoDispose<bool>(
+  (ref) => [
+    ref.watch(servicesProvider),
+    ref.watch(attendanceRostersProvider),
     ref.watch(smallGroupsProvider),
     ref.watch(gatheringsProvider),
     ref.watch(ministriesProvider),
-    for (final key in {
-      ...mine,
-      if (me.overseesAttendance)
-        for (final g in ref.watch(attendanceGroupsProvider))
-          if (me.writesAttendance(g.group)) g.group.key,
-    })
-      ref.watch(attendanceProvider(key)),
-  ];
-  return reads.every(read);
+  ].every(isRead),
+);
+
+/// Every [AttendanceDue] of the groups I am reminded of
+/// (Member.remindedAttendance, and those that asked me to fill theirs in),
+/// for 首頁. Null until what it takes is read, side by side from this
+/// phone's copy, so 首頁 shows it with my days, not a moment after: the
+/// groups, who asks me, and the 人數 of each group that does. One that
+/// cannot be read does not hold it up.
+final attendanceDueProvider = Provider.autoDispose<List<AttendanceDue>?>((ref) {
+  final meState = ref.watch(meProvider);
+  final church = ref.watch(churchProvider);
+  final me = meState.value;
+  final since = church.value?.attendanceSince;
+  if (me == null || since == null) return isRead(meState) && isRead(church) ? const [] : null;
+  final today = ref.watch(todayProvider);
+  final fillsState = ref.watch(myFillsProvider);
+  final fills = fillsState.value ?? const <String>{};
+  final mine = {...me.remindedAttendance, ...fills};
+  // The days I am on a 服事項目 it names, where that is all I am asked.
+  final onDuty = ref.watch(myDutyFillsProvider);
+  final groupsRead = ref.watch(_attendanceGroupsReadProvider);
+  final dutyRead = ref.watch(_myDutyFillersReadProvider);
+  var pending = !isRead(fillsState) || !groupsRead || !dutyRead;
+  final out = <AttendanceDue>[];
+  for (final g in ref.watch(attendanceGroupsProvider)) {
+    if (!mine.contains(g.group.key) && !onDuty.containsKey(g.group.key)) continue;
+    final record = ref.watch(attendanceProvider(g.group.key));
+    if (!isRead(record)) pending = true;
+    if (record.value case final record?) {
+      for (final day in attendanceMissing(g, since: since, record: record, today: today)) {
+        // A 負責人 taken off its 負責回報 (leadsOff) is not asked, but by name or on a duty.
+        if (me.remindedOf(g.group.key, [if (fills.contains(g.group.key)) me.uid], record.leadsOff) ||
+            (onDuty[g.group.key]?.contains(day) ?? false)) {
+          out.add((group: g, day: day));
+        }
+      }
+    }
+  }
+  return pending ? null : out;
 });
 
 /// For admins and 行政 on 首頁: the week 回報人數 opens on, so the page
 /// says the same: how many are still 未填 in it, or that today's is still
-/// to fill in. Null for whoever does not oversee it, with it off, or until
-/// read.
-final attendanceHomeWeekProvider = Provider.autoDispose<AttendanceWeek?>((ref) {
-  final me = ref.watch(meProvider).value;
-  if (me == null || !me.overseesAttendance) return null;
-  final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
-  if (since == null) return null;
+/// to fill in. Data null for whoever does not oversee it, with it off, or
+/// when it cannot be read; loading until read, side by side with the rest
+/// of 首頁 (see [attendanceDueProvider]).
+final attendanceHomeWeekProvider = Provider.autoDispose<AsyncValue<AttendanceWeek?>>((ref) {
+  final meState = ref.watch(meProvider);
+  final church = ref.watch(churchProvider);
+  final me = meState.value;
+  final since = church.value?.attendanceSince;
+  if (me == null || since == null) {
+    return isRead(meState) && isRead(church) ? const AsyncData(null) : const AsyncLoading();
+  }
+  if (!me.overseesAttendance) return const AsyncData(null);
+  final groupsRead = ref.watch(_attendanceGroupsReadProvider);
+  // The groups 人數總覽 reads ([_overviewRecordsProvider]).
+  final records = [
+    if (me.seesAttendanceOverview)
+      for (final g in ref.watch(attendanceGroupsProvider))
+        if (me.readsAttendance(g.group)) ref.watch(attendanceProvider(g.group.key)),
+  ];
+  if (!groupsRead || !records.every(isRead)) return const AsyncLoading();
   final range = ref.watch(attendanceOverviewWeeksProvider);
-  if (range == null) return null;
-  return ref.watch(attendanceOverviewProvider(range.opens));
+  return AsyncData(range == null ? null : ref.watch(attendanceOverviewProvider(range.opens)));
 });
 
 /// The groups 人數總覽 lists for me with their 人數: every one, for admins,

@@ -125,22 +125,28 @@ class _TurnOnNotificationsScreenState extends ConsumerState<TurnOnNotificationsS
   }
 }
 
+/// Whether 開啟通知 is to be shown on the home page (and the notification
+/// list): not dismissed, not where 加入主畫面 comes first, and the phone
+/// has not allowed them.
+final turnOnNotificationsShownProvider = Provider.autoDispose<bool>((ref) {
+  ref.watch(notificationsCardDismissedProvider);
+  final hidden = ref.read(notificationsCardDismissedProvider.notifier).hiddenAt(ref.watch(clockProvider)());
+  if (hidden || ref.watch(addToHomeProvider) != null) return false;
+  return switch (ref.watch(pushPermissionProvider).value) {
+    PushPermission.notAsked => true,
+    PushPermission.denied => ref.watch(pushServiceProvider).canOpenSettings,
+    _ => false,
+  };
+});
+
 /// The home page's 開啟通知, until it is on or dismissed (for 30 days). Turned off on the
 /// phone, it opens the phone's settings, since the phone will not ask
 /// again; a browser has no such page, so there it is not shown.
 class TurnOnNotificationsCard extends ConsumerStatefulWidget {
   const TurnOnNotificationsCard({super.key});
 
-  static bool shown(WidgetRef ref) {
-    ref.watch(notificationsCardDismissedProvider);
-    final hidden = ref.read(notificationsCardDismissedProvider.notifier).hiddenAt(ref.watch(clockProvider)());
-    if (hidden || ref.watch(addToHomeProvider) != null) return false;
-    return switch (ref.watch(pushPermissionProvider).value) {
-      PushPermission.notAsked => true,
-      PushPermission.denied => ref.watch(pushServiceProvider).canOpenSettings,
-      _ => false,
-    };
-  }
+  /// Whether it has anything to show.
+  static bool shown(WidgetRef ref) => ref.watch(turnOnNotificationsShownProvider);
 
   @override
   ConsumerState<TurnOnNotificationsCard> createState() => _TurnOnNotificationsCardState();

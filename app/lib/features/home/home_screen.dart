@@ -8,11 +8,9 @@ import '../../core/design/components.dart';
 import '../../core/perf.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/family.dart';
-import '../../domain/getting_started.dart';
 import '../../domain/models.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
-import '../../state/attendance.dart';
 import '../../state/calendar.dart';
 import '../../state/calendar_filter.dart';
 import '../../state/providers.dart';
@@ -30,43 +28,12 @@ import '../me/turn_on_notifications.dart';
 import '../common/calendar_read_notice.dart';
 import 'all_services_screen.dart';
 import 'church_link_card.dart';
+import 'home_rows.dart';
 import 'getting_started.dart';
 import 'notification_list_screen.dart';
 import '../rosters/format.dart';
 import '../../domain/upcoming_events.dart';
 import '../rosters/day_block.dart';
-
-/// For admins: how many members are a 同工 of no service yet, so their
-/// 服事表 tab is empty.
-final _waitingForZoneProvider = Provider.autoDispose<int>((ref) {
-  if (!(ref.watch(meProvider).value?.isAdmin ?? false)) return 0;
-  final members = ref.watch(membersProvider).value ?? const [];
-  final services = ref.watch(servicesProvider).value?.services ?? const [];
-  return members.where((m) => m.waitsForZone(services)).length;
-});
-
-/// Whether what the rows above my days come from has been read, so 首頁
-/// shows them together with my days. Each started listening only once my
-/// days were shown, so on every open 填不能服事的日子 and the like came a
-/// moment later and pushed my days down. Read from this phone's copy, so
-/// not long to wait; one that cannot be read does not hold up the page.
-/// Not what is fetched over the network each time (首頁連結's text, 認領).
-final _homeReadProvider = Provider.autoDispose<bool>((ref) {
-  bool read(AsyncValue<Object?> v) => (v.hasValue || v.hasError) && !v.isReloading;
-  final me = ref.watch(meProvider).value;
-  // Watched all at once, so they are read side by side.
-  final reads = [
-    ref.watch(swapRequestsToMeProvider),
-    ref.watch(familyAskingProvider),
-    ref.watch(unavailableAskedProvider),
-    ref.watch(servicesProvider),
-    ref.watch(churchLinkProvider),
-    if (me?.isAdmin ?? false) ref.watch(membersProvider),
-  ];
-  // 填寫人數, and 回報人數's 未填 for admins and 行政.
-  final attendance = ref.watch(attendanceHomeReadProvider);
-  return reads.every(read) && attendance;
-});
 
 /// 首頁: the days I serve next. That is what most people open the app for.
 /// Above them, 加入主畫面 on a phone's browser, 開啟通知 elsewhere until
@@ -81,9 +48,10 @@ class HomeScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final church = ref.watch(churchProvider).value;
     final mine = ref.watch(servingWithFamilyProvider);
-    final services = ref.watch(servicesProvider).value;
+    final addToHomeShown = ref.watch(addToHomeShownProvider);
+    final turnOnShown = ref.watch(turnOnNotificationsShownProvider);
+    final allRows = ref.watch(homeRowsProvider);
     final today = ref.watch(todayProvider);
-    final link = ref.watch(shownChurchLinkProvider);
     final calendarReady = ref.watch(calendarSettingsProvider).value?.ready ?? false;
     final activityMonths = calendarReady
         ? [monthKey(DateTime.utc(today.year, today.month)), monthKey(DateTime.utc(today.year, today.month + 1))]
@@ -134,100 +102,24 @@ class HomeScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(savedRostersProvider),
         ),
         data: (list) {
-          if (!ref.watch(_homeReadProvider)) return const DelayedSpinner();
+          if (allRows == null) return const DelayedSpinner();
+          final rows = [
+            for (final r in allRows)
+              if (switch (r) {
+                FirstRosterAskRow() => list.isNotEmpty,
+                AddToHomeRow() => addToHomeShown,
+                TurnOnNotificationsRow() => turnOnShown,
+                _ => true,
+              })
+                r,
+          ];
           perfMark('home-visible');
-          final claims = ref.watch(pendingClaimsProvider).value ?? const [];
-          final gettingStarted = ref.watch(gettingStartedProvider);
           ref.watch(countStartsProvider);
-          // 開始使用 putting 同工 in a service says the same.
-          final waiting =
-              gettingStarted.any(
-                (g) => g.steps.any((s) => s.step == StartStep.addStaff && s.state != StartState.done),
-              )
-              ? 0
-              : ref.watch(_waitingForZoneProvider);
-          // Just joined, in no service yet: nothing of theirs to show until
-          // an admin puts them in one, so the page says that instead.
-          final welcome = ref.watch(
-            meProvider.select(
-              (m) => m.value != null && !m.value!.isAdmin && m.value!.waitsForZone(services?.services ?? const []),
-            ),
-          );
-          final addToHome = AddToHomeCard.shown(ref);
-          final notifications = TurnOnNotificationsCard.shown(ref);
-          final attendance = AttendanceDueCard.shown(ref);
-          final missing = AttendanceMissingRow.shown(ref);
-          final offeringDue = OfferingDueCard.shown(ref);
-          // 找人代／交換 asking me (#92): first among what is mine to do.
-          // Not of a deleted service's day.
-          final asks = waitingOnMe(
-            ref.watch(swapRequestsToMeProvider).value ?? const [],
-            ref.watch(uidProvider),
-            today,
-          ).where((r) => services == null || services.byId(r.serviceId) != null).toList();
-          // 家人 asking me into their family.
-          final familyAsks = ref.watch(familyAskingProvider).value ?? const [];
           final hasFamily = ref.watch(familyProvider).any((p) => !p.asked);
-          // 通知同工填 (#91) asking me, until I send mine.
-          final asked = ref.watch(unavailableAskedProvider).value;
-          // Each a section of its own above my days, and the calendar's below.
-          final above = <Widget>[
-            // 首頁連結 (每日靈糧): the top of the page, above what is mine to do.
-            if (link != null) ChurchLinkCard(title: link.title, body: link.body, url: link.url),
-          ];
-          final mineToDo = <Widget>[
-            if (welcome) WelcomeWaitCard(churchName: church?.name ?? ''),
-            if (addToHome) const AddToHomeCard(),
-            if (notifications) const TurnOnNotificationsCard(),
-            if (list.isNotEmpty) const FirstRosterAsk(),
-            // 填寫人數 (#85): what a lead is asked, first among their own things.
-            if (asks.isNotEmpty || familyAsks.isNotEmpty)
-              ListSection(
-                header: l10n.swapWaitingForYou,
-                children: [
-                  for (final h in familyAsks) _FamilyAskRow(h),
-                  for (final r in asks)
-                    ListRow(
-                      leading: dayBlock(r.day, today),
-                      title: r.kind == SwapKind.cover ? l10n.swapCoverAsks(r.fromName) : l10n.swapSwapAsks(r.fromName),
-                      subtitle: [
-                        dayBesideBlock(l10n, r.day, today),
-                        '${services?.byId(r.serviceId)?.name ?? ''} ${r.duty}'.trim(),
-                      ].where((t) => t.isNotEmpty).join(' · '),
-                      onTap: () => context.push('/rosters/request/${r.id}'),
-                    ),
-                ],
-              ),
-            if (asked != null && asked.waitingOn(today))
-              ListSection(
-                children: [
-                  ListRow(
-                    leading: const Icon(Symbols.event_busy_rounded),
-                    title: l10n.homeUnavailableAsked,
-                    value: asked.partlySentOn(today)
-                        ? l10n.unavailableHomeLeft(asked.unsentOn(today).length)
-                        : monthsLabel(l10n, asked.from, asked.to),
-                    onTap: () => context.push('/me/unavailable'),
-                  ),
-                ],
-              ),
-            if (attendance) const AttendanceDueCard(),
-            if (offeringDue) const OfferingDueCard(),
-            if (missing) const AttendanceMissingRow(),
-            for (final start in gettingStarted) GettingStartedSection(start),
-            if (waiting > 0)
-              ListSection(
-                children: [
-                  ListRow(
-                    title: l10n.waitingForZone(waiting),
-                    leading: const Icon(Symbols.manage_accounts_rounded),
-                    onTap: () => context.push('/me/members'),
-                  ),
-                ],
-              ),
-          ];
+          // The church link is on top, then 認領, then what is mine to do.
+          final widgets = [for (final row in rows) _homeRow(context, ref, row, church: church, list: list)];
           final upcoming = activities.isNotEmpty || activityError || activityLoading;
-          if (list.isEmpty && above.isEmpty && claims.isEmpty && mineToDo.isEmpty && !upcoming) {
+          if (list.isEmpty && rows.isEmpty && !upcoming) {
             // Scrolls, so it can be pulled down too.
             return RefreshIndicator.adaptive(
               onRefresh: refresh,
@@ -244,10 +136,8 @@ class HomeScreen extends ConsumerWidget {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                ...above,
-                const PendingClaimsCard(),
-                ...mineToDo,
-                if (list.isEmpty && welcome)
+                ...widgets,
+                if (list.isEmpty && rows.any((r) => r is WelcomeWaitRow))
                   const SizedBox.shrink()
                 else if (list.isEmpty)
                   const _NoUpcoming()
@@ -308,6 +198,68 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// [row] as the widget it is.
+Widget _homeRow(
+  BuildContext context,
+  WidgetRef ref,
+  HomeRow row, {
+  required Church? church,
+  required List<FamilyServing> list,
+}) {
+  final l10n = L10n.of(context);
+  final today = ref.watch(todayProvider);
+  final services = ref.watch(servicesProvider).value;
+  return switch (row) {
+    ChurchLinkRow() => ChurchLinkCard(title: row.title, body: row.body, url: row.url),
+    PendingClaimsRow() => const PendingClaimsCard(),
+    WelcomeWaitRow() => WelcomeWaitCard(churchName: church?.name ?? ''),
+    AddToHomeRow() => const AddToHomeCard(),
+    TurnOnNotificationsRow() => const TurnOnNotificationsCard(),
+    FirstRosterAskRow() => const FirstRosterAsk(),
+    AsksRow() => ListSection(
+      header: l10n.swapWaitingForYou,
+      children: [
+        for (final h in row.families) _FamilyAskRow(h),
+        for (final r in row.swaps)
+          ListRow(
+            leading: dayBlock(r.day, today),
+            title: r.kind == SwapKind.cover ? l10n.swapCoverAsks(r.fromName) : l10n.swapSwapAsks(r.fromName),
+            subtitle: [
+              dayBesideBlock(l10n, r.day, today),
+              '${services?.byId(r.serviceId)?.name ?? ''} ${r.duty}'.trim(),
+            ].where((t) => t.isNotEmpty).join(' · '),
+            onTap: () => context.push('/rosters/request/${r.id}'),
+          ),
+      ],
+    ),
+    UnavailableAskedRow() => ListSection(
+      children: [
+        ListRow(
+          leading: const Icon(Symbols.event_busy_rounded),
+          title: l10n.homeUnavailableAsked,
+          value: row.asked.partlySentOn(today)
+              ? l10n.unavailableHomeLeft(row.asked.unsentOn(today).length)
+              : monthsLabel(l10n, row.asked.from, row.asked.to),
+          onTap: () => context.push('/me/unavailable'),
+        ),
+      ],
+    ),
+    AttendanceDueRow() => AttendanceDueCard(row.due),
+    OfferingDueRow() => OfferingDueCard(row.due),
+    AttendanceWeekRow() => AttendanceMissingRow(row.week),
+    GettingStartedRow() => GettingStartedSection(row.start),
+    WaitingForZoneRow() => ListSection(
+      children: [
+        ListRow(
+          title: l10n.waitingForZone(row.count),
+          leading: const Icon(Symbols.manage_accounts_rounded),
+          onTap: () => context.push('/me/members'),
+        ),
+      ],
+    ),
+  };
 }
 
 /// One asking me into their family (家人), on 首頁 under 等你回覆: 不要 or

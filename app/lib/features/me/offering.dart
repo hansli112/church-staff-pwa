@@ -217,18 +217,16 @@ Future<void> fillOffering(
 /// 填寫奉獻 on 首頁: each meeting of the last week of a service that names
 /// me, still waiting for its 奉獻.
 class OfferingDueCard extends ConsumerWidget {
-  const OfferingDueCard({super.key});
+  const OfferingDueCard(this.due, {super.key});
 
-  /// Whether it has anything to show.
-  static bool shown(WidgetRef ref) => ref.watch(offeringDueProvider).isNotEmpty;
+  /// What is waiting, not empty.
+  final List<OfferingDue> due;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
-    final due = ref.watch(offeringDueProvider);
     final today = ref.watch(todayProvider);
     final settings = ref.watch(offeringSettingsProvider).value;
-    if (due.isEmpty) return const SizedBox.shrink();
     return ListSection(
       header: l10n.offeringFill,
       children: [

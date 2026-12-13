@@ -7,8 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/offering.dart';
 import 'package:martha/state/calendar.dart';
+import 'package:martha/state/offering.dart';
 import 'package:martha/state/providers.dart';
 
 import '../support/harness.dart';
@@ -50,6 +53,30 @@ Override calendarSettingsHeld(Completer<void> gate) => calendarSettingsProvider.
   final church = openChurch(ref);
   return gate.future.asStream().asyncExpand((_) => church.calendar.settings());
 });
+
+/// Who fills in each service's 奉獻, read once [gate] opens.
+Override offeringFillersHeld(Completer<void> gate) => offeringFillersProvider.overrideWith(
+  (ref, key) => gate.future.asStream().asyncExpand((_) => openChurch(ref).offering.fillers(key)),
+);
+
+/// What is filled in of each service's 奉獻, read once [gate] opens.
+Override offeringFilledHeld(Completer<void> gate) => offeringFilledProvider.overrideWith(
+  (ref, a) => gate.future.asStream().asyncExpand((_) => openChurch(ref).offering.filled(a.$1, from: a.$2)),
+);
+
+/// 李美玉 fills in 主日崇拜's 奉獻 (since 10/1), on Sunday 10/4 evening.
+MemoryBackend offeringOn() {
+  final b = seededChurch(
+    as: staffMei,
+    clock: () => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 4, 21, 30)),
+  );
+  b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 10, 1));
+  b.offeringSettings['grace'] = const OfferingSettings(categories: [], currency: OfferingCurrency.twd);
+  b.offeringFillers['grace'] = {
+    'service:sunday': ['mei'],
+  };
+  return b;
+}
 
 Finder agendaEvent(String title) => find.descendant(of: find.byType(ListRow), matching: find.text(title));
 
@@ -99,6 +126,35 @@ void main() {
       await settle(tester);
       expect(spinner, findsNothing);
       expect(findDay('10月4日'), findsOneWidget);
+    });
+  });
+
+  group('首頁的奉獻', () {
+    // 填寫奉獻 comes with 我的服事, not a moment after it (pushing it down).
+    for (final (name, held) in <(String, Override Function(Completer<void>))>[
+      ('who fills in', offeringFillersHeld),
+      ('what is filled in', offeringFilledHeld),
+    ]) {
+      testWidgets('$name not read: neither it nor my days yet; then both together', (tester) async {
+        final gate = Completer<void>();
+        await pumpApp(tester, offeringOn(), overrides: [held(gate)], settled: false);
+        await wait(tester, const Duration(milliseconds: 500));
+        expect(findDay('10月4日'), findsNothing);
+        expect(find.text('填寫奉獻'), findsNothing);
+        gate.complete();
+        // The first frame with my days has 填寫奉獻 too.
+        for (var i = 0; i < 40 && findDay('10月4日').evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(findDay('10月4日'), findsOneWidget);
+        expect(find.text('填寫奉獻'), findsOneWidget);
+      });
+    }
+
+    testWidgets('nothing held: 填寫奉獻 is there with my days', (tester) async {
+      await pumpApp(tester, offeringOn());
+      expect(findDay('10月4日'), findsOneWidget);
+      expect(find.text('填寫奉獻'), findsOneWidget);
     });
   });
 
