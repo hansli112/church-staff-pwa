@@ -80,7 +80,7 @@ final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>
     filled: sees
         ? null
         : ref.watch(offeringFilledProvider((ServiceGroup(serviceId).key, today.addDays(1 - offeringFillerDays)))).value,
-  ).listed;
+  );
 });
 
 /// Whether a service names me to fill in its 奉獻.

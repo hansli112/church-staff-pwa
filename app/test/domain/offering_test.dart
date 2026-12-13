@@ -253,30 +253,33 @@ void main() {
         me: 'me',
         filled: null,
       );
-      expect(asked.listed, [Day(2026, 10, 4), Day(2026, 9, 27), Day(2026, 9, 20), Day(2026, 9, 13)]);
-      expect(asked.due, isEmpty, reason: 'not read what is filled: nothing to ask');
+      expect(asked, [Day(2026, 10, 4), Day(2026, 9, 27), Day(2026, 9, 20), Day(2026, 9, 13)]);
     });
 
     test('只負責填的人：7 天內沒人填或自己填的才列，別人填的不列', () {
+      final filled = {Day(2026, 10, 4): by(Day(2026, 10, 4), 'other'), Day(2026, 10, 7): by(Day(2026, 10, 7), 'me')};
       final asked = offeringAsked(
         meetsOn: weekly,
         since: since,
         today: today,
         sees: false,
         me: 'me',
-        filled: {Day(2026, 10, 4): by(Day(2026, 10, 4), 'other'), Day(2026, 10, 7): by(Day(2026, 10, 7), 'me')},
+        filled: filled,
       );
-      expect(asked.listed, [Day(2026, 10, 7), Day(2026, 10, 3)]);
-      expect(asked.due, [Day(2026, 10, 3)], reason: 'the one she filled is done, the other one is not hers');
+      expect(asked, [Day(2026, 10, 7), Day(2026, 10, 3)]);
+      expect(
+        offeringDueDays(asked, today: today, filled: filled),
+        [Day(2026, 10, 3)],
+        reason: 'the one she filled is done, the other one is not hers',
+      );
     });
 
-    test('還沒讀到填過什麼：頁面照列，首頁不提醒', () {
+    test('還沒讀到填過什麼：頁面照列', () {
       final asked = offeringAsked(meetsOn: weekly, since: since, today: today, sees: false, me: 'me', filled: null);
-      expect(asked.listed, [Day(2026, 10, 7), Day(2026, 10, 4), Day(2026, 10, 3)]);
-      expect(asked.due, isEmpty);
+      expect(asked, [Day(2026, 10, 7), Day(2026, 10, 4), Day(2026, 10, 3)]);
     });
 
-    test('看得到金額又負責填的人：首頁只問 7 天內沒填的', () {
+    test('看得到金額又負責填的人：頁面列 4 週，首頁只問 7 天內沒填的', () {
       final asked = offeringAsked(
         meetsOn: (_) => const Meets(weekday: 7),
         since: since,
@@ -285,8 +288,8 @@ void main() {
         me: 'me',
         filled: {},
       );
-      expect(asked.listed.length, 4);
-      expect(asked.due, [Day(2026, 10, 4)]);
+      expect(asked.length, 4);
+      expect(offeringDueDays(asked, today: today, filled: {}), [Day(2026, 10, 4)]);
     });
 
     test('奉獻統計開始前的日子、沒有聚會的日子不列', () {
@@ -298,7 +301,7 @@ void main() {
         me: 'me',
         filled: {},
       );
-      expect(asked.listed, [Day(2026, 10, 7)], reason: 'since is the first day; 10-04 moved away');
+      expect(asked, [Day(2026, 10, 7)], reason: 'since is the first day; 10-04 moved away');
     });
   });
 }

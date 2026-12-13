@@ -346,10 +346,6 @@ bool mayChangeOffering({
 /// amounts; a filler is listed only [offeringFillerDays] days.
 const offeringWeeks = 4;
 
-/// The days of one service asked for its 奉獻: [listed] on its page, [due]
-/// on 首頁.
-typedef OfferingAsked = ({List<Day> listed, List<Day> due});
-
 /// The days of [listed] (latest first, [today] the church's) within the last
 /// [offeringFillerDays] nobody filled in ([filled]): what 首頁 asks.
 List<Day> offeringDueDays(List<Day> listed, {required Day today, required Map<Day, OfferingFilled> filled}) => [
@@ -363,9 +359,8 @@ List<Day> offeringDueDays(List<Day> listed, {required Day today, required Map<Da
 /// [offeringWeeks] weeks for one who [sees] the amounts, of the last
 /// [offeringFillerDays] days for one who merely fills in, and of those only
 /// the ones [me] may change ([mayChangeOffering], [filled] saying who
-/// filled in what). [due] are the days of [listed] that [offeringDueDays]
-/// asks; none until [filled] is read (null).
-OfferingAsked offeringAsked({
+/// filled in what; null while it is not read, or not needed).
+List<Day> offeringAsked({
   required Meets Function(Day day) meetsOn,
   required Day since,
   required Day today,
@@ -373,7 +368,7 @@ OfferingAsked offeringAsked({
   required String me,
   required Map<Day, OfferingFilled>? filled,
 }) {
-  final listed = [
+  return [
     for (var i = 0; i < (sees ? offeringWeeks * 7 : offeringFillerDays); i++)
       if (attendanceDue(meetsOn(today.addDays(-i)), since: since, day: today.addDays(-i)) &&
           mayChangeOffering(
@@ -385,5 +380,4 @@ OfferingAsked offeringAsked({
           ))
         today.addDays(-i),
   ];
-  return (listed: listed, due: filled == null ? const [] : offeringDueDays(listed, today: today, filled: filled));
 }
