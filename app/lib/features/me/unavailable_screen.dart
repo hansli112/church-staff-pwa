@@ -122,7 +122,6 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
         : asked.asks(shown)
         ? l10n.unavailableMonthSent(name(shown))
         : null;
-    if (said == null && left.isEmpty) return null;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.l),
@@ -371,12 +370,9 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
               children: [
                 if (asked != null && asked.waitingOn(today))
                   _AskedMonths(
-                    months: [
-                      for (var m = asked.from; !asked.to.isBefore(m); m = Day(m.year, m.month + 1, 1))
-                        if (!m.lastOfMonth.isBefore(today)) m,
-                    ],
+                    months: asked.monthsOn(today),
                     sent: {
-                      for (var m = asked.from; !asked.to.isBefore(m); m = Day(m.year, m.month + 1, 1))
+                      for (final m in asked.monthsOn(today))
                         if (asked.sentMonths.has(m)) m,
                     },
                     shown: Day(today.year, today.month + _page, 1),

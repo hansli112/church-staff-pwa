@@ -321,7 +321,13 @@ void contractTests(Future<ContractWorld> Function() open) {
       final n2 = list.first;
       expect(
         (n2.churchId, n2.kind, n2.title, n2.body, n2.link),
-        ('C1', NotificationKind.reminder, '平安，這週的服事', '10/25（週日）主日崇拜 司琴', '/home'),
+        (
+          'C1',
+          NotificationKind.reminder,
+          '平安，這週的服事',
+          '10/25（週日）主日崇拜 司琴',
+          '/home',
+        ),
       );
       expect(unreadNotifications(list, (await profiles.watch(uid).first)!.notificationsSeen), 3);
 
@@ -899,7 +905,9 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test("a duty's 負責人 arranges only the duties they lead", () async {
       final g = await Grace.open(w);
-      await g.church.putMember((await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('sunday', '司琴')]));
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('sunday', '司琴')]),
+      );
       final day = sundayOn(
         4,
         duties: const [
@@ -953,7 +961,9 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test('one way to save rosters: who writes them decides how they go, not whether they may', () async {
       final g = await Grace.open(w);
-      await g.church.putMember((await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('sunday', '司琴')]));
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('sunday', '司琴')]),
+      );
       final day = sundayOn(
         4,
         duties: const [
@@ -1069,7 +1079,9 @@ void contractTests(Future<ContractWorld> Function() open) {
 
     test('分享圖片 keeps the last picture of a month, for whoever arranges the service', () async {
       final g = await Grace.open(w);
-      await g.church.putMember((await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('youth', '司會')]));
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('youth', '司會')]),
+      );
       final december = Day(2026, 12, 1);
       final month = SharedMonth.of(
         service: 'sunday',
@@ -1242,9 +1254,10 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.attendance.gatherings().first).single.name, '長者共餐');
       expect(await g.church.attendance.mine().firstWhere((k) => k.isNotEmpty), {'gathering:$id'});
       await g.church.attendance.save('gathering:$id', Day(2026, 10, 7), const AttendanceDay.count(18));
-      expect((await g.church.attendance.watch('gathering:$id').firstWhere((r) => r.days.isNotEmpty)).days, {
-        Day(2026, 10, 7): const AttendanceDay.count(18),
-      });
+      expect(
+        (await g.church.attendance.watch('gathering:$id').firstWhere((r) => r.days.isNotEmpty)).days,
+        {Day(2026, 10, 7): const AttendanceDay.count(18)},
+      );
       await expectLater(g.church.attendance.saveFillers('gathering:$id', [g.mei, g.editor]), denied());
       await expectLater(g.church.attendance.saveGathering(Gathering(id: id, name: '共餐')), denied());
       await expectLater(
@@ -1602,9 +1615,12 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await g.church.unavailable.of(g.mei).first, const UnavailableDays());
 
       await w.signIn(Grace.editorEmail);
-      expect(await g.church.unavailable.sentMonths().firstWhere((m) => m.isNotEmpty).timeout(wait), {
-        g.mei: SentMonths([(from: Day(2030, 12, 1), to: Day(2031, 1, 1))]),
-      });
+      expect(
+        await g.church.unavailable.sentMonths().firstWhere((m) => m.isNotEmpty).timeout(wait),
+        {
+          g.mei: SentMonths([(from: Day(2030, 12, 1), to: Day(2031, 1, 1))]),
+        },
+      );
       expect(await g.church.remindUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 1, 1)), 0);
       expect(
         await g.church.askUnavailable('sunday', from: Day(2030, 12, 1), to: Day(2031, 3, 1)),
@@ -1696,7 +1712,11 @@ void contractTests(Future<ContractWorld> Function() open) {
       final addable = await g.church.family.addable();
       expect(
         {for (final p in addable) p.id: (p.name, p.account)},
-        {g.pastor: ('王牧師', true), g.editor: ('林同工', true), kid: ('林小恩', false)},
+        {
+          g.pastor: ('王牧師', true),
+          g.editor: ('林同工', true),
+          kid: ('林小恩', false),
+        },
       );
       await expectLater(g.church.addFamily(g.mei), throwsA(isA<CloudException>()), reason: 'not herself');
       await g.church.addFamily(kid);
@@ -1851,7 +1871,9 @@ void contractTests(Future<ContractWorld> Function() open) {
       final saved = await g.church
           .rosters(from: r.day)
           .map((all) => all.firstWhere((x) => x.id == r.id))
-          .firstWhere((x) => x.duties.single.people.length == n);
+          .firstWhere(
+            (x) => x.duties.single.people.length == n,
+          );
       return saved.duties.single.people;
     }
 
@@ -1889,9 +1911,10 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await playing(g, mine, 1).timeout(wait), ['林同工']);
       await g.church.undoSwap(id);
       expect((await g.church.swaps.request(id).firstWhere((r) => r!.isOpen).timeout(wait))!.taker, isNull);
-      expect((await g.church.rosters(from: mine.day).first).firstWhere((x) => x.id == mine.id).duties.single.people, [
-        '李美玉',
-      ]);
+      expect(
+        (await g.church.rosters(from: mine.day).first).firstWhere((x) => x.id == mine.id).duties.single.people,
+        ['李美玉'],
+      );
 
       await w.signIn(Grace.meiEmail);
       await g.church.withdrawSwap(id);
@@ -1911,7 +1934,9 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.answerSwap(id, yes: true);
       final days = await g.church
           .rosters(from: mine.day)
-          .firstWhere((all) => all.firstWhere((x) => x.id == mine.id).duties.single.people.contains('林同工'));
+          .firstWhere(
+            (all) => all.firstWhere((x) => x.id == mine.id).duties.single.people.contains('林同工'),
+          );
       expect(days.firstWhere((x) => x.id == his.id).duties.single.people, ['李美玉']);
     });
 
@@ -1955,9 +1980,10 @@ void contractTests(Future<ContractWorld> Function() open) {
         g.church.answerSwap(id, yes: true),
         fails(CloudErrorCode.unknown, reason: CloudReason.swapClosed),
       );
-      expect((await g.church.rosters(from: mine.day).first).firstWhere((x) => x.id == mine.id).duties.single.people, [
-        '李美玉',
-      ]);
+      expect(
+        (await g.church.rosters(from: mine.day).first).firstWhere((x) => x.id == mine.id).duties.single.people,
+        ['李美玉'],
+      );
     });
 
     test('和別週交換: whom it may ask; not one who cannot serve my day', () async {
@@ -2626,16 +2652,23 @@ void contractTests(Future<ContractWorld> Function() open) {
     test('only admins set the identities they get once they join', () async {
       final g = await moved();
       await w.signIn(Grace.editorEmail);
-      await expectLater(g.church.setPendingIdentities(pid, const [PastorIdentity(null)]), denied());
+      await expectLater(
+        g.church.setPendingIdentities(pid, const [PastorIdentity(null)]),
+        denied(),
+      );
       await w.signIn(Grace.pastorEmail);
       await g.church.setPendingIdentities(pid, const [PastorIdentity(null)]);
       expect(
-        (await g.church.pendingMembers().firstWhere((l) => l.single.identities.isNotEmpty)).single.identities,
+        (await g.church.pendingMembers().firstWhere(
+          (l) => l.single.identities.isNotEmpty,
+        )).single.identities,
         const [PastorIdentity(null)],
       );
       await g.church.setPendingIdentities(pid, const []);
       expect(
-        (await g.church.pendingMembers().firstWhere((l) => l.single.identities.isEmpty)).single.identities,
+        (await g.church.pendingMembers().firstWhere(
+          (l) => l.single.identities.isEmpty,
+        )).single.identities,
         isEmpty,
       );
     });

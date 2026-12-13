@@ -30,7 +30,9 @@ Future<void> go(WidgetTester tester, String path) async {
 
 /// October [day] on the page of days, scrolled to.
 Future<Finder> october(WidgetTester tester, int day) async {
-  final f = find.byWidgetPredicate((w) => w is Semantics && (w.properties.label?.startsWith('2026年10月$day日') ?? false));
+  final f = find.byWidgetPredicate(
+    (w) => w is Semantics && (w.properties.label?.startsWith('2026年10月$day日') ?? false),
+  );
   await tester.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
   await settle(tester);
   return f;
@@ -47,8 +49,9 @@ UnavailableDays? meisDays(MemoryBackend b) => b.unavailable['grace']?['mei'];
 Day _oct(int d) => Day(2026, 10, d);
 
 /// The cell of [role] on October [date] in 安排服事.
-Finder cell(String role, int date) =>
-    find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '$role, 10月$date日 週日');
+Finder cell(String role, int date) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == '$role, 10月$date日 週日',
+);
 
 /// A finger put down on October [from] and lifted on [to], straight away:
 /// no holding first.
@@ -75,7 +78,9 @@ Color? weekdayColor(WidgetTester tester, String weekday) => tester
     ?.color;
 
 bool shownMarked(WidgetTester tester, int day) {
-  final f = find.byWidgetPredicate((w) => w is Semantics && (w.properties.label?.startsWith('2026年10月$day日') ?? false));
+  final f = find.byWidgetPredicate(
+    (w) => w is Semantics && (w.properties.label?.startsWith('2026年10月$day日') ?? false),
+  );
   return tester.widget<Semantics>(f).properties.selected ?? false;
 }
 
@@ -940,7 +945,10 @@ void main() {
 
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    expect(tester.widget<PopupMenuItem<String>>(find.widgetWithText(PopupMenuItem<String>, '不能服事的日子')).enabled, isTrue);
+    expect(
+      tester.widget<PopupMenuItem<String>>(find.widgetWithText(PopupMenuItem<String>, '不能服事的日子')).enabled,
+      isTrue,
+    );
     await tester.tap(find.text('不能服事的日子'));
     await settle(tester);
     expect(
@@ -965,72 +973,74 @@ void main() {
     expect(find.text('請同工填不能服事日'), findsNothing, reason: 'in the sheet now');
   });
 
-  testWidgets('不能服事的日子: everyone who can be picked, by who cannot serve from today on, with the days and why, '
-      'who has not sent this month, who is free; no months to pick', (tester) async {
-    final b = seededChurch(as: editor);
-    b.unavailableSent['grace'] = {
-      'hao': SentMonths.through(Day(2026, 10, 1)),
-      // Sent through a month gone by: not this one.
-      'editor': SentMonths.through(Day(2026, 9, 1)),
-    };
-    b.unavailable['grace'] = {
-      // 10/14 to 10/16 has no Sunday: grey. 2028 is past the months
-      // arranged: still said. 9/20 is gone by.
-      'mei': const UnavailableDays()
-          .add(Day(2026, 9, 20), Day(2026, 9, 20))
-          .add(_oct(11), _oct(11), note: '出國')
-          .add(_oct(14), _oct(16))
-          .add(_oct(24), _oct(25), note: '出國')
-          .add(Day(2028, 3, 1), Day(2028, 3, 1)),
-      'hao': const UnavailableDays().add(Day(2026, 9, 27), Day(2026, 9, 27)),
-    };
-    await pumpApp(tester, b);
-    await go(tester, '/rosters/plan/sunday');
-    await openOverview(tester);
+  testWidgets(
+    '不能服事的日子: everyone who can be picked, by who cannot serve from today on, with the days and why, '
+    'who has not sent this month, who is free; no months to pick',
+    (tester) async {
+      final b = seededChurch(as: editor);
+      b.unavailableSent['grace'] = {
+        'hao': SentMonths.through(Day(2026, 10, 1)),
+        // Sent through a month gone by: not this one.
+        'editor': SentMonths.through(Day(2026, 9, 1)),
+      };
+      b.unavailable['grace'] = {
+        // 10/14 to 10/16 has no Sunday: grey. 2028 is past the months
+        // arranged: still said. 9/20 is gone by.
+        'mei': const UnavailableDays()
+            .add(Day(2026, 9, 20), Day(2026, 9, 20))
+            .add(_oct(11), _oct(11), note: '出國')
+            .add(_oct(14), _oct(16))
+            .add(_oct(24), _oct(25), note: '出國')
+            .add(Day(2028, 3, 1), Day(2028, 3, 1)),
+        'hao': const UnavailableDays().add(Day(2026, 9, 27), Day(2026, 9, 27)),
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await openOverview(tester);
 
-    expect(find.text('要問哪幾個月？'), findsNothing);
-    expect(
-      find.descendant(of: find.byType(BottomSheet), matching: findShownContaining('10月')),
-      findsNothing,
-      reason: 'no months: from today on',
-    );
-    final off = find.widgetWithText(ListSection, '有不行的日子・1 位');
-    const said = '10/11（日）、10/14（三）–10/16（五）、10/24（六）–10/25（日）、3/1（三） 不行：出國';
-    expect(find.descendant(of: off, matching: find.text('李美玉')), findsOneWidget);
-    expect(
-      find.descendant(of: off, matching: findShown(said)),
-      findsOneWidget,
-      reason: 'not sent, still said',
-    );
-    expect(strong(tester, said), ['10/11（日）', '10/24（六）–10/25（日）'], reason: 'the Sundays, the dash too');
-    expect(strongColor(tester, said), AppColors.light.destructive);
-    String joined(String text) => text.characters.join('\u2060');
-    expect(spans(tester, said).reversed.take(4).toList().reversed, [
-      joined('10/24（六）–10/25（日）'),
-      '、',
-      joined('3/1（三）'),
-      ' ${joined('不行：出國')}',
-    ], reason: 'lines break between stretches, after 、, never inside one nor inside 不行：出國');
-    expect(
-      find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: find.text('林同工')),
-      findsOneWidget,
-      reason: 'sent only a month gone by',
-    );
-    final free = find.widgetWithText(ListSection, '都可以・1 位');
-    expect(
-      find.descendant(of: free, matching: find.text('陳志豪')),
-      findsOneWidget,
-      reason: 'his day is gone by',
-    );
-    expect(find.descendant(of: free, matching: find.text('都可以')), findsOneWidget);
-    Finder inSheet(String name) => find.descendant(of: find.byType(BottomSheet), matching: find.text(name));
-    expect(inSheet('John Chen'), findsNothing, reason: 'on no list of 主日崇拜');
-    expect(inSheet('王牧師'), findsNothing, reason: 'on the table, on no list');
+      expect(find.text('要問哪幾個月？'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(BottomSheet), matching: findShownContaining('10月')),
+        findsNothing,
+        reason: 'no months: from today on',
+      );
+      final off = find.widgetWithText(ListSection, '有不行的日子・1 位');
+      const said = '10/11（日）、10/14（三）–10/16（五）、10/24（六）–10/25（日）、3/1（三） 不行：出國';
+      expect(find.descendant(of: off, matching: find.text('李美玉')), findsOneWidget);
+      expect(
+        find.descendant(of: off, matching: findShown(said)),
+        findsOneWidget,
+        reason: 'not sent, still said',
+      );
+      expect(strong(tester, said), ['10/11（日）', '10/24（六）–10/25（日）'], reason: 'the Sundays, the dash too');
+      expect(strongColor(tester, said), AppColors.light.destructive);
+      String joined(String text) => text.characters.join('\u2060');
+      expect(
+        spans(tester, said).reversed.take(4).toList().reversed,
+        [joined('10/24（六）–10/25（日）'), '、', joined('3/1（三）'), ' ${joined('不行：出國')}'],
+        reason: 'lines break between stretches, after 、, never inside one nor inside 不行：出國',
+      );
+      expect(
+        find.descendant(of: find.widgetWithText(ListSection, '還沒填・1 位'), matching: find.text('林同工')),
+        findsOneWidget,
+        reason: 'sent only a month gone by',
+      );
+      final free = find.widgetWithText(ListSection, '都可以・1 位');
+      expect(
+        find.descendant(of: free, matching: find.text('陳志豪')),
+        findsOneWidget,
+        reason: 'his day is gone by',
+      );
+      expect(find.descendant(of: free, matching: find.text('都可以')), findsOneWidget);
+      Finder inSheet(String name) => find.descendant(of: find.byType(BottomSheet), matching: find.text(name));
+      expect(inSheet('John Chen'), findsNothing, reason: 'on no list of 主日崇拜');
+      expect(inSheet('王牧師'), findsNothing, reason: 'on the table, on no list');
 
-    await tester.tap(find.text('完成').last);
-    await settle(tester);
-    expect(find.text('有不行的日子・1 位'), findsNothing);
-  });
+      await tester.tap(find.text('完成').last);
+      await settle(tester);
+      expect(find.text('有不行的日子・1 位'), findsNothing);
+    },
+  );
 
   testWidgets('sent only months after this one: this month is not filled, so 還沒填 (#122)', (tester) async {
     final b = seededChurch(as: editor);

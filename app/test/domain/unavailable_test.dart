@@ -346,6 +346,8 @@ void main() {
       Day(2027, 2, 1),
     ], reason: 'December is gone by');
     expect(asked.waitingOn(Day(2027, 1, 5)), isTrue);
+    expect(asked.partlySentOn(Day(2026, 12, 3)), isTrue, reason: 'one of three');
+    expect(asked.partlySentOn(Day(2027, 1, 5)), isTrue, reason: 'one of the two not gone by');
     expect(asked.asks(Day(2027, 2, 1)), isTrue);
     expect(asked.asks(Day(2027, 3, 1)), isFalse);
     final done = UnavailableAsked(
@@ -356,5 +358,8 @@ void main() {
     );
     expect(done.waitingOn(Day(2026, 12, 3)), isFalse);
     expect(done.unsentOn(Day(2026, 12, 3)), isEmpty);
+    expect(done.partlySentOn(Day(2026, 12, 3)), isFalse, reason: 'all of it');
+    final none = UnavailableAsked(at: at, from: asked.from, to: asked.to);
+    expect(none.partlySentOn(Day(2026, 12, 3)), isFalse, reason: 'none of it');
   });
 }

@@ -57,7 +57,10 @@ MemoryBackend _church(
 }
 
 /// [m] as the fields a row's `after` names.
-Map<String, dynamic> _memberFields(Member m) => {...memberToJson(m), 'muted': mutedToJson(m.mutedNotifications)};
+Map<String, dynamic> _memberFields(Member m) => {
+  ...memberToJson(m),
+  'muted': mutedToJson(m.mutedNotifications),
+};
 
 Map<String, dynamic> _pendingFields(PendingMember p) => {
   ..._memberFields(p.asMember(const [])),
@@ -760,7 +763,11 @@ void main() {
       test(r['why'] as String, () async {
         final b = _church(r);
         final name = (_doc(r['request'])!)['name'] as String;
-        await _check(r, () => b.church(_cid).run(RenameChurch(name)), () => {'name': b.churches[_cid]!.name});
+        await _check(
+          r,
+          () => b.church(_cid).run(RenameChurch(name)),
+          () => {'name': b.churches[_cid]!.name},
+        );
       });
     }
   });

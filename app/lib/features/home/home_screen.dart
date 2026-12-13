@@ -202,11 +202,9 @@ class HomeScreen extends ConsumerWidget {
                   ListRow(
                     leading: const Icon(Symbols.event_busy_rounded),
                     title: l10n.homeUnavailableAsked,
-                    value: asked.unsentOn(today).length == asked.monthsOn(today).length
-                        ? monthsLabel(l10n, asked.from, asked.to)
-                        : l10n.unavailableHomeLeft(
-                            asked.unsentOn(today).length,
-                          ),
+                    value: asked.partlySentOn(today)
+                        ? l10n.unavailableHomeLeft(asked.unsentOn(today).length)
+                        : monthsLabel(l10n, asked.from, asked.to),
                     onTap: () => context.push('/me/unavailable'),
                   ),
                 ],

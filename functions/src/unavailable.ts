@@ -276,7 +276,7 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
   const month = input.month;
   if (Object.keys(input).some((k) => k !== 'churchId' && k !== 'month')
       || ('month' in input && (typeof month !== 'string' || !MONTH.test(month)))) fail('invalid-argument', 'unknown');
-  const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
+  const { cid, church, caller: c } = await churchAccess(deps, caller, data, 'member');
   const ref = deps.db.doc(`churches/${cid}/unavailable/${c.uid}`);
   await deps.db.runTransaction(async (tx) => {
     const theirs = await tx.get(ref);
@@ -285,7 +285,13 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
       ref,
       {
         sentAt: FieldValue.serverTimestamp(),
-        ...sendWrite(from !== null && to !== null ? { from, to } : null, sentIn(theirs), month as string | undefined, monthIn(theirs, 'sentThrough')),
+        ...sendWrite(
+          from !== null && to !== null ? { from, to } : null,
+          sentIn(theirs),
+          month as string | undefined,
+          monthIn(theirs, 'sentThrough'),
+          dateKeyIn(timeZoneOf(church), deps.now()).slice(0, 7),
+        ),
       },
       { merge: true },
     );
@@ -299,11 +305,18 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
  * them as `sentThrough`, which apps from before `sentMonths` read.
  * Sending only [month] (#128h): that month joined to [sent]; it must be
  * one of [asked] (thrown otherwise). Apps from before read `sentThrough`
- * as every month through it, so it moves to [month] only when every month
- * asked up to it is sent and it is later than [through] (null: none);
+ * as every month through it, so it moves to the end of the stretch sent
+ * that begins at the first month asked not gone by ([thisMonth], default
+ * the first asked), when that is later than [through] (null: none);
  * otherwise it stays, and they go on showing the months between as unsent.
  */
-export function sendWrite(asked: Months | null, sent: Sent, month?: string, through: string | null = null) {
+export function sendWrite(
+  asked: Months | null,
+  sent: Sent,
+  month?: string,
+  through: string | null = null,
+  thisMonth?: string,
+) {
   if (month === undefined) {
     const months = sentOnSend(asked, sent);
     const last = months.at(-1);
@@ -311,8 +324,8 @@ export function sendWrite(asked: Months | null, sent: Sent, month?: string, thro
   }
   if (asked === null || month < asked.from || month > asked.to) fail('invalid-argument', 'unknown');
   const months = joined([...sent, { from: month, to: month }]);
-  const reaches = sentCovers(months, asked.from, month);
-  const sentThrough = reaches && (through === null || month > through) ? month : through;
+  const reached = sentAt(months, thisMonth === undefined ? asked.from : later(asked.from, thisMonth))?.to;
+  const sentThrough = reached !== undefined && (through === null || reached > through) ? reached : through;
   return { sentMonths: months, ...(sentThrough === null ? {} : { sentThrough }) };
 }
 

@@ -406,6 +406,13 @@ class UnavailableAsked {
       if (!m.lastOfMonth.isBefore(today)) m,
   ];
 
+  /// Some of the months asked not gone by sent, and some not: home says
+  /// how many are left rather than all that was asked.
+  bool partlySentOn(Day today) {
+    final left = unsentOn(today).length;
+    return left > 0 && left < monthsOn(today).length;
+  }
+
   /// Still waiting on me on [today]: some month asked not sent, not all
   /// gone by.
   bool waitingOn(Day today) => unsentOn(today).isNotEmpty;
