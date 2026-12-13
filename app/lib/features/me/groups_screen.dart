@@ -457,7 +457,7 @@ class ServicePartScreen extends ConsumerWidget {
     final service = ref.watch(servicesProvider).value?.byId(serviceId);
     final members = ref.watch(staffProvider).value?.all;
     final group = ServiceGroup(serviceId);
-    // Who sees the service's page, 行政 too (#93).
+    // Who sees the service's page: 行政 too, from 管理教會 (2026-12-13), changing its 同工 and 名單.
     if (me == null || service == null || members == null || !(me.managesGroup(group) || me.readsAttendance(group))) {
       return unreadPage(context, ref, [meProvider, servicesProvider, staffProvider]);
     }
@@ -527,7 +527,7 @@ class GroupScreen extends ConsumerWidget {
       SmallGroup(:final id) => smallGroups.byId(id),
       _ => null,
     };
-    // 行政 sees its 人數 here too, from 人數總覽 (#93), and changes nothing else.
+    // 行政 sees it from 管理教會 (2026-12-13) or 人數總覽 (#93): 同工, 名單, 人數 and 活動, not its settings.
     final sees = me != null && (me.managesGroup(group) || me.readsAttendance(group));
     if (me == null || name == null || members == null || !sees) {
       return unreadPage(context, ref, [
