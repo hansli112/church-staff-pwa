@@ -225,6 +225,15 @@ extension MemberPowers on Member {
   bool editsService(String serviceId, Set<String> changes) =>
       isAdmin || (leadsService(serviceId) && changes.every(_serviceDutyKeys.contains));
 
+  /// Whether this member changes the color of [group] (顏色, in settings and
+  /// on the calendar's 顯示與篩選): a service's as [editsService] says, a
+  /// 事工's by an admin or its 負責人; a 小組 and a 其他聚會 have none.
+  bool editsGroupColor(ChurchGroup group) => switch (group) {
+    ServiceGroup(:final id) => editsService(id, const {'color'}),
+    MinistryGroup(:final id) => isAdmin || leadMinistries.contains(id),
+    SmallGroup() || GatheringGroup() => false,
+  };
+
   /// Whether this member adds, renames, reorders and deletes the duties of
   /// service [serviceId], and sets 多人服事 ([editsService]).
   bool editsServiceDuties(String serviceId) => editsService(serviceId, _serviceDutyKeys);

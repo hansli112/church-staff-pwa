@@ -19,11 +19,13 @@ import '../../domain/my_events.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
 import '../../state/calendar_filter.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../common/calendar_read_notice.dart';
 import '../common/time_zones.dart';
 import '../rosters/day_block.dart';
 import '../rosters/format.dart';
+import '../rosters/future_changes.dart';
 import '../common/refresh_button.dart';
 import '../common/saving_indicator.dart';
 import 'event_sheet.dart';
@@ -81,8 +83,12 @@ const _summaryHeight = 28.0;
 
 const _tickIconSize = 20.0;
 
-/// The room a tick or a line takes at the start of a menu row.
-const _tickWidth = Space.xl;
+/// 顯示與篩選 rows: 52 high, the dot 24 and 12 before the name, the palette
+/// a 44 target at the end.
+const _filterRowHeight = 52.0;
+const _filterDot = Space.l;
+const _filterGap = Space.s + Space.xs;
+const _paletteSize = 44.0;
 
 /// Whether [key] is the one filter ticked.
 bool _isOnly(Set<String> filter, String key) => filter.length == 1 && filter.single == key;
@@ -118,10 +124,10 @@ class CalendarScreen extends ConsumerWidget {
     // alone is named.
     final ticked = [
       for (final f in filters) ...[
-        if (filter.contains(f.key)) f.name,
-        if (!filter.contains(f.key))
+        if (calendarFilterTicked(filter, f.key)) f.name,
+        if (!calendarFilterTicked(filter, f.key))
           for (final c in f.children)
-            if (filter.contains(c.key)) c.name,
+            if (calendarFilterTicked(filter, c.key)) c.name,
       ],
     ];
     final ready = settings?.ready ?? false;
@@ -253,6 +259,99 @@ class CalendarScreen extends ConsumerWidget {
   }
 }
 
+/// The dot at the start of a 顯示與篩選 row: its color, and its tick. Ticked,
+/// it is filled with a check; not, a ring; [some], a ring with a line
+/// (部分選取). [index] is the 聚會's or 事工's color; none is the accent.
+class CalendarFilterTick extends StatelessWidget {
+  const CalendarFilterTick({super.key, required this.on, this.index, this.some = false});
+
+  final bool on;
+  final bool some;
+  final int? index;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final own = index == null ? null : EventColors.of(context, index!);
+    final ring = own?.fg ?? c.secondaryLabel;
+    final fill = on ? own?.fg ?? c.accent : null;
+    final mark = on ? own?.bg ?? c.onAccent : ring;
+    return ExcludeSemantics(
+      child: Container(
+        width: _filterDot,
+        height: _filterDot,
+        decoration: BoxDecoration(
+          color: fill,
+          shape: BoxShape.circle,
+          border: Border.all(color: fill ?? ring, width: 2),
+        ),
+        child: on
+            ? Icon(Symbols.check_rounded, size: _tickIconSize - 4, color: mark)
+            : some
+            ? Icon(Symbols.remove_rounded, size: _tickIconSize - 4, color: mark)
+            : null,
+      ),
+    );
+  }
+}
+
+/// The color [key] has now, so a row follows a recolor while the menu is up.
+int? _liveColor(WidgetRef ref, String key) {
+  for (final f in ref.watch(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[]) {
+    if (f.key == key) return f.color;
+  }
+  return null;
+}
+
+/// 顏色 at the end of a row, for whoever may change it (editsGroupColor):
+/// the ten colors in a sheet, one tap recolors the calendar for the whole
+/// church, the menu closes and 復原 waits at the bottom.
+class _PaletteButton extends ConsumerWidget {
+  const _PaletteButton({required this.option, required this.color});
+
+  final CalendarFilterOption option;
+  final int color;
+
+  Future<void> _recolor(BuildContext context, WidgetRef ref) async {
+    // The menu closes with the pick; the toast outlives it.
+    final feedback = Navigator.of(context, rootNavigator: true).context;
+    final picked = await showColorSheet(context, current: color);
+    if (picked == null || picked == color || !feedback.mounted) return;
+    final l10n = L10n.of(feedback);
+    final writes = ref.read(churchWritesProvider);
+    final write = switch (ChurchGroup.parse(option.key)) {
+      ServiceGroup(:final id) => switch (ref.read(servicesProvider).value?.byId(id)) {
+        final service? => () => writes.service(service, service.copyWith(color: picked)),
+        null => null,
+      },
+      MinistryGroup(:final id) => () => writes.ministryColor(id, before: color, after: picked),
+      _ => null,
+    };
+    if (write == null) return;
+    if (context.mounted) Navigator.of(context).pop();
+    await runWithUndo(feedback, l10n.calFilterColorChanged(option.name, eventColorName(l10n, picked)), write);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox.square(
+    dimension: _paletteSize,
+    child: IconButton(
+      tooltip: L10n.of(context).eventColor,
+      padding: EdgeInsets.zero,
+      icon: const Icon(Symbols.palette_rounded, size: _tickIconSize),
+      onPressed: () => _recolor(context, ref),
+    ),
+  );
+}
+
+/// Whether this member sees [option]'s palette: it has a color, and they
+/// may change it.
+bool _mayRecolor(WidgetRef ref, CalendarFilterOption option) {
+  final me = ref.watch(meProvider).value;
+  final group = ChurchGroup.parse(option.key);
+  return me != null && group != null && option.color != null && me.editsGroupColor(group);
+}
+
 /// A filter's row in the menu, ticked or not. A tap ticks it and leaves the
 /// menu open, to tick on: the popup closes only for a tap on its own item,
 /// and this row, inside it, takes the tap first.
@@ -271,29 +370,28 @@ class _FilterRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(shownCalendarFilterProvider);
     final smallOf = ref.watch(calendarSmallGroupServiceProvider);
-    final parent = smallOf[option.key];
-    final checked = shown.contains(option.key) || (parent != null && shown.contains(parent));
+    final checked = calendarFilterTicked(shown, option.key, parent: smallOf[option.key]);
+    final color = _liveColor(ref, option.key);
+    final palette = color != null && _mayRecolor(ref, option);
     return Semantics(
       checked: checked,
       child: InkWell(
         onTap: () => _toggle(ref, option.key),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          constraints: const BoxConstraints(minHeight: _filterRowHeight),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(indent ? Space.xl : Space.m, 0, Space.m, 0),
+            padding: EdgeInsets.fromLTRB(indent ? Space.xl : Space.m, 0, palette ? Space.xs : Space.m, 0),
             child: Row(
               children: [
-                _tick(checked ? _Tick.on : _Tick.off),
-                Flexible(
-                  child: wrap
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: Space.s),
-                          child: Text(option.name),
-                        )
-                      : Text(option.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                CalendarFilterTick(on: checked, index: color),
+                const SizedBox(width: _filterGap),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: wrap ? Space.s : 0),
+                    child: wrap ? Text(option.name) : Text(option.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
                 ),
-                // A 事工 shows the color its events have on the calendar.
-                if (option.color case final c?) ...[const SizedBox(width: Space.s), ColorSwatchDot(c)],
+                if (palette) _PaletteButton(option: option, color: color),
               ],
             ),
           ),
@@ -311,23 +409,16 @@ void _toggle(WidgetRef ref, String key) => ref
         key,
         smallGroupService: ref.read(calendarSmallGroupServiceProvider),
         fallback: ref.read(calendarFilterProvider.notifier).first,
+        everything: {
+          for (final f in ref.read(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[])
+            if (f.key != 'mine' && f.key != 'all') f.key,
+        },
       ),
     );
 
-enum _Tick { off, on, some }
-
-Widget _tick(_Tick t) => SizedBox(
-  width: _tickWidth,
-  child: switch (t) {
-    _Tick.on => const Icon(Symbols.check_rounded, size: _tickIconSize),
-    _Tick.some => const Icon(Symbols.remove_rounded, size: _tickIconSize),
-    _Tick.off => null,
-  },
-);
-
 /// A service with 小組 under it: the row ticks it (and them), 「含 N 個小組」
-/// and the arrow at its end open them, in a step, to tick one alone. Folded
-/// at first; a 小組 ticked alone shows it as 部分選取, a line, not a tick.
+/// under its name opens them, in a step, to tick one alone. Folded at
+/// first; a 小組 ticked alone shows it as 部分選取, a line, not a tick.
 class _ServiceFilter extends ConsumerStatefulWidget {
   const _ServiceFilter({required this.option});
 
@@ -345,57 +436,61 @@ class _ServiceFilterState extends ConsumerState<_ServiceFilter> {
     final l10n = L10n.of(context);
     final option = widget.option;
     final shown = ref.watch(shownCalendarFilterProvider);
-    final tick = shown.contains(option.key)
-        ? _Tick.on
-        : option.children.any((c) => shown.contains(c.key))
-        ? _Tick.some
-        : _Tick.off;
+    final on = calendarFilterTicked(shown, option.key);
+    final some = !on && option.children.any((c) => shown.contains(c.key));
+    final color = _liveColor(ref, option.key);
+    final palette = color != null && _mayRecolor(ref, option);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
-          checked: tick == _Tick.on,
-          mixed: tick == _Tick.some,
+          checked: on,
+          mixed: some,
           child: InkWell(
             onTap: () => _toggle(ref, option.key),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+              constraints: const BoxConstraints(minHeight: _filterRowHeight),
               child: Padding(
-                padding: const EdgeInsets.only(left: Space.m),
+                padding: EdgeInsets.only(left: Space.m, right: palette ? Space.xs : Space.m),
                 child: Row(
                   children: [
-                    _tick(tick),
-                    Flexible(
+                    CalendarFilterTick(on: on, some: some, index: color),
+                    const SizedBox(width: _filterGap),
+                    Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.s),
-                        child: Text(option.name),
-                      ),
-                    ),
-                    // Its own target, so the row's tap is the tick.
-                    InkWell(
-                      onTap: () => setState(() => _open = !_open),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: Space.s, right: Space.s),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                l10n.calFilterSmallGroups(option.children.length),
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppColors.of(context).secondaryLabel,
+                        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(option.name),
+                            // Its own target, so the row's tap is the tick.
+                            InkWell(
+                              onTap: () => setState(() => _open = !_open),
+                              child: Container(
+                                constraints: const BoxConstraints(minHeight: _paletteSize),
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      l10n.calFilterSmallGroups(option.children.length),
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: AppColors.of(context).secondaryLabel,
+                                      ),
+                                    ),
+                                    Icon(
+                                      _open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
+                                      size: _tickIconSize,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Icon(
-                                _open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
-                                size: _tickIconSize,
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                    if (palette) _PaletteButton(option: option, color: color),
                   ],
                 ),
               ),

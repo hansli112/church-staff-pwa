@@ -305,6 +305,7 @@
   "calFilterMine": "跟我有关的",
   "calFilterAll": "全部",
   "calFilterSummary": "{name} 等 {count} 个{others, plural, other{}}",
+  "calFilterColorChanged": "{name}改成{color}",
   "calFilterSmallGroups": "含 {count} 个小组",
   "removeShort": "移除",
   "removeIdentityLabel": "移除“{identity}”",

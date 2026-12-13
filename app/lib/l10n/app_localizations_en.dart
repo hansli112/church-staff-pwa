@@ -968,6 +968,11 @@ class L10nEn extends L10n {
   }
 
   @override
+  String calFilterColorChanged(String name, String color) {
+    return '$name changed to $color';
+  }
+
+  @override
   String calFilterSmallGroups(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

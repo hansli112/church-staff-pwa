@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:martha/domain/my_events.dart';
 import 'package:martha/features/calendar/calendar_screen.dart';
+import 'package:martha/state/calendar_filter.dart';
 
 import 'harness.dart';
 
@@ -45,36 +47,47 @@ Future<void> tickInCalendarMenu(WidgetTester tester, String label) async {
   await tester.pump();
 }
 
-/// Only [label] ticked: 全部 first, which the next tick drops.
+/// Only [label] ticked: from 全部 (every row ticked) to 跟我有關的 alone,
+/// then [label] ticked and 跟我有關的 off.
 Future<void> pickOnlyInCalendarMenu(WidgetTester tester, String label) async {
   await tickInCalendarMenu(tester, '全部');
-  await tickInCalendarMenu(tester, label);
+  await tickInCalendarMenu(tester, '跟我有關的');
+  if (label != '跟我有關的') {
+    await tickInCalendarMenu(tester, label);
+    await tickInCalendarMenu(tester, '跟我有關的');
+  }
   await tester.tapAt(const Offset(5, 300));
 }
 
-/// The filters ticked in the calendar's menu, which is closed again.
+/// The filters shown by the calendar, read from its state, in the menu's
+/// order (the menu is closed again, as it was left). 全部 is the one filter
+/// when it is picked, though every row shows ticked.
 Future<List<String>> calendarFiltersShown(WidgetTester tester) async {
-  if (find.text('只看列表').evaluate().isEmpty) await openCalendarMenu(tester);
-  final checks = find.byIcon(Symbols.check_rounded);
-  final names = [
-    for (var i = 0; i < checks.evaluate().length; i++)
-      tester
-          .widget<Text>(
-            find
-                .descendant(
-                  of: find.ancestor(of: checks.at(i), matching: find.byType(Row)).first,
-                  matching: find.byType(Text),
-                )
-                .first,
-          )
-          .data!,
-  ];
-  await tester.tapAt(const Offset(5, 300));
-  await settle(tester);
-  return names;
+  if (find.text('只看列表').evaluate().isNotEmpty) {
+    await tester.tapAt(const Offset(5, 300));
+    await settle(tester);
+  }
+  final container = ProviderScope.containerOf(tester.element(find.byType(CalendarScreen)));
+  final names = {
+    for (final o in container.read(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[]) ...{
+      o.key: o.name,
+      for (final c in o.children) c.key: c.name,
+    },
+    'mine': '跟我有關的',
+    'all': '全部',
+  };
+  final shown = container.read(shownCalendarFilterProvider);
+  // 全部 with some left out: the rows still ticked.
+  if (shown.contains('all') && shown.length > 1) {
+    return [
+      for (final o in container.read(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[])
+        if (o.key != 'mine' && o.key != 'all' && calendarFilterTicked(shown, o.key)) o.name,
+    ];
+  }
+  return [for (final k in shown) names[k] ?? k];
 }
 
-/// The one filter ticked in the calendar's menu, which is closed again.
+/// The one filter shown by the calendar.
 Future<String> calendarFilterShown(WidgetTester tester) async => (await calendarFiltersShown(tester)).single;
 
 /// Taps the calendar's 「+」 and, asked whose the new event is (a 負責人 of

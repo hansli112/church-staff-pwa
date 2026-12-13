@@ -944,6 +944,11 @@ class L10nJa extends L10n {
   }
 
   @override
+  String calFilterColorChanged(String name, String color) {
+    return '$nameを$colorに変更しました';
+  }
+
+  @override
   String calFilterSmallGroups(int count) {
     return '$count個の小グループ';
   }

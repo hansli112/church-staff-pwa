@@ -535,11 +535,11 @@ class GroupScreen extends ConsumerWidget {
                 ref,
                 service,
                 admin: me.editsServiceSettings,
-                pickColor: me.editsService(service.id, const {'color'}),
+                pickColor: me.editsGroupColor(group),
               ),
             ),
           // Its name, and the color its events show: its 負責人 and admins pick it.
-          if (ministry != null && (admin || isLead(me)))
+          if (ministry != null && me.editsGroupColor(group))
             box(
               ListSection(
                 children: [

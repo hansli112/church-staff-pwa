@@ -95,8 +95,70 @@ void main() {
 
   group('toggleCalendarFilter', () {
     test('ticking one drops 全部', () {
-      expect(toggleCalendarFilter({'all'}, 'service:sunday'), {'service:sunday'});
       expect(toggleCalendarFilter({'mine'}, 'service:sunday'), {'mine', 'service:sunday'});
+    });
+
+    test('an explicit set stays as it is: every row ticked is not 全部', () {
+      const rows = {'service:sunday', 'ministry:worship'};
+      expect(toggleCalendarFilter({'service:sunday'}, 'ministry:worship', everything: rows), {
+        'service:sunday',
+        'ministry:worship',
+      });
+    });
+
+    test('from 全部 a tap leaves that one out and the rest stay: 全部 and what is left out (2026-12-13)', () {
+      expect(toggleCalendarFilter({'all'}, 'ministry:worship'), {'all', '-ministry:worship'});
+      expect(toggleCalendarFilter({'all', '-ministry:worship'}, 'service:sunday'), {
+        'all',
+        '-ministry:worship',
+        '-service:sunday',
+      });
+    });
+
+    test('a row left out and ticked again is taken off; none left out is 全部', () {
+      expect(toggleCalendarFilter({'all', '-ministry:worship'}, 'ministry:worship'), {'all'});
+      expect(toggleCalendarFilter({'all', '-ministry:worship', '-service:sunday'}, 'ministry:worship'), {
+        'all',
+        '-service:sunday',
+      });
+    });
+
+    test('a 小組 from 全部 is left out alone; a service left out takes its 小組 with it', () {
+      const inYouth = {'small:joy': 'service:youth', 'small:peace': 'service:youth'};
+      expect(toggleCalendarFilter({'all'}, 'small:joy', smallGroupService: inYouth), {'all', '-small:joy'});
+      expect(toggleCalendarFilter({'all', '-small:joy'}, 'service:youth', smallGroupService: inYouth), {
+        'all',
+        '-service:youth',
+      });
+    });
+
+    test('a 小組 ticked under a service left out: the service comes back, its other 小組 stay out', () {
+      const inYouth = {'small:joy': 'service:youth', 'small:peace': 'service:youth'};
+      expect(toggleCalendarFilter({'all', '-service:youth'}, 'small:joy', smallGroupService: inYouth), {
+        'all',
+        '-small:peace',
+      });
+    });
+
+    test('every row left out goes back to where this member starts', () {
+      expect(
+        toggleCalendarFilter({'all'}, 'service:sunday', everything: const {'service:sunday'}, fallback: 'mine'),
+        {'mine'},
+      );
+      expect(
+        toggleCalendarFilter(
+          {'all', '-service:sunday'},
+          'ministry:worship',
+          everything: const {'service:sunday', 'ministry:worship'},
+          fallback: 'mine',
+        ),
+        {'mine'},
+      );
+    });
+
+    test('跟我有關的 from 全部 is the one filter; 全部 clears what was left out', () {
+      expect(toggleCalendarFilter({'all', '-service:sunday'}, 'mine'), {'mine'});
+      expect(toggleCalendarFilter({'all', '-service:sunday'}, 'all'), {'all'});
     });
 
     test('ticking 全部 clears the rest', () {
@@ -163,7 +225,6 @@ void main() {
         'small:joy',
         'small:peace',
       });
-      expect(toggleCalendarFilter({'all'}, 'small:joy', smallGroupService: inYouth), {'small:joy'});
     });
 
     test('unticking one 小組 of a ticked service leaves the others, not the service', () {
@@ -173,12 +234,73 @@ void main() {
     });
   });
 
+  group('全部 with some left out', () {
+    CalendarEvent of(String? group, {List<String>? groups}) => CalendarEvent(
+      title: 'x',
+      start: DateTime(2026, 11, 8),
+      end: DateTime(2026, 11, 8, 1),
+      id: 'x',
+      group: group,
+      groups: groups,
+    );
+    const inYouth = {'small:joy': 'service:youth'};
+    final left = {'all', '-service:youth', '-ministry:worship'};
+
+    bool shows(CalendarEvent e) => calendarShows(left, e, null, const {}, smallGroupService: inYouth);
+
+    test('the church\'s own events, a 小組 in no service and a later 聚會 still show', () {
+      expect(shows(of(null)), isTrue);
+      expect(shows(of('small:alone')), isTrue);
+      expect(shows(of('service:new')), isTrue);
+      expect(shows(of('service:sunday')), isTrue);
+    });
+
+    test('a row left out and its 小組 are hidden', () {
+      expect(shows(of('service:youth')), isFalse);
+      expect(shows(of('small:joy')), isFalse);
+      expect(shows(of('ministry:worship')), isFalse);
+    });
+
+    test('an event of several groups shows while one of them is not left out', () {
+      expect(shows(of(null, groups: const ['service:youth', 'service:sunday'])), isTrue);
+      expect(shows(of(null, groups: const ['service:youth', 'ministry:worship'])), isFalse);
+    });
+
+    test('a 小組 left out alone hides its own events only', () {
+      final one = {'all', '-small:joy'};
+      expect(calendarShows(one, of('small:joy'), null, const {}, smallGroupService: inYouth), isFalse);
+      expect(calendarShows(one, of('service:youth'), null, const {}, smallGroupService: inYouth), isTrue);
+    });
+
+    test('a row is ticked unless it, or its service, is left out; 全部 itself only when none is', () {
+      expect(calendarFilterTicked(left, 'service:sunday'), isTrue);
+      expect(calendarFilterTicked(left, 'service:youth'), isFalse);
+      expect(calendarFilterTicked(left, 'small:joy', parent: 'service:youth'), isFalse);
+      expect(calendarFilterTicked(left, 'all'), isFalse);
+      expect(calendarFilterTicked(left, 'mine'), isFalse);
+      expect(calendarFilterTicked({'all'}, 'all'), isTrue);
+      expect(calendarFilterTicked({'all'}, 'service:youth'), isTrue);
+      expect(calendarFilterTicked({'mine'}, 'service:youth'), isFalse);
+      expect(calendarFilterTicked({'service:youth'}, 'small:joy', parent: 'service:youth'), isTrue);
+    });
+  });
+
   group('offeredCalendarFilters', () {
     test('keeps those still offered, in the order of the menu', () {
       expect(
         offeredCalendarFilters({'ministry:gone', 'service:sunday', 'mine'}, ['mine', 'all', 'service:sunday']),
         ['mine', 'service:sunday'],
       );
+    });
+
+    test('with 全部, what is left out is kept while that row is still offered; without it, ignored', () {
+      const offered = ['mine', 'all', 'service:sunday', 'ministry:worship'];
+      expect(offeredCalendarFilters({'all', '-ministry:worship', '-ministry:gone'}, offered), [
+        'all',
+        '-ministry:worship',
+      ]);
+      expect(offeredCalendarFilters({'service:sunday', '-ministry:worship'}, offered), ['service:sunday']);
+      expect(offeredCalendarFilters({'all'}, offered), ['all'], reason: 'as saved before');
     });
 
     test('none offered is empty', () {

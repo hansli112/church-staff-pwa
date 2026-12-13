@@ -305,6 +305,7 @@
   "calFilterMine": "나와 관련된 행사",
   "calFilterAll": "전체",
   "calFilterSummary": "{name} 등 {count}개{others, plural, other{}}",
+  "calFilterColorChanged": "{name} 색상을 {color}(으)로 바꿨어요",
   "calFilterSmallGroups": "소그룹 {count}개",
   "removeShort": "빼기",
   "removeIdentityLabel": "‘{identity}’ 빼기",
