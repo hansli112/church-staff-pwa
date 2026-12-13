@@ -77,19 +77,19 @@ void main() {
 
   group('一次奉獻', () {
     test('合計是各類型的和，沒收奉獻是 0', () {
-      expect(OfferingDay(amounts: {'tithe': 100, 'thanks': 250}).total, 350);
-      expect(OfferingDay.none().total, 0);
-      expect(OfferingDay.none().none, isTrue);
+      expect(const OfferingDay(amounts: {'tithe': 100, 'thanks': 250}).total, 350);
+      expect(const OfferingDay.none().total, 0);
+      expect(const OfferingDay.none().none, isTrue);
     });
 
     test('金額和確認的人要合規則：沒有負數、類型在清單裡、確認的人不超過字數', () {
       final types = {'tithe', 'thanks'};
-      expect(validOfferingDay(OfferingDay(amounts: {'tithe': 100}), types), isTrue);
-      expect(validOfferingDay(OfferingDay(amounts: {'tithe': -1}), types), isFalse);
-      expect(validOfferingDay(OfferingDay(amounts: {'other': 1}), types), isFalse);
-      expect(validOfferingDay(OfferingDay(amounts: {}), types), isFalse, reason: '什麼都沒填不是一次奉獻');
+      expect(validOfferingDay(const OfferingDay(amounts: {'tithe': 100}), types), isTrue);
+      expect(validOfferingDay(const OfferingDay(amounts: {'tithe': -1}), types), isFalse);
+      expect(validOfferingDay(const OfferingDay(amounts: {'other': 1}), types), isFalse);
+      expect(validOfferingDay(const OfferingDay(amounts: {}), types), isFalse, reason: '什麼都沒填不是一次奉獻');
       expect(validOfferingDay(OfferingDay(amounts: {'tithe': 1}, confirmedBy: '王' * 41), types), isFalse);
-      expect(validOfferingDay(OfferingDay.none(), types), isTrue);
+      expect(validOfferingDay(const OfferingDay.none(), types), isTrue);
     });
   });
 

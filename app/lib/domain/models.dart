@@ -37,6 +37,7 @@ class Church {
     this.deletedAt,
     this.timeZone = ChurchTimeZone.fallback,
     this.attendanceSince,
+    this.offeringSince,
     this.takesJoinRequests = true,
   }) : hasLogo = hasLogo ?? logoUrl != null;
 
@@ -65,6 +66,9 @@ class Church {
   /// for; null while off.
   final Day? attendanceSince;
 
+  /// 奉獻統計 (#135): on since this day; null while off.
+  final Day? offeringSince;
+
   /// Whether someone with its church URL may ask to join (申請加入, #88);
   /// its admin can turn that off.
   final bool takesJoinRequests;
@@ -90,6 +94,7 @@ class Church {
     String? Function()? homeName,
     ChurchTimeZone? timeZone,
     Day? Function()? attendanceSince,
+    Day? Function()? offeringSince,
     bool? takesJoinRequests,
   }) => Church(
     id: id,
@@ -101,6 +106,7 @@ class Church {
     deletedAt: deletedAt,
     timeZone: timeZone ?? this.timeZone,
     attendanceSince: attendanceSince == null ? this.attendanceSince : attendanceSince(),
+    offeringSince: offeringSince == null ? this.offeringSince : offeringSince(),
     takesJoinRequests: takesJoinRequests ?? this.takesJoinRequests,
   );
 }

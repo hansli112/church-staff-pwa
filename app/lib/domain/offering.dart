@@ -21,11 +21,14 @@ class OfferingCurrency {
   final int decimals;
 
   /// The choices, in this order.
+  static const twd = OfferingCurrency('TWD', 'NT\$', 2);
+  static const jpy = OfferingCurrency('JPY', '¥', 0);
+
   static const all = [
-    OfferingCurrency('TWD', 'NT\$', 2),
+    twd,
     OfferingCurrency('CNY', '¥', 2),
     OfferingCurrency('USD', '\$', 2),
-    OfferingCurrency('JPY', '¥', 0),
+    jpy,
     OfferingCurrency('KRW', '₩', 0),
     OfferingCurrency('EUR', '€', 2),
     OfferingCurrency('BRL', 'R\$', 2),
@@ -99,7 +102,8 @@ class OfferingCategory {
   final int order;
 
   @override
-  bool operator ==(Object other) => other is OfferingCategory && other.id == id && other.name == name && other.order == order;
+  bool operator ==(Object other) =>
+      other is OfferingCategory && other.id == id && other.name == name && other.order == order;
 
   @override
   int get hashCode => Object.hash(id, name, order);
@@ -166,10 +170,14 @@ class OfferingDay {
 
   @override
   bool operator ==(Object other) =>
-      other is OfferingDay && other.none == none && other.confirmedBy == confirmedBy && mapEquals(other.amounts, amounts);
+      other is OfferingDay &&
+      other.none == none &&
+      other.confirmedBy == confirmedBy &&
+      mapEquals(other.amounts, amounts);
 
   @override
-  int get hashCode => Object.hash(none, confirmedBy, Object.hashAll(amounts.entries.map((e) => Object.hash(e.key, e.value))));
+  int get hashCode =>
+      Object.hash(none, confirmedBy, Object.hashAll(amounts.entries.map((e) => Object.hash(e.key, e.value))));
 }
 
 /// Whether [day] may be kept, with the types the church has ([typeIds]):

@@ -122,7 +122,10 @@ extension MemberPowers on Member {
   /// offeringAccess, #135): admins, a whole church's 牧者, whoever the church
   /// named 財務, and 行政 once the church turned that on.
   bool seesOffering(OfferingAccess config) =>
-      isAdmin || inGroup(Group.pastors) || config.finance.contains(uid) || (config.officeSees && inGroup(Group.rosterEditors));
+      isAdmin ||
+      inGroup(Group.pastors) ||
+      config.finance.contains(uid) ||
+      (config.officeSees && inGroup(Group.rosterEditors));
 
   /// Whether this member enters a service's 奉獻: who see them, and those
   /// asked to ([fillers]), who see none, only which weeks are filled in.
