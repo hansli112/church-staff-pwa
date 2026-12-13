@@ -36,7 +36,7 @@ class MemoryChurchData extends _MemoryChurchBase
         to: to,
       ),
       SaveUnavailable(:final days, :final uid, :final since) => saveUnavailable(days, uid: uid, since: since),
-      SendUnavailable() => sendUnavailable(),
+      SendUnavailable(:final month) => sendUnavailable(month: month),
       SetGroupMember(:final uid, :final group, :final member, :final duties, :final smallGroups) => setGroupMember(
         uid,
         group,

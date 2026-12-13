@@ -265,19 +265,36 @@ export const remindUnavailable = tellUnfilled;
 
 /**
  * 送出 or 都可以服事 (#91): the caller says their 不能服事的日子 are as they
- * are, answering what they were asked so far: sent (sentAt) the
- * months asked, joined to those sent before (sentMonths, and the latest
- * of them as sentThrough, for apps from before).
+ * are, answering what they were asked so far: sent (sentAt) the months
+ * asked, joined to those sent before (sentMonths, and the latest of them
+ * as sentThrough, for apps from before). With `data.month` (`YYYY-MM`, #128h),
+ * only that month, which must be one asked: the others stay to send. Apps
+ * from before send none, and send every month asked.
  */
 export async function sendUnavailableDays(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
-  if (Object.keys(input).some((k) => k !== 'churchId')) fail('invalid-argument', 'unknown');
-  const { cid, caller: c } = await churchAccess(deps, caller, data, 'member');
+  const month = input.month;
+  if (Object.keys(input).some((k) => k !== 'churchId' && k !== 'month')
+      || ('month' in input && (typeof month !== 'string' || !MONTH.test(month)))) fail('invalid-argument', 'unknown');
+  const { cid, church, caller: c } = await churchAccess(deps, caller, data, 'member');
   const ref = deps.db.doc(`churches/${cid}/unavailable/${c.uid}`);
   await deps.db.runTransaction(async (tx) => {
     const theirs = await tx.get(ref);
     const [from, to] = [monthIn(theirs, 'asked.from'), monthIn(theirs, 'asked.to')];
-    tx.set(ref, { sentAt: FieldValue.serverTimestamp(), ...sendWrite(from !== null && to !== null ? { from, to } : null, sentIn(theirs)) }, { merge: true });
+    tx.set(
+      ref,
+      {
+        sentAt: FieldValue.serverTimestamp(),
+        ...sendWrite(
+          from !== null && to !== null ? { from, to } : null,
+          sentIn(theirs),
+          month as string | undefined,
+          monthIn(theirs, 'sentThrough'),
+          dateKeyIn(timeZoneOf(church), deps.now()).slice(0, 7),
+        ),
+      },
+      { merge: true },
+    );
   });
   return {};
 }
@@ -286,11 +303,30 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
  * What 送出 writes besides when: the months sent ([sentOnSend] of last
  * asked [asked] and [sent] before; null: never asked), and the latest of
  * them as `sentThrough`, which apps from before `sentMonths` read.
+ * Sending only [month] (#128h): that month joined to [sent]; it must be
+ * one of [asked] (thrown otherwise). Apps from before read `sentThrough`
+ * as every month through it, so it moves to the end of the stretch sent
+ * that begins at the first month asked not gone by ([thisMonth], default
+ * the first asked), when that is later than [through] (null: none);
+ * otherwise it stays, and they go on showing the months between as unsent.
  */
-export function sendWrite(asked: Months | null, sent: Sent) {
-  const months = sentOnSend(asked, sent);
-  const last = months.at(-1);
-  return last ? { sentMonths: months, sentThrough: last.to } : {};
+export function sendWrite(
+  asked: Months | null,
+  sent: Sent,
+  month?: string,
+  through: string | null = null,
+  thisMonth?: string,
+) {
+  if (month === undefined) {
+    const months = sentOnSend(asked, sent);
+    const last = months.at(-1);
+    return last ? { sentMonths: months, sentThrough: last.to } : {};
+  }
+  if (asked === null || month < asked.from || month > asked.to) fail('invalid-argument', 'unknown');
+  const months = joined([...sent, { from: month, to: month }]);
+  const reached = sentAt(months, thisMonth === undefined ? asked.from : later(asked.from, thisMonth))?.to;
+  const sentThrough = reached !== undefined && (through === null || reached > through) ? reached : through;
+  return { sentMonths: months, ...(sentThrough === null ? {} : { sentThrough }) };
 }
 
 /**

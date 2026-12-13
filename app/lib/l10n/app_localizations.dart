@@ -7146,17 +7146,35 @@ abstract class L10n {
   /// **'填不能服事的日子'**
   String get homeUnavailableAsked;
 
-  /// 不能服事的日子 (#91): says the days marked are all, answering 通知同工填
+  /// 不能服事的日子 (#128h): the button at the bottom, sending the month showing as it is, answering 通知同工填; month is a month name (1月)
   ///
   /// In zh, this message translates to:
-  /// **'送出'**
-  String get unavailableSend;
+  /// **'送出 {month}'**
+  String unavailableSendMonth(String month);
 
-  /// 不能服事的日子 (#91): the send button when no day is marked
+  /// 不能服事的日子 (#128h): the button when no day of the month showing is marked
   ///
   /// In zh, this message translates to:
-  /// **'都可以服事'**
-  String get unavailableAllFree;
+  /// **'{month}都可以服事'**
+  String unavailableMonthAllFree(String month);
+
+  /// 不能服事的日子 (#128h): at the bottom, the month showing is sent, others not yet
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}已送出'**
+  String unavailableMonthSent(String month);
+
+  /// 不能服事的日子 (#128h): at the bottom, the months asked not sent yet, joined by listSeparator
+  ///
+  /// In zh, this message translates to:
+  /// **'還有 {months} 還沒送'**
+  String unavailableMonthsLeft(String months);
+
+  /// Home row (#128h): beside 填不能服事的日子 once some of the months asked are sent
+  ///
+  /// In zh, this message translates to:
+  /// **'還有 {count} 個月沒送'**
+  String unavailableHomeLeft(int count);
 
   /// 不能服事的日子 (#91): sent, at the bottom
   ///

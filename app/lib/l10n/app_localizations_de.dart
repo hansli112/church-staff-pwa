@@ -4466,10 +4466,35 @@ class L10nDe extends L10n {
   String get homeUnavailableAsked => 'Markiere die Tage, an denen du nicht kannst';
 
   @override
-  String get unavailableSend => 'Senden';
+  String unavailableSendMonth(String month) {
+    return '$month senden';
+  }
 
   @override
-  String get unavailableAllFree => 'Ich kann jeden Tag';
+  String unavailableMonthAllFree(String month) {
+    return 'Ich kann den ganzen $month';
+  }
+
+  @override
+  String unavailableMonthSent(String month) {
+    return '$month gesendet';
+  }
+
+  @override
+  String unavailableMonthsLeft(String months) {
+    return 'Noch zu senden: $months';
+  }
+
+  @override
+  String unavailableHomeLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Noch $count Monate zu senden',
+      one: 'Noch 1 Monat zu senden',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get unavailableSent => 'Gesendet';

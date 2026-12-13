@@ -4127,10 +4127,34 @@ class L10nKo extends L10n {
   String get homeUnavailableAsked => '봉사할 수 없는 날 입력';
 
   @override
-  String get unavailableSend => '보내기';
+  String unavailableSendMonth(String month) {
+    return '$month 보내기';
+  }
 
   @override
-  String get unavailableAllFree => '모든 날 가능해요';
+  String unavailableMonthAllFree(String month) {
+    return '$month은 모든 날 가능해요';
+  }
+
+  @override
+  String unavailableMonthSent(String month) {
+    return '$month 보냈어요';
+  }
+
+  @override
+  String unavailableMonthsLeft(String months) {
+    return '아직 안 보낸 달: $months';
+  }
+
+  @override
+  String unavailableHomeLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '아직 $count개월 남았어요',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get unavailableSent => '보냈어요';

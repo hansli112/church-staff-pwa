@@ -1603,7 +1603,14 @@ void contractTests(Future<ContractWorld> Function() open) {
       final asked = await g.church.unavailable.askedOfMe().firstWhere((a) => a != null).timeout(wait);
       expect((asked!.from, asked.to, asked.sent), (Day(2030, 12, 1), Day(2031, 1, 1), false));
       await g.church.saveUnavailable(const UnavailableDays(), since: kept);
-      await g.church.sendUnavailable();
+      await g.church.sendUnavailable(month: Day(2030, 12, 1));
+      final partly = await g.church.unavailable
+          .askedOfMe()
+          .firstWhere((a) => a?.sentMonths.has(Day(2030, 12, 1)) ?? false)
+          .timeout(wait);
+      expect(partly!.sent, false, reason: 'one month of the two');
+      await expectLater(g.church.sendUnavailable(month: Day(2031, 3, 1)), throwsA(isA<CloudException>()));
+      await g.church.sendUnavailable(month: Day(2031, 1, 1));
       expect(await g.church.unavailable.askedOfMe().firstWhere((a) => a?.sent ?? false).timeout(wait), isNotNull);
       expect(await g.church.unavailable.of(g.mei).first, const UnavailableDays());
 

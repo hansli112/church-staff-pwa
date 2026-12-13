@@ -416,16 +416,23 @@ void main() {
           (b.unavailableSent[_cid] ??= {})['me'] = sentMonthsFromJson(before);
         }
         String month(Day d) => d.key.substring(0, 7);
+        // sentThrough is only for apps from before: the memory backend does not keep it for one month.
+        final only = r['month'] != null;
         await _check(
-          r,
-          () => b.church(_cid).run(const SendUnavailable()),
+          only && r['after'] != null
+              ? {
+                  ...r,
+                  'after': {...(r['after'] as Map<String, dynamic>)}..remove('sentThrough'),
+                }
+              : r,
+          () => b.church(_cid).run(SendUnavailable(month: only ? _month(r['month']) : null)),
           () {
             final sent = b.unavailableSent[_cid]?['me'] ?? const SentMonths();
             return {
               'sentMonths': [
                 for (final s in sent.stretches) {'from': month(s.from), 'to': month(s.to)},
               ],
-              'sentThrough': sent.last == null ? null : month(sent.last!),
+              if (!only) 'sentThrough': sent.last == null ? null : month(sent.last!),
             };
           },
         );

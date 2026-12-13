@@ -4128,10 +4128,34 @@ class L10nJa extends L10n {
   String get homeUnavailableAsked => '奉仕できない日を入力';
 
   @override
-  String get unavailableSend => '送信';
+  String unavailableSendMonth(String month) {
+    return '$monthを送信';
+  }
 
   @override
-  String get unavailableAllFree => 'どの日も奉仕できます';
+  String unavailableMonthAllFree(String month) {
+    return '$monthはどの日も奉仕できます';
+  }
+
+  @override
+  String unavailableMonthSent(String month) {
+    return '$monthは送信済み';
+  }
+
+  @override
+  String unavailableMonthsLeft(String months) {
+    return '未送信：$months';
+  }
+
+  @override
+  String unavailableHomeLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '未送信があと$countか月',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get unavailableSent => '送信しました';

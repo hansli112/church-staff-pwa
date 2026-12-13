@@ -293,14 +293,14 @@ void main() {
 
       await tester.tap(january(12));
       await settle(tester);
-      await tester.tap(find.text('送出'));
+      await tester.tap(find.text('送出 1月'));
       await settle(tester);
       expect(b.unavailableSent['grace']?['mei'], isNull, reason: 'held while the days are not kept');
 
       rosters.add([...b.rosters['grace']!.values]);
       await settle(tester);
       expect(meisDays(b), const UnavailableDays().add(Day(2027, 1, 12), Day(2027, 1, 12)));
-      await tester.tap(find.text('送出'));
+      await tester.tap(find.text('送出 1月'));
       await settle(tester);
       expect(b.unavailableSent['grace']?['mei'], SentMonths([(from: Day(2027, 1, 1), to: Day(2027, 1, 1))]));
     });
@@ -566,32 +566,51 @@ void main() {
     await tester.tap(find.text('12月'));
     await settle(tester);
     expect(find.text('2026年12月'), findsOneWidget);
-    expect(find.text('都可以服事'), findsOneWidget, reason: 'none of those days marked');
+    expect(find.text('12月都可以服事'), findsOneWidget, reason: 'none of those days marked');
     final dec13 = find.byWidgetPredicate(
       (w) => w is Semantics && (w.properties.label?.startsWith('2026年12月13日') ?? false),
     );
     await tester.tap(dec13);
     await settle(tester);
-    expect(find.text('都可以服事'), findsNothing);
-    await tester.tap(find.text('送出'));
+    expect(find.text('12月都可以服事'), findsNothing);
+    await tester.tap(find.text('送出 12月'));
+    await settle(tester);
+    expect(
+      b.unavailableSent['grace']?['mei'],
+      SentMonths([(from: Day(2026, 12, 1), to: Day(2026, 12, 1))]),
+      reason: 'only the month showing',
+    );
+    expect(meisDays(b), const UnavailableDays().add(Day(2026, 12, 13), Day(2026, 12, 13)), reason: 'kept first');
+    expect(find.text('12月已送出'), findsOneWidget);
+    expect(find.text('還有 1月 還沒送'), findsOneWidget, reason: 'the month still to send');
+    expect(find.text('請填這兩個月'), findsOneWidget, reason: 'one month is not all');
+    expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: 'December ticked');
+    expect(find.text('送出 12月'), findsNothing);
+
+    await tester.tap(dec13);
+    await settle(tester);
+    expect(meisDays(b)!.isEmpty, isTrue, reason: 'a month sent is still kept as it changes');
+    expect(find.text('12月已送出'), findsOneWidget);
+
+    await go(tester, '/home');
+    expect(find.text('還有 1 個月沒送'), findsOneWidget, reason: 'home counts what is left');
+    await tester.tap(findShown('填不能服事的日子'));
+    await settle(tester);
+    expect(find.text('2027年1月'), findsOneWidget, reason: 'opens on the month not sent');
+    await tester.tap(find.text('1月都可以服事'));
     await settle(tester);
     expect(
       b.unavailableSent['grace']?['mei'],
       SentMonths([(from: Day(2026, 12, 1), to: Day(2027, 1, 1))]),
-      reason: 'through the last month asked',
+      reason: 'the stretches run on',
     );
-    expect(meisDays(b), const UnavailableDays().add(Day(2026, 12, 13), Day(2026, 12, 13)), reason: 'kept first');
     expect(find.text('已送出'), findsOneWidget);
-    expect(find.text('請填這兩個月'), findsNothing, reason: 'sent');
-    expect(find.text('填知道的就好，送出後還能改。'), findsNothing);
+    expect(find.text('請填這兩個月'), findsNothing, reason: 'all sent');
+    expect(find.textContaining('還沒送'), findsNothing);
     expect(telemetry.named('unavailable_send'), [
       {'free': false},
+      {'free': true},
     ]);
-
-    await tester.tap(dec13);
-    await settle(tester);
-    expect(meisDays(b)!.isEmpty, isTrue, reason: 'still kept as it changes');
-    expect(find.text('已送出'), findsOneWidget);
 
     await go(tester, '/home');
     expect(find.text('填不能服事的日子'), findsNothing, reason: 'sent');
@@ -643,7 +662,7 @@ void main() {
     b.unavailableAsked['grace'] = {'mei': (at: testNow, from: Day(2026, 12, 1), to: Day(2026, 12, 1))};
     await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
     await go(tester, '/me/unavailable');
-    await tester.tap(find.text('都可以服事'));
+    await tester.tap(find.text('12月都可以服事'));
     await settle(tester);
     expect(b.unavailableSent['grace']?['mei'], SentMonths([(from: Day(2026, 12, 1), to: Day(2026, 12, 1))]));
     expect(find.text('已送出'), findsOneWidget);
@@ -666,13 +685,13 @@ void main() {
       find.byWidgetPredicate((w) => w is Semantics && (w.properties.label?.startsWith('2026年12月13日') ?? false)),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('送出'));
+    await tester.tap(find.text('送出 12月'));
     await tester.pump(const Duration(seconds: 3));
     await settle(tester);
     expect(meisDays(b), isNull);
     expect(b.unavailableSent['grace']?['mei'], isNull, reason: 'the days asked for are not those kept');
     expect(find.text('已送出'), findsNothing);
-    expect(find.text('都可以服事'), findsOneWidget, reason: 'still to send');
+    expect(find.text('12月都可以服事'), findsOneWidget, reason: 'still to send');
   });
 
   testWidgets('the ask known only after the page opens: it goes to the month asked, unless moved by hand', (
@@ -710,7 +729,14 @@ void main() {
     expect(find.text('2027年2月'), findsOneWidget, reason: 'the first month not sent');
     expect(find.text('請填這兩個月'), findsOneWidget);
     expect(find.text('已送出'), findsNothing, reason: 'sent only through January');
-    await tester.tap(find.text('都可以服事'));
+    await tester.tap(find.text('2月都可以服事'));
+    await settle(tester);
+    expect(b.unavailableSent['grace']?['mei'], SentMonths.through(Day(2027, 2, 1)));
+    expect(find.text('2月已送出'), findsOneWidget);
+    expect(find.text('還有 3月 還沒送'), findsOneWidget);
+    await tester.tap(find.text('3月'));
+    await settle(tester);
+    await tester.tap(find.text('3月都可以服事'));
     await settle(tester);
     expect(b.unavailableSent['grace']?['mei'], SentMonths.through(Day(2027, 3, 1)));
     expect(find.text('已送出'), findsOneWidget);
@@ -719,8 +745,8 @@ void main() {
   testWidgets('not asked, nothing to send', (tester) async {
     await pumpApp(tester, seededChurch(as: staffMei));
     await go(tester, '/me/unavailable');
-    expect(find.text('送出'), findsNothing);
-    expect(find.text('都可以服事'), findsNothing);
+    expect(find.textContaining('送出'), findsNothing);
+    expect(find.textContaining('都可以服事'), findsNothing);
     expect(find.textContaining('請填'), findsNothing);
     expect(find.text('2026年10月'), findsOneWidget);
   });

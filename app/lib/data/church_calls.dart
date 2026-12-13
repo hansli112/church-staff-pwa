@@ -276,13 +276,17 @@ final class SaveUnavailable extends ChurchCall<DateTime> {
 }
 
 final class SendUnavailable extends _Write {
-  const SendUnavailable();
+  /// [month] (its first day): only that one of the months asked is sent (#128h).
+  const SendUnavailable({this.month});
+  final Day? month;
 
   @override
   String get callable => 'sendUnavailableDays';
 
   @override
-  Map<String, Object?> get data => const {};
+  Map<String, Object?> get data => {
+    if (month != null) 'month': month!.key.substring(0, 7),
+  };
 }
 
 final class SetGroupMember extends _Write {
@@ -628,7 +632,7 @@ extension ChurchCalls on ChurchData {
 
   /// Keeps that the caller sent theirs now (送出, or 都可以服事): the
   /// months they were asked, with those they sent before.
-  Future<void> sendUnavailable() => run(const SendUnavailable());
+  Future<void> sendUnavailable({Day? month}) => run(SendUnavailable(month: month));
 
   /// 再通知 (#91), from 誰填了 for the months of [from] to [to]: as
   /// [askUnavailable]. How many.
