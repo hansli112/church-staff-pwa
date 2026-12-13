@@ -102,12 +102,12 @@ bool validServiceShape(Service service) {
       names.toSet().length == names.length &&
       service.events.every(
         (e) => switch (e.color) {
-          final c? => c >= 0 && c <= 5,
+          final c? => c >= 0 && c <= 9,
           null => false,
         },
       ) &&
       (many == null || (many.toSet().length == many.length && many.every(duties.contains))) &&
-      (service.color == null || (service.color! >= 0 && service.color! <= 5));
+      (service.color == null || (service.color! >= 0 && service.color! <= 9));
 }
 
 /// Whether [service]'s 聚會時間 may be saved (testdata/church_rules.json,

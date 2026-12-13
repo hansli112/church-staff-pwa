@@ -627,6 +627,18 @@ class L10nDe extends L10n {
   String get colorName5 => 'Lila';
 
   @override
+  String get colorName6 => 'Türkis';
+
+  @override
+  String get colorName7 => 'Rosa';
+
+  @override
+  String get colorName8 => 'Hellgrün';
+
+  @override
+  String get colorName9 => 'Braun';
+
+  @override
   String get colorNameGrey => 'Grau';
 
   @override

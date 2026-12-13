@@ -185,8 +185,13 @@ class Ministry {
   final String id;
   final String name;
 
-  /// How many colors a 事工 can take: the six of `EventColors`.
-  static const colorCount = 6;
+  /// How many colors a 事工 can take: the ten of `EventColors` (2026-12-13;
+  /// teal, pink, lime and brown came after the first six).
+  static const colorCount = 10;
+
+  /// The first six colors, the only ones before 2026-12-13: what a team
+  /// without a stored color falls back to, so it keeps the one it had.
+  static const legacyColorCount = 6;
 
   /// Its color, an index of `EventColors` (2026-12-06). Null for one made
   /// before colors: [MinistrySettings.colorOf] gives it a stable one.
@@ -257,7 +262,7 @@ class MinistrySettings {
   int? colorOf(String id) {
     final m = byId(id);
     if (m == null) return null;
-    return m.color ?? (ids.indexOf(id).clamp(0, ids.length) % Ministry.colorCount);
+    return m.color ?? (ids.indexOf(id).clamp(0, ids.length) % Ministry.legacyColorCount);
   }
 
   /// With 事工 [id] in color [color].

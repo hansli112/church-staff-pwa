@@ -627,6 +627,18 @@ class L10nEn extends L10n {
   String get colorName5 => 'Purple';
 
   @override
+  String get colorName6 => 'Teal';
+
+  @override
+  String get colorName7 => 'Pink';
+
+  @override
+  String get colorName8 => 'Lime';
+
+  @override
+  String get colorName9 => 'Brown';
+
+  @override
   String get colorNameGrey => 'Grey';
 
   @override

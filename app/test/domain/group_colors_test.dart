@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/domain/group_colors.dart';
 import 'package:martha/domain/models.dart';
 
@@ -62,7 +63,52 @@ void main() {
         for (var i = 0; i < 7; i++) Ministry(id: 'm$i', name: 'M$i'),
       ]),
     );
-    expect(colors.colorOfGroup('ministry:m6'), 0);
+    expect(colors.colorOfGroup('ministry:m6'), 6, reason: 'the first new color once the old six are used');
+  });
+
+  test('the palette has ten colors', () {
+    expect(Ministry.colorCount, 10);
+    expect(EventColors.count, 10);
+  });
+
+  test('ten teams all get different colors; the first six as before', () {
+    final colors = GroupColors(
+      services: const ServiceSettings(services: []).withServices([_service('a'), _service('b')]),
+      ministries: const MinistrySettings().withMinistries([
+        for (var i = 0; i < 8; i++) Ministry(id: 'm$i', name: 'M$i'),
+      ]),
+    );
+    final all = [
+      colors.colorOfGroup('service:a'),
+      colors.colorOfGroup('service:b'),
+      for (var i = 0; i < 8; i++) colors.colorOfGroup('ministry:m$i'),
+    ];
+    expect(all.take(2), [5, 4], reason: 'services from the end of the old six');
+    expect(all.skip(2).take(4), [0, 1, 2, 3], reason: '事工 from the start');
+    expect(all.toSet().length, 10);
+  });
+
+  test('legacy services without a color resolve as before while there are six or fewer', () {
+    final colors = GroupColors(
+      services: const ServiceSettings(services: []).withServices([for (var i = 0; i < 6; i++) _service('s$i')]),
+    );
+    expect([for (var i = 0; i < 6; i++) colors.colorOfService('s$i')], [5, 4, 3, 2, 1, 0]);
+  });
+
+  test('a new team after the old six are all used gets a new color', () {
+    final colors = GroupColors(
+      ministries: const MinistrySettings().withMinistries([
+        for (var i = 0; i < 6; i++) Ministry(id: 'm$i', name: 'M$i', color: i),
+      ]),
+    );
+    expect(colors.nextColor(), 6);
+    final more = GroupColors(
+      ministries: const MinistrySettings().withMinistries([
+        for (var i = 0; i < 10; i++) Ministry(id: 'm$i', name: 'M$i', color: i),
+        const Ministry(id: 'x', name: 'X', color: 9),
+      ]),
+    );
+    expect(more.nextColor(), 0, reason: 'all ten used, 9 twice: the first least used');
   });
 
   test('a new service or 事工 gets a color neither the services nor the 事工 have, the first free one', () {
@@ -73,16 +119,17 @@ void main() {
     expect(colors.nextColor(), 3);
   });
 
-  test('with all six taken the least used comes first, services and 事工 counted together', () {
+  test('with all ten taken the least used comes first, services and 事工 counted together', () {
     final colors = GroupColors(
       services: const ServiceSettings(
         services: [],
       ).withServices([for (var i = 0; i < 4; i++) _service('s$i', color: i)]),
       ministries: const MinistrySettings().withMinistries([
         for (var i = 0; i < 4; i++) Ministry(id: 'm$i', name: 'M$i', color: (i + 2) % 6),
+        for (var i = 6; i < 10; i++) Ministry(id: 'm$i', name: 'M$i', color: i),
       ]),
     );
-    // 2 and 3 are used twice; 0, 1, 4 and 5 once.
+    // 2 and 3 are used twice; the other eight once.
     expect(colors.nextColor(), 0);
   });
 

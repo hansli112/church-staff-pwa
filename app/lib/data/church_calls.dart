@@ -646,7 +646,7 @@ extension ChurchCalls on ChurchData {
     List<String> smallGroups = const [],
   }) => run(SetGroupMember(uid, group, member: member, duties: duties, smallGroups: smallGroups));
 
-  /// Gives 事工 [id] its [color] (0-5), by its 負責人 or an admin; changes
+  /// Gives 事工 [id] its [color] (0-9), by its 負責人 or an admin; changes
   /// nothing else of it.
   Future<void> setMinistryColor(String id, int color) => run(SetMinistryColor(id, color));
 

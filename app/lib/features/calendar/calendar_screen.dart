@@ -559,9 +559,9 @@ class _AgendaState extends ConsumerState<_Agenda> {
         // rest of a long address is on the event's page.
         subtitle: [
           eventWhen(l10n, e),
-          // A 小組's event says which: the list does not say whose it is.
-          for (final g in e.groups)
-            if (churchGroups?.byKey(g)?.group is SmallGroup) ?churchGroups?.byKey(g)?.name,
+          // Whose it is (a 聚會, 事工 or 小組), so the color is not the only
+          // cue (2026-12-13); the whole church's says nothing.
+          for (final g in e.groups) ?churchGroups?.byKey(g)?.name,
           if (place.isNotEmpty) place,
         ].join(l10n.dotSeparator),
         subtitleLines: 1,

@@ -3,7 +3,7 @@ import 'package:martha/core/design/tokens.dart';
 import 'package:martha/domain/identities.dart';
 
 void main() {
-  test('the colors a 事工 can take are the six of the palette', () {
+  test('the colors a 事工 can take are the ten of the palette', () {
     expect(Ministry.colorCount, EventColors.count);
   });
 

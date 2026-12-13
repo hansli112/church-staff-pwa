@@ -8,7 +8,7 @@ import { fail, record, serverTime, type Caller, type Deps } from './common.js';
  * events on the calendar (`ministry:<id>`), at no fixed time; it links no
  * duties (2026-11-26: a 服事項目's 負責人 is held on the duty itself,
  * `leadDuties`). Ministries saved before then may still carry `duties`;
- * nothing reads them. Its `color` (0-5, the app's six; 2026-12-06) is what
+ * nothing reads them. Its `color` (0-9, the app's ten; 2026-12-06) is what
  * its events show; ministries without one take theirs from the order of
  * `ids`, in the app.
  */
@@ -19,7 +19,7 @@ export interface Ministry {
 }
 
 /** How many colors a 事工 can take. */
-export const MINISTRY_COLORS = 6;
+export const MINISTRY_COLORS = 10;
 
 /** The 事工 in settings/ministries as it is now (deleted ones are gone; their IDs stay in `ids`). */
 export function ministriesOf(settings: DocumentSnapshot): Ministry[] {

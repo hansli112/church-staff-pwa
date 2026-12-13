@@ -628,6 +628,18 @@ class L10nPt extends L10n {
   String get colorName5 => 'Roxo';
 
   @override
+  String get colorName6 => 'Turquesa';
+
+  @override
+  String get colorName7 => 'Rosa';
+
+  @override
+  String get colorName8 => 'Lima';
+
+  @override
+  String get colorName9 => 'Marrom';
+
+  @override
   String get colorNameGrey => 'Cinzento';
 
   @override

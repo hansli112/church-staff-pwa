@@ -2142,7 +2142,11 @@ String eventColorName(L10n l10n, int? i) => switch (i) {
   2 => l10n.colorName2,
   3 => l10n.colorName3,
   4 => l10n.colorName4,
-  _ => l10n.colorName5,
+  5 => l10n.colorName5,
+  6 => l10n.colorName6,
+  7 => l10n.colorName7,
+  8 => l10n.colorName8,
+  _ => l10n.colorName9,
 };
 
 /// A small dot in one of the [EventColors] (a 事工's, by its name in a list).

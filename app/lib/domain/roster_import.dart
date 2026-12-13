@@ -730,8 +730,8 @@ List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
           errors.add(ImportIssue(ImportIssueCode.eventName, args: args));
         }
         final color = event['color'];
-        // None is a 每週主題; one given is one of the six.
-        if (color != null && (color is! num || color != color.roundToDouble() || color < 0 || color > 5)) {
+        // None is a 每週主題; one given is one of the ten.
+        if (color != null && (color is! num || color != color.roundToDouble() || color < 0 || color > 9)) {
           errors.add(ImportIssue(ImportIssueCode.eventColor, args: args));
         }
       }

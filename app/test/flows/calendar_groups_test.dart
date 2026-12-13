@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/core/design/components.dart';
 import 'package:martha/domain/event_roster.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/features/calendar/month_grid.dart';
@@ -158,6 +159,28 @@ void main() {
     expect(bottom, closeTo(bar.bottom, 0.01), reason: "the block is the bar's whole height");
     expect(text.height, closeTo(bar.height, 0.5), reason: 'the bar is no taller than its one line');
   });
+
+  testWidgets(
+    "the list says whose an event is on its second line, so color is not the only cue; the church's says nothing",
+    (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester, church(as: pastor));
+      await go(tester, '/calendar');
+      Finder subtitle(String title) => find.descendant(
+        of: find.ancestor(of: find.text(title), matching: find.byType(ListRow)).first,
+        matching: find.byType(Text),
+      );
+      String lines(String title) => [for (final t in tester.widgetList<Text>(subtitle(title))) t.data].join('|');
+      expect(lines('敬拜團練習'), endsWith(' · 敬拜團'), reason: "a 事工's name, after when");
+      expect(lines('青年團契'), endsWith(' · 青年崇拜'), reason: "a service's name");
+      expect(lines('同工會'), isNot(contains('·')), reason: "the church's: when only");
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets("a 負責人 makes and edits its group's events, and only reads the church's", (tester) async {
     final b = church();

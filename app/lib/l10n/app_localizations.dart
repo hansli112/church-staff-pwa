@@ -1212,6 +1212,30 @@ abstract class L10n {
   /// **'紫'**
   String get colorName5;
 
+  /// No description provided for @colorName6.
+  ///
+  /// In zh, this message translates to:
+  /// **'青綠'**
+  String get colorName6;
+
+  /// No description provided for @colorName7.
+  ///
+  /// In zh, this message translates to:
+  /// **'粉紅'**
+  String get colorName7;
+
+  /// No description provided for @colorName8.
+  ///
+  /// In zh, this message translates to:
+  /// **'黃綠'**
+  String get colorName8;
+
+  /// No description provided for @colorName9.
+  ///
+  /// In zh, this message translates to:
+  /// **'棕'**
+  String get colorName9;
+
   /// A 行事曆 活動 with no color of its own: the first of its color dots, as it looks with none
   ///
   /// In zh, this message translates to:

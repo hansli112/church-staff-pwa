@@ -619,6 +619,18 @@ class L10nZh extends L10n {
   String get colorName5 => '紫';
 
   @override
+  String get colorName6 => '青綠';
+
+  @override
+  String get colorName7 => '粉紅';
+
+  @override
+  String get colorName8 => '黃綠';
+
+  @override
+  String get colorName9 => '棕';
+
+  @override
   String get colorNameGrey => '灰';
 
   @override
@@ -5230,6 +5242,18 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get colorName5 => '紫';
+
+  @override
+  String get colorName6 => '青绿';
+
+  @override
+  String get colorName7 => '粉红';
+
+  @override
+  String get colorName8 => '黄绿';
+
+  @override
+  String get colorName9 => '棕';
 
   @override
   String get colorNameGrey => '灰';

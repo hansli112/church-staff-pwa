@@ -1704,10 +1704,10 @@
       "after": {"color": 3}
     },
     {
-      "why": "a color beyond the six is not one",
+      "why": "a color beyond the ten is not one",
       "caller": {"leadTypes": ["sunday"]},
       "refused": "unknown",
-      "after": {"color": 6}
+      "after": {"color": 10}
     },
     {
       "why": "nor a color that is not a whole number",
@@ -1786,10 +1786,10 @@
       "after": {"events": [{"name": "聖餐", "color": 0}, {"name": "聖餐", "color": 1}]}
     },
     {
-      "why": "nor one of a color past the sixth",
+      "why": "nor one of a color past the tenth",
       "caller": {"role": "admin"},
       "refused": "unknown",
-      "after": {"events": [{"name": "聖餐", "color": 6}]}
+      "after": {"events": [{"name": "聖餐", "color": 10}]}
     },
     {
       "why": "nor 多人服事 of a duty it has not",

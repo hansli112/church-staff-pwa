@@ -85,7 +85,7 @@ void main() {
     expect(ministrySettingsFromJson(json).ministries, s.ministries);
     final odd = ministrySettingsFromJson({
       'ministries': [
-        {'id': 'a', 'name': '敬拜團', 'color': 9},
+        {'id': 'a', 'name': '敬拜團', 'color': 10},
         {'id': 'b', 'name': '多媒體', 'color': '1'},
       ],
       'ids': ['a', 'b'],
