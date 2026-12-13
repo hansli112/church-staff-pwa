@@ -57,10 +57,7 @@ MemoryBackend _church(
 }
 
 /// [m] as the fields a row's `after` names.
-Map<String, dynamic> _memberFields(Member m) => {
-  ...memberToJson(m),
-  'muted': mutedToJson(m.mutedNotifications),
-};
+Map<String, dynamic> _memberFields(Member m) => {...memberToJson(m), 'muted': mutedToJson(m.mutedNotifications)};
 
 Map<String, dynamic> _pendingFields(PendingMember p) => {
   ..._memberFields(p.asMember(const [])),
@@ -416,16 +413,23 @@ void main() {
           (b.unavailableSent[_cid] ??= {})['me'] = sentMonthsFromJson(before);
         }
         String month(Day d) => d.key.substring(0, 7);
+        // sentThrough is only for apps from before: the memory backend does not keep it for one month.
+        final only = r['month'] != null;
         await _check(
-          r,
-          () => b.church(_cid).run(const SendUnavailable()),
+          only && r['after'] != null
+              ? {
+                  ...r,
+                  'after': {...(r['after'] as Map<String, dynamic>)}..remove('sentThrough'),
+                }
+              : r,
+          () => b.church(_cid).run(SendUnavailable(month: only ? _month(r['month']) : null)),
           () {
             final sent = b.unavailableSent[_cid]?['me'] ?? const SentMonths();
             return {
               'sentMonths': [
                 for (final s in sent.stretches) {'from': month(s.from), 'to': month(s.to)},
               ],
-              'sentThrough': sent.last == null ? null : month(sent.last!),
+              if (!only) 'sentThrough': sent.last == null ? null : month(sent.last!),
             };
           },
         );
@@ -756,11 +760,7 @@ void main() {
       test(r['why'] as String, () async {
         final b = _church(r);
         final name = (_doc(r['request'])!)['name'] as String;
-        await _check(
-          r,
-          () => b.church(_cid).run(RenameChurch(name)),
-          () => {'name': b.churches[_cid]!.name},
-        );
+        await _check(r, () => b.church(_cid).run(RenameChurch(name)), () => {'name': b.churches[_cid]!.name});
       });
     }
   });

@@ -69,13 +69,21 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     return at;
   }
 
-  Future<void> sendUnavailable() => _b.write(() {
+  /// 送出 or 都可以服事: every month asked, or only [month] (#128h), which
+  /// must be one of them, as functions/src/unavailable.ts does.
+  Future<void> sendUnavailable({Day? month}) => _b.write(() {
     final me = _b.requireMember(churchId);
     final asked = _b.unavailableAsked[churchId]?[me.uid];
-    final sent = sentOnSend(
-      asked == null ? null : (from: asked.from, to: asked.to),
-      _b.unavailableSent[churchId]?[me.uid] ?? const SentMonths(),
-    );
+    final before = _b.unavailableSent[churchId]?[me.uid] ?? const SentMonths();
+    if (month != null && (asked == null || month.isBefore(asked.from) || month.isAfter(asked.to))) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
+    final sent = month == null
+        ? sentOnSend(
+            asked == null ? null : (from: asked.from, to: asked.to),
+            before,
+          )
+        : before.add(month, month);
     if (!sent.isEmpty) (_b.unavailableSent[churchId] ??= {})[me.uid] = sent;
   });
 

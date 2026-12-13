@@ -236,12 +236,14 @@ describe('saveUnavailable', () => {
 
 describe('sendUnavailable', () => {
   for (const r of rows('sendUnavailable')) {
-    test(r.why, () => {
-      const before = { get: (field: string) => (r.before ?? {})[field] };
-      const w = sendWrite(r.asked ?? null, sentIn(before)) as { sentMonths?: unknown; sentThrough?: string };
-      assert.deepEqual(w.sentMonths ?? [], r.after.sentMonths);
-      assert.equal(w.sentThrough ?? null, r.after.sentThrough);
-    });
+    test(r.why, () =>
+      decided(r, () => {
+        const before = { get: (field: string) => (r.before ?? {})[field] };
+        return sendWrite(r.asked ?? null, sentIn(before), r.month, r.before?.sentThrough ?? null) as { sentMonths?: unknown; sentThrough?: string };
+      }, (w) => {
+        assert.deepEqual(w.sentMonths ?? [], r.after.sentMonths);
+        assert.equal(w.sentThrough ?? null, r.after.sentThrough);
+      }));
   }
 });
 

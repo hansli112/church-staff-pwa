@@ -4122,10 +4122,29 @@ class L10nZh extends L10n {
   String get homeUnavailableAsked => '填不能服事的日子';
 
   @override
-  String get unavailableSend => '送出';
+  String unavailableSendMonth(String month) {
+    return '送出 $month';
+  }
 
   @override
-  String get unavailableAllFree => '都可以服事';
+  String unavailableMonthAllFree(String month) {
+    return '$month都可以服事';
+  }
+
+  @override
+  String unavailableMonthSent(String month) {
+    return '$month已送出';
+  }
+
+  @override
+  String unavailableMonthsLeft(String months) {
+    return '還有 $months 還沒送';
+  }
+
+  @override
+  String unavailableHomeLeft(int count) {
+    return '還有 $count 個月沒送';
+  }
 
   @override
   String get unavailableSent => '已送出';
@@ -8747,10 +8766,29 @@ class L10nZhHans extends L10nZh {
   String get homeUnavailableAsked => '填不能服事的日子';
 
   @override
-  String get unavailableSend => '提交';
+  String unavailableSendMonth(String month) {
+    return '提交 $month';
+  }
 
   @override
-  String get unavailableAllFree => '都可以服事';
+  String unavailableMonthAllFree(String month) {
+    return '$month都可以服事';
+  }
+
+  @override
+  String unavailableMonthSent(String month) {
+    return '$month已提交';
+  }
+
+  @override
+  String unavailableMonthsLeft(String months) {
+    return '还有 $months 还没提交';
+  }
+
+  @override
+  String unavailableHomeLeft(int count) {
+    return '还有 $count 个月没提交';
+  }
 
   @override
   String get unavailableSent => '已提交';

@@ -4465,10 +4465,35 @@ class L10nEs extends L10n {
   String get homeUnavailableAsked => 'Marca los días en que no puedes servir';
 
   @override
-  String get unavailableSend => 'Enviar';
+  String unavailableSendMonth(String month) {
+    return 'Enviar $month';
+  }
 
   @override
-  String get unavailableAllFree => 'Puedo servir todos los días';
+  String unavailableMonthAllFree(String month) {
+    return 'Puedo servir todo $month';
+  }
+
+  @override
+  String unavailableMonthSent(String month) {
+    return '$month enviado';
+  }
+
+  @override
+  String unavailableMonthsLeft(String months) {
+    return 'Falta enviar: $months';
+  }
+
+  @override
+  String unavailableHomeLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Faltan enviar $count meses',
+      one: 'Falta enviar 1 mes',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get unavailableSent => 'Enviado';

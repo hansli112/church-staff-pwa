@@ -393,8 +393,25 @@ class UnavailableAsked {
   /// Its months not all gone by in [today]'s month.
   bool currentOn(Day today) => !to.isBefore(today.firstOfMonth);
 
-  /// Still waiting on me on [today]: not sent, and [currentOn].
-  bool waitingOn(Day today) => !sent && currentOn(today);
+  /// The months asked not sent and not gone by in [today]'s month, each its
+  /// first day, in order: what 送出 is still to do, a month at a time (#128h).
+  List<Day> unsentOn(Day today) => [
+    for (var m = from; !m.isAfter(to); m = _after(m))
+      if (!m.lastOfMonth.isBefore(today) && !sentMonths.has(m)) m,
+  ];
+
+  /// The months asked not gone by in [today]'s month, sent or not.
+  List<Day> monthsOn(Day today) => [
+    for (var m = from; !m.isAfter(to); m = _after(m))
+      if (!m.lastOfMonth.isBefore(today)) m,
+  ];
+
+  /// Still waiting on me on [today]: some month asked not sent, not all
+  /// gone by.
+  bool waitingOn(Day today) => unsentOn(today).isNotEmpty;
+
+  /// Whether [month] is one of the months asked.
+  bool asks(Day month) => !month.isBefore(from) && !month.isAfter(to);
 
   @override
   bool operator ==(Object other) =>

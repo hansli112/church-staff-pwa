@@ -329,4 +329,32 @@ void main() {
     );
     expect(notFilled, {'marked'});
   });
+
+  test('the months asked still to send: not sent, not gone by; waiting while any is (#128h)', () {
+    final at = DateTime(2026, 12, 1);
+    final asked = UnavailableAsked(
+      at: at,
+      from: Day(2026, 12, 1),
+      to: Day(2027, 2, 1),
+      sentMonths: SentMonths([(from: Day(2027, 1, 1), to: Day(2027, 1, 1))]),
+    );
+    expect(asked.unsentOn(Day(2026, 12, 3)), [
+      Day(2026, 12, 1),
+      Day(2027, 2, 1),
+    ]);
+    expect(asked.unsentOn(Day(2027, 1, 5)), [
+      Day(2027, 2, 1),
+    ], reason: 'December is gone by');
+    expect(asked.waitingOn(Day(2027, 1, 5)), isTrue);
+    expect(asked.asks(Day(2027, 2, 1)), isTrue);
+    expect(asked.asks(Day(2027, 3, 1)), isFalse);
+    final done = UnavailableAsked(
+      at: at,
+      from: asked.from,
+      to: asked.to,
+      sentMonths: SentMonths([(from: Day(2026, 12, 1), to: Day(2027, 2, 1))]),
+    );
+    expect(done.waitingOn(Day(2026, 12, 3)), isFalse);
+    expect(done.unsentOn(Day(2026, 12, 3)), isEmpty);
+  });
 }

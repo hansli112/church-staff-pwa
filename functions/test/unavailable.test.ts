@@ -258,6 +258,31 @@ describe('送出 (sendUnavailableDays)', () => {
     assert.equal(sent.get('sentThrough'), '2027-04');
   });
 
+  test('one month: only that month is sent, the others stay to send (#128h)', async () => {
+    await church();
+    const ref = db.doc('churches/C1/unavailable/mei');
+    await ref.set({ asked: { at: new Date(), from: '2027-01', to: '2027-03' }, sentThrough: '2026-12' });
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', month: '2027-01' });
+    let mei = await ref.get();
+    assert.deepEqual(mei.get('sentMonths'), [{ from: '2000-01', to: '2027-01' }]);
+    assert.equal(mei.get('sentThrough'), '2027-01');
+    assert.ok(mei.get('sentAt'));
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', month: '2027-03' });
+    mei = await ref.get();
+    assert.deepEqual(mei.get('sentMonths'), [{ from: '2000-01', to: '2027-01' }, { from: '2027-03', to: '2027-03' }]);
+    assert.equal(mei.get('sentThrough'), '2027-01', 'a month skipped is not sent for apps that read only sentThrough');
+  });
+
+  test('a month outside what was asked, not a month, or with nothing asked is refused (#128h)', async () => {
+    await church();
+    await rejectsWith(sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', month: '2027-01' }), 'unknown');
+    await db.doc('churches/C1/unavailable/mei').set({ asked: { at: new Date(), from: '2027-01', to: '2027-02' } });
+    await rejectsWith(sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', month: '2027-03' }), 'unknown');
+    await rejectsWith(sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', month: '2027-1' }), 'unknown');
+    await rejectsWith(sendUnavailableDays(deps, caller('mei'), { churchId: 'C1', month: 5 }), 'unknown');
+    assert.equal((await db.doc('churches/C1/unavailable/mei').get()).get('sentMonths'), undefined);
+  });
+
   test('never asked: sent, through no month', async () => {
     await church();
     await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });

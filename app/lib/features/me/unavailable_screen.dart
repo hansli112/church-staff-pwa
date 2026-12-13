@@ -66,20 +66,90 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
   /// 送出 or 都可以服事: once the days on their way are kept. Not when
   /// they were refused: what was asked for is not what was kept, and the
   /// toast has said why.
-  Future<void> _send({required bool free}) async {
+  Future<void> _send({required bool free, required Day month}) async {
     final l10n = L10n.of(context);
     final data = ref.churchData;
     final telemetry = ref.read(telemetryProvider);
     setState(() => _sending = true);
     try {
       if (!await ref.read(unavailableDraftProvider(_owner).notifier).written) return;
-      await data.sendUnavailable();
+      await data.sendUnavailable(month: month);
       telemetry.logEvent('unavailable_send', {'free': free});
     } catch (e) {
       if (mounted) showToast(context, errorText(l10n, e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  /// What is at the bottom, by month (#128h): 送出 for the month showing
+  /// (都可以服事 with none of its days marked) while it is not sent; once it
+  /// is, that said, and the months still to send. Nothing when nothing was
+  /// asked, or all of it is gone by.
+  Widget? _bottom(L10n l10n, AppColors c, UnavailableAsked? asked, UnavailableDays days, Day today) {
+    if (asked == null || !asked.currentOn(today)) return null;
+    final shown = Day(today.year, today.month + _page, 1);
+    String name(Day m) => DateFormat.MMM().format(m.midnight);
+    final left = asked.unsentOn(today);
+    if (left.contains(shown)) {
+      final free = days.during(shown, shown.lastOfMonth) == null;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Many do not know yet what comes later (2026-11-24).
+              Text(
+                l10n.unavailableSendNote,
+                textAlign: TextAlign.center,
+                style: AppText.footnote.copyWith(color: c.secondaryLabel),
+              ),
+              const SizedBox(height: Space.s),
+              PrimaryButton(
+                label: free ? l10n.unavailableMonthAllFree(name(shown)) : l10n.unavailableSendMonth(name(shown)),
+                busy: _sending,
+                // Held till what I serve on is known: the days tapped meanwhile are kept first.
+                onPressed: _pending.isEmpty ? () => _send(free: free, month: shown) : null,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final said = left.isEmpty
+        ? l10n.unavailableSent
+        : asked.asks(shown)
+        ? l10n.unavailableMonthSent(name(shown))
+        : null;
+    if (said == null && left.isEmpty) return null;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (said != null)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Symbols.check_circle_rounded, fill: 1, size: 20, color: c.success),
+                  const SizedBox(width: Space.xs + 2),
+                  Text(said, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
+                ],
+              ),
+            if (left.isNotEmpty) ...[
+              if (said != null) const SizedBox(height: Space.xs),
+              Text(
+                l10n.unavailableMonthsLeft(left.map(name).join(l10n.listSeparator)),
+                textAlign: TextAlign.center,
+                style: AppText.footnote.copyWith(color: c.secondaryLabel),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   /// What I serve on [from] to [to] that marking them waits on.
@@ -280,7 +350,8 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
       _opened = true;
       _openedOn = asked?.at;
       if (asked != null && asked.waitingOn(today)) {
-        _page = ((asked.from.year - today.year) * 12 + asked.from.month - today.month).clamp(0, months - 1).toInt();
+        final first = asked.unsentOn(today).first;
+        _page = ((first.year - today.year) * 12 + first.month - today.month).clamp(0, months - 1).toInt();
       }
     }
     final c = AppColors.of(context);
@@ -288,50 +359,7 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     ref.watch(myOpenSwapRequestsProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.unavailableTitle), actions: const [SavingIndicator()]),
-      bottomNavigationBar: switch (asked) {
-        final a? when a.waitingOn(today) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
-            child: Builder(
-              builder: (context) {
-                final free = days.during(a.from, a.to.lastOfMonth) == null;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Many do not know yet what comes later (2026-11-24).
-                    Text(
-                      l10n.unavailableSendNote,
-                      textAlign: TextAlign.center,
-                      style: AppText.footnote.copyWith(color: c.secondaryLabel),
-                    ),
-                    const SizedBox(height: Space.s),
-                    PrimaryButton(
-                      label: free ? l10n.unavailableAllFree : l10n.unavailableSend,
-                      busy: _sending,
-                      // Held till what I serve on is known: the days tapped meanwhile are kept first.
-                      onPressed: _pending.isEmpty ? () => _send(free: free) : null,
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-        final a? when a.sent && a.currentOn(today) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.l),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Symbols.check_circle_rounded, fill: 1, size: 20, color: c.success),
-                const SizedBox(width: Space.xs + 2),
-                Text(l10n.unavailableSent, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
-              ],
-            ),
-          ),
-        ),
-        _ => null,
-      },
+      bottomNavigationBar: _bottom(l10n, c, asked, days, today),
       body: saved.hasError && saved.value == null
           ? EmptyState(
               message: errorText(l10n, saved.error!),
@@ -347,6 +375,10 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
                       for (var m = asked.from; !asked.to.isBefore(m); m = Day(m.year, m.month + 1, 1))
                         if (!m.lastOfMonth.isBefore(today)) m,
                     ],
+                    sent: {
+                      for (var m = asked.from; !asked.to.isBefore(m); m = Day(m.year, m.month + 1, 1))
+                        if (asked.sentMonths.has(m)) m,
+                    },
                     shown: Day(today.year, today.month + _page, 1),
                     onPick: (month) => setState(() {
                       _moved = true;
@@ -612,10 +644,13 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
 /// the page opens only on the first. A tap goes to one; the arrows still go
 /// to the others, whose days matter as much.
 class _AskedMonths extends StatelessWidget {
-  const _AskedMonths({required this.months, required this.shown, required this.onPick});
+  const _AskedMonths({required this.months, required this.sent, required this.shown, required this.onPick});
 
   /// The first of each, those not gone by.
   final List<Day> months;
+
+  /// Those of them sent: ticked.
+  final Set<Day> sent;
 
   /// The month showing, perhaps not one asked.
   final Day shown;
@@ -644,7 +679,11 @@ class _AskedMonths extends StatelessWidget {
                 emptySelectionAllowed: true,
                 segments: [
                   for (final m in months)
-                    ButtonSegment(value: m, label: Text(DateFormat.MMM().format(m.midnight), maxLines: 1)),
+                    ButtonSegment(
+                      value: m,
+                      label: Text(DateFormat.MMM().format(m.midnight), maxLines: 1),
+                      icon: sent.contains(m) ? const Icon(Symbols.check_rounded, size: 18) : null,
+                    ),
                 ],
                 selected: {if (months.contains(shown)) shown},
                 onSelectionChanged: (v) {
