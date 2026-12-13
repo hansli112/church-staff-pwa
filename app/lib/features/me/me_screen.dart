@@ -246,20 +246,24 @@ class _LedGroups extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
+    final led = ref.watch(churchGroupsProvider)?.ledBy(me) ?? const <NamedGroup>[];
+    // A service's 負責人 and 牧者 put its 人數 and its 小組' together (#95).
+    final attendance =
+        !me.overseesAttendance &&
+        me.seesAttendanceOverview &&
+        ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null));
+    // Leading only a 服事項目 lists nothing here: no empty header and box.
+    if (led.isEmpty && !attendance) return const SizedBox.shrink();
     return ListSection(
       header: l10n.myGroups,
       children: [
-        for (final g in ref.watch(churchGroupsProvider)?.ledBy(me) ?? const <NamedGroup>[])
+        for (final g in led)
           ListRow(
             leading: const IconTile(Symbols.diversity_3_rounded, color: TileColors.manage),
             title: g.name,
             onTap: () => context.push(groupPage(g.group)),
           ),
-        // A service's 負責人 and 牧者 put its 人數 and its 小組' together (#95).
-        if (!me.overseesAttendance &&
-            me.seesAttendanceOverview &&
-            ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null)))
-          const _AttendanceRow(on: true),
+        if (attendance) const _AttendanceRow(on: true),
       ],
     );
   }

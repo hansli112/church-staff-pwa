@@ -106,6 +106,14 @@ void main() {
       expect(find.text('新增身分'), findsNothing, reason: "身分 are an admin's to give");
     });
 
+    testWidgets('a lone 服事項目 負責人 has no empty 我負責的 on 設定', (tester) async {
+      final lead = staffMei.withIdentities(const [DutyLead('sunday', '司琴')]);
+      final b = seededChurch(as: lead, extra: [lead]);
+      await pumpApp(tester, b);
+      await go(tester, '/me');
+      expect(find.text('我負責的'), findsNothing, reason: 'nothing to list: it leads no service, 事工 or 小組');
+    });
+
     testWidgets('加入聚會 adds a service, and writes the flattened zoneTypes', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
