@@ -14,7 +14,7 @@ import { ledAddAllowed, ledChangeAllowed } from '../src/ledDuties.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { meetingTimeFields } from '../src/smallGroups.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
-import { dutiesByUid, holdersOf } from '../src/rosters.js';
+import { dutiesByUid, holders, holdersOf } from '../src/rosters.js';
 import { validDutyRename, validServiceShape, validServiceTime } from '../src/serviceSettings.js';
 import { askedMonths, askedToFill, sentCovers, sentIn, sentOnSend } from '../src/unavailable.js';
 import { caller, db, deps, seedChurch } from './support.js';
@@ -63,6 +63,9 @@ describe('rosterIdentity', () => {
     test(r.why, () => {
       const groups = new Map(((r.smallGroups as string[] | undefined) ?? []).map((id) => [id, [r.uid as string]]));
       assert.deepEqual((dutiesByUid(r.duties, groups).get(r.uid) ?? []).map(duty), r.holds);
+      // The one rule every reader asks: who holds a duty by name.
+      const byName = (r.duties as { role: string }[]).filter((d) => holders(d).some((h) => h.uid === r.uid)).map((d) => d.role);
+      if (!r.smallGroups) assert.deepEqual(byName, r.holds);
     });
   }
 });

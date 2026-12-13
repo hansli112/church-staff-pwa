@@ -928,7 +928,9 @@ List<ClaimServe> _servesOfPending(MemoryBackend b, String cid, PendingMember p) 
   final days = [
     for (final key in b.pendingRosterIds[cid]?[p.id] ?? const <String>[])
       if (b.rosters[cid]?[key] case final r? when r.forEvent == null)
-        if (r.duties.where((d) => d.uids.values.contains(p.id)).firstOrNull case final d?)
+        // A name no longer listed in the duty is no one's (rosterIdentity).
+        if (r.duties.where((d) => d.uids.entries.any((e) => e.value == p.id && d.people.contains(e.key))).firstOrNull
+            case final d?)
           ClaimServe(day: r.day, service: names[r.type] ?? '', duty: d.role),
   ]..sort((a, b) => a.day!.compareTo(b.day!));
   final ahead = [

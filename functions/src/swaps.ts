@@ -20,7 +20,7 @@ import { powersOf } from './powers.js';
 import { notifyMembers, type PushDeps, type PushMessage } from './push.js';
 import { quietUntil } from './heldPushes.js';
 import { isEvent } from './eventRosters.js';
-import { duties as dutiesOf, names, serviceNames } from './rosters.js';
+import { duties as dutiesOf, holders, names, serviceNames } from './rosters.js';
 import { dateKeyIn, earliestDay, timeZoneOf, timeZonesAt } from './timeZones.js';
 
 export type SwapKind = 'cover' | 'swap';
@@ -40,13 +40,13 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** Whether [uid] is on [duty] in [list]: bound by uid, and the name still there. */
 export function onDuty(list: unknown, duty: string, uid: string) {
   const d = dutiesOf(list).find((x) => x.role === duty);
-  return !!d && Object.entries(d.uids ?? {}).some(([name, u]) => u === uid && names(d.people).includes(name));
+  return holders(d).some((h) => h.uid === uid);
 }
 
 /** [uid]'s name on [duty] in [list], or null when they are not on it. */
 export function nameOn(list: unknown, duty: string, uid: string) {
   const d = dutiesOf(list).find((x) => x.role === duty);
-  return Object.entries(d?.uids ?? {}).find(([n, u]) => u === uid && names(d!.people).includes(n))?.[0] ?? null;
+  return holders(d).find((h) => h.uid === uid)?.name ?? null;
 }
 
 /** Whether [name] is already written on [duty] in [list], bound or not. */
@@ -57,7 +57,7 @@ const nameOnDuty = (list: unknown, duty: string, name: string) =>
 export function replacedOnDuty(list: unknown, duty: string, replaced: string, uid: string, name: string) {
   return dutiesOf(list).map((d) => {
     if (d.role !== duty) return d;
-    const old = Object.entries(d.uids ?? {}).find(([n, u]) => u === replaced && names(d.people).includes(n))?.[0];
+    const old = holders(d).find((h) => h.uid === replaced)?.name;
     if (old === undefined) return d;
     const uids = Object.fromEntries(Object.entries(d.uids ?? {}).filter(([n]) => n !== old));
     return { ...d, people: names(d.people).map((p) => (p === old ? name : p)), uids: { ...uids, [name]: uid } };
@@ -142,9 +142,8 @@ export function swapPartners(
   return later.flatMap((d) => {
     const on = dutiesOf(d.duties).find((x) => x.role === duty);
     if (!on) return [];
-    return names(on.people).flatMap((name) => {
-      const uid = ((on.uids ?? {}) as Record<string, unknown>)[name];
-      if (typeof uid !== 'string' || uid === me || !hasAccount(uid) || onDuty(mine, duty, uid) || away(unavailable[uid], dateKey)) return [];
+    return holders(on).flatMap(({ name, uid }) => {
+      if (uid === me || !hasAccount(uid) || onDuty(mine, duty, uid) || away(unavailable[uid], dateKey)) return [];
       return [{ uid, name, dateKey: d.dateKey }];
     });
   });
@@ -250,7 +249,7 @@ async function sendOrHold(deps: Deps & PushDeps, church: DocumentSnapshot, ref: 
 
 /** Everyone bound to a duty on [list] whose name is still there. */
 const servingOn = (list: unknown) =>
-  dutiesOf(list).flatMap((d) => Object.entries(d.uids ?? {}).filter(([n]) => names(d.people).includes(n)).map(([, u]) => u));
+  dutiesOf(list).flatMap((d) => holders(d).map((h) => h.uid));
 
 /**
  * The push asking for [request]: to everyone 請人代 asked who has not said

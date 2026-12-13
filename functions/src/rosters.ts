@@ -22,6 +22,21 @@ interface Duty {
 export const duties = (v: unknown) => (Array.isArray(v) ? (v as Duty[]) : []).filter((d) => typeof d?.role === 'string');
 export const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
+/**
+ * Who a duty is held by name: each name still listed in its `people` and
+ * bound to a uid (not empty, none with a '/'), in `people` order
+ * (testdata/church_rules.json, rosterIdentity). A binding whose name is
+ * gone is no one's: every reader asks here who is on a duty.
+ */
+export function holders(d: Duty | null | undefined): { name: string; uid: string }[] {
+  const uids = d?.uids;
+  if (!uids || typeof uids !== 'object' || Array.isArray(uids)) return [];
+  return [...new Set(names(d?.people))].flatMap((name) => {
+    const uid = (uids as Record<string, unknown>)[name];
+    return typeof uid === 'string' && uid && !uid.includes('/') ? [{ name, uid }] : [];
+  });
+}
+
 /** 小組 id → the uids (and ids of the 同工 without an account) in it. */
 export type GroupMembers = ReadonlyMap<string, readonly string[]>;
 
@@ -108,12 +123,7 @@ export function dutiesByUid(value: unknown, groups: GroupMembers = new Map()): M
     if (!held.includes(role)) out.set(uid, [...held, role]);
   };
   for (const d of duties(value)) {
-    const people = names(d.people);
-    if (!d.uids || typeof d.uids !== 'object' || Array.isArray(d.uids)) continue;
-    for (const [name, uid] of Object.entries(d.uids as Record<string, unknown>)) {
-      if (typeof uid !== 'string' || !uid || uid.includes('/') || !people.includes(name)) continue;
-      hold(uid, d.role as string);
-    }
+    for (const { uid } of holders(d)) hold(uid, d.role as string);
   }
   for (const d of duties(value)) {
     for (const [, id] of groupsOf(d)) {
@@ -133,11 +143,7 @@ export function dutiesByUid(value: unknown, groups: GroupMembers = new Map()): M
 export function holdersOf(value: unknown, roles: readonly string[]): string[] {
   const out = new Set<string>();
   for (const d of duties(value)) {
-    if (!roles.includes(d.role as string) || !d.uids || typeof d.uids !== 'object' || Array.isArray(d.uids)) continue;
-    const people = names(d.people);
-    for (const [name, uid] of Object.entries(d.uids as Record<string, unknown>)) {
-      if (typeof uid === 'string' && uid && !uid.includes('/') && people.includes(name)) out.add(uid);
-    }
+    if (roles.includes(d.role as string)) for (const { uid } of holders(d)) out.add(uid);
   }
   return [...out];
 }
