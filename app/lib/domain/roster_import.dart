@@ -731,7 +731,8 @@ List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
         }
         final color = event['color'];
         // None is a 每週主題; one given is one of the ten.
-        if (color != null && (color is! num || color != color.roundToDouble() || color < 0 || color > 9)) {
+        if (color != null &&
+            (color is! num || color != color.roundToDouble() || color < 0 || color >= Ministry.colorCount)) {
           errors.add(ImportIssue(ImportIssueCode.eventColor, args: args));
         }
       }

@@ -1,7 +1,7 @@
 import 'models.dart';
 
 /// The colors of the church's groups (2026-12-11): a service's and a 事工's
-/// own, one of the six of `EventColors`, and what an event of a group
+/// own, one of the ten of `EventColors`, and what an event of a group
 /// shows. A 小組's is its service's; the whole church's is none (grey).
 class GroupColors {
   const GroupColors({

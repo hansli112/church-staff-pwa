@@ -2193,7 +2193,7 @@ class ColorDots extends StatelessWidget {
   }
 }
 
-/// 顏色 in a sheet: the six dots with [current] ringed, one tap picks and
+/// 顏色 in a sheet: the ten dots with [current] ringed, one tap picks and
 /// closes it. The color picked; null when it was closed without one.
 Future<int?> showColorSheet(BuildContext context, {required int current}) {
   final l10n = L10n.of(context);

@@ -5,6 +5,7 @@ import { weekdayOf } from './attendance.js';
 import { fail, id, isDateKey, record, serverTime, type Caller, type Deps } from './common.js';
 import { givenBy, identitiesOf, renamedDuty, sameIdentity, withIdentities, type Identity } from './identities.js';
 import { LIMITS } from './limits.js';
+import { MINISTRY_COLORS } from './ministries.js';
 import { powersOf, type Powers } from './powers.js';
 import { withZones, zonesOf } from './staff.js';
 
@@ -105,7 +106,7 @@ function rename(value: unknown, before: Service, after: Service): DutyRename | u
  * none: never set) may be saved: no duty or 特別活動 name twice, each
  * 特別活動 in one of the ten colors, 多人服事 only of its duties, each once
  * (testdata/church_rules.json, serviceShape); the service's own [color]
- * (none: not picked yet) one of the six too.
+ * (none: not picked yet) one of the ten too.
  */
 export function validServiceShape(
   duties: string[],
@@ -115,8 +116,8 @@ export function validServiceShape(
 ) {
   const names = events.map((e) => e.name);
   return new Set(duties).size === duties.length && new Set(names).size === names.length
-    && events.every((e) => e.color >= 0 && e.color <= 9)
-    && (color === undefined || (Number.isInteger(color) && color >= 0 && color <= 9))
+    && events.every((e) => e.color >= 0 && e.color < MINISTRY_COLORS)
+    && (color === undefined || (Number.isInteger(color) && color >= 0 && color < MINISTRY_COLORS))
     && (manyDuties === undefined || (new Set(manyDuties).size === manyDuties.length && manyDuties.every((d) => duties.includes(d))));
 }
 
