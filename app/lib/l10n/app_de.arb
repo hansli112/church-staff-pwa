@@ -1399,5 +1399,5 @@
   "offeringConfirmedBy": "Bestätigt von",
   "offeringTotal": "Summe",
   "offeringNoTypes": "Lege zuerst Kollektenarten fest",
-  "offeringCurrencyName": "{code, select, TWD{Neuer Taiwan-Dollar} CNY{Renminbi} USD{US-Dollar} JPY{Yen} KRW{Won} EUR{Euro} BRL{Brasilianischer Real} HKD{Hongkong-Dollar} MYR{Ringgit} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{Neuer Taiwan-Dollar} CNY{Chinesischer Yuan} USD{US-Dollar} JPY{Japanischer Yen} KRW{Südkoreanischer Won} EUR{Euro (€)} BRL{Brasilianischer Real} HKD{Hongkong-Dollar} MYR{Malaysischer Ringgit} other{{code}}}"
 }

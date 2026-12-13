@@ -5076,7 +5076,7 @@ class L10nEn extends L10n {
         'USD': 'US dollar',
         'JPY': 'Japanese yen',
         'KRW': 'Korean won',
-        'EUR': 'Euro',
+        'EUR': 'Euro (€)',
         'BRL': 'Brazilian real',
         'HKD': 'Hong Kong dollar',
         'MYR': 'Malaysian ringgit',

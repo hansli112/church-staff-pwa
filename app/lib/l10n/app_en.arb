@@ -1355,5 +1355,5 @@
   "offeringConfirmedBy": "Confirmed by",
   "offeringTotal": "Total",
   "offeringNoTypes": "Set up offering types first",
-  "offeringCurrencyName": "{code, select, TWD{New Taiwan dollar} CNY{Chinese yuan} USD{US dollar} JPY{Japanese yen} KRW{Korean won} EUR{Euro} BRL{Brazilian real} HKD{Hong Kong dollar} MYR{Malaysian ringgit} other{{code}}}"
+  "offeringCurrencyName": "{code, select, TWD{New Taiwan dollar} CNY{Chinese yuan} USD{US dollar} JPY{Japanese yen} KRW{Korean won} EUR{Euro (€)} BRL{Brazilian real} HKD{Hong Kong dollar} MYR{Malaysian ringgit} other{{code}}}"
 }
