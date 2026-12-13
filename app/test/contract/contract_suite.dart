@@ -21,6 +21,8 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/event_roster.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/limits.dart';
+import 'package:martha/domain/offering.dart';
 import 'package:martha/domain/roster_news.dart';
 import 'package:martha/domain/share_changes.dart';
 import 'package:martha/domain/staff_order.dart';
@@ -599,6 +601,137 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.pastorEmail);
       await g.church.restoreChurch();
       expect((await g.church.photos.quota()).limit, 30);
+    });
+  });
+
+  group('奉獻統計 (#135)', () {
+    const tithe = OfferingCategory(id: 'tithe', name: '十一奉獻');
+    const thanks = OfferingCategory(id: 'thanks', name: '感恩', order: 1);
+    const settings = OfferingSettings(categories: [tithe, thanks], currency: OfferingCurrency.twd);
+
+    Future<(Grace, Day)> opened() async {
+      final g = await Grace.open(w);
+      final today = (await g.church.church().first)!.timeZone.today(DateTime.now());
+      await g.church.save(ChurchFields(offeringSince: (today,)));
+      await g.church.offering.saveSettings(settings);
+      return (g, today);
+    }
+
+    test('an admin turns it on and sets the types; a 同工 reads them, sets nothing', () async {
+      final (g, today) = await opened();
+      expect((await g.church.church().first)!.offeringSince, today);
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.offering.settings().first, settings);
+      await expectLater(g.church.offering.saveSettings(settings.copyWith(currency: OfferingCurrency.jpy)), denied());
+    });
+
+    test('a filler fills in and learns only that it is filled; amounts stay with who see them', () async {
+      final (g, today) = await opened();
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.offering.fillers('service:sunday').firstWhere((f) => f.isNotEmpty), [g.mei]);
+      const given = OfferingDay(amounts: {'tithe': 1000, 'thanks': 250}, confirmedBy: '王弟兄');
+      await g.church.offering.save('service:sunday', today, given);
+      final filled = await g.church.offering.filled('service:sunday').firstWhere((f) => f.isNotEmpty);
+      expect(filled.keys, [today]);
+      await expectLater(g.church.offering.days('service:sunday').first, denied());
+      await expectLater(
+        g.church.offering.save('service:sunday', Day(2026, 1, 4), given),
+        denied(),
+        reason: 'a filler fills this week only',
+      );
+      await expectLater(g.church.offering.saveFillers('service:sunday', [g.mei, g.editor]), denied());
+      expect(await g.church.offering.week('service:sunday'), {today: given}, reason: 'a filler reads back this week');
+      await w.signIn(Grace.pastorEmail);
+      expect((await g.church.offering.days('service:sunday').firstWhere((d) => d.isNotEmpty))[today], given);
+      await g.church.offering.save('service:sunday', Day(2026, 1, 4), const OfferingDay.none());
+      await g.church.offering.save('service:sunday', today, null);
+      expect((await g.church.offering.filled('service:sunday').firstWhere((f) => f.length == 1)).keys, [
+        Day(2026, 1, 4),
+      ]);
+    });
+
+    test('a filler never changes or reads a day another filled: not its amounts, not none, not clear', () async {
+      final (g, today) = await opened();
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      const money = OfferingDay(amounts: {'tithe': 9000});
+      await g.church.offering.save('service:sunday', today, money);
+      await w.signIn(Grace.meiEmail);
+      for (final over in [
+        const OfferingDay(amounts: {'tithe': 1}),
+        const OfferingDay.none(),
+        null,
+      ]) {
+        await expectLater(g.church.offering.save('service:sunday', today, over), denied());
+      }
+      expect(await g.church.offering.week('service:sunday'), isEmpty, reason: 'the amounts are not hers to read');
+      const own = OfferingDay(amounts: {'tithe': 3});
+      await g.church.offering.save('service:sunday', today.addDays(-1), own);
+      expect(await g.church.offering.week('service:sunday'), {today.addDays(-1): own});
+      await w.signIn(Grace.pastorEmail);
+      expect((await g.church.offering.days('service:sunday').firstWhere((d) => d.isNotEmpty))[today], money);
+    });
+
+    test('行政 fills in like a filler without seeing the amounts, the switch being off', () async {
+      final (g, today) = await opened();
+      await g.church.putMember(Member(uid: g.mei, name: '李美玉', groups: const {Group.rosterEditors}));
+      const given = OfferingDay(amounts: {'tithe': 7});
+      await w.signIn(Grace.meiEmail);
+      await g.church.offering.save('service:sunday', today, given);
+      await expectLater(g.church.offering.days('service:sunday').first, denied());
+      await expectLater(
+        g.church.offering.save('service:sunday', today.addDays(-8), given),
+        denied(),
+        reason: 'this week only, as a filler',
+      );
+      expect(await g.church.offering.week('service:sunday'), {today: given});
+    });
+
+    test('a 同工 who is no filler, a 負責人 and 行政 (switch off) see and fill nothing', () async {
+      final (g, today) = await opened();
+      for (final email in [Grace.meiEmail, Grace.editorEmail]) {
+        await w.signIn(email);
+        await expectLater(g.church.offering.days('service:sunday').first, denied());
+        await expectLater(
+          g.church.offering.save('service:sunday', today, const OfferingDay(amounts: {'tithe': 1})),
+          denied(),
+        );
+      }
+    });
+
+    test('a filler who is not named reads no week; a viewer reads the week too', () async {
+      final (g, today) = await opened();
+      const given = OfferingDay(amounts: {'tithe': 5});
+      await g.church.offering.save('service:sunday', today, given);
+      expect(await g.church.offering.week('service:sunday'), {today: given});
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.offering.week('service:sunday'), denied());
+    });
+
+    test('a type taken away stays under its name for what was counted; no new amount takes it', () async {
+      final (g, today) = await opened();
+      const was = OfferingDay(amounts: {'tithe': 5, 'thanks': 7});
+      await g.church.offering.save('service:sunday', today, was);
+      const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
+      await g.church.offering.saveSettings(settings.copyWith(categories: [tithe, gone]));
+      expect((await g.church.offering.settings().first)!.categories, [tithe, gone]);
+      await g.church.offering.save('service:sunday', today, was.copyWith(confirmedBy: '王'));
+      await expectLater(
+        g.church.offering.save('service:sunday', today.addDays(-1), const OfferingDay(amounts: {'thanks': 1})),
+        throwsA(isA<CloudException>()),
+      );
+    });
+
+    test('an amount of a type the church has not, a negative or a too large one is refused', () async {
+      final (g, today) = await opened();
+      for (final bad in [
+        const OfferingDay(amounts: {'zzz': 1}),
+        const OfferingDay(amounts: {'tithe': -1}),
+        const OfferingDay(amounts: {'tithe': Limits.offeringAmount + 1}),
+        OfferingDay(amounts: const {'tithe': 1}, confirmedBy: 'x' * 41),
+      ]) {
+        await expectLater(g.church.offering.save('service:sunday', today, bad), throwsA(isA<CloudException>()));
+      }
     });
   });
 

@@ -5025,4 +5025,137 @@ class L10nDe extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => 'Weitere Leitung hinzufügen';
+
+  @override
+  String get offering => 'Kollekten';
+
+  @override
+  String get offeringSub => 'Erfasst die Gesamtsumme je Treffen, nicht je Person.';
+
+  @override
+  String get offeringSettings => 'Kollekten-Einstellungen';
+
+  @override
+  String get offeringTypes => 'Kollektenarten';
+
+  @override
+  String get offeringAddType => 'Art hinzufügen';
+
+  @override
+  String get offeringTypeName => 'Name der Art';
+
+  @override
+  String get offeringCurrency => 'Währung';
+
+  @override
+  String get offeringWho => 'Wer darf sehen';
+
+  @override
+  String get offeringWhoSub => 'Admins und Pastoren sehen Beträge; Verwaltung und Finanzen legst du extra fest';
+
+  @override
+  String get offeringOfficeSees => 'Verwaltung sieht Beträge';
+
+  @override
+  String get offeringFinance => 'Finanzen';
+
+  @override
+  String get offeringFillers => 'Wer trägt ein';
+
+  @override
+  String get offeringNobody => 'Niemand';
+
+  @override
+  String get offeringFilled => 'Eingetragen';
+
+  @override
+  String get offeringUnfilled => 'Offen';
+
+  @override
+  String get offeringNone => 'Keine Kollekte';
+
+  @override
+  String get offeringThisNone => 'Diesmal keine Kollekte';
+
+  @override
+  String get offeringConfirmedBy => 'Bestätigt von';
+
+  @override
+  String get offeringTotal => 'Summe';
+
+  @override
+  String get offeringNoTypes => 'Lege zuerst Kollektenarten fest';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': 'Neuer Taiwan-Dollar',
+        'CNY': 'Chinesischer Yuan',
+        'USD': 'US-Dollar',
+        'JPY': 'Japanischer Yen',
+        'KRW': 'Südkoreanischer Won',
+        'EUR': 'Euro (€)',
+        'BRL': 'Brasilianischer Real',
+        'HKD': 'Hongkong-Dollar',
+        'MYR': 'Malaysischer Ringgit',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifOffering => 'Kollekten-Erinnerungen';
+
+  @override
+  String get notifOfferingSub =>
+      'Am Tag des Treffens um 21 Uhr, wenn die Kollekte nicht eingetragen ist, und am Tag danach noch einmal';
+
+  @override
+  String get offeringStats => 'Statistik';
+
+  @override
+  String get offeringFill => 'Kollekte eintragen';
+
+  @override
+  String get offeringExport => 'Exportieren';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return 'Letzte $count Wochen';
+  }
+
+  @override
+  String get offeringCsvFile => 'Kollekten.csv';
+
+  @override
+  String get offeringCsvDate => 'Datum';
+
+  @override
+  String get offeringCsvGroup => 'Treffen';
+
+  @override
+  String get offeringCsvType => 'Art';
+
+  @override
+  String get offeringCsvAmount => 'Betrag';
+
+  @override
+  String get offeringCsvBy => 'Eingetragen von';
+
+  @override
+  String get offeringStatsMonths => 'Nach Monat';
+
+  @override
+  String get offeringStatsYears => 'Nach Jahr';
+
+  @override
+  String get offeringDeletedService => 'Gelöschter Gottesdienst';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Höchstens $count Opferarten';
+  }
 }

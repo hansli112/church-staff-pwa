@@ -10,6 +10,7 @@ import '../../domain/day.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/offering.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/swap.dart';
 import '../backend.dart';
@@ -64,6 +65,7 @@ Church churchFromJson(String id, Json data, {String? logoUrl}) => Church(
   deletedAt: readTime(data['deletedAt']),
   timeZone: ChurchTimeZone.of(data['timeZone'] as String?),
   attendanceSince: Day.tryParse(data['attendanceSince'] as String?),
+  offeringSince: Day.tryParse(data['offeringSince'] as String?),
   takesJoinRequests: data['joinRequestsClosed'] != true,
 );
 
@@ -352,6 +354,62 @@ Json attendanceDayToCall(AttendanceDay d) => d.none
         'decisions': ?d.decisions,
       };
 
+/// settings/offering (#135); null while the admin has set nothing.
+OfferingSettings? offeringSettingsFromJson(Json? data) {
+  final currency = OfferingCurrency.byCode(data?['currency'] as String?);
+  if (data == null || currency == null) return null;
+  return OfferingSettings(
+    categories: [
+      for (final c in (data['categories'] as List?) ?? const [])
+        if (c is Map && c['id'] is String && c['name'] is String)
+          OfferingCategory(
+            id: c['id'] as String,
+            name: c['name'] as String,
+            order: (c['order'] as num?)?.toInt() ?? 0,
+            removed: c['removed'] == true,
+          ),
+    ],
+    currency: currency,
+    access: OfferingAccess(
+      finance: [
+        for (final u in (data['finance'] as List?) ?? const [])
+          if (u is String) u,
+      ],
+      officeSees: data['officeSees'] == true,
+    ),
+  );
+}
+
+Json offeringSettingsToJson(OfferingSettings s) => {
+  'categories': [
+    for (final c in s.categories) {'id': c.id, 'name': c.name, 'order': c.order, if (c.removed) 'removed': true},
+  ],
+  'currency': s.currency.code,
+  'finance': s.access.finance,
+  'officeSees': s.access.officeSees,
+  'updatedAt': FieldValue.serverTimestamp(),
+};
+
+List<String> offeringFillersFromJson(Json? data) => [
+  for (final u in (data?['fillers'] as List?) ?? const [])
+    if (u is String) u,
+];
+
+/// offerings/{key}/days/{dateKey}.
+OfferingDay offeringDayFromJson(Json data) => OfferingDay(
+  amounts: {
+    for (final MapEntry(:key, :value) in ((data['amounts'] as Map?) ?? const {}).entries)
+      if (key is String && value is num) key: value.toInt(),
+  },
+  none: data['none'] == true,
+  confirmedBy: data['confirmedBy'] as String? ?? '',
+);
+
+/// [d] as fillOffering takes it.
+Json offeringDayToCall(OfferingDay d) => d.none
+    ? {'none': true, if (d.confirmedBy.isNotEmpty) 'confirmedBy': d.confirmedBy}
+    : {'amounts': d.amounts, 'confirmedBy': d.confirmedBy};
+
 MinistrySettings ministrySettingsFromJson(Json? data) => MinistrySettings(
   ministries: [
     if (data?['ministries'] is List)
@@ -575,6 +633,7 @@ Json notificationPrefsUpdate(NotificationPrefs prefs) => {
 Json churchFieldsUpdate(ChurchFields fields) => {
   if (fields.homeName case (final name,)) 'homeName': name ?? FieldValue.delete(),
   if (fields.attendanceSince case (final since,)) 'attendanceSince': since?.key ?? FieldValue.delete(),
+  if (fields.offeringSince case (final since,)) 'offeringSince': since?.key ?? FieldValue.delete(),
   if (fields.takesJoinRequests case final on?) 'joinRequestsClosed': on ? FieldValue.delete() : true,
 };
 

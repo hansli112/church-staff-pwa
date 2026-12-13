@@ -26,6 +26,7 @@ import 'features/me/about_screen.dart';
 import 'features/me/account_screen.dart';
 import 'features/me/attendance.dart' show GroupAttendanceScreen;
 import 'features/me/attendance_overview.dart';
+import 'features/me/offering.dart';
 import 'features/me/church_link_screen.dart';
 import 'features/me/groups_screen.dart';
 import 'features/me/invites_screen.dart';
@@ -286,6 +287,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                       WarmUp.calendarSettings,
                       child: DeferredPage.calendarSettings(result: s.uri.queryParameters['result']),
                     ),
+                  ),
+                  page(
+                    'offering',
+                    (_) => const OfferingScreen(),
+                    routes: [
+                      page('settings', (_) => const OfferingSettingsScreen()),
+                      page('stats', (_) => const OfferingStatsScreen()),
+                    ],
                   ),
                   page('notifications', (_) => const NotificationsScreen()),
                   page('unavailable', (_) => const UnavailableScreen()),

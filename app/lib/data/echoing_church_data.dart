@@ -217,6 +217,9 @@ class EchoingChurchData implements ChurchData {
   late final AttendanceData attendance = _EchoingAttendance(this);
 
   @override
+  OfferingData get offering => _inner.offering;
+
+  @override
   late final RosterNoteData rosterNotes = _EchoingRosterNotes(this);
 
   @override

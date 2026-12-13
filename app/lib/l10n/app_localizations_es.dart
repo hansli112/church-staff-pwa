@@ -5022,4 +5022,138 @@ class L10nEs extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => 'Añadir otro líder';
+
+  @override
+  String get offering => 'Ofrendas';
+
+  @override
+  String get offeringSub => 'Registra el total de la ofrenda de cada reunión, no por persona.';
+
+  @override
+  String get offeringSettings => 'Ajustes de ofrendas';
+
+  @override
+  String get offeringTypes => 'Tipos de ofrenda';
+
+  @override
+  String get offeringAddType => 'Añadir tipo';
+
+  @override
+  String get offeringTypeName => 'Nombre del tipo';
+
+  @override
+  String get offeringCurrency => 'Moneda';
+
+  @override
+  String get offeringWho => 'Quién puede verlo';
+
+  @override
+  String get offeringWhoSub =>
+      'Administradores y pastores ven los importes; administración y finanzas se asignan aparte';
+
+  @override
+  String get offeringOfficeSees => 'Administración también ve los importes';
+
+  @override
+  String get offeringFinance => 'Finanzas';
+
+  @override
+  String get offeringFillers => 'Quién la registra';
+
+  @override
+  String get offeringNobody => 'Nadie';
+
+  @override
+  String get offeringFilled => 'Registrada';
+
+  @override
+  String get offeringUnfilled => 'Sin registrar';
+
+  @override
+  String get offeringNone => 'Sin ofrenda';
+
+  @override
+  String get offeringThisNone => 'Sin ofrenda esta vez';
+
+  @override
+  String get offeringConfirmedBy => 'Confirmado por';
+
+  @override
+  String get offeringTotal => 'Total';
+
+  @override
+  String get offeringNoTypes => 'Primero configura los tipos de ofrenda';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': 'Nuevo dólar taiwanés',
+        'CNY': 'Yuan chino',
+        'USD': 'Dólar estadounidense',
+        'JPY': 'Yen japonés',
+        'KRW': 'Won surcoreano',
+        'EUR': 'Euro (€)',
+        'BRL': 'Real brasileño',
+        'HKD': 'Dólar de Hong Kong',
+        'MYR': 'Ringgit malayo',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifOffering => 'Recordatorios de ofrenda';
+
+  @override
+  String get notifOfferingSub =>
+      'A las 21:00 del día de la reunión si no se ha registrado la ofrenda, y una vez más al día siguiente';
+
+  @override
+  String get offeringStats => 'Estadísticas';
+
+  @override
+  String get offeringFill => 'Registrar ofrenda';
+
+  @override
+  String get offeringExport => 'Exportar';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return 'Últimas $count semanas';
+  }
+
+  @override
+  String get offeringCsvFile => 'Ofrendas.csv';
+
+  @override
+  String get offeringCsvDate => 'Fecha';
+
+  @override
+  String get offeringCsvGroup => 'Reunión';
+
+  @override
+  String get offeringCsvType => 'Tipo';
+
+  @override
+  String get offeringCsvAmount => 'Importe';
+
+  @override
+  String get offeringCsvBy => 'Registrada por';
+
+  @override
+  String get offeringStatsMonths => 'Por mes';
+
+  @override
+  String get offeringStatsYears => 'Por año';
+
+  @override
+  String get offeringDeletedService => 'Reunión eliminada';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Hasta $count tipos de ofrenda';
+  }
 }

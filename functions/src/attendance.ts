@@ -116,7 +116,7 @@ export function attendanceDue(meets: Meets, state: AttendanceState, day: string)
 }
 
 /** A group that may meet on a day: its key, its name, and when it meets. */
-interface Due {
+export interface Due {
   key: string;
   name: string;
   meets: Meets;
@@ -313,7 +313,7 @@ export function serviceMeets(
 }
 
 /** The services, 小組, 其他聚會 and 事工 of church [cid] meeting on [day], before pauses and what was filled in. */
-async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Promise<Due[]> {
+export async function dueOn(deps: { db: PushDeps['db'] }, cid: string, day: string): Promise<Due[]> {
   const weekday = weekdayOf(day);
   const [services, smallGroups, gatherings, ministryTimes, ministries, moved] = await Promise.all([
     deps.db.doc(`churches/${cid}/settings/services`).get(),

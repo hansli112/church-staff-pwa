@@ -20,6 +20,7 @@ import '../../domain/family.dart';
 import '../../domain/roster_import.dart' show normalizeImportRows;
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
+import '../../domain/offering.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/share_changes.dart';
 import '../../domain/staff_order.dart';
@@ -743,6 +744,9 @@ class FirestoreChurchData implements ChurchData {
 
   @override
   late final AttendanceData attendance = _FirestoreAttendance(this);
+
+  @override
+  late final OfferingData offering = _FirestoreOffering(this);
 
   @override
   late final RosterNoteData rosterNotes = _FirestoreRosterNotes(this);
@@ -1712,6 +1716,87 @@ class _FirestorePhotos implements PhotoData {
   @override
   Future<String> prompt(String serviceType) async =>
       (await _c._call('photoPrompt', {'serviceType': serviceType}))['prompt'] as String;
+}
+
+/// [OfferingData] of a [FirestoreChurchData].
+class _FirestoreOffering implements OfferingData {
+  _FirestoreOffering(this._c);
+
+  final FirestoreChurchData _c;
+
+  DocumentReference<Json> _state(String key) => _c._col('offerings').doc(key);
+
+  Query<Json> _days(String key, String sub, Day? from) {
+    final days = _state(key).collection(sub);
+    return from == null ? days : days.where(FieldPath.documentId, isGreaterThanOrEqualTo: from.key);
+  }
+
+  @override
+  Stream<OfferingSettings?> settings() =>
+      _c._col('settings').doc('offering').live().map((s) => offeringSettingsFromJson(s.data())).distinct().translated();
+
+  @override
+  Future<void> saveSettings(OfferingSettings settings) {
+    final ref = _c._col('settings').doc('offering');
+    return _c._write(ref, (tx) => tx.set(ref, offeringSettingsToJson(settings)));
+  }
+
+  @override
+  Stream<List<String>> fillers(String key) =>
+      _state(key).live().map((s) => offeringFillersFromJson(s.data())).distinct(listEquals).translated();
+
+  @override
+  Future<void> saveFillers(String key, List<String> fillers) {
+    final ref = _state(key);
+    return _c._write(
+      ref,
+      (tx) => tx.set(ref, {'fillers': fillers, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)),
+    );
+  }
+
+  @override
+  Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from}) => _days(key, 'filled', from)
+      .live()
+      .map((snap) {
+        final out = <Day, OfferingFilled>{};
+        for (final d in snap.docs) {
+          final day = Day.tryParse(d.id);
+          if (day != null) {
+            out[day] = OfferingFilled(day: day, none: d.data()['none'] == true, by: d.data()['by'] as String? ?? '');
+          }
+        }
+        return out;
+      })
+      .distinct(mapEquals)
+      .translated();
+
+  @override
+  Stream<Map<Day, OfferingDay>> days(String key, {Day? from}) => _days(key, 'days', from)
+      .live()
+      .map(
+        (snap) => {
+          for (final d in snap.docs) ?Day.tryParse(d.id): offeringDayFromJson(d.data()),
+        },
+      )
+      .distinct(mapEquals)
+      .translated();
+
+  @override
+  Future<Map<Day, OfferingDay>> week(String key) async {
+    final answer = await _c._call('readOffering', {'key': key});
+    return {
+      for (final d in (answer['days'] as List?) ?? const [])
+        if (d is Map && Day.tryParse(d['day'] as String?) != null)
+          Day.tryParse(d['day'] as String?)!: offeringDayFromJson(Map<String, Object?>.from(d)),
+    };
+  }
+
+  @override
+  Future<void> save(String key, Day day, OfferingDay? value) => _c._call('fillOffering', {
+    'key': key,
+    'day': day.key,
+    if (value == null) 'clear': true else ...offeringDayToCall(value),
+  });
 }
 
 /// [AttendanceData] of a [FirestoreChurchData].

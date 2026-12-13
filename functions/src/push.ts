@@ -7,7 +7,7 @@ import { quietUntil } from './heldPushes.js';
 import { timeZoneOf } from './timeZones.js';
 
 /** Matches NotificationKind in app/lib/domain/models.dart and firestore.rules (test/parity.test.ts). */
-export const NOTIFICATION_KINDS = ['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar'] as const;
+export const NOTIFICATION_KINDS = ['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar', 'offering'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface PushMessage {
@@ -33,7 +33,7 @@ export interface PushDeps {
  * What goes out at its own time whatever the hour: 服事提醒 at the hour its
  * reader picked, 回報人數 at its fixed times.
  */
-export const NEVER_HELD: readonly NotificationKind[] = ['reminder', 'attendance'];
+export const NEVER_HELD: readonly NotificationKind[] = ['reminder', 'attendance', 'offering'];
 
 /** One device of one member. */
 interface Target {

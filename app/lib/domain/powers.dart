@@ -118,6 +118,21 @@ extension MemberPowers on Member {
   /// (負責回報) they may be one of, and sees them.
   bool fillsAttendance(ChurchGroup group, List<String> fillers) => writesAttendance(group) || fillers.contains(uid);
 
+  /// Whether this member sees the amounts of the 奉獻 (testdata/church_rules.json,
+  /// offeringAccess, #135): admins, a whole church's 牧者, whoever the church
+  /// named 財務, and 行政 once the church turned that on.
+  bool seesOffering(OfferingAccess config) =>
+      isAdmin ||
+      inGroup(Group.pastors) ||
+      config.finance.contains(uid) ||
+      (config.officeSees && inGroup(Group.rosterEditors));
+
+  /// Whether this member enters a service's 奉獻: who see them, 行政 (seeing
+  /// them or not), and those asked to ([fillers]), who see none, only which
+  /// weeks are filled in.
+  bool writesOffering(OfferingAccess config, List<String> fillers) =>
+      seesOffering(config) || inGroup(Group.rosterEditors) || fillers.contains(uid);
+
   /// Whether 人數總覽 lists anything for them (#95): every group for
   /// admins and 行政; a service's and its 小組' for its 負責人 and 牧者.
   bool get seesAttendanceOverview => seesAllAttendance || leadsAnyService;

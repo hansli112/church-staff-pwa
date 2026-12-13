@@ -309,6 +309,33 @@ service cloud.firestore {
         && exists(state) && get(state).data.get('fillerDuties', []).size() > 0;
     }
 
+    // 奉獻統計 (#135, testdata/church_rules.json, offeringAccess, as
+    // functions/src/powers.ts seesOffering): who sees the amounts of a
+    // service's 奉獻 (offerings/{key}/days): admins, a whole church's 牧者,
+    // whoever the church named 財務 (`finance` on settings/offering), and
+    // 行政 when the church turned that on (`officeSees`, off until then).
+    // A rule cannot hide a field of a doc, so those asked to fill it in
+    // (`fillers` on offerings/{key}) read no amount at all, only which
+    // days are filled in (offerings/{key}/filled/{day}, no amount); the
+    // backend (fillOffering) writes both.
+    function seesOffering(cid) {
+      let config = /databases/$(database)/documents/churches/$(cid)/settings/offering;
+      return isMember(cid) && (isAdmin(cid) || leadsEveryService(cid)
+        || (exists(config)
+          && (request.auth.uid in get(config).data.get('finance', [])
+            || (inGroup(cid, 'roster-editors') && get(config).data.get('officeSees', false) == true))));
+    }
+
+    // Who knows which days of service [key] are filled in: who see the
+    // amounts, 行政 (who fill in too, seeing the amounts or not), and those
+    // asked to fill them in.
+    function knowsOfferingFilled(cid, key) {
+      let state = /databases/$(database)/documents/churches/$(cid)/offerings/$(key);
+      return seesOffering(cid)
+        || (isMember(cid) && inGroup(cid, 'roster-editors'))
+        || (isMember(cid) && exists(state) && request.auth.uid in get(state).data.get('fillers', []));
+    }
+
     function isEventRoster(data) {
       return data.get('kind', '') == 'event';
     }
@@ -469,7 +496,7 @@ service cloud.firestore {
       // the backend's, the time zone too (setChurchTimeZone: it also clears
       // the calendar's cached months and moves the church link's next fetch).
       allow update: if isAdmin(cid)
-        && onlyTouches(['homeName', 'attendanceSince', 'joinRequestsClosed'])
+        && onlyTouches(['homeName', 'attendanceSince', 'offeringSince', 'joinRequestsClosed'])
         && (!('joinRequestsClosed' in request.resource.data) || request.resource.data.joinRequestsClosed == true)
         && (!('homeName' in request.resource.data)
             || (request.resource.data.homeName is string
@@ -477,7 +504,11 @@ service cloud.firestore {
                 && request.resource.data.homeName.size() <= 32))
         && (!('attendanceSince' in request.resource.data)
             || (request.resource.data.attendanceSince is string
-                && request.resource.data.attendanceSince.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')));
+                && request.resource.data.attendanceSince.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')))
+        // 奉獻統計 on (offeringSince, #135), as attendanceSince.
+        && (!('offeringSince' in request.resource.data)
+            || (request.resource.data.offeringSince is string
+                && request.resource.data.offeringSince.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')));
 
       match /members/{uid} {
         // Own membership, or readsMembers: the roster people picker lists
@@ -511,7 +542,7 @@ service cloud.firestore {
             || (p is map
               && changed.hasOnly(['muted', 'reminderTiming', 'reminderHour', 'reminderDays'])
               && (!changed.hasAny(['muted']) || !('muted' in p)
-                  || (p.muted is list && p.muted.hasOnly(['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar'])))
+                  || (p.muted is list && p.muted.hasOnly(['reminder', 'rosterChange', 'memberLeft', 'attendance', 'joinRequest', 'identity', 'swap', 'memberJoined', 'family', 'rosterOversight', 'event', 'calendar', 'offering'])))
               && (!changed.hasAny(['reminderTiming']) || !('reminderTiming' in p)
                   || p.reminderTiming in ['weekly', 'dayBefore', 'both'])
               && (!changed.hasAny(['reminderHour']) || !('reminderHour' in p)
@@ -679,6 +710,30 @@ service cloud.firestore {
         }
       }
 
+      // 奉獻統計 (#135) of service {key} (`service:<id>`): who fills it in
+      // (`fillers`, uids, 負責填寫), set by those who see the amounts and read by every 同工. Each
+      // meeting's amounts (days/{day}) are read by them alone, and what a
+      // filler sees is whether it is filled in (filled/{day}); none of
+      // these is written from the app: fillOffering is.
+      match /offerings/{key} {
+        // Every 同工 reads who fills it in (uids, no amount): one named a
+        // filler later then sees it without opening the screen again, a
+        // refused listener never being heard from.
+        allow read: if key.matches('service:[A-Za-z0-9_-]{1,64}') && isMember(cid);
+        allow create, update: if key.matches('service:[A-Za-z0-9_-]{1,64}') && seesOffering(cid)
+          && request.resource.data.keys().hasOnly(['fillers', 'updatedAt'])
+          && request.resource.data.fillers is list
+          && request.resource.data.fillers.size() <= 20;
+
+        match /days/{day} {
+          allow read: if seesOffering(cid);
+        }
+
+        match /filled/{day} {
+          allow read: if knowsOfferingFilled(cid, key);
+        }
+      }
+
       // 其他聚會: a group whose 人數 are asked for and nothing else
       // (禱告會, 長者共餐), its name and 聚會時間, as a 小組's, and where it is
       // in their order (`order`, 0 on). Everyone reads them, for their
@@ -804,11 +859,25 @@ service cloud.firestore {
             && data.url is string && data.url.size() <= 500 && data.url.matches('https://[^ ]+');
         }
 
+        // 奉獻統計 (#135): its types (`categories`, each {id, name, order}),
+        // its one currency, its 財務 (uids) and whether 行政 see the
+        // amounts. Read by every member, as the app decides from it who
+        // sees and what to ask; the amounts are elsewhere (offerings).
+        function validOfferingSettings() {
+          let data = request.resource.data;
+          return data.keys().hasOnly(['categories', 'currency', 'finance', 'officeSees', 'updatedAt'])
+            && data.categories is list && data.categories.size() <= 100
+            && data.currency in ['TWD', 'CNY', 'USD', 'JPY', 'KRW', 'EUR', 'BRL', 'HKD', 'MYR']
+            && data.get('finance', []) is list && data.get('finance', []).size() <= 20
+            && data.get('officeSees', false) is bool;
+        }
+
         // The webhook URL may carry a token of the receiver: admins only.
         allow read: if isMember(cid) && (doc != 'webhook' || isAdmin(cid));
         allow create, update: if isAdmin(cid) && !serverOnly()
           && (doc != 'services' || validServiceSettings())
           && (doc != 'ministries' || validMinistrySettings())
+          && (doc != 'offering' || validOfferingSettings())
           && (doc != 'link' || validChurchLink());
         // settings/services and settings/ministries are never deleted: their
         // ids only grow.

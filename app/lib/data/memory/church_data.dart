@@ -84,6 +84,9 @@ class MemoryChurchData extends _MemoryChurchBase
   late final AttendanceData attendance = _MemoryAttendance(this);
 
   @override
+  late final OfferingData offering = _MemoryOffering(this);
+
+  @override
   late final RosterNoteData rosterNotes = _MemoryRosterNotes(this);
 
   @override

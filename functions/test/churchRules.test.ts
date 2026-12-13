@@ -7,6 +7,7 @@ import { attendanceDue, onDutyFillers, serviceMeets } from '../src/attendance.js
 
 import { identitiesOf, withIdentities, type Identity } from '../src/identities.js';
 import { mapMember } from '../src/importer.js';
+import { mayChangeOffering } from '../src/offering.js';
 import { unreadCount } from '../src/notificationList.js';
 import { standing } from '../src/joinRequests.js';
 import { ledAddAllowed, ledChangeAllowed } from '../src/ledDuties.js';
@@ -206,6 +207,23 @@ describe('attendanceAccess', () => {
       assert.equal(powers.readsAttendance(group, fillers), r.reads, 'reads');
       assert.equal(powers.writesAttendance(group), r.manages ?? r.writes, 'manages');
     });
+  }
+});
+
+describe('offeringAccess', () => {
+  for (const r of rows('offeringAccess')) {
+    test(r.why, () => {
+      const powers = powersOf({ ...r.member, uid: 'u' });
+      const config = { finance: r.finance ? ['u'] : [], officeSees: r.officeSees === true };
+      assert.equal(powers.seesOffering(config), r.sees, 'sees');
+      assert.equal(powers.writesOffering(config, r.filler ? ['u'] : []), r.writes, 'writes');
+    });
+  }
+});
+
+describe('offeringChange', () => {
+  for (const r of rows('offeringChange')) {
+    test(r.why, () => assert.equal(mayChangeOffering(r.sees, r.today, r.day, r.wasBy, r.uid), r.ok));
   }
 });
 

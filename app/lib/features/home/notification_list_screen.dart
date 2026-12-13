@@ -254,4 +254,5 @@ const _icons = {
   NotificationKind.rosterOversight: Symbols.edit_calendar_rounded,
   NotificationKind.event: Symbols.event_rounded,
   NotificationKind.calendar: Symbols.event_busy_rounded,
+  NotificationKind.offering: Symbols.volunteer_activism_rounded,
 };

@@ -43,7 +43,7 @@ final class NotificationPrefs extends ChurchSetting {
 /// one-value record, so that null can be written) is written, the others
 /// left as they are.
 final class ChurchFields extends ChurchSetting {
-  const ChurchFields({this.homeName, this.attendanceSince, this.takesJoinRequests});
+  const ChurchFields({this.homeName, this.attendanceSince, this.offeringSince, this.takesJoinRequests});
 
   /// The home-screen name, 1 to TextLimits.homeName characters; null
   /// goes back to the church name.
@@ -51,6 +51,9 @@ final class ChurchFields extends ChurchSetting {
 
   /// 回報人數 (#85, AttendanceData) on from this day, or with null off.
   final (Day?,)? attendanceSince;
+
+  /// 奉獻統計 (#135, OfferingData) on from this day, or with null off.
+  final (Day?,)? offeringSince;
 
   /// Whether someone with the church URL may ask to join (申請加入, #88).
   final bool? takesJoinRequests;
@@ -65,6 +68,10 @@ final class ChurchFields extends ChurchSetting {
       (final v,) => () => v,
       null => null,
     },
+    offeringSince: switch (offeringSince) {
+      (final v,) => () => v,
+      null => null,
+    },
     takesJoinRequests: takesJoinRequests,
   );
 
@@ -72,6 +79,7 @@ final class ChurchFields extends ChurchSetting {
   bool isIn(Church? church) =>
       (homeName == null || church?.homeName == homeName!.$1) &&
       (attendanceSince == null || church?.attendanceSince == attendanceSince!.$1) &&
+      (offeringSince == null || church?.offeringSince == offeringSince!.$1) &&
       (takesJoinRequests == null || church?.takesJoinRequests == takesJoinRequests);
 }
 

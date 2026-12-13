@@ -176,6 +176,12 @@ export async function findMembers(members: CollectionReference, queries: MemberQ
   return [...found.values()];
 }
 
+/** Who the church lets see its 奉獻 besides admins and 牧者 (settings/offering): its 財務, by uid, and whether 行政 do. */
+export interface OfferingAccess {
+  finance: string[];
+  officeSees: boolean;
+}
+
 /** What of a service its 負責人 and 牧者 change: its duties and color (serviceDutyEditing). */
 const SERVICE_DUTY_KEYS = new Set(['duties', 'manyDuties', 'color']);
 
@@ -341,6 +347,24 @@ export function powersOf(m: MemberFields) {
     /** Whether they see the 人數 of [group]: who fills them in, and who sees every group's. */
     readsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
       self.fillsAttendance(group, fillers) || self.seesAllAttendance,
+
+    /**
+     * Whether they see the amounts of the 奉獻 (offeringAccess, #135):
+     * admins, a whole church's 牧者, whoever the church named 財務
+     * ([config].finance), and 行政 once the church turned that on
+     * ([config].officeSees, off until then).
+     */
+    seesOffering: (config: OfferingAccess) =>
+      admin || everyService || (typeof m.uid === 'string' && config.finance.includes(m.uid))
+      || (config.officeSees && inGroup('roster-editors')),
+
+    /**
+     * Whether they enter a service's 奉獻 through fillOffering: who see
+     * them, 行政 (whether the church lets them see or not), and those asked
+     * to ([fillers]). A filler sees none, only whether a week is filled in.
+     */
+    writesOffering: (config: OfferingAccess, fillers: string[] = []) =>
+      self.seesOffering(config) || inGroup('roster-editors') || (typeof m.uid === 'string' && fillers.includes(m.uid)),
 
     /**
      * Whether they are reminded of the 人數 of [group] (attendanceReminded):

@@ -163,7 +163,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me');
     await tester.scrollUntilVisible(find.text('回報人數'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.text('未開啟'), findsOneWidget);
+    expect(find.text('未開啟'), findsNWidgets(2), reason: '回報人數 and 奉獻統計, both off');
     await tapText(tester, '回報人數');
     expect(find.text('還沒有要填的聚會'), findsNothing, reason: 'nothing to list while off');
     await tester.tap(find.byType(Switch));

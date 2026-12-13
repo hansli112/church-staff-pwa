@@ -33,6 +33,10 @@ export const TEXT_LIMITS = {
   dayTheme: 30,
   /** A duty a 事工's 負責人 adds to a day (#115). */
   ledDutyName: 40,
+  /** A type of 奉獻 (奉獻統計, #135). */
+  offeringCategoryName: 20,
+  /** Who counted a meeting's 奉獻 with them (確認的人). */
+  offeringConfirmedBy: 40,
 } as const;
 
 /** URLs in UTF-16 code units, services as a count. */
@@ -57,6 +61,16 @@ export const LIMITS = {
   attendanceTogether: 20,
   /** Who else fills in a group's 人數 (負責回報). */
   attendanceFillers: 20,
+  /** The most an amount of 奉獻 can be, in minor units (奉獻統計, #135). */
+  offeringAmount: 1000000000000,
+  /** The types of 奉獻 a church counts at once. */
+  offeringCategories: 20,
+  /** Those and the ones taken away, which stay for what was counted (firestore.rules cannot tell them apart). */
+  offeringCategoriesKept: 100,
+  /** The 財務 a church names. */
+  offeringFinance: 20,
+  /** Who fills in a service's 奉獻. */
+  offeringFillers: 20,
   /** The 服事項目 whose people fill in a service's 人數 (2026-12-06). */
   attendanceFillerDuties: 20,
   /** The 負責人 taken off a group's 負責回報 (2026-12-13). */

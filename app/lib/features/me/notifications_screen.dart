@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/offering.dart';
 import '../../state/providers.dart';
 import '../../state/push.dart';
 import '../../state/session.dart';
@@ -98,6 +99,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           l10n.notifAttendance,
           l10n.notifAttendanceSub,
         ),
+      // 奉獻統計 (#135): for whoever fills in a service's, while the church has it on.
+      if (ref.watch(churchProvider.select((c) => c.value?.offeringSince != null)) && ref.watch(offeringFillerProvider))
+        (NotificationKind.offering, l10n.notifOffering, l10n.notifOfferingSub),
     ];
 
     // Only an admin's; under their own heading, so the first list is the

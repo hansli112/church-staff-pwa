@@ -4641,6 +4641,138 @@ class L10nZh extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => '再加一位小組長';
+
+  @override
+  String get offering => '奉獻統計';
+
+  @override
+  String get offeringSub => '記錄每場聚會的奉獻總額，不記個人。';
+
+  @override
+  String get offeringSettings => '奉獻設定';
+
+  @override
+  String get offeringTypes => '奉獻類型';
+
+  @override
+  String get offeringAddType => '新增類型';
+
+  @override
+  String get offeringTypeName => '類型名稱';
+
+  @override
+  String get offeringCurrency => '幣別';
+
+  @override
+  String get offeringWho => '誰能查看';
+
+  @override
+  String get offeringWhoSub => '管理員和牧者可以查看金額，行政和財務另外指定';
+
+  @override
+  String get offeringOfficeSees => '行政也能查看金額';
+
+  @override
+  String get offeringFinance => '財務';
+
+  @override
+  String get offeringFillers => '誰來填';
+
+  @override
+  String get offeringNobody => '沒有';
+
+  @override
+  String get offeringFilled => '已填';
+
+  @override
+  String get offeringUnfilled => '未填';
+
+  @override
+  String get offeringNone => '沒收奉獻';
+
+  @override
+  String get offeringThisNone => '這次沒收奉獻';
+
+  @override
+  String get offeringConfirmedBy => '確認的人';
+
+  @override
+  String get offeringTotal => '合計';
+
+  @override
+  String get offeringNoTypes => '先設定奉獻類型';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': '新臺幣',
+        'CNY': '人民幣',
+        'USD': '美元',
+        'JPY': '日圓',
+        'KRW': '韓元',
+        'EUR': '歐元',
+        'BRL': '巴西雷亞爾',
+        'HKD': '港幣',
+        'MYR': '馬幣',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifOffering => '奉獻提醒';
+
+  @override
+  String get notifOfferingSub => '聚會當天 21:00，還沒填奉獻時；隔天再提醒一次';
+
+  @override
+  String get offeringStats => '統計';
+
+  @override
+  String get offeringFill => '填寫奉獻';
+
+  @override
+  String get offeringExport => '匯出';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '近 $count 週';
+  }
+
+  @override
+  String get offeringCsvFile => '奉獻.csv';
+
+  @override
+  String get offeringCsvDate => '日期';
+
+  @override
+  String get offeringCsvGroup => '聚會';
+
+  @override
+  String get offeringCsvType => '類型';
+
+  @override
+  String get offeringCsvAmount => '金額';
+
+  @override
+  String get offeringCsvBy => '填寫人';
+
+  @override
+  String get offeringStatsMonths => '依月';
+
+  @override
+  String get offeringStatsYears => '依年';
+
+  @override
+  String get offeringDeletedService => '已刪除的聚會';
+
+  @override
+  String offeringTypesFull(int count) {
+    return '奉獻類型最多 $count 個';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9280,4 +9412,136 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get addAnotherSmallGroupLead => '再加一位小组长';
+
+  @override
+  String get offering => '奉献统计';
+
+  @override
+  String get offeringSub => '记录每场聚会的奉献总额，不记个人。';
+
+  @override
+  String get offeringSettings => '奉献设定';
+
+  @override
+  String get offeringTypes => '奉献类型';
+
+  @override
+  String get offeringAddType => '新增类型';
+
+  @override
+  String get offeringTypeName => '类型名称';
+
+  @override
+  String get offeringCurrency => '币别';
+
+  @override
+  String get offeringWho => '谁能查看';
+
+  @override
+  String get offeringWhoSub => '管理员和牧者可以查看金额，行政和财务另外指定';
+
+  @override
+  String get offeringOfficeSees => '行政也能查看金额';
+
+  @override
+  String get offeringFinance => '财务';
+
+  @override
+  String get offeringFillers => '谁来填';
+
+  @override
+  String get offeringNobody => '没有';
+
+  @override
+  String get offeringFilled => '已填';
+
+  @override
+  String get offeringUnfilled => '未填';
+
+  @override
+  String get offeringNone => '没收奉献';
+
+  @override
+  String get offeringThisNone => '这次没收奉献';
+
+  @override
+  String get offeringConfirmedBy => '确认的人';
+
+  @override
+  String get offeringTotal => '合计';
+
+  @override
+  String get offeringNoTypes => '先设定奉献类型';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': '新台币',
+        'CNY': '人民币',
+        'USD': '美元',
+        'JPY': '日元',
+        'KRW': '韩元',
+        'EUR': '欧元',
+        'BRL': '巴西雷亚尔',
+        'HKD': '港币',
+        'MYR': '马币',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifOffering => '奉献提醒';
+
+  @override
+  String get notifOfferingSub => '聚会当天 21:00，还没填奉献时；隔天再提醒一次';
+
+  @override
+  String get offeringStats => '统计';
+
+  @override
+  String get offeringFill => '填写奉献';
+
+  @override
+  String get offeringExport => '导出';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '近 $count 周';
+  }
+
+  @override
+  String get offeringCsvFile => '奉献.csv';
+
+  @override
+  String get offeringCsvDate => '日期';
+
+  @override
+  String get offeringCsvGroup => '聚会';
+
+  @override
+  String get offeringCsvType => '类型';
+
+  @override
+  String get offeringCsvAmount => '金额';
+
+  @override
+  String get offeringCsvBy => '填写人';
+
+  @override
+  String get offeringStatsMonths => '按月';
+
+  @override
+  String get offeringStatsYears => '按年';
+
+  @override
+  String get offeringDeletedService => '已删除的聚会';
+
+  @override
+  String offeringTypesFull(int count) {
+    return '奉献类型最多 $count 个';
+  }
 }

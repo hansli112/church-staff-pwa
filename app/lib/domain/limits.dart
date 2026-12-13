@@ -51,6 +51,12 @@ abstract final class TextLimits {
 
   /// A duty a 事工's 負責人 adds to a day (#115).
   static const ledDutyName = 40;
+
+  /// A type of 奉獻 (奉獻統計, #135).
+  static const offeringCategoryName = 20;
+
+  /// Who counted a meeting's 奉獻 with them (確認的人).
+  static const offeringConfirmedBy = 40;
 }
 
 /// Limits whose unit is the same everywhere: URLs in UTF-16 code units,
@@ -89,6 +95,21 @@ abstract final class Limits {
 
   /// Who else fills in a group's 人數 (負責回報).
   static const attendanceFillers = 20;
+
+  /// The most an amount of 奉獻 can be, in minor units (奉獻統計, #135).
+  static const offeringAmount = 1000000000000;
+
+  /// The types of 奉獻 a church counts at once.
+  static const offeringCategories = 20;
+
+  /// Those and the ones taken away, which stay for what was counted (firestore.rules cannot tell them apart).
+  static const offeringCategoriesKept = 100;
+
+  /// The 財務 a church names.
+  static const offeringFinance = 20;
+
+  /// Who fills in a service's 奉獻.
+  static const offeringFillers = 20;
 
   /// The 負責人 taken off a group's 負責回報 (2026-12-13).
   static const attendanceLeadsOff = 20;

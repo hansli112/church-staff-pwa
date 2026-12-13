@@ -745,6 +745,91 @@ describe('attendanceAccess (testdata/church_rules.json)', () => {
   });
 });
 
+// 奉獻統計 (#135)：誰看得到金額，和 App、functions 共用 testdata/church_rules.json 的 offeringAccess。
+// 規則藏不了文件裡的欄位，所以填的人不讀金額（days），只讀有沒有填（filled，沒有金額）；
+// 金額一律經後端 fillOffering 寫，客戶端誰都不能直接寫。
+describe('offeringAccess (testdata/church_rules.json)', () => {
+  const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).offeringAccess;
+  rows.forEach((r, i) => {
+    it(r.why, async () => {
+      const uid = `off-${i}`;
+      const m = r.member;
+      await seed(`churches/${A}/members/${uid}`, memberDoc(uid, m.role ?? 'staff', m.groups, undefined, {
+        types: m.leadTypes, ministries: m.leadMinistries, smallGroups: m.leadSmallGroups, duties: m.leadDuties,
+      }));
+      await seed(`churches/${A}/settings/offering`, {
+        categories: [{ id: 'tithe', name: '什一', order: 0 }],
+        currency: 'TWD',
+        finance: r.finance ? [uid] : [],
+        officeSees: r.officeSees === true,
+      });
+      await seed(`churches/${A}/offerings/service:sunday`, { fillers: r.filler ? [uid] : [] });
+      await seed(`churches/${A}/offerings/service:sunday/days/2030-11-03`, { amounts: { tithe: 100 }, by: 'x' });
+      await seed(`churches/${A}/offerings/service:sunday/filled/2030-11-03`, { by: 'x' });
+      const read = (path) => getDoc(doc(as(uid), `churches/${A}/offerings/service:sunday${path}`));
+      const list = (path) => getDocs(collection(as(uid), `churches/${A}/offerings/service:sunday/${path}`));
+      // 金額：只有看得到的人。填的人讀不到任何一週，包括這週。
+      await (r.sees ? assertSucceeds(read('/days/2030-11-03')) : assertFails(read('/days/2030-11-03')));
+      await (r.sees ? assertSucceeds(list('days')) : assertFails(list('days')));
+      // 有沒有填：填的人也讀得到，沒有金額。
+      // （行政不看金額也能填，所以也知道哪天填了。）
+      const knows = r.writes;
+      await (knows ? assertSucceeds(read('/filled/2030-11-03')) : assertFails(read('/filled/2030-11-03')));
+      await (knows ? assertSucceeds(list('filled')) : assertFails(list('filled')));
+      // 誰來填（只有 uid，沒有金額）：同工都讀得到，被指定時監聽才不會被拒絕後再也收不到。
+      await assertSucceeds(read(''));
+      // 誰來填：看得到的人設。
+      const set = setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday`), { fillers: [uid, 'someone'] });
+      await (r.sees ? assertSucceeds(set) : assertFails(set));
+      // 客戶端不直接寫金額和有沒有填，連管理員也一樣。
+      await assertFails(setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday/days/2030-11-10`), { amounts: { tithe: 1 }, by: uid }));
+      await assertFails(setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday/filled/2030-11-10`), { by: uid }));
+      await assertFails(deleteDoc(doc(as(uid), `churches/${A}/offerings/service:sunday/days/2030-11-03`)));
+    });
+  });
+
+  it('別間教會的管理員、沒加入教會的人、沒登入的人讀不到，也寫不了', async () => {
+    await seed(`churches/${A}/offerings/service:sunday`, { fillers: [] });
+    await seed(`churches/${A}/offerings/service:sunday/days/2030-11-03`, { amounts: { tithe: 100 }, by: 'x' });
+    for (const db of [as(ADMIN_B), as(STRANGER), asAnon()]) {
+      await assertFails(getDoc(doc(db, `churches/${A}/offerings/service:sunday`)));
+      await assertFails(getDoc(doc(db, `churches/${A}/offerings/service:sunday/days/2030-11-03`)));
+      await assertFails(getDocs(collection(db, `churches/${A}/offerings/service:sunday/days`)));
+      await assertFails(setDoc(doc(db, `churches/${A}/offerings/service:sunday`), { fillers: ['x'] }));
+    }
+  });
+
+  it('設定（類型、幣別、財務、行政開關）只有管理員改，同工都讀得到', async () => {
+    const cfg = { categories: [{ id: 'tithe', name: '什一', order: 0 }], currency: 'JPY', finance: [MEMBER_A], officeSees: true };
+    await assertSucceeds(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), cfg));
+    await assertFails(setDoc(doc(as(OFFICE_A), `churches/${A}/settings/offering`), cfg));
+    await assertFails(setDoc(doc(as(MEMBER_A), `churches/${A}/settings/offering`), cfg));
+    await assertSucceeds(getDoc(doc(as(MEMBER_A), `churches/${A}/settings/offering`)));
+    // 幣別只有清單裡那九種；類型最多 20 個；財務是 uid 清單。
+    await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, currency: 'XXX' }));
+    await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, officeSees: 'yes' }));
+    await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, finance: 'x' }));
+    // 拿掉的類型留在裡面（規則算不出有幾個沒拿掉的），所以總數的上限比 20 寬：App 另外擋 20 個在用的。
+    const kinds = (n) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, name: `c${i}`, order: i, removed: i >= 20 }));
+    await assertSucceeds(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, categories: kinds(100) }));
+    await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, categories: kinds(101) }));
+  });
+
+  it('誰來填最多 20 個，而且一定要有 fillers', async () => {
+    const at = doc(as(ADMIN_A), `churches/${A}/offerings/service:sunday`);
+    await assertSucceeds(setDoc(at, { fillers: Array.from({ length: 20 }, (_, i) => `u${i}`) }));
+    await assertFails(setDoc(at, { fillers: Array.from({ length: 21 }, (_, i) => `u${i}`) }));
+    await assertFails(setDoc(at, { updatedAt: 1 }));
+  });
+
+  it('奉獻統計的開關在教會文件的 offeringSince，只有管理員改，格式是日期', async () => {
+    await assertSucceeds(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { offeringSince: '2030-11-03' }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { offeringSince: 'today' }));
+    await assertFails(updateDoc(doc(as(OFFICE_A), `churches/${A}`), { offeringSince: '2030-11-03' }));
+    await assertFails(updateDoc(doc(as(MEMBER_A), `churches/${A}`), { offeringSince: '2030-11-03' }));
+  });
+});
+
 // 其他聚會的聚會時間：和 App、functions 共用 testdata/church_rules.json 的 meetingTime（gathering 欄）。
 describe('meetingTime (testdata/church_rules.json)', () => {
   const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).meetingTime;

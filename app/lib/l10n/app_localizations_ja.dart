@@ -4649,4 +4649,136 @@ class L10nJa extends L10n {
 
   @override
   String get addAnotherSmallGroupLead => 'リーダーをもう一人指名';
+
+  @override
+  String get offering => '献金の集計';
+
+  @override
+  String get offeringSub => '集会ごとの献金の合計を記録します。個人別には記録しません。';
+
+  @override
+  String get offeringSettings => '献金の設定';
+
+  @override
+  String get offeringTypes => '献金の種類';
+
+  @override
+  String get offeringAddType => '種類を追加';
+
+  @override
+  String get offeringTypeName => '種類の名前';
+
+  @override
+  String get offeringCurrency => '通貨';
+
+  @override
+  String get offeringWho => '閲覧できる人';
+
+  @override
+  String get offeringWhoSub => '管理者と牧師は金額を見られます。事務と会計は別に指定します';
+
+  @override
+  String get offeringOfficeSees => '事務も金額を見られる';
+
+  @override
+  String get offeringFinance => '会計';
+
+  @override
+  String get offeringFillers => '入力する人';
+
+  @override
+  String get offeringNobody => 'なし';
+
+  @override
+  String get offeringFilled => '入力済み';
+
+  @override
+  String get offeringUnfilled => '未入力';
+
+  @override
+  String get offeringNone => '献金なし';
+
+  @override
+  String get offeringThisNone => '今回は献金なし';
+
+  @override
+  String get offeringConfirmedBy => '確認した人';
+
+  @override
+  String get offeringTotal => '合計';
+
+  @override
+  String get offeringNoTypes => '先に献金の種類を設定してください';
+
+  @override
+  String offeringCurrencyName(String code) {
+    String _temp0 = intl.Intl.selectLogic(
+      code,
+      {
+        'TWD': '新台湾ドル',
+        'CNY': '人民元',
+        'USD': '米ドル',
+        'JPY': '日本円',
+        'KRW': '韓国ウォン',
+        'EUR': 'ユーロ',
+        'BRL': 'ブラジルレアル',
+        'HKD': '香港ドル',
+        'MYR': 'マレーシアリンギット',
+        'other': '$code',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifOffering => '献金のお知らせ';
+
+  @override
+  String get notifOfferingSub => '集まりの日の21時に献金が未入力のとき、翌日にもう一度';
+
+  @override
+  String get offeringStats => '統計';
+
+  @override
+  String get offeringFill => '献金を入力';
+
+  @override
+  String get offeringExport => 'エクスポート';
+
+  @override
+  String offeringStatsWeeks(int count) {
+    return '直近$count週';
+  }
+
+  @override
+  String get offeringCsvFile => '献金.csv';
+
+  @override
+  String get offeringCsvDate => '日付';
+
+  @override
+  String get offeringCsvGroup => '集会';
+
+  @override
+  String get offeringCsvType => '種類';
+
+  @override
+  String get offeringCsvAmount => '金額';
+
+  @override
+  String get offeringCsvBy => '入力した人';
+
+  @override
+  String get offeringStatsMonths => '月別';
+
+  @override
+  String get offeringStatsYears => '年別';
+
+  @override
+  String get offeringDeletedService => '削除された集会';
+
+  @override
+  String offeringTypesFull(int count) {
+    return '献金の種類は最大$count個です';
+  }
 }

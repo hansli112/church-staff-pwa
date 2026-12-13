@@ -20,6 +20,7 @@ import '../domain/day.dart';
 import '../domain/event_writes.dart';
 import '../domain/family.dart';
 import '../domain/models.dart';
+import '../domain/offering.dart';
 import '../domain/roster_news.dart';
 import '../domain/share_changes.dart';
 import '../domain/staff_order.dart';
@@ -261,6 +262,8 @@ abstract interface class ChurchData {
   PhotoData get photos;
 
   AttendanceData get attendance;
+
+  OfferingData get offering;
 
   RosterNoteData get rosterNotes;
 
@@ -624,6 +627,44 @@ abstract interface class PhotoData {
   /// The prompt [recognize] gives the AI, for an editor to use with
   /// an AI of their own. Counts no photo.
   Future<String> prompt(String serviceType);
+}
+
+/// 奉獻統計 (#135): what each service's meetings were given, with
+/// Church.offeringSince on. The amounts are read by who see them
+/// (Member.seesOffering) alone; a filler learns only which days are filled.
+abstract interface class OfferingData {
+  /// The types, the currency and who sees (read by every member); null
+  /// until the admin sets them.
+  Stream<OfferingSettings?> settings();
+
+  /// Sets the types, the currency and who sees (admins).
+  Future<void> saveSettings(OfferingSettings settings);
+
+  /// Who fills in service [key]'s (`service:<id>`), by uid, read by who see
+  /// the amounts and by those fillers.
+  Stream<List<String>> fillers(String key);
+
+  /// Sets who fills in service [key]'s, by who see the amounts
+  /// (Member.seesOffering).
+  Future<void> saveFillers(String key, List<String> fillers);
+
+  /// The days of service [key] filled in, from [from] on, with no amount: for
+  /// those who see them and its fillers.
+  Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from});
+
+  /// The amounts of service [key]'s days, from [from] on; refused
+  /// ([CloudErrorCode.permissionDenied]) unless Member.seesOffering.
+  Stream<Map<Day, OfferingDay>> days(String key, {Day? from});
+
+  /// The amounts of service [key]'s days of the last week, for who fills in
+  /// it or sees them: what a filler may read back and change. Through the
+  /// backend; refused ([CloudErrorCode.permissionDenied]) to anyone else.
+  Future<Map<Day, OfferingDay>> week(String key);
+
+  /// Fills in [day]'s of service [key], or with null clears it: by who see
+  /// the amounts, or a filler within a week of it. Through the backend,
+  /// which writes the amounts and what a filler learns.
+  Future<void> save(String key, Day day, OfferingDay? value);
 }
 
 /// 回報人數 (#85): each meeting's 人數, by group key (`service:<id>`,

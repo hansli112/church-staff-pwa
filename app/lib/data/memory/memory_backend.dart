@@ -14,6 +14,7 @@ import '../../domain/limits.dart';
 import '../../domain/meeting_time.dart';
 import '../../domain/models.dart';
 import '../../domain/name_order.dart';
+import '../../domain/offering.dart';
 import '../../domain/service_changes.dart';
 import '../../domain/share_changes.dart';
 import '../../domain/roster_news.dart';
@@ -40,6 +41,7 @@ part 'roster_notes.dart';
 part 'share_snapshots.dart';
 part 'photos.dart';
 part 'attendance.dart';
+part 'offering.dart';
 part 'read_once.dart';
 part 'cloud.dart';
 
@@ -135,6 +137,12 @@ class MemoryBackend implements Backend {
 
   /// churches/{cid}/smallGroups per church (#85), by id.
   final smallGroups = <String, Map<String, SmallGroupDetails>>{};
+
+  /// 奉獻統計 (#135) per church: settings/offering, then per service key its
+  /// fillers and days (with who filled each in).
+  final offeringSettings = <String, OfferingSettings>{};
+  final offeringFillers = <String, Map<String, List<String>>>{};
+  final offeringDays = <String, Map<String, Map<Day, (OfferingDay, String)>>>{};
 
   /// 回報人數 per church and group key (#85).
   final attendance = <String, Map<String, AttendanceRecord>>{};
@@ -910,6 +918,7 @@ Church _deleted(Church c, DateTime at) => Church(
   deletedAt: at,
   timeZone: c.timeZone,
   attendanceSince: c.attendanceSince,
+  offeringSince: c.offeringSince,
 );
 
 /// A few of [p]'s duties, as functions/src/claim.ts finds them.

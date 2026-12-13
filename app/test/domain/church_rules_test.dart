@@ -8,6 +8,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/meeting_time.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/offering.dart';
 import 'package:martha/domain/service_changes.dart';
 
 /// The rows functions/test/churchRules.test.ts runs too: both sides must agree.
@@ -483,6 +484,34 @@ void main() {
         expect(m.fillsAttendance(group, fillers), r['writes'], reason: 'writes');
         expect(m.readsAttendance(group, fillers), r['reads'], reason: 'reads');
         expect(m.writesAttendance(group), r['manages'] ?? r['writes'], reason: 'manages');
+      });
+    }
+  });
+
+  group('offeringAccess', () {
+    for (final r in _rows('offeringAccess')) {
+      test(r['why'] as String, () {
+        final m = _member('u', r['member'] as Map<String, dynamic>);
+        final config = OfferingAccess(finance: [if (r['finance'] == true) m.uid], officeSees: r['officeSees'] == true);
+        expect(m.seesOffering(config), r['sees'], reason: 'sees');
+        expect(m.writesOffering(config, [if (r['filler'] == true) m.uid]), r['writes'], reason: 'writes');
+      });
+    }
+  });
+
+  group('offeringChange', () {
+    for (final r in _rows('offeringChange')) {
+      test(r['why'] as String, () {
+        expect(
+          mayChangeOffering(
+            sees: r['sees'] as bool,
+            today: Day.parse(r['today'] as String),
+            day: Day.parse(r['day'] as String),
+            wasBy: r['wasBy'] as String?,
+            uid: r['uid'] as String,
+          ),
+          r['ok'],
+        );
       });
     }
   });
