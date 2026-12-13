@@ -1704,7 +1704,7 @@ abstract class L10n {
   /// **'{group}的同工'**
   String groupStaffTitle(String group);
 
-  /// How many team members a service has, or how many served it without being one, beside the row opening them
+  /// How many team members a service has, beside the row opening them
   ///
   /// In zh, this message translates to:
   /// **'{count} 人'**
