@@ -651,6 +651,42 @@ void contractTests(Future<ContractWorld> Function() open) {
       ]);
     });
 
+    test('a filler never changes or reads a day another filled: not its amounts, not none, not clear', () async {
+      final (g, today) = await opened();
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      const money = OfferingDay(amounts: {'tithe': 9000});
+      await g.church.offering.save('service:sunday', today, money);
+      await w.signIn(Grace.meiEmail);
+      for (final over in [
+        const OfferingDay(amounts: {'tithe': 1}),
+        const OfferingDay.none(),
+        null,
+      ]) {
+        await expectLater(g.church.offering.save('service:sunday', today, over), denied());
+      }
+      expect(await g.church.offering.week('service:sunday'), isEmpty, reason: 'the amounts are not hers to read');
+      const own = OfferingDay(amounts: {'tithe': 3});
+      await g.church.offering.save('service:sunday', today.addDays(-1), own);
+      expect(await g.church.offering.week('service:sunday'), {today.addDays(-1): own});
+      await w.signIn(Grace.pastorEmail);
+      expect((await g.church.offering.days('service:sunday').firstWhere((d) => d.isNotEmpty))[today], money);
+    });
+
+    test('行政 fills in like a filler without seeing the amounts, the switch being off', () async {
+      final (g, today) = await opened();
+      await g.church.putMember(Member(uid: g.mei, name: '李美玉', groups: const {Group.rosterEditors}));
+      const given = OfferingDay(amounts: {'tithe': 7});
+      await w.signIn(Grace.meiEmail);
+      await g.church.offering.save('service:sunday', today, given);
+      await expectLater(g.church.offering.days('service:sunday').first, denied());
+      await expectLater(
+        g.church.offering.save('service:sunday', today.addDays(-8), given),
+        denied(),
+        reason: 'this week only, as a filler',
+      );
+      expect(await g.church.offering.week('service:sunday'), {today: given});
+    });
+
     test('a 同工 who is no filler, a 負責人 and 行政 (switch off) see and fill nothing', () async {
       final (g, today) = await opened();
       for (final email in [Grace.meiEmail, Grace.editorEmail]) {

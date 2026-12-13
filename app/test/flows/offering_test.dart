@@ -78,17 +78,9 @@ void main() {
 
   testWidgets('a filler sees only whether it is filled in, never an amount, and fills in her own', (tester) async {
     final b = withOffering(seededChurch(as: staffMei, clock: sundayEvening()));
-    b.offeringDays['grace'] = {
-      'service:sunday': {
-        Day(2026, 9, 27): (const OfferingDay(amounts: {'tithe': 555500}), 'editor'),
-      },
-    };
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
     expect(find.text('奉獻設定'), findsNothing, reason: "setting it up is an admin's");
-    expect(find.text('9月27日 週日'), findsOneWidget);
-    expect(inRow('9月27日 週日', '已填'), findsOneWidget);
-    expect(find.textContaining('5,555'), findsNothing, reason: 'no amount for a filler');
     expect(inRow('10月4日 週日', '未填'), findsOneWidget);
     await tapText(tester, '10月4日 週日');
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '200');
@@ -99,7 +91,60 @@ void main() {
     expect(find.textContaining('200'), findsNothing);
   });
 
-  testWidgets('a 同工 who fills in nothing has no 奉獻統計 in 設定; nor does 行政 with the switch off', (tester) async {
+  testWidgets('a filler is listed the last 7 days only, and cannot open what another filled', (tester) async {
+    final b = withOffering(seededChurch(as: staffMei, clock: sundayEvening()));
+    b.offeringDays['grace'] = {
+      'service:sunday': {
+        Day(2026, 9, 27): (const OfferingDay(amounts: {'tithe': 555500}), 'editor'),
+        Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 9000}), 'editor'),
+      },
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    expect(find.text('9月27日 週日'), findsNothing, reason: 'a week ago is out of her days');
+    expect(inRow('10月4日 週日', '已填'), findsOneWidget);
+    expect(find.textContaining('9,000'), findsNothing, reason: 'no amount for a filler');
+    await tapText(tester, '10月4日 週日');
+    expect(find.widgetWithText(TextField, '十一奉獻'), findsNothing, reason: "another's day does not open");
+  });
+
+  testWidgets('a viewer is listed the four weeks, not only the last 7 days', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 8, 1));
+    for (final d in [Day(2026, 9, 6), Day(2026, 9, 13)]) {
+      b.rosters['grace']![Roster.idFor('sunday', d)] = Roster(type: 'sunday', day: d, duties: const []);
+    }
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    expect(find.text('9月13日 週日'), findsOneWidget);
+    expect(find.text('9月6日 週日'), findsNothing, reason: 'four weeks, not five');
+  });
+
+  testWidgets('no day before 奉獻統計 came on is listed', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 28));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    expect(find.text('10月4日 週日'), findsOneWidget);
+    expect(find.text('9月27日 週日'), findsNothing);
+  });
+
+  testWidgets('行政 with the switch off fills in like a filler: every service, no amount, no 統計', (tester) async {
+    final b = withOffering(seededChurch(as: office, clock: sundayEvening(), extra: const [office]));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    expect(find.text('統計'), findsNothing);
+    expect(find.text('奉獻設定'), findsNothing);
+    expect(inRow('10月4日 週日', '未填'), findsOneWidget);
+    await tapText(tester, '10月4日 週日');
+    await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '70');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(b.offeringDays['grace']!['service:sunday']![Day(2026, 10, 4)]!.$2, 'office');
+    expect(find.textContaining('70'), findsNothing);
+  });
+
+  testWidgets('a 同工 who fills in nothing has no 奉獻統計 in 設定', (tester) async {
     final b = withOffering(seededChurch(as: staffHao, clock: sundayEvening(), extra: const [office]));
     await pumpApp(tester, b);
     await go(tester, '/me');
@@ -110,6 +155,12 @@ void main() {
 
   testWidgets('行政 sees the amounts once the admin lets them', (tester) async {
     final b = withOffering(seededChurch(as: office, clock: sundayEvening(), extra: const [office]), officeSees: true);
+    b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 1));
+    b.rosters['grace']![Roster.idFor('sunday', Day(2026, 9, 27))] = Roster(
+      type: 'sunday',
+      day: Day(2026, 9, 27),
+      duties: const [],
+    );
     b.offeringDays['grace'] = {
       'service:sunday': {
         Day(2026, 9, 27): (const OfferingDay(amounts: {'tithe': 555500}), 'editor'),
@@ -276,7 +327,7 @@ void moreTests() {
         await tapText(tester, '統計');
         expect(find.text('近 6 週'), findsOneWidget);
         for (final start in ['08-24', '08-31', '09-07', '09-14', '09-21', '09-28']) {
-          expect(find.byKey(ValueKey('offering-week-2026-$start')), findsOneWidget);
+          expect(find.byKey(ValueKey('offering-bar-2026-$start')), findsOneWidget);
         }
         expect(inRow('合計', 'NT\$1,750.50'), findsOneWidget);
         expect(find.text('NT\$1,250.50 · 71%'), findsOneWidget);
@@ -302,6 +353,42 @@ void moreTests() {
         '2026-10-04,主日崇拜,十一奉獻,1000,李美玉\r\n'
         '2026-10-04,主日崇拜,感恩,500,李美玉\r\n',
       );
+    });
+
+    testWidgets('依月 and 依年 turn the bars over twelve months and five years', (tester) async {
+      final b = withWeeks(withOffering(seededChurch(clock: sundayEvening())));
+      await pumpApp(tester, b);
+      await go(tester, '/me/offering/stats');
+      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await settle(tester);
+      await tester.tap(find.text('依月').last);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('offering-bar-2025-11-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('offering-bar-2026-10-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('offering-bar-2025-10-01')), findsNothing);
+      expect(inRow('合計', 'NT\$1,750.50'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await settle(tester);
+      await tester.tap(find.text('依年').last);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('offering-bar-2022-01-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('offering-bar-2026-01-01')), findsOneWidget);
+    });
+
+    testWidgets('a deleted service stays counted, in 統計 and in the CSV, as 已刪除的聚會', (tester) async {
+      final b = withWeeks(withOffering(seededChurch(clock: sundayEvening())));
+      final now = b.services['grace']!;
+      b.services['grace'] = ServiceSettings(services: now.services, ids: [...now.ids, 'gone']);
+      b.offeringDays['grace']!['service:gone'] = {
+        Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 30000}), 'mei'),
+      };
+      final saver = _Saver();
+      await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
+      await go(tester, '/me/offering/stats');
+      expect(inRow('合計', 'NT\$2,050.50'), findsOneWidget, reason: '1,750.50 and the 300 of the deleted one');
+      await tapText(tester, '匯出');
+      final csv = utf8.decode(saver.files.single.$2);
+      expect(csv, contains('2026-10-04,已刪除的聚會,十一奉獻,300,李美玉\r\n'));
     });
 
     testWidgets('a filler has no 統計, and no page for it', (tester) async {

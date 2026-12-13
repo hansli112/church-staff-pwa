@@ -22,7 +22,11 @@ void main() {
       expect(OfferingCurrency.forLanguage(AppLanguage.de).code, 'EUR');
       expect(OfferingCurrency.forLanguage(AppLanguage.es).code, 'EUR');
       expect(OfferingCurrency.forLanguage(AppLanguage.it).code, 'EUR');
-      expect(OfferingCurrency.forLanguage(AppLanguage.ptPt).code, 'BRL');
+      expect(
+        OfferingCurrency.forLanguage(AppLanguage.ptPt).code,
+        'EUR',
+        reason: 'the app\'s Portuguese is of Portugal',
+      );
     });
 
     test('code 找得到，不認得的是 null', () {
@@ -117,7 +121,7 @@ void main() {
         (Day(2026, 9, 6), const OfferingDay.none()),
       ], today);
       expect(
-        [for (final w in stats.weeks) w.start.key],
+        [for (final w in stats.buckets) w.start.key],
         [
           '2026-08-24',
           '2026-08-31',
@@ -127,7 +131,7 @@ void main() {
           '2026-09-28',
         ],
       );
-      expect([for (final w in stats.weeks) w.total], [2000, 0, 0, 0, 0, 151000]);
+      expect([for (final w in stats.buckets) w.total], [2000, 0, 0, 0, 0, 151000]);
       expect(stats.total, 153000);
     });
 
@@ -136,6 +140,56 @@ void main() {
       expect(stats.byType, {'tithe': 200000, 'thanks': 100000});
       expect(stats.share('tithe'), closeTo(2 / 3, 1e-9));
       expect(offeringStats(const [], today).share('tithe'), 0);
+    });
+  });
+
+  group('依月、依年統計', () {
+    final today = Day(2026, 10, 4);
+    const some = OfferingDay(amounts: {'tithe': 100});
+
+    test('twelve months to the one today is in, from the first of each; an earlier day counts for nothing', () {
+      final stats = offeringStats(
+        [
+          (Day(2026, 10, 4), some),
+          (Day(2026, 10, 1), some),
+          (Day(2026, 9, 30), some),
+          (Day(2025, 11, 1), some),
+          (Day(2025, 10, 31), some),
+        ],
+        today,
+        OfferingPeriod.months,
+      );
+      expect(stats.buckets.length, 12);
+      expect(stats.buckets.first.start.key, '2025-11-01');
+      expect(stats.buckets.last.start.key, '2026-10-01');
+      expect([for (final b in stats.buckets) b.total], [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 200]);
+      expect(stats.total, 400);
+    });
+
+    test('five years to the one today is in, from January; each type counted over them', () {
+      final stats = offeringStats(
+        [
+          (Day(2026, 1, 4), const OfferingDay(amounts: {'tithe': 100, 'thanks': 5})),
+          (Day(2022, 12, 31), some),
+          (Day(2021, 12, 31), some),
+          (Day(2024, 6, 2), some),
+        ],
+        today,
+        OfferingPeriod.years,
+      );
+      expect(
+        [for (final b in stats.buckets) b.start.key],
+        ['2022-01-01', '2023-01-01', '2024-01-01', '2025-01-01', '2026-01-01'],
+      );
+      expect([for (final b in stats.buckets) b.total], [100, 0, 100, 0, 105]);
+      expect(stats.byType, {'tithe': 300, 'thanks': 5});
+    });
+
+    test('weeks are still the default', () {
+      expect(offeringStats(const [], today).buckets.length, 6);
+      expect(offeringStatsFrom(today).key, '2026-08-24');
+      expect(offeringStatsFrom(today, OfferingPeriod.months).key, '2025-11-01');
+      expect(offeringStatsFrom(today, OfferingPeriod.years).key, '2022-01-01');
     });
   });
 

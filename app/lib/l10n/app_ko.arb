@@ -1334,7 +1334,7 @@
   "ministryOnceLeadsEvents": "지정하면 리더가 이 활동들을 추가·수정하고 봉사를 배정할 수 있습니다",
   "addAnotherSmallGroupLead": "리더 한 명 더 지정",
   "offering": "헌금 집계",
-  "offeringSub": "모임별 헌금 총액만 기록하며 개인별로는 기록하지 않습니다. 켜면 금액을 볼 수 있는 사람과 지정된 사람에게만 보입니다",
+  "offeringSub": "모임별 헌금 총액만 기록하며 개인별로는 기록하지 않습니다. 켜면 금액을 볼 수 있는 사람과 지정된 사람에게만 보입니다.",
   "offeringSettings": "헌금 설정",
   "offeringTypes": "헌금 종류",
   "offeringAddType": "종류 추가",
@@ -1365,5 +1365,9 @@
   "offeringCsvGroup": "모임",
   "offeringCsvType": "종류",
   "offeringCsvAmount": "금액",
-  "offeringCsvBy": "입력한 사람"
+  "offeringCsvBy": "입력한 사람",
+  "offeringStatsMonths": "월별",
+  "offeringStatsYears": "연도별",
+  "offeringDeletedService": "삭제된 모임",
+  "offeringTypesFull": "헌금 종류는 최대 {count}개입니다"
 }

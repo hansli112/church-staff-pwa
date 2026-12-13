@@ -4641,7 +4641,7 @@ class L10nZh extends L10n {
   String get offering => '奉獻統計';
 
   @override
-  String get offeringSub => '記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項';
+  String get offeringSub => '記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項。';
 
   @override
   String get offeringSettings => '奉獻設定';
@@ -4754,6 +4754,20 @@ class L10nZh extends L10n {
 
   @override
   String get offeringCsvBy => '填寫人';
+
+  @override
+  String get offeringStatsMonths => '依月';
+
+  @override
+  String get offeringStatsYears => '依年';
+
+  @override
+  String get offeringDeletedService => '已刪除的聚會';
+
+  @override
+  String offeringTypesFull(int count) {
+    return '奉獻類型最多 $count 個';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9393,7 +9407,7 @@ class L10nZhHans extends L10nZh {
   String get offering => '奉献统计';
 
   @override
-  String get offeringSub => '记录每场聚会的奉献总额，不记个人。开启后，查看金额的人和被指定的人才会看到这一项';
+  String get offeringSub => '记录每场聚会的奉献总额，不记个人。开启后，查看金额的人和被指定的人才会看到这一项。';
 
   @override
   String get offeringSettings => '奉献设定';
@@ -9506,4 +9520,18 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get offeringCsvBy => '填写人';
+
+  @override
+  String get offeringStatsMonths => '按月';
+
+  @override
+  String get offeringStatsYears => '按年';
+
+  @override
+  String get offeringDeletedService => '已删除的聚会';
+
+  @override
+  String offeringTypesFull(int count) {
+    return '奉献类型最多 $count 个';
+  }
 }

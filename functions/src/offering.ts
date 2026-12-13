@@ -22,6 +22,33 @@ const SERVICE = /^service:[A-Za-z0-9_-]{1,64}$/;
 const WEEK_DAYS = 7;
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 
+/**
+ * Whether a member may change, or read back, service's 奉獻 of [day]
+ * (testdata/church_rules.json, offeringChange): who see the amounts [sees]
+ * any day; whoever merely fills in a day of the last week (today and the six
+ * before), and only one nobody filled ([wasBy] null) or she did ([uid]).
+ */
+export function mayChangeOffering(sees: boolean, today: string, day: string, wasBy: string | null, uid: string): boolean {
+  if (sees) return true;
+  const age = (dayMs(today) - dayMs(day)) / 86400e3;
+  return age >= 0 && age < WEEK_DAYS && (wasBy === null || wasBy === uid);
+}
+
+const stringsOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** What a caller needs of service [key] to be let in: the church has it on, who sees, and what she may do. */
+async function offeringAccess(deps: Deps, caller: Caller | null, data: unknown, key: string) {
+  const access = await churchAccess(deps, caller, data, 'member');
+  if (typeof access.church.get('offeringSince') !== 'string') fail('failed-precondition', 'unknown');
+  const [settings, state] = await Promise.all([
+    deps.db.doc(`churches/${access.cid}/settings/offering`).get(),
+    deps.db.doc(`churches/${access.cid}/offerings/${key}`).get(),
+  ]);
+  const config = { finance: stringsOf(settings.get('finance')), officeSees: settings.get('officeSees') === true };
+  if (!access.powers.writesOffering(config, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
+  return { ...access, settings, sees: access.powers.seesOffering(config), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
+}
+
 export async function fillOffering(deps: Deps, caller: Caller | null, data: unknown) {
   const input = record(data);
   const { key, day, amounts, none, confirmedBy = '', clear } = input;
@@ -35,83 +62,65 @@ export async function fillOffering(deps: Deps, caller: Caller | null, data: unkn
       || Object.keys(input).some((k) => !['churchId', 'key', 'day', 'amounts', 'none', 'confirmedBy', 'clear'].includes(k))) {
     fail('invalid-argument', 'unknown');
   }
-  const { cid, church, powers, member } = await churchAccess(deps, caller, data, 'member');
-  if (typeof church.get('offeringSince') !== 'string') fail('failed-precondition', 'unknown');
-  const [settings, state] = await Promise.all([
-    deps.db.doc(`churches/${cid}/settings/offering`).get(),
-    deps.db.doc(`churches/${cid}/offerings/${key}`).get(),
-  ]);
-  const config = { finance: stringsOf(settings.get('finance')), officeSees: settings.get('officeSees') === true };
-  if (!powers.writesOffering(config, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
-  if (!powers.seesOffering(config)) {
-    // A filler fills this week's: not a day to come, not one over a week ago.
-    const today = dateKeyIn(timeZoneOf(church), deps.now());
-    const age = (dayMs(today) - dayMs(day as string)) / 86400e3;
-    if (age < 0 || age >= WEEK_DAYS) fail('permission-denied', 'permissionDenied');
-  }
+  const { cid, settings, sees, today, member } = await offeringAccess(deps, caller, data, key);
   const days = deps.db.doc(`churches/${cid}/offerings/${key}/days/${day}`);
   const filled = deps.db.doc(`churches/${cid}/offerings/${key}/filled/${day}`);
+  const was = await days.get();
+  // Who merely fills in: this week's, and not what another filled.
+  if (!mayChangeOffering(sees, today, day, was.exists ? (was.get('by') ?? '') : null, member.id)) fail('permission-denied', 'permissionDenied');
+  // The two are written together: an amount without its marker would be asked for again.
+  const batch = deps.db.batch();
   if (clear === true) {
-    await Promise.all([days.delete(), filled.delete()]);
+    batch.delete(days);
+    batch.delete(filled);
+    await batch.commit();
     return {};
   }
   const by = { by: member.id, updatedAt: FieldValue.serverTimestamp() };
   if (none === true) {
-    await Promise.all([
-      days.set({ none: true, amounts: {}, confirmedBy, ...by }),
-      filled.set({ none: true, by: member.id, at: FieldValue.serverTimestamp() }),
-    ]);
+    batch.set(days, { none: true, amounts: {}, confirmedBy, ...by });
+    batch.set(filled, { none: true, by: member.id, at: FieldValue.serverTimestamp() });
+    await batch.commit();
     return {};
   }
-  // A type taken away (`removed`) takes no new amount.
+  // A type taken away (`removed`) takes no new amount, unless the day already has it.
   const ids = new Set(((settings.get('categories') as { id: string; removed?: boolean }[] | undefined) ?? []).filter((c) => c.removed !== true).map((c) => c.id));
-  // A category deleted since keeps its old amounts, so a kept one is not rejected here for being gone
-  // only when the day already had it.
-  const was = (await days.get()).get('amounts') as Record<string, number> | undefined;
-  const given = amounts as Record<string, unknown>;
+  const had = was.get('amounts') as Record<string, number> | undefined;
   const clean: Record<string, number> = {};
-  for (const [id, v] of Object.entries(given)) {
-    if (!ids.has(id) && !(was && id in was)) fail('invalid-argument', 'unknown');
+  for (const [id, v] of Object.entries(amounts as Record<string, unknown>)) {
+    if (!ids.has(id) && !(had && id in had)) fail('invalid-argument', 'unknown');
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > LIMITS.offeringAmount) fail('invalid-argument', 'unknown');
     if (v > 0) clean[id] = v;
   }
-  await Promise.all([
-    days.set({ amounts: clean, none: false, confirmedBy, ...by }),
-    filled.set({ none: false, by: member.id, at: FieldValue.serverTimestamp() }),
-  ]);
+  batch.set(days, { amounts: clean, none: false, confirmedBy, ...by });
+  batch.set(filled, { none: false, by: member.id, at: FieldValue.serverTimestamp() });
+  await batch.commit();
   return {};
 }
-
-const stringsOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
 /**
  * What a filler, or one who sees the amounts, may read back of service
  * [key]: this week's days (today and the six before, the church's clock),
- * the amounts included, which `filled` leaves out. The rest of the
- * history is read straight from `days` by those who see it.
+ * the amounts included, which `filled` leaves out. A filler reads only what
+ * she filled; the rest of the history is read straight from `days` by those
+ * who see it.
  */
 export async function readOffering(deps: Deps, caller: Caller | null, data: unknown) {
   const { key } = record(data);
   if (typeof key !== 'string' || !SERVICE.test(key)) fail('invalid-argument', 'unknown');
-  const { cid, church, powers } = await churchAccess(deps, caller, data, 'member');
-  if (typeof church.get('offeringSince') !== 'string') fail('failed-precondition', 'unknown');
-  const [settings, state] = await Promise.all([
-    deps.db.doc(`churches/${cid}/settings/offering`).get(),
-    deps.db.doc(`churches/${cid}/offerings/${key}`).get(),
-  ]);
-  const config = { finance: stringsOf(settings.get('finance')), officeSees: settings.get('officeSees') === true };
-  if (!powers.writesOffering(config, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
-  const today = dateKeyIn(timeZoneOf(church), deps.now());
+  const { cid, sees, today, member } = await offeringAccess(deps, caller, data, key);
   const from = new Date(dayMs(today) - (WEEK_DAYS - 1) * 86400e3).toISOString().slice(0, 10);
   const snap = await deps.db.collection(`churches/${cid}/offerings/${key}/days`)
     .where('__name__', '>=', from).where('__name__', '<=', today).get();
   return {
-    days: snap.docs.map((d) => ({
-      day: d.id,
-      amounts: (d.get('amounts') ?? {}) as Record<string, number>,
-      none: d.get('none') === true,
-      confirmedBy: (d.get('confirmedBy') ?? '') as string,
-    })),
+    days: snap.docs
+      .filter((d) => mayChangeOffering(sees, today, d.id, d.get('by') ?? '', member.id))
+      .map((d) => ({
+        day: d.id,
+        amounts: (d.get('amounts') ?? {}) as Record<string, number>,
+        none: d.get('none') === true,
+        confirmedBy: (d.get('confirmedBy') ?? '') as string,
+      })),
   };
 }
 

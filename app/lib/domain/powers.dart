@@ -127,9 +127,11 @@ extension MemberPowers on Member {
       config.finance.contains(uid) ||
       (config.officeSees && inGroup(Group.rosterEditors));
 
-  /// Whether this member enters a service's 奉獻: who see them, and those
-  /// asked to ([fillers]), who see none, only which weeks are filled in.
-  bool writesOffering(OfferingAccess config, List<String> fillers) => seesOffering(config) || fillers.contains(uid);
+  /// Whether this member enters a service's 奉獻: who see them, 行政 (seeing
+  /// them or not), and those asked to ([fillers]), who see none, only which
+  /// weeks are filled in.
+  bool writesOffering(OfferingAccess config, List<String> fillers) =>
+      seesOffering(config) || inGroup(Group.rosterEditors) || fillers.contains(uid);
 
   /// Whether 人數總覽 lists anything for them (#95): every group for
   /// admins and 行政; a service's and its 小組' for its 負責人 and 牧者.

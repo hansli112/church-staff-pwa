@@ -5023,7 +5023,7 @@ class L10nEs extends L10n {
 
   @override
   String get offeringSub =>
-      'Registra el total de la ofrenda de cada reunión, no por persona. Al activarlo, solo lo ven quienes pueden ver los importes y quienes la registran';
+      'Registra el total de la ofrenda de cada reunión, no por persona. Al activarlo, solo lo ven quienes pueden ver los importes y quienes la registran.';
 
   @override
   String get offeringSettings => 'Ajustes de ofrendas';
@@ -5138,4 +5138,18 @@ class L10nEs extends L10n {
 
   @override
   String get offeringCsvBy => 'Registrada por';
+
+  @override
+  String get offeringStatsMonths => 'Por mes';
+
+  @override
+  String get offeringStatsYears => 'Por año';
+
+  @override
+  String get offeringDeletedService => 'Reunión eliminada';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Hasta $count tipos de ofrenda';
+  }
 }

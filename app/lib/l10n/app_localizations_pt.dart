@@ -5020,7 +5020,7 @@ class L10nPt extends L10n {
 
   @override
   String get offeringSub =>
-      'Registra o total da oferta de cada reunião, não por pessoa. Ao ativar, só vê quem pode ver os valores e quem a registra';
+      'Registra o total da oferta de cada reunião, não por pessoa. Ao ativar, só vê quem pode ver os valores e quem a registra.';
 
   @override
   String get offeringSettings => 'Configurações de ofertas';
@@ -5135,4 +5135,18 @@ class L10nPt extends L10n {
 
   @override
   String get offeringCsvBy => 'Registrada por';
+
+  @override
+  String get offeringStatsMonths => 'Por mês';
+
+  @override
+  String get offeringStatsYears => 'Por ano';
+
+  @override
+  String get offeringDeletedService => 'Reunião eliminada';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Até $count tipos de oferta';
+  }
 }

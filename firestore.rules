@@ -327,10 +327,12 @@ service cloud.firestore {
     }
 
     // Who knows which days of service [key] are filled in: who see the
-    // amounts, and those asked to fill them in.
+    // amounts, 行政 (who fill in too, seeing the amounts or not), and those
+    // asked to fill them in.
     function knowsOfferingFilled(cid, key) {
       let state = /databases/$(database)/documents/churches/$(cid)/offerings/$(key);
       return seesOffering(cid)
+        || (isMember(cid) && inGroup(cid, 'roster-editors'))
         || (isMember(cid) && exists(state) && request.auth.uid in get(state).data.get('fillers', []));
     }
 
@@ -720,8 +722,8 @@ service cloud.firestore {
         allow read: if key.matches('service:[A-Za-z0-9_-]{1,64}') && isMember(cid);
         allow create, update: if key.matches('service:[A-Za-z0-9_-]{1,64}') && seesOffering(cid)
           && request.resource.data.keys().hasOnly(['fillers', 'updatedAt'])
-          && request.resource.data.get('fillers', []) is list
-          && request.resource.data.get('fillers', []).size() <= 20;
+          && request.resource.data.fillers is list
+          && request.resource.data.fillers.size() <= 20;
 
         match /days/{day} {
           allow read: if seesOffering(cid);
@@ -864,7 +866,7 @@ service cloud.firestore {
         function validOfferingSettings() {
           let data = request.resource.data;
           return data.keys().hasOnly(['categories', 'currency', 'finance', 'officeSees', 'updatedAt'])
-            && data.categories is list && data.categories.size() <= 20
+            && data.categories is list && data.categories.size() <= 100
             && data.currency in ['TWD', 'CNY', 'USD', 'JPY', 'KRW', 'EUR', 'BRL', 'HKD', 'MYR']
             && data.get('finance', []) is list && data.get('finance', []).size() <= 20
             && data.get('officeSees', false) is bool;

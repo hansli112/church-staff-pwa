@@ -5000,7 +5000,7 @@ class L10nEn extends L10n {
 
   @override
   String get offeringSub =>
-      'Record each meeting\'s total offering, not by person. Once on, only those who can see amounts and those named to fill them in see this';
+      'Record each meeting\'s total offering, not by person. Once on, only those who can see amounts and those named to fill them in see this.';
 
   @override
   String get offeringSettings => 'Offering settings';
@@ -5114,4 +5114,18 @@ class L10nEn extends L10n {
 
   @override
   String get offeringCsvBy => 'Filled in by';
+
+  @override
+  String get offeringStatsMonths => 'By month';
+
+  @override
+  String get offeringStatsYears => 'By year';
+
+  @override
+  String get offeringDeletedService => 'Deleted service';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Up to $count offering types';
+  }
 }

@@ -1378,7 +1378,7 @@
   "ministryOnceLeadsEvents": "Sobald jemand zugewiesen ist, kann die Leitung diese Termine hinzufügen und ändern und ihre Dienstpläne erstellen",
   "addAnotherSmallGroupLead": "Weitere Leitung hinzufügen",
   "offering": "Kollekten",
-  "offeringSub": "Erfasst die Gesamtsumme je Treffen, nicht je Person. Wenn aktiv, sehen es nur, wer Beträge sehen darf, und die Eintragenden",
+  "offeringSub": "Erfasst die Gesamtsumme je Treffen, nicht je Person. Wenn aktiv, sehen es nur, wer Beträge sehen darf, und die Eintragenden.",
   "offeringSettings": "Kollekten-Einstellungen",
   "offeringTypes": "Kollektenarten",
   "offeringAddType": "Art hinzufügen",
@@ -1409,5 +1409,9 @@
   "offeringCsvGroup": "Treffen",
   "offeringCsvType": "Art",
   "offeringCsvAmount": "Betrag",
-  "offeringCsvBy": "Eingetragen von"
+  "offeringCsvBy": "Eingetragen von",
+  "offeringStatsMonths": "Nach Monat",
+  "offeringStatsYears": "Nach Jahr",
+  "offeringDeletedService": "Gelöschter Gottesdienst",
+  "offeringTypesFull": "Höchstens {count} Opferarten"
 }

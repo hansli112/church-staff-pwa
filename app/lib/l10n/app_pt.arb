@@ -1378,7 +1378,7 @@
   "ministryOnceLeadsEvents": "Depois de atribuídos, os responsáveis poderão adicionar e alterar estes eventos e organizar as respetivas escalas",
   "addAnotherSmallGroupLead": "Adicionar outro responsável",
   "offering": "Ofertas",
-  "offeringSub": "Registra o total da oferta de cada reunião, não por pessoa. Ao ativar, só vê quem pode ver os valores e quem a registra",
+  "offeringSub": "Registra o total da oferta de cada reunião, não por pessoa. Ao ativar, só vê quem pode ver os valores e quem a registra.",
   "offeringSettings": "Configurações de ofertas",
   "offeringTypes": "Tipos de oferta",
   "offeringAddType": "Adicionar tipo",
@@ -1409,5 +1409,9 @@
   "offeringCsvGroup": "Reunião",
   "offeringCsvType": "Tipo",
   "offeringCsvAmount": "Valor",
-  "offeringCsvBy": "Registrada por"
+  "offeringCsvBy": "Registrada por",
+  "offeringStatsMonths": "Por mês",
+  "offeringStatsYears": "Por ano",
+  "offeringDeletedService": "Reunião eliminada",
+  "offeringTypesFull": "Até {count} tipos de oferta"
 }

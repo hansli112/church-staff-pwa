@@ -7,6 +7,7 @@ import { attendanceDue, onDutyFillers, serviceMeets } from '../src/attendance.js
 
 import { identitiesOf, withIdentities, type Identity } from '../src/identities.js';
 import { mapMember } from '../src/importer.js';
+import { mayChangeOffering } from '../src/offering.js';
 import { unreadCount } from '../src/notificationList.js';
 import { standing } from '../src/joinRequests.js';
 import { ledAddAllowed, ledChangeAllowed } from '../src/ledDuties.js';
@@ -217,6 +218,12 @@ describe('offeringAccess', () => {
       assert.equal(powers.seesOffering(config), r.sees, 'sees');
       assert.equal(powers.writesOffering(config, r.filler ? ['u'] : []), r.writes, 'writes');
     });
+  }
+});
+
+describe('offeringChange', () => {
+  for (const r of rows('offeringChange')) {
+    test(r.why, () => assert.equal(mayChangeOffering(r.sees, r.today, r.day, r.wasBy, r.uid), r.ok));
   }
 });
 

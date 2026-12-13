@@ -50,8 +50,7 @@ class OfferingCurrency {
     AppLanguage.en => 'USD',
     AppLanguage.ja => 'JPY',
     AppLanguage.ko => 'KRW',
-    AppLanguage.de || AppLanguage.es || AppLanguage.it => 'EUR',
-    AppLanguage.ptPt => 'BRL',
+    AppLanguage.de || AppLanguage.es || AppLanguage.it || AppLanguage.ptPt => 'EUR',
   })!;
 
   int get _scale {
@@ -239,27 +238,46 @@ class OfferingFilled {
   int get hashCode => Object.hash(day, none, by);
 }
 
-/// How many weeks 統計 turns over.
-const offeringStatsWeeks = 6;
+/// What 統計 turns over: the last weeks, months or years.
+enum OfferingPeriod {
+  weeks(6),
+  months(12),
+  years(5);
 
-/// The Monday [offeringStatsWeeks] weeks to the one [today] is in start on.
-Day offeringStatsFrom(Day today) => today.addDays(1 - today.weekday - 7 * (offeringStatsWeeks - 1));
+  const OfferingPeriod(this.count);
 
-/// One week of 統計, from its Monday, and what its meetings came to.
+  /// How many of them a bar each.
+  final int count;
+}
+
+/// Where the first bucket of [period] starts, [today]'s own being the last:
+/// a Monday, a first of the month or a January 1st.
+Day offeringStatsFrom(Day today, [OfferingPeriod period = OfferingPeriod.weeks]) => switch (period) {
+  OfferingPeriod.weeks => today.addDays(1 - today.weekday - 7 * (period.count - 1)),
+  OfferingPeriod.months => _monthsBefore(today, period.count - 1),
+  OfferingPeriod.years => Day(today.year - (period.count - 1), 1, 1),
+};
+
+Day _monthsBefore(Day day, int months) {
+  final index = day.year * 12 + (day.month - 1) - months;
+  return Day(index ~/ 12, index % 12 + 1, 1);
+}
+
+/// One bucket of 統計, from its first day, and what its meetings came to.
 @immutable
-class OfferingWeek {
-  const OfferingWeek(this.start, this.total);
+class OfferingBucket {
+  const OfferingBucket(this.start, this.total);
 
   final Day start;
   final int total;
 }
 
-/// 統計 (#135): the last [offeringStatsWeeks] weeks, a total each, and a
+/// 統計 (#135): the last weeks, months or years, a total each, and a
 /// total a type over all of them.
 class OfferingStats {
-  const OfferingStats({required this.weeks, required this.byType});
+  const OfferingStats({required this.buckets, required this.byType});
 
-  final List<OfferingWeek> weeks;
+  final List<OfferingBucket> buckets;
   final Map<String, int> byType;
 
   int get total => byType.values.fold(0, (a, b) => a + b);
@@ -268,21 +286,57 @@ class OfferingStats {
   double share(String type) => total == 0 ? 0 : (byType[type] ?? 0) / total;
 }
 
-/// [days] (every meeting's, of every service) over the weeks to the one
+/// [days] (every meeting's, of every service) over the [period] to the one
 /// [today] is in; a day before them counts for nothing.
-OfferingStats offeringStats(Iterable<(Day, OfferingDay)> days, Day today) {
-  final from = offeringStatsFrom(today);
-  final totals = List<int>.filled(offeringStatsWeeks, 0);
+OfferingStats offeringStats(
+  Iterable<(Day, OfferingDay)> days,
+  Day today, [
+  OfferingPeriod period = OfferingPeriod.weeks,
+]) {
+  final from = offeringStatsFrom(today, period);
+  final starts = [
+    for (var i = 0; i < period.count; i++)
+      switch (period) {
+        OfferingPeriod.weeks => from.addDays(7 * i),
+        OfferingPeriod.months => _monthsBefore(from, -i),
+        OfferingPeriod.years => Day(from.year + i, 1, 1),
+      },
+  ];
+  final totals = List<int>.filled(period.count, 0);
   final byType = <String, int>{};
   for (final (day, value) in days) {
     if (day.isBefore(from) || day.isAfter(today)) continue;
-    totals[from.daysUntil(day) ~/ 7] += value.total;
+    var at = starts.length - 1;
+    while (starts[at].isAfter(day)) {
+      at--;
+    }
+    totals[at] += value.total;
     for (final MapEntry(:key, value: amount) in value.amounts.entries) {
       byType[key] = (byType[key] ?? 0) + amount;
     }
   }
   return OfferingStats(
-    weeks: [for (var i = 0; i < offeringStatsWeeks; i++) OfferingWeek(from.addDays(7 * i), totals[i])],
+    buckets: [for (var i = 0; i < period.count; i++) OfferingBucket(starts[i], totals[i])],
     byType: byType,
   );
+}
+
+/// How many days, today's the first, one who merely fills in may fill in
+/// (testdata/church_rules.json, offeringChange; the rules say 7 too).
+const offeringFillerDays = 7;
+
+/// Whether [uid] may change, or read, [day] of a service's 奉獻 ([today] being
+/// the church's). One who [sees] the amounts any; one who merely fills in, a
+/// day of the last 7 that nobody filled ([wasBy] null) or she did
+/// (testdata/church_rules.json, offeringChange).
+bool mayChangeOffering({
+  required bool sees,
+  required Day today,
+  required Day day,
+  String? wasBy,
+  required String uid,
+}) {
+  if (sees) return true;
+  final back = day.daysUntil(today);
+  return back >= 0 && back < offeringFillerDays && (wasBy == null || wasBy == uid);
 }

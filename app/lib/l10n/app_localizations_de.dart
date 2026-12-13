@@ -5026,7 +5026,7 @@ class L10nDe extends L10n {
 
   @override
   String get offeringSub =>
-      'Erfasst die Gesamtsumme je Treffen, nicht je Person. Wenn aktiv, sehen es nur, wer Beträge sehen darf, und die Eintragenden';
+      'Erfasst die Gesamtsumme je Treffen, nicht je Person. Wenn aktiv, sehen es nur, wer Beträge sehen darf, und die Eintragenden.';
 
   @override
   String get offeringSettings => 'Kollekten-Einstellungen';
@@ -5140,4 +5140,18 @@ class L10nDe extends L10n {
 
   @override
   String get offeringCsvBy => 'Eingetragen von';
+
+  @override
+  String get offeringStatsMonths => 'Nach Monat';
+
+  @override
+  String get offeringStatsYears => 'Nach Jahr';
+
+  @override
+  String get offeringDeletedService => 'Gelöschter Gottesdienst';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Höchstens $count Opferarten';
+  }
 }

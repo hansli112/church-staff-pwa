@@ -26,7 +26,7 @@ import '../rosters/format.dart';
 import 'service_staff.dart' show savedOrSaid;
 
 /// 奉獻統計 (#135), from 設定: what each service's meetings were given, the
-/// last [offeringWeeks] weeks. Who sees the amounts (Member.seesOffering)
+/// last [offeringWeeks] weeks (a filler: the last week). Who sees the amounts (Member.seesOffering)
 /// sees them in the row; a filler sees only 已填 or 未填 and fills in her own.
 /// An admin turns it on here, and opens 奉獻設定.
 class OfferingScreen extends ConsumerWidget {
@@ -74,7 +74,7 @@ class OfferingScreen extends ConsumerWidget {
                 header: service.name,
                 children: [
                   _Fillers(service: service, canSet: sees),
-                  for (final day in offeringDaysOf(service, today))
+                  for (final day in ref.watch(offeringMeetingsProvider(service.id)) ?? const <Day>[])
                     _DayRow(service: service, day: day, settings: settings),
                 ],
               ),
@@ -112,7 +112,7 @@ class _Fillers extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!canSet) return const SizedBox.shrink();
     final l10n = L10n.of(context);
-    final key = 'service:${service.id}';
+    final key = ServiceGroup(service.id).key;
     final fillers = ref.watch(offeringFillersProvider(key)).value ?? const <String>[];
     final people = ref.watch(membersProvider).value ?? const <Member>[];
     String name(String uid) => people.where((m) => m.uid == uid).map((m) => m.name).firstOrNull ?? uid;
@@ -144,12 +144,12 @@ class _DayRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
-    final key = 'service:${service.id}';
+    final key = ServiceGroup(service.id).key;
     final from = ref.watch(todayProvider).addDays(-7 * offeringWeeks);
     final sees = ref.watch(seesOfferingProvider);
     final filled = ref.watch(offeringFilledProvider((key, from))).value?[day];
     final amounts = ref.watch(offeringDaysProvider((key, from))).value?[day];
-    final currency = settings?.currency ?? OfferingCurrency.twd;
+    final currency = settings?.currency ?? OfferingCurrency.forLanguage(AppLanguage.shownIn(context));
     final value = switch ((filled, amounts)) {
       (null, null) => l10n.offeringUnfilled,
       (_, final a?) when sees => a.none ? l10n.offeringNone : currency.format(a.total, symbol: true),
@@ -159,7 +159,10 @@ class _DayRow extends ConsumerWidget {
     return ListRow(
       title: DateFormat.MMMEd().format(day.midnight),
       value: value,
-      onTap: () => fillOffering(context, ref, service, day, settings),
+      // What another filled is not hers to change (mayChangeOffering): 已填, no more.
+      onTap: !sees && filled != null && filled.by != ref.watch(uidProvider)
+          ? null
+          : () => fillOffering(context, ref, service, day, settings),
     );
   }
 }
@@ -175,7 +178,7 @@ Future<void> fillOffering(
   OfferingSettings? settings,
 ) async {
   final l10n = L10n.of(context);
-  final key = 'service:${service.id}';
+  final key = ServiceGroup(service.id).key;
   if (settings == null || settings.active.isEmpty) {
     showToast(context, l10n.offeringNoTypes);
     return;
@@ -423,6 +426,12 @@ class OfferingSettingsScreen extends ConsumerWidget {
       leading: const IconTile(Symbols.add_rounded, color: TileColors.manage),
       title: l10n.offeringAddType,
       onTap: () async {
+        // The most a church counts at once, and what it keeps (those taken away stay for what was counted).
+        if (settings.active.length >= Limits.offeringCategories ||
+            settings.categories.length >= Limits.offeringCategoriesKept) {
+          showToast(context, l10n.offeringTypesFull(Limits.offeringCategories));
+          return;
+        }
         final name = await promptText(
           context,
           title: l10n.offeringAddType,
@@ -539,8 +548,9 @@ class OfferingSettingsScreen extends ConsumerWidget {
   }
 }
 
-/// 統計 (#135): the last [offeringStatsWeeks] weeks a bar each, the total,
-/// and each type's amount and share. For who see the amounts.
+/// 統計 (#135): the last weeks, months or years a bar each (the menu on top
+/// picks), the total, and each type's amount and share. For who see the
+/// amounts.
 class OfferingStatsScreen extends ConsumerStatefulWidget {
   const OfferingStatsScreen({super.key});
 
@@ -550,6 +560,7 @@ class OfferingStatsScreen extends ConsumerStatefulWidget {
 
 class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
   bool _exporting = false;
+  OfferingPeriod _period = OfferingPeriod.weeks;
 
   /// 匯出: every meeting 奉獻統計 has, as 奉獻.csv, to keep or send on.
   Future<void> _export() async {
@@ -557,7 +568,11 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
     final saver = ref.read(fileSaverProvider);
     setState(() => _exporting = true);
     try {
-      final lines = await loadOfferingLines(ref);
+      final lines = await loadOfferingLines(
+        ref,
+        deletedName: l10n.offeringDeletedService,
+        fallbackCurrency: OfferingCurrency.forLanguage(AppLanguage.shownIn(context)),
+      );
       if (!mounted) return;
       final words = OfferingCsvWords(
         fileName: l10n.offeringCsvFile,
@@ -581,9 +596,9 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
     final l10n = L10n.of(context);
     final sees = ref.watch(seesOfferingProvider);
     final on = ref.watch(churchProvider.select((c) => c.value?.offeringSince != null));
-    final stats = ref.watch(offeringStatsProvider);
+    final stats = ref.watch(offeringStatsProvider(_period));
     final settings = ref.watch(offeringSettingsProvider).value;
-    final currency = settings?.currency ?? OfferingCurrency.twd;
+    final currency = settings?.currency ?? OfferingCurrency.forLanguage(AppLanguage.shownIn(context));
     final shown = on && sees;
     return Scaffold(
       appBar: AppBar(
@@ -604,9 +619,9 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: Space.xl),
               children: [
+                _PeriodMenu(period: _period, onChanged: (p) => setState(() => _period = p)),
                 ListSection(
-                  header: l10n.offeringStatsWeeks(offeringStatsWeeks),
-                  children: [_WeekBars(weeks: stats.weeks, currency: currency)],
+                  children: [_Bars(period: _period, buckets: stats.buckets, currency: currency)],
                 ),
                 ListSection(
                   children: [
@@ -633,11 +648,57 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
   }
 }
 
-/// A bar a week, from its Monday, as tall as its total against the biggest.
-class _WeekBars extends StatelessWidget {
-  const _WeekBars({required this.weeks, required this.currency});
+/// The title of the bars and the menu to change what they turn over: 近 6 週,
+/// 依月, 依年 (the ▾ of the canvas).
+class _PeriodMenu extends StatelessWidget {
+  const _PeriodMenu({required this.period, required this.onChanged});
 
-  final List<OfferingWeek> weeks;
+  final OfferingPeriod period;
+  final ValueChanged<OfferingPeriod> onChanged;
+
+  static String label(L10n l10n, OfferingPeriod p) => switch (p) {
+    OfferingPeriod.weeks => l10n.offeringStatsWeeks(OfferingPeriod.weeks.count),
+    OfferingPeriod.months => l10n.offeringStatsMonths,
+    OfferingPeriod.years => l10n.offeringStatsYears,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, 0),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: PopupMenuButton<OfferingPeriod>(
+          key: const ValueKey('offering-period'),
+          initialValue: period,
+          onSelected: onChanged,
+          itemBuilder: (_) => [
+            for (final p in OfferingPeriod.values) PopupMenuItem(value: p, child: Text(label(l10n, p))),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label(l10n, period), style: AppText.headline),
+                Icon(Symbols.expand_more_rounded, color: c.accent),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bar a week, month or year, from its first day, as tall as its total against the biggest.
+class _Bars extends StatelessWidget {
+  const _Bars({required this.period, required this.buckets, required this.currency});
+
+  final OfferingPeriod period;
+  final List<OfferingBucket> buckets;
   final OfferingCurrency currency;
 
   static const _tallest = 120.0;
@@ -645,13 +706,13 @@ class _WeekBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final biggest = weeks.fold<int>(0, (a, w) => w.total > a ? w.total : a);
+    final biggest = buckets.fold<int>(0, (a, w) => w.total > a ? w.total : a);
     return Padding(
       padding: const EdgeInsets.all(Space.m),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          for (final w in weeks)
+          for (final w in buckets)
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -662,14 +723,18 @@ class _WeekBars extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.xs),
                   Container(
-                    key: ValueKey('offering-week-${w.start.key}'),
+                    key: ValueKey('offering-bar-${w.start.key}'),
                     height: biggest == 0 ? 2 : (_tallest * w.total / biggest).clamp(2, _tallest),
                     margin: const EdgeInsets.symmetric(horizontal: Space.xs),
                     decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(Radii.s)),
                   ),
                   const SizedBox(height: Space.xs),
                   Text(
-                    DateFormat.Md().format(w.start.midnight),
+                    switch (period) {
+                      OfferingPeriod.weeks => DateFormat.Md().format(w.start.midnight),
+                      OfferingPeriod.months => DateFormat.M().format(w.start.midnight),
+                      OfferingPeriod.years => DateFormat.y().format(w.start.midnight),
+                    },
                     style: AppText.caption.copyWith(color: c.secondaryLabel),
                   ),
                 ],

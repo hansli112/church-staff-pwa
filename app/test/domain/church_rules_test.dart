@@ -499,6 +499,23 @@ void main() {
     }
   });
 
+  group('offeringChange', () {
+    for (final r in _rows('offeringChange')) {
+      test(r['why'] as String, () {
+        expect(
+          mayChangeOffering(
+            sees: r['sees'] as bool,
+            today: Day.parse(r['today'] as String),
+            day: Day.parse(r['day'] as String),
+            wasBy: r['wasBy'] as String?,
+            uid: r['uid'] as String,
+          ),
+          r['ok'],
+        );
+      });
+    }
+  });
+
   group('dutyFillers', () {
     for (final r in _rows('dutyFillers')) {
       test(r['why'] as String, () {

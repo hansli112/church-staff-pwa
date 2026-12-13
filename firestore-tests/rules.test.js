@@ -772,7 +772,8 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
       await (r.sees ? assertSucceeds(read('/days/2030-11-03')) : assertFails(read('/days/2030-11-03')));
       await (r.sees ? assertSucceeds(list('days')) : assertFails(list('days')));
       // 有沒有填：填的人也讀得到，沒有金額。
-      const knows = r.sees || r.filler === true;
+      // （行政不看金額也能填，所以也知道哪天填了。）
+      const knows = r.writes;
       await (knows ? assertSucceeds(read('/filled/2030-11-03')) : assertFails(read('/filled/2030-11-03')));
       await (knows ? assertSucceeds(list('filled')) : assertFails(list('filled')));
       // 誰來填（只有 uid，沒有金額）：同工都讀得到，被指定時監聽才不會被拒絕後再也收不到。
@@ -808,8 +809,17 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, currency: 'XXX' }));
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, officeSees: 'yes' }));
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, finance: 'x' }));
-    const many = Array.from({ length: 21 }, (_, n) => ({ id: `c${n}`, name: `c${n}`, order: n }));
-    await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, categories: many }));
+    // 拿掉的類型留在裡面（規則算不出有幾個沒拿掉的），所以總數的上限比 20 寬：App 另外擋 20 個在用的。
+    const kinds = (n) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, name: `c${i}`, order: i, removed: i >= 20 }));
+    await assertSucceeds(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, categories: kinds(100) }));
+    await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, categories: kinds(101) }));
+  });
+
+  it('誰來填最多 20 個，而且一定要有 fillers', async () => {
+    const at = doc(as(ADMIN_A), `churches/${A}/offerings/service:sunday`);
+    await assertSucceeds(setDoc(at, { fillers: Array.from({ length: 20 }, (_, i) => `u${i}`) }));
+    await assertFails(setDoc(at, { fillers: Array.from({ length: 21 }, (_, i) => `u${i}`) }));
+    await assertFails(setDoc(at, { updatedAt: 1 }));
   });
 
   it('奉獻統計的開關在教會文件的 offeringSince，只有管理員改，格式是日期', async () => {

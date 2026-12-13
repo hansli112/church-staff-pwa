@@ -55,16 +55,45 @@ describe('fillOffering', () => {
     await rejectsWith(fill('filler', { day: '2026-10-25' }), 'permissionDenied');
   });
 
-  test('admin, 牧者 and 財務 may fill; 行政 only with the switch on; others never', async () => {
+  test('admin, 牧者, 財務 and 行政 may fill, whether 行政 sees or not; others never', async () => {
     await church();
     await fill('pastor');
     await fill('money');
-    await rejectsWith(fill('office'), 'permissionDenied');
     await rejectsWith(fill('plain'), 'permissionDenied');
-    await db.doc('churches/C1/members/office').update({ groups: ['roster-editors'] });
     await rejectsWith(fill('office'), 'permissionDenied');
+    await db.doc('churches/C1/members/office').update({ groups: ['roster-editors'] });
+    await fill('office', { day: '2026-10-16' });
     await db.doc('churches/C1/settings/offering').update({ officeSees: true });
-    await fill('office');
+    await fill('office', { day: '2026-09-01' });
+  });
+
+  test('行政 not seeing the amounts fills like a filler: this week, and her own only', async () => {
+    await church();
+    await db.doc('churches/C1/members/office').update({ groups: ['roster-editors'] });
+    await rejectsWith(fill('office', { day: '2026-09-01' }), 'permissionDenied');
+    await fill('money');
+    await rejectsWith(fill('office'), 'permissionDenied');
+  });
+
+  test('a filler never touches the day another filled: not its amounts, not none, not clear', async () => {
+    await church();
+    await fill('money', { amounts: { a: 9000 } });
+    await rejectsWith(fill('filler'), 'permissionDenied');
+    await rejectsWith(fill('filler', { amounts: undefined, none: true }), 'permissionDenied');
+    await rejectsWith(fill('filler', { amounts: undefined, clear: true }), 'permissionDenied');
+    const day = (await db.doc(`churches/C1/offerings/${key}/days/${today}`).get()).data()!;
+    assert.deepEqual(day.amounts, { a: 9000 });
+    assert.equal((await db.doc(`churches/C1/offerings/${key}/filled/${today}`).get()).exists, true);
+    // Her own she changes, and a day nobody filled.
+    await fill('filler', { day: '2026-10-17' });
+    await fill('filler', { day: '2026-10-17', amounts: { a: 1 } });
+  });
+
+  test('a viewer changes what a filler filled', async () => {
+    await church();
+    await fill('filler');
+    await fill('money', { amounts: { a: 5 } });
+    assert.deepEqual((await db.doc(`churches/C1/offerings/${key}/days/${today}`).get()).get('amounts'), { a: 5 });
   });
 
   test('fails when the church has not turned 奉獻統計 on', async () => {
@@ -99,6 +128,14 @@ describe('readOffering', () => {
     await fill('money', { day: '2026-10-11' });
     const { days } = await read('filler');
     assert.deepEqual(days, [{ day: today, amounts: { a: 1000, b: 250 }, none: false, confirmedBy: '王弟兄' }]);
+  });
+
+  test('a filler reads her own days only, a viewer every day of the week', async () => {
+    await church();
+    await fill('money', { amounts: { a: 9000 } });
+    await fill('filler', { day: '2026-10-17' });
+    assert.deepEqual((await read('filler')).days.map((d) => d.day), ['2026-10-17']);
+    assert.deepEqual((await read('money')).days.map((d) => d.day).sort(), ['2026-10-17', today]);
   });
 
   test('a day marked none comes back as none', async () => {

@@ -360,11 +360,11 @@ export function powersOf(m: MemberFields) {
 
     /**
      * Whether they enter a service's 奉獻 through fillOffering: who see
-     * them, and those asked to ([fillers]). A filler sees none, only whether
-     * a week is filled in.
+     * them, 行政 (whether the church lets them see or not), and those asked
+     * to ([fillers]). A filler sees none, only whether a week is filled in.
      */
     writesOffering: (config: OfferingAccess, fillers: string[] = []) =>
-      self.seesOffering(config) || (typeof m.uid === 'string' && fillers.includes(m.uid)),
+      self.seesOffering(config) || inGroup('roster-editors') || (typeof m.uid === 'string' && fillers.includes(m.uid)),
 
     /**
      * Whether they are reminded of the 人數 of [group] (attendanceReminded):

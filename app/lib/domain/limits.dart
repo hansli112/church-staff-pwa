@@ -99,8 +99,17 @@ abstract final class Limits {
   /// The most an amount of 奉獻 can be, in minor units (奉獻統計, #135).
   static const offeringAmount = 1000000000000;
 
-  /// The types of 奉獻 a church counts.
+  /// The types of 奉獻 a church counts at once.
   static const offeringCategories = 20;
+
+  /// Those and the ones taken away, which stay for what was counted (firestore.rules cannot tell them apart).
+  static const offeringCategoriesKept = 100;
+
+  /// The 財務 a church names.
+  static const offeringFinance = 20;
+
+  /// Who fills in a service's 奉獻.
+  static const offeringFillers = 20;
 
   /// The 負責人 taken off a group's 負責回報 (2026-12-13).
   static const attendanceLeadsOff = 20;

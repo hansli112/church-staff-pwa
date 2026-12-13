@@ -7905,7 +7905,7 @@ abstract class L10n {
   /// Offering statistics (#135): offeringSub
   ///
   /// In zh, this message translates to:
-  /// **'記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項'**
+  /// **'記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項。'**
   String get offeringSub;
 
   /// Offering statistics (#135): offeringSettings
@@ -8093,6 +8093,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'填寫人'**
   String get offeringCsvBy;
+
+  /// The 統計 period menu: the last twelve months, a bar each
+  ///
+  /// In zh, this message translates to:
+  /// **'依月'**
+  String get offeringStatsMonths;
+
+  /// The 統計 period menu: the last five years, a bar each
+  ///
+  /// In zh, this message translates to:
+  /// **'依年'**
+  String get offeringStatsYears;
+
+  /// What a service the church deleted is called in the exported offerings, whose name is gone
+  ///
+  /// In zh, this message translates to:
+  /// **'已刪除的聚會'**
+  String get offeringDeletedService;
+
+  /// Toast when adding a 奉獻 type past the most a church counts
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻類型最多 {count} 個'**
+  String offeringTypesFull(int count);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

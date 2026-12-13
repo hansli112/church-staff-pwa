@@ -5020,7 +5020,7 @@ class L10nIt extends L10n {
 
   @override
   String get offeringSub =>
-      'Registra il totale dell\'offerta di ogni incontro, non per persona. Se attivo, lo vedono solo chi può vedere gli importi e chi li inserisce';
+      'Registra il totale dell\'offerta di ogni incontro, non per persona. Se attivo, lo vedono solo chi può vedere gli importi e chi li inserisce.';
 
   @override
   String get offeringSettings => 'Impostazioni offerte';
@@ -5134,4 +5134,18 @@ class L10nIt extends L10n {
 
   @override
   String get offeringCsvBy => 'Inserita da';
+
+  @override
+  String get offeringStatsMonths => 'Per mese';
+
+  @override
+  String get offeringStatsYears => 'Per anno';
+
+  @override
+  String get offeringDeletedService => 'Incontro eliminato';
+
+  @override
+  String offeringTypesFull(int count) {
+    return 'Al massimo $count tipi di offerta';
+  }
 }

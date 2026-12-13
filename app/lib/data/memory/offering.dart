@@ -22,7 +22,7 @@ class _MemoryOffering implements OfferingData {
   /// Who fills in [key]'s, or sees the amounts (firestore.rules knowsOfferingFilled).
   void _requireKnows(String key) {
     final me = _c._b.requireMember(_c.churchId);
-    if (!me.seesOffering(_access) && !(_fillers[key] ?? const []).contains(me.uid)) throw _denied;
+    if (!me.writesOffering(_access, _fillers[key] ?? const [])) throw _denied;
   }
 
   @override
@@ -36,11 +36,12 @@ class _MemoryOffering implements OfferingData {
     _c._requireAdmin();
     final ids = settings.categories.map((c) => c.id).toSet();
     if (ids.length != settings.categories.length ||
-        settings.categories.length > Limits.offeringCategories ||
+        settings.active.length > Limits.offeringCategories ||
+        settings.categories.length > Limits.offeringCategoriesKept ||
         settings.categories.any(
           (c) => c.name.trim().isEmpty || characterCount(c.name.trim()) > TextLimits.offeringCategoryName,
         ) ||
-        settings.access.finance.length > 20) {
+        settings.access.finance.length > Limits.offeringFinance) {
       throw const CloudException(CloudErrorCode.unknown);
     }
     await _c._b.write(() => _c._b.offeringSettings[_c.churchId] = settings);
@@ -56,7 +57,9 @@ class _MemoryOffering implements OfferingData {
   @override
   Future<void> saveFillers(String key, List<String> fillers) async {
     _requireService(key);
-    if (!_c._b.requireMember(_c.churchId).seesOffering(_access) || fillers.length > 20) throw _denied;
+    if (!_c._b.requireMember(_c.churchId).seesOffering(_access) || fillers.length > Limits.offeringFillers) {
+      throw _denied;
+    }
     await _c._b.write(() => _fillers[key] = List.of(fillers));
   }
 
@@ -86,9 +89,13 @@ class _MemoryOffering implements OfferingData {
     final me = _c._b.requireMember(_c.churchId);
     if (!me.writesOffering(_access, _fillers[key] ?? const [])) throw _denied;
     final today = _c._b.churches[_c.churchId]!.timeZone.today(_c._b.clock());
+    final sees = me.seesOffering(_access);
     return {
-      for (final MapEntry(key: day, value: (d, _)) in _days(key).entries)
-        if (day.daysUntil(today) >= 0 && day.daysUntil(today) < 7) day: d,
+      for (final MapEntry(key: day, value: (d, by)) in _days(key).entries)
+        if (day.daysUntil(today) >= 0 &&
+            day.daysUntil(today) < 7 &&
+            mayChangeOffering(sees: sees, today: today, day: day, wasBy: by, uid: me.uid))
+          day: d,
     };
   }
 
@@ -99,10 +106,11 @@ class _MemoryOffering implements OfferingData {
     final church = _c._b.churches[_c.churchId]!;
     if (church.offeringSince == null) throw const CloudException(CloudErrorCode.unknown);
     if (!me.writesOffering(_access, _fillers[key] ?? const [])) throw _denied;
-    if (!me.seesOffering(_access)) {
-      // A filler fills this week's: not a day to come, not one over a week ago.
-      final age = day.daysUntil(church.timeZone.today(_c._b.clock()));
-      if (age < 0 || age >= 7) throw _denied;
+    // One who merely fills in: this week's, and not what another filled.
+    final was = _days(key)[day];
+    final today = church.timeZone.today(_c._b.clock());
+    if (!mayChangeOffering(sees: me.seesOffering(_access), today: today, day: day, wasBy: was?.$2, uid: me.uid)) {
+      throw _denied;
     }
     final ids = (_c._b.offeringSettings[_c.churchId]?.active ?? const <OfferingCategory>[]).map((c) => c.id);
     final had = _days(key)[day]?.$1.amounts.keys ?? const <String>[];

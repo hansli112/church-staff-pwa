@@ -1334,7 +1334,7 @@
   "ministryOnceLeadsEvents": "指派之后，负责人可以新增、修改这些活动，排它们的服事",
   "addAnotherSmallGroupLead": "再加一位小组长",
   "offering": "奉献统计",
-  "offeringSub": "记录每场聚会的奉献总额，不记个人。开启后，查看金额的人和被指定的人才会看到这一项",
+  "offeringSub": "记录每场聚会的奉献总额，不记个人。开启后，查看金额的人和被指定的人才会看到这一项。",
   "offeringSettings": "奉献设定",
   "offeringTypes": "奉献类型",
   "offeringAddType": "新增类型",
@@ -1365,5 +1365,9 @@
   "offeringCsvGroup": "聚会",
   "offeringCsvType": "类型",
   "offeringCsvAmount": "金额",
-  "offeringCsvBy": "填写人"
+  "offeringCsvBy": "填写人",
+  "offeringStatsMonths": "按月",
+  "offeringStatsYears": "按年",
+  "offeringDeletedService": "已删除的聚会",
+  "offeringTypesFull": "奉献类型最多 {count} 个"
 }

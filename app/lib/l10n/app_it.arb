@@ -1378,7 +1378,7 @@
   "ministryOnceLeadsEvents": "Una volta assegnati, i suoi responsabili potranno aggiungere e modificare questi eventi e pianificarne i turni",
   "addAnotherSmallGroupLead": "Aggiungi un altro responsabile",
   "offering": "Offerte",
-  "offeringSub": "Registra il totale dell'offerta di ogni incontro, non per persona. Se attivo, lo vedono solo chi può vedere gli importi e chi li inserisce",
+  "offeringSub": "Registra il totale dell'offerta di ogni incontro, non per persona. Se attivo, lo vedono solo chi può vedere gli importi e chi li inserisce.",
   "offeringSettings": "Impostazioni offerte",
   "offeringTypes": "Tipi di offerta",
   "offeringAddType": "Aggiungi tipo",
@@ -1409,5 +1409,9 @@
   "offeringCsvGroup": "Incontro",
   "offeringCsvType": "Tipo",
   "offeringCsvAmount": "Importo",
-  "offeringCsvBy": "Inserita da"
+  "offeringCsvBy": "Inserita da",
+  "offeringStatsMonths": "Per mese",
+  "offeringStatsYears": "Per anno",
+  "offeringDeletedService": "Incontro eliminato",
+  "offeringTypesFull": "Al massimo {count} tipi di offerta"
 }

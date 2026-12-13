@@ -2881,7 +2881,7 @@
   "@addAnotherSmallGroupLead": {"description": "On a small group's page, under its leaders"},
   "offering": "奉獻統計",
   "@offering": {"description": "Offering statistics (#135): offering"},
-  "offeringSub": "記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項",
+  "offeringSub": "記錄每場聚會的奉獻總額，不記個人。開啟後，查看金額的人和被指定的人才會看到這一項。",
   "@offeringSub": {"description": "Offering statistics (#135): offeringSub"},
   "offeringSettings": "奉獻設定",
   "@offeringSettings": {"description": "Offering statistics (#135): offeringSettings"},
@@ -2944,5 +2944,13 @@
   "offeringCsvAmount": "金額",
   "@offeringCsvAmount": {"description": "Column of the exported offerings: the amount, a number alone"},
   "offeringCsvBy": "填寫人",
-  "@offeringCsvBy": {"description": "Column of the exported offerings: who filled it in"}
+  "@offeringCsvBy": {"description": "Column of the exported offerings: who filled it in"},
+  "offeringStatsMonths": "依月",
+  "@offeringStatsMonths": {"description": "The 統計 period menu: the last twelve months, a bar each"},
+  "offeringStatsYears": "依年",
+  "@offeringStatsYears": {"description": "The 統計 period menu: the last five years, a bar each"},
+  "offeringDeletedService": "已刪除的聚會",
+  "@offeringDeletedService": {"description": "What a service the church deleted is called in the exported offerings, whose name is gone"},
+  "offeringTypesFull": "奉獻類型最多 {count} 個",
+  "@offeringTypesFull": {"description": "Toast when adding a 奉獻 type past the most a church counts", "placeholders": {"count": {"type": "int", "example": "20"}}}
 }

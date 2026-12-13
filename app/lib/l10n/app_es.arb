@@ -1378,7 +1378,7 @@
   "ministryOnceLeadsEvents": "Una vez asignados, sus líderes podrán añadir y cambiar estos eventos y organizar su programación",
   "addAnotherSmallGroupLead": "Añadir otro líder",
   "offering": "Ofrendas",
-  "offeringSub": "Registra el total de la ofrenda de cada reunión, no por persona. Al activarlo, solo lo ven quienes pueden ver los importes y quienes la registran",
+  "offeringSub": "Registra el total de la ofrenda de cada reunión, no por persona. Al activarlo, solo lo ven quienes pueden ver los importes y quienes la registran.",
   "offeringSettings": "Ajustes de ofrendas",
   "offeringTypes": "Tipos de ofrenda",
   "offeringAddType": "Añadir tipo",
@@ -1409,5 +1409,9 @@
   "offeringCsvGroup": "Reunión",
   "offeringCsvType": "Tipo",
   "offeringCsvAmount": "Importe",
-  "offeringCsvBy": "Registrada por"
+  "offeringCsvBy": "Registrada por",
+  "offeringStatsMonths": "Por mes",
+  "offeringStatsYears": "Por año",
+  "offeringDeletedService": "Reunión eliminada",
+  "offeringTypesFull": "Hasta {count} tipos de ofrenda"
 }
