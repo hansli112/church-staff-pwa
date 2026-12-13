@@ -96,6 +96,18 @@ void main() {
     expect(_titles(b), ['禱告會', '禱告會', '禱告會']);
   });
 
+  testWidgets('複製 a day of a recurring event then 安排服事 saves the copy as new, asking nothing', (tester) async {
+    final b = _church();
+    await _open(tester, b, '禱告會');
+    await _tap(tester, '複製活動');
+    await _rename(tester, '晨禱');
+    await _tap(tester, '安排服事');
+    expect(find.text('儲存重複活動'), findsNothing);
+    expect(b.calendarEvents['grace']!.where((e) => e.title == '晨禱' && e.recurringEventId == null), hasLength(1));
+    expect(_titles(b), ['禱告會', '禱告會', '禱告會']);
+    expect(find.text('晨禱'), findsWidgets);
+  });
+
   testWidgets('a single event, and a save that changed nothing, ask nothing', (tester) async {
     final b = _church();
     await _open(tester, b, '同工會');
