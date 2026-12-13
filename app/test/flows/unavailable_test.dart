@@ -206,6 +206,79 @@ void main() {
     expect(find.textContaining('你排了'), findsNothing);
   });
 
+  group('services still loading', () {
+    Finder january(int day) => find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.button == true && (w.properties.label?.startsWith('2027年1月$day日') ?? false),
+    );
+
+    Future<StreamController<List<Roster>>> openJanuary(WidgetTester tester, MemoryBackend b) async {
+      final rosters = StreamController<List<Roster>>();
+      addTearDown(rosters.close);
+      await pumpApp(tester, b, overrides: [savedRostersProvider.overrideWith((ref) => rosters.stream)]);
+      await go(tester, '/me/unavailable');
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byIcon(Symbols.chevron_right_rounded));
+        await settle(tester);
+      }
+      expect(find.text('2027年1月'), findsOneWidget);
+      return rosters;
+    }
+
+    bool marked(WidgetTester tester, int day) => tester.widget<Semantics>(january(day)).properties.selected ?? false;
+
+    testWidgets('a tap before they arrive shows marked, and is kept once they have', (tester) async {
+      final b = seededChurch(as: staffMei);
+      final rosters = await openJanuary(tester, b);
+
+      await tester.tap(january(12));
+      await settle(tester);
+      expect(marked(tester, 12), isTrue, reason: 'shown at once');
+      expect(meisDays(b), isNull, reason: 'not kept while it might be a day served on');
+
+      rosters.add([...b.rosters['grace']!.values]);
+      await settle(tester);
+      expect(marked(tester, 12), isTrue);
+      expect(meisDays(b), const UnavailableDays().add(Day(2027, 1, 12), Day(2027, 1, 12)));
+      expect(find.textContaining('你排了'), findsNothing);
+    });
+
+    testWidgets('a day served on asks once they arrive, and is not kept', (tester) async {
+      final b = seededChurch(as: staffMei);
+      final served = Roster(
+        type: 'sunday',
+        day: Day(2027, 1, 10),
+        duties: const [
+          Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
+        ],
+      );
+      final rosters = await openJanuary(tester, b);
+
+      await tester.tap(january(10));
+      await settle(tester);
+      await tester.tap(january(12));
+      await settle(tester);
+      expect(marked(tester, 10), isTrue);
+      expect(find.textContaining('你排了'), findsNothing, reason: 'not known yet');
+
+      rosters.add([...b.rosters['grace']!.values, served]);
+      await settle(tester);
+      expect(find.text('2027年1月10日你排了\n主日崇拜 招待'), findsOneWidget);
+      expect(marked(tester, 10), isFalse);
+      expect(meisDays(b), const UnavailableDays().add(Day(2027, 1, 12), Day(2027, 1, 12)), reason: 'only the free day');
+    });
+
+    testWidgets('they cannot be read: the days are kept as if none were served on', (tester) async {
+      final b = seededChurch(as: staffMei);
+      final rosters = await openJanuary(tester, b);
+
+      await tester.tap(january(12));
+      await settle(tester);
+      rosters.addError(const CloudException(CloudErrorCode.unavailable));
+      await settle(tester);
+      expect(meisDays(b), const UnavailableDays().add(Day(2027, 1, 12), Day(2027, 1, 12)));
+    });
+  });
+
   testWidgets('the weekdays one does not serve on are dimmed, and still marked with a tap', (tester) async {
     const c = AppColors.light;
     final b = seededChurch(as: staffMei);

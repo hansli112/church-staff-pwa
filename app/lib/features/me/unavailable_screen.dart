@@ -97,13 +97,60 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     return mine.hasValue || mine.hasError;
   }
 
+  /// Days tapped or dragged over before what I serve on is known: shown
+  /// marked, kept or asked about once it is (see [_settlePending]).
+  final _pending = <Day>{};
+
+  /// [days] with the pending ones marked.
+  UnavailableDays _withPending(UnavailableDays days) {
+    var out = days;
+    for (final d in _pending) {
+      out = out.add(d, d);
+    }
+    return out;
+  }
+
+  /// What I serve on is known, or cannot be: the pending days are marked as
+  /// a tap on each would have, the first one I serve on asking.
+  void _settlePending() {
+    if (_pending.isEmpty || !_servingKnown || !mounted) return;
+    final days = [..._pending]..sort((a, b) => a.isBefore(b) ? -1 : (b.isBefore(a) ? 1 : 0));
+    setState(_pending.clear);
+    final serving = [
+      for (final d in days)
+        for (final s in _serving(d, d)) s,
+    ];
+    final served = {for (final s in serving) s.roster.day};
+    var next = _days;
+    for (final d in days) {
+      if (!served.contains(d)) next = next.add(d, d);
+    }
+    if (next != _days) _save(next);
+    if (serving.isNotEmpty) {
+      final first = serving.first.roster.day;
+      unawaited(
+        _askServing(first, [
+          for (final s in serving)
+            if (s.roster.day == first) s,
+        ]),
+      );
+    }
+  }
+
   void _toggle(Day day) {
     final days = _days;
+    if (_pending.contains(day)) {
+      setState(() => _pending.remove(day));
+      return;
+    }
     if (days.on(day) != null) {
       _save(days.without(day));
       return;
     }
-    if (!_servingKnown) return;
+    if (!_servingKnown) {
+      setState(() => _pending.add(day));
+      return;
+    }
     final serving = _serving(day, day);
     if (serving.isNotEmpty) {
       unawaited(_askServing(day, serving));
@@ -115,18 +162,26 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
   /// Dragged over: cleared, or marked but for the days I serve on not
   /// marked yet, the first of which then asks as a tap on it would.
   void _drag(Day from, Day to, {required bool clear}) {
+    final (a, b) = to.isBefore(from) ? (to, from) : (from, to);
     if (clear) {
+      if (_pending.isNotEmpty) setState(() => _pending.removeWhere((d) => !d.isBefore(a) && !d.isAfter(b)));
       _save(_days.without(from, to));
       return;
     }
-    if (!_servingKnown) return;
+    if (!_servingKnown) {
+      setState(() {
+        for (var d = a; !b.isBefore(d); d = d.addDays(1)) {
+          if (_days.on(d) == null) _pending.add(d);
+        }
+      });
+      return;
+    }
     final serving = [
       for (final s in _serving(from, to))
         if (_days.on(s.roster.day) == null) s,
     ];
     final served = {for (final s in serving) s.roster.day};
     var next = _days;
-    final (a, b) = to.isBefore(from) ? (to, from) : (from, to);
     for (var d = a; !b.isBefore(d); d = d.addDays(1)) {
       if (!served.contains(d)) next = next.add(d, d);
     }
@@ -204,7 +259,8 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     final today = ref.watch(todayProvider);
     final months = monthsThroughNextYear(today.firstOfMonth, today: today);
     final saved = ref.watch(myUnavailableDaysProvider);
-    final days = ref.watch(unavailableDraftProvider(_owner)).since(today);
+    ref.listen(myServicesProvider, (_, _) => _settlePending());
+    final days = _withPending(ref.watch(unavailableDraftProvider(_owner)).since(today));
     final serving = [
       for (final s in ref.watch(myServicesProvider).value ?? const <MyService>[])
         if (days.during(s.roster.day, s.roster.lastDay) != null && !s.roster.lastDay.isBefore(today)) s,
