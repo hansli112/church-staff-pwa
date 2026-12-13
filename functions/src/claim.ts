@@ -6,11 +6,9 @@ import { fail, id, record, requireCaller, serverTime, text, type Caller, type De
 import { identitiesOf, parse, withIdentities, type Identity } from './identities.js';
 import { personName, TEXT_LIMITS } from './limits.js';
 import { namesAlike, oneByName } from './text.js';
-import { namesOf, renameInChurch, renameWrite, rewriteDutiesOf } from './renames.js';
+import { namesOf, renameInChurch, renameWrite } from './renames.js';
 import { dateKeyIn, timeZoneOf } from './timeZones.js';
-import { repointFamily } from './family.js';
-import { moveUnavailable } from './unavailable.js';
-import { repointFillers } from './attendance.js';
+import { handOver } from './pendingRefs.js';
 import { tellJoined } from './joinedPushes.js';
 import type { PushDeps } from './push.js';
 import { loggable } from './redact.js';
@@ -136,24 +134,6 @@ export async function servesOf(
       .map((duty) => ({ service: services.get(z.serviceType as string) ?? '', duty })))
     .slice(0, 3);
 }
-
-/**
- * Points every roster that names [pid] at [uid] instead, `via: 'claim'`:
- * the same person on the same days, so nobody is told they were put on or
- * taken off (rosterNews.ts); the webhook hears, as of an import.
- */
-const repoint = (deps: Deps, cid: string, pid: string, uid: string, recorded: string[]) =>
-  rewriteDutiesOf(
-    deps,
-    cid,
-    pid,
-    recorded,
-    (d) =>
-      Object.values(d.uids ?? {}).includes(pid)
-        ? { ...d, uids: Object.fromEntries(Object.entries(d.uids ?? {}).map(([name, u]) => [name, u === pid ? uid : u])) }
-        : d,
-    { via: 'claim' },
-  );
 
 /**
  * Renames pending member [pendingId] (admins and 行政): a typo fixed, on
@@ -411,10 +391,7 @@ async function take(
     return pending;
   });
   if (!pending) return false;
-  await repoint(deps, cid, pid, who.uid, (pending.get('rosterIds') as string[] | undefined) ?? []);
-  await repointFamily(deps, cid, pid, who.uid, await memberName(deps, cid, who.uid));
-  await moveUnavailable(deps, cid, pid, who.uid);
-  await repointFillers(deps, cid, pid, who.uid);
+  await handOver(deps, cid, pending, who.uid);
   await dropPending(deps, cid, pending);
   return true;
 }
@@ -463,13 +440,7 @@ export async function mergeInto(deps: Deps, cid: string, admin: string, pid: str
     tx.update(member.ref, mergeWrite(me.data()!, member.data() ?? null, pending.data() ?? null, byName));
     return pending;
   });
-  await repoint(deps, cid, pid, uid, (pending.get('rosterIds') as string[] | undefined) ?? []);
-  await repointFamily(deps, cid, pid, uid, await memberName(deps, cid, uid));
-  await moveUnavailable(deps, cid, pid, uid);
-  await repointFillers(deps, cid, pid, uid);
+  await handOver(deps, cid, pending, uid);
   await dropPending(deps, cid, pending);
 }
 
-/** Member [uid]'s name in church [cid]. */
-const memberName = async (deps: Deps, cid: string, uid: string) =>
-  String((await deps.db.doc(`churches/${cid}/members/${uid}`).get()).get('name') ?? '');

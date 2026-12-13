@@ -2042,6 +2042,23 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('請人代: who asked is named as the duty lists them, not as an old binding had them', () async {
+      final (g, _, _) = await pianists();
+      // 舊名 was taken off the duty (a binding whose name is gone), listed first.
+      final mine = Roster(
+        type: 'sunday',
+        day: Day(2030, 1, 20),
+        duties: [
+          Duty(role: '司琴', people: const ['李美玉'], uids: {'舊名': g.mei, '李美玉': g.mei}),
+        ],
+      );
+      await g.church.putRosters([mine]);
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.askCover(mine, '司琴'), 1);
+      final open = await g.church.swaps.mineOpen().firstWhere((l) => l.isNotEmpty).timeout(wait);
+      expect(open.single.fromName, '李美玉');
+    });
+
     test('one asked takes a cover, and can give it back; who asked takes theirs back', () async {
       final (g, mine, _) = await pianists();
       await w.signIn(Grace.meiEmail);

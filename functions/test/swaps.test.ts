@@ -490,6 +490,17 @@ describe('和別週交換 (askSwap)', () => {
     assert.deepEqual(said(), []);
   });
 
+  test('a binding whose name is no longer on the duty is nobody: not asking, not a candidate', async () => {
+    await church();
+    // 王小明's name was taken off 11/15 and 陳志豪's off 11/22; the uids still bind them.
+    await day('2026-11-15', [{ role: '司琴', people: ['李美玉'], uids: { 王小明: 'wang', 李美玉: 'mei' } }]);
+    await day('2026-11-22', [{ role: '司琴', people: [], uids: { 陳志豪: 'hao' } }]);
+    await rejectsWith(cover('wang'), 'unknown');
+    await rejectsWith(swap('wang'), 'unknown');
+    assert.deepEqual(await partners('mei'), { people: [] });
+    assert.deepEqual(said(), []);
+  });
+
   test('not with one of the 同工 without an account, who could never answer', async () => {
     await church();
     await day('2026-11-22', [{ role: '司琴', people: ['黃鎮台'], uids: { 黃鎮台: 'old-huang' } }]);
