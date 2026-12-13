@@ -62,7 +62,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color tertiaryLabel;
   final Color separator;
 
-  /// Search fields, chips, pressed rows.
+  /// Chips, pressed rows, the track of a segmented control. Text fields use
+  /// [inputFill].
   final Color fill;
 
   /// Text fields. The outline is what says "type here": 3:1 against the

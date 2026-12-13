@@ -78,6 +78,14 @@ void main() {
         }
       });
 
+      test('$name text field: disabled and focused-error outlines are set', () {
+        final t = buildTheme(brightness).inputDecorationTheme;
+        expect((t.disabledBorder! as OutlineInputBorder).borderSide.color, c.separator);
+        final fe = (t.focusedErrorBorder! as OutlineInputBorder).borderSide;
+        expect(fe.color, c.destructive);
+        expect(contrast(fe.color, t.fillColor!), greaterThanOrEqualTo(3));
+      });
+
       test('$name text field: typed text and hint are readable on its fill', () {
         final t = buildTheme(brightness).inputDecorationTheme;
         expect(t.filled, isTrue);
