@@ -620,6 +620,18 @@ class L10nKo extends L10n {
   String get colorName5 => '보라';
 
   @override
+  String get colorName6 => '청록';
+
+  @override
+  String get colorName7 => '분홍';
+
+  @override
+  String get colorName8 => '연두';
+
+  @override
+  String get colorName9 => '갈색';
+
+  @override
   String get colorNameGrey => '회색';
 
   @override

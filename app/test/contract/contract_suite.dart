@@ -861,7 +861,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.meiEmail);
       await g.church.setMinistryColor('worship', 5);
       expect((await g.church.ministries().first).colorOf('worship'), 5);
-      await expectLater(g.church.setMinistryColor('worship', 6), fails(CloudErrorCode.unknown));
+      await expectLater(g.church.setMinistryColor('worship', 10), fails(CloudErrorCode.unknown));
       await w.signIn(Grace.editorEmail);
       await expectLater(g.church.setMinistryColor('worship', 1), denied());
     });

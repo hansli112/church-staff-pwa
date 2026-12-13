@@ -1,7 +1,7 @@
 import 'models.dart';
 
 /// The colors of the church's groups (2026-12-11): a service's and a 事工's
-/// own, one of the six of `EventColors`, and what an event of a group
+/// own, one of the ten of `EventColors`, and what an event of a group
 /// shows. A 小組's is its service's; the whole church's is none (grey).
 class GroupColors {
   const GroupColors({
@@ -50,11 +50,21 @@ class GroupColors {
   /// The color of 事工 [id]; null for one gone.
   int? colorOfMinistry(String id) => _resolved().ministries[id];
 
+  /// The order a color is looked for in, the least used winning and the
+  /// first of them on a tie: the first six as they were before the palette
+  /// grew to ten (2026-12-13), so one without a stored color keeps its
+  /// color while a church has six teams or fewer; the new four after them.
+  static final _orderFromStart = [for (var i = 0; i < Ministry.colorCount; i++) i];
+  static final _orderFromEnd = [
+    for (var i = Ministry.legacyColorCount - 1; i >= 0; i--) i,
+    for (var i = Ministry.legacyColorCount; i < Ministry.colorCount; i++) i,
+  ];
+
   /// Every color, the stored ones as they are. One without its own takes
   /// the least used color so far, the stored ones counted first and then
   /// those without in the order of their IDs (services, then 事工): a
-  /// service from the last color back, a 事工 from the first on, so ties
-  /// do not meet. Past six colors it repeats the least used one.
+  /// service from the sixth color back, a 事工 from the first on, so ties
+  /// do not meet. Past ten colors it repeats the least used one.
   ({Map<String, int> services, Map<String, int> ministries}) _resolved() {
     final used = List.filled(Ministry.colorCount, 0);
     bool valid(int? c) => c != null && c >= 0 && c < Ministry.colorCount;
@@ -73,9 +83,9 @@ class GroupColors {
       }
     }
     int take({required bool fromEnd}) {
-      var best = fromEnd ? Ministry.colorCount - 1 : 0;
-      for (var k = 0; k < used.length; k++) {
-        final i = fromEnd ? Ministry.colorCount - 1 - k : k;
+      final order = fromEnd ? _orderFromEnd : _orderFromStart;
+      var best = order.first;
+      for (final i in order) {
         if (used[i] < used[best]) best = i;
       }
       used[best]++;

@@ -60,14 +60,14 @@ extension ServiceChanges on Service {
     ],
   );
 
-  /// With 特別活動 [name] last, in the next of the six colors; as it is
+  /// With 特別活動 [name] last, in the next of the ten colors; as it is
   /// when it has one so named.
   Service withEvent(String name) => events.any((e) => e.name == name)
       ? this
       : copyWith(
           events: [
             ...events,
-            EventTag(name: name, color: events.length % 6),
+            EventTag(name: name, color: events.length % Ministry.colorCount),
           ],
         );
 
@@ -93,7 +93,7 @@ extension ServiceChanges on Service {
 /// Whether [service] may be saved as it is (testdata/church_rules.json,
 /// serviceShape; functions/src/serviceSettings.ts validServiceShape): no
 /// duty or 特別活動 name twice, each 特別活動 and the service itself in one
-/// of the six colors, and 多人服事 only of its duties, each once.
+/// of the ten colors, and 多人服事 only of its duties, each once.
 bool validServiceShape(Service service) {
   final duties = service.duties;
   final names = [for (final e in service.events) e.name];
@@ -102,12 +102,12 @@ bool validServiceShape(Service service) {
       names.toSet().length == names.length &&
       service.events.every(
         (e) => switch (e.color) {
-          final c? => c >= 0 && c <= 5,
+          final c? => c >= 0 && c < Ministry.colorCount,
           null => false,
         },
       ) &&
       (many == null || (many.toSet().length == many.length && many.every(duties.contains))) &&
-      (service.color == null || (service.color! >= 0 && service.color! <= 5));
+      (service.color == null || (service.color! >= 0 && service.color! < Ministry.colorCount));
 }
 
 /// Whether [service]'s 聚會時間 may be saved (testdata/church_rules.json,

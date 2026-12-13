@@ -980,7 +980,7 @@ class GroupScreen extends ConsumerWidget {
     await _replace(context, ref, ministry, ministry.copyWith(name: name), l10n.saved);
   }
 
-  /// 顏色: six dots in a sheet, one tap applies it and closes the sheet.
+  /// 顏色: ten dots in a sheet, one tap applies it and closes the sheet.
   Future<void> _pickColor(BuildContext context, WidgetRef ref, Ministry ministry, int current) async {
     final l10n = L10n.of(context);
     final picked = await showColorSheet(context, current: current);

@@ -78,9 +78,13 @@ void main() {
       expect(_sunday.withEvent('聖餐'), _sunday);
     });
 
-    test('the colors go round after the sixth', () {
+    test('the colors go round after the tenth', () {
       var s = _sunday.copyWith(events: const []);
       for (final name in ['一', '二', '三', '四', '五', '六', '七']) {
+        s = s.withEvent(name);
+      }
+      expect(s.events.last.color, 6, reason: 'the seventh takes the first new color');
+      for (final name in ['八', '九', '十', '十一']) {
         s = s.withEvent(name);
       }
       expect(s.events.last.color, 0);

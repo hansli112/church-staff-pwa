@@ -128,6 +128,10 @@ abstract final class EventColors {
     (bg: Color(0xFFDDF3E2), fg: Color(0xFF1C6B32)), // green
     (bg: Color(0xFFDDEBFB), fg: Color(0xFF1D4F9A)), // blue
     (bg: Color(0xFFEDE3FA), fg: Color(0xFF5B2E99)), // purple
+    (bg: Color(0xFFD5F2EE), fg: Color(0xFF0F5F59)), // teal
+    (bg: Color(0xFFFCE4EF), fg: Color(0xFF9C1F5A)), // pink
+    (bg: Color(0xFFE9F5C6), fg: Color(0xFF445C00)), // lime
+    (bg: Color(0xFFEFE2D6), fg: Color(0xFF69421F)), // brown
   ];
   static const _dark = [
     (bg: Color(0xFF4A1F1F), fg: Color(0xFFFFB4AB)),
@@ -136,6 +140,10 @@ abstract final class EventColors {
     (bg: Color(0xFF173D22), fg: Color(0xFF93E0A6)),
     (bg: Color(0xFF172F52), fg: Color(0xFFA9C8FF)),
     (bg: Color(0xFF33214F), fg: Color(0xFFD4BBFF)),
+    (bg: Color(0xFF123F3B), fg: Color(0xFF8FE3D9)),
+    (bg: Color(0xFF4A1A33), fg: Color(0xFFFFB1D1)),
+    (bg: Color(0xFF34410F), fg: Color(0xFFCFEA7A)),
+    (bg: Color(0xFF3F2E20), fg: Color(0xFFE3C4A3)),
   ];
 
   static int get count => _light.length;

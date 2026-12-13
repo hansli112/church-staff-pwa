@@ -802,7 +802,7 @@ class ServiceSettings {
     if (s == null) return null;
     final own = s.color;
     if (own != null && own >= 0 && own < Ministry.colorCount) return own;
-    return ((Ministry.colorCount - 1) - ids.indexOf(id).clamp(0, ids.length)) % Ministry.colorCount;
+    return ((Ministry.legacyColorCount - 1) - ids.indexOf(id).clamp(0, ids.length)) % Ministry.legacyColorCount;
   }
 
   /// [services] with [ids] grown to include every new ID.

@@ -73,7 +73,7 @@ test('service edits reject noncanonical input, identity changes and ambiguous du
     { ...valid, after: { ...sunday, enabled: 'yes' } },
     { ...valid, after: { ...sunday, duties: ['司會', '司會'] } },
     { ...valid, after: { ...sunday, duties: [' '] } },
-    { ...valid, after: { ...sunday, events: [{ name: '聖餐', color: 6 }] } },
+    { ...valid, after: { ...sunday, events: [{ name: '聖餐', color: 10 }] } },
     { ...valid, after: { ...sunday, events: [{ name: '聖餐', color: 0.5 }] } },
     { ...valid, after: { ...sunday, events: [{ name: '聖餐', color: 0 }, { name: '聖餐', color: 1 }] } },
     { ...valid, after: { ...sunday, events: [{ name: '聖餐', color: 0, legacyColor: 123 }] } },

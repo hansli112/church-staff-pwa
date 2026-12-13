@@ -109,7 +109,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                 for (var i = 0; i < EventColors.count; i++)
                   Tag.event(
                     context,
-                    ['聖餐', '特會', '浸禮', '感恩', '青年', '宣教'][i],
+                    ['聖餐', '特會', '浸禮', '感恩', '青年', '宣教', '營會', '愛筵', '探訪', '退修'][i],
                     i,
                   ),
                 Tag(label: '我', background: c.accentSoft, foreground: c.accent),

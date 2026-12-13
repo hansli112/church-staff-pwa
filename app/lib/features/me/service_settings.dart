@@ -167,7 +167,7 @@ class ServiceEdits {
     return deleted;
   }
 
-  /// 顏色: six dots in a sheet, one tap saves it and closes the sheet.
+  /// 顏色: ten dots in a sheet, one tap saves it and closes the sheet.
   Future<void> pickColor(int current) async {
     final picked = await showColorSheet(context, current: current);
     if (picked == null || picked == current || !context.mounted) return;

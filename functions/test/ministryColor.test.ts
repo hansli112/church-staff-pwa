@@ -41,9 +41,15 @@ test("not another 事工's 負責人, nor a stranger", async () => {
   assert.equal((await ministries()).ministries[0].color, 0);
 });
 
-test('only one of the six colors, of a 事工 that is there', async () => {
+test('a new color (index 6 to 9) is picked as any other', async () => {
   await church();
-  for (const color of [6, -1, 1.5, '1', null]) {
+  await setMinistryColor(deps, caller('admin'), { churchId: 'C1', id: 'media', color: 9 });
+  assert.equal((await ministries()).ministries[0].color, 9);
+});
+
+test('only one of the ten colors, of a 事工 that is there', async () => {
+  await church();
+  for (const color of [10, -1, 1.5, '1', null]) {
     await rejectsWith(setMinistryColor(deps, caller('admin'), { churchId: 'C1', id: 'media', color }), 'unknown');
   }
   await rejectsWith(setMinistryColor(deps, caller('admin'), { churchId: 'C1', id: 'gone', color: 1 }), 'notFound');

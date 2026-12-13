@@ -619,6 +619,18 @@ class L10nJa extends L10n {
   String get colorName5 => '紫';
 
   @override
+  String get colorName6 => 'ティール';
+
+  @override
+  String get colorName7 => 'ピンク';
+
+  @override
+  String get colorName8 => 'ライム';
+
+  @override
+  String get colorName9 => '茶';
+
+  @override
   String get colorNameGrey => 'グレー';
 
   @override
