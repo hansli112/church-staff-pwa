@@ -62,7 +62,7 @@ export const PENDING_STORES: readonly PendingStore[] = [
     forget: (deps, cid, pid) => dropUnavailable(deps, cid, pid),
   },
   {
-    // 負責回報 (attendance and offering both).
+    // 負責回報 of attendance only: offering's fillers are picked among members with an account (offering.dart), never a pending member.
     name: 'fillers',
     handOver: (deps, cid, pending, uid) => repointFillers(deps, cid, pending.id, uid),
     forget: (deps, cid, pid) => repointFillers(deps, cid, pid, null),
@@ -72,6 +72,27 @@ export const PENDING_STORES: readonly PendingStore[] = [
     name: 'asks',
     handOver: null,
     forget: (deps, cid, pid) => dropAsksFor(deps, cid, pid),
+  },
+  // Kept as they were, nothing to do (decided, not forgotten): each says why.
+  {
+    // The queue of pushes about to go (rosterNewsPeople.ts), keyed by the uid on the day. Gone once sent or stale;
+    // one keyed by a pending member's id reaches nobody, as nobody has that id as a uid.
+    name: 'plannedPushes',
+    handOver: null,
+    forget: null,
+  },
+  {
+    // The same, held back for the night (rosterNewsQueue.ts).
+    name: 'heldPushes',
+    handOver: null,
+    forget: null,
+  },
+  {
+    // A picture of a month as it was shared (people's ids in it): history, kept as shared.
+    // Its changes are told by id or name (weeklyDay.ts changedSince), so a claimed name is no change.
+    name: 'shareSnapshots',
+    handOver: null,
+    forget: null,
   },
 ];
 

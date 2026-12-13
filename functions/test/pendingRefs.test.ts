@@ -93,7 +93,9 @@ beforeEach(async () => {
 
 describe('where a pending member is kept', () => {
   test('every store is seeded', () => {
-    assert.deepEqual(Object.keys(seeds).sort(), PENDING_STORES.map((s) => s.name).sort());
+    // A store with nothing to do in either direction (its reason is in pendingRefs.ts) holds nothing to seed.
+    const acting = PENDING_STORES.filter((s) => s.handOver || s.forget).map((s) => s.name);
+    assert.deepEqual(Object.keys(seeds).sort(), acting.sort());
   });
 
   const seeded = async () => {
@@ -128,6 +130,8 @@ describe('where a pending member is kept', () => {
     assert.deepEqual((await db.doc(`churches/${cid}/attendance/service:sunday`).get()).get('fillers'), ['someone', 'mei-google']);
     assert.ok((await db.doc(`churches/${cid}/unavailable/mei-google`).get()).exists);
     assert.deepEqual((await db.doc(`churches/${cid}/households/h1`).get()).get('people').sort(), ['mei-google', 'mom']);
+    const duty = (await db.doc(`churches/${cid}/rosters/20261011_sunday`).get()).get('duties')[0];
+    assert.deepEqual(duty.uids, { 李美玉: 'mei-google', 舊名: 'mei-google' });
   });
 
   test('deleted, nothing is left but the days they were put on', async () => {
@@ -137,6 +141,6 @@ describe('where a pending member is kept', () => {
     await ref.delete();
     await onPendingMemberDeleted(deps, cid, snap);
     // Their name stays on the days, as before.
-    assert.deepEqual((await residue(cid)).filter((p) => !p.includes('/rosters/')), []);
+    assert.deepEqual((await residue(cid)).filter((p) => !/\/rosters\/[^/.]+\.duties/.test(p)), []);
   });
 });
