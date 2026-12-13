@@ -308,7 +308,8 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
                     PrimaryButton(
                       label: free ? l10n.unavailableAllFree : l10n.unavailableSend,
                       busy: _sending,
-                      onPressed: () => _send(free: free),
+                      // Held till what I serve on is known: the days tapped meanwhile are kept first.
+                      onPressed: _pending.isEmpty ? () => _send(free: free) : null,
                     ),
                   ],
                 );

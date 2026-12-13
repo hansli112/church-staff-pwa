@@ -267,6 +267,44 @@ void main() {
       expect(meisDays(b), const UnavailableDays().add(Day(2027, 1, 12), Day(2027, 1, 12)), reason: 'only the free day');
     });
 
+    testWidgets('the same day tapped twice before they arrive is not marked, nothing kept', (tester) async {
+      final b = seededChurch(as: staffMei);
+      final rosters = await openJanuary(tester, b);
+
+      await tester.tap(january(12));
+      await settle(tester);
+      await tester.tap(january(12));
+      await settle(tester);
+      expect(marked(tester, 12), isFalse);
+
+      rosters.add([...b.rosters['grace']!.values]);
+      await settle(tester);
+      expect(meisDays(b), isNull);
+    });
+
+    testWidgets('送出 waits for them: the days tapped meanwhile are kept before it sends', (tester) async {
+      final b = seededChurch(as: staffMei);
+      b.unavailableAsked['grace'] = {'mei': (at: testNow, from: Day(2027, 1, 1), to: Day(2027, 1, 1))};
+      final rosters = StreamController<List<Roster>>();
+      addTearDown(rosters.close);
+      await pumpApp(tester, b, overrides: [savedRostersProvider.overrideWith((ref) => rosters.stream)]);
+      await go(tester, '/me/unavailable');
+      expect(find.text('2027年1月'), findsOneWidget);
+
+      await tester.tap(january(12));
+      await settle(tester);
+      await tester.tap(find.text('送出'));
+      await settle(tester);
+      expect(b.unavailableSent['grace']?['mei'], isNull, reason: 'held while the days are not kept');
+
+      rosters.add([...b.rosters['grace']!.values]);
+      await settle(tester);
+      expect(meisDays(b), const UnavailableDays().add(Day(2027, 1, 12), Day(2027, 1, 12)));
+      await tester.tap(find.text('送出'));
+      await settle(tester);
+      expect(b.unavailableSent['grace']?['mei'], SentMonths([(from: Day(2027, 1, 1), to: Day(2027, 1, 1))]));
+    });
+
     testWidgets('they cannot be read: the days are kept as if none were served on', (tester) async {
       final b = seededChurch(as: staffMei);
       final rosters = await openJanuary(tester, b);
