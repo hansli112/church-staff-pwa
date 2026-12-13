@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/languages.dart';
+import 'attendance.dart';
 import 'day.dart';
 import 'limits.dart';
 import 'text.dart';
@@ -339,4 +340,44 @@ bool mayChangeOffering({
   if (sees) return true;
   final back = day.daysUntil(today);
   return back >= 0 && back < offeringFillerDays && (wasBy == null || wasBy == uid);
+}
+
+/// How far back a page lists the meetings of a service for who see the
+/// amounts; a filler is listed only [offeringFillerDays] days.
+const offeringWeeks = 4;
+
+/// The days of [listed] (latest first, [today] the church's) within the last
+/// [offeringFillerDays] nobody filled in ([filled]): what 首頁 asks.
+List<Day> offeringDueDays(List<Day> listed, {required Day today, required Map<Day, OfferingFilled> filled}) => [
+  for (final day in listed)
+    if (day.daysUntil(today) < offeringFillerDays && !filled.containsKey(day)) day,
+];
+
+/// The days a service that meets as [meetsOn] says is asked for its 奉獻,
+/// latest first, [today] the church's: those it met on, as the reminder
+/// asks (attendanceDue, since 奉獻統計 came on, no pauses), of the last
+/// [offeringWeeks] weeks for one who [sees] the amounts, of the last
+/// [offeringFillerDays] days for one who merely fills in, and of those only
+/// the ones [me] may change ([mayChangeOffering], [filled] saying who
+/// filled in what; null while it is not read, or not needed).
+List<Day> offeringAsked({
+  required Meets Function(Day day) meetsOn,
+  required Day since,
+  required Day today,
+  required bool sees,
+  required String me,
+  required Map<Day, OfferingFilled>? filled,
+}) {
+  return [
+    for (var i = 0; i < (sees ? offeringWeeks * 7 : offeringFillerDays); i++)
+      if (attendanceDue(meetsOn(today.addDays(-i)), since: since, day: today.addDays(-i)) &&
+          mayChangeOffering(
+            sees: sees,
+            today: today,
+            day: today.addDays(-i),
+            wasBy: filled?[today.addDays(-i)]?.by,
+            uid: me,
+          ))
+        today.addDays(-i),
+  ];
 }
