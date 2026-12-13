@@ -92,4 +92,25 @@ void main() {
       expect(find.text('2026年9月'), findsNothing, reason: 'under way is on today, in this month');
     });
   });
+
+  testWidgets('首頁 近期活動 shows four of six, with no 查看全部 (2026-12-13)', (tester) async {
+    final b = seededChurch(as: staffMei);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      for (var i = 1; i <= 6; i++)
+        CalendarEvent(
+          id: 'e$i',
+          title: '活動$i',
+          start: DateTime(2026, 10, 1 + i, 19),
+          end: DateTime(2026, 10, 1 + i, 20),
+        ),
+    ];
+    await pumpApp(tester, b);
+    for (final n in [1, 2, 3, 4]) {
+      expect(find.text('活動$n'), findsOneWidget);
+    }
+    expect(find.text('活動5'), findsNothing);
+    expect(find.text('活動6'), findsNothing);
+    expect(find.text('查看全部'), findsNothing);
+  });
 }

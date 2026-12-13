@@ -263,10 +263,11 @@ class HomeScreen extends ConsumerWidget {
                     header: l10n.homeUpcomingEvents,
                     children: [
                       for (final entry in activityReadStatus.entries)
-                        if (entry.value.cached && activities.take(3).any((event) => event.months.contains(entry.key)))
+                        if (entry.value.cached &&
+                            activities.take(homeActivitiesShown).any((event) => event.months.contains(entry.key)))
                           CalendarReadNotice(status: entry.value, month: entry.key),
                       for (final (event, underway) in [
-                        for (final event in activities.take(3)) (event, event.day.isBefore(today)),
+                        for (final event in activities.take(homeActivitiesShown)) (event, event.day.isBefore(today)),
                       ])
                         ListRow(
                           // One already under way is on today, without the time it

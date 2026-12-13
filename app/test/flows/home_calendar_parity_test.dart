@@ -41,7 +41,7 @@ class _CountingCalendar extends MemoryCalendarData {
 }
 
 void main() {
-  testWidgets('home shows only three unfinished activities across the month boundary using existing calendar state', (
+  testWidgets('home shows only four unfinished activities across the month boundary using existing calendar state', (
     tester,
   ) async {
     final b = CountingCalendarBackend(clock: () => DateTime.utc(2026, 10, 31, 1));
@@ -64,6 +64,7 @@ void main() {
       CalendarEvent(id: 'prayer', title: '月底禱告', start: DateTime(2026, 10, 31, 19), end: DateTime(2026, 10, 31, 21)),
       CalendarEvent(id: 'meeting', title: '同工會', start: DateTime(2026, 11, 1, 19), end: DateTime(2026, 11, 1, 20)),
       CalendarEvent(id: 'fourth', title: '第四個活動', start: DateTime(2026, 11, 2, 19), end: DateTime(2026, 11, 2, 20)),
+      CalendarEvent(id: 'fifth', title: '第五個活動', start: DateTime(2026, 11, 3, 19), end: DateTime(2026, 11, 3, 20)),
     ];
     await pumpApp(tester, b);
     expect(find.text('近期活動'), findsOneWidget);
@@ -71,7 +72,8 @@ void main() {
     expect(find.text('月底禱告'), findsOneWidget);
     expect(find.text('同工會'), findsOneWidget);
     expect(find.text('已結束的早禱'), findsNothing);
-    expect(find.text('第四個活動'), findsNothing);
+    expect(find.text('第四個活動'), findsOneWidget);
+    expect(find.text('第五個活動'), findsNothing);
     expect(b.reads, ['2026-10', '2026-11']);
 
     await tester.ensureVisible(find.text('同工會'));

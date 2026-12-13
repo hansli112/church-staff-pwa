@@ -17,6 +17,9 @@ import '../rosters/rosters_screen.dart';
 /// How many of my days 首頁 lists before 查看全部.
 const homeServicesShown = 5;
 
+/// How many upcoming events 首頁 lists, with no 查看全部.
+const homeActivitiesShown = 4;
+
 /// One of my days (or my family's) on 首頁 and 全部服事: opens its roster.
 class MyServiceRow extends ConsumerWidget {
   const MyServiceRow(this.serving, {super.key});
