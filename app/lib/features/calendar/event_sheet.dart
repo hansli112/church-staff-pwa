@@ -206,9 +206,10 @@ Future<void> editEvent(
       // Saved first: going to the roster keeps what was changed here, and
       // a new event needs its id.
       final edited = result.event;
-      final scope = edited == null || event == null
+      // A copy (複製) is a new event too: previous is null, nothing to ask.
+      final scope = edited == null || previous == null
           ? RecurScope.thisDay
-          : await askRecurScope(context, ref, event, after: edited.groups);
+          : await askRecurScope(context, ref, previous, after: edited.groups);
       if (scope == null) return;
       final opened = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
       if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
