@@ -954,6 +954,11 @@ class L10nZh extends L10n {
   }
 
   @override
+  String calFilterColorChanged(String name, String color) {
+    return '$name改成$color';
+  }
+
+  @override
   String calFilterSmallGroups(int count) {
     return '含 $count 個小組';
   }
@@ -5595,6 +5600,11 @@ class L10nZhHans extends L10nZh {
       other: '',
     );
     return '$name 等 $count 个$_temp0';
+  }
+
+  @override
+  String calFilterColorChanged(String name, String color) {
+    return '$name改成$color';
   }
 
   @override

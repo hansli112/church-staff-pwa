@@ -307,6 +307,7 @@
   "calFilterMine": "Betrifft mich",
   "calFilterAll": "Alle",
   "calFilterSummary": "{name} + {others} weitere{count, plural, other{}}",
+  "calFilterColorChanged": "{name} ist jetzt {color}",
   "calFilterSmallGroups": "{count, plural, =1{1 Kleingruppe} other{{count} Kleingruppen}}",
   "removeShort": "Entfernen",
   "removeIdentityLabel": "„{identity}“ entfernen",

@@ -955,6 +955,11 @@ class L10nKo extends L10n {
   }
 
   @override
+  String calFilterColorChanged(String name, String color) {
+    return '$name 색상을 $color(으)로 바꿨어요';
+  }
+
+  @override
   String calFilterSmallGroups(int count) {
     return '소그룹 $count개';
   }

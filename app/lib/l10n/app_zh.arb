@@ -587,6 +587,11 @@
     "description": "Under the calendar's title when the filter is not the usual one: the first one's name, and with more than one how many in all (count) and how many besides it (others, for 「X + 1 more」)",
     "placeholders": { "name": { "type": "String" }, "count": { "type": "int" }, "others": { "type": "int" } }
   },
+  "calFilterColorChanged": "{name}改成{color}",
+  "@calFilterColorChanged": {
+    "description": "Said after the palette on a 顯示與篩選 row changed a color: the 聚會 or 事工 name and the new color's name, with 復原",
+    "placeholders": { "name": { "type": "String" }, "color": { "type": "String" } }
+  },
   "calFilterSmallGroups": "含 {count} 個小組",
   "@calFilterSmallGroups": {
     "description": "In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open",

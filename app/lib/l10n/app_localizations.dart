@@ -1788,6 +1788,12 @@ abstract class L10n {
   /// **'{name} 等 {count} 個{others, plural, other{}}'**
   String calFilterSummary(String name, int count, int others);
 
+  /// Said after the palette on a 顯示與篩選 row changed a color: the 聚會 or 事工 name and the new color's name, with 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}改成{color}'**
+  String calFilterColorChanged(String name, String color);
+
   /// In the calendar menu, at the end of a service that has 小組 under it: how many, and that they open
   ///
   /// In zh, this message translates to:

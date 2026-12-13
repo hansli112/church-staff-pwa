@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/features/calendar/calendar_screen.dart';
 import 'package:martha/features/calendar/month_grid.dart';
 import 'package:martha/state/providers.dart';
 
@@ -435,16 +436,19 @@ void main() {
       final rows = find.ancestor(of: find.text(label).last, matching: find.byType(Row)).evaluate();
       if (rows.isEmpty) return find.byKey(const Key('no-such-row'));
       final row = rows.first;
-      return find.descendant(of: find.byElementPredicate((e) => e == row), matching: find.byType(ColorSwatchDot));
+      return find.descendant(of: find.byElementPredicate((e) => e == row), matching: find.byType(CalendarFilterTick));
     }
 
-    expect(tester.widget<ColorSwatchDot>(dotIn('敬拜團')).index, 3);
-    for (final label in ['跟我有關的', '全部', '月曆和列表', '只看列表']) {
+    expect(tester.widget<CalendarFilterTick>(dotIn('敬拜團')).index, 3);
+    for (final label in ['跟我有關的', '全部']) {
+      expect(tester.widget<CalendarFilterTick>(dotIn(label)).index, isNull, reason: '$label: a tick with no color');
+    }
+    for (final label in ['月曆和列表', '只看列表']) {
       expect(dotIn(label), findsNothing, reason: label);
     }
-    expect(tester.widget<ColorSwatchDot>(dotIn('主日崇拜')).index, 1);
-    expect(tester.widget<ColorSwatchDot>(dotIn('青年崇拜')).index, 2);
-    expect(find.byType(ColorSwatchDot), findsNWidgets(3), reason: 'the 事工 and the two services; 小組 have none');
+    expect(tester.widget<CalendarFilterTick>(dotIn('主日崇拜')).index, 1);
+    expect(tester.widget<CalendarFilterTick>(dotIn('青年崇拜')).index, 2);
+    expect(find.byType(CalendarFilterTick), findsNWidgets(5), reason: '跟我有關的, 全部, the 事工 and the two services');
   });
 
   testWidgets('顯示與篩選: a 40-character 事工 name wraps in the menu at 390 wide, its dot kept', (tester) async {
@@ -464,7 +468,10 @@ void main() {
     await openCalendarMenu(tester);
     expect(tester.takeException(), isNull);
     final row = find.ancestor(of: find.text(name), matching: find.byType(Row)).evaluate().first;
-    final dot = find.descendant(of: find.byElementPredicate((e) => e == row), matching: find.byType(ColorSwatchDot));
-    expect(tester.widget<ColorSwatchDot>(dot).index, 3, reason: 'the 事工 dot kept beside its long name');
+    final dot = find.descendant(
+      of: find.byElementPredicate((e) => e == row),
+      matching: find.byType(CalendarFilterTick),
+    );
+    expect(tester.widget<CalendarFilterTick>(dot).index, 3, reason: 'the 事工 dot kept beside its long name');
   });
 }

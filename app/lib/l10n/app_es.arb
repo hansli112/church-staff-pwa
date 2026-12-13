@@ -307,6 +307,7 @@
   "calFilterMine": "Relacionados conmigo",
   "calFilterAll": "Todos",
   "calFilterSummary": "{name} y {others} más{count, plural, other{}}",
+  "calFilterColorChanged": "{name} cambió a {color}",
   "calFilterSmallGroups": "{count, plural, =1{1 grupo pequeño} other{{count} grupos pequeños}}",
   "removeShort": "Quitar",
   "removeIdentityLabel": "Quitar «{identity}»",

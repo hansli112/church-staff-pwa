@@ -71,7 +71,8 @@ Future<List<String>> calendarFiltersShown(WidgetTester tester) async {
   ];
   await tester.tapAt(const Offset(5, 300));
   await settle(tester);
-  return names;
+  // 全部 shows every row ticked (2026-12-13): it is the one filter, though.
+  return names.contains('全部') ? ['全部'] : names;
 }
 
 /// The one filter ticked in the calendar's menu, which is closed again.

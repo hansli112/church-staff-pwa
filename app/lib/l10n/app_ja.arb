@@ -307,6 +307,7 @@
   "calFilterMine": "自分に関係あるもの",
   "calFilterAll": "すべて",
   "calFilterSummary": "{name} など{count}件{others, plural, other{}}",
+  "calFilterColorChanged": "{name}を{color}に変更しました",
   "calFilterSmallGroups": "{count}個の小グループ",
   "removeShort": "外す",
   "removeIdentityLabel": "「{identity}」を外す",
