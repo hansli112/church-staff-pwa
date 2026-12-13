@@ -3,11 +3,8 @@ import { createHash } from 'node:crypto';
 import type { Auth } from 'firebase-admin/auth';
 import { FieldValue, type BulkWriter, type DocumentSnapshot } from 'firebase-admin/firestore';
 
-import { dropAsksFor } from './claimAsks.js';
-import { leaveFamilies } from './family.js';
-import { dropUnavailable } from './unavailable.js';
-import { repointFillers } from './attendance.js';
 import type { Caller, Deps } from './common.js';
+import { forget } from './pendingRefs.js';
 
 /**
  * 待認領的同工: churches/{cid}/pendingMembers/{old uid}, each moved from
@@ -86,18 +83,11 @@ export async function forgetPending(deps: Pick<Deps, 'db'>, cid: string) {
 
 /**
  * After any pending member is deleted (an admin dropping it, too, which the
- * app does directly): asks naming it go (claimAsks.ts), so does it from
- * its 家人 (family.ts), and 負責回報 (attendance.ts), and its index entry,
- * if it still points at it.
+ * app does directly): every store lets go of them
+ * (pendingRefs.ts), and its index entry goes, if it still points at it.
  */
 export async function onPendingMemberDeleted(deps: Pick<Deps, 'db'>, cid: string, pending: DocumentSnapshot) {
-  await dropAsksFor(deps, cid, pending.id);
-  // Claimed, they are in their families as themselves already.
-  await leaveFamilies(deps, cid, pending.id);
-  // Claimed or merged, they were moved first (moveUnavailable).
-  await dropUnavailable(deps, cid, pending.id);
-  // Claimed or merged, they were put in their place first (repointFillers).
-  await repointFillers(deps, cid, pending.id, null);
+  await forget(deps, cid, pending.id);
   const hash = pending.get('emailHash') as string | null;
   if (!hash) return false;
   const ref = indexOf(deps, hash);

@@ -70,8 +70,12 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
     (_b.swapRequests[churchId] ??= {})[request.id] = request;
   }
 
-  String _nameOn(Roster roster, String duty, String uid) =>
-      roster.duties.firstWhere((d) => d.role == duty).uids.entries.firstWhere((e) => e.value == uid).key;
+  /// [uid]'s name on [duty]: as functions/src/swaps.ts nameOn, one still
+  /// listed in its `people` (in their order), not a binding whose name is gone.
+  String _nameOn(Roster roster, String duty, String uid) {
+    final d = roster.duties.firstWhere((d) => d.role == duty);
+    return d.people.firstWhere((name) => d.uids[name] == uid);
+  }
 
   Future<CoverCandidates> coverCandidates(Roster roster, String duty) async {
     _b.requireNetwork();

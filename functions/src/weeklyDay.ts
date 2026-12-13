@@ -1,4 +1,4 @@
-import { duties as dutiesOf, holders, names } from './rosters.js';
+import { duties as dutiesOf, holders, names, type Duty } from './rosters.js';
 
 /**
  * One service's day as 每週服事表 (`roster.weekly`, weeklyRoster.ts) sends
@@ -152,8 +152,8 @@ function themeAndSpecialEvents(v: unknown): { theme: string | null; specialEvent
   return { theme: theme.length ? theme.join(' · ') : null, specialEvents: named.filter((e) => e.color != null).map((e) => e.name) };
 }
 
-/** A duty's names bound to an account, to its uid. */
-export const uidsOf = (d: Parameters<typeof holders>[0]): Record<string, string> =>
+/** The names listed on duty [d] that are bound to an account, to its uid (holders): a binding whose name is gone is left out. */
+export const uidsOf = (d: Duty): Record<string, string> =>
   Object.fromEntries(holders(d).map((h) => [h.name, h.uid]));
 
 const groupsOf = (d: { groups?: unknown }): Record<string, string> =>

@@ -9,7 +9,7 @@ import type { Words } from './languages.js';
  * as the people on it see it: what it is called, its days, who holds what.
  */
 
-interface Duty {
+export interface Duty {
   role?: unknown;
   people?: unknown;
   uids?: unknown;
