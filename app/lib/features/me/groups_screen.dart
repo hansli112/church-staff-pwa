@@ -569,14 +569,32 @@ class GroupScreen extends ConsumerWidget {
                 pickColor: me.editsService(service.id, const {'color'}),
               ),
             ),
-          if (admin && ministry != null)
+          // Its name, and the color its events show: its 負責人 and admins pick it.
+          if (ministry != null && (admin || isLead(me)))
             box(
               ListSection(
                 children: [
+                  if (admin)
+                    ListRow(
+                      title: l10n.ministryName,
+                      value: ministry.name,
+                      onTap: () => _rename(context, ref, ministry),
+                    ),
                   ListRow(
-                    title: l10n.ministryName,
-                    value: ministry.name,
-                    onTap: () => _rename(context, ref, ministry),
+                    title: l10n.eventColor,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ColorSwatchDot(ministryColor),
+                        const SizedBox(width: Space.s),
+                        Text(
+                          eventColorName(l10n, ministryColor),
+                          style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+                        ),
+                      ],
+                    ),
+                    chevron: true,
+                    onTap: () => _pickColor(context, ref, ministry, ministryColor),
                   ),
                 ],
               ),
@@ -669,33 +687,6 @@ class GroupScreen extends ConsumerWidget {
                 ],
               ),
             ),
-          // Its 負責人 and admins pick the color its events show; with
-          // 回報人數 on, who fills in its 人數 under it (#74).
-          if (ministry != null && ((admin || isLead(me)) || ministryFillers != null))
-            box(
-              ListSection(
-                children: [
-                  if (admin || isLead(me))
-                    ListRow(
-                      title: l10n.eventColor,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ColorSwatchDot(ministryColor),
-                          const SizedBox(width: Space.s),
-                          Text(
-                            eventColorName(l10n, ministryColor),
-                            style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
-                          ),
-                        ],
-                      ),
-                      chevron: true,
-                      onTap: () => _pickColor(context, ref, ministry, ministryColor),
-                    ),
-                  ?ministryFillers,
-                ],
-              ),
-            ),
           if (ministry != null) box(MinistryEvents(ministry: ministry, leaders: leaders)),
           // A service's lists each a row, on their own pages, so its page
           // keeps to a screen however long they are (2026-11-23). Its 同工
@@ -742,10 +733,12 @@ class GroupScreen extends ConsumerWidget {
               ),
             )
           else ...[
-            if (attendance != null) ?_attendanceSection(context, ref, attendance),
             // A 小組's or a 事工's, one row opening them.
             if (small != null || ministry != null)
               box(_groupStaff(context, ref, me, everyone!, members, group, name, staff)),
+            if (attendance != null) ?_attendanceSection(context, ref, attendance),
+            // A 事工's, with 回報人數 on: who fills in its 人數 (#74).
+            if (ministryFillers != null) box(ListSection(children: [ministryFillers])),
           ],
           if (admin && service != null)
             box(
