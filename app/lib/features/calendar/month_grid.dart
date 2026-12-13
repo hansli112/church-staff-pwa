@@ -25,7 +25,7 @@ class MonthGrid extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.onLongPress,
-    this.colors = const GroupColors(),
+    this.colors = const GroupColors.none(),
   });
 
   /// Any day of the month on screen.

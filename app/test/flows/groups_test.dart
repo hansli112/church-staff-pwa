@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/group_colors.dart';
 import 'package:martha/domain/models.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -248,7 +249,11 @@ void main() {
     final saved = b.ministries['grace']!;
     expect([for (final m in saved.ministries) m.id], ['media', 'worship']);
     expect(saved.ids, ['worship', 'media'], reason: 'ids only grow; the order is the list');
-    expect(saved.colorOf('media'), 1, reason: 'a 事工 without a color keeps the one its place in ids gives');
+    expect(
+      GroupColors(ministries: saved).colorOfMinistry('media'),
+      0,
+      reason: 'a 事工 without a color takes the first one the others do not use, by its place in ids',
+    );
   });
 
   testWidgets('with one 事工 there is nothing to put in order, so the note stays as it was', (tester) async {

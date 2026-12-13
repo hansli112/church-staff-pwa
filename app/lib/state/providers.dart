@@ -213,10 +213,16 @@ void settleChurchGroups(WidgetRef ref) => ref.read(churchGroupsProvider);
 /// The colors of the church's groups (GroupColors): what an event of a
 /// service, 事工 or 小組 shows, and the next free color for a new one.
 /// Built from the three settings as the screen watches them.
-GroupColors watchGroupColors(WidgetRef ref) => GroupColors(
-  services: ref.watch(servicesProvider).value ?? const ServiceSettings(services: []),
-  ministries: ref.watch(ministriesProvider).value ?? const MinistrySettings(),
-  smallGroups: ref.watch(smallGroupsProvider).value ?? const [],
+GroupColors watchGroupColors(WidgetRef ref) => ref.watch(groupColorsProvider);
+
+/// The colors of the church's groups, worked out once for as long as the
+/// three settings stay as they are.
+final groupColorsProvider = Provider<GroupColors>(
+  (ref) => GroupColors(
+    services: ref.watch(servicesProvider).value ?? const ServiceSettings(services: []),
+    ministries: ref.watch(ministriesProvider).value ?? const MinistrySettings(),
+    smallGroups: ref.watch(smallGroupsProvider).value ?? const [],
+  ),
 );
 
 /// The same, read once for a write (a new group's color) rather than

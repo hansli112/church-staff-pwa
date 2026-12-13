@@ -696,7 +696,7 @@ class Service {
 
   /// Its color, an index of `EventColors` (2026-12-11): what its events and
   /// its 小組's show on the calendar. Null for one made before colors:
-  /// [ServiceSettings.colorOf] gives it a stable one.
+  /// [GroupColors.colorOfService] gives it a stable one.
   final int? color;
 
   Service copyWith({
@@ -790,20 +790,6 @@ class ServiceSettings {
   /// Whether [roster] is seen anywhere: an event's, or a service the church
   /// still has. A deleted service's stay saved for 復原, out of sight.
   bool shows(Roster roster) => roster.isEvent || byId(roster.type) != null;
-
-  /// The color of service [id] (an index of `EventColors`); null for one
-  /// gone. One without its own takes one from where its ID sits in [ids],
-  /// counted from the last color, so it keeps the same until it is picked
-  /// and does not start where a 事工 without a color does (the first).
-  /// On its own it ignores the other colors; what is shown is
-  /// [GroupColors.colorOfService], which also avoids those.
-  int? colorOf(String id) {
-    final s = byId(id);
-    if (s == null) return null;
-    final own = s.color;
-    if (own != null && own >= 0 && own < Ministry.colorCount) return own;
-    return ((Ministry.legacyColorCount - 1) - ids.indexOf(id).clamp(0, ids.length)) % Ministry.legacyColorCount;
-  }
 
   /// [services] with [ids] grown to include every new ID.
   ServiceSettings withServices(List<Service> services) => ServiceSettings(

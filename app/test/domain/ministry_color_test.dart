@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/design/tokens.dart';
+import 'package:martha/domain/group_colors.dart';
 import 'package:martha/domain/identities.dart';
 
 void main() {
@@ -13,10 +14,11 @@ void main() {
       const Ministry(id: 'b', name: '多媒體'),
       const Ministry(id: 'c', name: '關懷'),
     ]);
-    expect(s.colorOf('a'), 4);
-    expect(s.colorOf('b'), 1);
-    expect(s.colorOf('c'), 2);
-    expect(s.colorOf('gone'), isNull);
+    final colors = GroupColors(ministries: s);
+    expect(colors.colorOfMinistry('a'), 4);
+    expect(colors.colorOfMinistry('b'), 0);
+    expect(colors.colorOfMinistry('c'), 1);
+    expect(colors.colorOfMinistry('gone'), isNull);
   });
 
   test('picking a color changes only that 事工', () {
@@ -25,8 +27,9 @@ void main() {
       const Ministry(id: 'b', name: 'B', color: 1),
     ]);
     final next = s.withColor('b', 5);
-    expect(next.colorOf('a'), 0);
-    expect(next.colorOf('b'), 5);
+    final colors = GroupColors(ministries: next);
+    expect(colors.colorOfMinistry('a'), 0);
+    expect(colors.colorOfMinistry('b'), 5);
     expect(next.ids, s.ids);
   });
 }
