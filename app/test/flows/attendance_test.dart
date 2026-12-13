@@ -1172,6 +1172,23 @@ void main() {
       expect(inRow('負責回報', '陳志豪、李美玉'), findsNothing);
     });
 
+    testWidgets('負責回報 done before the 同工 list has loaded keeps who is taken off', (tester) async {
+      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
+      b.attendance['grace'] = {
+        'service:sunday': const AttendanceRecord(leadsOff: ['editor']),
+      };
+      // The list never arrives: no 負責人 to list, so none can be told apart from gone.
+      await pumpApp(
+        tester,
+        b,
+        overrides: [membersProvider.overrideWith((ref) => StreamController<List<Member>>().stream)],
+      );
+      await go(tester, '/me/groups/service/sunday/attendance');
+      await tapText(tester, '負責回報');
+      await tapText(tester, '完成');
+      expect(b.attendance['grace']!['service:sunday']!.leadsOff, ['editor']);
+    });
+
     testWidgets('one without an account can be asked too, and shows as asked (#112)', (tester) async {
       final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
       b.addPending('grace', const PendingMember(id: 'old-huang', name: '黃鎮台'));

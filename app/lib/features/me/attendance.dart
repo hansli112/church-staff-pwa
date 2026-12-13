@@ -918,10 +918,11 @@ class _FillersSheetState extends ConsumerState<_FillersSheet> {
                   onPressed: () => Navigator.pop<_Fillers>(context, (
                     people: _picked,
                     duties: _pickedRoles,
-                    // Only of those who lead it now.
+                    // Only of those who lead it now; with none listed (the member
+                    // list not loaded yet) none can be told apart from gone: kept.
                     leadsOff: [
                       for (final u in _leadsOff)
-                        if (leads.contains(u)) u,
+                        if (leads.isEmpty || leads.contains(u)) u,
                     ],
                   )),
                 ),
