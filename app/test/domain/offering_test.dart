@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/languages.dart';
+import 'package:martha/domain/attendance.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/export.dart';
 import 'package:martha/domain/offering.dart';
@@ -233,6 +234,71 @@ void main() {
       final s = OfferingSettings(categories: [a, b], currency: OfferingCurrency.twd);
       expect(s.active, [a]);
       expect(s.categories, [a, b]);
+    });
+  });
+
+  group('該填哪幾天', () {
+    // 2026-10-07 is a Wednesday (3); 10-04 a Sunday (7), 10-03 a Saturday (6).
+    final today = Day(2026, 10, 7);
+    final since = Day(2026, 1, 1);
+    OfferingFilled by(Day day, String uid) => OfferingFilled(day: day, by: uid);
+    Meets weekly(Day _) => const Meets(weekdays: [3, 6, 7]);
+
+    test('看得到金額的人：往回 4 週的聚會日，別人填過的也列', () {
+      final asked = offeringAsked(
+        meetsOn: (_) => const Meets(weekday: 7),
+        since: since,
+        today: today,
+        sees: true,
+        me: 'me',
+        filled: null,
+      );
+      expect(asked.listed, [Day(2026, 10, 4), Day(2026, 9, 27), Day(2026, 9, 20), Day(2026, 9, 13)]);
+      expect(asked.due, isEmpty, reason: 'not read what is filled: nothing to ask');
+    });
+
+    test('只負責填的人：7 天內沒人填或自己填的才列，別人填的不列', () {
+      final asked = offeringAsked(
+        meetsOn: weekly,
+        since: since,
+        today: today,
+        sees: false,
+        me: 'me',
+        filled: {Day(2026, 10, 4): by(Day(2026, 10, 4), 'other'), Day(2026, 10, 7): by(Day(2026, 10, 7), 'me')},
+      );
+      expect(asked.listed, [Day(2026, 10, 7), Day(2026, 10, 3)]);
+      expect(asked.due, [Day(2026, 10, 3)], reason: 'the one she filled is done, the other one is not hers');
+    });
+
+    test('還沒讀到填過什麼：頁面照列，首頁不提醒', () {
+      final asked = offeringAsked(meetsOn: weekly, since: since, today: today, sees: false, me: 'me', filled: null);
+      expect(asked.listed, [Day(2026, 10, 7), Day(2026, 10, 4), Day(2026, 10, 3)]);
+      expect(asked.due, isEmpty);
+    });
+
+    test('看得到金額又負責填的人：首頁只問 7 天內沒填的', () {
+      final asked = offeringAsked(
+        meetsOn: (_) => const Meets(weekday: 7),
+        since: since,
+        today: today,
+        sees: true,
+        me: 'me',
+        filled: {},
+      );
+      expect(asked.listed.length, 4);
+      expect(asked.due, [Day(2026, 10, 4)]);
+    });
+
+    test('奉獻統計開始前的日子、沒有聚會的日子不列', () {
+      final asked = offeringAsked(
+        meetsOn: (d) => d == Day(2026, 10, 4) ? const Meets(weekday: 7, movedOut: true) : weekly(d),
+        since: Day(2026, 10, 7),
+        today: today,
+        sees: false,
+        me: 'me',
+        filled: {},
+      );
+      expect(asked.listed, [Day(2026, 10, 7)], reason: 'since is the first day; 10-04 moved away');
     });
   });
 }
