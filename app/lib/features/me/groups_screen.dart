@@ -92,8 +92,9 @@ String groupStaffPage(ChurchGroup group) => switch (group) {
   _ => groupPage(group),
 };
 
-/// 聚會與事工 (#82, #94), for admins: every service, put in order and
-/// added here, and every 事工, with who leads it; each opens its page.
+/// 聚會與事工 (#82, #94), for admins and 行政: every service, put in order
+/// and added here by admins, and every 事工, with who leads it; each opens
+/// its page. 行政 only open them (2026-12-13).
 class GroupsScreen extends ConsumerWidget {
   const GroupsScreen({super.key});
 
@@ -104,41 +105,48 @@ class GroupsScreen extends ConsumerWidget {
     final colors = watchGroupColors(ref);
     final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
+    final admin = ref.watch(meProvider.select((m) => m.value?.isAdmin ?? false));
+    ListRow open(Ministry m) => ListRow(
+      title: m.name,
+      subtitle: ministryLine(l10n, m, members),
+      leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
+        final c? => ColorSwatchDot(c),
+        null => null,
+      },
+      onTap: () => context.push('/me/groups/ministry/${m.id}'),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.groupsTitle), actions: const [SavingIndicator()]),
       body: CustomScrollView(
         slivers: [
           const ServiceListSection(),
-          ReorderableSection<Ministry>(
-            header: l10n.ministries,
-            footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
-            items: ministryList,
-            keyOf: (m) => m.id,
-            onReorder: (next) async {
-              try {
-                await ref.read(churchWritesProvider).ministries(ministryList, next).done;
-              } catch (e) {
-                if (context.mounted) showToast(context, saveErrorText(l10n, e));
-              }
-            },
-            row: (m) => ListRow(
-              title: m.name,
-              subtitle: ministryLine(l10n, m, members),
-              leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
-                final c? => ColorSwatchDot(c),
-                null => null,
+          if (!admin)
+            SliverToBoxAdapter(
+              child: ListSection(header: l10n.ministries, children: [for (final m in ministryList) open(m)]),
+            )
+          else
+            ReorderableSection<Ministry>(
+              header: l10n.ministries,
+              footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
+              items: ministryList,
+              keyOf: (m) => m.id,
+              onReorder: (next) async {
+                try {
+                  await ref.read(churchWritesProvider).ministries(ministryList, next).done;
+                } catch (e) {
+                  if (context.mounted) showToast(context, saveErrorText(l10n, e));
+                }
               },
-              onTap: () => context.push('/me/groups/ministry/${m.id}'),
+              row: open,
+              after: [
+                ListRow(
+                  title: l10n.addMinistry,
+                  leading: const Icon(Symbols.add_rounded),
+                  chevron: false,
+                  onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
+                ),
+              ],
             ),
-            after: [
-              ListRow(
-                title: l10n.addMinistry,
-                leading: const Icon(Symbols.add_rounded),
-                chevron: false,
-                onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
-              ),
-            ],
-          ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
         ],
       ),

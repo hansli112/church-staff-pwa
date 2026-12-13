@@ -43,14 +43,15 @@ List<Candidate> groupCandidates(ServiceGroup group, List<Roster> rosters, List<M
 
 /// [group]'s 同工 by name, who [me] may add to it by name, and for a
 /// service who served it on [rosters] without being one, those [me] may
-/// add. [rosters] are read only for a service.
+/// add, offered to who manages it: not to 行政, who add from the whole
+/// church's 同工 (2026-12-13). [rosters] are read only for a service.
 GroupPeople groupPeople(Member me, List<Member> members, ChurchGroup group, {List<Roster> rosters = const []}) => (
   staff: [...members.where((m) => m.isIn(group))]..sort(_byName),
   addable: [
     for (final m in members)
       if (!m.isIn(group) && me.mayMove(m, group)) m,
   ]..sort(_byName),
-  candidates: group is ServiceGroup
+  candidates: group is ServiceGroup && me.managesGroup(group)
       ? [
           for (final c in groupCandidates(group, rosters, members))
             if (me.mayMove(c.member, group)) c,
