@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
-import '../domain/group_colors.dart';
 import '../domain/models.dart';
 import '../domain/my_events.dart';
 import 'calendar.dart';
@@ -72,11 +71,7 @@ final calendarFilterOptionsProvider = Provider<List<CalendarFilterOption>?>((
 ) {
   final groups = ref.watch(churchGroupsProvider);
   if (groups == null) return null;
-  final colors = GroupColors(
-    services: ref.watch(servicesProvider).value ?? const ServiceSettings(services: []),
-    ministries: ref.watch(ministriesProvider).value ?? const MinistrySettings(),
-    smallGroups: ref.watch(smallGroupsProvider).value ?? const [],
-  );
+  final colors = ref.watch(groupColorsProvider);
   final all = groups.all;
   return [
     const CalendarFilterOption('mine', ''),

@@ -4,14 +4,24 @@ import 'models.dart';
 /// own, one of the ten of `EventColors`, and what an event of a group
 /// shows. A 小組's is its service's; the whole church's is none (grey).
 class GroupColors {
-  const GroupColors({
-    this.services = const ServiceSettings(services: []),
-    this.ministries = const MinistrySettings(),
-    this.smallGroups = const [],
-  });
+  /// The colors of [services], [ministries] and [smallGroups], worked out
+  /// once here rather than at every question.
+  factory GroupColors({
+    ServiceSettings services = const ServiceSettings(services: []),
+    MinistrySettings ministries = const MinistrySettings(),
+    List<SmallGroupDetails> smallGroups = const [],
+  }) {
+    final resolved = _resolve(services, ministries);
+    return GroupColors._(resolved.services, resolved.ministries, smallGroups);
+  }
 
-  final ServiceSettings services;
-  final MinistrySettings ministries;
+  /// A church with no group yet.
+  const GroupColors.none() : this._(const {}, const {}, const []);
+
+  const GroupColors._(this._services, this._ministries, this.smallGroups);
+
+  final Map<String, int> _services;
+  final Map<String, int> _ministries;
   final List<SmallGroupDetails> smallGroups;
 
   /// The color an event of [group] ([ChurchGroup.key]) shows in: its
@@ -45,10 +55,10 @@ class GroupColors {
   static const maxEventColors = 4;
 
   /// The color of service [id]; null for one gone.
-  int? colorOfService(String id) => _resolved().services[id];
+  int? colorOfService(String id) => _services[id];
 
   /// The color of 事工 [id]; null for one gone.
-  int? colorOfMinistry(String id) => _resolved().ministries[id];
+  int? colorOfMinistry(String id) => _ministries[id];
 
   /// The order a color is looked for in, the least used winning and the
   /// first of them on a tie: the first six as they were before the palette
@@ -65,7 +75,10 @@ class GroupColors {
   /// those without in the order of their IDs (services, then 事工): a
   /// service from the sixth color back, a 事工 from the first on, so ties
   /// do not meet. Past ten colors it repeats the least used one.
-  ({Map<String, int> services, Map<String, int> ministries}) _resolved() {
+  static ({Map<String, int> services, Map<String, int> ministries}) _resolve(
+    ServiceSettings services,
+    MinistrySettings ministries,
+  ) {
     final used = List.filled(Ministry.colorCount, 0);
     bool valid(int? c) => c != null && c >= 0 && c < Ministry.colorCount;
     final sColors = <String, int>{};
@@ -113,8 +126,7 @@ class GroupColors {
   /// least used; services and 事工 counted together.
   int nextColor() {
     final used = List.filled(Ministry.colorCount, 0);
-    final all = _resolved();
-    for (final c in [...all.services.values, ...all.ministries.values]) {
+    for (final c in [..._services.values, ..._ministries.values]) {
       used[c]++;
     }
     var best = 0;

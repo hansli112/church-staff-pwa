@@ -194,7 +194,7 @@ class Ministry {
   static const legacyColorCount = 6;
 
   /// Its color, an index of `EventColors` (2026-12-06). Null for one made
-  /// before colors: [MinistrySettings.colorOf] gives it a stable one.
+  /// before colors: [GroupColors.colorOfMinistry] gives it a stable one.
   final int? color;
 
   Ministry copyWith({String? name, int? color}) =>
@@ -254,16 +254,6 @@ class MinistrySettings {
 
   /// The name of 事工 [id]; [id] for one gone.
   String nameOf(String id) => byId(id)?.name ?? id;
-
-  /// The color of 事工 [id] (an index of `EventColors`); null for one gone.
-  /// One without its own takes one from where its ID sits in [ids], so it
-  /// keeps the same until it is picked. On its own it ignores the other
-  /// colors; what is shown is [GroupColors.colorOfMinistry].
-  int? colorOf(String id) {
-    final m = byId(id);
-    if (m == null) return null;
-    return m.color ?? (ids.indexOf(id).clamp(0, ids.length) % Ministry.legacyColorCount);
-  }
 
   /// With 事工 [id] in color [color].
   MinistrySettings withColor(String id, int color) => MinistrySettings(

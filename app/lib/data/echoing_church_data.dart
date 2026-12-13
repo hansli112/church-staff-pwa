@@ -261,7 +261,7 @@ class EchoingChurchData implements ChurchData {
         at: {
           _ministriesAt: _Change<MinistrySettings>(
             (settings) => settings.withColor(id, color),
-            (settings) => settings.ministries.every((m) => m.id != id) || settings.colorOf(id) == color,
+            (settings) => settings.ministries.every((m) => m.id != id) || settings.byId(id)?.color == color,
           ),
         },
       ),

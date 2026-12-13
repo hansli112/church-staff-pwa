@@ -9,13 +9,15 @@ SmallGroupDetails _small(String id, String service) => SmallGroupDetails(id: id,
 
 void main() {
   test('a service shows its own color; one without falls back from the end of the palette by its ID order', () {
-    final services = const ServiceSettings(
-      services: [],
-    ).withServices([_service('a', color: 4), _service('b'), _service('c')]);
-    expect(services.colorOf('a'), 4);
-    expect(services.colorOf('b'), 4, reason: 'second ID: 5 - 1');
-    expect(services.colorOf('c'), 3, reason: 'third ID: 5 - 2');
-    expect(services.colorOf('gone'), isNull);
+    final colors = GroupColors(
+      services: const ServiceSettings(
+        services: [],
+      ).withServices([_service('a', color: 4), _service('b'), _service('c')]),
+    );
+    expect(colors.colorOfService('a'), 4);
+    expect(colors.colorOfService('b'), 5, reason: 'second ID: from the end, 4 being stored');
+    expect(colors.colorOfService('c'), 3, reason: 'third ID: next from the end');
+    expect(colors.colorOfService('gone'), isNull);
   });
 
   test('a service without a color does not fall on the first colors, where a 事工 without one starts', () {
@@ -169,5 +171,12 @@ void main() {
     expect(colors.colorsOfGroups(['ministry:m', 'small:x', 'small:joy']), [3, null, 1]);
     expect(colors.colorsOfGroups(['small:x', 'ministry:gone']), isEmpty, reason: 'all grey: nothing to tell apart');
     expect(colors.colorsOfGroups([for (var i = 0; i < 6; i++) 'ministry:m']).length, 4, reason: 'at most four');
+  });
+
+  test('GroupColors.none has no group and offers the first color', () {
+    const colors = GroupColors.none();
+    expect(colors.colorOfGroup('service:a'), isNull);
+    expect(colors.colorOfGroup('ministry:m'), isNull);
+    expect(colors.nextColor(), 0);
   });
 }
