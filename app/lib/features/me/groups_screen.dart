@@ -92,8 +92,9 @@ String groupStaffPage(ChurchGroup group) => switch (group) {
   _ => groupPage(group),
 };
 
-/// 聚會與事工 (#82, #94), for admins: every service, put in order and
-/// added here, and every 事工, with who leads it; each opens its page.
+/// 聚會與事工 (#82, #94), for admins and 行政: every service, put in order
+/// and added here by admins, and every 事工, with who leads it; each opens
+/// its page. 行政 only open them (2026-12-13).
 class GroupsScreen extends ConsumerWidget {
   const GroupsScreen({super.key});
 
@@ -104,41 +105,48 @@ class GroupsScreen extends ConsumerWidget {
     final colors = watchGroupColors(ref);
     final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
+    final admin = ref.watch(meProvider.select((m) => m.value?.isAdmin ?? false));
+    ListRow open(Ministry m) => ListRow(
+      title: m.name,
+      subtitle: ministryLine(l10n, m, members),
+      leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
+        final c? => ColorSwatchDot(c),
+        null => null,
+      },
+      onTap: () => context.push('/me/groups/ministry/${m.id}'),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.groupsTitle), actions: const [SavingIndicator()]),
       body: CustomScrollView(
         slivers: [
           const ServiceListSection(),
-          ReorderableSection<Ministry>(
-            header: l10n.ministries,
-            footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
-            items: ministryList,
-            keyOf: (m) => m.id,
-            onReorder: (next) async {
-              try {
-                await ref.read(churchWritesProvider).ministries(ministryList, next).done;
-              } catch (e) {
-                if (context.mounted) showToast(context, saveErrorText(l10n, e));
-              }
-            },
-            row: (m) => ListRow(
-              title: m.name,
-              subtitle: ministryLine(l10n, m, members),
-              leading: switch (ministries == null ? null : colors.colorOfMinistry(m.id)) {
-                final c? => ColorSwatchDot(c),
-                null => null,
+          if (!admin)
+            SliverToBoxAdapter(
+              child: ListSection(header: l10n.ministries, children: [for (final m in ministryList) open(m)]),
+            )
+          else
+            ReorderableSection<Ministry>(
+              header: l10n.ministries,
+              footer: ministryList.length > 1 ? l10n.ministriesFooterReorder : l10n.ministriesFooter,
+              items: ministryList,
+              keyOf: (m) => m.id,
+              onReorder: (next) async {
+                try {
+                  await ref.read(churchWritesProvider).ministries(ministryList, next).done;
+                } catch (e) {
+                  if (context.mounted) showToast(context, saveErrorText(l10n, e));
+                }
               },
-              onTap: () => context.push('/me/groups/ministry/${m.id}'),
+              row: open,
+              after: [
+                ListRow(
+                  title: l10n.addMinistry,
+                  leading: const Icon(Symbols.add_rounded),
+                  chevron: false,
+                  onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
+                ),
+              ],
             ),
-            after: [
-              ListRow(
-                title: l10n.addMinistry,
-                leading: const Icon(Symbols.add_rounded),
-                chevron: false,
-                onTap: ministries == null ? null : () => addMinistry(context, ref, ministries),
-              ),
-            ],
-          ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
         ],
       ),
@@ -449,7 +457,7 @@ class ServicePartScreen extends ConsumerWidget {
     final service = ref.watch(servicesProvider).value?.byId(serviceId);
     final members = ref.watch(staffProvider).value?.all;
     final group = ServiceGroup(serviceId);
-    // Who sees the service's page, 行政 too (#93).
+    // Who sees the service's page: 行政 too, from 管理教會 (2026-12-13), changing its 同工 and 名單.
     if (me == null || service == null || members == null || !(me.managesGroup(group) || me.readsAttendance(group))) {
       return unreadPage(context, ref, [meProvider, servicesProvider, staffProvider]);
     }
@@ -519,7 +527,7 @@ class GroupScreen extends ConsumerWidget {
       SmallGroup(:final id) => smallGroups.byId(id),
       _ => null,
     };
-    // 行政 sees its 人數 here too, from 人數總覽 (#93), and changes nothing else.
+    // 行政 sees it from 管理教會 (2026-12-13) or 人數總覽 (#93): 同工, 名單, 人數 and 活動, not its settings.
     final sees = me != null && (me.managesGroup(group) || me.readsAttendance(group));
     if (me == null || name == null || members == null || !sees) {
       return unreadPage(context, ref, [

@@ -339,7 +339,9 @@ Set<String> dutyHolders(List<Duty> duties, List<String> roles) => {
 /// else fills them in ([fillers], uids: 負責回報), and, a service, its
 /// 聚會時間 when not by its rosters ([time]; every week was 每週都填人數,
 /// #93). A service may name 服事項目 too ([fillerDuties], 2026-12-06):
-/// whoever is on one that day fills in that day's.
+/// whoever is on one that day fills in that day's. A 負責人 taken off its
+/// 負責回報 ([leadsOff], uids, 2026-12-13) is not reminded of it, and 首頁 does
+/// not ask them, though they still fill it in.
 @immutable
 class AttendanceRecord {
   const AttendanceRecord({
@@ -348,6 +350,7 @@ class AttendanceRecord {
     this.time,
     this.fillers = const [],
     this.fillerDuties = const [],
+    this.leadsOff = const [],
     this.moves = const {},
   });
 
@@ -360,6 +363,7 @@ class AttendanceRecord {
   final MeetingTime? time;
   final List<String> fillers;
   final List<String> fillerDuties;
+  final List<String> leadsOff;
 
   /// The pause [day] is in, if any.
   AttendancePause? pauseOn(Day day) => pauses.where((p) => p.covers(day)).firstOrNull;
@@ -370,6 +374,7 @@ class AttendanceRecord {
     MeetingTime? Function()? time,
     List<String>? fillers,
     List<String>? fillerDuties,
+    List<String>? leadsOff,
     Map<Day, Day>? moves,
   }) => AttendanceRecord(
     pauses: pauses ?? this.pauses,
@@ -377,6 +382,7 @@ class AttendanceRecord {
     time: time == null ? this.time : time(),
     fillers: fillers ?? this.fillers,
     fillerDuties: fillerDuties ?? this.fillerDuties,
+    leadsOff: leadsOff ?? this.leadsOff,
     moves: moves ?? this.moves,
   );
 
@@ -388,6 +394,7 @@ class AttendanceRecord {
       other.time == time &&
       listEquals(other.fillers, fillers) &&
       listEquals(other.fillerDuties, fillerDuties) &&
+      listEquals(other.leadsOff, leadsOff) &&
       mapEquals(other.moves, moves);
 
   @override
@@ -395,6 +402,7 @@ class AttendanceRecord {
     time,
     Object.hashAll(fillers),
     Object.hashAll(fillerDuties),
+    Object.hashAll(leadsOff),
     Object.hashAll(pauses),
     Object.hashAllUnordered(days.entries.map((e) => Object.hash(e.key, e.value))),
     Object.hashAllUnordered(moves.entries.map((e) => Object.hash(e.key, e.value))),

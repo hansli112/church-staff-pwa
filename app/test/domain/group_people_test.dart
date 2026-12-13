@@ -151,6 +151,17 @@ void main() {
       expect([for (final c in people.candidates) c.member.uid], ['john']);
     });
 
+    test('行政 add anyone but are not offered who served it: that row is for who manages the group (2026-12-13)', () {
+      final office = const Member(
+        uid: 'office',
+        name: '張行政',
+        groups: {Group.rosterEditors, Group.calendarEditors},
+      ).withIdentities(const [OfficeIdentity()]);
+      final people = groupPeople(office, [office, _mei, _john, _amy], _sunday, rosters: rosters);
+      expect([for (final m in people.addable) m.uid], ['office', 'amy', 'john']);
+      expect(people.candidates, isEmpty);
+    });
+
     test('a plain 同工 may add nobody', () {
       final people = groupPeople(_mei, [_mei, _hao, _john], _sunday, rosters: rosters);
       expect([for (final m in people.staff) m.uid], ['mei', 'hao']);

@@ -211,7 +211,8 @@ final attendanceDueProvider = Provider.autoDispose<List<AttendanceDue>>((ref) {
   final me = ref.watch(meProvider).value;
   if (since == null || me == null) return const [];
   final today = ref.watch(todayProvider);
-  final mine = {...me.remindedAttendance, ...?ref.watch(myFillsProvider).value};
+  final fills = ref.watch(myFillsProvider).value ?? const <String>{};
+  final mine = {...me.remindedAttendance, ...fills};
   // The days I am on a 服事項目 it names, where that is all I am asked.
   final onDuty = ref.watch(myDutyFillsProvider);
   // Nobody else reads the weeks of rosters it takes.
@@ -221,7 +222,10 @@ final attendanceDueProvider = Provider.autoDispose<List<AttendanceDue>>((ref) {
       if (mine.contains(g.group.key) || onDuty.containsKey(g.group.key))
         if (ref.watch(attendanceProvider(g.group.key)).value case final record?)
           for (final day in attendanceMissing(g, since: since, record: record, today: today))
-            if (mine.contains(g.group.key) || onDuty[g.group.key]!.contains(day)) (group: g, day: day),
+            // A 負責人 taken off its 負責回報 (leadsOff) is not asked, but by name or on a duty.
+            if (me.remindedOf(g.group.key, [if (fills.contains(g.group.key)) me.uid], record.leadsOff) ||
+                (onDuty[g.group.key]?.contains(day) ?? false))
+              (group: g, day: day),
   ];
 });
 

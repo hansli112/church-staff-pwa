@@ -894,6 +894,33 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertFails(getDocs(collection(as(MEMBER_A), `churches/${A}/attendance`)));
   });
 
+  it('負責回報取消的負責人（leadsOff）：一串 uid，最多 20 個，每一種聚會都能存', async () => {
+    for (const [key, who] of [['service:sunday', EDITOR_A], ['ministry:media', OFFICE_A], ['small:g9', OFFICE_A], ['gathering:kids', OFFICE_A]]) {
+      const d = doc(as(who), `churches/${A}/attendance/${key}`);
+      await assertSucceeds(setDoc(d, { fillers: [], leadsOff: [MEMBER_A] }));
+      await assertSucceeds(setDoc(d, { fillers: [MEMBER_A], leadsOff: [] }));
+      await assertFails(setDoc(d, { fillers: [], leadsOff: 'member-a' }));
+      await assertFails(setDoc(d, { fillers: [], leadsOff: Array.from({ length: 21 }, (_, i) => `u${i}`) }));
+      await assertFails(setDoc(doc(as(MEMBER_A), `churches/${A}/attendance/${key}`), { fillers: [], leadsOff: [MEMBER_A] }));
+    }
+  });
+
+  it('舊版 App 照舊寫 fillers（merge），文件上已有 leadsOff 也過，leadsOff 留著', async () => {
+    for (const [key, who, old] of [
+      ['service:sunday', EDITOR_A, { fillers: [MEMBER_A], fillerDuties: ['招待'] }],
+      ['ministry:media', OFFICE_A, { fillers: [MEMBER_A] }],
+      ['small:g9', OFFICE_A, { fillers: [MEMBER_A] }],
+      ['gathering:kids', OFFICE_A, { fillers: [MEMBER_A] }],
+    ]) {
+      await seed(`churches/${A}/attendance/${key}`, { fillers: [], leadsOff: ['lead-x'] });
+      const d = doc(as(who), `churches/${A}/attendance/${key}`);
+      await assertSucceeds(setDoc(d, old, { merge: true }));
+      await assertSucceeds(setDoc(d, { pauses: [] }, { merge: true }));
+      const kept = await assertSucceeds(getDoc(d));
+      assert.deepEqual(kept.data().leadsOff, ['lead-x'], key);
+    }
+  });
+
   it('負責回報指定服事項目（2026-12-06）：同工都讀得到，寫的人由後端認', async () => {
     const group = (uid) => doc(as(uid), `churches/${A}/attendance/service:sunday`);
     await seed(`churches/${A}/attendance/service:sunday`, { fillers: [] }); // earlier tests left some
@@ -908,6 +935,7 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertFails(setDoc(group(EDITOR_A), { fillerDuties: Array.from({ length: 21 }, (_, i) => `r${i}`) }));
     // A 小組's and a 其他聚會's have none.
     await seed(`churches/${A}/smallGroups/g9`, { name: '喜樂', service: 'sunday' });
+    await seed(`churches/${A}/attendance/small:g9`, { fillers: [] }); // earlier tests left some
     await assertFails(setDoc(doc(as(EDITOR_A), `churches/${A}/attendance/small:g9`), { fillerDuties: ['招待'] }));
     // Everyone in the church reads the days of a service that names duties, and nobody else.
     await assertSucceeds(getDoc(group(MEMBER_A)));
