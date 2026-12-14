@@ -51,6 +51,17 @@ printf '%s' '[{"family":"Icons","fonts":[{"asset":"fonts/Icons.otf"}]}]' > build
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 GCLOUD_PROJECT="$1" bash "$root/scripts/hosting-predeploy.sh"
+# FAKE_DEPLOY_OUTCOMES: one word per attempt (ok, incomplete, fail); the last
+# repeats. Real firebase can quit 0 after Quota Exceeded without finishing.
+echo x >> "$root/deploy-attempts"
+n="$(wc -l < "$root/deploy-attempts" | tr -d ' ')"
+read -r -a outcomes <<< "\${FAKE_DEPLOY_OUTCOMES:-ok}"
+i=$((n - 1)); [ "$i" -lt "\${#outcomes[@]}" ] || i=$((\${#outcomes[@]} - 1))
+case "\${outcomes[$i]}" in
+  ok) echo "Deploy complete!" ;;
+  incomplete) echo "Error: Quota Exceeded" >&2 ;;
+  fail) echo "Error: boom" >&2; exit 1 ;;
+esac
 `, { mode: 0o755 });
   // Setting the bucket's CORS takes gcloud and the network.
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
@@ -172,4 +183,35 @@ test('failed build keeps the last prepared project assets available for the next
   assert.equal(retry.status, 0, retry.stderr);
   assert.equal(readFileSync(join(dir, 'app/build/web/main.dart.d3e18322f0.js'), 'utf8'), 'console.log("martha");\n');
   assert.equal(readFileSync(join(dir, 'app/build/web/main.dart.c8606d046a.js'), 'utf8'), 'console.log("changed");\n');
+});
+
+test('deploy retries when firebase exits 0 without finishing, and succeeds when the retry completes', (t) => {
+  const dir = deployment(t);
+  const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'incomplete ok' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 2);
+  assert.match(result.stdout, /Deploy complete!/);
+  assert.match(result.stdout + result.stderr, /Quota Exceeded/, 'output still shows live');
+});
+
+test('deploy fails when firebase exits 0 twice without "Deploy complete!"', (t) => {
+  const dir = deployment(t);
+  const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'incomplete' });
+  assert.notEqual(result.status, 0);
+  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 2);
+  assert.match(result.stderr, /Deploy complete!/);
+});
+
+test('deploy still retries a non-zero firebase exit and fails if it keeps failing', (t) => {
+  const dir = deployment(t);
+  const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'fail' });
+  assert.notEqual(result.status, 0);
+  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 2);
+});
+
+test('a deploy that completes runs firebase once', (t) => {
+  const dir = deployment(t);
+  const result = deploy(dir, 'dev', 'console.log("martha");');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 1);
 });

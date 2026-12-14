@@ -57,7 +57,21 @@ if [[ ",$only," == *",hosting,"* ]]; then
 fi
 
 firebase() { "$root/scripts/firebase.sh" "$project" "$@"; }
-deploy() { firebase deploy --only "$only" --non-interactive; }
+# firebase deploy has quit 0 after "Quota Exceeded" without publishing
+# anything, so a success needs "Deploy complete!" in its output, not only
+# exit 0. The output still shows live (tee); the exit code is firebase's own.
+deploy() {
+  local log code=0
+  log="$(mktemp)"
+  firebase deploy --only "$only" --non-interactive 2>&1 | tee "$log" || code="${PIPESTATUS[0]}"
+  # With pipefail the pipeline fails with firebase's code; keep it.
+  if [ "$code" -eq 0 ] && ! grep -q "Deploy complete!" "$log"; then
+    echo "firebase deploy exited 0 but did not print \"Deploy complete!\": treating it as failed" >&2
+    code=1
+  fi
+  rm -f "$log"
+  return "$code"
+}
 
 # Delete old Functions images, or they add a small monthly bill. Without this
 # policy the deploy reports an error even when every function deployed. The
@@ -75,5 +89,5 @@ if ! deploy; then
   echo "Deploy failed; retrying once in 3 minutes (new projects need this)" >&2
   policy
   sleep 180
-  deploy
+  deploy || { echo "Deploy failed again: nothing is known to be published. Check the output above and run it again." >&2; exit 1; }
 fi
