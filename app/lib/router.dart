@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async' as async show Zone;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,6 +65,7 @@ class _StageListenable extends ChangeNotifier {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final appZone = async.Zone.current;
   final refresh = _StageListenable(ref);
   ref.onDispose(refresh.dispose);
 
@@ -98,7 +100,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     // A link to a page this app does not have (`from=/app` after signing
     // in, `/zh-TW`, the error page's own 首頁 at `/`): home, not an error.
     onException: (_, _, router) => router.go('/home'),
-    redirect: (context, state) {
+    // Run in the app's zone, not go_router's: a provider first built in
+    // there (the memberships, while the email is unverified) completed its
+    // `future` in go_router's zone, and a refusal awaited on another page
+    // (刪除帳號) closed the app as a redirect error.
+    redirect: (context, state) => appZone.run(() {
       // Done here, before any page is built, so the shell is never pushed
       // twice when a church URL switches church.
       final target = resolveLink(
@@ -117,7 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // In a phone's browser, before signing in, a church's link offers
       // the app first.
       return getAppFirst(state.uri, target.location, offerApp: ref.read(storeToOfferProvider) != null);
-    },
+    }),
     routes: [
       page('/loading', (_) => const LoadingScreen(), fade: true),
       page(
