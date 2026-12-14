@@ -192,14 +192,38 @@ class FirebasePushService implements PushService {
   static String _failureKind(Object e) {
     final text = '${e is FirebaseException ? e.code : ''} $e'.toLowerCase();
     if (text.contains('apns-token-not-set')) return 'apns-not-set';
-    if (text.contains('network') ||
-        text.contains('unavailable') ||
-        text.contains('service_not_available') ||
-        text.contains('timeout')) {
-      return 'network';
-    }
+    if (_networkWords.any(text.contains)) return 'network';
     return 'other';
   }
+
+  /// The plugin hands Dart only the NSError's localized text (its domain and
+  /// code are dropped on the way), so on a phone set to Chinese the words
+  /// are Chinese. Simplified and Traditional both.
+  static const _networkWords = [
+    'network',
+    'unavailable',
+    'service_not_available',
+    'timeout',
+    'timed out',
+    'tls',
+    'ssl',
+    'internet',
+    'offline',
+    'connection',
+    '超时',
+    '超時',
+    '逾时',
+    '逾時',
+    '网络',
+    '網路',
+    '连接',
+    '連線',
+    '連接',
+    '互联网',
+    '網際網路',
+    '安全连接',
+    '安全連線',
+  ];
 
   /// A write nobody waits for: a failure goes to [onError], not nowhere.
   void _background(Future<void> work, {void Function()? onFail}) {
