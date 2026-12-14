@@ -268,7 +268,8 @@ async function readHelp(
       for (const n of list.docs) {
         const day = dayOf(n.get('at'));
         const w = inWeek(day, now) ? 0 : inWeek(day, before) ? 1 : -1;
-        if (w >= 0 && !muted.has(`${n.get('cid')}/${uid}`)) reached[w].add(uid);
+        const key = `${n.get('cid')}/${uid}`;
+        if (w >= 0 && serving[w].has(key) && !muted.has(key)) reached[w].add(uid);
       }
     }
   }));
@@ -743,7 +744,7 @@ export function weeklyMail(r: WeeklyReport): Mail {
     `<tr>${cells.map((c, j) => `<td ${j ? 'align="right"' : ''} style="padding:10px 0 10px ${j ? '12px' : '0'};${j ? `white-space:nowrap;color:${C.label3};font-size:13px;` : 'font-size:15px;'}${i ? `border-top:1px solid ${C.sep};` : ''}">${c}</td>`).join('')}</tr>`;
   const churchSection = u
     ? [
-        card('在用的教會，依人數', table(['', '在用／全部', '打開的同工'], u.bySize.map((b) => [b.label, `<b>${num(b.active)}</b> <span style="color:${C.label3}">／${num(b.churches)}</span>`, b.members ? pct(b.opened, b.members) : '—']))),
+        card('有人打開的教會（GA4），依人數', table(['', '在用／全部', '打開的同工'], u.bySize.map((b) => [b.label, `<b>${num(b.active)}</b> <span style="color:${C.label3}">／${num(b.churches)}</span>`, b.members ? pct(b.opened, b.members) : '—']))),
         card('最多同工打開的教會', u.top.length ? rank(u.top, (c) => c.opened, (c) => `${num(c.members)} 人`) : empty('沒有')),
         card('上週有人打開、這週沒有', (u.stopped.length
           ? T('', u.stopped.slice(0, 15).map((c, i) => row([esc(c.name), `上週 ${c.opened} 人打開・${c.members} 人`], i)).join(''))
@@ -770,6 +771,9 @@ export function weeklyMail(r: WeeklyReport): Mail {
 <div style="margin-top:10px">${heroNote}</div></td></tr>`,
     card('', tiles(kpis)),
     card('怎麼幫到的', tiles([
+      { label: '有同工被幫到的教會', value: num(h.churches[0]), delta: delta(...h.churches) },
+      { label: '有同工的教會', value: num(h.team[0]), delta: delta(...h.team) },
+      { label: '一個人的教會', value: num(h.solo[0]), delta: delta(...h.solo) },
       { label: '有服事、也打開 App', value: num(h.servedOpened[0]), delta: delta(...h.servedOpened) },
       { label: '服事提醒送到', value: num(h.reminded[0]), delta: delta(...h.reminded) },
       ...h.acts.map((x) => ({ label: x.label, value: num(x.people[0]), delta: delta(...x.people) })),
@@ -813,8 +817,10 @@ ${body}
   const text = [
     `馬大別忙週報 ${range}`,
     '',
-    `App 幫到 ${num(h.people[0])} 位同工，${vs(h.people[0], h.people[1])}：${num(h.churches[0])} 間教會（有同工的 ${num(h.team[0])}、一個人的 ${num(h.solo[0])}）`,
-    `有服事也打開 App ${num(h.servedOpened[0])}、服事提醒送到 ${num(h.reminded[0])}；${h.acts.map((x) => `${x.label} ${num(x.people[0])}`).join('、')}`,
+    `App 幫到 ${num(h.people[0])} 位同工，${vs(...h.people)}`,
+    `有同工被幫到的教會 ${num(h.churches[0])} 間，${vs(...h.churches)}；有同工的 ${num(h.team[0])} 間，${vs(...h.team)}；一個人的 ${num(h.solo[0])} 間，${vs(...h.solo)}`,
+    `有服事也打開 App ${num(h.servedOpened[0])} 人，${vs(...h.servedOpened)}；服事提醒送到 ${num(h.reminded[0])} 人，${vs(...h.reminded)}`,
+    ...h.acts.map((x) => `${x.label} ${num(x.people[0])} 人，${vs(...x.people)}`),
     u ? `有人打開 App 的教會 ${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}` : '',
     `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
     `使用者 ${num(r.users[0])}、使用中的教會 ${num(r.churches[0])}、有人排服事表的教會 ${num(r.editing[0])}`,

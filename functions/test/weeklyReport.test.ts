@@ -317,6 +317,7 @@ describe('週報', () => {
       assert.match(mail.html, /上週沒有資料/);
       assert.doesNotMatch(mail.html, /−100%/);
       assert.match(mail.text, /上週沒有資料/);
+      assert.match(mail.text, /有同工被幫到的教會 3 間，上週沒有資料；有同工的 1 間，上週沒有資料/);
     });
 
     test('the mail leads with the people the app helped', async () => {
@@ -327,6 +328,7 @@ describe('週報', () => {
       assert.match(mail.html, /有同工的 1 間/);
       assert.match(mail.text, /App 幫到 4 位同工，比上週 \+2/);
       assert.match(mail.html, /服事提醒/);
+      assert.match(mail.text, /有同工被幫到的教會 3 間，比上週 \+1；有同工的 1 間，和上週一樣；一個人的 2 間，比上週 \+1/);
     });
   });
 
