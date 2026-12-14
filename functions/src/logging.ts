@@ -16,6 +16,14 @@ const MAX_AGENT = 300;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 
 /**
+ * Search and link-preview crawlers: they render the page without every
+ * asset (Googlebot fails to load images), and nobody can act on it. A
+ * token like `Googlebot/2.1`, a word (bot, crawler, spider), or a known
+ * one; not any "bot" inside a name (a CUBOT phone is a person).
+ */
+const CRAWLER = /\wbot\/|\b(?:bot|crawler|spider)\b|[a-z](?:crawler|spider)\/|slurp|facebookexternalhit|google-inspectiontool|adsbot|mediapartners/i;
+
+/**
  * Web clients report uncaught errors here (Crashlytics does not support
  * the web). The entry is shaped as a ReportedErrorEvent so Error Reporting
  * groups it and emails the project owner about new kinds of errors.
@@ -50,6 +58,7 @@ export function logClientError(caller: Caller | null, data: unknown) {
   if (typeof input.stack !== 'string') {
     fail('invalid-argument', 'unknown');
   }
+  if (typeof input.agent === 'string' && CRAWLER.test(input.agent.slice(0, MAX_AGENT))) return {};
   const cid = isChurchId(input.churchId) ? input.churchId : null;
   const message = scrub(input.message);
   const stack = scrub(input.stack.slice(0, MAX_STACK));

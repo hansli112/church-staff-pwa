@@ -90,6 +90,9 @@
     async apply() { await window.marthaUpdate.activate(); window.marthaUpdate.reload(); },
   });
   if (!supported) return;
+  // WeChat's browser: index.html shows its hint and does not start the app,
+  // with its splash gone, which is not the app being up (ready below).
+  if (window.marthaWeChat) return;
   // Registration/downloads begin only after the first usable destination has
   // removed its splash, then yield to browser idle work. Never on visibility:
   // this script never listens for it. The app checks when it comes back in

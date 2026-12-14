@@ -112,3 +112,18 @@ test('a quiet check waits for the page to be installed: it never registers the w
   assert.equal(messages.some((m) => m.type === 'APPLY'), false, 'a check only downloads');
   assert.equal(reloads, 0);
 });
+
+test('in WeChat, where the app is not started, the page never registers the worker or downloads the shell', async () => {
+  const id = 'a'.repeat(20);
+  const boot = Object.freeze({ schema: 1, id, project: 'demo-martha', metadata: `/releases/${id}/release.json` });
+  let registrations = 0;
+  let idle = 0;
+  // The splash is gone (index.html took it down for the hint): not a started app.
+  const window = { marthaWeChat: true, marthaBootRelease: boot, location: { pathname: '/join/x' }, addEventListener() {}, requestIdleCallback() { idle++; } };
+  const document = { body: {}, activeElement: null, getElementById() { return null; } };
+  const navigator = { serviceWorker: { async register() { registrations++; return { active: {} }; } } };
+  runInNewContext(readFileSync(join(root, 'app/web/martha_app.js'), 'utf8'), { window, document, navigator, MessageChannel, MutationObserver: class {}, performance: { getEntriesByType() { return []; } }, URL, setTimeout, clearTimeout, console });
+  await new Promise((resolve) => setTimeout(resolve, 1700));
+  assert.equal(idle, 0);
+  assert.equal(registrations, 0);
+});
