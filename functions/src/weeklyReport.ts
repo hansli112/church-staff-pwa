@@ -100,7 +100,7 @@ interface Use {
 /** This week and last; last is undefined where there is nothing to compare with. */
 type Cmp = [number, number | undefined];
 /**
- * 這週 App 有幫到的同工 (the north star): people who are on this week's roster
+ * 本週有效使用的同工 (the north star): people who are on this week's roster
  * and opened the app, or who did one of ACTIONS this week. Each person once,
  * and only in churches still open. Reminders delivered are NOT in this number
  * (they are `reminded`, shown beside it): a push that arrived says nothing
@@ -726,7 +726,7 @@ export function weeklyMail(r: WeeklyReport): Mail {
   const u = r.use;
   const opened = r.openedApp[0];
   const h = r.help;
-  const hero = `${num(h.people[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">位同工這週被 App 幫到</span>`;
+  const hero = `${num(h.people[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">位本週有效使用的同工</span>`;
   const seg = (text: string) => span(C.label3, text, 15, true);
   const heroNote = `${delta(h.people[0], h.people[1], {}, 15)}<div style="margin-top:2px">${seg(`${num(h.churches[0])} 間教會`)}${seg('・')}${seg(`有同工的 ${num(h.team[0])} 間`)}${seg('・')}${seg(`一個人的 ${num(h.solo[0])} 間`)}</div>`;
   // Under 10 a share says more than it knows: the count instead.
@@ -777,8 +777,8 @@ export function weeklyMail(r: WeeklyReport): Mail {
 <div style="margin-top:28px;font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px">${hero}</div>
 <div style="margin-top:10px">${heroNote}</div></td></tr>`,
     card('', tiles(kpis)),
-    card('怎麼幫到的', tiles([
-      { label: '有同工被幫到的教會', value: num(h.churches[0]), delta: delta(...h.churches) },
+    card('有效使用人數', tiles([
+      { label: '有同工有效使用的教會', value: num(h.churches[0]), delta: delta(...h.churches) },
       { label: '有同工的教會', value: num(h.team[0]), delta: delta(...h.team) },
       { label: '一個人的教會', value: num(h.solo[0]), delta: delta(...h.solo) },
       { label: '有服事、也打開 App', value: num(h.servedOpened[0]), delta: delta(...h.servedOpened) },
@@ -806,7 +806,7 @@ ${sub('人數最多')}${rank(r.fresh.biggest, (c) => c.members, (c) => `改了 $
     r.ga ? languageCard(r.ga) : '',
     r.gsc ? gscSection(r.gsc) : '',
     `<tr><td style="font-size:12px;color:${C.label3};line-height:1.7;padding-top:8px">
-幫到的同工：有排服事又打開 App 的人，加上這週回報人數、填不能服事的日子、找人代或交換、加入小組、改服事表或建活動的人，每人只算一次；只看行事曆不算。服事提醒送到：這週收到服事提醒、沒關掉提醒、手機收得到推播的人。提醒送到不算在這個數字裡。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週不完整，所以沒有比較。` : '上週還沒有記錄，所以沒有比較。') : ''}<br>
+本週有效使用的同工：有排服事又打開 App 的人，加上這週回報人數、填不能服事的日子、找人代或交換、加入小組、改服事表或建活動的人，每人只算一次；只看行事曆不算。服事提醒送到：這週收到服事提醒、沒關掉提醒、手機收得到推播的人。提醒送到不算在這個數字裡。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週不完整，所以沒有比較。` : '上週還沒有記錄，所以沒有比較。') : ''}<br>
 ${u ? '有人打開：這週有人打開 App 或網站，照 GA4 記下的教會算；拒絕追蹤的人不算，在好幾間教會的人只算一間。' : ''}改服事表只算有人動手改的，不算 Google 日曆同步、改時區、復原和搬家。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來。' : ''}<br>
 資料到 ${md(r.now.to)}，${md(r.made)}產生</td></tr>`,
   ].join('\n');
@@ -824,8 +824,8 @@ ${body}
   const text = [
     `馬大別忙週報 ${range}`,
     '',
-    `App 幫到 ${num(h.people[0])} 位同工，${vs(...h.people)}`,
-    `有同工被幫到的教會 ${num(h.churches[0])} 間，${vs(...h.churches)}；有同工的 ${num(h.team[0])} 間，${vs(...h.team)}；一個人的 ${num(h.solo[0])} 間，${vs(...h.solo)}`,
+    `本週有效使用的同工 ${num(h.people[0])} 位，${vs(...h.people)}`,
+    `有同工有效使用的教會 ${num(h.churches[0])} 間，${vs(...h.churches)}；有同工的 ${num(h.team[0])} 間，${vs(...h.team)}；一個人的 ${num(h.solo[0])} 間，${vs(...h.solo)}`,
     `有服事也打開 App ${num(h.servedOpened[0])} 人，${vs(...h.servedOpened)}；服事提醒送到 ${num(h.reminded[0])} 人，${vs(...h.reminded)}`,
     ...h.acts.map((x) => `${x.label} ${num(x.people[0])} 人，${vs(...x.people)}`),
     u ? `有人打開 App 的教會 ${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}` : '',
@@ -839,7 +839,7 @@ ${body}
     r.funding ? `${Number(r.funding.month.slice(5))}月的支持 NT$${num(r.funding.received)}／雲端費用 NT$${num(r.funding.target)}` : '',
   ].filter((l) => l !== '').join('\n');
 
-  return { subject: `馬大別忙週報 ${range}：App 幫到 ${num(h.people[0])} 位同工`, html, text };
+  return { subject: `馬大別忙週報 ${range}：本週有效使用的同工 ${num(h.people[0])} 位`, html, text };
 }
 
 // ---------------------------------------------------------------- send

@@ -1,6 +1,6 @@
 /**
  * 每人每週紀錄 (2026-12-14): who opened the app and who did a core thing in a
- * week, so the weekly report can count 這週 App 有幫到的同工. One doc per
+ * week, so the weekly report can count 本週有效使用的同工. One doc per
  * person per week at activity/{Monday, Taipei}/people/{uid}, written only
  * here (rules give clients nothing), and kept about a year (`expireAt`, a TTL
  * policy in firestore.indexes.json):
