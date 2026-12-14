@@ -26,6 +26,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 
 import * as account from './account.js';
+import * as activity from './activity.js';
 import * as attendance from './attendance.js';
 import * as offering from './offering.js';
 import * as unavailable from './unavailable.js';
@@ -479,7 +480,10 @@ export const onSettingsWritten = onDocumentWritten(
 export const onUserWritten = onDocumentWritten(
   { region: REGION, document: 'users/{uid}', retry: true },
   async (event) => {
-    await triggers.syncProfileName(deps(), event.params.uid, event.data?.before, event.data?.after);
+    await runEach('user written', {
+      name: () => triggers.syncProfileName(deps(), event.params.uid, event.data?.before, event.data?.after),
+      opened: () => activity.onSeenChanged(deps(), event.params.uid, event.data?.before, event.data?.after),
+    });
   },
 );
 
@@ -509,6 +513,7 @@ export const onIdentitiesGiven = onDocumentUpdatedWithAuthContext(
     if (!event.data) return;
     await triggers.onPastorMade(deps(), event.params.cid, event.data.before, event.data.after);
     await triggers.onIdentitiesGiven(pushDeps(), event.params.cid, event.data.before, event.data.after, triggers.editorOf(event));
+    await activity.onGroupJoined(deps(), event.params.cid, triggers.personOf(event), event.data.before, event.data.after);
   },
 );
 
@@ -529,6 +534,7 @@ export const onRosterWritten = onDocumentWrittenWithAuthContext(
     if (editor && event.data?.after?.exists && !isDeepStrictEqual(event.data.before?.get('duties'), event.data.after.get('duties'))) {
       logRosterEdit(event.params.cid, event.params.rosterId, editor, 'app');
     }
+    await activity.onRosterEdited(deps(), event.params.cid, triggers.personOf(event), event.data?.before, event.data?.after);
     await rosterChange.onRosterWritten(
       pushDeps(),
       event.params.cid,
@@ -537,6 +543,14 @@ export const onRosterWritten = onDocumentWrittenWithAuthContext(
       triggers.editorOf(event),
       event.id,
     );
+  },
+);
+
+// 回報人數 written in the app, for the week's record of who reported.
+export const onAttendanceDayWritten = onDocumentWrittenWithAuthContext(
+  { region: REGION, document: 'churches/{cid}/attendance/{key}/days/{day}' },
+  async (event) => {
+    await activity.onAttendanceFilled(deps(), event.params.cid, triggers.personOf(event), event.data?.after);
   },
 );
 

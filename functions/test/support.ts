@@ -292,3 +292,9 @@ export async function recordWrites(run: () => Promise<unknown>): Promise<SeenWri
   }
   return seen;
 }
+
+/** What [uid] did this week (functions/src/activity.ts): action → churches. */
+export async function actsOf(uid: string): Promise<Record<string, string[]>> {
+  const all = await db.collectionGroup('people').get();
+  return Object.assign({}, ...all.docs.filter((d) => d.id === uid).map((d) => d.get('acts') ?? {}));
+}

@@ -8,7 +8,7 @@ import {
 } from '../src/attendance.js';
 import { setGroupMember } from '../src/groupMembers.js';
 import { editSmallGroup } from '../src/smallGroups.js';
-import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch } from './support.js';
+import { actsOf, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch } from './support.js';
 
 const appUrl = 'https://app.example';
 
@@ -17,7 +17,7 @@ const appUrl = 'https://app.example';
 const sundayEvening = () => new Date('2026-10-18T21:00:00+08:00');
 
 async function church(extra: Record<string, unknown> = { attendanceSince: '2026-10-01' }) {
-  await seedChurch('C1', { pastor: 'admin', sundayLead: 'staff', joyLead: 'staff', mei: 'staff', youthLead: 'staff' }, extra);
+  await seedChurch('C1', { pastor: 'admin', sundayLead: 'staff', joyLead: 'staff', mei: 'staff', hao: 'staff', youthLead: 'staff' }, extra);
   await db.doc('churches/C1/settings/services').set({
     services: [
       { id: 'sunday', name: '主日崇拜', weekday: 7, duties: ['司琴'] },
@@ -222,6 +222,29 @@ describe('小組 (#85)', () => {
       setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true }),
       'permissionDenied',
     );
+  });
+});
+
+describe('加入小組的紀錄', () => {
+  test('a 小組長 adding several 同工 is one person who did it, not the ones added', async () => {
+    await church();
+    const id = await joy();
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true });
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'hao', smallGroup: id, member: true });
+    assert.deepEqual(await actsOf('joyLead'), { joinGroup: ['C1'] });
+    assert.deepEqual(await actsOf('mei'), {});
+    assert.deepEqual(await actsOf('hao'), {});
+  });
+
+  test('taking one out, or a refused add, is not recorded', async () => {
+    await church();
+    const id = await joy();
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true });
+    await db.collectionGroup('people').get().then((all) => Promise.all(all.docs.map((d) => d.ref.delete())));
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: false });
+    await rejectsWith(setGroupMember(deps, caller('youthLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true }), 'permissionDenied');
+    assert.deepEqual(await actsOf('joyLead'), {});
+    assert.deepEqual(await actsOf('youthLead'), {});
   });
 });
 
@@ -778,5 +801,31 @@ describe('改到別天 (#93)', () => {
     assert.equal(sent.length, 0);
     await sendAttendanceReminders({ db, messaging, now: at('2026-10-21T21:00:00+08:00'), appUrl });
     assert.deepEqual(sent.map((s) => [s.tokens, s.body]), [[['tok-mei'], '「多媒體」10/21（週三）的聚會有幾個人？']]);
+  });
+});
+
+describe('每人每週紀錄', () => {
+  test('filling in 人數 through the backend is recorded for who filled it in', async () => {
+    await church();
+    const id = await joy();
+    await fillAttendanceTogether(deps, caller('joyLead'), { churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 18, together: [] });
+    assert.deepEqual(await actsOf('joyLead'), { report: ['C1'] });
+    await rejectsWith(
+      fillAttendanceTogether(deps, caller('youthLead'), { churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 1, together: [] }),
+      'permissionDenied',
+    );
+    assert.deepEqual(await actsOf('youthLead'), {}, 'refused');
+  });
+
+  test('by someone on the duty that day too, and a day cleared is not a report', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-10-18_sunday').set({
+      type: 'sunday', dateKey: '2026-10-18', duties: [{ role: '招待', people: ['小美'], uids: { 小美: 'mei' } }],
+    });
+    await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+    await fillAttendanceByDuty(deps, caller('mei'), { churchId: 'C1', key: 'service:sunday', day: '2026-10-18', clear: true });
+    assert.deepEqual(await actsOf('mei'), {}, 'cleared');
+    await fillAttendanceByDuty(deps, caller('mei'), { churchId: 'C1', key: 'service:sunday', day: '2026-10-18', count: 80 });
+    assert.deepEqual(await actsOf('mei'), { report: ['C1'] });
   });
 });

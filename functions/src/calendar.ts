@@ -4,6 +4,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/fir
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
+import { recordAction } from './activity.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
@@ -876,6 +877,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     const groups = groupsOf(notice.event);
     const group = groups[0] ?? '';
     logEventWrite(churchId, me.caller.uid, notice.action, group, eventActingAs(me.powers, group));
+    await recordAction(deps, me.caller.uid, churchId, 'edit');
     // After Google has it. A webhook failure is recorded, never thrown.
     await notifyCalendar(deps, me.church, notice.action, eventDetails(notice.event, {
       actorUid: me.caller.uid,

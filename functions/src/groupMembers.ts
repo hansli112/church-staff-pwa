@@ -1,5 +1,6 @@
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 
+import { recordAction } from './activity.js';
 import { accessIn, churchAccess } from './access.js';
 import { fail, record, serverTime, text, type Caller, type Deps } from './common.js';
 import { TEXT_LIMITS } from './limits.js';
@@ -79,6 +80,8 @@ export async function setGroupMember(deps: Deps, caller: Caller | null, data: un
     );
     tx.update(member.exists ? member.ref : pending.ref, update);
   });
+  // 加入小組 is recorded on the one who added, once however many they add.
+  if (on && typeof smallGroup === 'string') await recordAction(deps, access.caller.uid, cid, 'joinGroup');
 }
 
 /** What setGroupMember is asked: a service (with what one new to it serves), a 事工 or a 小組, and in or out. */

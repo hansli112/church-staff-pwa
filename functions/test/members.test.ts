@@ -14,7 +14,7 @@ import { notifyMembers } from '../src/push.js';
 import { renameMember } from '../src/renames.js';
 import { seal } from '../src/sealing.js';
 import {
-  editorOf,
+  editorOf, personOf,
   onIdentitiesGiven,
   onLogoUploaded,
   onMemberDeleted,
@@ -151,6 +151,22 @@ describe('deleteAccount', () => {
     await assert.rejects(auth.getUser(uid));
     const roster = await db.doc('churches/C1/rosters/r1').get();
     assert.deepEqual(roster.get('duties')[0].people, ['要走的人'], 'names on rosters stay');
+  });
+
+  test('takes their activity records too, of every week and no one else\'s', async () => {
+    const user = await auth.createUser({ email: 'gone@example.com' });
+    await seedChurch('C1', { alice: 'admin', [user.uid]: 'staff' });
+    await db.doc(`users/${user.uid}`).set({ name: 'x' });
+    for (const week of ['2026-12-07', '2026-11-02', '2026-01-05']) {
+      await db.doc(`activity/${week}/people/${user.uid}`).set({ opened: ['x'], acts: {} });
+      await db.doc(`activity/${week}/people/alice`).set({ opened: ['x'], acts: {} });
+    }
+    setNow(new Date('2026-12-09T10:00:00+08:00'));
+    await deleteAccount({ ...deps, auth }, caller(user.uid));
+    for (const week of ['2026-12-07', '2026-11-02', '2026-01-05']) {
+      assert.equal((await db.doc(`activity/${week}/people/${user.uid}`).get()).exists, false, week);
+      assert.equal((await db.doc(`activity/${week}/people/alice`).get()).exists, true);
+    }
   });
 
   test('the only admin of a church is told which church to hand over', async () => {
@@ -503,6 +519,13 @@ describe('member triggers', () => {
     assert.equal(editorOf({ authType: 'service_account', authId: 'sa@example.com' }), 'sa@example.com');
     assert.equal(editorOf({ authType: 'system', authId: 'anything' }), undefined);
     assert.equal(editorOf({ authType: 'unauthenticated' }), undefined);
+  });
+
+  test('who counts as having done it for the weekly record: a person, never the backend (system or service account)', () => {
+    assert.equal(personOf({ authType: 'unknown', authId: 'alice' }), 'alice');
+    assert.equal(personOf({ authType: 'service_account', authId: 'sa@example.com' }), undefined);
+    assert.equal(personOf({ authType: 'system', authId: 'anything' }), undefined);
+    assert.equal(personOf({ authType: 'unauthenticated' }), undefined);
   });
 
   test('an admin made staff lets go of the calendar they connected', async () => {

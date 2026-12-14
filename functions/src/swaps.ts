@@ -13,6 +13,7 @@
 import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
+import { recordAction } from './activity.js';
 import { DAY_MS, fail, isDateKey, record, strings, type Caller, type Deps } from './common.js';
 import type { Words } from './languages.js';
 import { mayOversee, overseersOf, sees } from './overseers.js';
@@ -318,6 +319,7 @@ async function asker(deps: Deps, caller: Caller | null, data: unknown) {
         ...fields,
       });
     });
+    await recordAction(deps, a.caller.uid, a.cid, 'swap');
     return ref;
   };
   return { ...a, ...day, input, roster, today, create };

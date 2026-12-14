@@ -1,6 +1,7 @@
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { churchAccess, isChurchOpen } from './access.js';
+import { recordAction } from './activity.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { ministriesOf } from './ministries.js';
@@ -510,6 +511,7 @@ export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, 
       if (leftDays[i].get('with') === key) tx.delete(dayOf(k));
     });
   });
+  await recordAction(deps, member.id, cid, 'report');
   return {};
 }
 
@@ -587,5 +589,6 @@ export async function fillAttendanceByDuty(deps: Deps, caller: Caller | null, da
     by: member.id,
     updatedAt: FieldValue.serverTimestamp(),
   });
+  await recordAction(deps, member.id, cid, 'report');
   return {};
 }

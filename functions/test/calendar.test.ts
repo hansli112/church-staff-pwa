@@ -28,7 +28,7 @@ import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal, unseal } from '../src/sealing.js';
 import { notify, webhookSave } from '../src/webhook.js';
 import type { ChurchTimeZone } from '../src/timeZones.js';
-import { caller, clearFirestore, db, deps as plain, fakeFetch, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
+import { actsOf, caller, clearFirestore, db, deps as plain, fakeFetch, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 const config: OAuthConfig = {
   clientId: 'client',
@@ -1517,5 +1517,21 @@ describe('the admins hear the calendar link broke (#122c)', () => {
     f.revokeAll();
     assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
     assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
+  });
+});
+
+describe('每人每週紀錄', () => {
+  test('making or changing an event is recorded for who wrote it', async () => {
+    await church();
+    const { google } = fakeGoogle();
+    await connect(google);
+    await db.doc('churches/C1/rosters/ev_e1').set({
+      kind: 'event', eventId: 'e1', title: '同工會', dateKey: '2026-10-10', endDateKey: '2026-10-10', duties: [], events: [],
+    });
+    const d = { ...deps, google, config };
+    await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', event: { id: 'e1', title: '同工會', start: '2026-10-16T19:00', end: '2026-10-16T21:30', allDay: false },
+    });
+    assert.deepEqual(await actsOf('editor'), { edit: ['C1'] });
   });
 });
