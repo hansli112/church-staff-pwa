@@ -245,7 +245,7 @@ describe('週報', () => {
     assert.deepEqual(u.top, [{ name: '新的教會', members: 2, opened: 2 }]);
     assert.deepEqual([u.stopped, u.stoppedSolo], [[], 1]);
     const mail = weeklyMail(r);
-    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 0 位同工');
+    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 0 位');
     assert.match(mail.html, /一個人用的另有 1 間/);
     assert.match(mail.html, /NT\$409/);
     assert.deepEqual(r.gsc!.now, { clicks: 80, impressions: 130, ctr: 0.62, position: 2.9 });
@@ -256,14 +256,14 @@ describe('週報', () => {
   test('the mail keeps names escaped', async () => {
     await db.doc('churches/new').update({ name: '<b>新的</b>教會' });
     const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
-    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 0 位同工');
+    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 0 位');
     assert.match(mail.html, /&lt;b&gt;新的&lt;\/b&gt;教會/);
     assert.doesNotMatch(mail.html, /<svg|display:\s*(flex|grid)/, 'Gmail shows neither');
     assert.doesNotMatch(mail.html, /Google 搜尋|App 與網站/, 'no GA4 or Search Console where they are not read');
     assert.match(mail.text, /停下來的教會/);
   });
 
-  describe('這週 App 有幫到的同工', () => {
+  describe('本週有效使用的同工', () => {
     const duty = (role: string, uid: string) => ({ role, people: [uid], uids: { [uid]: uid } });
     const token = { t1: { at: ts('2026-11-01T00:00:00+08:00') } };
     async function seedHelp({ lastWeekRecorded = true, startedOn = '2026-11-01' } = {}) {
@@ -318,7 +318,7 @@ describe('週報', () => {
       assert.match(mail.html, /上週沒有資料/);
       assert.doesNotMatch(mail.html, /−100%/);
       assert.match(mail.text, /上週沒有資料/);
-      assert.match(mail.text, /有同工被幫到的教會 3 間，上週沒有資料；有同工的 1 間，上週沒有資料/);
+      assert.match(mail.text, /有同工有效使用的教會 3 間，上週沒有資料；有同工的 1 間，上週沒有資料/);
     });
 
     test('a week the records began in the middle of is not a week to compare with', async () => {
@@ -347,12 +347,12 @@ describe('週報', () => {
     test('the mail leads with the people the app helped', async () => {
       await seedHelp();
       const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
-      assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 3 位同工');
-      assert.match(mail.html, /3<span[^>]*>位同工這週被 App 幫到/);
+      assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 3 位');
+      assert.match(mail.html, /3<span[^>]*>位本週有效使用的同工/);
       assert.match(mail.html, /有同工的 1 間/);
-      assert.match(mail.text, /App 幫到 3 位同工，比上週 \+1/);
+      assert.match(mail.text, /本週有效使用的同工 3 位，比上週 \+1/);
       assert.match(mail.html, /服事提醒/);
-      assert.match(mail.text, /有同工被幫到的教會 3 間，比上週 \+1；有同工的 1 間，和上週一樣；一個人的 2 間，比上週 \+1/);
+      assert.match(mail.text, /有同工有效使用的教會 3 間，比上週 \+1；有同工的 1 間，和上週一樣；一個人的 2 間，比上週 \+1/);
     });
   });
 
@@ -368,7 +368,7 @@ describe('週報', () => {
     assert.equal(sent!.headers.authorization, 'Bearer k');
     const body = JSON.parse(sent!.body);
     assert.deepEqual(body.to, ['me@example.com']);
-    assert.equal(body.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 0 位同工');
+    assert.equal(body.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 0 位');
     assert.match(body.html, /新教會 1 間/);
   });
 
