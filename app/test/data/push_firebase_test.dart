@@ -163,6 +163,17 @@ void main() {
       expect(await push.trouble(), PushTrouble.other);
     });
 
+    for (final message in ['请求超时。', 'TLS 错误导致安全连接失败。', '網路連線已中斷。', '似乎已断开与互联网的连接。', '請求逾時。']) {
+      test('a network failure told in Chinese ($message) is still offered a retry', () async {
+        await push.unregister('mei');
+        messaging.tokenError = FirebaseException(plugin: 'firebase_messaging', code: 'unknown', message: message);
+        for (var i = 0; i < 3; i++) {
+          await expectLater(push.refresh('jun'), throwsException);
+        }
+        expect(await push.trouble(), PushTrouble.retry);
+      });
+    }
+
     test('not while notifications are off on the phone', () async {
       await push.unregister('mei');
       messaging.tokenError = Exception('boom');
