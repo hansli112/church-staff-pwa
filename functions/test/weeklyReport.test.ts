@@ -349,6 +349,8 @@ describe('週報', () => {
       const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
       assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 3 位');
       assert.match(mail.html, /3<span[^>]*>位本週有效使用的同工/);
+      assert.match(mail.html, />細項</);
+      assert.doesNotMatch(mail.html, /有效使用人數/);
       assert.match(mail.html, /有同工的 1 間/);
       assert.match(mail.text, /本週有效使用的同工 3 位，比上週 \+1/);
       assert.match(mail.html, /服事提醒/);

@@ -777,7 +777,7 @@ export function weeklyMail(r: WeeklyReport): Mail {
 <div style="margin-top:28px;font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px">${hero}</div>
 <div style="margin-top:10px">${heroNote}</div></td></tr>`,
     card('', tiles(kpis)),
-    card('有效使用人數', tiles([
+    card('細項', tiles([
       { label: '有同工有效使用的教會', value: num(h.churches[0]), delta: delta(...h.churches) },
       { label: '有同工的教會', value: num(h.team[0]), delta: delta(...h.team) },
       { label: '一個人的教會', value: num(h.solo[0]), delta: delta(...h.solo) },
