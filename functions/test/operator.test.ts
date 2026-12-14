@@ -275,6 +275,46 @@ describe('client error log', () => {
     assert.equal(message, `long\nthrown here${'y'.repeat(16000 - 'thrown here'.length)}`);
   });
 
+  test('a crawler\'s error is not logged (Googlebot cannot load every asset), a person\'s browser is', (t) => {
+    const lines: string[] = [];
+    for (const out of [process.stdout, process.stderr]) {
+      t.mock.method(out, 'write', (s: unknown) => (lines.push(String(s)), true));
+    }
+    const logged = (agent: string) => {
+      lines.length = 0;
+      assert.deepEqual(logClientError(null, { message: 'Unable to load asset', stack: '', agent }), {});
+      return lines.some((l) => l.includes('Unable to load asset'));
+    };
+    const crawlers = [
+      'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36',
+      'Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)',
+      'Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)',
+      'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)',
+      'Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)',
+      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko; compatible; Google-InspectionTool/1.0) Chrome/131.0.0.0 Safari/537.36',
+      'SomeCrawler/1.0',
+      'Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)',
+    ];
+    for (const agent of crawlers) assert.equal(logged(agent), false, agent);
+    const people = [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/13.5.0',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.50(0x18003237) NetType/WIFI Language/zh_CN',
+      'Mozilla/5.0 (Linux; Android 10; CUBOT P60 Build/QP1A.190711.020) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0',
+    ];
+    for (const agent of people) assert.equal(logged(agent), true, agent);
+    // No agent (an app from before it was sent) is a person too.
+    lines.length = 0;
+    logClientError(null, { message: 'Unable to load asset', stack: '' });
+    assert.ok(lines.some((l) => l.includes('Unable to load asset')));
+  });
+
   test('signed out, the entry has no user', (t) => {
     const lines: string[] = [];
     for (const out of [process.stdout, process.stderr]) {
