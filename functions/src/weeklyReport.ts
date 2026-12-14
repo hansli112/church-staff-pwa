@@ -785,7 +785,7 @@ export function weeklyMail(r: WeeklyReport): Mail {
       { label: '服事提醒送到', value: num(h.reminded[0]), delta: delta(...h.reminded) },
       ...h.acts.map((x) => ({ label: x.label, value: num(x.people[0]), delta: delta(...x.people) })),
       ...(u ? [{ label: '有人打開的教會（GA4）', value: num(u.churches[0]), delta: delta(u.churches[0], u.churches[1]) }] : []),
-    ]), '人數，每人算一次'),
+    ])),
     group('教會'),
     ...churchSection,
     group('新來的'),

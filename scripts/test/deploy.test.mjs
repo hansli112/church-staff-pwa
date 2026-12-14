@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
+const attempts = (dir) => readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length;
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 function deployment(t) {
@@ -60,6 +61,9 @@ i=$((n - 1)); [ "$i" -lt "\${#outcomes[@]}" ] || i=$((\${#outcomes[@]} - 1))
 case "\${outcomes[$i]}" in
   ok) echo "Deploy complete!" ;;
   incomplete) echo "Error: Quota Exceeded" >&2 ;;
+  done2) echo "Deploy complete!"; exit 2 ;;
+  fail2) echo "Error: boom" >&2; exit 2 ;;
+  hang) echo started > "$root/hung"; exec npx --prefix "$root/functions" fakefb ;;
   fail) echo "Error: boom" >&2; exit 1 ;;
 esac
 `, { mode: 0o755 });
@@ -67,6 +71,17 @@ esac
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
   // deploy.sh retries failed Firebase attempts; skip its wait in this isolated
   // harness, never invoke the real sleep or any deployment CLI.
+  // A real npx running a fake firebase that waits, as scripts/firebase.sh does.
+  mkdirSync(join(dir, 'functions/node_modules/.bin'), { recursive: true });
+  writeFileSync(join(dir, 'functions/package.json'), '{"name":"fake","private":true}');
+  writeFileSync(join(dir, 'functions/node_modules/.bin/fakefb'), '#!/usr/bin/env node\nsetTimeout(() => {}, 60000);\n', { mode: 0o755 });
+  // macOS mktemp ignores TMPDIR: record each temp file so tests can look.
+  mkdirSync(join(dir, 'tmp'));
+  writeFileSync(join(dir, 'bin/mktemp'), `#!/usr/bin/env bash
+f="${join(dir, 'tmp')}/log.$$.$RANDOM"
+: > "$f"
+echo "$f"
+`, { mode: 0o755 });
   writeFileSync(join(dir, 'bin/sleep'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
   return dir;
 }
@@ -189,7 +204,7 @@ test('deploy retries when firebase exits 0 without finishing, and succeeds when 
   const dir = deployment(t);
   const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'incomplete ok' });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 2);
+  assert.equal(attempts(dir), 2);
   assert.match(result.stdout, /Deploy complete!/);
   assert.match(result.stdout + result.stderr, /Quota Exceeded/, 'output still shows live');
 });
@@ -198,7 +213,7 @@ test('deploy fails when firebase exits 0 twice without "Deploy complete!"', (t) 
   const dir = deployment(t);
   const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'incomplete' });
   assert.notEqual(result.status, 0);
-  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 2);
+  assert.equal(attempts(dir), 2);
   assert.match(result.stderr, /Deploy complete!/);
 });
 
@@ -206,12 +221,52 @@ test('deploy still retries a non-zero firebase exit and fails if it keeps failin
   const dir = deployment(t);
   const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'fail' });
   assert.notEqual(result.status, 0);
-  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 2);
+  assert.equal(attempts(dir), 2);
 });
 
 test('a deploy that completes runs firebase once', (t) => {
   const dir = deployment(t);
   const result = deploy(dir, 'dev', 'console.log("martha");');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(readFileSync(join(dir, 'deploy-attempts'), 'utf8').trim().split('\n').length, 1);
+  assert.equal(attempts(dir), 1);
+});
+
+test('firebase exit code survives the retry', (t) => {
+  const dir = deployment(t);
+  const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'fail2' });
+  assert.equal(result.status, 2);
+  assert.equal(attempts(dir), 2);
+});
+
+test('a non-zero exit is a failure even when "Deploy complete!" was printed', (t) => {
+  const dir = deployment(t);
+  const result = deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: 'done2' });
+  assert.equal(result.status, 2);
+});
+
+test('deploy leaves no temp file behind, on success or failure', (t) => {
+  const dir = deployment(t);
+  for (const outcome of ['ok', 'incomplete ok', 'fail']) {
+    deploy(dir, 'dev', 'console.log("martha");', { FAKE_DEPLOY_OUTCOMES: outcome });
+    assert.deepEqual(readdirSync(join(dir, 'tmp')), [], outcome);
+  }
+});
+
+test('Ctrl-C during a deploy stops it: no retry, no temp file', async (t) => {
+  const dir = deployment(t);
+  const child = spawn('bash', [join(dir, 'scripts/deploy.sh'), 'dev', '--only', 'hosting'], {
+    detached: true,
+    stdio: 'ignore',
+    env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_MAIN: 'console.log("martha");', SUPPORT_PAYMENTS: 'off', WEB_LIVE_ORIGIN: '', FAKE_DEPLOY_OUTCOMES: 'hang' },
+  });
+  const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
+  for (let i = 0; i < 300 && !existsSync(join(dir, 'hung')); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(existsSync(join(dir, 'hung')), 'firebase started');
+  process.kill(-child.pid, 'SIGINT'); // what the terminal sends on Ctrl-C
+  const result = await Promise.race([exited, new Promise((r) => setTimeout(() => r('timeout'), 15000))]);
+  if (result === 'timeout') process.kill(-child.pid, 'SIGKILL');
+  assert.notEqual(result, 'timeout', 'stops');
+  assert.notEqual(result.code, 0);
+  assert.equal(attempts(dir), 1, 'does not deploy again');
+  assert.deepEqual(readdirSync(join(dir, 'tmp')), []);
 });
