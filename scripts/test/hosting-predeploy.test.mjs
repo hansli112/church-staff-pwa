@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -132,4 +133,26 @@ test('a release live on the site but not in the archive stops the deploy before 
   assert.match(readFileSync(join(web, 'index.html'), 'utf8'), /flutter_bootstrap/);
   assert.equal(existsSync(join(web, 'app.html')), false);
   assert.equal(existsSync(join(web, 'release.json')), false);
+});
+
+test('rerun succeeds when the archive put an old release\'s Material Symbols Outlined font back into the build', (t) => {
+  const { dir, web } = deployment(t);
+  const bytes = 'old outlined font';
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+  const old = join(dir, `.firebase/web-assets/test-martha-dev/assets/fonts/MaterialSymbolsOutlined.${hash}.ttf`);
+  mkdirSync(dirname(old), { recursive: true });
+  writeFileSync(old, bytes);
+  predeploy(dir);
+  // The first run restored the old font next to the build's own; a deploy
+  // retry runs the predeploy again over that same build.
+  assert.equal(readFileSync(join(web, `assets/fonts/MaterialSymbolsOutlined.${hash}.ttf`), 'utf8'), bytes);
+  predeploy(dir);
+});
+
+test('fingerprint-fonts still rejects an unfingerprinted Outlined font left in the build', (t) => {
+  const { dir, web } = deployment(t);
+  writeFileSync(join(web, 'assets/fonts/MaterialSymbolsOutlined.ttf'), 'fresh outlined');
+  const result = spawnSync('node', [join(dir, 'scripts/fingerprint-fonts.mjs'), web], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unused Material Symbols font still in the build/);
 });
