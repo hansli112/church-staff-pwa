@@ -49,9 +49,13 @@ for (const family of manifest) {
 }
 writeFileSync(manifestPath, JSON.stringify(manifest));
 for (const file of [...old, ...dropped]) rmSync(file, { force: true });
-// Fail closed: neither may reach the deploy, by the manifest or a file.
+// Fail closed: neither may reach the deploy, by the manifest or a file. A
+// file already named after its contents is an older release's font that
+// fingerprint-web.mjs put back from the archive (a first run's last step,
+// so a Hosting deploy's retry runs this over it): it stays at its old URL
+// for a tab still on that release, and the manifest no longer names it.
 const left = JSON.stringify(manifest).match(/MaterialSymbols(?:Outlined|Sharp)/) ??
-  readdirSync(join(web, 'assets'), { recursive: true }).find((f) => /MaterialSymbols(?:Outlined|Sharp)/.test(f));
+  readdirSync(join(web, 'assets'), { recursive: true }).find((f) => /MaterialSymbols(?:Outlined|Sharp)/.test(f) && !named.test(f));
 if (left) {
   console.error(`fingerprint-fonts: unused Material Symbols font still in the build: ${left}`);
   process.exit(1);
