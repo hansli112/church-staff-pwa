@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { mondayOf, onAttendanceFilled, onGroupJoined, onRosterEdited, onSeenChanged, readWeek, recordAction } from '../src/activity.js';
+import { forgetActivity, mondayOf, onAttendanceFilled, onGroupJoined, onRosterEdited, onSeenChanged, readWeek, recordAction } from '../src/activity.js';
 import { clearFirestore, db, deps, setNow } from './support.js';
 
 beforeEach(async () => {
@@ -73,20 +73,45 @@ describe('每人每週紀錄 (activity)', () => {
     assert.deepEqual((await doc('2026-12-07', 'mei'))!.opened, ['2026-12-13']);
   });
 
-  test('joining a 小組: the member who gained one, not one left or already in', async () => {
+  test('joining a 小組: recorded for who made the change, never for who was added', async () => {
     const member = async (smallGroups: string[]) => {
       await db.doc('churches/C1/members/mei').set({ uid: 'mei', smallGroups });
       return db.doc('churches/C1/members/mei').get();
     };
     const a = await member(['g1']);
     const b = await member(['g1']);
-    await onGroupJoined(deps, 'C1', a, b);
-    assert.equal(await doc('2026-12-07', 'mei'), undefined, 'nothing new');
+    await onGroupJoined(deps, 'C1', 'boss', a, b);
+    assert.equal(await doc('2026-12-07', 'boss'), undefined, 'nothing new');
     const c = await member([]);
-    await onGroupJoined(deps, 'C1', a, c);
-    assert.equal(await doc('2026-12-07', 'mei'), undefined, 'left');
-    await onGroupJoined(deps, 'C1', c, a);
-    assert.deepEqual((await doc('2026-12-07', 'mei'))!.acts.joinGroup, ['C1']);
+    await onGroupJoined(deps, 'C1', 'boss', a, c);
+    assert.equal(await doc('2026-12-07', 'boss'), undefined, 'left');
+    await onGroupJoined(deps, 'C1', undefined, c, a);
+    assert.equal(await doc('2026-12-07', 'mei'), undefined, 'the backend wrote it: its callable records the caller');
+    await onGroupJoined(deps, 'C1', 'boss', c, a);
+    assert.deepEqual((await doc('2026-12-07', 'boss'))!.acts.joinGroup, ['C1']);
+    assert.equal(await doc('2026-12-07', 'mei'), undefined, 'the one added did nothing');
+  });
+
+  test('the first record marks when records began, and the mark stays', async () => {
+    await recordAction(deps, 'mei', 'C1', 'report');
+    setNow(new Date('2026-12-16T10:00:00+08:00'));
+    await recordAction(deps, 'mei', 'C1', 'swap');
+    assert.equal((await db.doc('activity/started').get()).get('on'), '2026-12-09');
+  });
+
+  test('forgetting a person takes their records of every week, and no one else\'s', async () => {
+    await recordAction(deps, 'mei', 'C1', 'report');
+    await recordAction(deps, 'hao', 'C1', 'report');
+    setNow(new Date('2026-11-04T10:00:00+08:00'));
+    await recordAction(deps, 'mei', 'C1', 'edit');
+    await db.doc('users/mei').set({ seenOn: '2026-10-21' });
+    await onSeenChanged(deps, 'mei', undefined, await db.doc('users/mei').get());
+    setNow(new Date('2026-12-09T10:00:00+08:00'));
+    await forgetActivity(deps, 'mei');
+    assert.equal(await doc('2026-12-07', 'mei'), undefined);
+    assert.equal(await doc('2026-11-02', 'mei'), undefined);
+    assert.equal(await doc('2026-10-19', 'mei'), undefined);
+    assert.ok(await doc('2026-12-07', 'hao'));
   });
 
   test('a week is read as who did what', async () => {

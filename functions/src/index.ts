@@ -482,7 +482,7 @@ export const onUserWritten = onDocumentWritten(
   async (event) => {
     await runEach('user written', {
       name: () => triggers.syncProfileName(deps(), event.params.uid, event.data?.before, event.data?.after),
-      opened: () => activity.onSeenChanged(deps(), event.params.uid, event.data?.before, event.data?.after).then(() => true),
+      opened: () => activity.onSeenChanged(deps(), event.params.uid, event.data?.before, event.data?.after),
     });
   },
 );
@@ -513,7 +513,7 @@ export const onIdentitiesGiven = onDocumentUpdatedWithAuthContext(
     if (!event.data) return;
     await triggers.onPastorMade(deps(), event.params.cid, event.data.before, event.data.after);
     await triggers.onIdentitiesGiven(pushDeps(), event.params.cid, event.data.before, event.data.after, triggers.editorOf(event));
-    await activity.onGroupJoined(deps(), event.params.cid, event.data.before, event.data.after);
+    await activity.onGroupJoined(deps(), event.params.cid, triggers.editorOf(event), event.data.before, event.data.after);
   },
 );
 

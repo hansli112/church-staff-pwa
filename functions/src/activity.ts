@@ -41,6 +41,8 @@ async function write(deps: Pick<Deps, 'db'>, uid: string, day: string, fields: R
   try {
     const week = mondayOf(day);
     await refOf(deps.db, week, uid).set({ ...fields, expireAt: expiry(week), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    // The first record marks when records began; create never overwrites it.
+    await deps.db.doc('activity/started').create({ on: day }).catch(() => undefined);
   } catch (e) {
     logger.warn('activity not recorded', { uid, day, error: String(e) });
   }
@@ -57,12 +59,23 @@ export async function onSeenChanged(deps: Pick<Deps, 'db'>, uid: string, before:
   await write(deps, uid, day, { opened: FieldValue.arrayUnion(day) });
 }
 
-/** A member doc written: one more 小組 than before is the member joining one. */
-export async function onGroupJoined(deps: Pick<Deps, 'db' | 'now'>, cid: string, before: DocumentSnapshot | undefined, after: DocumentSnapshot | undefined) {
-  if (!after?.exists) return;
+/**
+ * A member doc written by [editor] (the person the trigger saw write it; none
+ * when the backend wrote it): one more 小組 than before is [editor] adding
+ * someone, recorded on whoever acted, not on the one added. The callable that
+ * adds people records its caller itself (groupMembers.ts).
+ */
+export async function onGroupJoined(
+  deps: Pick<Deps, 'db' | 'now'>,
+  cid: string,
+  editor: string | undefined,
+  before: DocumentSnapshot | undefined,
+  after: DocumentSnapshot | undefined,
+) {
+  if (!editor || !after?.exists) return;
   const had = new Set(smallGroupsOf(before?.data()));
   if (!smallGroupsOf(after.data()).some((g) => !had.has(g))) return;
-  await recordAction(deps, after.id, cid, 'joinGroup');
+  await recordAction(deps, editor, cid, 'joinGroup');
 }
 
 /**
@@ -87,6 +100,17 @@ export async function onRosterEdited(
 /** An attendance day written by [editor] in the app: a count or 這次沒聚會; not one cleared. */
 export async function onAttendanceFilled(deps: Pick<Deps, 'db' | 'now'>, cid: string, editor: string | undefined, after: DocumentSnapshot | undefined) {
   if (editor && after?.exists) await recordAction(deps, editor, cid, 'report');
+}
+
+/** Delete [uid]'s records of every week still kept (deleting the account). */
+export async function forgetActivity(deps: Pick<Deps, 'db' | 'now'>, uid: string) {
+  const thisWeek = mondayOf(dateKeyUtc8(deps.now()));
+  const writer = deps.db.bulkWriter();
+  for (let i = 0; i <= Math.ceil(KEEP_DAYS / 7) + 1; i++) {
+    const week = new Date(new Date(`${thisWeek}T00:00:00Z`).getTime() - i * 7 * DAY_MS).toISOString().slice(0, 10);
+    void writer.delete(refOf(deps.db, week, uid));
+  }
+  await writer.close();
 }
 
 /** A week's records: uid → whether they opened the app, and what they did where. */

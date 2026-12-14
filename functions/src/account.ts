@@ -2,6 +2,7 @@ import type { Auth } from 'firebase-admin/auth';
 import { Timestamp } from 'firebase-admin/firestore';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
+import { forgetActivity } from './activity.js';
 import { isChurchOpen } from './access.js';
 import { PROD_PROJECT, fail, requireCaller, type Caller, type Deps } from './common.js';
 import { notificationsOf } from './notificationList.js';
@@ -49,6 +50,7 @@ export async function deleteAccount(deps: Deps & { auth: Auth }, caller: Caller 
   void writer.delete(db.doc(`users/${c.uid}`));
   await writer.close();
   await db.recursiveDelete(notificationsOf(db, c.uid));
+  await forgetActivity(deps, c.uid);
   await deps.auth.deleteUser(c.uid);
   return {};
 }

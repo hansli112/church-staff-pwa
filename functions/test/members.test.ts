@@ -153,6 +153,22 @@ describe('deleteAccount', () => {
     assert.deepEqual(roster.get('duties')[0].people, ['要走的人'], 'names on rosters stay');
   });
 
+  test('takes their activity records too, of every week and no one else\'s', async () => {
+    const user = await auth.createUser({ email: 'gone@example.com' });
+    await seedChurch('C1', { alice: 'admin', [user.uid]: 'staff' });
+    await db.doc(`users/${user.uid}`).set({ name: 'x' });
+    for (const week of ['2026-12-07', '2026-11-02', '2026-01-05']) {
+      await db.doc(`activity/${week}/people/${user.uid}`).set({ opened: ['x'], acts: {} });
+      await db.doc(`activity/${week}/people/alice`).set({ opened: ['x'], acts: {} });
+    }
+    setNow(new Date('2026-12-09T10:00:00+08:00'));
+    await deleteAccount({ ...deps, auth }, caller(user.uid));
+    for (const week of ['2026-12-07', '2026-11-02', '2026-01-05']) {
+      assert.equal((await db.doc(`activity/${week}/people/${user.uid}`).get()).exists, false, week);
+      assert.equal((await db.doc(`activity/${week}/people/alice`).get()).exists, true);
+    }
+  });
+
   test('the only admin of a church is told which church to hand over', async () => {
     await seedChurch('Solo', { alice: 'admin', bob: 'staff' });
     await seedChurch('Shared', { alice: 'admin', carol: 'admin' });

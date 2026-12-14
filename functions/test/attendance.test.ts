@@ -17,7 +17,7 @@ const appUrl = 'https://app.example';
 const sundayEvening = () => new Date('2026-10-18T21:00:00+08:00');
 
 async function church(extra: Record<string, unknown> = { attendanceSince: '2026-10-01' }) {
-  await seedChurch('C1', { pastor: 'admin', sundayLead: 'staff', joyLead: 'staff', mei: 'staff', youthLead: 'staff' }, extra);
+  await seedChurch('C1', { pastor: 'admin', sundayLead: 'staff', joyLead: 'staff', mei: 'staff', hao: 'staff', youthLead: 'staff' }, extra);
   await db.doc('churches/C1/settings/services').set({
     services: [
       { id: 'sunday', name: '主日崇拜', weekday: 7, duties: ['司琴'] },
@@ -222,6 +222,29 @@ describe('小組 (#85)', () => {
       setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true }),
       'permissionDenied',
     );
+  });
+});
+
+describe('加入小組的紀錄', () => {
+  test('a 小組長 adding several 同工 is one person who did it, not the ones added', async () => {
+    await church();
+    const id = await joy();
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true });
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'hao', smallGroup: id, member: true });
+    assert.deepEqual(await actsOf('joyLead'), { joinGroup: ['C1'] });
+    assert.deepEqual(await actsOf('mei'), {});
+    assert.deepEqual(await actsOf('hao'), {});
+  });
+
+  test('taking one out, or a refused add, is not recorded', async () => {
+    await church();
+    const id = await joy();
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true });
+    await db.collectionGroup('people').get().then((all) => Promise.all(all.docs.map((d) => d.ref.delete())));
+    await setGroupMember(deps, caller('joyLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: false });
+    await rejectsWith(setGroupMember(deps, caller('youthLead'), { churchId: 'C1', uid: 'mei', smallGroup: id, member: true }), 'permissionDenied');
+    assert.deepEqual(await actsOf('joyLead'), {});
+    assert.deepEqual(await actsOf('youthLead'), {});
   });
 });
 

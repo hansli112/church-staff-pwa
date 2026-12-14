@@ -101,7 +101,11 @@ interface Use {
 type Cmp = [number, number | undefined];
 /**
  * 這週 App 有幫到的同工 (the north star): people who are on this week's roster
- * and opened the app, or who did one of ACTIONS this week. Each person once.
+ * and opened the app, or who did one of ACTIONS this week. Each person once,
+ * and only in churches still open. Reminders delivered are NOT in this number
+ * (they are `reminded`, shown beside it): a push that arrived says nothing
+ * about the person using the app. A reminder is counted in the week it was
+ * sent, so one sent on a Sunday for Monday's service falls in the earlier week.
  */
 interface Help {
   people: Cmp;
@@ -114,6 +118,8 @@ interface Help {
   /** On the roster and opened the app. */
   servedOpened: Cmp;
   acts: { action: Action; label: string; people: Cmp }[];
+  /** The day records began, when last week is too early to be compared with. */
+  since?: string;
 }
 const ACTION_LABELS: Record<Action, string> = {
   report: '回報人數', unavailable: '填不能服事的日子', swap: '找人代或交換', joinGroup: '加入小組', edit: '改服事表或建活動',
@@ -240,8 +246,10 @@ async function readHelp(
   rosters: QueryDocumentSnapshot[],
 ): Promise<Help> {
   const [actNow, actBefore] = await Promise.all([readWeek(d, now.from), readWeek(d, before.from)]);
-  // Nothing recorded the week before: no comparison, not a drop to 0.
-  const compared = actBefore.size > 0;
+  // Records began on `activity/started`; a week it only partly covers, or one
+  // before it, is no basis for comparing: no comparison, not a drop to 0.
+  const started = (await d.db.doc('activity/started').get()).get('on') as string | undefined;
+  const compared = actBefore.size > 0 && started !== undefined && started <= before.from;
   const memberKeys = new Set(members.map((m) => `${m.ref.parent.parent!.id}/${m.id}`));
   const muted = new Set(members.filter((m) => (m.get('notificationPrefs.muted') as unknown[] | undefined)?.includes('reminder')).map((m) => `${m.ref.parent.parent!.id}/${m.id}`));
   const pushable = new Set(users.filter((u) => Object.keys(u.get('fcm') ?? {}).length > 0).map((u) => u.id));
@@ -285,9 +293,7 @@ async function readHelp(
       add(uid, cid);
     }
     for (const [uid, a] of act) {
-      const cids = Object.values(a.acts).flat();
-      if (!cids.length) continue;
-      people.set(uid, people.get(uid) ?? new Set());
+      const cids = Object.values(a.acts).flat().filter((cid) => byId.get(cid)?.active);
       for (const cid of cids) add(uid, cid);
     }
     const churches = new Set([...people.values()].flatMap((s) => [...s]).filter((cid) => byId.get(cid)?.active));
@@ -299,7 +305,7 @@ async function readHelp(
       solo: churches.size - team,
       servedOpened: servedOpened.size,
       reminded: reached[i].size,
-      acts: ACTIONS.map((action) => count([...act.values()], (a) => (a.acts[action]?.length ?? 0) > 0)),
+      acts: ACTIONS.map((action) => count([...act.values()], (a) => (a.acts[action] ?? []).some((cid) => byId.get(cid)?.active))),
     };
   };
   const a = week(0, actNow);
@@ -313,6 +319,7 @@ async function readHelp(
     reminded: [a.reminded, b.reminded],
     servedOpened: cmp((w) => w.servedOpened),
     acts: ACTIONS.map((action, i) => ({ action, label: ACTION_LABELS[action], people: cmp((w) => w.acts[i]) })),
+    since: compared ? undefined : started,
   };
 }
 
@@ -799,7 +806,7 @@ ${sub('人數最多')}${rank(r.fresh.biggest, (c) => c.members, (c) => `改了 $
     r.ga ? languageCard(r.ga) : '',
     r.gsc ? gscSection(r.gsc) : '',
     `<tr><td style="font-size:12px;color:${C.label3};line-height:1.7;padding-top:8px">
-幫到的同工：有排服事又打開 App 的人，加上這週回報人數、填不能服事的日子、找人代或交換、加入小組、改服事表或建活動的人，每人只算一次；只看行事曆不算。服事提醒送到：這週收到服事提醒、沒關掉提醒、手機收得到推播的人。${h.people[1] === undefined ? '上週還沒有記錄，所以沒有比較。' : ''}<br>
+幫到的同工：有排服事又打開 App 的人，加上這週回報人數、填不能服事的日子、找人代或交換、加入小組、改服事表或建活動的人，每人只算一次；只看行事曆不算。服事提醒送到：這週收到服事提醒、沒關掉提醒、手機收得到推播的人。提醒送到不算在這個數字裡。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週不完整，所以沒有比較。` : '上週還沒有記錄，所以沒有比較。') : ''}<br>
 ${u ? '有人打開：這週有人打開 App 或網站，照 GA4 記下的教會算；拒絕追蹤的人不算，在好幾間教會的人只算一間。' : ''}改服事表只算有人動手改的，不算 Google 日曆同步、改時區、復原和搬家。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來。' : ''}<br>
 資料到 ${md(r.now.to)}，${md(r.made)}產生</td></tr>`,
   ].join('\n');
