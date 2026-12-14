@@ -14,7 +14,7 @@ import { notifyMembers } from '../src/push.js';
 import { renameMember } from '../src/renames.js';
 import { seal } from '../src/sealing.js';
 import {
-  editorOf,
+  editorOf, personOf,
   onIdentitiesGiven,
   onLogoUploaded,
   onMemberDeleted,
@@ -519,6 +519,13 @@ describe('member triggers', () => {
     assert.equal(editorOf({ authType: 'service_account', authId: 'sa@example.com' }), 'sa@example.com');
     assert.equal(editorOf({ authType: 'system', authId: 'anything' }), undefined);
     assert.equal(editorOf({ authType: 'unauthenticated' }), undefined);
+  });
+
+  test('who counts as having done it for the weekly record: a person, never the backend (system or service account)', () => {
+    assert.equal(personOf({ authType: 'unknown', authId: 'alice' }), 'alice');
+    assert.equal(personOf({ authType: 'service_account', authId: 'sa@example.com' }), undefined);
+    assert.equal(personOf({ authType: 'system', authId: 'anything' }), undefined);
+    assert.equal(personOf({ authType: 'unauthenticated' }), undefined);
   });
 
   test('an admin made staff lets go of the calendar they connected', async () => {

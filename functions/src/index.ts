@@ -513,7 +513,7 @@ export const onIdentitiesGiven = onDocumentUpdatedWithAuthContext(
     if (!event.data) return;
     await triggers.onPastorMade(deps(), event.params.cid, event.data.before, event.data.after);
     await triggers.onIdentitiesGiven(pushDeps(), event.params.cid, event.data.before, event.data.after, triggers.editorOf(event));
-    await activity.onGroupJoined(deps(), event.params.cid, triggers.editorOf(event), event.data.before, event.data.after);
+    await activity.onGroupJoined(deps(), event.params.cid, triggers.personOf(event), event.data.before, event.data.after);
   },
 );
 
@@ -534,7 +534,7 @@ export const onRosterWritten = onDocumentWrittenWithAuthContext(
     if (editor && event.data?.after?.exists && !isDeepStrictEqual(event.data.before?.get('duties'), event.data.after.get('duties'))) {
       logRosterEdit(event.params.cid, event.params.rosterId, editor, 'app');
     }
-    await activity.onRosterEdited(deps(), event.params.cid, editor, event.data?.before, event.data?.after);
+    await activity.onRosterEdited(deps(), event.params.cid, triggers.personOf(event), event.data?.before, event.data?.after);
     await rosterChange.onRosterWritten(
       pushDeps(),
       event.params.cid,
@@ -550,7 +550,7 @@ export const onRosterWritten = onDocumentWrittenWithAuthContext(
 export const onAttendanceDayWritten = onDocumentWrittenWithAuthContext(
   { region: REGION, document: 'churches/{cid}/attendance/{key}/days/{day}' },
   async (event) => {
-    await activity.onAttendanceFilled(deps(), event.params.cid, triggers.editorOf(event), event.data?.after);
+    await activity.onAttendanceFilled(deps(), event.params.cid, triggers.personOf(event), event.data?.after);
   },
 );
 

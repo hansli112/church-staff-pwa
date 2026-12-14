@@ -27,6 +27,15 @@ export const editorOf = (auth: { authType: string; authId?: string }) =>
   auth.authType === 'system' ? undefined : auth.authId;
 
 /**
+ * Who did it, for the weekly record (activity.ts): a person only. The backend
+ * writing (Admin SDK) reaches a trigger as `service_account` in prod and as
+ * `system` for the platform's own writes; neither is a person, and what a
+ * callable does is recorded for its caller where it runs.
+ */
+export const personOf = (auth: { authType: string; authId?: string }) =>
+  auth.authType === 'system' || auth.authType === 'service_account' ? undefined : auth.authId;
+
+/**
  * A member doc deleted: removed by an admin, left on their own, or their
  * account deleted. A calendar they connected goes with them, so do the
  * church's notifications in their 通知列表, their 不能服事的日子 (#91) and
