@@ -123,6 +123,7 @@ describe('週報', () => {
   const sample = (events: [number, number][], active: [number, number][] = [[1234, 1190]]) => ({
     now: { from: '2026-11-30', to: '2026-12-06' }, before: { from: '2026-11-23', to: '2026-11-29' }, made: '2026-12-07',
     users: [1234, 1190], churches: [120, 99], openedApp: [1234, 1190], newUsers: [1234, 1190],
+    help: { people: [9, 7], churches: [4, 3], team: [3, 2], solo: [1, 1], reminded: [5, 4], servedOpened: [6, 5], acts: [] },
     newUsersByDay: Array(14).fill(1),
     fresh: { count: 0, before: 0, invited: 0, planned: 0, tenPlus: 0, biggest: [] },
     editing: [1234, 1190], busiest: [], quiet: [], paid: { count: 0, amount: 0 }, noChurch: 77, funding: null, use: null, gsc: null,
@@ -244,7 +245,7 @@ describe('週報', () => {
     assert.deepEqual(u.top, [{ name: '新的教會', members: 2, opened: 2 }]);
     assert.deepEqual([u.stopped, u.stoppedSolo], [[], 1]);
     const mail = weeklyMail(r);
-    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：2 間教會在用');
+    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 0 位同工');
     assert.match(mail.html, /一個人用的另有 1 間/);
     assert.match(mail.html, /NT\$409/);
     assert.deepEqual(r.gsc!.now, { clicks: 80, impressions: 130, ctr: 0.62, position: 2.9 });
@@ -252,14 +253,81 @@ describe('週報', () => {
     assert.deepEqual(r.gsc!.queries, [{ query: '馬大別忙', clicks: 20, impressions: 25, position: 1.2 }]);
   });
 
-  test('the mail leads with the new users and keeps names escaped', async () => {
+  test('the mail keeps names escaped', async () => {
     await db.doc('churches/new').update({ name: '<b>新的</b>教會' });
     const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
-    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：3 位新使用者');
+    assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 0 位同工');
     assert.match(mail.html, /&lt;b&gt;新的&lt;\/b&gt;教會/);
     assert.doesNotMatch(mail.html, /<svg|display:\s*(flex|grid)/, 'Gmail shows neither');
     assert.doesNotMatch(mail.html, /Google 搜尋|App 與網站/, 'no GA4 or Search Console where they are not read');
     assert.match(mail.text, /停下來的教會/);
+  });
+
+  describe('這週 App 有幫到的同工', () => {
+    const duty = (role: string, uid: string) => ({ role, people: [uid], uids: { [uid]: uid } });
+    const token = { t1: { at: ts('2026-11-01T00:00:00+08:00') } };
+    async function seedHelp({ lastWeekRecorded = true } = {}) {
+      await db.doc('users/mon').update({ fcm: token });
+      await db.doc('users/fri1').update({ fcm: token });
+      await db.doc('churches/new/members/fri1').update({ notificationPrefs: { muted: ['reminder'] } });
+      const roster = (cid: string, id: string, dateKey: string, extra: Record<string, unknown>) =>
+        db.doc(`churches/${cid}/rosters/${id}`).set({ dateKey, updatedAt: ts('2026-11-01T00:00:00+08:00'), via: 'app', ...extra });
+      // this week: mon and fri1 are on the roster; old is on a cancelled one, lastWeek on a 沒有聚會 one
+      await roster('new', '2026-11-22_a', '2026-11-22', { duties: [duty('司琴', 'mon'), duty('招待', 'fri1')] });
+      await roster('quiet', '2026-11-21_a', '2026-11-21', { duties: [duty('司琴', 'old')], cancelledAt: ts('2026-11-19T00:00:00+08:00') });
+      await roster('synced', '2026-11-21_a', '2026-11-21', { duties: [duty('司琴', 'lastWeek')], noService: true });
+      // the week before
+      await roster('new', '2026-11-15_a', '2026-11-15', { duties: [duty('司琴', 'mon')] });
+      const note = (uid: string, at: string) => db.doc(`users/${uid}/notifications/n1`).set({ cid: 'new', kind: 'reminder', at: ts(at) });
+      await note('mon', '2026-11-20T10:00:00+08:00');
+      await note('fri1', '2026-11-20T10:00:00+08:00'); // muted
+      await db.doc('activity/2026-11-16/people/mon').set({ opened: ['2026-11-18'], acts: {} });
+      await db.doc('activity/2026-11-16/people/fri1').set({ opened: [], acts: {} }); // serving, never opened
+      await db.doc('activity/2026-11-16/people/old').set({ opened: [], acts: { unavailable: ['quiet'] } });
+      await db.doc('activity/2026-11-16/people/lastWeek').set({ opened: [], acts: { report: ['synced'], edit: ['synced'] } });
+      await db.doc('activity/2026-11-16/people/fri2').set({ opened: [], acts: { swap: ['gone'] } });
+      if (lastWeekRecorded) {
+        await db.doc('activity/2026-11-09/people/mon').set({ opened: ['2026-11-10'], acts: {} });
+        await db.doc('activity/2026-11-09/people/old').set({ opened: [], acts: { edit: ['quiet'] } });
+      }
+    }
+
+    test('counts people who served and opened, and people who did something', async () => {
+      await seedHelp();
+      const h = (await collectWeeklyReport({ ...deps, analytics: null })).help;
+      assert.deepEqual(h.people, [4, 2], 'mon (served and opened), old, lastWeek, fri2; not fri1, who never opened');
+      assert.deepEqual(h.servedOpened, [1, 1], 'a cancelled or 沒有聚會 roster is no serving');
+      assert.deepEqual([h.churches, h.team, h.solo], [[3, 2], [1, 1], [2, 1]], 'churches in use; a deleted one is left out');
+      assert.deepEqual(h.reminded, [1, 0], 'fri1 muted reminders; the week before had no reminder');
+      assert.deepEqual(
+        Object.fromEntries(h.acts.map((a) => [a.action, a.people])),
+        { report: [1, 0], unavailable: [1, 0], swap: [1, 0], joinGroup: [0, 0], edit: [1, 1] },
+      );
+    });
+
+    test('a week before the records began is 沒有資料, never zero', async () => {
+      await seedHelp({ lastWeekRecorded: false });
+      const r = await collectWeeklyReport({ ...deps, analytics: null });
+      assert.equal(r.help.people[0], 4);
+      assert.equal(r.help.people[1], undefined);
+      assert.equal(r.help.churches[1], undefined);
+      assert.equal(r.help.servedOpened[1], undefined);
+      assert.equal(r.help.acts[0].people[1], undefined);
+      const mail = weeklyMail(r);
+      assert.match(mail.html, /上週沒有資料/);
+      assert.doesNotMatch(mail.html, /−100%/);
+      assert.match(mail.text, /上週沒有資料/);
+    });
+
+    test('the mail leads with the people the app helped', async () => {
+      await seedHelp();
+      const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
+      assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 4 位同工');
+      assert.match(mail.html, /4<span[^>]*>位同工這週被 App 幫到/);
+      assert.match(mail.html, /有同工的 1 間/);
+      assert.match(mail.text, /App 幫到 4 位同工，比上週 \+2/);
+      assert.match(mail.html, /服事提醒/);
+    });
   });
 
   test('sends one mail through Resend', async () => {
@@ -274,7 +342,7 @@ describe('週報', () => {
     assert.equal(sent!.headers.authorization, 'Bearer k');
     const body = JSON.parse(sent!.body);
     assert.deepEqual(body.to, ['me@example.com']);
-    assert.equal(body.subject, '馬大別忙週報 11月16日 – 22日：3 位新使用者');
+    assert.equal(body.subject, '馬大別忙週報 11月16日 – 22日：App 幫到 0 位同工');
     assert.match(body.html, /新教會 1 間/);
   });
 

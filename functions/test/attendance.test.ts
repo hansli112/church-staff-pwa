@@ -8,7 +8,7 @@ import {
 } from '../src/attendance.js';
 import { setGroupMember } from '../src/groupMembers.js';
 import { editSmallGroup } from '../src/smallGroups.js';
-import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch } from './support.js';
+import { actsOf, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch } from './support.js';
 
 const appUrl = 'https://app.example';
 
@@ -778,5 +778,31 @@ describe('改到別天 (#93)', () => {
     assert.equal(sent.length, 0);
     await sendAttendanceReminders({ db, messaging, now: at('2026-10-21T21:00:00+08:00'), appUrl });
     assert.deepEqual(sent.map((s) => [s.tokens, s.body]), [[['tok-mei'], '「多媒體」10/21（週三）的聚會有幾個人？']]);
+  });
+});
+
+describe('每人每週紀錄', () => {
+  test('filling in 人數 through the backend is recorded for who filled it in', async () => {
+    await church();
+    const id = await joy();
+    await fillAttendanceTogether(deps, caller('joyLead'), { churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 18, together: [] });
+    assert.deepEqual(await actsOf('joyLead'), { report: ['C1'] });
+    await rejectsWith(
+      fillAttendanceTogether(deps, caller('youthLead'), { churchId: 'C1', key: `small:${id}`, day: '2026-10-16', count: 1, together: [] }),
+      'permissionDenied',
+    );
+    assert.deepEqual(await actsOf('youthLead'), {}, 'refused');
+  });
+
+  test('by someone on the duty that day too, and a day cleared is not a report', async () => {
+    await church();
+    await db.doc('churches/C1/rosters/2026-10-18_sunday').set({
+      type: 'sunday', dateKey: '2026-10-18', duties: [{ role: '招待', people: ['小美'], uids: { 小美: 'mei' } }],
+    });
+    await db.doc('churches/C1/attendance/service:sunday').set({ fillerDuties: ['招待'] });
+    await fillAttendanceByDuty(deps, caller('mei'), { churchId: 'C1', key: 'service:sunday', day: '2026-10-18', clear: true });
+    assert.deepEqual(await actsOf('mei'), {}, 'cleared');
+    await fillAttendanceByDuty(deps, caller('mei'), { churchId: 'C1', key: 'service:sunday', day: '2026-10-18', count: 80 });
+    assert.deepEqual(await actsOf('mei'), { report: ['C1'] });
   });
 });

@@ -7,7 +7,7 @@ import { onPendingMemberDeleted } from '../src/pendingMembers.js';
 import { onMemberDeleted } from '../src/triggers.js';
 import { askUnavailable, remindUnavailable, saveUnavailableDays, sendUnavailableDays, sentThroughOnAsk } from '../src/unavailable.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
-import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
+import { actsOf, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 const appUrl = 'https://app.example';
 
@@ -424,4 +424,24 @@ test('the backfill also goes by what each was last asked, stretched past a servi
   await db.doc('churches/C1/unavailable/hao').set({ sentAt: at, asked: { at: after, from: '2027-02', to: '2027-02' } });
   const marked = await backfillSentThrough(db, ['C1'], false);
   assert.deepEqual(marked.map((m) => [m.uid, m.month]).sort(), [['hao', '2027-01'], ['mei', '2027-03']]);
+});
+
+describe('每人每週紀錄', () => {
+  test('saving days is recorded for whoever saved, for themself or for someone else', async () => {
+    await church();
+    await saveUnavailableDays(deps, caller('mei'), { churchId: 'C1', spans: [{ from: '2026-12-13', to: '2026-12-13' }] });
+    assert.deepEqual(await actsOf('mei'), { unavailable: ['C1'] });
+    await db.doc('churches/C1/members/office').set({ uid: 'office', name: '辦公室', role: 'staff', groups: ['roster-editors', 'calendar-editors'] });
+    await saveUnavailableDays(deps, caller('office'), { churchId: 'C1', uid: 'hao', spans: [{ from: '2026-12-20', to: '2026-12-20' }], since: null });
+    assert.deepEqual(await actsOf('office'), { unavailable: ['C1'] }, 'the one who filled it in');
+    assert.deepEqual(await actsOf('hao'), {}, 'not the one filled in for');
+  });
+
+  test('都可以服事 (sending) counts, a refused save does not', async () => {
+    await church();
+    await sendUnavailableDays(deps, caller('mei'), { churchId: 'C1' });
+    assert.deepEqual(await actsOf('mei'), { unavailable: ['C1'] });
+    await rejectsWith(saveUnavailableDays(deps, caller('hao'), { churchId: 'C1', spans: 'x' }), 'unknown');
+    assert.deepEqual(await actsOf('hao'), {});
+  });
 });

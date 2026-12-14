@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 
 import { churchAccess } from './access.js';
+import { recordAction } from './activity.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { powersOf, type MemberFields } from './powers.js';
@@ -296,6 +297,7 @@ export async function sendUnavailableDays(deps: Deps, caller: Caller | null, dat
       { merge: true },
     );
   });
+  await recordAction(deps, c.uid, cid, 'unavailable');
   return {};
 }
 
@@ -406,7 +408,7 @@ export async function saveUnavailableDays(deps: Deps, caller: Caller | null, dat
   const { cid, caller: c, member } = await churchAccess(deps, caller, data, 'member');
   const uid = typeof input.uid === 'string' ? input.uid : c.uid;
   const ref = deps.db.doc(`churches/${cid}/unavailable/${uid}`);
-  return deps.db.runTransaction(async (tx) => {
+  const saved = await deps.db.runTransaction(async (tx) => {
     const [theirs, account, pending] = await tx.getAll(
       ref,
       deps.db.doc(`churches/${cid}/members/${uid}`),
@@ -426,6 +428,8 @@ export async function saveUnavailableDays(deps: Deps, caller: Caller | null, dat
     tx.set(ref, { spans: kept, updatedAt: at }, { merge: true });
     return { updatedAt: at.toMillis() };
   });
+  await recordAction(deps, c.uid, cid, 'unavailable');
+  return saved;
 }
 
 /**

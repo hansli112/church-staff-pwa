@@ -1860,6 +1860,18 @@ describe('平台統計與名稱保留', () => {
       await assertFails(setDoc(doc(db, 'fundingPayments/ecpay_x'), { amountTwd: 1 }));
     }
   });
+
+  it('每人每週紀錄（activity）只有後端碰：本人、管理員、營運者、沒登入都不能讀寫', async () => {
+    await seed('activity/2026-12-07/people/mei', { opened: ['2026-12-08'], acts: { report: ['A'] } });
+    const op = testEnv.authenticatedContext('hans', { operator: true }).firestore();
+    for (const db of [testEnv.unauthenticatedContext().firestore(), as(STRANGER), as(ADMIN_A), as('mei'), op]) {
+      await assertFails(getDoc(doc(db, 'activity/2026-12-07/people/mei')));
+      await assertFails(getDocs(collection(db, 'activity/2026-12-07/people')));
+      await assertFails(setDoc(doc(db, 'activity/2026-12-07/people/mei'), { opened: [] }));
+      await assertFails(setDoc(doc(db, 'activity/2026-12-07/people/new'), { opened: ['2026-12-08'] }));
+      await assertFails(deleteDoc(doc(db, 'activity/2026-12-07/people/mei')));
+    }
+  });
 });
 
 describe('行事曆的授權', () => {

@@ -5,7 +5,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 
 import { answerSwap, askCover, askSwap, coverAsked, coverCandidates, sendSwapPushes, stillHolds, swapCandidates, swapPartners, undoSwap, voidStaleSwaps, withdrawSwap } from '../src/swaps.js';
-import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow, type SentPush } from './support.js';
+import { actsOf, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow, type SentPush } from './support.js';
 
 /** The rows app/test/domain/swaps_test.dart runs too: both sides must agree. */
 const rules = JSON.parse(readFileSync(new URL('../../testdata/swaps.json', import.meta.url), 'utf8'));
@@ -578,4 +578,14 @@ test('a request is kept for its day', async () => {
   const r = await request(id);
   assert.deepEqual([r.kind, r.rosterId, r.dateKey, r.duty, r.from, r.fromName, r.asked], ['cover', '2026-11-15_sunday', '2026-11-15', '司琴', 'wang', '王小明', ['hao', 'mei']]);
   assert.ok(r.createdAt instanceof Timestamp);
+});
+
+describe('每人每週紀錄', () => {
+  test('asking for a cover or a swap is recorded for who asked, not who was asked', async () => {
+    await church();
+    await cover();
+    assert.deepEqual(await actsOf('wang'), { swap: ['C1'] });
+    assert.deepEqual(await actsOf('mei'), {});
+    assert.deepEqual(await actsOf('hao'), {});
+  });
 });

@@ -1,6 +1,9 @@
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
+import { ACTIONS, readWeek, type Action } from './activity.js';
 import { dateKeyUtc8, DAY_MS, type Deps } from './common.js';
+import { notificationsOf } from './notificationList.js';
+import { duties, holders } from './rosters.js';
 import { BY_THE_BACKEND } from './stats.js';
 
 /**
@@ -94,6 +97,27 @@ interface Use {
   stopped: { name: string; members: number; opened: number }[];
   stoppedSolo: number;
 }
+/** This week and last; last is undefined where there is nothing to compare with. */
+type Cmp = [number, number | undefined];
+/**
+ * 這週 App 有幫到的同工 (the north star): people who are on this week's roster
+ * and opened the app, or who did one of ACTIONS this week. Each person once.
+ */
+interface Help {
+  people: Cmp;
+  /** Churches with at least one of them, and of those the ones with 2 or more members. */
+  churches: Cmp;
+  team: Cmp;
+  solo: Cmp;
+  /** On the roster, with a 服事提醒 in their list, not muted, and a phone to push to. */
+  reminded: Cmp;
+  /** On the roster and opened the app. */
+  servedOpened: Cmp;
+  acts: { action: Action; label: string; people: Cmp }[];
+}
+const ACTION_LABELS: Record<Action, string> = {
+  report: '回報人數', unavailable: '填不能服事的日子', swap: '找人代或交換', joinGroup: '加入小組', edit: '改服事表或建活動',
+};
 interface Funding {
   month: string;
   target: number;
@@ -107,6 +131,7 @@ export interface WeeklyReport {
   users: Pair;
   churches: Pair;
   openedApp: [number | undefined, number | undefined];
+  help: Help;
   newUsers: Pair;
   newUsersByDay: number[];
   fresh: { count: number; before: number; invited: number; planned: number; tenPlus: number; biggest: Church[] };
@@ -128,16 +153,21 @@ export async function collectWeeklyReport(d: WeeklyReportDeps, end = lastSunday(
   const before: Week = { from: shift(end, -13), to: shift(end, -7) };
   const days = Array.from({ length: 14 }, (_, i) => shift(before.from, i));
 
-  const [statsNow, statsBefore, users, churches, members, rosters, orders, funding, analytics] = await Promise.all([
+  const [statsNow, statsBefore, users, churches, members, rosters, rostersByDay, orders, funding, analytics] = await Promise.all([
     db.doc(`stats/${now.to}`).get(),
     db.doc(`stats/${before.to}`).get(),
-    db.collection('users').select('createdAt').get(),
+    db.collection('users').select('createdAt', 'fcm').get(),
     db.collection('churches').select('name', 'status', 'createdAt').get(),
-    db.collectionGroup('members').select('uid').get(),
+    db.collectionGroup('members').select('uid', 'notificationPrefs').get(),
     db.collectionGroup('rosters')
       .where('updatedAt', '>=', Timestamp.fromDate(at(before.from)))
       .where('updatedAt', '<', Timestamp.fromDate(at(shift(end, 1))))
       .select('via', 'updatedAt')
+      .get(),
+    db.collectionGroup('rosters')
+      .where('dateKey', '>=', before.from)
+      .where('dateKey', '<=', now.to)
+      .select('dateKey', 'duties', 'noService', 'cancelledAt')
       .get(),
     db.collection('ecpayOrders').where('status', '==', 'paid').select('amount', 'paidAt').get(),
     readFunding(d),
@@ -177,6 +207,7 @@ export async function collectWeeklyReport(d: WeeklyReportDeps, end = lastSunday(
     users: [count(userDays, (u) => !u || u <= now.to), count(userDays, (u) => !u || u <= before.to)],
     churches: [count(active, (c) => !c.created || c.created <= now.to), count(active, (c) => !c.created || c.created <= before.to)],
     openedApp: stat('users_active_7d'),
+    help: await readHelp(d, now, before, byId, members.docs, users.docs, rostersByDay.docs),
     newUsers: [sum(newUsersByDay.slice(7)), sum(newUsersByDay.slice(0, 7))],
     newUsersByDay,
     fresh: {
@@ -196,6 +227,91 @@ export async function collectWeeklyReport(d: WeeklyReportDeps, end = lastSunday(
     use: analytics ? churchUse(active, analytics.opens, now, before) : null,
     ga: analytics?.ga ?? null,
     gsc: analytics?.gsc ?? null,
+  };
+}
+
+async function readHelp(
+  d: Deps,
+  now: Week,
+  before: Week,
+  byId: Map<string, Church & { active: boolean }>,
+  members: QueryDocumentSnapshot[],
+  users: QueryDocumentSnapshot[],
+  rosters: QueryDocumentSnapshot[],
+): Promise<Help> {
+  const [actNow, actBefore] = await Promise.all([readWeek(d, now.from), readWeek(d, before.from)]);
+  // Nothing recorded the week before: no comparison, not a drop to 0.
+  const compared = actBefore.size > 0;
+  const memberKeys = new Set(members.map((m) => `${m.ref.parent.parent!.id}/${m.id}`));
+  const muted = new Set(members.filter((m) => (m.get('notificationPrefs.muted') as unknown[] | undefined)?.includes('reminder')).map((m) => `${m.ref.parent.parent!.id}/${m.id}`));
+  const pushable = new Set(users.filter((u) => Object.keys(u.get('fcm') ?? {}).length > 0).map((u) => u.id));
+
+  // cid/uid on a roster of the week, as q2 does: not cancelled, not 沒有聚會, a member, a name bound to an account.
+  const serving = [new Set<string>(), new Set<string>()];
+  for (const r of rosters) {
+    const cid = r.ref.parent.parent!.id;
+    if (!byId.get(cid)?.active || r.get('noService') === true || r.get('cancelledAt')) continue;
+    const w = inWeek(r.get('dateKey'), now) ? 0 : inWeek(r.get('dateKey'), before) ? 1 : -1;
+    if (w < 0) continue;
+    for (const duty of duties(r.get('duties'))) {
+      for (const { uid } of holders(duty)) if (memberKeys.has(`${cid}/${uid}`)) serving[w].add(`${cid}/${uid}`);
+    }
+  }
+
+  const reached = [new Set<string>(), new Set<string>()];
+  const uids = [...new Set([...serving[0], ...serving[1]].map((k) => k.split('/')[1]))].filter((u) => pushable.has(u));
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(20, uids.length) }, async () => {
+    while (next < uids.length) {
+      const uid = uids[next++];
+      const list = await notificationsOf(d.db, uid).where('kind', '==', 'reminder').select('cid', 'at').get();
+      for (const n of list.docs) {
+        const day = dayOf(n.get('at'));
+        const w = inWeek(day, now) ? 0 : inWeek(day, before) ? 1 : -1;
+        if (w >= 0 && !muted.has(`${n.get('cid')}/${uid}`)) reached[w].add(uid);
+      }
+    }
+  }));
+
+  const week = (i: number, act: Awaited<ReturnType<typeof readWeek>>) => {
+    const people = new Map<string, Set<string>>();
+    const add = (uid: string, cid: string) => people.set(uid, (people.get(uid) ?? new Set()).add(cid));
+    const servedOpened = new Set<string>();
+    for (const k of serving[i]) {
+      const [cid, uid] = k.split('/');
+      if (!act.get(uid)?.opened) continue;
+      servedOpened.add(uid);
+      add(uid, cid);
+    }
+    for (const [uid, a] of act) {
+      const cids = Object.values(a.acts).flat();
+      if (!cids.length) continue;
+      people.set(uid, people.get(uid) ?? new Set());
+      for (const cid of cids) add(uid, cid);
+    }
+    const churches = new Set([...people.values()].flatMap((s) => [...s]).filter((cid) => byId.get(cid)?.active));
+    const team = count([...churches], (cid) => byId.get(cid)!.members >= 2);
+    return {
+      people: people.size,
+      churches: churches.size,
+      team,
+      solo: churches.size - team,
+      servedOpened: servedOpened.size,
+      reminded: reached[i].size,
+      acts: ACTIONS.map((action) => count([...act.values()], (a) => (a.acts[action]?.length ?? 0) > 0)),
+    };
+  };
+  const a = week(0, actNow);
+  const b = week(1, actBefore);
+  const cmp = (f: (w: typeof a) => number): Cmp => [f(a), compared ? f(b) : undefined];
+  return {
+    people: cmp((w) => w.people),
+    churches: cmp((w) => w.churches),
+    team: cmp((w) => w.team),
+    solo: cmp((w) => w.solo),
+    reminded: [a.reminded, b.reminded],
+    servedOpened: cmp((w) => w.servedOpened),
+    acts: ACTIONS.map((action, i) => ({ action, label: ACTION_LABELS[action], people: cmp((w) => w.acts[i]) })),
   };
 }
 
@@ -601,13 +717,10 @@ export function weeklyMail(r: WeeklyReport): Mail {
   const range = `${md(r.now.from)} – ${sameMonth ? `${Number(r.now.to.slice(8))}日` : md(r.now.to)}`;
   const u = r.use;
   const opened = r.openedApp[0];
-  const hero = u
-    ? `${num(u.churches[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">間教會有人打開 App</span>`
-    : `${num(r.editing[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">間教會有人排服事表</span>`;
+  const h = r.help;
+  const hero = `${num(h.people[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">位同工這週被 App 幫到</span>`;
   const seg = (text: string) => span(C.label3, text, 15, true);
-  const heroNote = u
-    ? `${delta(u.churches[0], u.churches[1], {}, 15)}<div style="margin-top:2px">${seg(`有同工的 ${num(u.team[0])} 間`)}${seg('・')}${seg(`一個人的 ${num(u.solo[0])} 間`)}</div>`
-    : delta(r.editing[0], r.editing[1], {}, 15);
+  const heroNote = `${delta(h.people[0], h.people[1], {}, 15)}<div style="margin-top:2px">${seg(`${num(h.churches[0])} 間教會`)}${seg('・')}${seg(`有同工的 ${num(h.team[0])} 間`)}${seg('・')}${seg(`一個人的 ${num(h.solo[0])} 間`)}</div>`;
   // Under 10 a share says more than it knows: the count instead.
   const share = (a: number, b: number, note: string) =>
     b >= 10 ? { value: pct(a, b), delta: span(C.label3, note) }
@@ -656,6 +769,12 @@ export function weeklyMail(r: WeeklyReport): Mail {
 <div style="margin-top:28px;font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px">${hero}</div>
 <div style="margin-top:10px">${heroNote}</div></td></tr>`,
     card('', tiles(kpis)),
+    card('怎麼幫到的', tiles([
+      { label: '有服事、也打開 App', value: num(h.servedOpened[0]), delta: delta(...h.servedOpened) },
+      { label: '服事提醒送到', value: num(h.reminded[0]), delta: delta(...h.reminded) },
+      ...h.acts.map((x) => ({ label: x.label, value: num(x.people[0]), delta: delta(...x.people) })),
+      ...(u ? [{ label: '有人打開的教會（GA4）', value: num(u.churches[0]), delta: delta(u.churches[0], u.churches[1]) }] : []),
+    ]), '人數，每人算一次'),
     group('教會'),
     ...churchSection,
     group('新來的'),
@@ -676,6 +795,7 @@ ${sub('人數最多')}${rank(r.fresh.biggest, (c) => c.members, (c) => `改了 $
     r.ga ? languageCard(r.ga) : '',
     r.gsc ? gscSection(r.gsc) : '',
     `<tr><td style="font-size:12px;color:${C.label3};line-height:1.7;padding-top:8px">
+幫到的同工：有排服事又打開 App 的人，加上這週回報人數、填不能服事的日子、找人代或交換、加入小組、改服事表或建活動的人，每人只算一次；只看行事曆不算。服事提醒送到：這週收到服事提醒、沒關掉提醒、手機收得到推播的人。${h.people[1] === undefined ? '上週還沒有記錄，所以沒有比較。' : ''}<br>
 ${u ? '有人打開：這週有人打開 App 或網站，照 GA4 記下的教會算；拒絕追蹤的人不算，在好幾間教會的人只算一間。' : ''}改服事表只算有人動手改的，不算 Google 日曆同步、改時區、復原和搬家。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來。' : ''}<br>
 資料到 ${md(r.now.to)}，${md(r.made)}產生</td></tr>`,
   ].join('\n');
@@ -693,7 +813,9 @@ ${body}
   const text = [
     `馬大別忙週報 ${range}`,
     '',
-    u ? `有人打開 App 的教會 ${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}：有同工的 ${num(u.team[0])}、一個人的 ${num(u.solo[0])}` : '',
+    `App 幫到 ${num(h.people[0])} 位同工，${vs(h.people[0], h.people[1])}：${num(h.churches[0])} 間教會（有同工的 ${num(h.team[0])}、一個人的 ${num(h.solo[0])}）`,
+    `有服事也打開 App ${num(h.servedOpened[0])}、服事提醒送到 ${num(h.reminded[0])}；${h.acts.map((x) => `${x.label} ${num(x.people[0])}`).join('、')}`,
+    u ? `有人打開 App 的教會 ${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}` : '',
     `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
     `使用者 ${num(r.users[0])}、使用中的教會 ${num(r.churches[0])}、有人排服事表的教會 ${num(r.editing[0])}`,
     `新教會 ${num(r.fresh.count)} 間：邀了第二個人 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
@@ -704,8 +826,7 @@ ${body}
     r.funding ? `${Number(r.funding.month.slice(5))}月的支持 NT$${num(r.funding.received)}／雲端費用 NT$${num(r.funding.target)}` : '',
   ].filter((l) => l !== '').join('\n');
 
-  const lead = u ? `${num(u.churches[0])} 間教會在用` : `${num(r.newUsers[0])} 位新使用者`;
-  return { subject: `馬大別忙週報 ${range}：${lead}`, html, text };
+  return { subject: `馬大別忙週報 ${range}：App 幫到 ${num(h.people[0])} 位同工`, html, text };
 }
 
 // ---------------------------------------------------------------- send
