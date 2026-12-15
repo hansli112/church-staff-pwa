@@ -66,17 +66,17 @@ test('other browsers are left alone', () => {
 test('the words follow the browser language', () => {
   const t = open(WECHAT, 'zh-TW');
   assert.equal(t.title, '請用瀏覽器開啟');
-  assert.equal(t.note, '點右上角 ⋯，選「在瀏覽器開啟」');
+  assert.equal(t.note, '點右上角 ⋯，選「使用預設瀏覽器開啟」');
   assert.equal(t.document.documentElement.lang, 'zh-Hant');
   for (const lang of ['zh-CN', 'zh-Hans', 'zh-SG']) {
     const s = open(WECHAT, lang);
     assert.equal(s.title, '请用浏览器打开', lang);
-    assert.equal(s.note, '点右上角 ⋯，选择「在浏览器打开」', lang);
+    assert.equal(s.note, '点右上角 ⋯，选择「使用默认浏览器打开」', lang);
     assert.equal(s.document.documentElement.lang, 'zh-Hans');
   }
   const e = open(WECHAT, 'en-US');
   assert.equal(e.title, 'Open in your browser');
-  assert.equal(e.note, 'Tap ⋯ at the top right, then choose “Open in Browser”.');
+  assert.equal(e.note, 'Tap ⋯ at the top right, then choose “Open in Default Browser”.');
   assert.equal(open(WECHAT, 'ja-JP').title, 'Open in your browser');
 });
 
