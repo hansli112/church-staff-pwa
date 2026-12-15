@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:martha/core/telemetry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:martha/state/purchase_revenue.dart';
@@ -24,9 +24,17 @@ PurchaseDetails purchase(
   status: status,
 );
 
-String jws(Map<String, Object?> payload) {
-  String part(Object o) => base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
-  return '${part({'alg': 'ES256'})}.${part(payload)}.sig';
+class FakeTelemetry extends NoTelemetry {
+  FakeTelemetry(this.onLog);
+  final Future<void> Function(String id) onLog;
+  final errors = <Object>[];
+
+  @override
+  Future<void> logTransaction(String id) => onLog(id);
+
+  @override
+  void recordError(Object error, StackTrace stack, {bool fatal = false, String? during, String? library}) =>
+      errors.add(error);
 }
 
 void main() {
@@ -34,20 +42,20 @@ void main() {
   late List<String> logged;
   Object? failWith;
 
-  PurchaseRevenue revenue({bool ios = true}) => PurchaseRevenue(
-    prefs: prefs,
-    isIOS: ios,
-    logTransaction: (id) async {
-      if (failWith != null) throw failWith!;
-      logged.add(id);
-    },
-  );
+  late FakeTelemetry telemetry;
+
+  PurchaseRevenue revenue({bool ios = true, Duration wait = const Duration(seconds: 3)}) =>
+      PurchaseRevenue(prefs: prefs, isIOS: ios, telemetry: telemetry, wait: wait);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     logged = [];
     failWith = null;
+    telemetry = FakeTelemetry((id) async {
+      if (failWith != null) throw failWith!;
+      logged.add(id);
+    });
   });
 
   test('a production purchase on iOS is logged once, by its transaction id', () async {
@@ -108,60 +116,58 @@ void main() {
     expect(logged, isEmpty);
   });
 
-  test('the environment is read from the signed transaction when the JSON is missing', () async {
-    final r = revenue();
-    await r.record(purchase('1', local: 'not json', server: jws({'environment': 'Sandbox'})));
-    await r.record(purchase('2', local: '', server: jws({'environment': 'Production'})));
-    expect(logged, ['2']);
-  });
-
   test('an environment that cannot be read is not guessed', () async {
     await revenue().record(purchase('1', local: 'not json', server: 'garbage'));
     await revenue().record(purchase('2', local: '{}'));
     expect(logged, isEmpty);
   });
 
-  test('a failed log is tried again with the next delivery', () async {
-    failWith = PlatformException(code: 'firebase_analytics', message: 'Transaction not found');
+  test('a family-shared purchase is not the family member\'s revenue', () async {
+    await revenue().record(purchase('1', local: '{"environment":"Production","ownershipType":"FAMILY_SHARED"}'));
+    expect(logged, isEmpty);
+    await revenue().record(purchase('1'));
+    expect(logged, isEmpty, reason: 'a skipped id stays skipped');
+  });
+
+  test('an own purchase is logged', () async {
+    await revenue().record(purchase('1', local: '{"environment":"Production","ownershipType":"PURCHASED"}'));
+    expect(logged, ['1']);
+  });
+
+  test('a failed log is given up: the transaction is finished and never comes again', () async {
+    failWith = StateError('boom');
     final r = revenue();
     await r.record(purchase('100'));
+    failWith = null;
+    await r.record(purchase('100'));
     expect(logged, isEmpty);
-    failWith = null;
-    await r.record(purchase('100'));
-    expect(logged, ['100']);
   });
 
-  test('a missing plugin or an unimplemented call never throws and is tried again', () async {
+  test('a call that never answers is given up after the wait, and a late answer does not count twice', () async {
+    final late = Completer<void>();
+    telemetry = FakeTelemetry((id) {
+      logged.add(id);
+      return late.future;
+    });
+    final r = revenue(wait: const Duration(milliseconds: 20));
+    await r.record(purchase('100'));
+    late.complete();
+    await r.record(purchase('100'));
+    expect(logged, ['100']);
+    expect(telemetry.errors, isEmpty, reason: 'a timeout is not worth a crash report');
+  });
+
+  test('"Transaction not found" (unverified transaction) is not sent to Crashlytics', () async {
+    failWith = PlatformException(code: 'firebase_analytics', message: 'Transaction not found');
+    await revenue().record(purchase('100'));
+    expect(telemetry.errors, isEmpty);
+  });
+
+  test('other errors are handed to telemetry, never thrown', () async {
+    failWith = StateError('boom');
+    await revenue().record(purchase('100'));
     failWith = MissingPluginException();
-    await revenue().record(purchase('100'));
-    failWith = UnimplementedError();
-    await revenue().record(purchase('100'));
-    failWith = null;
-    await revenue().record(purchase('100'));
-    expect(logged, ['100']);
-  });
-
-  test('a call that never answers gives up so the purchase can finish', () async {
-    final r = PurchaseRevenue(
-      prefs: prefs,
-      isIOS: true,
-      logTransaction: (_) => Completer<void>().future,
-      wait: const Duration(milliseconds: 20),
-    );
-    await r.record(purchase('100'));
-    await revenue().record(purchase('100'));
-    expect(logged, ['100']);
-  });
-
-  test('errors are handed to onError, not thrown', () async {
-    final errors = <Object>[];
-    final r = PurchaseRevenue(
-      prefs: prefs,
-      isIOS: true,
-      logTransaction: (_) async => throw StateError('boom'),
-      onError: (e, _) => errors.add(e),
-    );
-    await r.record(purchase('100'));
-    expect(errors, hasLength(1));
+    await revenue().record(purchase('101'));
+    expect(telemetry.errors, hasLength(2));
   });
 }

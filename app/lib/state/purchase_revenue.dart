@@ -1,33 +1,41 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 把 App Store 的付款記到 GA4（只有 iOS）。
+import '../core/telemetry.dart';
+
+/// Records App Store payments as GA4 revenue (iOS only).
 ///
-/// StoreKit 2 的交易 Firebase 不會自己記，要呼叫 logTransaction。
-/// 每個交易 id 只記一次（id 存在 prefs），只記 Production、沒被退款的。
-/// Android 由 Firebase 主控台連 Google Play，這裡不送，免得重複。
+/// Firebase logs only StoreKit 1 transactions by itself, so a StoreKit 2
+/// transaction needs [Telemetry.logTransaction]. Android is left to the
+/// Firebase link to Google Play, so nothing is sent from here.
+///
+/// Each transaction id is logged at most once, and only when it is a
+/// Production transaction that is neither revoked nor family-shared. The id
+/// is marked before the call, and a failure is given up, not retried: the
+/// caller finishes the transaction right after, and StoreKit never delivers a
+/// finished transaction again, so there is no next time. The same Apple ID on
+/// several devices logs each payment once per device.
 class PurchaseRevenue {
   PurchaseRevenue({
     required this.prefs,
     required this.isIOS,
-    Future<void> Function(String id)? logTransaction,
-    this.wait = const Duration(seconds: 5),
-    this.onError,
-  }) : _log = logTransaction ?? ((id) => FirebaseAnalytics.instance.logTransaction(id));
+    required this.telemetry,
+    // The caller waits for this before it finishes the purchase.
+    this.wait = const Duration(seconds: 3),
+  });
 
   static const _key = 'revenue_logged_ids';
 
   final SharedPreferences prefs;
   final bool isIOS;
+  final Telemetry telemetry;
   final Duration wait;
-  final void Function(Object error, StackTrace stack)? onError;
-  final Future<void> Function(String id) _log;
 
-  /// 不會丟例外；失敗的不標記，下次送來再試。
+  /// Never throws, and returns within [wait].
   Future<void> record(PurchaseDetails p) async {
     try {
       final id = p.purchaseID;
@@ -35,35 +43,26 @@ class PurchaseRevenue {
       if (id == null || id.isEmpty) return;
       final seen = prefs.getStringList(_key) ?? const <String>[];
       if (seen.contains(id)) return;
+      // Marked first: a call that answers after the wait must not be counted
+      // again by a later delivery.
+      await prefs.setStringList(_key, [...seen, id]);
 
-      final info = _transaction(p.verificationData);
+      final info = _json(p.verificationData.localVerificationData);
       final env = info?['environment'];
-      if (env is! String) return; // 讀不到就不猜
-      if (env.toLowerCase() != 'production' || info?['revocationDate'] != null) {
-        await _markSeen(id);
-        return;
-      }
-      await _log(id).timeout(wait);
-      await _markSeen(id);
+      if (env is! String) return; // Not guessed.
+      if (env.toLowerCase() != 'production' || info?['revocationDate'] != null) return;
+      // A missing field counts as own: only a shared one is known not to pay.
+      final owner = info?['ownershipType'];
+      if (owner is String && owner.toUpperCase() != 'PURCHASED') return;
+      await telemetry.logTransaction(id).timeout(wait);
+    } on TimeoutException {
+      // Given up.
+    } on PlatformException catch (e, s) {
+      // An unverified transaction is not in the history: not a bug.
+      if (e.message?.contains('Transaction not found') ?? false) return;
+      telemetry.recordError(e, s);
     } catch (e, s) {
-      onError?.call(e, s);
-    }
-  }
-
-  Future<void> _markSeen(String id) async {
-    final seen = prefs.getStringList(_key) ?? const <String>[];
-    await prefs.setStringList(_key, [...seen, id]);
-  }
-
-  Map<String, dynamic>? _transaction(PurchaseVerificationData v) {
-    final local = _json(v.localVerificationData);
-    if (local?['environment'] is String) return local;
-    final parts = v.serverVerificationData.split('.');
-    if (parts.length != 3) return local;
-    try {
-      return _json(utf8.decode(base64Url.decode(base64Url.normalize(parts[1])))) ?? local;
-    } catch (_) {
-      return local;
+      telemetry.recordError(e, s);
     }
   }
 

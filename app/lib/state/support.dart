@@ -107,11 +107,13 @@ class NoStore implements SupportStore {
 }
 
 class StoreKitPlayStore implements SupportStore {
-  StoreKitPlayStore({PurchaseRevenue? revenue}) : _revenue = revenue {
+  StoreKitPlayStore({PurchaseRevenue? revenue, InAppPurchase? iap})
+    : _revenue = revenue,
+      _iap = iap ?? InAppPurchase.instance {
     _sub = _iap.purchaseStream.listen(_onPurchases);
   }
 
-  final _iap = InAppPurchase.instance;
+  final InAppPurchase _iap;
   final PurchaseRevenue? _revenue;
   final _results = StreamController<PurchaseResult>.broadcast();
   final _details = <String, ProductDetails>{};
@@ -207,6 +209,11 @@ class StoreKitPlayStore implements SupportStore {
         paidAt: _paidAt(p),
         restored: p.status == PurchaseStatus.restored,
       ));
+      // Record before completePurchase, never after: the native logTransaction
+      // looks the id up in Transaction.all, and a finished consumable is not
+      // in it (Info.plist has no SKIncludeConsumableInAppPurchaseHistory).
+      // record never throws and gives up after a few seconds, so it cannot
+      // hold the purchase back.
       await _revenue?.record(p);
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
     }

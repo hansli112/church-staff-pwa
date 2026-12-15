@@ -114,7 +114,7 @@ Future<void> main() async {
           revenue: PurchaseRevenue(
             prefs: prefs,
             isIOS: defaultTargetPlatform == TargetPlatform.iOS,
-            onError: telemetry.recordError,
+            telemetry: telemetry,
           ),
         )
       : const NoStore();
