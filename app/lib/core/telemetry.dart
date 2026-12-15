@@ -29,6 +29,11 @@ abstract interface class Telemetry {
   void setPatch(int? patch);
   void logEvent(String name, [Map<String, Object>? parameters]);
 
+  /// Records an App Store transaction as GA4 revenue (iOS only). The native
+  /// side looks the id up in the transaction history and throws when it is
+  /// not there.
+  Future<void> logTransaction(String id);
+
   /// A page coming up, by its route's pattern.
   void logScreen(String name);
 
@@ -174,6 +179,9 @@ class NoTelemetry implements Telemetry {
   void logEvent(String name, [Map<String, Object>? parameters]) {}
 
   @override
+  Future<void> logTransaction(String id) async {}
+
+  @override
   void logScreen(String name) {}
 
   @override
@@ -260,6 +268,9 @@ class FirebaseTelemetry implements Telemetry {
   void logEvent(String name, [Map<String, Object>? parameters]) {
     _analytics?.logEvent(name: name, parameters: parameters);
   }
+
+  @override
+  Future<void> logTransaction(String id) async => await _analytics?.logTransaction(id);
 
   @override
   void logScreen(String name) {

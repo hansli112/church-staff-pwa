@@ -31,6 +31,7 @@ import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
 import 'state/fonts.dart';
 import 'state/providers.dart';
+import 'state/purchase_revenue.dart';
 import 'state/push.dart';
 import 'state/session.dart';
 import 'state/support.dart';
@@ -108,7 +109,15 @@ Future<void> main() async {
   // Tips and the subscription exist only in the store apps; the web build
   // never shows them.
   final native = !kIsWeb && env != Env.demo;
-  final SupportStore store = native ? StoreKitPlayStore() : const NoStore();
+  final SupportStore store = native
+      ? StoreKitPlayStore(
+          revenue: PurchaseRevenue(
+            prefs: prefs,
+            isIOS: defaultTargetPlatform == TargetPlatform.iOS,
+            telemetry: telemetry,
+          ),
+        )
+      : const NoStore();
   final AppIconSwitcher icons = native ? ChannelIconSwitcher() : const NoIconSwitcher();
   FlutterError.onError = flutterErrorReporter(telemetry);
   PlatformDispatcher.instance.onError = (error, stack) {
