@@ -52,7 +52,7 @@ class PurchaseRevenue {
       if (env is! String) return; // Not guessed.
       if (env.toLowerCase() != 'production' || info?['revocationDate'] != null) return;
       // A missing field counts as own: only a shared one is known not to pay.
-      final owner = info?['ownershipType'];
+      final owner = info?['inAppOwnershipType'];
       if (owner is String && owner.toUpperCase() != 'PURCHASED') return;
       await telemetry.logTransaction(id).timeout(wait);
     } on TimeoutException {

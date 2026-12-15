@@ -123,14 +123,14 @@ void main() {
   });
 
   test('a family-shared purchase is not the family member\'s revenue', () async {
-    await revenue().record(purchase('1', local: '{"environment":"Production","ownershipType":"FAMILY_SHARED"}'));
+    await revenue().record(purchase('1', local: '{"environment":"Production","inAppOwnershipType":"FAMILY_SHARED"}'));
     expect(logged, isEmpty);
     await revenue().record(purchase('1'));
     expect(logged, isEmpty, reason: 'a skipped id stays skipped');
   });
 
   test('an own purchase is logged', () async {
-    await revenue().record(purchase('1', local: '{"environment":"Production","ownershipType":"PURCHASED"}'));
+    await revenue().record(purchase('1', local: '{"environment":"Production","inAppOwnershipType":"PURCHASED"}'));
     expect(logged, ['1']);
   });
 

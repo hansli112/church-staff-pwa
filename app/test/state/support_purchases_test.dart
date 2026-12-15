@@ -11,12 +11,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeIap implements InAppPurchase {
   final stream = StreamController<List<PurchaseDetails>>();
   final completed = <String?>[];
+  final order = <String>[];
 
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => stream.stream;
 
   @override
-  Future<void> completePurchase(PurchaseDetails purchase) async => completed.add(purchase.purchaseID);
+  Future<void> completePurchase(PurchaseDetails purchase) async {
+    completed.add(purchase.purchaseID);
+    order.add('complete ${purchase.purchaseID}');
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -88,9 +92,8 @@ void main() {
   });
 
   test('a logged purchase is finished after the log, with the result as before', () async {
-    final order = <String>[];
-    final (completed, results) = await deliver((id) async => order.add('log $id'));
-    expect(order, ['log 100']);
+    final (completed, results) = await deliver((id) async => iap.order.add('log $id'));
+    expect(iap.order, ['log 100', 'complete 100']);
     expect(completed, ['100']);
     expect(results, hasLength(1));
   });
