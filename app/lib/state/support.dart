@@ -9,6 +9,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../data/backend.dart';
 import 'providers.dart';
+import 'purchase_revenue.dart';
 
 /// 支持平台: one-off tips and two monthly plans, through the App Store and
 /// Google Play. Nothing changes for supporters except a badge only they see
@@ -106,11 +107,12 @@ class NoStore implements SupportStore {
 }
 
 class StoreKitPlayStore implements SupportStore {
-  StoreKitPlayStore() {
+  StoreKitPlayStore({PurchaseRevenue? revenue}) : _revenue = revenue {
     _sub = _iap.purchaseStream.listen(_onPurchases);
   }
 
   final _iap = InAppPurchase.instance;
+  final PurchaseRevenue? _revenue;
   final _results = StreamController<PurchaseResult>.broadcast();
   final _details = <String, ProductDetails>{};
   late final StreamSubscription<List<PurchaseDetails>> _sub;
@@ -205,6 +207,7 @@ class StoreKitPlayStore implements SupportStore {
         paidAt: _paidAt(p),
         restored: p.status == PurchaseStatus.restored,
       ));
+      await _revenue?.record(p);
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
     }
   }
