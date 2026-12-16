@@ -104,6 +104,7 @@ class CalendarScreen extends ConsumerWidget {
     final settings = ref.watch(calendarSettingsProvider).value;
     final me = ref.watch(meProvider).value;
     final month = ref.watch(calendarMonthProvider);
+    final today = ref.watch(todayProvider);
     // Admins, 行政 and a group's 負責人 make events (#84): whose, they pick.
     // Not until the groups are read, nor with none to give one to.
     final groups = ref.watch(churchGroupsProvider);
@@ -171,6 +172,12 @@ class CalendarScreen extends ConsumerWidget {
               )
             : null,
         actions: savingActions([
+          // Back to this month, today in view; only from another month.
+          if (ready && month != DateTime(today.year, today.month))
+            TextButton(
+              onPressed: () => ref.read(calendarMonthProvider.notifier).show(DateTime(today.year, today.month)),
+              child: Text(l10n.today),
+            ),
           if (ready) RefreshButton(onRefresh: () => _reloadMonth(ref, month)),
           if (ready)
             PopupMenuButton<Object>(

@@ -389,6 +389,65 @@ void main() {
     semantics.dispose();
   });
 
+  group('今天', () {
+    Finder todayButton() => find.descendant(of: find.byType(AppBar), matching: find.widgetWithText(TextButton, '今天'));
+
+    testWidgets('shows only on another month; it brings back this month, today up, the picked day cleared', (
+      tester,
+    ) async {
+      final b = seededChurch(as: staffMei, clock: () => testNow.add(const Duration(days: 19)));
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      b.calendarEvents['grace'] = [
+        for (var day = 1; day <= 30; day++)
+          CalendarEvent(
+            id: '$day',
+            title: '活動$day',
+            start: DateTime(2026, 10, day, 19),
+            end: DateTime(2026, 10, day, 20),
+          ),
+      ];
+      await pumpApp(tester, b);
+      await openCalendar(tester);
+      expect(todayButton(), findsNothing, reason: 'this month');
+      await tester.tap(monthDay(5));
+      await settle(tester);
+      expect(todayButton(), findsNothing, reason: 'another day of this month');
+      await tester.tap(monthDay(5));
+      await settle(tester);
+
+      await swipeMonth(tester, 1);
+      await settle(tester);
+      expect(calendarMonth('11月 2026'), findsOneWidget);
+      expect(todayButton(), findsOneWidget);
+      final filter = tester.getTopLeft(find.byTooltip('顯示與篩選')).dx;
+      expect(tester.getTopRight(todayButton()).dx, lessThanOrEqualTo(filter), reason: 'left of the filter');
+
+      await tester.tap(todayButton());
+      await settle(tester);
+      expect(calendarMonth('10月 2026'), findsOneWidget);
+      expect(todayButton(), findsNothing);
+      final top = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      expect(tester.getTopLeft(agendaEvent('活動20')).dy, lessThan(top + 60), reason: 'today up again');
+    });
+
+    testWidgets('fits at 390 wide while a filter is on', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final b = seededChurch(as: staffMei);
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      await pumpApp(tester, b, overrides: [isWebProvider.overrideWithValue(true)]);
+      await openCalendar(tester);
+      await pickInCalendarMenu(tester, '全部');
+      await settle(tester);
+      await swipeMonth(tester, 1);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(todayButton(), findsOneWidget);
+      expect(tester.getTopLeft(todayButton()).dx, greaterThan(tester.getBottomRight(calendarMonth('11月 2026')).dx));
+    });
+  });
+
   Finder soft() => find.descendant(of: find.byTooltip('顯示與篩選'), matching: find.byType(DecoratedBox));
 
   testWidgets('顯示與篩選 stands out only while the filter is not the one I start on', (tester) async {
