@@ -149,7 +149,8 @@
   "pickerOthers": "다른 멤버",
   "pickerEveryone": "모든 멤버",
   "pickerSwapDay": "다른 주와 바꾸기",
-  "pickerSeveralThisTime": "선택",
+  "pickerOne": "한 명",
+  "pickerSeveral": "여러 명",
   "holdReplacePerson": "교체",
   "pickerOffList": "{duty} 목록에서 빼기",
   "@pickerOffList": {

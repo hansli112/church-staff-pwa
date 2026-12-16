@@ -346,15 +346,23 @@ class PickList {
   /// What is said under [name], a 同工's: null for nothing.
   PickNotes? notesOf(String name) => _notes[name];
 
-  /// One tap picks a name and is done: a duty of one, until 「選取」.
+  /// One tap picks a name and is done: a duty of one, in 「選一位」.
   bool get tapReplaces => _tapReplaces;
 
-  /// 「選取」: ticks several this once.
+  /// 「選多位」 is on: taps tick several.
+  bool get several => !_tapReplaces;
+
+  /// 「選多位」: ticks several this once.
   void pickSeveral() => _tapReplaces = false;
 
-  /// 「選取」 is offered until something changed, for a duty of one: a tap
-  /// there is done already.
-  bool get offersSelect => _tapReplaces && !changed;
+  /// 「選一位」: back to one at a time; of those picked, only the first stays.
+  void pickOne() {
+    _tapReplaces = true;
+    for (final name in _selected.skip(1).toList()) {
+      _toggle(name);
+      _newStaff.remove(name);
+    }
+  }
 
   /// Who is picked.
   List<String> get people => _selected;

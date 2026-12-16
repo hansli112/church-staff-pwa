@@ -149,7 +149,8 @@
   "pickerOthers": "ほかのメンバー",
   "pickerEveryone": "すべてのメンバー",
   "pickerSwapDay": "別の週と交換",
-  "pickerSeveralThisTime": "選択",
+  "pickerOne": "1人",
+  "pickerSeveral": "複数",
   "holdReplacePerson": "交代",
   "pickerOffList": "{duty}のリストから外す",
   "@pickerOffList": {

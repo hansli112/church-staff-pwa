@@ -495,7 +495,10 @@ class L10nKo extends L10n {
   String get pickerSwapDay => '다른 주와 바꾸기';
 
   @override
-  String get pickerSeveralThisTime => '선택';
+  String get pickerOne => '한 명';
+
+  @override
+  String get pickerSeveral => '여러 명';
 
   @override
   String get holdReplacePerson => '교체';

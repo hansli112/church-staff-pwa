@@ -287,7 +287,8 @@
   "pickerOthers": "其他同工",
   "pickerEveryone": "所有同工",
   "pickerSwapDay": "和別週交換",
-  "pickerSeveralThisTime": "選取",
+  "pickerOne": "選一位",
+  "pickerSeveral": "選多位",
   "holdReplacePerson": "換人",
   "pickerOffList": "從{duty}名單移除",
   "@pickerOffList": {

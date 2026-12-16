@@ -149,7 +149,8 @@
   "pickerOthers": "Other team members",
   "pickerEveryone": "All team members",
   "pickerSwapDay": "Swap with another week",
-  "pickerSeveralThisTime": "Select",
+  "pickerOne": "One",
+  "pickerSeveral": "Several",
   "holdReplacePerson": "Replace",
   "pickerOffList": "Remove from {duty} list",
   "@pickerOffList": {

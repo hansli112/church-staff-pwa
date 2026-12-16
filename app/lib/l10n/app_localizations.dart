@@ -1002,11 +1002,17 @@ abstract class L10n {
   /// **'和別週交換'**
   String get pickerSwapDay;
 
-  /// No description provided for @pickerSeveralThisTime.
+  /// No description provided for @pickerOne.
   ///
   /// In zh, this message translates to:
-  /// **'選取'**
-  String get pickerSeveralThisTime;
+  /// **'選一位'**
+  String get pickerOne;
+
+  /// No description provided for @pickerSeveral.
+  ///
+  /// In zh, this message translates to:
+  /// **'選多位'**
+  String get pickerSeveral;
 
   /// No description provided for @holdReplacePerson.
   ///

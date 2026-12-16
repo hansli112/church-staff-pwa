@@ -494,7 +494,10 @@ class L10nJa extends L10n {
   String get pickerSwapDay => '別の週と交換';
 
   @override
-  String get pickerSeveralThisTime => '選択';
+  String get pickerOne => '1人';
+
+  @override
+  String get pickerSeveral => '複数';
 
   @override
   String get holdReplacePerson => '交代';
