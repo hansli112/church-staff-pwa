@@ -42,6 +42,10 @@ abstract interface class ContractWorld {
   /// Puts [n] in [uid]'s 通知列表, as a push the backend sent (#89).
   Future<void> addNotification(String uid, NotificationItem n);
 
+  /// [uid]'s profile as only the push setup made it: a 推播狀態 and nothing
+  /// else, no name (#175).
+  Future<void> leaveOnlyPushStatus(String uid);
+
   /// The church as another device of the signed-in account reads it: one
   /// that changed nothing there.
   ChurchData anotherDevice(String churchId);

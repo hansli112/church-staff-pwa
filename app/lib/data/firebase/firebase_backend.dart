@@ -31,6 +31,7 @@ import '../backend.dart';
 import '../cache/kept_logo_url.dart';
 import '../connectivity.dart';
 import 'codec.dart';
+import 'permission_denied_report.dart';
 import '../native_or_browser.dart';
 import '../retry_refused.dart';
 
@@ -654,14 +655,27 @@ class _Profiles implements ProfileRepository {
     try {
       await _onlineTransaction(_db, _auth, _connectivity, (tx) async {
         final ref = _db.doc('users/${profile.uid}');
-        if ((await tx.get(ref)).exists) return;
-        tx.set(ref, {
-          'name': profile.name,
-          'email': profile.email,
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      });
+        final snap = await tx.get(ref);
+        if (!snap.exists) {
+          tx.set(ref, {
+            'name': profile.name,
+            'email': profile.email,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          return;
+        }
+        // The push setup can create the doc first with only pushStatus (#175):
+        // fill in what is missing, never what is there.
+        final data = snap.data() ?? const <String, Object?>{};
+        final missing = <String, Object?>{
+          if (data['name'] is! String) 'name': profile.name,
+          if (!data.containsKey('email')) 'email': profile.email,
+          if (data['createdAt'] == null) 'createdAt': FieldValue.serverTimestamp(),
+        };
+        if (missing.isEmpty) return;
+        tx.set(ref, {...missing, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      }, reportDenied: true);
     } on CloudException catch (error) {
       // An existing own profile is readable offline, never rewritten. An
       // unknown profile still fails instead of pretending creation succeeded.
@@ -2264,6 +2278,32 @@ CloudErrorCode _codeFor(String code) => switch (code) {
   _ => CloudErrorCode.unknown,
 };
 
+String get _platformName => kIsWeb ? 'web' : defaultTargetPlatform.name;
+
+/// Says once, to Crashlytics, that a save ended as permissionDenied. [source]
+/// is `uid-check` for our own check, else the SDK's code.
+void _reportDenied(fa.FirebaseAuth auth, String? uid, String source) {
+  try {
+    final user = auth.currentUser;
+    final providers = [for (final p in user?.providerData ?? const <fa.UserInfo>[]) p.providerId];
+    PermissionDeniedReporter.report(
+      source == 'uid-check'
+          ? PermissionDeniedReport.uidCheck(
+              signedIn: user != null,
+              uidChanged: uid != null && user?.uid != uid,
+              providers: providers,
+              platform: _platformName,
+            )
+          : PermissionDeniedReport.sdk(
+              code: source,
+              signedIn: user != null,
+              providers: providers,
+              platform: _platformName,
+            ),
+    );
+  } catch (_) {}
+}
+
 /// Transactions are online-only (unlike set/update/delete and write batches).
 /// Callbacks stage Firestore writes only: no random IDs, clock reads, network
 /// calls, notifications or application mutations that could repeat on retry.
@@ -2271,8 +2311,9 @@ Future<T> _onlineTransaction<T>(
   FirebaseFirestore db,
   fa.FirebaseAuth auth,
   TransportConnectivity connectivity,
-  Future<T> Function(Transaction tx) update,
-) {
+  Future<T> Function(Transaction tx) update, {
+  bool reportDenied = false,
+}) {
   final uid = auth.currentUser?.uid;
   return _online(connectivity, () async {
     // On the web, what the callback throws comes back wrapped in a JS
@@ -2280,13 +2321,21 @@ Future<T> _onlineTransaction<T>(
     // starts clean) and rethrow it as it was.
     Object? failure;
     StackTrace? failureStack;
+    var uidRefused = false;
     try {
       return await db.runTransaction((tx) async {
         failure = null;
+        uidRefused = false;
         try {
-          if (uid == null || auth.currentUser?.uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
+          if (uid == null || auth.currentUser?.uid != uid) {
+            uidRefused = true;
+            throw const CloudException(CloudErrorCode.permissionDenied);
+          }
           final result = await update(tx);
-          if (auth.currentUser?.uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
+          if (auth.currentUser?.uid != uid) {
+            uidRefused = true;
+            throw const CloudException(CloudErrorCode.permissionDenied);
+          }
           return result;
         } catch (e, stack) {
           failure = e;
@@ -2297,6 +2346,15 @@ Future<T> _onlineTransaction<T>(
     } catch (_) {
       final original = failure;
       if (original == null) rethrow;
+      if (reportDenied) {
+        // Once per call, whatever the retries did.
+        if (uidRefused) {
+          _reportDenied(auth, uid, 'uid-check');
+        } else if (original is FirebaseException &&
+            (original.code == 'permission-denied' || original.code == 'unauthenticated')) {
+          _reportDenied(auth, uid, original.code);
+        }
+      }
       Error.throwWithStackTrace(original is FirebaseException ? _cloudError(original) : original, failureStack!);
     }
   }, write: true);

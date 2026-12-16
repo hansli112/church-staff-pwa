@@ -233,6 +233,18 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((saved.name, saved.locale), ('王小明', 'zh-Hant'));
     });
 
+    test('a profile the push setup started without a name is filled in, and what is there is kept', () async {
+      final uid = await w.signUp('a@example.com');
+      final profiles = w.backend.profiles;
+      await w.leaveOnlyPushStatus(uid);
+      await profiles.ensure(UserProfile(uid: uid, name: '小明', email: 'a@example.com'));
+      var p = (await profiles.watch(uid).first)!;
+      expect((p.name, p.email), ('小明', 'a@example.com'));
+      await profiles.ensure(UserProfile(uid: uid, name: 'Google 名字', email: 'b@example.com'));
+      p = (await profiles.watch(uid).first)!;
+      expect((p.name, p.email), ('小明', 'a@example.com'));
+    });
+
     test('the language shown is kept apart from the one chosen, and saving keeps it', () async {
       final uid = await w.signUp('a@example.com');
       final profiles = w.backend.profiles;
