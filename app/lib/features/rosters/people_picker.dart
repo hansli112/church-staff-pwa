@@ -59,8 +59,9 @@ class PickerResult extends DutyPick {
 /// that name), or used as is, for a visiting speaker. 先空著 at the end
 /// takes everyone off the day's duty and keeps it. For a duty that takes
 /// one person (多人服事 off), picking someone puts them there in place of
-/// whoever was, and closes; 「選取」 at the top ticks several this once, as
-/// a duty of several does from the start: a circle before each name, and a
+/// whoever was, and closes; 「選多位」 in the switch under the title ticks
+/// several this once (「選一位」 keeps the first), as a duty of several
+/// opens in from the start: a circle before each name, and a
 /// handle to drag the list's order by (iOS's edit mode: selecting and
 /// reordering, one mode). Nothing is kept until then or 完成: 取消, or
 /// closing it any other way after a change, asks to discard it
@@ -121,13 +122,23 @@ class _PeoplePickerState extends State<PeoplePicker> {
             title: _list.role,
             subtitle: widget.day,
             actions: [
-              _list.offersSelect
-                  ? SecondaryButton(
-                      label: l10n.pickerSeveralThisTime,
-                      onPressed: () => setState(_list.pickSeveral),
-                    )
-                  : SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, result)),
+              // One at a time, a tap is done already: 完成 is for several, or
+              // a change to keep (someone swiped off the list).
+              if (_list.several || _list.changed)
+                SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, result)),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, label: Text(l10n.pickerOne, maxLines: 1)),
+                ButtonSegment(value: true, label: Text(l10n.pickerSeveral, maxLines: 1)),
+              ],
+              selected: {_list.several},
+              onSelectionChanged: (v) => setState(v.first ? _list.pickSeveral : _list.pickOne),
+            ),
           ),
           // At the top, whether or not anyone serves the duty yet: for
           // anyone else in the church, or a name typed.

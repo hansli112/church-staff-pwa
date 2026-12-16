@@ -149,7 +149,8 @@
   "pickerOthers": "其他同工",
   "pickerEveryone": "所有同工",
   "pickerSwapDay": "和别的周交换",
-  "pickerSeveralThisTime": "选择",
+  "pickerOne": "选一位",
+  "pickerSeveral": "选多位",
   "holdReplacePerson": "换人",
   "pickerOffList": "从{duty}名单移除",
   "@pickerOffList": {

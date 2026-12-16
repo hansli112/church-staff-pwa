@@ -502,7 +502,10 @@ class L10nDe extends L10n {
   String get pickerSwapDay => 'Mit anderer Woche tauschen';
 
   @override
-  String get pickerSeveralThisTime => 'Auswählen';
+  String get pickerOne => 'Eine Person';
+
+  @override
+  String get pickerSeveral => 'Mehrere';
 
   @override
   String get holdReplacePerson => 'Ersetzen';

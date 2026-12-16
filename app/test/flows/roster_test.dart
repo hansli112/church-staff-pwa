@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
@@ -41,6 +42,10 @@ Future<void> go(WidgetTester tester, String location) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
   await settle(tester);
 }
+
+/// Which of 選一位／選多位 the picker's switch is on.
+bool pickerOnSeveral(WidgetTester tester) =>
+    tester.widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>)).selected.single;
 
 void main() {
   group('viewing', () {
@@ -572,7 +577,7 @@ void main() {
       ], reason: 'the undo is not another edit');
     });
 
-    testWidgets('a duty only ever one person has takes a second with 選取, up top: a circle before each name', (
+    testWidgets('a duty only ever one person has takes a second with 選多位, under the title: a circle before each name', (
       tester,
     ) async {
       final b = seededChurch();
@@ -580,13 +585,62 @@ void main() {
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司會');
       expect(find.byIcon(Symbols.radio_button_unchecked_rounded), findsNothing, reason: 'one at a time: a check');
-      await tapText(tester, '選取');
-      expect(find.text('選取'), findsNothing);
+      expect(pickerOnSeveral(tester), isFalse);
+      expect(find.text('完成'), findsNothing, reason: 'one at a time: a tap is done');
+      await tapText(tester, '選多位');
+      expect(pickerOnSeveral(tester), isTrue);
+      expect(find.text('完成'), findsOneWidget);
       expect(find.byIcon(Symbols.radio_button_unchecked_rounded), findsWidgets);
       await tapText(tester, '林同工');
       expect(find.text('建議'), findsOneWidget, reason: 'still open for more');
       await tapText(tester, '完成');
       expect(peopleOn(b, 11, '司會'), unorderedEquals(['王牧師', '林同工']));
+    });
+
+    testWidgets('back to 選一位 after ticking several keeps only the first', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '司會');
+      await tapText(tester, '選多位');
+      await tapText(tester, '林同工');
+      await tapText(tester, '選一位');
+      expect(pickerOnSeveral(tester), isFalse);
+      expect(find.byIcon(Symbols.radio_button_unchecked_rounded), findsNothing);
+      await tapText(tester, '林同工');
+      expect(peopleOn(b, 11, '司會'), ['林同工'], reason: 'one tap picks and closes');
+    });
+
+    testWidgets('390 wide, the 選一位｜選多位 switch and three-character names stay whole', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '司會');
+      await tapText(tester, '選多位');
+      final picker = find.byType(PeoplePicker);
+      final switchRect = tester.getRect(find.descendant(of: picker, matching: find.byType(SegmentedButton<bool>)));
+      expect(switchRect.left, greaterThanOrEqualTo(0));
+      expect(switchRect.right, lessThanOrEqualTo(390));
+      for (final label in ['選一位', '選多位']) {
+        final text = find.descendant(of: picker, matching: find.text(label));
+        expect(text, findsOneWidget);
+        expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse, reason: '$label whole');
+        expect(tester.getRect(text).right, lessThanOrEqualTo(390));
+      }
+      for (final name in ['王牧師', '林同工']) {
+        final text = find.descendant(of: picker, matching: find.text(name));
+        expect(text, findsOneWidget);
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first)
+              .didExceedMaxLines,
+          isFalse,
+          reason: '$name whole',
+        );
+        expect(tester.getRect(text).right, lessThanOrEqualTo(390), reason: '$name inside the sheet');
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('two people on a duty in the past weeks keep it to pick several', (tester) async {
@@ -619,7 +673,7 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司會');
-      expect(find.text('選取'), findsNothing);
+      expect(pickerOnSeveral(tester), isTrue, reason: 'opens on 選多位');
       await tapText(tester, '林同工');
       expect(find.text('建議'), findsOneWidget, reason: 'still open for more');
     });
@@ -632,7 +686,7 @@ void main() {
       expect(b.services['grace']!.byId('sunday')!.manyDuties, ['司會', '招待'], reason: '招待 had two, as it stood');
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司會');
-      expect(find.text('選取'), findsNothing);
+      expect(pickerOnSeveral(tester), isTrue, reason: 'opens on 選多位');
       await tapText(tester, '林同工');
       expect(find.text('建議'), findsOneWidget, reason: 'still open for more');
       await tapText(tester, '完成');
@@ -643,15 +697,15 @@ void main() {
       expect(b.services['grace']!.byId('sunday')!.manyDuties, ['司會']);
       await go(tester, '/rosters/sunday/2026-10-18');
       await tapText(tester, '招待');
-      expect(find.text('選取'), findsOneWidget, reason: 'had two before, and yet one at a time');
+      expect(pickerOnSeveral(tester), isFalse, reason: 'had two before, and yet one at a time');
     });
 
-    testWidgets('a helper found by searching can join as a second with 選取', (tester) async {
+    testWidgets('a helper found by searching can join as a second with 選多位', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司會');
-      await tapText(tester, '選取');
+      await tapText(tester, '選多位');
       await tester.enterText(find.byType(TextField), 'John');
       await settle(tester);
       await tapText(tester, 'John Chen');
@@ -744,13 +798,14 @@ void main() {
       expect(b.members['grace']!['mei']!.serves('sunday', '招待'), isTrue);
     });
 
-    testWidgets('on a duty of one, swiping someone off the list turns 選取 into 完成, to keep it', (tester) async {
+    testWidgets('on a duty of one, swiping someone off the list shows 完成, to keep it', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司琴');
+      expect(find.text('完成'), findsNothing);
       await swipeOff(tester, '李美玉');
-      expect(find.text('選取'), findsNothing);
+      expect(find.text('完成'), findsOneWidget);
       await tapText(tester, '完成');
       expect(b.members['grace']!['mei']!.serves('sunday', '司琴'), isFalse);
     });
@@ -964,7 +1019,11 @@ void main() {
       tester.view.viewInsets = FakeViewPadding(bottom: half);
       addTearDown(tester.view.resetViewInsets);
       await tester.pump();
-      await tester.fling(find.byType(CustomScrollView).first, const Offset(0, -20000), 5000);
+      await tester.fling(
+        find.descendant(of: find.byType(PeoplePicker), matching: find.byType(ReorderableListView)),
+        const Offset(0, -20000),
+        5000,
+      );
       await settle(tester);
       expect(
         tester.getRect(find.text('這一天沒有這項服事')).bottom,

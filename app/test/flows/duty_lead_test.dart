@@ -55,7 +55,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '司琴');
-    await tapText(tester, '選取');
+    await tapText(tester, '選多位');
     expect(find.byIcon(Symbols.drag_handle_rounded), findsNothing, reason: "the order is the service's");
     await tester.drag(find.byKey(const ValueKey('off/李美玉')), const Offset(-500, 0));
     await settle(tester);

@@ -149,7 +149,8 @@
   "pickerOthers": "Outros colaboradores",
   "pickerEveryone": "Todos os colaboradores",
   "pickerSwapDay": "Trocar com outra semana",
-  "pickerSeveralThisTime": "Selecionar",
+  "pickerOne": "Uma",
+  "pickerSeveral": "Várias",
   "holdReplacePerson": "Substituir",
   "pickerOffList": "Remover da lista de {duty}",
   "@pickerOffList": {

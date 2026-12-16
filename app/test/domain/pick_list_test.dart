@@ -403,17 +403,61 @@ void main() {
         duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
         onePerson: true,
       );
-      expect(list.offersSelect, isTrue);
+      expect(list.several, isFalse);
       expect(list.tap(row(list, '小豪')), isTrue);
       expect(list.people, ['小豪']);
     });
 
-    test('「選取」 ticks several', () {
+    test('「選多位」 ticks several', () {
       final list = pickList(onePerson: true)..pickSeveral();
       expect(list.tap(row(list, '小豪')), isFalse);
       expect(list.tap(row(list, '美玉')), isFalse);
       expect(list.people, ['小豪', '美玉']);
-      expect(list.offersSelect, isFalse);
+      expect(list.several, isTrue);
+    });
+
+    test('「選一位」 after several keeps the first only, and a tap is done again', () {
+      final list = pickList(onePerson: true)..pickSeveral();
+      list.tap(row(list, '小豪'));
+      list.tap(row(list, '美玉'));
+      list.pickOne();
+      expect(list.several, isFalse);
+      expect(list.people, ['小豪']);
+      expect(list.tap(row(list, '美玉')), isTrue);
+      expect(list.people, ['美玉']);
+    });
+
+    test('「選一位」 puts the others off: a 新增同工, a one-time name, and a name put on the list', () {
+      final list = pickList(onePerson: true, rights: const DutyRights(addsStaff: true))..pickSeveral();
+      list.tap(row(list, '小豪'));
+      list.query = '林恩x';
+      list.useTyped(asStaff: true);
+      list.query = '陳';
+      list.useTyped();
+      list.query = '';
+      list.tap(row(list, '美玉'));
+      expect(list.newStaff, {'林恩x'});
+      expect(list.guestNames, {'陳'});
+      list.pickOne();
+      expect(list.people, ['小豪']);
+      expect(list.guestNames, isEmpty);
+      expect(list.newStaff, isEmpty);
+      expect(list.putOnList.map((m) => m.name), isNot(contains('美玉')));
+      // Typed again as a one-time name, it is not a 新增同工 left over from before.
+      list.pickSeveral();
+      list.query = '林恩x';
+      list.useTyped();
+      expect(list.guestNames, {'林恩x'});
+      expect(list.newStaff, isEmpty);
+    });
+
+    test('a duty of several, or a duty of one with two already, opens on several', () {
+      expect(pickList().several, isTrue);
+      final two = pickList(
+        duty: const Duty(role: '司琴', people: ['美玉', '小豪'], uids: {'美玉': 'mei'}),
+        onePerson: true,
+      );
+      expect(two.several, isTrue);
     });
   });
 

@@ -494,7 +494,10 @@ class L10nZh extends L10n {
   String get pickerSwapDay => '和別週交換';
 
   @override
-  String get pickerSeveralThisTime => '選取';
+  String get pickerOne => '選一位';
+
+  @override
+  String get pickerSeveral => '選多位';
 
   @override
   String get holdReplacePerson => '換人';
@@ -5265,7 +5268,10 @@ class L10nZhHans extends L10nZh {
   String get pickerSwapDay => '和别的周交换';
 
   @override
-  String get pickerSeveralThisTime => '选择';
+  String get pickerOne => '选一位';
+
+  @override
+  String get pickerSeveral => '选多位';
 
   @override
   String get holdReplacePerson => '换人';
