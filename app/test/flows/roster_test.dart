@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
@@ -608,6 +609,38 @@ void main() {
       expect(find.byIcon(Symbols.radio_button_unchecked_rounded), findsNothing);
       await tapText(tester, '林同工');
       expect(peopleOn(b, 11, '司會'), ['林同工'], reason: 'one tap picks and closes');
+    });
+
+    testWidgets('390 wide, the 選一位｜選多位 switch and three-character names stay whole', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '司會');
+      await tapText(tester, '選多位');
+      final picker = find.byType(PeoplePicker);
+      final switchRect = tester.getRect(find.descendant(of: picker, matching: find.byType(SegmentedButton<bool>)));
+      expect(switchRect.left, greaterThanOrEqualTo(0));
+      expect(switchRect.right, lessThanOrEqualTo(390));
+      for (final label in ['選一位', '選多位']) {
+        final text = find.descendant(of: picker, matching: find.text(label));
+        expect(text, findsOneWidget);
+        expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse, reason: '$label whole');
+        expect(tester.getRect(text).right, lessThanOrEqualTo(390));
+      }
+      for (final name in ['王牧師', '林同工']) {
+        final text = find.descendant(of: picker, matching: find.text(name));
+        expect(text, findsOneWidget);
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first)
+              .didExceedMaxLines,
+          isFalse,
+          reason: '$name whole',
+        );
+        expect(tester.getRect(text).right, lessThanOrEqualTo(390), reason: '$name inside the sheet');
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('two people on a duty in the past weeks keep it to pick several', (tester) async {
