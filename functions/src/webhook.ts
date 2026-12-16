@@ -5,6 +5,9 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, isHttps, type Caller, type Deps } from './common.js';
 import { LIMITS } from './limits.js';
+import { ministriesOf } from './ministries.js';
+import { groupsOf } from './powers.js';
+import { keptServices } from './rosters.js';
 import { seal, unseal } from './sealing.js';
 import { dateKeyIn, timeZoneOf, wallClock } from './timeZones.js';
 import { loggable } from './redact.js';
@@ -121,13 +124,23 @@ async function storeSecret(deps: WebhookDeps, cid: string, secret: string) {
 }
 
 /** What webhookSave keeps when an older app does not say: the church's settings as they stand. */
-export interface WebhookKept { weeklyOn: boolean; weekly: Weekly; digestHour: number | null }
+export interface WebhookKept { weeklyOn: boolean; weekly: Weekly; digestHour: number | null; calendarGroups: string[] | null }
 
 export const webhookKept = (settings: DocumentSnapshot): WebhookKept => ({
   weeklyOn: settings.get('events.weekly') === true,
   weekly: weeklyOf(settings),
   digestHour: digestHourOf(settings),
+  calendarGroups: calendarGroupsIn(settings.get('calendarGroups')),
 });
+
+/**
+ * 哪些活動: the groups whose calendar events get notices, `church` (全教會),
+ * `service:<id>` (a 聚會, its 小組's events too) or `ministry:<id>`. Null:
+ * all (the default; later 聚會 and 事工 are not in a list).
+ */
+const CALENDAR_GROUP = /^(church|(service|ministry):[^\s:]{1,100})$/;
+const calendarGroupsIn = (v: unknown): string[] | null =>
+  Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string' && CALENDAR_GROUP.test(k)) : null;
 
 /** What webhookSave sets: the URL and events, when 每週服事表 goes, and 每天一則's hour (null: 立即). */
 export interface WebhookSet {
@@ -135,6 +148,7 @@ export interface WebhookSet {
   events: { calendar: boolean; roster: boolean; weekly: boolean };
   weekly: Weekly;
   digestHour: number | null;
+  calendarGroups: string[] | null;
 }
 
 const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= DIGEST_HOURS.first && (h as number) <= DIGEST_HOURS.last;
@@ -147,13 +161,19 @@ const hourOk = (h: unknown) => Number.isInteger(h) && (h as number) >= DIGEST_HO
  * (testdata/callables.json, webhookSave).
  */
 export function webhookSet(data: unknown, kept: () => WebhookKept): WebhookSet | null {
-  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown; digestHour?: unknown };
+  const input = data as { url?: unknown; events?: { calendar?: unknown; roster?: unknown; weekly?: unknown }; weekly?: unknown; digestHour?: unknown; calendarGroups?: unknown };
   if (input.url === null) return null;
   if (typeof input.url !== 'string' || input.url.length > LIMITS.url || !isHttps(input.url.trim())) {
     fail('invalid-argument', 'unknown', 'notHttps');
   }
   if (input.weekly !== undefined && !isWeekly(input.weekly)) fail('invalid-argument', 'unknown');
   if (input.digestHour !== undefined && input.digestHour !== null && !hourOk(input.digestHour)) fail('invalid-argument', 'unknown');
+  const groups = input.calendarGroups;
+  if (groups !== undefined && groups !== null) {
+    if (!Array.isArray(groups) || groups.length > LIMITS.webhookCalendarGroups || !groups.every((k) => typeof k === 'string' && CALENDAR_GROUP.test(k))) {
+      fail('invalid-argument', 'unknown');
+    }
+  }
   const current = kept();
   // Apps from before 每週服事表 send neither: what was set stays.
   const weeklyOn = input.events?.weekly === undefined ? current.weeklyOn : input.events.weekly === true;
@@ -165,6 +185,8 @@ export function webhookSet(data: unknown, kept: () => WebhookKept): WebhookSet |
     events: { calendar: input.events?.calendar === true, roster: input.events?.roster === true, weekly: weeklyOn },
     weekly: { weekday: weekly.weekday, hour: weekly.hour, skip: weekly.skip },
     digestHour,
+    // Apps from before 哪些活動 send none: what was set stays; null is all.
+    calendarGroups: groups === undefined ? current.calendarGroups : groups === null ? null : [...new Set(groups as string[])],
   };
 }
 
@@ -187,7 +209,7 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
     generated = newSecret();
     await storeSecret(deps, cid, generated);
   }
-  const { digestHour } = set;
+  const { digestHour, calendarGroups } = set;
   await settings.set({
     url: set.url,
     events: set.events,
@@ -196,6 +218,8 @@ export async function webhookSave(deps: WebhookDeps, caller: Caller | null, data
     ...(current.get('weeklySentOn') ? { weeklySentOn: current.get('weeklySentOn') } : {}),
     // 每天一則: the hour it goes, and the church's day it last did.
     ...(digestHour !== null ? { digestHour } : {}),
+    // 哪些活動: left out is all.
+    ...(calendarGroups !== null ? { calendarGroups } : {}),
     ...(current.get('digestSentOn') ? { digestSentOn: current.get('digestSentOn') } : {}),
     lastDelivery: current.get('lastDelivery') ?? null,
     updatedAt: Timestamp.fromDate(deps.now()),
@@ -368,6 +392,51 @@ export async function queue(deps: Deps, church: ChurchRef, id: string, change: Q
   return true;
 }
 
+/** A group an event is, as the notices name it: `church`, `service:<id>` or `ministry:<id>`, and its name. */
+export interface NoticeGroup { key: string; name: string }
+
+// Not a list (a notice queued before `groups`) is the church's; an empty
+// list is an event whose 聚會 and 事工 are all deleted, which is nobody's.
+const groupKeysOf = (groups: unknown): string[] =>
+  Array.isArray(groups) ? groups.map((g) => String((g as NoticeGroup)?.key)) : ['church'];
+
+/**
+ * Whether [settings]' 哪些活動 has one of [groups] (a notice's `groups`), or
+ * one of [before] (the groups an edited event was in, if it moved).
+ */
+const isChecked = (settings: DocumentSnapshot, groups: unknown, before?: unknown): boolean => {
+  const checked = calendarGroupsIn(settings.get('calendarGroups'));
+  return checked === null || [...groupKeysOf(groups), ...(before === undefined ? [] : groupKeysOf(before))].some((k) => checked.includes(k));
+};
+
+/**
+ * The groups [event] is for a notice, named: the church's (`church`, the
+ * church's name) when it has none, 聚會 and 事工 by name; a 小組 is its
+ * 聚會. A deleted 聚會 or 事工 has no name and is left out.
+ */
+export async function calendarGroupsOf(deps: Deps, church: ChurchRef, event: { group?: string; groups?: string[] }): Promise<NoticeGroup[]> {
+  const doc = await churchDoc(deps, church);
+  const keys = groupsOf(event);
+  if (keys.length === 0) return [{ key: 'church', name: String(doc.get('name') ?? '') }];
+  const base = `churches/${doc.id}`;
+  const [services, ministries] = await Promise.all([deps.db.doc(`${base}/settings/services`).get(), deps.db.doc(`${base}/settings/ministries`).get()]);
+  const serviceName = new Map(keptServices<{ id: string; name: string }>(services).map((x) => [x.id, x.name]));
+  const ministryName = new Map(ministriesOf(ministries).map((m) => [m.id, m.name]));
+  const out = new Map<string, string>();
+  for (const key of keys) {
+    let k = key;
+    if (key.startsWith('small:')) {
+      const small = await deps.db.doc(`${base}/smallGroups/${key.slice('small:'.length)}`).get();
+      const service = small.get('service');
+      if (typeof service !== 'string') continue;
+      k = `service:${service}`;
+    }
+    const name = k.startsWith('service:') ? serviceName.get(k.slice('service:'.length)) : k.startsWith('ministry:') ? ministryName.get(k.slice('ministry:'.length)) : undefined;
+    if (name !== undefined) out.set(k, name);
+  }
+  return [...out].map(([key, name]) => ({ key, name }));
+}
+
 /** A calendar change as `digest.daily` lists it: what the event notice says, and when. */
 export type QueuedCalendarChange = { action: 'created' | 'updated' | 'deleted'; at: string } & Record<string, unknown>;
 
@@ -381,15 +450,23 @@ export async function notifyCalendar(
   church: ChurchRef,
   action: QueuedCalendarChange['action'],
   details: Record<string, unknown>,
+  event?: { group?: string; groups?: string[] },
+  before?: { group?: string; groups?: string[] },
 ): Promise<Delivery | null> {
   try {
     const doc = await churchDoc(deps, church);
     const settings = await wanted(deps, doc, `calendar.${action}`);
-    if (settings && digestHourOf(settings) !== null) {
+    if (!settings) return null;
+    // 哪些活動: the notice says which groups the event is, and goes if one is checked.
+    if (event) details = { ...details, groups: await calendarGroupsOf(deps, doc, event) };
+    // An event moved out of a checked group is told too, so the receiver can drop it.
+    const was = event && before ? await calendarGroupsOf(deps, doc, before) : undefined;
+    if (!isChecked(settings, details.groups, was)) return null;
+    if (digestHourOf(settings) !== null) {
       await outboxRef(deps, doc.id)
         .collection('calendarChanges')
         .doc(randomUUID())
-        .set({ action, details, at: Timestamp.fromDate(deps.now()) });
+        .set({ action, details, ...(was ? { groupsBefore: was } : {}), at: Timestamp.fromDate(deps.now()) });
       return null;
     }
     return await deliver(deps, doc, `calendar.${action}`, details);
@@ -476,7 +553,10 @@ export async function sendQueued(deps: WebhookDeps) {
 /** One `digest.daily`: the calendar changes and roster changes, each if its group is on; null when there is nothing to say. */
 async function sendDigest(deps: WebhookDeps, cid: string, queued: Queued) {
   const settings = await settingsRef(deps, cid).get();
-  const calendar = settings.get('events.calendar') === true ? [...queued.calendar].sort(byTime) : [];
+  // Checked now, not when it was queued: a group unchecked since is left out.
+  const calendar = settings.get('events.calendar') === true
+    ? [...queued.calendar].filter((d) => isChecked(settings, (d.get('details') as Record<string, unknown>)?.groups, d.get('groupsBefore'))).sort(byTime)
+    : [];
   const roster = settings.get('events.roster') === true ? rosterChangesOf(queued.roster) : [];
   if (!calendar.length && !roster.length) return null;
   const listed = calendar.map((d) => ({

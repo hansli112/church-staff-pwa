@@ -200,6 +200,7 @@ Map<String, Object?> exportJson(ChurchSnapshot s, DateTime exportedAt) => {
           'url': s.webhook!.url,
           'events': {'calendar': s.webhook!.calendar, 'roster': s.webhook!.roster, 'weekly': s.webhook!.weekly.on},
           'digestHour': s.webhook!.digestHour,
+          'calendarGroups': s.webhook!.calendarGroups,
           'weekly': {
             'weekday': s.webhook!.weekly.weekday,
             'hour': s.webhook!.weekly.hour,

@@ -6,7 +6,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 
 import { purgeDeletedChurches } from '../src/church.js';
 import { seal, unseal } from '../src/sealing.js';
-import { notify, notifyCalendar, sendDigests, sendQueued, webhookRotateSecret, webhookSave, webhookSecret, webhookTest, type WebhookDeps } from '../src/webhook.js';
+import { calendarGroupsOf, notify, notifyCalendar, sendDigests, sendQueued, webhookRotateSecret, webhookSave, webhookSecret, webhookTest, type WebhookDeps } from '../src/webhook.js';
 import { caller, clearFirestore, db, deps, fakeFetch, purgeDeps, rejectsWith, seedChurch, setNow, type FakeResponse } from './support.js';
 
 const HOOK = 'https://n8n.example/webhook/abc';
@@ -347,5 +347,134 @@ describe('每天一則', () => {
     await notifyCalendar(d, 'C1', 'created', { id: 'e1' });
     await webhookSave(d, caller('pastor'), { churchId: 'C1', url: null });
     assert.equal(await calendarQueue(), 0);
+  });
+});
+
+describe('哪些活動', () => {
+  const save = (d: WebhookDeps, extra: Record<string, unknown> = {}) =>
+    webhookSave(d, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true, roster: true }, ...extra });
+  const g = (key: string, name = key) => [{ key, name }];
+
+  test('calendarGroups is kept, an older app keeps it, null is all, bad values are refused', async () => {
+    await church();
+    const { d } = hookDeps();
+    await save(d, { calendarGroups: ['church', 'service:sun', 'ministry:m1'] });
+    assert.deepEqual((await settings())!.calendarGroups, ['church', 'service:sun', 'ministry:m1']);
+    await save(d);
+    assert.deepEqual((await settings())!.calendarGroups, ['church', 'service:sun', 'ministry:m1'], 'kept');
+    await save(d, { calendarGroups: ['church', 'church'] });
+    assert.deepEqual((await settings())!.calendarGroups, ['church'], 'deduped');
+    await save(d, { calendarGroups: [] });
+    assert.deepEqual((await settings())!.calendarGroups, [], 'none checked');
+    await save(d, { calendarGroups: null });
+    assert.equal((await settings())!.calendarGroups ?? null, null, 'all');
+    for (const calendarGroups of ['church', [1], ['small:x'], ['service:'], ['']]) {
+      await rejectsWith(save(d, { calendarGroups }), 'unknown');
+    }
+  });
+
+  test('immediate: only checked groups go; a church event counts as church; any checked group is enough', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await save(d, { calendarGroups: ['service:sun'] });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1', groups: g('ministry:m1') });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e2' });
+    assert.equal(requests.length, 0);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e3', groups: [...g('ministry:m1'), ...g('service:sun')] });
+    assert.equal(requests.length, 1);
+    await save(d, { calendarGroups: ['church'] });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e4' });
+    assert.equal(requests.length, 2);
+    await save(d, { calendarGroups: null });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e5', groups: g('ministry:m1') });
+    assert.equal(requests.length, 3, 'all');
+  });
+
+  test('digest: unchecked events are not queued, and not listed if unchecked since', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await save(d, { digestHour: 21, calendarGroups: ['service:sun', 'ministry:m1'] });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1', groups: g('service:sun') });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e2', groups: g('ministry:m2') });
+    assert.equal((await db.collection('webhookOutbox/C1/calendarChanges').get()).size, 1);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e3', groups: g('ministry:m1') });
+    await save(d, { calendarGroups: ['service:sun'] });
+    setNow(new Date('2026-10-04T21:00:00+08:00'));
+    await sendDigests(d);
+    const body = JSON.parse(requests[0].body);
+    assert.deepEqual(body.calendar.changes.map((c: { id: string }) => c.id), ['e1']);
+  });
+
+  test('an event whose 聚會 or 事工 is deleted is not the church\'s', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await save(d, { calendarGroups: ['church'] });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1' }, { groups: ['ministry:gone'] });
+    assert.equal(requests.length, 0);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e2' }, {});
+    assert.equal(requests.length, 1, 'a real church event');
+    await save(d, { calendarGroups: null });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e3' }, { groups: ['ministry:gone'] });
+    assert.equal(requests.length, 2, 'all still takes it');
+  });
+
+  describe('moved between groups', () => {
+    const seed = async () => {
+      await church();
+      await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sun', name: '青年崇拜' }] });
+      await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'm1', name: '敬拜' }] });
+    };
+    const after = { groups: ['ministry:m1'] };
+    const before = { groups: ['service:sun'] };
+
+    test('immediate: sent if the group it was in or is in is checked', async () => {
+      await seed();
+      const { d, requests } = hookDeps();
+      await save(d, { calendarGroups: ['service:sun'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      assert.equal(requests.length, 1, 'from a checked group');
+      await save(d, { calendarGroups: ['ministry:m1'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      assert.equal(requests.length, 2, 'to a checked group');
+      await save(d, { calendarGroups: ['church'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      assert.equal(requests.length, 2, 'neither');
+    });
+
+    test('digest: kept and listed by either side, the notice says where it is now', async () => {
+      await seed();
+      const { d, requests } = hookDeps();
+      await save(d, { digestHour: 21, calendarGroups: ['service:sun'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e2' }, { groups: ['ministry:m1'] }, { groups: ['church'] });
+      assert.equal((await db.collection('webhookOutbox/C1/calendarChanges').get()).size, 1);
+      setNow(new Date('2026-10-04T21:00:00+08:00'));
+      await sendDigests(d);
+      const changes = JSON.parse(requests[0].body).calendar.changes;
+      assert.deepEqual(changes.map((c: { id: string }) => c.id), ['e1']);
+      assert.deepEqual(changes[0].groups, [{ key: 'ministry:m1', name: '敬拜' }]);
+      assert.equal(changes[0].groupsBefore, undefined);
+    });
+  });
+
+  test('roster notices are not filtered', async () => {
+    await church();
+    const { d } = hookDeps();
+    await save(d, { calendarGroups: [] });
+    assert.equal((await settings())!.events.roster, true);
+  });
+
+  test('calendarGroupsOf names the church, meetings and ministries; a small group is its meeting', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sun', name: '青年崇拜' }] });
+    await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'm1', name: '敬拜' }] });
+    await db.doc('churches/C1/smallGroups/s1').set({ name: '恩典小組', service: 'sun' });
+    const of = (e: Record<string, unknown>) => calendarGroupsOf(deps, 'C1', e);
+    assert.deepEqual(await of({}), [{ key: 'church', name: '恩典堂' }]);
+    assert.deepEqual(await of({ groups: ['service:sun', 'ministry:m1'] }), [
+      { key: 'service:sun', name: '青年崇拜' }, { key: 'ministry:m1', name: '敬拜' },
+    ]);
+    assert.deepEqual(await of({ group: 'small:s1' }), [{ key: 'service:sun', name: '青年崇拜' }]);
+    assert.deepEqual(await of({ groups: ['small:s1', 'service:sun'] }), [{ key: 'service:sun', name: '青年崇拜' }]);
   });
 });

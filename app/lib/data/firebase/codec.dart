@@ -527,6 +527,13 @@ WebhookSettings? webhookFromJson(Json? data) {
       final int h when DigestHours.valid(h) => h,
       _ => null,
     },
+    calendarGroups: switch (data['calendarGroups']) {
+      final List<dynamic> l => [
+        for (final g in l)
+          if (g is String) g,
+      ],
+      _ => null,
+    },
     lastDelivery: webhookDeliveryFromJson(data['lastDelivery']),
   );
 }
@@ -539,6 +546,7 @@ Json webhookSaveToJson(WebhookSettings? hook) {
     'events': {'calendar': hook?.calendar ?? false, 'roster': hook?.roster ?? false, 'weekly': weekly.on},
     'weekly': weeklyRosterToJson(weekly),
     'digestHour': hook?.digestHour,
+    'calendarGroups': hook?.calendarGroups,
   };
 }
 

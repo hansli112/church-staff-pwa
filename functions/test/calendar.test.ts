@@ -1053,6 +1053,7 @@ describe('calendar webhooks', () => {
         end: '2026-10-20T21:00:00+08:00',
         location: '2F',
         description: '',
+        groups: [{ key: 'church', name: '恩典堂' }],
         link: 'https://calendar.google.com/event?eid=new-1',
         actorUid: 'editor',
         actorName: '林同工',

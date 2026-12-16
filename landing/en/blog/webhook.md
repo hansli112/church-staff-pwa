@@ -195,6 +195,7 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
   "location": "Fellowship Hall",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "Grace Lin"
 }
@@ -202,6 +203,7 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
 
 - For a timed event, `start` and `end` are in the church’s time zone, with the offset.
 - For an all-day event they’re `YYYY-MM-DD`, and `end` is the last day, inclusive.
+- `groups` is where the event belongs: `key` is `church` (the whole church), `service:<service id>` or `ministry:<ministry id>`, and `name` is its name. A small group's events count under its service. If only some are checked in "Which events", you only get notices for those.
 - A deleted event is sent as it was before it was deleted.
 
 ### Schedules

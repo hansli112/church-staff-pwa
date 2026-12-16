@@ -195,6 +195,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
   "location": "集会室",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "林 恵"
 }
@@ -202,6 +203,7 @@ body には必ず `source`（いつも `martha`）、`churchId`、`churchName`�
 
 - 時刻のある行事は、`start` と `end` が教会のタイムゾーンの時刻で、時差付きです。
 - 終日の行事は `YYYY-MM-DD` で、`end` は最終日（その日を含む）です。
+- `groups` は行事の所属です。`key` は `church`（教会全体）、`service:<集会 ID>`、`ministry:<奉仕 ID>` のいずれかで、`name` は名前です。小グループの行事は、その集会に入ります。「どの行事」で一部だけにチェックを入れると、そのぶんだけ送られます。
 - 削除のときは、削除される前の行事が送られます。
 
 ### 奉仕表

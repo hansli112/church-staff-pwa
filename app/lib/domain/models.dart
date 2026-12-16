@@ -1700,6 +1700,7 @@ class WebhookSettings {
     this.roster = false,
     this.weekly = const WeeklyRoster(),
     this.digestHour,
+    this.calendarGroups,
     this.lastDelivery,
   });
 
@@ -1719,6 +1720,11 @@ class WebhookSettings {
   /// ([DigestHours.first] to [DigestHours.last], the church's clock)
   /// the day's changes go as one notice.
   final int? digestHour;
+
+  /// Which calendar events it tells about: null is all of them, else the
+  /// groups ticked: `church` (全教會), `service:<id>` (a 聚會, its 小組's
+  /// events too) and `ministry:<id>` (a 事工). One added later is not in it.
+  final List<String>? calendarGroups;
   final WebhookDelivery? lastDelivery;
 
   WebhookSettings copyWith({String? url, bool? calendar, bool? roster, WeeklyRoster? weekly}) => WebhookSettings(
@@ -1727,6 +1733,18 @@ class WebhookSettings {
     roster: roster ?? this.roster,
     weekly: weekly ?? this.weekly,
     digestHour: digestHour,
+    calendarGroups: calendarGroups,
+    lastDelivery: lastDelivery,
+  );
+
+  /// These settings telling about [groups] only, or every event when null.
+  WebhookSettings withCalendarGroups(List<String>? groups) => WebhookSettings(
+    url: url,
+    calendar: calendar,
+    roster: roster,
+    weekly: weekly,
+    digestHour: digestHour,
+    calendarGroups: groups,
     lastDelivery: lastDelivery,
   );
 
@@ -1737,6 +1755,7 @@ class WebhookSettings {
     roster: roster,
     weekly: weekly,
     digestHour: hour,
+    calendarGroups: calendarGroups,
     lastDelivery: lastDelivery,
   );
 
@@ -1747,6 +1766,7 @@ class WebhookSettings {
     roster: roster,
     weekly: weekly,
     digestHour: digestHour,
+    calendarGroups: calendarGroups,
     lastDelivery: delivery,
   );
 
@@ -1758,10 +1778,19 @@ class WebhookSettings {
       other.roster == roster &&
       other.weekly == weekly &&
       other.digestHour == digestHour &&
+      listEquals(other.calendarGroups, calendarGroups) &&
       other.lastDelivery == lastDelivery;
 
   @override
-  int get hashCode => Object.hash(url, calendar, roster, weekly, digestHour, lastDelivery);
+  int get hashCode => Object.hash(
+    url,
+    calendar,
+    roster,
+    weekly,
+    digestHour,
+    calendarGroups == null ? null : Object.hashAll(calendarGroups!),
+    lastDelivery,
+  );
 }
 
 /// 每週服事表 (`roster.weekly`): whether the webhook gets the next 7 days'

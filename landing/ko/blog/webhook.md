@@ -195,6 +195,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
   "location": "친교실",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "임은혜"
 }
@@ -202,6 +203,7 @@ body에는 항상 `source`(늘 `martha`), `churchId`, `churchName`, `timeZone`�
 
 - 시간이 있는 행사는 `start`, `end`가 교회 시간대의 시각이고 시차가 붙어 있어요.
 - 종일 행사는 `YYYY-MM-DD`이고, `end`는 마지막 날(그날 포함)이에요.
+- `groups`는 행사가 속한 곳입니다. `key`는 `church`(교회 전체), `service:<모임 ID>`, `ministry:<사역 ID>` 중 하나이고 `name`은 이름입니다. 소그룹 행사는 그 모임에 들어갑니다. "어떤 행사"에서 일부만 체크하면 그것만 보냅니다.
 - 삭제할 때는 삭제되기 전의 행사를 보내요.
 
 ### 봉사표

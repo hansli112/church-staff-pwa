@@ -31,6 +31,8 @@ mixin _MemoryChurch on _MemoryChurchBase {
     }
   }
 
+  static final _calendarGroupKey = RegExp(r'^(church|(service|ministry):[^\s:]{1,100})$');
+
   /// The webhookSave function.
   Future<void> _saveWebhook(WebhookSettings? hook) async {
     _functionAdmin();
@@ -41,7 +43,7 @@ mixin _MemoryChurch on _MemoryChurchBase {
       });
       return;
     }
-    final WebhookSettings(:url, :weekly, :digestHour) = hook;
+    final WebhookSettings(:url, :weekly, :digestHour, :calendarGroups) = hook;
     if (url.length > Limits.url || !ChurchLink.validUrl(url)) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.notHttps);
     }
@@ -50,12 +52,18 @@ mixin _MemoryChurch on _MemoryChurchBase {
         !ReminderHours.valid(weekly.hour) ||
         weekly.skip.length > Limits.services ||
         weekly.skip.any((s) => s.isEmpty || s.length > 100) ||
-        (digestHour != null && !DigestHours.valid(digestHour))) {
+        (digestHour != null && !DigestHours.valid(digestHour)) ||
+        (calendarGroups != null &&
+            (calendarGroups.length > Limits.webhookCalendarGroups ||
+                calendarGroups.any((g) => !_calendarGroupKey.hasMatch(g))))) {
       throw const CloudException(CloudErrorCode.unknown);
     }
     await _b.write(() {
       _b.webhookSecrets.putIfAbsent(churchId, _b.newWebhookSecret);
-      _b.webhooks[churchId] = hook.copyWith(url: url.trim()).withDelivery(_b.webhooks[churchId]?.lastDelivery);
+      _b.webhooks[churchId] = hook
+          .copyWith(url: url.trim())
+          .withCalendarGroups(calendarGroups?.toSet().toList())
+          .withDelivery(_b.webhooks[churchId]?.lastDelivery);
     });
   }
 
@@ -290,6 +298,7 @@ class _MemoryWebhook implements WebhookData {
       roster: hook.roster,
       weekly: hook.weekly,
       digestHour: hook.digestHour,
+      calendarGroups: hook.calendarGroups,
       lastDelivery: delivery,
     );
     _c._b.notify();

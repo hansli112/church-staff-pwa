@@ -195,6 +195,7 @@ El cuerpo siempre tiene `source` (siempre `martha`), `churchId`, `churchName` y 
   "location": "Fellowship Hall",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "Grace Lin"
 }
@@ -202,6 +203,7 @@ El cuerpo siempre tiene `source` (siempre `martha`), `churchId`, `churchName` y 
 
 - En un evento con hora, `start` y `end` están en la zona horaria de la iglesia, con el desfase.
 - En un evento de todo el día son `YYYY-MM-DD`, y `end` es el último día, incluido.
+- `groups` indica a qué pertenece el evento: `key` es `church` (toda la iglesia), `service:<id del culto>` o `ministry:<id del ministerio>`, y `name` es su nombre. Los eventos de un grupo pequeño cuentan en su culto. Si en «Qué eventos» solo marcas algunos, solo recibes avisos de esos.
 - Un evento eliminado se envía tal como estaba antes de eliminarlo.
 
 ### Programaciones

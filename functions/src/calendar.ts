@@ -730,7 +730,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
   let result: CalendarEvent | null = null;
   let cancelled: DocumentSnapshot | null = null;
-  let notice: { action: 'created' | 'updated' | 'deleted'; event: Partial<CalendarEvent> } | null = null;
+  let notice: { action: 'created' | 'updated' | 'deleted'; event: Partial<CalendarEvent>; before?: Partial<CalendarEvent> } | null = null;
   const spans: (Span | null)[] = [span(input.previous), span({ start: input.previousStart })];
   const may = (before: string[] | null, after: string[] | null) => {
     if (!me.powers.mayWriteEvent(before, after)) fail('permission-denied', 'permissionDenied');
@@ -867,7 +867,11 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     if (typeof restore === 'string') {
       await rosterStep(`restore ${churchId}/ev_${restore}`, () => restoreOnto(deps, churchId, timeZone, restore, saved));
     }
-    notice = { action: typeof e.id === 'string' ? 'updated' : 'created', event: result };
+    notice = {
+      action: typeof e.id === 'string' ? 'updated' : 'created',
+      event: result,
+      ...(typeof e.id === 'string' && before ? { before: { groups: before.groups } } : {}),
+    };
   } else {
     fail('invalid-argument', 'unknown');
   }
@@ -882,7 +886,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     await notifyCalendar(deps, me.church, notice.action, eventDetails(notice.event, {
       actorUid: me.caller.uid,
       actorName: (me.member.get('name') as string | undefined) || null,
-    }));
+    }), notice.event, notice.before);
     // 活動推播: a ministry's new or cancelled event. A failure is recorded, never thrown.
     const push = deps.messaging && deps.appUrl ? { ...deps, messaging: deps.messaging, appUrl: deps.appUrl } : null;
     if (push && ministriesOf(notice.event).length > 0) {

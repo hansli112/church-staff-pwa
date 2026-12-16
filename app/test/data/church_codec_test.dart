@@ -54,6 +54,15 @@ void main() {
       'digestHour': 8.0,
     })!;
     expect((hook.weekly.weekday, hook.weekly.hour, hook.digestHour), (5, 9, 8));
+    expect(hook.calendarGroups, isNull);
+    final some = webhookFromJson({
+      'url': 'https://x.test',
+      'calendarGroups': ['church', 'service:a', 7],
+    })!;
+    expect(some.calendarGroups, ['church', 'service:a']);
+    expect(webhookSaveToJson(some)['calendarGroups'], ['church', 'service:a']);
+    expect(webhookSaveToJson(hook).containsKey('calendarGroups'), isTrue);
+    expect(webhookSaveToJson(hook)['calendarGroups'], isNull);
   });
 
   test('a 每週主題 is a 特別活動 with no colour: none is written, and one with none reads as a theme', () {

@@ -195,6 +195,7 @@ Der Body hat immer `source` (immer `martha`), `churchId`, `churchName` und `time
   "location": "Fellowship Hall",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "Grace Lin"
 }
@@ -202,6 +203,7 @@ Der Body hat immer `source` (immer `martha`), `churchId`, `churchName` und `time
 
 - Bei einem Termin mit Uhrzeit stehen `start` und `end` in der Zeitzone der Gemeinde, mit Offset.
 - Bei einem ganztägigen Termin sind sie `YYYY-MM-DD`, und `end` ist der letzte Tag, einschließlich.
+- `groups` sagt, wozu der Termin gehört: `key` ist `church` (ganze Gemeinde), `service:<Gottesdienst-ID>` oder `ministry:<Dienstbereich-ID>`, `name` ist der Name. Die Termine einer Kleingruppe zählen zu ihrem Gottesdienst. Sind unter „Welche Termine“ nur einige angehakt, kommen nur dafür Benachrichtigungen.
 - Ein gelöschter Termin wird so gesendet, wie er vor dem Löschen war.
 
 ### Dienstpläne
