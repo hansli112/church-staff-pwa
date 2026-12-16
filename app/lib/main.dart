@@ -26,6 +26,7 @@ import 'core/fonts.dart';
 import 'core/languages.dart';
 import 'core/orientation.dart';
 import 'core/telemetry.dart';
+import 'data/firebase/permission_denied_report.dart';
 import 'core/web_page.dart';
 import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
@@ -105,6 +106,7 @@ Future<void> main() async {
         )
       : const NoTelemetry();
   telemetry.setPatch(build?.patch);
+  PermissionDeniedReporter.hook = (error, stack) => telemetry.recordError(error, stack, during: 'permission-denied');
   final PushService push = real ? FirebasePushService(prefs: prefs, onError: telemetry.recordError) : const NoPush();
   // Tips and the subscription exist only in the store apps; the web build
   // never shows them.

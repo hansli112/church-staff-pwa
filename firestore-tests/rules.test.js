@@ -1656,6 +1656,18 @@ describe('全域個資 (users)', () => {
     await assertFails(updateDoc(doc(as(MEMBER_A), `users/${STRANGER}`), { appLocale: 'en' }));
   });
 
+  it('只有通知狀態的個人檔：本人可以補上名字、email、createdAt（#175）', async () => {
+    const ref = doc(as(STRANGER), `users/${STRANGER}`);
+    await assertSucceeds(setDoc(ref, { pushStatus: { permission: 'granted', platform: 'iOS', tokenSaved: false, updatedAt: Timestamp.now() } }));
+    await assertSucceeds(
+      setDoc(
+        ref,
+        { name: '新人', email: 's@example.com', createdAt: serverTimestamp(), updatedAt: serverTimestamp() },
+        { merge: true },
+      ),
+    );
+  });
+
   it('本人記下這台裝置的通知狀態：只能是約定的幾個值', async () => {
     const ref = doc(as(STRANGER), `users/${STRANGER}`);
     await assertSucceeds(setDoc(ref, { name: '新人', email: 's@example.com' }));

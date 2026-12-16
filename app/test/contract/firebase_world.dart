@@ -136,6 +136,23 @@ class FirebaseWorld implements ContractWorld {
     'at': n.at,
   });
 
+  @override
+  Future<void> leaveOnlyPushStatus(String uid) async {
+    await _send('DELETE', '$_documents/users/$uid');
+    await _write(
+      'users/$uid',
+      {
+        'pushStatus': {
+          'permission': 'granted',
+          'platform': 'iOS',
+          'tokenSaved': false,
+          'updatedAt': DateTime.now(),
+        },
+      },
+      mask: ['pushStatus'],
+    );
+  }
+
   Future<void> _updateAccount(String email, Map<String, Object?> fields) => _send(
     'POST',
     '$_auth/identitytoolkit.googleapis.com/v1/projects/$_project/accounts:update',

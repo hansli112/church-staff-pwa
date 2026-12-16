@@ -31,6 +31,7 @@ import '../backend.dart';
 import '../cache/kept_logo_url.dart';
 import '../connectivity.dart';
 import 'codec.dart';
+import 'permission_denied_report.dart';
 import '../native_or_browser.dart';
 import '../retry_refused.dart';
 
@@ -654,13 +655,26 @@ class _Profiles implements ProfileRepository {
     try {
       await _onlineTransaction(_db, _auth, _connectivity, (tx) async {
         final ref = _db.doc('users/${profile.uid}');
-        if ((await tx.get(ref)).exists) return;
-        tx.set(ref, {
-          'name': profile.name,
-          'email': profile.email,
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+        final snap = await tx.get(ref);
+        if (!snap.exists) {
+          tx.set(ref, {
+            'name': profile.name,
+            'email': profile.email,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          return;
+        }
+        // The push setup can create the doc first with only pushStatus (#175):
+        // fill in what is missing, never what is there.
+        final data = snap.data() ?? const <String, Object?>{};
+        final missing = <String, Object?>{
+          if (data['name'] is! String) 'name': profile.name,
+          if (!data.containsKey('email')) 'email': profile.email,
+          if (data['createdAt'] == null) 'createdAt': FieldValue.serverTimestamp(),
+        };
+        if (missing.isEmpty) return;
+        tx.set(ref, {...missing, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       });
     } on CloudException catch (error) {
       // An existing own profile is readable offline, never rewritten. An
@@ -2256,13 +2270,45 @@ CloudException _cloudError(FirebaseException e) => switch (e) {
 
 /// What a Firebase error code means, when no reason of ours came with it.
 CloudErrorCode _codeFor(String code) => switch (code) {
-  'permission-denied' || 'unauthenticated' => CloudErrorCode.permissionDenied,
+  'permission-denied' || 'unauthenticated' => _deniedBySdk(code),
   // Storage gives up retrying with retry-limit-exceeded: no connection.
   'unavailable' || 'deadline-exceeded' || 'retry-limit-exceeded' => CloudErrorCode.unavailable,
   'resource-exhausted' => CloudErrorCode.quotaExceeded,
   'aborted' || 'already-exists' => CloudErrorCode.conflict,
   _ => CloudErrorCode.unknown,
 };
+
+CloudErrorCode _deniedBySdk(String code) {
+  var signedIn = false;
+  var providers = <String>[];
+  try {
+    final user = fa.FirebaseAuth.instance.currentUser;
+    signedIn = user != null;
+    providers = [for (final p in user?.providerData ?? const <fa.UserInfo>[]) p.providerId];
+  } catch (_) {
+    // Auth may not be up; the report just says less.
+  }
+  PermissionDeniedReporter.report(
+    PermissionDeniedReport.sdk(code: code, signedIn: signedIn, providers: providers, platform: _platformName),
+  );
+  return CloudErrorCode.permissionDenied;
+}
+
+String get _platformName => kIsWeb ? 'web' : defaultTargetPlatform.name;
+
+void _deniedByUidCheck(fa.FirebaseAuth auth, String? uid) {
+  try {
+    final user = auth.currentUser;
+    PermissionDeniedReporter.report(
+      PermissionDeniedReport.uidCheck(
+        signedIn: user != null,
+        uidChanged: uid != null && user?.uid != uid,
+        providers: [for (final p in user?.providerData ?? const <fa.UserInfo>[]) p.providerId],
+        platform: _platformName,
+      ),
+    );
+  } catch (_) {}
+}
 
 /// Transactions are online-only (unlike set/update/delete and write batches).
 /// Callbacks stage Firestore writes only: no random IDs, clock reads, network
@@ -2284,9 +2330,15 @@ Future<T> _onlineTransaction<T>(
       return await db.runTransaction((tx) async {
         failure = null;
         try {
-          if (uid == null || auth.currentUser?.uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
+          if (uid == null || auth.currentUser?.uid != uid) {
+            _deniedByUidCheck(auth, uid);
+            throw const CloudException(CloudErrorCode.permissionDenied);
+          }
           final result = await update(tx);
-          if (auth.currentUser?.uid != uid) throw const CloudException(CloudErrorCode.permissionDenied);
+          if (auth.currentUser?.uid != uid) {
+            _deniedByUidCheck(auth, uid);
+            throw const CloudException(CloudErrorCode.permissionDenied);
+          }
           return result;
         } catch (e, stack) {
           failure = e;
