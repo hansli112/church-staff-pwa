@@ -325,6 +325,17 @@ class _ConfiguredState extends ConsumerState<_Configured> {
               value: hook.calendar,
               onChanged: (v) => _save(calendar: v),
             ),
+            if (hook.calendar)
+              ListRow(
+                title: l10n.webhookWhichEvents,
+                value: _eventsValue(
+                  l10n,
+                  hook,
+                  ref.watch(servicesProvider).value?.services ?? const [],
+                  ref.watch(ministriesProvider).value?.ministries ?? const [],
+                ),
+                onTap: () => context.push('/me/webhook/events'),
+              ),
             SwitchRow(
               title: l10n.webhookRoster,
               value: hook.roster,
@@ -476,6 +487,21 @@ class _WhenSheetState extends State<_WhenSheet> {
       ),
     );
   }
+}
+
+/// Every key a checklist of events can hold now.
+List<String> _eventKeys(List<Service> services, List<Ministry> ministries) => [
+  'church',
+  for (final s in services) 'service:${s.id}',
+  for (final m in ministries) 'ministry:${m.id}',
+];
+
+/// 哪些活動 as the settings row says it: 全部, or how many are checked.
+String _eventsValue(L10n l10n, WebhookSettings hook, List<Service> services, List<Ministry> ministries) {
+  final groups = hook.calendarGroups;
+  if (groups == null) return l10n.webhookWhichEventsAll;
+  final now = _eventKeys(services, ministries).toSet();
+  return l10n.webhookWhichEventsCount(groups.where(now.contains).length);
 }
 
 /// A weekday as 每週服事表's day is said.
@@ -641,6 +667,79 @@ class _DaySheet extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 哪些活動: which of the church's events are told to the webhook. Null is
+/// all; once one is unchecked every other current one is stored, so what is
+/// added later is not checked.
+class WebhookEventsScreen extends ConsumerWidget {
+  const WebhookEventsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context);
+    final hook = ref.watch(webhookProvider).value;
+    final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
+    final ministries = ref.watch(ministriesProvider).value?.ministries ?? const <Ministry>[];
+    if (hook == null) {
+      return Scaffold(appBar: AppBar(title: Text(l10n.webhookWhichEvents)));
+    }
+    final groups = hook.calendarGroups;
+
+    Future<void> save(List<String>? next) async {
+      try {
+        await ref.churchData.save(WebhookSetting(hook.withCalendarGroups(next)));
+      } catch (e) {
+        if (context.mounted) showToast(context, errorText(l10n, e));
+      }
+    }
+
+    bool on(String key) => groups == null || groups.contains(key);
+
+    Future<void> toggle(String key) {
+      final current = groups ?? _eventKeys(services, ministries);
+      return save(
+        on(key)
+            ? [
+                for (final k in current)
+                  if (k != key) k,
+              ]
+            : [...current, key],
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.webhookWhichEvents), actions: const [SavingIndicator()]),
+      body: ListView(
+        children: [
+          ListSection(
+            children: [
+              ListRow(title: l10n.webhookEventsAll, selected: groups == null, onTap: () => save(null)),
+            ],
+          ),
+          ListSection(
+            children: [ListRow(title: l10n.wholeChurch, selected: on('church'), onTap: () => toggle('church'))],
+          ),
+          if (services.isNotEmpty)
+            ListSection(
+              header: l10n.servicesTitle,
+              children: [
+                for (final s in services)
+                  ListRow(title: s.name, selected: on('service:${s.id}'), onTap: () => toggle('service:${s.id}')),
+              ],
+            ),
+          if (ministries.isNotEmpty)
+            ListSection(
+              header: l10n.ministries,
+              children: [
+                for (final m in ministries)
+                  ListRow(title: m.name, selected: on('ministry:${m.id}'), onTap: () => toggle('ministry:${m.id}')),
+              ],
+            ),
         ],
       ),
     );

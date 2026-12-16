@@ -2121,6 +2121,20 @@ class L10nZh extends L10n {
   String get webhookRosterHint => '幾分鐘內的異動合併成一則';
 
   @override
+  String get webhookWhichEvents => '哪些活動';
+
+  @override
+  String get webhookWhichEventsAll => '全部';
+
+  @override
+  String get webhookEventsAll => '全部活動';
+
+  @override
+  String webhookWhichEventsCount(int count) {
+    return '$count 項';
+  }
+
+  @override
   String get webhookWeekly => '每週服事表';
 
   @override
@@ -6890,6 +6904,20 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get webhookRosterHint => '几分钟内的变动合并成一条';
+
+  @override
+  String get webhookWhichEvents => '哪些活动';
+
+  @override
+  String get webhookWhichEventsAll => '全部';
+
+  @override
+  String get webhookEventsAll => '全部活动';
+
+  @override
+  String webhookWhichEventsCount(int count) {
+    return '$count 项';
+  }
 
   @override
   String get webhookWeekly => '每周服事表';

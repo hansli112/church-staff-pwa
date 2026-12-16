@@ -285,7 +285,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   page(
                     'webhook',
                     (_) => const WebhookScreen(),
-                    routes: [page('weekly', (_) => const WeeklyRosterScreen())],
+                    routes: [
+                      page('weekly', (_) => const WeeklyRosterScreen()),
+                      page('events', (_) => const WebhookEventsScreen()),
+                    ],
                   ),
                   page(
                     'calendar',

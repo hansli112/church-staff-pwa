@@ -92,6 +92,7 @@ void main() {
       calendar: true,
       weekly: WeeklyRoster(on: true, weekday: DateTime.sunday, hour: 8, skip: ['youth']),
       digestHour: 21,
+      calendarGroups: ['church', 'service:s1'],
     ),
     attendance: attendance,
   );
@@ -214,6 +215,7 @@ void main() {
         'url': 'https://n8n.example/hook',
         'events': {'calendar': true, 'roster': false, 'weekly': true},
         'digestHour': 21,
+        'calendarGroups': ['church', 'service:s1'],
         'weekly': {
           'weekday': 7,
           'hour': 8,

@@ -195,6 +195,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
   "location": "副堂",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "林思恩"
 }
@@ -202,6 +203,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 
 - 有時間的活動，`start`、`end` 是教會時區的時間，帶時差。
 - 整天的活動是 `YYYY-MM-DD`，`end` 是最後一天（包含當天）。
+- `groups` 是活動屬於哪裡：`key` 是 `church`（全教會）、`service:<聚會 ID>` 或 `ministry:<事工 ID>`，`name` 是名稱。小組的活動算在它的聚會。在「哪些活動」只勾部分時，只會收到勾了的。
 - 刪除時送的是刪除前的活動。
 
 ### 服事表

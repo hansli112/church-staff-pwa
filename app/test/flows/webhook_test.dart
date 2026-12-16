@@ -150,6 +150,46 @@ void main() {
     expect(b.webhookSecrets['grace'], isNull);
   });
 
+  testWidgets('哪些活動: all by default, a checklist of 全教會, 聚會 and 事工 narrows it', (tester) async {
+    final b = seededChurch()
+      ..ministries['grace'] = const MinistrySettings(
+        ministries: [Ministry(id: 'worship', name: '敬拜團')],
+        ids: ['worship'],
+      )
+      ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true)
+      ..webhookSecrets['grace'] = 'whsec_existing';
+    await pumpApp(tester, b);
+    await go(tester, '/me/webhook');
+    expect(find.text('哪些活動'), findsOneWidget);
+    expect(find.text('全部'), findsOneWidget);
+
+    await tapText(tester, '哪些活動');
+    expect(find.text('全部活動'), findsOneWidget);
+    expect(find.text('全教會'), findsOneWidget);
+    expect(find.text('聚會'), findsOneWidget);
+    expect(find.text('事工'), findsOneWidget);
+    expect(
+      [
+        for (final t in ['全部活動', '全教會', '主日崇拜', '青年崇拜', '敬拜團']) checked(tester, t),
+      ],
+      [true, true, true, true, true],
+    );
+
+    await tapText(tester, '青年崇拜');
+    expect(b.webhooks['grace']!.calendarGroups, ['church', 'service:sunday', 'ministry:worship']);
+    expect(checked(tester, '青年崇拜'), isFalse);
+    expect(checked(tester, '全部活動'), isFalse);
+    expect(checked(tester, '敬拜團'), isTrue);
+
+    await go(tester, '/me/webhook');
+    expect(find.text('3 項'), findsOneWidget);
+
+    await tapText(tester, '哪些活動');
+    await tapText(tester, '全部活動');
+    expect(b.webhooks['grace']!.calendarGroups, isNull);
+    expect(checked(tester, '青年崇拜'), isTrue);
+  });
+
   testWidgets('每週服事表: a row under the two switches, set on its own page', (tester) async {
     final b = seededChurch()
       ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true, roster: true)

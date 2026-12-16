@@ -2122,6 +2122,20 @@ class L10nJa extends L10n {
   String get webhookRosterHint => '数分以内の変更は1件にまとめて送ります';
 
   @override
+  String get webhookWhichEvents => '対象の予定';
+
+  @override
+  String get webhookWhichEventsAll => 'すべて';
+
+  @override
+  String get webhookEventsAll => 'すべての予定';
+
+  @override
+  String webhookWhichEventsCount(int count) {
+    return '$count 件';
+  }
+
+  @override
   String get webhookWeekly => '毎週の奉仕表';
 
   @override

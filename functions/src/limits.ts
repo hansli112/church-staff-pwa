@@ -42,6 +42,8 @@ export const TEXT_LIMITS = {
 /** URLs in UTF-16 code units, services as a count. */
 export const LIMITS = {
   url: 500,
+  /** 哪些活動: how many groups a webhook may list. */
+  webhookCalendarGroups: 500,
   services: 20,
   /** users/{uid}.appLocale, the language tag the app shows. */
   appLocale: 16,

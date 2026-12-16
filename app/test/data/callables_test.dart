@@ -737,6 +737,7 @@ void main() {
                   skip: (weekly['skip'] as List).cast<String>(),
                 ),
                 digestHour: ask['digestHour'] as int?,
+                calendarGroups: ask['calendarGroups'] is List ? (ask['calendarGroups'] as List).cast<String>() : null,
               );
         await _check(
           r,
@@ -749,6 +750,7 @@ void main() {
                 'events': {'calendar': w.calendar, 'roster': w.roster, 'weekly': w.weekly.on},
                 'weekly': {'weekday': w.weekly.weekday, 'hour': w.weekly.hour, 'skip': w.weekly.skip},
                 'digestHour': w.digestHour,
+                'calendarGroups': w.calendarGroups,
               },
             },
           },

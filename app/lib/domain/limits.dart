@@ -68,6 +68,9 @@ abstract final class Limits {
   /// Service types per church.
   static const services = 20;
 
+  /// Calendar groups a webhook can be set to tell about.
+  static const webhookCalendarGroups = 500;
+
   /// The language tag the profile says the app shows (users/{uid}.appLocale).
   static const appLocale = 16;
 

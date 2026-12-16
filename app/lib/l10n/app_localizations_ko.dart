@@ -2123,6 +2123,20 @@ class L10nKo extends L10n {
   String get webhookRosterHint => '몇 분 안의 변경은 하나로 묶어 보내요';
 
   @override
+  String get webhookWhichEvents => '어떤 일정';
+
+  @override
+  String get webhookWhichEventsAll => '전체';
+
+  @override
+  String get webhookEventsAll => '모든 일정';
+
+  @override
+  String webhookWhichEventsCount(int count) {
+    return '$count개';
+  }
+
+  @override
   String get webhookWeekly => '매주 봉사표';
 
   @override

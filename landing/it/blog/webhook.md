@@ -195,6 +195,7 @@ Il corpo ha sempre `source` (sempre `martha`), `churchId`, `churchName` e `timeZ
   "location": "Fellowship Hall",
   "description": "",
   "link": null,
+  "groups": [{ "key": "church", "name": "恩典之家" }],
   "actorUid": "u1",
   "actorName": "Grace Lin"
 }
@@ -202,6 +203,7 @@ Il corpo ha sempre `source` (sempre `martha`), `churchId`, `churchName` e `timeZ
 
 - Per un evento con orario, `start` e `end` sono nel fuso orario della chiesa, con l’offset.
 - Per un evento di un’intera giornata sono `YYYY-MM-DD`, e `end` è l’ultimo giorno, incluso.
+- `groups` dice a cosa appartiene l’evento: `key` è `church` (tutta la chiesa), `service:<id del culto>` o `ministry:<id del ministero>`, e `name` è il nome. Gli eventi di un piccolo gruppo contano sotto il suo culto. Se in «Quali eventi» ne spunti solo alcuni, ricevi avvisi solo per quelli.
 - Un evento eliminato viene inviato com’era prima di essere eliminato.
 
 ### Turni

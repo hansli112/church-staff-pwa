@@ -2277,6 +2277,20 @@ class L10nDe extends L10n {
   String get webhookRosterHint => 'Änderungen innerhalb weniger Minuten werden zusammen gesendet';
 
   @override
+  String get webhookWhichEvents => 'Welche Termine';
+
+  @override
+  String get webhookWhichEventsAll => 'Alle';
+
+  @override
+  String get webhookEventsAll => 'Alle Termine';
+
+  @override
+  String webhookWhichEventsCount(int count) {
+    return '$count gewählt';
+  }
+
+  @override
   String get webhookWeekly => 'Wöchentlicher Dienstplan';
 
   @override

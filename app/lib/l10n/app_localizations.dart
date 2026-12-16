@@ -3822,6 +3822,30 @@ abstract class L10n {
   /// **'幾分鐘內的異動合併成一則'**
   String get webhookRosterHint;
 
+  /// No description provided for @webhookWhichEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'哪些活動'**
+  String get webhookWhichEvents;
+
+  /// No description provided for @webhookWhichEventsAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get webhookWhichEventsAll;
+
+  /// No description provided for @webhookEventsAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部活動'**
+  String get webhookEventsAll;
+
+  /// No description provided for @webhookWhichEventsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項'**
+  String webhookWhichEventsCount(int count);
+
   /// Webhook page: the row and page that send the next 7 days' rosters once a week (event roster.weekly)
   ///
   /// In zh, this message translates to:
