@@ -56,4 +56,19 @@ void main() {
     PermissionDeniedReporter.hook = null;
     PermissionDeniedReporter.report(sdk());
   });
+
+  test('a refusal while signed out (sign-out, expired session) is not sent', () {
+    final seen = <Object>[];
+    PermissionDeniedReporter.hook = (e, s) => seen.add(e);
+    PermissionDeniedReporter.report(
+      PermissionDeniedReport.sdk(code: 'permission-denied', signedIn: false, providers: [], platform: 'ios'),
+    );
+    PermissionDeniedReporter.report(
+      PermissionDeniedReport.uidCheck(signedIn: false, uidChanged: false, providers: [], platform: 'ios'),
+    );
+    expect(seen, isEmpty);
+    PermissionDeniedReporter.report(sdk());
+    expect(seen, hasLength(1));
+    PermissionDeniedReporter.hook = null;
+  });
 }

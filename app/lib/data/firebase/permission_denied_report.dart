@@ -3,7 +3,7 @@
 // or name, only the sign-in state, provider ids and platform.
 
 class PermissionDeniedReport implements Exception {
-  PermissionDeniedReport._(this._message);
+  PermissionDeniedReport._(this._message, this.signedIn);
 
   /// The app's own uid check in `_onlineTransaction` refused.
   factory PermissionDeniedReport.uidCheck({
@@ -13,6 +13,7 @@ class PermissionDeniedReport implements Exception {
     required String platform,
   }) => PermissionDeniedReport._(
     _format('uid-check', signedIn, '$uidChanged', providers, platform),
+    signedIn,
   );
 
   /// The SDK answered with a raw `permission-denied` / `unauthenticated`.
@@ -23,9 +24,13 @@ class PermissionDeniedReport implements Exception {
     required String platform,
   }) => PermissionDeniedReport._(
     _format('sdk:$code', signedIn, 'n/a', providers, platform),
+    signedIn,
   );
 
   final String _message;
+
+  /// A refusal after sign-out is expected, not a diagnosis; it is dropped.
+  final bool signedIn;
 
   static String _format(
     String source,
@@ -54,7 +59,7 @@ class PermissionDeniedReporter {
   /// Fire and forget: never throws, never loops.
   static void report(PermissionDeniedReport report) {
     final h = hook;
-    if (h == null || _reporting) return;
+    if (h == null || _reporting || !report.signedIn) return;
     _reporting = true;
     try {
       h(report, StackTrace.current);

@@ -675,7 +675,7 @@ class _Profiles implements ProfileRepository {
         };
         if (missing.isEmpty) return;
         tx.set(ref, {...missing, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
-      });
+      }, reportDenied: true);
     } on CloudException catch (error) {
       // An existing own profile is readable offline, never rewritten. An
       // unknown profile still fails instead of pretending creation succeeded.
@@ -2270,7 +2270,7 @@ CloudException _cloudError(FirebaseException e) => switch (e) {
 
 /// What a Firebase error code means, when no reason of ours came with it.
 CloudErrorCode _codeFor(String code) => switch (code) {
-  'permission-denied' || 'unauthenticated' => _deniedBySdk(code),
+  'permission-denied' || 'unauthenticated' => CloudErrorCode.permissionDenied,
   // Storage gives up retrying with retry-limit-exceeded: no connection.
   'unavailable' || 'deadline-exceeded' || 'retry-limit-exceeded' => CloudErrorCode.unavailable,
   'resource-exhausted' => CloudErrorCode.quotaExceeded,
@@ -2278,34 +2278,28 @@ CloudErrorCode _codeFor(String code) => switch (code) {
   _ => CloudErrorCode.unknown,
 };
 
-CloudErrorCode _deniedBySdk(String code) {
-  var signedIn = false;
-  var providers = <String>[];
-  try {
-    final user = fa.FirebaseAuth.instance.currentUser;
-    signedIn = user != null;
-    providers = [for (final p in user?.providerData ?? const <fa.UserInfo>[]) p.providerId];
-  } catch (_) {
-    // Auth may not be up; the report just says less.
-  }
-  PermissionDeniedReporter.report(
-    PermissionDeniedReport.sdk(code: code, signedIn: signedIn, providers: providers, platform: _platformName),
-  );
-  return CloudErrorCode.permissionDenied;
-}
-
 String get _platformName => kIsWeb ? 'web' : defaultTargetPlatform.name;
 
-void _deniedByUidCheck(fa.FirebaseAuth auth, String? uid) {
+/// Says once, to Crashlytics, that a save ended as permissionDenied. [source]
+/// is `uid-check` for our own check, else the SDK's code.
+void _reportDenied(fa.FirebaseAuth auth, String? uid, String source) {
   try {
     final user = auth.currentUser;
+    final providers = [for (final p in user?.providerData ?? const <fa.UserInfo>[]) p.providerId];
     PermissionDeniedReporter.report(
-      PermissionDeniedReport.uidCheck(
-        signedIn: user != null,
-        uidChanged: uid != null && user?.uid != uid,
-        providers: [for (final p in user?.providerData ?? const <fa.UserInfo>[]) p.providerId],
-        platform: _platformName,
-      ),
+      source == 'uid-check'
+          ? PermissionDeniedReport.uidCheck(
+              signedIn: user != null,
+              uidChanged: uid != null && user?.uid != uid,
+              providers: providers,
+              platform: _platformName,
+            )
+          : PermissionDeniedReport.sdk(
+              code: source,
+              signedIn: user != null,
+              providers: providers,
+              platform: _platformName,
+            ),
     );
   } catch (_) {}
 }
@@ -2317,8 +2311,9 @@ Future<T> _onlineTransaction<T>(
   FirebaseFirestore db,
   fa.FirebaseAuth auth,
   TransportConnectivity connectivity,
-  Future<T> Function(Transaction tx) update,
-) {
+  Future<T> Function(Transaction tx) update, {
+  bool reportDenied = false,
+}) {
   final uid = auth.currentUser?.uid;
   return _online(connectivity, () async {
     // On the web, what the callback throws comes back wrapped in a JS
@@ -2326,17 +2321,19 @@ Future<T> _onlineTransaction<T>(
     // starts clean) and rethrow it as it was.
     Object? failure;
     StackTrace? failureStack;
+    var uidRefused = false;
     try {
       return await db.runTransaction((tx) async {
         failure = null;
+        uidRefused = false;
         try {
           if (uid == null || auth.currentUser?.uid != uid) {
-            _deniedByUidCheck(auth, uid);
+            uidRefused = true;
             throw const CloudException(CloudErrorCode.permissionDenied);
           }
           final result = await update(tx);
           if (auth.currentUser?.uid != uid) {
-            _deniedByUidCheck(auth, uid);
+            uidRefused = true;
             throw const CloudException(CloudErrorCode.permissionDenied);
           }
           return result;
@@ -2349,6 +2346,15 @@ Future<T> _onlineTransaction<T>(
     } catch (_) {
       final original = failure;
       if (original == null) rethrow;
+      if (reportDenied) {
+        // Once per call, whatever the retries did.
+        if (uidRefused) {
+          _reportDenied(auth, uid, 'uid-check');
+        } else if (original is FirebaseException &&
+            (original.code == 'permission-denied' || original.code == 'unauthenticated')) {
+          _reportDenied(auth, uid, original.code);
+        }
+      }
       Error.throwWithStackTrace(original is FirebaseException ? _cloudError(original) : original, failureStack!);
     }
   }, write: true);
