@@ -130,7 +130,7 @@ export const webhookKept = (settings: DocumentSnapshot): WebhookKept => ({
   weeklyOn: settings.get('events.weekly') === true,
   weekly: weeklyOf(settings),
   digestHour: digestHourOf(settings),
-  calendarGroups: calendarGroupsSet(settings.get('calendarGroups')),
+  calendarGroups: calendarGroupsIn(settings.get('calendarGroups')),
 });
 
 /**
@@ -139,7 +139,7 @@ export const webhookKept = (settings: DocumentSnapshot): WebhookKept => ({
  * all (the default; later 聚會 and 事工 are not in a list).
  */
 const CALENDAR_GROUP = /^(church|(service|ministry):[^\s:]{1,100})$/;
-const calendarGroupsSet = (v: unknown): string[] | null =>
+const calendarGroupsIn = (v: unknown): string[] | null =>
   Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string' && CALENDAR_GROUP.test(k)) : null;
 
 /** What webhookSave sets: the URL and events, when 每週服事表 goes, and 每天一則's hour (null: 立即). */
@@ -395,13 +395,18 @@ export async function queue(deps: Deps, church: ChurchRef, id: string, change: Q
 /** A group an event is, as the notices name it: `church`, `service:<id>` or `ministry:<id>`, and its name. */
 export interface NoticeGroup { key: string; name: string }
 
+// Not a list (a notice queued before `groups`) is the church's; an empty
+// list is an event whose 聚會 and 事工 are all deleted, which is nobody's.
 const groupKeysOf = (groups: unknown): string[] =>
-  Array.isArray(groups) && groups.length > 0 ? groups.map((g) => String((g as NoticeGroup)?.key)) : ['church'];
+  Array.isArray(groups) ? groups.map((g) => String((g as NoticeGroup)?.key)) : ['church'];
 
-/** Whether [settings]' 哪些活動 has one of [groups] (a notice's `groups`; none: the church's). */
-const isChecked = (settings: DocumentSnapshot, groups: unknown): boolean => {
-  const checked = calendarGroupsSet(settings.get('calendarGroups'));
-  return checked === null || groupKeysOf(groups).some((k) => checked.includes(k));
+/**
+ * Whether [settings]' 哪些活動 has one of [groups] (a notice's `groups`), or
+ * one of [before] (the groups an edited event was in, if it moved).
+ */
+const isChecked = (settings: DocumentSnapshot, groups: unknown, before?: unknown): boolean => {
+  const checked = calendarGroupsIn(settings.get('calendarGroups'));
+  return checked === null || [...groupKeysOf(groups), ...(before === undefined ? [] : groupKeysOf(before))].some((k) => checked.includes(k));
 };
 
 /**
@@ -426,7 +431,7 @@ export async function calendarGroupsOf(deps: Deps, church: ChurchRef, event: { g
       if (typeof service !== 'string') continue;
       k = `service:${service}`;
     }
-    const name = k.startsWith('service:') ? serviceName.get(k.slice(8)) : k.startsWith('ministry:') ? ministryName.get(k.slice(9)) : undefined;
+    const name = k.startsWith('service:') ? serviceName.get(k.slice('service:'.length)) : k.startsWith('ministry:') ? ministryName.get(k.slice('ministry:'.length)) : undefined;
     if (name !== undefined) out.set(k, name);
   }
   return [...out].map(([key, name]) => ({ key, name }));
@@ -446,6 +451,7 @@ export async function notifyCalendar(
   action: QueuedCalendarChange['action'],
   details: Record<string, unknown>,
   event?: { group?: string; groups?: string[] },
+  before?: { group?: string; groups?: string[] },
 ): Promise<Delivery | null> {
   try {
     const doc = await churchDoc(deps, church);
@@ -453,12 +459,14 @@ export async function notifyCalendar(
     if (!settings) return null;
     // 哪些活動: the notice says which groups the event is, and goes if one is checked.
     if (event) details = { ...details, groups: await calendarGroupsOf(deps, doc, event) };
-    if (!isChecked(settings, details.groups)) return null;
+    // An event moved out of a checked group is told too, so the receiver can drop it.
+    const was = event && before ? await calendarGroupsOf(deps, doc, before) : undefined;
+    if (!isChecked(settings, details.groups, was)) return null;
     if (digestHourOf(settings) !== null) {
       await outboxRef(deps, doc.id)
         .collection('calendarChanges')
         .doc(randomUUID())
-        .set({ action, details, at: Timestamp.fromDate(deps.now()) });
+        .set({ action, details, ...(was ? { groupsBefore: was } : {}), at: Timestamp.fromDate(deps.now()) });
       return null;
     }
     return await deliver(deps, doc, `calendar.${action}`, details);
@@ -547,7 +555,7 @@ async function sendDigest(deps: WebhookDeps, cid: string, queued: Queued) {
   const settings = await settingsRef(deps, cid).get();
   // Checked now, not when it was queued: a group unchecked since is left out.
   const calendar = settings.get('events.calendar') === true
-    ? [...queued.calendar].filter((d) => isChecked(settings, (d.get('details') as Record<string, unknown>)?.groups)).sort(byTime)
+    ? [...queued.calendar].filter((d) => isChecked(settings, (d.get('details') as Record<string, unknown>)?.groups, d.get('groupsBefore'))).sort(byTime)
     : [];
   const roster = settings.get('events.roster') === true ? rosterChangesOf(queued.roster) : [];
   if (!calendar.length && !roster.length) return null;

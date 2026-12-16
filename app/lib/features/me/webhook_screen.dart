@@ -683,11 +683,15 @@ class WebhookEventsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final hook = ref.watch(webhookProvider).value;
-    final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
-    final ministries = ref.watch(ministriesProvider).value?.ministries ?? const <Ministry>[];
-    if (hook == null) {
+    final loadedServices = ref.watch(servicesProvider).value;
+    final loadedMinistries = ref.watch(ministriesProvider).value;
+    // Until all three are in, nothing can be toggled: an empty list would make
+    // the first tap uncheck everything.
+    if (hook == null || loadedServices == null || loadedMinistries == null) {
       return Scaffold(appBar: AppBar(title: Text(l10n.webhookWhichEvents)));
     }
+    final services = loadedServices.services;
+    final ministries = loadedMinistries.ministries;
     final groups = hook.calendarGroups;
 
     Future<void> save(List<String>? next) async {

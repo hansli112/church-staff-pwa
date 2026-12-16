@@ -405,6 +405,58 @@ describe('哪些活動', () => {
     assert.deepEqual(body.calendar.changes.map((c: { id: string }) => c.id), ['e1']);
   });
 
+  test('an event whose 聚會 or 事工 is deleted is not the church\'s', async () => {
+    await church();
+    const { d, requests } = hookDeps();
+    await save(d, { calendarGroups: ['church'] });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e1' }, { groups: ['ministry:gone'] });
+    assert.equal(requests.length, 0);
+    await notifyCalendar(d, 'C1', 'created', { id: 'e2' }, {});
+    assert.equal(requests.length, 1, 'a real church event');
+    await save(d, { calendarGroups: null });
+    await notifyCalendar(d, 'C1', 'created', { id: 'e3' }, { groups: ['ministry:gone'] });
+    assert.equal(requests.length, 2, 'all still takes it');
+  });
+
+  describe('moved between groups', () => {
+    const seed = async () => {
+      await church();
+      await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sun', name: '青年崇拜' }] });
+      await db.doc('churches/C1/settings/ministries').set({ ministries: [{ id: 'm1', name: '敬拜' }] });
+    };
+    const after = { groups: ['ministry:m1'] };
+    const before = { groups: ['service:sun'] };
+
+    test('immediate: sent if the group it was in or is in is checked', async () => {
+      await seed();
+      const { d, requests } = hookDeps();
+      await save(d, { calendarGroups: ['service:sun'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      assert.equal(requests.length, 1, 'from a checked group');
+      await save(d, { calendarGroups: ['ministry:m1'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      assert.equal(requests.length, 2, 'to a checked group');
+      await save(d, { calendarGroups: ['church'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      assert.equal(requests.length, 2, 'neither');
+    });
+
+    test('digest: kept and listed by either side, the notice says where it is now', async () => {
+      await seed();
+      const { d, requests } = hookDeps();
+      await save(d, { digestHour: 21, calendarGroups: ['service:sun'] });
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e1' }, after, before);
+      await notifyCalendar(d, 'C1', 'updated', { id: 'e2' }, { groups: ['ministry:m1'] }, { groups: ['church'] });
+      assert.equal((await db.collection('webhookOutbox/C1/calendarChanges').get()).size, 1);
+      setNow(new Date('2026-10-04T21:00:00+08:00'));
+      await sendDigests(d);
+      const changes = JSON.parse(requests[0].body).calendar.changes;
+      assert.deepEqual(changes.map((c: { id: string }) => c.id), ['e1']);
+      assert.deepEqual(changes[0].groups, [{ key: 'ministry:m1', name: '敬拜' }]);
+      assert.equal(changes[0].groupsBefore, undefined);
+    });
+  });
+
   test('roster notices are not filtered', async () => {
     await church();
     const { d } = hookDeps();

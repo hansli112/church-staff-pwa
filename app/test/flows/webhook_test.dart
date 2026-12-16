@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/state/providers.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -188,6 +189,39 @@ void main() {
     await tapText(tester, '全部活動');
     expect(b.webhooks['grace']!.calendarGroups, isNull);
     expect(checked(tester, '青年崇拜'), isTrue);
+  });
+
+  testWidgets('哪些活動: not operable while 聚會 and 事工 are not loaded', (tester) async {
+    final b = seededChurch()
+      ..webhooks['grace'] = const WebhookSettings(url: hook, calendar: true)
+      ..webhookSecrets['grace'] = 'whsec_existing';
+    final services = StreamController<ServiceSettings>();
+    final ministries = StreamController<MinistrySettings>();
+    addTearDown(services.close);
+    addTearDown(ministries.close);
+    await pumpApp(
+      tester,
+      b,
+      overrides: [
+        servicesProvider.overrideWith((ref) => services.stream),
+        ministriesProvider.overrideWith((ref) => ministries.stream),
+      ],
+    );
+    await go(tester, '/me/webhook');
+    await tapText(tester, '哪些活動');
+    expect(find.text('全教會'), findsNothing);
+    expect(b.webhooks['grace']!.calendarGroups, isNull);
+
+    services.add(b.services['grace']!);
+    ministries.add(
+      const MinistrySettings(
+        ministries: [Ministry(id: 'worship', name: '敬拜團')],
+        ids: ['worship'],
+      ),
+    );
+    await settle(tester);
+    await tapText(tester, '全教會');
+    expect(b.webhooks['grace']!.calendarGroups, ['service:sunday', 'service:youth', 'ministry:worship']);
   });
 
   testWidgets('每週服事表: a row under the two switches, set on its own page', (tester) async {
