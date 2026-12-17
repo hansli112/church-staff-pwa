@@ -81,6 +81,45 @@ void main() {
     expect(b.churches['grace']!.offeringSince, isNull);
   });
 
+  testWidgets('誰來填: two people ticked quickly are both saved', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    await tester.tap(find.text('誰來填').first);
+    await settle(tester);
+    b.writeHeld = Completer();
+    await tester.tap(find.text('陳志豪').last);
+    await tester.pump();
+    await tester.tap(find.text('林同工').last);
+    await settle(tester);
+    b.writeHeld!.complete();
+    await settle(tester);
+    expect(
+      b.offeringFillers['grace']!['service:sunday'],
+      unorderedEquals(['mei', 'hao', 'editor']),
+    );
+  });
+
+  testWidgets('誰來填: a tick that cannot be saved is undone, and said once', (
+    tester,
+  ) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    await tester.tap(find.text('誰來填').first);
+    await settle(tester);
+    final before = find.text('陳志豪').evaluate().length;
+    b.writeHeld = Completer();
+    await tester.tap(find.text('陳志豪').last);
+    await settle(tester);
+    b.writeHeld!.completeError(
+      const CloudException(CloudErrorCode.unavailable),
+    );
+    await settle(tester);
+    expect(find.text('陳志豪').evaluate().length, before);
+    expect(b.offeringFillers['grace']!['service:sunday'], ['mei']);
+    expect(findShownContaining('連不上網路'), findsOneWidget);
+  });
   testWidgets('an admin turns 奉獻統計 on, sets a type, and fills in Sunday', (tester) async {
     final b = seededChurch(clock: sundayEvening());
     await pumpApp(tester, b);
