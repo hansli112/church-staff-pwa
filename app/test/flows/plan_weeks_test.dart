@@ -2611,6 +2611,34 @@ void main() {
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
 
+  testWidgets('opened again while the page before saves: back asks as usual, and a date later does not leave (#189b)', (
+    tester,
+  ) async {
+    final backend = NotifyingBackend()..saveHeld = Completer<void>();
+    final b = seededChurch(into: backend);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await tester.tap(find.text('完成'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(path(tester), '/rosters');
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 18, '李美玉');
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('放棄變更？'), findsOneWidget, reason: 'back is not a no-op');
+    await tester.tap(find.text('繼續編輯'));
+    await settle(tester);
+    backend.saveHeld!.complete();
+    backend.saveHeld = null;
+    await settle(tester);
+    await tester.tap(date(18));
+    await settle(tester);
+    expect(path(tester), isNot('/rosters'), reason: 'a date tap does not leave the page');
+  });
+
   testWidgets('完成 not saved: already back, says why, and the edits are still there (#189b)', (tester) async {
     final backend = NotifyingBackend()..saveError = const CloudException(CloudErrorCode.unavailable);
     final b = seededChurch(into: backend);

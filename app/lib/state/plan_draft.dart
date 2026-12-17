@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/backend.dart';
 import '../domain/models.dart';
 import '../domain/roster_news.dart';
+import 'current_church.dart';
+import 'providers.dart' show uidProvider;
 import 'roster_actions.dart';
 
 /// One day changed and not saved: as saved ([before], null for a day not
@@ -81,7 +83,23 @@ class PlanDraft extends Notifier<PlanDraftState> {
   bool get holding => _holding;
 
   @override
-  PlanDraftState build() => const PlanDraftState();
+  PlanDraftState build() {
+    // Another church or account: what was kept for the page opened next
+    // belongs to the one before. The same notifier builds again, so what
+    // it remembers goes too, and a save still running is left alone.
+    final scope = (ref.watch(currentChurchIdProvider), ref.watch(uidProvider));
+    if (_scope != null && _scope != scope) {
+      _refused = false;
+      _releasing = false;
+      _savedHere.clear();
+      _clearSteps();
+      _session++;
+    }
+    _scope = scope;
+    return const PlanDraftState();
+  }
+
+  (String?, String?)? _scope;
 
   /// Whether [change] waits here rather than being saved: made in 安排服事
   /// while it is open.
@@ -137,15 +155,19 @@ class PlanDraft extends Notifier<PlanDraftState> {
       _releasing = true;
       return;
     }
+    _endRelease();
+  }
+
+  /// The last holder is gone and nothing is saving: back to saving at once.
+  /// What waits is dropped, unless the last save was refused: it is kept,
+  /// out of sight, for the page opened next.
+  void _endRelease() {
+    _releasing = false;
     _holding = false;
     _session++;
     _savedHere.clear();
     _clearSteps();
-    if (_refused && state.days.isNotEmpty) {
-      state = PlanDraftState(days: state.days, parked: true);
-      return;
-    }
-    state = const PlanDraftState();
+    state = _refused && state.days.isNotEmpty ? PlanDraftState(days: state.days, parked: true) : const PlanDraftState();
   }
 
   /// [change] on top of what waits: each day keeps what is saved, takes
@@ -224,28 +246,28 @@ class PlanDraft extends Notifier<PlanDraftState> {
     if (change == null) return;
     assert(!state.saving, 'saved twice at once');
     final session = _session;
+    final scope = _scope;
     state = _next(saving: true);
     _refused = false;
     try {
       await ref.read(rosterActionsProvider).savePlanned(change);
     } catch (_) {
-      _refused = true;
-      if (ref.mounted) {
+      // Another church or account meanwhile: nothing here is of this save.
+      if (ref.mounted && _scope == scope) {
+        _refused = true;
         state = _next(saving: false);
-        // The page went meanwhile: what waits stays, to be saved again
-        // from the page opened next.
-        if (_releasing && session == _session) {
-          _releasing = false;
-          _holding = false;
-          state = PlanDraftState(days: state.days, parked: true);
-        }
+        // The page went meanwhile (even opened and gone again): what waits
+        // stays, to be saved again from the page opened next.
+        if (_releasing) _endRelease();
       }
       rethrow;
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted || _scope != scope) return;
     // Opened again meanwhile: what was saved is no longer a change of this page.
     if (session != _session) {
       _rebase(change);
+      // Opened again and gone again while this ran: the release waits for it.
+      if (_releasing) _endRelease();
       return;
     }
     for (final MapEntry(:key, :value) in change.after.entries) {
@@ -254,10 +276,8 @@ class PlanDraft extends Notifier<PlanDraftState> {
     }
     _clearSteps();
     if (_releasing) {
-      _releasing = false;
-      _holding = false;
-      _session++;
-      _savedHere.clear();
+      _endRelease();
+      return;
     }
     state = const PlanDraftState();
   }

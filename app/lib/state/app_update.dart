@@ -250,7 +250,9 @@ final _sheetsOpenProvider = Provider<int>((ref) {
 });
 
 /// Also unsaved, though no edit lease says so: 安排服事's picks before 完成,
-/// and whatever is in an open sheet.
+/// and whatever is in an open sheet. Reads `days`, not `shown`: a draft
+/// parked after a refused save (#189b) still blocks an update, as it is
+/// still unsaved work.
 bool _unsaved(PlanDraftState plan, int sheets) => plan.days.isNotEmpty || sheets > 0;
 
 final updateBlockedProvider = Provider<bool>((ref) {

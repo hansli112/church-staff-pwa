@@ -11,6 +11,13 @@ import 'package:martha/state/providers.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
+class _Pick extends Notifier<String?> {
+  @override
+  String? build() => 'a';
+
+  void pick(String? id) => state = id;
+}
+
 /// A container on [b] with 安排服事 open on 主日崇拜, what 完成 counts
 /// from read.
 Future<ProviderContainer> opened(MemoryBackend b) async {
@@ -333,6 +340,64 @@ void main() {
       expect(peopleOn(b, 11, '司琴'), ['陳志豪'], reason: 'no conflict with what was saved before');
     },
   );
+
+  test('a refused draft kept for the page opened next is not carried into another church (#189b)', () async {
+    final b = seededChurch();
+    final church = NotifierProvider<_Pick, String?>(_Pick.new);
+    final c = ProviderContainer(
+      overrides: [
+        ...await testOverrides(b),
+        currentChurchIdProvider.overrideWith((ref) => ref.watch(church)),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(appStageProvider, (_, _) {});
+    c.listen(savedRostersProvider, (_, _) {});
+    await pumpEventQueue();
+    draft(c).hold();
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    await expectLater(draft(c).save(), throwsA(isA<CloudException>()));
+    draft(c).release();
+    expect(c.read(planDraftProvider).days, hasLength(1), reason: 'kept for this church');
+
+    c.read(church.notifier).pick('b');
+    await pumpEventQueue();
+    draft(c).hold();
+    await pumpEventQueue();
+    expect(c.read(planDraftProvider).days, isEmpty, reason: 'the other church has none of it');
+    expect(c.read(planDraftProvider).shown, isEmpty);
+  });
+
+  test('opened again while the page before saves, then gone: a save refused still parks what waits (#189b)', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    final saving = draft(c).save();
+    final failed = expectLater(saving, throwsA(isA<CloudException>()));
+    draft(c).release();
+    draft(c).hold();
+    draft(c).release();
+    await failed;
+    expect(draft(c).holding, isFalse, reason: 'nobody holds it');
+    expect(c.read(planDraftProvider).days, hasLength(1), reason: 'kept');
+    expect(c.read(planDraftProvider).shown, isEmpty, reason: 'parked, not laid over the pages');
+  });
+
+  test('opened again while the page before saves, then gone: the save ends the release (#189b)', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    final saving = draft(c).save();
+    draft(c).release();
+    draft(c).hold();
+    draft(c).release();
+    await saving;
+    expect(draft(c).holding, isFalse, reason: 'not stuck holding');
+    expect(c.read(planDraftProvider).days, isEmpty);
+    expect(c.read(planDraftProvider).saving, isFalse);
+  });
 
   test('通知同工填 asks those on the lists but me, each by how far they sent theirs', () async {
     final b = seededChurch();

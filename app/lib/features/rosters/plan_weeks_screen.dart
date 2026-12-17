@@ -633,6 +633,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     try {
       finish = await saving;
     } catch (e) {
+      // Not _saveFailed: this page is already gone, so the toast goes on
+      // the page behind and nothing here is left to unlock.
       if (toasts.mounted) showToast(toasts, saveErrorText(l10n, e));
       return;
     }
@@ -681,6 +683,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// instead of opening it.
   bool _leaveWhenSaved = false;
 
+  /// A save this page started is running. One started by a page before
+  /// this one has nothing here to leave for: back asks as usual.
+  bool _savingHere = false;
+
   /// What waited here not saved: said, and back no longer waits for it.
   void _saveFailed(Object e) {
     _leaveWhenSaved = false;
@@ -691,7 +697,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// While they are being saved, nothing to drop: gone once they are
   /// (完成 goes then anyway).
   Future<void> _askToLeave() async {
-    if (ref.read(planDraftProvider).saving) {
+    if (_savingHere) {
       _leaveWhenSaved = true;
       return;
     }
@@ -707,12 +713,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final draft = _draft;
     if (draft == null) return mounted;
     if (ref.read(planDraftProvider).saving) return false;
+    _savingHere = true;
     try {
       await draft.save();
     } catch (e) {
+      _savingHere = false;
       _saveFailed(e);
       return false;
     }
+    _savingHere = false;
     if (!mounted) return false;
     if (_leaveWhenSaved) {
       _leaveWhenSaved = false;
