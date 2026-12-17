@@ -4065,10 +4065,10 @@ class L10nEn extends L10n {
   String get notifRead => 'Read';
 
   @override
-  String get notifMarkAllRead => 'Mark All as Read';
+  String get notifMarkAllRead => 'Mark all as read';
 
   @override
-  String get notifDeleteAll => 'Delete All';
+  String get notifDeleteAll => 'Delete all';
 
   @override
   String get notifSettings => 'Notification settings';

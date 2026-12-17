@@ -4388,7 +4388,7 @@ class L10nJa extends L10n {
   String get swapTake => '引き受ける';
 
   @override
-  String get swapAccept => '受ける';
+  String get swapAccept => '承諾する';
 
   @override
   String get swapDecline => '都合が悪い';

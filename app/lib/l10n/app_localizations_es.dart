@@ -4754,7 +4754,7 @@ class L10nEs extends L10n {
   String get swapTook => 'Lo cubres tú';
 
   @override
-  String get swapTraded => 'Cambiado';
+  String get swapTraded => 'Intercambiado';
 
   @override
   String get swapDeclined => 'Respondiste que no puedes';
@@ -4782,7 +4782,7 @@ class L10nEs extends L10n {
   String get errSwapClosed => 'Esta solicitud está cerrada';
 
   @override
-  String get swapOutCover => 'Sustituto pedido';
+  String get swapOutCover => 'Sustitución solicitada';
 
   @override
   String get swapOutTold => 'No puede';

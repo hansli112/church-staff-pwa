@@ -149,7 +149,7 @@ void main() {
     expect(find.text('申請加入的連結'), findsNothing, reason: 'nobody can ask from it');
   });
 
-  const iconsStay = 'iPhone 上已經加入的圖示不會跟著更新。換了名稱或 logo 之後，請刪掉圖示再加入一次。';
+  const iconsStay = '換了名稱或 logo 後，iPhone 上的圖示要刪掉再重新加入';
 
   testWidgets('church info is about the church: how people join is in 邀請', (tester) async {
     await pumpApp(tester, seededChurch());

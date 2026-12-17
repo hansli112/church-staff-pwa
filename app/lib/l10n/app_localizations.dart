@@ -2211,7 +2211,7 @@ abstract class L10n {
   /// No description provided for @statsUsers.
   ///
   /// In zh, this message translates to:
-  /// **'使用者'**
+  /// **'帳號'**
   String get statsUsers;
 
   /// No description provided for @statsChurches.
@@ -2949,7 +2949,7 @@ abstract class L10n {
   /// Back from connecting Google Calendar with one of its permissions ticked off on Google's consent screen
   ///
   /// In zh, this message translates to:
-  /// **'沒有連接成功：Google 的授權畫面上，每個權限都要勾選'**
+  /// **'沒有連接成功。Google 授權畫面的每一項都要勾選'**
   String get calConnectScopes;
 
   /// No description provided for @calNoEvents.
@@ -3339,7 +3339,7 @@ abstract class L10n {
   /// No description provided for @addToHomeIosNote.
   ///
   /// In zh, this message translates to:
-  /// **'iPhone 上已經加入的圖示不會跟著更新。換了名稱或 logo 之後，請刪掉圖示再加入一次。'**
+  /// **'換了名稱或 logo 後，iPhone 上的圖示要刪掉再重新加入'**
   String get addToHomeIosNote;
 
   /// No description provided for @addToHomeLater.

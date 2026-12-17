@@ -1327,7 +1327,7 @@
   "swapStatusVoided": "Questa richiesta non è più valida: i turni sono cambiati o il giorno è passato",
   "swapStatusDeclined": "Hai detto che non puoi",
   "errSwapClosed": "Questa richiesta è chiusa",
-  "swapOutCover": "Sostituto richiesto",
+  "swapOutCover": "Sostituzione richiesta",
   "swapOutTold": "Non può esserci",
   "swapToldCover": "Hai avvisato i responsabili e il team che non puoi esserci",
   "swapOutSwap": "Scambio richiesto",

@@ -1308,7 +1308,7 @@ class L10nKo extends L10n {
   String get notifRosterChangeSub => '내가 봉사에 배정되거나 빠졌을 때';
 
   @override
-  String get notifMemberJoined => '멤버 들어옴';
+  String get notifMemberJoined => '새 멤버가 들어왔어요';
 
   @override
   String get notifMemberJoinedSub => '누군가 초대로 교회에 들어왔을 때';
