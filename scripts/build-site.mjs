@@ -767,14 +767,24 @@ function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 
-function readPost(file) {
+/** A front matter value without the quotes YAML allows around it ("…" with \\ and \" escapes, '…' with '' for '). */
+function unquote(value) {
+  if (value.length < 2) return value;
+  if (value.startsWith('"') && value.endsWith('"')) {
+    return value.slice(1, -1).replace(/\\(["\\])/g, '$1');
+  }
+  if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replace(/''/g, "'");
+  return value;
+}
+
+export function readPost(file) {
   const text = readFileSync(file, 'utf8');
   const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
   if (!front) throw new Error(`${file}: no front matter`);
   const meta = Object.fromEntries(
     front[1].split('\n').filter(Boolean).map((line) => {
       const i = line.indexOf(':');
-      return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+      return [line.slice(0, i).trim(), unquote(line.slice(i + 1).trim())];
     }),
   );
   for (const key of ['title', 'date', 'description']) {
