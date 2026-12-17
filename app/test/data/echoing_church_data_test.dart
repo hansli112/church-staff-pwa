@@ -429,6 +429,39 @@ void main() {
     expect(seen.last, next, reason: 'refused, back');
   });
 
+  test('奉獻統計 fillers show at once, queue, and are back if refused', () async {
+    b.offeringFillers['grace'] = {
+      'service:sunday': ['mei'],
+    };
+    final seen = Seen(data.offering.fillers('service:sunday'));
+    await pumpEventQueue();
+    expect(seen.last, ['mei']);
+
+    final a = data.offering.saveFillers('service:sunday', ['mei', 'a']);
+    await pumpEventQueue();
+    expect(seen.last, ['mei', 'a'], reason: 'before the backend answers');
+    final c = data.offering.saveFillers('service:sunday', ['mei', 'a', 'c']);
+    await pumpEventQueue();
+    expect(seen.last, ['mei', 'a', 'c']);
+    await a;
+    await c;
+    await pumpEventQueue();
+    expect(b.offeringFillers['grace']!['service:sunday'], [
+      'mei',
+      'a',
+      'c',
+    ], reason: 'written in order');
+    expect(seen.last, ['mei', 'a', 'c']);
+
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    final off = data.offering.saveFillers('service:sunday', ['mei']);
+    await pumpEventQueue();
+    expect(seen.last, ['mei']);
+    await expectLater(off, throwsA(isA<CloudException>()));
+    await pumpEventQueue();
+    expect(seen.last, ['mei', 'a', 'c'], reason: 'refused, back');
+  });
+
   test('人數, and a 其他聚會 renamed, moved or deleted, show at once', () async {
     b.writeDelay = Duration.zero;
     b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2026, 10, 1));

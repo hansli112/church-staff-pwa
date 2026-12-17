@@ -603,7 +603,8 @@ class _Echo {
   final Set<String> pendingGone;
 
   /// The rest it changes, by where it shows: [_churchAt], [_ministriesAt] (a 事工's color), [_smallGroupsAt]
-  /// (their order), [_gatheringsAt], [_notesAt], [_webhookAt], [_linkAt], or a
+  /// (their order), [_gatheringsAt], [_notesAt], [_webhookAt], [_linkAt], [_offeringAt]
+  /// (the 奉獻統計 settings), a meeting's 誰來填 at `('offeringFillers', key)`, or a
   /// group's 人數 at `('attendance', key)`.
   final Map<Object, _Change<Object?>> at;
 
@@ -841,10 +842,12 @@ class _EchoingWebhook implements WebhookData {
   Future<WebhookDelivery> sendWeekly() => _inner.sendWeekly();
 }
 
-/// 奉獻統計's settings (the types, the currency, who sees), shown at once;
-/// the amounts and who fills in are as the backend has them.
+/// 奉獻統計's settings (the types, the currency, who sees) and who fills in
+/// each meeting, shown at once; the amounts are as the backend has them.
 class _EchoingOffering implements OfferingData {
   _EchoingOffering(this._d);
+
+  static (String, String) _fillersAt(String key) => ('offeringFillers', key);
 
   final EchoingChurchData _d;
   OfferingData get _inner => _d._inner.offering;
@@ -859,10 +862,13 @@ class _EchoingOffering implements OfferingData {
   );
 
   @override
-  Stream<List<String>> fillers(String key) => _inner.fillers(key);
+  Stream<List<String>> fillers(String key) => _d._echoedAt(_inner.fillers(key), _fillersAt(key));
 
   @override
-  Future<void> saveFillers(String key, List<String> fillers) => _inner.saveFillers(key, fillers);
+  Future<void> saveFillers(String key, List<String> fillers) => _d._send(
+    _Echo(at: {_fillersAt(key): _Change<List<String>>((_) => fillers, (s) => listEquals(s, fillers))}),
+    () => _inner.saveFillers(key, fillers),
+  );
 
   @override
   Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from}) => _inner.filled(key, from: from);
