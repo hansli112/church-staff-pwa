@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/state/export.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
@@ -47,6 +49,38 @@ Future<void> tapText(WidgetTester tester, String text) async {
 
 void main() {
   moreTests();
+  testWidgets('行政也能查看金額 is on at once, and off again if it cannot be', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/settings');
+    final sw = find.descendant(of: find.widgetWithText(SwitchRow, '行政也能查看金額'), matching: find.byType(Switch));
+    b.writeHeld = Completer();
+    await tester.tap(sw);
+    await settle(tester);
+    expect(tester.widget<Switch>(sw).value, isTrue, reason: 'on at once, the backend not yet answered');
+
+    b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
+    await settle(tester);
+    expect(tester.widget<Switch>(sw).value, isFalse);
+    expect(b.offeringSettings['grace']!.access.officeSees, isFalse);
+    expect(findShownContaining('連不上網路'), findsOneWidget, reason: 'told it was not saved');
+  });
+
+  testWidgets('奉獻統計 turned on is on at once, and off again if it cannot be', (tester) async {
+    final b = seededChurch(clock: sundayEvening());
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    final sw = find.descendant(of: find.widgetWithText(SwitchRow, '奉獻統計'), matching: find.byType(Switch));
+    b.writeHeld = Completer();
+    await tester.tap(sw);
+    await settle(tester);
+    expect(tester.widget<Switch>(sw).value, isTrue, reason: 'on at once');
+    b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
+    await settle(tester);
+    expect(tester.widget<Switch>(sw).value, isFalse);
+    expect(b.churches['grace']!.offeringSince, isNull);
+  });
+
   testWidgets('an admin turns 奉獻統計 on, sets a type, and fills in Sunday', (tester) async {
     final b = seededChurch(clock: sundayEvening());
     await pumpApp(tester, b);
