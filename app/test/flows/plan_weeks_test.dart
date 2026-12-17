@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAnimatedOpacity, RenderParagraph;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -52,6 +53,18 @@ const sixDuties = ['司會', '司琴', '招待', '音控', '投影', '燈光'];
 MemoryBackend withDuties(List<String> duties, {List<int> weekdays = const [DateTime.sunday]}) =>
     seededChurch()..setServices('grace', [sundayService.copyWith(duties: duties, weekdays: weekdays), youthService]);
 
+/// Who the rosters show on 司琴 on October 11 now, as every page behind sees them.
+List<String> shownSaved(WidgetTester tester) {
+  final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+  final rosters = container.read(savedRostersProvider).value ?? const <Roster>[];
+  return [
+    for (final r in rosters)
+      if (r.id == Roster.idFor('sunday', Day(2026, 10, 11)))
+        for (final d in r.duties)
+          if (d.role == '司琴') ...d.people,
+  ];
+}
+
 /// The cell of [role] on October [date].
 Finder cell(String role, int date) => find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == '$role, 10月$date日 週日',
@@ -83,6 +96,9 @@ class NotifyingBackend extends MemoryBackend {
   /// Holds 完成's telling until completed.
   Completer<void>? held;
 
+  /// Holds saving the days until completed.
+  Completer<void>? saveHeld;
+
   /// What waits for 通知 not read yet: the backend has not read the days
   /// just saved.
   bool lagging = false;
@@ -101,6 +117,7 @@ class _NotifyingData extends MemoryChurchData {
 
   @override
   Future<void> saveRosters(RosterChange change, {required Member? by}) async {
+    await backend.saveHeld?.future;
     if (backend.saveError case final e?) throw e;
     return super.saveRosters(change, by: by);
   }
@@ -621,6 +638,30 @@ void main() {
     await tester.tap(find.text('重試'));
     await settle(tester);
     expect(find.text('2026年10月'), findsOneWidget);
+  });
+
+  testWidgets('完成\'s 已儲存 stays out of the first frames of going back, then offers 通知 as before (#189b)', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+
+    await tester.tap(find.text('完成'));
+    for (var i = 0; i < 20 && path(tester) != '/rosters'; i++) {
+      await tester.pump();
+    }
+    expect(path(tester), '/rosters', reason: 'going back');
+    for (var i = 0; i < 6; i++) {
+      expect(find.text('已儲存'), findsNothing, reason: 'frame $i of the slide');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle(tester);
+    expect(find.text('已儲存'), findsOneWidget);
+    expect(find.text('通知 1 位同工'), findsOneWidget);
+    await notify(tester);
+    expect(find.text('已通知 1 位同工'), findsOneWidget);
   });
 
   testWidgets('完成 with nobody to tell just goes back', (tester) async {
@@ -2530,33 +2571,6 @@ void main() {
     expect(waiting(b), isEmpty);
   });
 
-  testWidgets('saving: 完成 greys until it is done; a date waits for it; back then leaves once saved, unasked', (
-    tester,
-  ) async {
-    final b = seededChurch();
-    await pumpApp(tester, b);
-    await go(tester, '/rosters/plan/sunday');
-    await pick(tester, '司琴', 11, '李美玉');
-    b.writeHeld = Completer<void>();
-    await tester.tap(find.text('完成'));
-    await settle(tester);
-    expect(path(tester), '/rosters/plan/sunday', reason: 'still saving');
-    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, '完成')).onPressed, isNull);
-    await tester.tap(date(11));
-    await settle(tester);
-    expect(path(tester), '/rosters/plan/sunday', reason: 'a date waits for the save');
-    await tester.tap(find.byType(BackButton));
-    await settle(tester);
-    expect(find.text('放棄變更？'), findsNothing, reason: 'nothing to drop: it is being saved');
-
-    b.writeHeld!.complete();
-    b.writeHeld = null;
-    await settle(tester);
-    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
-    expect(find.text('通知 1 位同工'), findsOneWidget, reason: '完成 was pressed: it still offers');
-    expect(path(tester), '/rosters');
-  });
-
   testWidgets('a date tapped while saving, then back: leaves once saved, and opens no day', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);
@@ -2576,21 +2590,99 @@ void main() {
     expect(path(tester), '/rosters');
   });
 
-  testWidgets('完成 not saved stays, everything still on it, and says why; pressed again, it saves', (tester) async {
+  testWidgets('⋯ 通知 while saving, then back: no 放棄變更？, leaves once saved, and still tells (#189b)', (tester) async {
+    final backend = NotifyingBackend();
+    final b = seededChurch(into: backend);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+    await settle(tester);
+    await tester.tap(find.text('通知 1 位同工'));
+    await settle(tester);
+    backend.saveHeld = Completer<void>();
+    await tester.tap(find.text('通知').last);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('放棄變更？'), findsNothing);
+    backend.saveHeld!.complete();
+    backend.saveHeld = null;
+    await settle(tester);
+    expect(path(tester), '/rosters');
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(backend.told, [
+      ['sunday'],
+    ]);
+  });
+
+  testWidgets('完成 goes back at once; the save finishes behind, then 已儲存 and 通知 show (#189b)', (tester) async {
+    final backend = NotifyingBackend()..saveHeld = Completer<void>();
+    final b = seededChurch(into: backend);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await tester.tap(find.text('完成'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(path(tester), '/rosters', reason: 'back while the server has not answered');
+    expect(find.text('已儲存'), findsNothing);
+    backend.saveHeld!.complete();
+    backend.saveHeld = null;
+    await settle(tester);
+    expect(find.text('已儲存'), findsOneWidget);
+    expect(offered, findsOneWidget);
+    await notify(tester);
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+  });
+
+  testWidgets('opened again while the page before saves: back asks as usual, and a date later does not leave (#189b)', (
+    tester,
+  ) async {
+    final backend = NotifyingBackend()..saveHeld = Completer<void>();
+    final b = seededChurch(into: backend);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await tester.tap(find.text('完成'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(path(tester), '/rosters');
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 18, '李美玉');
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('放棄變更？'), findsOneWidget, reason: 'back is not a no-op');
+    await tester.tap(find.text('繼續編輯'));
+    await settle(tester);
+    backend.saveHeld!.complete();
+    backend.saveHeld = null;
+    await settle(tester);
+    await tester.tap(date(18));
+    await settle(tester);
+    expect(path(tester), isNot('/rosters'), reason: 'a date tap does not leave the page');
+  });
+
+  testWidgets('完成 not saved: already back, says why, and the edits are still there (#189b)', (tester) async {
     final backend = NotifyingBackend()..saveError = const CloudException(CloudErrorCode.unavailable);
     final b = seededChurch(into: backend);
     await pumpApp(tester, b);
     await go(tester, '/rosters/plan/sunday');
     await pick(tester, '司琴', 11, '李美玉');
     await finish(tester);
-    expect(path(tester), '/rosters/plan/sunday');
+    expect(path(tester), '/rosters');
     expect(offered, findsNothing, reason: 'nothing offered: not saved');
-    expect(shownOn('司琴', 11, '李美玉'), findsOneWidget);
     expect(find.textContaining('網路'), findsOneWidget, reason: 'says why');
+    expect(shownSaved(tester), isEmpty, reason: 'not saved: the rosters do not show it as saved');
     backend.saveError = null;
+    await go(tester, '/rosters/plan/sunday');
+    expect(shownOn('司琴', 11, '李美玉'), findsOneWidget, reason: 'the draft was kept');
     await finish(tester);
     await notify(tester);
     expect(path(tester), '/rosters');
+    expect(shownSaved(tester), contains('李美玉'), reason: 'saved: the rosters show it');
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
 

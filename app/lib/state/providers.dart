@@ -306,14 +306,14 @@ final savedRostersProvider = StreamProvider<List<Roster>>((ref) {
   final out = StreamController<List<Roster>>();
   List<Roster>? last;
   void emit() {
-    if (last case final saved?) out.add(withDraft(saved, ref.read(planDraftProvider).days));
+    if (last case final saved?) out.add(withDraft(saved, ref.read(planDraftProvider).shown));
   }
 
   final sub = stored.listen((saved) {
     last = saved;
     emit();
   }, onError: out.addError);
-  ref.listen(planDraftProvider.select((d) => d.days), (_, _) => emit());
+  ref.listen(planDraftProvider.select((d) => d.shown), (_, _) => emit());
   ref.onDispose(() {
     sub.cancel();
     out.close();

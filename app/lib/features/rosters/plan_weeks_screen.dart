@@ -613,33 +613,42 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// behind it, a failure said where it went, with 重試; left, nobody is
   /// told (⋯ or a later 完成 offers it again). With none of the 同工 to
   /// tell, who oversees the days is told behind it ([PlanDraft.finish]).
-  /// Not saved (offline, or a day someone else changed meanwhile), it
-  /// stays, everything still on it, and says why.
+  ///
+  /// Back at once, the save behind it: the server's answer is not waited
+  /// for. Not saved (offline, or a day someone else changed meanwhile),
+  /// it says why on the page it went back to; what was changed is kept,
+  /// and shows again when 安排服事 is opened (#189b).
   Future<void> _finish() async {
     // A second tap while the page goes would go back from the one behind.
     final draft = _draft;
     if (draft == null || _leaving || ref.read(planDraftProvider).saving) return;
     final toasts = _toasts;
-    final PlanFinish finish;
-    try {
-      finish = await draft.finish(_types);
-    } catch (e) {
-      _saveFailed(e);
-      return;
-    }
-    if (!mounted) return;
+    final l10n = L10n.of(context);
+    final saving = draft.finish(_types);
     // Back pressed while saving: 完成 goes anyway.
     _leaveWhenSaved = false;
-    final l10n = L10n.of(context);
     _leaving = true;
     context.pop();
+    final PlanFinish finish;
+    try {
+      finish = await saving;
+    } catch (e) {
+      // Not _saveFailed: this page is already gone, so the toast goes on
+      // the page behind and nothing here is left to unlock.
+      if (toasts.mounted) showToast(toasts, saveErrorText(l10n, e));
+      return;
+    }
     if (finish.people == 0) {
       unawaited(finish.tell());
       return;
     }
     void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
-    if (!toasts.mounted) return;
-    showToast(toasts, l10n.saved, action: (label: l10n.planNotifyAction(finish.people), onPressed: send));
+    // Not in the frame that starts going back: the slide's first frames
+    // are only the slide (#189b).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!toasts.mounted) return;
+      showToast(toasts, l10n.saved, action: (label: l10n.planNotifyAction(finish.people), onPressed: send));
+    });
   }
 
   /// ⋯'s 通知 N 位同工: asked first, their names under it; 通知 saves what
@@ -660,11 +669,18 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     if (ok != true || !mounted) return;
     final toasts = _toasts;
     final PlanFinish finish;
+    _savingHere = true;
     try {
       finish = await draft.finish(_types, told: true);
     } catch (e) {
+      _savingHere = false;
       _saveFailed(e);
       return;
+    }
+    _savingHere = false;
+    if (mounted && _leaveWhenSaved) {
+      _leaveWhenSaved = false;
+      context.pop();
     }
     void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
     send();
@@ -673,6 +689,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// Back pressed while saving for a date or 照片匯入: gone once saved,
   /// instead of opening it.
   bool _leaveWhenSaved = false;
+
+  /// A save this page started is running. One started by a page before
+  /// this one has nothing here to leave for: back asks as usual.
+  bool _savingHere = false;
 
   /// What waited here not saved: said, and back no longer waits for it.
   void _saveFailed(Object e) {
@@ -684,7 +704,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// While they are being saved, nothing to drop: gone once they are
   /// (完成 goes then anyway).
   Future<void> _askToLeave() async {
-    if (ref.read(planDraftProvider).saving) {
+    if (_savingHere) {
       _leaveWhenSaved = true;
       return;
     }
@@ -700,12 +720,15 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final draft = _draft;
     if (draft == null) return mounted;
     if (ref.read(planDraftProvider).saving) return false;
+    _savingHere = true;
     try {
       await draft.save();
     } catch (e) {
+      _savingHere = false;
       _saveFailed(e);
       return false;
     }
+    _savingHere = false;
     if (!mounted) return false;
     if (_leaveWhenSaved) {
       _leaveWhenSaved = false;

@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/backend.dart';
 import '../domain/models.dart';
 import '../domain/roster_news.dart';
+import 'current_church.dart';
+import 'providers.dart' show uidProvider;
 import 'roster_actions.dart';
 
 /// One day changed and not saved: as saved ([before], null for a day not
@@ -19,11 +21,18 @@ typedef DraftDay = ({Roster? before, Roster? after});
 /// ID), whether they are being saved now ([saving]), and how many steps
 /// can be taken back ([steps]).
 class PlanDraftState {
-  const PlanDraftState({this.days = const {}, this.saving = false, this.steps = 0});
+  const PlanDraftState({this.days = const {}, this.saving = false, this.steps = 0, this.parked = false});
 
   final Map<String, DraftDay> days;
   final bool saving;
   final int steps;
+
+  /// The page is gone and [days] were kept only for the next one (the last
+  /// save was refused): not shown on any page, the rosters show what is saved.
+  final bool parked;
+
+  /// What the pages show laid over what is saved.
+  Map<String, DraftDay> get shown => parked ? const {} : days;
 
   /// Whether a step can be taken back now: not while saving.
   bool get canUndo => steps > 0 && !saving;
@@ -74,13 +83,37 @@ class PlanDraft extends Notifier<PlanDraftState> {
   bool get holding => _holding;
 
   @override
-  PlanDraftState build() => const PlanDraftState();
+  PlanDraftState build() {
+    // Another church or account: what was kept for the page opened next
+    // belongs to the one before. The same notifier builds again, so what
+    // it remembers goes too, and a save still running is left alone.
+    final scope = (ref.watch(currentChurchIdProvider), ref.watch(uidProvider));
+    if (_scope != null && _scope != scope) {
+      _refused = false;
+      _releasing = false;
+      _holding = _holders > 0;
+      _savedHere.clear();
+      _clearSteps();
+      _session++;
+    }
+    _scope = scope;
+    return const PlanDraftState();
+  }
+
+  (String?, String?)? _scope;
 
   /// Whether [change] waits here rather than being saved: made in 安排服事
   /// while it is open.
   bool holds(RosterChange change) => _holding && change.via == RosterVia.plan;
 
   int _holders = 0;
+
+  /// The page went while [save] was running: it ends the release.
+  bool _releasing = false;
+
+  /// The last [save] was refused: what waits stays through [release], to be
+  /// saved again from the page opened next ([discard] drops it).
+  bool _refused = false;
 
   /// The days saved here since the page opened: each as it was before the
   /// first save and after the last.
@@ -93,8 +126,17 @@ class PlanDraft extends Notifier<PlanDraftState> {
       _session++;
       _savedHere.clear();
       _clearSteps();
+      _releasing = false;
     }
     _holding = true;
+    // Kept days wait on the page again; not now, this runs while it builds.
+    if (state.parked) {
+      Future.microtask(() {
+        if (ref.mounted && state.parked) {
+          state = PlanDraftState(days: state.days, saving: state.saving, steps: _steps.length);
+        }
+      });
+    }
   }
 
   PlanDraftState _next({Map<String, DraftDay>? days, bool? saving}) =>
@@ -109,11 +151,24 @@ class PlanDraft extends Notifier<PlanDraftState> {
   void release() {
     if (!ref.mounted || _holders == 0) return;
     if (--_holders > 0) return;
+    // Saving: what waits stays under the save; [save] ends the release.
+    if (state.saving) {
+      _releasing = true;
+      return;
+    }
+    _endRelease();
+  }
+
+  /// The last holder is gone and nothing is saving: back to saving at once.
+  /// What waits is dropped, unless the last save was refused: it is kept,
+  /// out of sight, for the page opened next.
+  void _endRelease() {
+    _releasing = false;
     _holding = false;
     _session++;
     _savedHere.clear();
     _clearSteps();
-    state = const PlanDraftState();
+    state = _refused && state.days.isNotEmpty ? PlanDraftState(days: state.days, parked: true) : const PlanDraftState();
   }
 
   /// [change] on top of what waits: each day keeps what is saved, takes
@@ -178,6 +233,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
 
   /// Whatever waits dropped: the days as saved.
   void discard() {
+    _refused = false;
     _clearSteps();
     state = PlanDraftState(saving: state.saving);
   }
@@ -191,21 +247,59 @@ class PlanDraft extends Notifier<PlanDraftState> {
     if (change == null) return;
     assert(!state.saving, 'saved twice at once');
     final session = _session;
+    final scope = _scope;
     state = _next(saving: true);
+    _refused = false;
     try {
       await ref.read(rosterActionsProvider).savePlanned(change);
     } catch (_) {
-      if (ref.mounted && session == _session) state = _next(saving: false);
+      // Another church or account meanwhile: nothing here is of this save.
+      if (ref.mounted && _scope == scope) {
+        _refused = true;
+        state = _next(saving: false);
+        // The page went meanwhile (even opened and gone again): what waits
+        // stays, to be saved again from the page opened next.
+        if (_releasing) _endRelease();
+      }
       rethrow;
     }
-    // Gone meanwhile ([release]), or opened again: nothing of it to keep.
-    if (!ref.mounted || session != _session) return;
+    if (!ref.mounted || _scope != scope) return;
+    // Opened again meanwhile: what was saved is no longer a change of this page.
+    if (session != _session) {
+      _rebase(change);
+      // Opened again and gone again while this ran: the release waits for it.
+      if (_releasing) _endRelease();
+      return;
+    }
     for (final MapEntry(:key, :value) in change.after.entries) {
       final first = _savedHere.containsKey(key) ? _savedHere[key]!.before : change.before[key];
       _savedHere[key] = (before: first, after: value);
     }
     _clearSteps();
+    if (_releasing) {
+      _endRelease();
+      return;
+    }
     state = const PlanDraftState();
+  }
+
+  /// [saved] went to the backend while the page opened again: its days are
+  /// now saved, so a day edited since waits against them.
+  void _rebase(RosterChange saved) {
+    final days = {...state.days};
+    for (final MapEntry(:key, :value) in saved.after.entries) {
+      final day = days[key];
+      if (day == null) continue;
+      if (_same(day.after, value)) {
+        days.remove(key);
+      } else {
+        days[key] = (before: value, after: day.after);
+      }
+    }
+    // Deliberate: undo steps were recorded against days before this save,
+    // so they no longer match what the page opened again shows.
+    _clearSteps();
+    state = PlanDraftState(days: days);
   }
 
   /// What 完成 would leave told, from what waits and what was saved here
