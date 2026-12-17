@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAnimatedOpacity, RenderParagraph;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -51,6 +52,18 @@ const sixDuties = ['司會', '司琴', '招待', '音控', '投影', '燈光'];
 /// [seededChurch] with 主日崇拜's [duties] on [weekdays].
 MemoryBackend withDuties(List<String> duties, {List<int> weekdays = const [DateTime.sunday]}) =>
     seededChurch()..setServices('grace', [sundayService.copyWith(duties: duties, weekdays: weekdays), youthService]);
+
+/// Who the rosters show on 司琴 on October 11 now, as every page behind sees them.
+List<String> shownSaved(WidgetTester tester) {
+  final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+  final rosters = container.read(savedRostersProvider).value ?? const <Roster>[];
+  return [
+    for (final r in rosters)
+      if (r.id == Roster.idFor('sunday', Day(2026, 10, 11)))
+        for (final d in r.duties)
+          if (d.role == '司琴') ...d.people,
+  ];
+}
 
 /// The cell of [role] on October [date].
 Finder cell(String role, int date) => find.byWidgetPredicate(
@@ -2608,12 +2621,14 @@ void main() {
     expect(path(tester), '/rosters');
     expect(offered, findsNothing, reason: 'nothing offered: not saved');
     expect(find.textContaining('網路'), findsOneWidget, reason: 'says why');
+    expect(shownSaved(tester), isEmpty, reason: 'not saved: the rosters do not show it as saved');
     backend.saveError = null;
     await go(tester, '/rosters/plan/sunday');
     expect(shownOn('司琴', 11, '李美玉'), findsOneWidget, reason: 'the draft was kept');
     await finish(tester);
     await notify(tester);
     expect(path(tester), '/rosters');
+    expect(shownSaved(tester), contains('李美玉'), reason: 'saved: the rosters show it');
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
 

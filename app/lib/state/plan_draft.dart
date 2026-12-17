@@ -19,11 +19,18 @@ typedef DraftDay = ({Roster? before, Roster? after});
 /// ID), whether they are being saved now ([saving]), and how many steps
 /// can be taken back ([steps]).
 class PlanDraftState {
-  const PlanDraftState({this.days = const {}, this.saving = false, this.steps = 0});
+  const PlanDraftState({this.days = const {}, this.saving = false, this.steps = 0, this.parked = false});
 
   final Map<String, DraftDay> days;
   final bool saving;
   final int steps;
+
+  /// The page is gone and [days] were kept only for the next one (the last
+  /// save was refused): not shown on any page, the rosters show what is saved.
+  final bool parked;
+
+  /// What the pages show laid over what is saved.
+  Map<String, DraftDay> get shown => parked ? const {} : days;
 
   /// Whether a step can be taken back now: not while saving.
   bool get canUndo => steps > 0 && !saving;
@@ -103,6 +110,14 @@ class PlanDraft extends Notifier<PlanDraftState> {
       _releasing = false;
     }
     _holding = true;
+    // Kept days wait on the page again; not now, this runs while it builds.
+    if (state.parked) {
+      Future.microtask(() {
+        if (ref.mounted && state.parked) {
+          state = PlanDraftState(days: state.days, saving: state.saving, steps: _steps.length);
+        }
+      });
+    }
   }
 
   PlanDraftState _next({Map<String, DraftDay>? days, bool? saving}) =>
@@ -126,7 +141,10 @@ class PlanDraft extends Notifier<PlanDraftState> {
     _session++;
     _savedHere.clear();
     _clearSteps();
-    if (_refused && state.days.isNotEmpty) return;
+    if (_refused && state.days.isNotEmpty) {
+      state = PlanDraftState(days: state.days, parked: true);
+      return;
+    }
     state = const PlanDraftState();
   }
 
@@ -219,6 +237,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
         if (_releasing && session == _session) {
           _releasing = false;
           _holding = false;
+          state = PlanDraftState(days: state.days, parked: true);
         }
       }
       rethrow;

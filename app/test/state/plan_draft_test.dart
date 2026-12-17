@@ -288,9 +288,12 @@ void main() {
       expect(c.read(planDraftProvider).saving, isFalse);
       expect(draft(c).holding, isFalse);
       expect(peopleOn(b, 11, '司琴'), isEmpty);
+      expect(c.read(planDraftProvider).shown, isEmpty, reason: 'kept, but not laid over the pages');
 
       draft(c).hold();
+      await Future<void>.delayed(Duration.zero);
       expect(c.read(planDraftProvider).days, hasLength(1), reason: 'opened again: still there');
+      expect(c.read(planDraftProvider).shown, hasLength(1), reason: 'and shown on the page again');
       await draft(c).save();
       expect(peopleOn(b, 11, '司琴'), ['李美玉']);
       expect(c.read(planDraftProvider).days, isEmpty);
@@ -305,6 +308,7 @@ void main() {
     await expectLater(draft(c).save(), throwsA(isA<CloudException>()));
     draft(c).release();
     expect(c.read(planDraftProvider).days, hasLength(1), reason: 'not lost');
+    expect(c.read(planDraftProvider).shown, isEmpty, reason: 'kept, but not laid over the pages');
     draft(c).hold();
     await draft(c).save();
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
