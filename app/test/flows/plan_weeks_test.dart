@@ -623,6 +623,30 @@ void main() {
     expect(find.text('2026年10月'), findsOneWidget);
   });
 
+  testWidgets('完成\'s 已儲存 stays out of the first frames of going back, then offers 通知 as before (#189b)', (
+    tester,
+  ) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+
+    await tester.tap(find.text('完成'));
+    for (var i = 0; i < 20 && path(tester) != '/rosters'; i++) {
+      await tester.pump();
+    }
+    expect(path(tester), '/rosters', reason: 'going back');
+    for (var i = 0; i < 6; i++) {
+      expect(find.text('已儲存'), findsNothing, reason: 'frame $i of the slide');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle(tester);
+    expect(find.text('已儲存'), findsOneWidget);
+    expect(find.text('通知 1 位同工'), findsOneWidget);
+    await notify(tester);
+    expect(find.text('已通知 1 位同工'), findsOneWidget);
+  });
+
   testWidgets('完成 with nobody to tell just goes back', (tester) async {
     final b = NotifyingBackend();
     await pumpApp(tester, seededChurch(into: b));

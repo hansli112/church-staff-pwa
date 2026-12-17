@@ -638,8 +638,12 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       return;
     }
     void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
-    if (!toasts.mounted) return;
-    showToast(toasts, l10n.saved, action: (label: l10n.planNotifyAction(finish.people), onPressed: send));
+    // Not in the frame that starts going back: the slide's first frames
+    // are only the slide (#189b).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!toasts.mounted) return;
+      showToast(toasts, l10n.saved, action: (label: l10n.planNotifyAction(finish.people), onPressed: send));
+    });
   }
 
   /// ⋯'s 通知 N 位同工: asked first, their names under it; 通知 saves what
