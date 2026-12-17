@@ -52,7 +52,7 @@ Vá a «Definições» → «Dias em que não posso servir». Toque num dia para
 
 ![Alguns dias marcados como dias em que não pode servir, com o serviço já atribuído a um deles listado por baixo](shot:staff-unavailable)
 
-Antes de organizar a escala, um responsável pode pedir a todos que os preencham. Recebe uma notificação e o Início mostra «Marque os dias em que não pode servir», com os meses por preencher à direita, como dez–jan. Toque para abrir logo nesse mês. Marque os seus dias e toque em «Enviar» em baixo. Se puder servir todos os dias desses meses, o botão diz «Posso servir todos os dias». Toque da mesma forma. Depois de enviar, a linha do Início desaparece. Pode continuar a mudar os seus dias mais tarde, sem precisar de enviar outra vez.
+Antes de organizar a escala, um responsável pode pedir a todos que os preencham. Recebe uma notificação e o Início mostra «Marque os dias em que não pode servir», com os meses por preencher à direita, como dez–jan. Toque para abrir logo nesse mês. Marque os seus dias e toque em «Enviar» em baixo. Se puder servir todos os dias desses meses, o botão diz «Posso servir todo dez–jan». Toque da mesma forma. Depois de enviar, a linha do Início desaparece. Pode continuar a mudar os seus dias mais tarde, sem precisar de enviar outra vez.
 
 ## Mais
 

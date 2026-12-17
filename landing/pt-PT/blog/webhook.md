@@ -203,7 +203,7 @@ O corpo tem sempre `source` (sempre `martha`), `churchId`, `churchName` e `timeZ
 
 - Num evento com hora, `start` e `end` estão no fuso horário da igreja, com o desvio.
 - Num evento de dia inteiro são `YYYY-MM-DD`, e `end` é o último dia, inclusive.
-- `groups` indica a que o evento pertence: `key` é `church` (toda a igreja), `service:<id do culto>` ou `ministry:<id do ministério>`, e `name` é o nome. Os eventos de um grupo pequeno contam no seu culto. Se em «Que eventos» marcar só alguns, só recebe avisos desses.
+- `groups` indica a que o evento pertence: `key` é `church` (toda a igreja), `service:<id do culto>` ou `ministry:<id do ministério>`, e `name` é o nome. Os eventos de um grupo pequeno contam no seu culto. Se em «Quais eventos» marcar só alguns, só recebe avisos desses.
 - Um evento eliminado é enviado como estava antes de ser eliminado.
 
 ### Escalas
