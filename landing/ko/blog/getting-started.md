@@ -10,7 +10,7 @@ description: 로그인하고 교회를 만든 뒤, ‘시작하기’를 따라 
 
 <span data-from-app="hide">[App Store](https://apps.apple.com/app/id6823826952) 또는 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=ko)에서 앱을 내려받아 열고 </span>‘Google로 로그인’을 선택하세요.<span data-from-app="hide"> 컴퓨터에서는 [웹 버전](/home)도 쓸 수 있어요.</span>
 
-Google 계정이 없다면 ‘이메일로 로그인’을 선택한 뒤 ‘새 계정 만들기’를 누르면 돼요. 이메일로 가입했다면 먼저 메일함에서 인증 메일을 열고 링크를 누르세요. 앱이 알아서 다음으로 넘어가고, 교회를 만들 수 있어요.
+Google 계정이 없다면 ‘이메일로 로그인’을 선택한 뒤 ‘새 계정 만들기’를 누르면 돼요. 이메일로 가입했다면 먼저 메일함에서 인증 메일을 열고 링크를 누르세요. 앱이 알아서 다음으로 넘어가고, 교회를 만들 수 있어요. ‘Apple로 로그인’도 선택할 수 있어요.
 
 ## 2. 교회 만들기
 

@@ -52,7 +52,7 @@ Vai su “Impostazioni” → “Giorni in cui non posso”. Tocca un giorno per
 
 ![Alcuni giorni segnati come giorni in cui non puoi servire, con sotto i turni già presenti in uno di essi](shot:staff-unavailable)
 
-Prima di pianificare i turni, un responsabile può chiedere a tutti di compilarli. Ricevi una notifica e la Home mostra “Segna i giorni in cui non puoi”, con a destra i mesi da compilare, per esempio dic–gen. Toccala per aprire direttamente quel mese. Segna i tuoi giorni, poi tocca “Invia” in basso. Se puoi servire ogni giorno di quei mesi, il pulsante dice “Posso ogni giorno”. Toccalo allo stesso modo. Dopo l’invio, la riga nella Home sparisce. Puoi comunque cambiare i giorni più tardi, senza inviare di nuovo.
+Prima di pianificare i turni, un responsabile può chiedere a tutti di compilarli. Ricevi una notifica e la Home mostra “Segna i giorni in cui non puoi”, con a destra i mesi da compilare, per esempio dic–gen. Toccala per aprire direttamente quel mese. Segna i tuoi giorni, poi tocca “Invia” in basso. Se puoi servire ogni giorno di quei mesi, il pulsante dice “Posso servire tutto dic–gen”. Toccalo allo stesso modo. Dopo l’invio, la riga nella Home sparisce. Puoi comunque cambiare i giorni più tardi, senza inviare di nuovo.
 
 ## Altro
 

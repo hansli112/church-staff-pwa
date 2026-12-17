@@ -24,7 +24,7 @@ Toque numa célula para abrir a lista de pessoas:
 - Abaixo estão os outros colaboradores. Também pode pesquisar pelo nome.
 - Se um nome não aparecer na pesquisa, escolha a linha que o adiciona como colaborador: alguém que ainda não entrou e que fica com o serviço organizado quando entrar. Para quem ajuda só uma vez, escolha a linha que o coloca só desta vez.
 - Para deixar por agora vazia uma célula que já tem alguém, toque em **Deixar vazio**.
-- Nas funções de uma só pessoa (como Direção ou Piano), toque num nome e está feito. Para escalar duas ou mais pessoas desta vez, toque em **Selecionar** no canto superior direito, faça as suas escolhas e toque em **Concluído**. Numa função que costuma levar várias, um administrador pode ativar **Várias pessoas** na página da função.
+- Nas funções de uma só pessoa (como Direção ou Piano), toque num nome e está feito. Para escalar duas ou mais pessoas desta vez, mude o seletor no topo para **Várias**, faça as suas escolhas e toque em **Concluído** no canto superior direito. Numa função que costuma levar várias, um administrador pode ativar **Várias pessoas** na página da função.
 
 ![Toque em Direção durante duas semanas, escolha alguém para cada uma e toque em Concluído para avisar a equipa](media:plan)
 

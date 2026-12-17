@@ -24,7 +24,7 @@ Tocca una cella per aprire l’elenco delle persone:
 - Sotto ci sono gli altri membri del team. Puoi anche cercare per nome.
 - Se un nome non compare nella ricerca, scegli la riga che lo aggiunge come membro del team: una persona che non è ancora entrata e che riceverà i turni pianificati quando entra. Per chi aiuta solo una volta, scegli la riga che lo inserisce solo per questa volta.
 - Per lasciare per ora vuota una cella che ha già qualcuno, tocca **Lascia vuoto**.
-- Per i ruoli che richiedono una persona (come Conduzione o Pianoforte), tocca un nome e hai finito. Per mettere in turno due o più persone questa volta, tocca **Seleziona** in alto a destra, fai le tue scelte, poi tocca **Fine**. Per un ruolo che di solito richiede più persone, un admin può attivare **Più persone** nella pagina del ruolo.
+- Per i ruoli che richiedono una persona (come Conduzione o Pianoforte), tocca un nome e hai finito. Per mettere in turno due o più persone questa volta, passa in alto a **Più**, fai le tue scelte, poi tocca **Fine** in alto a destra. Per un ruolo che di solito richiede più persone, un admin può attivare **Più persone** nella pagina del ruolo.
 
 ![Tocca Conduzione per due settimane, scegli qualcuno per ciascuna, poi tocca Fine per avvisare il team](media:plan)
 

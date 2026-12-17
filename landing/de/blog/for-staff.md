@@ -52,7 +52,7 @@ Geh zu „Einstellungen“ → „Tage, an denen ich nicht kann“. Tippe auf ei
 
 ![Einige Tage als Tage markiert, an denen du nicht dienen kannst, darunter der Dienst, der an einem davon schon eingeteilt ist](shot:staff-unavailable)
 
-Bevor Dienste eingeteilt werden, kann eine Leitung alle bitten, das einzutragen. Du bekommst eine Benachrichtigung, und der Start-Tab zeigt „Markiere die Tage, an denen du nicht kannst“, rechts davon die Monate, die noch fehlen, zum Beispiel Dez–Jan. Tippe darauf, um direkt in diesem Monat zu öffnen. Markiere deine Tage und tippe unten auf „Senden“. Wenn du an allen Tagen dieser Monate dienen kannst, steht auf der Schaltfläche „Ich kann jeden Tag“. Tippe sie genauso. Nach dem Senden verschwindet die Zeile auf dem Start-Tab. Du kannst deine Tage später noch ändern und musst nicht noch einmal senden.
+Bevor Dienste eingeteilt werden, kann eine Leitung alle bitten, das einzutragen. Du bekommst eine Benachrichtigung, und der Start-Tab zeigt „Markiere die Tage, an denen du nicht kannst“, rechts davon die Monate, die noch fehlen, zum Beispiel Dez–Jan. Tippe darauf, um direkt in diesem Monat zu öffnen. Markiere deine Tage und tippe unten auf „Senden“. Wenn du an allen Tagen dieser Monate dienen kannst, steht auf der Schaltfläche „Ich kann den ganzen Dez–Jan“. Tippe sie genauso. Nach dem Senden verschwindet die Zeile auf dem Start-Tab. Du kannst deine Tage später noch ändern und musst nicht noch einmal senden.
 
 ## Mehr
 

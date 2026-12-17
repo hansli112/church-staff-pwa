@@ -8,7 +8,7 @@ description: 从登录、创建教会，照着「开始使用」设置聚会、�
 
 ## 1. 登录
 
-<span data-from-app="hide">从 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-CN) 下载马大别忙，打开后</span>选「使用 Google 登录」。<span data-from-app="hide">在电脑上用[网页版](/home)也可以。</span>
+<span data-from-app="hide">从 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-CN) 下载马大别忙，打开后</span>选「使用 Google 登录」。<span data-from-app="hide">在电脑上用[网页版](/home)也可以。</span>也可以选「通过 Apple 登录」。
 
 没有 Google 账号也可以选「用邮箱登录」，再点「注册新账号」。用邮箱注册的话，要先去邮箱打开验证邮件，点里面的链接，App 就会自己往下走，接着就能创建教会。
 

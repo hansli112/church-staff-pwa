@@ -52,7 +52,7 @@ Ve a «Configuración» → «Días en que no puedo servir». Toca un día para 
 
 ![Algunos días marcados como días en que no puedes servir, con el servicio ya asignado en uno de ellos debajo](shot:staff-unavailable)
 
-Antes de organizar la programación, un responsable puede pedir a todos que los rellenen. Recibes una notificación y Inicio muestra «Marca los días en que no puedes servir», con los meses por rellenar a la derecha, como dic–ene. Tócala para abrir directamente en ese mes. Marca tus días y toca «Enviar» abajo. Si puedes servir todos los días de esos meses, el botón dice «Puedo servir todos los días». Tócalo igual. Una vez enviado, la fila de Inicio desaparece. Todavía puedes cambiar tus días más adelante, sin necesidad de enviar otra vez.
+Antes de organizar la programación, un responsable puede pedir a todos que los rellenen. Recibes una notificación y Inicio muestra «Marca los días en que no puedes servir», con los meses por rellenar a la derecha, como dic–ene. Tócala para abrir directamente en ese mes. Marca tus días y toca «Enviar» abajo. Si puedes servir todos los días de esos meses, el botón dice «Puedo servir todo dic–ene». Tócalo igual. Una vez enviado, la fila de Inicio desaparece. Todavía puedes cambiar tus días más adelante, sin necesidad de enviar otra vez.
 
 ## Más
 

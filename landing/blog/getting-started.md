@@ -8,7 +8,7 @@ description: 從登入、建立教會，照著「開始使用」設定聚會、�
 
 ## 1. 登入
 
-<span data-from-app="hide">從 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-TW) 下載馬大別忙，打開後</span>選「使用 Google 登入」。<span data-from-app="hide">在電腦上用[網頁版](/home)也可以。</span>
+<span data-from-app="hide">從 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-TW) 下載馬大別忙，打開後</span>選「使用 Google 登入」。<span data-from-app="hide">在電腦上用[網頁版](/home)也可以。</span>也可以選「透過 Apple 登入」。
 
 沒有 Google 帳號也可以選「用 email 登入」，再點「註冊新帳號」。用 email 註冊的話，要先到信箱點開驗證信裡的連結，App 就會自己往下走，接著就能建立教會。
 
