@@ -130,14 +130,17 @@ class _PeoplePickerState extends State<PeoplePicker> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: false, label: Text(l10n.pickerOne, maxLines: 1)),
-                ButtonSegment(value: true, label: Text(l10n.pickerSeveral, maxLines: 1)),
-              ],
-              selected: {_list.several},
-              onSelectionChanged: (v) => setState(v.first ? _list.pickSeveral : _list.pickOne),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, label: Text(l10n.pickerOne, maxLines: 1)),
+                  ButtonSegment(value: true, label: Text(l10n.pickerSeveral, maxLines: 1)),
+                ],
+                selected: {_list.several},
+                onSelectionChanged: (v) => setState(v.first ? _list.pickSeveral : _list.pickOne),
+              ),
             ),
           ),
           // At the top, whether or not anyone serves the duty yet: for
