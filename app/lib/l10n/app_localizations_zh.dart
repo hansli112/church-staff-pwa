@@ -1199,7 +1199,7 @@ class L10nZh extends L10n {
   String get statusDeleted => '已刪除';
 
   @override
-  String get statsUsers => '使用者';
+  String get statsUsers => '帳號';
 
   @override
   String get statsChurches => '教會';
@@ -1649,7 +1649,7 @@ class L10nZh extends L10n {
   String get calConnectFailed => '沒有連接成功，請再試一次';
 
   @override
-  String get calConnectScopes => '沒有連接成功：Google 的授權畫面上，每個權限都要勾選';
+  String get calConnectScopes => '沒有連接成功。Google 授權畫面的每一項都要勾選';
 
   @override
   String get calNoEvents => '這個月沒有活動';
@@ -1854,7 +1854,7 @@ class L10nZh extends L10n {
   String get addToHome => '加入主畫面';
 
   @override
-  String get addToHomeIosNote => 'iPhone 上已經加入的圖示不會跟著更新。換了名稱或 logo 之後，請刪掉圖示再加入一次。';
+  String get addToHomeIosNote => '換了名稱或 logo 後，iPhone 上的圖示要刪掉再重新加入';
 
   @override
   String get addToHomeLater => '稍後再說';
@@ -2295,7 +2295,7 @@ class L10nZh extends L10n {
   String get moveFromSelfHost => '從舊版搬過來';
 
   @override
-  String get moveIntro => '在舊版（church-staff-pwa）的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。';
+  String get moveIntro => '在舊版的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。';
 
   @override
   String get movePickFile => '選擇搬家檔';
@@ -5987,7 +5987,7 @@ class L10nZhHans extends L10nZh {
   String get statusDeleted => '已删除';
 
   @override
-  String get statsUsers => '用户';
+  String get statsUsers => '帐号';
 
   @override
   String get statsChurches => '教会';
@@ -6437,7 +6437,7 @@ class L10nZhHans extends L10nZh {
   String get calConnectFailed => '没有连接成功，请再试一次';
 
   @override
-  String get calConnectScopes => '没有连接成功：Google 的授权画面上，每个权限都要勾选';
+  String get calConnectScopes => '没有连接成功。Google 授权画面的每一项都要勾选';
 
   @override
   String get calNoEvents => '这个月没有活动';
@@ -6642,7 +6642,7 @@ class L10nZhHans extends L10nZh {
   String get addToHome => '添加到主屏幕';
 
   @override
-  String get addToHomeIosNote => 'iPhone 上已经添加的图标不会跟着更新。更换名称或 logo 之后，请删除图标再添加一次。';
+  String get addToHomeIosNote => '更换名称或 logo 后，iPhone 上的图标要删除再重新添加';
 
   @override
   String get addToHomeLater => '稍后再说';
@@ -7083,7 +7083,7 @@ class L10nZhHans extends L10nZh {
   String get moveFromSelfHost => '从旧版迁移过来';
 
   @override
-  String get moveIntro => '在旧版（church-staff-pwa）的 Cloud Shell 执行迁移指令，把得到的迁移文件上传。确认预览后才会创建教会。';
+  String get moveIntro => '在旧版的 Cloud Shell 执行迁移指令，把得到的迁移文件上传。确认预览后才会创建教会。';
 
   @override
   String get movePickFile => '选择迁移文件';

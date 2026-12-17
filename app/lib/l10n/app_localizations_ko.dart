@@ -1308,7 +1308,7 @@ class L10nKo extends L10n {
   String get notifRosterChangeSub => '내가 봉사에 배정되거나 빠졌을 때';
 
   @override
-  String get notifMemberJoined => '멤버 들어옴';
+  String get notifMemberJoined => '새 멤버가 들어왔어요';
 
   @override
   String get notifMemberJoinedSub => '누군가 초대로 교회에 들어왔을 때';
@@ -2298,8 +2298,7 @@ class L10nKo extends L10n {
   String get moveFromSelfHost => '구버전에서 옮겨 오기';
 
   @override
-  String get moveIntro =>
-      '구버전(church-staff-pwa)의 Cloud Shell에서 이전 명령을 실행하고, 만들어진 이전용 파일을 업로드해 주세요. 미리보기를 확인해야 교회가 만들어져요.';
+  String get moveIntro => '구버전의 Cloud Shell에서 이전 명령을 실행하고, 만들어진 이전용 파일을 업로드해 주세요. 미리보기를 확인해야 교회가 만들어져요.';
 
   @override
   String get movePickFile => '이전용 파일 선택';

@@ -1028,7 +1028,7 @@ class L10nPt extends L10n {
   String get noMembersFound => 'Nenhum colaborador encontrado';
 
   @override
-  String get you => 'Você';
+  String get you => 'Eu';
 
   @override
   String get inviteCreate => 'Criar ligação de convite';
@@ -1858,19 +1858,19 @@ class L10nPt extends L10n {
   String get calRecurAll => 'Todos os eventos';
 
   @override
-  String get calRecurDeleteThis => 'Excluir este evento';
+  String get calRecurDeleteThis => 'Eliminar este evento';
 
   @override
-  String get calRecurDeleteFollowing => 'Excluir este e os eventos seguintes';
+  String get calRecurDeleteFollowing => 'Eliminar este e os eventos seguintes';
 
   @override
-  String get calRecurDeleteAll => 'Excluir todos os eventos';
+  String get calRecurDeleteAll => 'Eliminar todos os eventos';
 
   @override
-  String get calRecurSaveTitle => 'Salvar evento recorrente';
+  String get calRecurSaveTitle => 'Guardar evento recorrente';
 
   @override
-  String get calRecurDeleteTitle => 'Excluir evento recorrente';
+  String get calRecurDeleteTitle => 'Eliminar evento recorrente';
 
   @override
   String get calPrevMonth => 'Mês anterior';
@@ -2452,7 +2452,7 @@ class L10nPt extends L10n {
 
   @override
   String get moveIntro =>
-      'Execute o comando de transferência na Cloud Shell da versão antiga (church-staff-pwa) e carregue o ficheiro de transferência que ele cria. A igreja só é criada depois de confirmar a pré-visualização.';
+      'Execute o comando de transferência na Cloud Shell da versão antiga e carregue o ficheiro de transferência que ele cria. A igreja só é criada depois de confirmar a pré-visualização.';
 
   @override
   String get movePickFile => 'Escolher ficheiro de transferência';
@@ -2498,7 +2498,7 @@ class L10nPt extends L10n {
   String get moveServices => 'Cultos';
 
   @override
-  String get moveWhoAmI => 'Qual destas pessoas é você?';
+  String get moveWhoAmI => 'Qual destes nomes é o seu?';
 
   @override
   String get moveWhoAmIFooter =>
@@ -2596,7 +2596,7 @@ class L10nPt extends L10n {
   String get claimAskEntry => 'Já está na escala?';
 
   @override
-  String get claimAskPick => 'Qual destas pessoas é você?';
+  String get claimAskPick => 'Qual destes nomes é o seu?';
 
   @override
   String claimAskTitle(String name) {
@@ -3407,7 +3407,7 @@ class L10nPt extends L10n {
 
   @override
   String nameIsYou(String name) {
-    return '$name (você)';
+    return '$name (eu)';
   }
 
   @override
@@ -4088,7 +4088,7 @@ class L10nPt extends L10n {
   String get notifMarkAllRead => 'Marcar todas como lidas';
 
   @override
-  String get notifDeleteAll => 'Excluir todas';
+  String get notifDeleteAll => 'Eliminar todas';
 
   @override
   String get notifSettings => 'Definições de notificações';
@@ -4779,7 +4779,7 @@ class L10nPt extends L10n {
   String get errSwapClosed => 'Este pedido está fechado';
 
   @override
-  String get swapOutCover => 'Substituto pedido';
+  String get swapOutCover => 'Substituição pedida';
 
   @override
   String get swapOutTold => 'Não pode';
@@ -4803,7 +4803,7 @@ class L10nPt extends L10n {
 
   @override
   String familyMe(String name) {
-    return '$name (você)';
+    return '$name (eu)';
   }
 
   @override

@@ -1359,7 +1359,7 @@ class L10nDe extends L10n {
   String get notifRosterChangeSub => 'Wenn du für einen Dienst eingeteilt oder ausgetragen wirst';
 
   @override
-  String get notifMemberJoined => 'Neue Mitarbeitende';
+  String get notifMemberJoined => 'Neues Teammitglied';
 
   @override
   String get notifMemberJoinedSub => 'Wenn jemand mit einer Einladung beitritt';
@@ -2457,7 +2457,7 @@ class L10nDe extends L10n {
 
   @override
   String get moveIntro =>
-      'Führe den Umzugsbefehl in der Cloud Shell der alten Version (church-staff-pwa) aus und lade dann die erzeugte Umzugsdatei hoch. Die Gemeinde wird erst angelegt, nachdem du die Vorschau bestätigt hast.';
+      'Führe den Umzugsbefehl in der Cloud Shell der alten Version aus und lade dann die erzeugte Umzugsdatei hoch. Die Gemeinde wird erst angelegt, nachdem du die Vorschau bestätigt hast.';
 
   @override
   String get movePickFile => 'Umzugsdatei wählen';

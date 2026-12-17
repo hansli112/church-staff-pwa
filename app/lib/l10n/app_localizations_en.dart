@@ -2443,7 +2443,7 @@ class L10nEn extends L10n {
 
   @override
   String get moveIntro =>
-      'Run the move command in the old version’s (church-staff-pwa) Cloud Shell, then upload the move file it makes. The church is created only after you confirm the preview.';
+      'Run the move command in the old version’s Cloud Shell, then upload the move file it makes. The church is created only after you confirm the preview.';
 
   @override
   String get movePickFile => 'Choose move file';
@@ -4065,10 +4065,10 @@ class L10nEn extends L10n {
   String get notifRead => 'Read';
 
   @override
-  String get notifMarkAllRead => 'Mark All as Read';
+  String get notifMarkAllRead => 'Mark all as read';
 
   @override
-  String get notifDeleteAll => 'Delete All';
+  String get notifDeleteAll => 'Delete all';
 
   @override
   String get notifSettings => 'Notification settings';

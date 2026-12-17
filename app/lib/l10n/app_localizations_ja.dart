@@ -2298,8 +2298,7 @@ class L10nJa extends L10n {
   String get moveFromSelfHost => '旧バージョンから移行';
 
   @override
-  String get moveIntro =>
-      '旧バージョン（church-staff-pwa）の Cloud Shell で移行コマンドを実行し、できた移行ファイルをアップロードしてください。プレビューを確認すると教会が作成されます。';
+  String get moveIntro => '旧バージョンの Cloud Shell で移行コマンドを実行し、できた移行ファイルをアップロードしてください。プレビューを確認すると教会が作成されます。';
 
   @override
   String get movePickFile => '移行ファイルを選択';
@@ -4388,7 +4387,7 @@ class L10nJa extends L10n {
   String get swapTake => '引き受ける';
 
   @override
-  String get swapAccept => '受ける';
+  String get swapAccept => '承諾する';
 
   @override
   String get swapDecline => '都合が悪い';

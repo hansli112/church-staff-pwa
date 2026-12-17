@@ -2451,7 +2451,7 @@ class L10nIt extends L10n {
 
   @override
   String get moveIntro =>
-      'Esegui il comando di trasferimento nella Cloud Shell della vecchia versione (church-staff-pwa), poi carica il file di trasferimento che crea. La chiesa viene creata solo dopo che hai confermato l’anteprima.';
+      'Esegui il comando di trasferimento nella Cloud Shell della vecchia versione, poi carica il file di trasferimento che crea. La chiesa viene creata solo dopo che hai confermato l’anteprima.';
 
   @override
   String get movePickFile => 'Scegli il file di trasferimento';
@@ -4779,7 +4779,7 @@ class L10nIt extends L10n {
   String get errSwapClosed => 'Questa richiesta è chiusa';
 
   @override
-  String get swapOutCover => 'Sostituto richiesto';
+  String get swapOutCover => 'Sostituzione richiesta';
 
   @override
   String get swapOutTold => 'Non può esserci';
