@@ -2590,6 +2590,32 @@ void main() {
     expect(path(tester), '/rosters');
   });
 
+  testWidgets('⋯ 通知 while saving, then back: no 放棄變更？, leaves once saved, and still tells (#189b)', (tester) async {
+    final backend = NotifyingBackend();
+    final b = seededChurch(into: backend);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await pick(tester, '司琴', 11, '李美玉');
+    await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
+    await settle(tester);
+    await tester.tap(find.text('通知 1 位同工'));
+    await settle(tester);
+    backend.saveHeld = Completer<void>();
+    await tester.tap(find.text('通知').last);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('放棄變更？'), findsNothing);
+    backend.saveHeld!.complete();
+    backend.saveHeld = null;
+    await settle(tester);
+    expect(path(tester), '/rosters');
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(backend.told, [
+      ['sunday'],
+    ]);
+  });
+
   testWidgets('完成 goes back at once; the save finishes behind, then 已儲存 and 通知 show (#189b)', (tester) async {
     final backend = NotifyingBackend()..saveHeld = Completer<void>();
     final b = seededChurch(into: backend);

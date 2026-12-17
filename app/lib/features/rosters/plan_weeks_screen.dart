@@ -669,11 +669,18 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     if (ok != true || !mounted) return;
     final toasts = _toasts;
     final PlanFinish finish;
+    _savingHere = true;
     try {
       finish = await draft.finish(_types, told: true);
     } catch (e) {
+      _savingHere = false;
       _saveFailed(e);
       return;
+    }
+    _savingHere = false;
+    if (mounted && _leaveWhenSaved) {
+      _leaveWhenSaved = false;
+      context.pop();
     }
     void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
     send();

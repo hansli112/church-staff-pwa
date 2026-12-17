@@ -91,6 +91,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
     if (_scope != null && _scope != scope) {
       _refused = false;
       _releasing = false;
+      _holding = _holders > 0;
       _savedHere.clear();
       _clearSteps();
       _session++;
@@ -295,6 +296,8 @@ class PlanDraft extends Notifier<PlanDraftState> {
         days[key] = (before: value, after: day.after);
       }
     }
+    // Deliberate: undo steps were recorded against days before this save,
+    // so they no longer match what the page opened again shows.
     _clearSteps();
     state = PlanDraftState(days: days);
   }
