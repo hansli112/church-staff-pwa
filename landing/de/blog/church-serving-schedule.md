@@ -21,7 +21,7 @@ Ein paar Kleinigkeiten:
 - **Das Datum steht in der ersten Spalte.** Man sucht seinen Tag zuerst über das Datum.
 - **Besondere Tage wie Abendmahl oder Taufe bekommen eine eigene Spalte.** Wer zuständig ist, sieht sofort, was extra vorzubereiten ist.
 - **Wenn ein Dienst zwei Personen braucht** (die Begrüßung zum Beispiel), schreib beide in dieselbe Zelle, mit Komma getrennt.
-- **Noch offene Zellen bekommen „offen“ statt leer.** Eine leere Zelle sieht nach vergessen aus.
+- **Noch offene Zellen bekommen ‚offen‘ statt leer.** Eine leere Zelle sieht nach vergessen aus.
 
 Hat dein Jugendgottesdienst oder Gebetstreffen eigene Dienste, gib jedem ein eigenes Blatt, statt alles auf eines zu quetschen.
 
