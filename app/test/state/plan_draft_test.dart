@@ -258,6 +258,78 @@ void main() {
     expect(finish.people, 0, reason: 'the old page’s day is no news of this one');
   });
 
+  test('the page going while it saves: what waits stays until the save ends, then goes with it (#189b)', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    final saving = draft(c).save();
+    draft(c).release();
+    expect(c.read(planDraftProvider).days, hasLength(1), reason: 'not dropped under the save');
+    expect(c.read(planDraftProvider).saving, isTrue);
+    await saving;
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+    expect(c.read(planDraftProvider).days, isEmpty);
+    expect(c.read(planDraftProvider).saving, isFalse);
+    expect(draft(c).holding, isFalse);
+  });
+
+  test(
+    'a save failing after the page went keeps what waited, to be saved from the page opened again (#189b)',
+    () async {
+      final b = seededChurch();
+      final c = await opened(b);
+      draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      final saving = draft(c).save();
+      final failed = expectLater(saving, throwsA(isA<CloudException>()));
+      draft(c).release();
+      await failed;
+      expect(c.read(planDraftProvider).days, hasLength(1), reason: 'not lost');
+      expect(c.read(planDraftProvider).saving, isFalse);
+      expect(draft(c).holding, isFalse);
+      expect(peopleOn(b, 11, '司琴'), isEmpty);
+
+      draft(c).hold();
+      expect(c.read(planDraftProvider).days, hasLength(1), reason: 'opened again: still there');
+      await draft(c).save();
+      expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+      expect(c.read(planDraftProvider).days, isEmpty);
+    },
+  );
+
+  test('a save refused before the page went keeps what waited through the release (#189b)', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    await expectLater(draft(c).save(), throwsA(isA<CloudException>()));
+    draft(c).release();
+    expect(c.read(planDraftProvider).days, hasLength(1), reason: 'not lost');
+    draft(c).hold();
+    await draft(c).save();
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+  });
+
+  test(
+    'opened again while the page before saves: its day is saved, the new change stays on top of it (#189b)',
+    () async {
+      final b = seededChurch();
+      final c = await opened(b);
+      draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
+      final saving = draft(c).save();
+      draft(c).release();
+      draft(c).hold();
+      expect(c.read(planDraftProvider).days, hasLength(1), reason: 'not wiped by opening');
+      await saving;
+      expect(c.read(planDraftProvider).days, isEmpty, reason: 'saved: no change left');
+      expect(c.read(planDraftProvider).saving, isFalse);
+      expect(draft(c).holding, isTrue, reason: 'the page is open');
+      draft(c).add(onPiano(b, 11, '陳志豪', 'hao'));
+      await draft(c).save();
+      expect(peopleOn(b, 11, '司琴'), ['陳志豪'], reason: 'no conflict with what was saved before');
+    },
+  );
+
   test('通知同工填 asks those on the lists but me, each by how far they sent theirs', () async {
     final b = seededChurch();
     b.unavailableSent['grace'] = {'mei': SentMonths.through(Day(2026, 11, 1))};

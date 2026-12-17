@@ -82,6 +82,13 @@ class PlanDraft extends Notifier<PlanDraftState> {
 
   int _holders = 0;
 
+  /// The page went while [save] was running: it ends the release.
+  bool _releasing = false;
+
+  /// The last [save] was refused: what waits stays through [release], to be
+  /// saved again from the page opened next ([discard] drops it).
+  bool _refused = false;
+
   /// The days saved here since the page opened: each as it was before the
   /// first save and after the last.
   final _savedHere = <String, DraftDay>{};
@@ -93,6 +100,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
       _session++;
       _savedHere.clear();
       _clearSteps();
+      _releasing = false;
     }
     _holding = true;
   }
@@ -109,10 +117,16 @@ class PlanDraft extends Notifier<PlanDraftState> {
   void release() {
     if (!ref.mounted || _holders == 0) return;
     if (--_holders > 0) return;
+    // Saving: what waits stays under the save; [save] ends the release.
+    if (state.saving) {
+      _releasing = true;
+      return;
+    }
     _holding = false;
     _session++;
     _savedHere.clear();
     _clearSteps();
+    if (_refused && state.days.isNotEmpty) return;
     state = const PlanDraftState();
   }
 
@@ -178,6 +192,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
 
   /// Whatever waits dropped: the days as saved.
   void discard() {
+    _refused = false;
     _clearSteps();
     state = PlanDraftState(saving: state.saving);
   }
@@ -192,20 +207,57 @@ class PlanDraft extends Notifier<PlanDraftState> {
     assert(!state.saving, 'saved twice at once');
     final session = _session;
     state = _next(saving: true);
+    _refused = false;
     try {
       await ref.read(rosterActionsProvider).savePlanned(change);
     } catch (_) {
-      if (ref.mounted && session == _session) state = _next(saving: false);
+      _refused = true;
+      if (ref.mounted) {
+        state = _next(saving: false);
+        // The page went meanwhile: what waits stays, to be saved again
+        // from the page opened next.
+        if (_releasing && session == _session) {
+          _releasing = false;
+          _holding = false;
+        }
+      }
       rethrow;
     }
-    // Gone meanwhile ([release]), or opened again: nothing of it to keep.
-    if (!ref.mounted || session != _session) return;
+    if (!ref.mounted) return;
+    // Opened again meanwhile: what was saved is no longer a change of this page.
+    if (session != _session) {
+      _rebase(change);
+      return;
+    }
     for (final MapEntry(:key, :value) in change.after.entries) {
       final first = _savedHere.containsKey(key) ? _savedHere[key]!.before : change.before[key];
       _savedHere[key] = (before: first, after: value);
     }
     _clearSteps();
+    if (_releasing) {
+      _releasing = false;
+      _holding = false;
+      _session++;
+      _savedHere.clear();
+    }
     state = const PlanDraftState();
+  }
+
+  /// [saved] went to the backend while the page opened again: its days are
+  /// now saved, so a day edited since waits against them.
+  void _rebase(RosterChange saved) {
+    final days = {...state.days};
+    for (final MapEntry(:key, :value) in saved.after.entries) {
+      final day = days[key];
+      if (day == null) continue;
+      if (_same(day.after, value)) {
+        days.remove(key);
+      } else {
+        days[key] = (before: value, after: day.after);
+      }
+    }
+    _clearSteps();
+    state = PlanDraftState(days: days);
   }
 
   /// What 完成 would leave told, from what waits and what was saved here

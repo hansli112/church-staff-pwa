@@ -613,26 +613,29 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// behind it, a failure said where it went, with 重試; left, nobody is
   /// told (⋯ or a later 完成 offers it again). With none of the 同工 to
   /// tell, who oversees the days is told behind it ([PlanDraft.finish]).
-  /// Not saved (offline, or a day someone else changed meanwhile), it
-  /// stays, everything still on it, and says why.
+  ///
+  /// Back at once, the save behind it: the server's answer is not waited
+  /// for. Not saved (offline, or a day someone else changed meanwhile),
+  /// it says why on the page it went back to; what was changed is kept,
+  /// and shows again when 安排服事 is opened (#189b).
   Future<void> _finish() async {
     // A second tap while the page goes would go back from the one behind.
     final draft = _draft;
     if (draft == null || _leaving || ref.read(planDraftProvider).saving) return;
     final toasts = _toasts;
-    final PlanFinish finish;
-    try {
-      finish = await draft.finish(_types);
-    } catch (e) {
-      _saveFailed(e);
-      return;
-    }
-    if (!mounted) return;
+    final l10n = L10n.of(context);
+    final saving = draft.finish(_types);
     // Back pressed while saving: 完成 goes anyway.
     _leaveWhenSaved = false;
-    final l10n = L10n.of(context);
     _leaving = true;
     context.pop();
+    final PlanFinish finish;
+    try {
+      finish = await saving;
+    } catch (e) {
+      if (toasts.mounted) showToast(toasts, saveErrorText(l10n, e));
+      return;
+    }
     if (finish.people == 0) {
       unawaited(finish.tell());
       return;
