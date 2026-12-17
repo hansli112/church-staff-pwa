@@ -4149,7 +4149,7 @@ abstract class L10n {
   /// No description provided for @moveIntro.
   ///
   /// In zh, this message translates to:
-  /// **'在舊版的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。'**
+  /// **'在舊版（church-staff-pwa）的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。'**
   String get moveIntro;
 
   /// No description provided for @movePickFile.

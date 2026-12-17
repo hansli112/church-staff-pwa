@@ -703,7 +703,7 @@
   "errMoveInvalid": "This isn’t a move file. Make sure you chose the right file.",
   "errMoveTooLarge": "More than 2,000 team members or 20,000 schedules can’t be moved automatically. Open an issue for church-staff-pwa on GitHub.",
   "moveFromSelfHost": "Move from old version",
-  "moveIntro": "Run the move command in the old version’s Cloud Shell, then upload the move file it makes. The church is created only after you confirm the preview.",
+  "moveIntro": "Run the move command in the old version’s (church-staff-pwa) Cloud Shell, then upload the move file it makes. The church is created only after you confirm the preview.",
   "movePickFile": "Choose move file",
   "moveHowTo": "How to make the move file",
   "moveReading": "Reading move file…",

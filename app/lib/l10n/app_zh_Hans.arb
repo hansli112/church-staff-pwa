@@ -703,7 +703,7 @@
   "errMoveInvalid": "这不是迁移文件，请确认选对了文件",
   "errMoveTooLarge": "同工超过 2,000 位或服事表超过 20,000 份，无法自动迁移。请到 GitHub 的 church-staff-pwa 提交 issue。",
   "moveFromSelfHost": "从旧版迁移过来",
-  "moveIntro": "在旧版的 Cloud Shell 执行迁移指令，把得到的迁移文件上传。确认预览后才会创建教会。",
+  "moveIntro": "在旧版（church-staff-pwa）的 Cloud Shell 执行迁移指令，把得到的迁移文件上传。确认预览后才会创建教会。",
   "movePickFile": "选择迁移文件",
   "moveHowTo": "怎么生成迁移文件",
   "moveReading": "读取迁移文件…",

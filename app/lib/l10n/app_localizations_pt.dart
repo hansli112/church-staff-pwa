@@ -2452,7 +2452,7 @@ class L10nPt extends L10n {
 
   @override
   String get moveIntro =>
-      'Execute o comando de transferência na Cloud Shell da versão antiga e carregue o ficheiro de transferência que ele cria. A igreja só é criada depois de confirmar a pré-visualização.';
+      'Execute o comando de transferência na Cloud Shell da versão antiga (church-staff-pwa) e carregue o ficheiro de transferência que ele cria. A igreja só é criada depois de confirmar a pré-visualização.';
 
   @override
   String get movePickFile => 'Escolher ficheiro de transferência';

@@ -2295,7 +2295,7 @@ class L10nZh extends L10n {
   String get moveFromSelfHost => '從舊版搬過來';
 
   @override
-  String get moveIntro => '在舊版的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。';
+  String get moveIntro => '在舊版（church-staff-pwa）的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。';
 
   @override
   String get movePickFile => '選擇搬家檔';
@@ -7083,7 +7083,7 @@ class L10nZhHans extends L10nZh {
   String get moveFromSelfHost => '从旧版迁移过来';
 
   @override
-  String get moveIntro => '在旧版的 Cloud Shell 执行迁移指令，把得到的迁移文件上传。确认预览后才会创建教会。';
+  String get moveIntro => '在旧版（church-staff-pwa）的 Cloud Shell 执行迁移指令，把得到的迁移文件上传。确认预览后才会创建教会。';
 
   @override
   String get movePickFile => '选择迁移文件';

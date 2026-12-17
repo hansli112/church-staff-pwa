@@ -703,7 +703,7 @@
   "errMoveInvalid": "이전용 파일이 아니에요. 올바른 파일을 선택했는지 확인해 주세요.",
   "errMoveTooLarge": "멤버가 2,000명 또는 봉사표가 20,000개를 넘으면 자동으로 옮길 수 없어요. GitHub의 church-staff-pwa에 이슈를 남겨 주세요.",
   "moveFromSelfHost": "구버전에서 옮겨 오기",
-  "moveIntro": "구버전의 Cloud Shell에서 이전 명령을 실행하고, 만들어진 이전용 파일을 업로드해 주세요. 미리보기를 확인해야 교회가 만들어져요.",
+  "moveIntro": "구버전(church-staff-pwa)의 Cloud Shell에서 이전 명령을 실행하고, 만들어진 이전용 파일을 업로드해 주세요. 미리보기를 확인해야 교회가 만들어져요.",
   "movePickFile": "이전용 파일 선택",
   "moveHowTo": "이전용 파일 만드는 법",
   "moveReading": "이전용 파일 읽는 중…",

@@ -715,7 +715,7 @@
   "errMoveInvalid": "Das ist keine Umzugsdatei. Prüfe, ob du die richtige Datei gewählt hast.",
   "errMoveTooLarge": "Mehr als 2.000 Mitarbeitende oder 20.000 Dienste lassen sich nicht automatisch umziehen. Eröffne ein Issue für church-staff-pwa auf GitHub.",
   "moveFromSelfHost": "Von der alten Version umziehen",
-  "moveIntro": "Führe den Umzugsbefehl in der Cloud Shell der alten Version aus und lade dann die erzeugte Umzugsdatei hoch. Die Gemeinde wird erst angelegt, nachdem du die Vorschau bestätigt hast.",
+  "moveIntro": "Führe den Umzugsbefehl in der Cloud Shell der alten Version (church-staff-pwa) aus und lade dann die erzeugte Umzugsdatei hoch. Die Gemeinde wird erst angelegt, nachdem du die Vorschau bestätigt hast.",
   "movePickFile": "Umzugsdatei wählen",
   "moveHowTo": "So erstellst du die Umzugsdatei",
   "moveReading": "Umzugsdatei wird gelesen …",

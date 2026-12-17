@@ -715,7 +715,7 @@
   "errMoveInvalid": "Este não é um ficheiro de transferência. Verifique se escolheu o ficheiro certo.",
   "errMoveTooLarge": "Mais de 2000 colaboradores ou 20 000 escalas não podem ser transferidos automaticamente. Abra um pedido para o church-staff-pwa no GitHub.",
   "moveFromSelfHost": "Transferir da versão antiga",
-  "moveIntro": "Execute o comando de transferência na Cloud Shell da versão antiga e carregue o ficheiro de transferência que ele cria. A igreja só é criada depois de confirmar a pré-visualização.",
+  "moveIntro": "Execute o comando de transferência na Cloud Shell da versão antiga (church-staff-pwa) e carregue o ficheiro de transferência que ele cria. A igreja só é criada depois de confirmar a pré-visualização.",
   "movePickFile": "Escolher ficheiro de transferência",
   "moveHowTo": "Como criar o ficheiro de transferência",
   "moveReading": "A ler o ficheiro de transferência…",

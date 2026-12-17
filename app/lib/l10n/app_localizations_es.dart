@@ -2454,7 +2454,7 @@ class L10nEs extends L10n {
 
   @override
   String get moveIntro =>
-      'Ejecuta el comando de traslado en la Cloud Shell de la versión anterior y sube el archivo de traslado que genera. La iglesia solo se crea cuando confirmes la vista previa.';
+      'Ejecuta el comando de traslado en la Cloud Shell de la versión anterior (church-staff-pwa) y sube el archivo de traslado que genera. La iglesia solo se crea cuando confirmes la vista previa.';
 
   @override
   String get movePickFile => 'Elegir archivo de traslado';

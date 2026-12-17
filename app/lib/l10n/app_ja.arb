@@ -703,7 +703,7 @@
   "errMoveInvalid": "移行ファイルではありません。正しいファイルを選んだか確認してください。",
   "errMoveTooLarge": "メンバーが2,000人、または奉仕表が20,000件を超えるため、自動で移行できません。GitHub の church-staff-pwa で issue を作成してください。",
   "moveFromSelfHost": "旧バージョンから移行",
-  "moveIntro": "旧バージョンの Cloud Shell で移行コマンドを実行し、できた移行ファイルをアップロードしてください。プレビューを確認すると教会が作成されます。",
+  "moveIntro": "旧バージョン（church-staff-pwa）の Cloud Shell で移行コマンドを実行し、できた移行ファイルをアップロードしてください。プレビューを確認すると教会が作成されます。",
   "movePickFile": "移行ファイルを選択",
   "moveHowTo": "移行ファイルの作り方",
   "moveReading": "移行ファイルを読み込み中…",
