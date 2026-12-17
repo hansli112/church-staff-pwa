@@ -744,7 +744,7 @@ void main() {
   ) async {
     await pumpApp(tester, seededChurch());
     await go(tester, '/me/calendar?result=scopes');
-    expect(findShown('沒有連接成功：Google 的授權畫面上，每個權限都要勾選'), findsOneWidget);
+    expect(findShown('沒有連接成功。Google 授權畫面的每一項都要勾選'), findsOneWidget);
     expect(find.text('沒有連接成功，請再試一次'), findsNothing);
   });
 

@@ -4779,7 +4779,7 @@ class L10nIt extends L10n {
   String get errSwapClosed => 'Questa richiesta è chiusa';
 
   @override
-  String get swapOutCover => 'Sostituto richiesto';
+  String get swapOutCover => 'Sostituzione richiesta';
 
   @override
   String get swapOutTold => 'Non può esserci';

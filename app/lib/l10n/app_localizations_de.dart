@@ -1359,7 +1359,7 @@ class L10nDe extends L10n {
   String get notifRosterChangeSub => 'Wenn du für einen Dienst eingeteilt oder ausgetragen wirst';
 
   @override
-  String get notifMemberJoined => 'Neue Mitarbeitende';
+  String get notifMemberJoined => 'Neues Teammitglied';
 
   @override
   String get notifMemberJoinedSub => 'Wenn jemand mit einer Einladung beitritt';
