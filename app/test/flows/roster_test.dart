@@ -611,6 +611,19 @@ void main() {
       expect(peopleOn(b, 11, '司會'), ['林同工'], reason: 'one tap picks and closes');
     });
 
+    testWidgets('the 選一位｜選多位 switch is as wide as the search field under it', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '司會');
+      final picker = find.byType(PeoplePicker);
+      final switchRect = tester.getRect(find.descendant(of: picker, matching: find.byType(SegmentedButton<bool>)));
+      final searchRect = tester.getRect(find.descendant(of: picker, matching: find.byType(SearchField)));
+      expect(switchRect.width, searchRect.width, reason: 'full width, edges in line with the list');
+      expect(switchRect.left, searchRect.left);
+    });
+
     testWidgets('390 wide, the 選一位｜選多位 switch and three-character names stay whole', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
