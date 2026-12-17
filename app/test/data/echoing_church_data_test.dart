@@ -7,6 +7,7 @@ import 'package:martha/data/echoing_church_data.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/offering.dart';
 import 'package:martha/domain/staff_order.dart';
 
 import '../support/seed.dart';
@@ -401,6 +402,31 @@ void main() {
     await expectLater(off, throwsA(isA<CloudException>()));
     await pumpEventQueue();
     expect(church.last!.attendanceSince, Day(2026, 10, 1), reason: 'refused, back');
+  });
+
+  test('奉獻統計 settings show at once, and are back if refused', () async {
+    const base = OfferingSettings(categories: [], currency: OfferingCurrency.twd);
+    b.offeringSettings['grace'] = base;
+    final seen = Seen(data.offering.settings());
+    await pumpEventQueue();
+    expect(seen.last, base);
+
+    final next = base.copyWith(access: const OfferingAccess(officeSees: true));
+    final done = data.offering.saveSettings(next);
+    await pumpEventQueue();
+    expect(seen.last, next, reason: 'before the backend answers');
+    expect(data.saving, isTrue);
+    await done;
+    await pumpEventQueue();
+    expect(seen.last, next, reason: 'stays once written');
+
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    final off = data.offering.saveSettings(base);
+    await pumpEventQueue();
+    expect(seen.last, base);
+    await expectLater(off, throwsA(isA<CloudException>()));
+    await pumpEventQueue();
+    expect(seen.last, next, reason: 'refused, back');
   });
 
   test('人數, and a 其他聚會 renamed, moved or deleted, show at once', () async {

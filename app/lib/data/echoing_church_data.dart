@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/day.dart';
 import '../domain/event_writes.dart';
 import '../domain/models.dart';
+import '../domain/offering.dart';
 import '../domain/roster_news.dart';
 import '../domain/staff_order.dart';
 import 'backend.dart';
@@ -217,7 +218,7 @@ class EchoingChurchData implements ChurchData {
   late final AttendanceData attendance = _EchoingAttendance(this);
 
   @override
-  OfferingData get offering => _inner.offering;
+  late final OfferingData offering = _EchoingOffering(this);
 
   @override
   late final RosterNoteData rosterNotes = _EchoingRosterNotes(this);
@@ -617,6 +618,7 @@ const _gatheringsAt = 'gatherings';
 const _notesAt = 'notes';
 const _webhookAt = 'webhook';
 const _linkAt = 'link';
+const _offeringAt = 'offering';
 
 /// One change at an [_Echo.at]: what it makes of what is shown, and
 /// whether the backend's copy has it (by default, when it makes nothing
@@ -837,6 +839,42 @@ class _EchoingWebhook implements WebhookData {
 
   @override
   Future<WebhookDelivery> sendWeekly() => _inner.sendWeekly();
+}
+
+/// 奉獻統計's settings (the types, the currency, who sees), shown at once;
+/// the amounts and who fills in are as the backend has them.
+class _EchoingOffering implements OfferingData {
+  _EchoingOffering(this._d);
+
+  final EchoingChurchData _d;
+  OfferingData get _inner => _d._inner.offering;
+
+  @override
+  Stream<OfferingSettings?> settings() => _d._echoedAt(_inner.settings(), _offeringAt);
+
+  @override
+  Future<void> saveSettings(OfferingSettings settings) => _d._send(
+    _Echo(at: {_offeringAt: _Change<OfferingSettings?>((_) => settings)}),
+    () => _inner.saveSettings(settings),
+  );
+
+  @override
+  Stream<List<String>> fillers(String key) => _inner.fillers(key);
+
+  @override
+  Future<void> saveFillers(String key, List<String> fillers) => _inner.saveFillers(key, fillers);
+
+  @override
+  Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from}) => _inner.filled(key, from: from);
+
+  @override
+  Stream<Map<Day, OfferingDay>> days(String key, {Day? from}) => _inner.days(key, from: from);
+
+  @override
+  Future<Map<Day, OfferingDay>> week(String key) => _inner.week(key);
+
+  @override
+  Future<void> save(String key, Day day, OfferingDay? value) => _inner.save(key, day, value);
 }
 
 /// Invites, counted as [EchoingChurchData.saving].
