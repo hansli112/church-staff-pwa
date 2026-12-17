@@ -14,7 +14,7 @@ Organizzare i turni di un team di lode è più difficile di altri servizi. Gli s
 | 14/12 | Isacco | Sara | Elia | Marco | | Grazia, Elena |
 | 21/12 | Grazia | Rut | Giosuè | Giovanni | Giacomo | Lilia, Elena |
 
-Una cella vuota va bene se hai scelto di non coprire quel ruolo. Basta che tutti capiscano che è voluto, per esempio scrivendo “nessuno”.
+Una cella vuota va bene se hai scelto di non coprire quel ruolo. Basta che tutti capiscano che è voluto, per esempio scrivendo ‘nessuno’.
 
 ## Due modi di far ruotare
 

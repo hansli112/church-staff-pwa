@@ -8,7 +8,7 @@ description: 마르다의 쉼표는 App Store와 Google Play에서 무료로 받
 
 ## iPhone, iPad
 
-<span data-from-app="hide">[App Store](https://apps.apple.com/app/id6823826952)를 열고 마르다의 쉼표를 검색한 다음 ‘받기’를 누르세요.</span> iOS 15 이상이 필요해요.
+<span data-from-app="hide">[App Store](https://apps.apple.com/app/id6823826952)를 열고 마르다의 쉼표를 검색한 다음 “받기”를 누르세요.</span> iOS 15 이상이 필요해요.
 
 ## Android
 

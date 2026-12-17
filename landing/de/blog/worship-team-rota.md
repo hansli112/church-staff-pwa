@@ -14,7 +14,7 @@ Ein Worship-Team einzuteilen ist schwieriger als die meisten anderen Dienste. Di
 | 14.12. | Isaak | Sarah | Elias | Markus | | Hanna, Elisa |
 | 21.12. | Hanna | Ruth | Jonas | Johannes | Jakob | Lena, Elisa |
 
-Ein leeres Feld ist in Ordnung, wenn du die Stelle bewusst nicht besetzt. Dann sollte aber jeder sehen, dass es Absicht ist, zum Beispiel mit „entfällt“.
+Ein leeres Feld ist in Ordnung, wenn du die Stelle bewusst nicht besetzt. Dann sollte aber jeder sehen, dass es Absicht ist, zum Beispiel mit ‚entfällt‘.
 
 ## Zwei Arten der Rotation
 
@@ -34,7 +34,7 @@ Der Plan sagt, wer dran ist. Setlist, Noten und Probe-Audio sollten bei genau di
 ## Worship-Team in Martha, sit einteilen
 
 - **Ein Dienst pro Instrument.** Tippe auf der Gottesdienst-Seite auf **Dienste**, lege Worship-Leitung, Keys, Schlagzeug, Gitarre und Backings an und hake ab, wer das jeweils kann. Beim Auswählen erscheinen die Leute dieser Liste zuerst unter **Vorschläge**.
-- **Backings brauchen mehrere Personen.** Schalte auf der Seite „Backings“ **Mehrere Personen** ein.
+- **Backings brauchen mehrere Personen.** Schalte auf der Seite ‚Backings‘ **Mehrere Personen** ein.
 - **Die Worship-Leitung teilt selbst ein.** Tippe bei Keys, Schlagzeug und Gitarre auf **Leitung festlegen** und wähle dieselbe Person. Sie kann nur diese Dienste einteilen, nicht den Rest vom Sonntag, und muss nicht auf einen Admin warten.
 - **Ein Quartal auf einmal unter „Dienste planen“.** Eine Zeile pro Tag, eine Spalte pro Position. Weiter unten stehen die späteren Monate. Beim Auswählen siehst du, wie oft jemand diesen Monat schon eingeteilt ist.
 - **Zuerst fragen, wer nicht kann.** Tippe in **Dienste planen** auf ⋯ und wähle **Nach Tagen fragen, an denen sie nicht können**. Diese Leute zeigen beim Auswählen **Kann an diesem Tag nicht**.
@@ -42,7 +42,7 @@ Der Plan sagt, wer dran ist. Setlist, Noten und Probe-Audio sollten bei genau di
 - **Jemand kann nicht.** Er tippt im Plan des Tages auf **Ich kann nicht**. Die App fragt nur Leute aus der Liste dieses Dienstes, die frei sind. Fällt der Schlagzeuger aus, bekommen nur andere Schlagzeuger die Nachricht.
 - **Der ganze Chor.** Lege den Chor als Kleingruppe an und wähle ihn unten in der Auswahl unter **Kleingruppen**. Alle im Chor gelten als eingeteilt und bekommen Erinnerungen und Änderungsmeldungen.
 
-![Der Plan eines Tages, ganz oben stehen „Du bist dran“ und „Ich kann nicht“](shot:staff-day)
+![Der Plan eines Tages, ganz oben stehen Du bist eingeteilt und „Ich kann nicht“](shot:staff-day)
 
 ## Weiterlesen
 

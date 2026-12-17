@@ -32,7 +32,7 @@ Abra a app e escolha «Iniciar sessão com o Google». No iPhone também pode es
 Pode usar a aplicação web no telemóvel sem instalar nada. Ao abrir um link de convite no telemóvel, escolha «Usar a versão web» e o ecrã seguinte mostra como a adicionar ao ecrã principal:
 
 - **iPhone:** abra-a no Safari, toque no ícone de partilha e depois em «Adicionar ao ecrã principal». A partir daí, abra-a pelo ícone no ecrã principal. Na primeira vez tem de iniciar sessão de novo.
-- **Android:** abra-a no Chrome, toque no menu, escolha «Adicionar ao ecrã inicial» e toque em «Instalar».
+- **Android:** abra-a no Chrome, toque no menu, escolha “Adicionar ao ecrã inicial” e toque em «Instalar».
 
 No iPhone, a aplicação web só envia notificações se a abrir pelo ícone no ecrã principal.
 

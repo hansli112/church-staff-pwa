@@ -32,7 +32,7 @@ Apri l’app e scegli “Accedi con Google”. Su iPhone puoi scegliere anche �
 Puoi usare l’app web sul telefono senza installare nulla. Quando apri un link d’invito sul telefono, scegli “Usa la versione web”: la schermata successiva ti mostra come aggiungerla alla schermata Home:
 
 - **iPhone:** aprila in Safari, tocca l’icona di condivisione, poi “Aggiungi alla schermata Home”. Da quel momento aprila dall’icona sulla schermata Home. La prima volta dovrai accedere di nuovo.
-- **Android:** aprila in Chrome, tocca il menu, scegli “Aggiungi a schermata Home” e tocca “Installa”.
+- **Android:** aprila in Chrome, tocca il menu, scegli “Aggiungi alla schermata Home” e tocca “Installa”.
 
 Su iPhone l’app web invia notifiche solo se la apri dall’icona sulla schermata Home.
 

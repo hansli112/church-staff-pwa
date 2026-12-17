@@ -14,7 +14,7 @@ Organizar a escala de uma equipa de louvor é mais difícil do que a maioria dos
 | 14/12 | Isaac | Sara | Elias | Marcos | | Graça, Helena |
 | 21/12 | Graça | Rute | Josué | João | Tiago | Lília, Helena |
 
-Uma célula vazia não tem problema se decidiu não escalar essa posição. Só tem de ficar claro para todos que foi de propósito, por exemplo escrevendo «ninguém».
+Uma célula vazia não tem problema se decidiu não escalar essa posição. Só tem de ficar claro para todos que foi de propósito, por exemplo escrevendo “ninguém”.
 
 ## Duas formas de rodar
 

@@ -8,7 +8,7 @@ Martha, sit ist kostenlos und hat keine kostenpflichtigen Funktionen. Auf dem Ha
 
 ## iPhone und iPad
 
-<span data-from-app="hide">Öffne den [App Store](https://apps.apple.com/app/id6823826952), suche nach „Martha, sit“ und tippe auf „Laden“.</span> Du brauchst iOS 15 oder neuer.
+<span data-from-app="hide">Öffne den [App Store](https://apps.apple.com/app/id6823826952), suche nach „Martha, sit“ und tippe auf ‚Laden‘.</span> Du brauchst iOS 15 oder neuer.
 
 ## Android
 
