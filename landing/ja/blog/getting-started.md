@@ -10,7 +10,7 @@ description: ログイン、教会の作成から、「はじめに」に沿っ�
 
 <span data-from-app="hide">[App Store](https://apps.apple.com/app/id6823826952) か [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=ja) からアプリをダウンロードして開き、</span>「Google でログイン」を選びます。<span data-from-app="hide">パソコンでは [Web版](/home) も使えます。</span>
 
-Google アカウントがない場合は、「メールでログイン」を選んでから「アカウントを作成」をタップしてください。メールアドレスで登録した場合は、まず届いた確認メールを開いてリンクをタップしてください。アプリが自動で次に進み、教会を作成できるようになります。
+Google アカウントがない場合は、「メールでログイン」を選んでから「アカウントを作成」をタップしてください。メールアドレスで登録した場合は、まず届いた確認メールを開いてリンクをタップしてください。アプリが自動で次に進み、教会を作成できるようになります。「Appleでサインイン」も選べます。
 
 ## 2. 教会を作成
 

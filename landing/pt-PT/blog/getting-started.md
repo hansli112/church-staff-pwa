@@ -10,7 +10,7 @@ Este guia é para os administradores que usam o Martha, sit pela primeira vez, d
 
 Escolha «Iniciar sessão com o Google»<span data-from-app="hide"> na aplicação, a partir da [App Store](https://apps.apple.com/app/id6823826952) ou do [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=pt-PT). Num computador, a [versão web](/home) também serve</span>.
 
-Não tem conta Google? Escolha «Iniciar sessão com e-mail» e toque em «Criar conta». Se se registar com e-mail, abra primeiro o e-mail de verificação na caixa de entrada e toque na respetiva ligação. A aplicação avança sozinha e, depois, pode criar uma igreja.
+Não tem conta Google? Escolha «Iniciar sessão com e-mail» e toque em «Criar conta». Se se registar com e-mail, abra primeiro o e-mail de verificação na caixa de entrada e toque na respetiva ligação. A aplicação avança sozinha e, depois, pode criar uma igreja. Também pode escolher «Iniciar sessão com a Apple».
 
 ## 2. Crie a sua igreja
 

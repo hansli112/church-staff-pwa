@@ -10,7 +10,7 @@ Questa guida è per gli admin che usano Martha, sit per la prima volta, dall’a
 
 Scegli “Accedi con Google”<span data-from-app="hide"> nell’app, da [App Store](https://apps.apple.com/app/id6823826952) o [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=it). Su un computer va bene anche la [versione web](/home)</span>.
 
-Non hai un account Google? Scegli “Accedi con l’email”, poi tocca “Crea account”. Se ti registri con l’email, apri prima l’email di verifica nella tua casella e tocca il link. L’app va avanti da sola, e poi puoi creare una chiesa.
+Non hai un account Google? Scegli “Accedi con l’email”, poi tocca “Crea account”. Se ti registri con l’email, apri prima l’email di verifica nella tua casella e tocca il link. L’app va avanti da sola, e poi puoi creare una chiesa. Puoi anche scegliere “Accedi con Apple”.
 
 ## 2. Crea la tua chiesa
 

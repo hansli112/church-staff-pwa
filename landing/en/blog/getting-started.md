@@ -10,7 +10,7 @@ This guide is for admins using Martha, sit for the first time, from signing in t
 
 Choose **Sign in with Google**<span data-from-app="hide"> in the app, from the [App Store](https://apps.apple.com/app/id6823826952) or [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=en). On a computer, the [web app](/home) works too</span>.
 
-No Google account? Choose **Sign in with email**, then tap **Create account**. If you sign up with email, open the verification email in your inbox first and tap its link. The app moves on by itself, and then you can create a church.
+No Google account? Choose **Sign in with email**, then tap **Create account**. If you sign up with email, open the verification email in your inbox first and tap its link. The app moves on by itself, and then you can create a church. You can also choose **Sign in with Apple**.
 
 ## 2. Create your church
 

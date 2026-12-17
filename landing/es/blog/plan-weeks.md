@@ -24,7 +24,7 @@ Toca una celda para abrir la lista de personas:
 - Debajo están las demás personas del equipo. También puedes buscar por nombre.
 - Si un nombre no sale en la búsqueda, elige la fila que lo añade al equipo: alguien que aún no se ha unido y que recibe el servicio que organizaste cuando se una. Para alguien que ayuda solo una vez, elige la fila que lo anota solo esta vez.
 - Para dejar de momento vacía una celda que ya tiene a alguien, toca **Dejar vacío**.
-- En las funciones de una sola persona (como Dirección o Piano), toca un nombre y listo. Para programar a dos o más personas esta vez, toca **Seleccionar** arriba a la derecha, haz tu elección y toca **Listo**. En una función que suele llevar a varias, un administrador puede activar **Varias personas** en la página de la función.
+- En las funciones de una sola persona (como Dirección o Piano), toca un nombre y listo. Para programar a dos o más personas esta vez, cambia arriba a **Varias**, haz tu elección y toca **Listo** arriba a la derecha. En una función que suele llevar a varias, un administrador puede activar **Varias personas** en la página de la función.
 
 ![Toca Dirección durante dos semanas, elige a alguien para cada una y toca Listo para avisar al equipo](media:plan)
 

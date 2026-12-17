@@ -10,7 +10,7 @@ Diese Anleitung ist für Admins, die Martha, sit zum ersten Mal benutzen, von de
 
 Wähle „Mit Google anmelden“<span data-from-app="hide"> in der App, aus dem [App Store](https://apps.apple.com/app/id6823826952) oder von [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=de). Am Computer funktioniert auch die [Web-App](/home)</span>.
 
-Kein Google-Konto? Wähle „Mit E-Mail anmelden“ und tippe dann auf „Konto erstellen“. Wenn du dich mit E-Mail registrierst, öffne zuerst die Bestätigungsmail in deinem Postfach und tippe auf den Link darin. Die App geht von selbst weiter, und dann kannst du eine Gemeinde anlegen.
+Kein Google-Konto? Wähle „Mit E-Mail anmelden“ und tippe dann auf „Konto erstellen“. Wenn du dich mit E-Mail registrierst, öffne zuerst die Bestätigungsmail in deinem Postfach und tippe auf den Link darin. Die App geht von selbst weiter, und dann kannst du eine Gemeinde anlegen. Du kannst auch „Mit Apple anmelden“ wählen.
 
 ## 2. Gemeinde anlegen
 
