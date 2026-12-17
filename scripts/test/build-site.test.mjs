@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
-import { LANGUAGES, buildSite, sitePath, speaks } from '../build-site.mjs';
+import { LANGUAGES, buildSite, readPost, sitePath, speaks } from '../build-site.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -435,4 +435,51 @@ test('search engines are asked not to list how to delete an account, nor the web
   for (const path of listed) assert.doesNotMatch(built(path), /name="robots"/, path);
   // /home and every path the website does not have are the app (firebase.json's "**").
   assert.match(read('app/web/index.html'), /<meta name="robots" content="noindex">/);
+});
+
+describe("a post's front matter", () => {
+  const front = (lines) => {
+    const dir = mkdtempSync(join(tmpdir(), 'martha-post-'));
+    const file = join(dir, 'a-post.md');
+    writeFileSync(file, `---\n${lines.join('\n')}\n---\nBody\n`);
+    try {
+      return readPost(file);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  test('drops the quotes around a value, double or single, in every field', () => {
+    const post = front(['title: "A title"', "description: 'A description'", 'date: "2026-01-02"']);
+    assert.equal(post.title, 'A title');
+    assert.equal(post.description, 'A description');
+    assert.equal(post.date, '2026-01-02');
+  });
+
+  test('keeps quotes and colons inside the value', () => {
+    const post = front(['title: "How to plan: a “serving” schedule"', "description: 'Say \"hi\", then go'", 'date: 2026-01-02']);
+    assert.equal(post.title, 'How to plan: a “serving” schedule');
+    assert.equal(post.description, 'Say "hi", then go');
+  });
+
+  test('reads YAML escapes: \\" in double quotes, \'\' in single quotes', () => {
+    const post = front(['title: "She said \\"hi\\" \\\\ bye"', "description: 'It''s fine'", 'date: 2026-01-02']);
+    assert.equal(post.title, 'She said "hi" \\ bye');
+    assert.equal(post.description, "It's fine");
+  });
+
+  test('leaves an unquoted value, and a value that only starts or ends with a quote, as it is', () => {
+    const post = front(['title: Plain title', 'description: "Quoted" and more', 'date: 2026-01-02']);
+    assert.equal(post.title, 'Plain title');
+    assert.equal(post.description, '"Quoted" and more');
+  });
+
+  test('no built page shows the quotes of its title around it', () => {
+    for (const path of listed.filter((p) => p.includes('/blog/') && !p.endsWith('/blog/'))) {
+      const html = built(path);
+      assert.doesNotMatch(html, /<title>(?:"|&quot;)/, path);
+      assert.doesNotMatch(html, /<h1>(?:"|&quot;)/, path);
+      assert.doesNotMatch(html, /og:title" content="(?:"|&quot;)/, path);
+    }
+  });
 });
