@@ -5,7 +5,7 @@
   python3 tool/gen_han_fold.py <opencc dictionary dir> [out.dart] [out.ts]
   (defaults lib/domain/han_fold_data.dart and ../functions/src/hanFoldData.ts)
 
-<opencc dictionary dir> holds STCharacters.txt, TWVariants.txt and HKVariants.txt of
+<opencc dictionary dir> holds STCharacters.txt, TSCharacters.txt, TWVariants.txt and HKVariants.txt of
 https://github.com/BYVoid/OpenCC/tree/master/data/dictionary (Apache-2.0).
 Every character a line puts together (simplified, its traditional forms, the
 variants: 发 發 髮, 里 裏 裡, 台 臺, 峯 峰) joins one group, groups that share a
@@ -35,7 +35,7 @@ def union(a, b):
 
 
 simplified = set()
-for name in ['STCharacters', 'TWVariants', 'HKVariants']:
+for name in ['STCharacters', 'TSCharacters', 'TWVariants', 'HKVariants']:
     for line in open('%s/%s.txt' % (src, name), encoding='utf-8'):
         if line.startswith('#') or not line.strip():
             continue
@@ -63,7 +63,7 @@ header = [
     "GENERATED, do not edit by hand (see app/tool/gen_han_fold.py).",
     "",
     "%d groups of 簡體, 繁體 and variant characters (%d characters) for searchKey, from" % (len(rows), sum(len(r) for r in rows)),
-    "OpenCC STCharacters, TWVariants and HKVariants (https://github.com/BYVoid/OpenCC, ver.1.4.2,",
+    "OpenCC STCharacters, TSCharacters, TWVariants and HKVariants (https://github.com/BYVoid/OpenCC, ver.1.4.2,",
     "Apache-2.0 license, Copyright BYVoid and OpenCC contributors).",
     "",
     "[hanFoldGroups]: groups separated by a space; a group's first character stands for all of its characters.",

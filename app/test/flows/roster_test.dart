@@ -743,6 +743,27 @@ void main() {
       expect(b.members['grace']!['john']!.serves('sunday', '司琴'), isFalse, reason: 'not one of 主日崇拜’s 同工');
     });
 
+    testWidgets('search finds a Traditional-named member by the Simplified form (#192b)', (tester) async {
+      final b = seededChurch(
+        extra: [
+          const Member(
+            uid: 'chen',
+            name: '陳綉鳳',
+            zones: [Zone(serviceType: 'youth')],
+          ),
+        ],
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '司琴');
+      await tester.enterText(find.byType(TextField), '陈绣凤');
+      await settle(tester);
+      expect(find.text('陳綉鳳'), findsOneWidget);
+      await tapText(tester, '陳綉鳳');
+
+      expect(peopleOn(b, 11, '司琴'), ['陳綉鳳']);
+    });
+
     testWidgets('其他同工 is shut under how many it holds; tapped, all 120 scroll by and one is picked (#194)', (
       tester,
     ) async {
