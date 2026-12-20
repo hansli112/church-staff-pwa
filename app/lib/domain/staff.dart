@@ -50,11 +50,11 @@ class Staff {
 
   /// Those whose name has [query] in it, however written, in [all]'s order.
   List<Member> search(String query) {
-    final q = nameKey(query);
+    final q = searchKey(query);
     if (q.isEmpty) return all;
     return [
       for (final m in all)
-        if (_searchKeys.putIfAbsent(m.name, () => nameKey(m.name)).contains(q)) m,
+        if (_searchKeys.putIfAbsent(m.name, () => searchKey(m.name)).contains(q)) m,
     ];
   }
 

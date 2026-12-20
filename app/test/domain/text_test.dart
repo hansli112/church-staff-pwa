@@ -41,6 +41,18 @@ void main() {
     }
   });
 
+  group('searchKey', () {
+    for (final r in _rows('searchKey')) {
+      test(r['why'] as String, () => expect(searchKey(r['in'] as String), r['out']));
+    }
+  });
+
+  group('nameKey keeps Han as typed', () {
+    for (final r in _rows('nameKeyKeepsHan')) {
+      test(r['why'] as String, () => expect(nameKey(r['in'] as String), r['out']));
+    }
+  });
+
   group('matchesSearch', () {
     for (final r in _rows('matchesSearch')) {
       test(r['why'] as String, () => expect(matchesSearch(r['name'] as String, r['query'] as String), r['matches']));

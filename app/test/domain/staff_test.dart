@@ -66,4 +66,10 @@ void main() {
     expect([for (final m in staff.search('美 玉')) m.uid], ['mei', 'yu']);
     expect(staff.search('').length, 3);
   });
+
+  test('a search finds a name in the other Chinese script, but hasName keeps them apart (#192)', () {
+    final staff = Staff([const Member(uid: 'chen', name: '陳大明')]);
+    expect([for (final m in staff.search('陈大明')) m.uid], ['chen']);
+    expect(staff.hasName('陈大明'), isFalse);
+  });
 }

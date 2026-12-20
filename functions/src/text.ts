@@ -2,6 +2,8 @@
 // app/lib/domain/text.dart: the app uses its copy to warn early and this one
 // decides. Both test suites run every row of testdata/text_rules.json.
 
+import { hanFoldGroups } from './hanFoldData.js';
+
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 /** [text] split into characters as a person counts them (grapheme clusters). */
@@ -31,9 +33,28 @@ export function nameKey(name: string): string {
   return foldWidthAndCase(name).replace(/\s+/gu, '');
 }
 
+/** Each character of [hanFoldGroups] to the first character of its group; built once. */
+const hanFold = new Map<string, string>();
+for (const group of hanFoldGroups.split(' ')) {
+  const chars = Array.from(group);
+  if (chars.length < 2) continue;
+  for (const c of chars) hanFold.set(c, chars[0]);
+}
+
+/**
+ * The key a search compares by: [nameKey] with the Simplified, Traditional
+ * and variant characters of one group (发 髮 發, 裏 裡 里, 臺 台) made one.
+ * Only for searching: it never decides that two names are the same.
+ */
+export function searchKey(text: string): string {
+  let out = '';
+  for (const c of nameKey(text)) out += hanFold.get(c) ?? c;
+  return out;
+}
+
 export function matchesSearch(name: string, query: string): boolean {
-  const q = nameKey(query);
-  return q === '' || nameKey(name).includes(q);
+  const q = searchKey(query);
+  return q === '' || searchKey(name).includes(q);
 }
 
 const HAN = /^\p{Script=Han}+$/u;

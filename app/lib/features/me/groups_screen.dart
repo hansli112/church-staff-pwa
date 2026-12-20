@@ -1204,10 +1204,9 @@ class _LeadPickerState extends State<_LeadPicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final q = _query.trim().toLowerCase();
     final shown = [
       for (final m in widget.people)
-        if (q.isEmpty || m.name.toLowerCase().contains(q)) m,
+        if (matchesSearch(m.name, _query)) m,
     ];
     return SafeArea(
       child: Column(

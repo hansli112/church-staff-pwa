@@ -232,6 +232,13 @@ void main() {
       expect(shown(list), ['# others', 'amber', 'Amy', '+一次 Ａm']);
     });
 
+    test('found by a search written in the other Chinese script, and the typed name still offered (#192)', () {
+      final list = pickList(members: [mei, member('chen', '陳大明')])..query = '陈大明';
+      expect(shown(list), ['# others', '陳大明', '+一次 陈大明']);
+      list.query = '美';
+      expect(shown(list).contains('美玉'), isTrue);
+    });
+
     test('everyone from the start while nobody serves the duty', () {
       final list = pickList(members: [lin, bo], unavailable: {'bo': off(sunday, sunday)});
       expect(shown(list), ['# everyone', '林恩', '柏宇']);
