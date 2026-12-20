@@ -488,6 +488,11 @@ class L10nJa extends L10n {
   String get pickerOthers => 'ほかのメンバー';
 
   @override
+  String pickerOthersCount(int count) {
+    return 'ほかのメンバー（$count）';
+  }
+
+  @override
   String get pickerEveryone => 'すべてのメンバー';
 
   @override

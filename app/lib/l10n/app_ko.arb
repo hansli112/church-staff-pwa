@@ -147,6 +147,7 @@
   "dutyUpdated": "{duty} 담당을 수정했어요",
   "pickerServes": "추천",
   "pickerOthers": "다른 멤버",
+  "pickerOthersCount": "다른 멤버({count})",
   "pickerEveryone": "모든 멤버",
   "pickerSwapDay": "다른 주와 바꾸기",
   "pickerOne": "한 명",

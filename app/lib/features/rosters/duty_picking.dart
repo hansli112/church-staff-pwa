@@ -101,6 +101,7 @@ PickList _listFor(
     guestSuggestions: actions.guestSuggestions(roster.isEvent ? null : roster.type, duty.role),
     // An event's 同工 are everyone who comes, whatever it had before.
     onePerson: !(roster.isEvent && isEventStaffDuty(duty.role)) && actions.takesOnePerson(roster, duty.role),
+    serviceName: roster.isEvent ? null : ref.read(servicesProvider).value?.byId(roster.type)?.name,
     canSwapDay: swapDays.any((d) => canSwapDuty(duty.role, roster, d)),
     // 「待定」 typed is 先空著, not a name: this language's, and 待定 itself,
     // as an import reads it.

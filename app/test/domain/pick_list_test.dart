@@ -57,6 +57,7 @@ PickList pickList({
   bool canSwapDay = false,
   Set<String> undecidedWords = const {},
   Set<String> notFilled = const {},
+  String? serviceName,
 }) => PickList(
   roster: roster ?? day([duty]),
   duty: duty,
@@ -71,14 +72,16 @@ PickList pickList({
   canSwapDay: canSwapDay,
   undecidedWords: undecidedWords,
   notFilled: notFilled,
+  serviceName: serviceName,
 );
 
-/// The rows as text: a header as `# section`, a name as its name, ticked
-/// with `✓`.
+/// The rows as text: a header as `# section`, one that opens with how many
+/// it holds and `▸`, open `▾`, a name as its name, ticked with `✓`.
 List<String> shown(PickList list) => [
   for (final r in list.rows)
     switch (r) {
-      PickHeader(:final section) => '# ${section.name}',
+      PickHeader(:final section, open: null) => '# ${section.name}',
+      PickHeader(:final section, :final count, :final open) => '# ${section.name} $count ${open! ? '▾' : '▸'}',
       PickName(:final name, :final checked) => checked ? '✓$name' : name,
       PickTyped(:final name, :final asStaff) => asStaff ? '+同工 $name' : '+一次 $name',
     },
@@ -252,6 +255,115 @@ void main() {
       list.query = '';
       expect(shown(list), ['# serves', '美玉', '小豪', '安安', '雨晴', '# others', '✓林恩']);
       expect(list.putOnList, isEmpty);
+    });
+  });
+
+  group('〇〇的同工, between 建議 and 其他同工 (#194)', () {
+    final ting = member('ting', '何宗婷', service: 'youth');
+    final en = member('en', '劉志恩', service: 'youth');
+
+    PickList sections({
+      List<Member>? members,
+      Duty duty = piano,
+      DutyRights rights = const DutyRights(),
+      Map<String, UnavailableDays> unavailable = const {},
+      bool onePerson = false,
+    }) => pickList(
+      members: members ?? [mei, hao, lin, bo, ting, en],
+      duty: duty,
+      rights: rights,
+      unavailable: unavailable,
+      onePerson: onePerson,
+      serviceName: '主日崇拜',
+    );
+
+    test('the service\'s 同工 off the duty\'s list, then everyone else shut under how many; opened, shown', () {
+      for (final onePerson in [true, false]) {
+        final list = sections(onePerson: onePerson);
+        expect(shown(list), ['# serves', '美玉', '小豪', '# service', '柏宇', '林恩', '# others 2 ▸']);
+        list.toggleOthers();
+        expect(shown(list).sublist(6), ['# others 2 ▾', '劉志恩', '何宗婷']);
+        list.toggleOthers();
+        expect(shown(list).last, '# others 2 ▸');
+      }
+    });
+
+    test('those who cannot serve the day last in each section', () {
+      final list = sections(
+        unavailable: {
+          for (final u in ['mei', 'lin', 'ting']) u: off(sunday, sunday),
+        },
+      )..toggleOthers();
+      expect(shown(list), [
+        ...['# serves', '小豪', '美玉', '# service', '柏宇', '林恩', '# others 2 ▾', '劉志恩', '何宗婷'],
+      ]);
+    });
+
+    test('one on the day is listed first and nowhere else, nor counted', () {
+      final list = sections(
+        duty: const Duty(role: '司琴', people: ['林恩', '何宗婷'], uids: {'林恩': 'lin', '何宗婷': 'ting'}),
+      )..toggleOthers();
+      expect(shown(list), [
+        ...['# serves', '✓林恩', '✓何宗婷', '美玉', '小豪', '# service', '柏宇', '# others 1 ▾', '劉志恩'],
+      ]);
+    });
+
+    test('a search looks in every section, each found in its own, 其他同工 open; cleared, shut again', () {
+      final list = sections(
+        members: [
+          mei,
+          member('a', '美華'),
+          member('b', '美惠', service: 'youth'),
+          ting,
+        ],
+        rights: const DutyRights(addsStaff: true),
+      )..query = '美';
+      expect(shown(list), ['# serves', '美玉', '# service', '美華', '# others', '美惠', '+同工 美', '+一次 美']);
+      list.query = '';
+      expect(shown(list).last, '# others 2 ▸');
+    });
+
+    test('nobody on the duty\'s list: the service\'s 同工 first; none of them either: everyone, as before', () {
+      expect(shown(sections(members: [lin, ting])), ['# service', '林恩', '# others 1 ▸']);
+      expect(shown(sections(members: [ting, en])), ['# everyone', '劉志恩', '何宗婷']);
+    });
+
+    test('a service with nobody else, or nobody outside it: no empty section', () {
+      expect(shown(sections(members: [mei, ting])), ['# serves', '美玉', '# others 1 ▸']);
+      expect(shown(sections(members: [mei, lin])), ['# serves', '美玉', '# service', '林恩']);
+    });
+
+    test('ticked in a section, a name stays there under the finger, put on the list or not', () {
+      final list = sections(rights: const DutyRights(putsOnList: true));
+      final before = [for (final r in list.rows) r.key];
+      list.tap(row(list, '柏宇'));
+      expect([for (final r in list.rows) r.key], before);
+      expect(shown(list), ['# serves', '美玉', '小豪', '# service', '✓柏宇', '林恩', '# others 2 ▸']);
+      expect(list.putOnList, [bo]);
+      expect(list.ranking, ['美玉', '小豪', '柏宇']);
+      list.tap(row(list, '柏宇'));
+      expect(list.changed, isFalse);
+
+      final nobody = sections(members: [lin, bo, ting], rights: const DutyRights(putsOnList: true));
+      nobody.tap(row(nobody, '林恩'));
+      expect(shown(nobody), ['# service', '柏宇', '✓林恩', '# others 1 ▸']);
+    });
+
+    test('ticked under 其他同工: in sight with it shut', () {
+      final list = sections()..query = '何';
+      list.tap(row(list, '何宗婷'));
+      list.query = '';
+      expect(shown(list).sublist(6), ['# others 2 ▸', '✓何宗婷']);
+    });
+
+    test('swiped off the list: with the service\'s 同工', () {
+      final list = sections(rights: const DutyRights(takesOffList: true))..unlist('小豪');
+      expect(shown(list), ['# serves', '美玉', '# service', '柏宇', '林恩', '小豪', '# others 2 ▸']);
+    });
+
+    test('an event has no service: as before', () {
+      final list = pickList(roster: event(const [piano]), serviceName: '主日崇拜', members: [mei, lin, ting]);
+      expect(shown(list), ['# serves', '美玉']);
     });
   });
 

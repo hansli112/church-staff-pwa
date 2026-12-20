@@ -488,6 +488,11 @@ class L10nZh extends L10n {
   String get pickerOthers => '其他同工';
 
   @override
+  String pickerOthersCount(int count) {
+    return '其他同工（$count）';
+  }
+
+  @override
   String get pickerEveryone => '所有同工';
 
   @override
@@ -5274,6 +5279,11 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get pickerOthers => '其他同工';
+
+  @override
+  String pickerOthersCount(int count) {
+    return '其他同工（$count）';
+  }
 
   @override
   String get pickerEveryone => '所有同工';

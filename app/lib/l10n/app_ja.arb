@@ -147,6 +147,7 @@
   "dutyUpdated": "{duty}を更新しました",
   "pickerServes": "おすすめ",
   "pickerOthers": "ほかのメンバー",
+  "pickerOthersCount": "ほかのメンバー（{count}）",
   "pickerEveryone": "すべてのメンバー",
   "pickerSwapDay": "別の週と交換",
   "pickerOne": "1人",

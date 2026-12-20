@@ -147,6 +147,7 @@
   "dutyUpdated": "Aggiornato: {duty}",
   "pickerServes": "Suggeriti",
   "pickerOthers": "Altri membri del team",
+  "pickerOthersCount": "Altri membri del team ({count})",
   "pickerEveryone": "Tutto il team",
   "pickerSwapDay": "Scambia con un’altra settimana",
   "pickerOne": "Una",

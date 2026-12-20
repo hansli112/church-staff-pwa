@@ -497,6 +497,11 @@ class L10nEs extends L10n {
   String get pickerOthers => 'Otras personas del equipo';
 
   @override
+  String pickerOthersCount(int count) {
+    return 'Otras personas del equipo ($count)';
+  }
+
+  @override
   String get pickerEveryone => 'Todo el equipo';
 
   @override

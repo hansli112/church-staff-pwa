@@ -21,7 +21,7 @@ Los responsables de una función solo pueden cambiar la función que dirigen. La
 Toca una celda para abrir la lista de personas:
 
 - Arriba están las personas que ya han servido en esta función, con las veces que ya están programadas este mes y lo demás que hacen ese día, para que nadie quede programado demasiadas veces.
-- Debajo están las demás personas del equipo. También puedes buscar por nombre.
+- Debajo está el resto del equipo de ese culto. Al final, **Otras personas del equipo** reúne a todas las demás de la iglesia: tócalo para abrirlo. También puedes buscar por nombre.
 - Si un nombre no sale en la búsqueda, elige la fila que lo añade al equipo: alguien que aún no se ha unido y que recibe el servicio que organizaste cuando se una. Para alguien que ayuda solo una vez, elige la fila que lo anota solo esta vez.
 - Para dejar de momento vacía una celda que ya tiene a alguien, toca **Dejar vacío**.
 - En las funciones de una sola persona (como Dirección o Piano), toca un nombre y listo. Para programar a dos o más personas esta vez, cambia arriba a **Varias**, haz tu elección y toca **Listo** arriba a la derecha. En una función que suele llevar a varias, un administrador puede activar **Varias personas** en la página de la función.
