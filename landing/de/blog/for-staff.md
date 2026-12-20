@@ -28,6 +28,7 @@ Oben im Dienstplan dieses Tages steht „Du bist eingeteilt“, rechts daneben �
 - Solange niemand übernimmt, bleibst du im Dienstplan. In deiner Zeile steht „Um Vertretung gebeten; noch niemand hat übernommen“. Wenn du es nicht mehr brauchst, tippe auf „Zurückziehen“.
 - Wenn an dem Tag sonst niemand auf der Liste frei ist, werden stattdessen die Leitungen und die anderen, die an dem Tag dienen, informiert, dass du nicht kannst. Du bleibst im Dienstplan, und sie klären es.
 - Wenn drei Tage vorher niemand übernommen hat, wird die Leitung benachrichtigt.
+- Wenn du erst in den letzten drei Tagen um Vertretung bittest, wird die Leitung sofort benachrichtigt. Die Zeit ist knapp, sag ihr also bitte auch direkt Bescheid.
 
 ## Mit anderer Woche tauschen
 

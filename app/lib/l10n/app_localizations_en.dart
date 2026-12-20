@@ -4644,6 +4644,20 @@ class L10nEn extends L10n {
   String get swapAskOneSub => 'Pick one person to ask; it’s theirs once they say I’ll do it';
 
   @override
+  String swapSoon(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Only $days days left; please tell the lead yourself too',
+      one: 'Only 1 day left; please tell the lead yourself too',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get swapSoonToday => 'You’re on today; please tell the lead yourself too';
+
+  @override
   String swapPickCoverListed(String duty) {
     return '$duty team';
   }

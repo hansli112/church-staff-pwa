@@ -7416,6 +7416,18 @@ abstract class L10n {
   /// **'挑一位來問，對方按「我來」才換'**
   String get swapAskOneSub;
 
+  /// Under 我不行's menu title, 1 to 3 days before the day (#191)
+  ///
+  /// In zh, this message translates to:
+  /// **'離服事只剩 {days} 天，也請直接跟負責人說一聲'**
+  String swapSoon(int days);
+
+  /// No description provided for @swapSoonToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天就要服事，也請直接跟負責人說一聲'**
+  String get swapSoonToday;
+
   /// No description provided for @swapPickCoverListed.
   ///
   /// In zh, this message translates to:

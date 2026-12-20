@@ -42,7 +42,7 @@ Em **Definições** → **Notificações**, pode ativar ou desativar cada uma:
 
 - **Lembretes de serviço:** no início, à segunda-feira às 19h00, com o serviço desta semana. Assinale **À segunda-feira**, um número de **dias antes** (de 1 a 14), ou ambos. Mude a hora em **Hora do lembrete**, entre as 6h00 e as 22h00.
 - **Alterações na escala:** quando é adicionado a um serviço ou retirado dele.
-- **Substituições e trocas:** quando alguém lhe pede que o substitua ou que troque consigo, ou lhe pede que indique os dias em que não pode servir. Os responsáveis também ficam a saber quem substituiu e quem trocou.
+- **Substituições e trocas:** quando alguém lhe pede que o substitua ou que troque consigo, ou lhe pede que indique os dias em que não pode servir. Os responsáveis também ficam a saber quem substituiu e quem trocou. Se alguém não puder quando faltam três dias ou menos, são avisados logo.
 - **Eventos:** quando um evento é adicionado ou cancelado.
 - **Alterações na escala de todos os cultos:** sempre que a escala de qualquer culto muda. Só os administradores, o escritório e os pastores a veem, e começa desativada.
 - **Lembretes de presenças:** para quem preenche as presenças, quando ninguém as preencheu até às 21h00 do dia da reunião ou do dia seguinte.

@@ -28,6 +28,7 @@ No topo da escala desse dia está «Está escalado», com «Não posso» à dire
 - Enquanto ninguém ficar com ele, continua na escala. A sua linha diz «Pediu um substituto; ninguém ficou ainda com a função». Se já não precisar, toque em «Retirar».
 - Se mais ninguém da lista estiver livre nesse dia, são avisados os responsáveis e as outras pessoas que servem nesse dia de que não pode ir. Continua na escala e eles resolvem.
 - Se ninguém ficar com ele três dias antes, o responsável é avisado.
+- Se pedir um substituto quando faltam três dias ou menos, o responsável é avisado logo. O tempo é pouco, por isso avise-o também diretamente.
 
 ## Trocar com outra semana
 

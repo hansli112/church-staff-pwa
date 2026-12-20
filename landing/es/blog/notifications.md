@@ -42,7 +42,7 @@ En **Configuración** → **Notificaciones** puedes activar o desactivar cada un
 
 - **Recordatorios de servicio:** al principio, los lunes a las 19:00, con el servicio de esta semana. Marca **Los lunes**, un número de **días antes** (de 1 a 14), o ambos. Cambia la hora en **Hora del recordatorio**, entre las 6:00 y las 22:00.
 - **Cambios en la programación:** cuando te añaden o te quitan de un servicio.
-- **Sustituciones y cambios:** cuando alguien te pide que lo sustituyas o que cambies con él, o te pide que indiques los días en que no puedes servir. Los responsables también se enteran de quién sustituyó y quién cambió.
+- **Sustituciones y cambios:** cuando alguien te pide que lo sustituyas o que cambies con él, o te pide que indiques los días en que no puedes servir. Los responsables también se enteran de quién sustituyó y quién cambió. Si alguien no puede cuando quedan tres días o menos, se les avisa enseguida.
 - **Eventos:** cuando se añade o se cancela un evento.
 - **Cambios en la programación de todos los cultos:** cada vez que cambia la programación de cualquier culto. Solo lo ven administradores, oficina y pastores, y empieza desactivado.
 - **Recordatorios de asistencia:** para quien anota la asistencia, cuando nadie la ha anotado a las 21:00 del día de la reunión o del día siguiente.

@@ -31,6 +31,14 @@ Map<String, UnavailableDays> _away(Object? away) => {
 };
 
 void main() {
+  group('coverSoon', () {
+    for (final r in _rows('coverSoon')) {
+      test(r['why'] as String, () {
+        expect(coverSoon(Day.parse(r['today'] as String), Day.parse(r['dateKey'] as String)), r['days']);
+      });
+    }
+  });
+
   group('coverAsked', () {
     for (final r in _rows('coverAsked')) {
       test(r['why'] as String, () {

@@ -5,7 +5,8 @@
  * goes to one person on another day, who says 接受 or 不方便. Until then
  * who asked stays on the roster. Taken, the rosters change here (`via:
  * 'swap'`: the webhook hears, the two are told by these pushes), and the
- * service's leads hear who has it now. In the night (22:00 to 7:00 on the
+ * service's leads hear who has it now; asked within [NUDGE_DAYS] of the
+ * day, they hear at once that who asked cannot (#191). In the night (22:00 to 7:00 on the
  * church's clock) none of these pushes go out until 7:00. 找一位同工代 is a 請人代 of one person (`to`), ended by their
  * 不方便 as 交換 is. app/lib/domain/swap.dart keeps the
  * same rules; both run testdata/swaps.json.
@@ -19,6 +20,7 @@ import type { Words } from './languages.js';
 import { mayOversee, overseersOf, sees } from './overseers.js';
 import { powersOf } from './powers.js';
 import { notifyMembers, type PushDeps, type PushMessage } from './push.js';
+import { loggable } from './redact.js';
 import { quietUntil } from './heldPushes.js';
 import { isEvent } from './eventRosters.js';
 import { duties as dutiesOf, holders, names, serviceNames } from './rosters.js';
@@ -35,6 +37,17 @@ export const NUDGE_HOUR = 19;
 
 /** How many days before the day a cover nobody took is told to the leads. */
 export const NUDGE_DAYS = 3;
+
+/**
+ * The days left before [dateKey] on [today] (the church's clock) when 我不行
+ * comes within [NUDGE_DAYS] of it, 0 on the day itself: the leads are then
+ * told at once (#191). Null when there is longer, or it has gone by
+ * (testdata/swaps.json, coverSoon).
+ */
+export function coverSoon(today: string, dateKey: string): number | null {
+  const left = (Date.parse(dateKey) - Date.parse(today)) / DAY_MS;
+  return left >= 0 && left <= NUDGE_DAYS ? left : null;
+}
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -245,40 +258,94 @@ async function sendOrHold(deps: Deps & PushDeps, church: DocumentSnapshot, ref: 
     await ref.update({ sendAt: Timestamp.fromDate(until) });
     return 0;
   }
-  return sendRequest(deps, church, await ref.get());
+  const request = await ref.get();
+  const sent = sendRequest(deps, church, request);
+  // A 請人代 is kept and shown to who it asks already: a push that fails does not undo that.
+  return request.get('kind') === 'cover' ? sent.catch(pushFailed(church.id, ref.id)) : sent;
 }
+
+/** Logs a push of request [id] in church [cid] that failed, counting nobody told. */
+const pushFailed = (cid: string, id: string) => (e: unknown) => {
+  console.error(`swap push ${cid}/${id}`, loggable(e));
+  return 0;
+};
 
 /** Everyone bound to a duty on [list] whose name is still there. */
 const servingOn = (list: unknown) =>
   dutiesOf(list).flatMap((d) => holders(d).map((h) => h.uid));
 
 /**
+ * That who asked [r] cannot serve, [left] days before ([coverSoon]) and
+ * [asked] asked instead: as the leads hear it, [say] its names.
+ */
+const cannotPush = (church: DocumentSnapshot, r: FirebaseFirestore.DocumentData, say: Awaited<ReturnType<typeof readable>>, left: number | null, asked: number) =>
+  (w: Words) => ({
+    title: church.get('name') as string,
+    body: left === null
+      ? w.cannotServe(say(w).day, say(w).line, r.fromName)
+      : w.cannotServeSoon(say(w).day, say(w).line, r.fromName, left, asked),
+    link: `/rosters/${r.serviceId}/${r.dateKey}`,
+  });
+
+/**
+ * [request], held for the night, was turned down before it went out
+ * (找一位同工代), so its push never told the leads (`soon`): they hear now,
+ * once, that who asked cannot serve. Not once the day has gone by or has no
+ * 聚會, who asked is off the duty, or they asked again since: that request
+ * tells the leads itself, or they took it back.
+ */
+async function tellDeclined(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, request: DocumentSnapshot) {
+  const r = request.data()!;
+  const left = coverSoon(dateKeyIn(timeZoneOf(church), deps.now()), r.dateKey);
+  await request.ref.update({ soon: false });
+  if (left === null) return 0;
+  const [roster, theirs] = await Promise.all([
+    rosterOf(deps, church.id, r.rosterId).get(),
+    requests(deps, church.id).where('rosterId', '==', r.rosterId).where('from', '==', r.from).get(),
+  ]);
+  const since = theirs.docs.some((d) =>
+    d.get('kind') === 'cover' && d.get('duty') === r.duty && d.get('createdAt').toMillis() > r.createdAt.toMillis());
+  if (since || roster.get('noService') === true || !stillHolds('cover', r.duty, r.from, null, roster.get('duties'), null)) return 0;
+  const [say, leads] = await Promise.all([readable(deps, church.id, r), leadsFor(deps, church.id, r.serviceId, r.duty)]);
+  return notifyLeads(deps, church.id, leads, [r.from], cannotPush(church, r, say, left, 0));
+}
+
+/**
  * The push asking for [request]: to everyone 請人代 asked who has not said
  * 不方便, or 交換's one person. A 請人代 that asked nobody tells the leads
- * and the others serving that day instead.
+ * and the others serving that day instead. One asked as late as
+ * [coverSoon] (`soon`) tells the leads as well, once.
  */
-async function sendRequest(deps: PushDeps, church: DocumentSnapshot, request: DocumentSnapshot) {
+async function sendRequest(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, request: DocumentSnapshot) {
   const r = request.data()!;
   const say = await readable(deps, church.id, r);
   const link = `/rosters/request/${request.id}`;
   const title = church.get('name') as string;
+  const left = coverSoon(dateKeyIn(timeZoneOf(church), deps.now()), r.dateKey);
   if (r.kind === 'cover' && strings(r.asked).length === 0) {
     const [leads, roster] = await Promise.all([
       leadsFor(deps, church.id, r.serviceId, r.duty),
       rosterOf(deps, church.id, r.rosterId).get(),
     ]);
-    const message = (w: Words) => ({ title, body: w.cannotServe(say(w).day, say(w).line, r.fromName), link: `/rosters/${r.serviceId}/${r.dateKey}` });
     // Who serves that day hears it as the leads do.
     const told = { leads: [...new Set([...leads.leads, ...servingOn(roster.get('duties'))])], overseers: leads.overseers };
-    return notifyLeads(deps, church.id, told, [r.from], message);
+    return notifyLeads(deps, church.id, told, [r.from], cannotPush(church, r, say, left, 0));
   }
   if (r.kind === 'cover') {
     const passed = strings(r.passed);
-    return notifyMembers(deps, church.id, strings(r.asked).filter((u) => !passed.includes(u)), 'swap', (w) => ({
+    const asking = strings(r.asked).filter((u) => !passed.includes(u));
+    const tellSoon = async () => {
+      await request.ref.update({ soon: false });
+      // A lead who is asked hears that instead: one push each.
+      return notifyLeads(deps, church.id, await leadsFor(deps, church.id, r.serviceId, r.duty), [r.from, ...asking], cannotPush(church, r, say, left, asking.length));
+    };
+    const leadsTold = r.soon === true && left !== null ? tellSoon().catch(pushFailed(church.id, request.id)) : Promise.resolve(0);
+    const asks = await notifyMembers(deps, church.id, asking, 'swap', (w) => ({
       title,
       body: w.coverAsked(r.fromName, say(w).day, say(w).line),
       link,
-    }));
+    })).finally(() => leadsTold);
+    return asks + (await leadsTold);
   }
   return notifyMembers(deps, church.id, [r.to], 'swap', (w) => ({
     title,
@@ -330,7 +397,8 @@ async function asker(deps: Deps, caller: Caller | null, data: unknown) {
  * caller's. Asks everyone on the duty's list free that day ([coverAsked]),
  * at once or at 7:00 after a night. Returns how many; with none to ask,
  * the leads and the others serving that day hear the caller cannot
- * ([sendRequest]), and three days before nobody hears it again.
+ * ([sendRequest]), and three days before nobody hears it again. Asked as
+ * late as [coverSoon], the leads hear it at once either way (#191).
  *
  * With `data.to`, 找一位同工代: asks that one person alone, on the duty's
  * list or not but otherwise one [coverAsked] would ask (detail `away` when
@@ -353,7 +421,7 @@ export async function askCover(deps: Deps & PushDeps, caller: Caller | null, dat
     Object.fromEntries(unavailable.docs.map((d) => [d.id, d.get('spans') as Spans | undefined ?? []])),
     typeof to === 'string' ? to : null,
   );
-  const ref = await a.create(fields);
+  const ref = await a.create({ ...fields, soon: coverSoon(a.today, a.dateKey) !== null });
   await sendOrHold(deps, a.church, ref);
   return { id: ref.id, asked: fields.asked.length };
 }
@@ -786,7 +854,8 @@ export async function voidStaleSwaps(deps: Pick<Deps, 'db'>, cid: string, roster
 }
 
 /**
- * Every hour: requests asked in the night go out once morning comes, and
+ * Every hour: requests asked in the night go out once morning comes (one
+ * turned down by then tells the leads instead, [tellDeclined]), and
  * so does the news of one answered in the night, to who asked and the
  * leads; open ones whose day has
  * gone by everywhere are void; and at [NUDGE_HOUR] on a church's clock, a
@@ -805,7 +874,9 @@ export async function sendSwapPushes(deps: PushDeps & Pick<Deps, 'now'>) {
   const due = await deps.db.collectionGroup('swapRequests').where('sendAt', '<=', Timestamp.fromDate(now)).get();
   for (const r of due.docs) {
     await r.ref.update({ sendAt: null });
-    if (r.get('status') === 'open') told += await sendRequest(deps, await churchOf(r), r);
+    const church = await churchOf(r);
+    if (r.get('status') === 'open') told += await sendRequest(deps, church, r);
+    else if (r.get('status') === 'declined' && r.get('soon') === true) told += await tellDeclined(deps, church, r).catch(pushFailed(church.id, r.id));
   }
   const answered = await deps.db.collectionGroup('swapRequests').where('fromAt', '<=', Timestamp.fromDate(now)).get();
   for (const r of answered.docs) {

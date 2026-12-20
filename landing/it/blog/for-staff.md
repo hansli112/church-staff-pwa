@@ -28,6 +28,7 @@ In cima ai turni di quel giorno c’è “Sei di turno”, con “Non posso esse
 - Finché nessuno lo prende, resti nei turni. La tua riga dice “Hai chiesto un sostituto; nessuno l’ha ancora preso”. Se non ti serve più, tocca “Ritira”.
 - Se nessun altro nell’elenco è libero quel giorno, vengono avvisati i responsabili e gli altri di turno quel giorno che non puoi esserci. Resti nei turni e se la vedono loro.
 - Se tre giorni prima nessuno l’ha preso, viene avvisato il responsabile.
+- Se chiedi un sostituto quando mancano tre giorni o meno, il responsabile viene avvisato subito. Il tempo è poco: avvisalo anche tu.
 
 ## Scambiare con un’altra settimana
 

@@ -216,6 +216,8 @@ export interface Words {
   uncovered(day: string, line: string): string;
   /** To the leads and the others serving that day: [name] cannot serve and nobody on the list could be asked. */
   cannotServe(day: string, line: string, name: string): string;
+  /** [cannotServe] with [days] left before the day, 0 on it; [asked] were asked to cover, 0 when nobody could be (#191). */
+  cannotServeSoon(day: string, line: string, name: string, days: number, asked: number): string;
 
   /** The church page before the app starts (churchPage.ts). */
   appName: string;
@@ -347,6 +349,8 @@ const zhHant: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}：「${from}」${fromDay}和「${to}」${toDay}交換了`,
   uncovered: (day, line) => `${day}${line}還沒人代`,
   cannotServe: (day, line, name) => `${day}${line}：「${name}」不行`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${day}${line}：「${name}」不行，${days === 0 ? '就在今天' : `只剩 ${days} 天`}${asked === 0 ? '' : `，已請 ${asked} 位同工代`}`,
   appName: '馬大別忙',
   supportItem: '支持馬大別忙的雲端費用',
   description:
@@ -442,6 +446,8 @@ const zhHans: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}：“${from}”${fromDay}和“${to}”${toDay}交换了`,
   uncovered: (day, line) => `${day}${line}还没人代`,
   cannotServe: (day, line, name) => `${day}${line}：“${name}”不行`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${day}${line}：“${name}”不行，${days === 0 ? '就在今天' : `只剩 ${days} 天`}${asked === 0 ? '' : `，已请 ${asked} 位同工代`}`,
   appName: '马大别忙',
   supportItem: '支持马大别忙的云端费用',
   description:
@@ -539,6 +545,8 @@ const en: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) and ${to} (${toDay}) swapped`,
   uncovered: (day, line) => `Nobody has covered ${line} on ${day} yet`,
   cannotServe: (day, line, name) => `${line} on ${day}: ${name} can't make it`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${line} on ${day}: ${name} can't make it, ${days === 0 ? "and it's today" : `only ${days} ${days === 1 ? 'day' : 'days'} left`}${asked === 0 ? '' : `; asked ${asked} team ${asked === 1 ? 'member' : 'members'} to cover`}`,
   appName: 'Martha, sit',
   supportItem: 'Support for the server costs of Martha, sit',
   description:
@@ -634,6 +642,8 @@ const ja: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}：${from}（${fromDay}）と${to}（${toDay}）が交換しました`,
   uncovered: (day, line) => `${day}の${line}はまだ代わりが見つかっていません`,
   cannotServe: (day, line, name) => `${day}の${line}：${name}さんは都合がつきません`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${day}の${line}：${name}さんは都合がつきません。${days === 0 ? '今日の奉仕です' : `あと${days}日です`}。${asked === 0 ? '' : `${asked}人のメンバーに代わりを頼みました。`}`,
   appName: 'マルタ、ひと休み',
   supportItem: 'Martha, sit サーバー費用の応援',
   description: '「マルタ、マルタ、あなたは多くのことに思い悩み、心を乱している。しかし、必要なことはただ一つだけである。マリアは良い方を選んだ。それを取り上げてはならない。」（ルカによる福音書 10:41–42）',
@@ -729,6 +739,8 @@ const ko: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}: ${from}(${fromDay})와 ${to}(${toDay})가 교환했어요`,
   uncovered: (day, line) => `${day} ${line}은(는) 아직 대신할 사람이 없어요`,
   cannotServe: (day, line, name) => `${day} ${line}: ${name} 님이 못 하게 됐어요`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${day} ${line}: ${name} 님이 못 하게 됐어요. ${days === 0 ? '바로 오늘이에요' : `${days}일 남았어요`}.${asked === 0 ? '' : ` 멤버 ${asked}명에게 대신 봉사를 부탁했어요.`}`,
   appName: '마르다의 쉼표',
   supportItem: '마르다의 쉼표 서버 비용 후원',
   description: '마르다야 마르다야 네가 많은 일로 염려하고 근심하나 몇 가지만 하든지 혹은 한 가지만이라도 족하니라 마리아는 이 좋은 편을 택하였으니 빼앗기지 아니하리라 (누가복음 10:41–42)',
@@ -824,6 +836,8 @@ const it: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) e ${to} (${toDay}) si sono scambiati`,
   uncovered: (day, line) => `Nessuno ha ancora sostituito per ${line}, ${day}`,
   cannotServe: (day, line, name) => `${line}, ${day}: ${name} non può esserci`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${line}, ${day}: ${name} non può esserci, ${days === 0 ? 'ed è oggi' : days === 1 ? 'manca solo 1 giorno' : `mancano solo ${days} giorni`}${asked === 0 ? '' : `; sostituzione chiesta a ${asked} ${asked === 1 ? 'membro' : 'membri'} del team`}`,
   appName: 'Martha, sit',
   supportItem: 'Sostegno alle spese del server di Martha, sit',
   description:
@@ -922,6 +936,8 @@ const de: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) und ${to} (${toDay}) haben getauscht`,
   uncovered: (day, line) => `Für ${line} am ${day} hat noch niemand übernommen`,
   cannotServe: (day, line, name) => `${line}, ${day}: ${name} kann nicht`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${line}, ${day}: ${name} kann nicht, ${days === 0 ? 'und es ist heute' : `nur noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`}${asked === 0 ? '' : `; ${asked} ${asked === 1 ? 'Person' : 'Personen'} aus dem Team um Vertretung gebeten`}`,
   appName: 'Martha, sit',
   supportItem: 'Unterstützung für die Serverkosten von Martha, sit',
   description:
@@ -1020,6 +1036,8 @@ const es: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) y ${to} (${toDay}) cambiaron`,
   uncovered: (day, line) => `Nadie ha reemplazado aún en ${line}, ${day}`,
   cannotServe: (day, line, name) => `${line}, ${day}: ${name} no puede`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${line}, ${day}: ${name} no puede, ${days === 0 ? 'y es hoy' : days === 1 ? 'solo queda 1 día' : `solo quedan ${days} días`}${asked === 0 ? '' : `; reemplazo pedido a ${asked} ${asked === 1 ? 'persona' : 'personas'} del equipo`}`,
   appName: 'Martha, sit',
   supportItem: 'Apoyo a los gastos del servidor de Martha, sit',
   description:
@@ -1118,6 +1136,8 @@ const ptPT: Words = {
   swapped: (line, from, fromDay, to, toDay) => `${line}: ${from} (${fromDay}) e ${to} (${toDay}) trocaram`,
   uncovered: (day, line) => `Ninguém substituiu ainda em ${line}, ${day}`,
   cannotServe: (day, line, name) => `${line}, ${day}: ${name} não pode`,
+  cannotServeSoon: (day, line, name, days, asked) =>
+    `${line}, ${day}: ${name} não pode, ${days === 0 ? 'e é hoje' : days === 1 ? 'falta só 1 dia' : `faltam só ${days} dias`}${asked === 0 ? '' : `; substituição pedida a ${asked} ${asked === 1 ? 'colaborador' : 'colaboradores'}`}`,
   appName: 'Martha, sit',
   supportItem: 'Apoio aos custos do servidor de Martha, sit',
   description:

@@ -73,8 +73,9 @@ Future<T?> _asking<T>(BuildContext context, Future<T> Function() ask) async {
 
 /// 找人代／交換 for my [duty] on [roster]: 請有空的人代, 找一位同工代 or
 /// 和別週交換, or, with a request of mine still open, how it stands and
-/// 收回. The same for whoever arranges the roster: its row of mine there
-/// picks people instead.
+/// 收回. With the day near ([coverSoon]) it says to tell the lead as well.
+/// The same for whoever arranges the roster: its row of mine there picks
+/// people instead.
 Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, String duty) async {
   // One on its way: this tap waits for it.
   if (ref.read(swapActionsProvider).contains(swapAskKey(roster, duty))) return;
@@ -82,6 +83,7 @@ Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, 
   final today = ref.read(todayProvider);
   final service = ref.read(servicesProvider).value?.byId(roster.type)?.name ?? '';
   final open = myOpenAsk(ref, roster, duty);
+  final soon = open == null ? coverSoon(today, roster.day) : null;
   // Asking waits on the backend; it starts while I choose.
   if (open == null) ref.read(backendProvider).warmUp(WarmUp.swapAsk);
   final choice = await showAppSheet<String>(
@@ -89,6 +91,11 @@ Future<void> showMyDutyMenu(BuildContext context, WidgetRef ref, Roster roster, 
     builder: (context) => SafeArea(
       child: ListSection(
         header: '${dayLabel(l10n, roster.day, today)} · $service $duty',
+        headerNote: switch (soon) {
+          null => null,
+          0 => l10n.swapSoonToday,
+          final days => l10n.swapSoon(days),
+        },
         children: open != null
             ? [
                 ListRow(

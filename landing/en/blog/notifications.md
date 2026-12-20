@@ -42,7 +42,7 @@ In **Settings** → **Notifications**, you can turn each one on or off:
 
 - **Serving reminders:** At first, Mondays at 7 p.m., listing this week’s serving. Tick **Mondays**, a number of **days before** (1 to 14), or both. Change the hour under **Reminder time**, anywhere from 6 a.m. to 10 p.m.
 - **Schedule changes:** When you’re added to or removed from serving.
-- **Covers and swaps:** When someone asks you to cover for them or swap with you, or asks you to fill in the days you can’t serve. Leads also hear who covered and who swapped.
+- **Covers and swaps:** When someone asks you to cover for them or swap with you, or asks you to fill in the days you can’t serve. Leads also hear who covered and who swapped. If someone can’t make it with three days or less to go, leads hear right away.
 - **Events:** When an event is added or canceled.
 - **Schedule changes in every service:** Whenever any service’s schedule changes. Only admins, office staff and pastors see this one, and it starts off.
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.

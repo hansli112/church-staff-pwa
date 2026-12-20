@@ -1254,6 +1254,8 @@
   "swapAskAnyone": "Ask anyone free",
   "swapAskOne": "Ask one person",
   "swapAskOneSub": "Pick one person to ask; it’s theirs once they say I’ll do it",
+  "swapSoon": "{days, plural, =1{Only 1 day left; please tell the lead yourself too} other{Only {days} days left; please tell the lead yourself too}}",
+  "swapSoonToday": "You’re on today; please tell the lead yourself too",
   "swapPickCoverListed": "{duty} team",
   "swapNoOne": "Nobody else to ask",
   "swapAskedOne": "Asked {name}; it’s theirs once they say I’ll do it",

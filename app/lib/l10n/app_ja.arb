@@ -1254,6 +1254,8 @@
   "swapAskAnyone": "空いている人に頼む",
   "swapAskOne": "一人に頼む",
   "swapAskOneSub": "一人を選んで頼み、引き受けてもらえたら交代します",
+  "swapSoon": "奉仕まであと{days}日です。リーダーにも直接伝えてください。",
+  "swapSoonToday": "今日の奉仕です。リーダーにも直接伝えてください。",
   "swapPickCoverListed": "{duty}のメンバー",
   "swapNoOne": "ほかに頼める人がいません",
   "swapAskedOne": "{name}さんに頼みました。引き受けてもらえたら交代します。",

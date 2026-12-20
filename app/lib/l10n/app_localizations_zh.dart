@@ -4306,6 +4306,14 @@ class L10nZh extends L10n {
   String get swapAskOneSub => '挑一位來問，對方按「我來」才換';
 
   @override
+  String swapSoon(int days) {
+    return '離服事只剩 $days 天，也請直接跟負責人說一聲';
+  }
+
+  @override
+  String get swapSoonToday => '今天就要服事，也請直接跟負責人說一聲';
+
+  @override
   String swapPickCoverListed(String duty) {
     return '$duty的同工';
   }
@@ -9097,6 +9105,14 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get swapAskOneSub => '挑一位来问，对方按“我来”才换';
+
+  @override
+  String swapSoon(int days) {
+    return '离服事只剩 $days 天，也请直接跟负责人说一声';
+  }
+
+  @override
+  String get swapSoonToday => '今天就要服事，也请直接跟负责人说一声';
 
   @override
   String swapPickCoverListed(String duty) {
