@@ -18,6 +18,7 @@ import '../../domain/event_times.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/models.dart';
 import '../../domain/photo_events.dart';
+import '../../domain/text.dart' show matchesSearch;
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
 import '../../state/providers.dart';
@@ -967,10 +968,9 @@ class _EventGroupsDialogState extends State<EventGroupsDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final q = _query.trim().toLowerCase();
     final shown = [
       for (final g in widget.choices)
-        if (q.isEmpty || g.label.toLowerCase().contains(q)) g,
+        if (matchesSearch(g.label, _query)) g,
     ];
     Widget section(String? header, List<EventGroupChoice> rows) => ListSection(
       header: header,

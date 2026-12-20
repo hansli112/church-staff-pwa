@@ -11,7 +11,7 @@ import 'serving_around.dart';
 import 'staff.dart';
 import 'staff_order.dart';
 import 'stand_in.dart';
-import 'text.dart' show nameKey;
+import 'text.dart' show nameKey, searchKey;
 
 /// What is said under a member's name: why they may not be the one to
 /// pick. Empty, nothing.
@@ -573,7 +573,7 @@ class PickList {
   final _keys = <String, String>{};
 
   bool _matches(String name, String query) =>
-      query.isEmpty || _keys.putIfAbsent(name, () => nameKey(name)).contains(query);
+      query.isEmpty || _keys.putIfAbsent(name, () => searchKey(name)).contains(query);
 
   /// Who is on the duty that day, as it opened: listed first, so the ticks
   /// are in sight. Fixed while it is open; a tap moves no row.
@@ -583,7 +583,7 @@ class PickList {
   /// headers, and a name typed nobody has. Ends with what is offered at
   /// the end ([offersSwap], [offersLeaveEmpty], [offersRemove]) left out.
   List<PickRow> get rows {
-    final q = nameKey(query);
+    final q = searchKey(query);
     // Put on the list by a tap here, they stay in the section they were
     // tapped in: 「選多位」 ticks one after another, and no row moves.
     final putHere = _sections ? {for (final m in _grant) m.name} : const <String>{};

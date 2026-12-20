@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { withinTextLimit } from '../src/limits.js';
-import { characterCount, foldWidthAndCase, matchesSearch, nameKey, namesAlike, oneByName } from '../src/text.js';
+import { characterCount, foldWidthAndCase, matchesSearch, nameKey, namesAlike, oneByName, searchKey } from '../src/text.js';
 
 /** The rows app/test/domain/text_test.dart runs too: both sides must agree. */
 const rules = JSON.parse(readFileSync(new URL('../../testdata/text_rules.json', import.meta.url), 'utf8'));
@@ -17,6 +17,14 @@ describe('foldWidthAndCase', () => {
 
 describe('nameKey', () => {
   for (const r of rows('nameKey')) test(r.why as string, () => assert.equal(nameKey(r.in as string), r.out));
+});
+
+describe('searchKey', () => {
+  for (const r of rows('searchKey')) test(r.why as string, () => assert.equal(searchKey(r.in as string), r.out));
+});
+
+describe('nameKey keeps Han as typed', () => {
+  for (const r of rows('nameKeyKeepsHan')) test(r.why as string, () => assert.equal(nameKey(r.in as string), r.out));
 });
 
 describe('matchesSearch', () => {

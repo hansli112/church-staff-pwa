@@ -30,13 +30,40 @@
     { "in": "", "out": "", "why": "empty" },
     { "in": "  \u3000 ", "out": "", "why": "only spaces" }
   ],
+  "searchKey": [
+    { "in": "陳 大明", "out": "陈大明", "why": "Traditional folds to the group's representative (the Simplified form), spaces go" },
+    { "in": "ＡＢｃ", "out": "abc", "why": "width and case as nameKey does" },
+    { "in": "發髮发", "out": "发发发", "why": "a one-to-many group folds to one character" },
+    { "in": "abc123", "out": "abc123", "why": "English and digits stay" }
+  ],
   "matchesSearch": [
     { "name": "John Chen", "query": "ｊｏｈｎ", "matches": true, "why": "width and case" },
     { "name": "王大明", "query": "大明", "matches": true, "why": "part of a name" },
     { "name": "王大明", "query": "小明", "matches": false, "why": "a different name" },
     { "name": "王大明", "query": "  ", "matches": true, "why": "an empty query matches everyone" },
     { "name": "Grace Church", "query": "ce ch", "matches": true, "why": "spaces are ignored on both sides" },
-    { "name": "İstanbul", "query": "istanbul", "matches": false, "why": "the combining dot from İ stays, so plain i does not match" }
+    { "name": "İstanbul", "query": "istanbul", "matches": false, "why": "the combining dot from İ stays, so plain i does not match" },
+    { "name": "陳大明", "query": "陈大明", "matches": true, "why": "Simplified query finds a Traditional name" },
+    { "name": "陳綉鳳", "query": "陈绣凤", "matches": true, "why": "綉 only appears in TSCharacters, still the same group as 繡 and 绣" },
+    { "name": "陳綉鳳", "query": "陳繡鳳", "matches": true, "why": "Variant 綉 finds 繡" },
+    { "name": "林眞", "query": "林真", "matches": true, "why": "Variant 眞 finds 真" },
+    { "name": "陈大明", "query": "陳大明", "matches": true, "why": "Traditional query finds a Simplified name" },
+    { "name": "髮型", "query": "发", "matches": true, "why": "one Simplified character, many Traditional: 髮" },
+    { "name": "發展", "query": "发", "matches": true, "why": "one Simplified character, many Traditional: 發" },
+    { "name": "髮", "query": "發", "matches": true, "why": "two Traditional forms of one Simplified character meet" },
+    { "name": "裡面", "query": "裏", "matches": true, "why": "variant 裏 and 裡" },
+    { "name": "里長", "query": "裡", "matches": true, "why": "variant 里 and 裡" },
+    { "name": "臺北", "query": "台北", "matches": true, "why": "variant 臺 and 台" },
+    { "name": "高峯", "query": "高峰", "matches": true, "why": "variant 峯 and 峰" },
+    { "name": "皇后", "query": "後", "matches": true, "why": "后 and 後 are one group" },
+    { "name": "乾杯", "query": "干", "matches": true, "why": "乾 and 干 are one group" },
+    { "name": "John 陳", "query": "ｊｏｈｎ 陈", "matches": true, "why": "English, width and Han fold together" },
+    { "name": "陳大明 2", "query": "陈大明2", "matches": true, "why": "digits and spaces with Simplified" },
+    { "name": "王大明", "query": "陈", "matches": false, "why": "fold does not match different characters" }
+  ],
+  "nameKeyKeepsHan": [
+    { "in": "陈", "out": "陈", "why": "nameKey does not fold Simplified" },
+    { "in": "發", "out": "發", "why": "nameKey does not fold variants" }
   ],
   "namesAlike": [
     { "a": "黃忠秋", "b": "忠秋 黃", "alike": true, "why": "a Google name: the given name, then the surname" },

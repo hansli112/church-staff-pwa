@@ -8,6 +8,8 @@ library;
 
 import 'package:characters/characters.dart';
 
+import 'han_fold_data.dart';
+
 /// How many characters [text] has as a person counts them (grapheme
 /// clusters): "🙏", "🇹🇼" and "é" written as e + accent are one each. The
 /// unit of every `TextLimits` value.
@@ -44,11 +46,37 @@ final _whitespace = RegExp(r'\s+');
 /// are the same church.
 String nameKey(String name) => foldWidthAndCase(name).replaceAll(_whitespace, '');
 
-/// Whether [name] contains [query], ignoring spaces, width and case.
+/// Each character of [hanFoldGroups] to the first character of its group;
+/// built once.
+final Map<int, int> _hanFold = () {
+  final map = <int, int>{};
+  for (final group in hanFoldGroups.split(' ')) {
+    final runes = group.runes.toList();
+    if (runes.length < 2) continue;
+    for (final r in runes) {
+      map[r] = runes.first;
+    }
+  }
+  return map;
+}();
+
+/// The key a search compares by: [nameKey] with Simplified, Traditional and
+/// variant characters of one group (发 髮 發, 裏 裡 里, 臺 台) made one. Only
+/// for searching: it never decides that two names are the same.
+String searchKey(String text) {
+  final out = StringBuffer();
+  for (final rune in nameKey(text).runes) {
+    out.writeCharCode(_hanFold[rune] ?? rune);
+  }
+  return out.toString();
+}
+
+/// Whether [name] contains [query], ignoring spaces, width, case and
+/// Simplified or Traditional form.
 bool matchesSearch(String name, String query) {
-  final q = nameKey(query);
+  final q = searchKey(query);
   if (q.isEmpty) return true;
-  return nameKey(name).contains(q);
+  return searchKey(name).contains(q);
 }
 
 final _han = RegExp(r'^\p{Script=Han}+$', unicode: true);
