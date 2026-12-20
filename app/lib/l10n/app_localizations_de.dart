@@ -496,6 +496,11 @@ class L10nDe extends L10n {
   String get pickerOthers => 'Weitere Mitarbeitende';
 
   @override
+  String pickerOthersCount(int count) {
+    return 'Weitere Mitarbeitende ($count)';
+  }
+
+  @override
   String get pickerEveryone => 'Alle Mitarbeitenden';
 
   @override

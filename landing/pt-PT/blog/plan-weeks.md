@@ -21,7 +21,7 @@ Os responsáveis por uma função só podem alterar a função que dirigem. As o
 Toque numa célula para abrir a lista de pessoas:
 
 - No topo estão as pessoas que já serviram nesta função, com o número de vezes que já estão escaladas este mês e o que mais fazem nesse dia, para que ninguém seja escalado demasiadas vezes.
-- Abaixo estão os outros colaboradores. Também pode pesquisar pelo nome.
+- Abaixo está o resto da equipa desse culto. No fim, **Outros colaboradores** reúne todas as outras pessoas da igreja: toque para abrir. Também pode pesquisar pelo nome.
 - Se um nome não aparecer na pesquisa, escolha a linha que o adiciona como colaborador: alguém que ainda não entrou e que fica com o serviço organizado quando entrar. Para quem ajuda só uma vez, escolha a linha que o coloca só desta vez.
 - Para deixar por agora vazia uma célula que já tem alguém, toque em **Deixar vazio**.
 - Nas funções de uma só pessoa (como Direção ou Piano), toque num nome e está feito. Para escalar duas ou mais pessoas desta vez, mude o seletor no topo para **Várias**, faça as suas escolhas e toque em **Concluído** no canto superior direito. Numa função que costuma levar várias, um administrador pode ativar **Várias pessoas** na página da função.

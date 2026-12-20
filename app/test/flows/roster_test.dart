@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -741,6 +741,91 @@ void main() {
 
       expect(peopleOn(b, 11, '司琴'), ['John Chen']);
       expect(b.members['grace']!['john']!.serves('sunday', '司琴'), isFalse, reason: 'not one of 主日崇拜’s 同工');
+    });
+
+    testWidgets('其他同工 is shut under how many it holds; tapped, all 120 scroll by and one is picked (#194)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final b = seededChurch(
+        extra: [
+          const Member(
+            uid: 'en',
+            name: '劉志恩',
+            zones: [Zone(serviceType: 'sunday')],
+          ),
+          for (var i = 0; i < 119; i++) Member(uid: 'x$i', name: '何同${String.fromCharCode(0x4e00 + i)}'),
+        ],
+      );
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '司琴');
+
+      // 建議, then the service's, then the rest, each name whole at 390.
+      double top(String text) => tester.getTopLeft(findShown(text).last).dy;
+      expect(top('建議'), lessThan(top('李美玉')));
+      expect(top('李美玉'), lessThan(top('主日崇拜的同工')));
+      expect(top('主日崇拜的同工'), lessThan(top('劉志恩')));
+      // 王牧師 and John Chen are no 同工 of 主日崇拜.
+      final others = findShown('其他同工（121）');
+      expect(top('劉志恩'), lessThan(tester.getTopLeft(others).dy));
+      for (final name in ['李美玉', '陳志豪', '林同工', '劉志恩']) {
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.descendant(of: find.byType(PeoplePicker), matching: find.text(name)),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(text.didExceedMaxLines, isFalse, reason: name);
+        expect(text.size.width, greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)), reason: name);
+      }
+      expect(findShownContaining('何同'), findsNothing);
+
+      final shut = tester.getSemantics(others);
+      expect(shut.flagsCollection.isExpanded, Tristate.isFalse);
+      expect(shut.flagsCollection.isButton, isTrue);
+      expect(shut.flagsCollection.isHeader, isTrue);
+      expect(shut.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(shut.rect.height, greaterThanOrEqualTo(48));
+
+      await tester.tap(others);
+      await settle(tester);
+      expect(tester.getSemantics(others).flagsCollection.isExpanded, Tristate.isTrue);
+      expect(findShownContaining('何同'), findsWidgets);
+      expect(
+        findShownContaining('何同').evaluate().length,
+        lessThan(60),
+        reason: 'only those near the screen are built',
+      );
+      await tester.scrollUntilVisible(
+        find.text('John Chen'),
+        400,
+        scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first,
+      );
+      await tapText(tester, 'John Chen');
+      expect(peopleOn(b, 11, '司琴'), ['John Chen']);
+      handle.dispose();
+    });
+
+    testWidgets('a search opens 其他同工, each found in their section (#194)', (tester) async {
+      await pumpApp(
+        tester,
+        seededChurch(
+          extra: const [
+            johnOnSunday,
+            Member(uid: 'joan', name: 'Joan Lin'),
+          ],
+        ),
+      );
+      await go(tester, '/rosters/sunday/2026-10-11');
+      await tapText(tester, '招待');
+      await tester.enterText(find.byType(TextField), 'Jo');
+      await settle(tester);
+      double top(String text) => tester.getTopLeft(findShown(text)).dy;
+      expect(top('主日崇拜的同工'), lessThan(top('John Chen')));
+      expect(top('John Chen'), lessThan(top('其他同工')));
+      expect(top('其他同工'), lessThan(top('Joan Lin')));
     });
 
     testWidgets('picking one of the service’s 同工 remembers them for the duty', (tester) async {

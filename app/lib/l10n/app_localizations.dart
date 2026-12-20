@@ -990,6 +990,12 @@ abstract class L10n {
   /// **'其他同工'**
   String get pickerOthers;
 
+  /// pickerOthers as a row that opens and shuts: how many people are in it
+  ///
+  /// In zh, this message translates to:
+  /// **'其他同工（{count}）'**
+  String pickerOthersCount(int count);
+
   /// No description provided for @pickerEveryone.
   ///
   /// In zh, this message translates to:

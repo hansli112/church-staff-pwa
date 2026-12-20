@@ -1908,6 +1908,22 @@ void main() {
     },
   );
 
+  testWidgets('a cell’s picker lists the service’s 同工 after 建議, and everyone else shut (#194)', (tester) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(cell('司琴', 11));
+    await settle(tester);
+    expect(findShown('主日崇拜的同工'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PeoplePicker), matching: find.text('王牧師')), findsNothing);
+    await tester.tap(findShown('其他同工（2）'));
+    await settle(tester);
+    final pastor = find.descendant(of: find.byType(PeoplePicker), matching: find.text('王牧師'));
+    await tester.tap(pastor);
+    await settle(tester);
+    expect(find.descendant(of: cell('司琴', 11), matching: findShown('王牧師')), findsOneWidget);
+  });
+
   testWidgets('復原 here takes back what waits for 完成; the day’s own page saves and tells at once', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);

@@ -49,6 +49,9 @@ enum PickSection {
   /// 這項服事: on the duty that day, its list, 新增同工.
   serves,
 
+  /// 〇〇的同工: the service's 同工 not on the duty's list (#194).
+  service,
+
   /// 其他同工: everyone else in the church.
   others,
 
@@ -89,8 +92,15 @@ sealed class PickRow {
 
 /// A section's header.
 final class PickHeader extends PickRow {
-  const PickHeader(super.key, this.section);
+  const PickHeader(super.key, this.section, {this.count = 0, this.open});
   final PickSection section;
+
+  /// How many the section holds, for one that opens and shuts.
+  final int count;
+
+  /// Whether the section is open ([PickList.toggleOthers]); null for one
+  /// that is always.
+  final bool? open;
 }
 
 /// A name to pick: a 同工, a guest, a 小組.
@@ -149,11 +159,15 @@ typedef PickGroup = ({String id, String name, int count});
 /// Like self-host it lists first the people who serve this duty here, in
 /// staff order: those on the day, then those free, those on another duty
 /// at the same service (同一場), those who cannot serve the day (這天不行),
-/// last. A search over the whole church (part of a name, any width or
-/// case) shows everyone else under 其他同工; everyone is there from the
-/// start while nobody serves the duty yet. Then 臨時排過的人, and the 小組:
-/// those on the duty, or found by a search; a 聚會's roster offers only its
-/// own (and any on the duty already), an event's every one.
+/// last. Then the service's other 同工 (〇〇的同工), and everyone else under
+/// 其他同工, shut until tapped (#194); where [PickList.serviceName] is not
+/// given, and on an event's roster, they are found by a search only. A
+/// search over the whole church (part of a name, any width or case) shows
+/// whoever it finds, each in their section. While nobody serves the duty
+/// yet, nor is a 同工 of the service, everyone is there from the start. Then
+/// 臨時排過的人, and the 小組: those on the duty, or found by a search; a
+/// 聚會's roster offers only its own (and any on the duty already), an
+/// event's every one.
 class PickList {
   PickList({
     required Roster roster,
@@ -169,6 +183,7 @@ class PickList {
     bool canSwapDay = false,
     Set<String> undecidedWords = const {},
     Set<String> notFilled = const {},
+    this.serviceName,
   }) : role = duty.role,
        initialUndecided = duty.undecided && duty.people.isEmpty,
        _undecidedWords = {for (final w in undecidedWords) nameKey(w)},
@@ -253,6 +268,10 @@ class PickList {
   /// duty in any service is on its list.
   final String? serviceType;
 
+  /// The service's name, to list its 同工 in a section of their own and
+  /// everyone else under 其他同工, shut (#194); null for neither (an import).
+  final String? serviceName;
+
   /// Who is on the duty as it opened.
   final List<String> initial;
 
@@ -317,6 +336,7 @@ class PickList {
   /// Typed as 新增同工, in the order typed; unticked, still listed.
   final _newStaff = <String>{};
   late bool _tapReplaces;
+  bool _othersOpen = false;
   late List<String> _serving;
 
   /// The duty's list as it opened, to tell a new order from a dragged-back
@@ -363,6 +383,9 @@ class PickList {
       _newStaff.remove(name);
     }
   }
+
+  /// 其他同工 tapped: opened, or shut again.
+  void toggleOthers() => _othersOpen = !_othersOpen;
 
   /// Who is picked.
   List<String> get people => _selected;
@@ -416,6 +439,9 @@ class PickList {
   bool get offersRemove => !offDay && !_searching;
 
   bool get _searching => nameKey(query).isNotEmpty;
+
+  /// The service's 同工 are a section of their own, everyone else shut.
+  bool get _sections => serviceName != null && serviceType != null;
 
   /// Swiped, a name on the list comes off it.
   bool get _swipesOff => rights.putsOnList || rights.takesOffList;
@@ -558,12 +584,19 @@ class PickList {
   /// the end ([offersSwap], [offersLeaveEmpty], [offersRemove]) left out.
   List<PickRow> get rows {
     final q = nameKey(query);
-    final servingSet = _serving.toSet();
+    // Put on the list by a tap here, they stay in the section they were
+    // tapped in: 「選多位」 ticks one after another, and no row moves.
+    final putHere = _sections ? {for (final m in _grant) m.name} : const <String>{};
+    final serving = [
+      for (final n in _serving)
+        if (!putHere.contains(n)) n,
+    ];
+    final servingSet = serving.toSet();
     bool listed(String n) => servingSet.contains(n) && !initialGuests.contains(n);
     // On the day and on the list, in its order (they move with a drag);
     // then those on the day this once.
     final onDayListed = [
-      for (final n in _serving)
+      for (final n in serving)
         if (_onDay.contains(n) && listed(n) && _matches(n, q)) n,
     ];
     final onDayOthers = [
@@ -571,30 +604,41 @@ class PickList {
         if (!listed(n) && !_groupsOnDay.contains(n) && _matches(n, q)) n,
     ];
     final rest = [
-      for (final n in _serving)
+      for (final n in serving)
         if (_matches(n, q) && !_onDay.contains(n)) n,
     ];
     // The free, then 同一場, then 這天不行, each in the list's order.
     final suggested = StandIns.bySection(rest, _standingOf);
     final searching = q.isNotEmpty;
-    // Nobody serves this duty yet (a new church): offer everyone rather
-    // than an empty list that only a search would fill. Otherwise those
-    // found and picked: ticked where they were, the search cleared.
-    final everyone = searching || _serving.isEmpty;
-    final othersFound = [
+    bool ofService(Member m) => _sections && m.zoneTypes.contains(serviceType);
+    // Nobody serves this duty yet, nor is a 同工 of the service (a new
+    // church): everyone, rather than an empty list that only a search would
+    // fill.
+    final everyone = serving.isEmpty && !_others.any(ofService);
+    final offList = [
       for (final m in _others)
-        if (!servingSet.contains(m.name) &&
-            !_onDay.contains(m.name) &&
-            (everyone ? _matches(m.name, q) : _selected.contains(m.name)))
-          m,
+        if (!servingSet.contains(m.name) && !_onDay.contains(m.name)) m,
     ];
     // Those who cannot serve the day after the rest.
-    final others = [
-      for (final m in othersFound)
+    List<Member> cannotLast(Iterable<Member> members) => [
+      for (final m in members)
         if (!cannotServe.contains(m.name.trim())) m,
-      for (final m in othersFound)
+      for (final m in members)
         if (cannotServe.contains(m.name.trim())) m,
     ];
+    final service = cannotLast([
+      for (final m in offList)
+        if (ofService(m) && _matches(m.name, q)) m,
+    ]);
+    // Shut, those picked only: ticked where they were, the search cleared.
+    final outside = [
+      for (final m in offList)
+        if (!ofService(m)) m,
+    ];
+    final others = cannotLast([
+      for (final m in outside)
+        if (searching || everyone || _othersOpen ? _matches(m.name, q) : _selected.contains(m.name)) m,
+    ]);
     final typed = query.trim();
     // Guests are an explicit separate choice, even when a member shares a name.
     final guests = <String>{
@@ -623,6 +667,7 @@ class PickList {
         onDayListed.contains(typed) ||
         onDayOthers.contains(typed) ||
         rest.contains(typed) ||
+        service.any((m) => m.name == typed) ||
         others.any((m) => m.name == typed) ||
         guests.contains(typed) ||
         groupsFound.any((g) => g.name == typed) ||
@@ -670,21 +715,28 @@ class PickList {
         rows.add(PickName('new/$n', n, PickKind.added, checked: on(n)));
       }
     }
-    if (others.isNotEmpty) {
-      // Nobody serves it yet: everyone, not 「other」 than nobody.
-      rows.add(PickHeader('h/others', _serving.isEmpty ? PickSection.everyone : PickSection.others));
-      for (final m in others) {
-        rows.add(
-          PickName(
-            'other/${m.uid}',
-            m.name,
-            PickKind.member,
-            checked: on(m.name),
-            notes: _notes[m.name.trim()],
-            member: m,
-          ),
-        );
-      }
+    PickName memberRow(Member m) => PickName(
+      'other/${m.uid}',
+      m.name,
+      PickKind.member,
+      checked: on(m.name),
+      notes: _notes[m.name.trim()],
+      member: m,
+    );
+    if (service.isNotEmpty) {
+      rows.add(const PickHeader('h/service', PickSection.service));
+      rows.addAll(service.map(memberRow));
+    }
+    // Opens and shuts; a search has it open.
+    final opens = _sections && !everyone && !searching;
+    if (others.isNotEmpty || (opens && outside.isNotEmpty)) {
+      rows.add(
+        opens
+            ? PickHeader('h/others', PickSection.others, count: outside.length, open: _othersOpen)
+            // Nobody serves it yet: everyone, not 「other」 than nobody.
+            : PickHeader('h/others', everyone ? PickSection.everyone : PickSection.others),
+      );
+      rows.addAll(others.map(memberRow));
     }
     if (guests.isNotEmpty) {
       rows.add(const PickHeader('h/guests', PickSection.guests));

@@ -51,10 +51,10 @@ class PickerResult extends DutyPick {
 /// (who is listed where, and what picking there changes), and hands back
 /// what was picked.
 ///
-/// Picking someone found under 其他同工, an admin also gives them the
-/// duty, without asking: whoever is scheduled for it once is listed first
-/// next time, so nobody has to set duties up beforehand. Swiped away, an
-/// admin takes someone off the list again. A typed name nobody has can be
+/// Picking one of the service's 同工, an admin also gives them the duty,
+/// without asking: whoever is scheduled for it once is listed first next
+/// time, so nobody has to set duties up beforehand. Swiped away, an admin
+/// takes someone off the list again. A typed name nobody has can be
 /// a 同工 without an account (新增同工, whose day it is once they join by
 /// that name), or used as is, for a visiting speaker. 先空著 at the end
 /// takes everyone off the day's duty and keeps it. For a duty that takes
@@ -228,8 +228,14 @@ class _PeoplePickerState extends State<PeoplePicker> {
   }
 
   Widget _row(PickRow r, int index, L10n l10n, AppColors c) => switch (r) {
+    PickHeader(:final count, :final open?) => _OthersHeader(
+      text: l10n.pickerOthersCount(count),
+      open: open,
+      onTap: () => setState(_list.toggleOthers),
+    ),
     PickHeader(:final section) => SectionHeader(switch (section) {
       PickSection.serves => l10n.pickerServes,
+      PickSection.service => l10n.groupStaffTitle(_list.serviceName!),
       PickSection.others => l10n.pickerOthers,
       PickSection.everyone => l10n.pickerEveryone,
       PickSection.guests => l10n.pickerGuestNames,
@@ -322,6 +328,41 @@ class _PeoplePickerState extends State<PeoplePicker> {
       semanticLabel: l10n.pickerTakeOff(r.name, _list.role),
       onAction: () => setState(() => _list.unlist(r.name)),
       child: row,
+    );
+  }
+}
+
+/// 其他同工's header, tapped to open the section or shut it (#194).
+class _OthersHeader extends StatelessWidget {
+  const _OthersHeader({required this.text, required this.open, required this.onTap});
+
+  final String text;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    // One thing to a screen reader: a header that is a button, open or shut.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: open,
+        child: Material(
+          color: c.surfaceRaised,
+          child: InkWell(
+            onTap: onTap,
+            child: SectionHeader(
+              text,
+              trailing: Icon(
+                open ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
+                size: 20,
+                color: c.tertiaryLabel,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

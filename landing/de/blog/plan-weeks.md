@@ -21,7 +21,7 @@ Dienstleitungen können nur den Dienst ändern, den sie leiten. Die anderen Spal
 Tippe auf ein Feld, um die Liste der Leute zu öffnen:
 
 - Oben stehen Leute, die diesen Dienst schon gemacht haben, mit der Zahl, wie oft sie diesen Monat schon eingeteilt sind, und allem anderen, was sie an dem Tag tun, damit niemand zu oft eingeteilt wird.
-- Darunter stehen die übrigen Mitarbeitenden. Du kannst auch nach Namen suchen.
+- Darunter steht das übrige Team dieses Gottesdienstes. Unter **Weitere Mitarbeitende** ganz unten findest du alle anderen aus der Gemeinde: Tippe darauf, um sie anzuzeigen. Du kannst auch nach Namen suchen.
 - Wenn ein Name in der Suche nicht auftaucht, wähle die Zeile, die ihn als Mitarbeitende hinzufügt: jemand, der noch nicht beigetreten ist und die eingeteilten Dienste bekommt, sobald er beitritt. Bei jemandem, der nur einmal aushilft, wähle die Zeile, die ihn nur dieses eine Mal einträgt.
 - Um ein Feld, in dem schon jemand steht, vorerst leer zu lassen, tippe auf **Leer lassen**.
 - Bei Diensten für eine Person (wie Moderation oder Klavier) tippst du einen Namen an, und fertig. Um diesmal zwei oder mehr Leute einzuteilen, stelle oben auf **Mehrere**, triff deine Auswahl und tippe oben rechts auf **Fertig**. Bei einem Dienst, der meist mehrere braucht, kann ein Admin auf der Seite des Dienstes **Mehrere Personen** einschalten.

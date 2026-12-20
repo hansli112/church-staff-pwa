@@ -489,6 +489,11 @@ class L10nKo extends L10n {
   String get pickerOthers => '다른 멤버';
 
   @override
+  String pickerOthersCount(int count) {
+    return '다른 멤버($count)';
+  }
+
+  @override
   String get pickerEveryone => '모든 멤버';
 
   @override

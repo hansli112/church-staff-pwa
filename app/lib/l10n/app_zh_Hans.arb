@@ -147,6 +147,7 @@
   "dutyUpdated": "已更新{duty}",
   "pickerServes": "建议",
   "pickerOthers": "其他同工",
+  "pickerOthersCount": "其他同工（{count}）",
   "pickerEveryone": "所有同工",
   "pickerSwapDay": "和别的周交换",
   "pickerOne": "选一位",
