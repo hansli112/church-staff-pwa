@@ -585,6 +585,89 @@ describe('我不行 when the day is near (#191)', () => {
     ]);
   });
 
+  describe('找一位同工代 in the night, 不方便 before the 7:00 push', () => {
+    /** 王小明 asks 李美玉 at 23:00 three days before, who says 不方便 at 23:30. */
+    const declinedAtNight = async (asked = '2026-11-12') => {
+      await church();
+      setNow(new Date(`${asked}T23:00:00+08:00`));
+      const { id } = await chosen('mei');
+      setNow(new Date(`${asked}T23:30:00+08:00`));
+      await answer(id, 'mei', false);
+      assert.deepEqual(pushed, []);
+      return id;
+    };
+    const morning = async (at = '2026-11-13') => {
+      setNow(new Date(`${at}T07:00:00+08:00`));
+      await sendSwapPushes(d());
+    };
+
+    test('the leads hear at 7:00 he cannot, nobody asked any more; once', async () => {
+      await declinedAtNight();
+      await morning();
+      assert.deepEqual(said(), [
+        ['tok-boss', `${line}，只剩 2 天`, link],
+        ['tok-lead', `${line}，只剩 2 天`, link],
+        ['tok-wang', '「李美玉」不方便代 11/15（週日）主日崇拜 司琴', link],
+      ]);
+      pushed.length = 0;
+      await sendSwapPushes(d());
+      setNow(new Date('2026-11-13T08:00:00+08:00'));
+      await sendSwapPushes(d());
+      assert.deepEqual(pushed, []);
+    });
+
+    test('taken and given back in the night is the same', async () => {
+      await church();
+      setNow(new Date('2026-11-12T23:00:00+08:00'));
+      const { id } = await chosen('mei');
+      await answer(id, 'mei', true);
+      await undoSwap(d(), caller('mei'), { churchId: 'C1', id });
+      pushed.length = 0;
+      await morning();
+      assert.deepEqual(toLeads().map(([t, body]) => [t, body]), [['tok-boss', `${line}，只剩 2 天`], ['tok-lead', `${line}，只剩 2 天`]]);
+    });
+
+    test('not when asked four days before, nor once the day has gone by', async () => {
+      await declinedAtNight('2026-11-11');
+      await morning('2026-11-12');
+      assert.deepEqual(toLeads(), []);
+      pushed.length = 0;
+      await declinedAtNight();
+      await morning('2026-11-16');
+      assert.deepEqual(toLeads(), []);
+    });
+
+    test('not once someone else has the duty, or that day has no 聚會', async () => {
+      await declinedAtNight();
+      await day('2026-11-15', [duty('司琴', ['陳志豪'])]);
+      await morning();
+      assert.deepEqual(toLeads(), []);
+      pushed.length = 0;
+      await declinedAtNight();
+      await db.doc('churches/C1/rosters/2026-11-15_sunday').update({ noService: true });
+      await morning();
+      assert.deepEqual(toLeads(), []);
+    });
+
+    test('asked another in the night since: the leads hear that one alone', async () => {
+      await declinedAtNight();
+      await chosen('hao');
+      await morning();
+      assert.deepEqual(toLeads().map(([t, body]) => [t, body]), [
+        ['tok-boss', `${line}，只剩 2 天，已請 1 位同工代`],
+        ['tok-lead', `${line}，只剩 2 天，已請 1 位同工代`],
+      ]);
+    });
+
+    test('asked another since and took that back: nothing', async () => {
+      await declinedAtNight();
+      const { id } = await chosen('hao');
+      await withdrawSwap(d(), caller('wang'), { churchId: 'C1', id });
+      await morning();
+      assert.deepEqual(toLeads(), []);
+    });
+  });
+
   test('a push that fails does not fail the asking', async () => {
     await church();
     setNow(new Date('2026-11-12T10:00:00+08:00'));

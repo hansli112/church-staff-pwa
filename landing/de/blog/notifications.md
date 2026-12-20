@@ -42,7 +42,7 @@ Unter **Einstellungen** → **Benachrichtigungen** kannst du jede einzeln ein- o
 
 - **Dienst-Erinnerungen:** Anfangs montags um 19 Uhr, mit den Diensten dieser Woche. Hake **Montags**, eine Anzahl von **Tagen vorher** (1 bis 14) oder beides an. Die Stunde änderst du unter **Uhrzeit der Erinnerung**, von 6 bis 22 Uhr.
 - **Änderungen im Dienstplan:** Wenn du für einen Dienst eingeteilt oder daraus genommen wirst.
-- **Vertretungen und Tausch:** Wenn dich jemand bittet, einzuspringen oder mit ihm zu tauschen, oder dich bittet, die Tage einzutragen, an denen du nicht kannst. Leitungen erfahren auch, wer eingesprungen ist und wer getauscht hat.
+- **Vertretungen und Tausch:** Wenn dich jemand bittet, einzuspringen oder mit ihm zu tauschen, oder dich bittet, die Tage einzutragen, an denen du nicht kannst. Leitungen erfahren auch, wer eingesprungen ist und wer getauscht hat. Wenn jemand in den letzten drei Tagen vor dem Dienst nicht kann, erfahren sie es sofort.
 - **Termine:** Wenn ein Termin hinzugefügt oder abgesagt wird.
 - **Änderungen im Dienstplan aller Gottesdienste:** Immer wenn sich der Dienstplan eines Gottesdienstes ändert. Das sehen nur Admins, Büro und Pastoren, und es ist anfangs aus.
 - **Anwesenheits-Erinnerungen:** Für alle, die die Anwesenheit eintragen, wenn bis 21 Uhr am Tag des Treffens oder am Tag danach noch niemand sie eingetragen hat.

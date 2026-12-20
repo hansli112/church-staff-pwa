@@ -42,7 +42,7 @@ In **Impostazioni** → **Notifiche** puoi attivare o disattivare ciascuna:
 
 - **Promemoria dei turni:** all’inizio, il lunedì alle 19, con i turni di questa settimana. Spunta **Il lunedì**, un numero di **giorni prima** (da 1 a 14), o entrambi. Cambia l’ora sotto **Orario del promemoria**, dalle 6 alle 22.
 - **Modifiche ai turni:** quando vieni aggiunto o tolto da un turno.
-- **Sostituzioni e scambi:** quando qualcuno ti chiede di sostituirlo o di scambiare con te, o ti chiede di indicare i giorni in cui non puoi. I responsabili vengono avvisati anche di chi ha sostituito e chi ha scambiato.
+- **Sostituzioni e scambi:** quando qualcuno ti chiede di sostituirlo o di scambiare con te, o ti chiede di indicare i giorni in cui non puoi. I responsabili vengono avvisati anche di chi ha sostituito e chi ha scambiato. Se qualcuno non può esserci quando mancano tre giorni o meno, vengono avvisati subito.
 - **Eventi:** quando un evento viene aggiunto o annullato.
 - **Modifiche ai turni di ogni culto:** ogni volta che cambiano i turni di un culto. Lo vedono solo admin, segreteria e pastori, e all’inizio è disattivato.
 - **Promemoria delle presenze:** per chi compila le presenze, quando nessuno le ha compilate entro le 21 del giorno dell’incontro o del giorno dopo.

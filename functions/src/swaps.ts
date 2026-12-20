@@ -275,6 +275,42 @@ const servingOn = (list: unknown) =>
   dutiesOf(list).flatMap((d) => holders(d).map((h) => h.uid));
 
 /**
+ * That who asked [r] cannot serve, [left] days before ([coverSoon]) and
+ * [asked] asked instead: as the leads hear it, [say] its names.
+ */
+const cannotPush = (church: DocumentSnapshot, r: FirebaseFirestore.DocumentData, say: Awaited<ReturnType<typeof readable>>, left: number | null, asked: number) =>
+  (w: Words) => ({
+    title: church.get('name') as string,
+    body: left === null
+      ? w.cannotServe(say(w).day, say(w).line, r.fromName)
+      : w.cannotServeSoon(say(w).day, say(w).line, r.fromName, left, asked),
+    link: `/rosters/${r.serviceId}/${r.dateKey}`,
+  });
+
+/**
+ * [request], held for the night, was turned down before it went out
+ * (找一位同工代), so its push never told the leads (`soon`): they hear now,
+ * once, that who asked cannot serve. Not once the day has gone by or has no
+ * 聚會, who asked is off the duty, or they asked again since: that request
+ * tells the leads itself, or they took it back.
+ */
+async function tellDeclined(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentSnapshot, request: DocumentSnapshot) {
+  const r = request.data()!;
+  const left = coverSoon(dateKeyIn(timeZoneOf(church), deps.now()), r.dateKey);
+  await request.ref.update({ soon: false });
+  if (left === null) return 0;
+  const [roster, theirs] = await Promise.all([
+    rosterOf(deps, church.id, r.rosterId).get(),
+    requests(deps, church.id).where('rosterId', '==', r.rosterId).where('from', '==', r.from).get(),
+  ]);
+  const since = theirs.docs.some((d) =>
+    d.get('kind') === 'cover' && d.get('duty') === r.duty && d.get('createdAt').toMillis() > r.createdAt.toMillis());
+  if (since || roster.get('noService') === true || !stillHolds('cover', r.duty, r.from, null, roster.get('duties'), null)) return 0;
+  const [say, leads] = await Promise.all([readable(deps, church.id, r), leadsFor(deps, church.id, r.serviceId, r.duty)]);
+  return notifyLeads(deps, church.id, leads, [r.from], cannotPush(church, r, say, left, 0));
+}
+
+/**
  * The push asking for [request]: to everyone 請人代 asked who has not said
  * 不方便, or 交換's one person. A 請人代 that asked nobody tells the leads
  * and the others serving that day instead. One asked as late as
@@ -286,14 +322,6 @@ async function sendRequest(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentS
   const link = `/rosters/request/${request.id}`;
   const title = church.get('name') as string;
   const left = coverSoon(dateKeyIn(timeZoneOf(church), deps.now()), r.dateKey);
-  /** That who asked cannot serve, and [asked] were asked, for the leads. */
-  const cannot = (asked: number) => (w: Words) => ({
-    title,
-    body: left === null
-      ? w.cannotServe(say(w).day, say(w).line, r.fromName)
-      : w.cannotServeSoon(say(w).day, say(w).line, r.fromName, left, asked),
-    link: `/rosters/${r.serviceId}/${r.dateKey}`,
-  });
   if (r.kind === 'cover' && strings(r.asked).length === 0) {
     const [leads, roster] = await Promise.all([
       leadsFor(deps, church.id, r.serviceId, r.duty),
@@ -301,7 +329,7 @@ async function sendRequest(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentS
     ]);
     // Who serves that day hears it as the leads do.
     const told = { leads: [...new Set([...leads.leads, ...servingOn(roster.get('duties'))])], overseers: leads.overseers };
-    return notifyLeads(deps, church.id, told, [r.from], cannot(0));
+    return notifyLeads(deps, church.id, told, [r.from], cannotPush(church, r, say, left, 0));
   }
   if (r.kind === 'cover') {
     const passed = strings(r.passed);
@@ -309,15 +337,15 @@ async function sendRequest(deps: PushDeps & Pick<Deps, 'now'>, church: DocumentS
     const tellSoon = async () => {
       await request.ref.update({ soon: false });
       // A lead who is asked hears that instead: one push each.
-      return notifyLeads(deps, church.id, await leadsFor(deps, church.id, r.serviceId, r.duty), [r.from, ...asking], cannot(asking.length));
+      return notifyLeads(deps, church.id, await leadsFor(deps, church.id, r.serviceId, r.duty), [r.from, ...asking], cannotPush(church, r, say, left, asking.length));
     };
-    const leads = r.soon === true && left !== null ? tellSoon().catch(pushFailed(church.id, request.id)) : Promise.resolve(0);
+    const leadsTold = r.soon === true && left !== null ? tellSoon().catch(pushFailed(church.id, request.id)) : Promise.resolve(0);
     const asks = await notifyMembers(deps, church.id, asking, 'swap', (w) => ({
       title,
       body: w.coverAsked(r.fromName, say(w).day, say(w).line),
       link,
-    })).finally(() => leads);
-    return asks + (await leads);
+    })).finally(() => leadsTold);
+    return asks + (await leadsTold);
   }
   return notifyMembers(deps, church.id, [r.to], 'swap', (w) => ({
     title,
@@ -826,7 +854,8 @@ export async function voidStaleSwaps(deps: Pick<Deps, 'db'>, cid: string, roster
 }
 
 /**
- * Every hour: requests asked in the night go out once morning comes, and
+ * Every hour: requests asked in the night go out once morning comes (one
+ * turned down by then tells the leads instead, [tellDeclined]), and
  * so does the news of one answered in the night, to who asked and the
  * leads; open ones whose day has
  * gone by everywhere are void; and at [NUDGE_HOUR] on a church's clock, a
@@ -845,7 +874,9 @@ export async function sendSwapPushes(deps: PushDeps & Pick<Deps, 'now'>) {
   const due = await deps.db.collectionGroup('swapRequests').where('sendAt', '<=', Timestamp.fromDate(now)).get();
   for (const r of due.docs) {
     await r.ref.update({ sendAt: null });
-    if (r.get('status') === 'open') told += await sendRequest(deps, await churchOf(r), r);
+    const church = await churchOf(r);
+    if (r.get('status') === 'open') told += await sendRequest(deps, church, r);
+    else if (r.get('status') === 'declined' && r.get('soon') === true) told += await tellDeclined(deps, church, r).catch(pushFailed(church.id, r.id));
   }
   const answered = await deps.db.collectionGroup('swapRequests').where('fromAt', '<=', Timestamp.fromDate(now)).get();
   for (const r of answered.docs) {
