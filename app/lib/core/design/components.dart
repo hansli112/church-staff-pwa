@@ -210,6 +210,7 @@ class ListSection extends StatelessWidget {
     super.key,
     this.header,
     this.headerAction,
+    this.headerNote,
     this.footer,
     this.footerLinks = const [],
     required this.children,
@@ -217,6 +218,10 @@ class ListSection extends StatelessWidget {
 
   final String? header;
   final ({String label, VoidCallback onPressed})? headerAction;
+
+  /// A sentence under [header], in the page's own words: to be read before
+  /// picking a row (我不行 with the day near).
+  final String? headerNote;
   final String? footer;
 
   /// Links in the footer's small words, after [footer]: pages the section
@@ -238,6 +243,15 @@ class ListSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (header != null) _SectionHeader(header!, action: headerAction),
+          if (headerNote != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+              child: BalancedText(
+                headerNote!,
+                textAlign: TextAlign.start,
+                style: AppText.subheadline.copyWith(color: c.label),
+              ),
+            ),
           ClipRRect(
             borderRadius: BorderRadius.circular(Radii.m),
             child: Material(

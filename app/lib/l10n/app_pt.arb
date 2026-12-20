@@ -1297,6 +1297,8 @@
   "swapAskAnyone": "Perguntar a quem estiver livre",
   "swapAskOne": "Perguntar a uma pessoa",
   "swapAskOneSub": "Escolha uma pessoa a quem perguntar; fica com a função quando disser «Eu fico com isso»",
+  "swapSoon": "{days, plural, =1{Falta só 1 dia; avise também diretamente o responsável} other{Faltam só {days} dias; avise também diretamente o responsável}}",
+  "swapSoonToday": "Serve hoje; avise também diretamente o responsável",
   "swapPickCoverListed": "Equipa de {duty}",
   "swapNoOne": "Não há mais ninguém a quem perguntar",
   "swapAskedOne": "Perguntou a {name}; fica com a função quando disser «Eu fico com isso»",

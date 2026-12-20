@@ -28,6 +28,7 @@ Arriba en la programación de ese día está «Sirves en», con «No puedo» a l
 - Hasta que alguien lo tome, sigues en la programación. Tu fila dice «Pediste un sustituto; nadie lo ha tomado aún». Si ya no lo necesitas, toca «Retirar».
 - Si nadie más de la lista está libre ese día, se avisa de que no puedes ir a los responsables y a las demás personas que sirven ese día. Sigues en la programación y ellos lo resuelven.
 - Si tres días antes nadie lo ha tomado, se avisa al responsable.
+- Si pides un sustituto cuando quedan tres días o menos, se avisa al responsable enseguida. Queda poco tiempo, así que avísale también directamente.
 
 ## Cambiar con otra semana
 

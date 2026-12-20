@@ -1297,6 +1297,8 @@
   "swapAskAnyone": "Preguntar a quien esté libre",
   "swapAskOne": "Preguntar a una persona",
   "swapAskOneSub": "Elige a una persona a quien preguntar; es suya cuando diga «Yo me encargo»",
+  "swapSoon": "{days, plural, =1{Solo queda 1 día; avisa también directamente al responsable} other{Solo quedan {days} días; avisa también directamente al responsable}}",
+  "swapSoonToday": "Te toca servir hoy; avisa también directamente al responsable",
   "swapPickCoverListed": "Equipo de {duty}",
   "swapNoOne": "No hay nadie más a quien preguntar",
   "swapAskedOne": "Preguntaste a {name}; es suya cuando diga «Yo me encargo»",

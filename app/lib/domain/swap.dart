@@ -270,6 +270,19 @@ Map<String, SwapRequest> openAsksOn(Iterable<SwapRequest> mine, String rosterId)
     if (r.rosterId == rosterId) r.duty: r,
 };
 
+/// How many days before a duty 我不行 is so late that the menu says to tell
+/// the lead too, and the backend tells the leads at once (#191;
+/// functions/src/swaps.ts NUDGE_DAYS).
+const coverSoonDays = 3;
+
+/// The days left before [day] on [today] (the church's clock) when that is
+/// [coverSoonDays] or fewer, 0 on the day itself; null when there is longer,
+/// or it has gone by. testdata/swaps.json holds both sides to it.
+int? coverSoon(Day today, Day day) {
+  final left = today.daysUntil(day);
+  return left >= 0 && left <= coverSoonDays ? left : null;
+}
+
 /// Whether a duty on [roster] can be handed on (找人代／交換) at all: a
 /// service's day with a meeting, today or later. Not an event's (its leads
 /// trade those themselves), a day with no meeting, nor a day gone. The

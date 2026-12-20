@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { answerSwap, askCover, askSwap, coverAsked, coverCandidates, sendSwapPushes, stillHolds, swapCandidates, swapPartners, undoSwap, voidStaleSwaps, withdrawSwap } from '../src/swaps.js';
+import { answerSwap, askCover, askSwap, coverAsked, coverCandidates, coverSoon, sendSwapPushes, stillHolds, swapCandidates, swapPartners, undoSwap, voidStaleSwaps, withdrawSwap } from '../src/swaps.js';
 import { actsOf, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow, type SentPush } from './support.js';
 
 /** The rows app/test/domain/swaps_test.dart runs too: both sides must agree. */
@@ -31,6 +31,12 @@ describe('swapPartners (testdata/swaps.json)', () => {
       const partners = swapPartners(days, r.service, r.dateKey, r.duty, r.me, r.today, (uid) => !r.noAccount.includes(uid), r.away);
       assert.deepEqual(partners.map((p) => [p.dateKey, p.uid]), r.partners);
     });
+  }
+});
+
+describe('coverSoon (testdata/swaps.json)', () => {
+  for (const r of rules.coverSoon) {
+    test(r.why, () => assert.equal(coverSoon(r.today, r.dateKey), r.days));
   }
 });
 
@@ -464,6 +470,129 @@ describe('找一位同工代 (askCover with to)', () => {
     assert.ok(said().some(([t, body]) => t === 'tok-wang' && body === '「李美玉」取消了接手，11/15（週日）主日崇拜 司琴還是你'));
     assert.ok(said().some(([t, body]) => t === 'tok-lead' && body === '「李美玉」取消了接手，11/15（週日）主日崇拜 司琴還是「王小明」'), 'not 還是你 to the lead');
     assert.ok(!said().some(([, body]) => body.includes('想請你代')), 'nobody else is asked');
+  });
+});
+
+describe('我不行 when the day is near (#191)', () => {
+  const link = '/c/C1?to=%2Frosters%2Fsunday%2F2026-11-15';
+  const line = '11/15（週日）主日崇拜 司琴：「王小明」不行';
+  const toLeads = () => said().filter(([, body]) => body.includes('不行'));
+
+  test('four days before: the leads hear nothing yet', async () => {
+    await church();
+    setNow(new Date('2026-11-11T10:00:00+08:00'));
+    await cover();
+    assert.deepEqual(said().map(([t]) => t), ['tok-hao', 'tok-mei']);
+  });
+
+  test('three days before: the leads hear it at once, with how many were asked', async () => {
+    await church();
+    setNow(new Date('2026-11-12T10:00:00+08:00'));
+    const { asked } = await cover();
+    assert.equal(asked, 2);
+    assert.deepEqual(said().map(([t]) => t), ['tok-boss', 'tok-hao', 'tok-lead', 'tok-mei']);
+    assert.deepEqual(toLeads(), [
+      ['tok-boss', `${line}，只剩 3 天，已請 2 位同工代`, link],
+      ['tok-lead', `${line}，只剩 3 天，已請 2 位同工代`, link],
+    ]);
+  });
+
+  test('on the day itself', async () => {
+    await church();
+    setNow(new Date('2026-11-15T07:30:00+08:00'));
+    await cover();
+    assert.deepEqual(toLeads().map(([, body]) => body), Array(2).fill(`${line}，就在今天，已請 2 位同工代`));
+  });
+
+  test('with nobody to ask, the leads and who serves that day hear how near it is', async () => {
+    await church();
+    for (const uid of ['mei', 'hao']) await db.doc(`churches/C1/members/${uid}`).update({ zones: [] });
+    await day('2026-11-15', [duty('司琴', ['王小明']), duty('招待', ['陳志豪'])]);
+    setNow(new Date('2026-11-13T10:00:00+08:00'));
+    await cover();
+    assert.deepEqual(said(), ['tok-boss', 'tok-hao', 'tok-lead'].map((t) => [t, `${line}，只剩 2 天`, link]));
+  });
+
+  test('找一位同工代 is 我不行 too; 和別週交換 is not', async () => {
+    await church();
+    setNow(new Date('2026-11-12T10:00:00+08:00'));
+    const { id } = await chosen('mei');
+    assert.deepEqual(toLeads().map(([t, body]) => [t, body]), [
+      ['tok-boss', `${line}，只剩 3 天，已請 1 位同工代`],
+      ['tok-lead', `${line}，只剩 3 天，已請 1 位同工代`],
+    ]);
+    await withdrawSwap(d(), caller('wang'), { churchId: 'C1', id });
+    pushed.length = 0;
+    await swap();
+    assert.deepEqual(said().map(([t]) => t), ['tok-hao']);
+  });
+
+  test('each hears it once: not who asked, and a lead asked to cover hears only that', async () => {
+    await church();
+    await db.doc('churches/C1/members/wang').update({ leadTypes: ['sunday'] });
+    await db.doc('churches/C1/members/mei').update({ leadTypes: ['sunday'] });
+    setNow(new Date('2026-11-12T10:00:00+08:00'));
+    await cover();
+    assert.deepEqual(said().map(([t]) => t), ['tok-boss', 'tok-hao', 'tok-lead', 'tok-mei']);
+    assert.deepEqual(toLeads().map(([t]) => t), ['tok-boss', 'tok-lead']);
+  });
+
+  test('the day is the one on the church’s clock', async () => {
+    await church();
+    await db.doc('churches/C1').update({ timeZone: 'America/New_York' });
+    // 11/12 in Taipei, still the evening of 11/11 in New York.
+    setNow(new Date('2026-11-12T10:00:00+08:00'));
+    const { id } = await cover();
+    assert.deepEqual(toLeads(), []);
+    await withdrawSwap(d(), caller('wang'), { churchId: 'C1', id });
+    // 11/13 in Taipei, the evening of 11/12 in New York.
+    setNow(new Date('2026-11-13T10:00:00+08:00'));
+    await cover();
+    assert.ok(toLeads().length === 2 && toLeads().every(([, body]) => body.includes('只剩 3 天')));
+  });
+
+  test('in the night the leads hear at 7:00, by the days left then; asked a day earlier they do not', async () => {
+    await church();
+    setNow(new Date('2026-11-11T23:00:00+08:00'));
+    const { id } = await cover();
+    setNow(new Date('2026-11-12T07:00:00+08:00'));
+    await sendSwapPushes(d());
+    assert.deepEqual(toLeads(), [], 'asked four days before');
+    await withdrawSwap(d(), caller('wang'), { churchId: 'C1', id });
+    setNow(new Date('2026-11-12T23:00:00+08:00'));
+    pushed.length = 0;
+    await cover();
+    assert.deepEqual(pushed, []);
+    setNow(new Date('2026-11-13T07:00:00+08:00'));
+    await sendSwapPushes(d());
+    assert.deepEqual(toLeads().map(([, body]) => body), Array(2).fill(`${line}，只剩 2 天，已請 2 位同工代`));
+  });
+
+  test('still not taken at 19:00 three days before, they hear that too; taken and given back, not 我不行 again', async () => {
+    await church();
+    setNow(new Date('2026-11-12T10:00:00+08:00'));
+    const { id } = await cover();
+    await answer(id, 'mei', true);
+    pushed.length = 0;
+    await undoSwap(d(), caller('mei'), { churchId: 'C1', id });
+    assert.deepEqual(toLeads(), []);
+    pushed.length = 0;
+    setNow(new Date('2026-11-12T19:00:00+08:00'));
+    await sendSwapPushes(d());
+    assert.deepEqual(said().map(([t, body]) => [t, body]), [
+      ['tok-boss', '11/15（週日）主日崇拜 司琴還沒人代'],
+      ['tok-lead', '11/15（週日）主日崇拜 司琴還沒人代'],
+    ]);
+  });
+
+  test('a push that fails does not fail the asking', async () => {
+    await church();
+    setNow(new Date('2026-11-12T10:00:00+08:00'));
+    const broken = { ...d(), messaging: { sendEachForMulticast: () => Promise.reject(new Error('FCM is down')) } };
+    const { id, asked } = await askCover(broken, caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' });
+    assert.equal(asked, 2);
+    assert.equal((await request(id)).status, 'open');
+    assert.equal((await db.collection('users/lead/notifications').get()).size, 1, 'in their list still');
   });
 });
 

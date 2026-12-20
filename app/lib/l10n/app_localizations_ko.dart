@@ -4310,6 +4310,14 @@ class L10nKo extends L10n {
   String get swapAskOneSub => '한 사람을 골라 부탁하고, ‘제가 할게요’를 누르면 바뀌어요';
 
   @override
+  String swapSoon(int days) {
+    return '봉사까지 $days일 남았어요. 리더에게도 직접 알려 주세요.';
+  }
+
+  @override
+  String get swapSoonToday => '오늘 봉사예요. 리더에게도 직접 알려 주세요.';
+
+  @override
   String swapPickCoverListed(String duty) {
     return '$duty 멤버';
   }

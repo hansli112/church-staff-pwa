@@ -1297,6 +1297,8 @@
   "swapAskAnyone": "Chiedi a chiunque sia libero",
   "swapAskOne": "Chiedi a una persona",
   "swapAskOneSub": "Scegli una persona a cui chiedere; è suo quando dice “Ci penso io”",
+  "swapSoon": "{days, plural, =1{Manca solo 1 giorno; avvisa anche tu il responsabile} other{Mancano solo {days} giorni; avvisa anche tu il responsabile}}",
+  "swapSoonToday": "Sei di turno oggi; avvisa anche tu il responsabile",
   "swapPickCoverListed": "Team {duty}",
   "swapNoOne": "Nessun altro a cui chiedere",
   "swapAskedOne": "Hai chiesto a {name}; è suo quando dice “Ci penso io”",

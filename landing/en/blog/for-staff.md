@@ -28,6 +28,7 @@ At the top of that day’s schedule is **You’re on**, with **I can’t make it
 - Until someone takes it, you’re still on the schedule. Your row says **Asked for a cover; nobody has taken it yet**. If you no longer need it, tap **Take back**.
 - If nobody else on the list is free that day, the leads and the others serving that day are told you can’t make it instead. You stay on the schedule, and they sort it out.
 - If nobody has taken it three days before, the lead is notified.
+- If you ask with three days or less to go, the lead is notified right away. Time is short, so please tell them yourself too.
 
 ## Swap with another week
 

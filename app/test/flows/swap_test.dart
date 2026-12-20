@@ -37,8 +37,8 @@ const host = Member(
   ],
 );
 
-MemoryBackend church({Member as = staffMei}) {
-  final b = seededChurch(as: as, extra: const [yu, host]);
+MemoryBackend church({Member as = staffMei, DateTime Function() clock = testClock}) {
+  final b = seededChurch(as: as, extra: const [yu, host], clock: clock);
   b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
     type: 'sunday',
     day: Day(2026, 10, 18),
@@ -207,6 +207,36 @@ void main() {
     expect(peopleOn(b, 4, '司琴'), ['李美玉']);
     expect(requests(b).single.isOpen, isTrue);
   });
+
+  // #191: 李美玉 plays on Sunday 10/4.
+  for (final (which, zone, now, said) in [
+    ('four days before', 'Asia/Taipei', DateTime.utc(2026, 9, 30, 2), null),
+    ('three days before', 'Asia/Taipei', DateTime.utc(2026, 10, 1, 2), '離服事只剩 3 天，也請直接跟負責人說一聲'),
+    ('the day before', 'Asia/Taipei', DateTime.utc(2026, 10, 3, 2), '離服事只剩 1 天，也請直接跟負責人說一聲'),
+    ('on the day', 'Asia/Taipei', DateTime.utc(2026, 10, 4, 1), '今天就要服事，也請直接跟負責人說一聲'),
+    // 10/1 in Taipei, still the evening of 9/30 in New York.
+    ("four days before on the church's clock", 'America/New_York', DateTime.utc(2026, 10, 1, 2), null),
+  ]) {
+    testWidgets('我不行 $which: ${said == null ? 'the menu as ever' : 'the menu says to tell the lead too'}', (
+      tester,
+    ) async {
+      final b = church(clock: () => now);
+      b.churches['grace'] = b.churches['grace']!.copyWith(timeZone: ChurchTimeZone.of(zone));
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      await tester.tap(onMine('司琴', '我不行'));
+      await settle(tester);
+      expect(find.text('請有空的人代'), findsOneWidget);
+      expect(find.textContaining('也請直接跟負責人說一聲'), said == null ? findsNothing : findsOneWidget);
+      if (said != null) expect(find.text(said), findsOneWidget);
+      // Nothing is locked: asking goes as ever, and with one open there is only 收回.
+      await tester.tap(find.text('請有空的人代'));
+      await settle(tester);
+      expect(requests(b), hasLength(1));
+      await myRow(tester, '司琴');
+      expect(find.textContaining('也請直接跟負責人說一聲'), findsNothing);
+    });
+  }
 
   testWidgets('我不行, then closed without picking: nobody is asked', (tester) async {
     final b = church();
