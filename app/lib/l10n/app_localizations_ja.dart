@@ -4007,6 +4007,55 @@ class L10nJa extends L10n {
   String get unavailableTitle => '奉仕できない日';
 
   @override
+  String get phoneCalendar => '奉仕をカレンダーに追加';
+
+  @override
+  String get phoneCalendarIphone => 'iPhone のカレンダーに追加';
+
+  @override
+  String get phoneCalendarGoogle => 'Google カレンダーを使う';
+
+  @override
+  String get phoneCalendarFooter => '奉仕表の変更も反映されますが、すぐには表示されません';
+
+  @override
+  String get phoneCalendarReset => 'リンクをリセット';
+
+  @override
+  String get phoneCalendarResetFooter => 'リンクを知っている人は誰でもあなたの奉仕を見られます。ほかの人に送らないでください。';
+
+  @override
+  String get phoneCalendarResetTitle => 'リンクをリセットしますか？';
+
+  @override
+  String get phoneCalendarResetMessage => '古いリンクは使えなくなり、カレンダーをもう一度追加する必要があります';
+
+  @override
+  String get phoneCalendarResetAction => 'リセット';
+
+  @override
+  String get phoneCalendarResetDone => 'リンクをリセットしました';
+
+  @override
+  String get linkCopied => 'リンクをコピーしました';
+
+  @override
+  String get phoneCalendarStepSend => 'リンクをパソコンに送る';
+
+  @override
+  String get phoneCalendarStepOpen => 'パソコンで Google カレンダーを開く';
+
+  @override
+  String get phoneCalendarStepAdd => '左側の「他のカレンダー」の横の + をクリックし、「URL で追加」を選ぶ';
+
+  @override
+  String get phoneCalendarStepPaste => 'リンクを貼り付けて「カレンダーを追加」をクリック';
+
+  @override
+  String get phoneCalendarGoogleFooter =>
+      'スマートフォンの Google カレンダーアプリでは追加できません。パソコンを使ってください。追加するとスマートフォンにも表示されます。奉仕表の変更も反映されますが、すぐには表示されません。';
+
+  @override
   String get memberUnavailable => '奉仕できない日';
 
   @override

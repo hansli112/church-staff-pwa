@@ -52,3 +52,12 @@ test('release-bound asset bundles are immutable but stable manifests and unrelat
     '/asset-bundles/0123456789/other/FontManifest.json',
   ]) assert.equal(cacheControl(path, hosting.headers), 'no-cache', path);
 });
+
+test('服事加到手機日曆 (/ical/) goes to its function, and only the phone keeps it', () => {
+  const { hosting } = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'));
+  const at = (source) => hosting.rewrites.findIndex((r) => r.source === source);
+  assert.deepEqual(hosting.rewrites[at('/ical/**')]?.function, { functionId: 'calendarFeed', region: 'asia-east1' });
+  assert.ok(at('/ical/**') < at('**'), 'before the app page takes everything');
+  // Hosting's header wins over the function's (FEED_CACHE in calendarFeed.ts).
+  assert.equal(cacheControl('/ical/token.ics', hosting.headers), 'private, max-age=3600');
+});

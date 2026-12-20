@@ -6960,6 +6960,102 @@ abstract class L10n {
   /// **'不能服事的日子'**
   String get unavailableTitle;
 
+  /// Settings row and page title: a private link that puts my own serving in my phone's calendar
+  ///
+  /// In zh, this message translates to:
+  /// **'服事加到手機日曆'**
+  String get phoneCalendar;
+
+  /// Opens the iPhone's Calendar to subscribe
+  ///
+  /// In zh, this message translates to:
+  /// **'加到 iPhone 日曆'**
+  String get phoneCalendarIphone;
+
+  /// Opens the steps for Google Calendar
+  ///
+  /// In zh, this message translates to:
+  /// **'用 Google 日曆'**
+  String get phoneCalendarGoogle;
+
+  /// Under the two: changes follow, though hours later
+  ///
+  /// In zh, this message translates to:
+  /// **'服事表有改會跟著更新，但不會馬上看到'**
+  String get phoneCalendarFooter;
+
+  /// Action: makes a new link
+  ///
+  /// In zh, this message translates to:
+  /// **'重設連結'**
+  String get phoneCalendarReset;
+
+  /// Under it: the link is private
+  ///
+  /// In zh, this message translates to:
+  /// **'拿到連結的人都看得到你的服事，不要傳給別人'**
+  String get phoneCalendarResetFooter;
+
+  /// Asked before making a new link
+  ///
+  /// In zh, this message translates to:
+  /// **'重設連結？'**
+  String get phoneCalendarResetTitle;
+
+  /// What resetting does
+  ///
+  /// In zh, this message translates to:
+  /// **'舊連結會失效，日曆要重新加一次'**
+  String get phoneCalendarResetMessage;
+
+  /// Destructive answer: reset
+  ///
+  /// In zh, this message translates to:
+  /// **'重設'**
+  String get phoneCalendarResetAction;
+
+  /// Toast once reset
+  ///
+  /// In zh, this message translates to:
+  /// **'已重設連結'**
+  String get phoneCalendarResetDone;
+
+  /// Toast once the link is copied
+  ///
+  /// In zh, this message translates to:
+  /// **'已複製連結'**
+  String get linkCopied;
+
+  /// Step 1, over the link with 複製連結 and 分享
+  ///
+  /// In zh, this message translates to:
+  /// **'把連結傳到電腦'**
+  String get phoneCalendarStepSend;
+
+  /// Step 2
+  ///
+  /// In zh, this message translates to:
+  /// **'在電腦上開啟 Google 日曆'**
+  String get phoneCalendarStepOpen;
+
+  /// Step 3: the labels Google Calendar on a computer shows in this language
+  ///
+  /// In zh, this message translates to:
+  /// **'點左側「其他日曆」旁的 +，選「加入日曆網址」'**
+  String get phoneCalendarStepAdd;
+
+  /// Step 4: the button Google Calendar shows in this language
+  ///
+  /// In zh, this message translates to:
+  /// **'貼上連結，按「新增日曆」'**
+  String get phoneCalendarStepPaste;
+
+  /// Under the steps
+  ///
+  /// In zh, this message translates to:
+  /// **'手機的 Google 日曆 App 不能加，要用電腦。加好後手機上也看得到，服事表有改會跟著更新，但不會馬上看到。'**
+  String get phoneCalendarGoogleFooter;
+
   /// A row on 管理教會 › 同工 › one member (admin, 行政): opens the sheet that keeps their 不能服事的日子 for them, the days from today on under it
   ///
   /// In zh, this message translates to:

@@ -2411,6 +2411,35 @@ void contractTests(Future<ContractWorld> Function() open) {
     });
   });
 
+  group('服事加到手機日曆', () {
+    final link = matches(RegExp(r'^https?://.+/ical/[A-Za-z0-9_-]{43}\.ics$'));
+
+    test('each member has a link of their own, the same each time until they reset it', () async {
+      final g = await Grace.open(w);
+      final mine = await g.church.phoneCalendar.url();
+      expect(mine, link);
+      expect(await g.church.phoneCalendar.url(), mine);
+
+      await w.signIn(Grace.meiEmail);
+      final meis = await g.church.phoneCalendar.url();
+      expect(meis, allOf(link, isNot(mine)));
+      final next = await g.church.phoneCalendar.reset();
+      expect(next, allOf(link, isNot(meis)));
+      expect(await g.church.phoneCalendar.url(), next);
+
+      await w.signIn(Grace.pastorEmail);
+      expect(await g.church.phoneCalendar.url(), mine, reason: "only Mei's is new");
+    });
+
+    test('not in a closed church', () async {
+      final g = await Grace.open(w);
+      await g.suspend();
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.phoneCalendar.url(), fails(CloudErrorCode.churchClosed));
+      await expectLater(g.church.phoneCalendar.reset(), fails(CloudErrorCode.churchClosed));
+    });
+  });
+
   group('webhook', () {
     test('admins set it up: https; the secret is made here, read back and replaced', () async {
       final g = await Grace.open(w);

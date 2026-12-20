@@ -18,6 +18,7 @@ import '../../state/session.dart';
 import '../common/labels.dart';
 import '../common/site_pages.dart';
 import 'groups_screen.dart';
+import 'phone_calendar_screen.dart' show PhoneCalendarRow;
 import 'service_settings.dart' show dutyPage;
 import '../../core/links.dart';
 
@@ -162,6 +163,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: l10n.unavailableTitle,
                 onTap: () => context.push('/me/unavailable'),
               ),
+              const PhoneCalendarRow(),
               ListRow(
                 leading: const IconTile(Symbols.family_restroom_rounded, color: TileColors.church),
                 title: l10n.family,

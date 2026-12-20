@@ -78,6 +78,9 @@ class MemoryChurchData extends _MemoryChurchBase
   late final WebhookData webhook = _MemoryWebhook(this);
 
   @override
+  late final PhoneCalendarData phoneCalendar = _MemoryPhoneCalendar(this);
+
+  @override
   late final PhotoData photos = _MemoryPhotos(this);
 
   @override

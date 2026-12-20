@@ -246,6 +246,12 @@ class MemoryBackend implements Backend {
   /// The webhook secret per church: only the backend has it.
   final webhookSecrets = <String, String>{};
 
+  /// The links of 服事加到手機日曆, by church and member.
+  final phoneCalendars = <(String, String), String>{};
+
+  /// Scripted: while set, a new link of 服事加到手機日曆 waits for it.
+  Completer<void>? phoneCalendarHeld;
+
   /// Scripted: what the receiver does with the next notices.
   WebhookDelivery webhookAnswer = const WebhookDelivery(ok: true, status: 200);
 
@@ -543,6 +549,9 @@ class MemoryBackend implements Backend {
 
   int _secrets = 0;
   String newWebhookSecret() => 'whsec_memory${++_secrets}';
+
+  int _phoneCalendars = 0;
+  String newPhoneCalendar() => 'https://example.com/ical/${'demo${++_phoneCalendars}'.padRight(43, '-')}.ics';
 
   int _events = 0;
   String newEventId() => 'ev${++_events}';

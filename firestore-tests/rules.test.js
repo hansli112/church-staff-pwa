@@ -1497,6 +1497,20 @@ describe('外部通知 (webhook)', () => {
     await assertFails(getDoc(doc(asAnon(), `webhookSecrets/${A}`)));
   });
 
+  it('服事加到手機日曆的連結任何 client 都不能讀寫，本人也一樣', async () => {
+    const path = 'calendarFeeds/hash1';
+    await seed(path, { uid: MEMBER_A, cid: A, token: 'sealed', body: 'BEGIN:VCALENDAR' });
+    for (const uid of [MEMBER_A, EDITOR_A, ADMIN_A, ADMIN_B]) {
+      await assertFails(getDoc(doc(as(uid), path)));
+      await assertFails(getDocs(query(collection(as(uid), 'calendarFeeds'), where('uid', '==', uid))));
+      await assertFails(setDoc(doc(as(uid), path), { uid, cid: A }));
+      await assertFails(setDoc(doc(as(uid), 'calendarFeeds/mine'), { uid, cid: A }));
+      await assertFails(deleteDoc(doc(as(uid), path)));
+    }
+    await assertFails(getDoc(doc(asAnon(), path)));
+    await assertFails(getDocs(collection(asAnon(), 'calendarFeeds')));
+  });
+
   it('服事表異動的待送區任何 client 都不能讀寫', async () => {
     const path = `webhookOutbox/${A}/rosterChanges/ev1`;
     await seed(path, { date: '2026-10-04' });

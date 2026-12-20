@@ -944,6 +944,8 @@ service cloud.firestore {
     // activity/{Monday}/people/{uid} (每人每週紀錄, functions/src/activity.ts:
     // who opened the app and did what that week, for the weekly report),
     // linkSources/{cid} (the church link fetch schedule),
+    // calendarFeeds/{token hash} (服事加到手機日曆: whose link it is and what
+    // it last gave, functions/src/calendarFeed.ts),
     // webhookSecrets/{cid}, webhookOutbox/{cid} (roster changes waiting to
     // go out), heldPushes (roster pushes held until the editing settles),
     // joinedPushes/{cid} (who joined, waiting to be told),

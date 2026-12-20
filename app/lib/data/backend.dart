@@ -259,6 +259,8 @@ abstract interface class ChurchData {
 
   WebhookData get webhook;
 
+  PhoneCalendarData get phoneCalendar;
+
   PhotoData get photos;
 
   AttendanceData get attendance;
@@ -566,6 +568,17 @@ abstract interface class WebhookData {
   /// weekly one. Refused ([CloudErrorCode.unknown]) while it is off or there
   /// is no URL, and ([CloudErrorCode.conflict]) while one is on its way.
   Future<WebhookDelivery> sendWeekly();
+}
+
+/// 服事加到手機日曆 (functions/src/calendarFeed.ts): the signed-in member's
+/// own link to their 服事 in this church, which a phone's calendar
+/// subscribes to. Whoever has it sees them.
+abstract interface class PhoneCalendarData {
+  /// Their link (https), made the first time it is asked for.
+  Future<String> url();
+
+  /// A new link, returned; the old one opens nothing from then on.
+  Future<String> reset();
 }
 
 /// 備註 of each day's roster, and its files.

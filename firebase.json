@@ -288,6 +288,13 @@
         }
       },
       {
+        "source": "/ical/**",
+        "function": {
+          "functionId": "calendarFeed",
+          "region": "asia-east1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/app.html"
       }
@@ -299,6 +306,15 @@
           {
             "key": "Cache-Control",
             "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/ical/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "private, max-age=3600"
           }
         ]
       },

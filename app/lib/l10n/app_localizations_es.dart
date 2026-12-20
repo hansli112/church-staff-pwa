@@ -4330,6 +4330,56 @@ class L10nEs extends L10n {
   String get unavailableTitle => 'Días en que no puedo servir';
 
   @override
+  String get phoneCalendar => 'Añadir mis servicios al calendario';
+
+  @override
+  String get phoneCalendarIphone => 'Añadir al Calendario del iPhone';
+
+  @override
+  String get phoneCalendarGoogle => 'Usar Google Calendar';
+
+  @override
+  String get phoneCalendarFooter => 'Los cambios también aparecen aquí, pero no de inmediato';
+
+  @override
+  String get phoneCalendarReset => 'Restablecer enlace';
+
+  @override
+  String get phoneCalendarResetFooter => 'Quien tenga el enlace puede ver cuándo sirves: no lo compartas';
+
+  @override
+  String get phoneCalendarResetTitle => '¿Restablecer el enlace?';
+
+  @override
+  String get phoneCalendarResetMessage =>
+      'El enlace anterior dejará de funcionar y tendrás que añadir el calendario otra vez';
+
+  @override
+  String get phoneCalendarResetAction => 'Restablecer';
+
+  @override
+  String get phoneCalendarResetDone => 'Enlace restablecido';
+
+  @override
+  String get linkCopied => 'Enlace copiado';
+
+  @override
+  String get phoneCalendarStepSend => 'Envía el enlace a tu computadora';
+
+  @override
+  String get phoneCalendarStepOpen => 'Abre Google Calendar en la computadora';
+
+  @override
+  String get phoneCalendarStepAdd => 'A la izquierda, junto a «Otros calendarios», haz clic en + y elige «Desde URL»';
+
+  @override
+  String get phoneCalendarStepPaste => 'Pega el enlace y haz clic en «Añadir calendario»';
+
+  @override
+  String get phoneCalendarGoogleFooter =>
+      'No se puede añadir desde la app de Google Calendar, solo desde una computadora. Después también lo verás en el teléfono. Los cambios también aparecen, pero no de inmediato.';
+
+  @override
   String get memberUnavailable => 'Días en que no puede servir';
 
   @override

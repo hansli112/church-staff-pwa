@@ -1,0 +1,269 @@
+import { createHash, randomBytes } from 'node:crypto';
+
+import { Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
+
+import { accessIn, churchAccess, isChurchOpen, type ChurchAccess } from './access.js';
+import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
+import { DAY_MS, HOUR_MS, strings, type Caller, type Deps } from './common.js';
+import { icalendar, type IcalEvent } from './ical.js';
+import { languageOf, words, type Words } from './languages.js';
+import { loggable } from './redact.js';
+import { groupNamesIn, rosterDay, serviceNames, shownDuties, type GroupNames, type RosterDay } from './rosters.js';
+import { seal, unseal } from './sealing.js';
+import { dateKeyIn, instantOfTime, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
+
+/**
+ * 服事加到手機日曆 (#195b): a person's own 服事 in one church, as a
+ * calendar their phone's or Google's subscribes to by a private link,
+ * `/ical/<token>.ics`. Whoever has the link sees them; nobody signs in.
+ *
+ * One link per person and church: leaving a church ends only that one's,
+ * and its days go by that church's time zone and under its name.
+ *
+ * - calendarFeeds/{SHA-256 of the token}: `uid`, `cid`, the token itself
+ *   sealed (sealing.ts), which the app shows again, and the calendar as
+ *   last made (`body`, `builtAt`, `times`). Backend only; nothing in it
+ *   opens a link without the key.
+ *
+ * What is theirs is what 首頁's 我接下來的服事 shows (myServices in
+ * schedule.dart): a saved roster with their uid on a duty, or a duty given
+ * to a 小組 they are in; not a deleted service's, a cancelled event's nor a
+ * day with no meeting.
+ *
+ * The token is never logged here.
+ */
+/** [secretKey] seals the token. */
+export type LinkDeps = Deps & { secretKey: string; appUrl: string };
+
+const FEEDS = 'calendarFeeds';
+/** How far back it goes: what was just served stays in the calendar a while. */
+export const PAST_DAYS = 30;
+/** How long the calendar made is given out before it is made again, so being asked often reads little. */
+export const KEPT_MS = HOUR_MS;
+/** Only this many of their next events' times are asked of Google at a time it is made. */
+const TIMES_ASKED = 40;
+
+const TOKEN = /^\/ical\/([A-Za-z0-9_-]{43})\.ics$/;
+const hashOf = (token: string) => createHash('sha256').update(token).digest('hex');
+const feedsOf = (deps: Pick<Deps, 'db'>, uid: string, cid: string) =>
+  deps.db.collection(FEEDS).where('uid', '==', uid).where('cid', '==', cid);
+
+/** A new link for who [a] is, written in [tx]; its URL. */
+function makeLink(tx: Transaction, deps: LinkDeps, a: ChurchAccess) {
+  const token = randomBytes(32).toString('base64url');
+  tx.create(deps.db.collection(FEEDS).doc(hashOf(token)), {
+    uid: a.caller.uid,
+    cid: a.cid,
+    token: seal(token, deps.secretKey),
+    createdAt: Timestamp.fromDate(deps.now()),
+  });
+  return urlOf(deps, token);
+}
+const urlOf = (deps: LinkDeps, token: string) => `${deps.appUrl}/ical/${token}.ics`;
+
+/** The caller's link in church `churchId`, made the first time it is asked for (any member). */
+export async function calendarFeedUrl(deps: LinkDeps, caller: Caller | null, data: unknown) {
+  const a = await churchAccess(deps, caller, data, 'member');
+  const url = await deps.db.runTransaction(async (tx) => {
+    const there = await tx.get(feedsOf(deps, a.caller.uid, a.cid));
+    if (!there.empty) return urlOf(deps, unseal(there.docs[0].get('token') as string, deps.secretKey));
+    await accessIn(tx, deps, a);
+    return makeLink(tx, deps, a);
+  });
+  return { url };
+}
+
+/** 重設連結: a new link for the caller; the old one opens nothing from now on. */
+export async function calendarFeedReset(deps: LinkDeps, caller: Caller | null, data: unknown) {
+  const a = await churchAccess(deps, caller, data, 'member');
+  const url = await deps.db.runTransaction(async (tx) => {
+    const there = await tx.get(feedsOf(deps, a.caller.uid, a.cid));
+    await accessIn(tx, deps, a);
+    for (const d of there.docs) tx.delete(d.ref);
+    return makeLink(tx, deps, a);
+  });
+  return { url };
+}
+
+/** Forgets links: [uid]'s in [cid], all of [uid]'s, or everyone's in [cid]. */
+export async function forgetCalendarFeeds(deps: Pick<Deps, 'db'>, of: { uid?: string; cid?: string }) {
+  const { uid, cid } = of;
+  const all = deps.db.collection(FEEDS);
+  if (uid === undefined && cid === undefined) return;
+  const query =
+    uid !== undefined && cid !== undefined ? feedsOf(deps, uid, cid) : uid !== undefined ? all.where('uid', '==', uid) : all.where('cid', '==', cid);
+  const writer = deps.db.bulkWriter();
+  for (const d of (await query.get()).docs) void writer.delete(d.ref);
+  await writer.close();
+}
+
+export interface FeedRequest {
+  method: string;
+  path: string;
+  ifNoneMatch?: string;
+}
+
+/**
+ * `private`: no shared cache keeps it. firebase.json gives the path the
+ * same one, a missing link's too, which says nothing: links never come back.
+ */
+export const FEED_CACHE = `private, max-age=${KEPT_MS / 1000}`;
+const always = { 'Cache-Control': FEED_CACHE, 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff' };
+/** Every link that opens nothing, and whatever the reason: the same answer. */
+const missing = () => ({ status: 404, headers: { ...always, 'Content-Type': 'text/plain; charset=utf-8' } as Record<string, string>, body: 'Not found\n' });
+
+/** The HTTP function: the calendar of the link [req] asks for. */
+export async function calendarFeed(deps: CalDeps, req: FeedRequest) {
+  const token = TOKEN.exec(req.path)?.[1];
+  if (!token || (req.method !== 'GET' && req.method !== 'HEAD')) return missing();
+  const feed = await deps.db.collection(FEEDS).doc(hashOf(token)).get();
+  if (!feed.exists) return missing();
+  const { uid, cid } = feed.data() as { uid: string; cid: string };
+  // Asked every time, whatever is kept: they left, or the church closed.
+  const church = deps.db.doc(`churches/${cid}`);
+  const [c, member] = await deps.db.getAll(church, church.collection('members').doc(uid));
+  if (!isChurchOpen(c) || !member.exists) return missing();
+
+  const body = await bodyOf(deps, feed, c, member);
+  const etag = `"${hashOf(body).slice(0, 32)}"`;
+  const headers: Record<string, string> = { ...always, 'Content-Type': 'text/calendar; charset=utf-8', ETag: etag };
+  // A proxy on the way may have made it weak (W/).
+  const known = (req.ifNoneMatch ?? '').split(',').map((t) => t.trim().replace(/^W\//, ''));
+  if (known.includes(etag)) return { status: 304, headers, body: '' };
+  return { status: 200, headers, body };
+}
+
+/** An event's time as Google last said it, and the day its roster was on then. */
+interface KnownTime {
+  dateKey: string;
+  start: string;
+  end: string;
+}
+
+/** The calendar of [feed]: the one kept, or, once that is [KEPT_MS] old, made again. */
+async function bodyOf(deps: CalDeps, feed: DocumentSnapshot, church: DocumentSnapshot, member: DocumentSnapshot) {
+  const now = deps.now();
+  const kept = feed.get('body') as string | undefined;
+  const builtAt = feed.get('builtAt') as Timestamp | undefined;
+  if (kept !== undefined && builtAt && now.getTime() - builtAt.toMillis() < KEPT_MS) return kept;
+  const { body, times } = await make(deps, church, member, (feed.get('times') as Record<string, KnownTime> | undefined) ?? {});
+  await keep(feed.ref, { body, times, builtAt: Timestamp.fromDate(now) });
+  return body;
+}
+
+/** Keeps what was made, unless the link was reset meanwhile: an update never brings it back. */
+async function keep(ref: DocumentReference, made: { body: string; times: Record<string, KnownTime>; builtAt: Timestamp }) {
+  try {
+    await ref.update(made);
+  } catch (e) {
+    // Made again next time.
+    console.warn('calendar feed not kept', loggable(e));
+  }
+}
+
+async function make(deps: CalDeps, church: DocumentSnapshot, member: DocumentSnapshot, known: Record<string, KnownTime>) {
+  const cid = church.id;
+  const uid = member.id;
+  const timeZone = timeZoneOf(church);
+  const today = dateKeyIn(timeZone, deps.now());
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - PAST_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const [rosters, services, user] = await Promise.all([
+    deps.db.collection(`churches/${cid}/rosters`).where('dateKey', '>=', from).get(),
+    serviceNames(deps, cid),
+    deps.db.doc(`users/${uid}`).get(),
+  ]);
+  // Only the 小組 they are in matter, and who else is in them does not.
+  const groups = new Map(strings(member.get('smallGroups')).map((id) => [id, [uid]]));
+  const mine = rosters.docs.flatMap((doc) => {
+    const day = rosterDay(doc, groups);
+    const roles = day?.holders.get(uid);
+    if (!day || !roles || day.cancelled || doc.get('noService') === true) return [];
+    if (!day.event && !services(day.serviceId!)) return [];
+    return [{ doc, day, roles }];
+  });
+  const w = words(languageOf(user.get('appLocale')));
+  const [names, times] = await Promise.all([
+    groupNamesIn(deps, cid, mine.flatMap((m) => m.roles)),
+    timesOf(deps, cid, today, mine.map((m) => m.day), known),
+  ]);
+  const movedFrom = new Map(rosters.docs.map((d) => [d.id, d.get('movedFrom') as unknown]));
+  const body = icalendar({
+    name: `${w.appName} · ${church.get('name') as string}`,
+    timeZone,
+    refresh: KEPT_MS / HOUR_MS,
+    events: mine.map(({ doc, day, roles }) => ({
+      uid: uidOf(cid, day, movedFrom),
+      title: titleOf(w, day.name(services), roles, names),
+      when: whenOf(day, day.event ? times[day.event.id] : undefined, timeZone),
+      changed: doc.updateTime.toDate(),
+    })),
+  });
+  return { body, times };
+}
+
+const titleOf = (w: Words, name: string, roles: string[], names: GroupNames) => w.calendarEntry(name, shownDuties(w, roles, names));
+
+/**
+ * The same for the same meeting or event: an event's is its id, a
+ * service's its first day, before it was moved (改到別天), however often.
+ * Hashed, so it says nothing of the church.
+ */
+function uidOf(cid: string, day: RosterDay, movedFrom: ReadonlyMap<string, unknown>) {
+  let of = `ev_${day.event?.id}`;
+  if (!day.event) {
+    const id = (dateKey: string) => `${dateKey}_${day.serviceId}`;
+    const seen = new Set<string>();
+    of = id(day.dateKey);
+    for (let before = movedFrom.get(of); typeof before === 'string' && !seen.has(of); before = movedFrom.get(of)) {
+      seen.add(of);
+      of = id(before);
+    }
+  }
+  return `${hashOf(`${cid}/${of}`).slice(0, 32)}@marthasit.com`;
+}
+
+/** All day on [day]'s days, or from and to the time its event has. */
+function whenOf(day: RosterDay, time: KnownTime | undefined, timeZone: ChurchTimeZone): IcalEvent['when'] {
+  const allDay = { allDay: true, first: day.dateKey, last: day.lastDay < day.dateKey ? day.dateKey : day.lastDay } as const;
+  if (!time) return allDay;
+  const start = instantOfTime(timeZone, time.start);
+  const end = instantOfTime(timeZone, time.end);
+  if (Number.isNaN(start)) return allDay;
+  return { allDay: false, start, ...(end > start ? { end } : {}) };
+}
+
+/**
+ * The times of [days]' events, by event id: none for an all-day one. Only
+ * Google has them. Those from [today] on are asked again; a past one, or
+ * any while Google cannot be asked, keeps the time [known], as long as its
+ * day is still the same.
+ */
+async function timesOf(deps: CalDeps, cid: string, today: string, days: RosterDay[], known: Record<string, KnownTime>) {
+  const events = days.flatMap((d) => (d.event ? [{ id: d.event.id, dateKey: d.dateKey, lastDay: d.lastDay }] : []));
+  const out: Record<string, KnownTime> = {};
+  for (const { id, dateKey } of events) if (known[id]?.dateKey === dateKey) out[id] = known[id];
+  const ask = events
+    .filter((e) => e.lastDay >= today)
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+    .slice(0, TIMES_ASKED);
+  if (ask.length === 0) return out;
+  const access = await calendarAccess(deps, cid);
+  const calendarId = access?.calendarId;
+  if (!access || !calendarId) return out;
+  await Promise.all(
+    ask.map(async ({ id, dateKey }) => {
+      let e: CalendarEvent | null;
+      try {
+        e = await deps.google.get(access.token, calendarId, id);
+      } catch (error) {
+        console.warn(`calendar feed ${cid}: event time`, loggable(error));
+        return;
+      }
+      // Gone from this calendar: the sync sees to its roster.
+      if (!e || e.cancelled) return;
+      if (e.allDay || !e.start.includes('T')) delete out[id];
+      else out[id] = { dateKey, start: e.start, end: e.end };
+    }),
+  );
+  return out;
+}

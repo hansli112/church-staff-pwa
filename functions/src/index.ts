@@ -32,6 +32,7 @@ import * as offering from './offering.js';
 import * as unavailable from './unavailable.js';
 import * as swaps from './swaps.js';
 import * as calendar from './calendar.js';
+import * as feed from './calendarFeed.js';
 import * as eventSync from './eventSync.js';
 import * as family from './family.js';
 import * as church from './church.js';
@@ -651,6 +652,17 @@ export const calendarSelect = callable(calendar.calendarSelect, calDeps);
 export const calendarDisconnect = callable(calendar.calendarDisconnect, calDeps);
 export const calendarEvents = callable(calendar.calendarEvents, calDeps);
 export const calendarWrite = callable(calendar.calendarWrite, calDeps);
+// 服事加到手機日曆: the link a person's calendar app subscribes to, through
+// Hosting (/ical/**).
+const feedLinkDeps = withSecrets<feed.LinkDeps>(hookDeps.secrets, () => ({ ...hookDeps.make(), appUrl: appUrl() }));
+export const calendarFeedUrl = callable(feed.calendarFeedUrl, feedLinkDeps);
+export const calendarFeedReset = callable(feed.calendarFeedReset, feedLinkDeps);
+export const calendarFeed = using(calDeps, { region: REGION, maxInstances: 10 }, (opts, make) =>
+  onRequest(opts, async (req, res) => {
+    const r = await feed.calendarFeed(make(), { method: req.method, path: req.path, ifNoneMatch: req.get('if-none-match') });
+    res.status(r.status).set(r.headers).send(r.body);
+  }),
+);
 export const calendarCallback = using(calDeps, { region: REGION }, (opts, make) =>
   onRequest(opts, async (req, res) => {
     res.redirect(303, await calendar.calendarCallback(make(), req.query as Record<string, unknown>));
