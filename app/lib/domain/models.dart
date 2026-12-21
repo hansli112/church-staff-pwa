@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import 'church_time.dart';
 import 'day.dart';
+import 'holidays.dart';
 import 'identities.dart';
 import 'limits.dart';
 import 'offering.dart';
@@ -39,6 +40,7 @@ class Church {
     this.attendanceSince,
     this.offeringSince,
     this.takesJoinRequests = true,
+    this.country,
   }) : hasLogo = hasLogo ?? logoUrl != null;
 
   final String id;
@@ -73,6 +75,15 @@ class Church {
   /// its admin can turn that off.
   final bool takesJoinRequests;
 
+  /// 國家或地區: a [HolidayCountry.code] or [HolidayCountry.other], its
+  /// admin's pick or its maker's phone's; null when neither.
+  final String? country;
+
+  /// Whose national holidays its calendar shows: its [country]'s, else, with
+  /// none picked, its time zone's; null for none.
+  HolidayCountry? get holidayCountry =>
+      country == null ? HolidayCountry.ofTimeZone(timeZone) : HolidayCountry.byCode(country);
+
   /// Past this many characters some phones cut the home-screen name off;
   /// the most it may have is `TextLimits.homeName`.
   static const homeNameSafeLength = 6;
@@ -96,6 +107,7 @@ class Church {
     Day? Function()? attendanceSince,
     Day? Function()? offeringSince,
     bool? takesJoinRequests,
+    String? country,
   }) => Church(
     id: id,
     name: name ?? this.name,
@@ -108,6 +120,7 @@ class Church {
     attendanceSince: attendanceSince == null ? this.attendanceSince : attendanceSince(),
     offeringSince: offeringSince == null ? this.offeringSince : offeringSince(),
     takesJoinRequests: takesJoinRequests ?? this.takesJoinRequests,
+    country: country ?? this.country,
   );
 }
 

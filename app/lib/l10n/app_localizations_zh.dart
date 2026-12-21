@@ -4854,6 +4854,92 @@ class L10nZh extends L10n {
   String offeringTypesFull(int count) {
     return '奉獻類型最多 $count 個';
   }
+
+  @override
+  String get calNationalHolidays => '國定假日';
+
+  @override
+  String get calNationalHoliday => '國定假日';
+
+  @override
+  String get calFeasts => '以色列節期';
+
+  @override
+  String get holidayObserved => '補假';
+
+  @override
+  String feastSunsets(String from, String to) {
+    return '$from 日落 – $to 日落';
+  }
+
+  @override
+  String get feastPassover => '逾越節';
+
+  @override
+  String get feastUnleavenedBread => '無酵節';
+
+  @override
+  String get feastFirstFruits => '初熟節';
+
+  @override
+  String get feastPentecost => '五旬節';
+
+  @override
+  String get feastTrumpets => '吹角節';
+
+  @override
+  String get feastAtonement => '贖罪日';
+
+  @override
+  String get feastTabernacles => '住棚節';
+
+  @override
+  String get countryOrRegion => '國家或地區';
+
+  @override
+  String get countryTW => '台灣';
+
+  @override
+  String get countryHK => '香港';
+
+  @override
+  String get countryMO => '澳門';
+
+  @override
+  String get countryCN => '中國大陸';
+
+  @override
+  String get countrySG => '新加坡';
+
+  @override
+  String get countryMY => '馬來西亞';
+
+  @override
+  String get countryUS => '美國';
+
+  @override
+  String get countryCA => '加拿大';
+
+  @override
+  String get countryJP => '日本';
+
+  @override
+  String get countryKR => '南韓';
+
+  @override
+  String get countryDE => '德國';
+
+  @override
+  String get countryGB => '英國';
+
+  @override
+  String get countryAU => '澳洲';
+
+  @override
+  String get countryOther => '其他';
+
+  @override
+  String get holidaySources => '國定假日：行政院人事行政總處（CC BY 4.0）、holidays（MIT）。以色列節期：Hebcal（CC BY 4.0）。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9706,4 +9792,90 @@ class L10nZhHans extends L10nZh {
   String offeringTypesFull(int count) {
     return '奉献类型最多 $count 个';
   }
+
+  @override
+  String get calNationalHolidays => '法定节假日';
+
+  @override
+  String get calNationalHoliday => '法定节假日';
+
+  @override
+  String get calFeasts => '以色列节期';
+
+  @override
+  String get holidayObserved => '补假';
+
+  @override
+  String feastSunsets(String from, String to) {
+    return '$from 日落 – $to 日落';
+  }
+
+  @override
+  String get feastPassover => '逾越节';
+
+  @override
+  String get feastUnleavenedBread => '无酵节';
+
+  @override
+  String get feastFirstFruits => '初熟节';
+
+  @override
+  String get feastPentecost => '五旬节';
+
+  @override
+  String get feastTrumpets => '吹角节';
+
+  @override
+  String get feastAtonement => '赎罪日';
+
+  @override
+  String get feastTabernacles => '住棚节';
+
+  @override
+  String get countryOrRegion => '国家或地区';
+
+  @override
+  String get countryTW => '台湾';
+
+  @override
+  String get countryHK => '香港';
+
+  @override
+  String get countryMO => '澳门';
+
+  @override
+  String get countryCN => '中国大陆';
+
+  @override
+  String get countrySG => '新加坡';
+
+  @override
+  String get countryMY => '马来西亚';
+
+  @override
+  String get countryUS => '美国';
+
+  @override
+  String get countryCA => '加拿大';
+
+  @override
+  String get countryJP => '日本';
+
+  @override
+  String get countryKR => '韩国';
+
+  @override
+  String get countryDE => '德国';
+
+  @override
+  String get countryGB => '英国';
+
+  @override
+  String get countryAU => '澳大利亚';
+
+  @override
+  String get countryOther => '其他';
+
+  @override
+  String get holidaySources => '法定节假日：行政院人事行政总处（CC BY 4.0）、holidays（MIT）。以色列节期：Hebcal（CC BY 4.0）。';
 }

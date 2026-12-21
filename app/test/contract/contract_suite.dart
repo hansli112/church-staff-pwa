@@ -20,6 +20,7 @@ import 'package:martha/core/languages.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/event_roster.dart';
+import 'package:martha/domain/holidays.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/limits.dart';
 import 'package:martha/domain/offering.dart';
@@ -481,6 +482,14 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await w.backend.church(cid).church().first)!.timeZone, ChurchTimeZone.losAngeles);
     });
 
+    test('a church is made in the country asked for, else none', () async {
+      await w.signUp('a@example.com');
+      final cid = await cloud().createChurch('Grace', timeZone: ChurchTimeZone.toronto, country: HolidayCountry.us);
+      expect((await w.backend.church(cid).church().first)!.country, 'US');
+      final none = await cloud().createChurch('Grace');
+      expect((await w.backend.church(none).church().first)!.country, isNull);
+    });
+
     test('two churches may have the same name', () async {
       await w.signUp('a@example.com');
       final a = await cloud().createChurch('恩典堂');
@@ -547,6 +556,20 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.pastorEmail);
       await g.church.save(const ChurchFields(attendanceSince: (null,)));
       expect((await g.church.church().first)!.attendanceSince, isNull);
+    });
+
+    test("the church's country (國家或地區): admins, one of the countries or other", () async {
+      final g = await Grace.open(w);
+      expect((await g.church.church().first)!.country, isNull);
+      await g.church.save(const ChurchFields(country: 'JP'));
+      expect((await g.church.church().first)!.country, 'JP');
+      await g.church.save(const ChurchFields(country: HolidayCountry.other));
+      expect((await g.church.church().first)!.country, 'other');
+      await expectLater(g.church.save(const ChurchFields(country: 'FR')), denied());
+      await expectLater(g.church.save(const ChurchFields(country: 'tw')), denied());
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.save(const ChurchFields(country: 'TW')), denied());
+      expect((await g.church.church().first)!.country, 'other');
     });
 
     test("the church's time zone: Taipei until an admin sets another (#73)", () async {

@@ -22,6 +22,8 @@ class AboutScreen extends ConsumerWidget {
         children: [
           const _UpdatesSection(),
           ListSection(
+            // Where the calendar's holidays come from (CC BY 4.0 asks).
+            footer: l10n.holidaySources,
             children: [
               ListRow(
                 title: l10n.privacyPolicy,

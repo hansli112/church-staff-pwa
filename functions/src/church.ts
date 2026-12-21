@@ -41,11 +41,34 @@ function churchName(v: unknown): string {
  */
 export async function createChurch(deps: Deps, caller: Caller | null, data: unknown) {
   const c = requireCaller(caller);
-  const input = data as { name?: unknown; timeZone?: unknown; language?: unknown } | null;
+  const input = data as { name?: unknown; timeZone?: unknown; language?: unknown; country?: unknown } | null;
   const name = churchName(input?.name);
+  const country = newChurchCountry(input?.country);
   return {
-    churchId: await openChurch(deps, c, name, { timeZone: newChurchTimeZone(input?.timeZone), language: input?.language }),
+    churchId: await openChurch(deps, c, name, {
+      timeZone: newChurchTimeZone(input?.timeZone),
+      language: input?.language,
+      extra: country ? { country } : undefined,
+    }),
   };
+}
+
+/**
+ * The countries the app has national holidays for (HolidayCountry in
+ * app/lib/domain/holidays.dart). A church's `country` is one of these or
+ * 'other' (its admin's pick, firestore.rules), or absent: the app then
+ * goes by the time zone.
+ */
+export const HOLIDAY_COUNTRIES = ['TW', 'HK', 'MO', 'CN', 'SG', 'MY', 'US', 'CA', 'JP', 'KR', 'DE', 'GB', 'AU'] as const;
+
+/**
+ * The country a new church is in: its maker's phone's region when it is
+ * one of [HOLIDAY_COUNTRIES] (the app sends no other), else none.
+ */
+export function newChurchCountry(v: unknown): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (!(HOLIDAY_COUNTRIES as readonly unknown[]).includes(v)) fail('invalid-argument', 'unknown');
+  return v as string;
 }
 
 /**

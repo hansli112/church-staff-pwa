@@ -48,7 +48,8 @@ void main() {
       CalendarEvent(id: 'b', title: '同工會', start: DateTime(2026, 10, 9, 21), end: DateTime(2026, 10, 9, 22)),
       CalendarEvent(id: 'c', title: '洗禮班', start: DateTime(2026, 10, 17, 10), end: DateTime(2026, 10, 17, 12)),
     ];
-    await pumpApp(tester, b);
+    // Not Taiwan's 國定假日 too (holidays_test.dart).
+    await pumpApp(tester, b, savedPrefs: const {'calendar_national_holidays': false});
     await go(tester, '/calendar');
     expect(find.byType(ListSection), findsOneWidget, reason: 'no heading and card a day');
     expect(find.byType(DateBlock), findsNWidgets(2), reason: "the 9th's once, the 17th's");
@@ -774,7 +775,8 @@ void main() {
         CalendarEvent(id: 'e$d', title: '活動$d', start: DateTime(2026, 10, d, 19), end: DateTime(2026, 10, d, 20)),
       CalendarEvent(id: 'end', title: '月底聚會', start: DateTime(2026, 10, 30, 23), end: DateTime(2026, 10, 31)),
     ];
-    await pumpApp(tester, b);
+    // The events' days alone, not the 國定假日's (holidays_test.dart).
+    await pumpApp(tester, b, savedPrefs: const {'calendar_national_holidays': false});
     await go(tester, '/calendar');
 
     bool marked(int n) => find

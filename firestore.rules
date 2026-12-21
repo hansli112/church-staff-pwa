@@ -495,8 +495,12 @@ service cloud.firestore {
       // join (joinRequestsClosed, #88). Everything else on the church doc is
       // the backend's, the time zone too (setChurchTimeZone: it also clears
       // the calendar's cached months and moves the church link's next fetch).
+      // Its country (國家或地區, whose national holidays the calendar shows)
+      // is one of HOLIDAY_COUNTRIES (functions/src/church.ts) or 'other'.
       allow update: if isAdmin(cid)
-        && onlyTouches(['homeName', 'attendanceSince', 'offeringSince', 'joinRequestsClosed'])
+        && onlyTouches(['homeName', 'attendanceSince', 'offeringSince', 'joinRequestsClosed', 'country'])
+        && (!('country' in request.resource.data)
+            || request.resource.data.country in ['TW', 'HK', 'MO', 'CN', 'SG', 'MY', 'US', 'CA', 'JP', 'KR', 'DE', 'GB', 'AU', 'other'])
         && (!('joinRequestsClosed' in request.resource.data) || request.resource.data.joinRequestsClosed == true)
         && (!('homeName' in request.resource.data)
             || (request.resource.data.homeName is string

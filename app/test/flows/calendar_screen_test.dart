@@ -173,7 +173,8 @@ void main() {
           end: DateTime(2026, 10, day, 20),
         ),
     ];
-    await pumpApp(tester, b);
+    // Nor 國定假日 (10/25's would be from today on).
+    await pumpApp(tester, b, savedPrefs: const {'calendar_national_holidays': false});
     await openCalendar(tester);
     expect(agendaEvent('活動1').hitTestable(), findsOneWidget);
   });

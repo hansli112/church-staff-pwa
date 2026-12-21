@@ -14,14 +14,17 @@ import '../../core/design/swipe_pager.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/day.dart';
+import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../domain/my_events.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
 import '../../state/calendar_filter.dart';
 import '../../state/church_writes.dart';
+import '../../state/holidays.dart';
 import '../../state/providers.dart';
 import '../common/calendar_read_notice.dart';
+import '../common/holidays.dart';
 import '../common/time_zones.dart';
 import '../rosters/day_block.dart';
 import '../rosters/format.dart';
@@ -111,6 +114,8 @@ class CalendarScreen extends ConsumerWidget {
     final canEdit =
         me != null && me.makesEvents && (groups?.eventGroupsOf(me).isNotEmpty ?? false) && (settings?.ready ?? false);
     final gridShown = ref.watch(monthGridShownProvider);
+    final holidaysShown = ref.watch(holidaysShownProvider);
+    final country = ref.watch(holidayCountryProvider);
     final filter = ref.watch(shownCalendarFilterProvider);
     final filters = [
       for (final f in ref.watch(calendarFilterOptionsProvider) ?? const <CalendarFilterOption>[])
@@ -184,6 +189,8 @@ class CalendarScreen extends ConsumerWidget {
               tooltip: l10n.calFilter,
               onSelected: (v) => switch (v) {
                 _View(:final grid) => grid == gridShown ? null : ref.read(monthGridShownProvider.notifier).toggle(),
+                _Holidays.national => ref.read(holidaysShownProvider.notifier).setNational(!holidaysShown.national),
+                _Holidays.feasts => ref.read(holidaysShownProvider.notifier).setFeasts(!holidaysShown.feasts),
                 _ => null,
               },
               itemBuilder: (_) => [
@@ -207,6 +214,29 @@ class CalendarScreen extends ConsumerWidget {
                   ),
                   if (f.key == 'all') const PopupMenuDivider(),
                 ],
+                // Each person's own, not a filter: apart, below them.
+                const PopupMenuDivider(height: Space.s),
+                if (country != null)
+                  CheckedPopupMenuItem(
+                    value: _Holidays.national,
+                    checked: holidaysShown.national,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.calNationalHolidays),
+                        Text(
+                          countryName(l10n, country),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.secondaryLabel),
+                        ),
+                      ],
+                    ),
+                  ),
+                CheckedPopupMenuItem(
+                  value: _Holidays.feasts,
+                  checked: holidaysShown.feasts,
+                  child: Text(l10n.calFeasts),
+                ),
               ],
               // Said to a screen reader too, not by the colour alone.
               icon: narrowed
@@ -616,7 +646,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
   /// Room the agenda keeps below a month grid that stays put, at the usual
   /// text size; it grows with the text. With less (a small phone, a phone
   /// on its side, very large text) the month scrolls with the agenda
-  /// instead. Decided for a six-week month, so it is the same every month.
+  /// instead. Decided for a six-week month, so events never change it; a
+  /// month's holidays, known ahead, do.
   static const _agendaMinHeight = 200.0;
 
   @override
@@ -638,6 +669,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     final churchGroups = ref.watch(churchGroupsProvider);
     final loaded = calendarShownEvents(ref.watch, month).value ?? const <CalendarEvent>[];
     final colors = watchGroupColors(ref);
+    final holidays = ref.watch(shownHolidaysProvider(shownMonth));
     final grid = MonthGrid(
       month: shownMonth,
       today: today,
@@ -647,6 +679,15 @@ class _AgendaState extends ConsumerState<_Agenda> {
       // Held, a day starts a new event: only for those who may add one.
       onLongPress: canEdit ? (d) => editEvent(context, ref, null, month: month, day: d) : null,
       colors: colors,
+      holidays: holidays,
+    );
+
+    // A holiday in the list: only read, nothing to open. A feast's days
+    // wrap rather than lose their end on a narrow phone.
+    Widget holidayRow(Holiday h, {Widget? leading}) => ListRow(
+      leading: leading,
+      title: holidayName(context, h),
+      subtitle: holidaySubtitle(l10n, h),
     );
 
     Widget row(CalendarEvent e, {Key? key, Widget? leading}) {
@@ -691,11 +732,18 @@ class _AgendaState extends ConsumerState<_Agenda> {
         for (final e in loaded)
           if (e.daysWithin(selected, selected) != null) e,
       ];
+      final holidaysOnDay = [
+        for (final h in holidays)
+          if (h.covers(selected)) h,
+      ];
       agenda = [
         ListSection(
           key: _pickedDay,
           header: dayLabel(l10n, selected, today),
           children: [
+            // The day's holidays first, as at the top of a day on the
+            // iPhone's and Google's calendars.
+            for (final h in holidaysOnDay) holidayRow(h),
             for (final e in onDay) row(e),
             if (onDay.isEmpty) _NothingOn(l10n.calNoEventsThatDay),
             if (canEdit)
@@ -708,41 +756,65 @@ class _AgendaState extends ConsumerState<_Agenda> {
         ),
       ];
     } else {
-      // Each event under its first day in this month.
-      final byDay = <Day, List<CalendarEvent>>{};
+      // Each holiday and event under its first day in this month, the
+      // day's holidays first.
+      final byDay = <Day, List<_Listed>>{};
+      for (final h in holidays) {
+        final listed = h.daysWithin(shownMonth, shownMonth.lastOfMonth)?.first;
+        if (listed != null) byDay.putIfAbsent(listed, () => []).add(_ListedHoliday(h));
+      }
       for (final e in loaded) {
         final listed = e.daysWithin(shownMonth, shownMonth.lastOfMonth)?.first;
-        if (listed != null) byDay.putIfAbsent(listed, () => []).add(e);
+        if (listed != null) byDay.putIfAbsent(listed, () => []).add(_ListedEvent(e));
       }
       // One list, the day beside its first event as on the 服事表 tab: a
       // heading and a card a day made a month of one-event days long.
       final days = byDay.keys.toList()..sort();
       final todayRow = days
-          .where((d) => byDay[d]!.any((e) => e.daysWithin(today, shownMonth.lastOfMonth) != null))
+          .where(
+            (d) => byDay[d]!.any(
+              (x) => switch (x) {
+                _ListedHoliday(:final h) => h.daysWithin(today, shownMonth.lastOfMonth) != null,
+                _ListedEvent(:final e) => e.daysWithin(today, shownMonth.lastOfMonth) != null,
+              },
+            ),
+          )
           .firstOrNull;
       agenda = [
         ListSection(
           children: [
             for (final d in days)
-              for (final (i, e) in byDay[d]!.indexed)
-                row(
-                  e,
-                  key: i == 0 && d == todayRow ? _todayRow : null,
-                  leading: i == 0
-                      ? dayBlock(
-                          d,
-                          today,
-                          color: colors.colorOfGroups(e.groups),
-                          colors: colors.colorsOfGroups(e.groups),
-                        )
-                      : const SizedBox(width: DateBlock.minWidth),
-                ),
+              for (final (i, x) in byDay[d]!.indexed)
+                switch (x) {
+                  _ListedHoliday(:final h) => KeyedSubtree(
+                    key: i == 0 && d == todayRow ? _todayRow : null,
+                    child: holidayRow(
+                      h,
+                      leading: i == 0 ? dayBlock(d, today) : const SizedBox(width: DateBlock.minWidth),
+                    ),
+                  ),
+                  _ListedEvent(:final e) => row(
+                    e,
+                    key: i == 0 && d == todayRow ? _todayRow : null,
+                    leading: i == 0
+                        ? dayBlock(
+                            d,
+                            today,
+                            color: colors.colorOfGroups(e.groups),
+                            colors: colors.colorsOfGroups(e.groups),
+                          )
+                        : const SizedBox(width: DateBlock.minWidth),
+                  ),
+                },
           ],
         ),
       ];
     }
     // In place of the agenda, centred in the room left: loading, an error,
-    // or a month with nothing on (a picked day says so itself).
+    // or a month with nothing on (a picked day says so itself). The
+    // month's holidays are no events: then it is above them, in view
+    // under the grid, and they under it.
+    var nothingOn = false;
     final Widget? instead = events.when(
       skipLoadingOnReload: true,
       loading: () => const DelayedSpinner(),
@@ -754,6 +826,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
       ),
       data: (all) {
         if (loaded.isNotEmpty || selected != null) return null;
+        nothingOn = true;
         // Events this month, but none under the filter: say which, and
         // the way to the rest (2026-12-06, 「全教會活動」「清除篩選」 read
         // as another filter or a reset). Nothing at all is the plain one.
@@ -787,10 +860,12 @@ class _AgendaState extends ConsumerState<_Agenda> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final pinned =
-            constraints.maxHeight - MonthGrid.tallest(context) >=
+            constraints.maxHeight - MonthGrid.tallest(context, month: shownMonth, holidays: holidays) >=
             MediaQuery.textScalerOf(context).scale(_agendaMinHeight);
         final thisMonth = month == DateTime(today.year, today.month);
-        if (!_scrolledToToday && pinned && thisMonth && selected == null && events.hasValue) _scrollToToday();
+        if (!_scrolledToToday && pinned && thisMonth && selected == null && events.hasValue && !nothingOn) {
+          _scrollToToday();
+        }
         return Column(
           children: [
             if (pinned) ...[
@@ -813,13 +888,15 @@ class _AgendaState extends ConsumerState<_Agenda> {
                       SliverToBoxAdapter(
                         child: _Folding(shown: gridShown, child: grid),
                       ),
-                    if (instead != null)
+                    if (instead != null && !(nothingOn && holidays.isNotEmpty))
                       SliverFillRemaining(hasScrollBody: false, child: Center(child: instead))
-                    else
+                    else ...[
+                      if (instead != null) SliverToBoxAdapter(child: instead),
                       SliverPadding(
                         padding: const EdgeInsets.only(bottom: Space.xl),
                         sliver: SliverList.list(children: agenda),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -830,6 +907,24 @@ class _AgendaState extends ConsumerState<_Agenda> {
     );
   }
 }
+
+/// A row of the month's list: a holiday or an event.
+sealed class _Listed {
+  const _Listed();
+}
+
+class _ListedHoliday extends _Listed {
+  const _ListedHoliday(this.h);
+  final Holiday h;
+}
+
+class _ListedEvent extends _Listed {
+  const _ListedEvent(this.e);
+  final CalendarEvent e;
+}
+
+/// The holidays a row of the calendar's menu shows or hides.
+enum _Holidays { national, feasts }
 
 /// A choice in the calendar's menu: the month grid above the agenda, or
 /// the agenda alone.

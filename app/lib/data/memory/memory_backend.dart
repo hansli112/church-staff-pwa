@@ -10,6 +10,7 @@ import '../../domain/day.dart';
 import '../../domain/event_roster.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
+import '../../domain/holidays.dart';
 import '../../domain/limits.dart';
 import '../../domain/meeting_time.dart';
 import '../../domain/models.dart';
@@ -452,9 +453,10 @@ class MemoryBackend implements Backend {
     String? id,
     ChurchStatus status = ChurchStatus.active,
     ChurchTimeZone timeZone = ChurchTimeZone.fallback,
+    String? country,
   }) {
     final cid = id ?? 'c${churches.length + 1}';
-    churches[cid] = Church(id: cid, name: name, status: status, timeZone: timeZone);
+    churches[cid] = Church(id: cid, name: name, status: status, timeZone: timeZone, country: country);
     members[cid] = {};
     rosters[cid] = {};
     staffOrders[cid] = {};
@@ -930,6 +932,7 @@ Church _deleted(Church c, DateTime at) => Church(
   homeName: c.homeName,
   deletedAt: at,
   timeZone: c.timeZone,
+  country: c.country,
   attendanceSince: c.attendanceSince,
   offeringSince: c.offeringSince,
 );

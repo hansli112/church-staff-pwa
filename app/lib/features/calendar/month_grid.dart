@@ -6,9 +6,11 @@ import '../../core/design/components.dart' show Haptics;
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/group_colors.dart';
+import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../domain/month_weeks.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/holidays.dart';
 import '../rosters/format.dart';
 
 /// The month grid above the agenda. Each day lists its events by name, on
@@ -16,6 +18,8 @@ import '../rosters/format.dart';
 /// day with more shows 「+N」 on its last bar. With text too large for
 /// names, a dot marks the days with events instead. Tapping a day selects
 /// it; swiping sideways turns the month (the calendar's SwipePager).
+/// Holidays show in gray on their own lanes above the events: a week with
+/// one is that much taller.
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
     super.key,
@@ -26,6 +30,7 @@ class MonthGrid extends StatelessWidget {
     required this.onSelect,
     this.onLongPress,
     this.colors = const GroupColors.none(),
+    this.holidays = const [],
   });
 
   /// Any day of the month on screen.
@@ -43,9 +48,23 @@ class MonthGrid extends StatelessWidget {
   /// Whose colors the bars take (an event shows its group's).
   final GroupColors colors;
 
+  /// The holidays shown this month (國定假日, 以色列節期).
+  final List<Holiday> holidays;
+
   /// How tall the grid is for a month of six weeks, the most a month takes,
-  /// at this text size. Events do not change it.
-  static double tallest(BuildContext context) => _Metrics.of(context).height(weeks: 6);
+  /// at this text size, with [month]'s [holidays]. Events do not change it.
+  static double tallest(BuildContext context, {Day? month, List<Holiday> holidays = const []}) {
+    final m = _Metrics.of(context);
+    var extra = 0;
+    if (month != null && holidays.isNotEmpty && m.showsNames) {
+      final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+      final weeks = monthWeeks(const [], holidays: holidays, month: month, firstWeekday: firstWeekday, lanes: m.lanes);
+      for (final w in weeks) {
+        extra += w.holidayLanes;
+      }
+    }
+    return m.height(weeks: 6) + extra * m.laneHeight;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +72,13 @@ class MonthGrid extends StatelessWidget {
     final c = AppColors.of(context);
     final m = _Metrics.of(context);
     final firstWeekday = material.firstDayOfWeekIndex; // 0 = Sunday
-    final weeks = monthWeeks(events, month: month, firstWeekday: firstWeekday, lanes: m.lanes);
+    final weeks = monthWeeks(
+      events,
+      holidays: m.showsNames ? holidays : const [],
+      month: month,
+      firstWeekday: firstWeekday,
+      lanes: m.lanes,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
       child: Column(
@@ -151,6 +176,8 @@ class _Week extends StatelessWidget {
       final d = week.start.addDays(column);
       if (d.isBefore(first) || d.isAfter(last)) return const SizedBox.shrink();
       final titles = [
+        for (final h in grid.holidays)
+          if (h.covers(d)) holidayName(context, h),
         for (final e in grid.events)
           if (e.covers(d)) e.title,
       ];
@@ -172,8 +199,10 @@ class _Week extends StatelessWidget {
       );
     }
 
+    // Holidays on lanes of their own, the events' below them.
+    final eventsTop = m.lanesTop + week.holidayLanes * m.laneHeight;
     return SizedBox(
-      height: m.weekHeight,
+      height: m.weekHeight + week.holidayLanes * m.laneHeight,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final column = constraints.maxWidth / 7;
@@ -185,11 +214,38 @@ class _Week extends StatelessWidget {
                 children: [for (var i = 0; i < 7; i++) Expanded(child: day(i))],
               ),
               if (m.showsNames) ...[
-                for (final bar in week.bars)
+                for (final bar in week.holidayBars)
                   Positioned(
                     left: bar.from * column + _Metrics.hairline / 2,
                     width: (bar.to - bar.from + 1) * column - _Metrics.hairline,
                     top: m.lanesTop + bar.lane * m.laneHeight,
+                    height: m.laneHeight - _Metrics.hairline,
+                    child: IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: _Metrics.hairline),
+                          decoration: BoxDecoration(
+                            color: c.fill,
+                            borderRadius: BorderRadius.horizontal(
+                              left: bar.continuesBefore ? Radius.zero : const Radius.circular(Space.xs),
+                              right: bar.continuesAfter ? Radius.zero : const Radius.circular(Space.xs),
+                            ),
+                          ),
+                          child: Text(
+                            holidayShortName(context, bar.holiday),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            style: _Metrics.eventName.copyWith(color: c.secondaryLabel),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                for (final bar in week.bars)
+                  Positioned(
+                    left: bar.from * column + _Metrics.hairline / 2,
+                    width: (bar.to - bar.from + 1) * column - _Metrics.hairline,
+                    top: eventsTop + bar.lane * m.laneHeight,
                     height: m.laneHeight - _Metrics.hairline,
                     child: IgnorePointer(
                       child: ExcludeSemantics(
@@ -205,7 +261,7 @@ class _Week extends StatelessWidget {
                   Positioned(
                     left: col * column,
                     width: column,
-                    top: m.moreTop,
+                    top: m.moreTop + week.holidayLanes * m.laneHeight,
                     height: m.laneHeight - _Metrics.hairline,
                     child: IgnorePointer(
                       child: ExcludeSemantics(

@@ -44,6 +44,7 @@ import 'features/me/service_settings.dart';
 import 'features/me/sign_in_methods_screen.dart';
 import 'features/me/support_screen.dart';
 import 'features/me/time_zone_screen.dart';
+import 'features/me/country_screen.dart';
 import 'features/me/turn_on_notifications.dart';
 import 'features/me/webhook_screen.dart';
 import 'features/rosters/event_roster_screen.dart';
@@ -282,6 +283,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   if (!ref.read(isWebProvider)) page('icon', (_) => const AppIconScreen(back: '/me')),
                   page('church', (_) => const DeferredPage.churchInfo()),
                   page('timezone', (_) => const WarmUpOnOpen(WarmUp.timeZone, child: TimeZoneScreen())),
+                  page('country', (_) => const CountryScreen()),
                   page('link', (_) => const ChurchLinkScreen()),
                   page(
                     'webhook',

@@ -19,6 +19,7 @@ import '../core/languages.dart';
 import '../domain/day.dart';
 import '../domain/event_writes.dart';
 import '../domain/family.dart';
+import '../domain/holidays.dart';
 import '../domain/models.dart';
 import '../domain/offering.dart';
 import '../domain/roster_news.dart';
@@ -1200,8 +1201,14 @@ class LinkSourceResult {
 abstract interface class CloudApi {
   /// Returns the new church ID. [timeZone] is its time zone; its services
   /// start in [language], its maker's (without one, the language their app
-  /// last showed, users/{uid}.appLocale).
-  Future<String> createChurch(String name, {ChurchTimeZone timeZone = ChurchTimeZone.fallback, AppLanguage? language});
+  /// last showed, users/{uid}.appLocale). [country] is its 國家或地區,
+  /// its maker's phone's; without one it has none.
+  Future<String> createChurch(
+    String name, {
+    ChurchTimeZone timeZone = ChurchTimeZone.fallback,
+    AppLanguage? language,
+    HolidayCountry? country,
+  });
 
   Future<Invite> previewInvite(String code);
 
