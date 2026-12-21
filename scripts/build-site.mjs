@@ -569,7 +569,21 @@ function footer(language, page, available) {
 }
 
 /** Builds the site; returns the paths for the sitemap. */
-export function buildSite({ out, origin, project = '', payments = 'off' }) {
+export function buildSite({ out, origin, project = '', payments = 'off', heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')) }) {
+  /**
+   * The home page's second phone picture as a short muted loop of the app, the
+   * picture as its poster. Only when the clip is in landing/media; without it
+   * the page is pictures, as before. The script (intro.js) starts it, so
+   * without the script it stays a picture.
+   */
+  function heroClip(html) {
+    if (!heroLoop) return html;
+    return html.replace(
+      /<img src="(\/media\/[^"]*phone-home\.jpg)" alt="([^"]*)" width="(\d+)" height="(\d+)">/,
+      (_, poster, alt, w, h) => `<div class="hero-clip"><video class="hero-loop" muted loop playsinline preload="metadata" poster="${poster}" width="${w}" height="${h}" aria-label="${alt}"><source src="/media/hero-loop.webm" type="video/webm"><source src="/media/hero-loop.mp4" type="video/mp4"></video></div>`,
+    );
+  }
+
   /** Keeps the <!-- payments:<payments> --> parts of [html] and drops the others. */
   function paymentParts(html) {
     const other = payments === 'on' ? 'off' : 'on';
@@ -688,7 +702,7 @@ ${main}
 
   const listed = [];
   mkdirSync(out, { recursive: true });
-  for (const file of ['site.css', OG_IMAGE]) copyFileSync(join(landing, file), join(out, file));
+  for (const file of ['site.css', 'intro.js', OG_IMAGE]) copyFileSync(join(landing, file), join(out, file));
   if (existsSync(join(landing, 'media'))) cpSync(join(landing, 'media'), join(out, 'media'), { recursive: true });
 
   for (const language of TAGS) {
@@ -710,7 +724,8 @@ ${main}
     // outside payment).
     for (const [file, page] of HAND_PAGES) {
       if (!available(page).includes(language)) continue;
-      write(file, page, fill(readFileSync(join(from, file), 'utf8'), language, page));
+      const source = readFileSync(join(from, file), 'utf8');
+      write(file, page, fill(page === '/' ? heroClip(source) : source, language, page));
     }
 
     // The blog, in the languages that have one.

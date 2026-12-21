@@ -13,10 +13,10 @@ const TAGS = Object.keys(LANGUAGES);
 const translations = TAGS.filter((tag) => tag !== 'zh-Hant');
 
 const out = mkdtempSync(join(tmpdir(), 'martha-site-'));
-const listed = buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', payments: 'on' });
+const listed = buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', payments: 'on', heroLoop: false });
 // As the live site is now: no payments on the website.
 const outOff = mkdtempSync(join(tmpdir(), 'martha-site-off-'));
-buildSite({ out: outOff, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off' });
+buildSite({ out: outOff, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: false });
 process.on('exit', () => {
   rmSync(out, { recursive: true, force: true });
   rmSync(outOff, { recursive: true, force: true });
@@ -207,7 +207,7 @@ describe('a translated page is its Traditional Chinese page, translated', () => 
 test('the privacy policy and the terms name ECPay only while the site takes payments', () => {
   const off = mkdtempSync(join(tmpdir(), 'martha-site-off-'));
   try {
-    buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off' });
+    buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: false });
     for (const tag of TAGS) {
       for (const page of ['/privacy', '/terms']) {
         assert.match(built(sitePath(tag, page)), /ECPay/, `${tag}${page}: on`);
@@ -275,7 +275,7 @@ describe('opened from the iOS and Android apps (from=app), a page hides its ways
   test("the terms' line on store refunds says it is for in-app payments only once the website takes payments", () => {
     const off = mkdtempSync(join(tmpdir(), 'martha-site-off-'));
     try {
-      buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off' });
+      buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: false });
       const store = (html) => /<li>([^<]*)Apple App Store/.exec(html)[1];
       assert.equal(store(built('/terms')), 'App 內的付款、續訂與取消訂閱由 ');
       assert.equal(store(readFileSync(join(off, 'terms.html'), 'utf8')), '付款、續訂與取消訂閱由 ');
@@ -481,5 +481,48 @@ describe("a post's front matter", () => {
       assert.doesNotMatch(html, /<h1>(?:"|&quot;)/, path);
       assert.doesNotMatch(html, /og:title" content="(?:"|&quot;)/, path);
     }
+  });
+});
+
+describe("the home page's first screen", () => {
+  const outClip = mkdtempSync(join(tmpdir(), 'martha-site-clip-'));
+  buildSite({ out: outClip, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: true });
+  process.on('exit', () => rmSync(outClip, { recursive: true, force: true }));
+  const home = (tag, dir = out) => readFileSync(fileOf(sitePath(tag, '/'), dir), 'utf8');
+
+  test('has the loop as a muted video over the phone picture when the clip is there', () => {
+    for (const tag of TAGS) {
+      const html = home(tag, outClip);
+      const video = /<video [^>]*class="hero-loop"[\s\S]*?<\/video>/.exec(html)?.[0];
+      assert.ok(video, tag);
+      assert.match(video, /poster="\/media\/[^"]*phone-home\.jpg"/, tag);
+      assert.match(video, /\bmuted\b/, tag);
+      assert.match(video, /\bloop\b/, tag);
+      assert.match(video, /\bplaysinline\b/, tag);
+      assert.match(video, /preload="metadata"/, tag);
+      assert.doesNotMatch(video, /\bautoplay\b/, `${tag}: started by the script, so no script means a picture`);
+      assert.match(video, /<source src="\/media\/hero-loop\.webm" type="video\/webm">/, tag);
+      assert.match(video, /<source src="\/media\/hero-loop\.mp4" type="video\/mp4">/, tag);
+    }
+  });
+
+  test('is only pictures when the clip is not there', () => {
+    for (const tag of TAGS) {
+      const html = home(tag);
+      assert.doesNotMatch(html, /<video/, tag);
+      assert.match(html, /phone-home\.jpg/, tag);
+    }
+  });
+
+  test('has a "watch the full intro" button in every language, and loads nothing from YouTube before it is pressed', () => {
+    for (const tag of TAGS) {
+      for (const html of [home(tag), home(tag, outClip)]) {
+        assert.match(html, /<button type="button" class="btn btn-soft intro-watch">[^<]+<\/button>/, tag);
+        assert.match(html, /<script type="application\/json" id="intro-text">\{"close": "[^"]+", "pause": "[^"]+", "play": "[^"]+"\}<\/script>/, tag);
+        assert.doesNotMatch(html, /<iframe|src="[^"]*youtu/, tag);
+      }
+    }
+    assert.match(home('zh-Hant'), />看完整介紹</);
+    assert.match(home('en'), />Watch the full intro</);
   });
 });

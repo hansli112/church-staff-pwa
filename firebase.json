@@ -319,7 +319,7 @@
         ]
       },
       {
-        "regex": "^/media/.+\\.(?:mp4|jpg)$",
+        "regex": "^/media/.+\\.(?:mp4|webm|jpg)$",
         "headers": [
           {
             "key": "Cache-Control",
