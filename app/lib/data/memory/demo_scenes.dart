@@ -38,27 +38,48 @@ final _away = {
   '楊宗翰': UnavailableSpan(Day(2027, 2, 7), Day(2027, 2, 7)),
 };
 
-/// The church in [scene], or null for a scene there is none of.
+/// Where [demoScene]'s scene opens, when not the home page: set by it, read
+/// by the router.
+String? demoSceneStart;
+
+/// The church in [scene], or null for a scene there is none of. Its clock
+/// starts at the scene's moment and runs on from there.
 ///
 /// - `t1-admin`: a church just made, its admin alone in it.
+/// - `t1-invited`: nobody signed in, opening 恩典之家's invite link.
 /// - `t1-member`: 陳志明 just joined by the link; the admin had typed
 ///   陳志明 on 1/3's 司琴 before, so 首頁 asks whether that is them.
 /// - `b1-ask`: twelve 同工 on 主日崇拜, nobody asked about February yet.
 /// - `b1-results`: February asked; nine sent, 林雅婷 away on 2/14.
 /// - `b1-staff`: 林雅婷, asked about February, not sent yet.
-MemoryBackend? demoScene(String? scene) => switch (scene) {
-  't1-admin' => _t1(member: false),
-  't1-member' => _t1(member: true),
-  'b1-ask' => _b1(asked: false),
-  'b1-results' => _b1(asked: true),
-  'b1-staff' => _b1(asked: true, as: '林雅婷'),
-  _ => null,
-};
+/// - `b2-admin`: 黃俊傑 on every Sunday for eight weeks, twice on 1/24
+///   and 2/14 (主日崇拜 司琴, 青年崇拜 鼓); 林佳穎 free all February.
+MemoryBackend? demoScene(String? scene) {
+  demoSceneStart = scene == 't1-invited' ? '/c/demo/join/$_inviteCode' : null;
+  return switch (scene) {
+    't1-admin' => _t1(member: false, at: _from(DateTime(2026, 12, 29, 10))),
+    't1-invited' => _t1(member: false, invited: true, at: _from(DateTime(2026, 12, 29, 10))),
+    't1-member' => _t1(member: true, at: _from(DateTime(2026, 12, 29, 10))),
+    'b1-ask' => _b1(asked: false, at: _from(DateTime(2027, 1, 15, 10))),
+    'b1-results' => _b1(asked: true, at: _from(DateTime(2027, 1, 15, 10))),
+    'b1-staff' => _b1(asked: true, as: '林雅婷', at: _from(DateTime(2027, 1, 15, 10))),
+    'b2-admin' => _b2(at: _from(DateTime(2027, 1, 6, 10))),
+    _ => null,
+  };
+}
+
+/// A clock at [start] when the scene opens, running on from there.
+DateTime Function() _from(DateTime start) {
+  final since = Stopwatch()..start();
+  return () => start.add(since.elapsed);
+}
+
+const _inviteCode = 'GRACE7';
 
 List<Service> get _services => demoServices.take(2).toList();
 
-MemoryBackend _t1({required bool member}) {
-  final b = MemoryBackend();
+MemoryBackend _t1({required bool member, bool invited = false, required DateTime Function() at}) {
+  final b = MemoryBackend(clock: at);
   final cid = b.addChurch(_church, id: 'demo');
   // No 申請加入 row: on a recording its link would show the local server.
   b.churches[cid] = b.churches[cid]!.copyWith(takesJoinRequests: false);
@@ -72,7 +93,15 @@ MemoryBackend _t1({required bool member}) {
       role: Role.admin,
     ),
   );
-  if (!member) {
+  if (invited) {
+    b.invites[_inviteCode] = Invite(
+      code: _inviteCode,
+      churchId: cid,
+      churchName: _church,
+      expiresAt: b.clock().add(const Duration(days: 30)),
+      zoneTypes: const ['sunday'],
+    );
+  } else if (!member) {
     _signIn(b, 'pastor', _pastor);
   } else {
     final sunday = Day(2027, 1, 3);
@@ -112,8 +141,8 @@ MemoryBackend _t1({required bool member}) {
   return b;
 }
 
-MemoryBackend _b1({required bool asked, String? as}) {
-  final b = MemoryBackend();
+MemoryBackend _b1({required bool asked, String? as, required DateTime Function() at}) {
+  final b = MemoryBackend(clock: at);
   final cid = b.addChurch(_church, id: 'demo');
   final services = _services;
   final duties = services.first.duties;
@@ -144,9 +173,11 @@ MemoryBackend _b1({required bool asked, String? as}) {
   for (final m in people) {
     b.addMember(cid, m);
   }
-  // January and February's Sundays, everyone taking turns, nobody twice a
-  // day; 2/14's 司琴 is left for the video to fill.
-  for (var day = Day(2027, 1, 3), week = 0; !day.isAfter(Day(2027, 2, 28)); day = day.addDays(7), week++) {
+  // January's Sundays, everyone taking turns, nobody twice a day; once
+  // February's been asked about it's filled in too, bar 2/14's 司琴 left
+  // for the video to fill. Before that February is still blank.
+  final last = asked ? Day(2027, 2, 28) : Day(2027, 1, 31);
+  for (var day = Day(2027, 1, 3), week = 0; !day.isAfter(last); day = day.addDays(7), week++) {
     final open = day == Day(2027, 2, 14) ? duties.indexOf('司琴') : -1;
     final off = {
       for (final MapEntry(key: name, value: span) in _away.entries)
@@ -189,6 +220,120 @@ MemoryBackend _b1({required bool asked, String? as}) {
     final m = people.firstWhere((m) => m.name == as);
     _signIn(b, m.uid, m.name);
   }
+  b.notify();
+  return b;
+}
+
+/// 主日崇拜 and, the same Sunday, 青年崇拜.
+const _b2Services = [
+  Service(
+    id: 'sunday',
+    name: '主日崇拜',
+    weekdays: [DateTime.sunday],
+    duties: ['司會', '敬拜主領', '司琴', '鼓', '音控', '投影', '招待', '奉獻'],
+  ),
+  Service(
+    id: 'youth',
+    name: '青年崇拜',
+    weekdays: [DateTime.sunday],
+    duties: ['敬拜主領', '吉他', '鼓', '投影'],
+  ),
+];
+
+/// Everyone but 黃俊傑 and 林佳穎, serving every other week.
+const _b2Staff = [
+  '林雅婷',
+  '陳志明',
+  '王美玲',
+  '吳家豪',
+  '劉淑芬',
+  '蔡怡君',
+  '楊宗翰',
+  '許欣怡',
+  '鄭冠宇',
+  '謝思妤',
+  '張家瑋',
+  '李佩珊',
+  '周柏翰',
+  '徐子涵',
+  '何承恩',
+  '高詩涵',
+  '羅文傑',
+  '曾雅琪',
+  '彭志豪',
+  '蕭宇晴',
+  '簡信宏',
+  '賴佳慧',
+  '江承翰',
+];
+
+/// The days 黃俊傑 also has 青年崇拜's 鼓.
+final _b2Twice = {Day(2027, 1, 24), Day(2027, 2, 14)};
+
+MemoryBackend _b2({required DateTime Function() at}) {
+  final b = MemoryBackend(clock: at);
+  final cid = b.addChurch(_church, id: 'demo');
+  b.setServices(cid, _b2Services);
+  b.addMember(
+    cid,
+    const Member(uid: 'pastor', name: _pastor, email: 'pastor@example.com', role: Role.admin),
+  );
+  final sunday = _b2Services[0], youth = _b2Services[1];
+  Member member(String uid, String name, List<String> duties) => Member(
+    uid: uid,
+    name: name,
+    email: '$uid@example.com',
+    zones: [
+      Zone(
+        serviceType: 'sunday',
+        duties: [
+          for (final d in duties)
+            if (sunday.duties.contains(d)) d,
+        ],
+      ),
+      Zone(
+        serviceType: 'youth',
+        duties: [
+          for (final d in duties)
+            if (youth.duties.contains(d)) d,
+        ],
+      ),
+    ],
+  );
+  final huang = member('huang', '黃俊傑', ['司琴', '鼓']);
+  final lin = member('lin', '林佳穎', ['鼓', '投影']);
+  final others = [
+    for (final (i, name) in _b2Staff.indexed) member('s$i', name, const []),
+  ];
+  for (final m in [huang, lin, ...others]) {
+    b.addMember(cid, m);
+  }
+  for (var day = Day(2027, 1, 3), week = 0; !day.isAfter(Day(2027, 2, 28)); day = day.addDays(7), week++) {
+    final huangOn = !day.isBefore(Day(2027, 1, 10));
+    // Every other week each, so nobody else runs on: half of them, in turn.
+    final pool = [
+      for (final (i, m) in others.indexed)
+        if (i % 2 == week % 2) m,
+      if (day == Day(2027, 1, 3)) lin,
+    ];
+    var next = week;
+    Duty fill(String role, Member? m) =>
+        m == null ? Duty(role: role) : Duty(role: role, people: [m.name], uids: {m.name: m.uid});
+    Member take() => pool[next++ % pool.length];
+    final main = Roster(
+      type: 'sunday',
+      day: day,
+      duties: [for (final d in sunday.duties) fill(d, d == '司琴' && huangOn ? huang : take())],
+    );
+    final young = Roster(
+      type: 'youth',
+      day: day,
+      duties: [for (final d in youth.duties) fill(d, d == '鼓' && _b2Twice.contains(day) ? huang : take())],
+    );
+    b.rosters[cid]![main.id] = main;
+    b.rosters[cid]![young.id] = young;
+  }
+  _signIn(b, 'pastor', _pastor);
   b.notify();
   return b;
 }

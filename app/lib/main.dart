@@ -20,6 +20,7 @@ import 'core/design/tokens.dart';
 import 'data/backend.dart';
 import 'data/firebase/firebase_backend.dart';
 import 'data/memory/demo_data.dart';
+import 'data/memory/demo_scene_env.dart';
 import 'data/memory/demo_scenes.dart';
 import 'data/memory/memory_backend.dart';
 import 'env.dart';
@@ -77,7 +78,9 @@ Future<void> main() async {
         ? _firebase(env)
         : Future<Backend>.value(
             // The short videos' churches (#207), one per moment shown.
-            (const bool.fromEnvironment('DEMO_SCENES') ? demoScene(Uri.base.queryParameters['scene']) : null) ??
+            (const bool.fromEnvironment('DEMO_SCENES')
+                    ? demoScene(Uri.base.queryParameters['scene'] ?? demoSceneFromEnvironment())
+                    : null) ??
                 demoBackend(
                   newUser: const bool.fromEnvironment('DEMO_NEW_USER'),
                   showcase: const bool.fromEnvironment('DEMO_SHOWCASE'),

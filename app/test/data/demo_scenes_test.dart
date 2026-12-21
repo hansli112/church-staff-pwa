@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/memory/demo_scenes.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/serve_counts.dart';
 
 void main() {
   test('a church just made has its admin alone in it, signed in', () {
@@ -40,6 +41,37 @@ void main() {
     final me = b.auth.currentUser!.uid;
     expect(b.unavailableAsked['demo']![me]?.from, Day(2027, 2, 1));
     expect(b.unavailableSent['demo']![me], isNull);
+  });
+
+  test('the invited scene opens the invite link, nobody signed in', () async {
+    final b = demoScene('t1-invited')!;
+    expect(b.auth.currentUser, isNull);
+    expect(demoSceneStart, startsWith('/c/demo/join/'));
+    expect(await b.cloud.invitedChurchName(demoSceneStart!.split('/').last), '恩典之家');
+    demoScene('t1-admin');
+    expect(demoSceneStart, isNull);
+  });
+
+  test('a scene keeps its moment', () {
+    expect(demoScene('b2-admin')!.clock().isAfter(DateTime(2027, 1, 6, 10)), isTrue);
+    expect(demoScene('b2-admin')!.clock().isBefore(DateTime(2027, 1, 6, 11)), isTrue);
+  });
+
+  test('黃俊傑 serves eight Sundays running, twice on two of them; 林佳穎 is free in February', () {
+    final b = demoScene('b2-admin')!;
+    final rosters = b.rosters['demo']!.values;
+    final serves = serveCounts(rosters, services: b.services['demo']!, from: Day(2027, 1, 1), to: Day(2027, 3, 1));
+    final huang = serves.first;
+    expect((huang.name, huang.days, huang.weeks, huang.twiceDays, huang.mostADay), ('黃俊傑', 8, 8, 2, 2));
+    expect(serves.skip(1).every((c) => c.days < 8 && !c.longRun), isTrue);
+    for (final r in rosters) {
+      final names = [for (final d in r.duties) ...d.people];
+      if (r.day.month == 2) expect(names, isNot(contains('林佳穎')));
+      for (final other in rosters.where((o) => o.day == r.day && o.id != r.id)) {
+        final both = names.toSet().intersection({for (final d in other.duties) ...d.people});
+        expect(both.difference({'黃俊傑'}), isEmpty, reason: '${r.day}: only 黃俊傑 twice a day');
+      }
+    }
   });
 
   test('no scene named, no church', () {
