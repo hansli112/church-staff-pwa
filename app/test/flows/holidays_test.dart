@@ -129,6 +129,20 @@ void main() {
     expect(find.text('以色列節期'), findsNothing);
   });
 
+  testWidgets('國定假日 in red, the feasts stay grey: in the grid and the list', (tester) async {
+    await pumpApp(
+      tester,
+      calendarChurch(),
+      savedPrefs: const {'calendar_feasts': true, 'calendar_national_holidays': true},
+    );
+    await go(tester, '/calendar');
+    Iterable<Color?> colors(String name) => tester.widgetList<Text>(find.text(name)).map((t) => t.style?.color);
+    expect(colors('國慶日').toList(), [const Color(0xFFC81E1E), const Color(0xFFC81E1E)]);
+    expect(colors('住棚節'), hasLength(2));
+    expect(colors('住棚節'), isNot(contains(const Color(0xFFC81E1E))));
+    expect(colors('住棚節').first, const Color(0xFF5C5C62));
+  });
+
   testWidgets('the feasts only once ticked, sunset to sunset', (tester) async {
     await pumpApp(tester, calendarChurch());
     await go(tester, '/calendar');

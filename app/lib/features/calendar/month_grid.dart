@@ -235,7 +235,9 @@ class _Week extends StatelessWidget {
                             holidayShortName(context, bar.holiday),
                             maxLines: 1,
                             overflow: TextOverflow.clip,
-                            style: _Metrics.eventName.copyWith(color: c.secondaryLabel),
+                            style: _Metrics.eventName.copyWith(
+                              color: bar.holiday is NationalHoliday ? c.holiday : c.secondaryLabel,
+                            ),
                           ),
                         ),
                       ),

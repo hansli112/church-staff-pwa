@@ -687,6 +687,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     Widget holidayRow(Holiday h, {Widget? leading}) => ListRow(
       leading: leading,
       title: holidayName(context, h),
+      titleColor: h is NationalHoliday ? AppColors.of(context).holiday : null,
       subtitle: holidaySubtitle(l10n, h),
     );
 
