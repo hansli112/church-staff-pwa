@@ -512,6 +512,7 @@ class ListRow extends StatelessWidget {
     this.onTap,
     this.chevron,
     this.destructive = false,
+    this.titleColor,
     this.tinted = false,
     this.dimmed = false,
     this.selected,
@@ -561,6 +562,9 @@ class ListRow extends StatelessWidget {
   final bool? chevron;
   final bool destructive;
 
+  /// The title in this color unless [destructive] or [tinted] says otherwise.
+  final Color? titleColor;
+
   /// An action done at once, such as 複製活動: the title in the accent
   /// color and no chevron, which would say another page opens.
   final bool tinted;
@@ -604,7 +608,7 @@ class ListRow extends StatelessWidget {
           ? c.accent
           : dimmed
           ? c.secondaryLabel
-          : c.label,
+          : titleColor ?? c.label,
     );
     final subtitleStyle = AppText.subheadline.copyWith(
       color: subtitleAlert

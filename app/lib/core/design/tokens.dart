@@ -46,6 +46,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onAccent,
     required this.accentSoft,
     required this.destructive,
+    required this.holiday,
     required this.success,
   });
 
@@ -81,6 +82,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Tinted backgrounds for the accent: selected chips, my-service badges.
   final Color accentSoft;
   final Color destructive;
+
+  /// The name of a 國定假日 in the calendar, on a [fill] bar. Red as on a
+  /// Taiwanese calendar; 5.0:1 on [fill]. Feasts stay [secondaryLabel].
+  final Color holiday;
   final Color success;
 
   static const light = AppColors(
@@ -99,6 +104,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onAccent: Color(0xFFFFFFFF),
     accentSoft: Color(0xFFE3ECFB),
     destructive: Color(0xFFC81E1E), // 5.9:1 on white
+    holiday: Color(0xFFC81E1E), // 5.0:1 on E9E9EE
     success: Color(0xFF1E7B34),
   );
 
@@ -118,6 +124,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onAccent: Color(0xFF00194A),
     accentSoft: Color(0xFF1B2B4A),
     destructive: Color(0xFFFF6B61), // 5.9:1 on 1C1C1E
+    holiday: Color(0xFFFF6B61), // 5.0:1 on 2C2C2E
     success: Color(0xFF5BD27A),
   );
 
