@@ -121,8 +121,10 @@ interface Help {
   /** The day records began, when last week is too early to be compared with. */
   since?: string;
 }
+/** Under the headline number, so a reader never has to ask what 有效使用 means. */
+const DEFINITION = '有效使用：這週有排服事又打開 App，或在 App 裡回報聚會人數、填不能服事的日子、找人代或交換、把人加進小組、改服事表或建活動的人，每人只算一次。';
 const ACTION_LABELS: Record<Action, string> = {
-  report: '回報人數', unavailable: '填不能服事的日子', swap: '找人代或交換', joinGroup: '加入小組', edit: '改服事表或建活動',
+  report: '回報聚會人數的人', unavailable: '填不能服事日子的人', swap: '找人代或交換的人', joinGroup: '把人加進小組的人', edit: '改服事表或建活動的人',
 };
 interface Funding {
   month: string;
@@ -686,15 +688,15 @@ function platformCard(ga: Ga) {
     `${num(p.active[0])}<br>${activeDelta[i]}`,
     `${num(p.fresh[0])}<br>${freshDelta[i]}`,
   ]);
-  return card(`活躍使用者 ${num(ga.active[0])}`, `${sum0 ? T('table-layout:fixed', `<tr>${seg}</tr>`) : ''}
-<div style="height:12px"></div>${table(['', '活躍', '新使用者'], platformRows)}`, delta(ga.active[0], ga.active[1]));
+  return card(`打開 App 或網站的人 ${num(ga.active[0])}`, `${sum0 ? T('table-layout:fixed', `<tr>${seg}</tr>`) : ''}
+<div style="height:12px"></div>${table(['', '打開的人', '新使用者'], platformRows)}`, delta(ga.active[0], ga.active[1]));
 }
 const eventsCard = (ga: Ga) => {
   const diffs = deltaCells(ga.events.map((e) => e.count));
-  return card('各個動作的次數', table(['', '這週', '差異'], ga.events.map((e, i) => [e.label, num(e.count[0]), diffs[i]])));
+  return card('各個動作的次數', table(['', '這週', '比上週'], ga.events.map((e, i) => [e.label, num(e.count[0]), diffs[i]])));
 };
 const originCard = (ga: Ga) => card('新使用者從哪來', `${sub('國家', 0)}${hbars(ga.countries)}${sub('來源')}${hbars(ga.sources)}`);
-const languageCard = (ga: Ga) => (ga.languages.length ? card('使用者的手機語言', languageRows(ga.languages)) : '');
+const languageCard = (ga: Ga) => (ga.languages.length ? card('使用者的裝置語言', languageRows(ga.languages)) : '');
 
 function languageRows(list: Ga['languages']) {
   const max = Math.max(1, ...list.map((l) => l.n[1]));
@@ -728,45 +730,46 @@ export function weeklyMail(r: WeeklyReport): Mail {
   const h = r.help;
   const hero = `${num(h.people[0])}<span style="font-size:20px;font-weight:600;letter-spacing:0;margin-left:8px">位本週有效使用的同工</span>`;
   const seg = (text: string) => span(C.label3, text, 15, true);
-  const heroNote = `${delta(h.people[0], h.people[1], {}, 15)}<div style="margin-top:2px">${seg(`${num(h.churches[0])} 間教會`)}${seg('・')}${seg(`有同工的 ${num(h.team[0])} 間`)}${seg('・')}${seg(`一個人的 ${num(h.solo[0])} 間`)}</div>`;
+  const heroNote = `${delta(h.people[0], h.people[1], {}, 15)}<div style="margin-top:2px">${seg(`來自 ${num(h.churches[0])} 間教會：2 人以上的 ${num(h.team[0])} 間、只有 1 人的 ${num(h.solo[0])} 間`)}</div>
+<div style="margin-top:8px;font-size:13px;line-height:1.6;color:${C.label3}">${DEFINITION}只打開 App 看看、沒有服事的人不算。</div>`;
   // Under 10 a share says more than it knows: the count instead.
   const share = (a: number, b: number, note: string) =>
     b >= 10 ? { value: pct(a, b), delta: span(C.label3, note) }
-    : b ? { value: `${num(a)}<span style="font-size:20px;color:${C.label3}">／${num(b)}</span>`, delta: span(C.label3, '數量還太少，先看間數') }
+    : b ? { value: `${num(a)}<span style="font-size:20px;color:${C.label3}">／${num(b)}</span>`, delta: span(C.label3, '數量太少，不算百分比') }
     : { value: '—', delta: span(C.label3, '還沒有資料') };
   const kpis = u
     ? [
         { label: '新教會', value: num(r.fresh.count), delta: delta(r.fresh.count, r.fresh.before) },
-        { label: '第二週還有人打開', ...share(u.secondWeek.back, u.secondWeek.of, `上週建立的 ${num(u.secondWeek.of)} 間裡 ${num(u.secondWeek.back)} 間`) },
-        { label: '有同工的教會，打開的同工', ...share(u.members.opened, u.members.of, `${num(u.members.opened)}／${num(u.members.of)} 人`) },
-        { label: '4 週前在用的，這週還在用', ...share(u.retained.still, u.retained.of, `${num(u.retained.of)} 間裡 ${num(u.retained.still)} 間`) },
+        { label: '上週新建的教會，這週還有人打開', ...share(u.secondWeek.back, u.secondWeek.of, `上週新建的 ${num(u.secondWeek.of)} 間裡 ${num(u.secondWeek.back)} 間`) },
+        { label: '打開 App 的同工比例', ...share(u.members.opened, u.members.of, `有人打開的 2 人以上教會：${num(u.members.opened)}／${num(u.members.of)} 人`) },
+        { label: '4 週前有人打開的教會，這週也有', ...share(u.retained.still, u.retained.of, `${num(u.retained.of)} 間裡 ${num(u.retained.still)} 間`) },
       ]
     : [
-        { label: '使用者', value: num(r.users[0]), delta: delta(r.users[0], r.users[1]) },
-        { label: '使用中的教會', value: num(r.churches[0]), delta: delta(r.churches[0], r.churches[1]) },
-        { label: '7 天內打開過 App', value: opened == null ? '—' : num(opened), delta: opened == null ? span(C.label3, '還沒有資料') : delta(opened, r.openedApp[1]) },
+        { label: '全部使用者', value: num(r.users[0]), delta: delta(r.users[0], r.users[1]) },
+        { label: '全部教會（不含停用）', value: num(r.churches[0]), delta: delta(r.churches[0], r.churches[1]) },
+        { label: '近 7 天打開過 App 的人', value: opened == null ? '—' : num(opened), delta: opened == null ? span(C.label3, '還沒有資料') : delta(opened, r.openedApp[1]) },
         { label: '新教會', value: num(r.fresh.count), delta: delta(r.fresh.count, r.fresh.before) },
       ];
   const row = (cells: string[], i: number) =>
     `<tr>${cells.map((c, j) => `<td ${j ? 'align="right"' : ''} style="padding:10px 0 10px ${j ? '12px' : '0'};${j ? `white-space:nowrap;color:${C.label3};font-size:13px;` : 'font-size:15px;'}${i ? `border-top:1px solid ${C.sep};` : ''}">${c}</td>`).join('')}</tr>`;
   const churchSection = u
     ? [
-        card('有人打開的教會（GA4），依人數', table(['', '在用／全部', '打開的同工'], u.bySize.map((b) => [b.label, `<b>${num(b.active)}</b> <span style="color:${C.label3}">／${num(b.churches)}</span>`, b.members ? pct(b.opened, b.members) : '—']))),
-        card('最多同工打開的教會', u.top.length ? rank(u.top, (c) => c.opened, (c) => `${num(c.members)} 人`) : empty('沒有')),
-        card('上週有人打開、這週沒有', (u.stopped.length
-          ? T('', u.stopped.slice(0, 15).map((c, i) => row([esc(c.name), `上週 ${c.opened} 人打開・${c.members} 人`], i)).join(''))
+        card('依教會人數：有人打開 App 的教會（GA4）', table(['', '有人打開／全部', '同工打開的比例'], u.bySize.map((b) => [b.label, `<b>${num(b.active)}</b> <span style="color:${C.label3}">／${num(b.churches)}</span>`, b.members ? pct(b.opened, b.members) : '—']))),
+        card('最多同工打開 App 的教會', u.top.length ? rank(u.top, (c) => c.opened, (c) => `共 ${num(c.members)} 人`) : empty('沒有')),
+        card('上週有人打開 App、這週沒有', (u.stopped.length
+          ? T('', u.stopped.slice(0, 15).map((c, i) => row([esc(c.name), `上週 ${c.opened} 人打開・共 ${c.members} 人`], i)).join(''))
             + (u.stopped.length > 15 ? sub(`還有 ${u.stopped.length - 15} 間`, 8) : '')
-          : empty('有同工的教會都還有人打開'))
-          + (u.stoppedSolo ? sub(`一個人用的另有 ${num(u.stoppedSolo)} 間`, 12) : '')),
+          : empty('2 人以上的教會這週都有人打開'))
+          + (u.stoppedSolo ? sub(`只有 1 人的教會另有 ${num(u.stoppedSolo)} 間`, 12) : '')),
       ]
     : [
-        card('上週有排、這週停了', r.quiet.length
-          ? T('', r.quiet.map((c, i) => row([esc(c.name), `上週 ${c.editsBefore} 份・${c.members} 人`], i)).join(''))
+        card('上週改過服事表、這週沒改', r.quiet.length
+          ? T('', r.quiet.map((c, i) => row([esc(c.name), `上週改了 ${c.editsBefore} 份・共 ${c.members} 人`], i)).join(''))
           : empty('沒有')),
       ];
   const support = r.funding
     ? `<b style="font-size:28px">NT$${num(r.funding.received)}</b><span style="font-size:15px;color:${C.label2};margin-left:8px">／雲端費用 NT$${num(r.funding.target)}</span>
-<div style="margin:12px 0 8px">${bar(r.funding.target ? r.funding.received / r.funding.target : 0, C.accent, C.accentSoft)}</div>${span(C.label3, `${num(r.funding.payments)} 筆，App 和網站都算`)}`
+<div style="margin:12px 0 8px">${bar(r.funding.target ? r.funding.received / r.funding.target : 0, C.accent, C.accentSoft)}</div>${span(C.label3, `共 ${num(r.funding.payments)} 筆，App 和網站都算`)}`
     : r.paid.count
       ? `<b style="font-size:28px;margin-right:10px">NT$${num(r.paid.amount)}</b>${span(C.label3, `${r.paid.count} 筆`)}`
       : empty('沒有');
@@ -777,37 +780,37 @@ export function weeklyMail(r: WeeklyReport): Mail {
 <div style="margin-top:28px;font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px">${hero}</div>
 <div style="margin-top:10px">${heroNote}</div></td></tr>`,
     card('', tiles(kpis)),
-    card('細項', tiles([
-      { label: '有同工有效使用的教會', value: num(h.churches[0]), delta: delta(...h.churches) },
-      { label: '有同工的教會', value: num(h.team[0]), delta: delta(...h.team) },
-      { label: '一個人的教會', value: num(h.solo[0]), delta: delta(...h.solo) },
-      { label: '有服事、也打開 App', value: num(h.servedOpened[0]), delta: delta(...h.servedOpened) },
-      { label: '服事提醒送到', value: num(h.reminded[0]), delta: delta(...h.reminded) },
+    card('有效使用的細項', tiles([
+      { label: '有人有效使用的教會', value: num(h.churches[0]), delta: delta(...h.churches) },
+      { label: '其中 2 人以上的教會', value: num(h.team[0]), delta: delta(...h.team) },
+      { label: '其中只有 1 人的教會', value: num(h.solo[0]), delta: delta(...h.solo) },
+      { label: '有服事、也打開 App 的人', value: num(h.servedOpened[0]), delta: delta(...h.servedOpened) },
+      { label: '收到服事提醒的人', value: num(h.reminded[0]), delta: delta(...h.reminded) },
       ...h.acts.map((x) => ({ label: x.label, value: num(x.people[0]), delta: delta(...x.people) })),
-      ...(u ? [{ label: '有人打開的教會（GA4）', value: num(u.churches[0]), delta: delta(u.churches[0], u.churches[1]) }] : []),
+      ...(u ? [{ label: '有人打開 App 的教會（GA4）', value: num(u.churches[0]), delta: delta(u.churches[0], u.churches[1]) }] : []),
     ])),
     group('教會'),
     ...churchSection,
-    group('新來的'),
+    group('新使用者和新教會'),
     card(`新使用者 ${num(r.newUsers[0])} 位`, `${dailyBars(r)}${sub(`全部 ${num(r.users[0])} 位，其中 ${num(r.noChurch)} 位還沒加入教會`, 16)}`, delta(r.newUsers[0], r.newUsers[1])),
     card(`新教會 ${num(r.fresh.count)} 間`, r.fresh.count
-      ? `${T('', meter('邀了第二個人', r.fresh.invited, r.fresh.count) + meter('排了服事表', r.fresh.planned, r.fresh.count) + meter('10 人以上', r.fresh.tenPlus, r.fresh.count))}
-${sub('人數最多')}${rank(r.fresh.biggest, (c) => c.members, (c) => `改了 ${c.edits} 份服事表`)}`
+      ? `${T('', meter('有第二個人加入', r.fresh.invited, r.fresh.count) + meter('排了服事表', r.fresh.planned, r.fresh.count) + meter('10 人以上', r.fresh.tenPlus, r.fresh.count))}
+${sub('人數最多的新教會')}${rank(r.fresh.biggest, (c) => c.members, (c) => `這週改了 ${c.edits} 份服事表`)}`
       : empty('沒有新教會'), r.fresh.before ? delta(r.fresh.count, r.fresh.before) : ''),
     r.ga ? originCard(r.ga) : '',
     group('大家怎麼用'),
     r.ga ? eventsCard(r.ga) : '',
-    card('改最多服事表的教會', r.busiest.length
-      ? rank(r.busiest.slice(0, 5), (c) => c.edits, (c) => `${c.members} 人${c.editsBefore ? `<div>${delta(c.edits, c.editsBefore)}</div>` : ''}`)
-      : empty('沒有人改服事表')),
+    card('這週改最多服事表的教會', r.busiest.length
+      ? rank(r.busiest.slice(0, 5), (c) => c.edits, (c) => `共 ${c.members} 人${c.editsBefore ? `<div>${delta(c.edits, c.editsBefore)}</div>` : ''}`)
+      : empty('這週沒有人改服事表')),
     r.ga ? platformCard(r.ga) : '',
     card(r.funding ? `${Number(r.funding.month.slice(5))}月的支持` : '網站線上支持', support),
-    r.ga || r.gsc ? group('參考') : '',
+    r.ga || r.gsc ? group('其他參考') : '',
     r.ga ? languageCard(r.ga) : '',
     r.gsc ? gscSection(r.gsc) : '',
     `<tr><td style="font-size:12px;color:${C.label3};line-height:1.7;padding-top:8px">
-本週有效使用的同工：有排服事又打開 App 的人，加上這週回報人數、填不能服事的日子、找人代或交換、加入小組、改服事表或建活動的人，每人只算一次；只看行事曆不算。服事提醒送到：這週收到服事提醒、沒關掉提醒、手機收得到推播的人。提醒送到不算在這個數字裡。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週不完整，所以沒有比較。` : '上週還沒有記錄，所以沒有比較。') : ''}<br>
-${u ? '有人打開：這週有人打開 App 或網站，照 GA4 記下的教會算；拒絕追蹤的人不算，在好幾間教會的人只算一間。' : ''}改服事表只算有人動手改的，不算 Google 日曆同步、改時區、復原和搬家。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來。' : ''}<br>
+收到服事提醒的人：這週有服事、收到服事提醒、沒關掉提醒，手機也收得到推播的人。只收到提醒不算有效使用。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週的資料不完整，所以不和上週比。` : '上週還沒有紀錄，所以不和上週比。') : ''}<br>
+${u || r.ga ? 'GA4 是 Google Analytics，記錄誰打開 App 或網站；拒絕追蹤的人不算。' : ''}${u ? '有人打開 App 的教會照 GA4 的紀錄算，一個人在好幾間教會時只算其中一間。' : ''}改服事表只算有人動手改的；跟著 Google 日曆同步、改時區、復原刪除和從舊版搬過來的都不算。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來；曝光是出現在搜尋結果的次數。' : ''}<br>
 資料到 ${md(r.now.to)}，${md(r.made)}產生</td></tr>`,
   ].join('\n');
 
@@ -825,17 +828,18 @@ ${body}
     `馬大別忙週報 ${range}`,
     '',
     `本週有效使用的同工 ${num(h.people[0])} 位，${vs(...h.people)}`,
-    `有同工有效使用的教會 ${num(h.churches[0])} 間，${vs(...h.churches)}；有同工的 ${num(h.team[0])} 間，${vs(...h.team)}；一個人的 ${num(h.solo[0])} 間，${vs(...h.solo)}`,
-    `有服事也打開 App ${num(h.servedOpened[0])} 人，${vs(...h.servedOpened)}；服事提醒送到 ${num(h.reminded[0])} 人，${vs(...h.reminded)}`,
-    ...h.acts.map((x) => `${x.label} ${num(x.people[0])} 人，${vs(...x.people)}`),
-    u ? `有人打開 App 的教會 ${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}` : '',
+    `${DEFINITION}只打開 App 看看、沒有服事的人不算。`,
+    `有人有效使用的教會 ${num(h.churches[0])} 間，${vs(...h.churches)}；其中 2 人以上的 ${num(h.team[0])} 間，${vs(...h.team)}；只有 1 人的 ${num(h.solo[0])} 間，${vs(...h.solo)}`,
+    `有服事、也打開 App 的人 ${num(h.servedOpened[0])} 位，${vs(...h.servedOpened)}；收到服事提醒的人 ${num(h.reminded[0])} 位，${vs(...h.reminded)}`,
+    ...h.acts.map((x) => `${x.label}：${num(x.people[0])} 位，${vs(...x.people)}`),
+    u ? `有人打開 App 的教會（GA4）${num(u.churches[0])} 間，${vs(u.churches[0], u.churches[1])}` : '',
     `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
-    `使用者 ${num(r.users[0])}、使用中的教會 ${num(r.churches[0])}、有人排服事表的教會 ${num(r.editing[0])}`,
-    `新教會 ${num(r.fresh.count)} 間：邀了第二個人 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
-    r.ga ? `活躍使用者 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
+    `全部使用者 ${num(r.users[0])}、全部教會（不含停用）${num(r.churches[0])}、這週改過服事表的教會 ${num(r.editing[0])}`,
+    `新教會 ${num(r.fresh.count)} 間：有第二個人加入 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
+    r.ga ? `打開 App 或網站的人 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
     r.gsc ? `Google 搜尋：點擊 ${num(r.gsc.now.clicks)}、曝光 ${num(r.gsc.now.impressions)}` : '',
-    u?.stopped.length ? `上週有人打開、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',
-    !u && r.quiet.length ? `上週有排、這週停了：${r.quiet.map((c) => c.name).join('、')}` : '',
+    u?.stopped.length ? `上週有人打開 App、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',
+    !u && r.quiet.length ? `上週改過服事表、這週沒改：${r.quiet.map((c) => c.name).join('、')}` : '',
     r.funding ? `${Number(r.funding.month.slice(5))}月的支持 NT$${num(r.funding.received)}／雲端費用 NT$${num(r.funding.target)}` : '',
   ].filter((l) => l !== '').join('\n');
 
