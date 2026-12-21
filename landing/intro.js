@@ -1,8 +1,8 @@
 // 首頁首屏：循環短片的暫停鈕，和「看完整介紹」的燈箱。
 // 點按鈕之前，頁面不載入任何 YouTube 資源。
 (function () {
-  var LANDSCAPE_ID = 'blkBkPDoySQ';
-  var VERTICAL_ID = 'SOk1BKDcg40';
+  var LANDSCAPE_ID = 'UhgTnFJtEzA';
+  var VERTICAL_ID = 'MtNCsP9KOeI';
   // 直式版公開之前，手機也播橫式版
   var VERTICAL_LIVE_AT = '2026-12-23T18:00:00+08:00';
 
