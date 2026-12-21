@@ -52,19 +52,8 @@ class MonthGrid extends StatelessWidget {
   final List<Holiday> holidays;
 
   /// How tall the grid is for a month of six weeks, the most a month takes,
-  /// at this text size, with [month]'s [holidays]. Events do not change it.
-  static double tallest(BuildContext context, {Day? month, List<Holiday> holidays = const []}) {
-    final m = _Metrics.of(context);
-    var extra = 0;
-    if (month != null && holidays.isNotEmpty && m.showsNames) {
-      final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-      final weeks = monthWeeks(const [], holidays: holidays, month: month, firstWeekday: firstWeekday, lanes: m.lanes);
-      for (final w in weeks) {
-        extra += w.holidayLanes;
-      }
-    }
-    return m.height(weeks: 6) + extra * m.laneHeight;
-  }
+  /// at this text size. Neither events nor holidays change it.
+  static double tallest(BuildContext context) => _Metrics.of(context).height(weeks: 6);
 
   @override
   Widget build(BuildContext context) {
@@ -199,10 +188,9 @@ class _Week extends StatelessWidget {
       );
     }
 
-    // Holidays on lanes of their own, the events' below them.
-    final eventsTop = m.lanesTop + week.holidayLanes * m.laneHeight;
+    // Holidays are all-day events: the same lanes as the events'.
     return SizedBox(
-      height: m.weekHeight + week.holidayLanes * m.laneHeight,
+      height: m.weekHeight,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final column = constraints.maxWidth / 7;
@@ -247,7 +235,7 @@ class _Week extends StatelessWidget {
                   Positioned(
                     left: bar.from * column + _Metrics.hairline / 2,
                     width: (bar.to - bar.from + 1) * column - _Metrics.hairline,
-                    top: eventsTop + bar.lane * m.laneHeight,
+                    top: m.lanesTop + bar.lane * m.laneHeight,
                     height: m.laneHeight - _Metrics.hairline,
                     child: IgnorePointer(
                       child: ExcludeSemantics(
@@ -263,7 +251,7 @@ class _Week extends StatelessWidget {
                   Positioned(
                     left: col * column,
                     width: column,
-                    top: m.moreTop + week.holidayLanes * m.laneHeight,
+                    top: m.moreTop,
                     height: m.laneHeight - _Metrics.hairline,
                     child: IgnorePointer(
                       child: ExcludeSemantics(
