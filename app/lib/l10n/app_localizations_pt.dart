@@ -5242,4 +5242,91 @@ class L10nPt extends L10n {
   String offeringTypesFull(int count) {
     return 'Até $count tipos de oferta';
   }
+
+  @override
+  String get calNationalHolidays => 'Feriados';
+
+  @override
+  String get calNationalHoliday => 'Feriado';
+
+  @override
+  String get calFeasts => 'Festas de Israel';
+
+  @override
+  String get holidayObserved => 'Compensação';
+
+  @override
+  String feastSunsets(String from, String to) {
+    return '$from ao pôr do sol – $to ao pôr do sol';
+  }
+
+  @override
+  String get feastPassover => 'Páscoa';
+
+  @override
+  String get feastUnleavenedBread => 'Pães Ázimos';
+
+  @override
+  String get feastFirstFruits => 'Primícias';
+
+  @override
+  String get feastPentecost => 'Pentecostes';
+
+  @override
+  String get feastTrumpets => 'Trombetas';
+
+  @override
+  String get feastAtonement => 'Dia da Expiação';
+
+  @override
+  String get feastTabernacles => 'Tabernáculos';
+
+  @override
+  String get countryOrRegion => 'País ou região';
+
+  @override
+  String get countryTW => 'Taiwan';
+
+  @override
+  String get countryHK => 'Hong Kong';
+
+  @override
+  String get countryMO => 'Macau';
+
+  @override
+  String get countryCN => 'China continental';
+
+  @override
+  String get countrySG => 'Singapura';
+
+  @override
+  String get countryMY => 'Malásia';
+
+  @override
+  String get countryUS => 'Estados Unidos';
+
+  @override
+  String get countryCA => 'Canadá';
+
+  @override
+  String get countryJP => 'Japão';
+
+  @override
+  String get countryKR => 'Coreia do Sul';
+
+  @override
+  String get countryDE => 'Alemanha';
+
+  @override
+  String get countryGB => 'Reino Unido';
+
+  @override
+  String get countryAU => 'Austrália';
+
+  @override
+  String get countryOther => 'Outro';
+
+  @override
+  String get holidaySources =>
+      'Feriados: administração de pessoal de Taiwan (CC BY 4.0), holidays (MIT). Festas de Israel: Hebcal (CC BY 4.0).';
 }

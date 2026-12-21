@@ -4862,4 +4862,90 @@ class L10nKo extends L10n {
   String offeringTypesFull(int count) {
     return '헌금 종류는 최대 $count개입니다';
   }
+
+  @override
+  String get calNationalHolidays => '공휴일';
+
+  @override
+  String get calNationalHoliday => '공휴일';
+
+  @override
+  String get calFeasts => '이스라엘 절기';
+
+  @override
+  String get holidayObserved => '대체 휴일';
+
+  @override
+  String feastSunsets(String from, String to) {
+    return '$from 일몰 – $to 일몰';
+  }
+
+  @override
+  String get feastPassover => '유월절';
+
+  @override
+  String get feastUnleavenedBread => '무교절';
+
+  @override
+  String get feastFirstFruits => '초실절';
+
+  @override
+  String get feastPentecost => '오순절';
+
+  @override
+  String get feastTrumpets => '나팔절';
+
+  @override
+  String get feastAtonement => '속죄일';
+
+  @override
+  String get feastTabernacles => '초막절';
+
+  @override
+  String get countryOrRegion => '국가 또는 지역';
+
+  @override
+  String get countryTW => '대만';
+
+  @override
+  String get countryHK => '홍콩';
+
+  @override
+  String get countryMO => '마카오';
+
+  @override
+  String get countryCN => '중국 본토';
+
+  @override
+  String get countrySG => '싱가포르';
+
+  @override
+  String get countryMY => '말레이시아';
+
+  @override
+  String get countryUS => '미국';
+
+  @override
+  String get countryCA => '캐나다';
+
+  @override
+  String get countryJP => '일본';
+
+  @override
+  String get countryKR => '대한민국';
+
+  @override
+  String get countryDE => '독일';
+
+  @override
+  String get countryGB => '영국';
+
+  @override
+  String get countryAU => '오스트레일리아';
+
+  @override
+  String get countryOther => '기타';
+
+  @override
+  String get holidaySources => '공휴일: 대만 행정원 인사행정총처(CC BY 4.0), holidays(MIT). 이스라엘 절기: Hebcal(CC BY 4.0).';
 }

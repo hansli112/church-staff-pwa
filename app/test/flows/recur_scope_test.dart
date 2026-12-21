@@ -46,7 +46,8 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 Future<void> _open(WidgetTester tester, MemoryBackend b, String title) async {
-  await pumpApp(tester, b);
+  // The events alone in the list, not 國定假日 too.
+  await pumpApp(tester, b, savedPrefs: const {'calendar_national_holidays': false});
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/calendar');
   await settle(tester);
   await tester.tap(find.text(title).last);

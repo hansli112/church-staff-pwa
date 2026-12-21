@@ -25,6 +25,10 @@ mixin _MemoryChurch on _MemoryChurchBase {
         ) when name.isEmpty || !withinTextLimit(name, TextLimits.homeName)) {
           throw const CloudException(CloudErrorCode.permissionDenied);
         }
+        // As firestore.rules: one of the countries, or other.
+        if (fields.country case final c? when c != HolidayCountry.other && HolidayCountry.byCode(c) == null) {
+          throw const CloudException(CloudErrorCode.permissionDenied);
+        }
         await _b.write(() => _b.churches[churchId] = fields.applyTo(_b.churches[churchId]!));
       case WebhookSetting(:final hook):
         await _saveWebhook(hook);
@@ -115,6 +119,7 @@ mixin _MemoryChurch on _MemoryChurchBase {
       hasLogo: c.hasLogo,
       homeName: c.homeName,
       timeZone: c.timeZone,
+      country: c.country,
     );
     _b.notify();
   }

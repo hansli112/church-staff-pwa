@@ -13,6 +13,7 @@ class MemoryCloud implements CloudApi {
     String name, {
     ChurchTimeZone timeZone = ChurchTimeZone.fallback,
     AppLanguage? language,
+    HolidayCountry? country,
   }) async {
     _b.requireNetwork();
     final user = _b.auth.currentUser;
@@ -20,7 +21,7 @@ class MemoryCloud implements CloudApi {
       throw const CloudException(CloudErrorCode.unverifiedEmail);
     }
     name = _churchName(name);
-    final cid = _b.addChurch(name, timeZone: timeZone);
+    final cid = _b.addChurch(name, timeZone: timeZone, country: country?.code);
     // As the Cloud Function: the language asked for, else the one shown last.
     language ??= AppLanguage.fromTag(_b.users[user.uid]?.appLocale) ?? AppLanguage.zhHant;
     _b.setServices(cid, defaultServices[language]!);

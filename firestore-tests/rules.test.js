@@ -261,6 +261,24 @@ describe('教會本身', () => {
     await assertFails(updateDoc(doc(as(MEMBER_S), `churches/${SUSPENDED}`), { homeName: '停用' }));
   });
 
+  it('國家或地區：只有該教會的管理員能設定，只能是 13 個國家之一或 other', async () => {
+    await seed(`churches/country`, { name: '恩典堂', status: 'active' });
+    await seed(`churches/country/members/${ADMIN_A}`, memberDoc(ADMIN_A, 'admin'));
+    await seed(`churches/country/members/${MEMBER_A}`, memberDoc(MEMBER_A, 'member'));
+    const ref = (uid) => doc(as(uid), 'churches/country');
+    for (const code of ['TW', 'HK', 'MO', 'CN', 'SG', 'MY', 'US', 'CA', 'JP', 'KR', 'DE', 'GB', 'AU', 'other']) {
+      await assertSucceeds(updateDoc(ref(ADMIN_A), { country: code }), code);
+    }
+    await assertFails(updateDoc(ref(ADMIN_A), { country: 'FR' }));
+    await assertFails(updateDoc(ref(ADMIN_A), { country: 'tw' }));
+    await assertFails(updateDoc(ref(ADMIN_A), { country: '' }));
+    await assertFails(updateDoc(ref(ADMIN_A), { country: 1 }));
+    await assertFails(updateDoc(ref(ADMIN_A), { country: 'TW', name: '改名' }));
+    await assertFails(updateDoc(ref(MEMBER_A), { country: 'TW' }), 'staff only see it');
+    await assertFails(updateDoc(ref(ADMIN_B), { country: 'TW' }), 'another church’s admin');
+    await assertFails(updateDoc(doc(as(MEMBER_S), `churches/${SUSPENDED}`), { country: 'TW' }));
+  });
+
   it('停用的教會：連管理員都讀寫不了裡面的東西', async () => {
     const db = as(MEMBER_S);
     await assertFails(getDoc(doc(db, `churches/${SUSPENDED}/rosters/r-sunday`)));

@@ -82,6 +82,9 @@ void main() {
     expect(find.text('青年團契'), findsNothing);
     expect(find.text('清除篩選'), findsNothing);
 
+    // With this month's 國定假日 (10/9, 10/10…) listed, still in view.
+    expect(find.text('國慶日'), findsWidgets);
+    expect(find.text('顯示全部活動').hitTestable(), findsOneWidget);
     await tapText(tester, '顯示全部活動');
     expect(find.text('青年團契'), findsWidgets);
     expect(find.text('顯示全部活動'), findsNothing);

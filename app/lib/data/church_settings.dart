@@ -43,7 +43,7 @@ final class NotificationPrefs extends ChurchSetting {
 /// one-value record, so that null can be written) is written, the others
 /// left as they are.
 final class ChurchFields extends ChurchSetting {
-  const ChurchFields({this.homeName, this.attendanceSince, this.offeringSince, this.takesJoinRequests});
+  const ChurchFields({this.homeName, this.attendanceSince, this.offeringSince, this.takesJoinRequests, this.country});
 
   /// The home-screen name, 1 to TextLimits.homeName characters; null
   /// goes back to the church name.
@@ -57,6 +57,10 @@ final class ChurchFields extends ChurchSetting {
 
   /// Whether someone with the church URL may ask to join (申請加入, #88).
   final bool? takesJoinRequests;
+
+  /// 國家或地區 ([Church.country]): a HolidayCountry code or
+  /// HolidayCountry.other.
+  final String? country;
 
   /// [church] with these set.
   Church applyTo(Church church) => church.copyWith(
@@ -73,6 +77,7 @@ final class ChurchFields extends ChurchSetting {
       null => null,
     },
     takesJoinRequests: takesJoinRequests,
+    country: country,
   );
 
   /// Whether [church] has these already.
@@ -80,7 +85,8 @@ final class ChurchFields extends ChurchSetting {
       (homeName == null || church?.homeName == homeName!.$1) &&
       (attendanceSince == null || church?.attendanceSince == attendanceSince!.$1) &&
       (offeringSince == null || church?.offeringSince == offeringSince!.$1) &&
-      (takesJoinRequests == null || church?.takesJoinRequests == takesJoinRequests);
+      (takesJoinRequests == null || church?.takesJoinRequests == takesJoinRequests) &&
+      (country == null || church?.country == country);
 }
 
 /// The church's 外部通知 (webhook) as a whole: its URL and which events it

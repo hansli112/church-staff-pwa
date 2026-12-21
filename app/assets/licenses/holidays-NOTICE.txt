@@ -1,0 +1,13 @@
+Holiday tables in lib/domain/holiday_data.dart (the calendar's 國定假日 and 以色列節期),
+made by scripts/gen_holidays.py.
+
+Taiwan: ruyut/TaiwanCalendar (https://github.com/ruyut/TaiwanCalendar), from the
+Directorate-General of Personnel Administration, Executive Yuan (行政院人事行政總處)
+open data, under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
+
+Other countries and regions: python-holidays (https://github.com/vacanza/holidays),
+(c) vacanza and contributors, under the MIT License.
+
+Feasts of Leviticus 23: Hebcal (https://www.hebcal.com), under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).

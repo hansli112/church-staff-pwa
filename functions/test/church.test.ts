@@ -112,6 +112,15 @@ describe("a church's time zone", () => {
     }
   });
 
+  test('a new church is in the country the app asks for (its maker\'s phone\'s), else none', async () => {
+    const { churchId: ca } = await createChurch(deps, caller('alice'), { name: 'Grace', timeZone: 'America/Toronto', country: 'CA' });
+    assert.equal((await db.doc(`churches/${ca}`).get()).get('country'), 'CA');
+    const { churchId: none } = await createChurch(deps, caller('alice'), { name: '恩典堂' });
+    assert.equal((await db.doc(`churches/${none}`).get()).get('country'), undefined);
+    await rejectsWith(createChurch(deps, caller('alice'), { name: 'Grâce', country: 'FR' }), 'unknown');
+    await rejectsWith(createChurch(deps, caller('alice'), { name: 'Grâce', country: 'other' }), 'unknown');
+  });
+
   test("an admin changes it: the calendar's cached months go, the church link's next fetch moves", async () => {
     await seedChurch('C1', { alice: 'admin', bob: 'staff' });
     setNow(new Date('2026-10-04T03:00:00+08:00'));

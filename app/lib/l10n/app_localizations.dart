@@ -8273,6 +8273,174 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'奉獻類型最多 {count} 個'**
   String offeringTypesFull(int count);
+
+  /// In the calendar's 顯示與篩選 menu: show the church country's public holidays.
+  ///
+  /// In zh, this message translates to:
+  /// **'國定假日'**
+  String get calNationalHolidays;
+
+  /// Under a public holiday's name in the calendar's list.
+  ///
+  /// In zh, this message translates to:
+  /// **'國定假日'**
+  String get calNationalHoliday;
+
+  /// The feasts of Leviticus 23: the menu row, and under a feast's name in the list.
+  ///
+  /// In zh, this message translates to:
+  /// **'以色列節期'**
+  String get calFeasts;
+
+  /// In a day of the month grid: a day off for a holiday that fell on a weekend.
+  ///
+  /// In zh, this message translates to:
+  /// **'補假'**
+  String get holidayObserved;
+
+  /// A feast's days, sunset to sunset, under its name.
+  ///
+  /// In zh, this message translates to:
+  /// **'{from} 日落 – {to} 日落'**
+  String feastSunsets(String from, String to);
+
+  /// No description provided for @feastPassover.
+  ///
+  /// In zh, this message translates to:
+  /// **'逾越節'**
+  String get feastPassover;
+
+  /// No description provided for @feastUnleavenedBread.
+  ///
+  /// In zh, this message translates to:
+  /// **'無酵節'**
+  String get feastUnleavenedBread;
+
+  /// No description provided for @feastFirstFruits.
+  ///
+  /// In zh, this message translates to:
+  /// **'初熟節'**
+  String get feastFirstFruits;
+
+  /// No description provided for @feastPentecost.
+  ///
+  /// In zh, this message translates to:
+  /// **'五旬節'**
+  String get feastPentecost;
+
+  /// No description provided for @feastTrumpets.
+  ///
+  /// In zh, this message translates to:
+  /// **'吹角節'**
+  String get feastTrumpets;
+
+  /// No description provided for @feastAtonement.
+  ///
+  /// In zh, this message translates to:
+  /// **'贖罪日'**
+  String get feastAtonement;
+
+  /// No description provided for @feastTabernacles.
+  ///
+  /// In zh, this message translates to:
+  /// **'住棚節'**
+  String get feastTabernacles;
+
+  /// The church's country, whose public holidays the calendar shows; in church settings.
+  ///
+  /// In zh, this message translates to:
+  /// **'國家或地區'**
+  String get countryOrRegion;
+
+  /// No description provided for @countryTW.
+  ///
+  /// In zh, this message translates to:
+  /// **'台灣'**
+  String get countryTW;
+
+  /// No description provided for @countryHK.
+  ///
+  /// In zh, this message translates to:
+  /// **'香港'**
+  String get countryHK;
+
+  /// No description provided for @countryMO.
+  ///
+  /// In zh, this message translates to:
+  /// **'澳門'**
+  String get countryMO;
+
+  /// No description provided for @countryCN.
+  ///
+  /// In zh, this message translates to:
+  /// **'中國大陸'**
+  String get countryCN;
+
+  /// No description provided for @countrySG.
+  ///
+  /// In zh, this message translates to:
+  /// **'新加坡'**
+  String get countrySG;
+
+  /// No description provided for @countryMY.
+  ///
+  /// In zh, this message translates to:
+  /// **'馬來西亞'**
+  String get countryMY;
+
+  /// No description provided for @countryUS.
+  ///
+  /// In zh, this message translates to:
+  /// **'美國'**
+  String get countryUS;
+
+  /// No description provided for @countryCA.
+  ///
+  /// In zh, this message translates to:
+  /// **'加拿大'**
+  String get countryCA;
+
+  /// No description provided for @countryJP.
+  ///
+  /// In zh, this message translates to:
+  /// **'日本'**
+  String get countryJP;
+
+  /// No description provided for @countryKR.
+  ///
+  /// In zh, this message translates to:
+  /// **'南韓'**
+  String get countryKR;
+
+  /// No description provided for @countryDE.
+  ///
+  /// In zh, this message translates to:
+  /// **'德國'**
+  String get countryDE;
+
+  /// No description provided for @countryGB.
+  ///
+  /// In zh, this message translates to:
+  /// **'英國'**
+  String get countryGB;
+
+  /// No description provided for @countryAU.
+  ///
+  /// In zh, this message translates to:
+  /// **'澳洲'**
+  String get countryAU;
+
+  /// In the 國家或地區 list: none of the countries listed.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get countryOther;
+
+  /// On the About page: where the calendar's holidays come from, as their licences ask.
+  ///
+  /// In zh, this message translates to:
+  /// **'國定假日：行政院人事行政總處（CC BY 4.0）、holidays（MIT）。以色列節期：Hebcal（CC BY 4.0）。'**
+  String get holidaySources;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -17,6 +17,7 @@ import '../../core/where_it_opens.dart';
 import '../../domain/day.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
+import '../../domain/holidays.dart';
 import '../../domain/roster_import.dart' show normalizeImportRows;
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
@@ -2574,9 +2575,15 @@ class FirebaseCloudApi implements CloudApi {
     String name, {
     ChurchTimeZone timeZone = ChurchTimeZone.fallback,
     AppLanguage? language,
+    HolidayCountry? country,
   }) async =>
       _asMap(
-            await _call('createChurch', {'name': name, 'timeZone': timeZone.id, 'language': ?language?.tag}),
+            await _call('createChurch', {
+              'name': name,
+              'timeZone': timeZone.id,
+              'language': ?language?.tag,
+              'country': ?country?.code,
+            }),
           )['churchId']
           as String;
 

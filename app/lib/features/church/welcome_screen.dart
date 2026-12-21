@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../common/errors.dart';
+import '../common/holidays.dart';
 import '../common/time_zones.dart';
 import 'account_menu.dart';
 import 'add_to_home.dart';
@@ -417,7 +418,11 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
       final language = AppLanguage.shownIn(context);
       final timeZone = await ref.read(deviceTimeZoneProvider)();
       await saveJoiningName(ref, myName);
-      final cid = await ref.read(backendProvider).cloud.createChurch(name, timeZone: timeZone, language: language);
+      // The phone's region's 國定假日, when the app has them.
+      final cid = await ref
+          .read(backendProvider)
+          .cloud
+          .createChurch(name, timeZone: timeZone, language: language, country: deviceHolidayCountry());
       ref.read(telemetryProvider).logEvent('church_create', {'method': 'new'});
       ref.read(selectedChurchProvider.notifier).select(cid);
       if (mounted) goAfterJoining(context, ref, cid);

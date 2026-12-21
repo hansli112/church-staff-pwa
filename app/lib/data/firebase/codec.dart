@@ -67,6 +67,7 @@ Church churchFromJson(String id, Json data, {String? logoUrl}) => Church(
   attendanceSince: Day.tryParse(data['attendanceSince'] as String?),
   offeringSince: Day.tryParse(data['offeringSince'] as String?),
   takesJoinRequests: data['joinRequestsClosed'] != true,
+  country: data['country'] is String ? data['country'] as String : null,
 );
 
 /// Unknown roles, groups or broken zones are dropped rather than thrown:
@@ -643,6 +644,7 @@ Json churchFieldsUpdate(ChurchFields fields) => {
   if (fields.attendanceSince case (final since,)) 'attendanceSince': since?.key ?? FieldValue.delete(),
   if (fields.offeringSince case (final since,)) 'offeringSince': since?.key ?? FieldValue.delete(),
   if (fields.takesJoinRequests case final on?) 'joinRequestsClosed': on ? FieldValue.delete() : true,
+  'country': ?fields.country,
 };
 
 /// `notificationPrefs.muted`.

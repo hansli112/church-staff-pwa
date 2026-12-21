@@ -16,6 +16,7 @@ import '../../state/session.dart';
 import '../church/add_to_home.dart';
 import '../church/church_switcher.dart';
 import '../common/errors.dart';
+import '../common/holidays.dart';
 import '../common/time_zones.dart';
 import '../common/saving_indicator.dart';
 import 'attendance.dart' show attendanceCsvWords;
@@ -220,6 +221,12 @@ class _ChurchInfoScreenState extends ConsumerState<ChurchInfoScreen> {
                 title: l10n.timeZone,
                 value: timeZoneCity(l10n, church.timeZone),
                 onTap: admin ? () => context.push('/me/timezone') : null,
+              ),
+              // Whose 國定假日 the calendar shows.
+              ListRow(
+                title: l10n.countryOrRegion,
+                value: countryName(l10n, church.holidayCountry),
+                onTap: admin ? () => context.push('/me/country') : null,
               ),
               // Only on a phone's browser: anywhere else it is on the home
               // screen already, or cannot be.
