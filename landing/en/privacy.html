@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: <time datetime="2026-11-23">Nov 23, 2026</time></p>
+    <p class="updated">Last updated: <time datetime="2026-12-21">Dec 21, 2026</time></p>
     <p>This is an English translation. If it differs from the <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (the Traditional Chinese version), the Traditional Chinese version prevails.</p>
 
     <p>Martha, sit (the “Service”) is a serving schedule tool for church team members, made up of an iOS app, an Android app, and a web app. This policy explains what data the Service collects, why, where it’s stored, how long it’s kept, who can see it, and how you can delete it.</p>
@@ -157,8 +157,17 @@
       <div><dt>Who’s responsible</dt><dd>The church admin chooses and manages this URL. Once data is sent, the receiving end handles it under its own policies. The admin can disconnect at any time to stop sending.</dd></div>
     </dl>
 
+    <h3>3.13 Add my serving to my calendar (only for people who use it)</h3>
+    <dl>
+      <div><dt>What</dt><dd>When you open Add my serving to my calendar, we make a private subscription link for you in that church. The calendar read through the link has only your own serving in that church: your roles, the name of each service or event, and its date, plus its time if the event has one on the Google Calendar the church connected. It has no other team member’s name, phone number, or email.</dd></div>
+      <div><dt>Purpose</dt><dd>Letting iPhone, Mac, or Google Calendar subscribe to it, so you see your serving in your calendar.</dd></div>
+      <div><dt>Where</dt><dd>Our backend keeps the code in the link only <strong>encrypted</strong> and hashed; neither the app nor other team members can read it. The backend also keeps the calendar as last made, and makes it again at most once an hour. The requests calendars make to read the link are logged in Google Cloud Logging, including the link’s address.</dd></div>
+      <div><dt>Who can see it</dt><dd>Anyone with the link can see this without signing in, so don’t share it. You can reset the link in the app at any time, and the old one stops working right away. Once it’s added to an Apple or Google calendar, they handle what’s in the calendar under their own privacy policies.</dd></div>
+      <div><dt>Retention and deletion</dt><dd>The link is deleted when you leave the church, are removed from it, or delete your account. Once the church is suspended or deleted, the link opens nothing, and it’s deleted along with the church’s data. Request logs are deleted automatically after about 30 days.</dd></div>
+    </dl>
+
     <!-- payments:on -->
-    <h3>3.13 Support online</h3>
+    <h3>3.14 Support online</h3>
     <dl>
       <div><dt>What</dt><dd>When you support us on the website’s support page by credit card or Apple Pay, the payment is handled by ECPay (綠界科技股份有限公司, a payment provider in Taiwan). You enter your card number, email, and other payment details on ECPay’s payment page; ECPay handles them under its own privacy policy. ECPay’s payment notice to us doesn’t include your card number, email, or name.</dd></div>
       <div><dt>Where</dt><dd>We record only each payment’s amount, payment method, time, and ECPay’s transaction number, to show the public progress on server costs on the website and to handle refunds. We don’t record your name, email, or account.</dd></div>
@@ -182,7 +191,7 @@
       <li><strong>Apple and Google</strong>: Sign in with Apple, Google sign-in, and app store payments.</li>
       <li><strong>Shorebird</strong>: fixes for the iOS and Android apps; see Section 3.8.</li>
       <!-- payments:on -->
-      <li><strong>ECPay</strong>: payments on the website’s support page; see Section 3.13.</li>
+      <li><strong>ECPay</strong>: payments on the website’s support page; see Section 3.14.</li>
       <!-- /payments:on -->
       <li><strong>Systems a church connects (webhook recipients)</strong>: only for churches whose admin has set up a webhook; see Section 3.12 for what is sent.</li>
     </ul>
@@ -190,13 +199,13 @@
 
     <h2 id="delete">6. Deleting your data</h2>
     <h3>Leaving a church</h3>
-    <p>If you’re not an admin, you can leave a church yourself in the app. This deletes your team member data in that church. Your account remains.</p>
+    <p>If you’re not an admin, you can leave a church yourself in the app. This deletes your team member data in that church, and your Add my serving to my calendar link there. Your account remains.</p>
     <h3>Deleting your account</h3>
     <p>You can delete your account yourself in the app. This removes:</p>
     <ul>
       <li>your sign-in account (Firebase Authentication);</li>
       <li>your account data in <code>users/{uid}</code>, including the push tokens for all your devices;</li>
-      <li>your team member data in every church.</li>
+      <li>your team member data in every church, and your Add my serving to my calendar links.</li>
     </ul>
     <p>Names already on schedules are kept as <strong>plain text</strong>, because they’re part of the church’s serving records. To have them removed, contact that church’s admin. If you’re the only admin of a church, you need to hand admin over to someone else before you can delete your account.</p>
     <h3>Deleting a church</h3>

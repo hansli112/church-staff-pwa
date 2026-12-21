@@ -1179,6 +1179,7 @@
   "unavailableTitle": "Days I can't serve",
   "phoneCalendar": "Add my serving to my calendar",
   "phoneCalendarIphone": "Add to iPhone Calendar",
+  "phoneCalendarMac": "Add to Mac Calendar",
   "phoneCalendarGoogle": "Use Google Calendar",
   "phoneCalendarFooter": "Changes to the schedule show up here too, but not right away",
   "phoneCalendarReset": "Reset link",

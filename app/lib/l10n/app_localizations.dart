@@ -6972,6 +6972,12 @@ abstract class L10n {
   /// **'加到 iPhone 日曆'**
   String get phoneCalendarIphone;
 
+  /// On a Mac: opens its Calendar to subscribe
+  ///
+  /// In zh, this message translates to:
+  /// **'加到 Mac 日曆'**
+  String get phoneCalendarMac;
+
   /// Opens the steps for Google Calendar
   ///
   /// In zh, this message translates to:

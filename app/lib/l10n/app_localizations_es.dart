@@ -4336,6 +4336,9 @@ class L10nEs extends L10n {
   String get phoneCalendarIphone => 'Añadir al Calendario del iPhone';
 
   @override
+  String get phoneCalendarMac => 'Añadir al Calendario del Mac';
+
+  @override
   String get phoneCalendarGoogle => 'Usar Google Calendar';
 
   @override

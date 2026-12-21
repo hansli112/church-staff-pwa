@@ -4013,6 +4013,9 @@ class L10nJa extends L10n {
   String get phoneCalendarIphone => 'iPhone のカレンダーに追加';
 
   @override
+  String get phoneCalendarMac => 'Mac のカレンダーに追加';
+
+  @override
   String get phoneCalendarGoogle => 'Google カレンダーを使う';
 
   @override

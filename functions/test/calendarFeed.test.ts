@@ -28,8 +28,8 @@ const wired = (google: GoogleApi = memoryGoogle().google) => ({
 /** A person's link, as the app gets it. */
 const linkOf = async (uid: string, cid = 'C1') =>
   (await calendarFeedUrl(wired(), caller(uid), { churchId: cid })).url;
-const open = (url: string, opts: { method?: string; ifNoneMatch?: string; google?: GoogleApi } = {}) =>
-  calendarFeed(wired(opts.google), { method: opts.method ?? 'GET', path: new URL(url).pathname, ifNoneMatch: opts.ifNoneMatch });
+const open = (url: string, opts: { method?: string; ifNoneMatch?: string; google?: GoogleApi; googleWaitMs?: number } = {}) =>
+  calendarFeed({ ...wired(opts.google), googleWaitMs: opts.googleWaitMs }, { method: opts.method ?? 'GET', path: new URL(url).pathname, ifNoneMatch: opts.ifNoneMatch });
 
 /** The feed's events, each a map of property (with its parameters) to value, its lines unfolded (RFC 5545 3.1). */
 function eventsIn(body: string) {
@@ -78,7 +78,7 @@ describe('服事加到手機日曆: what is in it', () => {
     const r = await open(url);
     assert.equal(r.status, 200);
     assert.equal(r.headers['Content-Type'], 'text/calendar; charset=utf-8');
-    assert.ok(r.body.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:'));
+    assert.ok(r.body.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//marthasit.com//Martha sit//EN\r\n'));
     assert.ok(r.body.endsWith('END:VCALENDAR\r\n'));
     assert.ok(r.body.includes('\r\nX-WR-CALNAME:馬大別忙 · 恩典教會\r\n'));
     const [e, ...more] = eventsIn(r.body);
@@ -161,6 +161,61 @@ describe('服事加到手機日曆: what is in it', () => {
     await db.doc('churches/C1/rosters/ev_x1').update({ dateKey: '2026-12-23', endDateKey: '2026-12-23' });
     later(122);
     assert.deepEqual(await times(), [['20261223', '20261224'], ['20261225', '20261226']]);
+  });
+
+  test('an event that began before the 30 days and has not ended yet: there once', async () => {
+    const mine = [duty('主持', { 美玉: 'mei' })];
+    await eventDay('x1', '2026-08-20', mine, { title: '長期課程', endDateKey: '2026-09-05' });
+    await eventDay('x2', '2026-08-20', mine, { title: '已結束', endDateKey: '2026-08-25' });
+    await eventDay('x3', '2026-09-10', mine, { title: '退修會', endDateKey: '2026-09-12' });
+    const events = await feedOf(await linkOf('mei'));
+    assert.deepEqual(
+      events.map((e) => [e.SUMMARY, e['DTSTART;VALUE=DATE'], e['DTEND;VALUE=DATE']]),
+      [
+        ['主持 · 長期課程', '20260820', '20260906'],
+        ['主持 · 退修會', '20260910', '20260913'],
+      ],
+    );
+  });
+
+  test('only its time changed in Google: marked changed then, and not again after', async () => {
+    // After the roster's own updateTime, which is the emulator's real clock.
+    const at = (minutes: number) => setNow(new Date(Date.parse('2030-12-01T10:00:00+08:00') + minutes * 60e3));
+    at(0);
+    const g = memoryGoogle([{ id: 'x1', title: '聖誕晚會', start: '2030-12-24T19:00:00+08:00', end: '2030-12-24T21:00:00+08:00', allDay: false }]);
+    await connect(g.google);
+    await eventDay('x1', '2030-12-24', [duty('主持', { 美玉: 'mei' })]);
+    const url = await linkOf('mei');
+    const [first] = await feedOf(url, g.google);
+    at(61);
+    assert.equal((await feedOf(url, g.google))[0]['LAST-MODIFIED'], first['LAST-MODIFIED'], 'nothing changed');
+    Object.assign(g.events[0], { start: '2030-12-24T18:00:00+08:00', end: '2030-12-24T20:00:00+08:00' });
+    at(122);
+    const [moved] = await feedOf(url, g.google);
+    assert.equal(moved.DTSTART, '20301224T100000Z');
+    assert.equal(moved['LAST-MODIFIED'], '20301201T040200Z', 'when it was seen changed');
+    assert.equal(moved.DTSTAMP, moved['LAST-MODIFIED']);
+    Object.assign(g.events[0], { start: '2030-12-24', end: '2030-12-25', allDay: true });
+    at(183);
+    const [allDay] = await feedOf(url, g.google);
+    assert.equal(allDay['DTSTART;VALUE=DATE'], '20301224');
+    assert.equal(allDay['LAST-MODIFIED'], '20301201T050300Z', 'all day now');
+    at(244);
+    assert.equal((await feedOf(url, g.google))[0]['LAST-MODIFIED'], allDay['LAST-MODIFIED'], 'still all day');
+  });
+
+  test('Google not answering: the times it had, once it has waited long enough', async () => {
+    const g = memoryGoogle([{ id: 'x1', title: '聖誕晚會', start: '2026-12-24T19:00:00+08:00', end: '2026-12-24T21:00:00+08:00', allDay: false }]);
+    await connect(g.google);
+    await eventDay('x1', '2026-12-24', [duty('主持', { 美玉: 'mei' })]);
+    const url = await linkOf('mei');
+    assert.equal((await feedOf(url, g.google))[0].DTSTART, '20261224T110000Z');
+    const stuck: GoogleApi = { ...g.google, get: () => new Promise(() => {}) };
+    later(61);
+    const started = Date.now();
+    const r = await open(url, { google: stuck, googleWaitMs: 200 });
+    assert.ok(Date.now() - started < 5000, 'not until the function times out');
+    assert.equal(eventsIn(r.body)[0].DTSTART, '20261224T110000Z');
   });
 
   test('moved to another day: the same event; taken off or the roster gone: gone', async () => {
@@ -265,6 +320,19 @@ describe('服事加到手機日曆: the link', () => {
     assert.equal((await open(url)).status, 200);
     await db.doc('churches/C1/members/mei').delete();
     await is404(url, 'left, before anything was cleared');
+  });
+
+  test('left and joined again before the clearing ran: the old link stays dead', async () => {
+    const old = await linkOf('mei');
+    const was = await db.doc('churches/C1/members/mei').get();
+    await was.ref.delete();
+    await db.doc('churches/C1/members/mei').set(was.data()!);
+    assert.equal((await open(old)).status, 404);
+    const now = await linkOf('mei');
+    assert.notEqual(now, old);
+    assert.equal((await open(now)).status, 200);
+    assert.equal((await open(old)).status, 404);
+    assert.equal((await db.collection('calendarFeeds').get()).size, 1, 'the old one gone');
   });
 
   test('asked again and again within an hour it is not made again, and unchanged says so', async () => {

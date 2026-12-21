@@ -29,35 +29,68 @@ class PhoneCalendarRow extends StatelessWidget {
 /// My link in this church, read once when the page opens.
 final _linkProvider = AsyncNotifierProvider.autoDispose<_Link, String>(_Link.new);
 
-class _Link extends AsyncNotifier<String> {
-  Future<String>? _resetting;
+/// The new link being made, by church. Outside [_Link], which is made anew
+/// whenever it reads again: the page left and opened again meanwhile waits
+/// for the new link instead of reading the old one.
+final _resets = Expando<Future<String>>('phone calendar resets');
 
+class _Link extends AsyncNotifier<String> {
   @override
-  Future<String> build() => openChurch(ref).phoneCalendar.url();
+  Future<String> build() async {
+    final church = openChurch(ref);
+    if (_resets[church] case final next?) {
+      try {
+        return await next;
+      } catch (_) {
+        // Which link works is asked below.
+      }
+    }
+    return church.phoneCalendar.url();
+  }
 
   /// The link to give out: asked for again if it could not be read, and the
   /// new one while it is being reset, never the old.
   Future<String> current() {
-    if (_resetting case final next?) return next;
+    if (_resets[ref.churchData] case final next?) return next;
     if (state.hasError && !state.isLoading) ref.invalidateSelf();
     return future;
   }
 
+  /// 重設連結; while one is under way, that one.
   Future<void> reset() async {
-    final next = _resetting = ref.churchData.phoneCalendar.reset();
+    final church = ref.churchData;
+    if (_resets[church] case final next?) {
+      await next;
+      return;
+    }
+    // Kept while it is done, so the page opened again meanwhile has it.
+    final alive = ref.keepAlive();
+    final reading = future;
+    final next = _resets[church] = () async {
+      // The link being read answers first: the old one never comes after
+      // the new.
+      await reading.then<void>((_) {}, onError: (Object _) {});
+      return church.phoneCalendar.reset();
+    }();
     try {
       final url = await next;
       if (ref.mounted) state = AsyncData(url);
-    } catch (_) {
-      // Its answer may have been lost on the way: which link works is asked
-      // again when it is next needed, not guessed.
-      if (ref.mounted) ref.invalidateSelf();
+    } catch (e) {
+      // Not answered: it may have been done all the same, its answer lost
+      // on the way. Which link works is asked again, the one there shown
+      // meanwhile. Answered, the link there still works.
+      if (ref.mounted && _unanswered(e)) ref.invalidateSelf();
       rethrow;
     } finally {
-      _resetting = null;
+      if (identical(_resets[church], next)) _resets[church] = null;
+      alive.close();
     }
   }
 }
+
+/// Whether [e] may have come after the backend did it: not its answer.
+bool _unanswered(Object e) =>
+    e is! CloudException || e.code == CloudErrorCode.unavailable || e.code == CloudErrorCode.unknown;
 
 /// Why the link could not be had. Offline, 「連線後才能儲存」 is for saving;
 /// nothing is saved here.
@@ -100,7 +133,8 @@ class PhoneCalendarScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The web version's is the platform its browser runs on.
-    final apple = const {TargetPlatform.iOS, TargetPlatform.macOS}.contains(Theme.of(context).platform);
+    final platform = Theme.of(context).platform;
+    final apple = const {TargetPlatform.iOS, TargetPlatform.macOS}.contains(platform);
     if (!apple) return const GoogleCalendarStepsScreen();
     // Read ahead: Safari opens the calendar only right after the tap.
     ref.watch(_linkProvider);
@@ -112,7 +146,11 @@ class PhoneCalendarScreen extends ConsumerWidget {
           ListSection(
             footer: l10n.phoneCalendarFooter,
             children: [
-              ListRow(title: l10n.phoneCalendarIphone, tinted: true, onTap: () => _subscribe(context, ref)),
+              ListRow(
+                title: platform == TargetPlatform.macOS ? l10n.phoneCalendarMac : l10n.phoneCalendarIphone,
+                tinted: true,
+                onTap: () => _subscribe(context, ref),
+              ),
               ListRow(title: l10n.phoneCalendarGoogle, onTap: () => context.push('/me/phone-calendar/google')),
             ],
           ),
@@ -157,12 +195,16 @@ class GoogleCalendarStepsScreen extends ConsumerWidget {
                 1,
                 l10n.phoneCalendarStepSend,
                 below: [
-                  Text(
-                    link.hasError && !link.isLoading ? _linkErrorText(l10n, link.error!) : link.value ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.subheadline.copyWith(color: c.secondaryLabel),
-                  ),
+                  // The one there while it is read again; one not read yet, after a second.
+                  if (link.hasValue || (link.hasError && !link.isLoading))
+                    Text(
+                      link.value ?? _linkErrorText(l10n, link.error!),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                    )
+                  else
+                    const DelayedSpinner(),
                   Wrap(
                     spacing: Space.l,
                     children: [

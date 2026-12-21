@@ -1221,6 +1221,7 @@
   "unavailableTitle": "Giorni in cui non posso",
   "phoneCalendar": "Aggiungi i miei turni al calendario",
   "phoneCalendarIphone": "Aggiungi al Calendario di iPhone",
+  "phoneCalendarMac": "Aggiungi al Calendario del Mac",
   "phoneCalendarGoogle": "Usa Google Calendar",
   "phoneCalendarFooter": "Le modifiche ai turni compaiono anche qui, ma non subito",
   "phoneCalendarReset": "Reimposta link",

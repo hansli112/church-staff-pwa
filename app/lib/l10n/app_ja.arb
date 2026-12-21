@@ -1179,6 +1179,7 @@
   "unavailableTitle": "奉仕できない日",
   "phoneCalendar": "奉仕をカレンダーに追加",
   "phoneCalendarIphone": "iPhone のカレンダーに追加",
+  "phoneCalendarMac": "Mac のカレンダーに追加",
   "phoneCalendarGoogle": "Google カレンダーを使う",
   "phoneCalendarFooter": "奉仕表の変更も反映されますが、すぐには表示されません",
   "phoneCalendarReset": "リンクをリセット",

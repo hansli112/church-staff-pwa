@@ -4007,6 +4007,9 @@ class L10nZh extends L10n {
   String get phoneCalendarIphone => '加到 iPhone 日曆';
 
   @override
+  String get phoneCalendarMac => '加到 Mac 日曆';
+
+  @override
   String get phoneCalendarGoogle => '用 Google 日曆';
 
   @override
@@ -8841,6 +8844,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get phoneCalendarIphone => '加到 iPhone 日历';
+
+  @override
+  String get phoneCalendarMac => '加到 Mac 日历';
 
   @override
   String get phoneCalendarGoogle => '用 Google 日历';

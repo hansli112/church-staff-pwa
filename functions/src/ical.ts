@@ -1,3 +1,5 @@
+import { nextDay } from './timeZones.js';
+
 /**
  * iCalendar (RFC 5545), only what the app writes: a calendar of events,
  * for a calendar app to subscribe to (calendarFeed.ts).
@@ -42,7 +44,6 @@ export function folded(line: string): string {
 const day = (dateKey: string) => dateKey.replaceAll('-', '');
 /** An instant in UTC, `20261224T110000Z`: the same moment on whatever clock it is read. */
 const instant = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
-const dayAfter = (dateKey: string) => new Date(Date.parse(`${dateKey}T00:00:00Z`) + 86400e3).toISOString().slice(0, 10);
 
 /**
  * [events] as a calendar called [name]. [timeZone] is the one it is of;
@@ -53,7 +54,7 @@ export function icalendar(c: { name: string; timeZone: string; refresh: number; 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//marthasit.com//Martha, sit//EN',
+    'PRODID:-//marthasit.com//Martha sit//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     // RFC 7986's, and the ones calendar apps went by before it.
@@ -70,7 +71,7 @@ export function icalendar(c: { name: string; timeZone: string; refresh: number; 
       ...(e.when.allDay
         ? [
             `DTSTART;VALUE=DATE:${day(e.when.first)}`,
-            `DTEND;VALUE=DATE:${day(dayAfter(e.when.last))}`,
+            `DTEND;VALUE=DATE:${day(nextDay(e.when.last))}`,
             // Not the whole day taken.
             'TRANSP:TRANSPARENT',
           ]

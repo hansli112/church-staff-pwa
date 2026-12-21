@@ -254,7 +254,11 @@ class _MemoryPhoneCalendar implements PhoneCalendarData {
   (String, String) _mine() => (_c.churchId, _c._b.functionAccess(_c.churchId)!.uid);
 
   @override
-  Future<String> url() async => _c._b.phoneCalendars[_mine()] ??= _c._b.newPhoneCalendar();
+  Future<String> url() async {
+    final link = _c._b.phoneCalendars[_mine()] ??= _c._b.newPhoneCalendar();
+    await _c._b.phoneCalendarReadHeld?.future;
+    return link;
+  }
 
   @override
   Future<String> reset() async {

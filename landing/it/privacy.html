@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Informativa sulla privacy</h1>
-    <p class="updated">Ultimo aggiornamento: <time datetime="2026-11-23">23 novembre 2026</time></p>
+    <p class="updated">Ultimo aggiornamento: <time datetime="2026-12-21">21 dicembre 2026</time></p>
     <p>Questa è una traduzione in italiano. Se differisce dalla <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (la versione in cinese tradizionale), prevale la versione in cinese tradizionale.</p>
 
     <p>Martha, sit (il «Servizio») è uno strumento per organizzare i turni di servizio dei team di chiesa, composto da un’app iOS, un’app Android e un’app web. Questa informativa spiega quali dati raccoglie il Servizio, perché, dove sono conservati, per quanto tempo, chi può vederli e come puoi eliminarli.</p>
@@ -157,8 +157,17 @@
       <div><dt>Chi è responsabile</dt><dd>L’amministratore della chiesa sceglie e gestisce questo URL. Una volta inviati, i dati sono trattati da chi li riceve secondo le proprie regole. L’amministratore può scollegare in qualsiasi momento per interrompere l’invio.</dd></div>
     </dl>
 
+    <h3>3.13 Aggiungi i miei turni al calendario (solo per chi lo usa)</h3>
+    <dl>
+      <div><dt>Cosa</dt><dd>Quando apri «Aggiungi i miei turni al calendario», creiamo per te un link di iscrizione privato in quella chiesa. Il calendario letto tramite il link contiene solo i tuoi turni in quella chiesa: i tuoi ruoli, il nome del culto o dell’evento e la data, più l’orario se l’evento ne ha uno nel Google Calendar collegato dalla chiesa. Non contiene nomi, numeri di telefono o email di altri membri del team.</dd></div>
+      <div><dt>Scopo</dt><dd>Permettere al Calendario di iPhone o Mac, o a Google Calendar, di iscriversi, così vedi i tuoi turni nel calendario.</dd></div>
+      <div><dt>Dove</dt><dd>Il nostro backend conserva il codice del link solo <strong>cifrato</strong> e come hash; né l’app né gli altri membri del team possono leggerlo. Il backend conserva anche l’ultimo calendario creato e lo ricrea al massimo una volta all’ora. Le richieste con cui i calendari leggono il link vengono registrate in Google Cloud Logging, compreso l’indirizzo del link.</dd></div>
+      <div><dt>Chi può vederlo</dt><dd>Chiunque abbia il link può vedere questi contenuti senza accedere, quindi non condividerlo. Puoi reimpostare il link nell’app in qualsiasi momento e quello vecchio smette subito di funzionare. Una volta aggiunto a un calendario di Apple o Google, i contenuti sono trattati secondo le loro informative sulla privacy.</dd></div>
+      <div><dt>Conservazione ed eliminazione</dt><dd>Il link viene eliminato quando lasci la chiesa, ne vieni rimosso o elimini il tuo account. Se la chiesa viene sospesa o eliminata, il link non apre più nulla e viene eliminato insieme ai dati della chiesa. I registri delle richieste vengono eliminati automaticamente dopo circa 30 giorni.</dd></div>
+    </dl>
+
     <!-- payments:on -->
-    <h3>3.13 Sostegno online</h3>
+    <h3>3.14 Sostegno online</h3>
     <dl>
       <div><dt>Cosa</dt><dd>Quando ci sostieni dalla pagina di sostegno del sito con carta di credito o Apple Pay, il pagamento è gestito da ECPay (綠界科技股份有限公司, un fornitore di pagamenti di Taiwan). Inserisci il numero della carta, l’email e gli altri dati di pagamento nella pagina di pagamento di ECPay, che li tratta secondo la propria informativa sulla privacy. La notifica di pagamento che ci invia ECPay non include il numero della tua carta, la tua email né il tuo nome.</dd></div>
       <div><dt>Dove</dt><dd>Registriamo solo importo, metodo di pagamento, orario e numero di transazione ECPay di ogni pagamento, per mostrare sul sito l’avanzamento pubblico dei costi del server e per gestire i rimborsi. Non registriamo il tuo nome, la tua email né il tuo account.</dd></div>
@@ -182,7 +191,7 @@
       <li><strong>Apple e Google</strong>: Accedi con Apple, accesso con Google e pagamenti degli store.</li>
       <li><strong>Shorebird</strong>: correzioni delle app iOS e Android; vedi la Sezione 3.8.</li>
       <!-- payments:on -->
-      <li><strong>ECPay</strong>: pagamenti dalla pagina di sostegno del sito; vedi la Sezione 3.13.</li>
+      <li><strong>ECPay</strong>: pagamenti dalla pagina di sostegno del sito; vedi la Sezione 3.14.</li>
       <!-- /payments:on -->
       <li><strong>Sistemi collegati da una chiesa (destinatari dei webhook)</strong>: solo per le chiese il cui amministratore ha impostato un webhook; vedi la Sezione 3.12 per cosa viene inviato.</li>
     </ul>
@@ -190,13 +199,13 @@
 
     <h2 id="delete">6. Eliminare i tuoi dati</h2>
     <h3>Lasciare una chiesa</h3>
-    <p>Se non sei amministratore, puoi lasciare una chiesa da solo nell’app. Vengono eliminati i tuoi dati di membro del team in quella chiesa. Il tuo account resta.</p>
+    <p>Se non sei amministratore, puoi lasciare una chiesa da solo nell’app. Vengono eliminati i tuoi dati di membro del team in quella chiesa e il tuo link di «Aggiungi i miei turni al calendario» di quella chiesa. Il tuo account resta.</p>
     <h3>Eliminare il tuo account</h3>
     <p>Puoi eliminare il tuo account da solo nell’app. Vengono rimossi:</p>
     <ul>
       <li>il tuo account di accesso (Firebase Authentication);</li>
       <li>i dati del tuo account in <code>users/{uid}</code>, compresi i token push di tutti i tuoi dispositivi;</li>
-      <li>i tuoi dati di membro del team in ogni chiesa.</li>
+      <li>i tuoi dati di membro del team in ogni chiesa e i tuoi link di «Aggiungi i miei turni al calendario».</li>
     </ul>
     <p>I nomi già presenti nei turni restano come <strong>semplice testo</strong>, perché fanno parte dei registri di servizio della chiesa. Per farli rimuovere, contatta l’amministratore di quella chiesa. Se sei l’unico amministratore di una chiesa, devi passare i diritti di amministratore a qualcun altro prima di poter eliminare il tuo account.</p>
     <h3>Eliminare una chiesa</h3>

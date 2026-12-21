@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Política de privacidad</h1>
-    <p class="updated">Última actualización: <time datetime="2026-11-23">23 de noviembre de 2026</time></p>
+    <p class="updated">Última actualización: <time datetime="2026-12-21">21 de diciembre de 2026</time></p>
     <p>Esta es una traducción al español. Si difiere de la <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (la versión en chino tradicional), prevalece la versión en chino tradicional.</p>
 
     <p>Martha, sit (el «Servicio») es una herramienta para organizar la programación de servicio de los equipos de iglesia, formada por una app para iOS, una app para Android y una app web. Esta política explica qué datos recopila el Servicio, por qué, dónde se guardan, cuánto tiempo se conservan, quién puede verlos y cómo puedes eliminarlos.</p>
@@ -157,8 +157,17 @@
       <div><dt>Quién es responsable</dt><dd>El administrador de la iglesia elige y gestiona esta URL. Una vez enviados los datos, el destinatario los trata según sus propias políticas. El administrador puede desconectar en cualquier momento para dejar de enviar.</dd></div>
     </dl>
 
+    <h3>3.13 Añadir mis servicios al calendario (solo para quien lo usa)</h3>
+    <dl>
+      <div><dt>Qué</dt><dd>Cuando abres «Añadir mis servicios al calendario», creamos para ti un enlace de suscripción privado en esa iglesia. El calendario que se lee con el enlace solo tiene tus propios servicios en esa iglesia: tus funciones, el nombre del culto o del evento y la fecha, y también la hora si el evento la tiene en el Google Calendar que conectó la iglesia. No incluye el nombre, el teléfono ni el email de otros miembros del equipo.</dd></div>
+      <div><dt>Finalidad</dt><dd>Que el calendario del iPhone o del Mac, o Google Calendar, se suscriba y veas tus servicios en tu calendario.</dd></div>
+      <div><dt>Dónde</dt><dd>Nuestro backend guarda el código del enlace solo <strong>cifrado</strong> y en hash; ni la app ni otros miembros del equipo pueden leerlo. El backend también guarda el último calendario generado y lo vuelve a generar como mucho una vez por hora. Las solicitudes con las que los calendarios leen el enlace quedan registradas en Google Cloud Logging, incluida la dirección del enlace.</dd></div>
+      <div><dt>Quién puede verlo</dt><dd>Cualquiera que tenga el enlace puede ver este contenido sin iniciar sesión, así que no lo compartas. Puedes restablecer el enlace en la app en cualquier momento y el anterior deja de funcionar al instante. Una vez añadido a un calendario de Apple o de Google, ellos tratan su contenido según sus propias políticas de privacidad.</dd></div>
+      <div><dt>Conservación y eliminación</dt><dd>El enlace se elimina cuando sales de la iglesia, te quitan de ella o eliminas tu cuenta. Si la iglesia se suspende o se elimina, el enlace deja de abrir nada, y se elimina junto con los datos de la iglesia. Los registros de solicitudes se eliminan automáticamente tras unos 30 días.</dd></div>
+    </dl>
+
     <!-- payments:on -->
-    <h3>3.13 Apoyo en línea</h3>
+    <h3>3.14 Apoyo en línea</h3>
     <dl>
       <div><dt>Qué</dt><dd>Cuando nos apoyas en la página de apoyo del sitio con tarjeta de crédito o Apple Pay, el pago lo gestiona ECPay (綠界科技股份有限公司, un proveedor de pagos de Taiwán). Introduces el número de tarjeta, el correo y otros datos de pago en la página de pago de ECPay, que los trata según su propia política de privacidad. La notificación de pago que nos envía ECPay no incluye tu número de tarjeta, tu correo ni tu nombre.</dd></div>
       <div><dt>Dónde</dt><dd>Solo registramos el importe, el método de pago, la hora y el número de transacción de ECPay de cada pago, para mostrar en el sitio el avance público de los costes del servidor y para gestionar reembolsos. No registramos tu nombre, tu correo ni tu cuenta.</dd></div>
@@ -182,7 +191,7 @@
       <li><strong>Apple y Google</strong>: Iniciar sesión con Apple, inicio de sesión con Google y pagos de las tiendas de apps.</li>
       <li><strong>Shorebird</strong>: correcciones de las apps de iOS y Android; consulta la Sección 3.8.</li>
       <!-- payments:on -->
-      <li><strong>ECPay</strong>: pagos en la página de apoyo del sitio; consulta la Sección 3.13.</li>
+      <li><strong>ECPay</strong>: pagos en la página de apoyo del sitio; consulta la Sección 3.14.</li>
       <!-- /payments:on -->
       <li><strong>Sistemas que conecta una iglesia (destinatarios de webhooks)</strong>: solo para iglesias cuyo administrador ha configurado un webhook; consulta la Sección 3.12 para saber qué se envía.</li>
     </ul>
@@ -190,13 +199,13 @@
 
     <h2 id="delete">6. Eliminar tus datos</h2>
     <h3>Salir de una iglesia</h3>
-    <p>Si no eres administrador, puedes salir de una iglesia tú mismo en la app. Se eliminan tus datos de miembro del equipo en esa iglesia. Tu cuenta se mantiene.</p>
+    <p>Si no eres administrador, puedes salir de una iglesia tú mismo en la app. Se eliminan tus datos de miembro del equipo en esa iglesia y tu enlace de «Añadir mis servicios al calendario» de ella. Tu cuenta se mantiene.</p>
     <h3>Eliminar tu cuenta</h3>
     <p>Puedes eliminar tu cuenta tú mismo en la app. Esto elimina:</p>
     <ul>
       <li>tu cuenta de acceso (Firebase Authentication);</li>
       <li>los datos de tu cuenta en <code>users/{uid}</code>, incluidos los tokens push de todos tus dispositivos;</li>
-      <li>tus datos de miembro del equipo en todas las iglesias.</li>
+      <li>tus datos de miembro del equipo en todas las iglesias y tus enlaces de «Añadir mis servicios al calendario».</li>
     </ul>
     <p>Los nombres que ya figuran en las programaciones se conservan como <strong>texto simple</strong>, porque forman parte de los registros de servicio de la iglesia. Para que los quiten, contacta con el administrador de esa iglesia. Si eres el único administrador de una iglesia, debes pasar los derechos de administrador a otra persona antes de poder eliminar tu cuenta.</p>
     <h3>Eliminar una iglesia</h3>

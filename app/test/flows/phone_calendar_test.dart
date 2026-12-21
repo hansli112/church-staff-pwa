@@ -30,6 +30,13 @@ String meisUrl(MemoryBackend b) => b.phoneCalendars[('grace', 'mei')]!;
 
 final iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
 final android = TargetPlatformVariant.only(TargetPlatform.android);
+final mac = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+/// The links shown on the page.
+List<String> shownLinks(WidgetTester tester) => [
+  for (final t in tester.widgetList<Text>(find.byType(Text)))
+    if (t.data case final data? when data.contains('/ical/')) data,
+];
 
 void main() {
   testWidgets('the row is under 不能服事的日子 and opens a page of the same name', (tester) async {
@@ -129,7 +136,35 @@ void main() {
       await tapText(tester, '複製連結');
       expect(out.copied, [meisUrl(b)]);
     }, variant: iPhone);
+
+    testWidgets('重設連結, left and opened again meanwhile: the new link, never the old one', (tester) async {
+      final out = captureOutbox(tester);
+      final b = await open(tester);
+      final before = meisUrl(b);
+      final held = b.phoneCalendarHeld = Completer<void>();
+      await tapText(tester, '重設連結');
+      await tapText(tester, '重設');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tapText(tester, '服事加到手機日曆');
+      await tapText(tester, '複製連結');
+      expect(out.copied, isEmpty, reason: 'not the old link');
+      held.complete();
+      await settle(tester);
+      expect(meisUrl(b), isNot(before));
+      expect(out.copied, [meisUrl(b)]);
+      await tapText(tester, '複製連結');
+      expect(out.copied, [meisUrl(b), meisUrl(b)]);
+    }, variant: iPhone);
   });
+
+  testWidgets('on a Mac, 加到 Mac 日曆', (tester) async {
+    final launches = captureLaunches();
+    final b = await open(tester);
+    expect(find.text('加到 iPhone 日曆'), findsNothing);
+    await tapText(tester, '加到 Mac 日曆');
+    expect(launches.opened, [meisUrl(b).replaceFirst('https://', 'webcal://')]);
+  }, variant: mac);
 
   group('on Android', () {
     testWidgets('the steps at once: the link to copy or share, then Google Calendar on a computer', (tester) async {
@@ -160,6 +195,66 @@ void main() {
       await tapText(tester, '重設');
       expect(find.text(before), findsNothing);
       expect(find.text(meisUrl(b)), findsOneWidget);
+    }, variant: android);
+
+    testWidgets('重設連結 before the link was read: the new link, not the old one read late', (tester) async {
+      final out = captureOutbox(tester);
+      final b = seededChurch(as: staffMei);
+      final read = b.phoneCalendarReadHeld = Completer<void>();
+      await pumpApp(tester, b);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/phone-calendar');
+      await settle(tester);
+      final before = meisUrl(b);
+      await tapText(tester, '重設連結');
+      await tapText(tester, '重設');
+      b.phoneCalendarReadHeld = null;
+      read.complete();
+      await settle(tester);
+      expect(meisUrl(b), isNot(before));
+      expect(shownLinks(tester), [meisUrl(b)]);
+      await tapText(tester, '複製連結');
+      expect(out.copied, [meisUrl(b)]);
+    }, variant: android);
+
+    testWidgets('重設連結, left and opened again meanwhile: the new link shown', (tester) async {
+      final b = await open(tester);
+      final held = b.phoneCalendarHeld = Completer<void>();
+      await tapText(tester, '重設連結');
+      await tapText(tester, '重設');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tapText(tester, '服事加到手機日曆');
+      held.complete();
+      await settle(tester);
+      expect(shownLinks(tester), [meisUrl(b)]);
+    }, variant: android);
+
+    testWidgets('offline, resetting fails and the link shown stays', (tester) async {
+      final b = await open(tester);
+      final before = meisUrl(b);
+      b.setOnline(false);
+      await settle(tester);
+      await tapText(tester, '重設連結');
+      await tapText(tester, '重設');
+      expect(meisUrl(b), before);
+      expect(shownLinks(tester), [before]);
+      expect(find.text('連不上網路，請檢查後再試一次'), findsNothing);
+    }, variant: android);
+
+    testWidgets('the link slow to come: nothing for a second, then a spinner', (tester) async {
+      final b = seededChurch(as: staffMei);
+      final read = b.phoneCalendarReadHeld = Completer<void>();
+      await pumpApp(tester, b);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/phone-calendar');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      read.complete();
+      await settle(tester);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(shownLinks(tester), [meisUrl(b)]);
     }, variant: android);
 
     testWidgets('large text fits', (tester) async {

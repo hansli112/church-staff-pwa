@@ -1221,6 +1221,7 @@
   "unavailableTitle": "Días en que no puedo servir",
   "phoneCalendar": "Añadir mis servicios al calendario",
   "phoneCalendarIphone": "Añadir al Calendario del iPhone",
+  "phoneCalendarMac": "Añadir al Calendario del Mac",
   "phoneCalendarGoogle": "Usar Google Calendar",
   "phoneCalendarFooter": "Los cambios también aparecen aquí, pero no de inmediato",
   "phoneCalendarReset": "Restablecer enlace",

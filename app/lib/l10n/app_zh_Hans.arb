@@ -1179,6 +1179,7 @@
   "unavailableTitle": "不能服事的日子",
   "phoneCalendar": "服事加到手机日历",
   "phoneCalendarIphone": "加到 iPhone 日历",
+  "phoneCalendarMac": "加到 Mac 日历",
   "phoneCalendarGoogle": "用 Google 日历",
   "phoneCalendarFooter": "服事表有改会跟着更新，但不会马上看到",
   "phoneCalendarReset": "重设链接",

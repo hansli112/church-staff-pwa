@@ -4335,6 +4335,9 @@ class L10nPt extends L10n {
   String get phoneCalendarIphone => 'Adicionar ao Calendário do iPhone';
 
   @override
+  String get phoneCalendarMac => 'Adicionar ao Calendário do Mac';
+
+  @override
   String get phoneCalendarGoogle => 'Usar o Google Calendar';
 
   @override

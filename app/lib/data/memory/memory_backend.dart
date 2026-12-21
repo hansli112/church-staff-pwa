@@ -252,6 +252,10 @@ class MemoryBackend implements Backend {
   /// Scripted: while set, a new link of 服事加到手機日曆 waits for it.
   Completer<void>? phoneCalendarHeld;
 
+  /// Scripted: while set, the link of 服事加到手機日曆 read now comes back
+  /// only once it completes, as it was when asked.
+  Completer<void>? phoneCalendarReadHeld;
+
   /// Scripted: what the receiver does with the next notices.
   WebhookDelivery webhookAnswer = const WebhookDelivery(ok: true, status: 200);
 

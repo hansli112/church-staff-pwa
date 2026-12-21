@@ -2613,6 +2613,8 @@
   "@phoneCalendar": {"description": "Settings row and page title: a private link that puts my own serving in my phone's calendar"},
   "phoneCalendarIphone": "加到 iPhone 日曆",
   "@phoneCalendarIphone": {"description": "Opens the iPhone's Calendar to subscribe"},
+  "phoneCalendarMac": "加到 Mac 日曆",
+  "@phoneCalendarMac": {"description": "On a Mac: opens its Calendar to subscribe"},
   "phoneCalendarGoogle": "用 Google 日曆",
   "@phoneCalendarGoogle": {"description": "Opens the steps for Google Calendar"},
   "phoneCalendarFooter": "服事表有改會跟著更新，但不會馬上看到",

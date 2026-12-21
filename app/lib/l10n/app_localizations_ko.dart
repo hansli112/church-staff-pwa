@@ -4012,6 +4012,9 @@ class L10nKo extends L10n {
   String get phoneCalendarIphone => 'iPhone 캘린더에 추가';
 
   @override
+  String get phoneCalendarMac => 'Mac 캘린더에 추가';
+
+  @override
   String get phoneCalendarGoogle => 'Google 캘린더 사용';
 
   @override
