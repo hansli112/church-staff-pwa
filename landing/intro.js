@@ -27,7 +27,7 @@
     };
     var start = function () {
       var p = video.play();
-      if (p && p.catch) p.catch(function () { toggle.hidden = true; });
+      if (p && p.catch) p.catch(label); // 被拒（例如省電模式）：留著播放鈕，讓人自己按
     };
     video.addEventListener('play', label);
     video.addEventListener('pause', label);
@@ -44,11 +44,26 @@
   }
 
   var dialog = null;
-  var onKey = function (e) { if (e.key === 'Escape') close(); };
+  var onKey = function (e) {
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key !== 'Tab' || !dialog) return;
+    // 焦點圈：Tab 只在關閉鈕和影片之間轉，不跑到底下的頁面
+    var items = dialog.querySelectorAll('button, iframe');
+    var first = items[0], last = items[items.length - 1];
+    var at = document.activeElement;
+    if (e.shiftKey && (at === first || !dialog.contains(at))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (at === last || !dialog.contains(at))) { e.preventDefault(); first.focus(); }
+  };
+
+  // 焦點從影片（跨網域，收不到它裡面的按鍵）Tab 出來時，拉回關閉鈕
+  var onFocusIn = function (e) {
+    if (dialog && !dialog.contains(e.target)) dialog.querySelector('button').focus();
+  };
 
   function close() {
     if (!dialog) return;
     document.removeEventListener('keydown', onKey);
+    document.removeEventListener('focusin', onFocusIn);
     dialog.remove(); // iframe 一起移除，影片就停了
     dialog = null;
     document.body.style.overflow = '';
@@ -61,6 +76,7 @@
     dialog.className = 'lightbox' + (vertical ? ' vertical' : '');
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
+    dialog.tabIndex = -1;
     dialog.setAttribute('aria-label', button.textContent);
     var x = document.createElement('button');
     x.type = 'button';
@@ -83,6 +99,7 @@
     document.body.appendChild(dialog);
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKey);
+    document.addEventListener('focusin', onFocusIn);
     x.focus();
   }
 

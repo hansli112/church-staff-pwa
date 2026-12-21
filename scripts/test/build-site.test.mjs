@@ -13,10 +13,10 @@ const TAGS = Object.keys(LANGUAGES);
 const translations = TAGS.filter((tag) => tag !== 'zh-Hant');
 
 const out = mkdtempSync(join(tmpdir(), 'martha-site-'));
-const listed = buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', payments: 'on' });
+const listed = buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', payments: 'on', heroLoop: false });
 // As the live site is now: no payments on the website.
 const outOff = mkdtempSync(join(tmpdir(), 'martha-site-off-'));
-buildSite({ out: outOff, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off' });
+buildSite({ out: outOff, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: false });
 process.on('exit', () => {
   rmSync(out, { recursive: true, force: true });
   rmSync(outOff, { recursive: true, force: true });
@@ -207,7 +207,7 @@ describe('a translated page is its Traditional Chinese page, translated', () => 
 test('the privacy policy and the terms name ECPay only while the site takes payments', () => {
   const off = mkdtempSync(join(tmpdir(), 'martha-site-off-'));
   try {
-    buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off' });
+    buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: false });
     for (const tag of TAGS) {
       for (const page of ['/privacy', '/terms']) {
         assert.match(built(sitePath(tag, page)), /ECPay/, `${tag}${page}: on`);
@@ -275,7 +275,7 @@ describe('opened from the iOS and Android apps (from=app), a page hides its ways
   test("the terms' line on store refunds says it is for in-app payments only once the website takes payments", () => {
     const off = mkdtempSync(join(tmpdir(), 'martha-site-off-'));
     try {
-      buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off' });
+      buildSite({ out: off, origin: 'https://marthasit.com', project: 'marthasit', payments: 'off', heroLoop: false });
       const store = (html) => /<li>([^<]*)Apple App Store/.exec(html)[1];
       assert.equal(store(built('/terms')), 'App 內的付款、續訂與取消訂閱由 ');
       assert.equal(store(readFileSync(join(off, 'terms.html'), 'utf8')), '付款、續訂與取消訂閱由 ');
