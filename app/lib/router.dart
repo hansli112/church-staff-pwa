@@ -36,6 +36,7 @@ import 'features/me/member_editor_screen.dart';
 import 'features/me/members_screen.dart';
 import 'features/me/notifications_screen.dart';
 import 'features/me/family_screen.dart';
+import 'features/me/phone_calendar_screen.dart';
 import 'features/me/unavailable_screen.dart';
 import 'features/rosters/swap_asking.dart';
 import 'features/me/profile_screen.dart';
@@ -307,6 +308,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   page('notifications', (_) => const NotificationsScreen()),
                   page('unavailable', (_) => const UnavailableScreen()),
+                  page(
+                    'phone-calendar',
+                    (_) => const PhoneCalendarScreen(),
+                    routes: [page('google', (_) => const GoogleCalendarStepsScreen())],
+                  ),
                   page('family', (_) => const FamilyScreen()),
                   page(
                     'attendance',

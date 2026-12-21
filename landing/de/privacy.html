@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Datenschutzerklärung</h1>
-    <p class="updated">Zuletzt aktualisiert: <time datetime="2026-11-23">23. November 2026</time></p>
+    <p class="updated">Zuletzt aktualisiert: <time datetime="2026-12-21">21. Dezember 2026</time></p>
     <p>Dies ist eine deutsche Übersetzung. Weicht sie von der <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (der Fassung in traditionellem Chinesisch) ab, gilt die Fassung in traditionellem Chinesisch.</p>
 
     <p>Martha, sit (der „Dienst“) ist ein Werkzeug für die Dienstpläne von Gemeindeteams und besteht aus einer iOS-App, einer Android-App und einer Web-App. Diese Erklärung beschreibt, welche Daten der Dienst erhebt und wozu, wo sie gespeichert sind, wie lange sie aufbewahrt werden, wer sie sehen kann und wie du sie löschen kannst.</p>
@@ -157,8 +157,17 @@
       <div><dt>Wer verantwortlich ist</dt><dd>Der Admin der Gemeinde wählt und verwaltet diese URL. Sind die Daten einmal gesendet, behandelt die Empfängerseite sie nach ihren eigenen Regeln. Der Admin kann die Verbindung jederzeit trennen, um das Senden zu beenden.</dd></div>
     </dl>
 
+    <h3>3.13 Meine Dienste in den Kalender (nur für alle, die es nutzen)</h3>
+    <dl>
+      <div><dt>Was</dt><dd>Wenn du „Meine Dienste in den Kalender“ öffnest, erstellen wir für dich in dieser Gemeinde einen privaten Abo-Link. Der Kalender hinter dem Link enthält nur deine eigenen Dienste in dieser Gemeinde: deine Aufgaben, den Namen des Gottesdienstes oder Termins und das Datum, dazu die Uhrzeit, wenn der Termin im verbundenen Google Kalender der Gemeinde eine hat. Namen, Telefonnummern oder E-Mail-Adressen anderer Mitarbeitender sind nicht enthalten.</dd></div>
+      <div><dt>Zweck</dt><dd>Damit der Kalender auf iPhone oder Mac oder Google Kalender ihn abonnieren kann und du deine Dienste dort siehst.</dd></div>
+      <div><dt>Wo</dt><dd>Unser Backend speichert den Code im Link nur <strong>verschlüsselt</strong> und gehasht; weder die App noch andere Mitarbeitende können ihn lesen. Das Backend speichert auch den zuletzt erstellten Kalender und erstellt ihn höchstens einmal pro Stunde neu. Die Anfragen, mit denen Kalender den Link abrufen, werden in Google Cloud Logging protokolliert, einschließlich der Adresse des Links.</dd></div>
+      <div><dt>Wer es sehen kann</dt><dd>Wer den Link hat, sieht diese Inhalte ohne Anmeldung. Gib ihn deshalb nicht weiter. Du kannst den Link jederzeit in der App zurücksetzen; der alte funktioniert dann sofort nicht mehr. Ist er einmal in einem Kalender von Apple oder Google hinzugefügt, behandeln diese die Inhalte nach ihren eigenen Datenschutzerklärungen.</dd></div>
+      <div><dt>Aufbewahrung und Löschung</dt><dd>Der Link wird gelöscht, wenn du die Gemeinde verlässt, aus ihr entfernt wirst oder dein Konto löschst. Ist die Gemeinde gesperrt oder gelöscht, öffnet der Link nichts mehr; er wird mit den Daten der Gemeinde endgültig gelöscht. Die Anfrageprotokolle werden nach etwa 30 Tagen automatisch gelöscht.</dd></div>
+    </dl>
+
     <!-- payments:on -->
-    <h3>3.13 Unterstützung online</h3>
+    <h3>3.14 Unterstützung online</h3>
     <dl>
       <div><dt>Was</dt><dd>Wenn du uns auf der Unterstützungsseite der Website per Kreditkarte oder Apple Pay unterstützt, wickelt ECPay (綠界科技股份有限公司, ein Zahlungsdienstleister in Taiwan) die Zahlung ab. Kartennummer, E-Mail-Adresse und weitere Zahlungsdaten gibst du auf der Zahlungsseite von ECPay ein; ECPay verarbeitet sie nach der eigenen Datenschutzerklärung. Die Zahlungsmeldung von ECPay an uns enthält weder deine Kartennummer noch deine E-Mail-Adresse noch deinen Namen.</dd></div>
       <div><dt>Wo</dt><dd>Wir erfassen nur Betrag, Zahlungsart, Zeitpunkt und die ECPay-Transaktionsnummer jeder Zahlung, um auf der Website den öffentlichen Stand der Serverkosten zu zeigen und Rückerstattungen abzuwickeln. Wir erfassen weder deinen Namen noch deine E-Mail-Adresse noch dein Konto.</dd></div>
@@ -182,7 +191,7 @@
       <li><strong>Apple und Google</strong>: Mit Apple anmelden, Anmeldung mit Google und Zahlungen über die App-Stores.</li>
       <li><strong>Shorebird</strong>: Korrekturen für die iOS- und Android-Apps; siehe Abschnitt 3.8.</li>
       <!-- payments:on -->
-      <li><strong>ECPay</strong>: Zahlungen auf der Unterstützungsseite der Website; siehe Abschnitt 3.13.</li>
+      <li><strong>ECPay</strong>: Zahlungen auf der Unterstützungsseite der Website; siehe Abschnitt 3.14.</li>
       <!-- /payments:on -->
       <li><strong>Systeme, die eine Gemeinde verbindet (Webhook-Empfänger)</strong>: nur für Gemeinden, deren Admin einen Webhook eingerichtet hat; was gesendet wird, steht in Abschnitt 3.12.</li>
     </ul>
@@ -190,13 +199,13 @@
 
     <h2 id="delete">6. Deine Daten löschen</h2>
     <h3>Eine Gemeinde verlassen</h3>
-    <p>Wenn du kein Admin bist, kannst du eine Gemeinde selbst in der App verlassen. Deine Daten als Mitarbeitende in dieser Gemeinde werden gelöscht. Dein Konto bleibt bestehen.</p>
+    <p>Wenn du kein Admin bist, kannst du eine Gemeinde selbst in der App verlassen. Deine Daten als Mitarbeitende in dieser Gemeinde und dein Link von „Meine Dienste in den Kalender“ dort werden gelöscht. Dein Konto bleibt bestehen.</p>
     <h3>Dein Konto löschen</h3>
     <p>Du kannst dein Konto selbst in der App löschen. Dabei werden entfernt:</p>
     <ul>
       <li>dein Anmeldekonto (Firebase Authentication);</li>
       <li>deine Kontodaten in <code>users/{uid}</code>, einschließlich der Push-Tokens aller deiner Geräte;</li>
-      <li>deine Daten als Mitarbeitende in jeder Gemeinde.</li>
+      <li>deine Daten als Mitarbeitende in jeder Gemeinde und deine Links von „Meine Dienste in den Kalender“.</li>
     </ul>
     <p>Namen, die schon in Dienstplänen stehen, bleiben als <strong>einfacher Text</strong> erhalten, weil sie zu den Dienstaufzeichnungen der Gemeinde gehören. Wenn sie entfernt werden sollen, wende dich an den Admin dieser Gemeinde. Bist du der einzige Admin einer Gemeinde, musst du die Admin-Rechte an jemand anderen übergeben, bevor du dein Konto löschen kannst.</p>
     <h3>Eine Gemeinde löschen</h3>

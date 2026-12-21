@@ -4011,6 +4011,58 @@ class L10nKo extends L10n {
   String get unavailableTitle => '봉사할 수 없는 날';
 
   @override
+  String get phoneCalendar => '봉사를 휴대폰 캘린더에 추가';
+
+  @override
+  String get phoneCalendarIphone => 'iPhone 캘린더에 추가';
+
+  @override
+  String get phoneCalendarMac => 'Mac 캘린더에 추가';
+
+  @override
+  String get phoneCalendarGoogle => 'Google 캘린더 사용';
+
+  @override
+  String get phoneCalendarFooter => '봉사표가 바뀌면 함께 업데이트되지만 바로 보이지는 않아요';
+
+  @override
+  String get phoneCalendarReset => '링크 재설정';
+
+  @override
+  String get phoneCalendarResetFooter => '링크를 아는 사람은 누구나 내 봉사를 볼 수 있으니 다른 사람에게 보내지 마세요';
+
+  @override
+  String get phoneCalendarResetTitle => '링크를 재설정할까요?';
+
+  @override
+  String get phoneCalendarResetMessage => '이전 링크는 더 이상 쓸 수 없고 캘린더를 다시 추가해야 해요';
+
+  @override
+  String get phoneCalendarResetAction => '재설정';
+
+  @override
+  String get phoneCalendarResetDone => '링크를 재설정했어요';
+
+  @override
+  String get linkCopied => '링크를 복사했어요';
+
+  @override
+  String get phoneCalendarStepSend => '링크를 컴퓨터로 보내기';
+
+  @override
+  String get phoneCalendarStepOpen => '컴퓨터에서 Google 캘린더 열기';
+
+  @override
+  String get phoneCalendarStepAdd => '왼쪽 ‘다른 캘린더’ 옆의 +를 누르고 ‘URL로 추가’ 선택';
+
+  @override
+  String get phoneCalendarStepPaste => '링크를 붙여넣고 ‘캘린더 추가’ 누르기';
+
+  @override
+  String get phoneCalendarGoogleFooter =>
+      '휴대폰의 Google 캘린더 앱에서는 추가할 수 없고 컴퓨터를 써야 해요. 추가하면 휴대폰에서도 보여요. 봉사표가 바뀌면 함께 업데이트되지만 바로 보이지는 않아요.';
+
+  @override
   String get memberUnavailable => '봉사할 수 없는 날';
 
   @override

@@ -3,6 +3,7 @@ import type { Storage } from 'firebase-admin/storage';
 
 import { CHURCH_ID, isChurchOpen } from './access.js';
 import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
+import { forgetCalendarFeeds } from './calendarFeed.js';
 import { runEach, strings, type Deps } from './common.js';
 import { rosterGroups } from './eventRosters.js';
 import { leaveFamilies } from './family.js';
@@ -39,7 +40,8 @@ export const personOf = (auth: { authType: string; authId?: string }) =>
  * A member doc deleted: removed by an admin, left on their own, or their
  * account deleted. A calendar they connected goes with them, so do the
  * church's notifications in their 通知列表, their 不能服事的日子 (#91) and
- * their place in a 家人 (family.ts), and their leaving is told to the admins; one failing never stops the
+ * their place in a 家人 (family.ts), the link of their 服事 in the phone's
+ * calendar (calendarFeed.ts), and their leaving is told to the admins; one failing never stops the
  * others.
  */
 export async function onMemberDeleted(
@@ -53,6 +55,7 @@ export async function onMemberDeleted(
     memberLeft: () => onMemberLeft(deps, cid, member, deletedBy),
     notifications: () => forgetNotificationsFrom(deps.db, member.id, cid),
     unavailable: () => deps.db.doc(`churches/${cid}/unavailable/${member.id}`).delete().then(() => true),
+    calendarFeed: () => forgetCalendarFeeds(deps, { uid: member.id, cid }).then(() => true),
     family: () => leaveFamilies(deps, cid, member.id).then(() => true),
   });
 }

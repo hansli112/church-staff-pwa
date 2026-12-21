@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 import { forgetActivity } from './activity.js';
 import { isChurchOpen } from './access.js';
+import { forgetCalendarFeeds } from './calendarFeed.js';
 import { PROD_PROJECT, fail, requireCaller, type Caller, type Deps } from './common.js';
 import { notificationsOf } from './notificationList.js';
 import { forgetJoinRequestsOf } from './joinRequests.js';
@@ -51,6 +52,7 @@ export async function deleteAccount(deps: Deps & { auth: Auth }, caller: Caller 
   await writer.close();
   await db.recursiveDelete(notificationsOf(db, c.uid));
   await forgetActivity(deps, c.uid);
+  await forgetCalendarFeeds(deps, { uid: c.uid });
   await deps.auth.deleteUser(c.uid);
   return {};
 }

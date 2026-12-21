@@ -3,6 +3,7 @@ import type { Storage } from 'firebase-admin/storage';
 
 import { churchAccess, churchClosed, churchId, isChurchOpen } from './access.js';
 import { clearCache, forgetCalendar, type CalDeps } from './calendar.js';
+import { forgetCalendarFeeds } from './calendarFeed.js';
 import { forgetLinkSource, moveLinkFetch } from './churchLink.js';
 import { followTimeZone } from './eventSync.js';
 import { DAY_MS, fail, requireCaller, runEach, serverTime, text, type Caller, type Deps } from './common.js';
@@ -203,6 +204,7 @@ export type PurgeDeps = CalDeps & { bucket?: Pick<ReturnType<Storage['bucket']>,
 export function forgetChurch(deps: PurgeDeps, cid: string) {
   return runEach(`purge ${cid}`, {
     calendar: () => forgetCalendar(deps, cid),
+    calendarFeeds: () => forgetCalendarFeeds(deps, { cid }),
     webhook: () => forgetWebhook(deps, cid),
     churchLink: () => forgetLinkSource(deps, cid),
     invites: () => forgetInvites(deps, cid),

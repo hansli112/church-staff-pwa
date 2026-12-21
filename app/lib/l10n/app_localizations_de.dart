@@ -4337,6 +4337,59 @@ class L10nDe extends L10n {
   String get unavailableTitle => 'Tage, an denen ich nicht kann';
 
   @override
+  String get phoneCalendar => 'Meine Dienste in den Kalender';
+
+  @override
+  String get phoneCalendarIphone => 'Zum iPhone-Kalender hinzufügen';
+
+  @override
+  String get phoneCalendarMac => 'Zum Mac-Kalender hinzufügen';
+
+  @override
+  String get phoneCalendarGoogle => 'Google Kalender verwenden';
+
+  @override
+  String get phoneCalendarFooter => 'Änderungen am Dienstplan erscheinen auch hier, aber nicht sofort';
+
+  @override
+  String get phoneCalendarReset => 'Link zurücksetzen';
+
+  @override
+  String get phoneCalendarResetFooter => 'Wer den Link hat, sieht deine Dienste. Gib ihn nicht weiter.';
+
+  @override
+  String get phoneCalendarResetTitle => 'Link zurücksetzen?';
+
+  @override
+  String get phoneCalendarResetMessage =>
+      'Der alte Link funktioniert dann nicht mehr und du musst den Kalender neu hinzufügen';
+
+  @override
+  String get phoneCalendarResetAction => 'Zurücksetzen';
+
+  @override
+  String get phoneCalendarResetDone => 'Link zurückgesetzt';
+
+  @override
+  String get linkCopied => 'Link kopiert';
+
+  @override
+  String get phoneCalendarStepSend => 'Schick den Link an deinen Computer';
+
+  @override
+  String get phoneCalendarStepOpen => 'Öffne Google Kalender am Computer';
+
+  @override
+  String get phoneCalendarStepAdd => 'Klicke links neben „Weitere Kalender“ auf + und dann auf „Per URL“';
+
+  @override
+  String get phoneCalendarStepPaste => 'Füge den Link ein und klicke auf „Kalender hinzufügen“';
+
+  @override
+  String get phoneCalendarGoogleFooter =>
+      'In der Google Kalender App geht das nicht, nur am Computer. Danach siehst du den Kalender auch auf dem Handy. Änderungen am Dienstplan erscheinen ebenfalls, aber nicht sofort.';
+
+  @override
   String get memberUnavailable => 'Tage, an denen die Person nicht kann';
 
   @override

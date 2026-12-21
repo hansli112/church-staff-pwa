@@ -237,3 +237,13 @@ test('a worker the browser has just started again serves the release from its ca
   assert.equal(await again.request('/api/calendar'), null);
   assert.equal((await again.request('/main.dart.0123456789.js')).status, 404);
 });
+
+test('服事加到手機日曆 (/ical/) is never answered or kept by the worker', async () => {
+  const a = release('a');
+  const w = worker(a);
+  await w.message('INIT', { boot: a.pointer, used: [] });
+  const before = w.requests.length;
+  assert.equal(await w.request('/ical/token.ics', true), null);
+  assert.equal(await w.request('/ical/token.ics'), null);
+  assert.equal(w.requests.length, before);
+});

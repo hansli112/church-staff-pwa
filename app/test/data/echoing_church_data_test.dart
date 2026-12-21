@@ -581,6 +581,7 @@ void main() {
       '通知排班': (d) => d.run(const NotifyPlanned(['sunday'])),
       '申請加入': (d) => d.run(const AnswerJoinRequest('mei', allow: true)),
       '送出': (d) => d.sendUnavailable(),
+      '重設手機日曆連結': (d) => d.phoneCalendar.reset(),
       '提醒回報人數': (d) => d.attendance.remind('k', Day(2026, 10, 11)),
       '選日曆': (d) => d.calendarWrites.select('cal', '行事曆'),
       '中斷日曆': (d) => d.calendarWrites.disconnect(),
@@ -604,6 +605,8 @@ class _Waiting implements ChurchData {
   final joiningWrites = _WaitingJoining();
   @override
   final attendance = _WaitingAttendance();
+  @override
+  final phoneCalendar = _WaitingPhoneCalendar();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
@@ -615,6 +618,11 @@ class _WaitingCalendar implements CalendarWrites {
 }
 
 class _WaitingJoining implements JoiningWrites {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
+}
+
+class _WaitingPhoneCalendar implements PhoneCalendarData {
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
 }

@@ -210,6 +210,9 @@ class EchoingChurchData implements ChurchData {
   @override
   late final WebhookData webhook = _EchoingWebhook(this);
 
+  @override
+  late final PhoneCalendarData phoneCalendar = _CountedPhoneCalendar(this);
+
   // Shown as the backend has them: none of these echo.
   @override
   PhotoData get photos => _inner.photos;
@@ -816,6 +819,20 @@ class _EchoingRosterNotes implements RosterNoteData {
       () => _inner.save(rosterId, note),
     );
   }
+}
+
+/// 服事加到手機日曆: a new link counted as [EchoingChurchData.saving].
+class _CountedPhoneCalendar implements PhoneCalendarData {
+  _CountedPhoneCalendar(this._d);
+
+  final EchoingChurchData _d;
+  PhoneCalendarData get _inner => _d._inner.phoneCalendar;
+
+  @override
+  Future<String> url() => _inner.url();
+
+  @override
+  Future<String> reset() => _d._counted(_inner.reset);
 }
 
 /// The webhook, its switches shown at once by [EchoingChurchData.save]; a

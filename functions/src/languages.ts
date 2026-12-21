@@ -108,6 +108,8 @@ export interface Words {
   daysAheadReminder(name: string | null, days: number): string;
   /** Someone's duties on one day; [name] is the service's or event's. */
   dutyLine(name: string, duties: string[]): string;
+  /** The same as an event in their phone's calendar (calendarFeed.ts): the duties first, which a month's small boxes still show. */
+  calendarEntry(name: string, duties: string[]): string;
   /** A duty given to 小組 [group], held as one of it (服事交給小組). */
   groupDuty(duty: string, group: string): string;
   /** [day] is dateWithWeekday's. */
@@ -273,6 +275,7 @@ const zhHant: Words = {
   tomorrowReminder: (name) => `平安${name ? ` ${name}` : ''}，明天的服事`,
   daysAheadReminder: (name, days) => `平安${name ? ` ${name}` : ''}，${days} 天後的服事`,
   dutyLine: (name, duties) => `${name} ${duties.join('、')}`,
+  calendarEntry: (name, duties) => `${duties.join('、')} · ${name}`,
   groupDuty: (duty, group) => `${duty}（${group}）`,
   datedDutyLine: (day, line) => `${day}${line}`,
   lineSeparator: '\n',
@@ -371,6 +374,7 @@ const zhHans: Words = {
   tomorrowReminder: (name) => `平安${name ? ` ${name}` : ''}，明天的服事`,
   daysAheadReminder: (name, days) => `平安${name ? ` ${name}` : ''}，${days} 天后的服事`,
   dutyLine: zhHant.dutyLine,
+  calendarEntry: zhHant.calendarEntry,
   groupDuty: zhHant.groupDuty,
   datedDutyLine: zhHant.datedDutyLine,
   lineSeparator: '\n',
@@ -468,6 +472,7 @@ const en: Words = {
   tomorrowReminder: (name) => (name ? `Hi ${name}, your serving tomorrow` : 'Your serving tomorrow'),
   daysAheadReminder: (name, days) => (name ? `Hi ${name}, your serving in ${days} days` : `Your serving in ${days} days`),
   dutyLine: (name, duties) => `${name}: ${duties.join(', ')}`,
+  calendarEntry: (name, duties) => `${duties.join(', ')} · ${name}`,
   groupDuty: (duty, group) => `${duty} (${group})`,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
@@ -568,6 +573,7 @@ const ja: Words = {
   tomorrowReminder: (name) => (name ? `${name}さん、明日の奉仕` : '明日の奉仕'),
   daysAheadReminder: (name, days) => (name ? `${name}さん、${days}日後の奉仕` : `${days}日後の奉仕`),
   dutyLine: zhHant.dutyLine,
+  calendarEntry: zhHant.calendarEntry,
   groupDuty: zhHant.groupDuty,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
@@ -663,6 +669,7 @@ const ko: Words = {
   tomorrowReminder: (name) => (name ? `${name} 님, 내일 봉사` : '내일 봉사'),
   daysAheadReminder: (name, days) => (name ? `${name} 님, ${days}일 후 봉사` : `${days}일 후 봉사`),
   dutyLine: en.dutyLine,
+  calendarEntry: en.calendarEntry,
   groupDuty: en.groupDuty,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
@@ -761,6 +768,7 @@ const it: Words = {
   tomorrowReminder: (name) => (name ? `Ciao ${name}, i tuoi turni di domani` : 'I tuoi turni di domani'),
   daysAheadReminder: (name, days) => (name ? `Ciao ${name}, i tuoi turni tra ${days} giorni` : `I tuoi turni tra ${days} giorni`),
   dutyLine: en.dutyLine,
+  calendarEntry: en.calendarEntry,
   groupDuty: en.groupDuty,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
@@ -860,6 +868,7 @@ const de: Words = {
   tomorrowReminder: (name) => (name ? `Hallo ${name}, dein Dienst morgen` : 'Dein Dienst morgen'),
   daysAheadReminder: (name, days) => (name ? `Hallo ${name}, dein Dienst in ${days} Tagen` : `Dein Dienst in ${days} Tagen`),
   dutyLine: en.dutyLine,
+  calendarEntry: en.calendarEntry,
   groupDuty: en.groupDuty,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
@@ -960,6 +969,7 @@ const es: Words = {
   tomorrowReminder: (name) => (name ? `Hola ${name}, tus funciones de mañana` : 'Tus funciones de mañana'),
   daysAheadReminder: (name, days) => (name ? `Hola ${name}, tus funciones dentro de ${days} días` : `Tus funciones dentro de ${days} días`),
   dutyLine: en.dutyLine,
+  calendarEntry: en.calendarEntry,
   groupDuty: en.groupDuty,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',
@@ -1060,6 +1070,7 @@ const ptPT: Words = {
   tomorrowReminder: (name) => (name ? `Olá, ${name}: a escala de amanhã` : 'A escala de amanhã'),
   daysAheadReminder: (name, days) => (name ? `Olá, ${name}: a escala dentro de ${days} dias` : `A escala dentro de ${days} dias`),
   dutyLine: en.dutyLine,
+  calendarEntry: en.calendarEntry,
   groupDuty: en.groupDuty,
   datedDutyLine: (day, line) => `${day} ${line}`,
   lineSeparator: '\n',

@@ -245,6 +245,29 @@ class _MemoryChurchLink implements ChurchLinkData {
   }
 }
 
+/// [PhoneCalendarData] of a [MemoryChurchData].
+class _MemoryPhoneCalendar implements PhoneCalendarData {
+  _MemoryPhoneCalendar(this._c);
+
+  final MemoryChurchData _c;
+
+  (String, String) _mine() => (_c.churchId, _c._b.functionAccess(_c.churchId)!.uid);
+
+  @override
+  Future<String> url() async {
+    final link = _c._b.phoneCalendars[_mine()] ??= _c._b.newPhoneCalendar();
+    await _c._b.phoneCalendarReadHeld?.future;
+    return link;
+  }
+
+  @override
+  Future<String> reset() async {
+    final mine = _mine();
+    await _c._b.phoneCalendarHeld?.future;
+    return _c._b.phoneCalendars[mine] = _c._b.newPhoneCalendar();
+  }
+}
+
 /// [WebhookData] of a [MemoryChurchData].
 class _MemoryWebhook implements WebhookData {
   _MemoryWebhook(this._c);

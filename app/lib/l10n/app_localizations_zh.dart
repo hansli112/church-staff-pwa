@@ -4006,6 +4006,57 @@ class L10nZh extends L10n {
   String get unavailableTitle => '不能服事的日子';
 
   @override
+  String get phoneCalendar => '服事加到手機日曆';
+
+  @override
+  String get phoneCalendarIphone => '加到 iPhone 日曆';
+
+  @override
+  String get phoneCalendarMac => '加到 Mac 日曆';
+
+  @override
+  String get phoneCalendarGoogle => '用 Google 日曆';
+
+  @override
+  String get phoneCalendarFooter => '服事表有改會跟著更新，但不會馬上看到';
+
+  @override
+  String get phoneCalendarReset => '重設連結';
+
+  @override
+  String get phoneCalendarResetFooter => '拿到連結的人都看得到你的服事，不要傳給別人';
+
+  @override
+  String get phoneCalendarResetTitle => '重設連結？';
+
+  @override
+  String get phoneCalendarResetMessage => '舊連結會失效，日曆要重新加一次';
+
+  @override
+  String get phoneCalendarResetAction => '重設';
+
+  @override
+  String get phoneCalendarResetDone => '已重設連結';
+
+  @override
+  String get linkCopied => '已複製連結';
+
+  @override
+  String get phoneCalendarStepSend => '把連結傳到電腦';
+
+  @override
+  String get phoneCalendarStepOpen => '在電腦上開啟 Google 日曆';
+
+  @override
+  String get phoneCalendarStepAdd => '點左側「其他日曆」旁的 +，選「加入日曆網址」';
+
+  @override
+  String get phoneCalendarStepPaste => '貼上連結，按「新增日曆」';
+
+  @override
+  String get phoneCalendarGoogleFooter => '手機的 Google 日曆 App 不能加，要用電腦。加好後手機上也看得到，服事表有改會跟著更新，但不會馬上看到。';
+
+  @override
   String get memberUnavailable => '不能服事的日子';
 
   @override
@@ -8805,6 +8856,57 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get unavailableTitle => '不能服事的日子';
+
+  @override
+  String get phoneCalendar => '服事加到手机日历';
+
+  @override
+  String get phoneCalendarIphone => '加到 iPhone 日历';
+
+  @override
+  String get phoneCalendarMac => '加到 Mac 日历';
+
+  @override
+  String get phoneCalendarGoogle => '用 Google 日历';
+
+  @override
+  String get phoneCalendarFooter => '服事表有改会跟着更新，但不会马上看到';
+
+  @override
+  String get phoneCalendarReset => '重设链接';
+
+  @override
+  String get phoneCalendarResetFooter => '拿到链接的人都看得到你的服事，不要发给别人';
+
+  @override
+  String get phoneCalendarResetTitle => '重设链接？';
+
+  @override
+  String get phoneCalendarResetMessage => '旧链接会失效，日历要重新加一次';
+
+  @override
+  String get phoneCalendarResetAction => '重设';
+
+  @override
+  String get phoneCalendarResetDone => '已重设链接';
+
+  @override
+  String get linkCopied => '已复制链接';
+
+  @override
+  String get phoneCalendarStepSend => '把链接发到电脑';
+
+  @override
+  String get phoneCalendarStepOpen => '在电脑上打开 Google 日历';
+
+  @override
+  String get phoneCalendarStepAdd => '点左侧“其他日历”旁的 +，选“通过网址添加”';
+
+  @override
+  String get phoneCalendarStepPaste => '粘贴链接，点“添加日历”';
+
+  @override
+  String get phoneCalendarGoogleFooter => '手机的 Google 日历 App 不能加，要用电脑。加好后手机上也看得到，服事表有改会跟着更新，但不会马上看到。';
 
   @override
   String get memberUnavailable => '不能服事的日子';

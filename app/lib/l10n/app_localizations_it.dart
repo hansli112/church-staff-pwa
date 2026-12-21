@@ -4332,6 +4332,59 @@ class L10nIt extends L10n {
   String get unavailableTitle => 'Giorni in cui non posso';
 
   @override
+  String get phoneCalendar => 'Aggiungi i miei turni al calendario';
+
+  @override
+  String get phoneCalendarIphone => 'Aggiungi al Calendario di iPhone';
+
+  @override
+  String get phoneCalendarMac => 'Aggiungi al Calendario del Mac';
+
+  @override
+  String get phoneCalendarGoogle => 'Usa Google Calendar';
+
+  @override
+  String get phoneCalendarFooter => 'Le modifiche ai turni compaiono anche qui, ma non subito';
+
+  @override
+  String get phoneCalendarReset => 'Reimposta link';
+
+  @override
+  String get phoneCalendarResetFooter => 'Chi ha il link può vedere i tuoi turni: non condividerlo';
+
+  @override
+  String get phoneCalendarResetTitle => 'Reimpostare il link?';
+
+  @override
+  String get phoneCalendarResetMessage =>
+      'Il vecchio link non funzionerà più e dovrai aggiungere di nuovo il calendario';
+
+  @override
+  String get phoneCalendarResetAction => 'Reimposta';
+
+  @override
+  String get phoneCalendarResetDone => 'Link reimpostato';
+
+  @override
+  String get linkCopied => 'Link copiato';
+
+  @override
+  String get phoneCalendarStepSend => 'Invia il link al computer';
+
+  @override
+  String get phoneCalendarStepOpen => 'Apri Google Calendar sul computer';
+
+  @override
+  String get phoneCalendarStepAdd => 'A sinistra, accanto ad «Altri calendari», fai clic su +, poi su «Da URL»';
+
+  @override
+  String get phoneCalendarStepPaste => 'Incolla il link e fai clic su «Aggiungi calendario»';
+
+  @override
+  String get phoneCalendarGoogleFooter =>
+      'Non si può aggiungere dall\'app Google Calendar: serve un computer. Una volta aggiunto, lo vedi anche sul telefono. Anche le modifiche ai turni compaiono, ma non subito.';
+
+  @override
   String get memberUnavailable => 'Giorni in cui non può';
 
   @override

@@ -4313,6 +4313,58 @@ class L10nEn extends L10n {
   String get unavailableTitle => 'Days I can\'t serve';
 
   @override
+  String get phoneCalendar => 'Add my serving to my calendar';
+
+  @override
+  String get phoneCalendarIphone => 'Add to iPhone Calendar';
+
+  @override
+  String get phoneCalendarMac => 'Add to Mac Calendar';
+
+  @override
+  String get phoneCalendarGoogle => 'Use Google Calendar';
+
+  @override
+  String get phoneCalendarFooter => 'Changes to the schedule show up here too, but not right away';
+
+  @override
+  String get phoneCalendarReset => 'Reset link';
+
+  @override
+  String get phoneCalendarResetFooter => 'Anyone with the link can see when you serve, so don\'t share it';
+
+  @override
+  String get phoneCalendarResetTitle => 'Reset link?';
+
+  @override
+  String get phoneCalendarResetMessage => 'The old link will stop working, and you\'ll need to add the calendar again';
+
+  @override
+  String get phoneCalendarResetAction => 'Reset';
+
+  @override
+  String get phoneCalendarResetDone => 'Link reset';
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String get phoneCalendarStepSend => 'Send the link to your computer';
+
+  @override
+  String get phoneCalendarStepOpen => 'Open Google Calendar on the computer';
+
+  @override
+  String get phoneCalendarStepAdd => 'Next to \"Other calendars\" on the left, click +, then \"From URL\"';
+
+  @override
+  String get phoneCalendarStepPaste => 'Paste the link and click \"Add calendar\"';
+
+  @override
+  String get phoneCalendarGoogleFooter =>
+      'You can\'t add it in the Google Calendar app, only on a computer. Once added, it shows on your phone too. Changes to the schedule show up as well, but not right away.';
+
+  @override
   String get memberUnavailable => 'Days they can\'t serve';
 
   @override

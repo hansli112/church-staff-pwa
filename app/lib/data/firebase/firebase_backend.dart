@@ -754,6 +754,9 @@ class FirestoreChurchData implements ChurchData {
   late final WebhookData webhook = _FirestoreWebhook(this);
 
   @override
+  late final PhoneCalendarData phoneCalendar = _FirestorePhoneCalendar(this);
+
+  @override
   late final PhotoData photos = _FirestorePhotos(this);
 
   @override
@@ -1608,6 +1611,19 @@ class _FirestoreChurchLink implements ChurchLinkData {
 
   @override
   Stream<LinkContent?> content() => _c._setting('linkContent').map(linkContentFromJson).translated();
+}
+
+/// [PhoneCalendarData] of a [FirestoreChurchData].
+class _FirestorePhoneCalendar implements PhoneCalendarData {
+  _FirestorePhoneCalendar(this._c);
+
+  final FirestoreChurchData _c;
+
+  @override
+  Future<String> url() async => (await _c._call('calendarFeedUrl'))['url'] as String;
+
+  @override
+  Future<String> reset() async => (await _c._call('calendarFeedReset'))['url'] as String;
 }
 
 /// [WebhookData] of a [FirestoreChurchData].
