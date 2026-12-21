@@ -161,7 +161,8 @@ describe('週報', () => {
     const mail = weeklyMail(sample([[1234, 1190]]));
     assert.match(mail.html, /比上週 \+44（\+4%）/);
     assert.match(mail.text, /新使用者 1,234，比上週 \+44（\+4%），還沒加入教會 77/);
-    assert.match(mail.text, /活躍使用者 1,234，比上週 \+44（\+4%）/);
+    assert.match(mail.text, /打開 App 或網站的人 1,234，比上週 \+44（\+4%）/);
+    assert.doesNotMatch(mail.html, /活躍/, '活躍 is easily read as 有效使用');
     assert.doesNotMatch(mail.text, /上週 1,190/);
     const same = weeklyMail({ ...sample([]), newUsers: [5, 5] } as never);
     assert.match(same.text, /新使用者 5，和上週一樣，/);
@@ -246,7 +247,7 @@ describe('週報', () => {
     assert.deepEqual([u.stopped, u.stoppedSolo], [[], 1]);
     const mail = weeklyMail(r);
     assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 0 位');
-    assert.match(mail.html, /一個人用的另有 1 間/);
+    assert.match(mail.html, /只有 1 人的教會另有 1 間/);
     assert.match(mail.html, /NT\$409/);
     assert.deepEqual(r.gsc!.now, { clicks: 80, impressions: 130, ctr: 0.62, position: 2.9 });
     assert.equal(r.gsc!.before.clicks, 1);
@@ -318,7 +319,7 @@ describe('週報', () => {
       assert.match(mail.html, /上週沒有資料/);
       assert.doesNotMatch(mail.html, /−100%/);
       assert.match(mail.text, /上週沒有資料/);
-      assert.match(mail.text, /有同工有效使用的教會 3 間，上週沒有資料；有同工的 1 間，上週沒有資料/);
+      assert.match(mail.text, /有人有效使用的教會 3 間，上週沒有資料；其中 2 人以上的 1 間，上週沒有資料/);
     });
 
     test('a week the records began in the middle of is not a week to compare with', async () => {
@@ -335,7 +336,7 @@ describe('週報', () => {
       await seedHelp({ startedOn: '2026-11-18' });
       const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
       assert.match(mail.html, /11月18日起才有紀錄/);
-      assert.match(mail.html, /提醒送到不算在這個數字裡/);
+      assert.match(mail.html, /只收到提醒不算有效使用/);
     });
 
     test('a person who only did something in a deleted church is not counted', async () => {
@@ -349,12 +350,19 @@ describe('週報', () => {
       const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
       assert.equal(mail.subject, '馬大別忙週報 11月16日 – 22日：本週有效使用的同工 3 位');
       assert.match(mail.html, /3<span[^>]*>位本週有效使用的同工/);
-      assert.match(mail.html, />細項</);
+      assert.match(mail.html, />有效使用的細項</);
       assert.doesNotMatch(mail.html, /有效使用人數/);
-      assert.match(mail.html, /有同工的 1 間/);
+      const definition = '有效使用：這週有排服事又打開 App，或在 App 裡回報聚會人數、填不能服事的日子、找人代或交換、把人加進小組、改服事表或建活動的人，每人只算一次。';
+      const at = mail.html.indexOf(definition);
+      assert.ok(at > 0 && at < mail.html.indexOf('有效使用的細項'), 'the definition sits under the number, not in the footnote');
+      assert.ok(mail.text.includes(definition));
+      assert.match(mail.html, /來自 3 間教會：2 人以上的 1 間、只有 1 人的 2 間/);
+      assert.doesNotMatch(mail.html, /有同工的|一個人的/, '有同工 reads as every church with people in it');
       assert.match(mail.text, /本週有效使用的同工 3 位，比上週 \+1/);
-      assert.match(mail.html, /服事提醒/);
-      assert.match(mail.text, /有同工有效使用的教會 3 間，比上週 \+1；有同工的 1 間，和上週一樣；一個人的 2 間，比上週 \+1/);
+      assert.match(mail.html, /收到服事提醒的人/);
+      assert.match(mail.html, /回報聚會人數的人/);
+      assert.match(mail.text, /有人有效使用的教會 3 間，比上週 \+1；其中 2 人以上的 1 間，和上週一樣；只有 1 人的 2 間，比上週 \+1/);
+      assert.match(mail.text, /回報聚會人數的人：1 位，/);
     });
   });
 
