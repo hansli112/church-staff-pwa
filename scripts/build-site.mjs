@@ -572,15 +572,16 @@ function footer(language, page, available) {
 export function buildSite({ out, origin, project = '', payments = 'off', heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')) }) {
   /**
    * The home page's second phone picture as a short muted loop of the app, the
-   * picture as its poster. Only when the clip is in landing/media; without it
-   * the page is pictures, as before. The script (intro.js) starts it, so
+   * clip's first frame as its poster. Only in Traditional Chinese (the clip
+   * shows the Chinese app) and only when the clip is in landing/media; without
+   * it, or in the other languages, the page is pictures, as before. The script (intro.js) starts it, so
    * without the script it stays a picture.
    */
-  function heroClip(html) {
-    if (!heroLoop) return html;
+  function heroClip(html, language) {
+    if (!heroLoop || language !== 'zh-Hant') return html;
     return html.replace(
-      /<img src="(\/media\/[^"]*phone-home\.jpg)" alt="([^"]*)" width="(\d+)" height="(\d+)">/,
-      (_, poster, alt, w, h) => `<div class="hero-clip"><video class="hero-loop" muted loop playsinline preload="metadata" poster="${poster}" width="${w}" height="${h}" aria-label="${alt}"><source src="/media/hero-loop.webm" type="video/webm"><source src="/media/hero-loop.mp4" type="video/mp4"></video></div>`,
+      /<img src="\/media\/[^"]*phone-home\.jpg" alt="([^"]*)" width="\d+" height="\d+">/,
+      (_, alt) => `<div class="hero-clip"><video class="hero-loop" muted loop playsinline preload="metadata" poster="/media/hero-loop-poster.jpg" width="720" height="1566" aria-label="${alt}"><source src="/media/hero-loop.webm" type="video/webm"><source src="/media/hero-loop.mp4" type="video/mp4"></video></div>`,
     );
   }
 
@@ -725,7 +726,7 @@ ${main}
     for (const [file, page] of HAND_PAGES) {
       if (!available(page).includes(language)) continue;
       const source = readFileSync(join(from, file), 'utf8');
-      write(file, page, fill(page === '/' ? heroClip(source) : source, language, page));
+      write(file, page, fill(page === '/' ? heroClip(source, language) : source, language, page));
     }
 
     // The blog, in the languages that have one.
