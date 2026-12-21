@@ -35,6 +35,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) lo
         <a href="https://apps.apple.com/app/id6823826952"><img src="/media/en/app-store.svg" alt="Descárgalo en el App Store" width="144" height="48"></a>
         <a href="https://play.google.com/store/apps/details?id=app.marthasit&amp;hl=es"><img src="/media/en/google-play.png" alt="Disponible en Google Play" width="161" height="48"></a>
       </div>
+      <button type="button" class="btn btn-soft intro-watch">Ver la presentación completa</button>
       <p class="note">Gratis. En el ordenador, usa la <a href="/home">versión web</a>.</p>
       <div class="phones">
         <img src="/media/en/phone-service.jpg" alt="La programación del culto del domingo: quién recibe, quién dirige la alabanza y quién toca el piano" width="660" height="1434">
@@ -103,5 +104,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) lo
 
 <!-- site-footer -->
 
+<script type="application/json" id="intro-text">{"close": "Cerrar", "pause": "Pausar el vídeo", "play": "Reproducir el vídeo"}</script>
+<script src="/intro.js" defer></script>
 </body>
 </html>
