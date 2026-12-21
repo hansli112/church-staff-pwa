@@ -861,7 +861,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final pinned =
-            constraints.maxHeight - MonthGrid.tallest(context, month: shownMonth, holidays: holidays) >=
+            constraints.maxHeight - MonthGrid.tallest(context) >=
             MediaQuery.textScalerOf(context).scale(_agendaMinHeight);
         final thisMonth = month == DateTime(today.year, today.month);
         if (!_scrolledToToday && pinned && thisMonth && selected == null && events.hasValue && !nothingOn) {

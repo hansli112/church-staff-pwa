@@ -118,32 +118,107 @@ void main() {
       feasts: true,
     );
 
-    test('on their own lanes above the events, as many as a week needs, none in a week without', () {
+    test('share the events lanes, first, taking only their own days', () {
       final weeks = monthWeeks(
-        [at('受洗典禮', Day(2027, 10, 10), 10), at('詩班練唱', Day(2027, 10, 10), 13)],
+        [at('受洗典禮', Day(2027, 10, 10), 10), at('詩班練唱', Day(2027, 10, 13), 13)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 3,
+      );
+      // 10/10–16: 國慶日 (col 0), 國慶日補假 and 贖罪日 (col 1), 住棚節 from col 6.
+      final week = weeks[2];
+      final bars = {for (final b in week.holidayBars) b.holiday: (b.from, b.to, b.lane)};
+      expect(bars.values.toSet(), {(0, 0, 0), (1, 1, 0), (1, 1, 1), (6, 6, 0)});
+      // 受洗典禮 is under 國慶日; 詩班練唱 on 10/13 has no holiday, so lane 0.
+      final lanes = {for (final b in week.bars) b.event.title: b.lane};
+      expect(lanes, {'受洗典禮': 1, '詩班練唱': 0});
+      expect(week.hidden, isEmpty);
+    });
+
+    test('a holiday takes a lane from the day, and what is left over counts in 「+N」', () {
+      final weeks = monthWeeks(
+        [
+          for (final t in ['甲', '乙', '丙', '丁']) at(t, Day(2027, 10, 10), 10),
+          at('他日', Day(2027, 10, 12), 10),
+        ],
         holidays: holidays,
         month: october27,
         firstWeekday: 0,
         lanes: 2,
       );
-      // 10/10–16: 國慶日, 國慶日補假 and 住棚節 on one lane, 贖罪日 on 10/11 below.
       final week = weeks[2];
-      expect(week.holidayLanes, 2);
-      final bars = {for (final b in week.holidayBars) b.holiday: (b.from, b.to, b.lane)};
-      expect(bars.values.toSet(), {(0, 0, 0), (1, 1, 0), (1, 1, 1), (6, 6, 0)});
-      // The events keep their two lanes.
-      expect(week.bars.map((b) => b.lane).toSet(), {0, 1});
-      expect(week.hidden, isEmpty);
-      // 10/17–23: 住棚節 carries on from the week before; 10/24–30: 光復節.
-      final tabernacles = weeks[3].holidayBars.single;
-      expect((tabernacles.from, tabernacles.to, tabernacles.continuesBefore), (0, 5, true));
-      expect(weeks[3].holidayLanes, 1);
-      expect(weeks[1].holidayLanes, 0, reason: '10/3–9: none');
+      // 10/10: 國慶日 on lane 0, lane 1 kept for 「+N」: none of the 4 events is drawn.
+      expect(week.bars.where((b) => b.from == 0), isEmpty);
+      expect(week.hidden[0], 4);
+      // 10/12: no holiday, the lone event is on lane 0.
+      expect(week.bars.singleWhere((b) => b.event.title == '他日').lane, 0);
+      expect(week.hidden.containsKey(2), isFalse);
     });
 
-    test('a month without any has no holiday lanes', () {
+    test('a holiday day with room left puts events under it', () {
+      final weeks = monthWeeks(
+        [at('甲', Day(2027, 10, 10), 10), at('乙', Day(2027, 10, 10), 11)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 3,
+      );
+      final week = weeks[2];
+      expect({for (final b in week.bars) b.event.title: b.lane}, {'甲': 1, '乙': 2});
+      expect(week.hidden, isEmpty);
+    });
+
+    test('a seven-day holiday is one bar on lane 0 for those days alone', () {
+      final weeks = monthWeeks(
+        [at('音控訓練', Day(2027, 10, 23), 10)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 2,
+      );
+      // 10/17–23: 住棚節 carries on from the week before, over 10/17–22.
+      final tabernacles = weeks[3].holidayBars.single;
+      expect((tabernacles.from, tabernacles.to, tabernacles.lane, tabernacles.continuesBefore), (0, 5, 0, true));
+      // 10/23 (col 6) is past it: its event is on lane 0.
+      final training = weeks[3].bars.single;
+      expect((training.from, training.lane), (6, 0));
+    });
+
+    test('two holidays on a day take lanes 0 and 1; with an event too and no room, 「+N」 counts what is not drawn', () {
+      // 10/11: 國慶日補假 and 贖罪日.
+      final one = monthWeeks(
+        [at('甲', Day(2027, 10, 11), 10)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 3,
+      )[2];
+      expect({for (final b in one.holidayBars.where((b) => b.from == 1)) b.lane}, {0, 1});
+      expect(one.bars.single.lane, 2);
+      expect(one.hidden, isEmpty);
+
+      final tight = monthWeeks(
+        [at('甲', Day(2027, 10, 11), 10)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 2,
+      )[2];
+      // Three on a day, two lanes: the last lane is 「+N」, so the first holiday
+      // alone is drawn; the second holiday and the event are counted.
+      expect({for (final b in tight.holidayBars.where((b) => b.from == 1)) b.lane}, {0});
+      expect(tight.bars, isEmpty);
+      expect(tight.hidden, {1: 2});
+
+      final bare = monthWeeks(const [], holidays: holidays, month: october27, firstWeekday: 0, lanes: 2)[2];
+      expect({for (final b in bare.holidayBars.where((b) => b.from == 1)) b.lane}, {0, 1});
+      expect(bare.hidden, isEmpty);
+    });
+
+    test('a month without any has no holiday bars', () {
       final weeks = monthWeeks(const [], month: october27, firstWeekday: 0, lanes: 2);
-      expect(weeks.every((w) => w.holidayLanes == 0 && w.holidayBars.isEmpty), isTrue);
+      expect(weeks.every((w) => w.holidayBars.isEmpty), isTrue);
     });
   });
 }

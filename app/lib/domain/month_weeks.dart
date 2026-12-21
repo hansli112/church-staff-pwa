@@ -53,7 +53,6 @@ class MonthWeek {
     required this.bars,
     required this.hidden,
     this.holidayBars = const [],
-    this.holidayLanes = 0,
   });
 
   /// The day in column 0, which may fall in the month before.
@@ -65,10 +64,9 @@ class MonthWeek {
 
   bool get hasHidden => hidden.isNotEmpty;
 
-  /// Its holidays, every one drawn, on lanes of their own above the
-  /// events' ([holidayLanes] of them, none in a week without).
+  /// Its holidays, laid out as all-day events: on the same lanes as [bars],
+  /// each on its own days, ahead of the events there.
   final List<HolidayBar> holidayBars;
-  final int holidayLanes;
 }
 
 /// The weeks of [month]'s calendar page, each starting on [firstWeekday]
@@ -84,8 +82,10 @@ class MonthWeek {
 /// the days that have none, so a 「+N」 always stands for something not
 /// drawn.
 ///
-/// [holidays] are laid out the same way on lanes of their own, as many as
-/// the week needs: a week with holidays is that much taller.
+/// [holidays] are laid out as all-day events that come first: they take
+/// the top lanes on their own days, the events go under them, and a day
+/// has that many fewer lanes for events (what does not fit counts in
+/// 「+N」). Days without a holiday are laid out as if there were none.
 List<MonthWeek> monthWeeks(
   Iterable<CalendarEvent> events, {
   Iterable<Holiday> holidays = const [],
@@ -103,10 +103,21 @@ List<MonthWeek> monthWeeks(
   ) {
     final from = start.isBefore(first) ? first : start;
     final end = start.addDays(6);
+    final lastShown = end.isAfter(last) ? last : end;
+    final holidayPieces =
+        [
+          for (final h in holidays)
+            if (h.daysWithin(from, lastShown) case final days?)
+              (holiday: h, from: start.daysUntil(days.first), to: start.daysUntil(days.last)),
+        ]..sort((a, b) {
+          final byStart = a.from.compareTo(b.from);
+          if (byStart != 0) return byStart;
+          return (b.to - b.from).compareTo(a.to - a.from);
+        });
     final pieces =
         [
           for (final e in events)
-            if (e.daysWithin(from, end.isAfter(last) ? last : end) case final days?)
+            if (e.daysWithin(from, lastShown) case final days?)
               (event: e, from: start.daysUntil(days.first), to: start.daysUntil(days.last)),
         ]..sort((a, b) {
           final byStart = a.from.compareTo(b.from);
@@ -119,95 +130,78 @@ List<MonthWeek> monthWeeks(
     final taken = [for (var l = 0; l < lanes; l++) List.filled(7, false)];
     if (lanes > 0) {
       for (var c = 0; c < 7; c++) {
-        if (pieces.where((p) => p.from <= c && c <= p.to).length > lanes) taken[lanes - 1][c] = true;
+        final onDay =
+            holidayPieces.where((p) => p.from <= c && c <= p.to).length +
+            pieces.where((p) => p.from <= c && c <= p.to).length;
+        if (onDay > lanes) taken[lanes - 1][c] = true;
       }
     }
     bool free(int lane, int from, int to) => !taken[lane].sublist(from, to + 1).contains(true);
     final bars = <MonthBar>[];
+    final holidayBars = <HolidayBar>[];
     final hidden = <int, int>{};
-    void place(CalendarEvent event, int lane, int from, int to) {
-      for (var c = from; c <= to; c++) {
-        taken[lane][c] = true;
-      }
-      bars.add(
-        MonthBar(
-          event: event,
-          from: from,
-          to: to,
-          lane: lane,
-          continuesBefore: event.day.isBefore(start.addDays(from)),
-          continuesAfter: event.lastDay.isAfter(start.addDays(to)),
-        ),
-      );
-    }
 
-    for (final p in pieces) {
-      final whole = [for (var l = 0; l < lanes; l++) l].where((l) => free(l, p.from, p.to)).firstOrNull;
-      if (whole != null) {
-        place(p.event, whole, p.from, p.to);
-        continue;
+    // Lays a piece out: on the top lane free for all its days, else day by
+    // day, where runs of days on the same free lane become bars.
+    void layOut(int from, int to, void Function(int lane, int from, int to) place) {
+      void take(int lane, int from, int to) {
+        for (var c = from; c <= to; c++) {
+          taken[lane][c] = true;
+        }
+        place(lane, from, to);
       }
-      // Day by day: runs of days on the same free lane become bars.
+
+      final whole = [for (var l = 0; l < lanes; l++) l].where((l) => free(l, from, to)).firstOrNull;
+      if (whole != null) {
+        take(whole, from, to);
+        return;
+      }
       int? runLane;
-      var runFrom = p.from;
-      for (var c = p.from; c <= p.to + 1; c++) {
-        final lane = c > p.to ? null : [for (var l = 0; l < lanes; l++) l].where((l) => !taken[l][c]).firstOrNull;
-        if (lane != runLane || c > p.to) {
-          if (runLane != null) place(p.event, runLane, runFrom, c - 1);
+      var runFrom = from;
+      for (var c = from; c <= to + 1; c++) {
+        final lane = c > to ? null : [for (var l = 0; l < lanes; l++) l].where((l) => !taken[l][c]).firstOrNull;
+        if (lane != runLane || c > to) {
+          if (runLane != null) take(runLane, runFrom, c - 1);
           runLane = lane;
           runFrom = c;
         }
-        if (c <= p.to && lane == null) hidden[c] = (hidden[c] ?? 0) + 1;
+        if (c <= to && lane == null) hidden[c] = (hidden[c] ?? 0) + 1;
       }
     }
-    final holidayBars = _holidayBars(holidays, start: start, from: from, to: end.isAfter(last) ? last : end);
-    weeks.add(
-      MonthWeek(
-        start: start,
-        bars: bars,
-        hidden: hidden,
-        holidayBars: holidayBars,
-        holidayLanes: holidayBars.fold(0, (n, b) => b.lane + 1 > n ? b.lane + 1 : n),
-      ),
-    );
+
+    for (final p in holidayPieces) {
+      layOut(
+        p.from,
+        p.to,
+        (lane, from, to) => holidayBars.add(
+          HolidayBar(
+            holiday: p.holiday,
+            from: from,
+            to: to,
+            lane: lane,
+            continuesBefore: p.holiday.day.isBefore(start.addDays(from)),
+            continuesAfter: p.holiday.lastDay.isAfter(start.addDays(to)),
+          ),
+        ),
+      );
+    }
+    for (final p in pieces) {
+      layOut(
+        p.from,
+        p.to,
+        (lane, from, to) => bars.add(
+          MonthBar(
+            event: p.event,
+            from: from,
+            to: to,
+            lane: lane,
+            continuesBefore: p.event.day.isBefore(start.addDays(from)),
+            continuesAfter: p.event.lastDay.isAfter(start.addDays(to)),
+          ),
+        ),
+      );
+    }
+    weeks.add(MonthWeek(start: start, bars: bars, hidden: hidden, holidayBars: holidayBars));
   }
   return weeks;
-}
-
-/// [holidays] in the week from [start], on [from]..[to] of it: earlier and
-/// longer first, each on the top lane free for all its days.
-List<HolidayBar> _holidayBars(Iterable<Holiday> holidays, {required Day start, required Day from, required Day to}) {
-  final pieces =
-      [
-        for (final h in holidays)
-          if (h.daysWithin(from, to) case final days?)
-            (holiday: h, from: start.daysUntil(days.first), to: start.daysUntil(days.last)),
-      ]..sort((a, b) {
-        final byStart = a.from.compareTo(b.from);
-        if (byStart != 0) return byStart;
-        return (b.to - b.from).compareTo(a.to - a.from);
-      });
-  final taken = <List<bool>>[];
-  final bars = <HolidayBar>[];
-  for (final p in pieces) {
-    var lane = 0;
-    while (lane < taken.length && taken[lane].sublist(p.from, p.to + 1).contains(true)) {
-      lane++;
-    }
-    if (lane == taken.length) taken.add(List.filled(7, false));
-    for (var c = p.from; c <= p.to; c++) {
-      taken[lane][c] = true;
-    }
-    bars.add(
-      HolidayBar(
-        holiday: p.holiday,
-        from: p.from,
-        to: p.to,
-        lane: lane,
-        continuesBefore: p.holiday.day.isBefore(start.addDays(p.from)),
-        continuesAfter: p.holiday.lastDay.isAfter(start.addDays(p.to)),
-      ),
-    );
-  }
-  return bars;
 }

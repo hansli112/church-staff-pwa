@@ -252,8 +252,10 @@ void main() {
     await go(tester, '/calendar');
     await showMonth(tester, DateTime(2027, 10));
     expect(tester.takeException(), isNull);
-    // A Sunday keeps its two event lanes under 國慶日: one event and 「+2」.
-    expect(find.descendant(of: find.byType(MonthGrid), matching: find.text('+2')), findsNWidgets(5));
+    // A holiday is a lane of its own on its days: the Sundays of 國慶日 and
+    // 住棚節 keep no event, only 「+3」; the other three, one event and 「+2」.
+    expect(find.descendant(of: find.byType(MonthGrid), matching: find.text('+3')), findsNWidgets(2));
+    expect(find.descendant(of: find.byType(MonthGrid), matching: find.text('+2')), findsNWidgets(3));
     for (final name in ['國慶日', '補假', '贖罪日', '住棚節', '吹角節', '主日會']) {
       final inGrid = find.descendant(of: find.byType(MonthGrid), matching: find.text(name));
       expect(inGrid, findsWidgets, reason: name);
