@@ -185,7 +185,38 @@ void main() {
       expect((training.from, training.lane), (6, 0));
     });
 
-    test('a month without any has no holiday lanes', () {
+    test('two holidays on a day take lanes 0 and 1; with an event too and no room, 「+N」 counts what is not drawn', () {
+      // 10/11: 國慶日補假 and 贖罪日.
+      final one = monthWeeks(
+        [at('甲', Day(2027, 10, 11), 10)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 3,
+      )[2];
+      expect({for (final b in one.holidayBars.where((b) => b.from == 1)) b.lane}, {0, 1});
+      expect(one.bars.single.lane, 2);
+      expect(one.hidden, isEmpty);
+
+      final tight = monthWeeks(
+        [at('甲', Day(2027, 10, 11), 10)],
+        holidays: holidays,
+        month: october27,
+        firstWeekday: 0,
+        lanes: 2,
+      )[2];
+      // Three on a day, two lanes: the last lane is 「+N」, so the first holiday
+      // alone is drawn; the second holiday and the event are counted.
+      expect({for (final b in tight.holidayBars.where((b) => b.from == 1)) b.lane}, {0});
+      expect(tight.bars, isEmpty);
+      expect(tight.hidden, {1: 2});
+
+      final bare = monthWeeks(const [], holidays: holidays, month: october27, firstWeekday: 0, lanes: 2)[2];
+      expect({for (final b in bare.holidayBars.where((b) => b.from == 1)) b.lane}, {0, 1});
+      expect(bare.hidden, isEmpty);
+    });
+
+    test('a month without any has no holiday bars', () {
       final weeks = monthWeeks(const [], month: october27, firstWeekday: 0, lanes: 2);
       expect(weeks.every((w) => w.holidayBars.isEmpty), isTrue);
     });

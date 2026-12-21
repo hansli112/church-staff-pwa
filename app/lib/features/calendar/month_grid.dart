@@ -18,8 +18,8 @@ import '../rosters/format.dart';
 /// day with more shows 「+N」 on its last bar. With text too large for
 /// names, a dot marks the days with events instead. Tapping a day selects
 /// it; swiping sideways turns the month (the calendar's SwipePager).
-/// Holidays show in gray on their own lanes above the events: a week with
-/// one is that much taller.
+/// Holidays are all-day events: they take the top lanes on their own days,
+/// the events under them, and the week is no taller for them.
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
     super.key,
