@@ -34,6 +34,116 @@ enum HolidayCountry {
     return null;
   }
 
+  /// The country IANA zone [id] (a phone's own, not the church time zone
+  /// it is saved as) is in, or null when it is in none of [values]. The
+  /// church time zones only come near some phones' (Kuching's is saved as
+  /// Taipei's, Edmonton's as Denver's), so a new church is in the country
+  /// of this, not of [ofTimeZone].
+  static HolidayCountry? ofZoneId(String? id) {
+    if (id == null) return null;
+    final exact = _zones[id];
+    if (exact != null) return exact;
+    for (final (prefix, country) in _zonePrefixes) {
+      if (id.startsWith(prefix)) return country;
+    }
+    return null;
+  }
+
+  static const _zonePrefixes = [
+    ('Australia/', au),
+    ('America/Indiana/', us),
+    ('America/Kentucky/', us),
+    ('America/North_Dakota/', us),
+    ('US/', us),
+    ('Canada/', ca),
+  ];
+
+  // IANA's zones in each country (tzdata zone1970.tab and backward links).
+  static const _zones = {
+    'Asia/Taipei': tw,
+    'ROC': tw,
+    'Asia/Hong_Kong': hk,
+    'Hongkong': hk,
+    'Asia/Macau': mo,
+    'Asia/Macao': mo,
+    'Asia/Shanghai': cn,
+    'Asia/Urumqi': cn,
+    'Asia/Chongqing': cn,
+    'Asia/Chungking': cn,
+    'Asia/Harbin': cn,
+    'Asia/Kashgar': cn,
+    'PRC': cn,
+    'Asia/Singapore': sg,
+    'Singapore': sg,
+    'Asia/Kuala_Lumpur': my,
+    'Asia/Kuching': my,
+    'America/New_York': us,
+    'America/Detroit': us,
+    'America/Louisville': us,
+    'America/Fort_Wayne': us,
+    'America/Indianapolis': us,
+    'America/Knox_IN': us,
+    'America/Chicago': us,
+    'America/Menominee': us,
+    'America/Denver': us,
+    'America/Boise': us,
+    'America/Shiprock': us,
+    'America/Phoenix': us,
+    'America/Los_Angeles': us,
+    'America/Anchorage': us,
+    'America/Juneau': us,
+    'America/Sitka': us,
+    'America/Metlakatla': us,
+    'America/Yakutat': us,
+    'America/Nome': us,
+    'America/Adak': us,
+    'America/Atka': us,
+    'Pacific/Honolulu': us,
+    'Pacific/Johnston': us,
+    'Navajo': us,
+    'America/Toronto': ca,
+    'America/Montreal': ca,
+    'America/Nipigon': ca,
+    'America/Thunder_Bay': ca,
+    'America/Iqaluit': ca,
+    'America/Pangnirtung': ca,
+    'America/Atikokan': ca,
+    'America/Coral_Harbour': ca,
+    'America/Winnipeg': ca,
+    'America/Rainy_River': ca,
+    'America/Rankin_Inlet': ca,
+    'America/Resolute': ca,
+    'America/Regina': ca,
+    'America/Swift_Current': ca,
+    'America/Edmonton': ca,
+    'America/Cambridge_Bay': ca,
+    'America/Yellowknife': ca,
+    'America/Inuvik': ca,
+    'America/Dawson_Creek': ca,
+    'America/Fort_Nelson': ca,
+    'America/Creston': ca,
+    'America/Whitehorse': ca,
+    'America/Dawson': ca,
+    'America/Vancouver': ca,
+    'America/Halifax': ca,
+    'America/Glace_Bay': ca,
+    'America/Moncton': ca,
+    'America/Goose_Bay': ca,
+    'America/St_Johns': ca,
+    'America/Blanc-Sablon': ca,
+    'Asia/Tokyo': jp,
+    'Japan': jp,
+    'Asia/Seoul': kr,
+    'ROK': kr,
+    'Europe/Berlin': de,
+    'Europe/Busingen': de,
+    'Europe/London': gb,
+    'Europe/Belfast': gb,
+    'GB': gb,
+    'GB-Eire': gb,
+    'Antarctica/Macquarie': au,
+  };
+
   /// The country a church in [zone] most likely is in, or null when the
   /// zone is in none of [values].
   static HolidayCountry? ofTimeZone(ChurchTimeZone zone) => switch (zone) {

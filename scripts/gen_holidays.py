@@ -144,6 +144,13 @@ def national(country: str, years: list[int]) -> list[tuple[dt.date, str, bool, d
     return out
 
 
+# Taiwan's days off the package has under another day's name in the other
+# languages (it calls 小年夜 除夕, as the day after): their names, by hand.
+TAIWAN_NAMES = {
+    '小年夜': {'zh-Hans': '小年夜', 'en': "Day before Chinese New Year's Eve", 'ko': '춘절 전전날'},
+}
+
+
 def taiwan(years: list[int]) -> list[tuple[dt.date, str, bool, dict[str, str]]]:
     """Taiwan's from 人事總處's calendar; the names in other languages from
     the package, for the same day."""
@@ -176,8 +183,15 @@ def taiwan(years: list[int]) -> list[tuple[dt.date, str, bool, dict[str, str]]]:
             n['zh-Hant'] = official_name.get(base, base) + '補假'
         else:
             n['zh-Hant'] = description
+            n.update(TAIWAN_NAMES.get(description, {}))
         n = {k: zh_observed(v) if k.startswith('zh') else v for k, v in n.items()}
         out.append((day, n['zh-Hant'], observed, n))
+    # Two days in a row, two names in Chinese, one in another language: the
+    # package's for the other day (as 小年夜's was); add it to TAIWAN_NAMES.
+    for (a_day, a_name, _, a_names), (b_day, b_name, _, b_names) in zip(out, out[1:]):
+        same = [k for k in a_names if k != 'zh-Hant' and a_names[k] == b_names.get(k)]
+        if b_day == a_day + dt.timedelta(days=1) and a_name != b_name and same:
+            sys.exit(f'Taiwan {a_day} {a_name} and {b_day} {b_name}: one name in {same}; add to TAIWAN_NAMES')
     return out
 
 
@@ -209,6 +223,8 @@ def feasts(years: list[int]):
         out += [
             ('passover', on['Erev Pesach'], on['Erev Pesach']),
             ('unleavenedBread', pesach, pesach + 6 * day),
+            # Not on Hebcal's list: 尼散月 16 日, the day after Passover's
+            # first (Lev 23:11 "the morrow after the sabbath" read as 15 Nisan).
             ('firstFruits', pesach + day, pesach + day),
             ('pentecost', on['Shavuot'], on['Shavuot']),
             ('trumpets', on['Rosh Hashana'], on['Rosh Hashana']),

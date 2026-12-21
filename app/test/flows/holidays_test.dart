@@ -62,9 +62,14 @@ Future<void> showMonth(WidgetTester tester, DateTime month) async {
 
 void main() {
   group('a new church', () {
-    Future<MemoryBackend> make(WidgetTester tester, List<Locale> locales) async {
+    Future<MemoryBackend> make(
+      WidgetTester tester,
+      List<Locale> locales, {
+      ChurchTimeZone zone = ChurchTimeZone.taipei,
+      String? zoneId,
+    }) async {
       final b = MemoryBackend(clock: testClock)..auth.googleAccount = 'alice@gmail.com';
-      await pumpApp(tester, b, deviceLocales: locales);
+      await pumpApp(tester, b, deviceLocales: locales, phoneTimeZone: zone, phoneZoneId: zoneId);
       await tapText(tester, '使用 Google 登入');
       await tapText(tester, '建立新教會');
       await tester.enterText(find.byType(TextField).first, '恩典堂');
@@ -78,8 +83,26 @@ void main() {
       expect(b.churches.values.single.country, 'HK');
     });
 
-    testWidgets('a region the app has no holidays of: none, the time zone says', (tester) async {
-      final b = await make(tester, const [Locale('zh')]);
+    // No region (`zh`, `en` as on the web): the phone's own time zone's country.
+    // Macau's phone is saved in Taipei's time zone, Adelaide's in Taipei's
+    // too (none near), Edmonton's in Denver's.
+    testWidgets("no region: Macau's time zone, Macau", (tester) async {
+      final b = await make(tester, const [Locale('zh')], zoneId: 'Asia/Macau');
+      expect(b.churches.values.single.country, 'MO');
+    });
+
+    testWidgets("no region: Adelaide's time zone, Australia", (tester) async {
+      final b = await make(tester, const [Locale('zh')], zoneId: 'Australia/Adelaide');
+      expect(b.churches.values.single.country, 'AU');
+    });
+
+    testWidgets("no region: Edmonton's time zone, Canada", (tester) async {
+      final b = await make(tester, const [Locale('zh')], zone: ChurchTimeZone.denver, zoneId: 'America/Edmonton');
+      expect(b.churches.values.single.country, 'CA');
+    });
+
+    testWidgets('a region and a time zone the app has no holidays of: none, the time zone says', (tester) async {
+      final b = await make(tester, const [Locale('zh', 'TH')], zone: ChurchTimeZone.bangkok);
       expect(b.churches.values.single.country, isNull);
     });
   });

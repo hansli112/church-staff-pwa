@@ -419,10 +419,11 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
       final timeZone = await ref.read(deviceTimeZoneProvider)();
       await saveJoiningName(ref, myName);
       // The phone's region's 國定假日, when the app has them.
+      final country = await deviceHolidayCountry(ref);
       final cid = await ref
           .read(backendProvider)
           .cloud
-          .createChurch(name, timeZone: timeZone, language: language, country: deviceHolidayCountry());
+          .createChurch(name, timeZone: timeZone, language: language, country: country);
       ref.read(telemetryProvider).logEvent('church_create', {'method': 'new'});
       ref.read(selectedChurchProvider.notifier).select(cid);
       if (mounted) goAfterJoining(context, ref, cid);

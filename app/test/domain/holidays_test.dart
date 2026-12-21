@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/core/languages.dart';
 import 'package:martha/domain/church_time.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/holidays.dart';
@@ -55,8 +56,53 @@ void main() {
       }
     });
 
+    test('小年夜 is not 除夕 in any language: no two holidays a day apart share a name', () {
+      final eve = on(Day(2026, 2, 15), country: HolidayCountry.tw).single as NationalHoliday;
+      expect(eve.name('zh-Hant'), '小年夜');
+      for (final c in HolidayCountry.values) {
+        final all = holidaysWithin(Day(2026, 1, 1), Day(2028, 12, 31), country: c).cast<NationalHoliday>();
+        for (final a in all) {
+          for (final b in all) {
+            if (b.day != a.lastDay.addDays(1)) continue;
+            for (final lang in AppLanguage.values.map((l) => l.tag)) {
+              expect(b.name(lang), isNot(a.name(lang)), reason: '${c.code} ${a.day} ${b.day} $lang');
+            }
+          }
+        }
+      }
+    });
+
     test('no country, no national holidays', () {
       expect(on(Day(2027, 10, 10)), isEmpty);
+    });
+  });
+
+  group("a phone's IANA zone (a new church's country, when the phone has no region)", () {
+    test('the zones the church time zones only come near: the right country, not their neighbour', () {
+      expect(HolidayCountry.ofZoneId('Asia/Kuching'), HolidayCountry.my, reason: 'saved as Taipei');
+      expect(HolidayCountry.ofZoneId('Asia/Macau'), HolidayCountry.mo, reason: 'saved as Taipei');
+      expect(HolidayCountry.ofZoneId('Australia/Adelaide'), HolidayCountry.au, reason: 'none, so Taipei');
+      expect(HolidayCountry.ofZoneId('Australia/Darwin'), HolidayCountry.au);
+      expect(HolidayCountry.ofZoneId('America/Edmonton'), HolidayCountry.ca, reason: 'saved as Denver');
+      expect(HolidayCountry.ofZoneId('America/Winnipeg'), HolidayCountry.ca, reason: 'saved as Chicago');
+      expect(HolidayCountry.ofZoneId('America/Halifax'), HolidayCountry.ca);
+      expect(HolidayCountry.ofZoneId('America/St_Johns'), HolidayCountry.ca);
+      expect(HolidayCountry.ofZoneId('America/Indiana/Indianapolis'), HolidayCountry.us);
+      expect(HolidayCountry.ofZoneId('America/Anchorage'), HolidayCountry.us);
+      expect(HolidayCountry.ofZoneId('Asia/Urumqi'), HolidayCountry.cn);
+    });
+
+    test('a zone in none of the countries, or none told: none', () {
+      expect(HolidayCountry.ofZoneId('Asia/Bangkok'), isNull);
+      expect(HolidayCountry.ofZoneId('Asia/Ulaanbaatar'), isNull);
+      expect(HolidayCountry.ofZoneId('America/Mexico_City'), isNull);
+      expect(HolidayCountry.ofZoneId(null), isNull);
+    });
+
+    test("each church time zone's own zone: the country its church is taken to be in", () {
+      for (final z in ChurchTimeZone.values) {
+        expect(HolidayCountry.ofZoneId(z.id), HolidayCountry.ofTimeZone(z), reason: z.id);
+      }
     });
   });
 

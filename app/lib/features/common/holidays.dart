@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/dates.dart';
 import '../../core/languages.dart';
 import '../../domain/holidays.dart';
 import '../../l10n/app_localizations.dart';
+import 'time_zones.dart';
 
 /// [country]'s name; null is 其他.
 String countryName(L10n l10n, HolidayCountry? country) => switch (country) {
@@ -60,6 +62,9 @@ String holidaySubtitle(L10n l10n, Holiday h) => switch (h) {
 };
 
 /// The country a church made on this phone starts in: the phone's region,
-/// when the app has its holidays.
-HolidayCountry? deviceHolidayCountry() =>
-    HolidayCountry.byCode(WidgetsBinding.instance.platformDispatcher.locales.firstOrNull?.countryCode);
+/// when the app has its holidays; else its own time zone's (a phone with no
+/// region, as the web's `en`), not the church time zone it is saved as
+/// (Macau's is saved as Taipei's).
+Future<HolidayCountry?> deviceHolidayCountry(WidgetRef ref) async =>
+    HolidayCountry.byCode(WidgetsBinding.instance.platformDispatcher.locales.firstOrNull?.countryCode) ??
+    HolidayCountry.ofZoneId(await ref.read(deviceZoneIdProvider)());

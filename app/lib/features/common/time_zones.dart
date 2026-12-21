@@ -85,18 +85,26 @@ final deviceOffsetProvider = Provider<Duration Function(DateTime)>(
       (t) => t.toLocal().timeZoneOffset,
 );
 
+/// The phone's IANA time zone (`Asia/Kuching`), null when it does not say.
+/// Tests put the phone elsewhere.
+final deviceZoneIdProvider = Provider<Future<String?> Function()>(
+  (_) => () async {
+    try {
+      return (await FlutterTimezone.getLocalTimezone()).identifier;
+    } catch (_) {
+      return null;
+    }
+  },
+);
+
 /// The time zone a church made on this phone starts in: the phone's, or
 /// the nearest the app knows ([ChurchTimeZone.forDevice]). Its admin can change
 /// it later.
 final deviceTimeZoneProvider = Provider<Future<ChurchTimeZone> Function()>(
   (ref) => () async {
     final now = ref.read(clockProvider)();
-    String? id;
-    try {
-      id = (await FlutterTimezone.getLocalTimezone()).identifier;
-    } catch (_) {
-      // Not told: the phone's clock alone.
-    }
+    // Not told: the phone's clock alone.
+    final id = await ref.read(deviceZoneIdProvider)();
     return ChurchTimeZone.forDevice(id, ref.read(deviceOffsetProvider)(now), now);
   },
 );

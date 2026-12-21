@@ -758,14 +758,14 @@ class _AgendaState extends ConsumerState<_Agenda> {
     } else {
       // Each holiday and event under its first day in this month, the
       // day's holidays first.
-      final byDay = <Day, List<Object>>{};
+      final byDay = <Day, List<_Listed>>{};
       for (final h in holidays) {
         final listed = h.daysWithin(shownMonth, shownMonth.lastOfMonth)?.first;
-        if (listed != null) byDay.putIfAbsent(listed, () => []).add(h);
+        if (listed != null) byDay.putIfAbsent(listed, () => []).add(_ListedHoliday(h));
       }
       for (final e in loaded) {
         final listed = e.daysWithin(shownMonth, shownMonth.lastOfMonth)?.first;
-        if (listed != null) byDay.putIfAbsent(listed, () => []).add(e);
+        if (listed != null) byDay.putIfAbsent(listed, () => []).add(_ListedEvent(e));
       }
       // One list, the day beside its first event as on the 服事表 tab: a
       // heading and a card a day made a month of one-event days long.
@@ -774,9 +774,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
           .where(
             (d) => byDay[d]!.any(
               (x) => switch (x) {
-                Holiday h => h.daysWithin(today, shownMonth.lastOfMonth) != null,
-                CalendarEvent e => e.daysWithin(today, shownMonth.lastOfMonth) != null,
-                _ => false,
+                _ListedHoliday(:final h) => h.daysWithin(today, shownMonth.lastOfMonth) != null,
+                _ListedEvent(:final e) => e.daysWithin(today, shownMonth.lastOfMonth) != null,
               },
             ),
           )
@@ -787,14 +786,14 @@ class _AgendaState extends ConsumerState<_Agenda> {
             for (final d in days)
               for (final (i, x) in byDay[d]!.indexed)
                 switch (x) {
-                  Holiday h => KeyedSubtree(
+                  _ListedHoliday(:final h) => KeyedSubtree(
                     key: i == 0 && d == todayRow ? _todayRow : null,
                     child: holidayRow(
                       h,
                       leading: i == 0 ? dayBlock(d, today) : const SizedBox(width: DateBlock.minWidth),
                     ),
                   ),
-                  CalendarEvent e => row(
+                  _ListedEvent(:final e) => row(
                     e,
                     key: i == 0 && d == todayRow ? _todayRow : null,
                     leading: i == 0
@@ -806,7 +805,6 @@ class _AgendaState extends ConsumerState<_Agenda> {
                           )
                         : const SizedBox(width: DateBlock.minWidth),
                   ),
-                  _ => const SizedBox.shrink(),
                 },
           ],
         ),
@@ -908,6 +906,21 @@ class _AgendaState extends ConsumerState<_Agenda> {
       },
     );
   }
+}
+
+/// A row of the month's list: a holiday or an event.
+sealed class _Listed {
+  const _Listed();
+}
+
+class _ListedHoliday extends _Listed {
+  const _ListedHoliday(this.h);
+  final Holiday h;
+}
+
+class _ListedEvent extends _Listed {
+  const _ListedEvent(this.e);
+  final CalendarEvent e;
 }
 
 /// The holidays a row of the calendar's menu shows or hides.

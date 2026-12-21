@@ -35,6 +35,7 @@ Future<List<Override>> testOverrides(
   MemoryBackend backend, {
   Duration phoneOffset = const Duration(hours: 8),
   ChurchTimeZone phoneTimeZone = ChurchTimeZone.taipei,
+  String? phoneZoneId,
   Map<String, Object> savedPrefs = const {},
 }) async {
   // On the real clock, what a test sees would change from day to day.
@@ -48,6 +49,8 @@ Future<List<Override>> testOverrides(
     prefsProvider.overrideWithValue(prefs),
     deviceOffsetProvider.overrideWithValue((_) => phoneOffset),
     deviceTimeZoneProvider.overrideWithValue(() async => phoneTimeZone),
+    // Its own IANA zone, [phoneTimeZone]'s unless one only near it.
+    deviceZoneIdProvider.overrideWithValue(() async => phoneZoneId ?? phoneTimeZone.id),
   ];
 }
 
@@ -69,6 +72,7 @@ Future<void> pumpApp(
   List<Locale> deviceLocales = const [Locale('zh', 'TW')],
   Duration phoneOffset = const Duration(hours: 8),
   ChurchTimeZone phoneTimeZone = ChurchTimeZone.taipei,
+  String? phoneZoneId,
   Map<String, Object> savedPrefs = const {},
   bool settled = true,
 }) async {
@@ -92,7 +96,13 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...await testOverrides(backend, phoneOffset: phoneOffset, phoneTimeZone: phoneTimeZone, savedPrefs: savedPrefs),
+        ...await testOverrides(
+          backend,
+          phoneOffset: phoneOffset,
+          phoneTimeZone: phoneTimeZone,
+          phoneZoneId: phoneZoneId,
+          savedPrefs: savedPrefs,
+        ),
         ...overrides,
       ],
       retry: (_, _) => null,

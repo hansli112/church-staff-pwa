@@ -20,7 +20,7 @@ const nationalHolidayData = <String, List<(String, String, bool, Map<String, Str
       '2026-02-15',
       '2026-02-15',
       false,
-      {'zh-Hant': '小年夜', 'zh-Hans': '农历除夕', 'en': 'Chinese New Year\'s Eve', 'ko': '춘절 전날'},
+      {'zh-Hant': '小年夜', 'zh-Hans': '小年夜', 'en': 'Day before Chinese New Year\'s Eve', 'ko': '춘절 전전날'},
     ),
     (
       '2026-02-16',
@@ -120,7 +120,7 @@ const nationalHolidayData = <String, List<(String, String, bool, Map<String, Str
       '2027-02-04',
       '2027-02-04',
       false,
-      {'zh-Hant': '小年夜', 'zh-Hans': '农历除夕', 'en': 'Chinese New Year\'s Eve', 'ko': '춘절 전날'},
+      {'zh-Hant': '小年夜', 'zh-Hans': '小年夜', 'en': 'Day before Chinese New Year\'s Eve', 'ko': '춘절 전전날'},
     ),
     (
       '2027-02-05',
