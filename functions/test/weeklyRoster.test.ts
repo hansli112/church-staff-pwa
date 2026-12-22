@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import type { CalDeps, OAuthConfig } from '../src/calendar.js';
+import { calendarWrite, type CalDeps, type OAuthConfig } from '../src/calendar.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal } from '../src/sealing.js';
 import { webhookSave } from '../src/webhook.js';
@@ -221,6 +221,24 @@ describe('每週服事表', () => {
     const last = (await settings())!.lastDelivery;
     assert.equal(last.event, 'roster.weekly');
     assert.equal(last.ok, true);
+  });
+
+  test('a church with no Google Calendar: its own events that week', async () => {
+    await church();
+    const { d, bodies } = weeklyDeps();
+    await weekly(d);
+    const event = { title: '感恩節聚餐', start: '2026-11-28T18:00:00', end: '2026-11-28T20:00:00', allDay: false, location: '副堂' };
+    const { event: made } = await calendarWrite(d, caller('pastor'), { churchId: 'C1', op: 'upsert', event, appEvents: true });
+    await calendarWrite(d, caller('pastor'), {
+      churchId: 'C1', op: 'upsert', event: { title: '下週的', start: '2026-11-30', end: '2026-12-01', allDay: true }, appEvents: true,
+    });
+    assert.equal(await sendWeeklyRosters(d), 1);
+    assert.deepEqual(bodies()[0].calendar, [
+      {
+        id: made!.id, title: '感恩節聚餐', allDay: false, start: '2026-11-28T18:00:00+08:00', end: '2026-11-28T20:00:00+08:00',
+        location: '副堂', description: '', link: null,
+      },
+    ]);
   });
 
   test('once a week: not again that day, not at another hour or on another day', async () => {

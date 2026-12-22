@@ -2,6 +2,7 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
+import { ourEvent } from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followGoogle, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
@@ -138,6 +139,8 @@ async function syncOne(
   const e = await deps.google.get(token, calendarId, r.get('eventId') as string);
   if (e && !e.cancelled) return followGoogle(r, e, calendarId, timeZone);
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
+  // One kept with us was never there; calendarWrite takes its roster along.
+  if (await ourEvent(deps, r.ref.parent.parent!.id, r.get('eventId'), calendarId)) return null;
   if (await relink(deps, token, calendarId, timeZone, r)) return 'relinked';
   // Only the calendar it was made on can say the event is gone, and only
   // while it can be read at all.
@@ -230,20 +233,21 @@ export async function cancelSeriesRosters(deps: CalDeps, o: { churchId: string; 
  * After the church's time zone changed: its events' rosters still to come
  * take their days on the new clock, as the calendar now shows them, and
  * quietly: nothing moved (eventRosters.ts).
- * Without the calendar or with Google out of reach they are left for the
- * next sync, which takes them along and tells.
+ * Without the calendar or with Google out of reach, those of Google's
+ * events are left for the next sync, which takes them along and tells.
  */
 export async function followTimeZone(deps: CalDeps, cid: string, timeZone: ChurchTimeZone) {
   const calendar = await calendarAccess(deps, cid);
-  if (!calendar?.calendarId) return 0;
-  const { token, calendarId } = calendar;
+  const calendarId = calendar?.calendarId ?? null;
   const rosters = await deps.db.collection(`churches/${cid}/rosters`).where('endDateKey', '>=', earliestDay(deps.now())).get();
   let moved = 0;
   for (const r of rosters.docs) {
+    if (!isEvent(r) || isCancelled(r)) continue;
+    const id = r.get('eventId') as string;
     const madeOn = r.get('calendarId') as string | undefined;
-    if (!isEvent(r) || isCancelled(r) || (madeOn && madeOn !== calendarId)) continue;
     try {
-      const e = await deps.google.get(token, calendarId, r.get('eventId') as string);
+      let e: CalendarEvent | null | undefined = await ourEvent(deps, cid, id, calendarId);
+      if (!e && calendar && calendarId && (!madeOn || madeOn === calendarId)) e = await deps.google.get(calendar.token, calendarId, id);
       if (e && !e.cancelled && (await takeTimeZone(r, e, timeZone))) moved++;
     } catch (e) {
       console.error(`event roster time zone ${cid}/${r.id}`, loggable(e));

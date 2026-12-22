@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import { accessIn, churchAccess, isChurchOpen, type ChurchAccess } from './access.js';
+import { ourEvents } from './appEvents.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
 import { DAY_MS, HOUR_MS, strings, type Caller, type Deps } from './common.js';
 import { icalendar, type IcalEvent } from './ical.js';
@@ -268,10 +269,10 @@ function whenOf(day: RosterDay, time: KnownTime | undefined, timeZone: ChurchTim
 }
 
 /**
- * The times of [days]' events, by event id. Only Google has them. Those
- * from [today] on are asked again, for no longer than [GOOGLE_WAIT_MS] in
- * all; a past one, or any Google has not answered for, keeps the time
- * [known], as long as its day is still the same.
+ * The times of [days]' events, by event id: Google's, or ours for one kept
+ * with us (appEvents.ts). Those from [today] on are asked again, for no
+ * longer than [GOOGLE_WAIT_MS] in all; a past one, or any not answered for,
+ * keeps the time [known], as long as its day is still the same.
  */
 async function timesOf(deps: FeedDeps, cid: string, today: string, days: RosterDay[], known: Record<string, KnownTime>) {
   const events = days.flatMap((d) => (d.event ? [{ id: d.event.id, dateKey: d.dateKey, lastDay: d.lastDay }] : []));
@@ -282,14 +283,17 @@ async function timesOf(deps: FeedDeps, cid: string, today: string, days: RosterD
     .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
     .slice(0, TIMES_ASKED);
   if (ask.length === 0) return out;
-  // What Google answered, until no longer waited for.
+  // What was answered, until no longer waited for.
   const said = new Map<string, Pick<KnownTime, 'start' | 'end'>>();
+  const saw = (id: string, e: CalendarEvent) => said.set(id, e.allDay || !e.start.includes('T') ? {} : { start: e.start, end: e.end });
   const asking = (async () => {
     const access = await calendarAccess(deps, cid);
     const calendarId = access?.calendarId;
+    const ours = await ourEvents(deps, cid, ask.map((e) => e.id), calendarId ?? null);
+    for (const [id, e] of ours) saw(id, e);
     if (!access || !calendarId) return;
     await Promise.all(
-      ask.map(async ({ id }) => {
+      ask.filter((e) => !ours.has(e.id)).map(async ({ id }) => {
         let e: CalendarEvent | null;
         try {
           e = await deps.google.get(access.token, calendarId, id);
@@ -299,7 +303,7 @@ async function timesOf(deps: FeedDeps, cid: string, today: string, days: RosterD
         }
         // Gone from this calendar: the sync sees to its roster.
         if (!e || e.cancelled) return;
-        said.set(id, e.allDay || !e.start.includes('T') ? {} : { start: e.start, end: e.end });
+        saw(id, e);
       }),
     );
   })();
