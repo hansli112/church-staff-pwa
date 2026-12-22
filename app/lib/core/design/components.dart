@@ -1713,11 +1713,11 @@ class SheetBar extends StatelessWidget {
                   ? SecondaryButton(label: L10n.of(context).cancel, onPressed: () => Navigator.pop(context))
                   : null),
           middle: switch (subtitle) {
-            null => Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+            null => _BarTitle(title),
             final sub => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                _BarTitle(title),
                 Text(
                   sub,
                   style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
@@ -1733,6 +1733,40 @@ class SheetBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A [SheetBar]'s title: one a little too long for the room between the
+/// buttons (German's 「Termin bearbeiten」) is set smaller, as iOS does in
+/// its bars; only one far too long is cut.
+class _BarTitle extends StatelessWidget {
+  const _BarTitle(this.text);
+
+  final String text;
+
+  static const _smallest = 0.8;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(AppText.headline)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: 1,
+      )..layout();
+      // A pixel to spare: a width rounded down would still be cut.
+      final fit = (box.maxWidth - 1) / painter.width;
+      painter.dispose();
+      final size = AppText.headline.fontSize!;
+      return Text(
+        text,
+        style: fit < 1 ? AppText.headline.copyWith(fontSize: size * math.max(_smallest, fit)) : AppText.headline,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    },
+  );
 }
 
 /// Asks for a day between [first] and [last]: a month in a sheet, where one

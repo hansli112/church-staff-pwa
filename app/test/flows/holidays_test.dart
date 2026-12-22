@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:martha/core/design/components.dart' show ListRow;
+import 'package:martha/core/design/components.dart' show ListRow, ListSection;
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/data/backend.dart';
@@ -141,6 +141,29 @@ void main() {
     expect(colors('住棚節'), hasLength(2));
     expect(colors('住棚節'), isNot(contains(const Color(0xFFC81E1E))));
     expect(colors('住棚節').first, const Color(0xFF5C5C62));
+  });
+
+  testWidgets('in the list the line above a holiday starts where the one above an event does', (tester) async {
+    CalendarEvent event(String id, String title, int day) => CalendarEvent(
+      id: id,
+      title: title,
+      start: DateTime(2026, 10, day, 19),
+      end: DateTime(2026, 10, day, 21),
+      allDay: false,
+    );
+    await pumpApp(tester, calendarChurch(events: [event('a', '禱告會', 5), event('b', '同工會', 20)]));
+    await go(tester, '/calendar');
+    double lineAbove(String title) {
+      final row = tester.getTopLeft(listRow(title));
+      final lines = find.descendant(
+        of: find.ancestor(of: listRow(title), matching: find.byType(ListSection)),
+        matching: find.byType(Divider),
+      );
+      final line = lines.evaluate().map((e) => tester.getRect(find.byWidget(e.widget)));
+      return line.singleWhere((r) => (r.bottom - row.dy).abs() < 1).left;
+    }
+
+    expect(lineAbove('國慶日'), lineAbove('同工會'));
   });
 
   testWidgets('the feasts only once ticked, sunset to sunset', (tester) async {

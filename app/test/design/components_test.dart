@@ -290,6 +290,32 @@ void main() {
     expect(divider, moreOrLessEquals(tester.getTopLeft(find.text('邀請')).dx, epsilon: 1));
   });
 
+  testWidgets("a sheet's title a little too long for its bar is set smaller, not cut", (tester) async {
+    Future<Text> title(String text) async {
+      await pumpWidgetInApp(
+        tester,
+        SheetBar(
+          title: text,
+          actions: [SecondaryButton(label: '儲存', onPressed: () {})],
+        ),
+      );
+      return tester.widget<Text>(find.text(text));
+    }
+
+    bool cut(String text) => tester
+        .renderObject<RenderParagraph>(find.descendant(of: find.text(text), matching: find.byType(RichText)))
+        .didExceedMaxLines;
+
+    expect((await title('編輯活動')).style!.fontSize, 17);
+    final long = '一' * 16;
+    expect((await title(long)).style!.fontSize, inExclusiveRange(13, 17));
+    expect(cut(long), isFalse);
+    // Far too long: cut, rather than too small to read.
+    final longest = '一' * 40;
+    expect((await title(longest)).style!.fontSize, greaterThanOrEqualTo(13));
+    expect(cut(longest), isTrue);
+  });
+
   testWidgets('an avatar shows the first character of the name', (tester) async {
     await pumpWidgetInApp(tester, const Avatar('陳志玲'));
     expect(find.text('陳'), findsOneWidget);

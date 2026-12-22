@@ -673,7 +673,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
 
     // A holiday in the list: only read, nothing to open. A feast's days
     // wrap rather than lose their end on a narrow phone.
-    Widget holidayRow(Holiday h, {Widget? leading}) => ListRow(
+    Widget holidayRow(Holiday h, {Key? key, Widget? leading}) => ListRow(
+      key: key,
       leading: leading,
       title: holidayName(context, h),
       titleColor: h is NationalHoliday ? AppColors.of(context).holiday : null,
@@ -776,12 +777,12 @@ class _AgendaState extends ConsumerState<_Agenda> {
             for (final d in days)
               for (final (i, x) in byDay[d]!.indexed)
                 switch (x) {
-                  _ListedHoliday(:final h) => KeyedSubtree(
+                  // The row itself, not in a wrapper: the line above it is
+                  // drawn from its leading's width.
+                  _ListedHoliday(:final h) => holidayRow(
+                    h,
                     key: i == 0 && d == todayRow ? _todayRow : null,
-                    child: holidayRow(
-                      h,
-                      leading: i == 0 ? dayBlock(d, today) : const SizedBox(width: DateBlock.minWidth),
-                    ),
+                    leading: i == 0 ? dayBlock(d, today) : const SizedBox(width: DateBlock.minWidth),
                   ),
                   _ListedEvent(:final e) => row(
                     e,
