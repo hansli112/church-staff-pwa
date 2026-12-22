@@ -31,6 +31,9 @@ import { dateKeyIn, instantOfTime, timeZoneOf } from './timeZones.js';
  *   hours, a day at most).
  * - `nextAt`: when there is anything to do. Once an hour while connected,
  *   for what was changed in Google Calendar since `pulledAt`.
+ * - `again`: what is to be done was changed. A run at it then may have read
+ *   it before, so that one ends by starting over, and does not say what it
+ *   did itself over it.
  * - `run` and `leaseUntil`: who is at it, longer than an instance can live,
  *   so one cut off is taken over and two are never at it.
  *
@@ -94,7 +97,7 @@ export async function onCalendarPicked(deps: CalDeps, cid: string, before: Docum
     // Another picked, or none, since: that has its own trigger.
     if (grant.get('calendarId') !== calendarId) return false;
     tx.set(job.ref, {
-      calendarId, pending: true, attempts: 0, nextAt: inMs(deps, 0), retryAt: inMs(deps, 0),
+      calendarId, pending: true, again: true, attempts: 0, nextAt: inMs(deps, 0), retryAt: inMs(deps, 0),
       ...(job.exists && job.get('calendarId') !== calendarId ? { pulledAt: FieldValue.delete() } : {}),
     }, { merge: true });
     return true;
@@ -121,7 +124,7 @@ async function runJob(deps: CalDeps, cid: string, until: number) {
   }
 }
 
-/** One run of the job, when nobody else is at it. True: another calendar was picked meanwhile, and it is to go into that. */
+/** One run of the job, when nobody else is at it. True: a calendar was picked meanwhile, this or another, or all is to be looked at again: once more. */
 async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boolean> {
   const id = randomUUID();
   const startedAt = deps.now().getTime();
@@ -136,7 +139,7 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
       return null;
     }
     const leaseUntil = Timestamp.fromMillis(startedAt + LEASE_MS);
-    tx.update(job.ref, { run: id, leaseUntil, nextAt: leaseUntil });
+    tx.update(job.ref, { run: id, leaseUntil, nextAt: leaseUntil, again: FieldValue.delete() });
     return { calendarId, leaseUntil: leaseUntil.toMillis(), job: job.data()! };
   });
   if (!claimed) return false;
@@ -168,7 +171,7 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
     const now = await tx.get(jobOf(deps, cid));
     if (now.get('run') !== id) return false;
     const released = { run: FieldValue.delete(), leaseUntil: FieldValue.delete() };
-    if (now.get('calendarId') !== calendarId) {
+    if (now.get('calendarId') !== calendarId || now.get('again') === true) {
       tx.update(now.ref, { ...released, nextAt: inMs(deps, 0) });
       return true;
     }

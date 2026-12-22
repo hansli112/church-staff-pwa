@@ -230,7 +230,10 @@ async function followMerged(
   let gone = where.at === 'gone';
   const asked = deps.now();
   // Another id it may have in Google is looked for once that can be asked.
-  if (!own && current === null && (await eventsOf(deps, cid).doc(id).get()).get('goneFromGoogle')) return null;
+  if (!own && current === null) {
+    const copy = await eventsOf(deps, cid).doc(id).get();
+    if (copy.get('goneFromGoogle') && copy.get('recurringEventId') !== undefined) return null;
+  }
   if (!own && connected && !gone) {
     const { token, calendarId } = connected;
     const there = await deps.google.get(token, calendarId, id);

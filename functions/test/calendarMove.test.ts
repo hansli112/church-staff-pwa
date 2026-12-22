@@ -4,6 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 import type { Timestamp } from 'firebase-admin/firestore';
 
 import { calendarDisconnect, calendarEvents, calendarWrite, checkEventRosterGroup, type CalendarEvent } from '../src/calendar.js';
+import { addCopy } from '../src/appEvents.js';
 import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
 import { onCalendarPicked, runDueMoves } from '../src/calendarMove.js';
 import { setChurchTimeZone } from '../src/church.js';
@@ -992,5 +993,63 @@ describe('connected but Google cannot be read: our copy of what it has is nobody
     const { d } = await stale();
     d.goDown();
     assert.deepEqual((await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-17', [])).calendar, []);
+  });
+});
+
+describe('the job is changed while a run is at it', () => {
+  /** 練唱 in Google as G1; at the hourly look [then] is done, before Google's answer is back. */
+  const lookingWhile = async (then: (d: World, e: CalendarEvent) => Promise<unknown>) => {
+    const d = world();
+    await connect(d);
+    const e = await save(d, practice);
+    d.edit(e.id!, { title: 'G1' });
+    during(d, 'changes', () => then(d, e));
+    at(60);
+    await runDueMoves(d);
+    return { d, e };
+  };
+
+  test('connected again and the same calendar picked, an event changed in between: Google has it at once, and is followed from then on', async () => {
+    const { d, e } = await lookingWhile(async (d, e) => {
+      await consent(d);
+      at(61);
+      await save(d, { ...practice, id: e.id, title: '我們改' });
+      await pick(d);
+      await triggered(d);
+    });
+    assert.deepEqual([titles(inGoogle(d)), (await job.get()).get('pending')], [['我們改'], false]);
+    assert.deepEqual([(await job.get()).get('run'), (await job.get()).get('leaseUntil')], [undefined, undefined]);
+    d.edit(e.id!, { title: 'G2' });
+    at(150);
+    await runDueMoves(d);
+    assert.equal((await kept(e.id!).get()).get('title'), 'G2');
+  });
+
+  test('Google cannot be reached right then: it is still to go, and goes once it can', async () => {
+    const { d } = await lookingWhile(async (d, e) => {
+      await consent(d);
+      at(61);
+      await save(d, { ...practice, id: e.id, title: '我們改' });
+      await pick(d);
+      await triggered(d);
+      d.goDown();
+    });
+    assert.equal((await job.get()).get('pending'), true);
+    d.comeBack();
+    at(24 * 60);
+    await runDueMoves(d);
+    assert.deepEqual(titles(inGoogle(d)), ['我們改']);
+  });
+
+  test('an event kept as no more than its roster says: all are looked at again, and it is as Google has it', async () => {
+    const meeting = { id: 'meeting1', title: '同工會', start: '2026-10-10T11:00:00Z', end: '2026-10-10T12:00:00Z', allDay: false };
+    const { d } = await lookingWhile(async (d) => {
+      d.events.push({ ...meeting });
+      await addCopy(d, 'C1', 'cal-1', { id: 'meeting1', title: '同工會', start: '2026-10-10', end: '2026-10-11', allDay: true }, d.now(), { forRoster: true, guessed: true });
+      at(61);
+    });
+    at(120);
+    await runDueMoves(d);
+    assert.equal((await kept('meeting1').get()).get('allDay'), false);
   });
 });

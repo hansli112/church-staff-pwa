@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { calendarDisconnect, calendarEvents, calendarWrite, checkEventRosterGroup, GoogleTokenRefused, type CalendarEvent } from '../src/calendar.js';
+import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, calendarWrite, checkEventRosterGroup, GoogleTokenRefused, type CalendarEvent } from '../src/calendar.js';
 import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
 import { onCalendarPicked, runDueMoves } from '../src/calendarMove.js';
 import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
 import {
-  at, connect, consent, failing, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles, triggered,
+  at, connect, consent, during, failing, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles, triggered,
   world, type World,
 } from './calendarWorld.js';
 import { webhookSave } from '../src/webhook.js';
@@ -188,6 +188,43 @@ describe('consenting again after the grant was refused', () => {
       assert.deepEqual(titles(await read(d)), ['同工會', '練唱', '禱告會']);
       assert.equal(inGoogle(d).length, 3);
     }
+  });
+
+  describe('two admins at once', () => {
+    const both = async () => {
+      const { d } = await revoked();
+      await db.doc('churches/C1/members/staff').update({ role: 'admin' });
+      // Which finds out that it is refused.
+      await read(d);
+      d.comeBack();
+      const begin = async (uid: string) => {
+        const { url } = await calendarAuthUrl(d, caller(uid), { churchId: 'C1' });
+        return () => calendarCallback(d, { state: new URL(url).searchParams.get('state')!, code: 'good' });
+      };
+      return { d, first: await begin('pastor'), second: await begin('staff') };
+    };
+
+    test('one after the other: it stays picked', async () => {
+      const { first, second } = await both();
+      await first();
+      await second();
+      assert.deepEqual([await picked(), (await db.doc('calendarTokens/C1').get()).get('connectedBy')], [['cal-1', '教會行事曆', 'cal-1'], 'staff']);
+    });
+
+    test('one done while the other is being: it stays picked', async () => {
+      const { d, first, second } = await both();
+      during(d, 'calendars', first);
+      await second();
+      assert.deepEqual(await picked(), ['cal-1', '教會行事曆', 'cal-1']);
+    });
+
+    test('the second cannot write to it: theirs to pick', async () => {
+      const { d, first, second } = await both();
+      await first();
+      d.google.calendars = async () => [{ id: 'cal-9', name: '自己的', primary: true }];
+      await second();
+      assert.deepEqual(await picked(), [null, null, null]);
+    });
   });
 
   test('disconnected first, or the grant good: theirs to pick, as ever', async () => {
@@ -517,6 +554,41 @@ describe('an event the roster sync found deleted in Google', () => {
     at(NEXT_DAY + 150);
     await syncEventRosters(d);
     assert.ok((await rosterAt('meeting1').get()).get('cancelledAt'));
+  });
+});
+
+describe('an event of its own, no day of a series, deleted in Google, and the grant refused before the roster sync saw it', () => {
+  const gone = async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting, { calendarId: 'cal-1' });
+    at(150);
+    await syncEventRosters(d);
+    d.edit('meeting1', { cancelled: true });
+    await hourly(d, 210);
+    assert.equal((await kept('meeting1').get()).get('goneFromGoogle'), true);
+    return d;
+  };
+
+  test('its roster is cancelled: it can be under no other id', async () => {
+    const d = await gone();
+    d.revokeAll();
+    at(510);
+    await syncEventRosters(d);
+    assert.ok((await rosterAt('meeting1').get()).get('cancelledAt'));
+  });
+
+  test('so is it once disconnected, and one saved to an id it had before', async () => {
+    const d = await gone();
+    const { deletedAt, calendarId, syncedAt } = (await kept('meeting1').get()).data()!;
+    await kept('before1').set({ deletedAt, calendarId, syncedAt, mergedInto: 'meeting1' });
+    await rosterFor({ ...meeting, id: 'before1' });
+    d.revokeAll();
+    await read(d);
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    at(510);
+    await syncEventRosters(d);
+    for (const id of ['meeting1', 'before1']) assert.ok((await rosterAt(id).get()).get('cancelledAt'), id);
   });
 });
 
