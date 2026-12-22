@@ -51,6 +51,14 @@ describe('recognizeRoster', () => {
     assert.ok(budget.get('costUsd') > 0);
   });
 
+  test("the month's spend is counted at Gemini's price from 2027", async () => {
+    await church();
+    const gemini: Gemini = async () => ({ rows: [], inputTokens: 1_000_000, outputTokens: 1_000_000 });
+    await recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    const budget = await db.doc('platform/photoBudget_2026-10').get();
+    assert.equal(budget.get('costUsd'), 9); // USD 1.50 input + 7.50 output
+  });
+
   test('staff, editors of other services and other churches are refused', async () => {
     await church();
     const call = (uid: string, type = 'sunday', cid = 'C1') =>
@@ -304,6 +312,17 @@ describe('geminiClient', () => {
       'https://aiplatform.googleapis.com/v1/projects/p1/locations/global/publishers/google/models/gemini-x:generateContent',
     );
     assert.equal((init.headers as Record<string, string>).authorization, 'Bearer SECRET-TOKEN-123');
+  });
+
+  test('thinking tokens count as output, which is how Vertex bills them', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({
+        candidates: [{ content: { parts: [{ text: '[]' }] } }],
+        usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 2, thoughtsTokenCount: 5 },
+      }),
+    );
+    const r = await geminiClient(vertex, ['gemini-x'])('prompt', [image]);
+    assert.equal(r.outputTokens, 7);
   });
 
   test('requests the same typed photo and pasted JSON event contract', async (t) => {

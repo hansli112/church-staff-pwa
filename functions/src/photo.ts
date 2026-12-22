@@ -36,8 +36,14 @@ export function geminiModels(env: string | undefined): string[] {
   return models.length ? models : DEFAULT_MODELS;
 }
 
-/** Estimate only: USD per million tokens, flash, 2026-10. */
-const PRICE_PER_M = { input: 0.3, output: 2.5 };
+/**
+ * Estimate only: USD per million tokens. Both [DEFAULT_MODELS] cost this on
+ * the global endpoint from 2027-01-01; half of it until then, which the
+ * estimate ignores so as never to come out low. Output includes thinking.
+ * https://cloud.google.com/vertex-ai/generative-ai/pricing, read 2026-12-22.
+ * Check it when the models change, GEMINI_MODELS included.
+ */
+const PRICE_PER_M = { input: 1.5, output: 7.5 };
 
 export interface GeminiImage {
   mimeType: string;
@@ -345,7 +351,7 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
     }
     const payload = (await last.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
     };
     const text = (payload.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
     let parsed: unknown;
@@ -362,7 +368,9 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
       rows,
       calendarEvents: Array.isArray(found) ? found : [],
       inputTokens: payload.usageMetadata?.promptTokenCount ?? 0,
-      outputTokens: payload.usageMetadata?.candidatesTokenCount ?? 0,
+      // Thinking is billed as output but counted apart from the candidates.
+      outputTokens:
+        (payload.usageMetadata?.candidatesTokenCount ?? 0) + (payload.usageMetadata?.thoughtsTokenCount ?? 0),
     };
   };
 }
