@@ -9,7 +9,7 @@ import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { onMemberDeleted, onMemberUpdated } from '../src/triggers.js';
 import {
-  at, camp, connect, consent, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
+  at, camp, connect, consent, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
 } from './calendarWorld.js';
 import { caller, db, fakePush, rejectsWith } from './support.js';
@@ -195,7 +195,7 @@ describe('the calendar disconnected', () => {
     d.google.get = async (...args) => {
       if (failed) return get(...args);
       failed = true;
-      throw new Error('google 503: try later');
+      throw googleSays('google 503: try later');
     };
     await disconnect(d);
     assert.deepEqual((await read(d)).map((e) => [e.title, e.allDay]), [['同工會', false]]);
@@ -629,7 +629,7 @@ describe('another calendar', () => {
       d.google.insert = async (...args) => {
         await insert(...args);
         d.google.insert = insert;
-        throw new Error('google 503');
+        throw googleSays('google 503');
       };
       await pickAgain(d, 'cal-2');
       await hourly(d, 60);
@@ -692,7 +692,7 @@ describe('the same calendar again', () => {
       google.remove = async (...args) => {
         google.remove = take;
         await take(...args);
-        throw new Error('google 503');
+        throw googleSays('google 503');
       };
     }, [meeting]);
     assert.deepEqual(await read(d), []);
@@ -842,7 +842,7 @@ describe('deleted while another calendar was connected', () => {
     await rosterMade(d, 'meeting1');
     const { insert } = d.google;
     d.google.insert = async () => {
-      throw new Error('google 503: later');
+      throw googleSays('google 503: later');
     };
     at(10);
     await pickAgain(d, 'cal-2');
@@ -864,7 +864,7 @@ describe('deleted while another calendar was connected', () => {
     d.edit('meeting1', { title: '在 Google 改過' });
     const { look } = d.google;
     d.google.look = async () => {
-      throw new Error('google 503: later');
+      throw googleSays('google 503: later');
     };
     at(30);
     await pickAgain(d, 'cal-1');
@@ -906,7 +906,7 @@ describe('connected again, Google having changed an event deleted or changed in 
     d.google.insert = async (...args) => {
       await insert(...args);
       d.google.insert = insert;
-      throw new Error('google 503: later');
+      throw googleSays('google 503: later');
     };
     await triggered(d);
     at(5);
@@ -934,7 +934,7 @@ describe('connected again, Google having changed an event deleted or changed in 
     d.edit('meeting1', { title: '在 Google 改過' });
     const { look } = d.google;
     d.google.look = async () => {
-      throw new Error('google 503: later');
+      throw googleSays('google 503: later');
     };
     at(20);
     await connect(d);
@@ -959,7 +959,7 @@ describe('connected again, Google having changed an event deleted or changed in 
     d.google.upsert = async (...args) => {
       await upsert(...args);
       d.google.upsert = upsert;
-      throw new Error('google 503: later');
+      throw googleSays('google 503: later');
     };
     at(20);
     await connect(d);

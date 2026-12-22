@@ -7,6 +7,7 @@ import {
   calendarEvents,
   calendarSelect,
   calendarWrite,
+  GoogleRefused,
   type CalendarEvent,
   type GoogleApi,
   type OAuthConfig,
@@ -73,6 +74,12 @@ export async function rosterFor(e: CalendarEvent, extra: object = {}) {
   });
 }
 
+/** The error [GoogleApi] throws of [says]: `google 503: …` is an answer, anything else is none. */
+export function googleSays(says: string) {
+  const status = /^google (\d{3})/.exec(says)?.[1];
+  return status ? new GoogleRefused(Number(status), says) : new Error(says);
+}
+
 /** What Google fails at once with, once or [times], before ([after]: only after) it has done it. */
 export function failing(d: World, method: 'insert' | 'upsert' | 'remove', o: { times?: number; after?: boolean; id?: string; ids?: string[]; says?: string } = {}) {
   const real = d.google[method] as (...args: unknown[]) => Promise<unknown>;
@@ -83,7 +90,7 @@ export function failing(d: World, method: 'insert' | 'upsert' | 'remove', o: { t
       if (left > 0 && (!o.id || o.id === id) && (!o.ids || o.ids.includes(id as string))) {
         left--;
         if (o.after) await real(...args);
-        throw new Error(o.says ?? 'google 503: try later');
+        throw googleSays(o.says ?? 'google 503: try later');
       }
       return real(...args);
     },

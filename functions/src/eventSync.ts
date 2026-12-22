@@ -3,7 +3,7 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
 import {
-  addCopy, copyMoved, eventsOf, isDeleted, isDeletedIn, isUnsent, keepCopy, keptOf, ourEvent, ourEventOrGone, printOf, read, samePrint, whereIs,
+  addCopy, copyMoved, eventsOf, isDeleted, isDeletedIn, isUnsent, keepCopy, keptOf, mayHaveNewId, ourEvent, ourEventOrGone, printOf, read, samePrint, whereIs,
 } from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
@@ -230,10 +230,7 @@ async function followMerged(
   let gone = where.at === 'gone';
   const asked = deps.now();
   // Another id it may have in Google is looked for once that can be asked.
-  if (!own && current === null) {
-    const copy = await eventsOf(deps, cid).doc(id).get();
-    if (copy.get('goneFromGoogle') && copy.get('recurringEventId') !== undefined) return null;
-  }
+  if (!own && current === null && mayHaveNewId(await eventsOf(deps, cid).doc(id).get())) return null;
   if (!own && connected && !gone) {
     const { token, calendarId } = connected;
     const there = await deps.google.get(token, calendarId, id);

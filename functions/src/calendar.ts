@@ -121,7 +121,7 @@ export class GoogleAuthRevoked extends Error {
 }
 
 /** Google answered a request with [status], none of success. */
-class GoogleRefused extends Error {
+export class GoogleRefused extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
   }
@@ -157,11 +157,12 @@ const notDone = (e: unknown) => e instanceof GoogleOnlyEvent || (e instanceof Go
  */
 export function isGoogleDown(e: unknown) {
   if (e instanceof GoogleAuthRevoked) return true;
+  if (e instanceof GoogleRefused) {
+    // Of an event somebody else organizes, not of the calendar.
+    if (e.status === 403) return !e.message.includes('forbiddenForNonOrganizer');
+    return [401, 408, 429].includes(e.status) || e.status >= 500;
+  }
   if (!(e instanceof Error)) return false;
-  const status = Number(/^(?:google|token) (\d{3}):/.exec(e.message)?.[1]);
-  // Of an event somebody else organizes, not of the calendar.
-  if (status === 403) return !e.message.includes('forbiddenForNonOrganizer');
-  if (status) return [401, 408, 429].includes(status) || status >= 500;
   return e.name === 'AbortError' || e.name === 'TimeoutError' || /^(fetch failed|terminated|google unreachable)$/.test(e.message);
 }
 
@@ -241,12 +242,12 @@ export async function calendarAuthUrl(deps: CalDeps, caller: Caller | null, data
   const from = (data as { from?: unknown })?.from === 'app' ? startedIn.app : startedIn.web;
   const state = from + randomBytes(24).toString('base64url');
   const settings = await deps.db.doc(`churches/${churchId}/settings/calendar`).get();
-  const refused = settings.get('needsReconnect') === true ? (settings.get('calendarId') as string | null | undefined) : null;
+  const refusedCalendarId = settings.get('needsReconnect') === true ? (settings.get('calendarId') as string | null | undefined) : null;
   await deps.db.doc(`calendarStates/${state}`).set({
     cid: churchId,
     uid: c.uid,
     // To get this one back, though another admin is done first ([stillTheirs]).
-    ...(refused ? { refused } : {}),
+    ...(refusedCalendarId ? { refusedCalendarId } : {}),
     expiresAt: Timestamp.fromMillis(deps.now().getTime() + STATE_MINUTES * 60e3),
   });
   const params = new URLSearchParams({
@@ -292,7 +293,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
     // Reserve once, but keep it cancellable while the provider is pending.
     if (authorized && code) tx.update(ref, { exchanging: true });
     else tx.delete(ref);
-    return { churchId, uid, authorized, refused: snap.get('refused') as string | undefined };
+    return { churchId, uid, authorized, refusedCalendarId: snap.get('refusedCalendarId') as string | undefined };
   });
   if (!grant) return back('expired');
   if (!code || !grant.authorized) return back('denied');
@@ -324,7 +325,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
   const { churchId, uid } = grant;
   let installed = false;
   try {
-    const same = await stillTheirs(deps, churchId, refreshToken, grant.refused);
+    const same = await stillTheirs(deps, churchId, refreshToken, grant.refusedCalendarId);
     let leaving = await leave(deps, churchId);
     const install = (turn: number) => deps.db.runTransaction(async (tx) => {
       const [current, church, member, was] = await tx.getAll(
@@ -384,14 +385,14 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
  * consented again, with [refreshToken], can write to it: it is picked again
  * without asking. That is all that is known of whether it is the same
  * Google account: we keep none, and one the calendar is shared with does as
- * well. So is it when it was refused, with [refused] picked, as they
- * began, and another admin has connected that again since. Null otherwise,
- * or when Google does not say: they pick one.
+ * well. So is it when the grant was refused, with [refusedCalendarId]
+ * picked, as they began, and another admin has connected that again since.
+ * Null otherwise, or when Google does not say: they pick one.
  */
-async function stillTheirs(deps: CalDeps, churchId: string, refreshToken: string, refused: string | undefined) {
+async function stillTheirs(deps: CalDeps, churchId: string, refreshToken: string, refusedCalendarId: string | undefined) {
   const [grant, settings] = await deps.db.getAll(...connectionOf(deps, churchId));
   const id = grant.get('calendarId') as string | null | undefined;
-  if (!id || (settings.get('needsReconnect') !== true && id !== refused)) return null;
+  if (!id || (settings.get('needsReconnect') !== true && id !== refusedCalendarId)) return null;
   try {
     const google = answering(deps, deps.now().getTime() + STILL_THEIRS_MS);
     // Those listed are the ones they can write to.
@@ -927,7 +928,8 @@ const MAX_CLEARED_MONTHS = 12;
  */
 const noteTold = (deps: CalDeps, churchId: string, id: string) =>
   deps.db.doc(`calendarStates/told.${id}`).set({ cid: churchId, expiresAt: Timestamp.fromMillis(deps.now().getTime() + STATE_MINUTES * 60e3) });
-async function wasTold(deps: CalDeps, id: string) {
+/** Whether [noteTold] noted event [id]; the note goes, as its copy now says so. */
+async function takeToldNote(deps: CalDeps, id: string) {
   const note = deps.db.doc(`calendarStates/told.${id}`);
   const { exists } = await note.get();
   if (exists) await note.delete();
@@ -1195,7 +1197,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       await rosterStep(`copy ${churchId}/${saved.id}`, async () => {
         try {
           // No copy yet: the earlier try broke off before it told anybody, unless it noted that only the copy failed.
-          if ((await addCopy(deps, churchId, calendarId, added, deps.now())) && existed) told = await wasTold(deps, added.id);
+          if ((await addCopy(deps, churchId, calendarId, added, deps.now())) && existed) told = await takeToldNote(deps, added.id);
         } catch (err) {
           if (newEventId !== undefined && !told) {
             await noteTold(deps, churchId, newEventId).catch((e: unknown) => console.warn(`copy ${churchId}/${newEventId}: not noted`, loggable(e)));
@@ -1526,7 +1528,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         if (res.status === 400 || res.status === 401) {
           const text = await res.text();
           if (text.includes('invalid_grant')) throw new GoogleAuthRevoked(refusalReason(text));
-          throw new Error(`token ${res.status}: ${text.slice(0, 200)}`);
+          throw new GoogleRefused(res.status, `token ${res.status}: ${text.slice(0, 200)}`);
         }
         const body = (await json(res)) as { access_token?: string; expires_in?: number; scope?: string };
         if (typeof body.access_token !== 'string' || !body.access_token) throw new Error('Google returned no access token');

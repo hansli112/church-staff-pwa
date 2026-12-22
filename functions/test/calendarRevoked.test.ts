@@ -8,7 +8,7 @@ import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
 import {
-  at, connect, consent, during, failing, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles, triggered,
+  at, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles, triggered,
   world, type World,
 } from './calendarWorld.js';
 import { webhookSave } from '../src/webhook.js';
@@ -177,7 +177,7 @@ describe('consenting again after the grant was refused', () => {
   });
 
   test('one they cannot write to, or Google does not say: theirs to pick', async () => {
-    for (const calendars of [async () => [{ id: 'cal-9', name: '自己的', primary: true }], async () => Promise.reject(new Error('google 503: try later'))]) {
+    for (const calendars of [async () => [{ id: 'cal-9', name: '自己的', primary: true }], async () => Promise.reject(googleSays('google 503: try later'))]) {
       await freshChurch();
       const { d } = await revoked();
       await save(d, prayer);

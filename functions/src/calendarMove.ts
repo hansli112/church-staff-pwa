@@ -4,7 +4,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 
 import { isChurchOpen } from './access.js';
 import {
-  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, isUnsent, keepCopy, keptOf, newId, ownFields, printOf, read, samePrint, tombstone,
+  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, isUnsent, keepCopy, keptOf, moveJob, newId, ownFields, printOf, read, samePrint, tombstone,
   type Formerly, type Moving, type Print,
 } from './appEvents.js';
 import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
@@ -32,8 +32,8 @@ import { dateKeyIn, instantOfTime, timeZoneOf } from './timeZones.js';
  * - `nextAt`: when there is anything to do. Once an hour while connected,
  *   for what was changed in Google Calendar since `pulledAt`.
  * - `again`: what is to be done was changed. A run at it then may have read
- *   it before, so that one ends by starting over, and does not say what it
- *   did itself over it.
+ *   it before, so that one ends by starting over (the next hourly run does,
+ *   when no time is left), and does not say what it did itself over it.
  * - `run` and `leaseUntil`: who is at it, longer than an instance can live,
  *   so one cut off is taken over and two are never at it.
  *
@@ -96,10 +96,7 @@ export async function onCalendarPicked(deps: CalDeps, cid: string, before: Docum
     const [job, grant] = await tx.getAll(jobOf(deps, cid), deps.db.doc(`calendarTokens/${cid}`));
     // Another picked, or none, since: that has its own trigger.
     if (grant.get('calendarId') !== calendarId) return false;
-    tx.set(job.ref, {
-      calendarId, pending: true, again: true, attempts: 0, nextAt: inMs(deps, 0), retryAt: inMs(deps, 0),
-      ...(job.exists && job.get('calendarId') !== calendarId ? { pulledAt: FieldValue.delete() } : {}),
-    }, { merge: true });
+    tx.set(job.ref, moveJob(job, calendarId, inMs(deps, 0)), { merge: true });
     return true;
   });
   if (started) await runJob(deps, cid, deps.now().getTime() + RUN_MS);
@@ -117,7 +114,8 @@ export async function runDueMoves(deps: CalDeps) {
 
 async function runJob(deps: CalDeps, cid: string, until: number) {
   try {
-    while (await runOnce(deps, cid, until));
+    // Out of time, what is to follow is due already: the next hourly run's.
+    while ((await runOnce(deps, cid, until)) && deps.now().getTime() < until);
   } catch (e) {
     // The lease runs out and the job is due again.
     console.error(`calendar move ${cid}`, loggable(e));

@@ -11,7 +11,7 @@ import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
 import {
-  at, camp, connect, consent, during, failing, freshChurch, inGoogle, job, kept, NOW, past, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world, type World,
+  at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, NOW, past, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world, type World,
 } from './calendarWorld.js';
 import { caller, clearFirestore, db, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -684,7 +684,7 @@ describe('the same event in Google already', () => {
       await patchSeries(...args);
       if (first) {
         first = false;
-        throw new Error('google 503');
+        throw googleSays('google 503');
       }
     };
     await connect(d);
@@ -1039,6 +1039,26 @@ describe('the job is changed while a run is at it', () => {
     at(24 * 60);
     await runDueMoves(d);
     assert.deepEqual(titles(inGoogle(d)), ['我們改']);
+  });
+
+  test('no time is left when that run ends: the next one takes over, and nothing more is asked now', async () => {
+    let looks = 0;
+    const { d } = await lookingWhile(async (d, e) => {
+      const { changes } = d.google;
+      d.google.changes = async (...args) => (looks++, changes(...args));
+      await consent(d);
+      at(61);
+      await save(d, { ...practice, id: e.id, title: '我們改' });
+      await pick(d);
+      await triggered(d);
+      looks = 0;
+      at(68);
+    });
+    const left = await job.get();
+    assert.deepEqual([looks, left.get('pending'), left.get('run'), titles(inGoogle(d))], [0, true, undefined, ['G1']]);
+    at(69);
+    await runDueMoves(d);
+    assert.deepEqual([titles(inGoogle(d)), (await job.get()).get('pending')], [['我們改'], false]);
   });
 
   test('an event kept as no more than its roster says: all are looked at again, and it is as Google has it', async () => {
