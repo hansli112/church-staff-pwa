@@ -94,6 +94,38 @@ describe('recognizeRoster', () => {
     assert.match(String(fetch.mock.calls[1].arguments[0]), /gemini-y/);
   });
 
+  test('a reply without rows is still spent', async (t) => {
+    await church();
+    t.mock.method(globalThis, 'fetch', async () => billed('{}'));
+    await unreadableButBilled(['gemini-x']);
+  });
+
+  test('a spend that cannot be written is logged, and the editor still hears why', async (t) => {
+    await church();
+    const doc = db.doc.bind(db);
+    t.mock.method(db, 'doc', (path: string) => {
+      const ref = doc(path);
+      if (path.startsWith('platform/')) {
+        ref.set = async () => {
+          throw new Error('firestore down');
+        };
+      }
+      return ref;
+    });
+    t.mock.method(globalThis, 'fetch', async () => billed('這張照片看不清楚'));
+    const warn = t.mock.method(console, 'warn', () => {});
+    const gemini = geminiClient({ project: 'p1', accessToken: async () => 'token' }, ['gemini-x']);
+    const err = await rejectsWith(
+      recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] }),
+      'unknown',
+    );
+    assert.equal((err as { details: { detail: string } }).details.detail, 'unparseable');
+    const logged = warn.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
+    assert.match(logged, /firestore down/);
+    assert.doesNotMatch(logged, /看不清楚/, "the model's reply is never logged");
+    assert.equal((await doc('churches/C1/usage/2026-10').get()).get('photos'), 0);
+  });
+
   test('staff, editors of other services and other churches are refused', async () => {
     await church();
     const call = (uid: string, type = 'sunday', cid = 'C1') =>

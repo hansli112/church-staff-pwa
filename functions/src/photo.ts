@@ -70,7 +70,7 @@ class UnparseableReply extends HttpsError {
 export type Gemini = (
   prompt: string,
   images: GeminiImage[],
-) => Promise<{ rows: unknown[]; calendarEvents?: unknown[]; inputTokens: number; outputTokens: number }>;
+) => Promise<Tokens & { rows: unknown[]; calendarEvents?: unknown[] }>;
 
 /** A church's photos are counted by its own months; the platform's budget by UTC+8's. */
 const monthKey = (d: Date, timeZone: ChurchTimeZone) => dateKeyIn(timeZone, d).slice(0, 7);
@@ -240,7 +240,10 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   try {
     const prompt = await churchPrompt(deps, { cid, church }, type, true);
     const result = await deps.gemini(prompt, images).catch(async (e) => {
-      if (e instanceof UnparseableReply) await spend(e.tokens);
+      if (e instanceof UnparseableReply) {
+        // The editor hears why the photo failed, not why the spend did.
+        await spend(e.tokens).catch((failure) => console.warn('photo spend not recorded', scrub(String(failure))));
+      }
       throw e;
     });
     await spend(result);
