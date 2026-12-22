@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { beforeEach, describe, test } from 'node:test';
+import { beforeEach, describe, test, type TestContext } from 'node:test';
+
+import { Query } from 'firebase-admin/firestore';
 
 import { sendReminders, type ReminderTiming } from '../src/notifications.js';
 import { clearFirestore, db, fakePush, seedChurch } from './support.js';
@@ -377,5 +379,72 @@ describe('reminder greetings', () => {
     const { sent, messaging } = fakePush();
     await sendReminders({ db, messaging, now, appUrl });
     assert.deepEqual(new Set(sent.map((s) => s.title)), new Set(['平安，明天的服事', '平安 hao，明天的服事']));
+  });
+});
+
+describe('churches in several time zones due in one run', () => {
+  // Monday 19:00 in Auckland, Monday 14:00 in Taipei, Sunday 20:00 in Honolulu.
+  const instant = () => new Date('2026-10-12T06:00:00Z');
+
+  async function world() {
+    const churches: [string, string | undefined, Record<string, Record<string, unknown>>][] = [
+      ['TPE', undefined, { mei: { reminderHour: 14 } }],
+      ['AKL', 'Pacific/Auckland', { ann: {} }],
+      ['HNL', 'Pacific/Honolulu', {
+        sam: { reminderHour: 20, reminderTiming: 'dayBefore' },
+        kim: { reminderHour: 20, reminderTiming: 'dayBefore', reminderDays: 3 },
+        // Monday's list is not due on Honolulu's Sunday.
+        lee: { reminderHour: 20 },
+      }],
+    ];
+    for (const [cid, timeZone, members] of churches) {
+      await seedChurch(cid, Object.fromEntries(Object.keys(members).map((uid) => [uid, 'staff'])), timeZone ? { timeZone } : {});
+      await db.doc(`churches/${cid}/settings/services`).set({ services: [{ id: 'sunday', name: '主日' }], ids: ['sunday'] });
+      for (const [uid, prefs] of Object.entries(members)) {
+        await db.doc(`churches/${cid}/members/${uid}`).update({ notificationPrefs: prefs });
+        await db.doc(`users/${uid}`).set({ fcm: { phone: `tok-${uid}` } });
+      }
+      for (const day of ['2026-10-11', '2026-10-12', '2026-10-14', '2026-10-18', '2026-10-19']) {
+        await db.doc(`churches/${cid}/rosters/${day}_sunday`).set({
+          type: 'sunday', dateKey: day,
+          duties: [{ role: '司琴', people: Object.keys(members), uids: Object.fromEntries(Object.keys(members).map((u) => [u, u])) }],
+        });
+      }
+    }
+  }
+
+  const week = '10/12（週一）主日 司琴\n10/14（週三）主日 司琴\n10/18（週日）主日 司琴';
+
+  test('each is reminded by their own church’s day and clock', async () => {
+    await world();
+    const { sent, messaging } = fakePush();
+    assert.equal(await sendReminders({ db, messaging, now: instant, appUrl }), 4);
+    assert.deepEqual(sent.map((s) => [s.tokens[0], s.title, s.body]).sort(), [
+      ['tok-ann', '平安 ann，這週的服事', week],
+      ['tok-kim', '平安 kim，3 天後的服事', '10/14（週三）主日 司琴'],
+      ['tok-mei', '平安 mei，這週的服事', week],
+      ['tok-sam', '平安 sam，明天的服事', '主日 司琴'],
+    ]);
+  });
+
+  /** The paths of the rosters Firestore returns from here on, each as often as it is read. */
+  function rosterReads(t: TestContext) {
+    const reads: string[] = [];
+    const get = Query.prototype.get;
+    t.mock.method(Query.prototype, 'get', async function (this: Query) {
+      const found = await get.call(this);
+      reads.push(...found.docs.filter((d) => d.ref.parent.id === 'rosters').map((d) => d.ref.path));
+      return found;
+    });
+    return reads;
+  }
+
+  test('a run reads each roster once, however many time zones are due', async (t) => {
+    await world();
+    const reads = rosterReads(t);
+    const { messaging } = fakePush();
+    await sendReminders({ db, messaging, now: instant, appUrl });
+    assert.ok(reads.length > 0);
+    assert.deepEqual(reads.sort(), [...new Set(reads)].sort());
   });
 });
