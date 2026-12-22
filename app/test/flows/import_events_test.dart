@@ -160,11 +160,12 @@ void main() {
     expect(find.text('套用到服事表'), findsOneWidget);
   });
 
-  testWidgets('a calendar not connected: the events are not offered', (tester) async {
-    await pumpApp(tester, church(calendar: false));
+  testWidgets('no Google calendar: the events are imported all the same', (tester) async {
+    final b = church(calendar: false)..recognized = const [];
+    await pumpApp(tester, b);
     await readPhoto(tester);
-    expect(find.textContaining('已選'), findsNothing);
-    expect(find.text('套用到服事表'), findsOneWidget);
+    await tapText(tester, '匯入 2 個活動');
+    expect(b.calendarEvents['grace']!.map((e) => e.title), unorderedEquals(['退修會', '受洗']));
   });
 
   testWidgets('only events on the photo: they are imported alone', (tester) async {

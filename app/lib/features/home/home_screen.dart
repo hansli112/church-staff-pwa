@@ -21,6 +21,7 @@ import '../calendar/event_sheet.dart';
 import '../me/attendance.dart';
 import '../me/offering.dart' show OfferingDueCard;
 import '../me/no_account_picker.dart';
+import '../calendar/calendar_prompt.dart';
 import '../common/errors.dart';
 import '../common/refresh_button.dart';
 import '../common/saving_indicator.dart';
@@ -52,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
     final turnOnShown = ref.watch(turnOnNotificationsShownProvider);
     final allRows = ref.watch(homeRowsProvider);
     final today = ref.watch(todayProvider);
-    final calendarReady = ref.watch(calendarSettingsProvider).value?.ready ?? false;
+    final calendarReady = ref.watch(calendarSettingsProvider).hasValue;
     final activityMonths = calendarReady
         ? [monthKey(DateTime.utc(today.year, today.month)), monthKey(DateTime.utc(today.year, today.month + 1))]
         : const <String>[];
@@ -116,7 +117,7 @@ class HomeScreen extends ConsumerWidget {
           perfMark('home-visible');
           ref.watch(countStartsProvider);
           final hasFamily = ref.watch(familyProvider).any((p) => !p.asked);
-          // The church link is on top, then 認領, then what is mine to do.
+          // What must be finished (選日曆), the church link, then 認領, then what is mine to do.
           final widgets = [for (final row in rows) _homeRow(context, ref, row, church: church, list: list)];
           final upcoming = activities.isNotEmpty || activityError || activityLoading;
           if (list.isEmpty && rows.isEmpty && !upcoming) {
@@ -215,6 +216,7 @@ Widget _homeRow(
     ChurchLinkRow() => ChurchLinkCard(title: row.title, body: row.body, url: row.url),
     PendingClaimsRow() => const PendingClaimsCard(),
     WelcomeWaitRow() => WelcomeWaitCard(churchName: church?.name ?? ''),
+    CalendarPickRow() => const CalendarPromptCard(CalendarPrompt.pick),
     AddToHomeRow() => const AddToHomeCard(),
     TurnOnNotificationsRow() => const TurnOnNotificationsCard(),
     FirstRosterAskRow() => const FirstRosterAsk(),

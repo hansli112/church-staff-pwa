@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/dates.dart';
@@ -31,6 +30,7 @@ import '../rosters/format.dart';
 import '../rosters/future_changes.dart';
 import '../common/refresh_button.dart';
 import '../common/saving_indicator.dart';
+import 'calendar_prompt.dart';
 import 'event_sheet.dart';
 import 'month_grid.dart';
 
@@ -96,15 +96,15 @@ const _paletteSize = 44.0;
 /// Whether [key] is the one filter ticked.
 bool _isOnly(Set<String> filter, String key) => filter.length == 1 && filter.single == key;
 
-/// 行事曆: the church's Google Calendar month by month, a month grid above
-/// an agenda of the days with events.
+/// 行事曆: the church's events month by month, with or without a Google
+/// calendar connected, a month grid above an agenda of the days with events.
 class CalendarScreen extends ConsumerWidget {
   const CalendarScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
-    final settings = ref.watch(calendarSettingsProvider).value;
+    final settings = ref.watch(calendarSettingsProvider);
     final me = ref.watch(meProvider).value;
     final month = ref.watch(calendarMonthProvider);
     final today = ref.watch(todayProvider);
@@ -115,7 +115,7 @@ class CalendarScreen extends ConsumerWidget {
         me != null &&
         me.makesEvents(ref.watch(currentServiceIdsProvider)) &&
         (groups?.eventGroupsOf(me).isNotEmpty ?? false) &&
-        (settings?.ready ?? false);
+        settings.hasValue;
     final gridShown = ref.watch(monthGridShownProvider);
     final holidaysShown = ref.watch(holidaysShownProvider);
     final country = ref.watch(holidayCountryProvider);
@@ -139,7 +139,7 @@ class CalendarScreen extends ConsumerWidget {
             if (calendarFilterTicked(filter, c.key)) c.name,
       ],
     ];
-    final ready = settings?.ready ?? false;
+    final ready = settings.hasValue;
     final c = AppColors.of(context);
     // Not the filter this member starts on (跟我有關的, or 全部 for those who
     // look after the whole church): the button stands out, so a calendar
@@ -152,8 +152,7 @@ class CalendarScreen extends ConsumerWidget {
         titleSpacing: Space.m,
         // The month is the title, as on the iPhone's and Google's
         // calendars; 行事曆 is said by the tab below.
-        // 行事曆 only where there is no month to show: not while loading.
-        title: settings == null || ready ? _MonthTitle(month: month) : Text(l10n.tabCalendar),
+        title: _MonthTitle(month: month),
         // Said under the month while the filter is not the usual one.
         bottom: ready && narrowed && ticked.isNotEmpty
             ? PreferredSize(
@@ -264,25 +263,11 @@ class CalendarScreen extends ConsumerWidget {
         ]),
       ),
       body: switch (settings) {
-        null => const DelayedSpinner(),
-        CalendarSettings(connected: false) => EmptyState(
-          icon: Symbols.calendar_month_rounded,
-          message: l10n.calNotConnected,
-          actionLabel: (me?.isAdmin ?? false) ? l10n.calConnect : null,
-          onAction: () => context.push('/me/calendar'),
+        AsyncValue(hasValue: false, hasError: true, isLoading: false) => ErrorRetry(
+          message: l10n.loadFailed,
+          onRetry: () => ref.invalidate(calendarSettingsProvider),
         ),
-        CalendarSettings(needsReconnect: true) => EmptyState(
-          icon: Symbols.calendar_month_rounded,
-          message: (me?.isAdmin ?? false) ? l10n.calNeedsReconnect : l10n.calNeedsReconnectStaff,
-          actionLabel: (me?.isAdmin ?? false) ? l10n.calReconnect : null,
-          onAction: () => context.push('/me/calendar'),
-        ),
-        CalendarSettings(calendarName: null) => EmptyState(
-          icon: Symbols.calendar_month_rounded,
-          message: l10n.calNoCalendarYet,
-          actionLabel: (me?.isAdmin ?? false) ? l10n.calPickCalendar : null,
-          onAction: () => context.push('/me/calendar'),
-        ),
+        AsyncValue(hasValue: false) => const DelayedSpinner(),
         // Swiped anywhere, the month follows the finger, the agenda with
         // it and with the grid folded away; ‹ › on the title's wheels and
         // a screen reader's swipe up and down slide too.
@@ -650,7 +635,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
   /// text size; it grows with the text. With less (a small phone, a phone
   /// on its side, very large text) the month scrolls with the agenda
   /// instead. Decided for a six-week month, so events never change it; a
-  /// month's holidays, known ahead, do.
+  /// month's holidays, known ahead, do. [CalendarPromptCard] is within it,
+  /// a row or two still in view below: the month stays when it is put away.
   static const _agendaMinHeight = 200.0;
 
   @override
@@ -823,7 +809,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
       skipLoadingOnReload: true,
       loading: () => const DelayedSpinner(),
       error: (e, _) => ErrorRetry(
-        message: e is CloudException && e.reason == CloudReason.reconnect
+        // An admin is told how by the card ([CalendarPromptCard]).
+        message: e is CloudException && e.reason == CloudReason.reconnect && !(me?.isAdmin ?? false)
             ? l10n.calNeedsReconnectStaff
             : l10n.loadFailed,
         onRetry: () => ref.invalidate(calendarEventsProvider(monthKey(month))),
@@ -859,6 +846,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
       },
     );
     final notices = [CalendarReadNotice(status: readStatus), const ChurchClockNotice()];
+    final prompt = ref.watch(calendarPromptProvider);
+    final card = prompt == null ? null : CalendarPromptCard(prompt);
     final divider = Divider(height: 0.5, thickness: 0.5, color: AppColors.of(context).separator);
 
     return LayoutBuilder(
@@ -866,8 +855,15 @@ class _AgendaState extends ConsumerState<_Agenda> {
         final pinned =
             constraints.maxHeight - MonthGrid.tallest(context) >=
             MediaQuery.textScalerOf(context).scale(_agendaMinHeight);
+        final cardStays = pinned && MediaQuery.textScalerOf(context).scale(1) <= 1.15;
         final thisMonth = month == DateTime(today.year, today.month);
-        if (!_scrolledToToday && pinned && thisMonth && selected == null && events.hasValue && !nothingOn) {
+        if (!_scrolledToToday &&
+            pinned &&
+            (card == null || cardStays) &&
+            thisMonth &&
+            selected == null &&
+            events.hasValue &&
+            !nothingOn) {
           _scrollToToday();
         }
         return Column(
@@ -892,6 +888,14 @@ class _AgendaState extends ConsumerState<_Agenda> {
                       SliverToBoxAdapter(
                         child: _Folding(shown: gridShown, child: grid),
                       ),
+                    // Not scrolled away with what is past either; in large
+                    // words it would leave the rows no room, and scrolls.
+                    if (card != null)
+                      cardStays
+                          ? PinnedHeaderSliver(
+                              child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor, child: card),
+                            )
+                          : SliverToBoxAdapter(child: card),
                     if (instead != null && !(nothingOn && holidays.isNotEmpty))
                       SliverFillRemaining(hasScrollBody: false, child: Center(child: instead))
                     else ...[

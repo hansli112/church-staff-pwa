@@ -2874,12 +2874,6 @@ abstract class L10n {
   /// **'預覽'**
   String get next2;
 
-  /// No description provided for @calNotConnected.
-  ///
-  /// In zh, this message translates to:
-  /// **'教會還沒有連接行事曆'**
-  String get calNotConnected;
-
   /// No description provided for @calConnect.
   ///
   /// In zh, this message translates to:
@@ -2891,12 +2885,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'重新連接'**
   String get calReconnect;
-
-  /// No description provided for @calNeedsReconnect.
-  ///
-  /// In zh, this message translates to:
-  /// **'行事曆的授權失效了'**
-  String get calNeedsReconnect;
 
   /// No description provided for @calNeedsReconnectStaff.
   ///
@@ -2910,12 +2898,6 @@ abstract class L10n {
   /// **'選擇要用的日曆'**
   String get calPickCalendar;
 
-  /// No description provided for @calNoCalendarYet.
-  ///
-  /// In zh, this message translates to:
-  /// **'還沒選日曆'**
-  String get calNoCalendarYet;
-
   /// No description provided for @calDisconnect.
   ///
   /// In zh, this message translates to:
@@ -2925,13 +2907,13 @@ abstract class L10n {
   /// No description provided for @calDisconnectTitle.
   ///
   /// In zh, this message translates to:
-  /// **'中斷行事曆連接？'**
+  /// **'中斷 Google 日曆連接？'**
   String get calDisconnectTitle;
 
   /// No description provided for @calDisconnectBody.
   ///
   /// In zh, this message translates to:
-  /// **'同工會看不到行事曆，Google 日曆本身不受影響'**
+  /// **'在 App 新增的和排了服事的活動會留著，其他 Google 日曆的活動不再顯示'**
   String get calDisconnectBody;
 
   /// No description provided for @calConnectNote.
@@ -2940,23 +2922,125 @@ abstract class L10n {
   /// **'只會讀寫你選的那個日曆'**
   String get calConnectNote;
 
-  /// No description provided for @calConnectedOk.
-  ///
-  /// In zh, this message translates to:
-  /// **'已連接 Google 日曆'**
-  String get calConnectedOk;
-
-  /// No description provided for @calConnectFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'沒有連接成功，請再試一次'**
-  String get calConnectFailed;
-
   /// Back from connecting Google Calendar with one of its permissions ticked off on Google's consent screen
   ///
   /// In zh, this message translates to:
-  /// **'沒有連接成功。Google 授權畫面的每一項都要勾選'**
+  /// **'Google 授權畫面的每一項都要勾選'**
   String get calConnectScopes;
+
+  /// No description provided for @calConnectNoteCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'教會已經在用的話，可以接過來'**
+  String get calConnectNoteCard;
+
+  /// No description provided for @calReconnectGoogle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新連接 Google 日曆'**
+  String get calReconnectGoogle;
+
+  /// No description provided for @calReconnectNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'授權失效了，連接後會自動同步'**
+  String get calReconnectNote;
+
+  /// No description provided for @calConnectorLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'原本連接的人已經不是管理員'**
+  String get calConnectorLeft;
+
+  /// No description provided for @calPickNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'選好後，活動會和 Google 日曆同步'**
+  String get calPickNote;
+
+  /// No description provided for @calStepAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'用教會的 Google 帳號登入'**
+  String get calStepAccount;
+
+  /// No description provided for @calStepPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'權限每一項都勾選'**
+  String get calStepPermissions;
+
+  /// No description provided for @calStepCalendar.
+  ///
+  /// In zh, this message translates to:
+  /// **'選教會用的日曆'**
+  String get calStepCalendar;
+
+  /// No description provided for @calStepCalendarNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'不要選個人的日曆，活動同工都看得到'**
+  String get calStepCalendarNote;
+
+  /// No description provided for @calGoToGoogle.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往 Google 登入'**
+  String get calGoToGoogle;
+
+  /// No description provided for @calNotConnectedYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'Google 日曆還沒連接好'**
+  String get calNotConnectedYet;
+
+  /// No description provided for @calTryAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'再試一次'**
+  String get calTryAgain;
+
+  /// No description provided for @calConnectLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'先不連接'**
+  String get calConnectLater;
+
+  /// No description provided for @googleCalendar.
+  ///
+  /// In zh, this message translates to:
+  /// **'Google 日曆'**
+  String get googleCalendar;
+
+  /// No description provided for @calPrimary.
+  ///
+  /// In zh, this message translates to:
+  /// **'帳號的主要日曆'**
+  String get calPrimary;
+
+  /// No description provided for @calPickFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'同工看得到這個日曆的所有活動'**
+  String get calPickFooter;
+
+  /// No description provided for @calPrimaryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要用帳號的主要日曆嗎？'**
+  String get calPrimaryTitle;
+
+  /// No description provided for @calPrimaryBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'同工看得到裡面的所有活動，包括私人行程'**
+  String get calPrimaryBody;
+
+  /// No description provided for @calPrimaryUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用'**
+  String get calPrimaryUse;
 
   /// No description provided for @calNoEvents.
   ///

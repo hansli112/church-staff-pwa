@@ -1617,16 +1617,10 @@ class L10nJa extends L10n {
   String get next2 => 'プレビュー';
 
   @override
-  String get calNotConnected => '教会のカレンダーがまだ接続されていません';
-
-  @override
   String get calConnect => 'Google カレンダーに接続';
 
   @override
   String get calReconnect => '再接続';
-
-  @override
-  String get calNeedsReconnect => 'カレンダーの認証が切れています';
 
   @override
   String get calNeedsReconnectStaff => '現在カレンダーを読み込めません。管理者に再接続を依頼してください。';
@@ -1635,28 +1629,76 @@ class L10nJa extends L10n {
   String get calPickCalendar => '使うカレンダーを選択';
 
   @override
-  String get calNoCalendarYet => 'カレンダーが選ばれていません';
-
-  @override
   String get calDisconnect => '接続を解除';
 
   @override
-  String get calDisconnectTitle => 'カレンダーの接続を解除しますか？';
+  String get calDisconnectTitle => 'Google カレンダーの接続を解除しますか？';
 
   @override
-  String get calDisconnectBody => 'メンバーはカレンダーを見られなくなります。Google カレンダー自体は変わりません。';
+  String get calDisconnectBody => 'アプリで追加した行事と奉仕を割り当てた行事は残ります。その他の Google カレンダーの行事は表示されなくなります。';
 
   @override
   String get calConnectNote => '読み書きするのは選んだカレンダーだけです';
 
   @override
-  String get calConnectedOk => 'Google カレンダーに接続しました';
+  String get calConnectScopes => 'Google の画面で、すべての権限にチェックを入れてください';
 
   @override
-  String get calConnectFailed => '接続できませんでした。もう一度お試しください。';
+  String get calConnectNoteCard => '教会で使っていれば、つなげられます';
 
   @override
-  String get calConnectScopes => '接続できませんでした。Google の画面で、すべての権限にチェックを入れてください。';
+  String get calReconnectGoogle => 'Google カレンダーに再接続';
+
+  @override
+  String get calReconnectNote => '認証が切れています。再接続すると自動で同期します';
+
+  @override
+  String get calConnectorLeft => '接続した人が管理者ではなくなりました';
+
+  @override
+  String get calPickNote => '選ぶと、行事が Google カレンダーと同期します';
+
+  @override
+  String get calStepAccount => '教会の Google アカウントでログイン';
+
+  @override
+  String get calStepPermissions => 'すべての権限にチェックを入れる';
+
+  @override
+  String get calStepCalendar => '教会用のカレンダーを選ぶ';
+
+  @override
+  String get calStepCalendarNote => '個人用は選ばないでください。行事はメンバー全員に見えます';
+
+  @override
+  String get calGoToGoogle => 'Google のログインへ';
+
+  @override
+  String get calNotConnectedYet => 'Google カレンダーはまだ接続されていません';
+
+  @override
+  String get calTryAgain => 'もう一度試す';
+
+  @override
+  String get calConnectLater => '今はしない';
+
+  @override
+  String get googleCalendar => 'Google カレンダー';
+
+  @override
+  String get calPrimary => 'アカウントのメインカレンダー';
+
+  @override
+  String get calPickFooter => 'このカレンダーの行事はすべてメンバーに見えます';
+
+  @override
+  String get calPrimaryTitle => 'アカウントのメインカレンダーを使いますか？';
+
+  @override
+  String get calPrimaryBody => '個人の予定も含め、すべての行事がメンバーに見えます';
+
+  @override
+  String get calPrimaryUse => '使う';
 
   @override
   String get calNoEvents => '今月の行事はありません';

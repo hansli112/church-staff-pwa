@@ -32,7 +32,7 @@ enum PageLibrary {
     final path = location.path;
     if (const {'/admin', '/admin/stats', '/admin/funding', '/admin/funding/records'}.contains(path)) return admin;
     if (path == '/me/church') return churchInfo;
-    if (path == '/me/calendar') return calendarSettings;
+    if (const {'/me/calendar', '/me/calendar/connect'}.contains(path)) return calendarSettings;
     if (path == '/welcome/move') return move;
     if (path.startsWith('/rosters/import/')) return rosterImport;
     return null;
@@ -62,6 +62,12 @@ class DeferredPage extends ConsumerWidget {
     key: key,
     library: PageLibrary.calendarSettings,
     builder: (_) => code.calendarSettingsScreen(result),
+  );
+
+  factory DeferredPage.calendarConnect({Key? key, bool fromSettings = false}) => DeferredPage._(
+    key: key,
+    library: PageLibrary.calendarSettings,
+    builder: (_) => code.calendarConnectScreen(fromSettings: fromSettings),
   );
 
   factory DeferredPage.rosterImport({Key? key, required String serviceType}) => DeferredPage._(

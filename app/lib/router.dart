@@ -300,6 +300,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                       WarmUp.calendarSettings,
                       child: DeferredPage.calendarSettings(result: s.uri.queryParameters['result']),
                     ),
+                    routes: [
+                      page(
+                        'connect',
+                        (s) => WarmUpOnOpen(
+                          WarmUp.calendarSettings,
+                          child: DeferredPage.calendarConnect(fromSettings: s.extra == true),
+                        ),
+                      ),
+                    ],
                   ),
                   page(
                     'offering',

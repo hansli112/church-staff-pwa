@@ -217,7 +217,8 @@ class CalendarMonths {
       if (!_closed && generation == _generation) {
         if (calendarAccessRefused(error)) {
           _revoke(error, stack);
-        } else if (error is CloudException && error.code == CloudErrorCode.unavailable) {
+        } else if (error is CloudException &&
+            (error.code == CloudErrorCode.unavailable || error.reason == CloudReason.reconnect)) {
           if (current()) {
             m.status = CalendarReadStatus(
               cached: true,
@@ -473,9 +474,7 @@ bool _same(CalendarEvent e, CalendarEvent other) => identical(e, other) || (othe
 /// Whether [error] says the reader may not read the calendar (any more).
 bool calendarAccessRefused(Object error) =>
     error is CloudException &&
-    (error.code == CloudErrorCode.permissionDenied ||
-        error.code == CloudErrorCode.churchClosed ||
-        error.reason == CloudReason.reconnect);
+    (error.code == CloudErrorCode.permissionDenied || error.code == CloudErrorCode.churchClosed);
 
 class _Month {
   CalendarMonthView? view;

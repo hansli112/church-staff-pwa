@@ -20,6 +20,8 @@ Widget adminStatsScreen() => admin_screens.AdminStatsScreen();
 Widget adminFundingScreen() => admin_screens.AdminFundingScreen();
 Widget adminSupportRecordsScreen() => admin_screens.AdminSupportRecordsScreen();
 Widget calendarSettingsScreen(String? result) => calendar_settings.CalendarSettingsScreen(result: result);
+Widget calendarConnectScreen({required bool fromSettings}) =>
+    calendar_settings.CalendarSettingsScreen(connect: true, fromSettings: fromSettings);
 Widget churchInfoScreen() => church_info.ChurchInfoScreen();
 Widget moveScreen() => move_screen.MoveScreen();
 Widget importScreen(String serviceType) => roster_import.ImportScreen(serviceType: serviceType);

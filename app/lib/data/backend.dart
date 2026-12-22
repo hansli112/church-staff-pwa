@@ -492,8 +492,9 @@ abstract interface class JoiningWrites {
   Future<void> revokeInvite(String code);
 }
 
-/// The church's Google Calendar (行事曆), proxied by the backend: admins
-/// connect it, calendar editors write ([CalendarWrites]), members read.
+/// The church's events (行事曆), kept by the backend: on the Google calendar
+/// an admin connected, or, with none picked, its own. Calendar editors write
+/// ([CalendarWrites]), members read.
 abstract interface class CalendarData {
   Stream<CalendarSettings> settings();
 
@@ -511,6 +512,7 @@ abstract interface class CalendarData {
 abstract interface class CalendarWrites {
   Future<void> select(String calendarId, String calendarName);
 
+  /// The events added in the app, and those with a team or a roster, stay.
   Future<void> disconnect();
 
   /// [previous] is the event before editing, so a move to another month
@@ -528,7 +530,8 @@ abstract interface class CalendarWrites {
   });
 
   /// Deletes [event] and cancels its roster, kept a while for undo. [scope]
-  /// as in [save]: the days it deletes, with their rosters.
+  /// as in [save]: the days it deletes, with their rosters. One of the
+  /// church's own already deleted is [CloudErrorCode.notFound].
   Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay});
 }
 

@@ -142,7 +142,7 @@ void main() {
   });
 
   for (final scenario in [
-    (name: 'not connected', settings: const CalendarSettings(calendarId: 'cal-grace', calendarName: '教會行事曆'), reads: 0),
+    (name: 'not connected', settings: const CalendarSettings(calendarId: 'cal-grace', calendarName: '教會行事曆'), reads: 1),
     (
       name: 'needs reconnect',
       settings: const CalendarSettings(
@@ -151,16 +151,16 @@ void main() {
         calendarId: 'cal-grace',
         calendarName: '教會行事曆',
       ),
-      reads: 0,
+      reads: 1,
     ),
-    (name: 'not selected', settings: const CalendarSettings(connected: true), reads: 0),
+    (name: 'not selected', settings: const CalendarSettings(connected: true), reads: 1),
     (
       name: 'ready',
       settings: const CalendarSettings(connected: true, calendarId: 'cal-grace', calendarName: '教會行事曆'),
       reads: 1,
     ),
   ]) {
-    test('calendar month reads follow readiness when ${scenario.name}', () async {
+    test('the month is read, from the app or from Google, when ${scenario.name}', () async {
       final b = CalendarBackend();
       b.calendars['grace'] = scenario.settings;
       final container = await open(b);
@@ -619,6 +619,90 @@ void main() {
     expect(b.reads.length, 1);
   });
 
+  test(
+    'the grant failing reads the month again behind what is on screen, and so stays with a read refused for it',
+    () async {
+      final b = CalendarBackend();
+      final event = CalendarEvent(
+        id: 'meeting',
+        title: '同工會',
+        start: DateTime(2026, 10, 12),
+        end: DateTime(2026, 10, 13),
+      );
+      b.connectCalendar('grace', calendarName: '教會行事曆');
+      b.calendarEvents['grace'] = [event];
+      final container = await open(b);
+      container.listen(calendarEventsProvider('2026-10'), (_, _) {});
+      await container.read(calendarEventsProvider('2026-10').future);
+      final reads = b.reads.length;
+      // Google's own is not ours to show any more: a delete of it would only
+      // seem to work.
+      b.breakCalendar('grace');
+      expect(container.read(calendarEventsProvider('2026-10')).value, [event]);
+      await pumpEventQueue();
+      expect(b.reads.length, reads + 1);
+      expect(container.read(calendarEventsProvider('2026-10')).value, isEmpty);
+      b.calendarAdded['grace'] = {'meeting'};
+      Future<List<String?>> again() async => [
+        for (final e in await container.refresh(calendarEventsProvider('2026-10').future)) e.id,
+      ];
+      expect(await again(), ['meeting']);
+      b.readError = const CloudException(CloudErrorCode.unknown, reason: CloudReason.reconnect);
+      expect(await again(), ['meeting']);
+    },
+  );
+
+  test('picking a calendar shows at once and goes back should it fail', () async {
+    final b = CalendarBackend()..connectCalendar('grace');
+    final container = await open(b);
+    container.listen(shownCalendarSettingsProvider, (_, _) {});
+    final held = b.calendarSelectHeld = Completer<void>();
+    final picking = container.read(calendarLinkProvider.notifier).select((
+      id: 'cal-1',
+      name: '教會行事曆',
+      timeZone: null,
+      primary: false,
+    ));
+    expect(container.read(shownCalendarSettingsProvider).value?.calendarName, '教會行事曆');
+    expect(container.read(calendarSettingsProvider).value?.calendarName, isNull);
+    final failed = expectLater(picking, throwsA(isA<CloudException>()));
+    held.completeError(const CloudException(CloudErrorCode.unavailable));
+    await failed;
+    expect(container.read(shownCalendarSettingsProvider).value?.calendarName, isNull);
+  });
+
+  test('disconnecting shows at once, before the backend answers', () async {
+    final b = CalendarBackend();
+    final container = await open(b);
+    container.listen(shownCalendarSettingsProvider, (_, _) {});
+    final held = b.calendarDisconnectHeld = Completer<void>();
+    final leaving = container.read(calendarLinkProvider.notifier).disconnect();
+    expect(container.read(shownCalendarSettingsProvider).value?.connected, isFalse);
+    expect(container.read(calendarSettingsProvider).value?.connected, isTrue);
+    held.complete();
+    await leaving;
+    await pumpEventQueue();
+    expect(container.read(calendarSettingsProvider).value?.connected, isFalse);
+    expect(container.read(shownCalendarSettingsProvider).value?.connected, isFalse);
+  });
+
+  test('an event someone else deleted already is simply gone', () async {
+    final b = CalendarBackend();
+    final event = CalendarEvent(
+      id: 'meeting',
+      title: '同工會',
+      start: DateTime(2026, 10, 12),
+      end: DateTime(2026, 10, 13),
+    );
+    b.calendarEvents['grace'] = [event];
+    final container = await open(b);
+    container.listen(calendarEventsProvider('2026-10'), (_, _) {});
+    await container.read(calendarEventsProvider('2026-10').future);
+    b.calendarEvents['grace'] = [];
+    await container.read(calendarActionsProvider).delete(event);
+    expect(container.read(calendarEventsProvider('2026-10')).value, isEmpty);
+  });
+
   test('reconnecting the same calendar reloads instead of reviving its cached month', () async {
     final b = CalendarBackend();
     final event = CalendarEvent(
@@ -639,13 +723,12 @@ void main() {
     );
     b.notify();
     await pumpEventQueue();
-    expect(container.read(calendarEventsProvider('2026-10')).value, anyOf(isNull, isEmpty));
     final newer = event.copyWith(title: '重新連接後的活動');
     b.calendarEvents['grace'] = [newer];
     b.connectCalendar('grace', calendarName: '教會行事曆');
     await pumpEventQueue();
     expect(await container.read(calendarEventsProvider('2026-10').future), [newer]);
-    expect(b.reads.length, 2);
+    expect(b.reads.length, 3);
   });
 
   test('changing the selected calendar clears both active and idle months before loading', () async {
@@ -660,7 +743,7 @@ void main() {
     container.listen(calendarEventsProvider('2026-10'), (_, _) {});
     await container.read(calendarEventsProvider('2026-10').future);
     final newer = old.copyWith(title: '新行事曆活動');
-    b.calendarEvents['grace'] = [newer];
+    b.calendarContents['new-calendar'] = [newer];
     final held = Completer<void>();
     b.calendarEventsHeld = held;
     await b.church('grace').calendarWrites.select('new-calendar', '新行事曆');

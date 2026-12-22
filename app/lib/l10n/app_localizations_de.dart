@@ -1757,16 +1757,10 @@ class L10nDe extends L10n {
   String get next2 => 'Vorschau';
 
   @override
-  String get calNotConnected => 'Deine Gemeinde hat noch keinen Kalender verbunden';
-
-  @override
   String get calConnect => 'Google Kalender verbinden';
 
   @override
   String get calReconnect => 'Neu verbinden';
-
-  @override
-  String get calNeedsReconnect => 'Der Kalenderzugriff ist abgelaufen';
 
   @override
   String get calNeedsReconnectStaff =>
@@ -1776,30 +1770,77 @@ class L10nDe extends L10n {
   String get calPickCalendar => 'Kalender auswählen';
 
   @override
-  String get calNoCalendarYet => 'Kein Kalender ausgewählt';
-
-  @override
   String get calDisconnect => 'Trennen';
 
   @override
-  String get calDisconnectTitle => 'Kalender trennen?';
+  String get calDisconnectTitle => 'Google Kalender trennen?';
 
   @override
   String get calDisconnectBody =>
-      'Mitarbeitende sehen den Kalender dann nicht mehr. Dein Google Kalender selbst bleibt unverändert.';
+      'In der App erstellte Termine und solche mit Dienstplan bleiben. Andere Termine aus Google Kalender werden nicht mehr angezeigt.';
 
   @override
   String get calConnectNote => 'Es wird nur der Kalender gelesen und geschrieben, den du auswählst';
 
   @override
-  String get calConnectedOk => 'Google Kalender verbunden';
+  String get calConnectScopes => 'Lass auf dem Google-Bildschirm alle Berechtigungen angehakt';
 
   @override
-  String get calConnectFailed => 'Verbinden nicht möglich. Versuche es erneut.';
+  String get calConnectNoteCard => 'Falls deine Gemeinde ihn schon nutzt, kannst du ihn einbinden';
 
   @override
-  String get calConnectScopes =>
-      'Verbinden nicht möglich. Lass auf dem Google-Bildschirm alle Berechtigungen angehakt.';
+  String get calReconnectGoogle => 'Google Kalender neu verbinden';
+
+  @override
+  String get calReconnectNote => 'Der Zugriff ist abgelaufen. Nach dem Verbinden wird automatisch synchronisiert.';
+
+  @override
+  String get calConnectorLeft => 'Wer ihn verbunden hat, ist kein Admin mehr';
+
+  @override
+  String get calPickNote => 'Danach werden Termine mit Google Kalender synchronisiert';
+
+  @override
+  String get calStepAccount => 'Mit dem Google-Konto der Gemeinde anmelden';
+
+  @override
+  String get calStepPermissions => 'Alle Berechtigungen anhaken';
+
+  @override
+  String get calStepCalendar => 'Kalender der Gemeinde auswählen';
+
+  @override
+  String get calStepCalendarNote => 'Keinen privaten: Mitarbeitende sehen alle Termine';
+
+  @override
+  String get calGoToGoogle => 'Weiter zu Google';
+
+  @override
+  String get calNotConnectedYet => 'Google Kalender ist noch nicht verbunden';
+
+  @override
+  String get calTryAgain => 'Erneut versuchen';
+
+  @override
+  String get calConnectLater => 'Jetzt nicht';
+
+  @override
+  String get googleCalendar => 'Google Kalender';
+
+  @override
+  String get calPrimary => 'Hauptkalender des Kontos';
+
+  @override
+  String get calPickFooter => 'Mitarbeitende sehen alle Termine in diesem Kalender';
+
+  @override
+  String get calPrimaryTitle => 'Hauptkalender des Kontos verwenden?';
+
+  @override
+  String get calPrimaryBody => 'Mitarbeitende sehen alles darin, auch private Termine';
+
+  @override
+  String get calPrimaryUse => 'Verwenden';
 
   @override
   String get calNoEvents => 'Keine Termine in diesem Monat';

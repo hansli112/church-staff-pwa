@@ -75,13 +75,6 @@ void main() {
     expect(find.text('19:30'), findsNothing, reason: 'no time on the right');
   });
 
-  testWidgets('not connected: staff see one sentence, the admin gets a way to connect', (tester) async {
-    await pumpApp(tester, seededChurch(as: staffMei));
-    await go(tester, '/calendar');
-    expect(find.text('教會還沒有連接行事曆'), findsOneWidget);
-    expect(find.text('連接 Google 日曆'), findsNothing);
-  });
-
   testWidgets('before connecting, the admin is told only the calendar picked is read and written', (tester) async {
     await pumpApp(tester, seededChurch());
     await go(tester, '/calendar');
@@ -99,6 +92,7 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/me/calendar');
       await tapText(tester, '連接 Google 日曆');
+      await tapText(tester, '前往 Google 登入');
       expect(launches.opened.single, startsWith('https://accounts.google.com/'));
       expect(launches.modes.single, PreferredLaunchMode.inAppBrowserView);
       expect(launches.closed, 0);
@@ -200,7 +194,7 @@ void main() {
 
   testWidgets('a calendar not saved is unmarked again, and says so', (tester) async {
     final b = seededChurch();
-    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1');
     await pumpApp(tester, b);
     await go(tester, '/me/calendar');
     bool picked(String name) => tester.widget<ListRow>(find.widgetWithText(ListRow, name)).selected == true;
@@ -745,17 +739,8 @@ void main() {
   ) async {
     await pumpApp(tester, seededChurch());
     await go(tester, '/me/calendar?result=scopes');
-    expect(findShown('沒有連接成功。Google 授權畫面的每一項都要勾選'), findsOneWidget);
-    expect(find.text('沒有連接成功，請再試一次'), findsNothing);
-  });
-
-  testWidgets('a revoked grant asks the admin to reconnect', (tester) async {
-    final b = seededChurch();
-    b.calendars['grace'] = const CalendarSettings(connected: true, needsReconnect: true, calendarName: 'x');
-    await pumpApp(tester, b);
-    await go(tester, '/calendar');
-    expect(find.text('行事曆的授權失效了'), findsOneWidget);
-    expect(find.text('重新連接'), findsOneWidget);
+    expect(findShown('Google 日曆還沒連接好'), findsOneWidget);
+    expect(findShown('Google 授權畫面的每一項都要勾選'), findsOneWidget);
   });
 
   testWidgets('the month grid marks every day an event covers, and tapping a day shows its events', (tester) async {

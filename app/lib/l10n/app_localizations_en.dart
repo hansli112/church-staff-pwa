@@ -1753,16 +1753,10 @@ class L10nEn extends L10n {
   String get next2 => 'Preview';
 
   @override
-  String get calNotConnected => 'Your church hasn’t connected a calendar yet';
-
-  @override
   String get calConnect => 'Connect Google Calendar';
 
   @override
   String get calReconnect => 'Reconnect';
-
-  @override
-  String get calNeedsReconnect => 'Calendar access has expired';
 
   @override
   String get calNeedsReconnectStaff => 'Can’t load the calendar right now. Ask an admin to reconnect it.';
@@ -1771,28 +1765,77 @@ class L10nEn extends L10n {
   String get calPickCalendar => 'Choose a calendar';
 
   @override
-  String get calNoCalendarYet => 'No calendar chosen';
-
-  @override
   String get calDisconnect => 'Disconnect';
 
   @override
-  String get calDisconnectTitle => 'Disconnect the calendar?';
+  String get calDisconnectTitle => 'Disconnect Google Calendar?';
 
   @override
-  String get calDisconnectBody => 'Team members won’t see the calendar. Your Google Calendar itself won’t change.';
+  String get calDisconnectBody =>
+      'Events added in the app or with a roster stay. Other Google Calendar events are no longer shown.';
 
   @override
   String get calConnectNote => 'It only reads and writes the calendar you choose';
 
   @override
-  String get calConnectedOk => 'Google Calendar connected';
+  String get calConnectScopes => 'On Google’s screen, leave every permission ticked';
 
   @override
-  String get calConnectFailed => 'Couldn’t connect. Try again.';
+  String get calConnectNoteCard => 'If your church already uses it, bring it in here';
 
   @override
-  String get calConnectScopes => 'Couldn’t connect. On Google’s screen, leave every permission ticked.';
+  String get calReconnectGoogle => 'Reconnect Google Calendar';
+
+  @override
+  String get calReconnectNote => 'Access has expired. It syncs again once reconnected.';
+
+  @override
+  String get calConnectorLeft => 'The person who connected it is no longer an admin';
+
+  @override
+  String get calPickNote => 'Events then sync with Google Calendar';
+
+  @override
+  String get calStepAccount => 'Sign in with the church’s Google account';
+
+  @override
+  String get calStepPermissions => 'Tick every permission';
+
+  @override
+  String get calStepCalendar => 'Choose the church’s calendar';
+
+  @override
+  String get calStepCalendarNote => 'Not a personal one: team members see all its events';
+
+  @override
+  String get calGoToGoogle => 'Continue to Google';
+
+  @override
+  String get calNotConnectedYet => 'Google Calendar isn’t connected yet';
+
+  @override
+  String get calTryAgain => 'Try again';
+
+  @override
+  String get calConnectLater => 'Not now';
+
+  @override
+  String get googleCalendar => 'Google Calendar';
+
+  @override
+  String get calPrimary => 'The account’s main calendar';
+
+  @override
+  String get calPickFooter => 'Team members see every event in this calendar';
+
+  @override
+  String get calPrimaryTitle => 'Use the account’s main calendar?';
+
+  @override
+  String get calPrimaryBody => 'Team members will see everything in it, including private events';
+
+  @override
+  String get calPrimaryUse => 'Use';
 
   @override
   String get calNoEvents => 'No events this month';

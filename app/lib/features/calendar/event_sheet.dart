@@ -202,39 +202,47 @@ Future<void> editEvent(
   }
   if (result == null || !context.mounted) return;
   final calendar = ref.read(calendarActionsProvider);
-  try {
-    if (result.openRoster) {
-      // Saved first: going to the roster keeps what was changed here, and
-      // a new event needs its id.
-      final edited = result.event;
-      // A copy (複製) is a new event too: previous is null, nothing to ask.
-      final scope = edited == null || previous == null
-          ? RecurScope.thisDay
-          : await askRecurScope(context, ref, previous, after: edited.groups);
-      if (scope == null) return;
-      final opened = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
-      if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
-      if (opened != null && context.mounted) openEventRoster(context, opened);
-    } else if (result.delete && event != null) {
-      final scope = await askRecurScope(context, ref, event, deleting: true);
-      if (scope == null || !context.mounted) return;
-      final undo = await calendar.delete(event, scope: scope);
-      if (!context.mounted) return;
-      showToast(context, l10n.calDeleted(event.title), onUndo: undo);
-    } else if (result.event != null) {
-      // A copy (複製) is a new event: nothing to ask.
-      final scope = previous == null
-          ? RecurScope.thisDay
-          : await askRecurScope(context, ref, previous, after: result.event!.groups);
-      if (scope == null || !context.mounted) return;
-      await calendar.save(result.event!, previous: previous, scope: scope);
-      // The next new event starts on the group this one went to.
-      if (event == null && result.event!.group != null) await prefs.setString(lastKey, result.event!.group!);
-      if (context.mounted) showToast(context, l10n.calSaved);
-    }
-  } catch (_) {
-    if (context.mounted) showToast(context, l10n.saveFailed);
+  final edited = result.event;
+  final deleting = result.delete && event != null && !result.openRoster;
+  // Asked once: 重試 sends the same again. A copy (複製) is a new event:
+  // previous is null, nothing to ask.
+  final RecurScope scope;
+  if (deleting) {
+    final asked = await askRecurScope(context, ref, event, deleting: true);
+    if (asked == null) return;
+    scope = asked;
+  } else if (edited != null && previous != null) {
+    final asked = await askRecurScope(context, ref, previous, after: edited.groups);
+    if (asked == null) return;
+    scope = asked;
+  } else {
+    scope = RecurScope.thisDay;
   }
+  final openRoster = result.openRoster;
+  Future<void> send() async {
+    try {
+      if (deleting) {
+        final undo = await calendar.delete(event, scope: scope);
+        if (context.mounted) showToast(context, l10n.calDeleted(event.title), onUndo: undo);
+        return;
+      }
+      // Saved before its roster opens: that keeps what was changed here, and
+      // a new event needs its id.
+      final saved = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
+      // The next new event starts on the group this one went to.
+      if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
+      if (!context.mounted) return;
+      if (!openRoster) {
+        if (edited != null) showToast(context, l10n.calSaved);
+      } else if (saved != null) {
+        openEventRoster(context, saved);
+      }
+    } catch (_) {
+      if (context.mounted) showToast(context, l10n.saveFailed, onRetry: send);
+    }
+  }
+
+  if (context.mounted) await send();
 }
 
 /// Which of a recurring [event]'s days a save or a [deleting] reaches

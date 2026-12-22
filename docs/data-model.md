@@ -218,7 +218,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 
 ## App 自己的活動（#228）
 
-教會不連 Google 日曆也能有活動，存在 `churches/{cid}/calendarEvents/{id}`（`functions/src/appEvents.ts`）。目前只有後端，App 還沒有用到；只做單次活動。為什麼這樣存見 `docs/adr/0001-app-events-in-firestore.md`。
+教會不連 Google 日曆也能有活動，存在 `churches/{cid}/calendarEvents/{id}`（`functions/src/appEvents.ts`）。沒連接、還沒選日曆、授權失效時，App 的行事曆、首頁、事工、小組和照片匯入都用它；只做單次活動。為什麼這樣存見 `docs/adr/0001-app-events-in-firestore.md`。
 
 - id：後端產生，UUID 去掉連字號（32 個字，0–9 和 a–f），是 Google 日曆收的自訂 id，之後搬到 Google 時 id 不變，服事表 `ev_<id>` 不用改。
 - 欄位：`title`；`start`、`end`（整天是 `YYYY-MM-DD`，結束是最後一天的隔天；有時間的是 UTC 時刻 `…Z`）；`allDay`；`location`、`description`（選填）；`groups`（同「行事曆活動的歸屬」，全教會是 `[]`）；`until`（不管哪個時區都已經結束的時刻，只給查詢用）；`createdAt`、`updatedAt`；`calendarId`（哪一本 Google 日曆也有同 id 的這個活動，沒有這個欄位就是只在 App）；`moving`（正要放進哪一本：`to`、`at`、送出的內容 `sent`、正在送的內容 `giving`）；`synced`、`syncedAt`（上次兩邊一樣時的內容和時間，內容只存每個部分的雜湊值）；`recurringEventId`、`originalStart`（Google 重複活動的某一天，和原本是哪一天）；`forRoster`（在 Google 新增的，因為有服事表才留）；`guessed`（讀不到 Google，照服事表存的）；`formerly`（在前一本日曆用的是另一個 id：`calendarId`、`id`、`synced`、`syncedAt` 等）。

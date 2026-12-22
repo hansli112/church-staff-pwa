@@ -902,6 +902,7 @@ NotificationItem notificationFromJson(String id, Json data) => NotificationItem(
 CalendarSettings calendarSettingsFromJson(Json? data) => CalendarSettings(
   connected: data?['connected'] == true,
   needsReconnect: data?['needsReconnect'] == true,
+  connectorLeft: data?['connectorLeft'] == true,
   calendarName: data?['calendarName'] as String?,
   calendarId: data?['calendarId'] as String?,
   revision: switch (data?['updatedAt']) {

@@ -586,12 +586,12 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
 
 /// Whose events I may make ([ChurchGroup.key], null the church's) from an
 /// import, as the calendar's new-event editor offers them; null when I may
-/// make none, or the calendar is not connected or the groups not read: then
+/// make none, or the calendar's settings or the groups are not read: then
 /// the import has no 活動 section.
 final importEventGroupsProvider = Provider.autoDispose<List<String?>?>((ref) {
   final me = ref.watch(meProvider).value;
   final groups = ref.watch(churchGroupsProvider);
-  final ready = ref.watch(calendarSettingsProvider.select((s) => s.value?.ready ?? false));
+  final ready = ref.watch(calendarSettingsProvider.select((s) => s.hasValue));
   if (me == null || groups == null || !ready || !me.makesEvents(ref.watch(currentServiceIdsProvider))) return null;
   final keys = [for (final g in groups.eventGroupsOf(me)) g?.group.key];
   return keys.isEmpty ? null : keys;

@@ -275,6 +275,29 @@ void main() {
       expect(agendaEvent('同工會'), findsOneWidget);
     });
 
+    testWidgets('settings not read: an admin is not asked to connect a calendar that is', (tester) async {
+      final gate = Completer<void>();
+      final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆');
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          // As the app reads them: nothing connected until the church is open.
+          calendarSettingsProvider.overrideWith((ref) {
+            if (!ref.watch(churchOpenProvider)) return Stream.value(const CalendarSettings());
+            final church = openChurch(ref);
+            return gate.future.asStream().asyncExpand((_) => church.calendar.settings());
+          }),
+        ],
+      );
+      await open(tester, '/calendar');
+      await wait(tester, const Duration(milliseconds: 500));
+      expect(findShown('連接 Google 日曆'), findsNothing);
+      gate.complete();
+      await settle(tester);
+      expect(findShown('連接 Google 日曆'), findsNothing);
+    });
+
     testWidgets("the month's events not read: blank for a second, then a spinner; then the events", (tester) async {
       final b = connected()..calendarEventsHeld = Completer();
       await pumpApp(tester, b);

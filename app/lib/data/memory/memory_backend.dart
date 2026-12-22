@@ -288,6 +288,16 @@ class MemoryBackend implements Backend {
   /// ([connectCalendar] stands in for the OAuth callback).
   final calendarEvents = <String, List<CalendarEvent>>{};
 
+  /// What each Google calendar has while it is not the one picked, by its
+  /// id: shown once it is.
+  final calendarContents = <String, List<CalendarEvent>>{};
+
+  /// The events added in the app, per church: they stay when the calendar goes.
+  final calendarAdded = <String, Set<String>>{};
+
+  /// Those deleted while no calendar was picked: gone from the next one too.
+  final calendarDeleted = <String, Set<String>>{};
+
   /// Scripted: while set, reading a month's events waits for this to
   /// complete, as on a slow network. Completing it with an error fails it.
   Completer<void>? calendarEventsHeld;
@@ -299,6 +309,9 @@ class MemoryBackend implements Backend {
   /// Scripted: while set, picking a calendar waits for this to complete, as
   /// on a cold start.
   Completer<void>? calendarSelectHeld;
+
+  /// Scripted: while set, disconnecting the calendar waits for this.
+  Completer<void>? calendarDisconnectHeld;
 
   /// Scripted: while set, previewing an invite waits for this to complete,
   /// as on a slow network.
@@ -547,13 +560,92 @@ class MemoryBackend implements Backend {
 
   /// Simulates Google Calendar's OAuth callback for [cid].
   void connectCalendar(String cid, {String? calendarName, String? calendarId}) {
+    _setCalendar(
+      cid,
+      CalendarSettings(
+        connected: true,
+        calendarName: calendarName,
+        calendarId: calendarName == null ? null : (calendarId ?? 'cal-$cid'),
+        revision: 'memory:${++_calendarRevision}',
+      ),
+    );
+  }
+
+  /// Google stops honouring [cid]'s grant.
+  void breakCalendar(String cid) {
+    final was = calendars[cid]!;
     calendars[cid] = CalendarSettings(
       connected: true,
-      calendarName: calendarName,
-      calendarId: calendarName == null ? null : (calendarId ?? 'cal-$cid'),
-      revision: 'memory:${++_calendarRevision}',
+      needsReconnect: true,
+      calendarName: was.calendarName,
+      calendarId: was.calendarId,
+      revision: was.revision,
     );
     notify();
+  }
+
+  /// Who connected [cid]'s calendar is no longer an admin.
+  void loseCalendarConnector(String cid) =>
+      _setCalendar(cid, CalendarSettings(connectorLeft: true, revision: 'memory:${++_calendarRevision}'));
+
+  /// [cid]'s calendar becomes [next]'s, or none. As calendarKeep.ts and
+  /// calendarMove.ts: of the one left, what is to stay stays; of the one
+  /// picked, everything is there too, but what was deleted here meanwhile.
+  void _setCalendar(String cid, CalendarSettings? next) {
+    final left = calendars[cid]?.calendarId;
+    final id = next?.calendarId;
+    if (left != id) {
+      if (left != null) {
+        final all = calendarEvents[cid] ?? const <CalendarEvent>[];
+        calendarContents[left] = [...all];
+        calendarEvents[cid] = keptEvents(cid);
+      }
+      if (id != null) {
+        final kept = calendarEvents[cid] ?? const <CalendarEvent>[];
+        final ids = {for (final e in kept) e.id, ...?calendarDeleted.remove(cid)};
+        calendarEvents[cid] = [
+          ...kept,
+          for (final e in calendarContents.remove(id) ?? const <CalendarEvent>[])
+            if (!ids.contains(e.id)) e,
+        ];
+      }
+    }
+    next == null ? calendars.remove(cid) : calendars[cid] = next;
+    notify();
+  }
+
+  /// [cid]'s events we keep a copy of: those added in the app, and those with
+  /// a team or a roster. A day of a series is an event of its own then, and
+  /// one with only its series' team stays with the series, in Google.
+  List<CalendarEvent> keptEvents(String cid) {
+    final all = calendarEvents[cid] ?? const <CalendarEvent>[];
+    bool kept(CalendarEvent e) {
+      final roster = rosters[cid]?[Roster.idForEvent(e.id!)];
+      if (roster != null && !(roster.forEvent?.cancelled ?? false)) return true;
+      if (calendarAdded[cid]?.contains(e.id) ?? false) return true;
+      if (e.groups.isEmpty) return false;
+      if (e.recurringEventId == null) return true;
+      final others = [
+        for (final o in all)
+          if (o.recurringEventId == e.recurringEventId && o.id != e.id) o,
+      ];
+      return others.isNotEmpty && !listEquals(MemoryCalendarData._seriesGroups(others), e.groups);
+    }
+
+    return [
+      for (final e in all)
+        if (kept(e))
+          CalendarEvent(
+            id: e.id,
+            title: e.title,
+            start: e.start,
+            end: e.end,
+            allDay: e.allDay,
+            location: e.location,
+            description: e.description,
+            groups: e.groups,
+          ),
+    ];
   }
 
   int _secrets = 0;

@@ -23,6 +23,8 @@ Widget adminStatsScreen() => const AdminStatsScreen();
 Widget adminFundingScreen() => const AdminFundingScreen();
 Widget adminSupportRecordsScreen() => const AdminSupportRecordsScreen();
 Widget calendarSettingsScreen(String? result) => CalendarSettingsScreen(result: result);
+Widget calendarConnectScreen({required bool fromSettings}) =>
+    CalendarSettingsScreen(connect: true, fromSettings: fromSettings);
 Widget churchInfoScreen() => const ChurchInfoScreen();
 Widget moveScreen() => const MoveScreen();
 Widget importScreen(String serviceType) => ImportScreen(serviceType: serviceType);
