@@ -368,6 +368,9 @@ class MemoryBackend implements Backend {
   /// Scripted: photo recognition answers once this completes.
   Future<void>? recognizing;
 
+  /// Scripted: how long photo recognition takes (the short videos).
+  Duration recognizeDelay = Duration.zero;
+
   /// Scripted: what recognition fails with (Gemini down), the photo given back.
   Object? recognizeFailure;
 
