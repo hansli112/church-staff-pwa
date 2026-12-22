@@ -232,7 +232,8 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 - 中斷、改選別本、重新授權、連接的人不再是管理員（`functions/src/calendarKeep.ts`）：App 新增的、在 App 標了團隊的和排了服事的活動留下，服事表全留（這個欄位之前新增、沒標團隊也沒排服事的認不出來）；其他只在 Google 的不留；Google 不刪任何東西。讀不到 Google 而且沒有副本時，照服事表存成整天活動。已刪除或停用的教會不留、不通知。
 - 再連同一本：只有一邊改過的用那一邊的，兩邊都改過的用後存的；App 刪掉的，Google 沒改過才刪，改過或變成重複系列就留著。換回以前連過的那本也一樣，但在別本期間刪掉的會再出現，服事表仍是取消的。連別本：留下的活動全部放進新的那本，重複活動的某一天變成單次活動。
 - 連接的人不再是管理員（降級、離開、刪帳號）：自動中斷，推播其他管理員一次（`releaseCalendarIfConnector`，只有選過日曆才推）：種類 `calendar`，標題「Google 日曆已中斷連接」、內文「當初連接的人已不是管理員，點一下重新連接」（`languages.ts` 的 `calendarReleased`），連結 `/me/calendar`。
-- 舊版 App：請求要帶 `appEvents: true`，沒連接（或還沒選日曆）的教會才會用到自己的活動；沒帶的照舊回 `notConnected`、`noCalendar`，畫面仍是「還沒有連接」。`settings/calendar` 不寫任何東西，因為舊版 App 看它判斷有沒有連接。授權失效（`needsReconnect`）仍然回 `reconnect`。
+- 舊版 App：請求要帶 `appEvents: true`，沒連接、還沒選日曆或授權失效的教會才會用到自己的活動；沒帶的照舊回 `notConnected`、`noCalendar`，畫面仍是「還沒有連接」。`settings/calendar` 不寫任何東西，因為舊版 App 看它判斷有沒有連接。授權失效（`needsReconnect`）沒帶的仍然回 `reconnect`。
+- 授權失效（`settings/calendar` 的 `needsReconnect: true`，`calendarId` 還在）：活動照「沒連接」處理，以我們存的為準，讀、新增、改、刪、服事表同步、改時區、每週服事表、服事加到手機日曆和 webhook 都一樣；`calendarAccess` 回 null。只在 Google、沒有副本的看不到，也不能改或刪，服事表不動。重新連接、選好日曆後照「再連同一本」或「連別本」補上。App 分辨授權失效只看 `needsReconnect`，沒有別的欄位；同意授權後它變 `false`、`calendarId` 是 `null`，選好日曆才算接回來。Google 暫時連不上、限流、5xx 或逾時不算授權失效：不改 `needsReconnect`、不推播，背景的工作之後再試，App 的讀寫照一般錯誤處理。
 - 服事表：`syncEventRosters` 也處理自己的活動，有沒有連接都一樣。活動還在就補上漏掉的名稱、日期和群組；有 `deletedAt` 就取消（例如活動刪掉後，有人用舊畫面存了服事表）；我們從來沒存過的照 Google 的規則，沒連接時不動。連著但暫時讀不到 Google 時，已經在 Google 的活動一律不動，也不拿副本比對。改時區、每週服事表的 webhook、服事加到手機日曆、`onEventRosterCreated` 的群組檢查也都認得自己的活動。
 
 ## 交給 Cloud Functions 的（M2）
@@ -241,7 +242,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 
 行事曆連接完成時（`calendarCallback`），在向 Google 換 token 前後都重新確認這位仍是這間啟用中教會的管理員；中途被降級、移除或教會停用，就撤銷剛拿到的授權、不寫入。連接中的 `calendarStates/{state}` 帶後端專用的 `exchanging`，避免同一個 state 被用兩次。改選日曆時，`calendarStates/pick.{churchId}` 暫記最後一次的選擇（`cid`、`picking`、`expiresAt`），存好就刪；連點兩本時只存最後一次的。
 
-行事曆授權被 Google 拒絕（換 token 回 `invalid_grant`，#123b）：後端在 `churches/{cid}/settings/calendar` 記 `needsReconnect: true`、`reconnectReason`（Google 回的 `error_description`，最多 200 字、不含 token，沒回就是 `null`；授權沒勾全記 `scopes missing`）、`reconnectAt`（時間），同時 `console.info` 一行純文字寫進 log。重新連接時整份設定重寫，這三個欄位一起清掉。`needsReconnect` 已經是 `true` 的教會，後端不再向 Google 換 token（排程同步、列行事曆、讀活動都直接回要重新連接）。撤銷 Google 授權（`revoke`）會讓這個 Google 帳號對整個 App 的授權全部失效，所以斷開、刪教會、連結者離開或降級、連接失敗要丟掉新拿到的 token 時，先查 `calendarTokens` 還有沒有別的教會的 `connectedBy` 是同一個人：有就只刪本教會的 token、不 revoke。存的只有連結者的帳號 uid、沒有 Google 帳號，所以同一個人為不同教會連不同 Google 帳號時也會跳過 revoke，多留一個沒用的 token，影響很小。
+行事曆授權被 Google 拒絕（換 token 回 `invalid_grant`，#123b）：後端在 `churches/{cid}/settings/calendar` 記 `needsReconnect: true`、`reconnectReason`（Google 回的 `error_description`，最多 200 字、不含 token，沒回就是 `null`；授權沒勾全記 `scopes missing`）、`reconnectAt`（時間），同時 `console.info` 一行純文字寫進 log。重新連接時整份設定重寫，這三個欄位一起清掉。`needsReconnect` 已經是 `true` 的教會，後端不再向 Google 換 token（列行事曆和舊版 App 讀寫活動直接回要重新連接；新版 App 和排程改用自己存的活動）。第一次標記時清掉這間教會的 `calendarCache`。還在有效時間內的 access token 被 Google 回 401 時，讀、寫和每週服事表會當下再換一次 token，所以馬上知道授權失效。撤銷 Google 授權（`revoke`）會讓這個 Google 帳號對整個 App 的授權全部失效，所以斷開、刪教會、連結者離開或降級、連接失敗要丟掉新拿到的 token 時，先查 `calendarTokens` 還有沒有別的教會的 `connectedBy` 是同一個人：有就只刪本教會的 token、不 revoke。存的只有連結者的帳號 uid、沒有 Google 帳號，所以同一個人為不同教會連不同 Google 帳號時也會跳過 revoke，多留一個沒用的 token，影響很小。
 `needsReconnect` 從沒有或 `false` 變成 `true` 的那一次（在同一個交易裡看舊值，排程一天三次、好幾個人同時開都只有一個贏），後端推播通知這間教會的管理員（#122c，`functions/src/calendar.ts` 的 `tellLinkBroken`）：種類 `calendar`，標題「Google 日曆連結已中斷」、內文「點一下重新連結」（各語言見 `languages.ts` 的 `calendarLinkBroken`），連結 `/me/calendar`，進通知列表（圖示 `event_busy_rounded`）；夜裡照一般規則等 7:00。重新連接成功清回 `false` 後再失效，會再通知一次。推播失敗只記 warn，不影響標記。這個種類目前「設定 → 通知」還沒有開關（要加的話先上畫布），`muted` 允許 `calendar`。
 
 在某間教會裡做事的 Function 都先經過 `functions/src/access.ts`，判斷和上表的規則一樣，依序：

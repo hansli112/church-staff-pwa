@@ -151,6 +151,8 @@ async function keepAdded({ deps, cid, calendarId }: Left, token: string) {
   const ask = () => deps.google.changes(token, calendarId, null);
   // Not again when it was slow: the rosters' events are to be read yet.
   const all = await ask().catch((e: unknown) => (e instanceof NoAnswer ? Promise.reject(e) : ask()));
+  // All of them, however long it takes: cut off, the calendar is still
+  // connected, and leaving it again goes on from there.
   await addCopies(deps, cid, calendarId, all?.marked ?? [], asked);
 }
 

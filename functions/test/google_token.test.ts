@@ -345,7 +345,7 @@ test('this and following events: the series ends before the day (UNTIL), a new o
   } });
   const day = {
     id: 'main_20261021', title: '晨禱', start: '2026-10-21T20:00:00+08:00', end: '2026-10-21T21:00:00+08:00', allDay: false,
-    originalStart: '2026-10-21T19:00:00+08:00',
+    originalStart: '2026-10-21T19:00:00+08:00', groups: ['ministry:a'],
   };
   const answer = await google.splitSeries('access', 'cal', 'main', day);
   assert.equal(answer.id, 'fresh_a');
@@ -356,6 +356,8 @@ test('this and following events: the series ends before the day (UNTIL), a new o
   // Two days went before, of its 6.
   assert.deepEqual(made?.body?.recurrence, ['RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=WE']);
   assert.equal((made?.body?.start as { timeZone?: string }).timeZone, 'Asia/Taipei');
+  // Its days would each say they were added in the App.
+  assert.deepEqual(made?.body?.extendedProperties, { private: { marthaGroup: 'ministry:a', marthaGroups: '["ministry:a"]' } });
   // The later day changed on its own moved to its day in the new series, an hour later as the series moved.
   const moved = requests.find((r) => r.method === 'PATCH' && r.url.endsWith('/events/fresh_b'));
   assert.equal(moved?.body?.summary, '改名的');

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { FieldValue, Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
-import type { CalendarEvent, GoogleApi } from './calendar.js';
+import type { CalendarEvent, GoogleApi, MarkedEvent } from './calendar.js';
 import { DAY_MS, fail, type Deps } from './common.js';
 import { groupsOf } from './powers.js';
 import { loggable } from './redact.js';
@@ -104,6 +104,18 @@ export const read = (d: DocumentSnapshot): AppEvent => {
 
 /** Whether one kept as in [calendarId] of its own is ours to show and change with [connected] (null: none is), not Google's. */
 const isOurs = (e: Pick<AppEvent, 'calendarId'>, connected: string | null) => connected === null || e.calendarId !== connected;
+
+/** What says which calendar church [cid] goes by: read these, then [connectedIn]. */
+export const connectionOf = (deps: Pick<Deps, 'db'>, cid: string): [DocumentReference, DocumentReference] =>
+  [deps.db.doc(`calendarTokens/${cid}`), deps.db.doc(`churches/${cid}/settings/calendar`)];
+
+/**
+ * The calendar whose events are Google's to say. Null: none is connected
+ * or picked, or Google refuses the grant, when everything we have is ours
+ * as if it had been disconnected, until it is connected again.
+ */
+export const connectedIn = ([grant, settings]: DocumentSnapshot[]) =>
+  settings.get('needsReconnect') === true ? null : ((grant.get('calendarId') as string | null | undefined) ?? null);
 
 export const isDeleted = (d: DocumentSnapshot) => d.get('deletedAt') != null;
 
@@ -226,14 +238,31 @@ export const copyLater = (deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarI
     if (grant.get('calendarId') === calendarId && !job.exists) tx.set(job.ref, firstJob(calendarId, Timestamp.fromDate(deps.now())));
   });
 
-/** Those of [events], the App's as Google marks them (GoogleApi.changes) in [calendarId] at [asked], that have no copy get one. */
-export async function addCopies(deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarId: string, events: (CalendarEvent & { id: string })[], asked: Date) {
+/**
+ * Those of [events], the App's as Google marks them (GoogleApi.changes) in
+ * [calendarId] at [asked], that have no copy get one; one added in the App
+ * whose copy says it is kept for its roster is the App's from now on.
+ * False: not all, as it was [until]. Some are done each time, so asked for
+ * the same again it gets to the end.
+ */
+export async function addCopies(
+  deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarId: string, events: MarkedEvent[], asked: Date, until = Infinity,
+) {
+  let begun = false;
   for (let i = 0; i < events.length; i += 300) {
     const some = events.slice(i, i + 300);
     const kept = await keptOf(deps, cid, some.map((e) => e.id), calendarId);
-    const left = some.filter((e) => !kept.has(e.id));
-    for (let j = 0; j < left.length; j += 10) await Promise.all(left.slice(j, j + 10).map((e) => addCopy(deps, cid, calendarId, e, asked)));
+    const left = some.filter((e) => {
+      const d = kept.get(e.id);
+      return !d || (e.added === true && !isDeleted(d) && d.get('forRoster') === true);
+    });
+    for (let j = 0; j < left.length; j += 10) {
+      if (begun && deps.now().getTime() >= until) return false;
+      begun = true;
+      await Promise.all(left.slice(j, j + 10).map((e) => addCopy(deps, cid, calendarId, e, asked)));
+    }
   }
+  return true;
 }
 
 /**
@@ -302,7 +331,7 @@ function waitsFor(d: DocumentSnapshot, calendarId: string) {
 export async function keptOf(deps: Pick<Deps, 'db'>, cid: string, ids: string[], calendarId: string) {
   const refs = [...new Set(ids)].filter(isKeptId).map((id) => eventsOf(deps, cid).doc(id));
   const docs = refs.length ? await deps.db.getAll(...refs) : [];
-  return new Set(docs.filter((d) => d.exists && !missing(d, calendarId)).map((d) => d.id));
+  return new Map(docs.filter((d) => d.exists && !missing(d, calendarId)).map((d) => [d.id, d]));
 }
 
 /**
@@ -505,8 +534,8 @@ export class MovedMeanwhile extends Error {}
 export function appCalendar(deps: Deps, cid: string, connected: string | null): Pick<GoogleApi, 'get' | 'upsert' | 'remove'> {
   const change = async <T>(ref: DocumentReference, then: (tx: Transaction, d: DocumentSnapshot) => T) =>
     deps.db.runTransaction(async (tx) => {
-      const [d, grant] = await tx.getAll(ref, deps.db.doc(`calendarTokens/${cid}`));
-      if (((grant.get('calendarId') as string | null | undefined) ?? null) !== connected) throw new MovedMeanwhile();
+      const [d, ...connection] = await tx.getAll(ref, ...connectionOf(deps, cid));
+      if (connectedIn(connection) !== connected) throw new MovedMeanwhile();
       // It goes by another id now, or is on another calendar.
       if (d.get('mergedInto')) throw new MovedMeanwhile();
       if (d.exists && !isOurs({ calendarId: d.get('calendarId') as string | undefined }, connected)) throw new MovedMeanwhile();

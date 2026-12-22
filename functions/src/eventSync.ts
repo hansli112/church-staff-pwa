@@ -2,7 +2,9 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
-import { addCopy, copyMoved, eventsOf, isDeletedIn, keptOf, movingInto, ourEvent, ourEventOrGone, whereIs } from './appEvents.js';
+import {
+  addCopy, copyMoved, eventsOf, isDeleted, isDeletedIn, keepCopy, keptOf, movingInto, ourEvent, ourEventOrGone, printOf, read, samePrint, whereIs,
+} from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
@@ -129,7 +131,7 @@ export async function rosterSync(
   const readableNow = calendar?.token && calendarId ? { token: calendar.token, calendarId } : null;
   const [moving, kept] = await Promise.all([
     calendarId ? movingInto(deps, cid, calendarId) : new Set<string>(),
-    readableNow ? keptOf(deps, cid, rosters.map((r) => r.get('eventId') as string), readableNow.calendarId) : new Set<string>(),
+    readableNow ? keptOf(deps, cid, rosters.map((r) => r.get('eventId') as string), readableNow.calendarId) : new Map<string, DocumentSnapshot>(),
   ]);
   // Whether the calendar itself can be read, asked once before an event
   // missing from it counts as deleted: one unshared from the account that
@@ -143,7 +145,7 @@ export async function rosterSync(
   return (r: DocumentSnapshot) => {
     const id = r.get('eventId') as string;
     // One on its way into Google is as we have it, whatever got there.
-    const from = { calendarId, connected: moving.has(id) ? null : readableNow, kept: kept.has(id) };
+    const from = { calendarId, connected: moving.has(id) ? null : readableNow, kept: kept.get(id) };
     return syncOne(deps, from, timeZone, r, calendarReadable);
   };
 }
@@ -157,8 +159,8 @@ type Outcome = 'updated' | 'cancelled' | 'restored' | 'relinked' | null;
 
 async function syncOne(
   deps: CalDeps,
-  /** The calendar connected (null: none), and how to ask it, if it is to be; whether the event has a copy here. */
-  { calendarId: current, connected, kept }: { calendarId: string | null; connected: Connected | null; kept: boolean },
+  /** The calendar connected (null: none), and how to ask it, if it is to be; our copy of the event, if any. */
+  { calendarId: current, connected, kept }: { calendarId: string | null; connected: Connected | null; kept: DocumentSnapshot | undefined },
   timeZone: ChurchTimeZone,
   r: DocumentSnapshot,
   calendarReadable: (c: Connected) => Promise<boolean>,
@@ -173,6 +175,8 @@ async function syncOne(
   if (there && e && !e.cancelled) {
     const done = await followEvent(r, e, there.calendarId, timeZone);
     if (!kept) await addCopy(deps, cid, there.calendarId, { ...e, id }, asked, { forRoster: true });
+    // The roster is never ahead of our copy, which is all there is once the grant is refused.
+    else if (!isDeleted(kept) && !samePrint(printOf(e), printOf(read(kept).event))) await keepCopy(deps, cid, there.calendarId, id, e, asked);
     return done;
   }
   const ours = await ourEventOrGone(deps, cid, id, current, { asked: there !== null, on: madeOn ?? current });

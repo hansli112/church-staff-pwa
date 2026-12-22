@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, test } from 'node:test';
+
+import { calendarEvents, calendarWrite, type CalendarEvent } from '../src/calendar.js';
+import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
+import { runDueMoves } from '../src/calendarMove.js';
+import { setChurchTimeZone } from '../src/church.js';
+import { syncEventRosters } from '../src/eventSync.js';
+import { weeklyDetails } from '../src/weeklyRoster.js';
+import {
+  at, connect, consent, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles, triggered,
+  world, type World,
+} from './calendarWorld.js';
+import { webhookSave } from '../src/webhook.js';
+import { caller, db, fakeFetch, fakePush, rejectsWith } from './support.js';
+
+/** The grant is refused while a calendar stays picked (#228): the church goes on with what we have of it, until it is connected again. */
+
+beforeEach(freshChurch);
+
+/** Made in Google Calendar itself, on the 12th; nobody serves at it. */
+const dentist: CalendarEvent = { id: 'dentist1', title: '看牙醫', start: '2026-10-12T02:00:00Z', end: '2026-10-12T03:00:00Z', allDay: false };
+/** Made there too, on the 10th, with a roster. */
+const meeting: CalendarEvent = { id: 'meeting1', title: '同工會', start: '2026-10-10T11:00:00Z', end: '2026-10-10T12:00:00Z', allDay: false };
+const prayer = { title: '禱告會', start: '2026-10-20T19:00:00', end: '2026-10-20T20:00:00', allDay: false };
+
+/** A connected church with 練唱 added in the App, 同工會 with a roster and 看牙醫, whose grant is refused from now on. */
+async function revoked() {
+  const push = fakePush();
+  const d = { ...world([{ ...meeting }, { ...dentist }]), messaging: push.messaging };
+  await db.doc('users/pastor').set({ name: 'pastor', fcm: { phone: 'tok-pastor' } });
+  await connect(d);
+  const added = await save(d, practice);
+  await rosterFor(meeting);
+  at(150);
+  await syncEventRosters(d);
+  d.revokeAll('Token has been expired or revoked.');
+  at(200);
+  return { d, added, push };
+}
+/** They consent again and pick calendar [id]. */
+async function reconnect(d: World, id = 'cal-1') {
+  d.comeBack();
+  await consent(d);
+  await pick(d, id);
+  await triggered(d);
+}
+const detailOf = async (p: Promise<unknown>) => ((await rejectsWith(p, 'unknown')) as { details: { detail?: string } }).details.detail;
+const hourly = async (d: World, minutes: number) => {
+  at(minutes);
+  await runDueMoves(d);
+};
+
+describe('the grant is refused', () => {
+  test('its events that are kept here are shown, from the read that finds it out on; the admins are told once', async () => {
+    const { d, push } = await revoked();
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.start]), [['同工會', '2026-10-10T19:00:00+08:00'], ['練唱', '2026-10-17T19:00:00+08:00']]);
+    assert.deepEqual([(await settings.get()).get('needsReconnect'), (await settings.get()).get('calendarId')], [true, 'cal-1']);
+    const asked = d.calls.tokens;
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+    assert.equal(d.calls.tokens, asked, 'Google is not asked again');
+    assert.deepEqual(push.sent.map((s) => s.title), ['Google 日曆連結已中斷']);
+  });
+
+  test('an app that knows of no events of ours is told to connect again, as always', async () => {
+    const { d, added } = await revoked();
+    const old = { churchId: 'C1', month: '2026-10' };
+    for (let i = 0; i < 2; i++) assert.equal(await detailOf(calendarEvents(d, caller('staff'), old)), 'reconnect');
+    assert.equal(await detailOf(calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: prayer })), 'reconnect');
+    assert.equal(await detailOf(calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'delete', eventId: added.id })), 'reconnect');
+    assert.equal((await kept(added.id!).get()).get('title'), '練唱');
+  });
+
+  test('added, changed and deleted here meanwhile, each roster going along; connected again, Google has it all once', async () => {
+    const { d, added } = await revoked();
+    // The first of them is what finds it out.
+    const made = await save(d, prayer);
+    await rosterFor(made, { calendarId: 'cal-1' });
+    await save(d, { id: 'meeting1', title: '同工會（改）', start: '2026-10-11T19:00:00', end: '2026-10-11T20:00:00', allDay: false });
+    const { event: _e, ...roster } = (await rosterAt('meeting1').get()).data()!;
+    assert.deepEqual([roster.title, roster.dateKey, roster.cancelledAt], ['同工會（改）', '2026-10-11', undefined]);
+    await remove(d, added);
+    assert.deepEqual(titles(await read(d)), ['同工會（改）', '禱告會']);
+    assert.deepEqual(titles(inGoogle(d)), ['同工會', '看牙醫', '練唱'], 'Google has none of it yet');
+
+    at(300);
+    await reconnect(d);
+    assert.deepEqual(inGoogle(d).map((e) => [e.id, e.title]).sort(), [['dentist1', '看牙醫'], ['meeting1', '同工會（改）'], [made.id, '禱告會']].sort());
+    assert.deepEqual(titles(await read(d)), ['同工會（改）', '看牙醫', '禱告會']);
+    assert.equal((await settings.get()).get('needsReconnect'), false);
+    for (const id of ['meeting1', made.id!]) assert.deepEqual((await rosterAt(id).get()).get('duties')[0].people, ['staff']);
+    await hourly(d, 400);
+    await syncEventRosters(d);
+    assert.equal(inGoogle(d).length, 3);
+    assert.equal((await rosterAt(made.id!).get()).get('cancelledAt'), undefined);
+  });
+
+  test('changed in Google meanwhile too: as after a disconnection, the later wins and what only one side touched is its', async () => {
+    const { d, added } = await revoked();
+    await save(d, { ...practice, id: added.id, title: '練唱（App）' });
+    at(210);
+    d.edit(added.id!, { location: '副堂' });
+    d.edit('meeting1', { title: '同工會（Google）' });
+    await remove(d, meeting);
+    at(300);
+    await reconnect(d);
+    const there = inGoogle(d).map((e) => [e.title, e.location]);
+    assert.deepEqual(there.sort(), [['看牙醫', undefined], ['同工會（Google）', undefined], ['練唱（App）', '副堂']].sort());
+  });
+
+  test('another calendar picked when connecting again: what was kept and what was added go there', async () => {
+    const { d } = await revoked();
+    const second = secondCalendar(d);
+    await save(d, prayer);
+    at(300);
+    await reconnect(d, 'cal-2');
+    assert.deepEqual(titles(second.events).sort(), ['同工會', '禱告會', '練唱'].sort());
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱', '禱告會']);
+  });
+
+  test('connected again but none picked yet: still what we have', async () => {
+    const { d } = await revoked();
+    await save(d, prayer);
+    d.comeBack();
+    await consent(d);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱', '禱告會']);
+    await save(d, { ...prayer, title: '小組長會' });
+    await pick(d);
+    await triggered(d);
+    assert.equal(inGoogle(d).length, 5);
+  });
+
+  test('one that is only in Google is neither changed nor deleted, and its roster stays', async () => {
+    const { d } = await revoked();
+    await rejectsWith(save(d, { ...practice, id: 'dentist1' }), 'notFound');
+    await rejectsWith(remove(d, dentist), 'notFound');
+    await rosterFor(dentist, { calendarId: 'cal-1' });
+    at(510);
+    await syncEventRosters(d);
+    assert.equal((await rosterAt('dentist1').get()).get('cancelledAt'), undefined);
+    assert.equal(inGoogle(d).length, 3);
+  });
+
+  test('a month read with Google’s just before is not shown on', async () => {
+    const { d } = await revoked();
+    d.comeBack();
+    assert.deepEqual(titles(await read(d)), ['同工會', '看牙醫', '練唱']);
+    d.revokeAll();
+    await save(d, { ...prayer, start: '2026-12-01T19:00:00', end: '2026-12-01T20:00:00' });
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+  });
+});
+
+/** What runs by itself. */
+describe('the grant is refused: what goes on by itself', () => {
+  test('服事加到手機日曆 takes the time from what we have', async () => {
+    const { d, added } = await revoked();
+    await rosterFor(added);
+    await save(d, { ...practice, id: added.id, start: '2026-10-18T14:00:00', end: '2026-10-18T15:00:00' });
+    const { url } = await calendarFeedUrl(d, caller('staff'), { churchId: 'C1' });
+    const { body } = await calendarFeed(d, { method: 'GET', path: new URL(url).pathname });
+    assert.match(body, /DTSTART[^\r]*:20261018T(060000Z|140000)\r/);
+    assert.match(body, /DTSTART[^\r]*:20261010T(110000Z|190000)\r/);
+  });
+
+  test('the church’s webhook hears of each change', async () => {
+    const { d, added } = await revoked();
+    const url = 'https://n8n.example/webhook/martha';
+    const f = fakeFetch({ [url]: { status: 200 } });
+    const told = { ...d, fetch: f.fetch };
+    await webhookSave(told, caller('pastor'), { churchId: 'C1', url, events: { calendar: true } });
+    await save(told, prayer);
+    await save(told, { ...practice, id: added.id, title: '練唱（改）' });
+    await remove(told, meeting);
+    assert.deepEqual(f.requests.map((r) => r.headers['x-martha-event']).filter((e) => e?.startsWith('calendar.')), ['calendar.created', 'calendar.updated', 'calendar.deleted']);
+  });
+
+  test('每週服事表 has what we have', async () => {
+    const { d } = await revoked();
+    const { calendar } = await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-10', []);
+    assert.deepEqual((calendar as { title: string }[]).map((e) => e.title), ['同工會']);
+  });
+
+  test('a roster saved from an old screen after its event was deleted is cancelled, and a new time zone moves one', async () => {
+    const { d, added } = await revoked();
+    await remove(d, added);
+    await rosterFor(added);
+    at(510);
+    await syncEventRosters(d);
+    assert.ok((await rosterAt(added.id!).get()).get('cancelledAt'));
+    const late = await save(d, { ...prayer, start: '2026-10-20T08:00:00', end: '2026-10-20T09:00:00' });
+    await rosterFor(late);
+    await setChurchTimeZone(d, caller('pastor'), { churchId: 'C1', timeZone: 'America/Los_Angeles' });
+    assert.equal((await rosterAt(late.id!).get()).get('dateKey'), '2026-10-19');
+  });
+});
+
+/** What a roster was told of its event before the grant went. */
+describe('the grant is refused after a roster took what was changed in Google', () => {
+  test('what we have is the same, though the hourly look was put off: the roster stays as it is', async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting, { calendarId: 'cal-1' });
+    at(150);
+    await syncEventRosters(d);
+    d.edit('meeting1', { title: '同工會（Google）', start: '2026-10-11T11:00:00Z', end: '2026-10-11T12:00:00Z' });
+    at(510);
+    await syncEventRosters(d);
+    d.revokeAll();
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.start]), [['同工會（Google）', '2026-10-11T19:00:00+08:00']]);
+    const before = (await rosterAt('meeting1').get()).data()!;
+    assert.equal(before.dateKey, '2026-10-11');
+    at(150 + 24 * 60);
+    await syncEventRosters(d);
+    assert.deepEqual((await rosterAt('meeting1').get()).data(), before);
+  });
+});
+
+/** Google goes on taking no token it gave before the grant was revoked, which we still hold. */
+describe('the grant is refused while a token from before is held', () => {
+  const held = async () => {
+    const all = await revoked();
+    const { d } = all;
+    d.comeBack();
+    const { accessToken, ...rest } = { ...d.google };
+    let first = true;
+    const tried: string[] = [];
+    for (const [k, real] of Object.entries(rest)) {
+      if (k === 'exchangeCode' || k === 'revoke') continue;
+      Object.assign(d.google, { [k]: async (...args: unknown[]) => {
+        if (first) return (real as (...a: unknown[]) => unknown)(...args);
+        tried.push(k);
+        throw new Error('google 401: {"error":{"code":401}}');
+      } });
+    }
+    const cut = () => {
+      first = false;
+      let left = 1;
+      d.google.accessToken = async (...args) => {
+        if (left-- > 0) return 'held';
+        d.revokeAll();
+        return accessToken(...args);
+      };
+    };
+    return { ...all, cut, tried };
+  };
+
+  test('a read has what we have at once', async () => {
+    const { d, cut } = await held();
+    cut();
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+  });
+
+  test('a new event is made once, here; one changed is changed here', async () => {
+    const { d, cut, added, tried } = await held();
+    cut();
+    await save(d, prayer);
+    await save(d, { ...practice, id: added.id, title: '練唱（改）' });
+    assert.deepEqual(tried, ['upsert']);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱（改）', '禱告會']);
+  });
+
+  test('an older app is told to connect again', async () => {
+    const { d, cut } = await held();
+    cut();
+    assert.equal(await detailOf(calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: prayer })), 'reconnect');
+  });
+
+  test('每週服事表, sent once a week, has what we have', async () => {
+    const { d, cut } = await held();
+    cut();
+    const { calendar } = await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-10', []);
+    assert.deepEqual((calendar as { title: string }[]).map((e) => e.title), ['同工會']);
+  });
+});
+
+describe('Google is out of reach or slow, the grant good', () => {
+  test('nobody is told and nothing is marked; what is to go there does once it is back', async () => {
+    const push = fakePush();
+    const d = { ...world(), messaging: push.messaging };
+    await save(d, practice);
+    await consent(d);
+    await pick(d);
+    d.goDown();
+    await triggered(d);
+    for (const minutes of [60, 120, 180, 240]) await hourly(d, minutes);
+    assert.deepEqual([(await settings.get()).get('needsReconnect'), push.sent.length, inGoogle(d).length], [false, 0, 0]);
+    assert.equal((await job.get()).get('pending'), true);
+    d.comeBack();
+    await hourly(d, 60 * 9);
+    assert.deepEqual(titles(inGoogle(d)), ['練唱']);
+    assert.equal(push.sent.length, 0);
+  });
+
+  test('an event is not taken for ours: a change is refused, and none is made here', async () => {
+    const d = world();
+    await connect(d);
+    const e = await save(d, practice);
+    d.goDown();
+    await assert.rejects(save(d, { ...practice, id: e.id, title: '練唱（改）' }), /unreachable/);
+    await assert.rejects(save(d, prayer), /unreachable/);
+    await assert.rejects(read(d), /unreachable/);
+    d.comeBack();
+    assert.deepEqual(titles(await read(d)), ['練唱']);
+  });
+});

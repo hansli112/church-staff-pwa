@@ -941,8 +941,8 @@ describe('while connected, our copy follows', () => {
 });
 
 describe('connected but Google cannot be read: our copy of what it has is nobody’s answer', () => {
-  /** An event moved to Google and changed there, which our copy has not heard of; then Google is out of reach, or the grant is gone. */
-  const stale = async (how: 'down' | 'revoked') => {
+  /** An event moved to Google and changed there, which our copy has not heard of; then Google is out of reach. */
+  const stale = async () => {
     const d = world();
     const e = await save(d, { ...practice, start: '2026-10-17T10:00:00', end: '2026-10-17T11:00:00', groups: ['ministry:worship'] });
     await connect(d);
@@ -951,49 +951,46 @@ describe('connected but Google cannot be read: our copy of what it has is nobody
     await rosterFor(now, { calendarId: 'cal-1' });
     const roster = async () => (await rosterAt(e.id!).get()).data();
     const before = await roster();
-    const break_ = () => (how === 'down' ? d.goDown() : d.revokeAll('revoked'));
-    return { d, e, roster, before, break_ };
+    return { d, e, roster, before };
   };
 
-  for (const how of ['down', 'revoked'] as const) {
-    test(`${how}: the roster sync leaves its roster`, async () => {
-      const { d, roster, before, break_ } = await stale(how);
-      break_();
-      setNow(new Date('2026-10-02T12:30:00+08:00'));
-      await syncEventRosters(d);
-      assert.deepEqual(await roster(), before);
-    });
+  test('the roster sync leaves its roster', async () => {
+    const { d, roster, before } = await stale();
+    d.goDown();
+    setNow(new Date('2026-10-02T12:30:00+08:00'));
+    await syncEventRosters(d);
+    assert.deepEqual(await roster(), before);
+  });
 
-    test(`${how}: so does a new time zone`, async () => {
-      const { d, roster, before, break_ } = await stale(how);
-      break_();
-      await setChurchTimeZone(d, caller('pastor'), { churchId: 'C1', timeZone: 'America/Los_Angeles' });
-      assert.deepEqual(await roster(), before);
-    });
+  test('so does a new time zone', async () => {
+    const { d, roster, before } = await stale();
+    d.goDown();
+    await setChurchTimeZone(d, caller('pastor'), { churchId: 'C1', timeZone: 'America/Los_Angeles' });
+    assert.deepEqual(await roster(), before);
+  });
 
-    test(`${how}: a roster just made is not removed for a group our copy does not say`, async () => {
-      const { d, e, roster, before, break_ } = await stale(how);
-      await db.doc('churches/C1/members/staff').update({ leadMinistries: ['media'] });
-      await rosterAt(e.id!).update({ group: 'ministry:media' });
-      break_();
-      await checkEventRosterGroup(d, 'C1', await rosterAt(e.id!).get(), 'staff').catch(() => {});
-      assert.deepEqual(await roster(), { ...before, group: 'ministry:media' });
-    });
+  test('a roster just made is not removed for a group our copy does not say', async () => {
+    const { d, e, roster, before } = await stale();
+    await db.doc('churches/C1/members/staff').update({ leadMinistries: ['media'] });
+    await rosterAt(e.id!).update({ group: 'ministry:media' });
+    d.goDown();
+    await checkEventRosterGroup(d, 'C1', await rosterAt(e.id!).get(), 'staff').catch(() => {});
+    assert.deepEqual(await roster(), { ...before, group: 'ministry:media' });
+  });
 
-    test(`${how}: 服事加到手機日曆 keeps the time it knew`, async () => {
-      const { d, break_ } = await stale(how);
-      const { url } = await calendarFeedUrl(d, caller('staff'), { churchId: 'C1' });
-      const open = async () => (await calendarFeed(d, { method: 'GET', path: new URL(url).pathname })).body;
-      assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
-      break_();
-      at(120);
-      assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
-    });
+  test('服事加到手機日曆 keeps the time it knew', async () => {
+    const { d } = await stale();
+    const { url } = await calendarFeedUrl(d, caller('staff'), { churchId: 'C1' });
+    const open = async () => (await calendarFeed(d, { method: 'GET', path: new URL(url).pathname })).body;
+    assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
+    d.goDown();
+    at(120);
+    assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
+  });
 
-    test(`${how}: the weekly notice has the church’s own only`, async () => {
-      const { d, break_ } = await stale(how);
-      break_();
-      assert.deepEqual((await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-17', [])).calendar, []);
-    });
-  }
+  test('the weekly notice has the church’s own only', async () => {
+    const { d } = await stale();
+    d.goDown();
+    assert.deepEqual((await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-17', [])).calendar, []);
+  });
 });

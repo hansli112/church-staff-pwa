@@ -143,7 +143,8 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
   const run: Run = { deps, cid, calendarId, token: '', id, startedAt, until, leaseUntil: claimed.leaseUntil, changed: false };
   let left: 'none' | 'failed' | 'more' = job.pending === true ? 'more' : 'none';
   let reached = false;
-  let pulled = false;
+  // Not all of it ([addCopies]): it is looked at from the same time again.
+  let [pulled, unfinished] = [false, false];
   try {
     const access = isChurchOpen(await deps.db.doc(`churches/${cid}`).get()) ? await calendarAccess(deps, cid) : null;
     if (access?.token && access.calendarId === calendarId) {
@@ -151,8 +152,8 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
       reached = true;
       if (left !== 'none' && ((job.retryAt as Timestamp | undefined)?.toMillis() ?? 0) <= startedAt) left = await moveAll(run);
       else if (left !== 'none') left = 'failed';
-      await pull(run, (job.pulledAt as Timestamp | undefined)?.toDate() ?? null);
-      pulled = true;
+      pulled = await pull(run, (job.pulledAt as Timestamp | undefined)?.toDate() ?? null);
+      unfinished = !pulled;
       await forgetDeleted(run);
     }
   } catch (e) {
@@ -184,7 +185,7 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
           ? { attempts: 0, nextAt: inMs(deps, 0) }
           : left === 'failed'
             ? { attempts, ...(tried ? { retryAt } : {}), nextAt: hourly }
-            : { pending: false, attempts: 0, nextAt: hourly }),
+            : { pending: false, attempts: 0, nextAt: unfinished ? inMs(deps, 0) : hourly }),
     });
     return false;
   });
@@ -637,9 +638,10 @@ async function joinTwin(run: Run, id: string, print: Print, twin: CalendarEvent 
  * Our copies of what was changed in Google Calendar itself since [since]
  * (null: not known, so all of them), and one of each event of the App's
  * there that has none. Now rather than when the connection
- * ends: by then it may no longer be readable.
+ * ends: by then it may no longer be readable. False: time was up before
+ * each had one.
  */
-async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'startedAt' | 'leaseUntil' | 'changed'>, since: Date | null) {
+async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'startedAt' | 'until' | 'leaseUntil' | 'changed'>, since: Date | null) {
   const { deps, cid, calendarId, token } = run;
   const events = eventsOf(deps, cid);
   const began = deps.now();
@@ -658,6 +660,10 @@ async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'st
     // One no longer shared with us says every event is gone.
     if (docs.length > 0) await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
   }
+  // First: looking at each that has one must not take the time of those that have none.
+  let failed: unknown;
+  const { marked } = changed ?? (await deps.google.changes(token, calendarId, null).catch((e: unknown) => void (failed = e))) ?? { marked: [] };
+  const whole = await addCopies(deps, cid, calendarId, marked, began, run.until);
   const seen = new Set<string>();
   for (const d of docs) {
     if (!d.exists || seen.has(d.id) || d.get('calendarId') !== calendarId || d.get('moving') || d.get('mergedInto')) continue;
@@ -667,15 +673,15 @@ async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'st
     const there = await deps.google.look(token, calendarId, d.id);
     if (await keepCopy(deps, cid, calendarId, d.id, there && !there.event.cancelled ? there.event : null, asked)) run.changed = true;
   }
-  const { marked } = changed ?? (await deps.google.changes(token, calendarId, null)) ?? { marked: [] };
-  await addCopies(deps, cid, calendarId, marked, began);
+  if (failed) throw failed;
+  return whole;
 }
 
-/** [pull] for a calendar about to be left (calendarKeep.ts), as far as it gets by [until]. */
+/** [pull] for a calendar about to be left (calendarKeep.ts), as far as Google answers by [until]; every copy is made, as no later look will. */
 export async function pullLast(deps: CalDeps, cid: string, calendarId: string, token: string, until: number) {
   const job = await jobOf(deps, cid).get();
   const since = job.get('calendarId') === calendarId ? (job.get('pulledAt') as Timestamp | undefined)?.toDate() : undefined;
-  await pull({ deps, cid, calendarId, token, startedAt: deps.now().getTime(), leaseUntil: until, changed: false }, since ?? null);
+  await pull({ deps, cid, calendarId, token, startedAt: deps.now().getTime(), until: Infinity, leaseUntil: until, changed: false }, since ?? null);
 }
 
 /** Marks of events deleted over [DELETED_KEEP_DAYS] ago go, but for those that still have something to do in a calendar. */
