@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
-import { LANGUAGES, buildSite, readPost, sitePath, speaks } from '../build-site.mjs';
+import { LANGUAGES, buildSite, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -131,11 +132,16 @@ describe("every page's head", () => {
     }
   });
 
-  test('has the picture a link to it shows, at an absolute address the site serves', () => {
+  test("has the picture a link to it shows, at an absolute address the site serves: a post's own first picture, else the app's icon", () => {
     for (const path of listed) {
-      assert.match(built(path), /<meta property="og:image" content="https:\/\/marthasit\.com\/og-image\.png">/, path);
+      const html = built(path);
+      const images = [...html.matchAll(/<meta property="og:image" content="https:\/\/marthasit\.com(\/[^"]*)">/g)].map((m) => m[1]);
+      assert.equal(images.length, 1, path);
+      const own = path.includes('/blog/') && !path.endsWith('/blog/') && /<article[\s\S]*?(?:poster|<img src)="(\/media\/[^"]+\.jpg)"/.exec(html)?.[1];
+      assert.equal(images[0], own || '/og-image.png', path);
+      assert.ok(existsSync(join(out, images[0])), `${path}: ${images[0]}`);
     }
-    assert.ok(existsSync(join(out, 'og-image.png')));
+    assert.match(built('/blog/share-to-line/'), /<meta property="og:image" content="https:\/\/marthasit\.com\/media\/zh-Hant\/share-still\.jpg">/);
   });
 
   test("has the browser's colors, light and dark, once", () => {
@@ -373,8 +379,12 @@ describe("what the guides and the features page quote is what the app says, so a
       const said = [...strings.map(pattern), ...strings.flatMap((s) => [...s.matchAll(quoted)].map((m) => pattern(m[1])))].filter(Boolean);
       const dir = tag === 'zh-Hant' ? 'landing' : `landing/${tag}`;
       const files = ['features.html', ...readdirSync(join(root, dir, 'blog')).map((f) => `blog/${f}`)];
+      // Quoted, but not the app's: what a post suggests writing, and Google's sharing settings.
+      const examples = ['主日崇拜 2027年2月', '以这张为准', '知道連結的任何人', '知道链接的任何人', '檢視者', '查看者', '不能來的日子', '不能来的日子'];
       for (const file of files) {
-        for (const [quote, words] of read(`${dir}/${file}`).matchAll(quoted)) {
+        // Comments are notes for whoever edits, not on the site.
+        for (const [quote, words] of read(`${dir}/${file}`).replace(/<!--[\s\S]*?-->/g, '').matchAll(quoted)) {
+          if (examples.includes(words)) continue;
           assert.ok(said.some((p) => p.test(words)), `${dir}/${file}: ${quote} is not in ${arb}`);
         }
       }
@@ -531,5 +541,92 @@ describe("the home page's first screen", () => {
     }
     assert.match(home('zh-Hant'), />看完整介紹</);
     assert.match(home('en'), />Watch the full intro</);
+  });
+});
+
+describe('the guides of 排服事前 and 貼到 LINE 群組', () => {
+  test('are in Traditional and Simplified Chinese, linked with each other and from 服事表怎麼排', () => {
+    for (const tag of ['zh-Hant', 'zh-Hans']) {
+      const at = (slug) => sitePath(tag, `/blog/${slug}/`);
+      for (const slug of ['unavailable-dates', 'share-to-line']) assert.ok(listed.includes(at(slug)), at(slug));
+      const serving = built(at('church-serving-schedule'));
+      assert.ok(serving.includes(`href="${at('unavailable-dates')}"`), tag);
+      assert.ok(serving.includes(`href="${at('share-to-line')}"`), tag);
+      assert.ok(built(at('share-to-line')).includes(`href="${at('unavailable-dates')}"`), tag);
+    }
+  });
+});
+
+test("no page's title or description calls the home or the features page free", () => {
+  const free = /免費|免费|\bfree\b|無料|무료|gratis|gratuit|kostenlos/i;
+  for (const tag of TAGS) {
+    for (const page of ['/', '/features']) {
+      for (const [line] of built(sitePath(tag, page)).matchAll(/^.*(?:<title>|name="description"|og:title|og:description).*$/gm)) {
+        assert.doesNotMatch(line, free, `${tag}${page}`);
+      }
+    }
+  }
+});
+
+test('every guide is linked from another page than the list, in every language', () => {
+  for (const tag of TAGS) {
+    const posts = listed.filter((p) => p.startsWith(sitePath(tag, '/blog/')) && !p.endsWith('/blog/'));
+    const inTag = listed.filter((p) => (tag === 'zh-Hant' ? pages.includes(p) : p.startsWith(`/${tag}/`)));
+    for (const post of posts) {
+      const from = inTag.filter((p) => p !== post && !p.endsWith('/blog/') && built(p).includes(`href="${post}"`));
+      assert.ok(from.length > 0, `${tag}: nothing links to ${post}`);
+    }
+  }
+});
+
+test('the list of guides has 排服事 apart from using the app', () => {
+  const html = built('/blog/');
+  const sections = [...html.matchAll(/<h2 class="posts-title">([^<]*)<\/h2>\s*<ul class="posts">([\s\S]*?)<\/ul>/g)];
+  assert.deepEqual(sections.map((m) => m[1]), ['排服事', '使用教學']);
+  assert.match(sections[0][2], /href="\/blog\/share-to-line\/"/);
+  assert.doesNotMatch(sections[0][2], /href="\/blog\/install\/"/);
+  assert.match(sections[1][2], /href="\/blog\/install\/"/);
+});
+
+describe('what search engines read of a guide', () => {
+  // Read from the posts, so setting the launch day changes no test.
+  const post = (slug) => readPost(join(root, `landing/blog/${slug}.md`));
+  const rewritten = post('church-serving-schedule').updated;
+  const added = post('share-to-line').date;
+  const data = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+
+  test('is an article with its dates, picture and language; a post changed since says when', () => {
+    const [article] = data(built('/zh-Hans/blog/church-serving-schedule/'));
+    assert.equal(article['@type'], 'Article');
+    assert.equal(article.headline, '教会服事表怎么排：模板、轮值做法和排班 App');
+    assert.equal(article.datePublished, '2026-11-30');
+    assert.equal(article.dateModified, rewritten);
+    assert.equal(article.inLanguage, 'zh-Hans');
+    assert.deepEqual(article.image, ['https://marthasit.com/media/zh-Hans/load-still.jpg']);
+    assert.equal(article.mainEntityOfPage, 'https://marthasit.com/zh-Hans/blog/church-serving-schedule/');
+    for (const path of listed.filter((p) => p.includes('/blog/') && !p.endsWith('/blog/'))) assert.equal(data(built(path))[0]['@type'], 'Article', path);
+  });
+
+  test('has a video as a player and a VideoObject, when the post embeds one', () => {
+    const { html, videos } = embedVideos('<p><img src="youtube:abc-DEF_123" alt="不能服事的日子" title="2027-01-06"></p>\n');
+    assert.match(html, /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/abc-DEF_123" title="不能服事的日子"[^>]*loading="lazy"/);
+    assert.doesNotMatch(html, /<p><figure|<img/);
+    assert.deepEqual(videos, [{ id: 'abc-DEF_123', name: '不能服事的日子', uploadDate: '2027-01-06' }]);
+    assert.throws(() => embedVideos('<img src="youtube:abc" alt="x">'), /date/);
+  });
+
+  test('the sitemap can say when each guide last changed, and the script prints it beside the path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'martha-site-cli-'));
+    try {
+      const printed = execFileSync('node', [join(root, 'scripts/build-site.mjs'), dir, '--origin', 'https://marthasit.com'], { encoding: 'utf8' }).split('\n');
+      assert.ok(printed.includes(`/blog/share-to-line/ ${added}`));
+      assert.ok(printed.includes('/features'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    assert.equal(listed.lastmod['/blog/church-serving-schedule/'], rewritten);
+    assert.equal(listed.lastmod['/blog/share-to-line/'], added);
+    assert.equal(listed.lastmod['/blog/'], [added, rewritten].sort().at(-1));
+    assert.equal(listed.lastmod['/features'], undefined);
   });
 });

@@ -60,3 +60,5 @@ description: 被指派為聚會、事工或服事項目的負責人之後，怎�
 
 - [敬拜團、詩班輪值表怎麼排](/blog/worship-team-rota/)
 - [身分：管理員、牧者、行政和負責人各能做什麼](/blog/roles/)
+- [小組點名、聚會出席人數統計怎麼做](/blog/small-group-attendance/)
+- [行事曆：連接 Google 日曆、替活動排服事](/blog/calendar/)

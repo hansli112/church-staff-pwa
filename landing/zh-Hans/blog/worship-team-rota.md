@@ -48,7 +48,7 @@ description: 敬拜团（司琴、鼓、吉他、主领、和声）和诗班的�
 
 ## 相关文章
 
-- [教会服事表怎么排：模板格式和每月轮值的做法](/zh-Hans/blog/church-serving-schedule/)
+- [教会服事表怎么排：模板、轮值做法和排班 App](/zh-Hans/blog/church-serving-schedule/)
 - [负责人：加入同工、安排自己负责的服事](/zh-Hans/blog/for-leads/)
 - [同工：看哪天服事、找人代、填不能服事的日子](/zh-Hans/blog/for-staff/)
 - [安排服事：几周一起排、拖动交换](/zh-Hans/blog/plan-weeks/)

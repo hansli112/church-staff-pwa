@@ -60,3 +60,5 @@ description: 被指派为聚会、事工或服事项目的负责人之后，怎�
 
 - [敬拜团、诗班轮值表怎么排](/zh-Hans/blog/worship-team-rota/)
 - [身份：管理员、牧者、行政和负责人各能做什么](/zh-Hans/blog/roles/)
+- [小组点名、聚会出席人数统计怎么做](/zh-Hans/blog/small-group-attendance/)
+- [行事历：连接 Google 日历、给活动安排服事](/zh-Hans/blog/calendar/)
