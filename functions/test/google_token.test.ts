@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 
-import { GoogleAuthRevoked, googleApi, SCOPES, type OAuthConfig } from '../src/calendar.js';
+import { GoogleAuthRevoked, GoogleTokenRefused, googleApi, SCOPES, type OAuthConfig } from '../src/calendar.js';
 
 const config: OAuthConfig = {
   clientId: 'synthetic-client',
@@ -182,7 +182,8 @@ test('a rejected Google access token is refreshed on the next request, without r
   };
   const google = googleApi({ fetch });
   const token = await google.accessToken('synthetic-refresh', config, grant);
-  await assert.rejects(google.upsert(token, 'calendar', { title: '活動', start: '2026-10-10', end: '2026-10-11', allDay: true }), /google 401/);
+  await assert.rejects(google.upsert(token, 'calendar', { title: '活動', start: '2026-10-10', end: '2026-10-11', allDay: true }),
+    (e) => e instanceof GoogleTokenRefused && /^google 401:/.test(e.message));
   assert.equal(writes, 1);
   assert.equal(await google.accessToken('synthetic-refresh', config, grant), 'access-2');
 });
@@ -345,7 +346,7 @@ test('this and following events: the series ends before the day (UNTIL), a new o
   } });
   const day = {
     id: 'main_20261021', title: '晨禱', start: '2026-10-21T20:00:00+08:00', end: '2026-10-21T21:00:00+08:00', allDay: false,
-    originalStart: '2026-10-21T19:00:00+08:00',
+    originalStart: '2026-10-21T19:00:00+08:00', groups: ['ministry:a'],
   };
   const answer = await google.splitSeries('access', 'cal', 'main', day);
   assert.equal(answer.id, 'fresh_a');
@@ -356,10 +357,105 @@ test('this and following events: the series ends before the day (UNTIL), a new o
   // Two days went before, of its 6.
   assert.deepEqual(made?.body?.recurrence, ['RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=WE']);
   assert.equal((made?.body?.start as { timeZone?: string }).timeZone, 'Asia/Taipei');
+  // Its days would each say they were added in the App.
+  assert.deepEqual(made?.body?.extendedProperties, { private: { marthaGroup: 'ministry:a', marthaGroups: '["ministry:a"]' } });
   // The later day changed on its own moved to its day in the new series, an hour later as the series moved.
   const moved = requests.find((r) => r.method === 'PATCH' && r.url.endsWith('/events/fresh_b'));
   assert.equal(moved?.body?.summary, '改名的');
   assert.ok(requests.some((r) => r.method === 'DELETE' && r.url.endsWith('/events/main_20261028')));
+});
+
+test('this and following events, failing half way: no day is lost, and none is there twice', async () => {
+  const answering = (fails: (method: string, path: string) => boolean) => {
+    const asked: string[] = [];
+    const google = googleApi({ fetch: async (url, init) => {
+      const [method, path] = [init?.method ?? 'GET', new URL(url).pathname.split('/events')[1]];
+      asked.push(`${method} ${path}`);
+      if (fails(method, path)) return new Response('busy', { status: 503 });
+      if (method === 'POST') return Response.json({ id: 'fresh', start: { date: '2026-10-21' }, end: { date: '2026-10-22' } });
+      return Response.json({ id: 'main', start: { date: '2026-10-07' }, end: { date: '2026-10-08' }, recurrence: ['RRULE:FREQ=WEEKLY'], items: [] });
+    } });
+    return { asked, google };
+  };
+  const day = { id: 'main_20261021', title: '晨禱', start: '2026-10-21', end: '2026-10-22', allDay: true };
+  // The new series not made: the old one goes on.
+  const none = answering((m) => m === 'POST');
+  await assert.rejects(none.google.splitSeries('access', 'cal', 'main', day), /google 503/);
+  assert.deepEqual(none.asked.filter((r) => !r.startsWith('GET')), ['POST ']);
+  // The old one not ended: the new one goes.
+  const both = answering((m) => m === 'PATCH');
+  await assert.rejects(both.google.splitSeries('access', 'cal', 'main', day), /google 503/);
+  assert.deepEqual(both.asked.filter((r) => !r.startsWith('GET')), ['POST ', 'PATCH /main', 'DELETE /fresh']);
+});
+
+/** A series split in a calendar that keeps what it is told: [ending] and [deleting] say how Google answers those, [reading] how it answers after them. */
+async function splitWhile(o: { ending: 'did it, 503' | 'did it, no answer' | 'refused' | 'busy'; reading?: 'busy' | 'changed by somebody'; deleting?: 'busy' }) {
+  const kept = new Map<string, string[]>([['main', ['RRULE:FREQ=WEEKLY']]]);
+  const asked: string[] = [];
+  const warned: unknown[][] = [];
+  const warn = mock.method(console, 'warn', (...a: unknown[]) => void warned.push(a));
+  let ended = false;
+  const google = googleApi({ fetch: async (url, init) => {
+    const method = init?.method ?? 'GET';
+    const id = new URL(url).pathname.split('/events')[1].slice(1);
+    asked.push(`${method} ${id}`);
+    const event = (of: string) => Response.json({ id: of, start: { date: '2026-10-07' }, end: { date: '2026-10-08' }, recurrence: kept.get(of), items: [] });
+    if (method === 'POST') {
+      kept.set('fresh', ['RRULE:FREQ=WEEKLY']);
+      return event('fresh');
+    }
+    if (method === 'PATCH') {
+      ended = true;
+      if (o.ending.startsWith('did it')) kept.set(id, (JSON.parse(init!.body as string) as { recurrence: string[] }).recurrence);
+      if (o.ending === 'did it, no answer') throw new TypeError('fetch failed');
+      return o.ending === 'refused' ? new Response('no', { status: 403 }) : new Response('busy', { status: 503 });
+    }
+    if (method === 'DELETE') {
+      if (o.deleting) return new Response('busy', { status: 503 });
+      kept.delete(id);
+      return new Response(null, { status: 204 });
+    }
+    if (ended && id === 'main' && o.reading === 'busy') return new Response('busy', { status: 503 });
+    if (ended && id === 'main' && o.reading) kept.set('main', ['RRULE:FREQ=DAILY']);
+    return event(id || 'main');
+  } });
+  const day = { id: 'main_20261021', title: '晨禱', start: '2026-10-21', end: '2026-10-22', allDay: true };
+  const answer = await google.splitSeries('access', 'cal', 'main', day).then((e) => e.id, (e: Error) => e.message);
+  warn.mock.restore();
+  return { answer, asked, warned: warned.length, old: kept.get('main'), fresh: kept.has('fresh') };
+}
+const ENDED = ['RRULE:FREQ=WEEKLY;UNTIL=20261020'];
+const GOES_ON = ['RRULE:FREQ=WEEKLY'];
+
+test('this and following events, the old series ended though Google did not say so: it is split, no day lost', async () => {
+  for (const ending of ['did it, 503', 'did it, no answer'] as const) {
+    const { answer, old, fresh } = await splitWhile({ ending });
+    assert.deepEqual([answer, old, fresh], ['fresh', ENDED, true], ending);
+  }
+});
+
+test('this and following events, the old series not ended: the new one goes, asked about first unless Google refused', async () => {
+  const busy = await splitWhile({ ending: 'busy' });
+  assert.match(busy.answer!, /^google 503/);
+  assert.deepEqual([busy.old, busy.fresh, busy.asked.slice(-3)], [GOES_ON, false, ['PATCH main', 'GET main', 'DELETE fresh']]);
+  const refused = await splitWhile({ ending: 'refused' });
+  assert.match(refused.answer!, /^google 403/);
+  assert.deepEqual([refused.old, refused.fresh, refused.asked.slice(-2)], [GOES_ON, false, ['PATCH main', 'DELETE fresh']]);
+});
+
+test('this and following events, not known whether the old series ended: both stay, and it is logged', async () => {
+  for (const reading of ['busy', 'changed by somebody'] as const) {
+    const { answer, fresh, asked, warned } = await splitWhile({ ending: 'did it, 503', reading });
+    assert.match(answer!, /^google 503/);
+    assert.deepEqual([fresh, asked.some((a) => a.startsWith('DELETE')), warned], [true, false, 1], reading);
+  }
+});
+
+test('this and following events, the new series not taken back either: it is logged', async () => {
+  for (const ending of ['refused', 'busy'] as const) {
+    const { fresh, warned } = await splitWhile({ ending, deleting: 'busy' });
+    assert.deepEqual([fresh, warned], [true, 1], ending);
+  }
 });
 
 test('ending a series: an all-day one ends the day before, its other rules kept', async () => {
