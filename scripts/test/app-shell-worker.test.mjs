@@ -9,7 +9,7 @@ import { runInNewContext } from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const origin = 'https://demo-martha.invalid';
 const sha = (body) => createHash('sha256').update(body).digest('hex');
-function release(letter, { wasm = false, kit = false } = {}) {
+function release(letter, { wasm = false, kit = false, extra = [] } = {}) {
   const id = letter.repeat(20);
   const entry = (ext) => [`/main.dart.${sha(`${ext} ${id}`).slice(0, 10)}.${ext}`, `${ext} ${id}`, true, true];
   const source = [
@@ -21,6 +21,7 @@ function release(letter, { wasm = false, kit = false } = {}) {
     [`/main.dart.js_1.part.${sha(`optional ${id}`).slice(0, 10)}.js`, `optional ${id}`, true],
     // The engines a browser picks from, and their debug symbols.
     ...(kit ? ['canvaskit.wasm', 'skwasm.wasm', 'skwasm.js.symbols'].map((name) => [`/releases/${id}/canvaskit/${name}`, `${name} ${id}`, true, true]) : []),
+    ...extra,
   ];
   const manifest = { schema: 1, project: 'demo-martha', id, identity: id + '0'.repeat(44), shell: source[0][0], bootstrap: source[1][0], files: source.map(([url, body, optional, engine]) => ({ url, sha256: sha(body), size: Buffer.byteLength(body), optional, ...(engine ? { engine: true } : {}) })) };
   const manifestBytes = JSON.stringify(manifest);
@@ -246,4 +247,74 @@ test('服事加到手機日曆 (/ical/) is never answered or kept by the worker'
   assert.equal(await w.request('/ical/token.ics', true), null);
   assert.equal(await w.request('/ical/token.ics'), null);
   assert.equal(w.requests.length, before);
+});
+
+// Two releases with the same asset bundle: the older installed without the
+// image, the newer with it (#223).
+const image = '/asset-bundles/0123456789/assets/assets/icons/google_g.png';
+const appPage = '<!DOCTYPE html><html>app</html>';
+async function sharedImage({ older = 'image', newer = 'image', newerOptional = false } = {}) {
+  const a = release('a', { extra: [[image, older, true]] });
+  const b = release('b', { extra: [[image, newer, newerOptional]] });
+  const w = worker(a);
+  await w.message('INIT', { boot: a.pointer, used: [] });
+  for (const [url, response] of b.responses) w.responses.set(url, response);
+  await w.message('INIT', { boot: b.pointer, used: [] });
+  w.requests.length = 0;
+  return w;
+}
+
+test('an image one release did not keep is read from another that did, once Hosting no longer has it', async () => {
+  const w = await sharedImage();
+  w.responses.set(origin + image, appPage);
+  assert.equal(await (await w.request(image)).text(), 'image');
+  assert.ok(!w.requests.includes(origin + image), 'from the cache, not the network');
+});
+
+test('an image one release did not keep is read from another that did, offline', async () => {
+  const w = await sharedImage();
+  w.setOffline();
+  assert.equal(await (await w.request(image)).text(), 'image');
+});
+
+test('an image no release kept is downloaded once, checked, then kept', async () => {
+  const w = await sharedImage({ newerOptional: true });
+  w.responses.set(origin + image, appPage);
+  await assert.rejects(w.request(image), /hash mismatch/);
+  w.responses.set(origin + image, 'image');
+  assert.equal(await (await w.request(image)).text(), 'image');
+  assert.equal(w.requests.filter((url) => url === origin + image).length, 2);
+  w.setOffline();
+  assert.equal(await (await w.request(image)).text(), 'image');
+});
+
+test('another release\'s copy is not used when its contents differ', async () => {
+  const w = await sharedImage({ older: 'image', newer: 'another image' });
+  w.responses.set(origin + image, 'image');
+  assert.equal(await (await w.request(image)).text(), 'image');
+  assert.ok(w.requests.includes(origin + image));
+});
+
+const damage = (w, letter) => w.stores.get(`martha-app-demo-martha-${letter.repeat(20)}`).set(origin + image, new Response('damaged'));
+
+test('a damaged copy is passed over for the download, which is still checked', async () => {
+  const w = await sharedImage();
+  damage(w, 'b');
+  w.responses.set(origin + image, appPage);
+  await assert.rejects(w.request(image), /hash mismatch/);
+  w.responses.set(origin + image, 'image');
+  const response = await w.request(image);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'image');
+});
+
+test('a damaged copy is passed over for another release\'s good one, without the network', async () => {
+  const w = await sharedImage();
+  const c = release('c', { extra: [[image, 'image', false]] });
+  for (const [url, response] of c.responses) w.responses.set(url, response);
+  await w.message('INIT', { boot: c.pointer, used: [] });
+  damage(w, 'b');
+  w.requests.length = 0;
+  assert.equal(await (await w.request(image)).text(), 'image');
+  assert.ok(!w.requests.includes(origin + image));
 });
