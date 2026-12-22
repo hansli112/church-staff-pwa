@@ -4940,6 +4940,39 @@ class L10nZh extends L10n {
 
   @override
   String get holidaySources => '國定假日：行政院人事行政總處（CC BY 4.0）、holidays（MIT）。以色列節期：Hebcal（CC BY 4.0）。';
+
+  @override
+  String sharedImages(int count) {
+    return '$count 張圖片';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return '一次最多 $max 張，多的沒有放進來';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    return '有 $count 張圖片打不開，沒有放進來';
+  }
+
+  @override
+  String get sharedImportFor => '哪個聚會的服事表';
+
+  @override
+  String get sharedImportRead => '辨識';
+
+  @override
+  String get sharedImportSignIn => '登入後就能匯入剛才的圖片';
+
+  @override
+  String get sharedImportCannot => '能安排服事的人才能匯入服事表，請找教會的管理員';
+
+  @override
+  String get sharedImportNoChurch => '要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。';
+
+  @override
+  String get sharedImportJoin => '加入教會';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9878,4 +9911,37 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get holidaySources => '法定节假日：行政院人事行政总处（CC BY 4.0）、holidays（MIT）。以色列节期：Hebcal（CC BY 4.0）。';
+
+  @override
+  String sharedImages(int count) {
+    return '$count 张图片';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return '一次最多 $max 张，多的没有放进来';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    return '有 $count 张图片打不开，没有放进来';
+  }
+
+  @override
+  String get sharedImportFor => '哪个聚会的服事表';
+
+  @override
+  String get sharedImportRead => '识别';
+
+  @override
+  String get sharedImportSignIn => '登录后就能导入刚才的图片';
+
+  @override
+  String get sharedImportCannot => '能安排服事的人才能导入服事表，请找教会的管理员';
+
+  @override
+  String get sharedImportNoChurch => '要先加入教会，才能导入服事表。加入后再把图片分享过来就好。';
+
+  @override
+  String get sharedImportJoin => '加入教会';
 }

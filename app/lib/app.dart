@@ -21,6 +21,7 @@ import 'state/providers.dart';
 import 'state/push.dart';
 import 'state/saved_read.dart';
 import 'state/session.dart';
+import 'state/shared_import.dart';
 import 'state/web_page.dart';
 
 /// Lets app-wide events (a notification arriving) show a toast without a
@@ -119,6 +120,26 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     );
   }
 
+  /// Images shared from another app come up on their page: over the page
+  /// open, or once the app is past loading and signing in. A closed church
+  /// takes none.
+  void _openShared(GoRouter router) {
+    if (ref.read(sharedImportProvider) == null) return;
+    final stage = ref.read(appStageProvider);
+    if (stage == AppStage.churchClosed) {
+      unawaited(ref.read(sharedImportProvider.notifier).leave());
+      return;
+    }
+    final open = router.routerDelegate.currentConfiguration;
+    if (screenName(open) == '/import') return;
+    final inside = stage == AppStage.ready || stage == AppStage.noChurch;
+    if (inside && open.uri.path != '/loading') {
+      unawaited(router.push('/import'));
+    } else {
+      router.go('/import');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(sessionEffectsProvider);
@@ -130,7 +151,11 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
       _router = router;
       router.routerDelegate.addListener(_routeChanged);
     }
-    ref.listen(appStageProvider, (_, _) => _routeChanged());
+    ref.listen(appStageProvider, (_, stage) {
+      _routeChanged();
+      if (stage == AppStage.churchClosed) _openShared(router);
+    });
+    ref.listen(sharedImportProvider, (_, _) => _openShared(router));
     _routeChanged();
     // A new web version, found by a quiet check: offered once, at the foot,
     // never while something is being edited; it applies only when tapped.

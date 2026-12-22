@@ -5307,4 +5307,49 @@ class L10nEn extends L10n {
   @override
   String get holidaySources =>
       'Public holidays: Taiwan’s Directorate-General of Personnel Administration (CC BY 4.0), holidays (MIT). Feasts of Israel: Hebcal (CC BY 4.0).';
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images',
+      one: '1 image',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'Up to $max at a time. The rest weren’t added.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images couldn’t be opened and weren’t added',
+      one: '1 image couldn’t be opened and wasn’t added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'Which service is this schedule for?';
+
+  @override
+  String get sharedImportRead => 'Read';
+
+  @override
+  String get sharedImportSignIn => 'Sign in to import your images';
+
+  @override
+  String get sharedImportCannot => 'Only people who arrange serving can import a schedule. Ask your church’s admin.';
+
+  @override
+  String get sharedImportNoChurch => 'Join a church first to import a schedule, then share the images again.';
+
+  @override
+  String get sharedImportJoin => 'Join a church';
 }

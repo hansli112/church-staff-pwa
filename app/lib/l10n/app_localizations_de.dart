@@ -5334,4 +5334,51 @@ class L10nDe extends L10n {
   @override
   String get holidaySources =>
       'Feiertage: Personalverwaltung Taiwans (CC BY 4.0), holidays (MIT). Feste Israels: Hebcal (CC BY 4.0).';
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder',
+      one: '1 Bild',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'Höchstens $max auf einmal. Die übrigen wurden nicht hinzugefügt.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder lassen sich nicht öffnen und wurden nicht hinzugefügt',
+      one: '1 Bild lässt sich nicht öffnen und wurde nicht hinzugefügt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'Für welchen Gottesdienst ist der Dienstplan?';
+
+  @override
+  String get sharedImportRead => 'Auslesen';
+
+  @override
+  String get sharedImportSignIn => 'Melde dich an, um deine Bilder zu importieren';
+
+  @override
+  String get sharedImportCannot =>
+      'Nur wer Dienste einteilt, kann einen Dienstplan importieren. Frag den Admin deiner Gemeinde.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Tritt zuerst einer Gemeinde bei, um einen Dienstplan zu importieren. Teile die Bilder danach noch einmal.';
+
+  @override
+  String get sharedImportJoin => 'Gemeinde beitreten';
 }

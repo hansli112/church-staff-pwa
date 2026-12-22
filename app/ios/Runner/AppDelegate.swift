@@ -42,6 +42,35 @@ import UserNotifications
         }
       }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MarthaSharedImages") {
+      // Images shared from another app (the share extension), for the
+      // import page. Reading them takes a moment: one after the other, off
+      // the main thread.
+      let files = DispatchQueue(label: "martha.shared_images", qos: .userInitiated)
+      let shared = FlutterMethodChannel(name: "martha/shared_images", binaryMessenger: registrar.messenger())
+      shared.setMethodCallHandler { call, result in
+        switch call.method {
+        case "waiting":
+          files.async {
+            let found = SharedImages.waiting().map {
+              [
+                "at": $0.at, "extra": $0.extra, "unreadable": $0.unreadable,
+                "images": $0.images.map { FlutterStandardTypedData(bytes: $0) },
+              ] as [String: Any]
+            }
+            DispatchQueue.main.async { result(found) }
+          }
+        case "clear":
+          let at = call.arguments as? Int
+          files.async {
+            SharedImages.clear(at)
+            DispatchQueue.main.async { result(nil) }
+          }
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MarthaAppIcon") else { return }
     // Alternate app icons, for supporters and churches with their own. The
     // icons are bundled asset catalogs (AppIcon-Green, …), named in

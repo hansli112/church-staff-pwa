@@ -3,4 +3,5 @@
     <string name="app_name">马大别忙</string>
     <string name="notification_channel">服事通知</string>
     <string name="notification_channel_description">排进或移出服事、服事表变动、服事提醒</string>
+    <string name="share_unreadable">图片打不开，请换一张再试</string>
 </resources>

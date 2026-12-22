@@ -1468,5 +1468,14 @@
   "countryGB": "Reino Unido",
   "countryAU": "Austrália",
   "countryOther": "Outro",
-  "holidaySources": "Feriados: administração de pessoal de Taiwan (CC BY 4.0), holidays (MIT). Festas de Israel: Hebcal (CC BY 4.0)."
+  "holidaySources": "Feriados: administração de pessoal de Taiwan (CC BY 4.0), holidays (MIT). Festas de Israel: Hebcal (CC BY 4.0).",
+  "sharedImages": "{count, plural, =1{1 imagem} other{{count} imagens}}",
+  "sharedImagesExtra": "No máximo {max} de cada vez. As restantes não foram adicionadas.",
+  "sharedImagesUnreadable": "{count, plural, =1{1 imagem não abre e não foi adicionada} other{{count} imagens não abrem e não foram adicionadas}}",
+  "sharedImportFor": "De que culto é a escala?",
+  "sharedImportRead": "Ler",
+  "sharedImportSignIn": "Inicie sessão para importar as suas imagens",
+  "sharedImportCannot": "Só quem organiza o serviço pode importar uma escala. Fale com o administrador da sua igreja.",
+  "sharedImportNoChurch": "Para importar uma escala, primeiro junte-se a uma igreja. Depois partilhe novamente as imagens.",
+  "sharedImportJoin": "Juntar-se a uma igreja"
 }

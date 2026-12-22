@@ -13,12 +13,15 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     // Alternate app icons, for supporters and churches with their own: one
     // launcher activity-alias per icon (AndroidManifest.xml), exactly one
     // enabled.
     private val icons = listOf("Default", "Green", "Purple", "Night", "Zhuwei")
+
+    private val files = Executors.newSingleThreadExecutor()
 
     private fun alias(name: String) = ComponentName(packageName, "$packageName.Icon$name")
 
@@ -37,6 +40,11 @@ class MainActivity : FlutterActivity() {
             "duties", getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT)
         channel.description = getString(R.string.notification_channel_description)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        files.shutdown()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -66,6 +74,28 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 else -> result.notImplemented()
+            }
+        }
+        // Images shared from another app (ShareActivity.kt), for the import
+        // page. Reading them takes a moment: one after the other, off the
+        // main thread.
+        val images = SharedImages(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "martha/shared_images").setMethodCallHandler { call, result ->
+            files.execute {
+                val answer = runCatching {
+                    when (call.method) {
+                        "waiting" -> images.waiting()
+                        "clear" -> images.clear((call.arguments as Number?)?.toLong()).let { null }
+                        else -> NotImplementedError()
+                    }
+                }
+                runOnUiThread {
+                    when {
+                        answer.isFailure -> result.error("shared_images", null, null)
+                        answer.getOrNull() is NotImplementedError -> result.notImplemented()
+                        else -> result.success(answer.getOrNull())
+                    }
+                }
             }
         }
         // Notifications turned off: the system does not ask again, so this

@@ -1,0 +1,9 @@
+"keeping" = "Adding images…";
+"kept.one" = "1 image added";
+"kept.other" = "%d images added";
+"open" = "Open Martha, sit to import your schedule";
+"extra" = "Up to %d at a time. The rest weren’t added.";
+"left.one" = "1 image couldn’t be opened and wasn’t added";
+"left.other" = "%d images couldn’t be opened and weren’t added";
+"unreadable" = "The image can’t be opened. Try another one.";
+"done" = "Done";

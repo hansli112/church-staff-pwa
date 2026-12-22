@@ -136,6 +136,10 @@ void main() {
     (noChurch, invite, stay),
     // Right after joining, before the new church has come in.
     (noChurch, '/add-to-home', stay),
+    // Images shared from another app: the page says to join one first.
+    (noChurch, '/import', stay),
+    (signedOut, '/import', to('/login?from=%2Fimport')),
+    (closed, '/import', to('/closed')),
     (ready, '/add-to-home', stay),
     (noChurch, '/turn-on-notifications', stay),
     (ready, '/turn-on-notifications', stay),

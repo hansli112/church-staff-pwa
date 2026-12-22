@@ -3,4 +3,5 @@
     <string name="app_name">Martha, sit</string>
     <string name="notification_channel">Escalas</string>
     <string name="notification_channel_description">Entradas e saídas da escala, alterações à escala e lembretes</string>
+    <string name="share_unreadable">A imagem não abre. Experimente outra.</string>
 </resources>

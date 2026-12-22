@@ -5329,4 +5329,51 @@ class L10nPt extends L10n {
   @override
   String get holidaySources =>
       'Feriados: administração de pessoal de Taiwan (CC BY 4.0), holidays (MIT). Festas de Israel: Hebcal (CC BY 4.0).';
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens',
+      one: '1 imagem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'No máximo $max de cada vez. As restantes não foram adicionadas.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens não abrem e não foram adicionadas',
+      one: '1 imagem não abre e não foi adicionada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'De que culto é a escala?';
+
+  @override
+  String get sharedImportRead => 'Ler';
+
+  @override
+  String get sharedImportSignIn => 'Inicie sessão para importar as suas imagens';
+
+  @override
+  String get sharedImportCannot =>
+      'Só quem organiza o serviço pode importar uma escala. Fale com o administrador da sua igreja.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Para importar uma escala, primeiro junte-se a uma igreja. Depois partilhe novamente as imagens.';
+
+  @override
+  String get sharedImportJoin => 'Juntar-se a uma igreja';
 }

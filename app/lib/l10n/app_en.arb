@@ -1424,5 +1424,14 @@
   "countryGB": "United Kingdom",
   "countryAU": "Australia",
   "countryOther": "Other",
-  "holidaySources": "Public holidays: Taiwan’s Directorate-General of Personnel Administration (CC BY 4.0), holidays (MIT). Feasts of Israel: Hebcal (CC BY 4.0)."
+  "holidaySources": "Public holidays: Taiwan’s Directorate-General of Personnel Administration (CC BY 4.0), holidays (MIT). Feasts of Israel: Hebcal (CC BY 4.0).",
+  "sharedImages": "{count, plural, =1{1 image} other{{count} images}}",
+  "sharedImagesExtra": "Up to {max} at a time. The rest weren’t added.",
+  "sharedImagesUnreadable": "{count, plural, =1{1 image couldn’t be opened and wasn’t added} other{{count} images couldn’t be opened and weren’t added}}",
+  "sharedImportFor": "Which service is this schedule for?",
+  "sharedImportRead": "Read",
+  "sharedImportSignIn": "Sign in to import your images",
+  "sharedImportCannot": "Only people who arrange serving can import a schedule. Ask your church’s admin.",
+  "sharedImportNoChurch": "Join a church first to import a schedule, then share the images again.",
+  "sharedImportJoin": "Join a church"
 }

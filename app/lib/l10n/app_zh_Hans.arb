@@ -1424,5 +1424,14 @@
   "countryGB": "英国",
   "countryAU": "澳大利亚",
   "countryOther": "其他",
-  "holidaySources": "法定节假日：行政院人事行政总处（CC BY 4.0）、holidays（MIT）。以色列节期：Hebcal（CC BY 4.0）。"
+  "holidaySources": "法定节假日：行政院人事行政总处（CC BY 4.0）、holidays（MIT）。以色列节期：Hebcal（CC BY 4.0）。",
+  "sharedImages": "{count} 张图片",
+  "sharedImagesExtra": "一次最多 {max} 张，多的没有放进来",
+  "sharedImagesUnreadable": "有 {count} 张图片打不开，没有放进来",
+  "sharedImportFor": "哪个聚会的服事表",
+  "sharedImportRead": "识别",
+  "sharedImportSignIn": "登录后就能导入刚才的图片",
+  "sharedImportCannot": "能安排服事的人才能导入服事表，请找教会的管理员",
+  "sharedImportNoChurch": "要先加入教会，才能导入服事表。加入后再把图片分享过来就好。",
+  "sharedImportJoin": "加入教会"
 }

@@ -57,6 +57,7 @@ import 'features/shell/shell.dart';
 import 'state/notifications.dart';
 import 'state/providers.dart';
 import 'state/session.dart';
+import 'state/shared_import.dart';
 import 'state/app_update.dart';
 
 /// Re-runs the router's redirect whenever the app stage changes.
@@ -78,6 +79,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     Widget Function(GoRouterState s) build, {
     List<RouteBase> routes = const [],
     bool fade = false,
+    GoRouterRedirect? redirect,
   }) {
     Widget guarded(GoRouterState s) {
       var child = build(s);
@@ -93,6 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       builder: fade ? null : (_, s) => guarded(s),
       pageBuilder: fade ? (_, s) => fadeInPage(s, guarded(s)) : null,
       routes: routes,
+      redirect: redirect,
     );
   }
 
@@ -181,6 +184,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       page('/closed', (_) => const ClosedScreen(), fade: true),
+      // Images shared from another app: no tab's page, as they come up
+      // over whatever was open. None any more (signed in past their time,
+      // or left): home.
+      page(
+        '/import',
+        (_) => WarmUpOnOpen(
+          WarmUp.photoImport,
+          when: appStageProvider.select((s) => s == AppStage.ready),
+          child: const DeferredPage.sharedImport(),
+        ),
+        redirect: (_, _) => ref.read(sharedImportProvider) == null ? '/home' : null,
+      ),
       page('/add-to-home', (_) => const AddToHomeScreen()),
       page('/turn-on-notifications', (_) => const TurnOnNotificationsScreen(), fade: true),
       page('/account', (_) => const AccountScreen(), routes: [page('sign-in', (_) => const SignInMethodsScreen())]),

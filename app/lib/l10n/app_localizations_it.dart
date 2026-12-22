@@ -5328,4 +5328,50 @@ class L10nIt extends L10n {
   @override
   String get holidaySources =>
       'Festività: amministrazione del personale di Taiwan (CC BY 4.0), holidays (MIT). Feste d’Israele: Hebcal (CC BY 4.0).';
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini',
+      one: '1 immagine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'Massimo $max alla volta. Le altre non sono state aggiunte.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini non si aprono e non sono state aggiunte',
+      one: '1 immagine non si apre e non è stata aggiunta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'Di quale culto sono i turni?';
+
+  @override
+  String get sharedImportRead => 'Leggi';
+
+  @override
+  String get sharedImportSignIn => 'Accedi per importare le tue immagini';
+
+  @override
+  String get sharedImportCannot => 'Solo chi organizza i turni può importarli. Chiedi all’admin della tua chiesa.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Per importare i turni devi prima unirti a una chiesa. Poi condividi di nuovo le immagini.';
+
+  @override
+  String get sharedImportJoin => 'Unisciti a una chiesa';
 }

@@ -1468,5 +1468,14 @@
   "countryGB": "Vereinigtes Königreich",
   "countryAU": "Australien",
   "countryOther": "Andere",
-  "holidaySources": "Feiertage: Personalverwaltung Taiwans (CC BY 4.0), holidays (MIT). Feste Israels: Hebcal (CC BY 4.0)."
+  "holidaySources": "Feiertage: Personalverwaltung Taiwans (CC BY 4.0), holidays (MIT). Feste Israels: Hebcal (CC BY 4.0).",
+  "sharedImages": "{count, plural, =1{1 Bild} other{{count} Bilder}}",
+  "sharedImagesExtra": "Höchstens {max} auf einmal. Die übrigen wurden nicht hinzugefügt.",
+  "sharedImagesUnreadable": "{count, plural, =1{1 Bild lässt sich nicht öffnen und wurde nicht hinzugefügt} other{{count} Bilder lassen sich nicht öffnen und wurden nicht hinzugefügt}}",
+  "sharedImportFor": "Für welchen Gottesdienst ist der Dienstplan?",
+  "sharedImportRead": "Auslesen",
+  "sharedImportSignIn": "Melde dich an, um deine Bilder zu importieren",
+  "sharedImportCannot": "Nur wer Dienste einteilt, kann einen Dienstplan importieren. Frag den Admin deiner Gemeinde.",
+  "sharedImportNoChurch": "Tritt zuerst einer Gemeinde bei, um einen Dienstplan zu importieren. Teile die Bilder danach noch einmal.",
+  "sharedImportJoin": "Gemeinde beitreten"
 }

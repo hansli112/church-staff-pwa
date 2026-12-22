@@ -177,6 +177,22 @@ describe("the app's name under its home-screen icon, in each language", () => {
     assert.match(plist, /<string>pt<\/string>/);
   });
 
+  // Images shared from another app (#222): what the phone itself says about them.
+  test("the share sheet's words are in every language the app speaks", () => {
+    const keys = (path: string) => [...read(path).matchAll(/^"([^"]+)" = "[^"]+";$/gm)].map((m) => m[1]);
+    const extension = (lproj: string) => `ios/ShareExtension/${lproj}.lproj`;
+    const english = keys(`${extension('en')}/Localizable.strings`);
+    assert.ok(english.length > 0);
+    for (const language of LANGUAGES) {
+      assert.match(read(`android/app/src/main/res/${android[language]}/strings.xml`), /<string name="share_unreadable">.+<\/string>/, language);
+      assert.deepEqual(keys(`${extension(ios[language])}/Localizable.strings`), english, language);
+      assert.match(read(`${extension(ios[language])}/InfoPlist.strings`), new RegExp(`^"CFBundleDisplayName" = "${words(language).appName}";$`, 'm'), language);
+    }
+    for (const file of ['Localizable.strings', 'InfoPlist.strings']) {
+      assert.equal(read(`${extension('pt')}/${file}`), read(`${extension('pt-PT')}/${file}`), 'a Brazilian iPhone');
+    }
+  });
+
   test("Android's label and iOS's name come from them", () => {
     assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:label="@string\/app_name"/);
     assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>Martha, sit<\/string>/, 'as English, the development language');
