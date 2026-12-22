@@ -74,6 +74,19 @@ void main() {
     }
   });
 
+  test('黃俊傑 opens the same church himself, both of 1/24 among his first five', () {
+    final b = demoScene('b2-huang')!;
+    expect(b.auth.currentUser?.uid, 'huang');
+    final mine = [
+      for (final r in b.rosters['demo']!.values)
+        for (final d in r.duties)
+          if (d.people.contains('黃俊傑') && !r.day.isBefore(Day(2027, 1, 6))) (r.day, r.type, d.role),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final first = mine.take(5).toList();
+    expect(first, contains((Day(2027, 1, 24), 'sunday', '司琴')));
+    expect(first, contains((Day(2027, 1, 24), 'youth', '鼓')));
+  });
+
   test('no scene named, no church', () {
     expect(demoScene(null), isNull);
     expect(demoScene('other'), isNull);

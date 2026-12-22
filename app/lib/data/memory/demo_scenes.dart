@@ -54,6 +54,7 @@ String? demoSceneStart;
 /// - `b1-staff`: 林雅婷, asked about February, not sent yet.
 /// - `b2-admin`: 黃俊傑 on every Sunday for eight weeks, twice on 1/24
 ///   and 2/14 (主日崇拜 司琴, 青年崇拜 鼓); 林佳穎 free all February.
+/// - `b2-huang`: the same church as 黃俊傑, whose 首頁 lists both of 1/24's.
 MemoryBackend? demoScene(String? scene) {
   demoSceneStart = scene == 't1-invited' ? '/c/demo/join/$_inviteCode' : null;
   return switch (scene) {
@@ -64,6 +65,7 @@ MemoryBackend? demoScene(String? scene) {
     'b1-results' => _b1(asked: true, at: _from(DateTime(2027, 1, 15, 10))),
     'b1-staff' => _b1(asked: true, as: '林雅婷', at: _from(DateTime(2027, 1, 15, 10))),
     'b2-admin' => _b2(at: _from(DateTime(2027, 1, 6, 10))),
+    'b2-huang' => _b2(as: '黃俊傑', at: _from(DateTime(2027, 1, 6, 10))),
     _ => null,
   };
 }
@@ -270,7 +272,7 @@ const _b2Staff = [
 /// The days 黃俊傑 also has 青年崇拜's 鼓.
 final _b2Twice = {Day(2027, 1, 24), Day(2027, 2, 14)};
 
-MemoryBackend _b2({required DateTime Function() at}) {
+MemoryBackend _b2({String? as, required DateTime Function() at}) {
   final b = MemoryBackend(clock: at);
   final cid = b.addChurch(_church, id: 'demo');
   b.setServices(cid, _b2Services);
@@ -333,7 +335,12 @@ MemoryBackend _b2({required DateTime Function() at}) {
     b.rosters[cid]![main.id] = main;
     b.rosters[cid]![young.id] = young;
   }
-  _signIn(b, 'pastor', _pastor);
+  if (as == null) {
+    _signIn(b, 'pastor', _pastor);
+  } else {
+    final m = [huang, lin, ...others].firstWhere((m) => m.name == as);
+    _signIn(b, m.uid, m.name);
+  }
   b.notify();
   return b;
 }
