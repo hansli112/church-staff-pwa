@@ -572,7 +572,8 @@ describe('reading', () => {
       await connect(f.google);
       f.revokeAll();
       const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
-      assert.deepEqual(result, unreadable);
+      // It goes by its own events until it is connected again, as with none.
+      assert.equal(result, null);
       assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
       assert.deepEqual(errors(seen), []);
       const text = seen.map((l) => l.args.join(' ')).join('\n');
@@ -623,7 +624,7 @@ describe('a grant Google refuses (#123b)', () => {
     f.revokeAll('Token has been expired or revoked.');
     const info = mock.method(console, 'info', () => {});
     try {
-      assert.equal((await calendarAccess({ ...deps, google: f.google, config }, 'C1'))?.token, null);
+      assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
       const lines = info.mock.calls.map((c) => c.arguments.join(' '));
       assert.ok(lines.some((l) => l.includes('calendar access C1') && l.includes('Token has been expired or revoked.')), lines.join('\n'));
     } finally {
@@ -647,9 +648,9 @@ describe('a grant Google refuses (#123b)', () => {
     await connect(f.google);
     const d = { ...deps, google: f.google, config };
     f.revokeAll('gone');
-    assert.equal((await calendarAccess(d, 'C1'))?.token, null);
+    assert.equal(await calendarAccess(d, 'C1'), null);
     const before = f.calls.tokens;
-    assert.equal((await calendarAccess(d, 'C1'))?.token, null);
+    assert.equal(await calendarAccess(d, 'C1'), null);
     const err = await rejectsWith(calendarList(d, caller('pastor'), { churchId: 'C1' }), 'unknown');
     assert.equal((err as { details: { detail: string } }).details.detail, 'reconnect');
     assert.equal(f.calls.tokens, before, 'no token exchange after the first refusal');
@@ -929,7 +930,7 @@ describe('writing', () => {
         { id: 'gone', ...day, status: 'cancelled', ...own({ marthaAdded: '1' }) },
       ] }));
       const all = await google.changes('access', 'cal-1', null);
-      assert.deepEqual([all?.ids.length, all?.marked.map((e) => e.id)], [6, ['team', 'added']]);
+      assert.deepEqual([all?.ids.length, all?.marked.map((e) => [e.id, e.added])], [6, [['team', undefined], ['added', true]]]);
       assert.equal(asked[0].url.searchParams.has('updatedMin'), false);
     });
 
@@ -1553,7 +1554,7 @@ describe('the admins hear the calendar link broke (#122c)', () => {
     const { f, sent, d } = await adminsWithPhones();
     await connect(f.google);
     f.revokeAll();
-    assert.equal((await calendarAccess(d, 'C1'))?.token, null);
+    assert.equal(await calendarAccess(d, 'C1'), null);
     assert.deepEqual(
       sent.map((s) => [s.tokens, s.title, s.body, s.link]),
       [[['tok-pastor'], 'Google 日曆連結已中斷', '點一下重新連結', '/c/C1?to=%2Fme%2Fcalendar']],
@@ -1602,7 +1603,7 @@ describe('the admins hear the calendar link broke (#122c)', () => {
     const { f } = await adminsWithPhones();
     await connect(f.google);
     f.revokeAll();
-    assert.equal((await calendarAccess({ ...deps, google: f.google, config }, 'C1'))?.token, null);
+    assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
     assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
   });
 });

@@ -5,13 +5,13 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
-import { addCopy, appCalendar, copiesOfSeries, copyLater, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
+import { addCopy, appCalendar, idOfRequest, isRequestId, keptAs, connectedIn, connectionOf, copiesOfSeries, copyLater, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto, rosterGroups } from './eventRosters.js';
-import { leave, type Leaving } from './calendarKeep.js';
+import { answering, leave, type Leaving } from './calendarKeep.js';
 import { cancelSeriesRosters, followSeriesWrite } from './eventSync.js';
 import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
@@ -42,6 +42,8 @@ export const SCOPES = [
 ];
 export const CACHE_MINUTES = 10;
 const STATE_MINUTES = 15;
+/** How long Google is asked whether the calendar there was can be picked again. */
+const STILL_THEIRS_MS = 8e3;
 
 export interface OAuthConfig {
   clientId: string;
@@ -53,6 +55,9 @@ export interface OAuthConfig {
   /** 32-byte key, base64, that seals the refresh token. */
   tokenKey: string;
 }
+
+/** An event the App made (`added`) or gave a team, by its mark in Google. */
+export type MarkedEvent = CalendarEvent & { id: string; added?: true };
 
 /** Google's HTTP APIs, injectable for tests. */
 export interface GoogleApi {
@@ -81,7 +86,7 @@ export interface GoogleApi {
    * team, as the mark it left on them says; a series, which it never
    * makes, is not. Null when Google no longer says that far back.
    */
-  changes(accessToken: string, calendarId: string, since: Date | null): Promise<{ ids: string[]; marked: (CalendarEvent & { id: string })[] } | null>;
+  changes(accessToken: string, calendarId: string, since: Date | null): Promise<{ ids: string[]; marked: MarkedEvent[] } | null>;
   /**
    * Changes a whole recurring series ([seriesId] is its main event) by
    * [patch]: its days that were not changed on their own follow it, the
@@ -114,6 +119,9 @@ export class GoogleAuthRevoked extends Error {
     super(reason ?? 'revoked');
   }
 }
+
+/** Google took a request's access token no more (401): as a rule the grant was revoked since it was given. [access], asked again, finds out. */
+export class GoogleTokenRefused extends Error {}
 
 /** Google's `error_description` of a refused token (400 or 401), cut short; undefined when it gave none. */
 function refusalReason(text: string) {
@@ -298,6 +306,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
   const { churchId, uid } = grant;
   let installed = false;
   try {
+    const same = await stillTheirs(deps, churchId, refreshToken);
     let leaving = await leave(deps, churchId);
     const install = (turn: number) => deps.db.runTransaction(async (tx) => {
       const [current, church, member, was] = await tx.getAll(
@@ -310,17 +319,18 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
       // installation with cancellation, demotion, removal or church closure.
       tx.delete(ref);
       if (!current.exists || !isChurchOpen(church) || member.get('role') !== 'admin') return false;
+      const kept = same && same.id === calendarId && same.token === was.get('token') ? same : null;
       tx.set(deps.db.doc(`calendarTokens/${churchId}`), {
         token: seal(refreshToken, deps.config.tokenKey),
         connectedBy: uid,
         connectedAt: FieldValue.serverTimestamp(),
-        calendarId: null,
+        calendarId: kept?.id ?? null,
       });
       tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
         connected: true,
         needsReconnect: false,
-        calendarId: null,
-        calendarName: null,
+        calendarId: kept?.id ?? null,
+        calendarName: kept?.name ?? null,
         updatedAt: FieldValue.serverTimestamp(),
       });
       return true;
@@ -352,18 +362,41 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
 }
 
 /**
+ * The calendar a church whose grant is refused still has picked, when who
+ * consented again, with [refreshToken], can write to it: it is picked again
+ * without asking. That is all that is known of whether it is the same
+ * Google account: we keep none, and one the calendar is shared with does as
+ * well. Null otherwise, or when Google does not say: they pick one.
+ */
+async function stillTheirs(deps: CalDeps, churchId: string, refreshToken: string) {
+  const [grant, settings] = await deps.db.getAll(...connectionOf(deps, churchId));
+  const id = grant.get('calendarId') as string | null | undefined;
+  if (!id || settings.get('needsReconnect') !== true) return null;
+  try {
+    const google = answering(deps, deps.now().getTime() + STILL_THEIRS_MS);
+    // Those listed are the ones they can write to.
+    const found = (await google.calendars(await google.accessToken(refreshToken, deps.config))).find((c) => c.id === id);
+    return found ? { id, name: found.name.slice(0, 100), token: grant.get('token') as string } : null;
+  } catch (e) {
+    console.warn(`calendarCallback ${churchId}: calendars not listed`, loggable(e));
+    return null;
+  }
+}
+
+/**
  * The church's access token and calendar for a scheduled job. Null: it has
- * none connected. With a calendar connected that cannot be read now (the
- * grant revoked, Google out of reach) `token` is null, and `calendarId`
- * still says which it is: its events are not to be judged by our copies of
- * them, and the job leaves them alone until they can be read. Throws when
- * even that cannot be found out.
+ * none connected, or its grant is refused, and it goes by what we have of
+ * its events until it is connected again (appEvents.ts, connectedIn). With
+ * a calendar that cannot be read for now (Google out of reach) `token` is
+ * null, and `calendarId` still says which it is: its events are not to be
+ * judged by our copies of them, and the job leaves them alone until they
+ * can be read. Throws when even that cannot be found out.
  */
 export async function calendarAccess(deps: CalDeps, churchId: string): Promise<{ token: string | null; calendarId: string | null } | null> {
   try {
     return await access(deps, churchId);
   } catch (e) {
-    const detail = e instanceof HttpsError ? (e.details as { detail?: unknown } | undefined)?.detail : undefined;
+    const detail = detailOf(e);
     // Most churches never connect a calendar: nothing to tell.
     if (detail === 'notConnected') return null;
     // A grant the church's admin revoked (already marked for reconnecting)
@@ -371,15 +404,15 @@ export async function calendarAccess(deps: CalDeps, churchId: string): Promise<{
     // so Error Reporting does not take it for a failure.
     if (detail === 'reconnect' || detail === 'calendarChanged') console.info(`calendar access ${churchId}: ${detail}`);
     else console.warn(`calendar access ${churchId}`, loggable(e));
-    return unreadable(deps, churchId);
+    const docs = await deps.db.getAll(...connectionOf(deps, churchId));
+    const [grant, settings] = docs;
+    if (!grant.exists || settings.get('needsReconnect') === true) return null;
+    return { token: null, calendarId: connectedIn(docs) };
   }
 }
 
-/** [calendarAccess] of a church whose calendar cannot be read now. */
-async function unreadable(deps: CalDeps, churchId: string) {
-  const grant = await deps.db.doc(`calendarTokens/${churchId}`).get();
-  return grant.exists ? { token: null, calendarId: (grant.get('calendarId') as string | null | undefined) ?? null } : null;
-}
+/** The `detail` a refusal of [access]'s has. */
+const detailOf = (e: unknown) => (e instanceof HttpsError ? (e.details as { detail?: unknown } | undefined)?.detail : undefined);
 
 /**
  * Whether [uid] has another church's calendar connected. Google revokes
@@ -448,7 +481,11 @@ async function access(deps: CalDeps, churchId: string) {
         return { first: before.get('needsReconnect') !== true };
       });
       if (!marked) fail('aborted', 'unknown', 'calendarChanged');
-      if (marked.first) await tellLinkBroken(deps, churchId);
+      if (marked.first) {
+        // What was read with Google's; the church goes by what we have from now on.
+        await clearCache(deps, churchId).catch((err: unknown) => console.warn(`calendar access ${churchId}: cache`, loggable(err)));
+        await tellLinkBroken(deps, churchId);
+      }
       fail('failed-precondition', 'unknown', 'reconnect');
     }
     throw e;
@@ -457,16 +494,21 @@ async function access(deps: CalDeps, churchId: string) {
 
 /**
  * The calendar connected, for reading or writing events; null when the
- * church has none and goes by its own events (appEvents.ts), which only an
- * app that knows of them (`appEvents: true`) is told: an older one hears
- * that no calendar is connected, or picked, as it always has.
+ * church has none, or one whose grant is refused, and goes by its own
+ * events (appEvents.ts), which only an app that knows of them (`appEvents:
+ * true`) is told: an older one hears that no calendar is connected or
+ * picked, or that it is to be connected again, as it always has.
  */
 async function connectedCalendar(deps: CalDeps, churchId: string, data: unknown) {
-  if ((data as { appEvents?: unknown } | null | undefined)?.appEvents === true) {
-    // Before Google is asked: picking one is not done until it is picked.
-    if (!(await deps.db.doc(`calendarTokens/${churchId}`).get()).get('calendarId')) return null;
-  }
-  const { token, calendarId } = await access(deps, churchId);
+  const appEvents = (data as { appEvents?: unknown } | null | undefined)?.appEvents === true;
+  // Before Google is asked: picking one is not done until it is picked.
+  if (appEvents && !(await deps.db.doc(`calendarTokens/${churchId}`).get()).get('calendarId')) return null;
+  const found = await access(deps, churchId).catch((e: unknown) => {
+    if (appEvents && detailOf(e) === 'reconnect') return null;
+    throw e;
+  });
+  if (!found) return null;
+  const { token, calendarId } = found;
   if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
   return { token, calendarId };
 }
@@ -542,7 +584,9 @@ async function letGo(deps: CalDeps, churchId: string, connectorUid?: string) {
 
 /**
  * Revokes the church's Google grant and deletes the token, settings, cache
- * and any connecting still in progress. Used as it is when the church is
+ * and any connecting still in progress; the settings of a church whose
+ * connector is no longer an admin say that instead (`connectorLeft`), until
+ * it is connected again or an admin disconnects. Used as it is when the church is
  * purged; [letGo] when an admin disconnects, and when the person who
  * connected it stops being an admin there (their Google account must not
  * stay reachable through the church).
@@ -559,10 +603,14 @@ async function forgetGrant(deps: CalDeps, churchId: string, { connectorUid, leav
     if (connectorUid && (!current.exists || current.get('connectedBy') !== connectorUid)) return null;
     const calendarId = (current.get('calendarId') as string | null | undefined) ?? null;
     if (leaving && calendarId !== null && calendarId !== leaving.calendarId) return 'another' as const;
+    // An admin is told why it is gone, but not of a church that goes too.
+    const left = connectorUid !== undefined && isChurchOpen(await tx.get(deps.db.doc(`churches/${churchId}`)));
     // Unlink before waiting on Google, and never unlink a newer connector's
     // grant because a delayed member trigger read an older token earlier.
     tx.delete(ref);
-    tx.delete(deps.db.doc(`churches/${churchId}/settings/calendar`));
+    const settings = deps.db.doc(`churches/${churchId}/settings/calendar`);
+    if (left) tx.set(settings, { connected: false, connectorLeft: true, updatedAt: FieldValue.serverTimestamp() });
+    else tx.delete(settings);
     // Whatever was still going into it stops (calendarMove.ts).
     tx.delete(deps.db.doc(`calendarMoves/${churchId}`));
     return current;
@@ -645,6 +693,13 @@ function fromApp(t: string, allDay: boolean, timeZone: ChurchTimeZone) {
  * Google's; simultaneous cold misses can still make separate Google calls.
  */
 export async function calendarEvents(deps: CalDeps, caller: Caller | null, data: unknown) {
+  return readMonth(deps, caller, data).catch((e: unknown) => {
+    if (!(e instanceof GoogleTokenRefused)) throw e;
+    return readMonth(deps, caller, data);
+  });
+}
+
+async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId, church } = await churchAccess(deps, caller, data, 'member');
   const timeZone = timeZoneOf(church);
   const month = String((data as { month?: unknown })?.month ?? '');
@@ -857,18 +912,29 @@ const MAX_CLEARED_MONTHS = 12;
  * the title and days, a delete cancels it (kept for undo), and an upsert
  * with `restoreRosterOf` (undoing a delete, which makes the event again
  * under a new id) moves the cancelled roster onto the new event.
+ *
+ * An event added with a `requestId` is added once, however often that is
+ * sent (an answer lost, a retry): the later times answer the event as it is
+ * now with `existed: true`, whatever they say it should be, and whoever is to
+ * hear of a new event hears of it once.
+ * One deleted since is not found.
  */
 export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: unknown) {
   for (let turn = 0; ; turn++) {
     try {
       return await writeEvent(deps, caller, data);
     } catch (e) {
-      // Nothing was done yet: the event is looked for again, in Google now.
-      if (!(e instanceof MovedMeanwhile)) throw e;
+      // Looked for again, where it is now. Nothing was done yet, but maybe
+      // some of a write to a series, which is not done over here (writeEvent).
+      if (!(e instanceof MovedMeanwhile) && !(e instanceof GoogleTokenRefused && (await grantRefused(deps, data)))) throw e;
       if (turn >= 3) fail('aborted', 'unknown', 'calendarChanged');
     }
   }
 }
+
+/** Whether the grant of the church [data] is for is refused, as Google says when asked now. */
+const grantRefused = (deps: CalDeps, data: unknown) =>
+  access(deps, String((data as { churchId?: unknown }).churchId)).then(() => false, (e: unknown) => detailOf(e) === 'reconnect');
 
 async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
   const me = await churchAccess(deps, caller, data, 'member');
@@ -886,13 +952,17 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     previousStart?: unknown;
     restoreRosterOf?: unknown;
     scope?: unknown;
+    requestId?: unknown;
   };
+  // The id a new event gets from the request it is added by, if that says one.
+  const adding = input.op === 'upsert' && typeof input.event?.id !== 'string';
+  if (adding && input.requestId !== undefined && !isRequestId(input.requestId)) fail('invalid-argument', 'unknown');
+  const newEventId = adding && input.requestId !== undefined ? idOfRequest(churchId, me.caller.uid, input.requestId as string) : undefined;
   // Which days of a recurring event it reaches (recurScope): none says the day alone.
   const requested = recurScopeOf(input.scope);
   const connected = await connectedCalendar(deps, churchId, data);
   const { token, calendarId } = connected ?? { token: '', calendarId: '' };
-  // Where the event is, or a new one goes. One of the church's own is in no
-  // series, so what is done to one is Google's alone.
+  // Where the event is, or a new one goes.
   const asked = input.op === 'delete' ? input.eventId : input.event?.id;
   const where = await whereIs(deps, churchId, asked, connected ? calendarId : null);
   if (where.at === 'gone') fail('not-found', 'notFound');
@@ -900,7 +970,12 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
   if (where.id !== asked) {
     input = input.op === 'delete' ? { ...input, eventId: where.id } : { ...input, event: { ...input.event, id: where.id as string } };
   }
-  const own = where.at === 'here';
+  // What we have is single days, so a series is Google's to write: this one
+  // day alone would look like all of them done.
+  const ofSeries = requested !== 'this' && where.series !== undefined;
+  if (ofSeries && !where.there) fail('aborted', 'unknown', 'calendarChanged');
+  const own = where.at === 'here' && !ofSeries;
+  const hasCopy = where.copy || ofSeries;
   const calendar = own ? appCalendar(deps, churchId, connected ? calendarId : null) : deps.google;
   // Our copies of what is changed in Google, if any: a failure is made up
   // for within the hour (calendarMove.ts).
@@ -915,6 +990,10 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     }
   });
   let result: CalendarEvent | null = null;
+  // It was added by this same request before, whose answer got lost; and
+  // then whether that try came as far as to tell of it.
+  let existed = false;
+  let told = false;
   let cancelled: DocumentSnapshot | null = null;
   let notice: { action: 'created' | 'updated' | 'deleted'; event: Partial<CalendarEvent>; before?: Partial<CalendarEvent> } | null = null;
   const spans: (Span | null)[] = [span(input.previous), span({ start: input.previousStart })];
@@ -933,6 +1012,20 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     const found = await calendar.get(token, calendarId, id);
     if (!found || found.cancelled) fail('not-found', 'notFound');
     return { found, groups: groupsOf(found) };
+  };
+  // The event an earlier try of this request added, as it is now, wherever
+  // it went since; null when there is none we know of. Not found when it
+  // was deleted: a retry does not bring it back.
+  const addedBefore = async (id: string) => {
+    const now = await keptAs(deps, churchId, id);
+    if (!now) return null;
+    if (now.deleted) fail('not-found', 'notFound');
+    const there = await whereIs(deps, churchId, now.id, connected ? calendarId : null);
+    const found = there.at === 'google'
+      ? await deps.google.get(token, calendarId, there.id as string)
+      : await ourEvent(deps, churchId, there.id, connected ? calendarId : null);
+    if (!found || found.cancelled) fail('not-found', 'notFound');
+    return found;
   };
   // The series a day is of and whose it is as Google has it, for a scope
   // wider than the day (null: not read, or cancelled), then the scope it gets.
@@ -976,7 +1069,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${eventId}`).get().catch(() => null);
     if (scope === 'this' || !series || !found) {
       await inGoogle(calendar.remove(token, calendarId, eventId));
-      if (where.copy) await copyDeleted(eventId);
+      if (hasCopy) await copyDeleted(eventId);
     } else {
       wide = true;
       const from = found.originalStart ?? found.start;
@@ -1026,7 +1119,13 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     };
     // As Google gives it back; the app and the webhook get it on the church's clock.
     let saved: CalendarEvent;
-    if (scope === 'this' || !series || !whole || !before) {
+    if (newEventId !== undefined) {
+      const was = await addedBefore(newEventId);
+      const made = was ? null : await calendar.insert(token, calendarId, { ...fields, id: newEventId, ...(write.colorId !== undefined ? { colorId: write.colorId } : {}) });
+      existed = told = !made;
+      // Google has it and we do not, or both tries were at it at once.
+      saved = was ?? made ?? (await groupNow(newEventId)).found;
+    } else if (scope === 'this' || !series || !whole || !before) {
       saved = await inGoogle(calendar.upsert(token, calendarId, {
         id: typeof e.id === 'string' ? e.id : undefined,
         ...fields,
@@ -1051,13 +1150,14 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       }));
     }
     if (scope !== 'this' && series) await copySeries(series);
-    else if (where.copy) await copy(where.id as string, saved);
+    else if (hasCopy) await copy(where.id as string, saved);
     // Added in the App, it is the church's, whatever becomes of the calendar.
     else if (connected && !own && typeof e.id !== 'string' && saved.id) {
       const added = { ...saved, id: saved.id };
       await rosterStep(`copy ${churchId}/${saved.id}`, async () => {
         try {
-          await addCopy(deps, churchId, calendarId, added, deps.now());
+          // No copy yet: the earlier try broke off before it told anybody.
+          if (await addCopy(deps, churchId, calendarId, added, deps.now())) told = false;
         } catch (err) {
           await copyLater(deps, churchId, calendarId);
           throw err;
@@ -1083,7 +1183,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     if (restore !== undefined) {
       await rosterStep(`restore ${churchId}/ev_${restore}`, () => restoreOnto(deps, churchId, timeZone, restore, saved));
     }
-    notice = {
+    if (!told) notice = {
       action: typeof e.id === 'string' ? 'updated' : 'created',
       event: result,
       ...(typeof e.id === 'string' && before ? { before: { groups: before.groups } } : {}),
@@ -1113,7 +1213,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       }
     }
   }
-  return { event: result };
+  return { event: result, ...(existed ? { existed } : {}) };
 }
 
 /**
@@ -1129,14 +1229,16 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   const member = await deps.db.doc(`churches/${churchId}/members/${by}`).get();
   if (powersOf(member.data() ?? {}, []).writesAnyEvent) return;
   // A calendar no longer connected, or to reconnect, has nothing to check
-  // an event of Google's against; its trigger is retried, so that is no
-  // failure. Which one it is still tells ours from our copies of Google's.
+  // an event against but what we have, which of an event of the calendar to
+  // reconnect may be from before it got its group; its trigger is retried,
+  // so that is no failure.
   const a = await access(deps, churchId).catch((e: unknown) => {
-    if (e instanceof HttpsError && e.code === 'failed-precondition') return unreadable(deps, churchId);
+    if (e instanceof HttpsError && e.code === 'failed-precondition') return null;
     throw e;
   });
   const id = r.get('eventId') as string;
-  const e = (await ourEvent(deps, churchId, id, a?.calendarId ?? null))
+  const calendarId = a ? a.calendarId : (((await deps.db.doc(`calendarTokens/${churchId}`).get()).get('calendarId') as string | null | undefined) ?? null);
+  const e = (await ourEvent(deps, churchId, id, calendarId))
     ?? (a?.token && a.calendarId ? await deps.google.get(a.token, a.calendarId, id) : null);
   // Not found, it is left to the sync (eventSync.ts), which can tell an
   // event that went from one it cannot see.
@@ -1214,21 +1316,21 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     if (!res.ok) {
       const text = await res.text();
       if (res.status === 400 && text.includes('eventTypeRestriction')) throw new GoogleOnlyEvent(text.slice(0, 300));
-      throw new Error(`google ${res.status}: ${text.slice(0, 300)}`);
+      throw new (res.status === 401 ? GoogleTokenRefused : Error)(`google ${res.status}: ${text.slice(0, 300)}`);
     }
     return res.status === 204 ? {} : res.json();
   };
   // Its groups as written (#87): `groups`, or the one `group` of an event made by older code.
   const groupsToWrite = (e: Pick<CalendarEvent, 'group' | 'groups'>) => e.groups ?? (e.group !== undefined ? groupsOf(e) : undefined);
-  const toGoogle = (e: CalendarEvent) => ({
+  const toGoogle = (e: CalendarEvent, { added = !e.id } = {}) => ({
     summary: e.title,
     location: e.location,
     description: e.description,
     // Whose it is, kept with the event so an edit in Google keeps it; left
     // out, a PATCH keeps what it had.
     // A new one says it was added in the App, which Google keeps too.
-    ...(groupsToWrite(e) !== undefined || !e.id
-      ? { extendedProperties: { private: { ...(groupsToWrite(e) ? groupProperties(groupsToWrite(e)!) : {}), ...(e.id ? {} : ADDED) } } }
+    ...(groupsToWrite(e) !== undefined || added
+      ? { extendedProperties: { private: { ...(groupsToWrite(e) ? groupProperties(groupsToWrite(e)!) : {}), ...(added ? ADDED : {}) } } }
       : {}),
     // Its color: null takes Google's off (a new one has none to take off);
     // left out, a PATCH keeps it.
@@ -1443,7 +1545,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     },
     async changes(token, calendarId, since) {
       const ids: string[] = [];
-      const marked: (CalendarEvent & { id: string })[] = [];
+      const marked: MarkedEvent[] = [];
       let page: string | undefined;
       do {
         const params = new URLSearchParams({
@@ -1460,7 +1562,8 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
           ids.push(g.id);
           const e = fromGoogle(g);
           if (e.cancelled || e.repeats || e.googleOnly) continue;
-          if (groupsOf(e).length > 0 || g.extendedProperties?.private?.marthaAdded === ADDED.marthaAdded) marked.push({ ...e, id: g.id });
+          const added = g.extendedProperties?.private?.marthaAdded === ADDED.marthaAdded;
+          if (added || groupsOf(e).length > 0) marked.push({ ...e, id: g.id, ...(added ? { added } : {}) });
         }
         page = body.nextPageToken;
       } while (page);
@@ -1499,9 +1602,9 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         (e) => e.id !== day.id && e.originalStartTime !== undefined && instantOfGoogle(e.originalStartTime) >= instantOfGoogle(from),
       );
       const done = await countBefore(token, calendarId, seriesId, from);
-      await endRecurrence(token, calendarId, seriesId, main.recurrence ?? [], from, day.allDay);
       const zone = main.start?.timeZone;
-      const body = toGoogle({ ...day, id: undefined });
+      // Not marked as added in the App: each of its days changed on its own would be.
+      const body = toGoogle({ ...day, id: undefined }, { added: false });
       const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -1512,6 +1615,17 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         }),
       });
       const made = fromGoogle((await json(res, token)) as Parameters<typeof fromGoogle>[0]);
+      // After the new one is there: failing in between, no day is lost.
+      try {
+        await endRecurrence(token, calendarId, seriesId, main.recurrence ?? [], from, day.allDay);
+      } catch (e) {
+        // No answer: it may have ended after all.
+        if (e instanceof Error && /^google \d/.test(e.message)) {
+          await fetch(eventUrl(calendarId, made.id!), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } })
+            .catch((err: unknown) => console.warn('a series half split, the new one left', loggable(err)));
+        }
+        throw e;
+      }
       // Its days, by the start they have in the new series.
       const days = await listInstances(token, calendarId, made.id!, day.start);
       const by = instantOfGoogle(day.start) - instantOfGoogle(from);

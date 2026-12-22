@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarWrite, releaseCalendarIfConnector, type CalendarEvent } from '../src/calendar.js';
+import { Timestamp } from 'firebase-admin/firestore';
+
+import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, calendarWrite, releaseCalendarIfConnector, type CalendarEvent } from '../src/calendar.js';
 import { onEventRosterMade } from '../src/calendarKeep.js';
 import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
@@ -10,7 +12,7 @@ import {
   at, camp, connect, consent, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
 } from './calendarWorld.js';
-import { caller, db, fakePush } from './support.js';
+import { caller, db, fakePush, rejectsWith } from './support.js';
 
 beforeEach(freshChurch);
 
@@ -416,6 +418,32 @@ describe('whoever connected it is no longer an admin', () => {
     await db.doc('churches/C1').update({ status: 'deleted' });
     assert.equal(await onMemberUpdated(d, 'C1', ...change), true);
     assert.deepEqual([(await own()).map((e) => e.id), sent], [[], []]);
+    assert.equal((await settings.get()).exists, false, 'nothing is written in it');
+  });
+
+  test('its settings say so, which an older app takes for not connected', async () => {
+    const { d } = await withPhones();
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    const { updatedAt, ...said } = (await settings.get()).data()!;
+    assert.deepEqual([said, updatedAt instanceof Timestamp], [{ connected: false, connectorLeft: true }, true]);
+    const e = await rejectsWith(calendarEvents(d, caller('staff'), { churchId: 'C1', month: '2026-10' }), 'unknown');
+    assert.equal((e as { details: { detail?: string } }).details.detail, 'notConnected');
+    await save(d, practice);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+  });
+
+  test('connected again, or disconnected by an admin, they no longer do', async () => {
+    const { d } = await withPhones();
+    await releaseCalendarIfConnector(d, 'C1', 'pastor');
+    await consent(d);
+    assert.deepEqual([(await settings.get()).get('connected'), (await settings.get()).get('connectorLeft')], [true, undefined]);
+    await disconnect(d);
+    assert.equal((await settings.get()).exists, false);
+    await consent(d);
+    await releaseCalendarIfConnector(d, 'C1', 'pastor');
+    assert.equal((await settings.get()).get('connectorLeft'), true);
+    await disconnect(d);
+    assert.equal((await settings.get()).exists, false);
   });
 
   test('a push that fails holds nothing up', async () => {
@@ -423,7 +451,7 @@ describe('whoever connected it is no longer an admin', () => {
     const push = fakePush();
     push.goDown();
     assert.equal(await onMemberUpdated({ ...d, messaging: push.messaging }, 'C1', ...(await demoted())), true);
-    assert.equal((await settings.get()).exists, false);
+    assert.equal((await settings.get()).get('connected'), false);
   });
 });
 
@@ -1231,6 +1259,62 @@ describe('added in the App before our copies were, or its copy failed', () => {
     d.goDown();
     await disconnect(d);
     assert.deepEqual(titles(await read(d)), ['練唱']);
+  });
+
+  test('its copy failed and it got a roster first: it is the App’s, and stays without the roster', async () => {
+    const d = world([{ ...meeting, ...sunday }]);
+    await connect(d);
+    const e = await uncopied(d);
+    for (const x of [e, meeting]) {
+      await rosterFor(x);
+      await rosterMade(d, x.id!);
+    }
+    assert.deepEqual(await Promise.all([e.id!, 'meeting1'].map(async (id) => (await kept(id).get()).get('forRoster'))), [true, true]);
+    await hourly(d, 60);
+    // One only given a team there is still not the App's.
+    assert.deepEqual(await Promise.all([e.id!, 'meeting1'].map(async (id) => (await kept(id).get()).get('forRoster'))), [undefined, true]);
+    await rosterAt(e.id!).delete();
+    d.goDown();
+    await disconnect(d);
+    assert.ok(titles(await read(d)).includes('練唱'));
+  });
+
+  test('more of them than there is time for: the next looks go on, and none is left out', async () => {
+    const many = Array.from({ length: 35 }, (_, i) => ({ ...meeting, id: `team${String(i).padStart(2, '0')}`, title: `聚會${i}`, ...sunday }));
+    const d = world(many);
+    await connect(d);
+    await save(d, practice);
+    const counts: number[] = [];
+    const { changes } = d.google;
+    // Slow enough that the time is up when the copies are begun.
+    d.google.changes = async (...args) => {
+      const all = await changes(...args);
+      at(counts.length * 60 + 60 + 8);
+      return all;
+    };
+    for (let hour = 1; hour <= 4; hour++) {
+      await hourly(d, hour * 60);
+      counts.push((await own()).length - 1);
+    }
+    assert.deepEqual(counts, [10, 20, 30, 35]);
+    assert.ok((await job.get()).get('pulledAt'));
+    d.goDown();
+    await disconnect(d);
+    assert.equal((await read(d)).length, 36);
+  });
+
+  test('disconnected with more of them than there is time for: all are kept first', async () => {
+    const d = world(Array.from({ length: 25 }, (_, i) => ({ ...meeting, id: `team${String(i).padStart(2, '0')}`, ...sunday })));
+    await connect(d);
+    const { changes } = d.google;
+    let asked = 0;
+    d.google.changes = async (...args) => {
+      const all = await changes(...args);
+      at(++asked);
+      return all;
+    };
+    await disconnect(d);
+    assert.equal((await read(d)).length, 25);
   });
 
   test('cut off before anything of it was noted: kept when it is disconnected', async () => {

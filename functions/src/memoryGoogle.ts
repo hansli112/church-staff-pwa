@@ -36,7 +36,8 @@ export function shifted(t: string, ms: number): string {
  *   birthday) is neither changed nor deleted.
  * - goDown(): Google out of reach. revokeAll(): every grant revoked.
  *   unshare(): the calendar no longer shared with whoever connected it,
- *   so its events can be neither listed nor found. comeBack(): in reach again.
+ *   so its events can be neither listed nor found. comeBack(): in reach again,
+ *   and a new consent is good (the old one stays refused by us until then).
  * - An id given to a new event is refused when Google's rule for one is not
  *   met, and taken once used, a deleted one's too.
  *   edit(): a change made in Google Calendar itself. [now] is its clock,
@@ -135,6 +136,7 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
       const saved: CalendarEvent = { ...rest, id, link: `https://calendar.google.com/event?eid=${id}` };
       setGroups(saved, groupsOf(e));
       events.push(saved);
+      added.add(id);
       touch(id);
       return { ...saved };
     },
@@ -149,7 +151,7 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
       const ids = since ? [...updated].filter(([, t]) => t >= since).map(([id]) => id) : events.map((e) => e.id!);
       const marked = events.filter((e) =>
         ids.includes(e.id!) && !e.cancelled && !e.repeats && !e.googleOnly && (!e.recurringEventId || alone.has(e.id!)) && (groupsOf(e).length > 0 || added.has(e.id!)));
-      return { ids, marked: marked.map((e) => ({ ...e, id: e.id! })) };
+      return { ids, marked: marked.map((e) => ({ ...e, id: e.id!, ...(added.has(e.id!) ? { added: true as const } : {}) })) };
     },
     async patchSeries(_token, _calendarId, id, patch) {
       reach();
@@ -218,7 +220,10 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     events,
     calls,
     goDown: () => void (down = true),
-    comeBack: () => void (down = false),
+    comeBack: () => {
+      down = false;
+      allRevoked = false;
+    },
     edit: (id: string, patch: Partial<CalendarEvent>) => {
       Object.assign(events.find((e) => e.id === id)!, patch);
       touch(id);

@@ -3,7 +3,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type QueryDocumentSnapsho
 import { churchAccess, isChurchOpen } from './access.js';
 import { meetsOn, weekdayOf } from './attendance.js';
 import { withOurs, withOursIfRead } from './appEvents.js';
-import { calendarAccess, eventDetails, inZone, type CalDeps } from './calendar.js';
+import { calendarAccess, eventDetails, inZone, type CalDeps, type CalendarEvent } from './calendar.js';
 import { fail, type Caller } from './common.js';
 import { isEvent } from './eventRosters.js';
 import { loggable } from './redact.js';
@@ -157,14 +157,26 @@ export async function weeklyDetails(deps: CalDeps, church: DocumentSnapshot, fro
 /** The calendar's events and the church's own (appEvents.ts) on [from] to [to] in order, as calendar notices give them. */
 async function calendarOn(deps: CalDeps, cid: string, timeZone: ChurchTimeZone, from: string, to: string) {
   try {
-    const access = await calendarAccess(deps, cid);
-    const calendarId = access?.calendarId ?? null;
     const [start, end] = [new Date(instantOf(timeZone, from)), new Date(instantOf(timeZone, nextDay(to)))];
-    const on = { timeZone, from: start, to: end, asked: deps.now() };
+    const on = { timeZone, from: start, to: end };
+    let calendarId: string | null = null;
+    let google: CalendarEvent[] | null = null;
+    const asked = deps.now();
+    // It goes once a week, so what fails is asked for again; a grant refused is found out by then.
+    for (let turn = 0; turn < 2 && !google; turn++) {
+      const access = await calendarAccess(deps, cid);
+      calendarId = access?.calendarId ?? null;
+      if (!calendarId) break;
+      if (!access?.token) continue;
+      google = await deps.google.events(access.token, calendarId, start, end).catch((e: unknown) => {
+        console.warn(`weekly roster calendar for ${cid}`, loggable(e));
+        return null;
+      });
+    }
     // One that cannot be read now has only ours to show, not our copies of its events.
-    const events = access?.token && calendarId
-      ? (await withOursIfRead(deps, cid, await deps.google.events(access.token, calendarId, start, end), calendarId, on)).events
-      : await withOurs(deps, cid, [], calendarId, { timeZone, from: start, to: end });
+    const events = google && calendarId
+      ? (await withOursIfRead(deps, cid, google, calendarId, { ...on, asked })).events
+      : await withOurs(deps, cid, [], calendarId, on);
     return events
       .filter((e) => !e.cancelled)
       .map((e) => inZone(e, timeZone))

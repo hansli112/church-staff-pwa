@@ -4,7 +4,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 
 import { isChurchOpen } from './access.js';
 import {
-  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, keepCopy, keptOf, newId, ownFields, printOf, read, samePrint, tombstone,
+  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, isUnsent, keepCopy, keptOf, newId, ownFields, printOf, read, samePrint, tombstone,
   type Formerly, type Moving, type Print,
 } from './appEvents.js';
 import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
@@ -86,8 +86,9 @@ export async function onCalendarPicked(deps: CalDeps, cid: string, before: Docum
   if (!calendarId) return;
   const pickedAt = (d: DocumentSnapshot | undefined) => (d?.get('updatedAt') as Timestamp | undefined)?.toMillis();
   if (before?.get('calendarId') === calendarId && pickedAt(before) === pickedAt(after)) return;
-  // Every church connected since before there were any: nothing to do.
-  if ((await eventsOf(deps, cid).limit(1).get()).empty) return;
+  // Every church connected since before there were any: nothing to do. With
+  // none left, the hourly look at the calendar before goes on with this one.
+  if ((await eventsOf(deps, cid).limit(1).get()).empty && !(await jobOf(deps, cid).get()).exists) return;
   const started = await deps.db.runTransaction(async (tx) => {
     const [job, grant] = await tx.getAll(jobOf(deps, cid), deps.db.doc(`calendarTokens/${cid}`));
     // Another picked, or none, since: that has its own trigger.
@@ -143,7 +144,8 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
   const run: Run = { deps, cid, calendarId, token: '', id, startedAt, until, leaseUntil: claimed.leaseUntil, changed: false };
   let left: 'none' | 'failed' | 'more' = job.pending === true ? 'more' : 'none';
   let reached = false;
-  let pulled = false;
+  // Not all of it ([addCopies]): it is looked at from the same time again.
+  let [pulled, unfinished] = [false, false];
   try {
     const access = isChurchOpen(await deps.db.doc(`churches/${cid}`).get()) ? await calendarAccess(deps, cid) : null;
     if (access?.token && access.calendarId === calendarId) {
@@ -151,8 +153,8 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
       reached = true;
       if (left !== 'none' && ((job.retryAt as Timestamp | undefined)?.toMillis() ?? 0) <= startedAt) left = await moveAll(run);
       else if (left !== 'none') left = 'failed';
-      await pull(run, (job.pulledAt as Timestamp | undefined)?.toDate() ?? null);
-      pulled = true;
+      pulled = await pull(run, (job.pulledAt as Timestamp | undefined)?.toDate() ?? null);
+      unfinished = !pulled;
       await forgetDeleted(run);
     }
   } catch (e) {
@@ -184,7 +186,7 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
           ? { attempts: 0, nextAt: inMs(deps, 0) }
           : left === 'failed'
             ? { attempts, ...(tried ? { retryAt } : {}), nextAt: hourly }
-            : { pending: false, attempts: 0, nextAt: hourly }),
+            : { pending: false, attempts: 0, nextAt: unfinished ? inMs(deps, 0) : hourly }),
     });
     return false;
   });
@@ -199,7 +201,7 @@ async function moveAll(run: Run): Promise<'none' | 'failed' | 'more'> {
   const docs = (await eventsOf(run.deps, run.cid).get()).docs;
   const now = run.deps.now().getTime();
   const on = (d: DocumentSnapshot) => Date.parse((d.get('start') as string | undefined) ?? '') || 0;
-  const ahead = (d: DocumentSnapshot) => ((d.get('until') as Timestamp | undefined)?.toMillis() ?? 0) > now;
+  const ahead = (d: DocumentSnapshot) => Date.parse((d.get('end') as string | undefined) ?? '') > now;
   const failedAt = (d: DocumentSnapshot) => movingOf(d)?.failedAt?.toMillis() ?? 0;
   const inOrder = [
     ...docs.filter(ahead).sort((a, b) => on(a) - on(b)),
@@ -236,17 +238,8 @@ const movingOf = (d: DocumentSnapshot) => d.get('moving') as Moving | undefined;
 /** Whether [d] is still to go into [calendarId], or to be taken out of it. */
 function toMove(d: DocumentSnapshot, calendarId: string) {
   if (!d.exists) return false;
-  if (movingOf(d)?.to === calendarId) return true;
-  if (isDeleted(d)) return deletedMeanwhile(d, calendarId);
-  // In it, but changed here while it was not connected.
-  const synced = d.get('synced') as Print | undefined;
-  return d.get('calendarId') !== calendarId || (synced !== undefined && !samePrint(printOf(read(d).event), synced));
+  return isUnsent(d, calendarId) || (!isDeleted(d) && d.get('calendarId') !== calendarId);
 }
-
-/** Whether [d] was deleted here while [calendarId], which has it, was not connected. */
-const deletedMeanwhile = (d: DocumentSnapshot, calendarId: string) =>
-  d.get('calendarId') === calendarId && !d.get('mergedInto') && !d.get('goneFromGoogle') && !movingOf(d)
-  && ((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? Infinity) < (d.get('deletedAt') as Timestamp).toMillis();
 
 /** The job is still this run's and the calendar still the church's; else [Stopped]. */
 async function still(tx: Transaction, run: Run) {
@@ -637,9 +630,10 @@ async function joinTwin(run: Run, id: string, print: Print, twin: CalendarEvent 
  * Our copies of what was changed in Google Calendar itself since [since]
  * (null: not known, so all of them), and one of each event of the App's
  * there that has none. Now rather than when the connection
- * ends: by then it may no longer be readable.
+ * ends: by then it may no longer be readable. False: time was up before
+ * each had one.
  */
-async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'startedAt' | 'leaseUntil' | 'changed'>, since: Date | null) {
+async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'startedAt' | 'until' | 'leaseUntil' | 'changed'>, since: Date | null) {
   const { deps, cid, calendarId, token } = run;
   const events = eventsOf(deps, cid);
   const began = deps.now();
@@ -658,6 +652,10 @@ async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'st
     // One no longer shared with us says every event is gone.
     if (docs.length > 0) await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
   }
+  // First: looking at each that has one must not take the time of those that have none.
+  let failed: unknown;
+  const { marked } = changed ?? (await deps.google.changes(token, calendarId, null).catch((e: unknown) => void (failed = e))) ?? { marked: [] };
+  const whole = await addCopies(deps, cid, calendarId, marked, began, run.until);
   const seen = new Set<string>();
   for (const d of docs) {
     if (!d.exists || seen.has(d.id) || d.get('calendarId') !== calendarId || d.get('moving') || d.get('mergedInto')) continue;
@@ -667,15 +665,15 @@ async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'st
     const there = await deps.google.look(token, calendarId, d.id);
     if (await keepCopy(deps, cid, calendarId, d.id, there && !there.event.cancelled ? there.event : null, asked)) run.changed = true;
   }
-  const { marked } = changed ?? (await deps.google.changes(token, calendarId, null)) ?? { marked: [] };
-  await addCopies(deps, cid, calendarId, marked, began);
+  if (failed) throw failed;
+  return whole;
 }
 
-/** [pull] for a calendar about to be left (calendarKeep.ts), as far as it gets by [until]. */
+/** [pull] for a calendar about to be left (calendarKeep.ts), as far as Google answers by [until]; every copy is made, as no later look will. */
 export async function pullLast(deps: CalDeps, cid: string, calendarId: string, token: string, until: number) {
   const job = await jobOf(deps, cid).get();
   const since = job.get('calendarId') === calendarId ? (job.get('pulledAt') as Timestamp | undefined)?.toDate() : undefined;
-  await pull({ deps, cid, calendarId, token, startedAt: deps.now().getTime(), leaseUntil: until, changed: false }, since ?? null);
+  await pull({ deps, cid, calendarId, token, startedAt: deps.now().getTime(), until: Infinity, leaseUntil: until, changed: false }, since ?? null);
 }
 
 /** Marks of events deleted over [DELETED_KEEP_DAYS] ago go, but for those that still have something to do in a calendar. */
