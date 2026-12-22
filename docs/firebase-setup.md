@@ -255,7 +255,7 @@ rm functions/dev-schedules.on
   2. Play Console →「營利設定」→「即時開發人員通知」，主題填 `projects/marthasit/topics/play-billing`，按「傳送測試通知」。
   3. Play Console →「使用者和權限」邀請 Functions 的服務帳號（`<專案編號>-compute@developer.gserviceaccount.com`），權限勾「查看財務資料」。查訂單（`orders.get`）要這個權限。
   - 一個 App 只能設一個主題，所以 Google 的通知只進 prod。授權測試帳號的購買會被略過，不算進收入。
-- **雲端費用**（GCP 預算通知，支持頁「到目前為止」那一句用）：
+- **雲端費用**（GCP 預算通知，支持頁「到目前為止」那一句用，也算進每月目標：公開費用的「Google 雲端」一列，算法見 `docs/design.md`）：
   1. prod 專案要有 Pub/Sub 主題 `cloud-budget`（部署時會自動建立，和 `play-billing` 一樣）。dev 的預算也發到這個主題，函式只在 prod 收。
   2. `firebase-project.sh`（帶 billing account）建預算時就接上這個主題；預算已經在、但沒接通知的也會補上，已經接好的不動。兩個預算的幣別是帳單帳戶的 TWD。主控台的位置是「帳單」→「預算與快訊」→「將通知連結至 Pub/Sub 主題」。
   3. 發布權限不用自己加：接主題的帳號要有該主題的 `pubsub.topics.setIamPolicy`（專案 Owner 有），Cloud Billing 會把發布權限給自己（`billing-budget-alert@system.gserviceaccount.com`）。確認：`gcloud pubsub topics get-iam-policy cloud-budget --configuration=martha --project=marthasit`。
