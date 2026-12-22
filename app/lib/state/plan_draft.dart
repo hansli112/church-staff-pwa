@@ -338,6 +338,8 @@ class PlanDraft extends Notifier<PlanDraftState> {
   /// counted after: ⋯'s 通知 stays on the page, and tells them now.
   Future<PlanFinish> finish(Set<String> types, {bool told = false}) async {
     final actions = ref.read(rosterActionsProvider);
+    // Whichever is open once it is saved.
+    final church = ref.churchData;
     final (:before, :after, :ids) = _toSave();
     final (:names, :waiting) = actions.wouldNotifyPlanned(types, before: before, after: after);
     final people = names.length;
@@ -345,8 +347,8 @@ class PlanDraft extends Notifier<PlanDraftState> {
     final session = _session;
     await save();
     if (told && ref.mounted && session == _session) _savedHere.clear();
-    if (people == 0) return (people: 0, tell: () => _tellOverseers(actions, ids));
-    return (people: people, tell: () => _tellPlanned(actions, tell, ids));
+    if (people == 0) return (people: 0, tell: () => _tellOverseers(actions, church, ids));
+    return (people: people, tell: () => _tellPlanned(actions, church, tell, ids));
   }
 
   static bool _same(Roster? a, Roster? b) => a?.copyWith(saved: true) == b?.copyWith(saved: true);
@@ -356,16 +358,29 @@ class PlanDraft extends Notifier<PlanDraftState> {
 /// the services they are on: how many, and whether some hear later.
 Future<PlannedNotice> _tellPlanned(
   RosterActions actions,
+  ChurchData church,
   Set<String> types,
   Map<String, List<String>> rosterIds,
-) => actions.notifyPlanned([...types], rosterIds: [for (final type in types) ...?rosterIds[type]]);
+) => actions.notifyPlanned(
+  [...types],
+  to: church,
+  rosterIds: [for (final type in types) ...?rosterIds[type]],
+);
 
 /// 通知 for [rosterIds]' services with none of the 同工 to tell: the backend
 /// tells who oversees the days, if anything; a failure is not said.
-Future<PlannedNotice> _tellOverseers(RosterActions actions, Map<String, List<String>> rosterIds) async {
+Future<PlannedNotice> _tellOverseers(
+  RosterActions actions,
+  ChurchData church,
+  Map<String, List<String>> rosterIds,
+) async {
   if (rosterIds.isEmpty) return (people: 0, later: false);
   try {
-    await actions.notifyPlanned([...rosterIds.keys], rosterIds: [for (final ids in rosterIds.values) ...ids]);
+    await actions.notifyPlanned(
+      [...rosterIds.keys],
+      to: church,
+      rosterIds: [for (final ids in rosterIds.values) ...ids],
+    );
   } catch (_) {
     // Quiet: the 同工 heard nothing either way.
   }

@@ -7,8 +7,10 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/design/components.dart';
 import '../../domain/family.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/shown_changes.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import 'no_account_picker.dart';
@@ -94,10 +96,16 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       await _run(context, ref, p.id, null, () => ref.churchData.removeFamily(p.id));
       return;
     }
-    final data = ref.churchData;
+    final scope = ref.read(churchWritesProvider).scope();
+    final data = scope.data;
     final shown = ref.read(_familyShown.notifier);
     if (await _run(context, ref, p.id, null, () => data.removeFamily(p.id)) && context.mounted) {
-      showToast(context, l10n.familyMovedOut(p.name), onUndo: () => shown.show(p.id, p, () => data.addFamily(p.id)));
+      showChurchToast(
+        scope,
+        context,
+        l10n.familyMovedOut(p.name),
+        onUndo: () => shown.show(p.id, p, () => data.addFamily(p.id)),
+      );
     }
   }
 

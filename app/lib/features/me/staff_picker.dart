@@ -13,6 +13,7 @@ import '../../domain/text.dart' show matchesSearch, nameKey;
 import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
 import '../../state/staff_actions.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 
 /// Who is listed together in the picker, under [header], each with what
@@ -254,6 +255,7 @@ Future<List<Member>> saveGroupStaff(
   List<StaffChange> changes, {
   List<String> names = const [],
 }) => _save(
+  ref.read(churchWritesProvider).scope(),
   Navigator.of(context).context,
   ref.read(churchWritesProvider),
   ref.read(staffActionsProvider),
@@ -267,6 +269,7 @@ bool _retries(Object error) =>
     error is! CloudException || const {CloudErrorCode.unavailable, CloudErrorCode.unknown}.contains(error.code);
 
 Future<List<Member>> _save(
+  WriteScope scope,
   BuildContext feedback,
   ChurchWrites writes,
   StaffActions actions,
@@ -320,12 +323,14 @@ Future<List<Member>> _save(
   if (!feedback.mounted) return const [];
   if (said case final said?) {
     final again = retry && (failed.isNotEmpty || failedNames.isNotEmpty);
-    showToast(
+    showChurchToast(
+      scope,
       feedback,
       said,
       duration: Duration(seconds: again ? 8 : 5),
       onRetry: again
           ? () => _save(
+              scope,
               feedback,
               writes,
               actions,
@@ -348,6 +353,11 @@ Future<List<Member>> _save(
     ([], [final typed]) => l10n.addedToGroup(typed, name),
     _ => l10n.saved,
   };
-  showToast(feedback, message, onUndo: named ? null : () => Future.wait([for (final w in saved) w.undo()]));
+  showChurchToast(
+    scope,
+    feedback,
+    message,
+    onUndo: named ? null : () => Future.wait([for (final w in saved) w.undo()]),
+  );
   return added;
 }

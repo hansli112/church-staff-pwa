@@ -71,11 +71,14 @@ class EchoingChurchData implements ChurchData {
 
   /// Shows [echo] while [write] writes it, after the writes before it
   /// unless [queued] is false (one that compares nothing, sent at once).
+  /// Once [close]d there is nobody to show it to: only written.
   Future<void> _send(_Echo echo, Future<void> Function() write, {bool queued = true}) {
     final release = _beginWrite?.call();
     _dropExpired();
-    _echoes.add(echo);
-    _changed.add(null);
+    if (!_changed.isClosed) {
+      _echoes.add(echo);
+      _changed.add(null);
+    }
     final Future<void> done;
     if (queued) {
       done = _queue.then((_) => write());
@@ -86,6 +89,7 @@ class EchoingChurchData implements ChurchData {
     done
         .then<void>(
           (_) {
+            if (_changed.isClosed) return;
             echo.until = _clock().add(linger);
             late final Timer timer;
             timer = Timer(linger, () {

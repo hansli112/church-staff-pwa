@@ -26,11 +26,13 @@ import '../../domain/swap_rule.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/plan_draft.dart';
 import '../../state/plan_past.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../../state/roster_day.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import 'duty_picking.dart';
@@ -624,6 +626,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     if (draft == null || _leaving || ref.read(planDraftProvider).saving) return;
     final toasts = _toasts;
     final l10n = L10n.of(context);
+    final scope = ref.read(churchWritesProvider).scope();
     final saving = draft.finish(_types);
     // Back pressed while saving: 完成 goes anyway.
     _leaveWhenSaved = false;
@@ -642,12 +645,17 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       unawaited(finish.tell());
       return;
     }
-    void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
+    void send() => unawaited(_toastTold(scope, toasts, finish.tell, onRetry: send));
     // Not in the frame that starts going back: the slide's first frames
     // are only the slide (#189b).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!toasts.mounted) return;
-      showToast(toasts, l10n.saved, action: (label: l10n.planNotifyAction(finish.people), onPressed: send));
+      showChurchToast(
+        scope,
+        toasts,
+        l10n.saved,
+        action: (label: l10n.planNotifyAction(finish.people), onPressed: send),
+      );
     });
   }
 
@@ -668,6 +676,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     );
     if (ok != true || !mounted) return;
     final toasts = _toasts;
+    final scope = ref.read(churchWritesProvider).scope();
     final PlanFinish finish;
     _savingHere = true;
     try {
@@ -682,7 +691,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       _leaveWhenSaved = false;
       context.pop();
     }
-    void send() => unawaited(_toastTold(toasts, finish.tell, onRetry: send));
+    void send() => unawaited(_toastTold(scope, toasts, finish.tell, onRetry: send));
     send();
   }
 
@@ -2384,8 +2393,9 @@ Rect _globalRect(BuildContext context) {
 }
 
 /// Sends [tell] (PlanFinish.tell) and says how many it told in a toast
-/// from [toasts]; a failure is said with 重試 ([onRetry]).
+/// from [toasts]; a failure is said with 重試 ([onRetry]), in [scope] only.
 Future<void> _toastTold(
+  WriteScope scope,
   BuildContext toasts,
   Future<PlannedNotice> Function() tell, {
   required VoidCallback onRetry,
@@ -2397,6 +2407,6 @@ Future<void> _toastTold(
       showToast(toasts, told.later ? l10n.planNotifiedLater(told.people) : l10n.planNotified(told.people));
     }
   } catch (e) {
-    if (toasts.mounted) showToast(toasts, errorText(l10n, e), onRetry: onRetry);
+    if (toasts.mounted) showChurchToast(scope, toasts, errorText(l10n, e), onRetry: onRetry);
   }
 }

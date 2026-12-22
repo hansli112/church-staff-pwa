@@ -22,11 +22,13 @@ import '../../domain/roster_import.dart';
 import '../../domain/staff.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_update.dart';
+import '../../state/church_writes.dart';
 import '../../state/import_session.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../calendar/calendar_screen.dart' show eventWhen;
 import '../calendar/event_sheet.dart' show editImportEvent;
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import 'format.dart';
 import 'people_picker.dart';
@@ -444,6 +446,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final l10n = L10n.of(context);
     if (!_ready || _busy || !(shown.canApply || ImportSession.eventsOnly(shown, _ticked))) return;
     final key = _session.draftKey;
+    final scope = ref.read(churchWritesProvider).scope();
     // Taken before the roster is written: the ticks as the person saw them.
     final ticked = _ticked;
     setState(() => _applying = true);
@@ -461,7 +464,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ?done,
         if (applied.eventsFailed.isNotEmpty) l10n.importEventsFailed(applied.eventsFailed.join(l10n.listSeparator)),
       ].join('\n');
-      showToast(context, text, onUndo: applied.undo);
+      showChurchToast(scope, context, text, onUndo: applied.undo);
       // 服事表 comes back on this service, at the first day imported.
       ref.read(selectedServiceProvider.notifier).select(widget.serviceType);
       if (shown.rosters.isNotEmpty) {

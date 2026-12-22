@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/labels.dart';
 
@@ -100,6 +101,7 @@ class IdentitySection extends ConsumerWidget {
 
   Future<void> _set(BuildContext context, WidgetRef ref, List<Identity> next, String done) async {
     final l10n = L10n.of(context);
+    final scope = ref.read(churchWritesProvider).scope();
     final ChurchWrite write;
     if (member case final m?) {
       write = ref.read(churchWritesProvider).member(m, m.withIdentities(next));
@@ -122,7 +124,7 @@ class IdentitySection extends ConsumerWidget {
       if (context.mounted) showToast(context, saveErrorText(l10n, e));
       return;
     }
-    if (context.mounted) showToast(context, done, onUndo: write.undo);
+    if (context.mounted) showChurchToast(scope, context, done, onUndo: write.undo);
   }
 
   /// A 身分 to add: 管理員, 牧者 or 行政. One who is a 牧者 already, of given

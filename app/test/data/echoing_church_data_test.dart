@@ -69,6 +69,28 @@ void main() {
     expect(rosters.values.map((l) => shownOn(l, 4, '司會')).skip(1), everyElement(['王牧師']), reason: 'never back');
   });
 
+  test('a change begun once the church is no longer shown is written all the same', () async {
+    var leases = 0;
+    final data = EchoingChurchData(
+      b.church('grace'),
+      clock: () => now,
+      beginWrite: () {
+        leases++;
+        return () => leases--;
+      },
+    )..close();
+    final before = savedDay(b, 4);
+    final after = withPeople(before, '司會', ['王牧師']);
+
+    await data.saveRosters(
+      RosterChange(before: {before.id: before}, after: {after.id: after}),
+      by: wholeDays,
+    );
+    await pumpEventQueue();
+    expect(peopleOn(b, 4, '司會'), ['王牧師']);
+    expect(leases, 0, reason: 'the app can update again');
+  });
+
   test('a change the backend refuses is taken off the screen, and the refusal reaches the caller', () async {
     final rosters = Seen(data.rosters(from: Day(2026, 10, 1)));
     await pumpEventQueue();
