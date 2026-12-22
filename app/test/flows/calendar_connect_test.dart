@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/data/backend.dart' show CloudErrorCode, CloudException;
 import 'package:martha/domain/event_roster.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/features/calendar/calendar_prompt.dart';
 import 'package:martha/features/calendar/month_grid.dart';
 import 'package:martha/state/current_church.dart';
 import 'package:martha/state/providers.dart' show meProvider, uidProvider;
@@ -825,11 +828,24 @@ void main() {
     expect(find.text('復原'), findsNothing);
     expect(find.text('重試'), findsNothing, reason: 'it would fail the same');
     expect(findShownContaining('行事曆剛有變動'), findsOneWidget);
-    expect(findShownContaining('請再試一次'), findsNothing, reason: 'it would fail the same');
+    expect(findShownContaining('請檢查網路'), findsNothing, reason: 'it would fail the same');
     held.complete();
     b.calendarEventsHeld = null;
     await settle(tester);
     expect(row('牧者外出'), findsNothing, reason: 'read again: not one of ours');
+  });
+
+  testWidgets('every calendar prompt has its icon in the accent color, light and dark', (tester) async {
+    for (final (brightness, colors) in [(Brightness.light, AppColors.light), (Brightness.dark, AppColors.dark)]) {
+      for (final prompt in CalendarPrompt.values) {
+        await pumpWidgetInApp(tester, CalendarPromptCard(prompt), brightness: brightness);
+        await settle(tester);
+        final icon = tester.widget<RichText>(
+          find.descendant(of: find.byIcon(Symbols.calendar_month_rounded), matching: find.byType(RichText)),
+        );
+        expect(icon.text.style!.color, colors.accent, reason: '$prompt, $brightness');
+      }
+    }
   });
 
   testWidgets('the grant given again with its calendar picked by itself: done, and another may be picked', (

@@ -290,6 +290,42 @@ void main() {
     expect(divider, moreOrLessEquals(tester.getTopLeft(find.text('邀請')).dx, epsilon: 1));
   });
 
+  testWidgets('a row inside another widget has its line under its text too, and as its leading changes', (
+    tester,
+  ) async {
+    const tile = IconTile(Symbols.group_rounded, color: TileColors.manage);
+    Future<void> pump(Widget? leading) => pumpWidgetInApp(
+      tester,
+      ListSection(
+        children: [
+          const ListRow(title: '同工', leading: tile),
+          Semantics(
+            selected: true,
+            child: ListRow(title: '青年', leading: leading),
+          ),
+          SwipeAction(
+            onAction: () {},
+            child: ListRow(title: '通知', leading: leading),
+          ),
+          Builder(
+            builder: (_) => ListRow(title: '奉獻統計', leading: leading),
+          ),
+          const TextField(),
+        ],
+      ),
+    );
+    List<double> lines() => [
+      for (final e in find.byType(Divider).evaluate()) tester.getTopLeft(find.byWidget(e.widget)).dx,
+    ];
+    double text(String title) => tester.getTopLeft(find.text(title)).dx;
+
+    await pump(tile);
+    expect(lines(), [text('青年'), text('通知'), text('奉獻統計'), 32]);
+    expect(text('通知'), greaterThan(32), reason: 'the card starts at 16, a row without a leading at 32');
+    await pump(null);
+    expect(lines(), [32, 32, 32, 32]);
+  });
+
   testWidgets("a sheet's title a little too long for its bar is set smaller, not cut", (tester) async {
     Future<Text> title(String text) async {
       await pumpWidgetInApp(
