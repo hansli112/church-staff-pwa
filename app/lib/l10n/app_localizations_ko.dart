@@ -1473,7 +1473,7 @@ class L10nKo extends L10n {
 
   @override
   String photoRemaining(int count) {
-    return '이번 달 $count장 남음 · 매달 1일에 초기화';
+    return '이번 달 $count회 남음 · 매달 1일에 초기화';
   }
 
   @override
@@ -1500,7 +1500,7 @@ class L10nKo extends L10n {
 
   @override
   String photoChurchLimit(int limit) {
-    return '이번 달 $limit장을 모두 사용했어요. 다음 달 1일에 다시 쓸 수 있어요.';
+    return '이번 달 $limit회를 모두 사용했어요. 다음 달 1일에 다시 쓸 수 있어요.';
   }
 
   @override

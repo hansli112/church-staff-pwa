@@ -12,9 +12,9 @@ Ein Blatt pro Gottesdienst. Eine Zeile pro Termin, eine Spalte pro Dienst:
 
 | Datum | Moderation | Lobpreis-Leitung | Tasten | Technik | Folien | Begrüßung | Besonderes |
 |---|---|---|---|---|---|---|---|
-| 7.12. | Isaak | Hanna | Ruth | Josua | Markus | Lilly, Irene | Abendmahl |
-| 14.12. | Hanna | Isaak | Sara | Josua | Jakob | Ruth, Johannes |  |
-| 21.12. | Jakob | Hanna | Ruth | Eli | Markus | Lilly, Sara | Taufe |
+| 3.1. | Isaak | Hanna | Ruth | Josua | Markus | Lilly, Irene | Abendmahl |
+| 10.1. | Hanna | Isaak | Sara | Josua | Jakob | Ruth, Johannes |  |
+| 17.1. | Jakob | Hanna | Ruth | Eli | Markus | Lilly, Sara | Taufe |
 
 Ein paar Kleinigkeiten:
 
@@ -48,7 +48,7 @@ Erinnere deshalb ein paar Tage vorher zusätzlich. Und sag, wen man fragt, wenn 
 Martha, sit ist eine kostenlose App für den Dienstplan der Gemeinde, für iPhone, Android und im Web. So läuft jeder Schritt oben in der App:
 
 - **Gottesdienste und Dienste:** Ein Admin legt unter **Einstellungen** → **Gottesdienste und Bereiche** die Gottesdienste an, ergänzt pro Gottesdienst die Dienste und hakt bei jedem Dienst die Leute an, die ihn übernehmen können. Das ist die Liste des Dienstes.
-- **Nach den Tagen fragen, an denen jemand nicht kann:** Tippe in **Dienste planen** oben rechts auf ⋯ und wähle **Nach Tagen fragen, an denen sie nicht können**, dann wie viele Monate im Voraus. Die Leute auf der Liste bekommen eine Benachrichtigung. Wenn du später jemanden auswählst, steht bei allen, die an dem Tag nicht können, **Kann an diesem Tag nicht**.
+- **Nach den Tagen fragen, an denen jemand nicht kann:** Tippe in **Dienste planen** oben rechts auf ⋯ und wähle **Tage, an denen Leute nicht können**, dann **Nach Tagen fragen, an denen sie nicht können** und lege fest, wie viele Monate im Voraus. Die Leute auf der Liste bekommen eine Benachrichtigung. Wenn du später jemanden auswählst, steht bei allen, die an dem Tag nicht können, **Kann an diesem Tag nicht**.
 - **Mehrere Wochen auf einmal planen:** **Dienste planen** ist genau die Vorlage oben: eine Zeile pro Tag, eine Spalte pro Dienst. Tippe auf eine Zelle, um jemanden zu wählen. Die Liste zeigt, wer den Dienst schon gemacht hat, wie oft die Person diesen Monat schon eingeteilt ist und welche anderen Dienste sie an dem Tag hat.
 - **Zwei Wochen tauschen:** Halte eine Zelle gedrückt und zieh sie auf eine andere Woche. Die beiden Wochen tauschen ihre Leute.
 - **Das Team benachrichtigen:** Tippe auf **Fertig**. Wer neu eingeteilt oder entfernt wurde, bekommt jeweils eine Benachrichtigung. Dazu kommt jeden Montag oder ein paar Tage vorher eine Erinnerung.

@@ -884,7 +884,7 @@
   "@photoImportAction": { "description": "Item in 安排服事's menu (⋯) that opens photo import: says what it makes, a roster from a photo" },
   "photoIntro": "拍下或上傳服事表，AI 自動辨識",
   "@photoIntro": {"description": "Top of 照片匯入: what it does, who reads the photo"},
-  "photoRemaining": "這個月還剩 {count} 張・每月 1 日重算",
+  "photoRemaining": "這個月還剩 {count} 次・每月 1 日重算",
   "@photoRemaining": {
     "placeholders": {
       "count": {
@@ -900,7 +900,7 @@
   "photoStillRecognizing": "還在辨識・已過 {elapsed}",
   "@photoStillRecognizing": {"description": "Replaces photoRecognizing once reading has taken over a minute", "placeholders": {"elapsed": {"type": "String", "example": "1:20"}}},
   "photoStillRecognizingHint": "比平常久一點，再等一下",
-  "photoChurchLimit": "這個月的 {limit} 張用完了，下個月 1 日恢復",
+  "photoChurchLimit": "這個月的 {limit} 次用完了，下個月 1 日恢復",
   "@photoChurchLimit": {
     "placeholders": {
       "limit": {

@@ -9,7 +9,7 @@ import { test } from 'node:test';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const digest = (value) => createHash('sha256').update(value).digest('hex');
-function fixture(t, { wasm = false } = {}) {
+function fixture(t, { wasm = false, images = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'martha-release-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const web = join(dir, 'web');
@@ -19,6 +19,11 @@ function fixture(t, { wasm = false } = {}) {
   writeFileSync(join(web, 'assets/FontManifest.json'), '[]');
   writeFileSync(join(web, 'assets/AssetManifest.bin'), 'manifest');
   writeFileSync(join(web, 'assets/AssetManifest.bin.json'), '"bWFuaWZlc3Q="');
+  writeFileSync(join(web, 'assets/NOTICES'), 'licenses');
+  for (const image of images) {
+    mkdirSync(dirname(join(web, 'assets/assets', image)), { recursive: true });
+    writeFileSync(join(web, 'assets/assets', image), image);
+  }
   writeFileSync(join(web, 'icons/Icon-192.png'), 'icon');
   writeFileSync(join(web, 'favicon.png'), 'favicon');
   writeFileSync(join(web, 'manifest.json'), '{}');
@@ -91,4 +96,21 @@ test('the asset manifest the web app reads is installed with the release, so an 
     assert.ok(file, name);
     assert.equal(file.optional, false, name);
   }
+});
+
+test('the images the app draws are installed with the release, so one no longer on Hosting still shows them', (t) => {
+  // Left optional, an app installed on its first visit had none of them. Opened
+  // again after its release was pruned (14 days), it got the app page for each:
+  // 「Unable to load asset: "assets/icons/google_g.png"」, /login without the G
+  // and 加入主畫面 without its pictures (#223).
+  const { dir, web } = fixture(t, { images: ['icons/google_g.png', 'add_to_home/safari_share.png'] });
+  const release = packageRelease(web, join(dir, 'archive'));
+  const manifest = JSON.parse(readFileSync(join(web, release.manifest.slice(1)), 'utf8'));
+  for (const name of ['icons/google_g.png', 'add_to_home/safari_share.png']) {
+    const file = manifest.files.find((f) => f.url.endsWith(`/assets/assets/${name}`));
+    assert.ok(file, name);
+    assert.equal(file.optional, false, name);
+  }
+  // The rest of the bundle still waits for an update.
+  assert.equal(manifest.files.find((f) => f.url.endsWith('/assets/NOTICES')).optional, true);
 });

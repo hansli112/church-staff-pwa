@@ -8,7 +8,7 @@ import {
   cancelWithEvent,
   eventRosterFate,
   followEdit,
-  followGoogle,
+  followEvent,
   relinkTo,
   restoreOnto,
   takeTimeZone,
@@ -90,20 +90,20 @@ describe("an event's roster, changed with its event, and who is told", () => {
 
   test("back from Google's trash: on again quietly; moved in Google later: told", async () => {
     await cancelWithEvent(deps, 'C1', 'x1');
-    assert.equal(await followGoogle(await snap(), party, 'cal-1', TPE), 'restored');
+    assert.equal(await followEvent(await snap(), party, 'cal-1', TPE), 'restored');
     await cancelWithEvent(deps, 'C1', 'x1');
-    assert.deepEqual(await told(async () => followGoogle(await snap(), party, 'cal-1', TPE)), [null]);
-    assert.deepEqual(await told(async () => followGoogle(await snap(), dayBefore(party), 'cal-1', TPE)), [
+    assert.deepEqual(await told(async () => followEvent(await snap(), party, 'cal-1', TPE)), [null]);
+    assert.deepEqual(await told(async () => followEvent(await snap(), dayBefore(party), 'cal-1', TPE)), [
       { roster: 'ev_x1', movedFrom: '2026-12-24', editor: null },
     ]);
   });
 
   test('moved in the app, then in Google: whoever moved it in the app is told this time', async () => {
     await followEdit(deps, 'C1', TPE, dayBefore(party), 'pastor');
-    assert.deepEqual(await told(async () => followGoogle(await snap(), party, 'cal-1', TPE)), [
+    assert.deepEqual(await told(async () => followEvent(await snap(), party, 'cal-1', TPE)), [
       { roster: 'ev_x1', movedFrom: '2026-12-23', editor: null },
     ]);
-    assert.equal(await followGoogle(await snap(), party, 'cal-1', TPE), null, 'nothing changed');
+    assert.equal(await followEvent(await snap(), party, 'cal-1', TPE), null, 'nothing changed');
   });
 
   test("moved to its event's new id: neither the old one going nor the new one is told", async () => {

@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type QueryDocumentSnapsho
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { meetsOn, weekdayOf } from './attendance.js';
+import { withOurs, withOursIfRead } from './appEvents.js';
 import { calendarAccess, eventDetails, inZone, type CalDeps } from './calendar.js';
 import { fail, type Caller } from './common.js';
 import { isEvent } from './eventRosters.js';
@@ -153,17 +154,16 @@ export async function weeklyDetails(deps: CalDeps, church: DocumentSnapshot, fro
   };
 }
 
-/** The calendar's events on [from] to [to] in order, as calendar notices give them; none without a calendar. */
+/** The calendar's events and the church's own (appEvents.ts) on [from] to [to] in order, as calendar notices give them. */
 async function calendarOn(deps: CalDeps, cid: string, timeZone: ChurchTimeZone, from: string, to: string) {
   try {
     const access = await calendarAccess(deps, cid);
-    if (!access?.calendarId) return [];
-    const events = await deps.google.events(
-      access.token,
-      access.calendarId,
-      new Date(instantOf(timeZone, from)),
-      new Date(instantOf(timeZone, nextDay(to))),
-    );
+    const calendarId = access?.calendarId ?? null;
+    const [start, end] = [new Date(instantOf(timeZone, from)), new Date(instantOf(timeZone, nextDay(to)))];
+    const on = { timeZone, from: start, to: end };
+    const events = access && calendarId
+      ? (await withOursIfRead(deps, cid, await deps.google.events(access.token, calendarId, start, end), calendarId, on)).events
+      : await withOurs(deps, cid, [], null, on);
     return events
       .filter((e) => !e.cancelled)
       .map((e) => inZone(e, timeZone))

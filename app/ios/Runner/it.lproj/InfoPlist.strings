@@ -1,4 +1,5 @@
 "CFBundleDisplayName" = "Martha, sit";
 "CFBundleName" = "Martha, sit";
 "NSPhotoLibraryUsageDescription" = "Scegli un’immagine per il logo della tua chiesa, oppure importa la foto di un piano dei turni su carta";
+"NSPhotoLibraryAddUsageDescription" = "Salva l’immagine del piano dei turni in Foto";
 "NSCameraUsageDescription" = "Scatta una foto a un piano dei turni su carta per trasformarlo in una bozza";

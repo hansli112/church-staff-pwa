@@ -10,9 +10,9 @@ A worship team rota is harder than most serving. You need the right mix of instr
 
 | Date | Worship lead | Keys | Drums | Guitar | Bass | Harmony |
 |---|---|---|---|---|---|---|
-| 12/7 | Grace | Ruth | Joshua | Mark | James | Lily, Sarah |
-| 12/14 | Isaac | Sarah | Eli | Mark | | Grace, Elaine |
-| 12/21 | Grace | Ruth | Joshua | John | James | Lily, Elaine |
+| Jan 3 | Grace | Ruth | Joshua | Mark | James | Lily, Sarah |
+| Jan 10 | Isaac | Sarah | Eli | Mark | | Grace, Elaine |
+| Jan 17 | Grace | Ruth | Joshua | John | James | Lily, Elaine |
 
 An empty cell is fine when you chose not to schedule that part. Just make sure everyone can tell it was on purpose, for example by writing "none".
 
@@ -37,7 +37,7 @@ The rota says who is on. The setlist, charts and rehearsal audio should reach th
 - **Harmony needs several people.** Turn on **Several people** on the Harmony page.
 - **Let the worship lead arrange it.** On Keys, Drums and Guitar tap **Assign a lead** and choose the same person. They can schedule only these roles. They can't touch the rest of Sunday's serving and don't have to wait for an admin.
 - **One quarter at a time in Arrange serving.** One row per day and one column per position. Scroll down for later months. When you pick someone you can see how many times they are scheduled this month.
-- **Ask who can't make it first.** In **Arrange serving**, tap ⋯ and choose **Ask for days they can't serve**. Those people show **Can't serve this day** when you pick.
+- **Ask who can't make it first.** In **Arrange serving**, tap ⋯, choose **Days people can't serve**, then tap **Ask for days they can't serve**. Those people show **Can't serve this day** when you pick.
 - **Setlists and charts.** Anyone serving that day can open the day's roster and write the setlist under **Notes** at the bottom. You can attach up to 5 files, such as charts and rehearsal audio, and everyone on the roster can see them. They are deleted automatically 30 days after the service.
 - **A member can't make it.** They tap **I can't make it** on the day's roster. The app only asks people on that role's list who are free. If a drummer is away, only other drummers are notified.
 - **The whole choir.** Make the choir a small group and pick it under **Small groups** at the bottom of the picker. Everyone in the choir counts as scheduled and gets reminders and change notices.

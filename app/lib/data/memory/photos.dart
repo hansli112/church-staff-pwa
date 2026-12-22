@@ -29,6 +29,7 @@ class _MemoryPhotos implements PhotoData {
     if (used >= _c._b.photoLimit) throw const CloudException(CloudErrorCode.quotaExceeded, reason: CloudReason.church);
     _c._b.photosUsed[_c.churchId] = used + 1;
     await _c._b.recognizing;
+    if (_c._b.recognizeDelay > Duration.zero) await Future<void>.delayed(_c._b.recognizeDelay);
     if (_c._b.recognizeFailure case final failure?) {
       _c._b.photosUsed[_c.churchId] = used;
       throw failure;
