@@ -2352,7 +2352,7 @@ abstract class L10n {
   /// **'服事表異動'**
   String get notifRosterChange;
 
-  /// Notification switch, for admins, 行政 and a whole church's pastor: any change to any service's roster, by anyone
+  /// Notification switch, for admins and 行政: any change to any service's roster, by anyone
   ///
   /// In zh, this message translates to:
   /// **'每個聚會的服事表異動'**

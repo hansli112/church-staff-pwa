@@ -790,7 +790,7 @@
   "@hourEvening": {"description": "An hour from 6 to 10 in the evening (hour is 6–10)", "placeholders": {"hour": {"type": "int", "example": "7"}}},
   "notifRosterChange": "服事表異動",
   "notifRosterOversight": "每個聚會的服事表異動",
-  "@notifRosterOversight": {"description": "Notification switch, for admins, 行政 and a whole church's pastor: any change to any service's roster, by anyone"},
+  "@notifRosterOversight": {"description": "Notification switch, for admins and 行政: any change to any service's roster, by anyone"},
   "notifRosterChangeSub": "你被排進或移出服事時",
   "notifMemberJoined": "同工加入",
   "@notifMemberJoined": {"description": "Notification switch: someone joined by invite"},
