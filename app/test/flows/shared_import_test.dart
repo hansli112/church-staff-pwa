@@ -205,7 +205,7 @@ void main() {
     await settle(tester);
     expect(at(tester), '/login');
     expect(phone.batch, isNull);
-    b.auth.signInAs('pastor@example.com', uid: pastor.uid, name: pastor.name);
+    b.auth.signInAs('mei@example.com', uid: staffMei.uid, name: staffMei.name);
     await settle(tester);
     expect(pictures, findsNothing);
     expect(at(tester), '/home');
