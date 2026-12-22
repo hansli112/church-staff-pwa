@@ -20,6 +20,10 @@ config="$root/app/config/$env_name.json"
 [ -f "$config" ] || { echo "No $config: run scripts/firebase-project.sh first" >&2; exit 1; }
 project="$(node -p "require('$config').FIREBASE_PROJECT_ID")"
 echo "Deploying $only to $project ($env_name)"
+# Git ignores this switch, so one left behind would bring the schedules back.
+if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]; then
+  echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
+fi
 
 if [[ ",$only," == *",hosting,"* ]]; then
   # Flutter removes only its tracked outputs. Start with a fresh generated

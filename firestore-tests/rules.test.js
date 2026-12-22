@@ -1929,6 +1929,17 @@ describe('行事曆的授權', () => {
     }
   });
 
+  it('App 自己的活動只有後端能碰：同工、行政、管理員、別的教會、沒登入的都不能直接讀寫', async () => {
+    const path = `churches/${A}/calendarEvents/0123456789abcdef0123456789abcdef`;
+    await seed(path, { title: '練唱', start: '2026-10-17', end: '2026-10-18', allDay: true, groups: [] });
+    for (const db of [as(MEMBER_A), as(OFFICE_A), as(ADMIN_A), as(ADMIN_B), asAnon()]) {
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(getDocs(collection(db, `churches/${A}/calendarEvents`)));
+      await assertFails(setDoc(doc(db, path), { title: 'x' }, { merge: true }));
+      await assertFails(deleteDoc(doc(db, path)));
+    }
+  });
+
   it('同工讀得到自己教會的行事曆設定，其他教會讀不到', async () => {
     await seed(`churches/${A}/settings/calendar`, { connected: true, calendarName: '教會' });
     await assertSucceeds(getDoc(doc(as(MEMBER_A), `churches/${A}/settings/calendar`)));

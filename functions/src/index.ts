@@ -1,6 +1,7 @@
 // Entry point: declares the Cloud Functions and wires each to its handler.
 // Handlers take their dependencies as arguments, built here and only here,
 // so tests run them against the emulators without the Functions runtime.
+import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
@@ -22,7 +23,7 @@ import type { Response } from 'express';
 import { logger } from 'firebase-functions/v2';
 import { defineSecret, type SecretParam } from 'firebase-functions/params';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
-import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { onSchedule, type ScheduleOptions } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 
 import * as account from './account.js';
@@ -42,7 +43,7 @@ import * as renames from './renames.js';
 import * as pendingMembers from './pendingMembers.js';
 import * as churchLink from './churchLink.js';
 import { askedLanguages, churchPage as churchPageHandler } from './churchPage.js';
-import { PROD_PROJECT, REGION, appUrl, runEach, type Caller, type Deps } from './common.js';
+import { DEV_PROJECT, PROD_PROJECT, REGION, appUrl, runEach, type Caller, type Deps } from './common.js';
 import * as funding from './funding.js';
 import * as groupMembers from './groupMembers.js';
 import * as notificationList from './notificationList.js';
@@ -84,6 +85,21 @@ const deps = (): Deps => ({ db: getFirestore(), now: () => new Date(), fetch: gl
 const bucket = () => getStorage().bucket();
 const withPush = <D extends Deps>(d: D) => ({ ...d, messaging: getMessaging(), appUrl: appUrl() });
 const pushDeps = () => withPush(deps());
+
+/**
+ * onSchedule, except on the test project: Cloud Scheduler bills every job
+ * there is. Only that project by name goes without, so production cannot
+ * lose one. `dev-schedules.on` beside package.json deploys them there to
+ * try one (docs/firebase-setup.md); a file, because the deploy reads this
+ * code without the shell's or .env's variables, and the file goes up with
+ * the source, where each instance reads it again.
+ */
+const schedulesDeployed =
+  process.env.GCLOUD_PROJECT !== DEV_PROJECT ||
+  process.env.FUNCTIONS_EMULATOR === 'true' ||
+  existsSync(new URL('../dev-schedules.on', import.meta.url));
+const scheduled = (opts: ScheduleOptions, handler: () => Promise<void>) =>
+  schedulesDeployed ? onSchedule(opts, handler) : undefined;
 
 /**
  * Dependencies that read secrets, with the secrets a function must list to
@@ -168,7 +184,7 @@ export const purgeDeletedChurches = using(
   calDeps,
   { region: REGION, schedule: 'every day 03:00', timeZone: 'Asia/Taipei' },
   (opts, make) =>
-    onSchedule(opts, async () => {
+    scheduled(opts, async () => {
       // Requests to join nobody answered in time go too (#88), and
       // notifications older than a month (#89). The name
       // stays: a renamed function is a new one, and deploy.sh runs
@@ -195,7 +211,7 @@ export const churchPage = onRequest({ region: REGION, maxInstances: 10 }, async 
 
 // Church link: the daily content source
 export const setLinkSource = callable(churchLink.setLinkSource);
-export const fetchChurchLinks = onSchedule(
+export const fetchChurchLinks = scheduled(
   // Up to FETCH_CONCURRENCY churches are fetched at a time, each up to 30 seconds.
   { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei', timeoutSeconds: 540 },
   async () => {
@@ -205,7 +221,7 @@ export const fetchChurchLinks = onSchedule(
 
 // Who joined by invite since the admins were last told: often, so an
 // hour after the last push is not much more.
-export const sendJoinedPushes = onSchedule(
+export const sendJoinedPushes = scheduled(
   { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei' },
   async () => {
     await joinedPushes.sendJoinedPushes(pushDeps());
@@ -213,7 +229,7 @@ export const sendJoinedPushes = onSchedule(
 );
 
 // What the quiet hours held (22:00 to 7:00), at 7:00.
-export const sendHeldNotifications = onSchedule(
+export const sendHeldNotifications = scheduled(
   { region: REGION, schedule: 'every 15 minutes', timeZone: 'Asia/Taipei' },
   async () => {
     await nightHold.sendHeldNotifications(pushDeps());
@@ -333,7 +349,7 @@ export const adminSetStatus = callable(operator.adminSetStatus);
 export const adminStats = callable(operator.adminStats);
 export const adminChurchMembers = callable(operator.adminChurchMembers);
 
-export const dailyStats = onSchedule(
+export const dailyStats = scheduled(
   { region: REGION, schedule: 'every day 01:30', timeZone: 'Asia/Taipei' },
   async () => {
     await writeDailyStats(deps());
@@ -345,7 +361,7 @@ export const dailyStats = onSchedule(
 // Search Console restricted user) by impersonation: the runtime account
 // has roles/iam.serviceAccountTokenCreator on it.
 const resendKey = defineSecret('RESEND_API_KEY');
-export const weeklyReport = onSchedule(
+export const weeklyReport = scheduled(
   { region: REGION, schedule: 'every monday 09:00', timeZone: 'Asia/Taipei', secrets: [resendKey] },
   async () => {
     if (process.env.GCLOUD_PROJECT !== PROD_PROJECT) return;
@@ -454,7 +470,7 @@ export const ecpayReturn = onRequest({ region: REGION, maxInstances: 5 }, (req, 
 });
 // Starts each month's target, refreshes the exchange rates, and drops
 // 線上支持 orders nobody paid.
-export const fundingDaily = onSchedule(
+export const fundingDaily = scheduled(
   { region: REGION, schedule: 'every day 00:10', timeZone: 'Asia/Taipei' },
   async () => {
     const d = deps();
@@ -570,7 +586,7 @@ export const sendRosterChanges = using(
   hookDeps,
   { region: REGION, schedule: 'every 5 minutes', timeZone: 'Asia/Taipei' },
   (opts, make) =>
-    onSchedule(opts, async () => {
+    scheduled(opts, async () => {
       await webhook.sendQueued(make());
     }),
 );
@@ -580,7 +596,7 @@ export const sendWebhookDigests = using(
   hookDeps,
   { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei' },
   (opts, make) =>
-    onSchedule(opts, async () => {
+    scheduled(opts, async () => {
       await webhook.sendDigests(make());
     }),
 );
@@ -591,7 +607,7 @@ export const sendWeeklyRosters = using(
   calDeps,
   { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei', timeoutSeconds: 300 },
   (opts, make) =>
-    onSchedule(opts, async () => {
+    scheduled(opts, async () => {
       await weeklyRoster.sendWeeklyRosters(make());
     }),
 );
@@ -603,7 +619,7 @@ export const syncEventRosters = using(
   calDeps,
   { region: REGION, schedule: '30 * * * *', timeZone: 'Asia/Taipei', timeoutSeconds: 540 },
   (opts, make) =>
-    onSchedule(opts, async () => {
+    scheduled(opts, async () => {
       const counts = await eventSync.syncEventRosters(make());
       console.log('event rosters synced', counts);
     }),
@@ -611,7 +627,7 @@ export const syncEventRosters = using(
 
 // Roster change pushes, once the editing has settled (15 minutes without a
 // change, an hour at most) and not over quiet hours.
-export const sendHeldRosterPushes = onSchedule(
+export const sendHeldRosterPushes = scheduled(
   { region: REGION, schedule: 'every 5 minutes', timeZone: 'Asia/Taipei' },
   async () => {
     await rosterNewsQueue.sendHeldPushes(pushDeps());
@@ -620,7 +636,7 @@ export const sendHeldRosterPushes = onSchedule(
 
 // Every hour: duty reminders at the hour each picked, 安排服事's roster pushes
 // left for after quiet hours, and 回報人數 at 21:00 (#85).
-export const sendReminders = onSchedule(
+export const sendReminders = scheduled(
   { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei' },
   async () => {
     const d = pushDeps();
