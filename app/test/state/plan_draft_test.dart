@@ -186,6 +186,33 @@ void main() {
     expect(c.read(planDraftProvider).canUndo, isFalse);
   });
 
+  test('people picked with a new order whose answer was lost, then tried again: 復原 takes back both', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    c.listen(rosterEditingProvider('sunday'), (_, _) {});
+    await pumpEventQueue();
+    final day = savedDay(b, 11);
+    final order = b.staffOrders['grace']?['sunday'] ?? StaffOrder();
+    ChurchWrite write() => c
+        .read(rosterActionsProvider)
+        .setPeople(day, '招待', const ['李美玉'], ranking: const ['李美玉', '陳志豪'], via: RosterVia.plan);
+
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    await expectLater(write().done, throwsA(isA<CloudException>()));
+    (b.staffOrders['grace'] ??= {})['sunday'] = order.withRanking('招待', const ['李美玉', '陳志豪']);
+    b.notify();
+    await pumpEventQueue();
+    final again = write();
+    await again.done;
+    await pumpEventQueue();
+
+    await again.undo();
+    await pumpEventQueue();
+    expect(b.staffOrders['grace']!['sunday'] ?? StaffOrder(), order);
+    expect(c.read(planDraftProvider).days, isEmpty);
+    expect(c.read(planDraftProvider).canUndo, isFalse);
+  });
+
   test('a day saved here before (for a date) still counts once the backend has not read it', () async {
     final b = seededChurch();
     final c = await opened(b);

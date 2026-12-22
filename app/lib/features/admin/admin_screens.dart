@@ -373,16 +373,17 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
       : null;
 
-  /// Makes [m] admin or not, offering 復原: it goes out, and says how it
-  /// went, though this page is gone by then.
+  /// Makes [m] admin or not, offering 復原. Once this page is gone, a
+  /// refusal is not said; 復原 still goes out, and says how it went.
   void _setAdmin(Member m, {required bool admin}) {
     final l10n = L10n.of(context);
     final cloud = _cloud;
-    final change = _sendAdmin(cloud, m, admin: admin);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final change = _sendAdmin(cloud, container, m, admin: admin);
     showToast(
       context,
       admin ? l10n.adminMadeAdmin(m.name) : l10n.adminRevokedAdmin(m.name),
-      onUndo: () => _sendAdmin(cloud, m, admin: !admin, restore: admin ? null : change),
+      onUndo: () => _sendAdmin(cloud, container, m, admin: !admin, restore: admin ? null : change),
     );
     change.then<void>(
       (_) {},
@@ -395,9 +396,11 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
   /// Shows [m] as admin or not at once, while the page is open; the backend
   /// catches up behind, and a refusal puts the row back and is thrown. 復原
   /// of 取消管理員 gives back what it took ([restore]), a whole church's
-  /// 牧者 too. Returns what was taken.
+  /// 牧者 too. Returns what was taken. The page may be gone by then, and
+  /// opened again: its list is read again through [container].
   Future<List<Identity>> _sendAdmin(
     CloudApi cloud,
+    ProviderContainer container,
     Member m, {
     required bool admin,
     Future<List<Identity>>? restore,
@@ -411,7 +414,9 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
         try {
           given = await restore;
         } catch (_) {
-          return const []; // Never taken away: nothing to give back.
+          // Not taken away: nothing to give back. Or it was, its answer lost.
+          final now = (await cloud.adminChurchMembers(cid)).where((o) => o.uid == m.uid).firstOrNull;
+          if (now?.isAdmin ?? false) return const [];
         }
       }
       await cloud.adminTransferAdmin(cid, m.uid, identities: given);
@@ -427,9 +432,9 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
 
     change.then(
       (_) async {
-        if (!mounted) return;
         try {
-          await ref.read(_membersProvider(cid).notifier).reload();
+          if (!container.exists(_membersProvider(cid))) return;
+          await container.read(_membersProvider(cid).notifier).reload();
         } catch (_) {
           // Not read back: the row keeps the change, the list says it is
           // the last one read, with 重試.

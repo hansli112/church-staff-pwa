@@ -250,6 +250,58 @@ void main() {
     expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
   });
 
+  group('改到別天 not saved', () {
+    const lost = CloudException(CloudErrorCode.unavailable);
+
+    Future<MemoryBackend> opened(WidgetTester tester) async {
+      final b = withJoy(withAttendance(seededChurch(as: staffHao, clock: eveningOf(Day(2026, 10, 4)))));
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/small/joy/attendance');
+      await scrollToShow(tester, find.text('改到別天'));
+      return b;
+    }
+
+    Future<void> move(WidgetTester tester, {required String from, required String to}) async {
+      await tapText(tester, '改到別天');
+      await tester.tap(find.textContaining(from).last);
+      await settle(tester);
+      await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text(to)));
+      await settle(tester);
+    }
+
+    testWidgets('for the network offers 重試, which saves it', (tester) async {
+      final b = await opened(tester);
+      b.failNextWrite = lost;
+      await move(tester, from: '10月9日', to: '10');
+      expect(find.text('連不上網路，請檢查後再試一次'), findsOneWidget);
+      await tapText(tester, '重試');
+      expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
+    });
+
+    for (final bothLost in [false, true]) {
+      testWidgets(
+        'nor the one it was made over${bothLost ? ', both for the network' : ''}: no 重試, which never could save it',
+        (tester) async {
+          final b = await opened(tester);
+          final first = b.writeHeld = Completer();
+          await move(tester, from: '10月9日', to: '10');
+          await move(tester, from: '10月16日', to: '17');
+          final second = b.writeHeld = Completer();
+          b.failNextWrite = lost;
+          first.complete();
+          await settle(tester);
+          if (bothLost) b.failNextWrite = lost;
+          b.writeHeld = null;
+          second.complete();
+          await settle(tester);
+          expect(find.text('連不上網路，請檢查後再試一次'), findsOneWidget);
+          expect(find.text('重試'), findsNothing);
+          expect(b.attendance['grace']!['small:joy']?.moves ?? const {}, isEmpty);
+        },
+      );
+    }
+  });
+
   testWidgets("a service's 負責人 opens a 小組 and names its 小組長", (tester) async {
     final b = seededChurch(as: editor);
     await pumpApp(tester, b);
