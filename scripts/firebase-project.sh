@@ -206,12 +206,35 @@ if [ -n "$billing" ] && ! $dry; then
   printf placeholder | secret RESEND_API_KEY
 fi
 
-# 10. Budget alert to the account owner.
+# 10. Budget alert to the account owner, and its notices to cloudBudgetNotifications
+# (支持頁's cloud costs): both projects' budgets publish to the one topic in
+# prod. Connecting it needs pubsub.topics.setIamPolicy there, which lets
+# Cloud Billing grant itself the publishing.
 if [ -n "$billing" ]; then
-  if ! gcloud billing budgets list --billing-project="$project" --billing-account="$billing" --format='value(displayName)' 2>/dev/null | grep -qx "martha-$env_name"; then
-    run gcloud billing budgets create --billing-project="$project" --billing-account="$billing" --display-name="martha-$env_name" \
-      --budget-amount=300TWD --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
-      --filter-projects="projects/$project"
+  budget_project=marthasit
+  budget_topic="projects/$budget_project/topics/cloud-budget"
+  if ! budgets="$(gcloud billing budgets list --billing-project="$project" --billing-account="$billing" \
+    --format='csv[no-heading](displayName,name,notificationsRule.pubsubTopic)' 2>/dev/null)"; then
+    # A dry run of a new project cannot list yet; otherwise, not knowing, make nothing.
+    $dry || { echo "Cannot list the budgets; run again in a few minutes" >&2; exit 1; }
+    budgets=""
+  fi
+  found="$(printf '%s\n' "$budgets" | awk -F, -v n="martha-$env_name" '$1 == n { print; exit }')"
+  IFS=, read -r _ budget_name connected <<<"$found"
+  if [ -z "$connected" ]; then
+    if ! gcloud pubsub topics describe cloud-budget --project="$budget_project" >/dev/null 2>&1; then
+      run gcloud pubsub topics create cloud-budget --project="$budget_project"
+    fi
+    if [ -z "$found" ]; then
+      run gcloud billing budgets create --billing-project="$project" --billing-account="$billing" --display-name="martha-$env_name" \
+        --budget-amount=300TWD --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
+        --filter-projects="projects/$project" --notifications-rule-pubsub-topic="$budget_topic"
+    else
+      run gcloud billing budgets update "$budget_name" --billing-project="$project" \
+        --notifications-rule-pubsub-topic="$budget_topic"
+    fi
+  elif [ "$connected" != "$budget_topic" ]; then
+    echo "Budget martha-$env_name publishes to $connected, not $budget_topic: left as it is" >&2
   fi
 fi
 
