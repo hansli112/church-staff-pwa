@@ -12,9 +12,9 @@ Un foglio per ogni culto. Una riga per culto, una colonna per ruolo:
 
 | Data | Conduzione | Guida della lode | Tastiere | Audio | Proiezione | Accoglienza | Speciale |
 |---|---|---|---|---|---|---|---|
-| 7/12 | Isacco | Grazia | Rut | Giosuè | Marco | Lidia, Elena | Cena del Signore |
-| 14/12 | Grazia | Isacco | Sara | Giosuè | Giacomo | Rut, Giovanni |  |
-| 21/12 | Giacomo | Grazia | Rut | Elia | Marco | Lidia, Sara | Battesimo |
+| 3/1 | Isacco | Grazia | Rut | Giosuè | Marco | Lidia, Elena | Cena del Signore |
+| 10/1 | Grazia | Isacco | Sara | Giosuè | Giacomo | Rut, Giovanni |  |
+| 17/1 | Giacomo | Grazia | Rut | Elia | Marco | Lidia, Sara | Battesimo |
 
 Qualche piccolo accorgimento:
 
@@ -48,7 +48,7 @@ Per questo, oltre a pubblicarli, ricorda a ciascuno il proprio turno qualche gio
 Martha, sit è un'app gratuita per i turni di servizio della chiesa, per iPhone, Android e web. Ecco come funziona nell'app ognuno dei passaggi qui sopra:
 
 - **Culti e ruoli:** Un amministratore crea i culti in **Impostazioni** → **Culti e ministeri**, aggiunge i ruoli di ogni culto e spunta chi li può fare. Quello è il suo elenco.
-- **Chiedere chi non può:** In **Pianifica turni** tocca ⋯ in alto a destra e scegli **Chiedi i giorni in cui non possono**, poi quanti mesi avanti. Le persone dell'elenco ricevono una notifica. Quando poi scegli qualcuno, chi non può in quel giorno è indicato come **Non può quel giorno**.
+- **Chiedere chi non può:** In **Pianifica turni** tocca ⋯ in alto a destra e scegli **Giorni in cui le persone non possono**, poi **Chiedi i giorni in cui non possono** e quanti mesi avanti. Le persone dell'elenco ricevono una notifica. Quando poi scegli qualcuno, chi non può in quel giorno è indicato come **Non può quel giorno**.
 - **Organizzare più settimane insieme:** **Pianifica turni** è il modello qui sopra: una riga per giorno, una colonna per ruolo. Tocca una cella per scegliere una persona. L'elenco mostra chi ha già fatto quel ruolo, quante volte è già in turno questo mese e gli altri ruoli che ha quel giorno.
 - **Scambiare due settimane:** Tieni premuta una cella e trascinala su un'altra settimana. Le due settimane si scambiano le persone.
 - **Avvisare il team:** Tocca **Fine**. Chi è stato aggiunto o tolto riceve una notifica. C'è un altro promemoria ogni lunedì o qualche giorno prima.

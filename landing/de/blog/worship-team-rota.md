@@ -37,7 +37,7 @@ Der Plan sagt, wer dran ist. Setlist, Noten und Probe-Audio sollten bei genau di
 - **Backings brauchen mehrere Personen.** Schalte auf der Seite ‚Backings‘ **Mehrere Personen** ein.
 - **Die Worship-Leitung teilt selbst ein.** Tippe bei Keys, Schlagzeug und Gitarre auf **Leitung festlegen** und wähle dieselbe Person. Sie kann nur diese Dienste einteilen, nicht den Rest vom Sonntag, und muss nicht auf einen Admin warten.
 - **Ein Quartal auf einmal unter „Dienste planen“.** Eine Zeile pro Tag, eine Spalte pro Position. Weiter unten stehen die späteren Monate. Beim Auswählen siehst du, wie oft jemand diesen Monat schon eingeteilt ist.
-- **Zuerst fragen, wer nicht kann.** Tippe in **Dienste planen** auf ⋯ und wähle **Nach Tagen fragen, an denen sie nicht können**. Diese Leute zeigen beim Auswählen **Kann an diesem Tag nicht**.
+- **Zuerst fragen, wer nicht kann.** Tippe in **Dienste planen** auf ⋯ und wähle **Tage, an denen Leute nicht können**, dann **Nach Tagen fragen, an denen sie nicht können**. Diese Leute zeigen beim Auswählen **Kann an diesem Tag nicht**.
 - **Setlist und Noten.** Wer an dem Tag dient, öffnet den Plan des Tages und schreibt die Setlist unten unter **Hinweise**. Du kannst bis zu 5 Dateien anhängen, etwa Noten und Probe-Audio. Alle im Plan sehen sie. Sie werden 30 Tage nach dem Gottesdienst automatisch gelöscht.
 - **Jemand kann nicht.** Er tippt im Plan des Tages auf **Ich kann nicht**. Die App fragt nur Leute aus der Liste dieses Dienstes, die frei sind. Fällt der Schlagzeuger aus, bekommen nur andere Schlagzeuger die Nachricht.
 - **Der ganze Chor.** Lege den Chor als Kleingruppe an und wähle ihn unten in der Auswahl unter **Kleingruppen**. Alle im Chor gelten als eingeteilt und bekommen Erinnerungen und Änderungsmeldungen.

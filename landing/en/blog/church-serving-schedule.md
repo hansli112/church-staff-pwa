@@ -12,9 +12,9 @@ One sheet per service. One row per service, one column per duty:
 
 | Date | Host | Worship lead | Keys | Sound | Slides | Welcome team | Special |
 |---|---|---|---|---|---|---|---|
-| 12/7 | Isaac | Grace | Ruth | Joshua | Mark | Lily, Eileen | Communion |
-| 12/14 | Grace | Isaac | Sarah | Joshua | Jacob | Ruth, John |  |
-| 12/21 | Jacob | Grace | Ruth | Eli | Mark | Lily, Sarah | Baptism |
+| 1/3 | Isaac | Grace | Ruth | Joshua | Mark | Lily, Eileen | Communion |
+| 1/10 | Grace | Isaac | Sarah | Joshua | Jacob | Ruth, John |  |
+| 1/17 | Jacob | Grace | Ruth | Eli | Mark | Lily, Sarah | Baptism |
 
 A few small points:
 
@@ -48,7 +48,7 @@ So besides posting it, remind people a few days before they serve. And say who t
 Martha, sit is a free church serving schedule app for iPhone, Android and the web. Here is how each step above works in the app:
 
 - **Services and duties:** An admin sets up the services under **Settings** → **Services & ministries**, adds the duties for each service, and ticks the people who can do each one. That is its list.
-- **Ask who can't make it:** In **Arrange serving**, tap ⋯ at the top right and choose **Ask for days they can't serve**, then pick how many months ahead. The people on the list get a notification. When you pick someone later, anyone who can't make that day is marked **Can't serve this day**.
+- **Ask who can't make it:** In **Arrange serving**, tap ⋯ at the top right and choose **Days people can't serve**, then **Ask for days they can't serve**, and pick how many months ahead. The people on the list get a notification. When you pick someone later, anyone who can't make that day is marked **Can't serve this day**.
 - **Arrange several weeks at once:** **Arrange serving** is the template above: one row per day, one column per duty. Tap a cell to pick someone. The list shows people who have done that duty, how many times they are already scheduled this month, and their other duties that day.
 - **Swap two weeks:** Press and hold a cell and drag it to another week. The two weeks trade people.
 - **Notify the team:** Tap **Done**. People who were added or removed each get a notification. There is another reminder every Monday or a few days before.

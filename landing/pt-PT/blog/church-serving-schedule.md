@@ -12,9 +12,9 @@ Uma folha por culto. Uma linha por culto e uma coluna por função:
 
 | Data | Apresentação | Direção do louvor | Teclado | Som | Projeção | Receção | Especial |
 |---|---|---|---|---|---|---|---|
-| 7/12 | Isaque | Graça | Rute | Josué | Marcos | Lídia, Helena | Santa Ceia |
-| 14/12 | Graça | Isaque | Sara | Josué | Tiago | Rute, João |  |
-| 21/12 | Tiago | Graça | Rute | Elias | Marcos | Lídia, Sara | Batismo |
+| 3/1 | Isaque | Graça | Rute | Josué | Marcos | Lídia, Helena | Santa Ceia |
+| 10/1 | Graça | Isaque | Sara | Josué | Tiago | Rute, João |  |
+| 17/1 | Tiago | Graça | Rute | Elias | Marcos | Lídia, Sara | Batismo |
 
 Alguns pormenores:
 
@@ -48,7 +48,7 @@ Por isso, além de a publicar, lembre cada pessoa uns dias antes do seu turno. E
 O Martha, sit é uma aplicação gratuita para a escala de serviço da igreja, para iPhone, Android e web. Assim funciona na aplicação cada passo acima:
 
 - **Cultos e funções:** Um administrador cria os cultos em **Definições** → **Cultos e ministérios**, acrescenta as funções de cada culto e assinala as pessoas que as podem fazer. Essa é a sua lista.
-- **Perguntar quem não pode:** Em **Organizar escala**, toque em ⋯ no canto superior direito e escolha **Perguntar pelos dias em que não podem servir**, e depois com quantos meses de antecedência. As pessoas da lista recebem uma notificação. Quando escolher alguém mais tarde, quem não puder nesse dia aparece como **Não pode servir neste dia**.
+- **Perguntar quem não pode:** Em **Organizar escala**, toque em ⋯ no canto superior direito e escolha **Dias em que as pessoas não podem servir** e depois **Perguntar pelos dias em que não podem servir**, e com quantos meses de antecedência. As pessoas da lista recebem uma notificação. Quando escolher alguém mais tarde, quem não puder nesse dia aparece como **Não pode servir neste dia**.
 - **Organizar várias semanas de uma vez:** **Organizar escala** é o modelo acima: uma linha por dia, uma coluna por função. Toque numa célula para escolher alguém. A lista mostra quem já fez essa função, quantas vezes já está escalado este mês e as outras funções que tem nesse dia.
 - **Trocar duas semanas:** Mantenha uma célula premida e arraste-a para outra semana. As duas semanas trocam de pessoas.
 - **Avisar a equipa:** Toque em **Concluído**. Quem foi acrescentado ou retirado recebe uma notificação. Há outro lembrete todas as segundas-feiras ou uns dias antes.

@@ -37,7 +37,7 @@ La programación dice quién toca. El repertorio, las partituras y los audios de
 - **Los coros necesitan varias personas.** Activa **Varias personas** en la página de Coros.
 - **Que el director de alabanza lo organice.** En Teclado, Batería y Guitarra toca **Asignar un responsable** y elige a la misma persona. Solo puede organizar estas funciones, no el resto del domingo, y no tiene que esperar a un administrador.
 - **Un trimestre cada vez en Organizar turnos.** Una fila por día y una columna por puesto. Más abajo están los meses siguientes. Al elegir a alguien ves cuántas veces está programado este mes.
-- **Pregunta antes quién no puede.** En **Organizar turnos**, toca ⋯ y elige **Preguntar por los días en que no pueden servir**. Esas personas aparecen con **No puede servir este día** al elegir.
+- **Pregunta antes quién no puede.** En **Organizar turnos**, toca ⋯ y elige **Días en que no pueden servir** y luego **Preguntar por los días en que no pueden servir**. Esas personas aparecen con **No puede servir este día** al elegir.
 - **Repertorio y partituras.** Quien sirve ese día abre la programación del día y escribe el repertorio abajo, en **Notas**. Puedes adjuntar hasta 5 archivos, como partituras y audios de ensayo, y todos los de la programación los ven. Se borran solos 30 días después del culto.
 - **Alguien no puede venir.** Toca **No puedo** en la programación del día. La app solo pregunta a las personas de la lista de esa función que están libres. Si falta el baterista, solo se avisa a otros bateristas.
 - **El coro entero.** Crea el coro como pequeño grupo y elígelo en **Pequeños grupos**, al final del selector. Todos los del coro cuentan como programados y reciben recordatorios y avisos de cambios.
