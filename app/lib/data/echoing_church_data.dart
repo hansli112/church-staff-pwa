@@ -725,7 +725,8 @@ class _EchoingAttendance implements AttendanceData {
   final _unsavedMoves = <String, List<({Map<Day, Day> moves, CloudException error})>>{};
 
   /// Made over moves that then failed to be saved, it fails as they did:
-  /// nobody else changed them.
+  /// nobody else changed them. Sent again it would fail the same way
+  /// ([CloudException.canRetry]).
   @override
   Future<void> saveMoves(String key, Map<Day, Day> moves, {required Map<Day, Day> before}) {
     return _d._send(
@@ -736,10 +737,14 @@ class _EchoingAttendance implements AttendanceData {
           _unsavedMoves.remove(key);
         } on CloudException catch (e) {
           final unsaved = _unsavedMoves[key] ??= [];
-          final error = e.code == CloudErrorCode.conflict
-              ? unsaved.where((u) => mapEquals(u.moves, before)).lastOrNull?.error
-              : e;
-          if (error == null) rethrow;
+          final over = unsaved.where((u) => mapEquals(u.moves, before)).lastOrNull;
+          final conflict = e.code == CloudErrorCode.conflict;
+          if (over == null) {
+            if (!conflict) unsaved.add((moves: moves, error: e));
+            rethrow;
+          }
+          final why = conflict ? over.error : e;
+          final error = CloudException(why.code, reason: why.reason, canRetry: false);
           unsaved.add((moves: moves, error: error));
           throw error;
         }
