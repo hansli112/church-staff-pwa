@@ -102,11 +102,14 @@ class DutyPicking {
     final staff = _ref.read(staffActionsProvider);
     final type = roster.type;
     final role = duty.role;
+    final scope = _ref.read(churchWritesProvider).scope();
     final listed = !roster.isEvent && (_ref.read(servicesProvider).value?.byId(type)?.duties.contains(role) ?? false);
     final newIds = <String, String>{};
     for (final name in pick.newStaff) {
       try {
         newIds[name] = await staff.add(name, ServiceGroup(type), duty: listed ? role : null);
+        // Left meanwhile: the rest is not for the church open now.
+        scope.check();
       } catch (e) {
         throw StaffNotAdded(name, e);
       }

@@ -1040,6 +1040,9 @@ class EmptyState extends StatelessWidget {
 /// A short message near the bottom; with [onUndo], an 「復原」 action, or
 /// with [onRetry] (a failed save), 「重試」. At most one action.
 ///
+/// [around] wraps the message shown, for what goes with the toast while it
+/// shows (showChurchToast).
+///
 /// Used instead of a confirmation dialog for anything that can be undone.
 void showToast(
   BuildContext context,
@@ -1048,14 +1051,16 @@ void showToast(
   VoidCallback? onRetry,
   ({String label, VoidCallback onPressed})? action,
   Duration duration = const Duration(seconds: 5),
+  Widget Function(Widget message)? around,
 }) {
   assert([onUndo, onRetry, action].nonNulls.length <= 1, 'a toast has at most one action');
   final messenger = ScaffoldMessenger.of(context);
   final l10n = L10n.of(context);
+  final text = BalancedText(message, textAlign: TextAlign.start);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: BalancedText(message, textAlign: TextAlign.start),
+      content: around?.call(text) ?? text,
       duration: duration,
       persist: false,
       action: action != null
