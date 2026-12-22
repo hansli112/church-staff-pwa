@@ -1472,7 +1472,7 @@ class L10nJa extends L10n {
 
   @override
   String photoRemaining(int count) {
-    return '今月はあと$count枚・毎月1日にリセット';
+    return '今月はあと$count回・毎月1日にリセット';
   }
 
   @override
@@ -1499,7 +1499,7 @@ class L10nJa extends L10n {
 
   @override
   String photoChurchLimit(int limit) {
-    return '今月の$limit枚を使い切りました。来月1日に戻ります。';
+    return '今月の$limit回を使い切りました。来月1日に戻ります。';
   }
 
   @override

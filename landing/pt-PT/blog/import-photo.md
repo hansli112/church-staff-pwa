@@ -24,7 +24,7 @@ Toque em **Tirar foto**, ou toque em **Escolher foto** para escolher da fototeca
 - As ocasiões da folha, como a Ceia do Senhor ou o Batismo, também são lidas.
 - Se a foto for demasiado grande, recorte-a só à tabela e tente de novo.
 
-A página mostra quantas fotos restam este mês. Repõe-se no dia 1.
+A página mostra quantas importações de fotos restam este mês. Repõe-se no dia 1.
 
 ## Confirme os nomes
 
@@ -68,9 +68,9 @@ Quando todos os nomes estiverem confirmados e não faltar corrigir nada, toque e
 - As pessoas que adicionou como colaboradores ainda não têm conta. Se entrarem com a ligação de convite usando o mesmo nome da escala, é-lhes perguntado se são elas. Ao tocar em **Sou eu**, recebem o serviço organizado para elas. Veja [Primeiros passos: crie a sua igreja e convide a sua equipa](/pt-PT/blog/getting-started/).
 - Quando importa um responsável por uma função, só entra a função que dirige. As ocasiões não são importadas, e não pode adicionar colaboradores.
 
-## Sem fotos ou com a leitura falhada
+## Sem importações ou com a leitura falhada
 
-Toque em **Avançado** → **Copiar o prompt para a IA**. Envie o prompt e a foto a uma IA que use, cole toda a resposta na caixa abaixo e toque em **Pré-visualização**. A partir daí funciona como uma importação de foto e não conta nas suas fotos. O prompt inclui os nomes dos seus colaboradores.
+Toque em **Avançado** → **Copiar o prompt para a IA**. Envie o prompt e a foto a uma IA que use, cole toda a resposta na caixa abaixo e toque em **Pré-visualização**. A partir daí funciona como uma importação de foto e não conta para as importações do mês. O prompt inclui os nomes dos seus colaboradores.
 
 ## Relacionados
 
