@@ -8,8 +8,10 @@ import '../../core/design/tokens.dart';
 import '../../deep_link.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/notifications.dart';
 import '../../state/providers.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/time_zones.dart';
 import '../me/turn_on_notifications.dart';
@@ -92,8 +94,10 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     final l10n = L10n.of(context);
     final profiles = ref.read(backendProvider).profiles;
     final hidden = ref.read(hiddenNotificationsProvider.notifier);
+    final scope = ref.read(churchWritesProvider).scope();
     hidden.hide(ids);
-    showDeferredUndo(
+    showChurchDeferredUndo(
+      scope,
       context,
       l10n.deleted,
       commit: () async {

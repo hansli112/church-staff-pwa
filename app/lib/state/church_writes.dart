@@ -25,7 +25,11 @@ class WriteScope {
   final String? uid;
 
   /// The reader is still in this church and account.
-  bool get holds => _ref.read(churchDataProvider)?.churchId == data.churchId && _ref.read(uidProvider) == uid;
+  bool get holds => _ref.read(churchDataProvider)?.churchId == data.churchId && sameAccount;
+
+  /// The same account is signed in, in whichever church: what goes to
+  /// [data]'s church whatever is open may still be sent in its name.
+  bool get sameAccount => _ref.read(uidProvider) == uid;
 
   /// Refuses when the reader is no longer in this church and account: an
   /// undo or a preview applied later never follows them elsewhere.
@@ -75,7 +79,10 @@ class ChurchWrites {
     final ordered = order == null ? null : _sent(RosterChange(before: const {}, after: const {}, staffOrder: order));
     final step = draft.add(change, order: ordered?.undo);
     return (
-      done: ordered?.done ?? Future<void>.value(),
+      done: (ordered?.done ?? Future<void>.value()).onError<Object>((e, s) {
+        if (step != null) draft.orderFailed(step);
+        Error.throwWithStackTrace(e, s);
+      }),
       // The same step the 復原 button takes back (PlanDraft.undoStep): only
       // while it is the last, and once, however it is taken back.
       undo: () async {

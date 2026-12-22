@@ -118,10 +118,10 @@ class ServiceEdits {
 
   /// [service] changed to [next], saying [message] (已更新聚會);
   /// [dutyRename] moves the 同工's lists and staff order with a duty.
-  Future<bool> save(Service next, {String? message, ({String from, String to})? dutyRename}) => runWithUndo(
+  Future<bool> save(Service next, {String? message, ({String from, String to})? dutyRename}) => saveWithUndo(
     context,
     message ?? _l10n.serviceSettingsSaved,
-    () => ref.read(churchWritesProvider).service(service, next, dutyRename: dutyRename),
+    (read) => read(churchWritesProvider).service(service, next, dutyRename: dutyRename),
   );
 
   /// 刪除聚會: off the church's list, with 復原; its rosters stay saved,
@@ -163,10 +163,10 @@ class ServiceEdits {
       );
       if (!ok || !context.mounted) return false;
     }
-    final deleted = runWithUndo(
+    final deleted = saveWithUndo(
       context,
       l10n.deletedName(service.name),
-      () => ref.read(churchWritesProvider).serviceList(before, [
+      (read) => read(churchWritesProvider).serviceList(before, [
         for (final s in before)
           if (s.id != service.id) s,
       ]),

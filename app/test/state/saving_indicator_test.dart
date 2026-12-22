@@ -34,7 +34,7 @@ void main() {
     final profile = widgetRef.read(profileProvider).value!;
 
     b.writeHeld = Completer();
-    final saving = saveProfile(widgetRef, profile, name: '李美玉二');
+    final saving = saveProfile(widgetRef.read, profile, name: '李美玉二');
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
@@ -53,7 +53,7 @@ void main() {
     final profile = widgetRef.read(profileProvider).value!;
 
     b.writeHeld = Completer();
-    final saving = saveProfile(widgetRef, profile, name: '李美玉二');
+    final saving = saveProfile(widgetRef.read, profile, name: '李美玉二');
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));
@@ -81,7 +81,7 @@ void main() {
     final before = tester.getTopLeft(find.text('完成'));
     final profile = widgetRef.read(profileProvider).value!;
     b.writeHeld = Completer();
-    final saving = saveProfile(widgetRef, profile, name: '李美玉二');
+    final saving = saveProfile(widgetRef.read, profile, name: '李美玉二');
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));
@@ -106,7 +106,7 @@ void main() {
     );
     final profile = widgetRef.read(profileProvider).value!;
     b.writeHeld = Completer();
-    final saving = saveProfile(widgetRef, profile, name: '李美玉二');
+    final saving = saveProfile(widgetRef.read, profile, name: '李美玉二');
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));

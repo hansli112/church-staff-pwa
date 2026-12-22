@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/backend.dart';
@@ -7,6 +9,7 @@ import 'package:martha/domain/move_meeting.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/attendance.dart';
 import 'package:martha/state/attendance_actions.dart';
+import 'package:martha/state/church_writes.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/session.dart';
 
@@ -62,6 +65,35 @@ AttendanceGroup _group(ProviderContainer c, String key) =>
 AttendanceRecord _record(MemoryBackend b, String key) => b.attendance['grace']?[key] ?? const AttendanceRecord();
 
 void main() {
+  test("a 事工's first 聚會時間 kept as I go to another church: its 回報人數 comes on there, not here", () async {
+    const media = MinistrySettings(
+      ministries: [Ministry(id: 'media', name: '多媒體')],
+      ids: ['media'],
+    );
+    const group = MinistryGroup('media');
+    final off = [AttendancePause.off(Day(2026, 10, 1))];
+    final b = seededChurch(id: 'north', clock: _evening);
+    seededChurch(into: b, clock: _evening);
+    for (final id in ['grace', 'north']) {
+      b.churches[id] = b.churches[id]!.copyWith(attendanceSince: () => Day(2026, 10, 1));
+      b.ministries[id] = media;
+      b.attendance[id] = {group.key: AttendanceRecord(pauses: off)};
+    }
+    final (container, actions) = await _open(b);
+    container.read(selectedChurchProvider.notifier).select('grace');
+    container.listen(attendanceProvider(group.key), (_, _) {});
+    await pumpEventQueue();
+    final record = container.read(attendanceProvider(group.key)).value!;
+
+    final held = b.writeHeld = Completer<void>();
+    final turned = actions.turn(group, record, on: true, picked: const MeetingTime(weekday: DateTime.friday));
+    container.read(selectedChurchProvider.notifier).select('north');
+    held.complete();
+    await turned;
+    expect(b.attendance['north']![group.key]!.pauses, off);
+    expect(b.attendance['grace']![group.key]!.pauseOn(Day(2026, 10, 4)), isNull);
+  });
+
   test('a 小組 offers the others of its service meeting that day, and warms up the backend', () async {
     final b = _church();
     final (c, actions) = await _open(b);
@@ -176,6 +208,49 @@ void main() {
     await write.done;
     expect(_record(b, 'small:joy').moves, isEmpty);
     await write.undo();
+    expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
+  });
+
+  group('another meeting of the group moved by someone else meanwhile', () {
+    final nextFriday = Day(2026, 10, 16);
+    final theirs = {nextFriday: Day(2026, 10, 17)};
+    final conflict = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict));
+
+    test('改到別天 tried again as it was shown is refused, theirs kept', () async {
+      final b = _church();
+      final (c, actions) = await _open(b);
+      final group = _group(c, 'small:joy');
+      ChurchWrite write() => actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10));
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      await expectLater(write().done, throwsA(isA<CloudException>()));
+      b.attendance['grace'] = {'small:joy': AttendanceRecord(moves: theirs)};
+      await expectLater(write().done, conflict);
+      expect(_record(b, 'small:joy').moves, theirs);
+    });
+
+    test('復原 is refused, theirs kept', () async {
+      final b = _church();
+      final (c, actions) = await _open(b);
+      final write = actions.moveMeeting(
+        _group(c, 'small:joy'),
+        const AttendanceRecord(),
+        _friday,
+        Day(2026, 10, 10),
+      );
+      await write.done;
+      final both = {..._record(b, 'small:joy').moves, ...theirs};
+      b.attendance['grace'] = {'small:joy': AttendanceRecord(moves: both)};
+      await expectLater(write.undo(), conflict);
+      expect(_record(b, 'small:joy').moves, both);
+    });
+  });
+
+  test('改到別天 tried again once it was saved, its answer lost, is saved', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    final group = _group(c, 'small:joy');
+    await actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10)).done;
+    await actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10)).done;
     expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
   });
 

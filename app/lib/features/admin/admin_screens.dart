@@ -373,15 +373,39 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
       : null;
 
-  /// Shows [m] as admin or not at once; the backend catches up behind,
-  /// and a refusal puts the row back. 復原 of 取消管理員 gives back what
-  /// it took ([restore]), a whole church's 牧者 too.
-  void _setAdmin(Member m, {required bool admin, Future<List<Identity>>? restore}) {
+  /// Makes [m] admin or not, offering 復原: it goes out, and says how it
+  /// went, though this page is gone by then.
+  void _setAdmin(Member m, {required bool admin}) {
     final l10n = L10n.of(context);
+    final cloud = _cloud;
+    final change = _sendAdmin(cloud, m, admin: admin);
+    showToast(
+      context,
+      admin ? l10n.adminMadeAdmin(m.name) : l10n.adminRevokedAdmin(m.name),
+      onUndo: () => _sendAdmin(cloud, m, admin: !admin, restore: admin ? null : change),
+    );
+    change.then<void>(
+      (_) {},
+      onError: (Object e) {
+        if (mounted) showToast(context, errorText(l10n, e));
+      },
+    );
+  }
+
+  /// Shows [m] as admin or not at once, while the page is open; the backend
+  /// catches up behind, and a refusal puts the row back and is thrown. 復原
+  /// of 取消管理員 gives back what it took ([restore]), a whole church's
+  /// 牧者 too. Returns what was taken.
+  Future<List<Identity>> _sendAdmin(
+    CloudApi cloud,
+    Member m, {
+    required bool admin,
+    Future<List<Identity>>? restore,
+  }) {
     final cid = _c.id;
-    setState(() => _wantAdmin[m.uid] = admin);
+    if (mounted) setState(() => _wantAdmin[m.uid] = admin);
     Future<List<Identity>> run() async {
-      if (!admin) return _cloud.adminRevokeAdmin(cid, m.uid);
+      if (!admin) return cloud.adminRevokeAdmin(cid, m.uid);
       var given = const <Identity>[AdminIdentity()];
       if (restore != null) {
         try {
@@ -390,26 +414,20 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
           return const []; // Never taken away: nothing to give back.
         }
       }
-      await _cloud.adminTransferAdmin(cid, m.uid, identities: given);
+      await cloud.adminTransferAdmin(cid, m.uid, identities: given);
       return const [];
     }
 
     final change = _changes.then((_) => run());
     _changes = change.then((_) {}, onError: (Object _) {});
     _lastChange[m.uid] = change;
-    showToast(
-      context,
-      admin ? l10n.adminMadeAdmin(m.name) : l10n.adminRevokedAdmin(m.name),
-      onUndo: () {
-        if (mounted) _setAdmin(m, admin: !admin, restore: admin ? null : change);
-      },
-    );
     void shownAsRead() {
       if (mounted && identical(_lastChange[m.uid], change)) setState(() => _wantAdmin.remove(m.uid));
     }
 
     change.then(
       (_) async {
+        if (!mounted) return;
         try {
           await ref.read(_membersProvider(cid).notifier).reload();
         } catch (_) {
@@ -419,11 +437,9 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
         }
         shownAsRead();
       },
-      onError: (Object e) {
-        shownAsRead();
-        if (mounted) showToast(context, errorText(l10n, e));
-      },
+      onError: (Object _) => shownAsRead(),
     );
+    return change;
   }
 
   bool _isAdmin(Member m) => _wantAdmin[m.uid] ?? m.isAdmin;

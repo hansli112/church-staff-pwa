@@ -8,6 +8,7 @@ import '../../domain/models.dart';
 import '../../domain/name_order.dart';
 import '../../domain/text.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
@@ -16,6 +17,7 @@ import '../common/labels.dart';
 import 'member_editor_screen.dart';
 import 'no_account_picker.dart';
 import '../../state/session.dart';
+import '../common/church_toast.dart';
 
 /// Members, and requests to join turned down, hidden while it can still be
 /// undone.
@@ -425,10 +427,12 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   void _decline(JoinRequest r, String name) {
     final l10n = L10n.of(context);
     final hidden = ref.read(pendingRemovalsProvider.notifier);
-    final data = ref.churchData;
+    final scope = ref.read(churchWritesProvider).scope();
+    final data = scope.data;
     final telemetry = ref.read(telemetryProvider);
     hidden.add(r.uid);
-    showDeferredUndo(
+    showChurchDeferredUndo(
+      scope,
       context,
       l10n.joinDeclinedToast(name),
       commit: () async {
@@ -462,9 +466,11 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     final result = await context.push<String>('/me/members/${m.uid}');
     if (result != 'remove' || !mounted) return;
     final pending = ref.read(pendingRemovalsProvider.notifier);
-    final data = ref.churchData;
+    final scope = ref.read(churchWritesProvider).scope();
+    final data = scope.data;
     pending.add(m.uid);
-    showDeferredUndo(
+    showChurchDeferredUndo(
+      scope,
       context,
       l10n.memberRemoved(m.name),
       commit: () async {

@@ -483,13 +483,16 @@ mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       await ref.read(unavailableDraftProvider(_owner).notifier).save(next);
       return true;
     } catch (e) {
-      if (mounted) {
-        // Someone kept them meanwhile: theirs show, to change again.
-        final changed = e is CloudException && e.code == CloudErrorCode.conflict;
-        showToast(context, changed ? l10n.unavailableChanged : errorText(l10n, e));
-      }
+      _refused(l10n, e);
       return false;
     }
+  }
+
+  void _refused(L10n l10n, Object e) {
+    if (!mounted) return;
+    // Someone kept them meanwhile: theirs show, to change again.
+    final changed = e is CloudException && e.code == CloudErrorCode.conflict;
+    showToast(context, changed ? l10n.unavailableChanged : errorText(l10n, e));
   }
 
   Future<void> _note(UnavailableSpan span) async {
@@ -510,13 +513,19 @@ mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> _remove(UnavailableSpan span) async {
     final l10n = L10n.of(context);
     final scope = ref.read(churchWritesProvider).scope();
-    final before = _days;
-    if (!await _save(before.remove(span)) || !mounted) return;
+    final Future<void> Function() undo;
+    try {
+      undo = await ref.read(unavailableDraftProvider(_owner).notifier).remove(span);
+    } catch (e) {
+      _refused(l10n, e);
+      return;
+    }
+    if (!mounted) return;
     showChurchToast(
       scope,
       context,
       l10n.deletedName(_spanLabel(span, ref.read(todayProvider))),
-      onUndo: () => _save(before),
+      onUndo: undo,
     );
   }
 }

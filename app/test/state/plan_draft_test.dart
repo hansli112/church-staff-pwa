@@ -5,8 +5,11 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/roster_news.dart';
+import 'package:martha/domain/staff_order.dart';
+import 'package:martha/state/church_writes.dart';
 import 'package:martha/state/plan_draft.dart';
 import 'package:martha/state/providers.dart';
+import 'package:martha/state/roster_actions.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -141,6 +144,46 @@ void main() {
     expect(c.read(planDraftProvider).days, hasLength(1), reason: 'the button had taken it back: not twice');
     await draft(c).undoById(first);
     expect(c.read(planDraftProvider).days, isEmpty);
+  });
+
+  test('a toast’s 復原 while 完成 saves is refused: the change is saved all the same', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    final step = draft(c).add(onPiano(b, 11, '李美玉', 'mei'))!;
+    final saving = draft(c).save();
+    await expectLater(
+      draft(c).undoById(step),
+      throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+    );
+    await saving;
+    expect(peopleOn(b, 11, '司琴'), ['李美玉']);
+  });
+
+  test('people picked with a new order that did not save, then did: 復原 takes back both', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    c.listen(rosterEditingProvider('sunday'), (_, _) {});
+    await pumpEventQueue();
+    final day = savedDay(b, 11);
+    final order = b.staffOrders['grace']?['sunday'] ?? StaffOrder();
+    ChurchWrite write() => c
+        .read(rosterActionsProvider)
+        .setPeople(day, '招待', const ['李美玉'], ranking: const ['李美玉', '陳志豪'], via: RosterVia.plan);
+
+    b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+    await expectLater(write().done, throwsA(isA<CloudException>()));
+    await pumpEventQueue();
+    final again = write();
+    await again.done;
+    await pumpEventQueue();
+    expect(b.staffOrders['grace']!['sunday']!.rankingOf('招待'), ['李美玉', '陳志豪']);
+    expect(c.read(planDraftProvider).days, isNotEmpty);
+
+    await again.undo();
+    await pumpEventQueue();
+    expect(b.staffOrders['grace']!['sunday'] ?? StaffOrder(), order);
+    expect(c.read(planDraftProvider).days, isEmpty, reason: 'the people too, not only the order');
+    expect(c.read(planDraftProvider).canUndo, isFalse);
   });
 
   test('a day saved here before (for a date) still counts once the backend has not read it', () async {
