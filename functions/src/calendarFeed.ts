@@ -287,19 +287,26 @@ async function timesOf(deps: FeedDeps, cid: string, today: string, days: RosterD
   const said = new Map<string, Pick<KnownTime, 'start' | 'end'>>();
   const saw = (id: string, e: CalendarEvent) => said.set(id, e.allDay || !e.start.includes('T') ? {} : { start: e.start, end: e.end });
   const asking = (async () => {
-    const access = await calendarAccess(deps, cid);
+    let access: Awaited<ReturnType<typeof calendarAccess>>;
+    try {
+      access = await calendarAccess(deps, cid);
+    } catch (error) {
+      console.error(`calendar feed ${cid}: which calendar`, loggable(error));
+      return;
+    }
+    const token = access?.token;
     const calendarId = access?.calendarId;
     const ours = await ourEvents(deps, cid, ask.map((e) => e.id), calendarId ?? null).catch((error: unknown) => {
       console.error(`calendar feed ${cid}: the church's own events`, loggable(error));
       return new Map<string, CalendarEvent>();
     });
     for (const [id, e] of ours) saw(id, e);
-    if (!access || !calendarId) return;
+    if (!token || !calendarId) return;
     await Promise.all(
       ask.filter((e) => !ours.has(e.id)).map(async ({ id }) => {
         let e: CalendarEvent | null;
         try {
-          e = await deps.google.get(access.token, calendarId, id);
+          e = await deps.google.get(token, calendarId, id);
         } catch (error) {
           console.warn(`calendar feed ${cid}: event time`, loggable(error));
           return;

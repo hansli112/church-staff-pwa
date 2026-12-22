@@ -254,12 +254,14 @@ describe('a church with a Google Calendar', () => {
     assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
   });
 
-  test('an event in both is shown once, as Google has it', async () => {
+  test('an event in both, not yet said to be in this calendar, is shown once: as ours, which a change goes to', async () => {
     const d = world();
     const { id } = await save(d, practice);
     await connect(d);
     d.events.push({ id, title: '練唱（Google）', start: '2026-10-17T11:00:00Z', end: '2026-10-17T13:00:00Z', allDay: false });
-    assert.deepEqual(titles(await read(d)), ['同工會', '練唱（Google）']);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+    await save(d, { ...practice, id, title: '練唱（改）' });
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱（改）']);
   });
 
   test('one said to be in this calendar is Google’s: moved or deleted there, it does not come back here', async () => {
@@ -271,11 +273,11 @@ describe('a church with a Google Calendar', () => {
     d.events.push({ id, title: '練唱', start: '2026-10-18T11:00:00Z', end: '2026-10-18T13:00:00Z', allDay: false });
     await save(d, { ...practice, id, title: '練唱（改）' });
     assert.equal(d.events.find((e) => e.id === id)?.title, '練唱（改）');
-    // Another calendar than the one it is in: the church's own again.
+    // Another calendar than the one it is in: the church's own again, as last changed.
     await db.doc(`churches/C1/calendarEvents/${id}`).update({ calendarId: 'cal-0' });
     d.events.pop();
     setNow(new Date('2026-10-02T11:00:00+08:00'));
-    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱（改）']);
   });
 });
 

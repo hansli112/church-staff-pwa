@@ -1,0 +1,513 @@
+import { randomUUID } from 'node:crypto';
+
+import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
+
+import { isChurchOpen } from './access.js';
+import {
+  copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, keepCopy, printOf, read, samePrint, tombstone, type Moving, type Print,
+} from './appEvents.js';
+import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
+import { DAY_MS } from './common.js';
+import { cancelWithEvent, goesById, moveRoster, takeMatch } from './eventRosters.js';
+import { groupsOf } from './powers.js';
+import { loggable } from './redact.js';
+import { timeZoneOf } from './timeZones.js';
+
+/**
+ * A church's own events (appEvents.ts) into the Google calendar it picked
+ * (#228), and our copies of them kept as Google has them from then on.
+ * Nobody waits for it, is asked, or is told: until an event is in Google it
+ * is read and changed here, after that there, under the same id, so its
+ * roster is not touched.
+ *
+ * The job is calendarMoves/{cid}, made when a calendar is picked by a church
+ * that has events of its own, and gone with the connection:
+ *
+ * - `calendarId`; `pending`, some are still to go; `attempts` failed in a
+ *   row and `retryAt`, no sooner than when they are tried again (1, 2, 4…
+ *   hours, a day at most).
+ * - `nextAt`: when there is anything to do. Once an hour while connected,
+ *   for what was changed in Google Calendar since `pulledAt`.
+ * - `run` and `leaseUntil`: who is at it, longer than an instance can live,
+ *   so one cut off is taken over and two are never at it.
+ *
+ * Any step can be the last one of its instance. An event says where it is
+ * going and what was sent (`moving`) before Google is given it, and Google
+ * is asked for its id before it is made, so the next run goes on from there:
+ * it neither makes it twice nor takes it for one never sent.
+ */
+
+const HOUR_MS = 3600e3;
+/** Longer than a function lives (9 minutes, index.ts). */
+const LEASE_MS = 10 * 60e3;
+/** No new event is started after this long, which leaves time to finish one. */
+const RUN_MS = 7 * 60e3;
+/** So an hourly run a little early still finds what is due that hour. */
+const EARLY_MS = 5 * 60e3;
+/** Changes in Google are asked for from this long before the last time: its clock is not ours. */
+const OVERLAP_MS = 5 * 60e3;
+/** Events in a row that failed as if Google were down ([isGoogleDown]): no more are tried now. */
+const GIVE_UP_AFTER = 3;
+/** How many times one event is gone through again because it was changed meanwhile. */
+const TURNS = 5;
+/** Longer than Google's trash and a cancelled roster are kept (30 days each). */
+export const DELETED_KEEP_DAYS = 60;
+
+const jobOf = (deps: Pick<CalDeps, 'db'>, cid: string) => deps.db.doc(`calendarMoves/${cid}`);
+const inMs = (deps: CalDeps, ms: number) => Timestamp.fromMillis(deps.now().getTime() + ms);
+
+/** The run no longer has the job, or time: what is left is another's. */
+class Stopped extends Error {}
+
+interface Run {
+  deps: CalDeps;
+  cid: string;
+  calendarId: string;
+  token: string;
+  id: string;
+  startedAt: number;
+  /** No event is started after. */
+  until: number;
+  /** Google is given nothing after. */
+  leaseUntil: number;
+  changed: boolean;
+}
+
+/**
+ * The church's calendar settings were written: a calendar picked there
+ * gets the church's own events. Throws only when the job could not be kept,
+ * for the trigger to be sent again; what fails later the job tries again.
+ */
+export async function onCalendarPicked(deps: CalDeps, cid: string, before: DocumentSnapshot | undefined, after: DocumentSnapshot | undefined) {
+  const calendarId = after?.get('calendarId') as string | null | undefined;
+  if (!calendarId) return;
+  const pickedAt = (d: DocumentSnapshot | undefined) => (d?.get('updatedAt') as Timestamp | undefined)?.toMillis();
+  if (before?.get('calendarId') === calendarId && pickedAt(before) === pickedAt(after)) return;
+  // Every church connected since before there were any: nothing to do.
+  if ((await eventsOf(deps, cid).limit(1).get()).empty) return;
+  const started = await deps.db.runTransaction(async (tx) => {
+    const [job, grant] = await tx.getAll(jobOf(deps, cid), deps.db.doc(`calendarTokens/${cid}`));
+    // Another picked, or none, since: that has its own trigger.
+    if (grant.get('calendarId') !== calendarId) return false;
+    tx.set(job.ref, {
+      calendarId, pending: true, attempts: 0, nextAt: inMs(deps, 0), retryAt: inMs(deps, 0),
+      ...(job.exists && job.get('calendarId') !== calendarId ? { pulledAt: FieldValue.delete() } : {}),
+    }, { merge: true });
+    return true;
+  });
+  if (started) await runJob(deps, cid, deps.now().getTime() + RUN_MS);
+}
+
+/** Every job due, the longest waiting first; those not reached in time are the next run's. */
+export async function runDueMoves(deps: CalDeps) {
+  const until = deps.now().getTime() + RUN_MS;
+  const due = await deps.db.collection('calendarMoves').where('nextAt', '<=', Timestamp.fromDate(deps.now())).orderBy('nextAt').get();
+  for (const job of due.docs) {
+    if (deps.now().getTime() >= until) return;
+    await runJob(deps, job.id, until);
+  }
+}
+
+async function runJob(deps: CalDeps, cid: string, until: number) {
+  try {
+    while (await runOnce(deps, cid, until));
+  } catch (e) {
+    // The lease runs out and the job is due again.
+    console.error(`calendar move ${cid}`, loggable(e));
+  }
+}
+
+/** One run of the job, when nobody else is at it. True: another calendar was picked meanwhile, and it is to go into that. */
+async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boolean> {
+  const id = randomUUID();
+  const startedAt = deps.now().getTime();
+  const claimed = await deps.db.runTransaction(async (tx) => {
+    const [job, grant] = await tx.getAll(jobOf(deps, cid), deps.db.doc(`calendarTokens/${cid}`));
+    const lease = job.get('leaseUntil') as Timestamp | undefined;
+    if (!job.exists || (lease && lease.toMillis() > startedAt)) return null;
+    const calendarId = grant.get('calendarId') as string | null | undefined;
+    if (!calendarId || calendarId !== job.get('calendarId')) {
+      // Connecting again, none picked yet. Picking one starts it.
+      tx.update(job.ref, { nextAt: inMs(deps, HOUR_MS - EARLY_MS) });
+      return null;
+    }
+    const leaseUntil = Timestamp.fromMillis(startedAt + LEASE_MS);
+    tx.update(job.ref, { run: id, leaseUntil, nextAt: leaseUntil });
+    return { calendarId, leaseUntil: leaseUntil.toMillis(), job: job.data()! };
+  });
+  if (!claimed) return false;
+  const { calendarId, job } = claimed;
+  const run: Run = { deps, cid, calendarId, token: '', id, startedAt, until, leaseUntil: claimed.leaseUntil, changed: false };
+  let left: 'none' | 'failed' | 'more' = job.pending === true ? 'more' : 'none';
+  let reached = false;
+  let pulled = false;
+  try {
+    const access = isChurchOpen(await deps.db.doc(`churches/${cid}`).get()) ? await calendarAccess(deps, cid) : null;
+    if (access?.token && access.calendarId === calendarId) {
+      run.token = access.token;
+      reached = true;
+      if (left !== 'none' && ((job.retryAt as Timestamp | undefined)?.toMillis() ?? 0) <= startedAt) left = await moveAll(run);
+      else if (left !== 'none') left = 'failed';
+      await pull(run, (job.pulledAt as Timestamp | undefined)?.toDate() ?? null);
+      pulled = true;
+      await forgetDeleted(run);
+    }
+  } catch (e) {
+    if (!(e instanceof Stopped)) {
+      reached = false;
+      console.warn(`calendar move ${cid}`, loggable(e));
+    }
+  }
+  if (run.changed) await clearCache(deps, cid).catch((e: unknown) => console.warn(`calendar move ${cid}: cache`, loggable(e)));
+  return deps.db.runTransaction(async (tx) => {
+    const now = await tx.get(jobOf(deps, cid));
+    if (now.get('run') !== id) return false;
+    const released = { run: FieldValue.delete(), leaseUntil: FieldValue.delete() };
+    if (now.get('calendarId') !== calendarId) {
+      tx.update(now.ref, { ...released, nextAt: inMs(deps, 0) });
+      return true;
+    }
+    // Its hour to be tried again came and it failed, or Google could not be asked at all.
+    const tried = !reached || (left === 'failed' && ((now.get('retryAt') as Timestamp | undefined)?.toMillis() ?? 0) <= startedAt);
+    const attempts = tried ? ((now.get('attempts') as number | undefined) ?? 0) + 1 : (now.get('attempts') as number | undefined) ?? 0;
+    const retryAt = inMs(deps, Math.min(DAY_MS, HOUR_MS * 2 ** Math.min(attempts - 1, 10)) - EARLY_MS);
+    const hourly = inMs(deps, HOUR_MS - EARLY_MS);
+    tx.update(now.ref, {
+      ...released,
+      ...(pulled ? { pulledAt: Timestamp.fromMillis(startedAt) } : {}),
+      ...(!reached
+        ? { attempts, retryAt, nextAt: retryAt }
+        : left === 'more'
+          ? { attempts: 0, nextAt: inMs(deps, 0) }
+          : left === 'failed'
+            ? { attempts, ...(tried ? { retryAt } : {}), nextAt: hourly }
+            : { pending: false, attempts: 0, nextAt: hourly }),
+    });
+    return false;
+  });
+}
+
+/**
+ * Every event of the church's own into the calendar: those not over yet in
+ * order, then the others, the latest first. Those that failed before go
+ * after all the rest, the longest ago first, so none is ever in the way.
+ */
+async function moveAll(run: Run): Promise<'none' | 'failed' | 'more'> {
+  const docs = (await eventsOf(run.deps, run.cid).get()).docs;
+  const now = run.deps.now().getTime();
+  const on = (d: DocumentSnapshot) => Date.parse((d.get('start') as string | undefined) ?? '') || 0;
+  const ahead = (d: DocumentSnapshot) => ((d.get('until') as Timestamp | undefined)?.toMillis() ?? 0) > now;
+  const failedAt = (d: DocumentSnapshot) => movingOf(d)?.failedAt?.toMillis() ?? 0;
+  const inOrder = [
+    ...docs.filter(ahead).sort((a, b) => on(a) - on(b)),
+    ...docs.filter((d) => !ahead(d)).sort((a, b) => on(b) - on(a)),
+  ].sort((a, b) => failedAt(a) - failedAt(b));
+  let [failed, inARow] = [0, 0];
+  for (const d of inOrder) {
+    if (!toMove(d, run.calendarId)) continue;
+    if (run.deps.now().getTime() >= run.until) return 'more';
+    try {
+      await moveOne(run, d.id, docs);
+      inARow = 0;
+    } catch (e) {
+      if (e instanceof Stopped) throw e;
+      console.warn(`calendar move ${run.cid}/${d.id}`, loggable(e));
+      failed++;
+      await markFailed(run, d.id).catch((e: unknown) => console.warn(`calendar move ${run.cid}/${d.id}`, loggable(e)));
+      inARow = isGoogleDown(e) ? inARow + 1 : 0;
+      if (inARow >= GIVE_UP_AFTER) break;
+    }
+  }
+  return failed ? 'failed' : 'none';
+}
+
+/** Event [id] failed on its way: it goes after the others next time. */
+const markFailed = (run: Run, id: string) =>
+  run.deps.db.runTransaction(async (tx) => {
+    const d = await tx.get(eventsOf(run.deps, run.cid).doc(id));
+    if (movingOf(d)?.to === run.calendarId) tx.update(d.ref, { 'moving.failedAt': Timestamp.fromDate(run.deps.now()) });
+  });
+
+const movingOf = (d: DocumentSnapshot) => d.get('moving') as Moving | undefined;
+
+/** Whether [d] is still to go into [calendarId], or to be taken out of it. */
+function toMove(d: DocumentSnapshot, calendarId: string) {
+  // One Google gave an id we could not (a day of a series): not to another calendar.
+  if (!d.exists || !isGoogleId(d.id)) return false;
+  if (movingOf(d)?.to === calendarId) return true;
+  if (isDeleted(d)) return false;
+  // In it, but changed here while it was not connected.
+  const synced = d.get('synced') as Print | undefined;
+  return d.get('calendarId') !== calendarId || (synced !== undefined && !samePrint(printOf(read(d).event), synced));
+}
+
+/** The job is still this run's and the calendar still the church's; else [Stopped]. */
+async function still(tx: Transaction, run: Run) {
+  const [job, grant] = await tx.getAll(jobOf(run.deps, run.cid), run.deps.db.doc(`calendarTokens/${run.cid}`));
+  if (job.get('run') !== run.id || grant.get('calendarId') !== run.calendarId) throw new Stopped();
+}
+
+/** Before each change in Google: an instance the clock ran out on may still be running. */
+function inTime(run: Run) {
+  if (run.deps.now().getTime() >= run.leaseUntil) throw new Stopped();
+}
+
+/** Event [id] into the calendar, as it is once nobody changes it meanwhile. [docs]: all the church had when the run began. */
+async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
+  const { deps, cid, calendarId, token } = run;
+  const { db, google } = deps;
+  const ref = eventsOf(deps, cid).doc(id);
+  const now = () => Timestamp.fromDate(deps.now());
+  let taken = false;
+  for (let turn = 0; turn < TURNS; turn++) {
+    const d = await db.runTransaction(async (tx) => {
+      await still(tx, run);
+      const d = await tx.get(ref);
+      if (!toMove(d, calendarId)) return null;
+      if (movingOf(d)?.to === calendarId) return { ...asDoc(d), moving: movingOf(d)! };
+      const there = d.get('calendarId') as string | undefined;
+      // What Google was last given or had: of one from another calendar
+      // that may have been in this one before, nothing is known.
+      const sent = there === calendarId ? (d.get('synced') as Print) : there ? undefined : printOf(read(d).event);
+      const moving: Moving = { to: calendarId, at: now(), ...(sent ? { sent } : {}) };
+      tx.update(ref, { moving });
+      return { ...asDoc(d), moving };
+    });
+    if (!d) return;
+    const seen = await google.look(token, calendarId, id);
+    if (d.deleted) {
+      inTime(run);
+      if (seen && !seen.event.cancelled) await google.remove(token, calendarId, id);
+      run.changed = true;
+      await db.runTransaction(async (tx) => {
+        const last = await tx.get(ref);
+        if (isDeleted(last) && movingOf(last)?.to === calendarId) tx.set(ref, tombstone(last, { calendarId, at: now() }));
+      });
+      return;
+    }
+    const { event, moving, changedAt } = d;
+    const print = printOf(event);
+    let saved: CalendarEvent;
+    if (seen && !seen.event.cancelled) {
+      const want = settled(event, seen.event, moving.sent, changedAt > (seen.updated?.getTime() ?? 0));
+      if (samePrint(printOf(want), printOf(seen.event))) saved = seen.event;
+      else {
+        inTime(run);
+        saved = await google.upsert(token, calendarId, { ...want, id });
+      }
+    } else if (seen?.updated && seen.updated.getTime() > Math.max(moving.at.toMillis(), changedAt)) {
+      // Deleted in Google after it got there.
+      const gone = await db.runTransaction(async (tx) => {
+        const last = await tx.get(ref);
+        if (!last.exists || isDeleted(last) || !samePrint(printOf(read(last).event), print)) return false;
+        tx.set(ref, tombstone(last, { calendarId, at: now(), goneFromGoogle: true }));
+        return true;
+      });
+      if (!gone) continue;
+      run.changed = true;
+      await cancelWithEvent(deps, cid, id);
+      return;
+    } else {
+      if (!seen && !taken) {
+        const twin = await twinOf(run, event, docs);
+        const joined = twin ? await joinTwin(run, id, print, twin) : 'apart';
+        if (joined === 'joined') return;
+        if (joined === 'again') continue;
+      }
+      if (!moving.sent || !samePrint(moving.sent, print)) {
+        const told = await db.runTransaction(async (tx) => {
+          const last = await tx.get(ref);
+          if (!last.exists || isDeleted(last) || movingOf(last)?.to !== calendarId || !samePrint(printOf(read(last).event), print)) return false;
+          tx.update(ref, { moving: { to: calendarId, at: now(), sent: print } });
+          return true;
+        });
+        if (!told) continue;
+      }
+      inTime(run);
+      if (!seen && !taken) {
+        const made = await google.insert(token, calendarId, event);
+        if (!made) {
+          // There after all, or it was: looked for again, and put on if not found.
+          taken = true;
+          continue;
+        }
+        saved = made;
+      } else {
+        saved = await google.upsert(token, calendarId, { ...event, id, cancelled: false });
+        if (saved.cancelled) throw new Error('Google keeps it cancelled');
+      }
+    }
+    run.changed = true;
+    const done = await db.runTransaction(async (tx) => {
+      const [last, roster] = await tx.getAll(ref, db.doc(`churches/${cid}/rosters/ev_${id}`));
+      if (!last.exists) return true;
+      if (movingOf(last)?.to !== calendarId) throw new Stopped();
+      // Deleted meanwhile: the next turn takes it out again.
+      if (isDeleted(last)) return false;
+      if (!samePrint(printOf(read(last).event), print)) {
+        tx.update(ref, { moving: { to: calendarId, at: now(), sent: printOf(saved) } });
+        return false;
+      }
+      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...madeAt(last) });
+      // Made on another calendar, its roster is on this one now, or no sync
+      // would look at it (eventSync.ts). Nothing on it changed: nobody is told.
+      if ((roster.get('calendarId') ?? calendarId) !== calendarId) tx.update(roster.ref, { calendarId });
+      return true;
+    });
+    if (done) return;
+  }
+  throw new Error('changed every time it was moved');
+}
+
+/** When a kept event was made and changed, for a document written whole. */
+const madeAt = (d: DocumentSnapshot) =>
+  Object.fromEntries(['createdAt', 'updatedAt'].flatMap((k) => (d.get(k) === undefined ? [] : [[k, d.get(k) as Timestamp]])));
+
+const asDoc = (d: DocumentSnapshot) => ({
+  deleted: isDeleted(d),
+  event: read(d).event,
+  changedAt: (d.get('updatedAt') as Timestamp | undefined)?.toMillis() ?? 0,
+});
+
+/**
+ * An event as it is to be, ours and Google's both there: what only one side
+ * changed since [sent] is that side's, what both did the later's.
+ */
+function settled(ours: CalendarEvent & { id: string }, google: CalendarEvent, sent: Print | undefined, oursLater: boolean): CalendarEvent & { id: string } {
+  const [a, b] = [printOf(ours), printOf(google)];
+  const from = (part: keyof Print) => {
+    if (a[part] === b[part] || (sent && sent[part] === a[part])) return google;
+    if (sent && sent[part] === b[part]) return ours;
+    return oursLater ? ours : google;
+  };
+  const time = from('time');
+  return {
+    id: ours.id,
+    title: from('title').title,
+    start: time.start,
+    end: time.end,
+    allDay: time.allDay,
+    // Said even when there is none, so Google's goes.
+    location: from('location').location ?? '',
+    description: from('description').description ?? '',
+    groups: groupsOf(from('groups')),
+  };
+}
+
+/** Whether [a] and [b] are called the same and start at the same time. */
+const alike = (a: CalendarEvent, b: CalendarEvent) =>
+  a.title.trim() === b.title.trim() && a.allDay === b.allDay && (a.allDay ? a.start === b.start : Date.parse(a.start) === Date.parse(b.start));
+
+/** As many as Google lists at once (calendar.ts, events): there may be more. */
+const LISTED = 250;
+
+/**
+ * The event of Google's that [event] of ours is: the only one there with
+ * its name and start, and [event] the only one here. Null when there is
+ * none or it is not sure, and then both stay.
+ */
+async function twinOf(run: Run, event: CalendarEvent, docs: DocumentSnapshot[]) {
+  const start = Date.parse(event.start);
+  // A date is on every clock's day.
+  const [before, after] = event.allDay ? [DAY_MS, 2 * DAY_MS] : [1000, 1000];
+  const near = await run.deps.google.events(run.token, run.calendarId, new Date(start - before), new Date(start + after));
+  const there = near.filter((e) => !e.cancelled && alike(e, event));
+  if (near.length >= LISTED || there.length !== 1 || !there[0].id || there[0].googleOnly || !isKeptId(there[0].id)) return null;
+  if (docs.filter((d) => !isDeleted(d) && alike(read(d).event, event)).length !== 1) return null;
+  if ((await eventsOf(run.deps, run.cid).doc(there[0].id).get()).exists) return null;
+  return { ...there[0], id: there[0].id };
+}
+
+/**
+ * Event [id] of ours is [twin] in Google from now on: [twin] gets what it
+ * lacks and the roster, and [id] leaves a mark that says where it went.
+ * `apart`: each has a roster, or something else goes by the roster's id,
+ * and both events stay. `again`: changed meanwhile.
+ */
+async function joinTwin(run: Run, id: string, print: Print, twin: CalendarEvent & { id: string }): Promise<'joined' | 'apart' | 'again'> {
+  const { deps, cid, calendarId, token } = run;
+  const church = deps.db.doc(`churches/${cid}`);
+  const [ref, copy] = [eventsOf(deps, cid).doc(id), eventsOf(deps, cid).doc(twin.id)];
+  const rosters = async (tx: Transaction) => {
+    const [from, to] = await tx.getAll(church.collection('rosters').doc(`ev_${id}`), church.collection('rosters').doc(`ev_${twin.id}`));
+    return { from, to, apart: (await goesById(tx, from.ref)) || (from.exists && to.exists) };
+  };
+  const first = await deps.db.runTransaction(rosters, { readOnly: true });
+  if (first.apart) return 'apart';
+  const ours = await ref.get();
+  if (!ours.exists || isDeleted(ours) || !samePrint(printOf(read(ours).event), print)) return 'again';
+  const { event } = read(ours);
+  const lacks = {
+    ...(groupsOf(twin).length === 0 && groupsOf(event).length > 0 ? { groups: groupsOf(event) } : {}),
+    ...(!twin.location && event.location ? { location: event.location } : {}),
+    ...(!twin.description && event.description ? { description: event.description } : {}),
+  };
+  inTime(run);
+  if (Object.keys(lacks).length) await deps.google.patchSeries(token, calendarId, twin.id, lacks);
+  const whole = { ...twin, ...lacks };
+  run.changed = true;
+  // So its going from the old id is quiet (eventRosters.ts).
+  if (first.from.exists) await first.from.ref.update({ via: 'relink' });
+  const joined = await deps.db.runTransaction(async (tx) => {
+    await still(tx, run);
+    const [last, there] = await tx.getAll(ref, copy);
+    const { from, to, apart } = await rosters(tx);
+    if (apart) return 'apart' as const;
+    if (!last.exists || isDeleted(last) || there.exists || !samePrint(printOf(read(last).event), print)) return 'again' as const;
+    if (from.exists && from.get('via') !== 'relink') return 'again' as const;
+    const at = Timestamp.fromDate(deps.now());
+    if (from.exists) moveRoster(tx, from, to.ref, twin.id);
+    tx.set(ref, tombstone(last, { calendarId, at, mergedInto: twin.id }));
+    tx.set(copy, { ...copyFields(whole, { calendarId, at }), ...madeAt(last) });
+    return from.exists ? to.ref : ('joined' as const);
+  });
+  if (typeof joined === 'string') return joined;
+  await takeMatch(joined, whole, calendarId, timeZoneOf(await church.get()));
+  return 'joined';
+}
+
+/**
+ * Our copies of what was changed in Google Calendar itself since [since]
+ * (null: not known, so all of them). Now rather than when the connection
+ * ends: by then it may no longer be readable.
+ */
+async function pull(run: Run, since: Date | null) {
+  const { deps, cid, calendarId, token } = run;
+  const events = eventsOf(deps, cid);
+  const ids = since && (await deps.google.changes(token, calendarId, new Date(since.getTime() - OVERLAP_MS)));
+  let docs: DocumentSnapshot[] = [];
+  if (ids) {
+    const known = [...new Set(ids)].filter(isKeptId);
+    for (let i = 0; i < known.length; i += 300) docs.push(...(await deps.db.getAll(...known.slice(i, i + 300).map((id) => events.doc(id)))));
+    // A day that follows its series changes with it.
+    for (let i = 0; i < known.length; i += 30) docs.push(...(await events.where('recurringEventId', 'in', known.slice(i, i + 30)).get()).docs);
+  } else {
+    // But for those this run has just put there.
+    docs = (await events.where('calendarId', '==', calendarId).get()).docs
+      .filter((d) => !(((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? 0) >= run.startedAt));
+    if (docs.length === 0) return;
+    // One no longer shared with us says every event is gone.
+    await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
+  }
+  const seen = new Set<string>();
+  for (const d of docs) {
+    if (!d.exists || seen.has(d.id) || d.get('calendarId') !== calendarId || d.get('moving') || d.get('mergedInto')) continue;
+    seen.add(d.id);
+    const asked = deps.now();
+    if (asked.getTime() >= run.leaseUntil) throw new Stopped();
+    const there = await deps.google.look(token, calendarId, d.id);
+    if (await keepCopy(deps, cid, calendarId, d.id, there && !there.event.cancelled ? there.event : null, asked)) run.changed = true;
+  }
+}
+
+/** Marks of events deleted over [DELETED_KEEP_DAYS] ago go, but for those that still have something to do in a calendar. */
+async function forgetDeleted(run: Run) {
+  const before = Timestamp.fromMillis(run.deps.now().getTime() - DELETED_KEEP_DAYS * DAY_MS);
+  const old = await eventsOf(run.deps, run.cid).where('deletedAt', '<', before).get();
+  await Promise.all(old.docs.map(async (d) => {
+    const synced = d.get('syncedAt') as Timestamp | undefined;
+    const inGoogle = d.get('calendarId') as string | undefined;
+    const settledThere = inGoogle === run.calendarId && synced !== undefined && synced.toMillis() >= (d.get('deletedAt') as Timestamp).toMillis();
+    if (settledThere || (!inGoogle && !movingOf(d))) await d.ref.delete({ lastUpdateTime: d.updateTime });
+  }));
+}

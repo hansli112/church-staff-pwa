@@ -59,6 +59,7 @@ test('each function lists the secrets its dependencies read, and no others', () 
     sendWeeklyNow: calendar,
     ecpayStart: ecpay,
     ecpayNotify: ecpay,
+    onSettingsWritten: calendar,
     onMemberDeleted: calendar,
     onMemberDemoted: calendar,
     onEventRosterCreated: calendar,
