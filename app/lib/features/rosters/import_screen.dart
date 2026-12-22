@@ -1810,17 +1810,27 @@ class _SharedStart extends StatelessWidget {
               style: AppText.subheadline.copyWith(color: c.secondaryLabel),
             ),
           ),
-        const SizedBox(height: Space.m),
-        ListSection(
-          header: l10n.sharedImportFor,
-          children: [
-            for (final service in shared.services)
-              ListRow(
-                title: service.name,
-                selected: service.id == picked,
-                onTap: onPick == null ? null : () => onPick(service.id),
-              ),
-          ],
+        const SizedBox(height: Space.l),
+        Text(l10n.sharedImportFor, style: AppText.headline),
+        const SizedBox(height: Space.s),
+        // As wide as the rest of the page, where a ListSection is set in.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.m),
+          child: Material(
+            color: c.surface,
+            child: Column(
+              children: [
+                for (final (i, service) in shared.services.indexed) ...[
+                  if (i > 0) Divider(height: 0.5, thickness: 0.5, indent: Space.m, color: c.separator),
+                  ListRow(
+                    title: service.name,
+                    selected: service.id == picked,
+                    onTap: onPick == null ? null : () => onPick(service.id),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: Space.s),
       ],
