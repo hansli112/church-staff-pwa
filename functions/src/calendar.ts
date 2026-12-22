@@ -118,6 +118,9 @@ export class GoogleAuthRevoked extends Error {
   }
 }
 
+/** Google took a request's access token no more (401): as a rule the grant was revoked since it was given. [access], asked again, finds out. */
+export class GoogleTokenRefused extends Error {}
+
 /** Google's `error_description` of a refused token (400 or 401), cut short; undefined when it gave none. */
 function refusalReason(text: string) {
   try {
@@ -384,9 +387,6 @@ export async function calendarAccess(deps: CalDeps, churchId: string): Promise<{
 
 /** The `detail` a refusal of [access]'s has. */
 const detailOf = (e: unknown) => (e instanceof HttpsError ? (e.details as { detail?: unknown } | undefined)?.detail : undefined);
-
-/** Google refused the access token: revoked since it was given, as a rule, and [access] finds that out when asked again. Nothing was done. */
-export const isTokenRefused = (e: unknown) => e instanceof Error && e.message.startsWith('google 401:');
 
 /**
  * Whether [uid] has another church's calendar connected. Google revokes
@@ -662,7 +662,7 @@ function fromApp(t: string, allDay: boolean, timeZone: ChurchTimeZone) {
  */
 export async function calendarEvents(deps: CalDeps, caller: Caller | null, data: unknown) {
   return readMonth(deps, caller, data).catch((e: unknown) => {
-    if (!isTokenRefused(e)) throw e;
+    if (!(e instanceof GoogleTokenRefused)) throw e;
     return readMonth(deps, caller, data);
   });
 }
@@ -886,8 +886,9 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     try {
       return await writeEvent(deps, caller, data);
     } catch (e) {
-      // Nothing was done yet: the event is looked for again, where it is now.
-      if (!(e instanceof MovedMeanwhile) && !(isTokenRefused(e) && (await grantRefused(deps, data)))) throw e;
+      // Looked for again, where it is now. Nothing was done yet, but maybe
+      // some of a write to a series, which is not done over here (writeEvent).
+      if (!(e instanceof MovedMeanwhile) && !(e instanceof GoogleTokenRefused && (await grantRefused(deps, data)))) throw e;
       if (turn >= 3) fail('aborted', 'unknown', 'calendarChanged');
     }
   }
@@ -918,8 +919,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
   const requested = recurScopeOf(input.scope);
   const connected = await connectedCalendar(deps, churchId, data);
   const { token, calendarId } = connected ?? { token: '', calendarId: '' };
-  // Where the event is, or a new one goes. One of the church's own is in no
-  // series, so what is done to one is Google's alone.
+  // Where the event is, or a new one goes.
   const asked = input.op === 'delete' ? input.eventId : input.event?.id;
   const where = await whereIs(deps, churchId, asked, connected ? calendarId : null);
   if (where.at === 'gone') fail('not-found', 'notFound');
@@ -927,7 +927,12 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
   if (where.id !== asked) {
     input = input.op === 'delete' ? { ...input, eventId: where.id } : { ...input, event: { ...input.event, id: where.id as string } };
   }
-  const own = where.at === 'here';
+  // What we have is single days, so a series is Google's to write: this one
+  // day alone would look like all of them done.
+  const ofSeries = requested !== 'this' && where.series !== undefined;
+  if (ofSeries && !where.there) fail('aborted', 'unknown', 'calendarChanged');
+  const own = where.at === 'here' && !ofSeries;
+  const hasCopy = where.copy || ofSeries;
   const calendar = own ? appCalendar(deps, churchId, connected ? calendarId : null) : deps.google;
   // Our copies of what is changed in Google, if any: a failure is made up
   // for within the hour (calendarMove.ts).
@@ -1003,7 +1008,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${eventId}`).get().catch(() => null);
     if (scope === 'this' || !series || !found) {
       await inGoogle(calendar.remove(token, calendarId, eventId));
-      if (where.copy) await copyDeleted(eventId);
+      if (hasCopy) await copyDeleted(eventId);
     } else {
       wide = true;
       const from = found.originalStart ?? found.start;
@@ -1078,7 +1083,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       }));
     }
     if (scope !== 'this' && series) await copySeries(series);
-    else if (where.copy) await copy(where.id as string, saved);
+    else if (hasCopy) await copy(where.id as string, saved);
     // Added in the App, it is the church's, whatever becomes of the calendar.
     else if (connected && !own && typeof e.id !== 'string' && saved.id) {
       const added = { ...saved, id: saved.id };
@@ -1156,14 +1161,16 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   const member = await deps.db.doc(`churches/${churchId}/members/${by}`).get();
   if (powersOf(member.data() ?? {}, []).writesAnyEvent) return;
   // A calendar no longer connected, or to reconnect, has nothing to check
-  // an event against but what we have; its trigger is retried, so that is
-  // no failure.
+  // an event against but what we have, which of an event of the calendar to
+  // reconnect may be from before it got its group; its trigger is retried,
+  // so that is no failure.
   const a = await access(deps, churchId).catch((e: unknown) => {
     if (e instanceof HttpsError && e.code === 'failed-precondition') return null;
     throw e;
   });
   const id = r.get('eventId') as string;
-  const e = (await ourEvent(deps, churchId, id, a?.calendarId ?? null))
+  const calendarId = a ? a.calendarId : (((await deps.db.doc(`calendarTokens/${churchId}`).get()).get('calendarId') as string | null | undefined) ?? null);
+  const e = (await ourEvent(deps, churchId, id, calendarId))
     ?? (a?.token && a.calendarId ? await deps.google.get(a.token, a.calendarId, id) : null);
   // Not found, it is left to the sync (eventSync.ts), which can tell an
   // event that went from one it cannot see.
@@ -1241,7 +1248,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     if (!res.ok) {
       const text = await res.text();
       if (res.status === 400 && text.includes('eventTypeRestriction')) throw new GoogleOnlyEvent(text.slice(0, 300));
-      throw new Error(`google ${res.status}: ${text.slice(0, 300)}`);
+      throw new (res.status === 401 ? GoogleTokenRefused : Error)(`google ${res.status}: ${text.slice(0, 300)}`);
     }
     return res.status === 204 ? {} : res.json();
   };
@@ -1527,7 +1534,6 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         (e) => e.id !== day.id && e.originalStartTime !== undefined && instantOfGoogle(e.originalStartTime) >= instantOfGoogle(from),
       );
       const done = await countBefore(token, calendarId, seriesId, from);
-      await endRecurrence(token, calendarId, seriesId, main.recurrence ?? [], from, day.allDay);
       const zone = main.start?.timeZone;
       // Not marked as added in the App: each of its days changed on its own would be.
       const body = toGoogle({ ...day, id: undefined }, { added: false });
@@ -1541,6 +1547,17 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         }),
       });
       const made = fromGoogle((await json(res, token)) as Parameters<typeof fromGoogle>[0]);
+      // After the new one is there: failing in between, no day is lost.
+      try {
+        await endRecurrence(token, calendarId, seriesId, main.recurrence ?? [], from, day.allDay);
+      } catch (e) {
+        // No answer: it may have ended after all.
+        if (e instanceof Error && /^google \d/.test(e.message)) {
+          await fetch(eventUrl(calendarId, made.id!), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } })
+            .catch((err: unknown) => console.warn('a series half split, the new one left', loggable(err)));
+        }
+        throw e;
+      }
       // Its days, by the start they have in the new series.
       const days = await listInstances(token, calendarId, made.id!, day.start);
       const by = instantOfGoogle(day.start) - instantOfGoogle(from);

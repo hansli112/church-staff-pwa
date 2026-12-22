@@ -4,7 +4,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 
 import { isChurchOpen } from './access.js';
 import {
-  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, keepCopy, keptOf, newId, ownFields, printOf, read, samePrint, tombstone,
+  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, isUnsent, keepCopy, keptOf, newId, ownFields, printOf, read, samePrint, tombstone,
   type Formerly, type Moving, type Print,
 } from './appEvents.js';
 import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
@@ -86,8 +86,9 @@ export async function onCalendarPicked(deps: CalDeps, cid: string, before: Docum
   if (!calendarId) return;
   const pickedAt = (d: DocumentSnapshot | undefined) => (d?.get('updatedAt') as Timestamp | undefined)?.toMillis();
   if (before?.get('calendarId') === calendarId && pickedAt(before) === pickedAt(after)) return;
-  // Every church connected since before there were any: nothing to do.
-  if ((await eventsOf(deps, cid).limit(1).get()).empty) return;
+  // Every church connected since before there were any: nothing to do. With
+  // none left, the hourly look at the calendar before goes on with this one.
+  if ((await eventsOf(deps, cid).limit(1).get()).empty && !(await jobOf(deps, cid).get()).exists) return;
   const started = await deps.db.runTransaction(async (tx) => {
     const [job, grant] = await tx.getAll(jobOf(deps, cid), deps.db.doc(`calendarTokens/${cid}`));
     // Another picked, or none, since: that has its own trigger.
@@ -200,7 +201,7 @@ async function moveAll(run: Run): Promise<'none' | 'failed' | 'more'> {
   const docs = (await eventsOf(run.deps, run.cid).get()).docs;
   const now = run.deps.now().getTime();
   const on = (d: DocumentSnapshot) => Date.parse((d.get('start') as string | undefined) ?? '') || 0;
-  const ahead = (d: DocumentSnapshot) => ((d.get('until') as Timestamp | undefined)?.toMillis() ?? 0) > now;
+  const ahead = (d: DocumentSnapshot) => Date.parse((d.get('end') as string | undefined) ?? '') > now;
   const failedAt = (d: DocumentSnapshot) => movingOf(d)?.failedAt?.toMillis() ?? 0;
   const inOrder = [
     ...docs.filter(ahead).sort((a, b) => on(a) - on(b)),
@@ -237,17 +238,8 @@ const movingOf = (d: DocumentSnapshot) => d.get('moving') as Moving | undefined;
 /** Whether [d] is still to go into [calendarId], or to be taken out of it. */
 function toMove(d: DocumentSnapshot, calendarId: string) {
   if (!d.exists) return false;
-  if (movingOf(d)?.to === calendarId) return true;
-  if (isDeleted(d)) return deletedMeanwhile(d, calendarId);
-  // In it, but changed here while it was not connected.
-  const synced = d.get('synced') as Print | undefined;
-  return d.get('calendarId') !== calendarId || (synced !== undefined && !samePrint(printOf(read(d).event), synced));
+  return isUnsent(d, calendarId) || (!isDeleted(d) && d.get('calendarId') !== calendarId);
 }
-
-/** Whether [d] was deleted here while [calendarId], which has it, was not connected. */
-const deletedMeanwhile = (d: DocumentSnapshot, calendarId: string) =>
-  d.get('calendarId') === calendarId && !d.get('mergedInto') && !d.get('goneFromGoogle') && !movingOf(d)
-  && ((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? Infinity) < (d.get('deletedAt') as Timestamp).toMillis();
 
 /** The job is still this run's and the calendar still the church's; else [Stopped]. */
 async function still(tx: Transaction, run: Run) {

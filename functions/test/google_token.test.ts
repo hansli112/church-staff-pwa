@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { GoogleAuthRevoked, googleApi, SCOPES, type OAuthConfig } from '../src/calendar.js';
+import { GoogleAuthRevoked, GoogleTokenRefused, googleApi, SCOPES, type OAuthConfig } from '../src/calendar.js';
 
 const config: OAuthConfig = {
   clientId: 'synthetic-client',
@@ -182,7 +182,8 @@ test('a rejected Google access token is refreshed on the next request, without r
   };
   const google = googleApi({ fetch });
   const token = await google.accessToken('synthetic-refresh', config, grant);
-  await assert.rejects(google.upsert(token, 'calendar', { title: '活動', start: '2026-10-10', end: '2026-10-11', allDay: true }), /google 401/);
+  await assert.rejects(google.upsert(token, 'calendar', { title: '活動', start: '2026-10-10', end: '2026-10-11', allDay: true }),
+    (e) => e instanceof GoogleTokenRefused && /^google 401:/.test(e.message));
   assert.equal(writes, 1);
   assert.equal(await google.accessToken('synthetic-refresh', config, grant), 'access-2');
 });
@@ -362,6 +363,29 @@ test('this and following events: the series ends before the day (UNTIL), a new o
   const moved = requests.find((r) => r.method === 'PATCH' && r.url.endsWith('/events/fresh_b'));
   assert.equal(moved?.body?.summary, '改名的');
   assert.ok(requests.some((r) => r.method === 'DELETE' && r.url.endsWith('/events/main_20261028')));
+});
+
+test('this and following events, failing half way: no day is lost, and none is there twice', async () => {
+  const answering = (fails: (method: string, path: string) => boolean) => {
+    const asked: string[] = [];
+    const google = googleApi({ fetch: async (url, init) => {
+      const [method, path] = [init?.method ?? 'GET', new URL(url).pathname.split('/events')[1]];
+      asked.push(`${method} ${path}`);
+      if (fails(method, path)) return new Response('busy', { status: 503 });
+      if (method === 'POST') return Response.json({ id: 'fresh', start: { date: '2026-10-21' }, end: { date: '2026-10-22' } });
+      return Response.json({ id: 'main', start: { date: '2026-10-07' }, end: { date: '2026-10-08' }, recurrence: ['RRULE:FREQ=WEEKLY'], items: [] });
+    } });
+    return { asked, google };
+  };
+  const day = { id: 'main_20261021', title: '晨禱', start: '2026-10-21', end: '2026-10-22', allDay: true };
+  // The new series not made: the old one goes on.
+  const none = answering((m) => m === 'POST');
+  await assert.rejects(none.google.splitSeries('access', 'cal', 'main', day), /google 503/);
+  assert.deepEqual(none.asked.filter((r) => !r.startsWith('GET')), ['POST ']);
+  // The old one not ended: the new one goes.
+  const both = answering((m) => m === 'PATCH');
+  await assert.rejects(both.google.splitSeries('access', 'cal', 'main', day), /google 503/);
+  assert.deepEqual(both.asked.filter((r) => !r.startsWith('GET')), ['POST ', 'PATCH /main', 'DELETE /fresh']);
 });
 
 test('ending a series: an all-day one ends the day before, its other rules kept', async () => {
