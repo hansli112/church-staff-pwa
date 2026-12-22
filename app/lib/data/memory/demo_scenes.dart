@@ -1,7 +1,8 @@
 /// Small demo churches for the short videos (#207): each [demoScene] is one
 /// moment a video shows, so a recording starts there instead of in the big
 /// showcase church. Only built with DEMO_SCENES; picked by the `scene` query
-/// parameter. Every name is made up.
+/// parameter on the web, or by the `tmp/demo_scene` file in the native app.
+/// Every name is made up.
 library;
 
 import '../../domain/day.dart';
