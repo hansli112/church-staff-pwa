@@ -55,8 +55,16 @@ String? demoSceneStart;
 /// - `b2-admin`: 黃俊傑 on every Sunday for eight weeks, twice on 1/24
 ///   and 2/14 (主日崇拜 司琴, 青年崇拜 鼓); 林佳穎 free all February.
 /// - `b2-huang`: the same church as 黃俊傑, whose 首頁 lists both of 1/24's.
+/// - `b3-admin`: February's 主日崇拜 arranged in full ([_february]), its
+///   picture not shared yet; 許欣怡 can take 2/14's 司琴.
+/// - `t2-import`: the same February still blank, on 照片匯入: any photo
+///   chosen is read as [_february], 2/21's 司琴 written 雅亭.
 MemoryBackend? demoScene(String? scene) {
-  demoSceneStart = scene == 't1-invited' ? '/c/demo/join/$_inviteCode' : null;
+  demoSceneStart = switch (scene) {
+    't1-invited' => '/c/demo/join/$_inviteCode',
+    't2-import' => '/rosters/import/sunday',
+    _ => null,
+  };
   return switch (scene) {
     't1-admin' => _t1(member: false, at: _from(DateTime(2026, 12, 29, 10))),
     't1-invited' => _t1(member: false, invited: true, at: _from(DateTime(2026, 12, 29, 10))),
@@ -66,6 +74,8 @@ MemoryBackend? demoScene(String? scene) {
     'b1-staff' => _b1(asked: true, as: '林雅婷', at: _from(DateTime(2027, 1, 15, 10))),
     'b2-admin' => _b2(at: _from(DateTime(2027, 1, 6, 10))),
     'b2-huang' => _b2(as: '黃俊傑', at: _from(DateTime(2027, 1, 6, 10))),
+    'b3-admin' => _month(arranged: true, at: _from(DateTime(2027, 2, 1, 10))),
+    't2-import' => _month(arranged: false, at: _from(DateTime(2027, 2, 1, 10))),
     _ => null,
   };
 }
@@ -341,6 +351,88 @@ MemoryBackend _b2({String? as, required DateTime Function() at}) {
     final m = [huang, lin, ...others].firstWhere((m) => m.name == as);
     _signIn(b, m.uid, m.name);
   }
+  b.notify();
+  return b;
+}
+
+/// February 2027's 主日崇拜, a duty's four Sundays each: what the picture of
+/// the 貼到群組 video shows, and the photo the 照片匯入 one reads.
+const _february = {
+  '司會': ['陳志明', '張家瑋', '陳志明', '羅文傑'],
+  '敬拜主領': ['王美玲', '楊宗翰', '曾宛真', '王美玲'],
+  '司琴': ['林雅婷', '林佳穎', '林雅婷', '許欣怡'],
+  '鼓': ['黃俊傑', '吳家豪', '黃俊傑', '吳家豪'],
+  '音控': ['鄭冠宇', '周柏翰', '鄭冠宇', '彭志豪'],
+  '投影': ['謝思妤', '李佩珊', '高詩涵', '謝思妤'],
+  '招待': ['劉淑芬', '何承恩', '李佩珊', '劉淑芬'],
+  '奉獻': ['蔡怡君', '徐子涵', '蔡怡君', '賴佳慧'],
+};
+
+MemoryBackend _month({required bool arranged, required DateTime Function() at}) {
+  final b = MemoryBackend(clock: at);
+  final cid = b.addChurch(_church, id: 'demo');
+  b.setServices(cid, [_services.first]);
+  b.addMember(
+    cid,
+    const Member(uid: 'pastor', name: _pastor, email: 'pastor@example.com', role: Role.admin),
+  );
+  final uids = <String, String>{};
+  for (final names in _february.values) {
+    for (final name in names) {
+      uids.putIfAbsent(name, () => 's${uids.length}');
+    }
+  }
+  for (final MapEntry(key: name, value: uid) in uids.entries) {
+    b.addMember(
+      cid,
+      Member(
+        uid: uid,
+        name: name,
+        email: '$uid@example.com',
+        zones: [
+          Zone(
+            serviceType: 'sunday',
+            duties: [
+              for (final MapEntry(key: duty, value: names) in _february.entries)
+                if (names.contains(name)) duty,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+  final sundays = [for (var i = 0; i < 4; i++) Day(2027, 2, 7).addDays(7 * i)];
+  if (arranged) {
+    for (final (i, day) in sundays.indexed) {
+      final roster = Roster(
+        type: 'sunday',
+        day: day,
+        duties: [
+          for (final MapEntry(key: duty, value: names) in _february.entries)
+            Duty(role: duty, people: [names[i]], uids: {names[i]: uids[names[i]]!}),
+        ],
+      );
+      b.rosters[cid]![roster.id] = roster;
+    }
+  } else {
+    b.recognized = [
+      for (final (i, day) in sundays.indexed)
+        {
+          'date': day.key,
+          'duties': [
+            for (final MapEntry(key: duty, value: names) in _february.entries)
+              {
+                'role': duty,
+                'people': [i == 2 && duty == '司琴' ? '雅亭' : names[i]],
+              },
+          ],
+        },
+    ];
+    b.recognizeDelay = const Duration(seconds: 4);
+  }
+  _signIn(b, 'pastor', _pastor);
+  // Asked once already, so the video goes straight to the photo.
+  b.users['pastor'] = b.users['pastor']!.copyWith(photoAiConsent: true);
   b.notify();
   return b;
 }

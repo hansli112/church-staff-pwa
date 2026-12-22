@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/memory/demo_scenes.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/roster_import.dart';
 import 'package:martha/domain/serve_counts.dart';
 
 void main() {
@@ -85,6 +86,36 @@ void main() {
     final first = mine.take(5).toList();
     expect(first, contains((Day(2027, 1, 24), 'sunday', '司琴')));
     expect(first, contains((Day(2027, 1, 24), 'youth', '鼓')));
+  });
+
+  test('February is arranged in full to share, nobody twice a day, and 許欣怡 can take 2/14 司琴', () {
+    final b = demoScene('b3-admin')!;
+    final rosters = b.rosters['demo']!.values;
+    expect(rosters, hasLength(4));
+    for (final r in rosters) {
+      final names = [for (final d in r.duties) ...d.people];
+      expect(names, hasLength(8));
+      expect(names.toSet(), hasLength(8), reason: '${r.day}: nobody twice a day');
+      if (r.day == Day(2027, 2, 14)) expect(names, isNot(contains('許欣怡')));
+    }
+    expect(b.members['demo']!.values.firstWhere((m) => m.name == '許欣怡').serves('sunday', '司琴'), isTrue);
+    expect(demoSceneStart, isNull);
+  });
+
+  test('the photo to import is read as that February, with 雅亭 close to 林雅婷 alone', () {
+    final b = demoScene('t2-import')!;
+    expect(b.rosters['demo'], isEmpty);
+    expect(b.recognized, hasLength(4));
+    final members = b.members['demo']!.values;
+    final unknown = {
+      for (final row in b.recognized)
+        for (final d in (row as Map)['duties'] as List)
+          for (final name in (d as Map)['people'] as List)
+            if (!members.any((m) => m.name == name)) name as String,
+    };
+    expect(unknown, {'雅亭'});
+    expect(similarMembers('雅亭', members).map((m) => m.name), ['林雅婷']);
+    expect(demoSceneStart, '/rosters/import/sunday');
   });
 
   test('no scene named, no church', () {
