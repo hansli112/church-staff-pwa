@@ -1,6 +1,7 @@
 ---
 title: "Cómo organizar la programación de servicio de la iglesia: plantilla y rotación mensual"
 date: 2026-11-30
+section: scheduling
 description: Qué columnas necesita la programación de servicio de una iglesia, cómo rotar a las personas con justicia y cómo avisar al equipo. Incluye una plantilla para copiar y cómo organizarla gratis en Martha, sit.
 ---
 
@@ -51,7 +52,7 @@ Martha, sit es una app gratuita para organizar los turnos de servicio de la igle
 - **Preguntar quién no puede:** En **Organizar turnos**, toca ⋯ arriba a la derecha y elige **Días en que no pueden servir**, luego **Preguntar por los días en que no pueden servir** y escoge con cuántos meses de antelación. Las personas de la lista reciben una notificación. Cuando elijas a alguien después, quien no pueda ese día aparece como **No puede servir este día**.
 - **Organizar varias semanas a la vez:** **Organizar turnos** es la plantilla de arriba: una fila por día, una columna por función. Toca una celda para elegir a alguien. La lista muestra quién ha hecho esa función, cuántas veces ya sale este mes y sus otras funciones ese día.
 - **Cambiar dos semanas:** Mantén pulsada una celda y arrástrala a otra semana. Las dos semanas intercambian a las personas.
-- **Avisar al equipo:** Toca **Listo**. Quien se añadió o se quitó recibe su notificación. Hay otro recordatorio cada lunes o unos días antes.
+- **Avisar al equipo:** Toca **Listo** y luego **Avisar a N**. Quien se añadió o se quitó recibe su notificación. Si se te pasa, también está en **⋯**. Hay otro recordatorio cada lunes o unos días antes.
 - **Alguien no puede venir:** La persona asignada toca **No puedo** en la programación de ese día. La app se lo pregunta a las personas de la lista que están libres ese día. Quien toque primero **Yo me encargo** se queda con el turno, y la programación se actualiza sola.
 - **Cómo la ve cada uno:** Los miembros del equipo abren la app y ven sus próximos turnos en la pantalla de inicio. Para ver toda la programación, abre **Programación** y toca **Tabla** arriba a la derecha.
 - **Seguir publicándola en el grupo de chat:** En ⋯ de **Organizar turnos**, toca **Compartir imagen**. Un mes de programación se convierte en una imagen para el grupo. La próxima vez que la compartas, la imagen marca quién ha cambiado desde la anterior.

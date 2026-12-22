@@ -13,7 +13,10 @@ web="$root/app/build/web"
 # fonts. Fingerprinting/snapshotting still happens only after font rewriting.
 node "$root/scripts/fingerprint-web.mjs" "$web" --check-build
 
+# The website's posts go on the production site no earlier than their date.
+[ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
 if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
+  node "$root/scripts/build-site.mjs" --check-dates
   origin="https://marthasit.com"
 else
   origin="https://${GCLOUD_PROJECT:-marthasit-dev}.web.app"
@@ -52,7 +55,6 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
   --archive "$root/.firebase/web-assets" --project "$GCLOUD_PROJECT"
 
 # The website, built from landing/ (scripts/build-site.mjs).
-[ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
 # 線上支持 (ECPay) on the support page: off unless the deploy asks for it,
 # e.g. SUPPORT_PAYMENTS=on scripts/deploy.sh dev --only hosting. Turn it on
 # only where ecpayStart is set up (docs/firebase-setup.md).
@@ -66,7 +68,7 @@ if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
   cat > "$web/sitemap.xml" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-$(printf '%s\n' "$pages" | sed "s|.*|  <url><loc>$origin&</loc></url>|")
+$(printf '%s\n' "$pages" | awk -v origin="$origin" '{ printf "  <url><loc>%s%s</loc>%s</url>\n", origin, $1, $2 ? "<lastmod>" $2 "</lastmod>" : "" }')
 </urlset>
 XML
 else

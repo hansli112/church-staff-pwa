@@ -1,6 +1,7 @@
 ---
 title: "Tools für die Dienstplanung im Vergleich: Excel, Google Tabellen, Planning Center und Martha, sit"
 date: 2026-11-30
+section: scheduling
 description: Einen Dienstplan für die Gemeinde kannst du mit Excel, Google Tabellen, Planning Center Services oder Martha, sit machen. Für welche Gemeinde was passt, was es kostet und ob dein Team benachrichtigt wird.
 ---
 

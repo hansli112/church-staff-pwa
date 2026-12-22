@@ -83,6 +83,20 @@ test('Hosting CLI without a Firebase project fails before altering the build', (
   assert.equal(existsSync(join(dir, '.firebase/web-assets')), false);
 });
 
+test('Hosting CLI for production stops at a post dated in the future, before altering the build', (t) => {
+  const { dir, web } = deployment(t);
+  writeFileSync(join(dir, 'landing/blog/not-yet.md'), '---\ntitle: T\ndate: 2999-01-01\ndescription: D\n---\nBody\n');
+  const result = spawnSync('bash', [join(dir, 'scripts/hosting-predeploy.sh')], {
+    encoding: 'utf8',
+    env: { ...process.env, GCLOUD_PROJECT: 'marthasit', WEB_LIVE_ORIGIN: '' },
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /blog\/not-yet\.md: 2999-01-01/);
+  assert.equal(existsSync(join(web, 'app.html')), false);
+  assert.equal(existsSync(join(web, 'main.dart.d3e18322f0.js')), false);
+  assert.equal(existsSync(join(dir, '.firebase/web-assets')), false);
+});
+
 test('font processing must succeed before any JS hash is published or archived', (t) => {
   const { dir, web } = deployment(t);
   writeFileSync(join(web, 'assets/FontManifest.json'), '{malformed');

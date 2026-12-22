@@ -1,6 +1,7 @@
 ---
 title: 教会の奉仕スケジュール管理ツール比較：Excel、Googleスプレッドシート、Planning Center、マルタ、ひと休み
 date: 2026-11-30
+section: scheduling
 description: 教会の奉仕表は、Excel、Googleスプレッドシート、Planning Center Services、マルタ、ひと休みで組めます。それぞれどんな教会に向いているか、費用、メンバーに通知が届くかをまとめました。
 ---
 

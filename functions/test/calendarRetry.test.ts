@@ -5,7 +5,7 @@ import { calendarDisconnect, calendarWrite, type CalendarEvent } from '../src/ca
 import { runDueMoves } from '../src/calendarMove.js';
 import { webhookSave } from '../src/webhook.js';
 import {
-  at, connect, consent, failing, freshChurch, inGoogle, kept, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world,
+  at, connect, consent, during, failing, freshChurch, inGoogle, kept, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world,
   type World,
 } from './calendarWorld.js';
 import { caller, db, fakeFetch, rejectsWith } from './support.js';
@@ -114,6 +114,45 @@ describe('added again as the same request, and the calendar is not as it was', (
     assert.equal(told(), 1, 'nobody was told of it yet');
     await add(d);
     assert.equal(told(), 1);
+  });
+
+  test('only its copy failed, and it was told of: the second time tells nobody, and keeps it', async () => {
+    const { d, told } = await listened(world());
+    await connect(d);
+    const { runTransaction } = db;
+    during(d, 'insert', async () => {
+      let left = 1;
+      db.runTransaction = (async (...a: Parameters<typeof runTransaction>) => {
+        if (left-- > 0) throw new Error('firestore 14: unavailable');
+        return runTransaction.apply(db, a);
+      }) as typeof runTransaction;
+    });
+    try {
+      await add(d);
+    } finally {
+      db.runTransaction = runTransaction;
+    }
+    assert.deepEqual([told(), await all()], [1, []]);
+    const { event, existed } = await add(d);
+    assert.deepEqual([told(), existed, await all()], [1, true, [event.id]]);
+    // Nothing is left of having noted it.
+    assert.deepEqual((await db.collection('calendarStates').get()).docs.map((s) => s.id).filter((id) => !id.startsWith('pick.')), []);
+  });
+
+  test('an undone delete, and somebody arranged the new event before the second time: theirs stays', async () => {
+    const d = world();
+    await connect(d);
+    const was = await save(d, practice);
+    await rosterFor(was);
+    await remove(d, was);
+    failing(d, 'insert', { after: true });
+    await assert.rejects(add(d, practice, { restoreRosterOf: was.id }), /503/);
+    const there = inGoogle(d)[0];
+    await rosterFor(there, { duties: [{ role: '音控', people: ['editor'], uids: { editor: 'editor' } }] });
+    await add(d, practice, { restoreRosterOf: was.id });
+    assert.deepEqual((await rosterAt(there.id!).get()).get('duties')[0].people, ['editor']);
+    // Kept as any cancelled one is.
+    assert.ok((await rosterAt(was.id!).get()).get('cancelledAt'));
   });
 
   test('the grant refused in between: the same event, which Google has once when it is connected again', async () => {

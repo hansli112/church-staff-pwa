@@ -1,6 +1,7 @@
 ---
 title: "Ferramentas de escala para igrejas comparadas: Excel, Folhas de cálculo Google, Planning Center e Martha, sit"
 date: 2026-11-30
+section: scheduling
 description: A escala de serviço da igreja pode ser feita com Excel, Folhas de cálculo Google, Planning Center Services ou Martha, sit. Para que igreja serve cada uma, quanto custa e se a sua equipa recebe aviso.
 ---
 

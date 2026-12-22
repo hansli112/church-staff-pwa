@@ -1,6 +1,7 @@
 ---
 title: Cómo organizar el equipo de alabanza y el coro
 date: 2026-11-30
+section: scheduling
 description: Cómo organizar el equipo de alabanza (teclado, batería, guitarra, director, coros) y el coro. Una plantilla, cómo rotar a las personas y dónde guardar el repertorio y las partituras. Además, cómo el director de alabanza lo organiza todo en Martha, sit y cómo se busca un sustituto.
 ---
 

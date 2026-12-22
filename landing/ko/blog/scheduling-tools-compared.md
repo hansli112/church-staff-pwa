@@ -1,6 +1,7 @@
 ---
 title: 교회 봉사 일정 도구 비교: 엑셀, 구글 스프레드시트, Planning Center, 마르다의 쉼표
 date: 2026-11-30
+section: scheduling
 description: 교회 봉사표는 엑셀, 구글 스프레드시트, Planning Center Services, 마르다의 쉼표로 짤 수 있어요. 각각 어떤 교회에 맞는지, 비용은 얼마인지, 멤버가 알림을 받는지 정리했어요.
 ---
 

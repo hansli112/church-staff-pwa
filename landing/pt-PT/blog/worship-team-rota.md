@@ -1,6 +1,7 @@
 ---
 title: Como organizar a escala da equipa de louvor e do coro
 date: 2026-11-30
+section: scheduling
 description: Como organizar a escala da equipa de louvor (teclas, bateria, guitarra, dirigente, vozes) e do coro. Um modelo, como rodar as pessoas e onde guardar o alinhamento e as partituras. E como o dirigente do louvor organiza tudo no Martha, sit e como se arranja um substituto.
 ---
 

@@ -1,6 +1,7 @@
 ---
 title: "Herramientas para organizar turnos en la iglesia: Excel, Hojas de cálculo de Google, Planning Center y Martha, sit"
 date: 2026-11-30
+section: scheduling
 description: Puedes organizar los turnos de la iglesia con Excel, Hojas de cálculo de Google, Planning Center Services o Martha, sit. Para qué iglesia sirve cada una, cuánto cuesta y si tu equipo recibe aviso.
 ---
 

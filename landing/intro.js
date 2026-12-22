@@ -1,5 +1,5 @@
-// 首頁首屏：循環短片的暫停鈕，和「看完整介紹」的燈箱。
-// 點按鈕之前，頁面不載入任何 YouTube 資源。
+// 首頁首屏：循環短片的暫停鈕，和「看完整介紹」的燈箱；文章裡的影片連結
+// （a.video-watch，直式）也開同一個燈箱。點按鈕之前，頁面不載入任何 YouTube 資源。
 (function () {
   var LANDSCAPE_ID = 'UhgTnFJtEzA';
   var VERTICAL_ID = 'MtNCsP9KOeI';
@@ -7,7 +7,9 @@
   var VERTICAL_LIVE_AT = '2026-12-23T18:00:00+08:00';
 
   var button = document.querySelector('.intro-watch');
-  if (!button) return;
+  var links = document.querySelectorAll('a.video-watch');
+  if (!button && !links.length) return;
+  var opener = null;
   var text = JSON.parse(document.getElementById('intro-text').textContent);
 
   // 循環短片：減少動態效果的人只看圖；play() 被拒也只看圖
@@ -67,17 +69,17 @@
     dialog.remove(); // iframe 一起移除，影片就停了
     dialog = null;
     document.body.style.overflow = '';
-    button.focus();
+    opener.focus();
   }
 
-  function open() {
-    var vertical = window.matchMedia('(max-width: 640px)').matches && Date.now() >= Date.parse(VERTICAL_LIVE_AT);
+  function open(from, id, vertical) {
+    opener = from;
     dialog = document.createElement('div');
     dialog.className = 'lightbox' + (vertical ? ' vertical' : '');
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.tabIndex = -1;
-    dialog.setAttribute('aria-label', button.textContent);
+    dialog.setAttribute('aria-label', from.textContent);
     var x = document.createElement('button');
     x.type = 'button';
     x.className = 'lightbox-close';
@@ -87,8 +89,8 @@
     var frame = document.createElement('div');
     frame.className = 'lightbox-frame';
     var iframe = document.createElement('iframe');
-    iframe.src = 'https://www.youtube-nocookie.com/embed/' + (vertical ? VERTICAL_ID : LANDSCAPE_ID) + '?autoplay=1&rel=0';
-    iframe.title = button.textContent;
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+    iframe.title = from.textContent;
     iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     iframe.allowFullscreen = true;
     frame.appendChild(iframe);
@@ -103,5 +105,18 @@
     x.focus();
   }
 
-  button.addEventListener('click', open);
+  if (button) {
+    button.addEventListener('click', function () {
+      var vertical = window.matchMedia('(max-width: 640px)').matches && Date.now() >= Date.parse(VERTICAL_LIVE_AT);
+      open(button, vertical ? VERTICAL_ID : LANDSCAPE_ID, vertical);
+    });
+  }
+  Array.prototype.forEach.call(links, function (a) {
+    a.addEventListener('click', function (e) {
+      // 要開新分頁的點法照瀏覽器的
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      open(a, a.dataset.video, true);
+    });
+  });
 })();

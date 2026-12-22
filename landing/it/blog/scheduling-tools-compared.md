@@ -1,6 +1,7 @@
 ---
 title: "Strumenti per i turni in chiesa a confronto: Excel, Fogli Google, Planning Center e Martha, sit"
 date: 2026-11-30
+section: scheduling
 description: I turni di servizio in chiesa si possono organizzare con Excel, Fogli Google, Planning Center Services o Martha, sit. Per quale chiesa va bene ciascuno, quanto costa e se il tuo team riceve una notifica.
 ---
 

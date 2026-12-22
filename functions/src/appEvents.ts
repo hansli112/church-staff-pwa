@@ -257,6 +257,12 @@ const HOUR_MS = 3600e3;
 const firstJob = (calendarId: string, now: Timestamp) =>
   ({ calendarId, pending: false, attempts: 0, retryAt: now, nextAt: Timestamp.fromMillis(now.toMillis() + HOUR_MS - 5 * 60e3) });
 
+/** What is merged into [job] for all that is to go into [calendarId], picked just now, to do so; a run at it now starts over (calendarMove.ts). */
+export const moveJob = (job: DocumentSnapshot, calendarId: string, now: Timestamp) => ({
+  calendarId, pending: true, again: true, attempts: 0, nextAt: now, retryAt: now,
+  ...(job.exists && job.get('calendarId') !== calendarId ? { pulledAt: FieldValue.delete() } : {}),
+});
+
 /** An event added in the App to [calendarId] could not be copied: the hourly look, which finds it by its mark, is to be on. */
 export const copyLater = (deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarId: string) =>
   deps.db.runTransaction(async (tx) => {
@@ -325,15 +331,12 @@ export function addCopy(
     const due = Timestamp.fromDate(deps.now());
     if (connected && connected !== calendarId) {
       // Another was picked meanwhile: it goes there, as the rest does (calendarMove.ts).
-      tx.set(job.ref, {
-        calendarId: connected, pending: true, attempts: 0, nextAt: due, retryAt: due,
-        ...(job.exists && job.get('calendarId') !== connected ? { pulledAt: FieldValue.delete() } : {}),
-      }, { merge: true });
+      tx.set(job.ref, moveJob(job, connected, due), { merge: true });
     } else if (connected && job.get('calendarId') !== connected) {
       tx.set(job.ref, firstJob(calendarId, due));
     } else if (o.guessed && job.exists) {
       // All of them are looked at next time, which finds out how it is.
-      tx.update(job.ref, { pulledAt: FieldValue.delete() });
+      tx.update(job.ref, { pulledAt: FieldValue.delete(), again: true });
     }
     return true;
   });
@@ -400,13 +403,17 @@ export async function ourEvents(deps: Pick<Deps, 'db'>, cid: string, ids: string
 export const ourEvent = async (deps: Pick<Deps, 'db'>, cid: string, id: unknown, calendarId: string | null) =>
   typeof id === 'string' ? (await ourEvents(deps, cid, [id], calendarId)).get(id) : undefined;
 
+/** Whether [d], deleted in Google, may be there by another id: only a day of a series gets one. */
+export const mayHaveNewId = (d: DocumentSnapshot) => d.get('goneFromGoogle') === true && d.get('recurringEventId') !== undefined;
+
 /**
  * Event [id] as [ourEvent]; or `deleted` when it was ours and was deleted
  * (`goneFromGoogle`: there, not here, or here while another calendar was
- * connected; a day of a series may be there by another id), and `{ mergedInto }` when it goes by another id now. With a
- * calendar connected, what went there counts only [asked]: Google said just
- * now it has none by [id]. Undefined: never ours, or deleted on another
- * calendar than [on], which the one asking about it is of.
+ * connected; it may be there by another id, though with none connected only
+ * a day of a series is said to), and `{ mergedInto }` when it goes by
+ * another id now. With a calendar connected, what went there counts only
+ * [asked]: Google said just now it has none by [id]. Undefined: never ours,
+ * or deleted on another calendar than [on], which the one asking is of.
  */
 export async function ourEventOrGone(
   deps: Pick<Deps, 'db'>, cid: string, id: string, calendarId: string | null, { asked, on }: { asked: boolean; on: string | null },
@@ -420,7 +427,7 @@ export async function ourEventOrGone(
   const mergedInto = d.get('mergedInto') as string | undefined;
   if (mergedInto) return { mergedInto };
   if (!isDeletedIn(d, on) && (calendarId === null || !isDeletedIn(d, calendarId))) return asked ? ('goneFromGoogle' as const) : undefined;
-  return d.get('goneFromGoogle') && (!ours || calendarId === null) ? ('goneFromGoogle' as const) : ('deleted' as const);
+  return (!ours && d.get('goneFromGoogle')) || (calendarId === null && mayHaveNewId(d)) ? ('goneFromGoogle' as const) : ('deleted' as const);
 }
 
 /** What event [id], once kept here, goes by now, and whether it was deleted; null when it never was. */

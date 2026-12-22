@@ -1,6 +1,7 @@
 ---
 title: "How to plan a church serving schedule: a template and monthly rotation"
 date: 2026-11-30
+section: scheduling
 description: Which columns a church serving schedule needs, how to rotate people fairly, and how to tell the team once it is done. Includes a template you can copy, and how to plan the schedule for free in Martha, sit.
 ---
 
@@ -51,7 +52,7 @@ Martha, sit is a free church serving schedule app for iPhone, Android and the we
 - **Ask who can't make it:** In **Arrange serving**, tap ⋯ at the top right and choose **Days people can't serve**, then **Ask for days they can't serve**, and pick how many months ahead. The people on the list get a notification. When you pick someone later, anyone who can't make that day is marked **Can't serve this day**.
 - **Arrange several weeks at once:** **Arrange serving** is the template above: one row per day, one column per duty. Tap a cell to pick someone. The list shows people who have done that duty, how many times they are already scheduled this month, and their other duties that day.
 - **Swap two weeks:** Press and hold a cell and drag it to another week. The two weeks trade people.
-- **Notify the team:** Tap **Done**. People who were added or removed each get a notification. There is another reminder every Monday or a few days before.
+- **Notify the team:** Tap **Done**, then **Notify N People**. People who were added or removed each get a notification. If you miss it, it’s also under **⋯**. There is another reminder every Monday or a few days before.
 - **Someone can't make it:** The person scheduled taps **I can't make it** on that day's schedule. The app asks the people on the list who are free that day. Whoever taps **I'll do it** first takes over, and the schedule updates itself.
 - **How everyone sees it:** Team members open the app and see their upcoming serving on the home screen. For the whole schedule, open **Schedule** and tap **Table** at the top right.
 - **Still posting to the group chat:** In ⋯ on **Arrange serving**, tap **Share image**. A month of the schedule becomes one picture for your group chat. The next time you share, the picture marks who changed since the last one.
