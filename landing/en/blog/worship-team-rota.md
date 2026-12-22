@@ -10,9 +10,9 @@ A worship team rota is harder than most serving. You need the right mix of instr
 
 | Date | Worship lead | Keys | Drums | Guitar | Bass | Harmony |
 |---|---|---|---|---|---|---|
-| 1/3 | Grace | Ruth | Joshua | Mark | James | Lily, Sarah |
-| 1/10 | Isaac | Sarah | Eli | Mark | | Grace, Elaine |
-| 1/17 | Grace | Ruth | Joshua | John | James | Lily, Elaine |
+| Jan 3 | Grace | Ruth | Joshua | Mark | James | Lily, Sarah |
+| Jan 10 | Isaac | Sarah | Eli | Mark | | Grace, Elaine |
+| Jan 17 | Grace | Ruth | Joshua | John | James | Lily, Elaine |
 
 An empty cell is fine when you chose not to schedule that part. Just make sure everyone can tell it was on purpose, for example by writing "none".
 

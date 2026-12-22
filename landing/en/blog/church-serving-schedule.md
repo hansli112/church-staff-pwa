@@ -12,9 +12,9 @@ One sheet per service. One row per service, one column per duty:
 
 | Date | Host | Worship lead | Keys | Sound | Slides | Welcome team | Special |
 |---|---|---|---|---|---|---|---|
-| 1/3 | Isaac | Grace | Ruth | Joshua | Mark | Lily, Eileen | Communion |
-| 1/10 | Grace | Isaac | Sarah | Joshua | Jacob | Ruth, John |  |
-| 1/17 | Jacob | Grace | Ruth | Eli | Mark | Lily, Sarah | Baptism |
+| Jan 3 | Isaac | Grace | Ruth | Joshua | Mark | Lily, Eileen | Communion |
+| Jan 10 | Grace | Isaac | Sarah | Joshua | Jacob | Ruth, John |  |
+| Jan 17 | Jacob | Grace | Ruth | Eli | Mark | Lily, Sarah | Baptism |
 
 A few small points:
 
