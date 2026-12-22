@@ -638,6 +638,18 @@ void main() {
       expect(b.calendars['grace']!.calendarId, 'b');
     });
 
+    testWidgets('復原 of a deleted event is taken away once I am in another church', (tester) async {
+      final b = two()..calendarEvents['grace'] = [event('a', '聖誕晚會', 24)];
+      await pumpApp(tester, b);
+      await go(tester, '/calendar');
+      await tapText(tester, '聖誕晚會');
+      await tapText(tester, '刪除活動');
+      expect(find.text('復原'), findsOneWidget);
+      await to(tester, 'north');
+      expect(find.text('復原'), findsNothing);
+      expect(b.calendarEvents['north'] ?? const [], isEmpty);
+    });
+
     testWidgets('重試 on a pick, once I am in another church, changes neither', (tester) async {
       final b = two()
         ..connectCalendar('grace')

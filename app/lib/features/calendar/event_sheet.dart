@@ -25,6 +25,7 @@ import '../../state/calendar.dart';
 import '../../state/calendar_months.dart' show calendarOutOfDate;
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
+import '../common/church_toast.dart';
 import '../common/time_zones.dart';
 import '../rosters/event_roster_screen.dart';
 
@@ -235,7 +236,9 @@ Future<void> editEvent(
       place.scope.check();
       if (deleting) {
         final undo = await calendar.delete(event, scope: scope);
-        if (feedback.mounted && told()) showToast(feedback, l10n.calDeleted(event.title), onUndo: undo);
+        if (feedback.mounted && told()) {
+          showChurchToast(place.scope, feedback, l10n.calDeleted(event.title), onUndo: undo);
+        }
         return;
       }
       // Saved before its roster opens: that keeps what was changed here, and
