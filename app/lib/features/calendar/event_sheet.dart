@@ -552,6 +552,13 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _opened = _edited;
+    // Not autofocus: the list drops the name when it scrolls far off, and
+    // building it again would bring the keyboard back over a picker.
+    if (widget.event?.id == null && !widget.importing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _titleFocus.requestFocus();
+      });
+    }
   }
 
   /// Whether [_edited] differs from [_opened] in anything the editor sets.
@@ -632,7 +639,6 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     child: TextField(
                       controller: _title,
                       focusNode: _titleFocus,
-                      autofocus: widget.event?.id == null && !widget.importing,
                       onTap: _closePicker,
                       decoration: InputDecoration(
                         hintText: l10n.calTitle,
