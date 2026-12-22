@@ -52,7 +52,7 @@ class IdentitySection extends ConsumerWidget {
           if (identityStands(i, services: services, smallGroups: groups))
             ListRow(
               title: label(i),
-              subtitle: i is PastorIdentity ? _shepherds(l10n, i, services) : null,
+              subtitle: i is PastorIdentity ? _shepherds(l10n, services) : null,
               chevron: false,
               // Taken away at once, with 復原 (docs/design-principles.md).
               trailing: _removable(i)
@@ -83,14 +83,16 @@ class IdentitySection extends ConsumerWidget {
   bool _removable(Identity i) =>
       member == null || !self || member!.withIdentities([...member!.identities]..remove(i)).isAdmin;
 
-  /// The services the 牧者 [identity] here leads: 全教會 when every one the
-  /// church has; null for none, or while they are not read.
-  String? _shepherds(L10n l10n, PastorIdentity identity, ServiceSettings? services) {
+  /// The services this 牧者 is shown leading ([shownAsPastor], or as its
+  /// 負責人): 全教會 when every one the church has; null for none, or while
+  /// they are not read.
+  String? _shepherds(L10n l10n, ServiceSettings? services) {
     if (services == null) return null;
+    final held = member?.identities ?? pending!.identities;
+    final off = member?.pastorOff ?? pending!.pastorOff;
     final led = [
       for (final s in services.services)
-        if (member?.leadsService(s.id) ?? identity.services?.contains(s.id) ?? !pending!.pastorOff.contains(s.id))
-          s.name,
+        if ((member?.leadTypes.contains(s.id) ?? false) || shownAsPastor(held, off, s.id)) s.name,
     ];
     if (led.isEmpty) return null;
     return led.length == services.services.length ? l10n.wholeChurch : led.join(l10n.listSeparator);

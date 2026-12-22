@@ -104,6 +104,10 @@ class FirebaseWorld implements ContractWorld {
   }
 
   @override
+  Future<void> addSmallGroup(String churchId, SmallGroupDetails group) =>
+      _write('churches/$churchId/smallGroups/${group.id}', {'name': group.name, 'service': group.service});
+
+  @override
   Future<void> connectCalendar(String churchId) async {
     final church = backend.church(churchId);
     final state = (await church.calendar.authUrl()).queryParameters['state']!;

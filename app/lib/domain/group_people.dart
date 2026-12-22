@@ -19,9 +19,17 @@ GroupPeople groupPeople(Member me, List<Member> members, ChurchGroup group) => (
   ]..sort(_byName),
 );
 
-/// Who among [members] leads [group] ([Member.leadsGroup]), by name.
+/// Whether [group]'s page lists [m] as leading it: [Member.leadsGroup], but
+/// a service as [shownAsPastor] has it.
+bool listedAsLead(Member m, ChurchGroup group) => switch (group) {
+  ServiceGroup(:final id) => m.leadTypes.contains(id) || shownAsPastor(m.identities, m.pastorOff, id),
+  _ => m.leadsGroup(group),
+};
+
+/// Who among [members] [group]'s page lists as leading it ([listedAsLead]),
+/// by name.
 List<Member> groupLeads(ChurchGroup group, List<Member> members) => [
-  ...members.where((m) => m.leadsGroup(group)),
+  ...members.where((m) => listedAsLead(m, group)),
 ]..sort(_byName);
 
 /// Who among [members] is [duty]'s own 負責人 in [serviceType], by name:

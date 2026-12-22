@@ -253,7 +253,6 @@ export function meetingTimeFields(g: Record<string, unknown>): Record<string, un
   return out;
 }
 
-/** What a 小組 is to be, as the app sends it, checked: it is in a service. */
 /** What a 小組 was, as the app showed it, or is saved as, checked: it may be in no service, '', null or not said ([smallGroupService]). */
 function smallGroupSeen(g: Record<string, unknown>) {
   const service = g.service ?? '';

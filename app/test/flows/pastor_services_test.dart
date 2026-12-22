@@ -227,4 +227,67 @@ void main() {
     expect(toast, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  // An admin's powers ask nothing of what is taken off them; the pages still show it.
+  for (final (shape, identity) in [
+    ('the one kind', const PastorIdentity(null)),
+    ('of given services, as an older app wrote them', const PastorIdentity(['sunday', 'youth'])),
+  ]) {
+    testWidgets('an admin who is a 牧者 ($shape) is taken off a service on its page, and given back', (tester) async {
+      final both = const Member(uid: 'ph', name: '林豪佳', role: Role.admin).withIdentities([
+        const AdminIdentity(),
+        identity,
+      ]);
+      final b = seededChurch(extra: [both]);
+      await pumpApp(tester, b);
+      await go(tester, '/me/groups/service/youth');
+      await tester.tap(moveOutOf('林豪佳'));
+      await settle(tester);
+      expect(rowOf('林豪佳'), findsNothing);
+      expect(memberIn(b, 'ph').pastorOff, ['youth']);
+      expect(memberIn(b, 'ph').isAdmin, isTrue);
+      expect(memberIn(b, 'ph').leadsService('youth'), isTrue, reason: 'an admin leads every one all the same');
+
+      await go(tester, '/me/members/ph');
+      expect(tester.widget<ListRow>(rowOf('牧者')).subtitle, '主日崇拜');
+
+      await go(tester, '/me/groups/service/youth');
+      await tapText(tester, '指派負責人');
+      await tapText(tester, '林豪佳');
+      expect(memberIn(b, 'ph').pastorOff, isEmpty);
+      expect(memberIn(b, 'ph').leadTypes, isEmpty, reason: 'its 牧者 again, no 負責人 besides');
+      expect(find.descendant(of: rowOf('林豪佳'), matching: find.text('牧者')), findsOneWidget);
+      await go(tester, '/me/members/ph');
+      expect(tester.widget<ListRow>(rowOf('牧者')).subtitle, '全教會');
+    });
+  }
+
+  testWidgets('390 wide, their page listing several long service names under 牧者: nothing is cut', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    const names = ['兒童主日學暨青少年聯合崇拜聚會', '青年崇拜暨大專生聯合敬拜聚會', '長青團契暨社區關懷聯合聚會'];
+    final b = seededChurch(
+      extra: [
+        hao.copyWith(pastorOff: ['sunday']),
+      ],
+    );
+    b.setServices('grace', [
+      sundayService,
+      for (final (i, name) in names.indexed) Service(id: 's$i', name: name, weekdays: const [6]),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/members/ph');
+    expect(tester.widget<ListRow>(rowOf('牧者')).subtitle, names.join('、'));
+    // Word joiners and balanced line breaks aside, each text shown in full.
+    bool shows(InlineSpan span, String text) => span.toPlainText().replaceAll(RegExp('[\u2060\n]'), '').contains(text);
+    for (final text in ['林豪佳', '牧者', names.join('、')]) {
+      final shown = tester.renderObjectList<RenderParagraph>(find.byType(RichText)).where((p) => shows(p.text, text));
+      expect(shown, isNotEmpty, reason: text);
+      for (final p in shown) {
+        expect(p.didExceedMaxLines, isFalse, reason: text);
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

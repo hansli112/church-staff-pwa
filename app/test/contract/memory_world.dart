@@ -40,6 +40,12 @@ class MemoryWorld implements ContractWorld {
   }
 
   @override
+  Future<void> addSmallGroup(String churchId, SmallGroupDetails group) async {
+    backend.smallGroups.putIfAbsent(churchId, () => {})[group.id] = group;
+    backend.notify();
+  }
+
+  @override
   ChurchData anotherDevice(String churchId) => backend.church(churchId);
 
   @override

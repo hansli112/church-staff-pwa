@@ -453,7 +453,7 @@ class ServicePartScreen extends ConsumerWidget {
 /// its name, its 負責人, its events on the calendar and its 同工 (2026-12-06).
 /// A 小組's, managed also by its service's 負責人: when it meets,
 /// its 小組長 (as many as it has), its 人數 and its 同工. Admins assign and
-/// 移出 a 負責人 here; a 牧者 only on their own page.
+/// 移出 a 負責人 here, and take a service off its 牧者.
 class GroupScreen extends ConsumerWidget {
   const GroupScreen({super.key, required this.group});
 
@@ -502,7 +502,7 @@ class GroupScreen extends ConsumerWidget {
     final admin = me.isAdmin;
     // A 小組's service's 負責人 open, change and close it, and name its 小組長.
     final editsSmall = small != null && me.mayEditSmallGroup(small.service, small.service);
-    bool isLead(Member m) => m.leadsGroup(group);
+    bool isLead(Member m) => listedAsLead(m, group);
     final leaders = groupLeads(group, members);
     final (:staff, :addable) = groupPeople(me, members, group);
     final serviceSmallGroups = switch (group) {
@@ -1169,8 +1169,8 @@ Future<void> _setServicePastor(
 }
 
 /// One of the holders, [m], of [lead] (shown as [identity]). A service's
-/// 牧者 says so, and an admin takes them off it here (not one who is an
-/// admin, who leads every one all the same); a 負責人 an admin takes out
+/// 牧者 says so, and an admin takes them off it here (an admin among them
+/// too, who is only no longer shown there); a 負責人 an admin takes out
 /// here at once, with 復原 (#94). None left is fine.
 Widget leadRow(BuildContext context, WidgetRef ref, Member m, Identity lead, String identity, {required bool admin}) {
   final l10n = L10n.of(context);
@@ -1178,14 +1178,12 @@ Widget leadRow(BuildContext context, WidgetRef ref, Member m, Identity lead, Str
     ServiceLead(:final service) => service,
     _ => null,
   };
-  final pastor =
-      service != null &&
-      m.identities.any((i) => i is PastorIdentity && (i.services?.contains(service) ?? m.pastorOf(service)));
+  final pastor = service != null && shownAsPastor(m.identities, m.pastorOff, service);
   return ListRow(
     title: m.name,
     subtitle: pastor ? l10n.identityPastor : null,
     chevron: false,
-    trailing: admin && (pastor ? !m.isAdmin : m.identities.contains(lead))
+    trailing: admin && (pastor || m.identities.contains(lead))
         ? RowButton(
             label: l10n.moveOutShort,
             semanticsLabel: l10n.removeIdentityLabel(identity),

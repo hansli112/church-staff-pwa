@@ -28,6 +28,10 @@ abstract interface class ContractWorld {
   /// name them.
   Future<void> addPending(String churchId, PendingMember pending, {List<String> rosterIds = const []});
 
+  /// Puts [group] where its ID says: a 小組 as only a move leaves one, in no
+  /// service.
+  Future<void> addSmallGroup(String churchId, SmallGroupDetails group);
+
   /// Connects Google Calendar to the church, as its signed-in admin going
   /// through Google's consent screen would, and picks calendar `cal-1`.
   Future<void> connectCalendar(String churchId);

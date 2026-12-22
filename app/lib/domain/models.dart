@@ -129,9 +129,9 @@ class Church {
 enum Role { admin, leader, staff, member }
 
 /// Edit permissions, orthogonal to [Role]. An admin holds all of them.
-/// 行政 is [rosterEditors] and [calendarEditors]; a whole church's 牧者
-/// [pastors]: the 負責人 of every service, those made later too, who sees
-/// every group's 人數 (2026-12-01).
+/// 行政 is [rosterEditors] and [calendarEditors]; a 牧者 [pastors]: the
+/// 負責人 of every service, those made later too, but those taken off them
+/// ([Member.pastorOff], 2026-12-22).
 enum Group {
   rosterEditors('roster-editors'),
   calendarEditors('calendar-editors'),
