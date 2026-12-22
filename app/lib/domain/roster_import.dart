@@ -230,9 +230,9 @@ class ImportPlan {
     this.order,
     this.report, {
     this.changes = const {},
-    Map<String, ImportChange>? proposed,
+    this._proposed,
     this.offDays = const {},
-  }) : _proposed = proposed;
+  });
 
   /// The sheet's days with no meeting or moved, in the sheet's order.
   final Map<Day, ImportOffDay> offDays;

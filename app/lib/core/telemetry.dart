@@ -193,14 +193,11 @@ class FirebaseTelemetry implements Telemetry {
   /// native crashes carry the app's version and build number already, and
   /// the patch ([setPatch]). [web]: report as the web build does, in tests.
   FirebaseTelemetry({
-    required CloudApi cloud,
+    required this._cloud,
     bool analytics = true,
-    String? version,
-    @visibleForTesting bool web = kIsWeb,
-  }) : _cloud = cloud,
-       _analytics = analytics ? FirebaseAnalytics.instance : null,
-       _version = version,
-       _web = web;
+    this._version,
+    @visibleForTesting this._web = kIsWeb,
+  }) : _analytics = analytics ? FirebaseAnalytics.instance : null;
 
   final CloudApi _cloud;
   final FirebaseAnalytics? _analytics;
