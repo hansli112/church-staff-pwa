@@ -499,7 +499,7 @@
   "calPickCalendar": "Choose a calendar",
   "calDisconnect": "Disconnect",
   "calDisconnectTitle": "Disconnect Google Calendar?",
-  "calDisconnectBody": "Events added in the app or with a roster stay. Other Google Calendar events are no longer shown.",
+  "calDisconnectBody": "Events added in the app or with a schedule stay. Other Google Calendar events are no longer shown.",
   "calConnectNote": "It only reads and writes the calendar you choose",
   "calConnectScopes": "On Google’s screen, leave every permission ticked",
   "calConnectNoteCard": "If your church already uses it, bring it in here",

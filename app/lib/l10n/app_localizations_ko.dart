@@ -1651,7 +1651,7 @@ class L10nKo extends L10n {
   String get calReconnectGoogle => 'Google 캘린더 다시 연결';
 
   @override
-  String get calReconnectNote => '권한이 만료됐어요. 다시 연결하면 자동으로 동기화돼요';
+  String get calReconnectNote => '권한이 만료됐어요. 다시 연결하면 자동으로 동기화돼요.';
 
   @override
   String get calConnectorLeft => '연결했던 사람이 이제 관리자가 아니에요';
@@ -1669,7 +1669,7 @@ class L10nKo extends L10n {
   String get calStepCalendar => '교회용 캘린더 선택';
 
   @override
-  String get calStepCalendarNote => '개인 캘린더는 고르지 마세요. 멤버 모두가 행사를 볼 수 있어요';
+  String get calStepCalendarNote => '개인 캘린더는 고르지 마세요. 멤버 모두가 행사를 볼 수 있어요.';
 
   @override
   String get calGoToGoogle => 'Google 로그인으로 이동';

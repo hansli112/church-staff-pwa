@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,7 @@ import 'package:intl/intl.dart';
 import '../../core/design/components.dart';
 import '../../core/design/linked_text.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show WarmUp;
+import '../../data/backend.dart' show CloudErrorCode, CloudException, WarmUp;
 import '../../domain/day.dart';
 import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
@@ -21,6 +22,7 @@ import '../../domain/photo_events.dart';
 import '../../domain/text.dart' show matchesSearch;
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../common/time_zones.dart';
 import '../rosters/event_roster_screen.dart';
@@ -135,6 +137,8 @@ Future<void> editEvent(
   Day? day,
   String? group,
 }) async {
+  // What is written here goes to this church, whichever is open by then.
+  final church = ref.read(churchWritesProvider).scope();
   // Saving goes through the backend; start it while the editor is open.
   ref.read(backendProvider).warmUp(WarmUp.calendarWrite);
   final l10n = L10n.of(context);
@@ -219,8 +223,9 @@ Future<void> editEvent(
     scope = RecurScope.thisDay;
   }
   final openRoster = result.openRoster;
-  Future<void> send() async {
+  Future<void> send(CalendarPlace place) async {
     try {
+      place.scope.check();
       if (deleting) {
         final undo = await calendar.delete(event, scope: scope);
         if (context.mounted) showToast(context, l10n.calDeleted(event.title), onUndo: undo);
@@ -234,15 +239,24 @@ Future<void> editEvent(
       if (!context.mounted) return;
       if (!openRoster) {
         if (edited != null) showToast(context, l10n.calSaved);
-      } else if (saved != null) {
+      } else if (saved != null && place.scope.holds) {
         openEventRoster(context, saved);
       }
-    } catch (_) {
-      if (context.mounted) showToast(context, l10n.saveFailed, onRetry: send);
+    } catch (e) {
+      if (!context.mounted) return;
+      // Sent again only where it was written, and not one that is gone.
+      final again = calendar.isAt(place) && !(e is CloudException && e.code == CloudErrorCode.notFound);
+      showToast(
+        context,
+        l10n.saveFailed,
+        onRetry: again
+            ? () => calendar.isAt(place) ? unawaited(send(place)) : showToast(context, l10n.saveFailed)
+            : null,
+      );
     }
   }
 
-  if (context.mounted) await send();
+  if (context.mounted) await send((scope: church, calendar: calendar.place().calendar));
 }
 
 /// Which of a recurring [event]'s days a save or a [deleting] reaches

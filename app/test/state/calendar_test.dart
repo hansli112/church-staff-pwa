@@ -7,6 +7,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/event_writes.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/calendar.dart';
+import 'package:martha/state/church_writes.dart';
 import 'package:martha/state/providers.dart';
 
 import '../support/harness.dart';
@@ -662,7 +663,7 @@ void main() {
       name: '教會行事曆',
       timeZone: null,
       primary: false,
-    ));
+    ), scope: container.read(churchWritesProvider).scope());
     expect(container.read(shownCalendarSettingsProvider).value?.calendarName, '教會行事曆');
     expect(container.read(calendarSettingsProvider).value?.calendarName, isNull);
     final failed = expectLater(picking, throwsA(isA<CloudException>()));
@@ -676,7 +677,9 @@ void main() {
     final container = await open(b);
     container.listen(shownCalendarSettingsProvider, (_, _) {});
     final held = b.calendarDisconnectHeld = Completer<void>();
-    final leaving = container.read(calendarLinkProvider.notifier).disconnect();
+    final leaving = container
+        .read(calendarLinkProvider.notifier)
+        .disconnect(scope: container.read(churchWritesProvider).scope());
     expect(container.read(shownCalendarSettingsProvider).value?.connected, isFalse);
     expect(container.read(calendarSettingsProvider).value?.connected, isTrue);
     held.complete();
@@ -684,6 +687,86 @@ void main() {
     await pumpEventQueue();
     expect(container.read(calendarSettingsProvider).value?.connected, isFalse);
     expect(container.read(shownCalendarSettingsProvider).value?.connected, isFalse);
+  });
+
+  group('the calendar changing under the events', () {
+    CalendarEvent on(String id, int day, {List<String> groups = const []}) => CalendarEvent(
+      id: id,
+      title: id,
+      start: DateTime(2026, 10, day),
+      end: DateTime(2026, 10, day + 1),
+      groups: groups,
+    );
+    List<String?>? shown(ProviderContainer container) =>
+        container.read(calendarEventsProvider('2026-10')).value?.map((e) => e.id).toList();
+
+    test("a calendar picked: the church's own stay while Google is read", () async {
+      final b = CalendarBackend()
+        ..calendars.remove('grace')
+        ..connectCalendar('grace')
+        ..calendarEvents['grace'] = [on('own', 12)]
+        ..calendarContents['cal-1'] = [on('google', 13)];
+      final container = await open(b);
+      container.listen(calendarEventsProvider('2026-10'), (_, _) {});
+      await container.read(calendarEventsProvider('2026-10').future);
+      final held = b.calendarEventsHeld = Completer<void>();
+      await b.church('grace').calendarWrites.select('cal-1', '教會行事曆');
+      await pumpEventQueue();
+      expect(shown(container), ['own']);
+      held.complete();
+      b.calendarEventsHeld = null;
+      await pumpEventQueue();
+      expect(shown(container), ['own', 'google']);
+    });
+
+    test("disconnecting: Google's go at once, back should it fail", () async {
+      final b = CalendarBackend()
+        ..calendarEvents['grace'] = [
+          on('team', 12, groups: const ['service:sunday']),
+          on('google', 13),
+        ];
+      final container = await open(b);
+      container
+        ..listen(calendarEventsProvider('2026-10'), (_, _) {})
+        ..listen(calendarLinkProvider, (_, _) {});
+      await container.read(calendarEventsProvider('2026-10').future);
+      final held = b.calendarDisconnectHeld = Completer<void>();
+      final done = container
+          .read(calendarLinkProvider.notifier)
+          .disconnect(scope: container.read(churchWritesProvider).scope());
+      await pumpEventQueue();
+      expect(shown(container), ['team']);
+      held.completeError(const CloudException(CloudErrorCode.unavailable));
+      await expectLater(done, throwsA(isA<CloudException>()));
+      await pumpEventQueue();
+      expect(shown(container), ['team', 'google']);
+
+      b.calendarDisconnectHeld = null;
+      final reading = b.calendarEventsHeld = Completer<void>();
+      await container
+          .read(calendarLinkProvider.notifier)
+          .disconnect(scope: container.read(churchWritesProvider).scope());
+      await pumpEventQueue();
+      expect(shown(container), ['team'], reason: 'still there while read again');
+      reading.complete();
+      await pumpEventQueue();
+      expect(shown(container), ['team']);
+    });
+
+    test('a calendar picked, a delete answered notFound did not happen, and the month is read again', () async {
+      final b = CalendarBackend()..calendarEvents['grace'] = [on('google', 13)];
+      final container = await open(b);
+      container.listen(calendarEventsProvider('2026-10'), (_, _) {});
+      final event = (await container.read(calendarEventsProvider('2026-10').future)).single;
+      b.deleteError = const CloudException(CloudErrorCode.notFound);
+      await expectLater(
+        container.read(calendarActionsProvider).delete(event),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.notFound)),
+      );
+      await pumpEventQueue();
+      expect(shown(container), ['google']);
+      expect(b.reads, hasLength(2));
+    });
   });
 
   test('an event someone else deleted already is simply gone', () async {

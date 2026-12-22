@@ -10,6 +10,7 @@ import '../env.dart';
 import 'connectivity.dart';
 import 'app_update.dart';
 import 'calendar_months.dart';
+import 'church_writes.dart';
 import 'providers.dart';
 import 'session.dart';
 
@@ -19,6 +20,12 @@ final calendarSettingsProvider = StreamProvider<CalendarSettings>((ref) {
   if (!ref.watch(churchOpenProvider)) return Stream.value(const CalendarSettings());
   return openChurch(ref).calendar.settings();
 });
+
+/// The church's calendar settings are read: its events can be, with or
+/// without a Google calendar.
+final calendarSettingsReadProvider = Provider<bool>(
+  (ref) => ref.watch(calendarSettingsProvider.select((s) => s.hasValue)),
+);
 
 /// A calendar being picked or disconnected, as the church's settings will
 /// say once the backend has done it, which can wait on it waking up; null
@@ -47,29 +54,45 @@ class CalendarLink extends Notifier<CalendarSettings?> {
     if (_answered || (saved.connected == next.connected && saved.calendarId == next.calendarId)) state = null;
   }
 
-  Future<void> select(CalendarChoice calendar) => _send(
+  /// Refused once the reader has left [scope], where it was picked. False
+  /// when another change came after it: whatever became of this one.
+  Future<bool> select(CalendarChoice calendar, {required WriteScope scope}) => _send(
+    scope,
     CalendarSettings(connected: true, calendarId: calendar.id, calendarName: calendar.name),
     (writes) => writes.select(calendar.id, calendar.name),
   );
 
-  Future<void> disconnect() => _send(const CalendarSettings(), (writes) => writes.disconnect());
+  /// As [select].
+  Future<bool> disconnect({required WriteScope scope}) =>
+      _send(scope, const CalendarSettings(), (writes) => writes.disconnect());
 
-  Future<void> _send(CalendarSettings next, Future<void> Function(CalendarWrites writes) write) async {
+  Future<bool> _send(
+    WriteScope scope,
+    CalendarSettings next,
+    Future<void> Function(CalendarWrites writes) write,
+  ) async {
+    scope.check();
     final change = ++_change;
     final before = ref.read(calendarSettingsProvider).value;
     _answered = false;
     state = next;
     try {
-      await write(ref.churchData.calendarWrites);
+      await write(scope.data.calendarWrites);
     } catch (_) {
-      if (ref.mounted && change == _change) state = null;
+      if (!ref.mounted) rethrow;
+      if (change == _change) {
+        state = null;
+      } else if (scope.holds) {
+        return false;
+      }
       rethrow;
     }
-    if (!ref.mounted || change != _change) return;
+    if (!ref.mounted || change != _change) return false;
     _answered = true;
     // Settings that came before the answer, whatever they say, are newer.
     final now = ref.read(calendarSettingsProvider).value;
     if (now != null && !identical(now, before)) state = null;
+    return true;
   }
 }
 
@@ -82,6 +105,11 @@ final shownCalendarSettingsProvider = Provider<AsyncValue<CalendarSettings>>((re
   final next = ref.watch(calendarLinkProvider);
   return next == null || !saved.hasValue ? saved : AsyncData(next);
 });
+
+/// The calendar is being disconnected, not answered yet.
+final _disconnectingProvider = Provider<bool>(
+  (ref) => ref.watch(calendarLinkProvider.select((next) => next != null && !next.connected)),
+);
 
 typedef _CalendarScope = ({ChurchData data, String uid, String? calendarId, String? revision});
 
@@ -198,6 +226,9 @@ class _CalendarEvents extends AsyncNotifier<List<CalendarEvent>> implements Cale
   CalendarMonths? _months;
   bool _built = false;
 
+  /// The month as read, before [_visible].
+  List<CalendarEvent>? _events;
+
   @override
   FutureOr<List<CalendarEvent>> build() {
     final months = ref.watch(_calendarMonthsProvider);
@@ -205,7 +236,14 @@ class _CalendarEvents extends AsyncNotifier<List<CalendarEvent>> implements Cale
     // of: the month is read again behind what shows.
     ref.watch(calendarSettingsProvider.select((s) => s.value?.needsReconnect ?? false));
     final same = identical(_months, months);
+    ref.listen(_disconnectingProvider, (_, _) {
+      if (_events case final events? when state.hasValue) state = AsyncData(_visible(events));
+    });
     if (!same && _months != null) {
+      if (months != null) {
+        if (_carriedOver(_months!.key, months.key) case final events?) months.seed(month, events);
+      }
+      _events = null;
       // Another account, church or calendar: nothing of the old one stays.
       state = const AsyncData([]);
       state = const AsyncLoading();
@@ -227,17 +265,55 @@ class _CalendarEvents extends AsyncNotifier<List<CalendarEvent>> implements Cale
       }
     });
     ref.onDispose(() => months.release(month, this));
-    return months.events(month, refresh: refresh);
+    final events = months.events(month, refresh: refresh);
+    return events is Future<List<CalendarEvent>>
+        ? events.then((read) => identical(_months, months) ? _read(read) : read)
+        : _read(events);
+  }
+
+  List<CalendarEvent> _read(List<CalendarEvent> events) {
+    if (!ref.mounted) return events;
+    _events = events;
+    return _visible(events);
+  }
+
+  /// [events] without those that go with a calendar being disconnected.
+  List<CalendarEvent> _visible(List<CalendarEvent> events) =>
+      ref.read(_disconnectingProvider) ? _staying(events) : events;
+
+  /// What the month shows until it is read, the church's calendar having
+  /// changed: with one picked, the church's own events; with none any more,
+  /// those that stay. Null in any other change.
+  List<CalendarEvent>? _carriedOver(CalendarKey was, CalendarKey now) {
+    final events = _events;
+    if (events == null || was.uid != now.uid || was.churchId != now.churchId) return null;
+    if (was.calendarId == now.calendarId) return null;
+    if (was.calendarId == _ownCalendar) return events;
+    return now.calendarId == _ownCalendar ? _staying(events) : null;
+  }
+
+  /// Those of a Google calendar's [events] known here to stay without it:
+  /// with a team, or a roster. One only added in the app cannot be told from
+  /// Google's, and is back once the month is read.
+  List<CalendarEvent> _staying(List<CalendarEvent> events) {
+    final served = {for (final r in ref.read(savedRostersProvider).value ?? const <Roster>[]) r.id};
+    return [
+      for (final e in events)
+        if ((e.groups.isNotEmpty && e.recurringEventId == null) ||
+            (e.id != null && served.contains(Roster.idForEvent(e.id!))))
+          e,
+    ];
   }
 
   @override
-  void show(List<CalendarEvent> events) => state = AsyncData(events);
+  void show(List<CalendarEvent> events) => state = AsyncData(_read(events));
 
   @override
   void reload() => ref.invalidateSelf();
 
   @override
   void deny(Object error, StackTrace stack) {
+    _events = null;
     // Riverpod preserves previous data on AsyncError/AsyncLoading. Replace it
     // first: even the month grid must no longer show unauthorized events.
     // Fail any pending .future before replacing previous data. Riverpod
@@ -248,12 +324,22 @@ class _CalendarEvents extends AsyncNotifier<List<CalendarEvent>> implements Cale
   }
 }
 
+/// Where an event was written ([CalendarActions.place]): the church, the
+/// account and the calendar.
+typedef CalendarPlace = ({WriteScope scope, CalendarKey? calendar});
+
 /// Changes to the church's events, sent through the months read
 /// now ([CalendarMonths.write]), so every fetched copy shows them at once.
 class CalendarActions {
   CalendarActions(this._ref);
 
   final Ref _ref;
+
+  /// The church, account and calendar now.
+  CalendarPlace place() => (scope: _ref.read(churchWritesProvider).scope(), calendar: _months()?.key);
+
+  /// Still at [place]: what failed there may be sent again.
+  bool isAt(CalendarPlace place) => place.scope.holds && _months()?.key == place.calendar;
 
   CalendarMonths? _months() => _ref.mounted ? _ref.read(_calendarMonthsProvider) : null;
 
@@ -292,12 +378,15 @@ class CalendarActions {
   }) => withEditLock(_ref, () async {
     final data = _ref.churchData;
     final months = _months();
+    final picked = _ref.read(calendarSettingsProvider).value?.picked ?? true;
     Future<CalendarEvent?> send() async {
       try {
         await data.calendarWrites.delete(event, scope: scope);
       } on CloudException catch (e) {
-        // Someone deleted it already: it is gone, as asked.
-        if (e.code != CloudErrorCode.notFound) rethrow;
+        // Of the church's own events, someone deleted it already: it is
+        // gone, as asked. With a Google calendar picked, it may still be in
+        // Google, which the backend can no longer reach.
+        if (picked || e.code != CloudErrorCode.notFound) rethrow;
       }
       return null;
     }

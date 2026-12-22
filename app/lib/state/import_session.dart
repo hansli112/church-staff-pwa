@@ -308,14 +308,17 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// Puts [events] on the calendar, one by one, each only if its group is
-  /// one I may make events for. The titles of those that did not get there.
-  Future<List<String>> _createEvents(List<ImportEvent> events) async {
+  /// one I may make events for, and only while I am in [scope], the church
+  /// the photo was read for. The titles of those that did not get there.
+  Future<List<String>> _createEvents(List<ImportEvent> events, WriteScope scope) async {
     final allowed = ref.read(importEventGroupsProvider) ?? const <String?>[];
     final calendar = ref.read(calendarActionsProvider);
     final failed = <String>[];
     for (final event in events) {
       final made = event.toCalendar();
-      if (made == null || !(event.groups.isEmpty ? allowed.contains(null) : event.groups.every(allowed.contains))) {
+      if (made == null ||
+          !scope.holds ||
+          !(event.groups.isEmpty ? allowed.contains(null) : event.groups.every(allowed.contains))) {
         failed.add(event.title);
         continue;
       }
@@ -510,10 +513,11 @@ class ImportSession extends Notifier<ImportDraft> {
   /// remembered. Throws what [apply] does, a [CloudException] when the
   /// rosters changed since [shown].
   Future<ImportApplied> applyShown(ImportPlan shown, List<ImportEvent> ticked) async {
+    final scope = ref.read(churchWritesProvider).scope();
     final onlyEvents = eventsOnly(shown, ticked);
     final write = onlyEvents ? null : apply(shown);
     await write?.done;
-    final failed = ticked.isEmpty ? const <String>[] : await _createEvents(ticked);
+    final failed = ticked.isEmpty ? const <String>[] : await _createEvents(ticked, scope);
     Future<void> Function()? forget;
     if (!onlyEvents && (ref.read(meProvider).value?.editsServiceSettings ?? false)) {
       // Goes on after the page closes: one that fails only means a search
@@ -591,8 +595,9 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
 final importEventGroupsProvider = Provider.autoDispose<List<String?>?>((ref) {
   final me = ref.watch(meProvider).value;
   final groups = ref.watch(churchGroupsProvider);
-  final ready = ref.watch(calendarSettingsProvider.select((s) => s.hasValue));
-  if (me == null || groups == null || !ready || !me.makesEvents(ref.watch(currentServiceIdsProvider))) return null;
+  final settingsRead = ref.watch(calendarSettingsReadProvider);
+  if (me == null || groups == null || !settingsRead) return null;
+  if (!me.makesEvents(ref.watch(currentServiceIdsProvider))) return null;
   final keys = [for (final g in groups.eventGroupsOf(me)) g?.group.key];
   return keys.isEmpty ? null : keys;
 });

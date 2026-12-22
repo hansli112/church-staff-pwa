@@ -146,6 +146,9 @@ class CalendarMonths {
     return m.reading = _read(month, m);
   }
 
+  /// [month] shows [events] until it is read.
+  void seed(String month, List<CalendarEvent> events) => (_months[month] ??= _Month()).events ??= events;
+
   /// Reads [month] ahead, for a view that may show it next.
   void prefetch(String month) {
     if (_closed || fresh(month)) return;
@@ -314,6 +317,8 @@ class CalendarMonths {
       }
       // Only a refusal from a read may drop the months the reader can read.
       if (calendarAccessRefused(error)) sameKey()?._reloadAll();
+      // Not where it was shown to be: the month is not as it is shown.
+      if (error is CloudException && error.code == CloudErrorCode.notFound) sameKey()?._reload([event, ?previous]);
       rethrow;
     } finally {
       if (current()) _finish(edit);

@@ -1772,7 +1772,7 @@ class L10nEn extends L10n {
 
   @override
   String get calDisconnectBody =>
-      'Events added in the app or with a roster stay. Other Google Calendar events are no longer shown.';
+      'Events added in the app or with a schedule stay. Other Google Calendar events are no longer shown.';
 
   @override
   String get calConnectNote => 'It only reads and writes the calendar you choose';

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
-import '../../core/design/tokens.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
@@ -29,7 +28,9 @@ final _promptKeyProvider = Provider.family<String, CalendarPrompt>(
 /// What the church's Google Calendar needs of me, for admins only; null with
 /// nothing, or once put away.
 final calendarPromptProvider = Provider<CalendarPrompt?>((ref) {
-  if (!(ref.watch(meProvider).value?.isAdmin ?? false)) return null;
+  // While I am read, that is of the church before.
+  final me = ref.watch(meProvider);
+  if (me.isLoading || !(me.value?.isAdmin ?? false)) return null;
   final settings = ref.watch(shownCalendarSettingsProvider);
   // Read as not connected until the church is open: not said while reading.
   if (settings.isLoading) return null;
@@ -57,7 +58,7 @@ class CalendarPromptCard extends ConsumerWidget {
     return ListSection(
       children: [
         ListRow(
-          leading: Icon(Symbols.calendar_month_rounded, color: AppColors.of(context).accent),
+          leading: const Icon(Symbols.calendar_month_rounded),
           title: title,
           subtitle: subtitle,
           trailing: prompt.dismissible

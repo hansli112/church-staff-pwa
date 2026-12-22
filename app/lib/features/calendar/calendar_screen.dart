@@ -105,6 +105,7 @@ class CalendarScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final settings = ref.watch(calendarSettingsProvider);
+    final settingsRead = ref.watch(calendarSettingsReadProvider);
     final me = ref.watch(meProvider).value;
     final month = ref.watch(calendarMonthProvider);
     final today = ref.watch(todayProvider);
@@ -115,7 +116,7 @@ class CalendarScreen extends ConsumerWidget {
         me != null &&
         me.makesEvents(ref.watch(currentServiceIdsProvider)) &&
         (groups?.eventGroupsOf(me).isNotEmpty ?? false) &&
-        settings.hasValue;
+        settingsRead;
     final gridShown = ref.watch(monthGridShownProvider);
     final holidaysShown = ref.watch(holidaysShownProvider);
     final country = ref.watch(holidayCountryProvider);
@@ -139,7 +140,6 @@ class CalendarScreen extends ConsumerWidget {
             if (calendarFilterTicked(filter, c.key)) c.name,
       ],
     ];
-    final ready = settings.hasValue;
     final c = AppColors.of(context);
     // Not the filter this member starts on (跟我有關的, or 全部 for those who
     // look after the whole church): the button stands out, so a calendar
@@ -154,7 +154,7 @@ class CalendarScreen extends ConsumerWidget {
         // calendars; 行事曆 is said by the tab below.
         title: _MonthTitle(month: month),
         // Said under the month while the filter is not the usual one.
-        bottom: ready && narrowed && ticked.isNotEmpty
+        bottom: settingsRead && narrowed && ticked.isNotEmpty
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(_summaryHeight),
                 child: Padding(
@@ -180,13 +180,13 @@ class CalendarScreen extends ConsumerWidget {
             : null,
         actions: savingActions([
           // Back to this month, today in view; only from another month.
-          if (ready && month != DateTime(today.year, today.month))
+          if (settingsRead && month != DateTime(today.year, today.month))
             TextButton(
               onPressed: () => ref.read(calendarMonthProvider.notifier).show(DateTime(today.year, today.month)),
               child: Text(l10n.today),
             ),
-          if (ready) RefreshButton(onRefresh: () => _reloadMonth(ref, month)),
-          if (ready)
+          if (settingsRead) RefreshButton(onRefresh: () => _reloadMonth(ref, month)),
+          if (settingsRead)
             PopupMenuButton<Object>(
               tooltip: l10n.calFilter,
               onSelected: (v) => switch (v) {

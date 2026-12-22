@@ -53,8 +53,8 @@ class HomeScreen extends ConsumerWidget {
     final turnOnShown = ref.watch(turnOnNotificationsShownProvider);
     final allRows = ref.watch(homeRowsProvider);
     final today = ref.watch(todayProvider);
-    final calendarReady = ref.watch(calendarSettingsProvider).hasValue;
-    final activityMonths = calendarReady
+    final settingsRead = ref.watch(calendarSettingsReadProvider);
+    final activityMonths = settingsRead
         ? [monthKey(DateTime.utc(today.year, today.month)), monthKey(DateTime.utc(today.year, today.month + 1))]
         : const <String>[];
     final activityStates = [for (final month in activityMonths) ref.watch(calendarEventsProvider(month))];
@@ -65,7 +65,7 @@ class HomeScreen extends ConsumerWidget {
     // Only mine, as 行事曆's 跟我有關的: a church with many groups' events
     // would fill it otherwise.
     // Only with events to show.
-    final isMine = calendarReady ? ref.watch(homeMineEventProvider) : (CalendarEvent _) => false;
+    final isMine = settingsRead ? ref.watch(homeMineEventProvider) : (CalendarEvent _) => false;
     // Not those already among my days above (2026-12-06).
     final shownEvents = {
       for (final s in mine.value?.take(homeServicesShown) ?? const <FamilyServing>[])

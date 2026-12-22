@@ -24,12 +24,13 @@ class WriteScope {
   final ChurchData data;
   final String? uid;
 
+  /// The reader is still in this church and account.
+  bool get holds => _ref.read(churchDataProvider)?.churchId == data.churchId && _ref.read(uidProvider) == uid;
+
   /// Refuses when the reader is no longer in this church and account: an
   /// undo or a preview applied later never follows them elsewhere.
   void check() {
-    if (_ref.read(churchDataProvider)?.churchId != data.churchId || _ref.read(uidProvider) != uid) {
-      throw const CloudException(CloudErrorCode.permissionDenied);
-    }
+    if (!holds) throw const CloudException(CloudErrorCode.permissionDenied);
   }
 }
 

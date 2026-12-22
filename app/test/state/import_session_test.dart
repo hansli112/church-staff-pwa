@@ -226,6 +226,28 @@ void main() {
       expect(titles(b), ['受洗']);
     });
 
+    test('gone to another church while the events are made: the rest are not made there', () async {
+      final b = church(
+        events: const [
+          baptism,
+          {'title': '野餐', 'date': '2026-10-26', 'allDay': true, 'confidence': 'high'},
+        ],
+      );
+      seededChurch(id: 'north', into: b);
+      final c = await photoLoaded(b, _rows);
+      final held = b.calendarSaveHeld = Completer<void>();
+      final applying = applyShown(c);
+      await pumpEventQueue();
+      c.read(selectedChurchProvider.notifier).select('north');
+      await pumpEventQueue();
+      b.calendarSaveHeld = null;
+      held.complete();
+      final applied = await applying;
+      expect(titles(b), ['受洗']);
+      expect(applied.eventsFailed, ['野餐']);
+      expect(b.calendarEvents['north'] ?? const [], isEmpty);
+    });
+
     test('only events: no days are written and there is nothing to undo', () async {
       final b = church(events: const [baptism]);
       final c = await photoLoaded(b, const []);

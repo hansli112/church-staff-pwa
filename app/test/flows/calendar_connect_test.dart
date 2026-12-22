@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/backend.dart' show CloudErrorCode, CloudException;
 import 'package:martha/domain/event_roster.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/features/calendar/month_grid.dart';
+import 'package:martha/state/current_church.dart';
+import 'package:martha/state/providers.dart' show meProvider, uidProvider;
 
 import '../support/calendar.dart';
 import '../support/harness.dart';
@@ -410,6 +414,195 @@ void main() {
       await settle(tester);
       expect(row('重新連接 Google 日曆'), findsOneWidget);
     });
+  });
+
+  group('two churches', () {
+    MemoryBackend two() {
+      final b = seededChurch();
+      return seededChurch(id: 'north', into: b);
+    }
+
+    Future<void> to(WidgetTester tester, String church) async {
+      ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+        listen: false,
+      ).read(selectedChurchProvider.notifier).select(church);
+      await settle(tester);
+    }
+
+    const failure = CloudException(CloudErrorCode.unavailable);
+
+    testWidgets('disconnecting that fails once I am in another church is not offered again', (tester) async {
+      final b = two()
+        ..connectCalendar('grace', calendarName: '教會行事曆')
+        ..connectCalendar('north', calendarName: '北門行事曆');
+      await pumpApp(tester, b);
+      await go(tester, '/me/calendar');
+      final held = b.calendarDisconnectHeld = Completer<void>();
+      await tapText(tester, '中斷連接');
+      await tester.tap(find.text('中斷連接').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await to(tester, 'north');
+      held.completeError(failure);
+      await settle(tester);
+      expect(find.text('重試'), findsNothing);
+      expect(b.calendars['north']!.calendarName, '北門行事曆');
+    });
+
+    testWidgets('重試 on a pick, once I am in another church, changes neither', (tester) async {
+      final b = two()
+        ..connectCalendar('grace')
+        ..connectCalendar('north', calendarName: '北門行事曆', calendarId: 'north-cal');
+      await pumpApp(tester, b);
+      await go(tester, '/me/calendar');
+      final held = b.calendarSelectHeld = Completer<void>();
+      await tester.tap(findShown('教會行事曆').last);
+      await tester.pump();
+      held.completeError(failure);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      b.calendarSelectHeld = null;
+      final again = tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed;
+      await to(tester, 'north');
+      again();
+      await settle(tester);
+      expect(b.calendars['north']!.calendarId, 'north-cal');
+      expect(b.calendars['grace']!.calendarId, isNull);
+    });
+
+    for (final after in [false, true]) {
+      testWidgets('an event failing ${after ? 'after' : 'before'} I go to another church is not added there', (
+        tester,
+      ) async {
+        final b = two();
+        await pumpApp(tester, b);
+        await go(tester, '/calendar');
+        await openNewEvent(tester);
+        await tester.enterText(find.byType(TextField).first, '禱告會');
+        await tester.pump();
+        final held = b.calendarSaveHeld = Completer<void>();
+        await tester.tap(shownText('儲存').last);
+        await tester.pump(const Duration(milliseconds: 600));
+        VoidCallback? again;
+        if (after) {
+          await to(tester, 'north');
+          held.completeError(failure);
+          await settle(tester);
+          expect(find.text('重試'), findsNothing);
+        } else {
+          held.completeError(failure);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 600));
+          again = tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed;
+          await to(tester, 'north');
+        }
+        b.calendarSaveHeld = null;
+        again?.call();
+        await settle(tester);
+        expect(b.calendarEvents['north'] ?? const [], isEmpty);
+        expect(b.calendarEvents['grace'] ?? const [], isEmpty);
+      });
+    }
+
+    testWidgets('an event written in one church is not saved in the one opened under its editor', (tester) async {
+      final b = two();
+      await pumpApp(tester, b);
+      await go(tester, '/calendar');
+      await openNewEvent(tester);
+      await tester.enterText(find.byType(TextField).first, '禱告會');
+      await tester.pump();
+      await to(tester, 'north');
+      if (shownText('儲存').evaluate().isNotEmpty) await tapText(tester, '儲存');
+      expect(b.calendarEvents['north'] ?? const [], isEmpty);
+    });
+
+    testWidgets('only staff in the next one: not asked to pick a calendar while that is read', (tester) async {
+      final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆');
+      b
+        ..addChurch('北門堂', id: 'north')
+        ..addMember('north', pastor.copyWith(role: Role.staff))
+        ..connectCalendar('north');
+      final gate = Completer<void>();
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          meProvider.overrideWith((ref) {
+            final church = openChurch(ref);
+            final uid = ref.watch(uidProvider)!;
+            final me = church.member(uid);
+            return church.churchId == 'north' ? gate.future.asStream().asyncExpand((_) => me) : me;
+          }),
+        ],
+      );
+      await go(tester, '/calendar');
+      ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+        listen: false,
+      ).read(selectedChurchProvider.notifier).select('north');
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(findShown('選擇要用的日曆'), findsNothing);
+      }
+      gate.complete();
+      await settle(tester);
+      expect(findShown('選擇要用的日曆'), findsNothing);
+    });
+  });
+
+  testWidgets('a pick that fails after another was made is not offered again', (tester) async {
+    final b = seededChurch()..connectCalendar('grace');
+    b.calendarChoices = const [
+      (id: 'a', name: '甲行事曆', timeZone: 'Asia/Taipei', primary: false),
+      (id: 'b', name: '乙行事曆', timeZone: 'Asia/Taipei', primary: false),
+    ];
+    await pumpApp(tester, b);
+    await go(tester, '/me/calendar');
+    final held = b.calendarSelectHeld = Completer<void>();
+    await tester.tap(findShown('甲行事曆').last);
+    await tester.pump();
+    b.calendarSelectHeld = null;
+    await tapText(tester, '乙行事曆');
+    held.completeError(const CloudException(CloudErrorCode.unavailable));
+    await settle(tester);
+    expect(find.text('重試'), findsNothing);
+    expect(b.calendars['grace']!.calendarId, 'b');
+  });
+
+  testWidgets('the grant gone: one only in Google is not said to be deleted', (tester) async {
+    final b = seededChurch()
+      ..calendarEvents['grace'] = [event('g', '牧者外出', 28)]
+      ..connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '牧者外出');
+    final held = b.calendarEventsHeld = Completer<void>();
+    b.breakCalendar('grace');
+    await tester.pump();
+    await tapText(tester, '刪除活動');
+    expect(findShownContaining('已刪除'), findsNothing);
+    expect(find.text('復原'), findsNothing);
+    expect(find.text('重試'), findsNothing, reason: 'it would fail the same');
+    expect(findShownContaining('沒有儲存成功'), findsOneWidget);
+    held.complete();
+    b.calendarEventsHeld = null;
+    await settle(tester);
+    expect(row('牧者外出'), findsNothing, reason: 'read again: not one of ours');
+  });
+
+  testWidgets('back from Google with the calendar as it was: nothing left to do', (tester) async {
+    captureLaunches();
+    final b = seededChurch()
+      ..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1')
+      ..loseCalendarConnector('grace');
+    await pumpApp(tester, b);
+    await go(tester, '/calendar');
+    await tapText(tester, '重新連接 Google 日曆');
+    await tapText(tester, '前往 Google 登入');
+    b.connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1');
+    await settle(tester);
+    expect(find.byType(MonthGrid), findsOneWidget);
+    expect(findShownContaining('Google 日曆'), findsNothing);
   });
 
   testWidgets('390 wide, long names and larger text: nothing cut', (tester) async {

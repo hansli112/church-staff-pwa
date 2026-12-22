@@ -1650,7 +1650,7 @@ class L10nJa extends L10n {
   String get calReconnectGoogle => 'Google カレンダーに再接続';
 
   @override
-  String get calReconnectNote => '認証が切れています。再接続すると自動で同期します';
+  String get calReconnectNote => '認証が切れています。再接続すると自動で同期します。';
 
   @override
   String get calConnectorLeft => '接続した人が管理者ではなくなりました';
@@ -1668,7 +1668,7 @@ class L10nJa extends L10n {
   String get calStepCalendar => '教会用のカレンダーを選ぶ';
 
   @override
-  String get calStepCalendarNote => '個人用は選ばないでください。行事はメンバー全員に見えます';
+  String get calStepCalendarNote => '個人用は選ばないでください。行事はメンバー全員に見えます。';
 
   @override
   String get calGoToGoogle => 'Google のログインへ';

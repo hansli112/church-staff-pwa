@@ -11,6 +11,7 @@ import '../../data/backend.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../common/errors.dart';
@@ -69,9 +70,11 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
   Future<void> _connect() async {
     if (_connecting) return;
     final l10n = L10n.of(context);
+    final scope = ref.read(churchWritesProvider).scope();
     setState(() => _connecting = true);
     try {
-      final url = await ref.churchData.calendar.authUrl();
+      final url = await scope.data.calendar.authUrl();
+      if (!scope.holds) return;
       await launchUrl(
         url,
         mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView,
@@ -79,7 +82,9 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       );
       if (mounted) setState(() => _left = true);
     } catch (e) {
-      if (mounted) showToast(context, errorText(l10n, e), onRetry: _connect);
+      if (mounted && scope.holds) {
+        showToast(context, errorText(l10n, e), onRetry: () => mounted && scope.holds ? _connect() : null);
+      }
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
@@ -96,7 +101,8 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       if (!kIsWeb) closeInAppWebView();
       setState(() => _left = false);
     }
-    if (widget.connect && widget.fromSettings && context.canPop()) context.pop();
+    // With its calendar picked too (the same account again), all is done.
+    if (widget.connect && (widget.fromSettings || now!.picked) && context.canPop()) context.pop();
   }
 
   @override
@@ -237,6 +243,7 @@ class _DisconnectRow extends ConsumerWidget {
         // This row goes as it is done: a failure is said over whatever page is there.
         final feedback = Navigator.of(context).context;
         final link = ref.read(calendarLinkProvider.notifier);
+        final scope = ref.read(churchWritesProvider).scope();
         final ok = await confirmDestructive(
           context,
           title: l10n.calDisconnectTitle,
@@ -244,20 +251,24 @@ class _DisconnectRow extends ConsumerWidget {
           action: l10n.calDisconnect,
         );
         if (!ok || !feedback.mounted) return;
-        await _sendLink(feedback, l10n, link.disconnect);
+        await _sendLink(feedback, l10n, scope, () => link.disconnect(scope: scope));
       },
     );
   }
 }
 
-/// Sends a change of the church's calendar; one that fails is said, to send again.
-Future<void> _sendLink(BuildContext feedback, L10n l10n, Future<void> Function() change) async {
+/// Sends a change of the church's calendar made in [scope]; one that fails is
+/// said, to send again while still there.
+Future<void> _sendLink(BuildContext feedback, L10n l10n, WriteScope scope, Future<void> Function() change) async {
+  // One that failed before gives way to this one.
+  ScaffoldMessenger.of(feedback).hideCurrentSnackBar();
   try {
     await change();
   } catch (e) {
-    if (feedback.mounted) {
-      showToast(feedback, errorText(l10n, e), onRetry: () => _sendLink(feedback, l10n, change));
-    }
+    if (!feedback.mounted) return;
+    scope.holds
+        ? showToast(feedback, errorText(l10n, e), onRetry: () => _sendLink(feedback, l10n, scope, change))
+        : showToast(feedback, l10n.saveFailed);
   }
 }
 
@@ -310,6 +321,7 @@ class _CalendarPicker extends ConsumerWidget {
     final l10n = L10n.of(context);
     final feedback = Navigator.of(context).context;
     final link = ref.read(calendarLinkProvider.notifier);
+    final scope = ref.read(churchWritesProvider).scope();
     final telemetry = ref.read(telemetryProvider);
     final first = !settings.picked;
     // The account's own holds its owner's private events too.
@@ -323,9 +335,9 @@ class _CalendarPicker extends ConsumerWidget {
       );
       if (use != true || !feedback.mounted) return;
     }
-    await _sendLink(feedback, l10n, () async {
-      await link.select(cal);
-      if (first) telemetry.logEvent('calendar_connect');
+    await _sendLink(feedback, l10n, scope, () async {
+      final done = await link.select(cal, scope: scope);
+      if (done && first) telemetry.logEvent('calendar_connect');
     });
   }
 
