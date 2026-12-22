@@ -72,7 +72,7 @@ flutter build apk --dart-define-from-file=config/dev.json
 
 `config/*.json` 裡放的是專案識別資訊，不是密碼，但也不放進 git。
 
-iOS 要在 Mac 上 build，最低版本是 iOS 15（Firebase 的要求）。Xcode 的「Upload Crashlytics symbols」會把 dSYM 傳到這次 build 的 Firebase app。app ID 從 dart define 讀，所以直接在 Xcode 按 Archive 時，傳去的是最近一次 `flutter build` 用的環境。上架用的 build 用 `shorebird release ios`（見下一節），它一樣跑 Xcode 的 archive，dSYM 照常上傳。
+iOS 要在 Mac 上 build，最低版本是 iOS 15（Firebase 的要求）。Xcode 的「Upload Crashlytics symbols」會把 dSYM 傳到這次 build 的 Firebase app。app ID 從 dart define 讀，所以直接在 Xcode 按 Archive 時，傳去的是最近一次 `flutter build` 用的環境。上架用的 build 用 `shorebird release ios`（見下一節），它一樣跑 Xcode 的 archive，dSYM 照常上傳。上傳用的 `run` 來自 SwiftPM 下載的 firebase-ios-sdk（Flutter 建的在 `app/build/ios/SourcePackages`，Xcode 自己建的在 DerivedData），`app/ios/scripts/crashlytics-symbols.sh` 會自己找，不用手動複製到 Pods；找不到時建置會失敗，錯誤訊息列出找過的路徑。
 
 ### 上架與熱更新（Shorebird）
 
