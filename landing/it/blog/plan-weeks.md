@@ -1,7 +1,7 @@
 ---
 title: Pianificare i turni: più settimane insieme, trascina per scambiare
 date: 2026-10-31
-description: Metti più settimane in un’unica tabella e avvisa il tuo team quando tocchi Fine. Per spostare le persone, tieni premuto e trascina su un’altra settimana per scambiare.
+description: Metti più settimane in un’unica tabella, tocca Fine e poi avvisa il tuo team. Per spostare le persone, tieni premuto e trascina su un’altra settimana per scambiare.
 ---
 
 Questa guida è per chi organizza i turni: admin, segreteria e responsabili di un culto o di un ruolo. Aprire una settimana alla volta è lento. **Pianifica i turni** mette più settimane in un’unica tabella, così fai tutto in una volta.
@@ -26,7 +26,7 @@ Tocca una cella per aprire l’elenco delle persone:
 - Per lasciare per ora vuota una cella che ha già qualcuno, tocca **Lascia vuoto**.
 - Per i ruoli che richiedono una persona (come Conduzione o Pianoforte), tocca un nome e hai finito. Per mettere in turno due o più persone questa volta, passa in alto a **Più**, fai le tue scelte, poi tocca **Fine** in alto a destra. Per un ruolo che di solito richiede più persone, un admin può attivare **Più persone** nella pagina del ruolo.
 
-![Tocca Conduzione per due settimane, scegli qualcuno per ciascuna, poi tocca Fine per avvisare il team](media:plan)
+![Tocca Conduzione per due settimane, scegli qualcuno per ciascuna, poi tocca Fine](media:plan)
 
 ## Scambiare due settimane
 
@@ -38,10 +38,10 @@ Puoi anche toccare una cella, scegliere **Scambia con un’altra settimana** nel
 
 ## Tocca “Fine” quando hai finito
 
-Le modifiche che fai qui non avvisano nessuno subito. Quando hai finito, tocca **Fine** in alto a destra, poi **Avvisa** quando ti viene chiesto **Avvisare 3 persone?** Tutti quelli aggiunti o tolti ricevono una sola notifica, non una per ogni cella. Sono inclusi tutti i culti in cui sei passato.
+Le modifiche che fai qui non avvisano nessuno subito. Quando hai finito, tocca **Fine** in alto a destra. Torni alla pagina precedente, dove un messaggio propone **Avvisa 3 persone**. Toccalo: tutti quelli aggiunti o tolti ricevono una sola notifica, non una per ogni cella. Sono inclusi tutti i culti in cui sei passato.
 
-- Se tocchi **Fine** dopo le 22, le notifiche aspettano le 7 del mattino, così nessuno viene svegliato nel cuore della notte.
-- Non sei pronto a dirlo? Tocca **Non ora**. Quello che hai pianificato è salvato, e il prossimo **Fine** lo chiede di nuovo per tutti.
+- Se avvisi dopo le 22, le notifiche aspettano le 7 del mattino, così nessuno viene svegliato nel cuore della notte.
+- Se non lo tocchi, nessuno viene avvisato e quello che hai pianificato resta salvato. Per avvisare più tardi, apri **Pianifica i turni**, tocca **⋯** e poi **Avvisa 3 persone**. Il **Fine** successivo lo propone di nuovo.
 
 ## Correlati
 

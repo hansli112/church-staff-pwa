@@ -1,6 +1,7 @@
 ---
 title: Einsatzplan für Worship-Team und Chor erstellen
 date: 2026-11-30
+section: scheduling
 description: Wie du einen Plan für Worship-Team (Keys, Schlagzeug, Gitarre, Leitung, Backings) und Chor machst. Mit Vorlage, Rotation und der Frage, wohin Setlist und Noten gehören. Dazu, wie die Worship-Leitung in Martha, sit alles selbst einteilt und wie Mitarbeitende eine Vertretung finden.
 ---
 

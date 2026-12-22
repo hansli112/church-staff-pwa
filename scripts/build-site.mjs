@@ -20,6 +20,7 @@
 //   date: 2026-10-07
 //   description: 一兩句摘要，列表和搜尋結果會顯示
 //   updated: 2026-12-29   (only once the post has changed much since)
+//   section: scheduling   (about scheduling itself; else listed under using the app)
 //   ---
 //
 // Search engines read each post as an article (its dates and first picture,
@@ -345,7 +346,7 @@ export const LANGUAGES = {
     blogTitle: 'Guías | Martha, sit',
     blogDescription: 'Cómo usar Martha, sit: crear la iglesia, invitar al equipo y organizar la programación.',
     blogLead: 'Cómo funciona Martha, sit, una cosa cada vez.',
-    scheduling: 'Organizar turnos',
+    scheduling: 'Organizar la programación',
     usingTheApp: 'Usar la app',
     postTitle: (title) => `${title} | Martha, sit`,
     date: (iso) => {
@@ -391,8 +392,6 @@ export const LANGUAGES = {
 };
 const TAGS = Object.keys(LANGUAGES);
 
-/** The posts about scheduling itself, listed apart from how to use the app. */
-const SCHEDULING = ['church-serving-schedule', 'unavailable-dates', 'share-to-line', 'worship-team-rota', 'scheduling-tools-compared'];
 
 /** [page] (/support, /blog/x/) in [language]. */
 export const sitePath = (language, page) => (language === 'zh-Hant' ? page : `/${language}${page}`);
@@ -486,7 +485,7 @@ export function embedVideos(html, words) {
   const out = html.replace(
     /(?:<p>)?<img src="youtube:([A-Za-z0-9_-]+)" alt="([^"]*)"(?: title="([^"]*)")?>(?:<\/p>)?/g,
     (_, id, name, uploadDate) => {
-      if (!/^\d{4}-\d{2}-\d{2}/.test(uploadDate ?? '')) throw new Error(`youtube:${id}: its title is the date it was published, YYYY-MM-DD`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(uploadDate ?? '')) throw new Error(`youtube:${id}: its title is the date it was published, YYYY-MM-DD`);
       videos.push({ id, name, uploadDate });
       return `<p class="video"><a class="btn btn-soft video-watch" href="https://www.youtube.com/watch?v=${id}" data-video="${id}" target="_blank" rel="noopener">${name}</a></p>`;
     },
@@ -852,7 +851,7 @@ ${some.map((post) => `      <li>
       page: '/blog/',
       type: 'website',
       main: `    <h1>${w.posts}</h1>
-    <p class="lead">${w.blogLead}</p>${list(w.scheduling, posts.filter((p) => SCHEDULING.includes(p.slug)))}${list(w.usingTheApp, posts.filter((p) => !SCHEDULING.includes(p.slug)))}`,
+    <p class="lead">${w.blogLead}</p>${list(w.scheduling, posts.filter((p) => p.section === 'scheduling'))}${list(w.usingTheApp, posts.filter((p) => !p.section))}`,
     }));
     listed.lastmod[sitePath(language, '/blog/')] = posts.map(changed).sort().at(-1);
   }
@@ -896,10 +895,29 @@ export function readPost(file) {
   for (const key of ['title', 'date', 'description']) {
     if (!meta[key]) throw new Error(`${file}: missing ${key}`);
   }
+  if (meta.section && meta.section !== 'scheduling') throw new Error(`${file}: section is scheduling, or left out`);
   for (const key of ['date', 'updated']) {
     if (meta[key] && !/^\d{4}-\d{2}-\d{2}$/.test(meta[key])) throw new Error(`${file}: ${key} must be YYYY-MM-DD`);
   }
   return { ...meta, slug: basename(file, '.md'), body: marked.parse(text.slice(front[0].length)) };
+}
+
+/**
+ * Throws if a post is dated (date, or updated) after [today]: the production
+ * site is not to show one before its day (hosting-predeploy.sh runs this for
+ * it only; the test site and local builds take any date).
+ */
+export function checkDates(today) {
+  const late = TAGS.flatMap((tag) => {
+    const dir = join(sourceDir(tag), 'blog');
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).filter((f) => f.endsWith('.md')).flatMap((f) => {
+      const post = readPost(join(dir, f));
+      const day = [post.date, post.updated ?? post.date].sort()[1];
+      return day > today ? [`${join(dir, f).slice(root.length + 1)}: ${day}`] : [];
+    });
+  });
+  if (late.length) throw new Error(`posts dated after ${today}:\n${late.join('\n')}`);
 }
 
 // Run as a script (not imported by its test); /var is /private/var on macOS.
@@ -909,6 +927,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     const i = args.indexOf(`--${name}`);
     return i >= 0 ? args[i + 1] : undefined;
   };
+  if (args.includes('--check-dates')) {
+    // The church's day, not the machine's: a CI runs in UTC.
+    checkDates(flag('today') ?? new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }));
+    process.exit(0);
+  }
   const out = args[0];
   const origin = flag('origin');
   const payments = flag('payments') ?? 'off';

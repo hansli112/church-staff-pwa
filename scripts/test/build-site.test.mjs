@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
-import { LANGUAGES, buildSite, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
+import { LANGUAGES, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -374,7 +374,9 @@ describe("what the guides and the features page quote is what the app says, so a
     test(tag, () => {
       const strings = Object.entries(JSON.parse(read(`app/lib/l10n/${arb}`)))
         .filter(([key, value]) => !key.startsWith('@') && typeof value === 'string')
-        .map(([, value]) => value);
+        .map(([, value]) => value)
+        // A plural's words for several too (通知 {count} 位同工 in the languages with plurals).
+        .flatMap((s) => [s, ...[...s.matchAll(/other\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((m) => m[1])]);
       // Its strings, and what they quote: the phone's own buttons the app names (「加入主畫面」).
       const said = [...strings.map(pattern), ...strings.flatMap((s) => [...s.matchAll(quoted)].map((m) => pattern(m[1])))].filter(Boolean);
       const dir = tag === 'zh-Hant' ? 'landing' : `landing/${tag}`;
@@ -618,6 +620,7 @@ describe('what search engines read of a guide', () => {
     assert.ok(html.includes('<script src="/intro.js" defer></script>'));
     assert.deepEqual(videos, [{ id: 'abc-DEF_123', name: '不能服事的日子', uploadDate: '2027-01-06' }]);
     assert.throws(() => embedVideos('<img src="youtube:abc" alt="x">', words), /date/);
+    assert.throws(() => embedVideos('<img src="youtube:abc" alt="x" title="2027-01-13abc">', words), /date/);
   });
 
   test('adds no script to a post with no video', () => {
@@ -688,5 +691,44 @@ describe('what search engines read of a guide', () => {
     assert.equal(listed.lastmod['/blog/share-to-line/'], added);
     assert.equal(listed.lastmod['/blog/'], [added, rewritten].sort().at(-1));
     assert.equal(listed.lastmod['/features'], undefined);
+  });
+});
+
+test("the home page's links to guides carry the guides' titles", () => {
+  for (const tag of TAGS) {
+    for (const [, href, text] of built(sitePath(tag, '/')).matchAll(/<li><a href="((?:\/[a-zA-Z-]+)?\/blog\/church-serving-schedule\/)">([^<]*)<\/a><\/li>/g)) {
+      const title = /<h1>([^<]*)<\/h1>/.exec(built(href))[1];
+      assert.equal(text, title, tag);
+    }
+  }
+});
+
+test('a guide declares its own section of the list, the same in every language', () => {
+  for (const file of readdirSync(join(root, 'landing/blog'))) {
+    const section = (tag) => readPost(join(root, 'landing', tag, 'blog', file)).section;
+    for (const tag of translations) {
+      if (existsSync(join(root, 'landing', tag, 'blog', file))) assert.equal(section(tag), section(''), `${tag}/${file}`);
+    }
+  }
+});
+
+describe('the production site is not built with a post dated in the future', () => {
+  const posts = TAGS.flatMap((tag) => {
+    const dir = join(root, 'landing', tag === 'zh-Hant' ? '' : tag, 'blog');
+    return readdirSync(dir).map((f) => readPost(join(dir, f)));
+  });
+  const latest = posts.map((p) => p.updated ?? p.date).sort().at(-1);
+  const dayBefore = new Date(Date.parse(latest) - 86400000).toISOString().slice(0, 10);
+
+  test('names each file dated after today, by its date or its updated', () => {
+    assert.throws(() => checkDates(dayBefore), (e) => e.message.includes(latest) && /blog\/[a-z-]+\.md/.test(e.message));
+    assert.doesNotThrow(() => checkDates(latest));
+  });
+
+  test('the script checks with --check-dates', () => {
+    const run = spawnSync('node', [join(root, 'scripts/build-site.mjs'), '--check-dates', '--today', dayBefore], { encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /dated after/);
+    assert.equal(spawnSync('node', [join(root, 'scripts/build-site.mjs'), '--check-dates', '--today', latest]).status, 0);
   });
 });

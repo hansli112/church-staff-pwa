@@ -1,6 +1,7 @@
 ---
 title: "Church scheduling tools compared: Excel, Google Sheets, Planning Center and Martha, sit"
 date: 2026-11-30
+section: scheduling
 description: You can plan a church serving schedule with Excel, Google Sheets, Planning Center Services or Martha, sit. Which kind of church each suits, what it costs, and whether your team gets notified.
 ---
 

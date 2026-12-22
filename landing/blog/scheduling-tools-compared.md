@@ -1,6 +1,7 @@
 ---
 title: 教會同工排班工具比較：Excel、Google 試算表、Planning Center 和馬大別忙
 date: 2026-11-30
+section: scheduling
 description: 排教會服事表可以用 Excel、Google 試算表、Planning Center Services 或馬大別忙。整理各自適合什麼樣的教會、要花多少錢、同工收不收得到通知。
 ---
 

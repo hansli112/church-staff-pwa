@@ -1,6 +1,7 @@
 ---
 title: Come organizzare i turni del team di lode e del coro
 date: 2026-11-30
+section: scheduling
 description: Come organizzare i turni del team di lode (tastiera, batteria, chitarra, guida, cori) e del coro. Un modello, come far ruotare le persone e dove tenere scaletta e spartiti. Poi come la guida della lode organizza tutto in Martha, sit e come si trova un sostituto.
 ---
 

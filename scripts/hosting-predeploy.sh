@@ -13,7 +13,10 @@ web="$root/app/build/web"
 # fonts. Fingerprinting/snapshotting still happens only after font rewriting.
 node "$root/scripts/fingerprint-web.mjs" "$web" --check-build
 
+# The website's posts go on the production site no earlier than their date.
+[ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
 if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
+  node "$root/scripts/build-site.mjs" --check-dates
   origin="https://marthasit.com"
 else
   origin="https://${GCLOUD_PROJECT:-marthasit-dev}.web.app"
@@ -52,7 +55,6 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
   --archive "$root/.firebase/web-assets" --project "$GCLOUD_PROJECT"
 
 # The website, built from landing/ (scripts/build-site.mjs).
-[ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
 # 線上支持 (ECPay) on the support page: off unless the deploy asks for it,
 # e.g. SUPPORT_PAYMENTS=on scripts/deploy.sh dev --only hosting. Turn it on
 # only where ecpayStart is set up (docs/firebase-setup.md).

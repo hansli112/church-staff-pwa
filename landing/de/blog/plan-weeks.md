@@ -1,7 +1,7 @@
 ---
 title: Dienste einteilen: mehrere Wochen auf einmal, zum Tauschen ziehen
 date: 2026-10-31
-description: Leg mehrere Wochen in eine Tabelle und benachrichtige dein Team, wenn du auf Fertig tippst. Um Leute zu tauschen, halte gedrückt und zieh auf eine andere Woche.
+description: Leg mehrere Wochen in eine Tabelle, tippe auf Fertig und benachrichtige dann dein Team. Um Leute zu tauschen, halte gedrückt und zieh auf eine andere Woche.
 ---
 
 Diese Anleitung ist für alle, die den Dienstplan erstellen: Admins, das Gemeindebüro und die Leitung eines Gottesdienstes oder Dienstes. Eine Woche nach der anderen zu öffnen ist langsam. **Dienste einteilen** legt mehrere Wochen in eine Tabelle, damit du alles in einem Rutsch erledigst.
@@ -26,7 +26,7 @@ Tippe auf ein Feld, um die Liste der Leute zu öffnen:
 - Um ein Feld, in dem schon jemand steht, vorerst leer zu lassen, tippe auf **Leer lassen**.
 - Bei Diensten für eine Person (wie Moderation oder Klavier) tippst du einen Namen an, und fertig. Um diesmal zwei oder mehr Leute einzuteilen, stelle oben auf **Mehrere**, triff deine Auswahl und tippe oben rechts auf **Fertig**. Bei einem Dienst, der meist mehrere braucht, kann ein Admin auf der Seite des Dienstes **Mehrere Personen** einschalten.
 
-![Tippe bei Moderation für zwei Wochen, wähle jeweils jemanden aus und tippe dann auf Fertig, um das Team zu benachrichtigen](media:plan)
+![Tippe bei Moderation für zwei Wochen, wähle jeweils jemanden aus und tippe dann auf Fertig](media:plan)
 
 ## Zwei Wochen tauschen
 
@@ -38,10 +38,10 @@ Du kannst auch auf ein Feld tippen, in der Liste der Leute **Mit anderer Woche t
 
 ## Tippe auf „Fertig“, wenn du fertig bist
 
-Änderungen, die du hier machst, benachrichtigen niemanden sofort. Wenn du fertig bist, tippe oben rechts auf **Fertig** und, wenn gefragt wird **3 Personen benachrichtigen?**, auf **Benachrichtigen**. Alle, die hinzugekommen oder entfernt worden sind, bekommen eine Benachrichtigung, nicht eine für jedes Feld. Jeder Gottesdienst, zu dem du gewechselt hast, ist dabei.
+Änderungen, die du hier machst, benachrichtigen niemanden sofort. Wenn du fertig bist, tippe oben rechts auf **Fertig**. Du kommst zur vorherigen Seite zurück, wo eine Meldung **3 informieren** anbietet. Tippe darauf: Alle, die hinzugekommen oder entfernt worden sind, bekommen eine Benachrichtigung, nicht eine für jedes Feld. Jeder Gottesdienst, zu dem du gewechselt hast, ist dabei.
 
-- Wenn du nach 22 Uhr auf **Fertig** tippst, warten die Benachrichtigungen bis 7 Uhr, damit niemand mitten in der Nacht geweckt wird.
-- Noch nicht bereit, es ihnen zu sagen? Tippe auf **Jetzt nicht**. Was du eingeteilt hast, ist gespeichert, und beim nächsten **Fertig** wird für alle noch einmal gefragt.
+- Wenn du nach 22 Uhr informierst, warten die Benachrichtigungen bis 7 Uhr, damit niemand mitten in der Nacht geweckt wird.
+- Tippst du nicht darauf, wird niemand informiert, und was du eingeteilt hast, bleibt gespeichert. Um später zu informieren, öffne **Dienste einteilen**, tippe auf **⋯** und dann auf **3 informieren**. Beim nächsten **Fertig** wird es wieder angeboten.
 
 ## Verwandt
 

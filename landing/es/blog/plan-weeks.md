@@ -1,7 +1,7 @@
 ---
 title: Organizar la programación: varias semanas a la vez, arrastra para cambiar
 date: 2026-10-31
-description: Pon varias semanas en una tabla y avisa a tu equipo al tocar Listo. Para cambiar a las personas, mantén pulsado y arrastra a otra semana para intercambiar.
+description: Pon varias semanas en una tabla, toca Listo y después avisa a tu equipo. Para cambiar a las personas, mantén pulsado y arrastra a otra semana para intercambiar.
 ---
 
 Esta guía es para quien organiza la programación: administradores, secretaría y responsables de un culto o de una función. Abrir una semana tras otra es lento. **Organizar la programación** pone varias semanas en una sola tabla, para hacerlo todo de una vez.
@@ -26,7 +26,7 @@ Toca una celda para abrir la lista de personas:
 - Para dejar de momento vacía una celda que ya tiene a alguien, toca **Dejar vacío**.
 - En las funciones de una sola persona (como Dirección o Piano), toca un nombre y listo. Para programar a dos o más personas esta vez, cambia arriba a **Varias**, haz tu elección y toca **Listo** arriba a la derecha. En una función que suele llevar a varias, un administrador puede activar **Varias personas** en la página de la función.
 
-![Toca Dirección durante dos semanas, elige a alguien para cada una y toca Listo para avisar al equipo](media:plan)
+![Toca Dirección durante dos semanas, elige a alguien para cada una y toca Listo](media:plan)
 
 ## Intercambiar dos semanas
 
@@ -38,10 +38,10 @@ También puedes tocar una celda, elegir **Cambiar con otra semana** en la lista 
 
 ## Toca «Listo» cuando termines
 
-Los cambios que haces aquí no avisan a nadie de inmediato. Cuando termines, toca **Listo** arriba a la derecha y luego **Avisar** cuando te pregunte **¿Avisar a 3 personas?** Todas las personas añadidas o quitadas reciben una notificación, no una por cada celda. Se incluyen todos los cultos a los que cambiaste.
+Los cambios que haces aquí no avisan a nadie de inmediato. Cuando termines, toca **Listo** arriba a la derecha. Vuelves a la página anterior, donde un mensaje ofrece **Avisar a 3**. Tócalo: todas las personas añadidas o quitadas reciben una notificación, no una por cada celda. Se incluyen todos los cultos a los que cambiaste.
 
-- Si tocas **Listo** después de las 22:00, las notificaciones esperan hasta las 7:00, para que nadie se despierte en plena noche.
-- ¿No estás listo para avisarles? Toca **Ahora no**. Lo que organizaste queda guardado, y el siguiente **Listo** vuelve a preguntar por todas.
+- Si avisas después de las 22:00, las notificaciones esperan hasta las 7:00, para que nadie se despierte en plena noche.
+- Si no lo tocas, no se avisa a nadie, y lo que organizaste queda guardado. Para avisar más tarde, abre **Organizar la programación**, toca **⋯** y luego **Avisar a 3**. El siguiente **Listo** vuelve a ofrecerlo.
 
 ## Relacionado
 
