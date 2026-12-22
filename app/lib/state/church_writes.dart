@@ -79,7 +79,10 @@ class ChurchWrites {
     final ordered = order == null ? null : _sent(RosterChange(before: const {}, after: const {}, staffOrder: order));
     final step = draft.add(change, order: ordered?.undo);
     return (
-      done: ordered?.done ?? Future<void>.value(),
+      done: (ordered?.done ?? Future<void>.value()).onError<Object>((e, s) {
+        if (step != null) draft.orderFailed(step);
+        Error.throwWithStackTrace(e, s);
+      }),
       // The same step the 復原 button takes back (PlanDraft.undoStep): only
       // while it is the last, and once, however it is taken back.
       undo: () async {

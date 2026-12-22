@@ -30,7 +30,26 @@ void showChurchToast(
     action: action,
     // Tapped as the toast is going: nothing done, nothing said.
     live: () => scope.holds,
-    around: (text) => _WhileIn(scope: scope, child: text),
+    around: (text) => _WhileIn(live: () => scope.holds, child: text),
+  );
+}
+
+/// [showToast] of a change to my own account that did not save, whichever
+/// church is open: once [live] says another is signed in, 重試 does nothing
+/// and the toast goes away.
+void showAccountRetryToast(
+  BuildContext context,
+  String message, {
+  required bool Function() live,
+  required VoidCallback onRetry,
+}) {
+  if (!live()) return showToast(context, message);
+  showToast(
+    context,
+    message,
+    onRetry: onRetry,
+    live: live,
+    around: (text) => _WhileIn(live: live, child: text),
   );
 }
 
@@ -52,12 +71,13 @@ void showChurchDeferredUndo(
   onError: onError,
 );
 
-/// Takes the toast [child] is in away once the reader has left [scope],
-/// or as it comes up, when they left while it waited for the one before.
+/// Takes the toast [child] is in away once a change of church or account
+/// leaves it no longer [live], or as it comes up, when that happened while
+/// it waited for the one before.
 class _WhileIn extends ConsumerStatefulWidget {
-  const _WhileIn({required this.scope, required this.child});
+  const _WhileIn({required this.live, required this.child});
 
-  final WriteScope scope;
+  final bool Function() live;
   final Widget child;
 
   @override
@@ -72,7 +92,7 @@ class _WhileInState extends ConsumerState<_WhileIn> {
   }
 
   void _check() {
-    if (mounted && !widget.scope.holds) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (mounted && !widget.live()) ScaffoldMessenger.of(context).hideCurrentSnackBar();
   }
 
   @override

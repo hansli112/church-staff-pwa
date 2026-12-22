@@ -1043,6 +1043,9 @@ class EmptyState extends StatelessWidget {
 /// [around] wraps the message shown, for what goes with the toast while it
 /// shows (showChurchToast).
 ///
+/// [live] says whether the action may still be taken: tapped once it says
+/// no, nothing is done and nothing said. Without it, it always may.
+///
 /// Used instead of a confirmation dialog for anything that can be undone.
 void showToast(
   BuildContext context,

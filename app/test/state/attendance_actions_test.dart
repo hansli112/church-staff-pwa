@@ -9,6 +9,7 @@ import 'package:martha/domain/move_meeting.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/attendance.dart';
 import 'package:martha/state/attendance_actions.dart';
+import 'package:martha/state/church_writes.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/session.dart';
 
@@ -207,6 +208,49 @@ void main() {
     await write.done;
     expect(_record(b, 'small:joy').moves, isEmpty);
     await write.undo();
+    expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
+  });
+
+  group('another meeting of the group moved by someone else meanwhile', () {
+    final nextFriday = Day(2026, 10, 16);
+    final theirs = {nextFriday: Day(2026, 10, 17)};
+    final conflict = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict));
+
+    test('改到別天 tried again as it was shown is refused, theirs kept', () async {
+      final b = _church();
+      final (c, actions) = await _open(b);
+      final group = _group(c, 'small:joy');
+      ChurchWrite write() => actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10));
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      await expectLater(write().done, throwsA(isA<CloudException>()));
+      b.attendance['grace'] = {'small:joy': AttendanceRecord(moves: theirs)};
+      await expectLater(write().done, conflict);
+      expect(_record(b, 'small:joy').moves, theirs);
+    });
+
+    test('復原 is refused, theirs kept', () async {
+      final b = _church();
+      final (c, actions) = await _open(b);
+      final write = actions.moveMeeting(
+        _group(c, 'small:joy'),
+        const AttendanceRecord(),
+        _friday,
+        Day(2026, 10, 10),
+      );
+      await write.done;
+      final both = {..._record(b, 'small:joy').moves, ...theirs};
+      b.attendance['grace'] = {'small:joy': AttendanceRecord(moves: both)};
+      await expectLater(write.undo(), conflict);
+      expect(_record(b, 'small:joy').moves, both);
+    });
+  });
+
+  test('改到別天 tried again once it was saved, its answer lost, is saved', () async {
+    final b = _church();
+    final (c, actions) = await _open(b);
+    final group = _group(c, 'small:joy');
+    await actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10)).done;
+    await actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10)).done;
     expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
   });
 

@@ -13,6 +13,7 @@ import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
+import '../common/church_toast.dart';
 import '../common/labels.dart';
 import '../common/saving_indicator.dart';
 import 'unread_page.dart';
@@ -119,10 +120,11 @@ class _NameScreenState extends ConsumerState<NameScreen> {
     bool mine() => read(uidProvider) == profile.uid;
     Future<void> save() async {
       try {
-        await saveProfile(read, profile, name: name);
+        // As it is now: the language may have changed before 重試.
+        await saveProfile(read, read(profileProvider).value ?? profile, name: name);
         if (feedback.mounted) showToast(feedback, l10n.nameSaved);
       } catch (_) {
-        if (feedback.mounted) showToast(feedback, l10n.saveFailed, onRetry: mine() ? save : null, live: mine);
+        if (feedback.mounted) showAccountRetryToast(feedback, l10n.saveFailed, live: mine, onRetry: save);
       }
     }
 

@@ -55,7 +55,9 @@ class DutyPick {
 class DutyPickSave {
   DutyPickSave({this.day, required this.peopleChanged, required this.lists, this.undoTakeOff});
 
-  /// Writes the day, its staff order with it; null when neither changed.
+  /// Writes the day, its staff order with it; null when neither changed, or
+  /// when I went to another church or account while the 同工 typed in were
+  /// being added: the rest of the pick is not written.
   final ChurchWrite Function()? day;
 
   /// Whether who is on the duty changed, not only its order.

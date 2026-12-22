@@ -1035,6 +1035,24 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.setMinistryColor('worship', 1), denied());
     });
 
+    test('改到別天 is saved only over the moves it was made on', () async {
+      final g = await Grace.open(w);
+      await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
+      final id = await g.church.attendance.saveGathering(const Gathering(id: '', name: '長者共餐'));
+      final attendance = g.church.attendance;
+      final key = 'gathering:$id';
+      final one = {Day(2026, 10, 7): Day(2026, 10, 8)};
+      final both = {...one, Day(2026, 10, 14): Day(2026, 10, 15)};
+      await attendance.savePauses(key, const []);
+      await attendance.saveMoves(key, one, before: const {});
+      await attendance.saveMoves(key, one, before: const {}); // Sent again, its answer lost.
+      await attendance.saveMoves(key, both, before: one);
+      await expectLater(attendance.saveMoves(key, const {}, before: one), fails(CloudErrorCode.conflict));
+      expect((await attendance.watch(key).firstWhere((r) => r.moves.length == 2)).moves, both);
+      await attendance.saveMoves(key, const {}, before: both);
+      expect((await attendance.watch(key).firstWhere((r) => r.moves.isEmpty)).moves, isEmpty);
+    });
+
     test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 回報人數 (#74)", () async {
       final g = await withWorship();
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));

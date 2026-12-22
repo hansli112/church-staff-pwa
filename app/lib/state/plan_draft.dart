@@ -47,6 +47,9 @@ class _Step {
   final RosterChange change;
   final Map<String, DraftDay> days;
   Future<void> Function()? order;
+
+  /// Its 服事順序 was not saved, while its days wait all the same.
+  bool orderFailed = false;
 }
 
 /// What 完成 leaves once saved: [people], how many of the 同工 通知 would
@@ -175,6 +178,9 @@ class PlanDraft extends Notifier<PlanDraftState> {
   /// what [change] leaves, and is no change once the two are the same.
   /// Returns the step it makes, for [undoStep] to take back, or null when
   /// nothing changes. [order] takes back a 服事順序 it brought.
+  ///
+  /// Sent again (重試) after its 服事順序 was not saved ([orderFailed]), its
+  /// days wait already: it is the step it was.
   int? add(RosterChange change, {Future<void> Function()? order}) {
     final next = {...state.days};
     for (final MapEntry(key: id, value: after) in change.after.entries) {
@@ -185,12 +191,24 @@ class PlanDraft extends Notifier<PlanDraftState> {
         next[id] = (before: before, after: after);
       }
     }
-    if (mapEquals(next, state.days)) return null;
+    if (mapEquals(next, state.days)) {
+      final again = change.staffOrder == null
+          ? null
+          : _steps.where((s) => s.orderFailed && s.change.staffOrder == change.staffOrder).lastOrNull;
+      if (again == null) return null;
+      again
+        ..order = order
+        ..orderFailed = false;
+      return again.id;
+    }
     final step = _Step(++_stepIds, change, state.days)..order = order;
     _steps.add(step);
     state = _next(days: next);
     return step.id;
   }
+
+  /// The 服事順序 the step [id] brought was not saved.
+  void orderFailed(int id) => _steps.where((s) => s.id == id).firstOrNull?.orderFailed = true;
 
   /// Whether the step [id] is the last one, so that it can be taken back.
   bool isLast(int id) => _steps.isNotEmpty && _steps.last.id == id;
@@ -208,10 +226,10 @@ class PlanDraft extends Notifier<PlanDraftState> {
   }
 
   /// A toast's 復原 for the step [id]: takes it back while it is still the
-  /// last; already taken back, nothing to do; under newer steps or gone
-  /// with the page, refused.
+  /// last; already taken back, nothing to do; under newer steps, gone with
+  /// the page or being saved, refused.
   Future<void> undoById(int id) async {
-    if (!_holding) throw const CloudException(CloudErrorCode.conflict);
+    if (!_holding || state.saving) throw const CloudException(CloudErrorCode.conflict);
     if (!_steps.any((s) => s.id == id)) {
       // Taken back by the button, or saved since: nothing more to take.
       if (_undone.contains(id)) return;

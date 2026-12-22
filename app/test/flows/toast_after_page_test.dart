@@ -55,6 +55,25 @@ void main() {
       expect(b.users['editor']?.name, isNot('王大衛'));
       expect(find.text('已更新名字'), findsNothing);
     });
+
+    testWidgets('重試 keeps the language picked since', (tester) async {
+      final b = await failed(tester);
+      await go(tester, '/me/language');
+      await tapText(tester, 'English');
+      expect(b.users['pastor']!.locale, 'en');
+      tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+      await settle(tester);
+      expect(b.users['pastor']!.name, '王大衛');
+      expect(b.users['pastor']!.locale, 'en');
+    });
+
+    testWidgets('its toast goes once another account is signed in', (tester) async {
+      final b = await failed(tester);
+      expect(find.text('重試'), findsOneWidget);
+      b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
+      await settle(tester);
+      expect(find.byType(SnackBarAction), findsNothing);
+    });
   });
 
   testWidgets('重試 of 刪除事工 deletes it, its page closed as it was', (tester) async {

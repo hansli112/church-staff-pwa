@@ -753,8 +753,10 @@ abstract interface class AttendanceData {
   /// Sets 小組, 其他聚會 or 事工 [key]'s meetings moved to another day
   /// (改到別天, #93, AttendanceRecord.moves), from: to, every one of them, by
   /// who sets its 人數 (Member.writesAttendance); at most
-  /// Limits.attendanceMoves. A service's are on its rosters.
-  Future<void> saveMoves(String key, Map<Day, Day> moves);
+  /// Limits.attendanceMoves. A service's are on its rosters. Only if they
+  /// are still [before] (or [moves] already); otherwise
+  /// [CloudErrorCode.conflict].
+  Future<void> saveMoves(String key, Map<Day, Day> moves, {required Map<Day, Day> before});
 
   /// 提醒 on 人數總覽 (#93), by who fills in group [key]'s 人數
   /// (Member.writesAttendance): asks whoever is reminded of them
