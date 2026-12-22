@@ -74,12 +74,12 @@ p { margin: 0 0 16px; }
 /* 頂部 */
 .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); border-bottom: 1px solid transparent; }
 .top.ruled { border-bottom-color: var(--line); }
-.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; overflow-wrap: normal; }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; overflow-wrap: normal; }
 .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
 .from-app a[href="/home"], .from-app [data-from-app="hide"] { display: none; }
 .top-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.top-nav { display: flex; align-items: center; gap: 4px 16px; }
+.top-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 16px; }
 .top-nav a:not(.top-link) { display: inline-flex; align-items: center; min-height: 44px; color: var(--text2); text-decoration: none; font-size: 0.9375rem; white-space: nowrap; }
 .top-nav a:not(.top-link):hover, .top-nav a[aria-current] { color: var(--text); }
 /* 手機上放不下四個：留功能、教學和「開啟網頁版」，支持在頁尾。 */
@@ -88,9 +88,9 @@ p { margin: 0 0 16px; }
   .top-nav { gap: 4px 14px; }
   .top-nav a[href$="/support"] { display: none; }
 }
-/* 英文、日文的名字長，窄的手機上只留圖示（一樣連回首頁） */
+/* 導覽列字長的語言，窄的手機上站名只留圖示（一樣連回首頁）；再放不下就換行 */
 @media (max-width: 429px) {
-  :is(:lang(en), :lang(ja)) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(:lang(en), :lang(ja), :lang(it), :lang(de), :lang(es), :lang(pt)) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* 按鈕 */
@@ -262,8 +262,9 @@ button.btn:disabled { opacity: 0.6; cursor: default; filter: none; }
 .prose th { font-weight: 700; }
 
 /* App 的短片（media:<clip>）和截圖（shot:<name>）：手機畫面，不畫手機外框 */
-.video { margin: 24px auto; width: min(100%, 315px); }
-.video iframe { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border: 0; border-radius: 14px; }
+.video { margin: 24px 0; text-align: center; }
+.prose .video-watch { text-decoration: none; }
+.video-watch::before { content: ""; flex: none; width: 12px; height: 14px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .clip { margin: 24px auto; width: min(100%, 280px); }
 .clip video, .clip img { display: block; width: 100%; height: auto; aspect-ratio: 393 / 852; border-radius: 28px; background: var(--app-bg); box-shadow: var(--shadow); }
 

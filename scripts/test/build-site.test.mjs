@@ -607,12 +607,72 @@ describe('what search engines read of a guide', () => {
     for (const path of listed.filter((p) => p.includes('/blog/') && !p.endsWith('/blog/'))) assert.equal(data(built(path))[0]['@type'], 'Article', path);
   });
 
-  test('has a video as a player and a VideoObject, when the post embeds one', () => {
-    const { html, videos } = embedVideos('<p><img src="youtube:abc-DEF_123" alt="不能服事的日子" title="2027-01-06"></p>\n');
-    assert.match(html, /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/abc-DEF_123" title="不能服事的日子"[^>]*loading="lazy"/);
-    assert.doesNotMatch(html, /<p><figure|<img/);
+  const words = '<script type="application/json" id="intro-text">{"close": "關閉"}</script>';
+
+  test('has a video as a link to it and a VideoObject, loading nothing from YouTube until pressed, as the home page', () => {
+    const { html, videos } = embedVideos('<p><img src="youtube:abc-DEF_123" alt="不能服事的日子" title="2027-01-06"></p>\n', words);
+    // Without the script it is a link to the video; intro.js plays it here instead.
+    assert.match(html, /<a class="btn btn-soft video-watch" href="https:\/\/www\.youtube\.com\/watch\?v=abc-DEF_123" data-video="abc-DEF_123" target="_blank" rel="noopener">不能服事的日子<\/a>/);
+    assert.doesNotMatch(html, /<iframe|<img|src="[^"]*(?:youtu|ytimg)/);
+    assert.ok(html.includes(words));
+    assert.ok(html.includes('<script src="/intro.js" defer></script>'));
     assert.deepEqual(videos, [{ id: 'abc-DEF_123', name: '不能服事的日子', uploadDate: '2027-01-06' }]);
-    assert.throws(() => embedVideos('<img src="youtube:abc" alt="x">'), /date/);
+    assert.throws(() => embedVideos('<img src="youtube:abc" alt="x">', words), /date/);
+  });
+
+  test('adds no script to a post with no video', () => {
+    assert.equal(embedVideos('<p>Body</p>\n', words).html, '<p>Body</p>\n');
+  });
+
+  /** Runs intro.js in a page with [links] to videos; what pressing them adds to it. */
+  function intro(links) {
+    const added = [];
+    const element = (tag) => {
+      const listeners = {};
+      return {
+        tag, children: [], dataset: {}, style: {}, listeners,
+        setAttribute(k, v) { this[k] = v; },
+        appendChild(c) { this.children.push(c); },
+        addEventListener(type, f) { listeners[type] = f; },
+        querySelector() { return this.children[0]; },
+        contains: () => true,
+        focus() {},
+        remove() { added.splice(added.indexOf(this), 1); },
+      };
+    };
+    const anchors = links.map((id) => Object.assign(element('a'), { dataset: { video: id }, textContent: '影片' }));
+    const document = {
+      body: { style: {}, appendChild: (c) => added.push(c) },
+      querySelector: () => null,
+      querySelectorAll: (q) => (q === 'a.video-watch' ? anchors : []),
+      getElementById: () => ({ textContent: '{"close": "關閉", "pause": "暫停影片", "play": "播放影片"}' }),
+      createElement: element,
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    new Function('window', 'document', read('landing/intro.js'))({ matchMedia: () => ({ matches: false }) }, document);
+    return { added, anchors };
+  }
+  const press = (a, keys = {}) => {
+    let stayed = false;
+    a.listeners.click({ button: 0, preventDefault: () => (stayed = true), ...keys });
+    return stayed;
+  };
+
+  test('plays a pressed video here, in the home page’s lightbox, upright', () => {
+    const { added, anchors } = intro(['abc-DEF_123']);
+    assert.equal(added.length, 0, 'nothing before it is pressed');
+    assert.ok(press(anchors[0]), 'the link is not followed');
+    const [dialog] = added;
+    assert.equal(dialog.className, 'lightbox vertical');
+    const iframe = dialog.children[1].children[0];
+    assert.equal(iframe.src, 'https://www.youtube-nocookie.com/embed/abc-DEF_123?autoplay=1&rel=0');
+  });
+
+  test('leaves a link opened in a new tab to the browser', () => {
+    const { added, anchors } = intro(['abc']);
+    assert.ok(!press(anchors[0], { metaKey: true }));
+    assert.equal(added.length, 0);
   });
 
   test('the sitemap can say when each guide last changed, and the script prints it beside the path', () => {

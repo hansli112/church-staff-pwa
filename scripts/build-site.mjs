@@ -476,20 +476,22 @@ const CLIPS = `<script>
 `;
 
 /**
- * [html]'s youtube:<id> images as players (from youtube-nocookie.com, loaded
- * only as they near the screen), and what each is for the post's VideoObject.
+ * [html]'s youtube:<id> images as links to the video, which intro.js plays in
+ * the home page's lightbox (nothing is loaded from YouTube before one is
+ * pressed), and what each is for the post's VideoObject. [words] is the home
+ * page's <script id="intro-text">, the lightbox's words in this language.
  */
-export function embedVideos(html) {
+export function embedVideos(html, words) {
   const videos = [];
   const out = html.replace(
     /(?:<p>)?<img src="youtube:([A-Za-z0-9_-]+)" alt="([^"]*)"(?: title="([^"]*)")?>(?:<\/p>)?/g,
     (_, id, name, uploadDate) => {
       if (!/^\d{4}-\d{2}-\d{2}/.test(uploadDate ?? '')) throw new Error(`youtube:${id}: its title is the date it was published, YYYY-MM-DD`);
       videos.push({ id, name, uploadDate });
-      return `<figure class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="${name}" width="315" height="560" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></figure>`;
+      return `<p class="video"><a class="btn btn-soft video-watch" href="https://www.youtube.com/watch?v=${id}" data-video="${id}" target="_blank" rel="noopener">${name}</a></p>`;
     },
   );
-  return { html: out, videos };
+  return { html: videos.length ? `${out}${words}\n<script src="/intro.js" defer></script>\n` : out, videos };
 }
 
 /** [data] as structured data for search engines. */
@@ -789,9 +791,10 @@ ${main}
       .map((f) => readPost(f))
       .sort((a, b) => b.date.localeCompare(a.date));
     const changed = (post) => post.updated ?? post.date;
+    const words = /<script type="application\/json" id="intro-text">[^<]*<\/script>/.exec(readFileSync(join(from, 'index.html'), 'utf8'))[0];
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;
-      const { html: body, videos } = embedVideos(post.body);
+      const { html: body, videos } = embedVideos(post.body, words);
       // Its first picture of the app (a clip's first frame), for a link to it.
       const image = /(?:poster|<img src)="(\/media\/[^"]+\.jpg)"/.exec(clips(body, language))?.[1];
       const maker = { '@type': 'Organization', name: w.appName, url: `__ORIGIN__${sitePath(language, '/')}` };
