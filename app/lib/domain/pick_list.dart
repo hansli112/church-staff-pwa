@@ -178,7 +178,7 @@ class PickList {
     Map<String, UnavailableDays> unavailableDays = const {},
     Map<String, ServingAround> around = const {},
     Iterable<SmallGroupDetails> smallGroups = const [],
-    List<String> guestSuggestions = const [],
+    this._guestSuggestions = const [],
     this.onePerson = false,
     bool canSwapDay = false,
     Set<String> undecidedWords = const {},
@@ -196,8 +196,7 @@ class PickList {
        },
        initialGroups = {for (final name in duty.people) name: ?duty.groupOf(name)},
        offDay = !roster.duties.any((d) => d.role == duty.role),
-       _staff = staff,
-       _guestSuggestions = guestSuggestions {
+       _staff = staff {
     _canSwapDay = canSwapDay && !offDay;
     final members = staff.all;
     final unavailable = unavailableOn(roster, unavailableDays);

@@ -15,4 +15,23 @@ if [ -z "$app_id" ]; then
   echo "note: no FIREBASE_IOS_APP_ID in the dart defines (emulator or demo build); not uploading dSYMs."
   exit 0
 fi
-exec "$PODS_ROOT/FirebaseCrashlytics/run" -ai "$app_id"
+
+# Crashlytics' upload tool comes with the Swift package. Where the package is
+# checked out depends on who started the build:
+#   - Xcode itself: DerivedData. This is Firebase's documented path,
+#     https://firebase.google.com/docs/crashlytics/ios/get-started
+#   - Flutter and Shorebird: app/build/ios. Their archives leave BUILD_DIR in
+#     DerivedData, so this one cannot be worked out from BUILD_DIR.
+# A copy put in Pods by hand comes last.
+package="SourcePackages/checkouts/firebase-ios-sdk/Crashlytics"
+tried=""
+upload() {
+  [ -x "$1" ] && exec "$1" -ai "$app_id"
+  tried="$tried
+  $1"
+}
+upload "${BUILD_DIR%/Build/*}/$package/run"
+upload "$FLUTTER_APPLICATION_PATH/$FLUTTER_BUILD_DIR/ios/$package/run"
+upload "$PODS_ROOT/FirebaseCrashlytics/run"
+echo "error: cannot upload dSYMs, Crashlytics' run script is at none of:$tried" >&2
+exit 1

@@ -28,16 +28,14 @@ import '../../domain/shown_roster.dart';
 /// basis as a [Text] takes from where it is ([TextRuler.of]).
 class TextRuler {
   TextRuler({
-    TextStyle base = const TextStyle(),
-    bool bold = false,
+    this._base = const TextStyle(),
+    this._bold = false,
     this.scaler = TextScaler.noScaling,
     TextDirection direction = TextDirection.ltr,
     Locale? locale,
     TextWidthBasis widthBasis = TextWidthBasis.parent,
     TextHeightBehavior? heightBehavior,
-  }) : _base = base,
-       _bold = bold,
-       _painter = TextPainter(
+  }) : _painter = TextPainter(
          textDirection: direction,
          textScaler: scaler,
          locale: locale,

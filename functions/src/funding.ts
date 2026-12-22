@@ -19,10 +19,12 @@ import { loggable } from './redact.js';
  *
  * - `platform/fundingCosts`: { items: CostItem[] }, the operator's list;
  *   `platform/funding` shows each monthly or yearly item in NT$ a month
- *   ([PublicCost]); a one-time item is only in the balance.
+ *   ([PublicCost]); a one-time item is only in the balance. The cloud has a
+ *   line of its own after them ([cloudCost]), worked out from what the
+ *   budgets reported: it is not an item, so it is never saved among them.
  * - `fundingMonths/{YYYY-MM}`: { received, target, cloud, cloudSpent } in
- *   NT$. A month keeps the target it had last; changing the costs only
- *   moves this month's. A month without a doc (before any costs, or with
+ *   NT$. A month keeps the target it had last; changing the costs, or a
+ *   cloud figure, only moves this month's. A month without a doc (before any costs, or with
  *   no exchange rate) counts as target 0, so whatever came in carries on.
  *   `cloud` and `cloudSpent` are what the GCP budgets reported
  *   (fundingCloud.ts).
@@ -119,6 +121,41 @@ export interface PublicCost {
   names?: CostNames;
   perMonth: number;
   per: CostItem['per'];
+  /** The cloud's line ([cloudCost]): worked out, not one of the operator's items. */
+  cloud?: true;
+}
+
+const CLOUD_NAME = 'Google 雲端';
+const CLOUD_NAMES: Required<CostNames> = {
+  'zh-Hans': 'Google 云端',
+  en: 'Google Cloud',
+  ja: 'Google Cloud',
+  ko: 'Google Cloud',
+  it: 'Google Cloud',
+  de: 'Google Cloud',
+  es: 'Google Cloud',
+  'pt-PT': 'Google Cloud',
+};
+
+/**
+ * A month of the cloud, in NT$: the average of those of the three months
+ * before this one that cost something (none from before [FUNDING_START];
+ * a month at 0, as under the trial credit, would pull it down), else this
+ * month's so far, else 0.
+ */
+function cloudAverage(months: MonthTotal[], current: string): number {
+  const counted = months.filter((m) => m.month >= FUNDING_START && m.month <= current);
+  const recent = counted.filter(
+    (m) => m.month < current && monthIndex(m.month) >= monthIndex(current) - 3 && (m.cloud ?? 0) > 0,
+  );
+  if (!recent.length) return counted.find((m) => m.month === current)?.cloud ?? 0;
+  return recent.reduce((sum, m) => sum + (m.cloud ?? 0), 0) / recent.length;
+}
+
+/** The cloud's line in the costs everyone sees; none when it rounds to 0. */
+function cloudCost(months: MonthTotal[], current: string): PublicCost[] {
+  const perMonth = Math.round(cloudAverage(months, current));
+  return perMonth > 0 ? [{ name: CLOUD_NAME, names: CLOUD_NAMES, perMonth, per: 'month', cloud: true }] : [];
 }
 
 /**
@@ -191,9 +228,8 @@ export interface Ledger {
  * spending and the costs so far, a yearly cost spread by the month.
  * Null when a cost has no rate.
  *
- * An average month, for how long a surplus lasts: the cloud's average over
- * the last three full months that have a figure (this month's so far when
- * there is none), the monthly costs, and a twelfth of the yearly ones.
+ * An average month, for how long a surplus lasts: the cloud's
+ * ([cloudAverage]), the monthly costs, and a twelfth of the yearly ones.
  * One-time costs are not part of it.
  */
 export function ledger(months: MonthTotal[], items: CostItem[], rates: Rates, current: string): Ledger | null {
@@ -210,15 +246,9 @@ export function ledger(months: MonthTotal[], items: CostItem[], rates: Rates, cu
   }
   spent += counted.reduce((sum, m) => sum + (m.cloud ?? 0), 0);
   const received = counted.reduce((sum, m) => sum + m.received, 0);
-  const full = counted
-    .filter((m) => m.month < current && m.cloud !== undefined)
-    .sort((a, b) => b.month.localeCompare(a.month))
-    .slice(0, 3);
-  const sample = full.length ? full : counted.filter((m) => m.month === current && m.cloud !== undefined);
-  const cloud = sample.length ? sample.reduce((sum, m) => sum + (m.cloud ?? 0), 0) / sample.length : 0;
   const raw = received - spent;
   const even = Math.abs(raw) < 100;
-  const average = cloud + monthly;
+  const average = cloudAverage(months, current) + monthly;
   const balance = even ? 0 : Math.sign(raw) * Math.round(Math.abs(raw) / 10) * 10;
   const receivedShown = Math.round(received / 10) * 10;
   return {
@@ -252,8 +282,9 @@ async function currentRates(deps: Deps): Promise<Rates> {
 }
 
 /**
- * Sets this month's target from the costs and republishes the summary
- * everyone reads, with each cost, so everyone sees where the money goes.
+ * Sets this month's target from the costs, the cloud's line among them, and
+ * republishes the summary everyone reads, with each cost, so everyone sees
+ * where the money goes.
  * Runs after every change and once a day, so a month with no payments
  * still gets its target. Without a rate, this month's target is left
  * alone and the costs and the balance stay as last published.
@@ -262,15 +293,16 @@ export async function publishFunding(deps: Deps, rates?: Rates) {
   const { db } = deps;
   const items = ((await db.doc('platform/fundingCosts').get()).get('items') as CostItem[] | undefined) ?? [];
   const today = rates ?? (await currentRates(deps));
-  const costs = monthlyCosts(items, today);
-  // The sum of the lines, so what everyone sees adds up.
-  const target = costs && costs.reduce((sum, c) => sum + c.perMonth, 0);
+  const itemCosts = monthlyCosts(items, today);
   const month = monthOf(deps.now());
   await db.runTransaction(async (tx) => {
     const summary = db.doc('platform/funding');
-    const published = costs ?? (((await tx.get(summary)).get('costs') as PublicCost[] | undefined) ?? []);
+    const last = itemCosts ? [] : (((await tx.get(summary)).get('costs') as PublicCost[] | undefined) ?? []);
     const months = (await tx.get(db.collection('fundingMonths'))).docs.map(monthTotal);
-    if (target !== null) {
+    const costs = itemCosts && [...itemCosts, ...cloudCost(months, month)];
+    if (costs) {
+      // The sum of the lines, so what everyone sees adds up.
+      const target = costs.reduce((sum, c) => sum + c.perMonth, 0);
       tx.set(db.doc(`fundingMonths/${month}`), { target }, { merge: true });
       const now = months.find((m) => m.month === month);
       if (now) now.target = target;
@@ -278,7 +310,7 @@ export async function publishFunding(deps: Deps, rates?: Rates) {
     }
     const balance = ledger(months, items, today, month);
     // Merged, so the balance stays when a rate is missing.
-    tx.set(summary, { month, ...summarize(months, month), ...balance, costs: published, updatedAt: serverTime() }, { merge: true });
+    tx.set(summary, { month, ...summarize(months, month), ...balance, costs: costs ?? last, updatedAt: serverTime() }, { merge: true });
   });
 }
 

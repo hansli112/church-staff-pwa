@@ -1122,6 +1122,42 @@ void main() {
       expect(find.text('每月目標更新中…'), findsNothing);
     });
 
+    testWidgets('the cloud line in the target is listed too, and is not saved as a cost', (tester) async {
+      const domain = CostItem(name: '網域', amount: 600, currency: Currency.twd, per: CostPeriod.year);
+      // As the backend publishes it: the items, then the cloud's line.
+      final b = seededChurch()
+        ..publishFunding = (costs) => const Funding(
+          month: '2027-05',
+          target: 350,
+          received: 0,
+          carried: 0,
+          monthsLeft: 0,
+          costs: [
+            FundingCost(name: '網域', perMonth: 50, yearly: true),
+            FundingCost(name: 'Google 雲端', perMonth: 300, cloud: true),
+          ],
+        );
+      b.auth.operators.add('pastor');
+      b.fundingCosts = const [domain];
+      b.funding = b.publishFunding!(b.fundingCosts);
+      await pumpApp(tester, b);
+      tester.view.physicalSize = const Size(393 * 3, 1800 * 3);
+      await go(tester, '/admin/funding');
+      expect(find.text('每月目標 NT\$350'), findsOneWidget);
+      expect(find.text('Google 雲端'), findsOneWidget);
+      expect(find.text('NT\$300 · 每月'), findsOneWidget);
+
+      await tapText(tester, 'Google 雲端');
+      expect(find.byKey(const Key('costAmount')), findsNothing, reason: 'worked out, not edited');
+
+      await tapText(tester, '新增項目');
+      await tester.enterText(find.byKey(const Key('costName')), 'Claude');
+      await tester.enterText(find.byKey(const Key('costAmount')), '630');
+      await tester.pump(); // the save button enables on the next frame
+      await tapText(tester, '儲存');
+      expect(b.fundingCosts.map((c) => c.name), ['網域', 'Claude']);
+    });
+
     testWidgets('suspends a church; its members see the closed page', (tester) async {
       final b = seededChurch();
       b.auth.operators.add('pastor');

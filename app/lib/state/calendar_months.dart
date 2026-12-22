@@ -42,13 +42,10 @@ class CalendarMonths {
   CalendarMonths({
     required this.key,
     required Future<List<CalendarEvent>> Function(String month) read,
-    required CalendarReadCache cache,
-    required CalendarCacheScope? cacheScope,
-    required DateTime Function() clock,
-  }) : _readMonth = read,
-       _cache = cache,
-       _cacheScope = cacheScope,
-       _clock = clock;
+    required this._cache,
+    required this._cacheScope,
+    required this._clock,
+  }) : _readMonth = read;
 
   static const retention = Duration(seconds: 60);
   static const maxIdle = 6;

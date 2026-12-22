@@ -72,13 +72,13 @@ flutter build apk --dart-define-from-file=config/dev.json
 
 `config/*.json` 裡放的是專案識別資訊，不是密碼，但也不放進 git。
 
-iOS 要在 Mac 上 build，最低版本是 iOS 15（Firebase 的要求）。Xcode 的「Upload Crashlytics symbols」會把 dSYM 傳到這次 build 的 Firebase app。app ID 從 dart define 讀，所以直接在 Xcode 按 Archive 時，傳去的是最近一次 `flutter build` 用的環境。上架用的 build 用 `shorebird release ios`（見下一節），它一樣跑 Xcode 的 archive，dSYM 照常上傳。
+iOS 要在 Mac 上 build，最低版本是 iOS 15（Firebase 的要求）。Xcode 的「Upload Crashlytics symbols」會把 dSYM 傳到這次 build 的 Firebase app。app ID 從 dart define 讀，所以直接在 Xcode 按 Archive 時，傳去的是最近一次 `flutter build` 用的環境。上架用的 build 用 `shorebird release ios`（見下一節），它一樣跑 Xcode 的 archive，dSYM 照常上傳。上傳用的 `run` 來自 SwiftPM 下載的 firebase-ios-sdk（Flutter 建的在 `app/build/ios/SourcePackages`，Xcode 自己建的在 DerivedData），`app/ios/scripts/crashlytics-symbols.sh` 會自己找，不用手動複製到 Pods；找不到時建置會失敗，錯誤訊息列出找過的路徑。
 
 ### 上架與熱更新（Shorebird）
 
 上架的 Android、iOS 版用 Shorebird 建置，之後緊急的 bug 可以直接推修補，不用等商店審查（#79）。Shorebird 的 app 是 `app/shorebird.yaml` 的 `app_id`，帳號是個人的 Shorebird 帳號（`~/.shorebird/bin/shorebird login`）。
 
-**上架**：取代 `flutter build appbundle` / `flutter build ipa`，產生的 AAB / IPA 一樣自己上傳到商店。`--flutter-version` 跟本機和 CI 的 Flutter 一樣（`flutter --version`）。修補不能選 Flutter 版本，一律沿用那一版上架時的（1.0.3 到 1.0.5 是 3.41.0，1.0.6 是 3.41.9），所以本機升級不影響已上架版本的修補；不過程式要在那些版本上還編譯得過，CI 的 `store-flutter` 會檢查。2026-11-24 起本機、CI 和網頁用 3.50.1（網頁的 skwasm 文字錯誤，flutter/flutter#197203），下一個上架版本也用 3.50.1 建；所有商店版本都換到 3.50 以後，再拿掉 `store-flutter` 和 `analysis_options.yaml` 裡暫時關掉的 `deprecated_member_use`、換成 material_ui：
+**上架**：取代 `flutter build appbundle` / `flutter build ipa`，產生的 AAB / IPA 一樣自己上傳到商店。`--flutter-version` 跟本機和 CI 的 Flutter 一樣（`flutter --version`）。修補不能選 Flutter 版本，一律沿用那一版上架時的（1.0.3 到 1.0.5 是 3.41.0，1.0.6 是 3.41.9），所以本機升級不影響已上架版本的修補。2026-11-24 起本機、CI 和網頁用 3.50.1（網頁的 skwasm 文字錯誤，flutter/flutter#197203），1.0.7+34 起的上架版本也用 3.50.1 建。prod 的 `minBuild` 兩個平台都是 35，不再對 3.41 建的舊版（到 1.0.6+33）發修補，CI 也不再檢查程式在 3.41 上編譯得過。待辦：拿掉 `analysis_options.yaml` 裡暫時關掉的 `deprecated_member_use`，換成 material_ui。
 
 ```sh
 cd app
@@ -209,6 +209,37 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 
 OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Google 不接受只有登入畫面的首頁。
 
+### 測試專案不部署排程
+
+Cloud Scheduler 按 job 數收費（暫停的也算），所以 `marthasit-dev` 部署時沒有任何排程函式（`functions/src/index.ts` 的 `scheduled`，看部署時的 `GCLOUD_PROJECT`）。只有專案名稱是 `marthasit-dev` 時才拿掉：正式專案、本機 emulator、其他專案都照舊。
+
+**第一次要先手動刪掉舊的 13 個**，不然 `scripts/deploy.sh dev` 會停下來：`deploy.sh` 用 `--non-interactive`，Firebase CLI 遇到「線上有、程式碼沒有」的函式時不會詢問，直接中止（互動模式才問要不要刪，選 No 會保留並部署其他的）。刪函式會一併刪掉它的 Scheduler job：
+
+```sh
+scripts/firebase.sh marthasit-dev functions:delete \
+  purgeDeletedChurches fetchChurchLinks sendJoinedPushes sendHeldNotifications dailyStats weeklyReport fundingDaily \
+  sendRosterChanges sendWebhookDigests sendWeeklyRosters syncEventRosters sendHeldRosterPushes sendReminders \
+  --region asia-east1 --force
+gcloud scheduler jobs list --configuration=martha --project=marthasit-dev --location=asia-east1   # 應該是空的
+```
+
+不要改用 `deploy.sh` 加 `--force`。
+
+dev 沒有這些排程，代表服事提醒、延後推播、每日清除、匯率與每月目標更新等在 dev 不會自己跑。
+
+**在 dev 驗排程**（沒有部署就沒有東西可以手動觸發，要先暫時部署）：
+
+```sh
+touch functions/dev-schedules.on      # 不進 git
+scripts/firebase.sh marthasit-dev deploy --only functions:sendReminders --non-interactive
+gcloud scheduler jobs run firebase-schedule-sendReminders-asia-east1 --configuration=martha --project=marthasit-dev --location=asia-east1
+# 驗完
+scripts/firebase.sh marthasit-dev functions:delete sendReminders --region asia-east1 --force
+rm functions/dev-schedules.on
+```
+
+用 `--only functions:<名字>` 只開要驗的那一個。標記檔留著的話，之後每次部署 dev 都會帶上 13 個排程。用檔案而不是環境變數，是因為部署分析程式碼時讀不到 shell 和 `.env` 的變數。
+
 ## 雲端費用進度（商店付款通知）
 
 支持頁的進度條由後端自動加總收入。平台營運者只在「平台後台」→ 存錢筒圖示裡填費用清單，價格變了才需要改。每天 00:10（台北時間）`fundingDaily` 會開新的月份、更新匯率。
@@ -224,13 +255,14 @@ OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Googl
   2. Play Console →「營利設定」→「即時開發人員通知」，主題填 `projects/marthasit/topics/play-billing`，按「傳送測試通知」。
   3. Play Console →「使用者和權限」邀請 Functions 的服務帳號（`<專案編號>-compute@developer.gserviceaccount.com`），權限勾「查看財務資料」。查訂單（`orders.get`）要這個權限。
   - 一個 App 只能設一個主題，所以 Google 的通知只進 prod。授權測試帳號的購買會被略過，不算進收入。
-- **雲端費用**（GCP 預算通知，支持頁「到目前為止」那一句用）：
+- **雲端費用**（GCP 預算通知，支持頁「到目前為止」那一句用，也算進每月目標：公開費用的「Google 雲端」一列，算法見 `docs/design.md`）：
   1. prod 專案要有 Pub/Sub 主題 `cloud-budget`（部署時會自動建立，和 `play-billing` 一樣）。dev 的預算也發到這個主題，函式只在 prod 收。
-  2. GCP console →「帳單」→「預算與快訊」，prod 和 dev 各一個預算（幣別要是 TWD），勾「將通知連結至 Pub/Sub 主題」選 `cloud-budget`。
-  3. 預算的 Pub/Sub 發布權限：照 Google 說明的步驟授權，不要自己猜服務帳號。
+  2. `firebase-project.sh`（帶 billing account）建預算時就接上這個主題；預算已經在、但沒接通知的也會補上，已經接好的不動。兩個預算的幣別是帳單帳戶的 TWD。主控台的位置是「帳單」→「預算與快訊」→「將通知連結至 Pub/Sub 主題」。
+  3. 發布權限不用自己加：接主題的帳號要有該主題的 `pubsub.topics.setIamPolicy`（專案 Owner 有），Cloud Billing 會把發布權限給自己（`billing-budget-alert@system.gserviceaccount.com`）。確認：`gcloud pubsub topics get-iam-policy cloud-budget --configuration=martha --project=marthasit`。
   4. 預算只送接上之後的通知。接上之前的月份（2026-10、2026-11）到 Firestore 的 `fundingMonths/{月份}` 直接填 `cloudSpent`（新台幣整數）。
   - 非 TWD 的通知會記錯誤 log、不算進去。
-  - 官方說明：https://docs.cloud.google.com/billing/docs/how-to/notify 、https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications
+  - 預算照預設把抵免扣掉（`INCLUDE_ALL_CREDITS`），所以免費試用期間通知裡的花費可能是 0。
+  - 官方說明：https://docs.cloud.google.com/billing/docs/how-to/notify 、https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications 、https://docs.cloud.google.com/billing/docs/reference/budget/rest/v1/billingAccounts.budgets 、https://docs.cloud.google.com/billing/docs/how-to/budgets
 - 匯率來自 `open.er-api.com`，每天抓一次，抓不到就沿用上次的匯率（超過 7 天會記錯誤 log）。免費方案要求在用到匯率的頁面註明來源，支持頁已加上。
 
 ## 線上支持（綠界）

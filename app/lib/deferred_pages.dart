@@ -70,7 +70,7 @@ class DeferredPage extends ConsumerWidget {
     builder: (_) => code.importScreen(serviceType),
   );
 
-  const DeferredPage._({super.key, required this.library, required WidgetBuilder builder}) : _builder = builder;
+  const DeferredPage._({super.key, required this.library, required this._builder});
 
   final PageLibrary library;
   final WidgetBuilder _builder;

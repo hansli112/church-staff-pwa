@@ -71,6 +71,7 @@ void main() {
             'per': 'year',
           },
           {'name': '網域', 'perMonth': 31, 'per': 'month'},
+          {'name': 'Google 雲端', 'perMonth': 240, 'per': 'month', 'cloud': true},
         ],
       },
       'payments': [

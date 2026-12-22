@@ -18,11 +18,9 @@ Future<T> _load<T>(AppLanguage language) async {
 }
 
 /// What the app keeps from Flutter 3.41 where 3.50 changed it, by
-/// language tag: date symbols by name, patterns by skeleton. The phones'
-/// builds are still on 3.41 (Shorebird keeps a release's Flutter), and the
-/// web's should not differ from them; Simplified Chinese weeks starting on
-/// Monday and 2026/11 for 2026年11月 are a change to decide on, not to take
-/// with an upgrade.
+/// language tag: date symbols by name, patterns by skeleton. Simplified
+/// Chinese weeks starting on Monday and 2026/11 for 2026年11月 are a change
+/// to decide on, not to take with an upgrade.
 const _keptFrom341 = <String, Set<String>>{
   'zh-Hans': {'FIRSTDAYOFWEEK', 'FIRSTWEEKCUTOFFDAY', 'yM'},
   'en': {'TIMEFORMATS', 'DATETIMEFORMATS', 'j', 'jm', 'jms', 'jmv', 'jmz', 'jz'},
