@@ -126,7 +126,7 @@ async function readable(deps: CalDeps, grant: DocumentSnapshot, calendarId: stri
 class NoAnswer extends Error {}
 
 /** Google, for which no answer in [ANSWER_MS], or by [until], is a failure. */
-const answering = ({ google, now }: CalDeps, until: number) =>
+export const answering = ({ google, now }: CalDeps, until: number) =>
   new Proxy(google, {
     get: (g, method: keyof GoogleApi) => async (...args: unknown[]) => {
       const left = Math.min(ANSWER_MS, until - now().getTime());

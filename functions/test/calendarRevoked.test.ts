@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { calendarDisconnect, calendarEvents, calendarWrite, checkEventRosterGroup, GoogleTokenRefused, type CalendarEvent } from '../src/calendar.js';
 import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
-import { runDueMoves } from '../src/calendarMove.js';
+import { onCalendarPicked, runDueMoves } from '../src/calendarMove.js';
 import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
@@ -45,6 +45,8 @@ async function reconnect(d: World, id = 'cal-1') {
   await pick(d, id);
   await triggered(d);
 }
+/** Whoever consents has no calendar they can write to but [others]. */
+const cannotWrite = (d: World, others: { id: string; name: string; primary: boolean }[] = []) => void (d.google.calendars = async () => others);
 const detailOf = async (p: Promise<unknown>) => ((await rejectsWith(p, 'unknown')) as { details: { detail?: string } }).details.detail;
 const hourly = async (d: World, minutes: number) => {
   at(minutes);
@@ -122,6 +124,7 @@ describe('the grant is refused', () => {
     const { d } = await revoked();
     await save(d, prayer);
     d.comeBack();
+    cannotWrite(d);
     await consent(d);
     assert.deepEqual(titles(await read(d)), ['同工會', '練唱', '禱告會']);
     await save(d, { ...prayer, title: '小組長會' });
@@ -152,6 +155,54 @@ describe('the grant is refused', () => {
 });
 
 /** What runs by itself. */
+describe('consenting again after the grant was refused', () => {
+  const picked = async () =>
+    [(await settings.get()).get('calendarId'), (await settings.get()).get('calendarName'), (await db.doc('calendarTokens/C1').get()).get('calendarId')];
+
+  test('the calendar there was, which they can write to, is picked again, and gets what was done meanwhile', async () => {
+    const { d, added } = await revoked();
+    const made = await save(d, prayer);
+    await remove(d, added);
+    const before = await settings.get();
+    d.comeBack();
+    at(300);
+    await consent(d);
+    assert.deepEqual(await picked(), ['cal-1', '教會行事曆', 'cal-1']);
+    assert.deepEqual([(await settings.get()).get('connected'), (await settings.get()).get('needsReconnect')], [true, false]);
+    // Its trigger has not run.
+    assert.deepEqual(titles(await read(d)), ['同工會', '看牙醫', '禱告會']);
+    await onCalendarPicked(d, 'C1', before, await settings.get());
+    assert.deepEqual(inGoogle(d).map((e) => e.id).sort(), ['dentist1', 'meeting1', made.id].sort());
+    assert.deepEqual((await rosterAt('meeting1').get()).get('duties')[0].people, ['staff']);
+  });
+
+  test('one they cannot write to, or Google does not say: theirs to pick', async () => {
+    for (const calendars of [async () => [{ id: 'cal-9', name: '自己的', primary: true }], async () => Promise.reject(new Error('google 503: try later'))]) {
+      await freshChurch();
+      const { d } = await revoked();
+      await save(d, prayer);
+      d.comeBack();
+      d.google.calendars = calendars;
+      await consent(d);
+      assert.deepEqual([await picked(), (await settings.get()).get('connected')], [[null, null, null], true]);
+      assert.deepEqual(titles(await read(d)), ['同工會', '練唱', '禱告會']);
+      assert.equal(inGoogle(d).length, 3);
+    }
+  });
+
+  test('disconnected first, or the grant good: theirs to pick, as ever', async () => {
+    const { d } = await revoked();
+    await save(d, prayer);
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    d.comeBack();
+    await consent(d);
+    assert.deepEqual(await picked(), [null, null, null]);
+    await pick(d);
+    await consent(d);
+    assert.deepEqual(await picked(), [null, null, null]);
+  });
+});
+
 describe('the grant is refused: what goes on by itself', () => {
   test('服事加到手機日曆 takes the time from what we have', async () => {
     const { d, added } = await revoked();

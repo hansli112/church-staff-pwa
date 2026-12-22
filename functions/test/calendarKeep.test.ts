@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarWrite, releaseCalendarIfConnector, type CalendarEvent } from '../src/calendar.js';
+import { Timestamp } from 'firebase-admin/firestore';
+
+import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, calendarWrite, releaseCalendarIfConnector, type CalendarEvent } from '../src/calendar.js';
 import { onEventRosterMade } from '../src/calendarKeep.js';
 import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
@@ -10,7 +12,7 @@ import {
   at, camp, connect, consent, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
 } from './calendarWorld.js';
-import { caller, db, fakePush } from './support.js';
+import { caller, db, fakePush, rejectsWith } from './support.js';
 
 beforeEach(freshChurch);
 
@@ -416,6 +418,32 @@ describe('whoever connected it is no longer an admin', () => {
     await db.doc('churches/C1').update({ status: 'deleted' });
     assert.equal(await onMemberUpdated(d, 'C1', ...change), true);
     assert.deepEqual([(await own()).map((e) => e.id), sent], [[], []]);
+    assert.equal((await settings.get()).exists, false, 'nothing is written in it');
+  });
+
+  test('its settings say so, which an older app takes for not connected', async () => {
+    const { d } = await withPhones();
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    const { updatedAt, ...said } = (await settings.get()).data()!;
+    assert.deepEqual([said, updatedAt instanceof Timestamp], [{ connected: false, connectorLeft: true }, true]);
+    const e = await rejectsWith(calendarEvents(d, caller('staff'), { churchId: 'C1', month: '2026-10' }), 'unknown');
+    assert.equal((e as { details: { detail?: string } }).details.detail, 'notConnected');
+    await save(d, practice);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+  });
+
+  test('connected again, or disconnected by an admin, they no longer do', async () => {
+    const { d } = await withPhones();
+    await releaseCalendarIfConnector(d, 'C1', 'pastor');
+    await consent(d);
+    assert.deepEqual([(await settings.get()).get('connected'), (await settings.get()).get('connectorLeft')], [true, undefined]);
+    await disconnect(d);
+    assert.equal((await settings.get()).exists, false);
+    await consent(d);
+    await releaseCalendarIfConnector(d, 'C1', 'pastor');
+    assert.equal((await settings.get()).get('connectorLeft'), true);
+    await disconnect(d);
+    assert.equal((await settings.get()).exists, false);
   });
 
   test('a push that fails holds nothing up', async () => {
@@ -423,7 +451,7 @@ describe('whoever connected it is no longer an admin', () => {
     const push = fakePush();
     push.goDown();
     assert.equal(await onMemberUpdated({ ...d, messaging: push.messaging }, 'C1', ...(await demoted())), true);
-    assert.equal((await settings.get()).exists, false);
+    assert.equal((await settings.get()).get('connected'), false);
   });
 });
 

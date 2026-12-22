@@ -82,6 +82,12 @@ export const isGoogleId = (id: string) => /^[a-v0-9]{5,1024}$/.test(id);
 export const isKeptId = (id: string) => /^(?!__.*__$)[A-Za-z0-9_-]{1,1024}$/.test(id);
 export const newId = () => randomUUID().replaceAll('-', '');
 
+/** What the app may name a request by, one of its own making: a UUID will do. */
+export const isRequestId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(id);
+/** The id of the event that request [requestId] of [uid] adds to church [cid]: the same each time it is sent, and nobody else's. */
+export const idOfRequest = (cid: string, uid: string, requestId: string) =>
+  createHash('sha256').update(JSON.stringify([cid, uid, requestId])).digest('hex').slice(0, 32);
+
 export const eventsOf = (deps: Pick<Deps, 'db'>, cid: string) => deps.db.collection(`churches/${cid}/calendarEvents`);
 
 export const read = (d: DocumentSnapshot): AppEvent => {
@@ -417,6 +423,17 @@ export async function ourEventOrGone(
   return d.get('goneFromGoogle') && (!ours || calendarId === null) ? ('goneFromGoogle' as const) : ('deleted' as const);
 }
 
+/** What event [id], once kept here, goes by now, and whether it was deleted; null when it never was. */
+export async function keptAs(deps: Pick<Deps, 'db'>, cid: string, id: string) {
+  for (let turn = 0; ; turn++) {
+    const d = await eventsOf(deps, cid).doc(id).get();
+    if (!d.exists) return turn === 0 ? null : { id, deleted: true };
+    const mergedInto = d.get('mergedInto') as string | undefined;
+    if (!isDeleted(d) || !mergedInto || turn >= 5) return { id, deleted: isDeleted(d) };
+    id = mergedInto;
+  }
+}
+
 /**
  * Where event [id] is changed with [connected] (null: none is): `here`, one
  * of ours, or in `google`, with a `copy` here or none. `id`: what it goes
@@ -549,7 +566,7 @@ export class MovedMeanwhile extends Error {}
  * Its token and calendar mean nothing here. A change that finds the event
  * is no longer ours throws [MovedMeanwhile], having done nothing.
  */
-export function appCalendar(deps: Deps, cid: string, connected: string | null): Pick<GoogleApi, 'get' | 'upsert' | 'remove'> {
+export function appCalendar(deps: Deps, cid: string, connected: string | null): Pick<GoogleApi, 'get' | 'upsert' | 'insert' | 'remove'> {
   const change = async <T>(ref: DocumentReference, then: (tx: Transaction, d: DocumentSnapshot) => T) =>
     deps.db.runTransaction(async (tx) => {
       const [d, ...connection] = await tx.getAll(ref, ...connectionOf(deps, cid));
@@ -559,12 +576,31 @@ export function appCalendar(deps: Deps, cid: string, connected: string | null): 
       if (d.exists && !isOurs(d, connected)) throw new MovedMeanwhile();
       return then(tx, d);
     });
+  /** A new event, under its id; null when there is, or was, one by that. */
+  const make = async (e: CalendarEvent & { id: string }) => {
+    const ref = eventsOf(deps, cid).doc(e.id);
+    const now = Timestamp.fromDate(deps.now());
+    const { title, location, description } = e;
+    const fields = {
+      title,
+      ...timesOf(e),
+      ...(location !== undefined ? { location } : {}),
+      ...(description !== undefined ? { description } : {}),
+      groups: groupsOf(e),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const made = await change(ref, (tx, d) => !d.exists && tx.create(ref, fields) !== undefined);
+    return made ? read(await ref.get()).event : null;
+  };
   return {
+    insert: (_token, _calendarId, e) => make(e),
     async get(_token, _calendarId, id) {
       return (await ourEvent(deps, cid, id, connected)) ?? null;
     },
     /** As a PATCH in Google: what [e] leaves out, an event made before keeps. */
     async upsert(_token, _calendarId, e) {
+      if (e.id === undefined) return (await make({ ...e, id: newId() }))!;
       const now = Timestamp.fromDate(deps.now());
       const { location, description } = e;
       const fields = {
@@ -575,11 +611,6 @@ export function appCalendar(deps: Deps, cid: string, connected: string | null): 
         ...(e.groups !== undefined || e.group !== undefined ? { groups: groupsOf(e) } : {}),
         updatedAt: now,
       };
-      if (e.id === undefined) {
-        const ref = eventsOf(deps, cid).doc(newId());
-        await change(ref, (tx) => tx.create(ref, { groups: [], ...fields, createdAt: now }));
-        return read(await ref.get()).event;
-      }
       if (!isKeptId(e.id)) fail('not-found', 'notFound');
       const ref = eventsOf(deps, cid).doc(e.id);
       return change(ref, (tx, d) => {
