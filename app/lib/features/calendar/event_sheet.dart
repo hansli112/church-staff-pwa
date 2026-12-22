@@ -12,7 +12,7 @@ import 'package:intl/intl.dart';
 import '../../core/design/components.dart';
 import '../../core/design/linked_text.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show CloudException, CloudReason, WarmUp;
+import '../../data/backend.dart' show WarmUp;
 import '../../domain/day.dart';
 import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
@@ -25,7 +25,6 @@ import '../../state/calendar.dart';
 import '../../state/calendar_months.dart' show calendarOutOfDate;
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
-import '../common/errors.dart';
 import '../common/time_zones.dart';
 import '../rosters/event_roster_screen.dart';
 
@@ -249,16 +248,16 @@ Future<void> editEvent(
       }
     } catch (e) {
       if (!context.mounted) return;
-      final failed = e is CloudException && e.reason == CloudReason.calendarChanged
-          ? errorText(l10n, e)
-          : l10n.saveFailed;
+      final outOfDate = calendarOutOfDate(e);
+      final failed = outOfDate ? l10n.calOutOfDate : l10n.saveFailed;
+      void retry() {
+        // Signed out meanwhile, the toast outlives the page.
+        if (!context.mounted) return;
+        calendar.isAt(place) ? unawaited(send(place)) : showToast(context, failed);
+      }
+
       // Sent again only where it was written.
-      final again = calendar.isAt(place) && !calendarOutOfDate(e);
-      showToast(
-        context,
-        failed,
-        onRetry: again ? () => calendar.isAt(place) ? unawaited(send(place)) : showToast(context, failed) : null,
-      );
+      showToast(context, failed, onRetry: calendar.isAt(place) && !outOfDate ? retry : null);
     }
   }
 

@@ -875,7 +875,8 @@ enum CloudReason {
   googleOnly,
 
   /// The calendar is no longer as the screen had it, or its series cannot be
-  /// reached: nothing was changed, and the events are to be read again.
+  /// reached. A change to a series may have been made in part: the events are
+  /// to be read again.
   calendarChanged,
 
   /// 提醒 on 人數總覽 (#93): that group was already reminded today.

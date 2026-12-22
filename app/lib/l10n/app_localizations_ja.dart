@@ -1753,6 +1753,9 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get calOutOfDate => 'うまくいきませんでした。カレンダーが変わったばかりです。確認してから、もう一度変更してください。';
+
+  @override
   String get calSaved => '行事を保存しました';
 
   @override

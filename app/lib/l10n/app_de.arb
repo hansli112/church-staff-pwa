@@ -548,6 +548,7 @@
   "calEnd": "Ende",
   "calDelete": "Termin löschen",
   "calDeleted": "{title} gelöscht",
+  "calOutOfDate": "Das hat nicht geklappt. Der Kalender hat sich gerade geändert. Sieh nach und nimm deine Änderung noch einmal vor.",
   "calSaved": "Termin gespeichert",
   "calRecurThis": "Dieser Termin",
   "calRecurFollowing": "Dieser und alle folgenden Termine",

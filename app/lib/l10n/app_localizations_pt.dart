@@ -1896,6 +1896,10 @@ class L10nPt extends L10n {
   }
 
   @override
+  String get calOutOfDate =>
+      'Não foi possível. O calendário acabou de mudar. Verifique-o e faça novamente a alteração.';
+
+  @override
   String get calSaved => 'Evento guardado';
 
   @override

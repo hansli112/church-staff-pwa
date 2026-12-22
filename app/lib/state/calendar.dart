@@ -32,8 +32,11 @@ final calendarSettingsReadProvider = Provider<bool>(
 /// say once the backend has done it, which can wait on it waking up; null
 /// with none under way. Failing, it is as it was again.
 class CalendarLink extends Notifier<CalendarSettings?> {
-  /// Which change is the last one: an earlier one's answer changes nothing.
-  int _change = 0;
+  /// The last change of each church: an earlier one's answer changes nothing.
+  final _last = <String, Object>{};
+
+  /// The change [state] shows; null once another church was opened.
+  Object? _shown;
 
   /// The last change was answered; its settings may still be on their way.
   bool _answered = false;
@@ -42,7 +45,7 @@ class CalendarLink extends Notifier<CalendarSettings?> {
   CalendarSettings? build() {
     // Another church's is its own.
     ref.watch(churchDataProvider);
-    _change++;
+    _shown = null;
     ref.listen(calendarSettingsProvider, (_, now) {
       if (now.value case final saved?) _arrived(saved);
     });
@@ -73,7 +76,7 @@ class CalendarLink extends Notifier<CalendarSettings?> {
     Future<void> Function(CalendarWrites writes) write,
   ) async {
     scope.check();
-    final change = ++_change;
+    final change = _shown = _last[scope.data.churchId] = Object();
     final before = ref.read(calendarSettingsProvider).value;
     _answered = false;
     state = next;
@@ -81,14 +84,14 @@ class CalendarLink extends Notifier<CalendarSettings?> {
       await write(scope.data.calendarWrites);
     } catch (_) {
       if (!ref.mounted) rethrow;
-      if (change == _change) {
+      if (identical(change, _shown)) {
         state = null;
-      } else if (scope.holds) {
+      } else if (scope.holds && !identical(change, _last[scope.data.churchId])) {
         return false;
       }
       rethrow;
     }
-    if (!ref.mounted || change != _change) return false;
+    if (!ref.mounted || !identical(change, _shown)) return false;
     _answered = true;
     // Settings that came before the answer, whatever they say, are newer.
     final now = ref.read(calendarSettingsProvider).value;
@@ -237,8 +240,13 @@ class _CalendarEvents extends AsyncNotifier<List<CalendarEvent>> implements Cale
     // of: the month is read again behind what shows.
     ref.watch(calendarSettingsProvider.select((s) => s.value?.needsReconnect ?? false));
     final same = identical(_months, months);
+    // Heard while a page is being built, when it opens on a month kept from
+    // before: nothing may change until it is.
     ref.listen(_disconnectingProvider, (_, _) {
-      if (_events case final events? when state.hasValue) state = AsyncData(_visible(events));
+      scheduleMicrotask(() {
+        if (!ref.mounted) return;
+        if (_events case final events? when state.hasValue) state = AsyncData(_visible(events));
+      });
     });
     if (!same && _months != null) {
       if (months != null) {

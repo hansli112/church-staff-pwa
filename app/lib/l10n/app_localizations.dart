@@ -3138,6 +3138,12 @@ abstract class L10n {
   /// **'已刪除「{title}」'**
   String calDeleted(String title);
 
+  /// Saving or deleting an event failed as the calendar is no longer as shown (deleted by someone, or a series that cannot be reached): sending the same again would fail too. The calendar has been read again
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有成功，行事曆剛有變動，請確認後再改一次'**
+  String get calOutOfDate;
+
   /// No description provided for @calSaved.
   ///
   /// In zh, this message translates to:

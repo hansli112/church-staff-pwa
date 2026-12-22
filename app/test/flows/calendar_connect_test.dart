@@ -356,6 +356,29 @@ void main() {
       expect(row(connect), findsOneWidget);
     });
 
+    testWidgets('the calendar opened again before the backend answers: only what stays', (tester) async {
+      final b = seededChurch()
+        ..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1')
+        ..calendarEvents['grace'] = [
+          event('team', '青年退修會', 25, groups: const ['service:youth']),
+          event('google', '牧者外出', 28),
+        ];
+      await pumpApp(tester, b);
+      await go(tester, '/calendar');
+      expect(row('牧者外出'), findsOneWidget);
+      await go(tester, '/me/calendar');
+      final held = b.calendarDisconnectHeld = Completer<void>();
+      await tapText(tester, '中斷連接');
+      await tester.tap(find.text('中斷連接').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await go(tester, '/calendar');
+      expect(tester.takeException(), isNull);
+      expect(row('青年退修會'), findsOneWidget);
+      expect(row('牧者外出'), findsNothing);
+      held.complete();
+      await settle(tester);
+    });
+
     testWidgets('disconnecting that fails puts it back, with 重試', (tester) async {
       final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆');
       await pumpApp(tester, b);
@@ -461,6 +484,55 @@ void main() {
       await settle(tester);
       expect(find.text('重試'), findsNothing);
       expect(b.calendars['north']!.calendarName, '北門行事曆');
+    });
+
+    for (final pick in [false, true]) {
+      testWidgets('${pick ? 'a pick' : 'disconnecting'} that fails once I am back from another church is said', (
+        tester,
+      ) async {
+        final b = two()
+          ..connectCalendar('grace', calendarName: pick ? '' : '教會行事曆', calendarId: pick ? null : 'cal-1')
+          ..connectCalendar('north', calendarName: '北門行事曆');
+        await pumpApp(tester, b);
+        await go(tester, '/me/calendar');
+        final held = Completer<void>();
+        if (pick) {
+          b.calendarSelectHeld = held;
+          await tester.tap(findShown('教會行事曆').last);
+        } else {
+          b.calendarDisconnectHeld = held;
+          await tapText(tester, '中斷連接');
+          await tester.tap(find.text('中斷連接').last);
+        }
+        await tester.pump(const Duration(milliseconds: 400));
+        await to(tester, 'north');
+        await to(tester, 'grace');
+        held.completeError(failure);
+        await settle(tester);
+        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.text('重試'), findsOneWidget);
+        expect(b.calendars['north']!.calendarName, '北門行事曆');
+      });
+    }
+
+    testWidgets('重試 on an event, once signed out, does nothing', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await go(tester, '/calendar');
+      await openNewEvent(tester);
+      await tester.enterText(find.byType(TextField).first, '禱告會');
+      await tester.pump();
+      b.failNextWrite = failure;
+      await tester.tap(shownText('儲存').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final again = tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed;
+      await b.auth.signOut();
+      await settle(tester);
+      again();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(b.calendarEvents['grace'] ?? const [], isEmpty);
     });
 
     testWidgets('重試 on a pick, once I am in another church, changes neither', (tester) async {
@@ -597,7 +669,8 @@ void main() {
     expect(findShownContaining('已刪除'), findsNothing);
     expect(find.text('復原'), findsNothing);
     expect(find.text('重試'), findsNothing, reason: 'it would fail the same');
-    expect(findShownContaining('沒有儲存成功'), findsOneWidget);
+    expect(findShownContaining('行事曆剛有變動'), findsOneWidget);
+    expect(findShownContaining('再試一次'), findsNothing, reason: 'it would fail the same');
     held.complete();
     b.calendarEventsHeld = null;
     await settle(tester);

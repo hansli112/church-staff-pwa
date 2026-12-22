@@ -536,6 +536,7 @@
   "calEnd": "종료",
   "calDelete": "행사 삭제",
   "calDeleted": "‘{title}’을(를) 삭제했어요",
+  "calOutOfDate": "완료하지 못했어요. 캘린더가 방금 바뀌었어요. 확인한 뒤 다시 수정해 주세요.",
   "calSaved": "행사를 저장했어요",
   "calRecurThis": "이 행사",
   "calRecurFollowing": "이 행사 및 이후 행사",

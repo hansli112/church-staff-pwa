@@ -537,6 +537,7 @@
   "calEnd": "Ends",
   "calDelete": "Delete event",
   "calDeleted": "Deleted {title}",
+  "calOutOfDate": "That didn’t go through. The calendar just changed. Check it and make your change again.",
   "calSaved": "Event saved",
   "calRecurThis": "This event",
   "calRecurFollowing": "This and following events",

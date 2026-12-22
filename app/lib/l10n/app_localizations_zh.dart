@@ -1753,6 +1753,9 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get calOutOfDate => '沒有成功，行事曆剛有變動，請確認後再改一次';
+
+  @override
   String get calSaved => '已儲存活動';
 
   @override
@@ -6733,6 +6736,9 @@ class L10nZhHans extends L10nZh {
   String calDeleted(String title) {
     return '已删除“$title”';
   }
+
+  @override
+  String get calOutOfDate => '没有成功，行事历刚有变动，请确认后再改一次';
 
   @override
   String get calSaved => '已保存活动';

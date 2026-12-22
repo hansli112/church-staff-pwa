@@ -162,6 +162,34 @@ class ImportApplied {
 /// What an import [ImportApplied] amounts to, for saying it.
 enum ImportOutcome { nothingDone, eventsOnly, daysOnly, daysAndEvents }
 
+/// What makes an event of a photo the same one when the photo is read
+/// again, and where it was to be made; its notes may be read differently.
+typedef _EventKey = ({String churchId, String? uid, String title, DateTime start, DateTime end, String groups});
+
+_EventKey _eventKey(CalendarEvent e, WriteScope scope) => (
+  churchId: scope.data.churchId,
+  uid: scope.uid,
+  title: e.title,
+  start: e.start,
+  end: e.end,
+  groups: e.groups.join(','),
+);
+
+/// The photo events that failed, to be sent under the same request when
+/// imported again: the page closes after an import, and its draft with it.
+class _UnansweredEvents {
+  final _requests = <(_EventKey, NewEventRequest)>[];
+
+  void addAll(Iterable<(_EventKey, NewEventRequest)> missed) => _requests.addAll(missed);
+
+  NewEventRequest? take(_EventKey key) {
+    final i = _requests.indexWhere((r) => r.$1 == key);
+    return i < 0 ? null : _requests.removeAt(i).$2;
+  }
+}
+
+final _unansweredEventsProvider = Provider<_UnansweredEvents>((_) => _UnansweredEvents());
+
 /// One service's import, from rows to applying them. A change of church or
 /// account starts over, and work begun before it (photos being read, a
 /// settings change) never lands in the new draft.
@@ -313,6 +341,8 @@ class ImportSession extends Notifier<ImportDraft> {
   Future<List<String>> _createEvents(List<ImportEvent> events, WriteScope scope) async {
     final allowed = ref.read(importEventGroupsProvider) ?? const <String?>[];
     final calendar = ref.read(calendarActionsProvider);
+    final unanswered = ref.read(_unansweredEventsProvider);
+    final missed = <(_EventKey, NewEventRequest)>[];
     final failed = <String>[];
     for (final event in events) {
       final made = event.toCalendar();
@@ -322,12 +352,18 @@ class ImportSession extends Notifier<ImportDraft> {
         failed.add(event.title);
         continue;
       }
+      // One that failed before may have been made, its answer lost.
+      final key = _eventKey(made, scope);
+      final request = unanswered.take(key) ?? NewEventRequest();
       try {
-        await calendar.save(made, via: 'photo');
+        await calendar.save(made, request: request, via: 'photo');
       } catch (_) {
         failed.add(event.title);
+        missed.add((key, request));
       }
     }
+    // Only now: two alike on one photo are two events.
+    unanswered.addAll(missed);
     return failed;
   }
 
@@ -519,7 +555,8 @@ class ImportSession extends Notifier<ImportDraft> {
     await write?.done;
     final failed = ticked.isEmpty ? const <String>[] : await _createEvents(ticked, scope);
     Future<void> Function()? forget;
-    if (!onlyEvents && (ref.read(meProvider).value?.editsServiceSettings ?? false)) {
+    // Only in the church it was imported into.
+    if (!onlyEvents && scope.holds && (ref.read(meProvider).value?.editsServiceSettings ?? false)) {
       // Goes on after the page closes: one that fails only means a search
       // next time, so it is recorded, not shown.
       final telemetry = ref.read(telemetryProvider);
@@ -536,7 +573,7 @@ class ImportSession extends Notifier<ImportDraft> {
           ? null
           : () async {
               await write.undo();
-              await forget?.call();
+              if (scope.holds) await forget?.call();
             },
     );
   }
