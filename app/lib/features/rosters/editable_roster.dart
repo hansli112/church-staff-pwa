@@ -161,10 +161,10 @@ class ReorderableRoster extends ConsumerWidget {
             final roles = [for (final d in next) d.role];
             // Dropped where it was: nothing written, nothing said.
             if (listEquals(roles, [for (final d in shown.duties) d.role])) return;
-            await runWithUndo(
+            await saveWithUndo(
               context,
               l10n.dutyOrderChanged,
-              () => ref.read(rosterActionsProvider).setDutyOrder(roster, roles),
+              (read) => read(rosterActionsProvider).setDutyOrder(roster, roles),
             );
           },
         ),
@@ -183,10 +183,10 @@ class ReorderableRoster extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Space.m),
                     child: TextButton(
                       onPressed: ready
-                          ? () => runWithUndo(
+                          ? () => saveWithUndo(
                               context,
                               l10n.dutyOrderReset,
-                              () => ref.read(rosterActionsProvider).resetDutyOrder(roster),
+                              (read) => read(rosterActionsProvider).resetDutyOrder(roster),
                             )
                           : null,
                       child: Text(l10n.dutyOrderResetAction),

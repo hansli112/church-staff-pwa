@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/backend.dart';
@@ -62,6 +64,35 @@ AttendanceGroup _group(ProviderContainer c, String key) =>
 AttendanceRecord _record(MemoryBackend b, String key) => b.attendance['grace']?[key] ?? const AttendanceRecord();
 
 void main() {
+  test("a 事工's first 聚會時間 kept as I go to another church: its 回報人數 comes on there, not here", () async {
+    const media = MinistrySettings(
+      ministries: [Ministry(id: 'media', name: '多媒體')],
+      ids: ['media'],
+    );
+    const group = MinistryGroup('media');
+    final off = [AttendancePause.off(Day(2026, 10, 1))];
+    final b = seededChurch(id: 'north', clock: _evening);
+    seededChurch(into: b, clock: _evening);
+    for (final id in ['grace', 'north']) {
+      b.churches[id] = b.churches[id]!.copyWith(attendanceSince: () => Day(2026, 10, 1));
+      b.ministries[id] = media;
+      b.attendance[id] = {group.key: AttendanceRecord(pauses: off)};
+    }
+    final (container, actions) = await _open(b);
+    container.read(selectedChurchProvider.notifier).select('grace');
+    container.listen(attendanceProvider(group.key), (_, _) {});
+    await pumpEventQueue();
+    final record = container.read(attendanceProvider(group.key)).value!;
+
+    final held = b.writeHeld = Completer<void>();
+    final turned = actions.turn(group, record, on: true, picked: const MeetingTime(weekday: DateTime.friday));
+    container.read(selectedChurchProvider.notifier).select('north');
+    held.complete();
+    await turned;
+    expect(b.attendance['north']![group.key]!.pauses, off);
+    expect(b.attendance['grace']![group.key]!.pauseOn(Day(2026, 10, 4)), isNull);
+  });
+
   test('a 小組 offers the others of its service meeting that day, and warms up the backend', () async {
     final b = _church();
     final (c, actions) = await _open(b);

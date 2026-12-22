@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:martha/core/design/components.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
@@ -50,7 +54,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 }
 
 /// The toast's [label] seen, then [leave] done: the toast is gone. Tapped
-/// all the same, as a finger already on its way does.
+/// all the same, as a finger already on its way does: nothing said.
 Future<void> tapAfter(WidgetTester tester, String label, Future<void> Function() leave) async {
   final action = tester.widget<SnackBarAction>(find.byType(SnackBarAction));
   expect(action.label, label);
@@ -58,6 +62,20 @@ Future<void> tapAfter(WidgetTester tester, String label, Future<void> Function()
   expect(find.byType(SnackBarAction), findsNothing, reason: 'nothing left to tap');
   action.onPressed();
   await settle(tester);
+  expect(find.byType(SnackBar), findsNothing, reason: 'nothing done, nothing said');
+}
+
+/// Signs in as another admin of both churches, in 'grace' still.
+Future<void> asOther(WidgetTester tester, MemoryBackend b) async {
+  b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
+  await settle(tester);
+  await to(tester, 'grace');
+}
+
+void otherAdmin(MemoryBackend b) {
+  for (final id in ['grace', 'north']) {
+    b.members[id]!['editor'] = b.members[id]!['editor']!.withIdentities(const [AdminIdentity()]);
+  }
 }
 
 String dayId(int day) => Roster.idFor('sunday', Day(2026, 10, day));
@@ -118,6 +136,28 @@ void main() {
       await to(tester, 'grace');
       expect(find.text('重試'), findsNothing);
       expect(b.rosters['north'], isNot(contains(dayId(18))));
+    });
+
+    testWidgets('a toast still waiting its turn is not shown in another church', (tester) async {
+      final b = two();
+      await open(tester, b);
+      b.failNextWrite = offline;
+      await pickOnNewDay(tester);
+      b.failNextWrite = offline;
+      // The one before is still on its way out as the church changes.
+      final retry = tester.widget<SnackBarAction>(find.byType(SnackBarAction));
+      retry.onPressed();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(b.failNextWrite, isNull, reason: 'failed again');
+      ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+        listen: false,
+      ).read(selectedChurchProvider.notifier).select('north');
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      expect(find.text('重試'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('重試 once another account is signed in, in the same church, saves nothing', (tester) async {
@@ -246,6 +286,74 @@ void main() {
     });
   });
 
+  testWidgets('安排服事 ⋯ 通知, saved as another account signs in, is not told in their name', (tester) async {
+    final b = _Notifying();
+    two(into: b);
+    otherAdmin(b);
+    await open(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '司琴, 10月11日 週日'));
+    await settle(tester);
+    await tapText(tester, '李美玉');
+    await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuButton).last);
+    await settle(tester);
+    await tester.tap(find.textContaining('通知 1 位同工').last);
+    await settle(tester);
+    b.onSaved = () => b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
+    await tapText(tester, '通知');
+    expect(b.rosters['grace']![dayId(11)]!.duties.firstWhere((d) => d.role == '司琴').people, ['李美玉']);
+    expect(b.told, isEmpty);
+  });
+
+  group('移除同工, sent once 復原 is over', () {
+    Future<MemoryBackend> removing(WidgetTester tester) async {
+      final b = two();
+      otherAdmin(b);
+      await open(tester, b);
+      await go(tester, '/me/members');
+      await tapText(tester, '陳志豪');
+      await tester.scrollUntilVisible(find.text('移除同工'), 300);
+      await tapText(tester, '移除同工');
+      expect(find.text('已移除「陳志豪」'), findsOneWidget);
+      return b;
+    }
+
+    testWidgets('in another church by then, it is the one they were in', (tester) async {
+      final b = await removing(tester);
+      await to(tester, 'north');
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      expect(b.members['grace'], isNot(contains('hao')));
+      expect(b.members['north'], contains('hao'));
+    });
+
+    testWidgets('another account signed in by then, nobody is removed in their name', (tester) async {
+      final b = await removing(tester);
+      await asOther(tester, b);
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      expect(b.members['grace'], contains('hao'));
+      await go(tester, '/me/members');
+      expect(find.text('陳志豪'), findsOneWidget, reason: 'back on the list');
+    });
+  });
+
+  testWidgets('a logo still being read as the church changes is the logo of the one it was picked in', (tester) async {
+    final b = two();
+    await open(tester, b);
+    final photo = _SlowPhoto();
+    ImagePickerPlatform.instance = _OnePhoto(photo);
+    await go(tester, '/me/church');
+    final row = find.ancestor(of: find.text('上傳 logo'), matching: find.byType(ListRow));
+    tester.widget<ListRow>(row).onTap!();
+    await settle(tester);
+    await to(tester, 'north');
+    photo.read.complete(Uint8List.fromList(img.encodePng(img.Image(width: 4, height: 4))));
+    await settle(tester);
+    expect(b.churches['grace']!.logoUrl, isNotNull);
+    expect(b.churches['north']!.logoUrl, isNull);
+  });
+
   testWidgets("重試 of an event's 備註 keeps its roster in no other church", (tester) async {
     final b = two();
     final xmas = CalendarEvent(
@@ -292,6 +400,9 @@ class _Notifying extends MemoryBackend {
   final told = <String>[];
   Object? error;
 
+  /// Called as rosters are saved, before the app hears so.
+  VoidCallback? onSaved;
+
   @override
   ChurchData church(String churchId) => _NotifyingData(this, churchId);
 }
@@ -307,4 +418,35 @@ class _NotifyingData extends MemoryChurchData {
     if (backend.error case final e?) throw e;
     return (people: 1, later: false);
   }
+
+  @override
+  Future<void> saveRosters(RosterChange change, {required Member? by}) async {
+    await super.saveRosters(change, by: by);
+    if (backend.onSaved case final saved?) {
+      saved();
+      await pumpEventQueue();
+    }
+  }
+}
+
+/// A photo picked at once, its bytes there once [read] is completed.
+class _SlowPhoto extends XFile {
+  _SlowPhoto() : super('logo.png');
+
+  final read = Completer<Uint8List>();
+
+  @override
+  Future<Uint8List> readAsBytes() => read.future;
+}
+
+class _OnePhoto extends ImagePickerPlatform {
+  _OnePhoto(this.photo);
+
+  final XFile photo;
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async => photo;
 }

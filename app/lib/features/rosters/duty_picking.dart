@@ -258,12 +258,12 @@ Future<bool> swapPerson(
 }) {
   final l10n = L10n.of(context);
   final person = from.person!;
-  return runWithUndo(
+  return saveWithUndo(
     context,
     to.person == null
         ? l10n.moved(person, dayLabel(l10n, to.roster.day, ref.read(todayProvider)))
         : l10n.swapped(person, to.person!),
-    () => ref.read(rosterActionsProvider).swap(role, from, to, via: via),
+    (read) => read(rosterActionsProvider).swap(role, from, to, via: via),
   );
 }
 
@@ -280,14 +280,14 @@ Future<bool> swapDutyDays(
   final l10n = L10n.of(context);
   String names(Roster r) => r.duties.firstWhere((d) => d.role == role).people.join(l10n.listSeparator);
   final (a, b) = (names(from), names(to));
-  return runWithUndo(
+  return saveWithUndo(
     context,
     b.isEmpty
         ? l10n.moved(a, dayLabel(l10n, to.day, ref.read(todayProvider)))
         : a.isEmpty
         ? l10n.moved(b, dayLabel(l10n, from.day, ref.read(todayProvider)))
         : l10n.swapped(a, b),
-    () => ref.read(rosterActionsProvider).swapDuty(role, from, to, via: via),
+    (read) => read(rosterActionsProvider).swapDuty(role, from, to, via: via),
   );
 }
 

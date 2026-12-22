@@ -195,12 +195,13 @@ Future<void> addMinistry(BuildContext context, WidgetRef ref, MinistrySettings s
   if (name == null || !context.mounted) return;
   final id = newSettingsId('m', settings.ids);
   final before = settings.ministries;
-  final ok = await runWithUndo(
+  final color = readGroupColors(ref).nextColor();
+  final ok = await saveWithUndo(
     context,
     l10n.saved,
-    () => ref.read(churchWritesProvider).ministries(before, [
+    (read) => read(churchWritesProvider).ministries(before, [
       ...before,
-      Ministry(id: id, name: name, color: readGroupColors(ref).nextColor()),
+      Ministry(id: id, name: name, color: color),
     ]),
   );
   if (ok && context.mounted) {
@@ -326,10 +327,10 @@ class GroupStaffSections extends ConsumerWidget {
                     ? RowButton(
                         label: l10n.moveOutShort,
                         semanticsLabel: l10n.removeFromGroupLabel(m.name, name),
-                        onPressed: () => runWithUndo(
+                        onPressed: () => saveWithUndo(
                           context,
                           l10n.removedFromGroup(m.name, name),
-                          () => ref.read(churchWritesProvider).groupMember(m, group, member: false),
+                          (read) => read(churchWritesProvider).groupMember(m, group, member: false),
                         ),
                       )
                     : null,
@@ -881,12 +882,12 @@ class GroupScreen extends ConsumerWidget {
   }) async {
     final l10n = L10n.of(context);
     final identity = l10n.identitySmallGroupLeadOf(small.name);
-    await runWithUndo(
+    await saveWithUndo(
       context,
       removed ? l10n.identityRemoved(identity) : l10n.identityAdded(identity),
-      () => ref
-          .read(churchWritesProvider)
-          .smallGroup(small, small, leadsBefore: [for (final l in leaders) l.uid], leads: next),
+      (read) => read(
+        churchWritesProvider,
+      ).smallGroup(small, small, leadsBefore: [for (final l in leaders) l.uid], leads: next),
     );
   }
 
@@ -930,10 +931,10 @@ class GroupScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final picked = await showColorSheet(context, current: current);
     if (picked == null || picked == current || !context.mounted) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.saved,
-      () => ref.read(churchWritesProvider).ministryColor(ministry.id, before: current, after: picked),
+      (read) => read(churchWritesProvider).ministryColor(ministry.id, before: current, after: picked),
     );
   }
 
@@ -942,10 +943,10 @@ class GroupScreen extends ConsumerWidget {
     if (before == null) return;
     // Back at once, off the list while the backend deletes it.
     unawaited(
-      runWithUndo(
+      saveWithUndo(
         context,
         L10n.of(context).ministryDeleted(ministry.name),
-        () => ref.read(churchWritesProvider).ministries(before, [
+        (read) => read(churchWritesProvider).ministries(before, [
           for (final m in before)
             if (m.id != ministry.id) m,
         ]),
@@ -957,10 +958,10 @@ class GroupScreen extends ConsumerWidget {
   Future<void> _replace(BuildContext context, WidgetRef ref, Ministry was, Ministry next, String done) async {
     final before = ref.read(ministriesProvider).value?.ministries;
     if (before == null) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       done,
-      () => ref.read(churchWritesProvider).ministries(before, [
+      (read) => read(churchWritesProvider).ministries(before, [
         for (final m in before) m.id == was.id ? next : m,
       ]),
     );
@@ -1142,10 +1143,10 @@ Future<void> assignLead(
     await _setServicePastor(context, ref, picked, service, leads: true);
     return;
   }
-  await runWithUndo(
+  await saveWithUndo(
     context,
     l10n.identityAdded(identity),
-    () => ref.read(churchWritesProvider).member(picked, picked.withIdentities([...picked.identities, lead])),
+    (read) => read(churchWritesProvider).member(picked, picked.withIdentities([...picked.identities, lead])),
   );
 }
 
@@ -1161,10 +1162,10 @@ Future<void> _setServicePastor(
   final l10n = L10n.of(context);
   final settings = ref.read(servicesProvider).value;
   final name = settings?.byId(service)?.name ?? service;
-  await runWithUndo(
+  await saveWithUndo(
     context,
     leads ? l10n.pastorAddedBack(m.name, name) : l10n.pastorRemoved(m.name, name),
-    () => ref.read(churchWritesProvider).servicePastor(m.uid, service, leads: leads, ids: settings?.ids ?? const []),
+    (read) => read(churchWritesProvider).servicePastor(m.uid, service, leads: leads, ids: settings?.ids ?? const []),
   );
 }
 
@@ -1189,10 +1190,10 @@ Widget leadRow(BuildContext context, WidgetRef ref, Member m, Identity lead, Str
             semanticsLabel: l10n.removeIdentityLabel(identity),
             onPressed: () => pastor
                 ? _setServicePastor(context, ref, m, service, leads: false)
-                : runWithUndo(
+                : saveWithUndo(
                     context,
                     l10n.identityRemoved(identity),
-                    () => ref.read(churchWritesProvider).member(m, m.withIdentities([...m.identities]..remove(lead))),
+                    (read) => read(churchWritesProvider).member(m, m.withIdentities([...m.identities]..remove(lead))),
                   ),
           )
         : null,

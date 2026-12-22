@@ -1052,11 +1052,15 @@ void showToast(
   ({String label, VoidCallback onPressed})? action,
   Duration duration = const Duration(seconds: 5),
   Widget Function(Widget message)? around,
+  bool Function()? live,
 }) {
   assert([onUndo, onRetry, action].nonNulls.length <= 1, 'a toast has at most one action');
   final messenger = ScaffoldMessenger.of(context);
   final l10n = L10n.of(context);
   final text = BalancedText(message, textAlign: TextAlign.start);
+  VoidCallback whileLive(VoidCallback act) => () {
+    if (live?.call() ?? true) act();
+  };
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
@@ -1064,14 +1068,14 @@ void showToast(
       duration: duration,
       persist: false,
       action: action != null
-          ? SnackBarAction(label: action.label, onPressed: action.onPressed)
+          ? SnackBarAction(label: action.label, onPressed: whileLive(action.onPressed))
           : onRetry != null
-          ? SnackBarAction(label: l10n.retry, onPressed: onRetry)
+          ? SnackBarAction(label: l10n.retry, onPressed: whileLive(onRetry))
           : onUndo == null
           ? null
           : SnackBarAction(
               label: l10n.undo,
-              onPressed: () async {
+              onPressed: whileLive(() async {
                 try {
                   await onUndo();
                   await Future<void>.value();
@@ -1086,7 +1090,7 @@ void showToast(
                   messenger.hideCurrentSnackBar();
                   messenger.showSnackBar(SnackBar(content: BalancedText(l10n.undoFailed, textAlign: TextAlign.start)));
                 }
-              },
+              }),
             ),
     ),
   );

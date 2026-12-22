@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/backend.dart';
@@ -116,22 +117,23 @@ class _Count extends Notifier<int> {
   }
 }
 
+/// Reads a provider: a page's `ref.read`, or `ProviderContainer.read`, which
+/// still reads once the page that asked is gone.
+typedef ReadProvider = T Function<T>(ProviderListenable<T> provider);
+
 /// Saves [profile] with my [name] and [locale], shown at once; throws
 /// when refused, shown as it was again.
-Future<void> saveProfile(WidgetRef ref, UserProfile profile, {String? name, String? Function()? locale}) {
+Future<void> saveProfile(ReadProvider read, UserProfile profile, {String? name, String? Function()? locale}) {
   final edit = (name: name ?? profile.name, locale: locale == null ? profile.locale : locale());
-  final profiles = ref.read(backendProvider).profiles;
-  final saves = ref.read(profileSavesProvider.notifier);
-  return ref
-      .read(_profileEditsProvider.notifier)
-      .show(
-        profile.uid,
-        edit,
-        () => saves.during(
-          () =>
-              profiles.save(UserProfile(uid: profile.uid, name: edit.name, email: profile.email, locale: edit.locale)),
-        ),
-      );
+  final profiles = read(backendProvider).profiles;
+  final saves = read(profileSavesProvider.notifier);
+  return read(_profileEditsProvider.notifier).show(
+    profile.uid,
+    edit,
+    () => saves.during(
+      () => profiles.save(UserProfile(uid: profile.uid, name: edit.name, email: profile.email, locale: edit.locale)),
+    ),
+  );
 }
 
 /// The church name of an invite code; works signed out.

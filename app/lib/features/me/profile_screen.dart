@@ -114,12 +114,15 @@ class _NameScreenState extends ConsumerState<NameScreen> {
     final name = _name!.text.trim();
     if (name.isEmpty || name == profile.name) return;
     final feedback = Navigator.of(context).context;
+    // Not this page's ref: 重試 comes once it is gone.
+    final read = ProviderScope.containerOf(context, listen: false).read;
+    bool mine() => read(uidProvider) == profile.uid;
     Future<void> save() async {
       try {
-        await saveProfile(ref, profile, name: name);
+        await saveProfile(read, profile, name: name);
         if (feedback.mounted) showToast(feedback, l10n.nameSaved);
       } catch (_) {
-        if (feedback.mounted) showToast(feedback, l10n.saveFailed, onRetry: save);
+        if (feedback.mounted) showToast(feedback, l10n.saveFailed, onRetry: mine() ? save : null, live: mine);
       }
     }
 
@@ -182,7 +185,7 @@ class LanguageScreen extends ConsumerWidget {
       if (profile == null) return;
       // Ticked, and the app in it, at once; back if it does not save.
       try {
-        await saveProfile(ref, profile, locale: () => locale);
+        await saveProfile(ref.read, profile, locale: () => locale);
       } catch (_) {
         // No connection, most often: the language stays as it was.
         if (context.mounted) showToast(context, l10n.saveFailed);

@@ -9,6 +9,7 @@ import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
+import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../common/church_toast.dart';
 import '../common/errors.dart';
@@ -20,6 +21,9 @@ import 'format.dart';
 /// A failure the user can try again (the network, offline, unknown) offers
 /// 「重試」, which sends the same change: what was picked is not lost.
 /// Both only in the church and account it was made in ([showChurchToast]).
+///
+/// [write] is called again by 「重試」, when the page may be gone: it uses
+/// objects read before, never a page's `ref`. [saveWithUndo] reads them.
 Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Function() write) async {
   final l10n = L10n.of(context);
   // A duty row may disappear before the server acknowledgment; keep the
@@ -47,6 +51,14 @@ Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Funct
     }
     return false;
   }
+}
+
+/// [runWithUndo] of a [write] that reads what it writes with through the
+/// `read` it is given, which still reads once the page is gone; the page's
+/// `ref` does not, and 「重試」 with it never saves.
+Future<bool> saveWithUndo(BuildContext context, String message, ChurchWrite Function(ReadProvider read) write) {
+  final read = ProviderScope.containerOf(context, listen: false).read;
+  return runWithUndo(context, message, () => write(read));
 }
 
 /// A shared, cancellable preview for explicit future service operations.

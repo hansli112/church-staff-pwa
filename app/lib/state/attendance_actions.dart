@@ -109,13 +109,15 @@ class AttendanceActions {
     required bool on,
     MeetingTime? picked,
   }) async {
+    // Read before waiting: I may be in another church once the time is set.
+    final attendance = _attendance;
     final today = _ref.read(todayProvider);
     if (turnNeedsTime(group, record, on: on)) {
       if (picked?.weekday == null) return;
       await _ref.read(meetingTimesProvider).set(group, picked);
       if (record.pauseOn(today) == null) return;
     }
-    await _attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
+    await attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
   }
 
   /// Sets who else fills in [group]'s 人數, and for a service the 服事項目

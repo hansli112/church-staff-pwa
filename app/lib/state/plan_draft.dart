@@ -338,7 +338,8 @@ class PlanDraft extends Notifier<PlanDraftState> {
   /// counted after: ⋯'s 通知 stays on the page, and tells them now.
   Future<PlanFinish> finish(Set<String> types, {bool told = false}) async {
     final actions = ref.read(rosterActionsProvider);
-    // Whichever is open once it is saved.
+    // The church these days are in, told there even when another is open by
+    // the time they are saved.
     final church = ref.churchData;
     final (:before, :after, :ids) = _toSave();
     final (:names, :waiting) = actions.wouldNotifyPlanned(types, before: before, after: after);

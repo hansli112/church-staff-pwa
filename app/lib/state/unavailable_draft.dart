@@ -63,6 +63,21 @@ class UnavailableDraft extends Notifier<UnavailableDays> {
   /// Once the save on its way, if any, is done: whether it was kept.
   Future<bool> get written => _writing ?? Future.value(true);
 
+  /// Takes [span] off, as [save] does; what comes back puts it on again,
+  /// refused once they were kept anew. The page may be gone by then, and
+  /// this with it: it then only writes.
+  Future<Future<void> Function()> remove(UnavailableSpan span) async {
+    final data = ref.churchData;
+    final today = ref.read(todayProvider);
+    final before = _days;
+    await save(before.remove(span));
+    final removed = _base;
+    return () async {
+      if (ref.mounted) return save(before);
+      await data.saveUnavailable(before.since(today), uid: owner, since: removed);
+    };
+  }
+
   /// Keeps [next] (what is past dropped), showing it at once. Throws when
   /// it is refused. What the backend has then shows again:
   /// - when someone kept them meanwhile ([CloudErrorCode.conflict]);

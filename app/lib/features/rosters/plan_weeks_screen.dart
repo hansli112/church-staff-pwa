@@ -642,7 +642,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       return;
     }
     if (finish.people == 0) {
-      unawaited(finish.tell());
+      if (scope.sameAccount) unawaited(finish.tell());
       return;
     }
     void send() => unawaited(_toastTold(scope, toasts, finish.tell, onRetry: send));
@@ -2401,6 +2401,8 @@ Future<void> _toastTold(
   required VoidCallback onRetry,
 }) async {
   final l10n = L10n.of(toasts);
+  // Another account signed in as it was saved: not told in its name.
+  if (!scope.sameAccount) return;
   try {
     final told = await tell();
     if (toasts.mounted && told.people > 0) {

@@ -21,41 +21,64 @@ void showChurchToast(
   Duration duration = const Duration(seconds: 5),
 }) {
   if (!scope.holds || (onUndo ?? onRetry ?? action) == null) return showToast(context, message, duration: duration);
-  // Tapped as the toast is going: nothing.
-  VoidCallback here(VoidCallback act) => () {
-    if (scope.holds) act();
-  };
   showToast(
     context,
     message,
     duration: duration,
-    onUndo: onUndo == null
-        ? null
-        : () {
-            scope.check();
-            return onUndo();
-          },
-    onRetry: onRetry == null ? null : here(onRetry),
-    action: action == null ? null : (label: action.label, onPressed: here(action.onPressed)),
+    onUndo: onUndo,
+    onRetry: onRetry,
+    action: action,
+    // Tapped as the toast is going: nothing done, nothing said.
+    live: () => scope.holds,
     around: (text) => _WhileIn(scope: scope, child: text),
   );
 }
 
-/// Takes the toast [child] is in away once the reader has left [scope].
-class _WhileIn extends ConsumerWidget {
+/// [showDeferredUndo] of something done in [scope]: [commit] is sent to its
+/// church, whichever is open by then, but not in another account's name.
+/// Signed in to another, it is not sent, and [onUndo] shows it again.
+void showChurchDeferredUndo(
+  WriteScope scope,
+  BuildContext context,
+  String message, {
+  required Future<void> Function() commit,
+  required VoidCallback onUndo,
+  void Function(Object error)? onError,
+}) => showDeferredUndo(
+  context,
+  message,
+  commit: () async => scope.sameAccount ? await commit() : onUndo(),
+  onUndo: onUndo,
+  onError: onError,
+);
+
+/// Takes the toast [child] is in away once the reader has left [scope],
+/// or as it comes up, when they left while it waited for the one before.
+class _WhileIn extends ConsumerStatefulWidget {
   const _WhileIn({required this.scope, required this.child});
 
   final WriteScope scope;
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void check() {
-      if (!scope.holds) ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    }
+  ConsumerState<_WhileIn> createState() => _WhileInState();
+}
 
-    ref.listen(currentChurchIdProvider, (_, _) => check());
-    ref.listen(uidProvider, (_, _) => check());
-    return child;
+class _WhileInState extends ConsumerState<_WhileIn> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (mounted && !widget.scope.holds) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(currentChurchIdProvider, (_, _) => _check());
+    ref.listen(uidProvider, (_, _) => _check());
+    return widget.child;
   }
 }

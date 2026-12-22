@@ -94,7 +94,8 @@ class DutyPicking {
 
   /// Saves [pick] for [duty] on [roster]: the 同工 typed in first, each on
   /// the list of a duty the service has, so the day names them by ID; one
-  /// that fails throws [StaffNotAdded] and nothing else is written. Then
+  /// that fails throws [StaffNotAdded] and nothing else is written, nor is
+  /// it once I am in another church or account. Then
   /// the list changes, and what writes the day.
   Future<DutyPickSave> save(Roster roster, Duty duty, DutyPick pick, {RosterVia via = RosterVia.app}) async {
     // Read before waiting: whoever asked can be gone by then.
@@ -108,11 +109,11 @@ class DutyPicking {
     for (final name in pick.newStaff) {
       try {
         newIds[name] = await staff.add(name, ServiceGroup(type), duty: listed ? role : null);
-        // Left meanwhile: the rest is not for the church open now.
-        scope.check();
       } catch (e) {
         throw StaffNotAdded(name, e);
       }
+      // Added, and I left meanwhile: the rest is not for the church open now.
+      if (!scope.holds) return DutyPickSave(peopleChanged: false, lists: Future.value());
     }
     final lists = Future.wait([
       for (final m in pick.putOnList) actions.grantDuty(m, type, role),
