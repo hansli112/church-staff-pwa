@@ -10,9 +10,9 @@ Organizzare i turni di un team di lode è più difficile di altri servizi. Gli s
 
 | Data | Guida | Tastiera | Batteria | Chitarra | Basso | Cori |
 |---|---|---|---|---|---|---|
-| 7/12 | Grazia | Rut | Giosuè | Marco | Giacomo | Lilia, Sara |
-| 14/12 | Isacco | Sara | Elia | Marco | | Grazia, Elena |
-| 21/12 | Grazia | Rut | Giosuè | Giovanni | Giacomo | Lilia, Elena |
+| 3/1 | Grazia | Rut | Giosuè | Marco | Giacomo | Lilia, Sara |
+| 10/1 | Isacco | Sara | Elia | Marco | | Grazia, Elena |
+| 17/1 | Grazia | Rut | Giosuè | Giovanni | Giacomo | Lilia, Elena |
 
 Una cella vuota va bene se hai scelto di non coprire quel ruolo. Basta che tutti capiscano che è voluto, per esempio scrivendo ‘nessuno’.
 
@@ -37,7 +37,7 @@ I turni dicono chi c’è. Scaletta, spartiti e audio delle prove devono arrivar
 - **I cori richiedono più persone.** Attiva **Più persone** nella pagina dei Cori.
 - **Lascia che sia la guida della lode a organizzare.** In Tastiera, Batteria e Chitarra tocca **Assegna un responsabile** e scegli la stessa persona. Può pianificare solo questi ruoli, non il resto della domenica, e non deve aspettare un admin.
 - **Un trimestre alla volta in Pianifica turni.** Una riga per giorno e una colonna per posizione. Scorrendo in basso trovi i mesi successivi. Quando scegli qualcuno vedi quante volte è già in turno questo mese.
-- **Chiedi prima chi non può.** In **Pianifica turni** tocca ⋯ e scegli **Chiedi i giorni in cui non possono**. Quelle persone mostrano **Non può quel giorno** quando scegli.
+- **Chiedi prima chi non può.** In **Pianifica turni** tocca ⋯ e scegli **Giorni in cui le persone non possono**, poi **Chiedi i giorni in cui non possono**. Quelle persone mostrano **Non può quel giorno** quando scegli.
 - **Scaletta e spartiti.** Chi serve quel giorno apre i turni del giorno e scrive la scaletta in fondo, sotto **Note**. Puoi allegare fino a 5 file, come spartiti e audio delle prove, e li vedono tutti quelli in turno. Si eliminano da soli 30 giorni dopo il culto.
 - **Qualcuno non può esserci.** Tocca **Non posso esserci** nei turni del giorno. L’app chiede solo alle persone della lista di quel ruolo che sono libere. Se manca il batterista, vengono avvisati solo gli altri batteristi.
 - **Tutto il coro.** Crea il coro come piccolo gruppo e sceglilo in **Piccoli gruppi**, in fondo al selettore. Tutti i membri del coro risultano in turno e ricevono promemoria e avvisi di modifica.
