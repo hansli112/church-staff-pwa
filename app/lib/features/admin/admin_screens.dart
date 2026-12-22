@@ -1002,6 +1002,10 @@ class _AdminFundingScreenState extends ConsumerState<AdminFundingScreen> {
                       value: _costValue(l10n, item),
                       onTap: editable ? () => _edit(o.costs, i) : null,
                     ),
+                  // The cloud is in the target too: listed so the lines add
+                  // up, with no tap, as the backend works it out.
+                  for (final c in o.funding?.costs ?? const <FundingCost>[])
+                    if (c.cloud) ListRow(title: c.name, value: l10n.costValueMonth(money(l10n, c.perMonth))),
                   ListRow(
                     title: l10n.costAdd,
                     leading: const Icon(Symbols.add_rounded),

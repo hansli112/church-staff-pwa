@@ -998,7 +998,13 @@ class Funding {
 
 /// One of the platform's costs as everyone sees it.
 class FundingCost {
-  const FundingCost({required this.name, this.names = const {}, required this.perMonth, this.yearly = false});
+  const FundingCost({
+    required this.name,
+    this.names = const {},
+    required this.perMonth,
+    this.yearly = false,
+    this.cloud = false,
+  });
 
   /// In Traditional Chinese.
   final String name;
@@ -1021,6 +1027,10 @@ class FundingCost {
 
   /// Paid once a year.
   final bool yearly;
+
+  /// The cloud's line, which the backend works out from its bills: not one
+  /// of the operator's items ([CostItem]).
+  final bool cloud;
 }
 
 enum CostPeriod { month, year, once }

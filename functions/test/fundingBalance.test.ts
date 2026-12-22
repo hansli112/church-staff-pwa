@@ -159,10 +159,10 @@ describe('what everyone sees of the balance', () => {
     await db.doc('fundingMonths/2026-10').set({ received: 5000, cloud: { b1: { amount: 1000 } } });
     await adminSetFundingCosts(d, op, { items: [{ name: 'Claude', amount: 1000, currency: 'TWD', per: 'month' }] });
     const f = await funding();
-    // 5000 - 1000 (cloud) - 1000 (Claude) = 3000; a month costs 2000
+    // 5000 - 1000 (cloud) - 1000 (Claude) = 3000; a month costs 2000, which is also the target
     assert.deepEqual(
       { balance: f?.balance, balanceMonths: f?.balanceMonths, monthsLeft: f?.monthsLeft, carried: f?.carried },
-      { balance: 3000, balanceMonths: 1, monthsLeft: 4, carried: 0 },
+      { balance: 3000, balanceMonths: 1, monthsLeft: 1, carried: 0 },
     );
   });
 

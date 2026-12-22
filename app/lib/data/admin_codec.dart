@@ -190,6 +190,7 @@ Funding fundingFromJson(Map<String, Object?> d) {
             names: costNamesFromJson(c['names']),
             perMonth: (c['perMonth'] as num?)?.round() ?? 0,
             yearly: c['per'] == 'year',
+            cloud: c['cloud'] == true,
           ),
     ],
   );
@@ -212,6 +213,7 @@ Map<String, Object?> fundingToJson(Funding f) => {
         if (c.names.isNotEmpty) 'names': costNamesToJson(c.names),
         'perMonth': c.perMonth,
         'per': c.yearly ? 'year' : 'month',
+        if (c.cloud) 'cloud': true,
       },
   ],
 };
