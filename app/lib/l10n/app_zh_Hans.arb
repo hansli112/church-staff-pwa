@@ -536,7 +536,7 @@
   "calEnd": "结束",
   "calDelete": "删除活动",
   "calDeleted": "已删除“{title}”",
-  "calOutOfDate": "没有成功，行事历刚有变动，请确认后再操作一次",
+  "calOutOfDate": "没有成功，行事历刚有变动，请确认后再试一次",
   "calSaved": "已保存活动",
   "calRecurThis": "此活动",
   "calRecurFollowing": "此活动及后续活动",

@@ -266,7 +266,7 @@ Future<void> editEvent(
       }
 
       // Sent again only where it was written.
-      showToast(feedback, failed, onRetry: calendar.isAt(place) && !outOfDate ? retry : null);
+      showChurchToast(place.scope, feedback, failed, onRetry: calendar.isAt(place) && !outOfDate ? retry : null);
     }
   }
 

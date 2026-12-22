@@ -214,6 +214,18 @@ void main() {
       }
     });
 
+    testWidgets("Google's page not opened: said, its button right there to try again", (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await go(tester, '/me/calendar');
+      await tapText(tester, connect);
+      b.setOnline(false);
+      await tapText(tester, '前往 Google 登入');
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
+      expect(findShown('前往 Google 登入'), findsOneWidget);
+    });
+
     testWidgets('先不連接 goes back to the calendar it was opened from', (tester) async {
       captureLaunches();
       await pumpApp(tester, seededChurch());
@@ -638,6 +650,34 @@ void main() {
       expect(b.calendars['grace']!.calendarId, 'b');
     });
 
+    testWidgets('重試 on an event is taken away once I am in another church', (tester) async {
+      final b = two();
+      await pumpApp(tester, b);
+      await go(tester, '/calendar');
+      await openNewEvent(tester);
+      await tester.enterText(find.byType(TextField).first, '禱告會');
+      await tester.pump();
+      b.failNextWrite = failure;
+      await tapText(tester, '儲存');
+      expect(find.text('重試'), findsOneWidget);
+      await to(tester, 'north');
+      expect(find.text('重試'), findsNothing);
+    });
+
+    testWidgets('重試 on a pick is taken away once I am in another church', (tester) async {
+      final b = two()..connectCalendar('grace');
+      await pumpApp(tester, b);
+      await go(tester, '/me/calendar');
+      final held = b.calendarSelectHeld = Completer<void>();
+      await tester.tap(findShown('教會行事曆').last);
+      await tester.pump();
+      held.completeError(failure);
+      await settle(tester);
+      expect(find.text('重試'), findsOneWidget);
+      await to(tester, 'north');
+      expect(find.text('重試'), findsNothing);
+    });
+
     testWidgets('復原 of a deleted event is taken away once I am in another church', (tester) async {
       final b = two()..calendarEvents['grace'] = [event('a', '聖誕晚會', 24)];
       await pumpApp(tester, b);
@@ -785,7 +825,7 @@ void main() {
     expect(find.text('復原'), findsNothing);
     expect(find.text('重試'), findsNothing, reason: 'it would fail the same');
     expect(findShownContaining('行事曆剛有變動'), findsOneWidget);
-    expect(findShownContaining('再試一次'), findsNothing, reason: 'it would fail the same');
+    expect(findShownContaining('請再試一次'), findsNothing, reason: 'it would fail the same');
     held.complete();
     b.calendarEventsHeld = null;
     await settle(tester);
