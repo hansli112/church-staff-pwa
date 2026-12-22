@@ -57,10 +57,50 @@ export const sameIdentity = (a: Identity, b: Identity) => key(a) === key(b);
 export const makesAdmin = (i: Identity) => i.kind === 'admin';
 
 /**
- * Whether [i] is a whole church's 牧者: the 負責人 of every service, those
- * made later too, who sees every group's 人數 (the pastors group).
+ * Whether [i] is a 牧者 of the one kind (2026-12-22): the 負責人 of every
+ * service, those made later too, but those taken off them ([pastorOffOf]);
+ * the pastors group. The other, `services` given, is an older app's
+ * ([asOnePastor]).
  */
 export const pastorOfAll = (i: Identity) => i.kind === 'pastor' && i.services === undefined;
+
+/**
+ * The services an admin took off [m], a 牧者 (`pastorOff` on a member or
+ * pendingMembers doc, 2026-12-22): they lead every other one, those made
+ * later too. A deleted service stays on it, being kept in 奉獻統計 and
+ * able to come back (復原). Nothing without the pastors group.
+ */
+export const pastorOffOf = (m: Record<string, unknown>) => strings(m.pastorOff);
+
+/**
+ * A 牧者 of given services (`services` on their 身分, led by `leadTypes`),
+ * as every app before 2026-12-22 writes one, made the one kind of 牧者
+ * leading the same: the fields to write on member doc [m], or, [pending],
+ * a pendingMembers doc, whose 身分 come into effect once they join. [ids]:
+ * every service the church has or had. Those they are the 負責人 of
+ * besides stay, and so does every other field. Null for anyone else.
+ */
+export function asOnePastor(m: Record<string, unknown>, ids: string[], pending = false): Record<string, unknown> | null {
+  const stored = Array.isArray(m.identities) ? (m.identities as unknown[]) : [];
+  const given = (v: unknown) => {
+    const i = parse(v);
+    return i?.kind === 'pastor' ? (i.services ?? null) : null;
+  };
+  if (!stored.some(given)) return null;
+  const led = new Set(stored.flatMap((v) => given(v) ?? []));
+  const storedWhole = stored.map(parse).some((i) => i !== null && pastorOfAll(i));
+  const whole = pending ? storedWhole : strings(m.groups).includes(PASTORS);
+  const first = stored.findIndex((v) => given(v) !== null);
+  const asLead = (s: string) => stored.map(parse).some((i) => i?.kind === 'lead' && 'service' in i && i.service === s);
+  return {
+    identities: stored.flatMap((v, at) => (given(v) === null ? [v] : at === first && !storedWhole ? [{ kind: 'pastor' }] : [])),
+    pastorOff: (whole ? pastorOffOf(m) : ids).filter((s) => !led.has(s)),
+    ...(!pending && {
+      groups: [...new Set([...strings(m.groups), PASTORS])],
+      leadTypes: strings(m.leadTypes).filter((s) => !led.has(s) || asLead(s)),
+    }),
+  };
+}
 
 /** The permission group a whole church's 牧者 is in (firestore.rules hasValidGroups). */
 export const PASTORS = 'pastors';

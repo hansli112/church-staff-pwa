@@ -93,17 +93,70 @@ service cloud.firestore {
         || (isMember(cid) && name in member(cid).get('groups', []));
     }
 
-    // A whole church's 牧者 (the pastors group, 2026-12-01): the 負責人 of
-    // every service, those made later too, and sees every group's 人數.
-    // No admin: settings, 身分 and the member list's managing stay
-    // isAdmin().
-    function leadsEveryService(cid) {
-      return inGroup(cid, 'pastors');
+    // A 牧者 (the pastors group, 2026-12-01): the 負責人 of every service,
+    // those made later too, but those an admin took off them (`pastorOff`
+    // on their member doc, 2026-12-22; testdata/pastor_services.json). No
+    // admin: settings, 身分 and the member list's managing stay isAdmin().
+    // One of given services alone, as an app from before writes it (or not
+    // moved yet), has those in leadTypes and is no 牧者 here. A deleted
+    // service stays in pastorOff: its 人數 and 奉獻 are kept, and it can be
+    // put back.
+    //
+    // These four take the member doc's data [m], member(cid), and are asked
+    // after isMember(cid): checking that in each passed the 1000
+    // expressions a request has.
+    function isPastor(m) {
+      return m.get('role', '') == 'admin' || 'pastors' in m.get('groups', []);
     }
 
-    // Leads service [type], as its 負責人 or 牧者 (leadTypes), or every one.
+    // The services taken off [m], none off an admin.
+    function removedServices(m) {
+      return m.get('role', '') == 'admin' ? [] : m.get('pastorOff', []);
+    }
+
+    // Is a 牧者 of service [id].
+    function pastorOf(m, id) {
+      return isPastor(m) && !(id in removedServices(m));
+    }
+
+    // Is a 牧者 of any service church [cid] has now, or none was ever
+    // taken off them. Rules have no loop: a church has 20 services at most
+    // (validServiceSettings).
+    function pastorOfAny(cid, m) {
+      return isPastor(m) && (removedServices(m).size() == 0
+        || anyKept(get(/databases/$(database)/documents/churches/$(cid)/settings/services).data.get('services', []), removedServices(m)));
+    }
+
+    // Whether any of [services] (settings/services) is there, not deleted
+    // (`enabled` false, from before), and not in [off]. Written out, not a
+    // function each: that alone would pass a request's 1000 expressions.
+    function anyKept(services, off) {
+      let n = services.size();
+      return (n > 0 && !(services[0].id in off) && services[0].get('enabled', true) != false)
+        || (n > 1 && !(services[1].id in off) && services[1].get('enabled', true) != false)
+        || (n > 2 && !(services[2].id in off) && services[2].get('enabled', true) != false)
+        || (n > 3 && !(services[3].id in off) && services[3].get('enabled', true) != false)
+        || (n > 4 && !(services[4].id in off) && services[4].get('enabled', true) != false)
+        || (n > 5 && !(services[5].id in off) && services[5].get('enabled', true) != false)
+        || (n > 6 && !(services[6].id in off) && services[6].get('enabled', true) != false)
+        || (n > 7 && !(services[7].id in off) && services[7].get('enabled', true) != false)
+        || (n > 8 && !(services[8].id in off) && services[8].get('enabled', true) != false)
+        || (n > 9 && !(services[9].id in off) && services[9].get('enabled', true) != false)
+        || (n > 10 && !(services[10].id in off) && services[10].get('enabled', true) != false)
+        || (n > 11 && !(services[11].id in off) && services[11].get('enabled', true) != false)
+        || (n > 12 && !(services[12].id in off) && services[12].get('enabled', true) != false)
+        || (n > 13 && !(services[13].id in off) && services[13].get('enabled', true) != false)
+        || (n > 14 && !(services[14].id in off) && services[14].get('enabled', true) != false)
+        || (n > 15 && !(services[15].id in off) && services[15].get('enabled', true) != false)
+        || (n > 16 && !(services[16].id in off) && services[16].get('enabled', true) != false)
+        || (n > 17 && !(services[17].id in off) && services[17].get('enabled', true) != false)
+        || (n > 18 && !(services[18].id in off) && services[18].get('enabled', true) != false)
+        || (n > 19 && !(services[19].id in off) && services[19].get('enabled', true) != false);
+    }
+
+    // Leads service [type], as its 負責人 (leadTypes) or 牧者.
     function leadsService(cid, type) {
-      return leadsEveryService(cid) || type in member(cid).get('leadTypes', []);
+      return type in member(cid).get('leadTypes', []) || (isMember(cid) && pastorOf(member(cid), type));
     }
 
     // Leads something (#82): a service, as its 負責人 or 牧者, a 事工, a
@@ -112,9 +165,9 @@ service cloud.firestore {
     // read the member list as 行政 and admins do.
     function isLead(cid) {
       return isMember(cid)
-        && ('pastors' in member(cid).get('groups', [])
-            || member(cid).get('leadTypes', []).size() > 0 || member(cid).get('leadMinistries', []).size() > 0
-            || member(cid).get('leadSmallGroups', []).size() > 0 || member(cid).get('leadDuties', []).size() > 0);
+        && (member(cid).get('leadTypes', []).size() > 0 || member(cid).get('leadMinistries', []).size() > 0
+            || member(cid).get('leadSmallGroups', []).size() > 0 || member(cid).get('leadDuties', []).size() > 0
+            || pastorOfAny(cid, member(cid)));
     }
 
     // Reads the member list: admins, 行政 (roster-editors) and leads.
@@ -127,9 +180,9 @@ service cloud.firestore {
     // and the 負責人 of a service (and its 牧者), a 事工 (its events') or a
     // duty. They may pick anyone in the church, so they see everyone's.
     function arrangesRosters(cid) {
-      return inGroup(cid, 'roster-editors') || leadsEveryService(cid)
+      return inGroup(cid, 'roster-editors')
         || (isMember(cid) && (member(cid).get('leadTypes', []).size() > 0 || member(cid).get('leadMinistries', []).size() > 0
-            || member(cid).get('leadDuties', []).size() > 0));
+            || member(cid).get('leadDuties', []).size() > 0 || pastorOfAny(cid, member(cid))));
     }
 
     function hasValidGroups() {
@@ -204,6 +257,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return (!('identities' in data) || (data.identities is list && data.identities.size() <= 20))
         && (!('leadTypes' in data) || (data.leadTypes is list && data.leadTypes.hasOnly(serviceTypes(cid))))
+        && validPastorOff(cid)
         && (!('leadMinistries' in data)
             || (data.leadMinistries is list && data.leadMinistries.hasOnly(ministryIds(cid))))
         && (!('ministryStaff' in data) || (data.ministryStaff is list && data.ministryStaff.hasOnly(ministryIds(cid))))
@@ -211,6 +265,13 @@ service cloud.firestore {
             || (data.leadSmallGroups is list && data.leadSmallGroups.hasOnly(smallGroupIds(cid))))
         && (!('smallGroups' in data) || (data.smallGroups is list && data.smallGroups.hasOnly(smallGroupIds(cid))))
         && (!('leadDuties' in data) || (data.leadDuties is list && data.leadDuties.size() <= 100));
+    }
+
+    // The services taken off a 牧者 (removedServices), each one the church
+    // has or had. An app from before writes none and leaves it be.
+    function validPastorOff(cid) {
+      let data = request.resource.data;
+      return !('pastorOff' in data) || (data.pastorOff is list && data.pastorOff.hasOnly(serviceTypes(cid)));
     }
 
     // zones on a member doc is a list of maps, and the rules language has no
@@ -247,45 +308,60 @@ service cloud.firestore {
     // church's events have none): the 負責人 of any one of them. Rules have
     // no loop, so the groups are joined into lines and each kind of lead
     // is matched as a pattern of their ids (ids hold only letters, digits,
-    // - and _).
+    // - and _). A 牧者's: any service's but those taken off them, whose
+    // lines are dropped first.
     function arrangesEvent(cid, data) {
       let keys = data.get('groups', data.get('group', '') == '' ? [] : [data.get('group', '')]);
       let lines = '\n' + keys.join('\n') + '\n';
       let types = member(cid).get('leadTypes', []);
       let ministries = member(cid).get('leadMinistries', []);
       let smalls = member(cid).get('leadSmallGroups', []);
+      let off = removedServices(member(cid));
       return inGroup(cid, 'roster-editors')
         || (isMember(cid) && (
-          (leadsEveryService(cid) && lines.matches('(?s).*\nservice:.*'))
+          (isPastor(member(cid)) && (off.size() == 0 ? lines : lines.replace('service:(' + off.join('|') + ')\n', '')).matches('(?s).*\nservice:.*'))
           || (types.size() > 0 && lines.matches('(?s).*\nservice:(' + types.join('|') + ')\n.*'))
           || (ministries.size() > 0 && lines.matches('(?s).*\nministry:(' + ministries.join('|') + ')\n.*'))
           || (smalls.size() > 0 && lines.matches('(?s).*\nsmall:(' + smalls.join('|') + ')\n.*'))));
+    }
+
+    // Leads the service [id] a 小組 is in ('': in none, a 牧者's only when
+    // nothing was taken off them); [m] is member(cid).
+    function managesIn(m, id) {
+      return id in m.get('leadTypes', [])
+        || (id == '' ? isPastor(m) && removedServices(m).size() == 0 : pastorOf(m, id));
     }
 
     // 回報人數 (#85) of group [key], `service:<id>`, `small:<id>`,
     // `gathering:<id>` (其他聚會) or `ministry:<id>` (事工, #74)
     // (testdata/church_rules.json, attendanceAccess, as
     // functions/src/powers.ts writesAttendance): admins and 行政 any (人數總覽,
-    // #93); a service's 負責人 and 牧者 its own and its 小組' (a whole
-    // church's 牧者 every service's); a 小組長 their 小組's; a 事工's 負責人
-    // theirs. They also set when it meets and who else fills them in.
+    // #93); a service's 負責人 and 牧者 its own and its 小組'; a 小組長 their
+    // 小組's; a 事工's 負責人 theirs. They also set when it meets and who else fills them in.
     function writesAttendance(cid, key) {
       let kind = key.split(':')[0];
       let id = key.split(':')[1];
-      let leads = member(cid).get('leadTypes', []);
       let small = /databases/$(database)/documents/churches/$(cid)/smallGroups/$(id);
       return isMember(cid) && key.matches('(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}')
         && (inGroup(cid, 'roster-editors')
-          || (kind == 'service' && (id in leads || leadsEveryService(cid)))
+          || (kind == 'service' && (id in member(cid).get('leadTypes', []) || pastorOf(member(cid), id)))
           || (kind == 'ministry' && id in member(cid).get('leadMinistries', []))
           || (kind == 'small' && (id in member(cid).get('leadSmallGroups', [])
-              || (exists(small) && (leadsEveryService(cid) || get(small).data.get('service', '') in leads)))));
+              || (exists(small) && managesIn(member(cid), get(small).data.get('service', ''))))));
     }
 
     // Who sees group [key]'s 人數 besides who fills them in (powers.ts
-    // seesAllAttendance): a whole church's 牧者, every group's (人數總覽).
-    function seesAllAttendance(cid, key) {
-      return isMember(cid) && leadsEveryService(cid) && key.matches('(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}');
+    // seesAttendance, 人數總覽): a 牧者, those of their services and the 小組
+    // in them, and those of every 事工, 其他聚會 and 小組 in no service,
+    // whatever was taken off them.
+    function seesAttendance(cid, key) {
+      let kind = key.split(':')[0];
+      let id = key.split(':')[1];
+      let small = /databases/$(database)/documents/churches/$(cid)/smallGroups/$(id);
+      return isMember(cid) && isPastor(member(cid)) && key.matches('(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}')
+        && (removedServices(member(cid)).size() == 0 || kind == 'ministry' || kind == 'gathering'
+          || (kind == 'service' && pastorOf(member(cid), id))
+          || (kind == 'small' && exists(small) && pastorOf(member(cid), get(small).data.get('service', ''))));
     }
 
     // Who fills in and sees group [key]'s 人數 (powers.ts fillsAttendance):
@@ -311,16 +387,16 @@ service cloud.firestore {
 
     // 奉獻統計 (#135, testdata/church_rules.json, offeringAccess, as
     // functions/src/powers.ts seesOffering): who sees the amounts of a
-    // service's 奉獻 (offerings/{key}/days): admins, a whole church's 牧者,
+    // service's 奉獻 (offerings/{key}/days): admins, its 牧者 (pastorOf),
     // whoever the church named 財務 (`finance` on settings/offering), and
     // 行政 when the church turned that on (`officeSees`, off until then).
     // A rule cannot hide a field of a doc, so those asked to fill it in
     // (`fillers` on offerings/{key}) read no amount at all, only which
     // days are filled in (offerings/{key}/filled/{day}, no amount); the
     // backend (fillOffering) writes both.
-    function seesOffering(cid) {
+    function seesOffering(cid, key) {
       let config = /databases/$(database)/documents/churches/$(cid)/settings/offering;
-      return isMember(cid) && (isAdmin(cid) || leadsEveryService(cid)
+      return isMember(cid) && (pastorOf(member(cid), key.split(':')[1])
         || (exists(config)
           && (request.auth.uid in get(config).data.get('finance', [])
             || (inGroup(cid, 'roster-editors') && get(config).data.get('officeSees', false) == true))));
@@ -331,7 +407,7 @@ service cloud.firestore {
     // asked to fill them in.
     function knowsOfferingFilled(cid, key) {
       let state = /databases/$(database)/documents/churches/$(cid)/offerings/$(key);
-      return seesOffering(cid)
+      return seesOffering(cid, key)
         || (isMember(cid) && inGroup(cid, 'roster-editors'))
         || (isMember(cid) && exists(state) && request.auth.uid in get(state).data.get('fillers', []));
     }
@@ -563,14 +639,14 @@ service cloud.firestore {
 
       // Members moved from self-host who have not signed in yet. Listed
       // with the members; only an admin may drop one, or set the 身分 they
-      // get once they join (#107: `identities` alone, a list; claim.ts keeps
-      // only 管理員, 牧者 and 行政 of it). The backend creates them (a move)
+      // get once they join (#107: `identities`, a list, of which claim.ts keeps
+      // only 管理員, 牧者 and 行政, and a 牧者's `pastorOff`). The backend creates them (a move)
       // and turns them into members (a claim or a merge).
       match /pendingMembers/{id} {
         allow read: if readsMembers(cid);
         allow update: if isAdmin(cid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['identities'])
-          && request.resource.data.identities is list;
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['identities', 'pastorOff'])
+          && request.resource.data.identities is list && validPastorOff(cid);
         allow delete: if isAdmin(cid);
       }
 
@@ -657,7 +733,7 @@ service cloud.firestore {
       // another day (改到別天, #93): `moves`, {from dateKey: to dateKey}; a
       // service's moves on its rosters (movedTo, movedFrom).
       match /attendance/{key} {
-        allow read: if writesAttendance(cid, key) || seesAllAttendance(cid, key)
+        allow read: if writesAttendance(cid, key) || seesAttendance(cid, key)
           || (isMember(cid) && request.auth.uid in resource.data.get('fillers', []))
           || (isMember(cid) && key.matches('service:.+'));
         allow create, update: if writesAttendance(cid, key)
@@ -692,7 +768,7 @@ service cloud.firestore {
                 : request.resource.data.keys().hasOnly(['pauses', 'updatedAt', 'fillers', 'leadsOff', 'moves']));
 
         match /days/{day} {
-          allow read: if fillsAttendance(cid, key) || seesAllAttendance(cid, key) || namesFillerDuties(cid, key);
+          allow read: if fillsAttendance(cid, key) || seesAttendance(cid, key) || namesFillerDuties(cid, key);
           allow create, update: if fillsAttendance(cid, key) && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.resource.data.keys().hasOnly(['count', 'note', 'newcomers', 'decisions', 'none', 'by', 'updatedAt'])
             && request.resource.data.get('by', '') == request.auth.uid
@@ -724,13 +800,13 @@ service cloud.firestore {
         // filler later then sees it without opening the screen again, a
         // refused listener never being heard from.
         allow read: if key.matches('service:[A-Za-z0-9_-]{1,64}') && isMember(cid);
-        allow create, update: if key.matches('service:[A-Za-z0-9_-]{1,64}') && seesOffering(cid)
+        allow create, update: if key.matches('service:[A-Za-z0-9_-]{1,64}') && seesOffering(cid, key)
           && request.resource.data.keys().hasOnly(['fillers', 'updatedAt'])
           && request.resource.data.fillers is list
           && request.resource.data.fillers.size() <= 20;
 
         match /days/{day} {
-          allow read: if seesOffering(cid);
+          allow read: if seesOffering(cid, key);
         }
 
         match /filled/{day} {

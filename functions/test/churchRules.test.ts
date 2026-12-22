@@ -218,8 +218,8 @@ describe('offeringAccess', () => {
     test(r.why, () => {
       const powers = powersOf({ ...r.member, uid: 'u' });
       const config = { finance: r.finance ? ['u'] : [], officeSees: r.officeSees === true };
-      assert.equal(powers.seesOffering(config), r.sees, 'sees');
-      assert.equal(powers.writesOffering(config, r.filler ? ['u'] : []), r.writes, 'writes');
+      assert.equal(powers.seesOffering(config, 'sunday'), r.sees, 'sees');
+      assert.equal(powers.writesOffering(config, 'sunday', r.filler ? ['u'] : []), r.writes, 'writes');
     });
   }
 });

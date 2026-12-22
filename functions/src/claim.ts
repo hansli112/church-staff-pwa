@@ -2,8 +2,8 @@ import { FieldPath } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
-import { fail, id, record, requireCaller, serverTime, text, type Caller, type Deps } from './common.js';
-import { identitiesOf, parse, withIdentities, type Identity } from './identities.js';
+import { fail, id, record, requireCaller, serverTime, strings, text, type Caller, type Deps } from './common.js';
+import { identitiesOf, parse, pastorOffOf, PASTORS, withIdentities, type Identity } from './identities.js';
 import { personName, TEXT_LIMITS } from './limits.js';
 import { namesAlike, oneByName } from './text.js';
 import { namesOf, renameInChurch, renameWrite } from './renames.js';
@@ -205,6 +205,17 @@ export function presetIdentities(pending: Doc): Identity[] {
   return list.map(parse).filter((i): i is Identity => !!i && (i.kind === 'admin' || i.kind === 'office' || i.kind === 'pastor'));
 }
 
+/**
+ * The services an admin took off [pending], a 牧者, before they joined
+ * (`pastorOff`), for [now], their fields as they join. One who was a 牧者
+ * already ([was]) keeps their own.
+ */
+function presetPastorOff(was: Doc | null, now: { groups: string[] }, pending: Doc) {
+  if (!now.groups.includes(PASTORS) || strings(was?.groups).includes(PASTORS)) return {};
+  const off = pastorOffOf(pending);
+  return off.length > 0 || pastorOffOf(was ?? {}).length > 0 ? { pastorOff: off } : {};
+}
+
 /** The 小組 of a church by service and name (smallGroups.ts smallGroupsByName). */
 type ByName = Map<string, string>;
 
@@ -213,13 +224,15 @@ function mergedMember(member: Doc, pending: Doc, byName: ByName, carry: boolean)
   // Their old role is not taken over, but leading a 小組 is a 身分.
   const small = claimedSmallGroups(pending.zones, pending.role, byName);
   const prefs = (d: Doc) => (d.notificationPrefs as { muted?: unknown } | undefined)?.muted;
+  const held = withIdentities(member, [
+    ...identitiesOf(member),
+    ...claimedGroups(pending.groups, pending.zoneTypes),
+    ...small.identities,
+    ...(carry ? presetIdentities(pending) : []),
+  ]);
   return {
-    ...withIdentities(member, [
-      ...identitiesOf(member),
-      ...claimedGroups(pending.groups, pending.zoneTypes),
-      ...small.identities,
-      ...(carry ? presetIdentities(pending) : []),
-    ]),
+    ...held,
+    ...presetPastorOff(member, held, pending),
     smallGroups: union(member.smallGroups, union(small.smallGroups, pending.smallGroups)),
     ministryStaff: union(member.ministryStaff, pending.ministryStaff),
     ...withZones(mergeZones(member.zones, pending.zones)),
@@ -233,16 +246,18 @@ function mergedMember(member: Doc, pending: Doc, byName: ByName, carry: boolean)
 function joinedMember(pending: Doc, who: Who, byName: ByName, carry: boolean) {
   const role = pending.role ?? 'member';
   const small = claimedSmallGroups(pending.zones, role, byName);
+  const held = withIdentities({ role }, [
+    ...identitiesOf({ role }),
+    ...claimedGroups(pending.groups, pending.zoneTypes),
+    ...small.identities,
+    ...(carry ? presetIdentities(pending) : []),
+  ]);
   return {
     uid: who.uid,
     name: personName(pending.name) || personName(who.name),
     email: who.email ?? '',
-    ...withIdentities({ role }, [
-      ...identitiesOf({ role }),
-      ...claimedGroups(pending.groups, pending.zoneTypes),
-      ...small.identities,
-      ...(carry ? presetIdentities(pending) : []),
-    ]),
+    ...held,
+    ...presetPastorOff(null, held, pending),
     smallGroups: union(small.smallGroups, pending.smallGroups),
     ministryStaff: union(pending.ministryStaff, []),
     ...withZones(zonesOf(pending)),

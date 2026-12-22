@@ -1,7 +1,8 @@
 import type { DocumentReference, DocumentSnapshot, Transaction } from 'firebase-admin/firestore';
 
 import { fail, requireCaller, type Caller, type Deps } from './common.js';
-import { powersOf, type Powers } from './powers.js';
+import { needsServices, powersOf, type MemberFields, type Powers } from './powers.js';
+import { keptServices } from './rosters.js';
 
 /**
  * Church access: every callable that acts in one church starts here. It
@@ -61,6 +62,8 @@ export interface ChurchAccess {
   open: boolean;
   /** What the caller may do there. */
   powers: Powers;
+  /** The services [powers] were worked out from, read only when they matter (powers.ts needsServices). */
+  current?: string[];
 }
 
 /**
@@ -104,7 +107,10 @@ export async function churchAccess(
   const open = isChurchOpen(church);
   if (!open && opts.closed !== 'allow') churchClosed();
 
-  const powers = powersOf({ ...member.data(), uid: member.id });
+  const current = needsServices(member.data() ?? {})
+    ? currentServices(await deps.db.doc(`churches/${cid}/settings/services`).get())
+    : undefined;
+  const powers = powersOf({ ...member.data(), uid: member.id }, current);
   const access: ChurchAccess = {
     cid,
     caller: c,
@@ -112,6 +118,7 @@ export async function churchAccess(
     member,
     open,
     powers,
+    current,
   };
   if (!(await has(deps, access, level))) fail('permission-denied', 'permissionDenied');
   return access;
@@ -144,8 +151,13 @@ export async function accessIn(tx: Transaction, deps: Deps, a: ChurchAccess, ...
   )) as DocumentSnapshot[];
   if (!me.exists) fail('permission-denied', 'permissionDenied');
   if (!isChurchOpen(church)) churchClosed();
-  return { powers: powersOf({ ...me.data()!, uid: me.id }), docs };
+  const mine: MemberFields = { ...me.data()!, uid: me.id };
+  const current = needsServices(mine) ? currentServices(await tx.get(deps.db.doc(`churches/${a.cid}/settings/services`))) : undefined;
+  return { powers: powersOf(mine, current), docs };
 }
+
+/** The IDs of the services settings/services [doc] says the church has now. */
+const currentServices = (doc: DocumentSnapshot) => keptServices<{ id: string }>(doc).map((s) => s.id);
 
 /**
  * Every service ID the church has ever had (firestore.rules serviceTypes):

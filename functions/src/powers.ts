@@ -10,7 +10,7 @@
 import type { CollectionReference, DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { strings } from './common.js';
-import { dutyKey, dutyOfKey, identitiesOf, PASTORS } from './identities.js';
+import { dutyKey, dutyOfKey, identitiesOf, pastorOffOf, PASTORS } from './identities.js';
 
 /** The member fields what they may do is worked out from. */
 export interface MemberFields {
@@ -22,6 +22,8 @@ export interface MemberFields {
   leadMinistries?: unknown;
   leadSmallGroups?: unknown;
   leadDuties?: unknown;
+  /** The services an admin took off a 牧者 ([pastorOffOf]). */
+  pastorOff?: unknown;
 }
 
 /**
@@ -140,7 +142,7 @@ export const mayEditAnyRoster = (): MemberQuery[] => [
   { field: 'groups', op: 'array-contains', value: 'roster-editors' },
 ];
 
-/** Those who may lead [g] ([Powers.leads]): a service's also its 牧者, a whole church's. */
+/** Those who may lead [g] ([Powers.leads]): a service's also every 牧者, some of whom it was taken off. */
 export function mayLead(g: ChurchGroup): MemberQuery[] {
   if (g.kind === 'service') {
     return [
@@ -185,7 +187,17 @@ export interface OfferingAccess {
 /** What of a service its 負責人 and 牧者 change: its duties and color (serviceDutyEditing). */
 const SERVICE_DUTY_KEYS = new Set(['duties', 'manyDuties', 'color']);
 
-export function powersOf(m: MemberFields) {
+/** Whether [powersOf] member doc [m] needs the services the church has: a 牧者 with any taken off. */
+export const needsServices = (m: MemberFields) =>
+  m.role !== 'admin' && strings(m.groups).includes(PASTORS) && pastorOffOf(m as Record<string, unknown>).length > 0;
+
+/**
+ * What member doc [m] may do. [current]: the IDs of the services the
+ * church has now (rosters.ts keptServices), which a 牧者 some services
+ * were taken off ([needsServices]) is asked against for whether any is
+ * left; not given, none is taken to be. churchAccess gives them.
+ */
+export function powersOf(m: MemberFields, current: readonly string[] = []) {
   const admin = m.role === 'admin';
   const groups = strings(m.groups);
   const services = strings(m.leadTypes);
@@ -196,14 +208,21 @@ export function powersOf(m: MemberFields) {
   /** Admin, or in permission group [g] (行政 is both). */
   const inGroup = (g: 'roster-editors' | 'calendar-editors') => admin || groups.includes(g);
 
-  /** A whole church's 牧者: the 負責人 of every service, those made later too (2026-12-01). */
-  const everyService = groups.includes(PASTORS);
+  /**
+   * A 牧者: the 負責人 of every service, those made later too (2026-12-01),
+   * but those taken off them (testdata/pastor_services.json).
+   */
+  const pastor = groups.includes(PASTORS);
+  const off = pastor ? pastorOffOf(m as Record<string, unknown>) : [];
+
+  /** Whether they are a 牧者 of service [id]. */
+  const pastorOf = (id: string) => pastor && !off.includes(id);
 
   /** Whether they lead service [id], as its 負責人 or 牧者. */
-  const leadsService = (id: string) => everyService || services.includes(id);
+  const leadsService = (id: string) => pastorOf(id) || services.includes(id);
 
-  /** Whether they lead any service. */
-  const leadsAnyService = everyService || services.length > 0;
+  /** Whether they lead any service, a 牧者 one the church has now. */
+  const leadsAnyService = services.length > 0 || (pastor && (off.length === 0 || current.some(pastorOf)));
 
   /** Whether they lead [g] itself: its 負責人 or 牧者, or a 小組's 小組長. */
   const leads = (g: ChurchGroup) =>
@@ -324,11 +343,15 @@ export function powersOf(m: MemberFields) {
     overseesAttendance: inGroup('roster-editors'),
 
     /**
-     * Whether they see every group's 人數 (人數總覽): who puts them together,
-     * and a whole church's 牧者, who fills in only the services' and their
-     * 小組' (2026-12-01).
+     * Whether they see the 人數 of [group] in 人數總覽: who puts them
+     * together, every group's; a 牧者, those of the services they lead and
+     * the 小組 in them, and every 事工's, 其他聚會's and 小組's in no
+     * service, whatever was taken off them (2026-12-22).
      */
-    seesAllAttendance: inGroup('roster-editors') || everyService,
+    seesAttendance: (group: ChurchGroup | AttendanceGroup) =>
+      inGroup('roster-editors')
+      || (pastor
+        && (group.kind === 'service' ? pastorOf(group.id) : group.kind !== 'small' || !group.service || pastorOf(group.service))),
 
     /**
      * Whether they fill in the 人數 of [group], and set when it meets and
@@ -344,27 +367,27 @@ export function powersOf(m: MemberFields) {
     fillsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
       self.writesAttendance(group) || (typeof m.uid === 'string' && fillers.includes(m.uid)),
 
-    /** Whether they see the 人數 of [group]: who fills them in, and who sees every group's. */
+    /** Whether they see the 人數 of [group]: who fills them in, and who sees them all the same. */
     readsAttendance: (group: ChurchGroup | AttendanceGroup, fillers: string[] = []) =>
-      self.fillsAttendance(group, fillers) || self.seesAllAttendance,
+      self.fillsAttendance(group, fillers) || self.seesAttendance(group),
 
     /**
-     * Whether they see the amounts of the 奉獻 (offeringAccess, #135):
-     * admins, a whole church's 牧者, whoever the church named 財務
+     * Whether they see the amounts of service [service]'s 奉獻
+     * (offeringAccess, #135): admins, its 牧者, whoever the church named 財務
      * ([config].finance), and 行政 once the church turned that on
      * ([config].officeSees, off until then).
      */
-    seesOffering: (config: OfferingAccess) =>
-      admin || everyService || (typeof m.uid === 'string' && config.finance.includes(m.uid))
+    seesOffering: (config: OfferingAccess, service: string) =>
+      admin || pastorOf(service) || (typeof m.uid === 'string' && config.finance.includes(m.uid))
       || (config.officeSees && inGroup('roster-editors')),
 
     /**
-     * Whether they enter a service's 奉獻 through fillOffering: who see
+     * Whether they enter service [service]'s 奉獻 through fillOffering: who see
      * them, 行政 (whether the church lets them see or not), and those asked
      * to ([fillers]). A filler sees none, only whether a week is filled in.
      */
-    writesOffering: (config: OfferingAccess, fillers: string[] = []) =>
-      self.seesOffering(config) || inGroup('roster-editors') || (typeof m.uid === 'string' && fillers.includes(m.uid)),
+    writesOffering: (config: OfferingAccess, service: string, fillers: string[] = []) =>
+      self.seesOffering(config, service) || inGroup('roster-editors') || (typeof m.uid === 'string' && fillers.includes(m.uid)),
 
     /**
      * Whether they are reminded of the 人數 of [group] (attendanceReminded):

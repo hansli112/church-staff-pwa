@@ -67,6 +67,7 @@ import * as rosterChange from './rosterChange.js';
 import * as rosterNewsQueue from './rosterNewsQueue.js';
 import * as tempDutyLeads from './tempDutyLeads.js';
 import * as rosterNotes from './rosterNotes.js';
+import * as servicePastors from './servicePastors.js';
 import * as serviceSettings from './serviceSettings.js';
 import * as sharedSettings from './sharedSettings.js';
 import * as smallGroups from './smallGroups.js';
@@ -249,6 +250,8 @@ export const onPendingMemberDeleted = onDocumentDeleted(
 
 // Service settings: compared edits and atomic configured duty renames.
 export const editService = callable(serviceSettings.editService);
+// Takes a 牧者 off a service, or gives it back to them.
+export const setServicePastor = callable(servicePastors.setServicePastor);
 
 // Groups (#82): a 事工's 負責人 arranging its duties, a group's 負責人
 // adding or taking out its 同工, and who is on a duty's list (#94).

@@ -45,8 +45,9 @@ async function offeringAccess(deps: Deps, caller: Caller | null, data: unknown, 
     deps.db.doc(`churches/${access.cid}/offerings/${key}`).get(),
   ]);
   const config = { finance: stringsOf(settings.get('finance')), officeSees: settings.get('officeSees') === true };
-  if (!access.powers.writesOffering(config, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
-  return { ...access, settings, sees: access.powers.seesOffering(config), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
+  const service = key.slice('service:'.length);
+  if (!access.powers.writesOffering(config, service, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
+  return { ...access, settings, sees: access.powers.seesOffering(config, service), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
 }
 
 export async function fillOffering(deps: Deps, caller: Caller | null, data: unknown) {
