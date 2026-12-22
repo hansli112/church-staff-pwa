@@ -283,9 +283,10 @@ final attendanceHomeWeekProvider = Provider.autoDispose<AsyncValue<AttendanceWee
   return AsyncData(ref.watch(attendanceOverviewProvider(range.opens)));
 });
 
-/// The groups 人數總覽 lists for me with their 人數: every one, for admins,
-/// 行政 and a whole church's 牧者; a service's and its 小組', for its
-/// 負責人 and 牧者 (#95). Null until all are read; one that cannot be read is
+/// The groups 人數總覽 lists for me with their 人數: those I fill in or see
+/// ([MemberPowers.readsAttendance]): every one, for admins and 行政; a
+/// service's and its 小組', for its 負責人; for a 牧者 what
+/// [MemberPowers.seesAttendance] allows (#95). Null until all are read; one that cannot be read is
 /// left out, and does not hold it up.
 final _overviewRecordsProvider = Provider.autoDispose<List<AttendanceOf>?>((ref) {
   final meState = ref.watch(meProvider);

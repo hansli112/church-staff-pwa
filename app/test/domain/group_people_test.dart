@@ -75,6 +75,21 @@ void main() {
       expect(groupLeads(const ServiceGroup('youth'), [hao, mei]), isEmpty);
     });
 
+    test('a service: not an admin taken off it, who leads it all the same', () {
+      final hao = _hao
+          .copyWith(role: Role.admin)
+          .withIdentities(const [AdminIdentity(), PastorIdentity(null)])
+          .copyWith(pastorOff: ['youth']);
+      expect(groupLeads(const ServiceGroup('youth'), [hao]), isEmpty);
+      expect(
+        [
+          for (final m in groupLeads(_sunday, [hao])) m.uid,
+        ],
+        ['hao'],
+      );
+      expect(hao.leadsService('youth'), isTrue);
+    });
+
     test('a 事工', () {
       final mei = _mei.withIdentities(const [MinistryLead('media')]);
       final amy = _amy.withIdentities(const [MinistryLead('media')]);

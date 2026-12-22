@@ -127,6 +127,13 @@ describe('a 小組 of no service, however kept (testdata/pastor_services.json, n
           await lone.set({ name: '獨立', order: 2, ...kept });
           assert.equal(await saves(editSmallGroup(deps, u, { ...save, before: { name: '獨立', ...seen } })), r.editsLone && r.rosters.includes('sunday'), `over ${JSON.stringify(seen)}, ${how}`);
         }
+        for (const service of noService) {
+          // Left in none: renamed, its 小組長 named, when it meets set.
+          await lone.set({ name: '獨立', ...kept });
+          const stay = { churchId: 'C1', op: 'save', group: { id: 'lone', name: '改名', weekday: 3, ...service }, before: { name: '獨立', ...kept }, leads: ['them'] };
+          assert.equal(await saves(editSmallGroup(deps, u, stay)), r.editsLone, `renames in none, ${JSON.stringify(service)}, ${how}`);
+          assert.equal((await lone.get()).get('name'), r.editsLone ? '改名' : '獨立');
+        }
         await lone.set({ name: '獨立', ...kept });
         assert.equal(await may(editSmallGroup(deps, u, { churchId: 'C1', op: 'delete', id: 'lone' })), r.editsLone, `closes, ${how}`);
       }
@@ -155,12 +162,29 @@ describe('saving a 小組 over what the app showed of it (`before`)', () => {
     }
   });
 
-  test('one put in a service meanwhile is a conflict; what is saved still names a service', async () => {
+  test('one put in a service meanwhile is a conflict; one in none may stay so', async () => {
     await rejectsWith(save('admin', 'youth', { service: '' }, 'joy'), 'conflict');
-    for (const service of ['', null, undefined]) await rejectsWith(save('admin', service, { service: '' }), 'unknown');
     await rejectsWith(save('admin', 'sunday', { service: 3 }), 'unknown');
+    for (const service of ['', null, undefined]) await save('admin', service, { service: '' });
+    assert.equal((await db.doc('churches/C1/smallGroups/lone').get()).get('service'), '');
     await save('admin', 'sunday', { service: '' });
     assert.equal((await db.doc('churches/C1/smallGroups/lone').get()).get('service'), 'sunday');
+  });
+
+  test('none is opened in no service, nor one in a service taken out of it', async () => {
+    for (const service of ['', null, undefined]) {
+      await rejectsWith(save('admin', service, { service: 'sunday' }, 'joy'), 'unknown');
+      await rejectsWith(editSmallGroup(deps, caller('admin'), { churchId: 'C1', op: 'save', group: { name: '新的', service } }), 'unknown');
+    }
+    assert.equal((await db.doc('churches/C1/smallGroups/joy').get()).get('service'), 'sunday');
+  });
+
+  test('the 小組長 of one in none still only sets when it meets', async () => {
+    await put('p', { groups: [], identities: [{ kind: 'lead', smallGroup: 'lone' }], leadSmallGroups: ['lone'] });
+    const ask = (group: Record<string, unknown>) => editSmallGroup(deps, caller('p'), { churchId: 'C1', op: 'save', group: { id: 'lone', name: '獨立', service: '', ...group } });
+    await ask({ weekday: 5 });
+    assert.equal((await db.doc('churches/C1/smallGroups/lone').get()).get('weekday'), 5);
+    await rejectsWith(ask({ name: '改名' }), 'permissionDenied');
   });
 });
 

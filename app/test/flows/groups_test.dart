@@ -548,7 +548,7 @@ void main() {
     expect(find.text('事工'), findsNothing, reason: 'a duty is in no 事工');
   });
 
-  testWidgets('an admin takes out a 負責人 on the page at once, and 復原; a 牧者 stays, said so (#94)', (tester) async {
+  testWidgets('an admin takes out a 負責人 on the page at once, and 復原; a 牧者 said so has 移出 too (#94)', (tester) async {
     final b = seededChurch(
       extra: [
         // Its 牧者 and, from before, its 負責人 too.
@@ -561,8 +561,9 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/groups/service/sunday');
     expect(find.text('牧者'), findsOneWidget, reason: '陳志豪 leads it as its 牧者');
-    expect(find.text('移出'), findsOneWidget, reason: "only 林同工's; 陳志豪 is changed on his own page");
-    await tapText(tester, '移出');
+    expect(find.text('移出'), findsNWidgets(2), reason: '陳志豪 is taken off here too (2026-12-22)');
+    await tester.tap(find.descendant(of: find.widgetWithText(ListRow, '林同工'), matching: find.text('移出')));
+    await settle(tester);
     expect(b.members['grace']!['editor']!.identities, isEmpty);
     expect(find.text('已移除「主日崇拜 負責人」'), findsOneWidget);
     await tapText(tester, '復原');

@@ -65,21 +65,13 @@ void main() {
       expect(b.members['grace']!['mei']!.identities, const [ServiceLead('sunday'), OfficeIdentity()]);
     });
 
-    testWidgets("a pastor of some services leads them; a whole church's every one, no admin (2026-12-01)", (
-      tester,
-    ) async {
+    testWidgets('a 牧者 is given by name alone, leads every one, is no admin (2026-12-22)', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/me/members/mei');
       await tapText(tester, '新增身分');
       await tapText(tester, '牧者');
-      await tapText(tester, '青年崇拜');
-      expect(b.members['grace']!['mei']!.leadTypes, ['youth']);
-      expect(find.text('青年崇拜 牧者'), findsOneWidget);
-      await tapText(tester, '新增身分');
-      await tapText(tester, '牧者');
-      expect(find.text('什麼都能管'), findsNothing, reason: '全教會 says it (2026-11-23)');
-      await tapText(tester, '全教會');
+      expect(find.text('全教會'), findsOneWidget, reason: 'under 牧者 on their page, no scope asked');
       final mei = b.members['grace']!['mei']!;
       expect(mei.identities, const [PastorIdentity(null)]);
       expect(mei.role, Role.staff);
@@ -87,7 +79,7 @@ void main() {
       expect(mei.mutedNotifications, {
         NotificationKind.rosterOversight,
       }, reason: "every service's 服事表異動, off until turned on");
-      expect(find.text('排每個聚會的服事表、加入和移出它們的同工，看所有聚會的人數'), findsNothing, reason: 'the name alone');
+      expect(find.textContaining('排負責聚會的服事表'), findsNothing, reason: 'the name alone');
     });
 
     testWidgets("a whole church's 牧者 leads every service from 設定, and gives no 身分", (tester) async {

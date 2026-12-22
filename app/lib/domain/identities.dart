@@ -95,6 +95,13 @@ final class PastorIdentity extends Identity {
   int get hashCode => Object.hash('pastor', services == null ? null : Object.hashAll(services!));
 }
 
+/// Whether someone with [identities], [off] taken off them, is shown as a
+/// 牧者 of [service], whichever shape theirs is. For the pages alone: an
+/// admin taken off one is not shown it, and leads it all the same
+/// ([Member.pastorOf], what permissions ask).
+bool shownAsPastor(Iterable<Identity> identities, List<String> off, String service) =>
+    identities.any((i) => i is PastorIdentity && (i.services?.contains(service) ?? !off.contains(service)));
+
 /// A service's 負責人: arranges its rosters, adds its 同工.
 final class ServiceLead extends Identity {
   const ServiceLead(this.service);

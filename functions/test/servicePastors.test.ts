@@ -80,6 +80,24 @@ describe('setServicePastor', () => {
     assert.deepEqual(m, { name: '美', identities: [{ kind: 'office' }, { kind: 'pastor' }], pastorOff: ['youth'] });
   });
 
+  // Their powers ask nothing of it; the app's pages show them off the service.
+  test('an admin who is a 牧者 is taken off and given back too, of either shape, still an admin of everything', async () => {
+    for (const fields of [pastor(), partly(['sunday', 'youth'])]) {
+      await doc('admin').update({ ...fields, pastorOff: [] });
+      await set('admin', 'youth', false);
+      const off = await get('admin');
+      assert.ok(off.pastorOff.includes('youth'));
+      assert.deepEqual(off.identities, [{ kind: 'pastor' }]);
+      assert.equal(off.role, 'admin');
+      const may = powersOf(off, ['sunday', 'youth']);
+      assert.ok(may.editsRosters('youth') && may.editsService('youth', ['name']) && may.mayEditSmallGroup('youth', 'youth'));
+      assert.ok(may.seesAttendance({ kind: 'service', id: 'youth' }) && may.seesOffering({ finance: [], officeSees: false }, 'youth'));
+      assert.ok(may.arrangesRosters && may.makesEvents);
+      await set('admin', 'youth', true);
+      assert.ok(!(await get('admin')).pastorOff.includes('youth'));
+    }
+  });
+
   test('admins alone, not the 牧者 themself; only of a 牧者, and a service the church has or had', async () => {
     await doc('p').update(pastor({ pastorOff: ['youth'] }));
     await doc('other').update({ groups: ['roster-editors', 'calendar-editors'], identities: [{ kind: 'office' }] });

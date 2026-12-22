@@ -314,7 +314,9 @@ abstract interface class ChurchData {
   /// The 身分 pending member [id] gets once they join (admins, #107): the
   /// whole list. Only 管理員, 牧者 and 行政 count when they do
   /// (functions/src/claim.ts presetIdentities).
-  Future<void> setPendingIdentities(String id, List<Identity> identities);
+  /// With [pastorOff], the services taken off them is that too: none for one
+  /// made a 牧者 anew.
+  Future<void> setPendingIdentities(String id, List<Identity> identities, {List<String>? pastorOff});
 
   Stream<ServiceSettings> services();
 

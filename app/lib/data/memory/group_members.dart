@@ -25,14 +25,42 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
   @override
   Future<void> setPendingIdentities(
     String id,
-    List<Identity> identities,
-  ) async {
+    List<Identity> identities, {
+    List<String>? pastorOff,
+  }) async {
     _requireAdmin();
     final pending = _b.pendingMembers[churchId];
     final p = pending?[id];
     if (p == null) throw const CloudException(CloudErrorCode.notFound);
-    pending![id] = p.copyWith(identities: identities);
+    pending![id] = p.copyWith(identities: identities, pastorOff: pastorOff);
     _b.notify();
+  }
+
+  /// As functions/src/servicePastors.ts setServicePastor: by an admin, of a
+  /// 牧者; nobody is told, nor any notification turned off.
+  Future<bool> setServicePastor(String uid, String service, {required bool leads, bool lead = false}) async {
+    _functionAdmin();
+    var wasLead = false;
+    await _b.write(() {
+      final ids = _b.services[churchId]?.ids ?? const <String>[];
+      final member = _b.members[churchId]?[uid];
+      final pending = _b.pendingMembers[churchId]?[uid];
+      if (member == null && pending == null) throw const CloudException(CloudErrorCode.notFound);
+      if (!ids.contains(service)) throw const CloudException(CloudErrorCode.unknown);
+      final identities = member?.identities ?? pending!.identities;
+      if (!identities.any((i) => i is PastorIdentity)) throw const CloudException(CloudErrorCode.conflict);
+      wasLead = member?.leadTypes.contains(service) == true && identities.contains(ServiceLead(service));
+      if (member != null) {
+        _b.members[churchId]![uid] = member.asServicePastor(service, leads: leads, lead: lead, ids: ids);
+      } else {
+        // Someone with no account is 負責人 of nothing.
+        _b.pendingMembers[churchId]![uid] = pending!.copyWith(
+          identities: identities,
+          pastorOff: [...pending.pastorOff.where((s) => s != service), if (!leads) service],
+        );
+      }
+    });
+    return wasLead;
   }
 
   @override
@@ -72,6 +100,7 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
         groups: after.groups,
         zones: after.zones,
         identities: after.identities,
+        pastorOff: after.pastorOff,
         smallGroups: after.smallGroups,
         ministryStaff: after.ministryStaff,
         // As functions/src/triggers.ts onPastorMade: every service's

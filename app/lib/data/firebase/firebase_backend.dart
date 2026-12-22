@@ -134,7 +134,7 @@ class FirebaseBackend implements Backend {
   void warmUp(WarmUp what) => _calls.warm(switch (what) {
     WarmUp.calendarWrite => const ['calendarWrite'],
     WarmUp.calendarSettings => const ['calendarAuthUrl', 'calendarList', 'calendarSelect'],
-    WarmUp.serviceEdit => const ['editService', 'editSmallGroup'],
+    WarmUp.serviceEdit => const ['editService', 'editSmallGroup', 'setServicePastor'],
     // Its 同工 are on its page too.
     WarmUp.smallGroupEdit => const ['editSmallGroup', 'setGroupMember'],
     WarmUp.dutyList => const ['setDuty'],
@@ -987,12 +987,13 @@ class FirestoreChurchData implements ChurchData {
   }
 
   @override
-  Future<void> setPendingIdentities(String id, List<Identity> identities) {
+  Future<void> setPendingIdentities(String id, List<Identity> identities, {List<String>? pastorOff}) {
     final ref = _col('pendingMembers').doc(id);
     return _write(
       ref,
       (tx) => tx.update(ref, {
         'identities': [for (final i in identities) i.toJson()],
+        'pastorOff': ?pastorOff,
       }),
     );
   }
@@ -1220,7 +1221,14 @@ class FirestoreChurchData implements ChurchData {
         if (current.sameAdminFields(after)) return;
         throw const CloudException(CloudErrorCode.conflict);
       }
-      tx.update(ref, {...memberToJson(after), ...tempDutyLeadsAfterSave(data, after)});
+      tx.update(ref, {
+        ...memberToJson(after),
+        // Only where it changes (a 牧者 anew): written beside a 牧者 of given
+        // services made the one kind, the backend takes it for the same one
+        // (functions/src/triggers.ts onlyReshaped).
+        if (!listEquals(after.pastorOff, current.pastorOff)) 'pastorOff': after.pastorOff,
+        ...tempDutyLeadsAfterSave(data, after),
+      });
     });
   }
 

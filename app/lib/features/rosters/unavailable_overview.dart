@@ -73,7 +73,7 @@ class UnavailableOverview {
           final me = ref.watch(meProvider).value;
           // Theirs to keep: anyone's for admins and 行政, those without an account for whoever arranges.
           VoidCallback? fillFor(Member m, {required bool pending}) =>
-              me == null || !me.writesUnavailableFor(pending: pending)
+              me == null || !me.writesUnavailableFor(pending: pending, current: ref.watch(currentServiceIdsProvider))
               ? null
               : () async {
                   final closed = await showAppSheet<bool>(

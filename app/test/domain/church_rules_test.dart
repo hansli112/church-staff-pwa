@@ -237,7 +237,7 @@ void main() {
     for (final r in _rows('memberListReading')) {
       test(
         r['why'] as String,
-        () => expect(_member('u', r['member'] as Map<String, dynamic>).readsMembers, r['reads']),
+        () => expect(_member('u', r['member'] as Map<String, dynamic>).readsMembers(const []), r['reads']),
       );
     }
   });
@@ -246,7 +246,7 @@ void main() {
     for (final r in _rows('unavailableReading')) {
       test(
         r['why'] as String,
-        () => expect(_member('u', r['member'] as Map<String, dynamic>).arrangesRosters, r['reads']),
+        () => expect(_member('u', r['member'] as Map<String, dynamic>).arrangesRosters(const []), r['reads']),
       );
     }
   });
@@ -266,7 +266,7 @@ void main() {
         final member = _member('u', r['member'] as Map<String, dynamic>);
         final writes = switch (r['target']) {
           'self' => true,
-          final target => member.writesUnavailableFor(pending: target == 'pending'),
+          final target => member.writesUnavailableFor(pending: target == 'pending', current: const []),
         };
         expect(writes, r['writes']);
       });
@@ -493,8 +493,8 @@ void main() {
       test(r['why'] as String, () {
         final m = _member('u', r['member'] as Map<String, dynamic>);
         final config = OfferingAccess(finance: [if (r['finance'] == true) m.uid], officeSees: r['officeSees'] == true);
-        expect(m.seesOffering(config), r['sees'], reason: 'sees');
-        expect(m.writesOffering(config, [if (r['filler'] == true) m.uid]), r['writes'], reason: 'writes');
+        expect(m.seesOffering(config, 'sunday'), r['sees'], reason: 'sees');
+        expect(m.writesOffering(config, 'sunday', [if (r['filler'] == true) m.uid]), r['writes'], reason: 'writes');
       });
     }
   });

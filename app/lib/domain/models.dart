@@ -129,9 +129,9 @@ class Church {
 enum Role { admin, leader, staff, member }
 
 /// Edit permissions, orthogonal to [Role]. An admin holds all of them.
-/// 行政 is [rosterEditors] and [calendarEditors]; a whole church's 牧者
-/// [pastors]: the 負責人 of every service, those made later too, who sees
-/// every group's 人數 (2026-12-01).
+/// 行政 is [rosterEditors] and [calendarEditors]; a 牧者 [pastors]: the
+/// 負責人 of every service, those made later too, but those taken off them
+/// ([Member.pastorOff], 2026-12-22).
 enum Group {
   rosterEditors('roster-editors'),
   calendarEditors('calendar-editors'),
@@ -275,6 +275,7 @@ class Member {
     this.groups = const {},
     this.zones = const [],
     this._identities = const [],
+    this.pastorOff = const [],
     this.smallGroups = const {},
     this.ministryStaff = const {},
     this.mutedNotifications = const {},
@@ -291,6 +292,11 @@ class Member {
   final Set<Group> groups;
   final List<Zone> zones;
   final List<Identity> _identities;
+
+  /// The services an admin took off this 牧者 (`pastorOff`, 2026-12-22):
+  /// they lead every other one, those made later too. Nothing for an admin,
+  /// nor without the pastors group. A deleted service stays on it.
+  final List<String> pastorOff;
 
   /// The 小組 this member is one of (#85).
   final Set<String> smallGroups;
@@ -368,18 +374,17 @@ class Member {
   /// functions/src/identities.ts pastorOnly).
   bool get pastorOnly => groups.contains(Group.pastors) && !isAdmin && !groups.contains(Group.rosterEditors);
 
-  /// Whether they lead anything, so pick people and add 同工.
-  bool get leads =>
+  /// Whether they may upload a file to a 備註: whoever arranges some roster
+  /// (storage.rules arrangesSome, which includes 小組長; saveRosterNote
+  /// then checks they arrange that roster).
+  bool get uploadsNoteFiles =>
+      isAdmin ||
+      groups.contains(Group.rosterEditors) ||
       groups.contains(Group.pastors) ||
       leadTypes.isNotEmpty ||
       leadMinistries.isNotEmpty ||
       leadSmallGroups.isNotEmpty ||
       leadDuties.isNotEmpty;
-
-  /// Whether they may upload a file to a 備註: whoever arranges some roster
-  /// (storage.rules arrangesSome, which includes 小組長; saveRosterNote
-  /// then checks they arrange that roster).
-  bool get uploadsNoteFiles => isAdmin || groups.contains(Group.rosterEditors) || leads;
 
   /// This member holding [next] as their 身分, with what the rules and
   /// older apps read set to match: 管理員 is role admin, 行政 the two
@@ -388,7 +393,8 @@ class Member {
   /// its 同工 too (2026-12-08; functions/src/identities.ts leadStaff): not
   /// put back when taken out of them while leading, nor taken out when
   /// 負責人 is taken away. A new 服事項目 負責人 is on its list, a 同工 of
-  /// the service too. A 牧者 is made none.
+  /// the service too. A 牧者 is made none. One made a 牧者 anew leads every
+  /// service again, whatever was taken off them before ([pastorOff]).
   Member withIdentities(List<Identity> next) {
     final admin = next.any((i) => i.makesAdmin);
     final fresh = {
@@ -423,6 +429,9 @@ class Member {
       identities: [
         ...{...next},
       ],
+      pastorOff: next.any((i) => i is PastorIdentity) && !identities.any((i) => i is PastorIdentity)
+          ? const []
+          : pastorOff,
       smallGroups: {
         ...smallGroups,
         for (final i in fresh)
@@ -456,6 +465,8 @@ class Member {
     final mine = {
       ...zoneTypes,
       ...leadTypes,
+      for (final s in services)
+        if (pastorOf(s.id)) s.id,
       for (final i in identities)
         if (i case DutyLead(:final service)) service,
     };
@@ -479,6 +490,7 @@ class Member {
       setEquals(groups, other.groups) &&
       listEquals(zones, other.zones) &&
       listEquals(identities, other.identities) &&
+      listEquals(pastorOff, other.pastorOff) &&
       setEquals(smallGroups, other.smallGroups) &&
       setEquals(ministryStaff, other.ministryStaff);
 
@@ -528,6 +540,34 @@ class Member {
           if (lead) SmallGroupLead(id),
         ]);
 
+  /// This member, a 牧者, leading [service] or not, as setServicePastor
+  /// writes it (functions/src/servicePastors.ts, servicePastorWrite): taken
+  /// off it, no 負責人 of it either; given it back, its 負責人 too only with
+  /// [lead] (復原). One of given services, as an older app wrote them, is
+  /// made the one kind leading the same, of [ids], every service the church
+  /// has or had. Themself when no 牧者.
+  Member asServicePastor(String service, {required bool leads, bool lead = false, required Iterable<String> ids}) {
+    final held = identities;
+    final pastors = held.whereType<PastorIdentity>().toList();
+    if (pastors.isEmpty) return this;
+    final given = [for (final p in pastors) ...?p.services];
+    final off = {
+      ...given.isEmpty || groups.contains(Group.pastors) ? pastorOff : ids,
+    }.where((s) => !given.contains(s) && s != service);
+    final wasLead = held.contains(ServiceLead(service));
+    final next = [
+      if (!held.contains(const PastorIdentity(null))) const PastorIdentity(null),
+      for (final i in held)
+        if (i != ServiceLead(service) && (i is! PastorIdentity || i.wholeChurch)) i,
+      if (leads && (lead || wasLead)) ServiceLead(service),
+    ];
+    return copyWith(
+      identities: next,
+      groups: {...groups, Group.pastors},
+      pastorOff: [...off, if (!leads) service],
+    );
+  }
+
   /// Whether this member is set up to serve [duty] in [serviceType].
   bool serves(String serviceType, String duty) => zones.any(
     (zone) => zone.serviceType == serviceType && zone.duties.contains(duty),
@@ -575,6 +615,7 @@ class Member {
     Set<Group>? groups,
     List<Zone>? zones,
     List<Identity>? identities,
+    List<String>? pastorOff,
     Set<String>? smallGroups,
     Set<String>? ministryStaff,
     Set<NotificationKind>? mutedNotifications,
@@ -589,6 +630,7 @@ class Member {
     groups: groups ?? this.groups,
     zones: zones ?? this.zones,
     identities: identities ?? _identities,
+    pastorOff: pastorOff ?? this.pastorOff,
     smallGroups: smallGroups ?? this.smallGroups,
     ministryStaff: ministryStaff ?? this.ministryStaff,
     mutedNotifications: mutedNotifications ?? this.mutedNotifications,
@@ -1867,6 +1909,7 @@ class PendingMember {
     this.mutedNotifications = const {},
     this.heardBy = const {},
     this.identities = const [],
+    this.pastorOff = const [],
   });
 
   final String id;
@@ -1885,6 +1928,9 @@ class PendingMember {
   /// The 小組 they were put in here, by ID, besides those [zones] name
   /// from the move.
   final Set<String> smallGroups;
+
+  /// The services taken off them, a 牧者 ([Member.pastorOff]).
+  final List<String> pastorOff;
 
   /// The 事工 they were put in here as a 同工 of, by ID.
   final Set<String> ministryStaff;
@@ -1933,6 +1979,7 @@ class PendingMember {
     Set<String>? ministryStaff,
     Set<String>? heardBy,
     List<Identity>? identities,
+    List<String>? pastorOff,
   }) => PendingMember(
     id: id,
     name: name ?? this.name,
@@ -1945,6 +1992,7 @@ class PendingMember {
     mutedNotifications: mutedNotifications,
     heardBy: heardBy ?? this.heardBy,
     identities: identities ?? this.identities,
+    pastorOff: pastorOff ?? this.pastorOff,
   );
 
   @override
@@ -1957,6 +2005,7 @@ class PendingMember {
       setEquals(other.groups, groups) &&
       listEquals(other.zones, zones) &&
       setEquals(other.smallGroups, smallGroups) &&
+      listEquals(other.pastorOff, pastorOff) &&
       setEquals(other.ministryStaff, ministryStaff) &&
       setEquals(other.mutedNotifications, mutedNotifications) &&
       setEquals(other.heardBy, heardBy) &&

@@ -112,7 +112,10 @@ class CalendarScreen extends ConsumerWidget {
     // Not until the groups are read, nor with none to give one to.
     final groups = ref.watch(churchGroupsProvider);
     final canEdit =
-        me != null && me.makesEvents && (groups?.eventGroupsOf(me).isNotEmpty ?? false) && (settings?.ready ?? false);
+        me != null &&
+        me.makesEvents(ref.watch(currentServiceIdsProvider)) &&
+        (groups?.eventGroupsOf(me).isNotEmpty ?? false) &&
+        (settings?.ready ?? false);
     final gridShown = ref.watch(monthGridShownProvider);
     final holidaysShown = ref.watch(holidaysShownProvider);
     final country = ref.watch(holidayCountryProvider);

@@ -43,7 +43,10 @@ mixin _MemorySmallGroups on _MemoryChurchBase {
     if (before != null && was != null && _stored(before.copyWith(order: () => was.order)) != was) {
       throw const CloudException(CloudErrorCode.conflict);
     }
-    if (_b.services[churchId]!.byId(group.service) == null) throw const CloudException(CloudErrorCode.unknown);
+    // One in no service may stay so; none is opened so or taken out of one.
+    if (!(group.service.isEmpty && was?.service == '') && _b.services[churchId]!.byId(group.service) == null) {
+      throw const CloudException(CloudErrorCode.unknown);
+    }
     final members = _b.members[churchId]!;
     if (leadsBefore != null &&
         !setEquals(leadsBefore.toSet(), {

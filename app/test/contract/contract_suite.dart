@@ -15,6 +15,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/languages.dart';
 import 'package:martha/data/backend.dart';
@@ -1335,6 +1336,23 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.pendingMembers().first).single.smallGroups, isEmpty, reason: 'one without an account too');
       await w.signIn(Grace.meiEmail);
       expect((await g.church.member(g.mei).first)!.leadSmallGroups, isEmpty);
+    });
+
+    test('one in no service stays so when saved; none is opened so or taken out of its service', () async {
+      final g = await Grace.open(w);
+      await w.addSmallGroup(g.cid, const SmallGroupDetails(id: 'lone', name: '散組', service: ''));
+      await w.signIn(Grace.pastorEmail);
+      final lone = (await g.church.smallGroups().first).single;
+      await g.church.saveSmallGroup(lone.copyWith(name: '自由小組'), before: lone);
+      final renamed = (await g.church.smallGroups().first).single;
+      expect((renamed.name, renamed.service), ('自由小組', ''));
+      const fresh = SmallGroupDetails(id: '', name: '新小組', service: '');
+      await expectLater(g.church.saveSmallGroup(fresh), fails(CloudErrorCode.unknown));
+      final joy = await g.church.saveSmallGroup(const SmallGroupDetails(id: '', name: '喜樂小組', service: 'sunday'));
+      await expectLater(
+        g.church.saveSmallGroup(SmallGroupDetails(id: joy, name: '喜樂小組', service: '')),
+        fails(CloudErrorCode.unknown),
+      );
     });
 
     test('a change saying what it was made over is refused once that changed', () async {
@@ -2921,6 +2939,33 @@ void contractTests(Future<ContractWorld> Function() open) {
         )).single.identities,
         isEmpty,
       );
+    });
+
+    test('only admins take a service off a 牧者 and give it back; whether its 負責人 too is answered', () async {
+      final g = await moved();
+      await w.signIn(Grace.pastorEmail);
+      await g.church.setPendingIdentities(pid, const [PastorIdentity(null)]);
+      Future<PendingMember> off(List<String> services) async => (await g.church.pendingMembers().firstWhere(
+        (l) => listEquals(l.single.pastorOff, services),
+      )).single;
+      expect(await g.church.run(const SetServicePastor(pid, 'youth', leads: false)), isFalse);
+      await off(const ['youth']);
+      await g.church.run(const SetServicePastor(pid, 'youth', leads: true));
+      await off(const []);
+      await w.signIn(Grace.editorEmail);
+      await expectLater(g.church.run(const SetServicePastor(pid, 'youth', leads: false)), denied());
+    });
+
+    test('an admin who is a 牧者 is taken off a service too, still an admin', () async {
+      final g = await Grace.open(w);
+      final pastor = (await g.church.member(g.pastor).first)!;
+      await g.church.putMember(pastor.withIdentities([...pastor.identities, const PastorIdentity(null)]));
+      expect(await g.church.run(SetServicePastor(g.pastor, 'youth', leads: false)), isFalse);
+      final off = await g.church.member(g.pastor).firstWhere((m) => m!.pastorOff.isNotEmpty);
+      expect(off!.pastorOff, ['youth']);
+      expect(off.isAdmin, isTrue);
+      await g.church.run(SetServicePastor(g.pastor, 'youth', leads: true));
+      expect((await g.church.member(g.pastor).firstWhere((m) => m!.pastorOff.isEmpty))!.isAdmin, isTrue);
     });
 
     test('only admins merge or delete them', () async {
