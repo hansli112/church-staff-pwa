@@ -563,13 +563,16 @@ describe('reading', () => {
     const errors = (seen: { level: string; args: unknown[] }[]) =>
       seen.filter((l) => l.level !== 'info' || l.args.some((a) => a instanceof Error));
 
+    // Not null, as with none connected: which calendar it is, is known (#228).
+    const unreadable = { token: null, calendarId: 'cal-1' };
+
     test('a revoked grant is told as plain text, not as an error', async () => {
       await church();
       const f = fakeGoogle();
       await connect(f.google);
       f.revokeAll();
       const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
-      assert.equal(result, null);
+      assert.deepEqual(result, unreadable);
       assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
       assert.deepEqual(errors(seen), []);
       const text = seen.map((l) => l.args.join(' ')).join('\n');
@@ -595,7 +598,7 @@ describe('reading', () => {
         return token;
       };
       const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
-      assert.equal(result, null);
+      assert.deepEqual(result, unreadable);
       assert.deepEqual(errors(seen), []);
       assert.match(seen.map((l) => l.args.join(' ')).join('\n'), /calendarChanged/);
     });
@@ -606,7 +609,7 @@ describe('reading', () => {
       await connect(f.google);
       f.google.accessToken = async () => { throw new Error('Google 503'); };
       const { result, seen } = await logged(() => calendarAccess({ ...deps, google: f.google, config }, 'C1'));
-      assert.equal(result, null);
+      assert.deepEqual(result, unreadable);
       assert.equal(seen.filter((l) => l.level === 'warn').length, 1);
     });
   });
@@ -620,7 +623,7 @@ describe('a grant Google refuses (#123b)', () => {
     f.revokeAll('Token has been expired or revoked.');
     const info = mock.method(console, 'info', () => {});
     try {
-      assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
+      assert.equal((await calendarAccess({ ...deps, google: f.google, config }, 'C1'))?.token, null);
       const lines = info.mock.calls.map((c) => c.arguments.join(' '));
       assert.ok(lines.some((l) => l.includes('calendar access C1') && l.includes('Token has been expired or revoked.')), lines.join('\n'));
     } finally {
@@ -644,9 +647,9 @@ describe('a grant Google refuses (#123b)', () => {
     await connect(f.google);
     const d = { ...deps, google: f.google, config };
     f.revokeAll('gone');
-    assert.equal(await calendarAccess(d, 'C1'), null);
+    assert.equal((await calendarAccess(d, 'C1'))?.token, null);
     const before = f.calls.tokens;
-    assert.equal(await calendarAccess(d, 'C1'), null);
+    assert.equal((await calendarAccess(d, 'C1'))?.token, null);
     const err = await rejectsWith(calendarList(d, caller('pastor'), { churchId: 'C1' }), 'unknown');
     assert.equal((err as { details: { detail: string } }).details.detail, 'reconnect');
     assert.equal(f.calls.tokens, before, 'no token exchange after the first refusal');
@@ -858,6 +861,61 @@ describe('writing', () => {
     assert.equal(birthday.googleOnly, true);
     assert.equal(meeting.googleOnly, undefined);
     await assert.rejects(google.upsert('access', 'cal-1', { ...birthday, title: '小明生日' }), GoogleOnlyEvent);
+  });
+
+  describe("Google's own, for moving a church's events there (#228)", () => {
+    const answering = (answer: (url: URL, init?: RequestInit) => Response) => {
+      const asked: { method: string; url: URL; body: Record<string, unknown> | undefined }[] = [];
+      const google = googleApi({ now: deps.now, fetch: async (url, init) => {
+        const at = new URL(String(url));
+        asked.push({ method: init?.method ?? 'GET', url: at, body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined });
+        return answer(at, init);
+      } });
+      return { google, asked };
+    };
+    const event = { id: 'abc12345', title: '練唱', start: '2026-10-10', end: '2026-10-11', allDay: true, groups: ['ministry:worship'] };
+
+    test('an event is made under the id it is given; one taken is told apart from a failure', async () => {
+      const { google, asked } = answering(() => Response.json({ id: event.id, summary: '練唱', start: { date: event.start }, end: { date: event.end } }));
+      assert.equal((await google.insert('access', 'cal-1', event))?.id, event.id);
+      const { method, url, body } = asked[0];
+      assert.deepEqual([method, url.pathname], ['POST', '/calendar/v3/calendars/cal-1/events']);
+      assert.deepEqual([body!.id, body!.summary, body!.start, body!.end], [event.id, '練唱', { date: '2026-10-10' }, { date: '2026-10-11' }]);
+      const taken = answering(() => Response.json({ error: { code: 409, message: 'The requested identifier already exists.' } }, { status: 409 }));
+      assert.equal(await taken.google.insert('access', 'cal-1', event), null);
+      const down = answering(() => new Response('later', { status: 503 }));
+      await assert.rejects(down.google.insert('access', 'cal-1', event), /google 503/);
+    });
+
+    test('a deleted one is put on again only when asked to', async () => {
+      const { google, asked } = answering(() => Response.json({ id: event.id, status: 'confirmed', start: { date: event.start }, end: { date: event.end } }));
+      await google.upsert('access', 'cal-1', { ...event, cancelled: false });
+      await google.upsert('access', 'cal-1', event);
+      assert.deepEqual(asked.map((a) => [a.method, a.body!.status]), [['PATCH', 'confirmed'], ['PATCH', undefined]]);
+    });
+
+    test('an event with when it was changed; a deleted one may have only its id', async () => {
+      const { google } = answering((url) =>
+        url.pathname.endsWith('/gone') ? new Response('', { status: 410 })
+          : url.pathname.endsWith('/bare') ? Response.json({ id: 'bare', status: 'cancelled' })
+            : Response.json({ id: event.id, updated: '2026-10-02T03:04:05.000Z', start: { date: event.start }, end: { date: event.end } }));
+      assert.equal((await google.look('access', 'cal-1', event.id))?.updated?.toISOString(), '2026-10-02T03:04:05.000Z');
+      const bare = await google.look('access', 'cal-1', 'bare');
+      assert.deepEqual([bare?.event.cancelled, bare?.updated], [true, undefined]);
+      assert.equal(await google.look('access', 'cal-1', 'gone'), null);
+    });
+
+    test('what changed since: every page, the deleted ones too; null when too long ago', async () => {
+      const { google, asked } = answering((url) =>
+        url.searchParams.get('pageToken') ? Response.json({ items: [{ id: 'c' }] }) : Response.json({ items: [{ id: 'a' }, { id: 'b' }], nextPageToken: 'p2' }));
+      assert.deepEqual(await google.changes('access', 'cal-1', new Date('2026-10-02T00:00:00Z')), ['a', 'b', 'c']);
+      const q = asked[0].url.searchParams;
+      assert.deepEqual([q.get('updatedMin'), q.get('showDeleted'), q.get('singleEvents')], ['2026-10-02T00:00:00.000Z', 'true', 'false']);
+      const old = answering(() => new Response('', { status: 410 }));
+      assert.equal(await old.google.changes('access', 'cal-1', new Date('2026-01-01')), null);
+      const unshared = answering(() => new Response('', { status: 404 }));
+      await assert.rejects(unshared.google.changes('access', 'cal-1', new Date('2026-10-01')), /google 404/);
+    });
   });
 
   test('disconnecting revokes and forgets the token', async () => {
@@ -1467,7 +1525,7 @@ describe('the admins hear the calendar link broke (#122c)', () => {
     const { f, sent, d } = await adminsWithPhones();
     await connect(f.google);
     f.revokeAll();
-    assert.equal(await calendarAccess(d, 'C1'), null);
+    assert.equal((await calendarAccess(d, 'C1'))?.token, null);
     assert.deepEqual(
       sent.map((s) => [s.tokens, s.title, s.body, s.link]),
       [[['tok-pastor'], 'Google 日曆連結已中斷', '點一下重新連結', '/c/C1?to=%2Fme%2Fcalendar']],
@@ -1516,7 +1574,7 @@ describe('the admins hear the calendar link broke (#122c)', () => {
     const { f } = await adminsWithPhones();
     await connect(f.google);
     f.revokeAll();
-    assert.equal(await calendarAccess({ ...deps, google: f.google, config }, 'C1'), null);
+    assert.equal((await calendarAccess({ ...deps, google: f.google, config }, 'C1'))?.token, null);
     assert.equal((await db.doc('churches/C1/settings/calendar').get()).get('needsReconnect'), true);
   });
 });

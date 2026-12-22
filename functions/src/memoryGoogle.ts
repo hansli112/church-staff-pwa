@@ -35,12 +35,15 @@ export function shifted(t: string, ms: number): string {
  *   birthday) is neither changed nor deleted.
  * - goDown(): Google out of reach. revokeAll(): every grant revoked.
  *   unshare(): the calendar no longer shared with whoever connected it,
- *   so its events can be neither listed nor found.
+ *   so its events can be neither listed nor found. comeBack(): in reach again.
+ * - An id given to a new event is taken once used, a deleted one's too.
+ *   edit(): a change made in Google Calendar itself. [now] is its clock,
+ *   for when each was last changed.
  *
  * The emulator runs each function on its own: what one writes, another
  * does not see.
  */
-export function memoryGoogle(events: CalendarEvent[] = []) {
+export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () => new Date()) {
   const calls = { tokens: 0, events: 0, get: 0, removed: [] as string[], revoked: [] as string[] };
   const revoked = new Set<string>();
   let down = false;
@@ -49,6 +52,9 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
   let made = 0;
   // Days of a series changed on their own, which no longer follow it.
   const alone = new Set<string>();
+  // When each was last changed, those that were.
+  const updated = new Map<string, Date>();
+  const touch = (id: string | undefined) => void (id !== undefined && updated.set(id, now()));
   const reach = () => {
     if (down) throw new Error('google unreachable');
   };
@@ -89,6 +95,8 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
       const saved = { ...(i >= 0 ? events[i] : {}), ...e, id, link: `https://calendar.google.com/event?eid=${id}` };
       // Null takes its color off, as Google does.
       if (saved.colorId === null) delete saved.colorId;
+      if (saved.cancelled === false) delete saved.cancelled;
+      touch(id);
       const groups = groupsToWrite(e);
       if (groups !== undefined) setGroups(saved, groups);
       if (i >= 0) events[i] = saved;
@@ -106,11 +114,33 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
       calls.removed.push(id);
       const e = events.find((x) => x.id === id);
       if (e) e.cancelled = true;
+      touch(id);
       // A series goes with its days, the ones changed on their own too.
       for (const x of events) if (x.recurringEventId === id) x.cancelled = true;
     },
+    async insert(_token, _calendarId, e) {
+      reach();
+      if (events.some((x) => x.id === e.id)) return null;
+      const { id, ...rest } = e;
+      const saved: CalendarEvent = { ...rest, id, link: `https://calendar.google.com/event?eid=${id}` };
+      setGroups(saved, groupsOf(e));
+      events.push(saved);
+      touch(id);
+      return { ...saved };
+    },
+    async look(_token, _calendarId, id) {
+      reach();
+      const event = unshared ? undefined : events.find((e) => e.id === id);
+      return event ? { event: { ...event }, ...(updated.has(id) ? { updated: updated.get(id)! } : {}) } : null;
+    },
+    async changes(_token, _calendarId, since) {
+      reach();
+      if (unshared) throw new Error('google 404: calendar not found');
+      return [...updated].filter(([, t]) => t >= since).map(([id]) => id);
+    },
     async patchSeries(_token, _calendarId, id, patch) {
       reach();
+      touch(id);
       const master = events.find((e) => e.id === id);
       // The series and its days that were not changed on their own, which
       // in Google follow the series.
@@ -175,6 +205,11 @@ export function memoryGoogle(events: CalendarEvent[] = []) {
     events,
     calls,
     goDown: () => void (down = true),
+    comeBack: () => void (down = false),
+    edit: (id: string, patch: Partial<CalendarEvent>) => {
+      Object.assign(events.find((e) => e.id === id)!, patch);
+      touch(id);
+    },
     revokeAll: (reason = '') => void (allRevoked = reason),
     unshare: () => void (unshared = true),
   };

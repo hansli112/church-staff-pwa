@@ -32,6 +32,7 @@ import * as offering from './offering.js';
 import * as unavailable from './unavailable.js';
 import * as swaps from './swaps.js';
 import * as calendar from './calendar.js';
+import * as calendarMove from './calendarMove.js';
 import * as feed from './calendarFeed.js';
 import * as eventSync from './eventSync.js';
 import * as family from './family.js';
@@ -472,11 +473,19 @@ export const logClientError = onCall({ ...callOpts, maxInstances: 3 }, (req) =>
 // to the same whether it runs once or again. Not those that push: a push
 // sent before a later step failed would be sent twice.
 // What the app reads of a church's settings on opening, copied to one doc.
-export const onSettingsWritten = onDocumentWritten(
-  { region: REGION, document: 'churches/{cid}/settings/{doc}', retry: true },
-  async (event) => {
-    if (sharedSettings.isSharedSetting(event.params.doc)) await sharedSettings.copySharedSettings(deps(), event.params.cid);
-  },
+// And a calendar picked there gets the church's own events: as long as it
+// can take (a church may have hundreds), the rest is syncEventRosters'.
+export const onSettingsWritten = using(
+  calDeps,
+  { region: REGION, document: 'churches/{cid}/settings/{doc}', retry: true, timeoutSeconds: 540 },
+  (opts, make) =>
+    onDocumentWritten(opts, async (event) => {
+      const { cid, doc } = event.params;
+      await runEach('settings written', {
+        shared: async () => sharedSettings.isSharedSetting(doc) && sharedSettings.copySharedSettings(deps(), cid),
+        move: async () => doc === 'calendar' && calendarMove.onCalendarPicked(make(), cid, event.data?.before, event.data?.after),
+      });
+    }),
 );
 export const onUserWritten = onDocumentWritten(
   { region: REGION, document: 'users/{uid}', retry: true },
@@ -595,14 +604,18 @@ export const sendWeeklyRosters = using(
 
 // Events' rosters against what was done in Google Calendar itself, at
 // 6:30, 12:30 and 18:30 on each church's clock; the evening run comes
-// before the reminders at 19:00, the hour most get them at.
+// before the reminders at 19:00, the hour most get them at. And, every
+// hour, the churches' own events into the calendars they picked, and our
+// copies of them (calendarMove.ts).
 export const syncEventRosters = using(
   calDeps,
   { region: REGION, schedule: '30 * * * *', timeZone: 'Asia/Taipei', timeoutSeconds: 540 },
   (opts, make) =>
     onSchedule(opts, async () => {
-      const counts = await eventSync.syncEventRosters(make());
-      console.log('event rosters synced', counts);
+      await runEach('hourly calendar', {
+        rosters: async () => console.log('event rosters synced', await eventSync.syncEventRosters(make())),
+        moves: () => calendarMove.runDueMoves(make()),
+      });
     }),
 );
 

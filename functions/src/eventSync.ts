@@ -2,7 +2,7 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
-import { ourEvent, ourEventOrDeleted } from './appEvents.js';
+import { movingInto, ourEvent, ourEventOrGone } from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
@@ -104,7 +104,11 @@ async function syncChurch(
   }
   if (!left.length) return;
   const calendar = await calendarAccess(deps, cid);
-  const connected = calendar?.calendarId ? { token: calendar.token, calendarId: calendar.calendarId } : null;
+  const calendarId = calendar?.calendarId ?? null;
+  // Null with a calendar connected that cannot be read now, too: which it
+  // is still tells ours from our copies of its events.
+  const readableNow = calendar?.token && calendarId ? { token: calendar.token, calendarId } : null;
+  const moving = calendarId ? await movingInto(deps, cid, calendarId) : new Set<string>();
   // Whether the calendar itself can be read, asked once before an event
   // missing from it counts as deleted: one unshared from the account that
   // connected it says every event is missing.
@@ -117,7 +121,9 @@ async function syncChurch(
   for (const r of left) {
     counts.checked++;
     try {
-      const done = await syncOne(deps, connected, timeZone, r, calendarReadable);
+      // One on its way into Google is as we have it, whatever got there.
+      const from = { calendarId, connected: moving.has(r.get('eventId') as string) ? null : readableNow };
+      const done = await syncOne(deps, from, timeZone, r, calendarReadable);
       if (done) counts[done]++;
     } catch (e) {
       console.error(`event roster sync ${cid}/${r.id}`, loggable(e));
@@ -134,7 +140,8 @@ type Outcome = 'updated' | 'cancelled' | 'restored' | 'relinked' | null;
 
 async function syncOne(
   deps: CalDeps,
-  connected: Connected | null,
+  /** The calendar connected (null: none), and how to ask it, if it is to be. */
+  { calendarId: current, connected }: { calendarId: string | null; connected: Connected | null },
   timeZone: ChurchTimeZone,
   r: QueryDocumentSnapshot,
   calendarReadable: (c: Connected) => Promise<boolean>,
@@ -145,10 +152,16 @@ async function syncOne(
   const there = connected && (!madeOn || madeOn === connected.calendarId) ? connected : null;
   const e = there && (await deps.google.get(there.token, there.calendarId, id));
   if (there && e && !e.cancelled) return followEvent(r, e, there.calendarId, timeZone);
-  const ours = await ourEventOrDeleted(deps, r.ref.parent.parent!.id, id, connected?.calendarId ?? null);
-  if (ours && ours !== 'deleted') return followEvent(r, ours, null, timeZone);
+  const ours = await ourEventOrGone(deps, r.ref.parent.parent!.id, id, current, there !== null);
+  if (there && ours && ours !== 'deleted' && 'mergedInto' in ours) {
+    // Saved from an old screen after its event became another of Google's.
+    const now = await deps.google.get(there.token, there.calendarId, ours.mergedInto);
+    if (now && !now.cancelled && (await relinkTo(deps, r, { ...now, id: ours.mergedInto }, there.calendarId, timeZone))) return 'relinked';
+  } else if (ours && ours !== 'deleted' && !('mergedInto' in ours)) {
+    return followEvent(r, ours, null, timeZone);
+  }
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
-  if (ours === 'deleted') {
+  if (ours) {
     await cancelGone(deps, r);
     return 'cancelled';
   }
@@ -250,7 +263,14 @@ export async function cancelSeriesRosters(deps: CalDeps, o: { churchId: string; 
  * events are left for the next sync, which takes them along and tells.
  */
 export async function followTimeZone(deps: CalDeps, cid: string, timeZone: ChurchTimeZone) {
-  const calendar = await calendarAccess(deps, cid);
+  let calendar: Awaited<ReturnType<typeof calendarAccess>>;
+  try {
+    calendar = await calendarAccess(deps, cid);
+  } catch (e) {
+    // Not known which events are whose: all left for the next sync.
+    console.error(`event roster time zone ${cid}`, loggable(e));
+    return 0;
+  }
   const calendarId = calendar?.calendarId ?? null;
   const rosters = await deps.db.collection(`churches/${cid}/rosters`).where('endDateKey', '>=', earliestDay(deps.now())).get();
   let moved = 0;
@@ -260,7 +280,7 @@ export async function followTimeZone(deps: CalDeps, cid: string, timeZone: Churc
     const madeOn = r.get('calendarId') as string | undefined;
     try {
       let e: CalendarEvent | null | undefined = await ourEvent(deps, cid, id, calendarId);
-      if (!e && calendar && calendarId && (!madeOn || madeOn === calendarId)) e = await deps.google.get(calendar.token, calendarId, id);
+      if (!e && calendar?.token && calendarId && (!madeOn || madeOn === calendarId)) e = await deps.google.get(calendar.token, calendarId, id);
       if (e && !e.cancelled && (await takeTimeZone(r, e, timeZone))) moved++;
     } catch (e) {
       console.error(`event roster time zone ${cid}/${r.id}`, loggable(e));

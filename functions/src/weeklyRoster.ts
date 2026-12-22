@@ -160,10 +160,11 @@ async function calendarOn(deps: CalDeps, cid: string, timeZone: ChurchTimeZone, 
     const access = await calendarAccess(deps, cid);
     const calendarId = access?.calendarId ?? null;
     const [start, end] = [new Date(instantOf(timeZone, from)), new Date(instantOf(timeZone, nextDay(to)))];
-    const on = { timeZone, from: start, to: end };
-    const events = access && calendarId
+    const on = { timeZone, from: start, to: end, asked: deps.now() };
+    // One that cannot be read now has only ours to show, not our copies of its events.
+    const events = access?.token && calendarId
       ? (await withOursIfRead(deps, cid, await deps.google.events(access.token, calendarId, start, end), calendarId, on)).events
-      : await withOurs(deps, cid, [], null, on);
+      : await withOurs(deps, cid, [], calendarId, { timeZone, from: start, to: end });
     return events
       .filter((e) => !e.cancelled)
       .map((e) => inZone(e, timeZone))

@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import type { CalendarEvent } from './calendar.js';
 import { DAY_MS, type Deps } from './common.js';
@@ -237,14 +237,24 @@ export async function relinkTo(deps: Deps, r: DocumentSnapshot, match: CalendarE
   const moved = await deps.db.runTransaction(async (tx) => {
     const [old, there] = await Promise.all([tx.get(r.ref), tx.get(to)]);
     if (!old.exists || there.exists || old.get('via') !== 'relink') return false;
-    const { cancelledAt: _gone, movedBy: _by, ...data } = old.data()!;
-    tx.set(to, { ...data, eventId: match.id, via: 'relink', updatedAt: FieldValue.serverTimestamp() });
-    tx.delete(r.ref);
+    moveRoster(tx, old, to, match.id);
     return true;
   });
   if (!moved) return false;
-  await to.update({ ...updateFromEvent(match, timeZone), ...stamps(match, calendarId) });
+  await takeMatch(to, match, calendarId, timeZone);
   return true;
+}
+
+/** Roster [old], marked `relink` before so that its going is quiet, onto [to], event [eventId]'s, where there is none. */
+export function moveRoster(tx: Transaction, old: DocumentSnapshot, to: DocumentReference, eventId: string) {
+  const { cancelledAt: _gone, movedBy: _by, ...data } = old.data()!;
+  tx.set(to, { ...data, eventId, via: 'relink', updatedAt: FieldValue.serverTimestamp() });
+  tx.delete(old.ref);
+}
+
+/** Roster [to], just moved onto [match], takes its title and days and where it is. */
+export async function takeMatch(to: DocumentReference, match: CalendarEvent, calendarId: string, timeZone: ChurchTimeZone) {
+  await to.update({ ...updateFromEvent(match, timeZone), ...stamps(match, calendarId) });
 }
 
 /** The church's time zone changed: roster [r] takes [e]'s days on the new clock, quietly. False when they are the same. */
