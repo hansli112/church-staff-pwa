@@ -254,6 +254,49 @@ void main() {
     expect(_record(b, 'small:joy').moves, {_friday: Day(2026, 10, 10)});
   });
 
+  group('改到別天 twice, the first not saved', () {
+    final nextFriday = Day(2026, 10, 16);
+    final unavailable = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.unavailable));
+
+    test('the second, made over it, fails as it did: nobody else moved anything', () async {
+      final b = _church();
+      final (c, actions) = await _open(b);
+      final group = _group(c, 'small:joy');
+      c.listen(attendanceProvider('small:joy'), (_, _) {});
+      await pumpEventQueue();
+      AttendanceRecord shown() => c.read(attendanceProvider('small:joy')).value!;
+
+      final held = b.writeHeld = Completer<void>();
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      final first = expectLater(actions.moveMeeting(group, shown(), _friday, Day(2026, 10, 10)).done, unavailable);
+      await pumpEventQueue();
+      final over = shown();
+      expect(over.moves, isNotEmpty, reason: 'the first shows already');
+      final second = expectLater(actions.moveMeeting(group, over, nextFriday, Day(2026, 10, 17)).done, unavailable);
+      b.writeHeld = null;
+      held.complete();
+      await (first, second).wait;
+      // Picked while the first showed, sent once it had failed.
+      await expectLater(actions.moveMeeting(group, over, nextFriday, Day(2026, 10, 17)).done, unavailable);
+      expect(_record(b, 'small:joy').moves, isEmpty);
+    });
+
+    test('the second is saved when the first was after all, its answer lost', () async {
+      final b = _church();
+      final (c, actions) = await _open(b);
+      final group = _group(c, 'small:joy');
+      final moved = {_friday: Day(2026, 10, 10)};
+      b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
+      await expectLater(
+        actions.moveMeeting(group, const AttendanceRecord(), _friday, Day(2026, 10, 10)).done,
+        unavailable,
+      );
+      b.attendance['grace'] = {'small:joy': AttendanceRecord(moves: moved)};
+      await actions.moveMeeting(group, AttendanceRecord(moves: moved), nextFriday, Day(2026, 10, 17)).done;
+      expect(_record(b, 'small:joy').moves, {...moved, nextFriday: Day(2026, 10, 17)});
+    });
+  });
+
   test('a 事工 with no 聚會時間 stays off until one is picked', () async {
     final b = _church(as: pastor);
     final (c, actions) = await _open(b);

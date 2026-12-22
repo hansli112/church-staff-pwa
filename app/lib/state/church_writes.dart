@@ -80,7 +80,7 @@ class ChurchWrites {
     final step = draft.add(change, order: ordered?.undo);
     return (
       done: (ordered?.done ?? Future<void>.value()).onError<Object>((e, s) {
-        if (step != null) draft.orderFailed(step);
+        if (step != null) draft.markOrderFailed(step);
         Error.throwWithStackTrace(e, s);
       }),
       // The same step the 復原 button takes back (PlanDraft.undoStep): only

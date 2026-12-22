@@ -179,8 +179,10 @@ class PlanDraft extends Notifier<PlanDraftState> {
   /// Returns the step it makes, for [undoStep] to take back, or null when
   /// nothing changes. [order] takes back a 服事順序 it brought.
   ///
-  /// Sent again (重試) after its 服事順序 was not saved ([orderFailed]), its
-  /// days wait already: it is the step it was.
+  /// Sent again (重試) after its 服事順序 was not saved ([markOrderFailed]),
+  /// its days wait already: it is the step it was. It brings no 服事順序 when
+  /// that was saved after all, its answer lost: the step keeps what takes it
+  /// back.
   int? add(RosterChange change, {Future<void> Function()? order}) {
     final next = {...state.days};
     for (final MapEntry(key: id, value: after) in change.after.entries) {
@@ -192,12 +194,18 @@ class PlanDraft extends Notifier<PlanDraftState> {
       }
     }
     if (mapEquals(next, state.days)) {
-      final again = change.staffOrder == null
-          ? null
-          : _steps.where((s) => s.orderFailed && s.change.staffOrder == change.staffOrder).lastOrNull;
+      final again = _steps
+          .where(
+            (s) =>
+                s.orderFailed &&
+                (change.staffOrder == null
+                    ? change.after.entries.every((e) => _same(e.value, s.change.after[e.key]))
+                    : s.change.staffOrder == change.staffOrder),
+          )
+          .lastOrNull;
       if (again == null) return null;
       again
-        ..order = order
+        ..order = order ?? again.order
         ..orderFailed = false;
       return again.id;
     }
@@ -208,7 +216,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
   }
 
   /// The 服事順序 the step [id] brought was not saved.
-  void orderFailed(int id) => _steps.where((s) => s.id == id).firstOrNull?.orderFailed = true;
+  void markOrderFailed(int id) => _steps.where((s) => s.id == id).firstOrNull?.orderFailed = true;
 
   /// Whether the step [id] is the last one, so that it can be taken back.
   bool isLast(int id) => _steps.isNotEmpty && _steps.last.id == id;
