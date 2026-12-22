@@ -30,7 +30,7 @@ void main() {
     expect(widgetRef.read(savingProvider).value, isFalse);
 
     b.writeHeld = Completer();
-    final saving = saveProfile(widgetRef, profile, name: '李美玉二');
+    final saving = saveProfile(widgetRef.read, profile, name: '李美玉二');
     await tester.pump();
     expect(widgetRef.read(savingProvider).value, isTrue);
 

@@ -2020,10 +2020,16 @@ class _FirestoreAttendance implements AttendanceData {
   }
 
   @override
-  Future<void> saveMoves(String key, Map<Day, Day> moves) {
+  Future<void> saveMoves(String key, Map<Day, Day> moves, {required Map<Day, Day> before}) {
     final ref = _c._col('attendance').doc(key);
     // The whole map: merged, it would keep the moves taken out.
-    return _c._write(ref, (tx) => tx.set(ref, attendanceMovesToJson(moves), SetOptions(mergeFields: ['moves'])));
+    return _c._transaction((tx) async {
+      final saved = attendanceMovesFromJson((await tx.get(ref)).data());
+      // Saved already: this change sent before, its answer lost.
+      if (mapEquals(saved, moves)) return;
+      if (!mapEquals(saved, before)) throw const CloudException(CloudErrorCode.conflict);
+      tx.set(ref, attendanceMovesToJson(moves), SetOptions(mergeFields: ['moves']));
+    });
   }
 
   @override

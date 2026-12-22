@@ -92,6 +92,8 @@ class _ChurchInfoScreenState extends ConsumerState<ChurchInfoScreen> {
   Future<void> _pickLogo() async {
     if (_picking || _uploading) return;
     final l10n = L10n.of(context);
+    // The church it is picked in, whichever is open once it is read.
+    final church = ref.churchData;
     final XFile? file;
     setState(() => _picking = true);
     try {
@@ -106,7 +108,7 @@ class _ChurchInfoScreenState extends ConsumerState<ChurchInfoScreen> {
     setState(() => _uploading = true);
     try {
       final bytes = prepareLogo(await file.readAsBytes());
-      await ref.churchData.uploadLogo(bytes);
+      await church.uploadLogo(bytes);
       if (mounted) showToast(context, l10n.logoUploaded);
     } on LogoException catch (e) {
       if (mounted) {

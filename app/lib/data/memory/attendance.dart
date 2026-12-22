@@ -106,12 +106,17 @@ class _MemoryAttendance implements AttendanceData {
   }
 
   @override
-  Future<void> saveMoves(String key, Map<Day, Day> moves) async {
+  Future<void> saveMoves(String key, Map<Day, Day> moves, {required Map<Day, Day> before}) async {
     _c._requireAttendanceWriter(key);
     if (key.startsWith('service:') || moves.length > Limits.attendanceMoves) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
-    await _c._b.write(() => _all[key] = (_all[key] ?? const AttendanceRecord()).copyWith(moves: moves));
+    await _c._b.write(() {
+      final saved = _all[key] ?? const AttendanceRecord();
+      if (mapEquals(saved.moves, moves)) return;
+      if (!mapEquals(saved.moves, before)) throw const CloudException(CloudErrorCode.conflict);
+      _all[key] = saved.copyWith(moves: moves);
+    });
   }
 
   @override

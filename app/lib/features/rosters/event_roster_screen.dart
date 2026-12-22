@@ -212,7 +212,7 @@ class EventRosterScreen extends ConsumerWidget {
     final name = role?.trim() ?? '';
     if (name.isEmpty || present.contains(name) || !context.mounted) return;
     if (!any && !suggestions.contains(name)) return;
-    await runWithUndo(context, l10n.dutyUpdated(name), () => ref.read(rosterActionsProvider).addDuty(roster, name));
+    await saveWithUndo(context, l10n.dutyUpdated(name), (read) => read(rosterActionsProvider).addDuty(roster, name));
   }
 
   /// 加同工: picks the people who come, as the people of one duty, 同工.
@@ -263,10 +263,10 @@ class EventRosterScreen extends ConsumerWidget {
     final present = {for (final d in roster.duties) d.role};
     final count = {for (final d in from.duties) d.role}.difference(present).length;
     if (count == 0) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.dutiesCopied(count),
-      () => ref.read(rosterActionsProvider).addDuties(roster, [for (final d in from.duties) d.role]),
+      (read) => read(rosterActionsProvider).addDuties(roster, [for (final d in from.duties) d.role]),
     );
   }
 }

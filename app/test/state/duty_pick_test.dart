@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/backend.dart';
@@ -104,6 +106,27 @@ void main() {
         ),
       );
       expect(savedDay(b, 11), day);
+    });
+
+    test('gone to another church as one typed in is added: added, the rest left, nobody said not to be', () async {
+      final b = seededChurch(id: 'north', as: editor);
+      seededChurch(as: editor, into: b);
+      final c = await opened(b);
+      c.read(selectedChurchProvider.notifier).select('grace');
+      await pumpEventQueue();
+      final day = savedDay(b, 11);
+      final held = b.writeHeld = Completer<void>();
+      final saving = c
+          .read(dutyPickingProvider)
+          .save(day, _duty(day, '司琴'), const DutyPick(people: ['王小明', '張小華'], newStaff: {'王小明', '張小華'}));
+      await pumpEventQueue();
+      c.read(selectedChurchProvider.notifier).select('north');
+      held.complete();
+      final save = await saving;
+      await save.lists;
+      expect(save.day, isNull);
+      expect(b.pendingMembers['grace']!.values.map((p) => p.name), ['王小明']);
+      expect(b.pendingMembers['north'] ?? const {}, isEmpty);
     });
 
     test('taken off the list alone: nothing to save on the day, the list changed, and 復原 puts them back', () async {

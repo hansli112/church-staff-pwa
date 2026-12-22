@@ -255,12 +255,14 @@ Future<List<Member>> saveGroupStaff(
   List<StaffChange> changes, {
   List<String> names = const [],
 }) => _save(
-  ref.read(churchWritesProvider).scope(),
-  Navigator.of(context).context,
-  ref.read(churchWritesProvider),
-  ref.read(staffActionsProvider),
-  group,
-  name,
+  (
+    scope: ref.read(churchWritesProvider).scope(),
+    feedback: Navigator.of(context).context,
+    writes: ref.read(churchWritesProvider),
+    actions: ref.read(staffActionsProvider),
+    group: group,
+    name: name,
+  ),
   changes,
   names,
 );
@@ -268,18 +270,25 @@ Future<List<Member>> saveGroupStaff(
 bool _retries(Object error) =>
     error is! CloudException || const {CloudErrorCode.unavailable, CloudErrorCode.unknown}.contains(error.code);
 
-Future<List<Member>> _save(
+/// What a save, and its 重試, is made with: read before, as the page may
+/// be gone by then.
+typedef _SaveWith = ({
   WriteScope scope,
   BuildContext feedback,
   ChurchWrites writes,
   StaffActions actions,
   ChurchGroup group,
   String name,
+});
+
+Future<List<Member>> _save(
+  _SaveWith using,
   List<StaffChange> changes,
   List<String> names, {
   List<ChurchWrite> savedBefore = const [],
   bool namedBefore = false,
 }) async {
+  final (:scope, :feedback, :writes, :actions, :group, :name) = using;
   final l10n = L10n.of(feedback);
   final saved = <ChurchWrite>[...savedBefore];
   final failed = <StaffChange>[];
@@ -330,12 +339,7 @@ Future<List<Member>> _save(
       duration: Duration(seconds: again ? 8 : 5),
       onRetry: again
           ? () => _save(
-              scope,
-              feedback,
-              writes,
-              actions,
-              group,
-              name,
+              using,
               failed,
               failedNames,
               savedBefore: saved,

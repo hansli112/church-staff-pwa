@@ -109,13 +109,15 @@ class AttendanceActions {
     required bool on,
     MeetingTime? picked,
   }) async {
+    // Read before waiting: I may be in another church once the time is set.
+    final attendance = _attendance;
     final today = _ref.read(todayProvider);
     if (turnNeedsTime(group, record, on: on)) {
       if (picked?.weekday == null) return;
       await _ref.read(meetingTimesProvider).set(group, picked);
       if (record.pauseOn(today) == null) return;
     }
-    await _attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
+    await attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
   }
 
   /// Sets who else fills in [group]'s 人數, and for a service the 服事項目
@@ -199,7 +201,8 @@ class AttendanceActions {
   );
 
   /// Moves [group]'s meeting of [from] to [to], which [moveRefused] let
-  /// by; undo puts back the moves [record] had.
+  /// by; undo puts back the moves [record] had. Either is refused
+  /// ([CloudErrorCode.conflict]) once the group's moves changed meanwhile.
   ChurchWrite moveMeeting(AttendanceGroup group, AttendanceRecord record, Day from, Day to) =>
       _saveMoves(group, record.moves, movesWith(record.moves, from, to, today: _ref.read(todayProvider)));
 
@@ -209,7 +212,11 @@ class AttendanceActions {
 
   ChurchWrite _saveMoves(AttendanceGroup group, Map<Day, Day> before, Map<Day, Day> after) {
     final key = group.group.key;
-    return (done: _attendance.saveMoves(key, after), undo: () => _attendance.saveMoves(key, before));
+    final attendance = _attendance;
+    return (
+      done: attendance.saveMoves(key, after, before: before),
+      undo: () => attendance.saveMoves(key, before, before: after),
+    );
   }
 
   Day get _since => _ref.read(churchProvider).value?.attendanceSince ?? (throw StateError('回報人數 not on'));

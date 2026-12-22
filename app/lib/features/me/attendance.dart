@@ -25,7 +25,7 @@ import '../../state/providers.dart';
 import '../common/errors.dart';
 import '../common/labels.dart';
 import '../rosters/format.dart';
-import '../rosters/future_changes.dart' show runWithUndo;
+import '../rosters/future_changes.dart' show runWithUndo, saveWithUndo;
 import 'groups_screen.dart' show attendancePage;
 import '../common/saving_indicator.dart';
 import 'unread_page.dart';
@@ -412,10 +412,10 @@ class GroupAttendanceScreen extends ConsumerWidget {
     AttendanceGroup group,
     AttendanceRecord record,
     Day from,
-  ) => runWithUndo(
+  ) => saveWithUndo(
     context,
     L10n.of(context).movedBack(DateFormat.MMMd().format(from.midnight)),
-    () => ref.read(attendanceActionsProvider).moveBack(group, record, from),
+    (read) => read(attendanceActionsProvider).moveBack(group, record, from),
   );
 
   /// 新增一次聚會: a day picked, back to a year ago, then 填寫人數 for it.

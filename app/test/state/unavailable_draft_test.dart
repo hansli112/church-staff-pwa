@@ -154,4 +154,68 @@ void main() {
     await pumpEventQueue();
     expect(c.read(unavailableDraftProvider(null)).spans, [UnavailableSpan(_oct(25), _oct(25))]);
   });
+
+  group('復原 of a stretch deleted, the page still open', () {
+    final kept = const UnavailableDays().add(_oct(20), _oct(23));
+    final conflict = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict));
+
+    Future<(MemoryBackend, ProviderContainer, UnavailableDraft, Future<void> Function())> deleted() async {
+      final b = seededChurch(as: staffMei);
+      b.unavailable['grace'] = {'mei': kept};
+      final (c, _) = await _open(b, null);
+      final draft = c.read(unavailableDraftProvider(null).notifier);
+      final undo = await draft.remove(kept.spans.single);
+      await pumpEventQueue();
+      return (b, c, draft, undo);
+    }
+
+    test('puts it back, nothing changed since', () async {
+      final (b, c, _, undo) = await deleted();
+      expect(b.unavailable['grace']!['mei']!.isEmpty, isTrue);
+      await undo();
+      await pumpEventQueue();
+      expect(b.unavailable['grace']!['mei']!.spans, kept.spans);
+      expect(c.read(unavailableDraftProvider(null)).spans, kept.spans);
+    });
+
+    test('is refused once I changed them again: what I changed stays', () async {
+      final (b, c, draft, undo) = await deleted();
+      await draft.save(const UnavailableDays().add(_oct(28), _oct(28)));
+      await pumpEventQueue();
+      await expectLater(undo(), conflict);
+      await pumpEventQueue();
+      expect(b.unavailable['grace']!['mei']!.spans, [UnavailableSpan(_oct(28), _oct(28))]);
+      expect(c.read(unavailableDraftProvider(null)).spans, [UnavailableSpan(_oct(28), _oct(28))]);
+    });
+
+    test('is refused while changes of mine are on their way: they are all kept', () async {
+      final (b, c, draft, undo) = await deleted();
+      final held = b.writeHeld = Completer<void>();
+      final first = draft.save(const UnavailableDays().add(_oct(28), _oct(28)));
+      await pumpEventQueue();
+      final second = draft.save(const UnavailableDays().add(_oct(28), _oct(29)));
+      final refused = expectLater(undo(), conflict);
+      await pumpEventQueue();
+      expect(c.read(unavailableDraftProvider(null)).spans, [UnavailableSpan(_oct(28), _oct(29))]);
+      b.writeHeld = null;
+      held.complete();
+      await (first, second, refused).wait;
+      expect(b.unavailable['grace']!['mei']!.spans, [UnavailableSpan(_oct(28), _oct(29))]);
+    });
+
+    test('is refused once someone else changed them: theirs stay', () async {
+      final (b, c, _, undo) = await deleted();
+      final theirs = UnavailableDays(
+        [UnavailableSpan(_oct(25), _oct(25))],
+        testNow.add(const Duration(minutes: 1)),
+      );
+      b.unavailable['grace']!['mei'] = theirs;
+      b.notify();
+      await pumpEventQueue();
+      await expectLater(undo(), conflict);
+      await pumpEventQueue();
+      expect(b.unavailable['grace']!['mei']!.spans, theirs.spans);
+      expect(c.read(unavailableDraftProvider(null)).spans, theirs.spans);
+    });
+  });
 }

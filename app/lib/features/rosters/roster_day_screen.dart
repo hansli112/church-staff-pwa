@@ -218,10 +218,10 @@ class _DayPage extends ConsumerWidget {
                       ListRow(
                         title: l10n.restoreService,
                         tinted: true,
-                        onTap: () => runWithUndo(
+                        onTap: () => saveWithUndo(
                           context,
                           l10n.restoreService,
-                          () => ref.read(rosterActionsProvider).setNoService(roster, false),
+                          (read) => read(rosterActionsProvider).setNoService(roster, false),
                         ),
                       ),
                     ],
@@ -317,10 +317,10 @@ class _DayPage extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.noServiceDone(date),
-      () => ref.read(rosterActionsProvider).setNoService(roster, true),
+      (read) => read(rosterActionsProvider).setNoService(roster, true),
     );
   }
 
@@ -364,10 +364,10 @@ class _DayPage extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.movedTo(date),
-      () => ref.read(rosterActionsProvider).moveDay(roster, to),
+      (read) => read(rosterActionsProvider).moveDay(roster, to),
     );
   }
 
@@ -378,10 +378,10 @@ class _DayPage extends ConsumerWidget {
     return ListRow(
       title: l10n.moveBack,
       tinted: true,
-      onTap: () => runWithUndo(
+      onTap: () => saveWithUndo(
         context,
         l10n.movedBack(DateFormat.MMMd().format(home.midnight)),
-        () => ref.read(rosterActionsProvider).moveBack(roster),
+        (read) => read(rosterActionsProvider).moveBack(roster),
       ),
     );
   }
@@ -394,10 +394,10 @@ class _DayPage extends ConsumerWidget {
       builder: (context) => NoServiceReasonSheet(initial: roster.noServiceReason),
     );
     if (typed == null || !context.mounted || typed.trim() == roster.noServiceReason) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.saved,
-      () => ref.read(rosterActionsProvider).setNoServiceReason(roster, typed),
+      (read) => read(rosterActionsProvider).setNoServiceReason(roster, typed),
     );
   }
 
@@ -421,10 +421,10 @@ class _DayPage extends ConsumerWidget {
     }
     if (!any && !suggestions.contains(role.trim())) return;
     if (!context.mounted) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.dutyUpdated(role.trim()),
-      () => ref.read(rosterActionsProvider).addDuty(roster, role.trim()),
+      (read) => read(rosterActionsProvider).addDuty(roster, role.trim()),
     );
   }
 
@@ -450,10 +450,10 @@ class _DayPage extends ConsumerWidget {
     final events = withTheme(picked, themeOf(roster.events));
     // Ticking a tag off and on again only moves it to the end.
     if (setEquals(events.toSet(), roster.events.toSet())) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       l10n.eventsUpdated,
-      () => ref.read(rosterActionsProvider).setEvents(roster, events),
+      (read) => read(rosterActionsProvider).setEvents(roster, events),
     );
   }
 
@@ -469,10 +469,10 @@ class _DayPage extends ConsumerWidget {
       ),
     );
     if (typed == null || !context.mounted || typed.trim() == before) return;
-    await runWithUndo(
+    await saveWithUndo(
       context,
       typed.trim().isEmpty ? l10n.themeDeleted : l10n.themeUpdated,
-      () => ref.read(rosterActionsProvider).setEvents(roster, withTheme(roster.events, typed)),
+      (read) => read(rosterActionsProvider).setEvents(roster, withTheme(roster.events, typed)),
     );
   }
 }
