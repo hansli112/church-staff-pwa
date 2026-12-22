@@ -420,6 +420,44 @@ void main() {
     },
   );
 
+  group('復原 of 取消管理員 whose answer was lost', () {
+    const lin = Member(uid: 'lin', name: '林牧師', role: Role.admin, identities: [PastorIdentity(null)]);
+
+    /// 復原 tapped while 取消管理員 is on its way, whose answer never comes;
+    /// [through]: it was done all the same.
+    Future<MemoryBackend> undone(WidgetTester tester, {required bool through}) async {
+      final b = seededChurch(extra: const [lin]);
+      await openGrace(tester, b);
+      final held = b.adminChangeHeld = Completer();
+      await tester.tap(button('林牧師', '取消管理員'));
+      await settle(tester);
+      await tester.tap(find.text('復原'));
+      await settle(tester);
+      if (through) {
+        b.members['grace']!['lin'] = lin.withIdentities([
+          for (final i in lin.identities)
+            if (!i.makesAdmin) i,
+        ]);
+      }
+      b.adminChangeHeld = null;
+      held.completeError(const CloudException(CloudErrorCode.unavailable));
+      await settle(tester);
+      return b;
+    }
+
+    testWidgets('makes them admin again when it went through', (tester) async {
+      final b = await undone(tester, through: true);
+      expect(b.memberOf('grace', 'lin')!.identities, [const AdminIdentity(), const PastorIdentity(null)]);
+      expect(find.text('已復原'), findsOneWidget);
+    });
+
+    testWidgets('has nothing to give back when it did not', (tester) async {
+      final b = await undone(tester, through: false);
+      expect(b.memberOf('grace', 'lin')!.isAdmin, isTrue);
+      expect(button('林牧師', '取消管理員'), findsOneWidget);
+    });
+  });
+
   group('復原 once the page of the church is left', () {
     const lin = Member(uid: 'lin', name: '林牧師', role: Role.admin, identities: [PastorIdentity(null)]);
 
@@ -452,6 +490,21 @@ void main() {
       await settle(tester);
       expect(b.memberOf('grace', 'lin')!.identities, [const AdminIdentity(), const PastorIdentity(null)]);
       expect(find.text('已復原'), findsOneWidget);
+    });
+
+    testWidgets('shows on the page opened again', (tester) async {
+      final b = seededChurch();
+      await openGrace(tester, b);
+      await tester.tap(button('李美玉', '設為管理員'));
+      await settle(tester);
+      await leave(tester);
+      await tester.tap(find.text('恩典堂'));
+      await settle(tester);
+      expect(button('李美玉', '取消管理員'), findsOneWidget);
+      await tester.tap(find.text('復原'));
+      await settle(tester);
+      expect(b.memberOf('grace', 'mei')!.isAdmin, isFalse);
+      expect(button('李美玉', '設為管理員'), findsOneWidget);
     });
 
     testWidgets('that the backend refuses says so', (tester) async {

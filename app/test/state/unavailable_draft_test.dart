@@ -130,6 +130,40 @@ void main() {
     expect(c.read(unavailableDraftProvider(null)).spans, theirs.spans);
   });
 
+  test(
+    'two stretches deleted, the first still on its way, after someone else changed them: both are refused',
+    () async {
+      final b = seededChurch(as: staffMei);
+      final kept = const UnavailableDays().add(_oct(20), _oct(20)).add(_oct(25), _oct(25));
+      b.unavailable['grace'] = {'mei': kept};
+      final (c, _) = await _open(b, null);
+      final draft = c.read(unavailableDraftProvider(null).notifier);
+      final theirs = UnavailableDays([...kept.spans, UnavailableSpan(_oct(28), _oct(28))], testNow);
+      b.unavailable['grace']!['mei'] = theirs;
+
+      final conflict = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict));
+      final held = b.writeHeld = Completer<void>();
+      final first = expectLater(draft.remove(kept.spans.first), conflict);
+      await pumpEventQueue();
+      final second = expectLater(draft.remove(kept.spans.last), conflict);
+      b.writeHeld = null;
+      held.complete();
+      expect(await draft.written, isFalse);
+      await (first, second).wait;
+      expect(b.unavailable['grace']!['mei']!.spans, theirs.spans);
+    },
+  );
+
+  test('two stretches deleted at once: both are gone, neither refused', () async {
+    final b = seededChurch(as: staffMei);
+    final kept = const UnavailableDays().add(_oct(20), _oct(20)).add(_oct(25), _oct(25));
+    b.unavailable['grace'] = {'mei': kept};
+    final (c, _) = await _open(b, null);
+    final draft = c.read(unavailableDraftProvider(null).notifier);
+    await (draft.remove(kept.spans.first), draft.remove(kept.spans.last)).wait;
+    expect(b.unavailable['grace']!['mei']!.isEmpty, isTrue);
+  });
+
   test('refused for another reason: what the backend has shows again', () async {
     final b = seededChurch(as: staffHao);
     final (c, _) = await _open(b, 'mei');

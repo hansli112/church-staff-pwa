@@ -720,11 +720,32 @@ class _EchoingAttendance implements AttendanceData {
     () => _inner.saveMeetingTime(key, time),
   );
 
+  /// The moves of each group that failed to be saved since the last that
+  /// were, and why.
+  final _unsavedMoves = <String, List<({Map<Day, Day> moves, CloudException error})>>{};
+
+  /// Made over moves that then failed to be saved, it fails as they did:
+  /// nobody else changed them.
   @override
-  Future<void> saveMoves(String key, Map<Day, Day> moves, {required Map<Day, Day> before}) => _d._send(
-    _Echo(at: {_at(key): _record((r) => r.copyWith(moves: moves), (r) => mapEquals(r.moves, moves))}),
-    () => _inner.saveMoves(key, moves, before: before),
-  );
+  Future<void> saveMoves(String key, Map<Day, Day> moves, {required Map<Day, Day> before}) {
+    return _d._send(
+      _Echo(at: {_at(key): _record((r) => r.copyWith(moves: moves), (r) => mapEquals(r.moves, moves))}),
+      () async {
+        try {
+          await _inner.saveMoves(key, moves, before: before);
+          _unsavedMoves.remove(key);
+        } on CloudException catch (e) {
+          final unsaved = _unsavedMoves[key] ??= [];
+          final error = e.code == CloudErrorCode.conflict
+              ? unsaved.where((u) => mapEquals(u.moves, before)).lastOrNull?.error
+              : e;
+          if (error == null) rethrow;
+          unsaved.add((moves: moves, error: error));
+          throw error;
+        }
+      },
+    );
+  }
 
   @override
   Future<void> savePauses(String key, List<AttendancePause> pauses) => _d._send(

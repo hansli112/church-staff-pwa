@@ -95,7 +95,8 @@ class UnavailableDraft extends Notifier<UnavailableDays> {
 
   /// [save], made over what was kept at [over] when given, whatever shows
   /// now. Returns when [next] was kept, or null when a later change took its
-  /// place before it was written.
+  /// place before it was written. Refused with the change before it when
+  /// someone else had changed them: it was made over that one.
   Future<DateTime?> _keep(UnavailableDays next, {DateTime? over}) async {
     final data = ref.churchData;
     final telemetry = ref.read(telemetryProvider);
@@ -116,6 +117,8 @@ class UnavailableDraft extends Notifier<UnavailableDays> {
       if (identical(_shown, kept)) {
         _base = at = await data.saveUnavailable(kept, uid: owner, since: _base);
         telemetry.logEvent(owner == null ? 'unavailable_set' : 'unavailable_set_for');
+      } else if (_shown == null) {
+        throw const CloudException(CloudErrorCode.conflict);
       }
       ok = true;
       return at;
