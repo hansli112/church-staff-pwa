@@ -35,11 +35,9 @@ class StandIns {
     required this.roster,
     required this.duty,
     StaffOrder? order,
-    Map<String, UnavailableDays> unavailable = const {},
-    Map<String, List<String>>? here,
-  }) : _ranking = (order ?? StaffOrder()).rankingOf(duty),
-       _unavailable = unavailable,
-       _here = here;
+    this._unavailable = const {},
+    this._here,
+  }) : _ranking = (order ?? StaffOrder()).rankingOf(duty);
 
   final Roster roster;
   final String duty;

@@ -274,7 +274,7 @@ class Member {
     this.role = Role.staff,
     this.groups = const {},
     this.zones = const [],
-    List<Identity> identities = const [],
+    this._identities = const [],
     this.smallGroups = const {},
     this.ministryStaff = const {},
     this.mutedNotifications = const {},
@@ -282,7 +282,7 @@ class Member {
     this.reminderHour = ReminderHours.usual,
     this.reminderDays = ReminderDays.usual,
     this.joinedAt,
-  }) : _identities = identities;
+  });
 
   final String uid;
   final String name;
