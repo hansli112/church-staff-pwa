@@ -121,7 +121,30 @@ class FirebaseWorld implements ContractWorld {
         )
         .toDart;
     await church.calendarWrites.select('cal-1', '教會行事曆');
+    await _movedIn(churchId);
   }
+
+  /// Waits for the church's own events to be in the calendar just picked
+  /// (functions/src/calendarMove.ts). Each function of the emulator has a
+  /// Google of its own: one that disconnects before the move is noted looks
+  /// for them in an empty one, and takes them for deleted there.
+  Future<void> _movedIn(String churchId) async {
+    final events = await _read('churches/$churchId/calendarEvents');
+    if ((events['documents'] as List<dynamic>? ?? const []).isEmpty) return;
+    for (var i = 0; i < 100; i++) {
+      final moves = await _read('calendarMoves');
+      for (final d in moves['documents'] as List<dynamic>? ?? const []) {
+        final {'name': String name, 'fields': Map<String, dynamic> fields} = d as Map<String, dynamic>;
+        if (name.endsWith('/$churchId') && fields.containsKey('pulledAt')) return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    throw StateError('the events of $churchId did not get into its calendar');
+  }
+
+  /// The documents of collection [path], as REST gives them.
+  Future<Map<String, dynamic>> _read(String path) async =>
+      jsonDecode(await _send('GET', '$_documents/$path')) as Map<String, dynamic>;
 
   @override
   Future<void> backdateDeletion(String churchId, Duration ago) =>
@@ -191,7 +214,7 @@ class FirebaseWorld implements ContractWorld {
     _ => throw ArgumentError.value(v, 'value', 'not writable to Firestore'),
   };
 
-  static Future<void> _send(String method, String url, [Object? body]) async {
+  static Future<String> _send(String method, String url, [Object? body]) async {
     final res = await web.window
         .fetch(
           url.toJS,
@@ -202,7 +225,9 @@ class FirebaseWorld implements ContractWorld {
           ),
         )
         .toDart;
-    if (!res.ok) throw StateError('$method $url: ${res.status} ${(await res.text().toDart).toDart}');
+    final text = (await res.text().toDart).toDart;
+    if (!res.ok) throw StateError('$method $url: ${res.status} $text');
+    return text;
   }
 
   static Future<String> _sha256(String text) async {

@@ -1072,8 +1072,7 @@ class MinistryEvents extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
-    final ready = ref.watch(calendarSettingsProvider).value?.ready ?? false;
-    if (!ready) return const SizedBox.shrink();
+    if (!ref.watch(calendarSettingsReadProvider)) return const SizedBox.shrink();
     final me = ref.watch(meProvider).value;
     final colors = watchGroupColors(ref);
     final group = MinistryGroup(ministry.id).key;

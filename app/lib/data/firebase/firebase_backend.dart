@@ -1527,9 +1527,11 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
     return _c._call('calendarDisconnect');
   }
 
+  // `appEvents`: this app knows a church has events without a Google calendar;
+  // one that does not say so is told none is connected.
   @override
   Future<List<CalendarEvent>> events(String month) async {
-    final d = await _c._call('calendarEvents', {'month': month});
+    final d = await _c._call('calendarEvents', {'month': month, 'appEvents': true});
     return [
       for (final e in d['events'] as List<dynamic>? ?? const []) ?calendarEventFromJson(e),
     ];
@@ -1540,6 +1542,7 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
     CalendarEvent event, {
     CalendarEvent? previous,
     String? restoreRosterOf,
+    String? requestId,
     RecurScope scope = RecurScope.thisDay,
   }) async {
     // No color goes with it (2026-12-06): an event shows its 事工's, and
@@ -1547,8 +1550,10 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
     final json = calendarEventToJson(event);
     final d = await _c._call('calendarWrite', {
       'op': 'upsert',
+      'appEvents': true,
       'event': json,
       'restoreRosterOf': ?restoreRosterOf,
+      'requestId': ?requestId,
       // Left out for the day alone, which is all a backend before scopes does.
       if (scope != RecurScope.thisDay) 'scope': scope.wire,
       // The months the event was in, for the function to drop from its
@@ -1564,6 +1569,7 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
   @override
   Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) => _c._call('calendarWrite', {
     'op': 'delete',
+    'appEvents': true,
     'eventId': event.id,
     'event': calendarEventToJson(event),
     if (scope != RecurScope.thisDay) 'scope': scope.wire,

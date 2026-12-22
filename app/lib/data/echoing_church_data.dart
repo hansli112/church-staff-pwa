@@ -946,8 +946,11 @@ class _CountedCalendar implements CalendarWrites {
     CalendarEvent event, {
     CalendarEvent? previous,
     String? restoreRosterOf,
+    String? requestId,
     RecurScope scope = RecurScope.thisDay,
-  }) => _d._counted(() => _inner.save(event, previous: previous, restoreRosterOf: restoreRosterOf, scope: scope));
+  }) => _d._counted(
+    () => _inner.save(event, previous: previous, restoreRosterOf: restoreRosterOf, requestId: requestId, scope: scope),
+  );
 
   @override
   Future<void> delete(CalendarEvent event, {RecurScope scope = RecurScope.thisDay}) =>

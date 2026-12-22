@@ -8,6 +8,7 @@ import '../../state/attendance.dart';
 import '../../state/offering.dart';
 import '../../state/providers.dart';
 import '../../state/read.dart';
+import '../calendar/calendar_prompt.dart';
 import '../church/claims.dart';
 import 'getting_started.dart';
 
@@ -34,6 +35,11 @@ final class PendingClaimsRow extends HomeRow {
 /// Just joined, in no service yet.
 final class WelcomeWaitRow extends HomeRow {
   const WelcomeWaitRow();
+}
+
+/// For admins: a Google account is connected, its calendar not picked yet.
+final class CalendarPickRow extends HomeRow {
+  const CalendarPickRow();
 }
 
 final class AddToHomeRow extends HomeRow {
@@ -146,6 +152,7 @@ final homeRowsProvider = Provider.autoDispose<List<HomeRow>?>((ref) {
     today,
   ).where((r) => services == null || services.byId(r.serviceId) != null).toList();
   return [
+    if (ref.watch(calendarPromptProvider) == CalendarPrompt.pick) const CalendarPickRow(),
     if (link != null) ChurchLinkRow(title: link.title, body: link.body, url: link.url),
     if (ref.watch(pendingClaimsProvider).value?.isNotEmpty ?? false) const PendingClaimsRow(),
     if (welcome) const WelcomeWaitRow(),

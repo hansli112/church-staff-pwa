@@ -28,6 +28,8 @@ const _pages = [
   '/me/link',
   '/me/webhook',
   '/me/calendar',
+  '/me/calendar/connect',
+  '/me/calendar?result=scopes',
   '/me/notifications',
   '/me/support',
   '/me/invites',
@@ -62,6 +64,19 @@ void main() {
           await settle(tester);
           expect(tester.takeException(), isNull, reason: page);
           if (language != AppLanguage.zhHant) expect(find.text('行事曆'), findsNothing, reason: page);
+        }
+        // Google Calendar connected with none picked, picked, and refused.
+        for (final change in [
+          () => b.connectCalendar('grace'),
+          () => b.connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1'),
+          () => b.breakCalendar('grace'),
+        ]) {
+          change();
+          for (final page in ['/home', '/calendar', '/me/calendar']) {
+            GoRouter.of(tester.element(find.byType(Scaffold).first)).go(page);
+            await settle(tester);
+            expect(tester.takeException(), isNull, reason: page);
+          }
         }
       });
     }

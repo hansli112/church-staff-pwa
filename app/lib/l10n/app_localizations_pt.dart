@@ -1758,16 +1758,10 @@ class L10nPt extends L10n {
   String get next2 => 'Pré-visualização';
 
   @override
-  String get calNotConnected => 'A sua igreja ainda não ligou um calendário';
-
-  @override
   String get calConnect => 'Ligar o Google Agenda';
 
   @override
   String get calReconnect => 'Voltar a ligar';
-
-  @override
-  String get calNeedsReconnect => 'O acesso ao calendário expirou';
 
   @override
   String get calNeedsReconnectStaff =>
@@ -1777,28 +1771,77 @@ class L10nPt extends L10n {
   String get calPickCalendar => 'Escolher um calendário';
 
   @override
-  String get calNoCalendarYet => 'Nenhum calendário escolhido';
-
-  @override
   String get calDisconnect => 'Desligar';
 
   @override
-  String get calDisconnectTitle => 'Desligar o calendário?';
+  String get calDisconnectTitle => 'Desligar o Google Agenda?';
 
   @override
-  String get calDisconnectBody => 'Os colaboradores deixam de ver o calendário. O seu Google Agenda não é alterado.';
+  String get calDisconnectBody =>
+      'Os eventos adicionados na app ou com escala ficam. Os outros do Google Agenda deixam de aparecer.';
 
   @override
   String get calConnectNote => 'Só lê e escreve no calendário que escolher';
 
   @override
-  String get calConnectedOk => 'Google Agenda ligado';
+  String get calConnectScopes => 'No ecrã da Google, deixe todas as permissões marcadas';
 
   @override
-  String get calConnectFailed => 'Não foi possível ligar. Tente novamente.';
+  String get calConnectNoteCard => 'Se a sua igreja já o usa, pode trazê-lo para aqui';
 
   @override
-  String get calConnectScopes => 'Não foi possível ligar. No ecrã da Google, deixe todas as permissões marcadas.';
+  String get calReconnectGoogle => 'Voltar a ligar o Google Agenda';
+
+  @override
+  String get calReconnectNote => 'O acesso expirou. Depois de ligar, sincroniza automaticamente.';
+
+  @override
+  String get calConnectorLeft => 'Quem o ligou já não é administrador';
+
+  @override
+  String get calPickNote => 'Depois, os eventos sincronizam com o Google Agenda';
+
+  @override
+  String get calStepAccount => 'Inicie sessão com a conta Google da igreja';
+
+  @override
+  String get calStepPermissions => 'Marque todas as permissões';
+
+  @override
+  String get calStepCalendar => 'Escolha o calendário da igreja';
+
+  @override
+  String get calStepCalendarNote => 'Não um pessoal: os colaboradores veem todos os eventos';
+
+  @override
+  String get calGoToGoogle => 'Continuar para a Google';
+
+  @override
+  String get calNotConnectedYet => 'O Google Agenda ainda não está ligado';
+
+  @override
+  String get calTryAgain => 'Tentar novamente';
+
+  @override
+  String get calConnectLater => 'Agora não';
+
+  @override
+  String get googleCalendar => 'Google Agenda';
+
+  @override
+  String get calPrimary => 'Calendário principal da conta';
+
+  @override
+  String get calPickFooter => 'Os colaboradores veem todos os eventos deste calendário';
+
+  @override
+  String get calPrimaryTitle => 'Usar o calendário principal da conta?';
+
+  @override
+  String get calPrimaryBody => 'Os colaboradores veem tudo, incluindo os eventos privados';
+
+  @override
+  String get calPrimaryUse => 'Usar';
 
   @override
   String get calNoEvents => 'Sem eventos este mês';
@@ -1851,6 +1894,9 @@ class L10nPt extends L10n {
   String calDeleted(String title) {
     return 'Eliminado: $title';
   }
+
+  @override
+  String get calOutOfDate => 'Não foi possível. O calendário acabou de mudar. Verifique-o e tente novamente.';
 
   @override
   String get calSaved => 'Evento guardado';

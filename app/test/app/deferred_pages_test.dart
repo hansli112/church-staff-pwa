@@ -210,10 +210,10 @@ void main() {
         }),
       ],
     );
-    expect(find.text('沒有連接成功，請再試一次'), findsNothing, reason: 'the screen is still downloading');
+    expect(find.text('Google 日曆還沒連接好'), findsNothing, reason: 'the screen is still downloading');
     download.complete();
     await settle(tester);
-    expect(find.text('沒有連接成功，請再試一次'), findsOneWidget);
+    expect(find.text('Google 日曆還沒連接好'), findsOneWidget);
     expect(
       GoRouter.of(
         tester.element(find.byType(Scaffold).first),
@@ -284,7 +284,7 @@ void main() {
 
     calendar.complete();
     await settle(tester);
-    expect(find.text('沒有連接成功，請再試一次'), findsOneWidget);
+    expect(find.text('Google 日曆還沒連接好'), findsOneWidget);
     expect(hidden, 1);
     expect(drawn, 1);
   });

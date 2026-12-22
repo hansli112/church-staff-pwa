@@ -1617,16 +1617,10 @@ class L10nZh extends L10n {
   String get next2 => '預覽';
 
   @override
-  String get calNotConnected => '教會還沒有連接行事曆';
-
-  @override
   String get calConnect => '連接 Google 日曆';
 
   @override
   String get calReconnect => '重新連接';
-
-  @override
-  String get calNeedsReconnect => '行事曆的授權失效了';
 
   @override
   String get calNeedsReconnectStaff => '行事曆暫時讀不到，請管理員重新連接';
@@ -1635,28 +1629,76 @@ class L10nZh extends L10n {
   String get calPickCalendar => '選擇要用的日曆';
 
   @override
-  String get calNoCalendarYet => '還沒選日曆';
-
-  @override
   String get calDisconnect => '中斷連接';
 
   @override
-  String get calDisconnectTitle => '中斷行事曆連接？';
+  String get calDisconnectTitle => '中斷 Google 日曆連接？';
 
   @override
-  String get calDisconnectBody => '同工會看不到行事曆，Google 日曆本身不受影響';
+  String get calDisconnectBody => '在 App 新增的和排了服事的活動會留著，其他 Google 日曆的活動不再顯示';
 
   @override
   String get calConnectNote => '只會讀寫你選的那個日曆';
 
   @override
-  String get calConnectedOk => '已連接 Google 日曆';
+  String get calConnectScopes => 'Google 授權畫面的每一項都要勾選';
 
   @override
-  String get calConnectFailed => '沒有連接成功，請再試一次';
+  String get calConnectNoteCard => '教會已經在用的話，可以接過來';
 
   @override
-  String get calConnectScopes => '沒有連接成功。Google 授權畫面的每一項都要勾選';
+  String get calReconnectGoogle => '重新連接 Google 日曆';
+
+  @override
+  String get calReconnectNote => '授權失效了，連接後會自動同步';
+
+  @override
+  String get calConnectorLeft => '原本連接的人已經不是管理員';
+
+  @override
+  String get calPickNote => '選好後，活動會和 Google 日曆同步';
+
+  @override
+  String get calStepAccount => '用教會的 Google 帳號登入';
+
+  @override
+  String get calStepPermissions => '權限每一項都勾選';
+
+  @override
+  String get calStepCalendar => '選教會用的日曆';
+
+  @override
+  String get calStepCalendarNote => '不要選個人的日曆，活動同工都看得到';
+
+  @override
+  String get calGoToGoogle => '前往 Google 登入';
+
+  @override
+  String get calNotConnectedYet => 'Google 日曆還沒連接好';
+
+  @override
+  String get calTryAgain => '再試一次';
+
+  @override
+  String get calConnectLater => '先不連接';
+
+  @override
+  String get googleCalendar => 'Google 日曆';
+
+  @override
+  String get calPrimary => '帳號的主要日曆';
+
+  @override
+  String get calPickFooter => '同工看得到這個日曆的所有活動';
+
+  @override
+  String get calPrimaryTitle => '要用帳號的主要日曆嗎？';
+
+  @override
+  String get calPrimaryBody => '同工看得到裡面的所有活動，包括私人行程';
+
+  @override
+  String get calPrimaryUse => '使用';
 
   @override
   String get calNoEvents => '這個月沒有活動';
@@ -1709,6 +1751,9 @@ class L10nZh extends L10n {
   String calDeleted(String title) {
     return '已刪除「$title」';
   }
+
+  @override
+  String get calOutOfDate => '沒有成功，行事曆剛有變動，請確認後再操作一次';
 
   @override
   String get calSaved => '已儲存活動';
@@ -6557,16 +6602,10 @@ class L10nZhHans extends L10nZh {
   String get next2 => '预览';
 
   @override
-  String get calNotConnected => '教会还没有连接行事历';
-
-  @override
   String get calConnect => '连接 Google 日历';
 
   @override
   String get calReconnect => '重新连接';
-
-  @override
-  String get calNeedsReconnect => '行事历的授权已失效';
 
   @override
   String get calNeedsReconnectStaff => '行事历暂时读取不到，请管理员重新连接';
@@ -6575,28 +6614,76 @@ class L10nZhHans extends L10nZh {
   String get calPickCalendar => '选择要用的日历';
 
   @override
-  String get calNoCalendarYet => '还没选择日历';
-
-  @override
   String get calDisconnect => '断开连接';
 
   @override
-  String get calDisconnectTitle => '断开行事历连接？';
+  String get calDisconnectTitle => '断开 Google 日历连接？';
 
   @override
-  String get calDisconnectBody => '同工会看不到行事历，Google 日历本身不受影响';
+  String get calDisconnectBody => '在 App 新增的和排了服事的活动会留着，其他 Google 日历的活动不再显示';
 
   @override
   String get calConnectNote => '只会读写你选的那个日历';
 
   @override
-  String get calConnectedOk => '已连接 Google 日历';
+  String get calConnectScopes => 'Google 授权画面的每一项都要勾选';
 
   @override
-  String get calConnectFailed => '没有连接成功，请再试一次';
+  String get calConnectNoteCard => '教会已经在用的话，可以接过来';
 
   @override
-  String get calConnectScopes => '没有连接成功。Google 授权画面的每一项都要勾选';
+  String get calReconnectGoogle => '重新连接 Google 日历';
+
+  @override
+  String get calReconnectNote => '授权已失效，连接后会自动同步';
+
+  @override
+  String get calConnectorLeft => '原本连接的人已经不是管理员';
+
+  @override
+  String get calPickNote => '选好后，活动会和 Google 日历同步';
+
+  @override
+  String get calStepAccount => '用教会的 Google 账号登录';
+
+  @override
+  String get calStepPermissions => '权限每一项都勾选';
+
+  @override
+  String get calStepCalendar => '选教会用的日历';
+
+  @override
+  String get calStepCalendarNote => '不要选个人的日历，活动同工都看得到';
+
+  @override
+  String get calGoToGoogle => '前往 Google 登录';
+
+  @override
+  String get calNotConnectedYet => 'Google 日历还没连接好';
+
+  @override
+  String get calTryAgain => '再试一次';
+
+  @override
+  String get calConnectLater => '先不连接';
+
+  @override
+  String get googleCalendar => 'Google 日历';
+
+  @override
+  String get calPrimary => '账号的主要日历';
+
+  @override
+  String get calPickFooter => '同工看得到这个日历的所有活动';
+
+  @override
+  String get calPrimaryTitle => '要用账号的主要日历吗？';
+
+  @override
+  String get calPrimaryBody => '同工看得到里面的所有活动，包括私人行程';
+
+  @override
+  String get calPrimaryUse => '使用';
 
   @override
   String get calNoEvents => '这个月没有活动';
@@ -6649,6 +6736,9 @@ class L10nZhHans extends L10nZh {
   String calDeleted(String title) {
     return '已删除“$title”';
   }
+
+  @override
+  String get calOutOfDate => '没有成功，行事历刚有变动，请确认后再操作一次';
 
   @override
   String get calSaved => '已保存活动';

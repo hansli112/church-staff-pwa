@@ -2999,6 +2999,103 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.calendar.events('2026-10'), denied());
     });
 
+    test('without Google Calendar: events are added, changed, given rosters, deleted and brought back', () async {
+      final g = await Grace.open(w);
+      final writes = g.church.calendarWrites;
+      Future<List<(String?, String)>> listed() async => [
+        for (final e in await g.church.calendar.events('2026-12')) (e.id, e.title),
+      ];
+      final party = await writes.save(
+        CalendarEvent(title: '聖誕晚會', start: DateTime.utc(2026, 12, 24, 19), end: DateTime.utc(2026, 12, 24, 21)),
+      );
+      expect(await listed(), [(party.id, '聖誕晚會')]);
+      final duties = [
+        Duty(role: '主持', people: const ['李美玉'], uids: {'李美玉': g.mei}),
+      ];
+      await g.church.putRoster(eventRoster(party, duties: duties).copyWith(saved: true));
+
+      final moved = await writes.save(
+        party.copyWith(title: '聖誕感恩晚會', start: DateTime.utc(2026, 12, 23, 19), end: DateTime.utc(2026, 12, 23, 21)),
+        previous: party,
+      );
+      expect(await listed(), [(party.id, '聖誕感恩晚會')]);
+      expect((await g.church.eventRosters()).single.day, Day(2026, 12, 23));
+
+      await writes.delete(moved);
+      expect(await listed(), isEmpty);
+      expect(await g.church.eventRosters(), isEmpty);
+      await expectLater(writes.delete(moved), fails(CloudErrorCode.notFound));
+      await expectLater(writes.save(moved, previous: moved), fails(CloudErrorCode.notFound));
+
+      final again = await writes.save(
+        CalendarEvent(title: moved.title, start: moved.start, end: moved.end),
+        restoreRosterOf: moved.id,
+      );
+      expect(await listed(), [(again.id, '聖誕感恩晚會')]);
+      expect((await g.church.eventRosters()).single.duties, duties);
+
+      // Members read them; those of no group's do not write.
+      await w.signIn(Grace.meiEmail);
+      expect(await listed(), [(again.id, '聖誕感恩晚會')]);
+      await expectLater(writes.save(again.copyWith(title: '改'), previous: again), denied());
+    });
+
+    test('what the church added stays, with its roster, as Google Calendar comes and goes', () async {
+      final g = await Grace.open(w);
+      final party = await g.church.calendarWrites.save(
+        CalendarEvent(title: '聖誕晚會', start: DateTime.utc(2026, 12, 24, 19), end: DateTime.utc(2026, 12, 24, 21)),
+      );
+      await g.church.putRoster(
+        eventRoster(
+          party,
+          duties: const [
+            Duty(role: '主持', people: ['李美玉']),
+          ],
+        ).copyWith(saved: true),
+      );
+      await w.connectCalendar(g.cid);
+      expect((await g.church.calendar.settings().firstWhere((s) => s.picked)).calendarName, '教會行事曆');
+      final meeting = await g.church.calendarWrites.save(
+        CalendarEvent(title: '同工會', start: DateTime.utc(2026, 12, 28, 19), end: DateTime.utc(2026, 12, 28, 21)),
+      );
+      await g.church.calendarWrites.disconnect();
+      expect((await g.church.calendar.settings().firstWhere((s) => !s.connected)).prompt, CalendarPrompt.connect);
+      expect(
+        {
+          for (final e in await g.church.calendar.events('2026-12')) (e.id, e.title),
+        },
+        {(party.id, '聖誕晚會'), (meeting.id, '同工會')},
+      );
+      expect((await g.church.eventRosters()).single.duties.single.people, ['李美玉']);
+    });
+
+    test('a new event sent again under its request is there once, with Google Calendar or not', () async {
+      final g = await Grace.open(w);
+      final writes = g.church.calendarWrites;
+      for (final (n, connected) in [false, true].indexed) {
+        if (connected) await w.connectCalendar(g.cid);
+        final event = CalendarEvent(
+          title: '禱告會$n',
+          start: DateTime.utc(2026, 12, 20 + n, 19),
+          end: DateTime.utc(2026, 12, 20 + n, 21),
+        );
+        Future<List<String?>> there() async => [
+          for (final e in await g.church.calendar.events('2026-12'))
+            if (e.title.startsWith('禱告會$n')) e.id,
+        ];
+        final request = 'request-${'$n' * 16}';
+        final first = await writes.save(event, requestId: request);
+        final again = await writes.save(event.copyWith(title: '禱告會$n（改）'), requestId: request);
+        expect((again.id, again.title), (first.id, '禱告會$n'), reason: 'as it is');
+        expect(await there(), [first.id]);
+        final other = await writes.save(event, requestId: 'another-${'$n' * 16}');
+        expect(await there(), unorderedEquals([first.id, other.id]));
+        await writes.delete(first);
+        await expectLater(writes.save(event, requestId: request), fails(CloudErrorCode.notFound));
+        expect(await there(), [other.id]);
+      }
+    });
+
     test("a group's 負責人 writes its events and arranges their rosters, not the church's (#84)", () async {
       final g = await Grace.open(w);
       await w.connectCalendar(g.cid);

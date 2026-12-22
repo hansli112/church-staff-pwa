@@ -146,6 +146,9 @@ class CalendarMonths {
     return m.reading = _read(month, m);
   }
 
+  /// [month] shows [events] until it is read.
+  void seed(String month, List<CalendarEvent> events) => (_months[month] ??= _Month()).events ??= events;
+
   /// Reads [month] ahead, for a view that may show it next.
   void prefetch(String month) {
     if (_closed || fresh(month)) return;
@@ -217,7 +220,8 @@ class CalendarMonths {
       if (!_closed && generation == _generation) {
         if (calendarAccessRefused(error)) {
           _revoke(error, stack);
-        } else if (error is CloudException && error.code == CloudErrorCode.unavailable) {
+        } else if (error is CloudException &&
+            (error.code == CloudErrorCode.unavailable || error.reason == CloudReason.reconnect)) {
           if (current()) {
             m.status = CalendarReadStatus(
               cached: true,
@@ -313,6 +317,7 @@ class CalendarMonths {
       }
       // Only a refusal from a read may drop the months the reader can read.
       if (calendarAccessRefused(error)) sameKey()?._reloadAll();
+      if (calendarOutOfDate(error)) sameKey()?._reload([event, ?previous]);
       rethrow;
     } finally {
       if (current()) _finish(edit);
@@ -473,9 +478,12 @@ bool _same(CalendarEvent e, CalendarEvent other) => identical(e, other) || (othe
 /// Whether [error] says the reader may not read the calendar (any more).
 bool calendarAccessRefused(Object error) =>
     error is CloudException &&
-    (error.code == CloudErrorCode.permissionDenied ||
-        error.code == CloudErrorCode.churchClosed ||
-        error.reason == CloudReason.reconnect);
+    (error.code == CloudErrorCode.permissionDenied || error.code == CloudErrorCode.churchClosed);
+
+/// Whether [error] says the calendar is not as it is shown: the same change
+/// sent again would fail the same.
+bool calendarOutOfDate(Object error) =>
+    error is CloudException && (error.code == CloudErrorCode.notFound || error.reason == CloudReason.calendarChanged);
 
 class _Month {
   CalendarMonthView? view;

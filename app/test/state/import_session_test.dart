@@ -182,13 +182,17 @@ void main() {
       return b;
     }
 
-    Future<ProviderContainer> photoLoaded(MemoryBackend b, List<dynamic> rows) async {
-      b.recognized = rows;
-      final c = await opened(b);
+    Future<void> photoAgain(ProviderContainer c) async {
       await session(c).recognize(const [
         PhotoInput(mimeType: 'image/jpeg', bytes: [1, 2, 3]),
       ]);
       await pumpEventQueue();
+    }
+
+    Future<ProviderContainer> photoLoaded(MemoryBackend b, List<dynamic> rows) async {
+      b.recognized = rows;
+      final c = await opened(b);
+      await photoAgain(c);
       return c;
     }
 
@@ -223,6 +227,103 @@ void main() {
       final applied = await applyShown(c);
       expect(applied.outcome, ImportOutcome.daysAndEvents);
       expect((applied.days, applied.eventsMade), (1, 1));
+      expect(titles(b), ['受洗']);
+    });
+
+    test('gone to another church while the events are made: the rest are not made there', () async {
+      final b = church(
+        events: const [
+          baptism,
+          {'title': '野餐', 'date': '2026-10-26', 'allDay': true, 'confidence': 'high'},
+        ],
+      );
+      seededChurch(id: 'north', into: b);
+      final c = await photoLoaded(b, _rows);
+      final held = b.calendarSaveHeld = Completer<void>();
+      final applying = applyShown(c);
+      await pumpEventQueue();
+      c.read(selectedChurchProvider.notifier).select('north');
+      await pumpEventQueue();
+      b.calendarSaveHeld = null;
+      held.complete();
+      final applied = await applying;
+      expect(titles(b), ['受洗']);
+      expect(applied.eventsFailed, ['野餐']);
+      expect(b.calendarEvents['north'] ?? const [], isEmpty);
+    });
+
+    test('gone to another church while the events are made: no duty is remembered there', () async {
+      final b = church(events: const [baptism]);
+      seededChurch(id: 'north', into: b);
+      final c = await photoLoaded(b, remembering);
+      final held = b.calendarSaveHeld = Completer<void>();
+      final applying = applyShown(c);
+      await pumpEventQueue();
+      c.read(selectedChurchProvider.notifier).select('north');
+      await pumpEventQueue();
+      b.calendarSaveHeld = null;
+      held.complete();
+      await applying;
+      await pumpEventQueue();
+      expect(
+        [
+          for (final z in b.members['north']!['hao']!.zones)
+            if (z.serviceType == 'sunday') ...z.duties,
+        ],
+        ['招待'],
+      );
+    });
+
+    test('an event made whose answer got lost is not made twice by importing the photo again', () async {
+      final b = church(events: const [baptism]);
+      final c = await photoLoaded(b, const []);
+      b.calendarAnswerLost = true;
+      final first = await applyShown(c);
+      expect(first.eventsFailed, ['受洗']);
+      expect(titles(b), ['受洗']);
+      final again = ticked(c);
+      // The page closes after an import: this is a new draft.
+      c.invalidate(importSessionProvider('sunday'));
+      await photoAgain(c);
+      expect(ticked(c), hasLength(again.length));
+      final second = await session(c).applyShown(plan(c), ticked(c));
+      expect(second.eventsMade, 1);
+      expect(titles(b), ['受洗']);
+    });
+
+    test('two alike but for their notes: the one not made yet is made', () async {
+      const second = {...baptism, 'notes': '第二梯'};
+      final b = church(
+        events: const [
+          {...baptism, 'notes': '第一梯'},
+          second,
+        ],
+      );
+      final c = await photoLoaded(b, const []);
+      final both = ticked(c);
+      b.calendarAnswerLost = true;
+      await session(c).applyShown(plan(c), [both.first]);
+      await session(c).applyShown(plan(c), [both.last]);
+      expect([for (final e in b.calendarEvents['grace']!) e.description], ['第一梯', '第二梯']);
+    });
+
+    test('two alike on one photo are both made', () async {
+      final b = church(events: const [baptism, baptism]);
+      final c = await photoLoaded(b, const []);
+      b.calendarAnswerLost = true;
+      await applyShown(c);
+      expect(titles(b), ['受洗', '受洗']);
+    });
+
+    test('an event made, its answer lost, and deleted since: importing it again makes it', () async {
+      final b = church(events: const [baptism]);
+      final c = await photoLoaded(b, const []);
+      b.calendarAnswerLost = true;
+      final events = ticked(c);
+      await session(c).applyShown(plan(c), events);
+      b.calendarEvents['grace']!.clear();
+      final applied = await session(c).applyShown(plan(c), events);
+      expect(applied.eventsMade, 1);
       expect(titles(b), ['受洗']);
     });
 

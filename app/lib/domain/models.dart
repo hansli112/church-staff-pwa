@@ -1575,12 +1575,33 @@ class CalendarEvent {
   );
 }
 
-/// churches/{cid}/settings/calendar, written by the backend.
+/// What an admin is told about the church's Google Calendar, over the events.
+enum CalendarPrompt {
+  /// None connected: one may be, if the church uses it.
+  connect,
+
+  /// Connected, no calendar picked yet.
+  pick,
+
+  /// Google no longer honours the grant.
+  reconnect,
+
+  /// Let go of because who connected it is no longer an admin.
+  connectorLeft;
+
+  /// Whether it can be put away: the church goes on without it.
+  bool get dismissible => this == connect || this == connectorLeft;
+}
+
+/// churches/{cid}/settings/calendar, written by the backend: the Google
+/// calendar the church's events go to. A church has its events with or
+/// without one.
 @immutable
 class CalendarSettings {
   const CalendarSettings({
     this.connected = false,
     this.needsReconnect = false,
+    this.connectorLeft = false,
     this.calendarName,
     this.calendarId,
     this.revision,
@@ -1593,6 +1614,9 @@ class CalendarSettings {
   final bool connected;
   final bool needsReconnect;
 
+  /// Not connected any more, because who connected it is no longer an admin.
+  final bool connectorLeft;
+
   /// Connected, and Google still honours the grant.
   bool get usable => connected && !needsReconnect;
 
@@ -1602,7 +1626,17 @@ class CalendarSettings {
   /// Null until the admin picks a calendar.
   final String? calendarName;
 
-  bool get ready => connected && !needsReconnect && calendarName != null;
+  /// A Google calendar is picked: the events are its, and those kept with us.
+  bool get picked => connected && calendarName != null;
+
+  /// What an admin is told, if anything.
+  CalendarPrompt? get prompt => switch (this) {
+    CalendarSettings(connected: false, :final connectorLeft) =>
+      connectorLeft ? CalendarPrompt.connectorLeft : CalendarPrompt.connect,
+    CalendarSettings(needsReconnect: true) => CalendarPrompt.reconnect,
+    CalendarSettings(calendarName: null) => CalendarPrompt.pick,
+    _ => null,
+  };
 }
 
 /// 教會連結: the one link an admin puts at the top of everyone's home page,

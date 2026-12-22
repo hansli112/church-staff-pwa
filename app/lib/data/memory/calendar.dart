@@ -24,6 +24,9 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
   @override
   Future<List<CalendarChoice>> choices() async {
     _c._functionAdmin();
+    if (_c._b.calendars[_c.churchId]?.needsReconnect ?? false) {
+      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.reconnect);
+    }
     return _c._b.calendarChoices;
   }
 
@@ -31,36 +34,37 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
   Future<void> select(String calendarId, String calendarName) async {
     _c._functionAdmin();
     await _c._b.calendarSelectHeld?.future;
-    _c._b.calendars[_c.churchId] = CalendarSettings(
-      connected: true,
-      calendarName: calendarName,
-      calendarId: calendarId,
-      revision: 'memory:${++_c._b._calendarRevision}',
+    _c._b._setCalendar(
+      _c.churchId,
+      CalendarSettings(
+        connected: true,
+        calendarName: calendarName,
+        calendarId: calendarId,
+        revision: 'memory:${++_c._b._calendarRevision}',
+      ),
     );
-    _c._b.notify();
   }
 
   @override
   Future<void> disconnect() async {
     _c._functionAdmin();
-    _c._b.calendars.remove(_c.churchId);
-    _c._b.calendarEvents.remove(_c.churchId);
-    _c._b.notify();
+    await _c._b.calendarDisconnectHeld?.future;
+    _c._b._setCalendar(_c.churchId, null);
   }
 
   @override
   Future<List<CalendarEvent>> events(String month) async {
     _c._b.requireNetwork();
     _c._b.functionAccess(_c.churchId);
-    if (_c._b.calendars[_c.churchId]?.needsReconnect ?? false) {
-      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.reconnect);
-    }
     await _c._b.calendarEventsHeld?.future;
     // Like Google: every event that overlaps the month, including one that
     // began the month before.
     final first = Day.parse('$month-01');
     final last = first.lastOfMonth;
-    final all = _c._b.calendarEvents[_c.churchId] ?? const <CalendarEvent>[];
+    // With the grant gone Google cannot be read: what we keep a copy of.
+    final all = _c._b.calendars[_c.churchId]?.needsReconnect ?? false
+        ? _c._b.keptEvents(_c.churchId)
+        : _c._b.calendarEvents[_c.churchId] ?? const <CalendarEvent>[];
     // The backend reads the first day of a series from its main event; here
     // it is the earliest day the series has.
     bool startsSeries(CalendarEvent e) =>
@@ -77,6 +81,7 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
     CalendarEvent event, {
     CalendarEvent? previous,
     String? restoreRosterOf,
+    String? requestId,
     RecurScope scope = RecurScope.thisDay,
   }) async {
     _c._requireEventWrite(() => _c._groupsNow(event.id), event.groups);
@@ -90,7 +95,7 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
     );
     if (write == null) throw const CloudException(CloudErrorCode.unknown);
     await _c._b.calendarSaveHeld?.future;
-    final saved = event.id == null
+    var saved = event.id == null
         ? CalendarEvent(
             id: _c._b.newEventId(),
             title: write.title,
@@ -104,14 +109,27 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         : (write.title == event.title && write.location == event.location && write.description == event.description)
         ? event
         : event.copyWith(title: write.title, location: write.location, description: write.description);
+    final request = event.id != null || requestId == null
+        ? null
+        : (_c.churchId, _c._b.auth.currentUser!.uid, requestId);
     await _c._b.write(() {
       _c._requireEventWrite(() => _c._groupsNow(event.id), event.groups);
       _c._requireRestore(restoreRosterOf);
       _c._requireChangeable(event.id);
+      if (event.id != null) _requireOurs(event, scope);
       final list = _c._b.calendarEvents.putIfAbsent(_c.churchId, () => []);
+      if (_c._b.calendarRequests[request] case final added?) {
+        // An earlier try added it: as it is now, never made again.
+        final now = list.where((e) => e.id == added).firstOrNull;
+        if (now == null) throw const CloudException(CloudErrorCode.notFound);
+        saved = now;
+      } else if (request != null) {
+        _c._b.calendarRequests[request] = saved.id!;
+      }
       final was = list.where((e) => e.id == saved.id).firstOrNull;
       list.removeWhere((e) => e.id == saved.id);
       list.add(saved);
+      if (event.id == null) (_c._b.calendarAdded[_c.churchId] ??= {}).add(saved.id!);
       // The other days of a recurring event it reaches (重複活動的套用範圍),
       // when its caller may write the series as it is: those that still
       // had what this day had, which in Google follow the series; a day
@@ -155,7 +173,25 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         }
       }
     });
+    if (_c._b.calendarAnswerLost) {
+      _c._b.calendarAnswerLost = false;
+      throw const CloudException(CloudErrorCode.unavailable);
+    }
     return saved;
+  }
+
+  /// While the events are our own (no calendar picked, or the grant gone),
+  /// [event] must be one we have, and written alone: its series is Google's.
+  /// With Google, one already gone is fine.
+  void _requireOurs(CalendarEvent event, RecurScope scope) {
+    final settings = _c._b.calendars[_c.churchId];
+    final revoked = settings?.needsReconnect ?? false;
+    if (settings?.calendarId != null && !revoked) return;
+    final ours = revoked ? _c._b.keptEvents(_c.churchId) : _c._b.calendarEvents[_c.churchId] ?? const [];
+    if (!ours.any((e) => e.id == event.id)) throw const CloudException(CloudErrorCode.notFound);
+    if (scope != RecurScope.thisDay && event.recurringEventId != null) {
+      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.calendarChanged);
+    }
   }
 
   /// [day] of a series as it follows [saved], which [was] before: each field
@@ -204,6 +240,7 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
     await _c._b.write(() {
       _c._requireEventWrite(() => _c._groupsNow(event.id), null);
       _c._requireChangeable(event.id);
+      _requireOurs(event, scope);
       final list = _c._b.calendarEvents[_c.churchId] ?? <CalendarEvent>[];
       // The days it reaches (重複活動的套用範圍), when its caller may
       // write the series as it is.
@@ -230,6 +267,10 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         }
       }
       final ids = {for (final e in gone) e.id};
+      // Not to come back with the calendar left, should it be picked again.
+      if (_c._b.calendars[_c.churchId]?.calendarId == null) {
+        (_c._b.calendarDeleted[_c.churchId] ??= {}).addAll([for (final id in ids) id!]);
+      }
       list.removeWhere((e) => ids.contains(e.id));
       final rosters = _c._b.rosters[_c.churchId]!;
       for (final id in {...ids, event.id}) {

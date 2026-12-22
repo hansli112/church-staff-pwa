@@ -1618,16 +1618,10 @@ class L10nKo extends L10n {
   String get next2 => '미리보기';
 
   @override
-  String get calNotConnected => '교회에 아직 캘린더가 연결되지 않았어요';
-
-  @override
   String get calConnect => 'Google 캘린더 연결';
 
   @override
   String get calReconnect => '다시 연결';
-
-  @override
-  String get calNeedsReconnect => '캘린더 권한이 만료됐어요';
 
   @override
   String get calNeedsReconnectStaff => '지금은 캘린더를 불러올 수 없어요. 관리자에게 다시 연결을 요청해 주세요.';
@@ -1636,28 +1630,76 @@ class L10nKo extends L10n {
   String get calPickCalendar => '사용할 캘린더 선택';
 
   @override
-  String get calNoCalendarYet => '선택한 캘린더 없음';
-
-  @override
   String get calDisconnect => '연결 해제';
 
   @override
-  String get calDisconnectTitle => '캘린더 연결을 해제할까요?';
+  String get calDisconnectTitle => 'Google 캘린더 연결을 해제할까요?';
 
   @override
-  String get calDisconnectBody => '멤버들이 캘린더를 볼 수 없게 돼요. Google 캘린더 자체는 바뀌지 않아요.';
+  String get calDisconnectBody => '앱에서 추가했거나 봉사를 배정한 행사는 남아요. 다른 Google 캘린더 행사는 더 이상 표시되지 않아요.';
 
   @override
   String get calConnectNote => '선택한 캘린더만 읽고 써요';
 
   @override
-  String get calConnectedOk => 'Google 캘린더를 연결했어요';
+  String get calConnectScopes => 'Google 화면에서 모든 권한을 선택해 주세요';
 
   @override
-  String get calConnectFailed => '연결하지 못했어요. 다시 시도해 주세요.';
+  String get calConnectNoteCard => '교회에서 이미 쓰고 있다면 가져올 수 있어요';
 
   @override
-  String get calConnectScopes => '연결하지 못했어요. Google 화면에서 모든 권한을 선택해 주세요.';
+  String get calReconnectGoogle => 'Google 캘린더 다시 연결';
+
+  @override
+  String get calReconnectNote => '권한이 만료됐어요. 다시 연결하면 자동으로 동기화돼요.';
+
+  @override
+  String get calConnectorLeft => '연결했던 사람이 이제 관리자가 아니에요';
+
+  @override
+  String get calPickNote => '선택하면 행사가 Google 캘린더와 동기화돼요';
+
+  @override
+  String get calStepAccount => '교회 Google 계정으로 로그인';
+
+  @override
+  String get calStepPermissions => '모든 권한 선택';
+
+  @override
+  String get calStepCalendar => '교회용 캘린더 선택';
+
+  @override
+  String get calStepCalendarNote => '개인 캘린더는 고르지 마세요. 멤버 모두가 행사를 볼 수 있어요.';
+
+  @override
+  String get calGoToGoogle => 'Google 로그인으로 이동';
+
+  @override
+  String get calNotConnectedYet => 'Google 캘린더가 아직 연결되지 않았어요';
+
+  @override
+  String get calTryAgain => '다시 시도';
+
+  @override
+  String get calConnectLater => '나중에';
+
+  @override
+  String get googleCalendar => 'Google 캘린더';
+
+  @override
+  String get calPrimary => '계정의 기본 캘린더';
+
+  @override
+  String get calPickFooter => '멤버들이 이 캘린더의 모든 행사를 볼 수 있어요';
+
+  @override
+  String get calPrimaryTitle => '계정의 기본 캘린더를 사용할까요?';
+
+  @override
+  String get calPrimaryBody => '개인 일정을 포함해 모든 행사를 멤버들이 볼 수 있어요';
+
+  @override
+  String get calPrimaryUse => '사용';
 
   @override
   String get calNoEvents => '이번 달에는 행사가 없어요';
@@ -1710,6 +1752,9 @@ class L10nKo extends L10n {
   String calDeleted(String title) {
     return '‘$title’을(를) 삭제했어요';
   }
+
+  @override
+  String get calOutOfDate => '완료하지 못했어요. 캘린더가 방금 바뀌었어요. 확인한 뒤 다시 시도해 주세요.';
 
   @override
   String get calSaved => '행사를 저장했어요';

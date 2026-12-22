@@ -4,6 +4,16 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
 void main() {
+  test('what a church needs of its Google Calendar', () {
+    CalendarPrompt? prompt(Map<String, dynamic>? data) => calendarSettingsFromJson(data).prompt;
+    const picked = {'connected': true, 'calendarId': 'cal-1', 'calendarName': '教會行事曆'};
+    expect(prompt(null), CalendarPrompt.connect);
+    expect(prompt({'connected': false, 'connectorLeft': true}), CalendarPrompt.connectorLeft);
+    expect(prompt({'connected': true}), CalendarPrompt.pick);
+    expect(prompt(picked), null);
+    expect(prompt({...picked, 'needsReconnect': true}), CalendarPrompt.reconnect);
+  });
+
   // The web build (dart2wasm) reads every number Firestore sends as a double, 4 as 4.0.
   test('a whole number read as a double (web) reads as that int', () {
     final roster = rosterFromJson({
