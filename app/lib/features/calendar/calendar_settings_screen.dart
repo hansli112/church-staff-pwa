@@ -16,6 +16,7 @@ import '../../state/calendar.dart';
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/time_zones.dart';
 import '../common/saving_indicator.dart';
@@ -84,9 +85,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       );
       if (mounted) setState(() => _left = true);
     } catch (e) {
-      if (mounted && scope.holds) {
-        showToast(context, errorText(l10n, e), onRetry: () => mounted && scope.holds ? _connect() : null);
-      }
+      if (mounted && scope.holds) showToast(context, errorText(l10n, e));
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
@@ -273,9 +272,8 @@ Future<void> _sendLink(BuildContext shell, L10n l10n, WriteScope scope, Future<v
       await change();
     } catch (e) {
       if (!feedback.mounted || !told()) return;
-      scope.holds
-          ? showToast(feedback, errorText(l10n, e), onRetry: () => unawaited(send()))
-          : showToast(feedback, l10n.saveFailed);
+      final failed = scope.holds ? errorText(l10n, e) : l10n.saveFailed;
+      showChurchToast(scope, feedback, failed, onRetry: () => unawaited(send()));
     }
   }
 

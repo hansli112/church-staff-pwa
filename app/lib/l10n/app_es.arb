@@ -548,7 +548,7 @@
   "calEnd": "Termina",
   "calDelete": "Eliminar evento",
   "calDeleted": "Se eliminó {title}",
-  "calOutOfDate": "No se pudo hacer. El calendario acaba de cambiar. Revísalo y vuelve a intentarlo.",
+  "calOutOfDate": "No se pudo hacer. El calendario acaba de cambiar. Revísalo e inténtalo de nuevo.",
   "calSaved": "Evento guardado",
   "calRecurThis": "Este evento",
   "calRecurFollowing": "Este evento y los siguientes",

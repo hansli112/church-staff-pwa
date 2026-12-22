@@ -1896,7 +1896,7 @@ class L10nDe extends L10n {
 
   @override
   String get calOutOfDate =>
-      'Das hat nicht geklappt. Der Kalender hat sich gerade geändert. Sieh nach und versuch es dann noch einmal.';
+      'Das hat nicht geklappt. Der Kalender hat sich gerade geändert. Sieh nach und versuche es dann erneut.';
 
   @override
   String get calSaved => 'Termin gespeichert';

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
+import '../../core/design/tokens.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
@@ -58,7 +59,7 @@ class CalendarPromptCard extends ConsumerWidget {
     return ListSection(
       children: [
         ListRow(
-          leading: const Icon(Symbols.calendar_month_rounded),
+          leading: Icon(Symbols.calendar_month_rounded, color: AppColors.of(context).accent),
           title: title,
           subtitle: subtitle,
           trailing: prompt.dismissible

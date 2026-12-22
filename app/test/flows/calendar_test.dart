@@ -445,6 +445,31 @@ void main() {
     expect(find.byType(CalendarDatePicker), findsNothing, reason: 'tapping its day again closes it');
   });
 
+  testWidgets('a new event scrolled down and back keeps the keyboard away', (tester) async {
+    final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    // A short screen, so the name can go far enough off the list.
+    tester.view.physicalSize = const Size(390, 600) * tester.view.devicePixelRatio;
+    await go(tester, '/calendar');
+    await openNewEvent(tester);
+    await tester.enterText(find.byType(TextField).first, '同工會');
+    await tester.pump();
+    await tester.tap(find.text('10月1日 週四').first);
+    await settle(tester);
+    // To the end, where the name is off the list, then back up to it.
+    final list = tester.state<ScrollableState>(
+      find.ancestor(of: find.byType(CalendarDatePicker), matching: find.byType(Scrollable)).first,
+    );
+    list.position.jumpTo(list.position.maxScrollExtent);
+    await settle(tester);
+    expect(find.text('同工會', skipOffstage: false), findsNothing);
+    list.position.jumpTo(0);
+    await settle(tester);
+    expect(find.text('同工會'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'the name is asked for once, as the sheet opens');
+  });
+
   testWidgets("picking a year turns the start's month to it; only a day picks", (tester) async {
     final b = seededChurch(as: calendarEditor, extra: const [calendarEditor]);
     b.connectCalendar('grace', calendarName: '教會行事曆');

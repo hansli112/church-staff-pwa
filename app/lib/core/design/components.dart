@@ -15,7 +15,7 @@ import 'package:flutter/cupertino.dart'
         showCupertinoModalPopup;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'package:flutter/rendering.dart' show BoxParentData, OverflowBoxFit, RenderFlex, RenderProxyBox;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
@@ -232,11 +232,6 @@ class ListSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      if (i > 0) rows.add(_RowDivider(over: children[i]));
-      rows.add(children[i]);
-    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
       child: Column(
@@ -256,7 +251,11 @@ class ListSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.m),
             child: Material(
               color: c.surface,
-              child: Column(children: rows),
+              child: Column(
+                children: [
+                  for (final (i, row) in children.indexed) _LinedRow(line: i > 0, row: row),
+                ],
+              ),
             ),
           ),
           if (footer != null) _SectionFooter(footer!),
@@ -270,18 +269,6 @@ class ListSection extends StatelessWidget {
     );
   }
 }
-
-/// How far a row's text starts past its leading widget, so the divider
-/// above it starts there too.
-double _leadingInset(Widget row) => switch (row) {
-  ListRow(leading: IconTile()) => IconTile.size + Space.m,
-  ListRow(leading: Avatar()) => Avatar.size + Space.m,
-  ListRow(leading: DateBlock()) => DateBlock.minWidth + Space.m,
-  // In place of a DateBlock: a day's second event, under its first.
-  ListRow(leading: SizedBox(:final width?)) => width + Space.m,
-  ListRow(leading: Icon()) => 22 + Space.m,
-  _ => 0,
-};
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader(this.text, {this.action});
@@ -379,19 +366,91 @@ class FootnoteLinks extends StatelessWidget {
   }
 }
 
-/// The line over the row [over]: under its text, as iOS draws it, when it
-/// has a leading.
-class _RowDivider extends StatelessWidget {
-  const _RowDivider({required this.over});
+/// A section's [row], with the [line] over it when it is not the first:
+/// under the row's text, as iOS draws it. Where that starts is read from
+/// the row laid out, so whatever a [ListRow] is wrapped in, its line is
+/// right; a row that is none has it where a row without a leading does.
+/// Not in a box of fixed width and height: a leading that grows in there
+/// does not lay this out again, and the line stays where it was.
+class _LinedRow extends StatelessWidget {
+  // The row's own key again, to follow it when the rows around it change.
+  _LinedRow({required this.line, required this.row}) : super(key: row.key == null ? null : ValueKey(row.key));
 
-  final Widget over;
+  final bool line;
+  final Widget row;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsetsDirectional.only(start: Space.m + _leadingInset(over)),
-    child: Divider(height: 0.5, thickness: 0.5, color: AppColors.of(context).separator),
+  Widget build(BuildContext context) => _LinedColumn(
+    children: [
+      row,
+      if (line) Divider(height: 0.5, thickness: 0.5, color: AppColors.of(context).separator),
+    ],
   );
 }
+
+/// The row, then the line above it.
+class _LinedColumn extends Column {
+  const _LinedColumn({required super.children})
+    : super(mainAxisSize: MainAxisSize.min, verticalDirection: VerticalDirection.up);
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) => _RenderLinedColumn(
+    direction: direction,
+    mainAxisAlignment: mainAxisAlignment,
+    mainAxisSize: mainAxisSize,
+    crossAxisAlignment: crossAxisAlignment,
+    textDirection: getEffectiveTextDirection(context),
+    verticalDirection: verticalDirection,
+  );
+}
+
+class _RenderLinedColumn extends RenderFlex {
+  _RenderLinedColumn({
+    super.direction,
+    super.mainAxisAlignment,
+    super.mainAxisSize,
+    super.crossAxisAlignment,
+    super.textDirection,
+    super.verticalDirection,
+  });
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final row = firstChild!;
+    final line = childAfter(row);
+    if (line == null) return;
+    final start = _textStart(row) ?? Space.m;
+    line.layout(BoxConstraints.tightFor(width: math.max(0, size.width - start), height: line.size.height));
+    (line.parentData! as BoxParentData).offset = Offset(start, 0);
+  }
+
+  /// How far in from the left (the app has no right-to-left language) the
+  /// first [ListRow]'s text in [box] is, as laid out: a row being swiped
+  /// aside does not take its line along.
+  double? _textStart(RenderObject box) {
+    if (box is _RenderRowText) {
+      var left = 0.0;
+      for (RenderObject at = box; at != this; at = at.parent!) {
+        if (at.parentData case BoxParentData(:final offset)) left += offset.dx;
+      }
+      return left;
+    }
+    double? found;
+    box.visitChildren((child) => found ??= _textStart(child));
+    return found;
+  }
+}
+
+/// Marks a [ListRow]'s text for the line above the row.
+class _RowText extends SingleChildRenderObjectWidget {
+  const _RowText({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderRowText();
+}
+
+class _RenderRowText extends RenderProxyBox {}
 
 /// A [ListSection] whose rows are put in order by holding one and dragging
 /// it, with no handle beside the chevron (2026-11-20). A sliver, so a row
@@ -465,13 +524,7 @@ class _ReorderableSectionState<T> extends State<ReorderableSection<T>> {
                 child: ReorderableDelayedDragStartListener(
                   index: i,
                   enabled: items.length > 1,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (i > 0) _RowDivider(over: row),
-                      row,
-                    ],
-                  ),
+                  child: _LinedRow(line: i > 0, row: row),
                 ),
               );
             },
@@ -484,10 +537,7 @@ class _ReorderableSectionState<T> extends State<ReorderableSection<T>> {
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    for (final (i, row) in widget.after.indexed) ...[
-                      if (i > 0 || items.isNotEmpty) _RowDivider(over: row),
-                      row,
-                    ],
+                    for (final (i, row) in widget.after.indexed) _LinedRow(line: i > 0 || items.isNotEmpty, row: row),
                   ],
                 ),
               ),
@@ -647,76 +697,78 @@ class ListRow extends StatelessWidget {
                     const SizedBox(width: Space.m),
                   ],
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Balanced: when a row's text takes two lines, they
-                        // break at a phrase, not one word short.
-                        if (titleParts case final parts?)
-                          Semantics(
-                            label: title,
-                            child: ExcludeSemantics(
-                              child: DefaultTextStyle.merge(style: titleStyle, child: parts),
+                    child: _RowText(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Balanced: when a row's text takes two lines, they
+                          // break at a phrase, not one word short.
+                          if (titleParts case final parts?)
+                            Semantics(
+                              label: title,
+                              child: ExcludeSemantics(
+                                child: DefaultTextStyle.merge(style: titleStyle, child: parts),
+                              ),
+                            )
+                          else
+                            BalancedText(title, textAlign: TextAlign.start, style: titleStyle),
+                          if (stacked)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: BalancedText(value!, textAlign: TextAlign.start, style: valueStyle),
                             ),
-                          )
-                        else
-                          BalancedText(title, textAlign: TextAlign.start, style: titleStyle),
-                        if (stacked)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: BalancedText(value!, textAlign: TextAlign.start, style: valueStyle),
-                          ),
-                        if (subtitle != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: subtitleParts != null
-                                ? Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        for (final part in subtitleParts!)
-                                          TextSpan(
-                                            text: part.text,
-                                            style: part.strong
-                                                ? TextStyle(color: c.destructive, fontWeight: FontWeight.w600)
-                                                : null,
-                                          ),
-                                      ],
-                                    ),
-                                    semanticsLabel: subtitle,
-                                    style: subtitleStyle,
-                                  )
-                                : subtitleAction
-                                ? Row(
-                                    children: [
-                                      Icon(
-                                        Symbols.edit_note_rounded,
-                                        size: textScaler.scale(18),
-                                        color: c.accent,
+                          if (subtitle != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: subtitleParts != null
+                                  ? Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          for (final part in subtitleParts!)
+                                            TextSpan(
+                                              text: part.text,
+                                              style: part.strong
+                                                  ? TextStyle(color: c.destructive, fontWeight: FontWeight.w600)
+                                                  : null,
+                                            ),
+                                        ],
                                       ),
-                                      const SizedBox(width: Space.xs),
-                                      Flexible(child: Text(subtitle!, style: subtitleStyle)),
-                                    ],
-                                  )
-                                : subtitleLines == null
-                                ? BalancedText(
-                                    subtitle!,
-                                    textAlign: TextAlign.start,
-                                    style: subtitleStyle,
-                                  )
-                                : Text(
-                                    subtitle!,
-                                    maxLines: subtitleLines,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: subtitleStyle,
-                                  ),
-                          ),
-                        if (note != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: LinkedText(note!, maxLines: 2, style: subtitleStyle),
-                          ),
-                      ],
+                                      semanticsLabel: subtitle,
+                                      style: subtitleStyle,
+                                    )
+                                  : subtitleAction
+                                  ? Row(
+                                      children: [
+                                        Icon(
+                                          Symbols.edit_note_rounded,
+                                          size: textScaler.scale(18),
+                                          color: c.accent,
+                                        ),
+                                        const SizedBox(width: Space.xs),
+                                        Flexible(child: Text(subtitle!, style: subtitleStyle)),
+                                      ],
+                                    )
+                                  : subtitleLines == null
+                                  ? BalancedText(
+                                      subtitle!,
+                                      textAlign: TextAlign.start,
+                                      style: subtitleStyle,
+                                    )
+                                  : Text(
+                                      subtitle!,
+                                      maxLines: subtitleLines,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: subtitleStyle,
+                                    ),
+                            ),
+                          if (note != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: LinkedText(note!, maxLines: 2, style: subtitleStyle),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   if (value != null && !stacked)
@@ -1720,11 +1772,11 @@ class SheetBar extends StatelessWidget {
                   ? SecondaryButton(label: L10n.of(context).cancel, onPressed: () => Navigator.pop(context))
                   : null),
           middle: switch (subtitle) {
-            null => Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+            null => _BarTitle(title),
             final sub => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: AppText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                _BarTitle(title),
                 Text(
                   sub,
                   style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
@@ -1740,6 +1792,43 @@ class SheetBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A [SheetBar]'s title: one a little too long for the room between the
+/// buttons (German's 「Termin bearbeiten」) is set smaller, as iOS does in
+/// its bars; only one far too long is cut.
+class _BarTitle extends StatelessWidget {
+  const _BarTitle(this.text);
+
+  final String text;
+
+  static const _smallest = 0.8;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      var style = DefaultTextStyle.of(context).style.merge(AppText.headline);
+      // As Text sets it with 粗體文字 on, wider.
+      if (MediaQuery.boldTextOf(context)) style = style.copyWith(fontWeight: FontWeight.bold);
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: 1,
+      )..layout();
+      // A pixel to spare: a width rounded down would still be cut.
+      final fit = (box.maxWidth - 1) / painter.width;
+      painter.dispose();
+      final size = AppText.headline.fontSize!;
+      return Text(
+        text,
+        style: fit < 1 ? AppText.headline.copyWith(fontSize: size * math.max(_smallest, fit)) : AppText.headline,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    },
+  );
 }
 
 /// Asks for a day between [first] and [last]: a month in a sheet, where one
