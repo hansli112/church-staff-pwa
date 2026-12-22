@@ -1,4 +1,5 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, type ChurchAccess } from './access.js';
 import { dateKeyUtc8, fail, type Caller, type Deps } from './common.js';
@@ -48,6 +49,18 @@ const PRICE_PER_M = { input: 1.5, output: 7.5 };
 export interface GeminiImage {
   mimeType: string;
   data: string;
+}
+
+interface Tokens {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** A reply that cannot be read, which Google bills all the same. */
+class UnparseableReply extends HttpsError {
+  constructor(readonly tokens: Tokens) {
+    super('internal', 'unknown', { reason: 'unknown', detail: 'unparseable' });
+  }
 }
 
 /**
@@ -216,14 +229,21 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
     tx.set(usageRef, { photos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 
-  try {
-    const prompt = await churchPrompt(deps, { cid, church }, type, true);
-    const result = await deps.gemini(prompt, images);
-    const cost = (result.inputTokens * PRICE_PER_M.input + result.outputTokens * PRICE_PER_M.output) / 1e6;
+  const spend = async ({ inputTokens, outputTokens }: Tokens) => {
+    const cost = (inputTokens * PRICE_PER_M.input + outputTokens * PRICE_PER_M.output) / 1e6;
     await budgetRef.set(
       { costUsd: FieldValue.increment(cost), calls: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
       { merge: true },
     );
+  };
+
+  try {
+    const prompt = await churchPrompt(deps, { cid, church }, type, true);
+    const result = await deps.gemini(prompt, images).catch(async (e) => {
+      if (e instanceof UnparseableReply) await spend(e.tokens);
+      throw e;
+    });
+    await spend(result);
     const usage = await usageRef.get();
     return { rows: result.rows, calendarEvents: result.calendarEvents ?? [], remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
   } catch (e) {
@@ -354,23 +374,26 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
       usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
     };
     const text = (payload.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      fail('internal', 'unknown', 'unparseable');
-    }
-    // The object the schema asks for; a bare array is rows alone.
-    const rows = Array.isArray(parsed) ? parsed : (parsed as { rows?: unknown } | null)?.rows;
-    if (!Array.isArray(rows)) fail('internal', 'unknown', 'unparseable');
-    const found = Array.isArray(parsed) ? [] : (parsed as { calendarEvents?: unknown }).calendarEvents;
-    return {
-      rows,
-      calendarEvents: Array.isArray(found) ? found : [],
+    const tokens: Tokens = {
       inputTokens: payload.usageMetadata?.promptTokenCount ?? 0,
       // Thinking is billed as output but counted apart from the candidates.
       outputTokens:
         (payload.usageMetadata?.candidatesTokenCount ?? 0) + (payload.usageMetadata?.thoughtsTokenCount ?? 0),
+    };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new UnparseableReply(tokens);
+    }
+    // The object the schema asks for; a bare array is rows alone.
+    const rows = Array.isArray(parsed) ? parsed : (parsed as { rows?: unknown } | null)?.rows;
+    if (!Array.isArray(rows)) throw new UnparseableReply(tokens);
+    const found = Array.isArray(parsed) ? [] : (parsed as { calendarEvents?: unknown }).calendarEvents;
+    return {
+      rows,
+      calendarEvents: Array.isArray(found) ? found : [],
+      ...tokens,
     };
   };
 }
