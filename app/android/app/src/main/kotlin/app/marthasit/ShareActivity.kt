@@ -28,15 +28,18 @@ class ShareActivity : Activity() {
             addView(ProgressBar(context), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         })
         val images = SharedImages(applicationContext)
+        val turn = images.turn()
         thread {
-            val kept = images.put(uris)
+            val put = images.put(uris, turn) { !isFinishing && !isDestroyed }
             runOnUiThread {
-                when {
-                    // Backed out of meanwhile. Only these: more may have
-                    // been shared since.
-                    isFinishing || isDestroyed -> kept?.let { thread { images.clear(it) } }
-                    kept != null -> openApp()
-                    else -> Toast.makeText(this, R.string.share_unreadable, Toast.LENGTH_LONG).show()
+                val left = isFinishing || isDestroyed
+                when (put) {
+                    // Backed out of just as they were kept. Only these: more
+                    // may have been shared since.
+                    is SharedImages.Put.Kept -> if (left) thread { images.clear(put.at) } else openApp()
+                    SharedImages.Put.Failed ->
+                        if (!left) Toast.makeText(this, R.string.share_unreadable, Toast.LENGTH_LONG).show()
+                    SharedImages.Put.Late -> Unit
                 }
                 finish()
             }

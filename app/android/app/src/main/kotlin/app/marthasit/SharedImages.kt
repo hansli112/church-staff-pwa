@@ -15,6 +15,7 @@ import androidx.annotation.RequiresApi
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -31,12 +32,26 @@ import kotlin.math.sqrt
 class SharedImages(private val context: Context) {
     private val root get() = File(context.cacheDir, "shared_images")
 
+    /** What became of images shared. */
+    sealed interface Put {
+        /** Kept, known to [clear] by when they were shared. */
+        data class Kept(val at: Long) : Put
+
+        /** None can be read, or there is no room. */
+        data object Failed : Put
+
+        /** Not wanted any more, or images shared after them are kept. */
+        data object Late : Put
+    }
+
+    /** The place of a share among all, taken as it arrives. */
+    fun turn(): Int = turns.incrementAndGet()
+
     /**
-     * Keeps the images of [uris], and answers when they were shared, which
-     * [clear] knows them by. Null when none can be read or there is no room;
-     * those kept before then stay.
+     * Keeps the images of [uris], shared as the [turn]th, while still
+     * [wanted]. Those kept before stay when these are not.
      */
-    fun put(uris: List<Uri>): Long? {
+    fun put(uris: List<Uri>, turn: Int, wanted: () -> Boolean): Put {
         // Read before the lock: another app may take its time to answer.
         val images = mutableListOf<ByteArray>()
         var unreadable = 0
@@ -44,20 +59,24 @@ class SharedImages(private val context: Context) {
             if (images.size == MOST) break
             read(uri)?.let { images += it } ?: unreadable++
         }
-        if (images.isEmpty()) return null
+        if (images.isEmpty()) return Put.Failed
         val extra = uris.size - images.size - unreadable
         return synchronized(lock) {
+            // Reading took a while: asked only now, right before the others go.
+            if (turn < kept || !wanted()) return Put.Late
             val making = File(root, MAKING)
             try {
                 making.deleteRecursively()
-                if (!making.mkdirs()) return null
+                if (!making.mkdirs()) return Put.Failed
                 images.forEachIndexed { i, image -> File(making, "$i.jpg").writeBytes(image) }
                 root.listFiles()?.forEach { if (it != making) it.deleteRecursively() }
                 val at = System.currentTimeMillis()
-                if (making.renameTo(File(root, "$at-$extra-$unreadable"))) at else null
+                if (!making.renameTo(File(root, "$at-$extra-$unreadable"))) return Put.Failed
+                kept = turn
+                Put.Kept(at)
             } catch (_: IOException) {
                 // No room left.
-                null
+                Put.Failed
             } finally {
                 // Nothing half made is left behind; renamed, it is not there.
                 making.deleteRecursively()
@@ -173,6 +192,10 @@ class SharedImages(private val context: Context) {
 
     private companion object {
         val lock = Any()
+        val turns = AtomicInteger()
+
+        /** The turn of the last kept. Under [lock]. */
+        var kept = 0
         const val MAKING = "making"
 
         // As the backend takes them (functions/src/photo.ts).

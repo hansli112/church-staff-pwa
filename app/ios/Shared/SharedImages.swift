@@ -21,6 +21,12 @@ enum SharedImages {
   private static let pixels = 10_000_000.0
   /// The most read whole, to be drawn smaller: a 12-megapixel photo.
   private static let whole = 16_000_000.0
+  /// A HEIC, what an iPhone's camera makes, made smaller or turned: reading
+  /// it holds about 12 MB for each million of these. About 2030 × 2700.
+  private static let heicPixels = 5_500_000.0
+  /// The most read whole of one with more than 8 bits a colour (HDR), whose
+  /// thumbnail takes more than twice that.
+  private static let deepPixels = 8_000_000.0
 
   private static let making = "making"
   /// Being made for longer than this, the extension was killed half way.
@@ -101,10 +107,23 @@ enum SharedImages {
     // From 5 on it is kept lying on its side.
     let upright = turned >= 5 ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     var scale = min(1, widest / upright.width, (pixels / (width * height)).squareRoot())
+    // Used as it is, a HEIC too is read bit by bit.
+    let bits = readInBits(source) || (scale == 1 && turned == 1)
+    // Every how many pixels one is read; 0 where that is not set here.
+    var step = 0.0
+    if !bits {
+      scale = min(scale, (heicPixels / (width * height)).squareRoot())
+      if let depth = about[kCGImagePropertyDepth] as? NSNumber, depth.intValue > 8 {
+        step = 1
+        while width * height / (step * step) > deepPixels { step *= 2 }
+        scale = min(scale, 1 / step)
+      }
+    }
     for _ in 0..<4 {
       // Each round's picture is let go before the next is made.
       let round: (failed: Bool, data: Data?) = autoreleasepool {
-        guard let image = picture(source, upright, turned: turned, scale: scale) else { return (true, nil) }
+        guard let image = picture(source, upright, turned: turned, scale: scale, bits: bits, step: step)
+        else { return (true, nil) }
         for quality in [0.85, 0.7, 0.5] {
           guard let data = autoreleasepool(invoking: { encoded(image, quality: quality) }) else { return (true, nil) }
           if data.count <= bytes { return (false, data) }
@@ -118,19 +137,28 @@ enum SharedImages {
     return nil
   }
 
+  /// Whether ImageIO reads `source` bit by bit when it is drawn smaller. Any
+  /// other kind, HEIC above all, it holds whole, beside what is drawn.
+  private static func readInBits(_ source: CGImageSource) -> Bool {
+    let type = CGImageSourceGetType(source) as String?
+    return type == UTType.jpeg.identifier || type == UTType.png.identifier
+  }
+
   /// `source` at `scale` of its `upright` size, holding as little as it can:
-  /// ImageIO reads a picture bit by bit when it is used as it is, or made
-  /// less than half as large; in between it holds the whole. Turned upright
-  /// after, by itself: ImageIO doing both at once holds one copy more.
-  private static func picture(_ source: CGImageSource, _ upright: CGSize, turned: Int, scale: Double) -> CGImage? {
+  /// drawn smaller from a picture read bit by bit (`bits`), or else as the
+  /// thumbnail ImageIO makes, unless `step` is set. Turned upright after, by
+  /// itself: ImageIO doing both at once holds one copy more.
+  private static func picture(
+    _ source: CGImageSource, _ upright: CGSize, turned: Int, scale: Double, bits: Bool, step: Double
+  ) -> CGImage? {
     // How far round it is to be turned; nil for the mirrored ones, which no
     // camera or screenshot makes, left to ImageIO.
     let angle: Double? = [1: 0, 3: Double.pi, 6: -Double.pi / 2, 8: Double.pi / 2][turned]
     // A photo of 48 megapixels is read at half its size to begin with.
-    let half = scale <= 0.5 ? 2.0 : 1
+    let half = step > 0 ? step : scale <= 0.5 ? 2.0 : 1
     let large = upright.width * upright.height / (half * half) > whole
     var image: CGImage?
-    if let angle = angle, !large {
+    if let angle = angle, step > 0 || (bits && !large) {
       var options: [CFString: Any] = [kCGImageSourceShouldCache: false]
       if half > 1 { options[kCGImageSourceSubsampleFactor] = Int(half) }
       image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary)
@@ -140,7 +168,7 @@ enum SharedImages {
       }
       if angle == 0 { return image }
     } else {
-      let side = max(upright.width, upright.height) * (large ? min(scale, 0.49) : scale)
+      let side = max(upright.width, upright.height) * (bits && large ? min(scale, 0.49) : scale)
       let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
         kCGImageSourceCreateThumbnailWithTransform: angle == nil,
