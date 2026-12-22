@@ -7,7 +7,7 @@ import { loggable } from './redact.js';
 /** Region for every function, the same as Firestore. */
 export const REGION = 'asia-east1';
 
-/** The prod Firebase project (docs/firebase-setup.md); everything else is dev. */
+/** The prod Firebase project (docs/firebase-setup.md). */
 export const PROD_PROJECT = 'marthasit';
 /** The test project (app/config/dev.json). */
 export const DEV_PROJECT = 'marthasit-dev';
