@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show Random;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -328,6 +329,33 @@ class _CalendarEvents extends AsyncNotifier<List<CalendarEvent>> implements Cale
 /// account and the calendar.
 typedef CalendarPlace = ({WriteScope scope, CalendarKey? calendar});
 
+/// The adding of one new event, the same however often it is sent: an
+/// earlier try may have added it, its answer lost.
+class NewEventRequest {
+  String _id = _newId();
+  bool _sent = false;
+
+  static String _newId() {
+    final rng = Random.secure();
+    return List.generate(32, (_) => rng.nextInt(16).toRadixString(16)).join();
+  }
+
+  /// Adds [event], once. Added by an earlier try and deleted since, it is
+  /// asked for again: a new one.
+  Future<CalendarEvent> _send(CalendarWrites writes, CalendarEvent event, {String? restoreRosterOf}) async {
+    Future<CalendarEvent> add() => writes.save(event, requestId: _id, restoreRosterOf: restoreRosterOf);
+    final again = _sent;
+    _sent = true;
+    try {
+      return await add();
+    } on CloudException catch (e) {
+      if (!again || e.code != CloudErrorCode.notFound) rethrow;
+      _id = _newId();
+      return add();
+    }
+  }
+}
+
 /// Changes to the church's events, sent through the months read
 /// now ([CalendarMonths.write]), so every fetched copy shows them at once.
 class CalendarActions {
@@ -346,14 +374,21 @@ class CalendarActions {
   /// Saves [event], new or changed from [previous], and returns it as the
   /// server saved it: a new one with its id. A new one is counted once
   /// saved (GA4 `event_create`), by [via]: `app`, or `photo` for one
-  /// read off a roster photo.
+  /// read off a roster photo. Tried again, it is sent with the same [request].
   Future<CalendarEvent> save(
     CalendarEvent event, {
     CalendarEvent? previous,
     RecurScope scope = RecurScope.thisDay,
+    NewEventRequest? request,
     String via = 'app',
   }) => withEditLock(_ref, () async {
-    Future<CalendarEvent> send() => _ref.churchData.calendarWrites.save(event, previous: previous, scope: scope);
+    Future<CalendarEvent> send() {
+      final writes = _ref.churchData.calendarWrites;
+      return event.id == null
+          ? (request ?? NewEventRequest())._send(writes, event)
+          : writes.save(event, previous: previous, scope: scope);
+    }
+
     // write answers null only for a deletion.
     final saved =
         (await (_months()?.write(
@@ -400,13 +435,14 @@ class CalendarActions {
         ) ??
         send());
     if (scope != RecurScope.thisDay) return null;
+    final request = NewEventRequest();
     return () => withEditLock(_ref, () async {
       // The backend writes to the currently selected calendar, so an old
       // undo must not recreate its event in a different one.
       if (months == null || !identical(_months(), months)) throw const CloudException(CloudErrorCode.unavailable);
       await months.write(
         event.anew,
-        send: () => data.calendarWrites.save(event.anew, restoreRosterOf: event.id),
+        send: () => request._send(data.calendarWrites, event.anew, restoreRosterOf: event.id),
         now: _months,
       );
     });

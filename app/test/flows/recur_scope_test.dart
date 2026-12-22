@@ -155,6 +155,20 @@ void main() {
     return b;
   }
 
+  testWidgets('the grant gone before the series was deleted: said, still there, and not offered again', (tester) async {
+    final b = _church();
+    b.calendarAdded['grace'] = {'s1_7', 's1_14', 's1_21'};
+    await _open(tester, b, '禱告會');
+    b.breakCalendar('grace');
+    await tester.ensureVisible(find.text('刪除活動'));
+    await settle(tester);
+    await _tap(tester, '刪除活動');
+    await _tap(tester, '刪除所有活動');
+    expect(findShownContaining('沒有成功'), findsOneWidget);
+    expect(find.text('重試'), findsNothing, reason: 'it would fail the same');
+    expect(_titles(b), hasLength(3));
+  });
+
   testWidgets("the series' first day is not offered 這項活動和後續活動, as in Google 日曆", (tester) async {
     final b = firstDay();
     await _open(tester, b, '晨會');

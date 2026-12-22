@@ -3069,6 +3069,33 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.eventRosters()).single.duties.single.people, ['李美玉']);
     });
 
+    test('a new event sent again under its request is there once, with Google Calendar or not', () async {
+      final g = await Grace.open(w);
+      final writes = g.church.calendarWrites;
+      for (final (n, connected) in [false, true].indexed) {
+        if (connected) await w.connectCalendar(g.cid);
+        final event = CalendarEvent(
+          title: '禱告會$n',
+          start: DateTime.utc(2026, 12, 20 + n, 19),
+          end: DateTime.utc(2026, 12, 20 + n, 21),
+        );
+        Future<List<String?>> there() async => [
+          for (final e in await g.church.calendar.events('2026-12'))
+            if (e.title.startsWith('禱告會$n')) e.id,
+        ];
+        final request = 'request-${'$n' * 16}';
+        final first = await writes.save(event, requestId: request);
+        final again = await writes.save(event.copyWith(title: '禱告會$n（改）'), requestId: request);
+        expect((again.id, again.title), (first.id, '禱告會$n'), reason: 'as it is');
+        expect(await there(), [first.id]);
+        final other = await writes.save(event, requestId: 'another-${'$n' * 16}');
+        expect(await there(), unorderedEquals([first.id, other.id]));
+        await writes.delete(first);
+        await expectLater(writes.save(event, requestId: request), fails(CloudErrorCode.notFound));
+        expect(await there(), [other.id]);
+      }
+    });
+
     test("a group's 負責人 writes its events and arranges their rosters, not the church's (#84)", () async {
       final g = await Grace.open(w);
       await w.connectCalendar(g.cid);

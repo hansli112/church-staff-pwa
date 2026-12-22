@@ -12,7 +12,7 @@ import 'package:intl/intl.dart';
 import '../../core/design/components.dart';
 import '../../core/design/linked_text.dart';
 import '../../core/design/tokens.dart';
-import '../../data/backend.dart' show CloudErrorCode, CloudException, WarmUp;
+import '../../data/backend.dart' show CloudException, CloudReason, WarmUp;
 import '../../domain/day.dart';
 import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
@@ -22,8 +22,10 @@ import '../../domain/photo_events.dart';
 import '../../domain/text.dart' show matchesSearch;
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
+import '../../state/calendar_months.dart' show calendarOutOfDate;
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
+import '../common/errors.dart';
 import '../common/time_zones.dart';
 import '../rosters/event_roster_screen.dart';
 
@@ -223,6 +225,7 @@ Future<void> editEvent(
     scope = RecurScope.thisDay;
   }
   final openRoster = result.openRoster;
+  final request = NewEventRequest();
   Future<void> send(CalendarPlace place) async {
     try {
       place.scope.check();
@@ -233,7 +236,9 @@ Future<void> editEvent(
       }
       // Saved before its roster opens: that keeps what was changed here, and
       // a new event needs its id.
-      final saved = edited == null ? event : await calendar.save(edited, previous: previous, scope: scope);
+      final saved = edited == null
+          ? event
+          : await calendar.save(edited, previous: previous, scope: scope, request: request);
       // The next new event starts on the group this one went to.
       if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
       if (!context.mounted) return;
@@ -244,14 +249,15 @@ Future<void> editEvent(
       }
     } catch (e) {
       if (!context.mounted) return;
-      // Sent again only where it was written, and not one that is gone.
-      final again = calendar.isAt(place) && !(e is CloudException && e.code == CloudErrorCode.notFound);
+      final failed = e is CloudException && e.reason == CloudReason.calendarChanged
+          ? errorText(l10n, e)
+          : l10n.saveFailed;
+      // Sent again only where it was written.
+      final again = calendar.isAt(place) && !calendarOutOfDate(e);
       showToast(
         context,
-        l10n.saveFailed,
-        onRetry: again
-            ? () => calendar.isAt(place) ? unawaited(send(place)) : showToast(context, l10n.saveFailed)
-            : null,
+        failed,
+        onRetry: again ? () => calendar.isAt(place) ? unawaited(send(place)) : showToast(context, failed) : null,
       );
     }
   }

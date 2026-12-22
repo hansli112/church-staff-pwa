@@ -69,6 +69,7 @@ class _HeldCalendar extends MemoryCalendarData {
     CalendarEvent event, {
     CalendarEvent? previous,
     String? restoreRosterOf,
+    String? requestId,
     RecurScope scope = RecurScope.thisDay,
   }) async {
     final answer = backend.saveAnswer ?? event;
@@ -77,7 +78,13 @@ class _HeldCalendar extends MemoryCalendarData {
     final reply = backend.saveReplyHeld;
     await held?.future;
     if (error != null) throw error;
-    final saved = await super.save(answer, previous: previous, restoreRosterOf: restoreRosterOf, scope: scope);
+    final saved = await super.save(
+      answer,
+      previous: previous,
+      restoreRosterOf: restoreRosterOf,
+      requestId: requestId,
+      scope: scope,
+    );
     await reply?.future;
     return saved;
   }
@@ -101,6 +108,14 @@ Future<ProviderContainer> open(CalendarBackend backend) async {
   await pumpEventQueue();
   return container;
 }
+
+CalendarEvent _choir(String? id, String title, {String? series}) => CalendarEvent(
+  id: id,
+  title: title,
+  start: DateTime(2026, 10, 9, 19),
+  end: DateTime(2026, 10, 9, 21),
+  recurringEventId: series,
+);
 
 void main() {
   test('overlapping saves that commit out of order still reconcile after a church round trip', () async {
@@ -578,6 +593,49 @@ void main() {
     await pumpEventQueue();
     expect(container.read(calendarEventsProvider('2026-11')).value, anyOf(isNull, isEmpty));
     expect(b.reads.length, 2);
+  });
+
+  test('an event added whose answer got lost is not there twice once undone deletes are sent again', () async {
+    final b = CalendarBackend();
+    final event = _choir('a', '練詩');
+    b.calendarEvents['grace'] = [event];
+    final container = await open(b);
+    final undo = (await container.read(calendarActionsProvider).delete(event))!;
+    b.calendarAnswerLost = true;
+    await expectLater(undo(), throwsA(isA<CloudException>()));
+    await undo();
+    expect([for (final e in b.calendarEvents['grace']!) e.title], ['練詩']);
+  });
+
+  test('added, its answer lost, and deleted by someone since: adding it again adds it', () async {
+    final b = CalendarBackend();
+    final container = await open(b);
+    final actions = container.read(calendarActionsProvider);
+    final request = NewEventRequest();
+    b.calendarAnswerLost = true;
+    final event = _choir(null, '練詩');
+    await expectLater(actions.save(event, request: request), throwsA(isA<CloudException>()));
+    b.calendarEvents['grace']!.clear();
+    final saved = await actions.save(event, request: request);
+    expect([for (final e in b.calendarEvents['grace']!) e.id], [saved.id]);
+  });
+
+  test('the days of a series that cannot be changed now come back, and are read again', () async {
+    final b = CalendarBackend();
+    final day = _choir('d1', '練詩', series: 's1');
+    b.calendarEvents['grace'] = [day];
+    final container = await open(b);
+    container.listen(calendarEventsProvider('2026-10'), (_, _) {});
+    await container.read(calendarEventsProvider('2026-10').future);
+    final reads = b.reads.length;
+    b.deleteError = const CloudException(CloudErrorCode.unknown, reason: CloudReason.calendarChanged);
+    await expectLater(
+      container.read(calendarActionsProvider).delete(day, scope: RecurScope.all),
+      throwsA(isA<CloudException>()),
+    );
+    expect(container.read(calendarEventsProvider('2026-10')).value, [day]);
+    await pumpEventQueue();
+    expect(b.reads.length, reads + 1);
   });
 
   test('undo never restores an old event into a newly selected calendar', () async {

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/event_writes.dart';
 import 'package:martha/domain/models.dart';
 
 import '../support/seed.dart';
@@ -47,10 +48,48 @@ void main() {
 
     // Consented again, no calendar picked: still ours; the same one picked,
     // both sides, less what was deleted.
-    b.connectCalendar('grace');
+    b.connectCalendar('grace', reachesPicked: false);
     expect(await _titles(b), {'主日同工聚集', '禱告會'});
     await church.calendarWrites.select('cal-1', '教會行事曆');
     expect(await _titles(b), {'主日同工聚集', '禱告會', '看牙醫'});
+  });
+
+  test('the grant gone and given again: the calendar picked before is picked again', () async {
+    final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1');
+    b.calendarEvents['grace'] = [_event('google', '看牙醫')];
+    b.breakCalendar('grace');
+    b.connectCalendar('grace');
+    final settings = await b.church('grace').calendar.settings().first;
+    expect((settings.usable, settings.calendarId, settings.calendarName), (true, 'cal-1', '教會行事曆'));
+    expect(await _titles(b), {'看牙醫'});
+  });
+
+  test('the grant gone: a day of a series is changed alone, not the series with it', () async {
+    final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1');
+    final day = CalendarEvent(
+      id: 'd1',
+      title: '禱告會',
+      start: DateTime.utc(2026, 10, 9, 19),
+      end: DateTime.utc(2026, 10, 9, 21),
+      recurringEventId: 's1',
+    );
+    b.calendarEvents['grace'] = [day];
+    b.calendarAdded['grace'] = {'d1'};
+    b.breakCalendar('grace');
+    final writes = b.church('grace').calendarWrites;
+    final refused = throwsA(isA<CloudException>().having((e) => e.reason, 'reason', CloudReason.calendarChanged));
+    await expectLater(
+      writes.save(
+        day.copyWith(title: '晨禱'),
+        previous: day,
+        scope: RecurScope.all,
+      ),
+      refused,
+    );
+    await expectLater(writes.delete(day, scope: RecurScope.all), refused);
+    expect(await _titles(b), {'禱告會'});
+    await writes.delete(day);
+    expect(await _titles(b), isEmpty);
   });
 
   test('no calendar: one that is not there is neither changed nor deleted', () async {

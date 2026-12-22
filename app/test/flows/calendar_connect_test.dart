@@ -141,6 +141,20 @@ void main() {
       expect(find.text('已儲存活動'), findsOneWidget);
     });
 
+    testWidgets('a save whose answer got lost, sent again with 重試, is there once', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b, savedPrefs: const {'calendar_national_holidays': false});
+      await go(tester, '/calendar');
+      await openNewEvent(tester);
+      await tester.enterText(find.byType(TextField).first, '禱告會');
+      await tester.pump();
+      b.calendarAnswerLost = true;
+      await tapText(tester, '儲存');
+      await tapText(tester, '重試');
+      expect(row('禱告會'), findsOneWidget);
+      expect([for (final e in b.calendarEvents['grace']!) e.title], ['禱告會']);
+    });
+
     testWidgets('one deleted on another phone meanwhile is just gone', (tester) async {
       final b = seededChurch()..calendarEvents['grace'] = [event('a', '聖誕晚會', 24)];
       await pumpApp(tester, b);
@@ -588,6 +602,30 @@ void main() {
     b.calendarEventsHeld = null;
     await settle(tester);
     expect(row('牧者外出'), findsNothing, reason: 'read again: not one of ours');
+  });
+
+  testWidgets('the grant given again with its calendar picked by itself: done, and another may be picked', (
+    tester,
+  ) async {
+    captureLaunches();
+    final b = seededChurch()
+      ..calendarChoices = const [
+        (id: 'cal-1', name: '教會行事曆', timeZone: null, primary: false),
+        (id: 'cal-2', name: '青年行事曆', timeZone: null, primary: false),
+      ]
+      ..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1')
+      ..breakCalendar('grace');
+    await pumpApp(tester, b);
+    await go(tester, '/me/calendar');
+    await tapText(tester, '重新連接');
+    b.connectCalendar('grace');
+    await settle(tester);
+    expect(findShownContaining('授權失效了'), findsNothing);
+    expect(row('教會行事曆'), findsOneWidget);
+    await tapText(tester, '青年行事曆');
+    expect(b.calendars['grace']!.calendarId, 'cal-2');
+    await go(tester, '/calendar');
+    expect(findShownContaining('Google 日曆'), findsNothing);
   });
 
   testWidgets('back from Google with the calendar as it was: nothing left to do', (tester) async {

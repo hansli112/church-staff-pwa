@@ -518,14 +518,19 @@ abstract interface class CalendarWrites {
   /// [previous] is the event before editing, so a move to another month
   /// refreshes both months. The event's roster follows a change of title or
   /// days. [restoreRosterOf] undoes deleting that event: its cancelled
-  /// roster moves to [event], made again. [scope]: for a day of a
+  /// roster moves to [event], made again. [requestId] names the adding of a
+  /// new [event] (16 to 64 letters, digits, `-` or `_`): sent again, it adds
+  /// no second one but answers the one added, as it is now;
+  /// [CloudErrorCode.notFound] once that was deleted. [scope]: for a day of a
   /// recurring event, which of its days this reaches (重複活動的套用範圍);
   /// the backend gives the day alone when the person may not write the
-  /// series.
+  /// series, and refuses ([CloudReason.calendarChanged]) while the series is in
+  /// a Google calendar it cannot reach.
   Future<CalendarEvent> save(
     CalendarEvent event, {
     CalendarEvent? previous,
     String? restoreRosterOf,
+    String? requestId,
     RecurScope scope = RecurScope.thisDay,
   });
 
@@ -868,6 +873,10 @@ enum CloudReason {
   /// One of Google's own events (CalendarEvent.googleOnly), changed only
   /// in Google Calendar.
   googleOnly,
+
+  /// The calendar is no longer as the screen had it, or its series cannot be
+  /// reached: nothing was changed, and the events are to be read again.
+  calendarChanged,
 
   /// 提醒 on 人數總覽 (#93): that group was already reminded today.
   remindedToday,

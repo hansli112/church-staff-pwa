@@ -1542,6 +1542,7 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
     CalendarEvent event, {
     CalendarEvent? previous,
     String? restoreRosterOf,
+    String? requestId,
     RecurScope scope = RecurScope.thisDay,
   }) async {
     // No color goes with it (2026-12-06): an event shows its 事工's, and
@@ -1552,6 +1553,7 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
       'appEvents': true,
       'event': json,
       'restoreRosterOf': ?restoreRosterOf,
+      'requestId': ?requestId,
       // Left out for the day alone, which is all a backend before scopes does.
       if (scope != RecurScope.thisDay) 'scope': scope.wire,
       // The months the event was in, for the function to drop from its

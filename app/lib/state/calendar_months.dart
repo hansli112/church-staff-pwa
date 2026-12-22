@@ -317,8 +317,7 @@ class CalendarMonths {
       }
       // Only a refusal from a read may drop the months the reader can read.
       if (calendarAccessRefused(error)) sameKey()?._reloadAll();
-      // Not where it was shown to be: the month is not as it is shown.
-      if (error is CloudException && error.code == CloudErrorCode.notFound) sameKey()?._reload([event, ?previous]);
+      if (calendarOutOfDate(error)) sameKey()?._reload([event, ?previous]);
       rethrow;
     } finally {
       if (current()) _finish(edit);
@@ -480,6 +479,11 @@ bool _same(CalendarEvent e, CalendarEvent other) => identical(e, other) || (othe
 bool calendarAccessRefused(Object error) =>
     error is CloudException &&
     (error.code == CloudErrorCode.permissionDenied || error.code == CloudErrorCode.churchClosed);
+
+/// Whether [error] says the calendar is not as it is shown: the same change
+/// sent again would fail the same.
+bool calendarOutOfDate(Object error) =>
+    error is CloudException && (error.code == CloudErrorCode.notFound || error.reason == CloudReason.calendarChanged);
 
 class _Month {
   CalendarMonthView? view;

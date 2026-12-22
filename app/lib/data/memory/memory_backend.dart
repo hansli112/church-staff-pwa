@@ -298,6 +298,9 @@ class MemoryBackend implements Backend {
   /// Those deleted while no calendar was picked: gone from the next one too.
   final calendarDeleted = <String, Set<String>>{};
 
+  /// The event each request to add one added, by church, person and request.
+  final calendarRequests = <(String, String, String)?, String>{};
+
   /// Scripted: while set, reading a month's events waits for this to
   /// complete, as on a slow network. Completing it with an error fails it.
   Completer<void>? calendarEventsHeld;
@@ -305,6 +308,9 @@ class MemoryBackend implements Backend {
   /// Scripted: while set, saving an event waits for this to complete, as
   /// on a slow network.
   Completer<void>? calendarSaveHeld;
+
+  /// Scripted: the next event saved is saved, but its answer never arrives.
+  bool calendarAnswerLost = false;
 
   /// Scripted: while set, picking a calendar waits for this to complete, as
   /// on a cold start.
@@ -558,8 +564,15 @@ class MemoryBackend implements Backend {
 
   int _calendarRevision = 0;
 
-  /// Simulates Google Calendar's OAuth callback for [cid].
-  void connectCalendar(String cid, {String? calendarName, String? calendarId}) {
+  /// Simulates Google Calendar's OAuth callback for [cid]. Its grant having
+  /// been refused, the calendar picked before is picked again, unless the
+  /// account no longer [reachesPicked].
+  void connectCalendar(String cid, {String? calendarName, String? calendarId, bool reachesPicked = true}) {
+    final was = calendars[cid];
+    if (calendarName == null && reachesPicked && was != null && was.needsReconnect && was.picked) {
+      calendarName = was.calendarName;
+      calendarId = was.calendarId;
+    }
     _setCalendar(
       cid,
       CalendarSettings(
