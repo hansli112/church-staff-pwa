@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { FieldValue, Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
-import type { CalendarEvent, GoogleApi } from './calendar.js';
+import type { CalendarEvent, GoogleApi, MarkedEvent } from './calendar.js';
 import { DAY_MS, fail, type Deps } from './common.js';
 import { groupsOf } from './powers.js';
 import { loggable } from './redact.js';
@@ -82,6 +82,12 @@ export const isGoogleId = (id: string) => /^[a-v0-9]{5,1024}$/.test(id);
 export const isKeptId = (id: string) => /^(?!__.*__$)[A-Za-z0-9_-]{1,1024}$/.test(id);
 export const newId = () => randomUUID().replaceAll('-', '');
 
+/** What the app may name a request by, one of its own making: a UUID will do. */
+export const isRequestId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(id);
+/** The id of the event that request [requestId] of [uid] adds to church [cid]: the same each time it is sent, and nobody else's. */
+export const idOfRequest = (cid: string, uid: string, requestId: string) =>
+  createHash('sha256').update(JSON.stringify([cid, uid, requestId])).digest('hex').slice(0, 32);
+
 export const eventsOf = (deps: Pick<Deps, 'db'>, cid: string) => deps.db.collection(`churches/${cid}/calendarEvents`);
 
 export const read = (d: DocumentSnapshot): AppEvent => {
@@ -102,8 +108,35 @@ export const read = (d: DocumentSnapshot): AppEvent => {
   };
 };
 
-/** Whether one kept as in [calendarId] of its own is ours to show and change with [connected] (null: none is), not Google's. */
-const isOurs = (e: Pick<AppEvent, 'calendarId'>, connected: string | null) => connected === null || e.calendarId !== connected;
+/**
+ * Whether [d] was changed or deleted here while [calendarId], which has it
+ * or is getting it, was not connected, and is still to be sent there
+ * (calendarMove.ts).
+ */
+export function isUnsent(d: DocumentSnapshot, calendarId: string) {
+  if ((d.get('moving') as Moving | undefined)?.to === calendarId) return true;
+  if (d.get('calendarId') !== calendarId) return false;
+  const synced = d.get('synced') as Print | undefined;
+  if (!isDeleted(d)) return synced !== undefined && !samePrint(printOf(read(d).event), synced);
+  return !d.get('mergedInto') && !d.get('goneFromGoogle') && !d.get('moving')
+    && ((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? Infinity) < (d.get('deletedAt') as Timestamp).toMillis();
+}
+
+/** Whether [d] is ours to say with [connected] (null: none is), not Google's: not there, or not as it is here yet. */
+const isOurs = (d: DocumentSnapshot, connected: string | null) =>
+  connected === null || d.get('calendarId') !== connected || isUnsent(d, connected);
+
+/** What says which calendar church [cid] goes by: read these, then [connectedIn]. */
+export const connectionOf = (deps: Pick<Deps, 'db'>, cid: string): [DocumentReference, DocumentReference] =>
+  [deps.db.doc(`calendarTokens/${cid}`), deps.db.doc(`churches/${cid}/settings/calendar`)];
+
+/**
+ * The calendar whose events are Google's to say. Null: none is connected
+ * or picked, or Google refuses the grant, when everything we have is ours
+ * as if it had been disconnected, until it is connected again.
+ */
+export const connectedIn = ([grant, settings]: DocumentSnapshot[]) =>
+  settings.get('needsReconnect') === true ? null : ((grant.get('calendarId') as string | null | undefined) ?? null);
 
 export const isDeleted = (d: DocumentSnapshot) => d.get('deletedAt') != null;
 
@@ -163,10 +196,15 @@ export const tombstone = (d: DocumentSnapshot, o: { calendarId: string; at: Time
   ...(o.goneFromGoogle ? { goneFromGoogle: true } : {}),
 });
 
+/** `until` of one Google may have at another time than it has here: every month read finds it, not to show Google's. */
+const ANY_MONTH = Timestamp.fromDate(new Date('9999-01-01'));
+/** Whether a calendar may have [d]. */
+const mayBeInGoogle = (d: DocumentSnapshot) => d.get('moving') !== undefined || d.get('synced') !== undefined;
+
 /** What is left of [d], deleted here at [at]: where Google has it or may, and as what, to be deleted there too. */
 function deletedHere(d: DocumentSnapshot, at: Timestamp) {
-  const fields = ['calendarId', 'synced', 'syncedAt', 'moving', 'recurringEventId', 'originalStart', 'forRoster', ...(d.get('moving') ? ['until'] : [])];
-  return { deletedAt: at, ...had(d, fields) };
+  const fields = ['calendarId', 'synced', 'syncedAt', 'moving', 'recurringEventId', 'originalStart', 'forRoster'];
+  return { deletedAt: at, ...had(d, fields), ...(mayBeInGoogle(d) ? { until: ANY_MONTH } : {}) };
 }
 
 /**
@@ -219,21 +257,44 @@ const HOUR_MS = 3600e3;
 const firstJob = (calendarId: string, now: Timestamp) =>
   ({ calendarId, pending: false, attempts: 0, retryAt: now, nextAt: Timestamp.fromMillis(now.toMillis() + HOUR_MS - 5 * 60e3) });
 
+/** What is merged into [job] for all that is to go into [calendarId], picked just now, to do so; a run at it now starts over (calendarMove.ts). */
+export const moveJob = (job: DocumentSnapshot, calendarId: string, now: Timestamp) => ({
+  calendarId, pending: true, again: true, attempts: 0, nextAt: now, retryAt: now,
+  ...(job.exists && job.get('calendarId') !== calendarId ? { pulledAt: FieldValue.delete() } : {}),
+});
+
 /** An event added in the App to [calendarId] could not be copied: the hourly look, which finds it by its mark, is to be on. */
 export const copyLater = (deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarId: string) =>
   deps.db.runTransaction(async (tx) => {
     const [grant, job] = await tx.getAll(deps.db.doc(`calendarTokens/${cid}`), deps.db.doc(`calendarMoves/${cid}`));
-    if (grant.get('calendarId') === calendarId && !job.exists) tx.set(job.ref, firstJob(calendarId, Timestamp.fromDate(deps.now())));
+    if (grant.get('calendarId') === calendarId && job.get('calendarId') !== calendarId) tx.set(job.ref, firstJob(calendarId, Timestamp.fromDate(deps.now())));
   });
 
-/** Those of [events], the App's as Google marks them (GoogleApi.changes) in [calendarId] at [asked], that have no copy get one. */
-export async function addCopies(deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarId: string, events: (CalendarEvent & { id: string })[], asked: Date) {
+/**
+ * Those of [events], the App's as Google marks them (GoogleApi.changes) in
+ * [calendarId] at [asked], that have no copy get one; one added in the App
+ * whose copy says it is kept for its roster is the App's from now on.
+ * False: not all, as it was [until]. Some are done each time, so asked for
+ * the same again it gets to the end.
+ */
+export async function addCopies(
+  deps: Pick<Deps, 'db' | 'now'>, cid: string, calendarId: string, events: MarkedEvent[], asked: Date, until = Infinity,
+) {
+  let begun = false;
   for (let i = 0; i < events.length; i += 300) {
     const some = events.slice(i, i + 300);
     const kept = await keptOf(deps, cid, some.map((e) => e.id), calendarId);
-    const left = some.filter((e) => !kept.has(e.id));
-    for (let j = 0; j < left.length; j += 10) await Promise.all(left.slice(j, j + 10).map((e) => addCopy(deps, cid, calendarId, e, asked)));
+    const left = some.filter((e) => {
+      const d = kept.get(e.id);
+      return !d || (e.added === true && !isDeleted(d) && d.get('forRoster') === true);
+    });
+    for (let j = 0; j < left.length; j += 10) {
+      if (begun && deps.now().getTime() >= until) return false;
+      begun = true;
+      await Promise.all(left.slice(j, j + 10).map((e) => addCopy(deps, cid, calendarId, e, asked)));
+    }
   }
+  return true;
 }
 
 /**
@@ -270,15 +331,12 @@ export function addCopy(
     const due = Timestamp.fromDate(deps.now());
     if (connected && connected !== calendarId) {
       // Another was picked meanwhile: it goes there, as the rest does (calendarMove.ts).
-      tx.set(job.ref, {
-        calendarId: connected, pending: true, attempts: 0, nextAt: due, retryAt: due,
-        ...(job.exists && job.get('calendarId') !== connected ? { pulledAt: FieldValue.delete() } : {}),
-      }, { merge: true });
-    } else if (connected && !job.exists) {
+      tx.set(job.ref, moveJob(job, connected, due), { merge: true });
+    } else if (connected && job.get('calendarId') !== connected) {
       tx.set(job.ref, firstJob(calendarId, due));
     } else if (o.guessed && job.exists) {
       // All of them are looked at next time, which finds out how it is.
-      tx.update(job.ref, { pulledAt: FieldValue.delete() });
+      tx.update(job.ref, { pulledAt: FieldValue.delete(), again: true });
     }
     return true;
   });
@@ -302,7 +360,7 @@ function waitsFor(d: DocumentSnapshot, calendarId: string) {
 export async function keptOf(deps: Pick<Deps, 'db'>, cid: string, ids: string[], calendarId: string) {
   const refs = [...new Set(ids)].filter(isKeptId).map((id) => eventsOf(deps, cid).doc(id));
   const docs = refs.length ? await deps.db.getAll(...refs) : [];
-  return new Set(docs.filter((d) => d.exists && !missing(d, calendarId)).map((d) => d.id));
+  return new Map(docs.filter((d) => d.exists && !missing(d, calendarId)).map((d) => [d.id, d]));
 }
 
 /**
@@ -337,7 +395,7 @@ export async function copyMoved(deps: Pick<Deps, 'db' | 'now'>, cid: string, cal
 export async function ourEvents(deps: Pick<Deps, 'db'>, cid: string, ids: string[], calendarId: string | null) {
   const refs = [...new Set(ids)].filter(isKeptId).map((id) => eventsOf(deps, cid).doc(id));
   const docs = refs.length ? await deps.db.getAll(...refs) : [];
-  const ours = docs.filter((d) => d.exists && !isDeleted(d)).map(read).filter((e) => isOurs(e, calendarId));
+  const ours = docs.filter((d) => d.exists && !isDeleted(d) && isOurs(d, calendarId)).map(read);
   return new Map(ours.map(({ event }) => [event.id, event]));
 }
 
@@ -345,13 +403,17 @@ export async function ourEvents(deps: Pick<Deps, 'db'>, cid: string, ids: string
 export const ourEvent = async (deps: Pick<Deps, 'db'>, cid: string, id: unknown, calendarId: string | null) =>
   typeof id === 'string' ? (await ourEvents(deps, cid, [id], calendarId)).get(id) : undefined;
 
+/** Whether [d], deleted in Google, may be there by another id: only a day of a series gets one. */
+export const mayHaveNewId = (d: DocumentSnapshot) => d.get('goneFromGoogle') === true && d.get('recurringEventId') !== undefined;
+
 /**
  * Event [id] as [ourEvent]; or `deleted` when it was ours and was deleted
  * (`goneFromGoogle`: there, not here, or here while another calendar was
- * connected), and `{ mergedInto }` when it goes by another id now. With a
- * calendar connected, what went there counts only [asked]: Google said just
- * now it has none by [id]. Undefined: never ours, or deleted on another
- * calendar than [on], which the one asking about it is of.
+ * connected; it may be there by another id, though with none connected only
+ * a day of a series is said to), and `{ mergedInto }` when it goes by
+ * another id now. With a calendar connected, what went there counts only
+ * [asked]: Google said just now it has none by [id]. Undefined: never ours,
+ * or deleted on another calendar than [on], which the one asking is of.
  */
 export async function ourEventOrGone(
   deps: Pick<Deps, 'db'>, cid: string, id: string, calendarId: string | null, { asked, on }: { asked: boolean; on: string | null },
@@ -359,23 +421,36 @@ export async function ourEventOrGone(
   if (!isKeptId(id)) return undefined;
   const d = await eventsOf(deps, cid).doc(id).get();
   if (!d.exists) return undefined;
-  const ours = isOurs({ calendarId: d.get('calendarId') as string | undefined }, calendarId);
+  const ours = isOurs(d, calendarId);
   if (!isDeleted(d)) return ours ? read(d).event : undefined;
   if (!ours && !asked) return undefined;
   const mergedInto = d.get('mergedInto') as string | undefined;
   if (mergedInto) return { mergedInto };
   if (!isDeletedIn(d, on) && (calendarId === null || !isDeletedIn(d, calendarId))) return asked ? ('goneFromGoogle' as const) : undefined;
-  return d.get('goneFromGoogle') && !ours ? ('goneFromGoogle' as const) : ('deleted' as const);
+  return (!ours && d.get('goneFromGoogle')) || (calendarId === null && mayHaveNewId(d)) ? ('goneFromGoogle' as const) : ('deleted' as const);
+}
+
+/** What event [id], once kept here, goes by now, and whether it was deleted; null when it never was. */
+export async function keptAs(deps: Pick<Deps, 'db'>, cid: string, id: string) {
+  for (let turn = 0; ; turn++) {
+    const d = await eventsOf(deps, cid).doc(id).get();
+    if (!d.exists) return turn === 0 ? null : { id, deleted: true };
+    const mergedInto = d.get('mergedInto') as string | undefined;
+    if (!isDeleted(d) || !mergedInto || turn >= 5) return { id, deleted: isDeleted(d) };
+    id = mergedInto;
+  }
 }
 
 /**
  * Where event [id] is changed with [connected] (null: none is): `here`, one
  * of ours, or in `google`, with a `copy` here or none. `id`: what it goes
  * by now. `gone`: deleted here, and still to be deleted in Google.
+ * `series`: the one it is a day of in Google, which only `there` (it is in
+ * the calendar connected, though not as it is here yet) can be written to.
  */
 export async function whereIs(
   deps: Pick<Deps, 'db'>, cid: string, id: unknown, connected: string | null,
-): Promise<{ at: 'here' | 'google' | 'gone'; id: unknown; copy?: boolean }> {
+): Promise<{ at: 'here' | 'google' | 'gone'; id: unknown; copy?: boolean; series?: string; there?: boolean }> {
   if (typeof id !== 'string' || !isKeptId(id)) return { at: connected === null ? 'here' : 'google', id };
   const d = await eventsOf(deps, cid).doc(id).get();
   if (d.exists && isDeleted(d)) {
@@ -385,16 +460,12 @@ export async function whereIs(
       // It got that id on another calendar and was deleted there: here it goes by its own again.
       return isDeleted(now) && !now.get('mergedInto') && !isDeletedIn(now, connected) ? { at: 'google', id } : whereIs(deps, cid, mergedInto, connected);
     }
-    if (connected !== null && (d.get('moving') as Moving | undefined)?.to === connected) return { at: 'gone', id };
+    if (connected !== null && isUnsent(d, connected)) return { at: 'gone', id };
   }
-  if (connected === null) return { at: 'here', id };
-  if (!d.exists || isDeleted(d)) return { at: 'google', id };
-  return isOurs(read(d), connected) ? { at: 'here', id } : { at: 'google', id, copy: true };
+  if (!d.exists || isDeleted(d)) return { at: connected === null ? 'here' : 'google', id };
+  if (!isOurs(d, connected)) return { at: 'google', id, copy: true };
+  return { at: 'here', id, series: d.get('recurringEventId') as string | undefined, there: d.get('calendarId') === connected };
 }
-
-/** The ids of the events on their way into [calendarId], which Google may have, by the same id, as they were. */
-export const movingInto = async (deps: Pick<Deps, 'db'>, cid: string, calendarId: string) =>
-  new Set((await eventsOf(deps, cid).where('moving.to', '==', calendarId).get()).docs.map((d) => d.id));
 
 /** The days of series [series] kept here. */
 export const copiesOfSeries = async (deps: Pick<Deps, 'db'>, cid: string, series: string) =>
@@ -461,7 +532,7 @@ export async function withOurs(deps: Pick<Deps, 'db'>, cid: string, google: Cale
   const missed = (d: DocumentSnapshot) =>
     o.asked !== undefined && !there.has(d.id) && ((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? 0) > o.asked.getTime() - LISTED_WITHIN_MS;
   const notGoogles = kept.docs.filter((d) =>
-    isDeleted(d) ? isDeletedIn(d, calendarId) : isOurs({ calendarId: d.get('calendarId') as string | undefined }, calendarId) || missed(d));
+    isDeleted(d) ? isDeletedIn(d, calendarId) : isOurs(d, calendarId) || missed(d));
   const ours = notGoogles
     .filter((d) => !isDeleted(d))
     .map((d) => read(d).event)
@@ -502,22 +573,41 @@ export class MovedMeanwhile extends Error {}
  * Its token and calendar mean nothing here. A change that finds the event
  * is no longer ours throws [MovedMeanwhile], having done nothing.
  */
-export function appCalendar(deps: Deps, cid: string, connected: string | null): Pick<GoogleApi, 'get' | 'upsert' | 'remove'> {
+export function appCalendar(deps: Deps, cid: string, connected: string | null): Pick<GoogleApi, 'get' | 'upsert' | 'insert' | 'remove'> {
   const change = async <T>(ref: DocumentReference, then: (tx: Transaction, d: DocumentSnapshot) => T) =>
     deps.db.runTransaction(async (tx) => {
-      const [d, grant] = await tx.getAll(ref, deps.db.doc(`calendarTokens/${cid}`));
-      if (((grant.get('calendarId') as string | null | undefined) ?? null) !== connected) throw new MovedMeanwhile();
+      const [d, ...connection] = await tx.getAll(ref, ...connectionOf(deps, cid));
+      if (connectedIn(connection) !== connected) throw new MovedMeanwhile();
       // It goes by another id now, or is on another calendar.
       if (d.get('mergedInto')) throw new MovedMeanwhile();
-      if (d.exists && !isOurs({ calendarId: d.get('calendarId') as string | undefined }, connected)) throw new MovedMeanwhile();
+      if (d.exists && !isOurs(d, connected)) throw new MovedMeanwhile();
       return then(tx, d);
     });
+  /** A new event, under its id; null when there is, or was, one by that. */
+  const make = async (e: CalendarEvent & { id: string }) => {
+    const ref = eventsOf(deps, cid).doc(e.id);
+    const now = Timestamp.fromDate(deps.now());
+    const { title, location, description } = e;
+    const fields = {
+      title,
+      ...timesOf(e),
+      ...(location !== undefined ? { location } : {}),
+      ...(description !== undefined ? { description } : {}),
+      groups: groupsOf(e),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const made = await change(ref, (tx, d) => !d.exists && tx.create(ref, fields) !== undefined);
+    return made ? read(await ref.get()).event : null;
+  };
   return {
+    insert: (_token, _calendarId, e) => make(e),
     async get(_token, _calendarId, id) {
       return (await ourEvent(deps, cid, id, connected)) ?? null;
     },
     /** As a PATCH in Google: what [e] leaves out, an event made before keeps. */
     async upsert(_token, _calendarId, e) {
+      if (e.id === undefined) return (await make({ ...e, id: newId() }))!;
       const now = Timestamp.fromDate(deps.now());
       const { location, description } = e;
       const fields = {
@@ -528,21 +618,13 @@ export function appCalendar(deps: Deps, cid: string, connected: string | null): 
         ...(e.groups !== undefined || e.group !== undefined ? { groups: groupsOf(e) } : {}),
         updatedAt: now,
       };
-      if (e.id === undefined) {
-        const ref = eventsOf(deps, cid).doc(newId());
-        await change(ref, (tx) => tx.create(ref, { groups: [], ...fields, createdAt: now }));
-        return read(await ref.get()).event;
-      }
       if (!isKeptId(e.id)) fail('not-found', 'notFound');
       const ref = eventsOf(deps, cid).doc(e.id);
       return change(ref, (tx, d) => {
         // Deleted meanwhile: an edit does not make it again.
         if (!d.exists || isDeleted(d)) fail('not-found', 'notFound');
-        // On its way, Google may have it where it was: a read of then must
-        // find it here too, to show it once.
-        const was = d.get('until') as Timestamp;
-        const until = d.get('moving') && was.toMillis() > fields.until.toMillis() ? was : fields.until;
-        tx.update(ref, { ...fields, until });
+        // Sent to Google, it has its own again ([copyFields]).
+        tx.update(ref, { ...fields, ...(mayBeInGoogle(d) ? { until: ANY_MONTH } : {}) });
         const { event } = read(d);
         const { until: _until, updatedAt: _at, groups = groupsOf(event), ...changed } = fields;
         const { group: _g, groups: _gs, ...kept } = event;
@@ -562,7 +644,7 @@ export function appCalendar(deps: Deps, cid: string, connected: string | null): 
         // shown until then, in whatever month it is.
         const { synced, syncedAt } = d.get('formerly') as Formerly;
         const moving: Moving = { to: connected, at: syncedAt, sent: synced, deleted: true };
-        tx.set(eventsOf(deps, cid).doc(its), { deletedAt: at, calendarId: connected, synced, syncedAt, moving, until: Timestamp.fromDate(new Date('9999-01-01')) });
+        tx.set(eventsOf(deps, cid).doc(its), { deletedAt: at, calendarId: connected, synced, syncedAt, moving, until: ANY_MONTH });
       });
     },
   };

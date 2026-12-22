@@ -175,14 +175,18 @@ export async function cancelWithEvent(deps: Deps, churchId: string, eventId: str
   });
 }
 
-/** A delete undone, the event made again as [e]: the cancelled roster of [fromId] moves onto it, quietly. */
+/**
+ * A delete undone, the event made again as [e]: the cancelled roster of
+ * [fromId] moves onto it, quietly. Asked for again after somebody arranged
+ * the new event, theirs stays, and the cancelled one is left as it is.
+ */
 export async function restoreOnto(deps: Deps, churchId: string, timeZone: ChurchTimeZone, fromId: string, e: CalendarEvent) {
   if (!/^[A-Za-z0-9_-]{1,1024}$/.test(fromId) || !e.id || fromId === e.id) return;
   const from = ref(deps, churchId, fromId);
   const to = ref(deps, churchId, e.id);
   await deps.db.runTransaction(async (tx) => {
-    const r = await tx.get(from);
-    if (eventRosterFate('restored', stateOf(r)) !== 'movesOnto') return;
+    const [r, there] = await tx.getAll(from, to);
+    if (there.exists || eventRosterFate('restored', stateOf(r)) !== 'movesOnto') return;
     const keep = (k: string) => (r.get(k) === undefined ? {} : { [k]: r.get(k) });
     tx.set(to, {
       kind: 'event',

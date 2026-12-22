@@ -126,7 +126,7 @@ async function readable(deps: CalDeps, grant: DocumentSnapshot, calendarId: stri
 class NoAnswer extends Error {}
 
 /** Google, for which no answer in [ANSWER_MS], or by [until], is a failure. */
-const answering = ({ google, now }: CalDeps, until: number) =>
+export const answering = ({ google, now }: CalDeps, until: number) =>
   new Proxy(google, {
     get: (g, method: keyof GoogleApi) => async (...args: unknown[]) => {
       const left = Math.min(ANSWER_MS, until - now().getTime());
@@ -151,6 +151,8 @@ async function keepAdded({ deps, cid, calendarId }: Left, token: string) {
   const ask = () => deps.google.changes(token, calendarId, null);
   // Not again when it was slow: the rosters' events are to be read yet.
   const all = await ask().catch((e: unknown) => (e instanceof NoAnswer ? Promise.reject(e) : ask()));
+  // All of them, however long it takes: cut off, the calendar is still
+  // connected, and leaving it again goes on from there.
   await addCopies(deps, cid, calendarId, all?.marked ?? [], asked);
 }
 

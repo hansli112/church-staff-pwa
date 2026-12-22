@@ -4,13 +4,14 @@ import { beforeEach, describe, test } from 'node:test';
 import type { Timestamp } from 'firebase-admin/firestore';
 
 import { calendarDisconnect, calendarEvents, calendarWrite, checkEventRosterGroup, type CalendarEvent } from '../src/calendar.js';
+import { addCopy } from '../src/appEvents.js';
 import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
 import { onCalendarPicked, runDueMoves } from '../src/calendarMove.js';
 import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
 import {
-  at, camp, connect, consent, during, failing, freshChurch, inGoogle, job, kept, NOW, past, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world, type World,
+  at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, NOW, past, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world, type World,
 } from './calendarWorld.js';
 import { caller, clearFirestore, db, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -683,7 +684,7 @@ describe('the same event in Google already', () => {
       await patchSeries(...args);
       if (first) {
         first = false;
-        throw new Error('google 503');
+        throw googleSays('google 503');
       }
     };
     await connect(d);
@@ -941,8 +942,8 @@ describe('while connected, our copy follows', () => {
 });
 
 describe('connected but Google cannot be read: our copy of what it has is nobody’s answer', () => {
-  /** An event moved to Google and changed there, which our copy has not heard of; then Google is out of reach, or the grant is gone. */
-  const stale = async (how: 'down' | 'revoked') => {
+  /** An event moved to Google and changed there, which our copy has not heard of; then Google is out of reach. */
+  const stale = async () => {
     const d = world();
     const e = await save(d, { ...practice, start: '2026-10-17T10:00:00', end: '2026-10-17T11:00:00', groups: ['ministry:worship'] });
     await connect(d);
@@ -951,49 +952,124 @@ describe('connected but Google cannot be read: our copy of what it has is nobody
     await rosterFor(now, { calendarId: 'cal-1' });
     const roster = async () => (await rosterAt(e.id!).get()).data();
     const before = await roster();
-    const break_ = () => (how === 'down' ? d.goDown() : d.revokeAll('revoked'));
-    return { d, e, roster, before, break_ };
+    return { d, e, roster, before };
   };
 
-  for (const how of ['down', 'revoked'] as const) {
-    test(`${how}: the roster sync leaves its roster`, async () => {
-      const { d, roster, before, break_ } = await stale(how);
-      break_();
-      setNow(new Date('2026-10-02T12:30:00+08:00'));
-      await syncEventRosters(d);
-      assert.deepEqual(await roster(), before);
-    });
+  test('the roster sync leaves its roster', async () => {
+    const { d, roster, before } = await stale();
+    d.goDown();
+    setNow(new Date('2026-10-02T12:30:00+08:00'));
+    await syncEventRosters(d);
+    assert.deepEqual(await roster(), before);
+  });
 
-    test(`${how}: so does a new time zone`, async () => {
-      const { d, roster, before, break_ } = await stale(how);
-      break_();
-      await setChurchTimeZone(d, caller('pastor'), { churchId: 'C1', timeZone: 'America/Los_Angeles' });
-      assert.deepEqual(await roster(), before);
-    });
+  test('so does a new time zone', async () => {
+    const { d, roster, before } = await stale();
+    d.goDown();
+    await setChurchTimeZone(d, caller('pastor'), { churchId: 'C1', timeZone: 'America/Los_Angeles' });
+    assert.deepEqual(await roster(), before);
+  });
 
-    test(`${how}: a roster just made is not removed for a group our copy does not say`, async () => {
-      const { d, e, roster, before, break_ } = await stale(how);
-      await db.doc('churches/C1/members/staff').update({ leadMinistries: ['media'] });
-      await rosterAt(e.id!).update({ group: 'ministry:media' });
-      break_();
-      await checkEventRosterGroup(d, 'C1', await rosterAt(e.id!).get(), 'staff').catch(() => {});
-      assert.deepEqual(await roster(), { ...before, group: 'ministry:media' });
-    });
+  test('a roster just made is not removed for a group our copy does not say', async () => {
+    const { d, e, roster, before } = await stale();
+    await db.doc('churches/C1/members/staff').update({ leadMinistries: ['media'] });
+    await rosterAt(e.id!).update({ group: 'ministry:media' });
+    d.goDown();
+    await checkEventRosterGroup(d, 'C1', await rosterAt(e.id!).get(), 'staff').catch(() => {});
+    assert.deepEqual(await roster(), { ...before, group: 'ministry:media' });
+  });
 
-    test(`${how}: 服事加到手機日曆 keeps the time it knew`, async () => {
-      const { d, break_ } = await stale(how);
-      const { url } = await calendarFeedUrl(d, caller('staff'), { churchId: 'C1' });
-      const open = async () => (await calendarFeed(d, { method: 'GET', path: new URL(url).pathname })).body;
-      assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
-      break_();
-      at(120);
-      assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
-    });
+  test('服事加到手機日曆 keeps the time it knew', async () => {
+    const { d } = await stale();
+    const { url } = await calendarFeedUrl(d, caller('staff'), { churchId: 'C1' });
+    const open = async () => (await calendarFeed(d, { method: 'GET', path: new URL(url).pathname })).body;
+    assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
+    d.goDown();
+    at(120);
+    assert.match(await open(), /DTSTART[^\r]*:20261020T(020000Z|100000)\r/);
+  });
 
-    test(`${how}: the weekly notice has the church’s own only`, async () => {
-      const { d, break_ } = await stale(how);
-      break_();
-      assert.deepEqual((await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-17', [])).calendar, []);
+  test('the weekly notice has the church’s own only', async () => {
+    const { d } = await stale();
+    d.goDown();
+    assert.deepEqual((await weeklyDetails(d, await db.doc('churches/C1').get(), '2026-10-17', [])).calendar, []);
+  });
+});
+
+describe('the job is changed while a run is at it', () => {
+  /** 練唱 in Google as G1; at the hourly look [then] is done, before Google's answer is back. */
+  const lookingWhile = async (then: (d: World, e: CalendarEvent) => Promise<unknown>) => {
+    const d = world();
+    await connect(d);
+    const e = await save(d, practice);
+    d.edit(e.id!, { title: 'G1' });
+    during(d, 'changes', () => then(d, e));
+    at(60);
+    await runDueMoves(d);
+    return { d, e };
+  };
+
+  test('connected again and the same calendar picked, an event changed in between: Google has it at once, and is followed from then on', async () => {
+    const { d, e } = await lookingWhile(async (d, e) => {
+      await consent(d);
+      at(61);
+      await save(d, { ...practice, id: e.id, title: '我們改' });
+      await pick(d);
+      await triggered(d);
     });
-  }
+    assert.deepEqual([titles(inGoogle(d)), (await job.get()).get('pending')], [['我們改'], false]);
+    assert.deepEqual([(await job.get()).get('run'), (await job.get()).get('leaseUntil')], [undefined, undefined]);
+    d.edit(e.id!, { title: 'G2' });
+    at(150);
+    await runDueMoves(d);
+    assert.equal((await kept(e.id!).get()).get('title'), 'G2');
+  });
+
+  test('Google cannot be reached right then: it is still to go, and goes once it can', async () => {
+    const { d } = await lookingWhile(async (d, e) => {
+      await consent(d);
+      at(61);
+      await save(d, { ...practice, id: e.id, title: '我們改' });
+      await pick(d);
+      await triggered(d);
+      d.goDown();
+    });
+    assert.equal((await job.get()).get('pending'), true);
+    d.comeBack();
+    at(24 * 60);
+    await runDueMoves(d);
+    assert.deepEqual(titles(inGoogle(d)), ['我們改']);
+  });
+
+  test('no time is left when that run ends: the next one takes over, and nothing more is asked now', async () => {
+    let looks = 0;
+    const { d } = await lookingWhile(async (d, e) => {
+      const { changes } = d.google;
+      d.google.changes = async (...args) => (looks++, changes(...args));
+      await consent(d);
+      at(61);
+      await save(d, { ...practice, id: e.id, title: '我們改' });
+      await pick(d);
+      await triggered(d);
+      looks = 0;
+      at(68);
+    });
+    const left = await job.get();
+    assert.deepEqual([looks, left.get('pending'), left.get('run'), titles(inGoogle(d))], [0, true, undefined, ['G1']]);
+    at(69);
+    await runDueMoves(d);
+    assert.deepEqual([titles(inGoogle(d)), (await job.get()).get('pending')], [['我們改'], false]);
+  });
+
+  test('an event kept as no more than its roster says: all are looked at again, and it is as Google has it', async () => {
+    const meeting = { id: 'meeting1', title: '同工會', start: '2026-10-10T11:00:00Z', end: '2026-10-10T12:00:00Z', allDay: false };
+    const { d } = await lookingWhile(async (d) => {
+      d.events.push({ ...meeting });
+      await addCopy(d, 'C1', 'cal-1', { id: 'meeting1', title: '同工會', start: '2026-10-10', end: '2026-10-11', allDay: true }, d.now(), { forRoster: true, guessed: true });
+      at(61);
+    });
+    at(120);
+    await runDueMoves(d);
+    assert.equal((await kept('meeting1').get()).get('allDay'), false);
+  });
 });

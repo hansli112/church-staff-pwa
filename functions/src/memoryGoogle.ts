@@ -1,4 +1,4 @@
-import { GoogleAuthRevoked, GoogleOnlyEvent, SCOPES, type CalendarEvent, type GoogleApi } from './calendar.js';
+import { GoogleAuthRevoked, GoogleOnlyEvent, GoogleRefused, SCOPES, type CalendarEvent, type GoogleApi } from './calendar.js';
 import { isGoogleId } from './appEvents.js';
 import { groupsOf } from './powers.js';
 
@@ -36,7 +36,8 @@ export function shifted(t: string, ms: number): string {
  *   birthday) is neither changed nor deleted.
  * - goDown(): Google out of reach. revokeAll(): every grant revoked.
  *   unshare(): the calendar no longer shared with whoever connected it,
- *   so its events can be neither listed nor found. comeBack(): in reach again.
+ *   so its events can be neither listed nor found. comeBack(): in reach again,
+ *   and a new consent is good (the old one stays refused by us until then).
  * - An id given to a new event is refused when Google's rule for one is not
  *   met, and taken once used, a deleted one's too.
  *   edit(): a change made in Google Calendar itself. [now] is its clock,
@@ -73,7 +74,7 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
   const google: GoogleApi = {
     async exchangeCode(code) {
       reach();
-      if (code === 'used') throw new Error('google 400: invalid_grant');
+      if (code === 'used') throw new GoogleRefused(400, 'google 400: invalid_grant');
       // Consent again grants anew.
       revoked.delete(`refresh-${code}`);
       return { refreshToken: `refresh-${code}`, scopes: code === 'partial' ? SCOPES.slice(1) : SCOPES };
@@ -91,7 +92,7 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     async events(_token, _calendarId, from, to) {
       calls.events++;
       reach();
-      if (unshared) throw new Error('google 404: calendar not found');
+      if (unshared) throw new GoogleRefused(404, 'google 404: calendar not found');
       return events.filter((e) => !e.cancelled && !e.repeats && at(e.start) < to.getTime() && at(e.end || e.start) > from.getTime());
     },
     async upsert(_token, _calendarId, e) {
@@ -129,12 +130,13 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     },
     async insert(_token, _calendarId, e) {
       reach();
-      if (!isGoogleId(e.id)) throw new Error('google 400: Invalid resource id value.');
+      if (!isGoogleId(e.id)) throw new GoogleRefused(400, 'google 400: Invalid resource id value.');
       if (events.some((x) => x.id === e.id)) return null;
       const { id, ...rest } = e;
       const saved: CalendarEvent = { ...rest, id, link: `https://calendar.google.com/event?eid=${id}` };
       setGroups(saved, groupsOf(e));
       events.push(saved);
+      added.add(id);
       touch(id);
       return { ...saved };
     },
@@ -145,11 +147,11 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     },
     async changes(_token, _calendarId, since) {
       reach();
-      if (unshared) throw new Error('google 404: calendar not found');
+      if (unshared) throw new GoogleRefused(404, 'google 404: calendar not found');
       const ids = since ? [...updated].filter(([, t]) => t >= since).map(([id]) => id) : events.map((e) => e.id!);
       const marked = events.filter((e) =>
         ids.includes(e.id!) && !e.cancelled && !e.repeats && !e.googleOnly && (!e.recurringEventId || alone.has(e.id!)) && (groupsOf(e).length > 0 || added.has(e.id!)));
-      return { ids, marked: marked.map((e) => ({ ...e, id: e.id! })) };
+      return { ids, marked: marked.map((e) => ({ ...e, id: e.id!, ...(added.has(e.id!) ? { added: true as const } : {}) })) };
     },
     async patchSeries(_token, _calendarId, id, patch) {
       reach();
@@ -218,7 +220,10 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     events,
     calls,
     goDown: () => void (down = true),
-    comeBack: () => void (down = false),
+    comeBack: () => {
+      down = false;
+      allRevoked = false;
+    },
     edit: (id: string, patch: Partial<CalendarEvent>) => {
       Object.assign(events.find((e) => e.id === id)!, patch);
       touch(id);

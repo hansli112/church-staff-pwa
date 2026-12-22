@@ -2,7 +2,9 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
-import { addCopy, copyMoved, eventsOf, isDeletedIn, keptOf, movingInto, ourEvent, ourEventOrGone, whereIs } from './appEvents.js';
+import {
+  addCopy, copyMoved, eventsOf, isDeleted, isDeletedIn, isUnsent, keepCopy, keptOf, mayHaveNewId, ourEvent, ourEventOrGone, printOf, read, samePrint, whereIs,
+} from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
@@ -26,8 +28,13 @@ import { loggable } from './redact.js';
  * - Cancelled for over 30 days: deleted.
  *
  * Only an event of ours marked deleted, or one read from the calendar the
- * roster was made on, counts as deleted. Another calendar picked since, a grant revoked or Google out of
- * reach only leave the roster as it is until the next run.
+ * roster was made on, counts as deleted. Another calendar picked since or
+ * Google out of reach only leave the roster as it is until the next run.
+ * With the grant refused it goes by our copy of the event, as with no
+ * calendar; one gone from Google itself is left until it is connected
+ * again, as it may be there under another id. What Google has not got yet
+ * of what was changed here goes by ours too. What is read from Google is
+ * put in our copy.
  */
 
 /** How long a cancelled roster is kept: for undo, and Google's trash. */
@@ -127,10 +134,9 @@ export async function rosterSync(
   // Null with a calendar connected that cannot be read now, too: which it
   // is still tells ours from our copies of its events.
   const readableNow = calendar?.token && calendarId ? { token: calendar.token, calendarId } : null;
-  const [moving, kept] = await Promise.all([
-    calendarId ? movingInto(deps, cid, calendarId) : new Set<string>(),
-    readableNow ? keptOf(deps, cid, rosters.map((r) => r.get('eventId') as string), readableNow.calendarId) : new Set<string>(),
-  ]);
+  const kept = readableNow
+    ? await keptOf(deps, cid, rosters.map((r) => r.get('eventId') as string), readableNow.calendarId)
+    : new Map<string, DocumentSnapshot>();
   // Whether the calendar itself can be read, asked once before an event
   // missing from it counts as deleted: one unshared from the account that
   // connected it says every event is missing.
@@ -141,9 +147,9 @@ export async function rosterSync(
       .then(() => true)
       .catch(() => false));
   return (r: DocumentSnapshot) => {
-    const id = r.get('eventId') as string;
-    // One on its way into Google is as we have it, whatever got there.
-    const from = { calendarId, connected: moving.has(id) ? null : readableNow, kept: kept.has(id) };
+    const copy = kept.get(r.get('eventId') as string);
+    // What Google has not got yet is as we have it, whatever is there.
+    const from = { calendarId, connected: copy && calendarId && isUnsent(copy, calendarId) ? null : readableNow, kept: copy };
     return syncOne(deps, from, timeZone, r, calendarReadable);
   };
 }
@@ -157,8 +163,8 @@ type Outcome = 'updated' | 'cancelled' | 'restored' | 'relinked' | null;
 
 async function syncOne(
   deps: CalDeps,
-  /** The calendar connected (null: none), and how to ask it, if it is to be; whether the event has a copy here. */
-  { calendarId: current, connected, kept }: { calendarId: string | null; connected: Connected | null; kept: boolean },
+  /** The calendar connected (null: none), and how to ask it, if it is to be; our copy of the event, if any. */
+  { calendarId: current, connected, kept }: { calendarId: string | null; connected: Connected | null; kept: DocumentSnapshot | undefined },
   timeZone: ChurchTimeZone,
   r: DocumentSnapshot,
   calendarReadable: (c: Connected) => Promise<boolean>,
@@ -173,6 +179,8 @@ async function syncOne(
   if (there && e && !e.cancelled) {
     const done = await followEvent(r, e, there.calendarId, timeZone);
     if (!kept) await addCopy(deps, cid, there.calendarId, { ...e, id }, asked, { forRoster: true });
+    // The roster is never ahead of our copy, which is all there is once the grant is refused.
+    else if (!isDeleted(kept) && !samePrint(printOf(e), printOf(read(kept).event))) await keepCopy(deps, cid, there.calendarId, id, e, asked);
     return done;
   }
   const ours = await ourEventOrGone(deps, cid, id, current, { asked: there !== null, on: madeOn ?? current });
@@ -181,7 +189,8 @@ async function syncOne(
   if (ours && !gone) return followMerged(deps, { calendarId: current, connected }, timeZone, r, ours.mergedInto, calendarReadable);
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
   // A day of a series deleted in Google may be there under another id.
-  if (ours && !(there && ours === 'goneFromGoogle')) {
+  // Not to be asked now, that waits until it can be.
+  if (ours === 'deleted') {
     await cancelGone(deps, r);
     return 'cancelled';
   }
@@ -191,6 +200,8 @@ async function syncOne(
   // Only the calendar it was made on can say the event is gone, and only
   // while it can be read at all.
   if ((madeOn !== calendarId && !ours) || !(await calendarReadable(there))) return null;
+  // Our copy too, which would have the roster on again once the grant is refused.
+  await keepCopy(deps, cid, calendarId, id, null, asked);
   await cancelGone(deps, r);
   return 'cancelled';
 }
@@ -211,14 +222,17 @@ async function followMerged(
 ): Promise<Outcome> {
   const cid = r.ref.parent.parent!.id;
   // It may have got yet another since.
-  const id = (await whereIs(deps, cid, mergedInto, current)).id as string;
+  const where = await whereIs(deps, cid, mergedInto, current);
+  const id = where.id as string;
   const own = await ourEvent(deps, cid, id, current);
   if (!own && current !== null && !connected) return null;
   let e: (CalendarEvent & { id: string }) | null = own ?? null;
-  let gone = false;
-  if (!own && connected) {
+  let gone = where.at === 'gone';
+  const asked = deps.now();
+  // Another id it may have in Google is looked for once that can be asked.
+  if (!own && current === null && mayHaveNewId(await eventsOf(deps, cid).doc(id).get())) return null;
+  if (!own && connected && !gone) {
     const { token, calendarId } = connected;
-    const asked = deps.now();
     const there = await deps.google.get(token, calendarId, id);
     if (there && !there.cancelled) e = { ...there, id };
     else {
@@ -241,7 +255,10 @@ async function followMerged(
     return isCancelled(r) ? null : followEvent(r, e, at, timeZone);
   }
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
-  if (connected && !gone && !(await calendarReadable(connected))) return null;
+  if (connected && !gone) {
+    if (!(await calendarReadable(connected))) return null;
+    await keepCopy(deps, cid, connected.calendarId, id, null, asked);
+  }
   await cancelGone(deps, r);
   return 'cancelled';
 }
