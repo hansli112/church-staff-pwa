@@ -19,7 +19,8 @@ import 'format.dart';
 /// after it succeeds. A slow SDK response is not treated as an offline save.
 ///
 /// A failure the user can try again (the network, offline, unknown) offers
-/// 「重試」, which sends the same change: what was picked is not lost.
+/// 「重試」, which sends the same change: what was picked is not lost. Not
+/// one that could never succeed ([CloudException.canRetry]).
 /// Both only in the church and account it was made in ([showChurchToast]).
 ///
 /// [write] is called again by 「重試」, when the page may be gone: it uses
@@ -40,7 +41,8 @@ Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Funct
   } catch (error) {
     if (feedbackContext.mounted) {
       final retry =
-          error is! CloudException || const {CloudErrorCode.unavailable, CloudErrorCode.unknown}.contains(error.code);
+          error is! CloudException ||
+          (error.canRetry && const {CloudErrorCode.unavailable, CloudErrorCode.unknown}.contains(error.code));
       showChurchToast(
         scope,
         feedbackContext,

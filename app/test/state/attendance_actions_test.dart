@@ -258,7 +258,13 @@ void main() {
     final nextFriday = Day(2026, 10, 16);
     final unavailable = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.unavailable));
 
-    test('the second, made over it, fails as it did: nobody else moved anything', () async {
+    final noRetry = throwsA(
+      isA<CloudException>()
+          .having((e) => e.code, 'code', CloudErrorCode.unavailable)
+          .having((e) => e.canRetry, 'canRetry', isFalse),
+    );
+
+    test('the second, made over it, fails as it did, and never could be saved: nobody else moved anything', () async {
       final b = _church();
       final (c, actions) = await _open(b);
       final group = _group(c, 'small:joy');
@@ -272,12 +278,12 @@ void main() {
       await pumpEventQueue();
       final over = shown();
       expect(over.moves, isNotEmpty, reason: 'the first shows already');
-      final second = expectLater(actions.moveMeeting(group, over, nextFriday, Day(2026, 10, 17)).done, unavailable);
+      final second = expectLater(actions.moveMeeting(group, over, nextFriday, Day(2026, 10, 17)).done, noRetry);
       b.writeHeld = null;
       held.complete();
       await (first, second).wait;
       // Picked while the first showed, sent once it had failed.
-      await expectLater(actions.moveMeeting(group, over, nextFriday, Day(2026, 10, 17)).done, unavailable);
+      await expectLater(actions.moveMeeting(group, over, nextFriday, Day(2026, 10, 17)).done, noRetry);
       expect(_record(b, 'small:joy').moves, isEmpty);
     });
 

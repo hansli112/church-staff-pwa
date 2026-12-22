@@ -897,7 +897,7 @@ enum CloudReason {
 }
 
 class CloudException implements Exception {
-  const CloudException(this.code, {this.reason, this.churches = const []});
+  const CloudException(this.code, {this.reason, this.churches = const [], this.canRetry = true});
 
   final CloudErrorCode code;
   final CloudReason? reason;
@@ -905,6 +905,10 @@ class CloudException implements Exception {
   /// For [CloudErrorCode.lastAdmin]: the churches where the caller is the
   /// only admin.
   final List<String> churches;
+
+  /// False when sending the same again could not succeed, whatever [code]
+  /// says: it was made over a change that was not saved.
+  final bool canRetry;
 
   @override
   String toString() => 'CloudException($code, $reason)';
