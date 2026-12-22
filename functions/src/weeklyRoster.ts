@@ -2,7 +2,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type QueryDocumentSnapsho
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { meetsOn, weekdayOf } from './attendance.js';
-import { withOurs } from './appEvents.js';
+import { withOurs, withOursIfRead } from './appEvents.js';
 import { calendarAccess, eventDetails, inZone, type CalDeps } from './calendar.js';
 import { fail, type Caller } from './common.js';
 import { isEvent } from './eventRosters.js';
@@ -160,8 +160,10 @@ async function calendarOn(deps: CalDeps, cid: string, timeZone: ChurchTimeZone, 
     const access = await calendarAccess(deps, cid);
     const calendarId = access?.calendarId ?? null;
     const [start, end] = [new Date(instantOf(timeZone, from)), new Date(instantOf(timeZone, nextDay(to)))];
-    const google = access && calendarId ? await deps.google.events(access.token, calendarId, start, end) : [];
-    const events = await withOurs(deps, cid, google, calendarId, { timeZone, from: start, to: end });
+    const on = { timeZone, from: start, to: end };
+    const events = access && calendarId
+      ? (await withOursIfRead(deps, cid, await deps.google.events(access.token, calendarId, start, end), calendarId, on)).events
+      : await withOurs(deps, cid, [], null, on);
     return events
       .filter((e) => !e.cancelled)
       .map((e) => inZone(e, timeZone))

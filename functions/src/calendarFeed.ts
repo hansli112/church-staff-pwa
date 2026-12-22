@@ -289,7 +289,10 @@ async function timesOf(deps: FeedDeps, cid: string, today: string, days: RosterD
   const asking = (async () => {
     const access = await calendarAccess(deps, cid);
     const calendarId = access?.calendarId;
-    const ours = await ourEvents(deps, cid, ask.map((e) => e.id), calendarId ?? null);
+    const ours = await ourEvents(deps, cid, ask.map((e) => e.id), calendarId ?? null).catch((error: unknown) => {
+      console.error(`calendar feed ${cid}: the church's own events`, loggable(error));
+      return new Map<string, CalendarEvent>();
+    });
     for (const [id, e] of ours) saw(id, e);
     if (!access || !calendarId) return;
     await Promise.all(

@@ -2,16 +2,18 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
-import { ourEvent } from './appEvents.js';
+import { ourEvent, ourEventOrDeleted } from './appEvents.js';
 import { DAY_MS } from './common.js';
-import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followGoogle, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
+import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
 import { loggable } from './redact.js';
 
 /**
  * Events' rosters (活動的服事表) against the calendar, for what was done in
  * Google Calendar itself; calendarWrite already takes the roster along with
- * a change made in the app. Run every hour, for the churches whose clock
+ * a change made in the app. An event kept with us (appEvents.ts) is checked
+ * too, calendar or none: its roster may have missed that, or been saved
+ * from an old screen after the event was deleted. Run every hour, for the churches whose clock
  * says one of [SYNC_HOURS] (half past: before the evening reminders). For
  * each roster still to come, or cancelled:
  *
@@ -23,8 +25,8 @@ import { loggable } from './redact.js';
  *   or the whole series moved): the roster moves to it.
  * - Cancelled for over 30 days: deleted.
  *
- * Only an event read from the calendar the roster was made on counts as
- * deleted. Another calendar picked since, a grant revoked or Google out of
+ * Only an event of ours marked deleted, or one read from the calendar the
+ * roster was made on, counts as deleted. Another calendar picked since, a grant revoked or Google out of
  * reach only leave the roster as it is until the next run.
  */
 
@@ -102,13 +104,12 @@ async function syncChurch(
   }
   if (!left.length) return;
   const calendar = await calendarAccess(deps, cid);
-  if (!calendar?.calendarId) return;
-  const { token, calendarId } = calendar;
+  const connected = calendar?.calendarId ? { token: calendar.token, calendarId: calendar.calendarId } : null;
   // Whether the calendar itself can be read, asked once before an event
   // missing from it counts as deleted: one unshared from the account that
   // connected it says every event is missing.
   let readable: Promise<boolean> | undefined;
-  const calendarReadable = () =>
+  const calendarReadable = ({ token, calendarId }: Connected) =>
     (readable ??= deps.google
       .events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS))
       .then(() => true)
@@ -116,7 +117,7 @@ async function syncChurch(
   for (const r of left) {
     counts.checked++;
     try {
-      const done = await syncOne(deps, token, calendarId, timeZone, r, calendarReadable);
+      const done = await syncOne(deps, connected, timeZone, r, calendarReadable);
       if (done) counts[done]++;
     } catch (e) {
       console.error(`event roster sync ${cid}/${r.id}`, loggable(e));
@@ -124,27 +125,39 @@ async function syncChurch(
   }
 }
 
+interface Connected {
+  token: string;
+  calendarId: string;
+}
+
 type Outcome = 'updated' | 'cancelled' | 'restored' | 'relinked' | null;
 
 async function syncOne(
   deps: CalDeps,
-  token: string,
-  calendarId: string,
+  connected: Connected | null,
   timeZone: ChurchTimeZone,
   r: QueryDocumentSnapshot,
-  calendarReadable: () => Promise<boolean>,
+  calendarReadable: (c: Connected) => Promise<boolean>,
 ): Promise<Outcome> {
   const madeOn = r.get('calendarId') as string | undefined;
-  if (madeOn && madeOn !== calendarId) return null;
-  const e = await deps.google.get(token, calendarId, r.get('eventId') as string);
-  if (e && !e.cancelled) return followGoogle(r, e, calendarId, timeZone);
+  const id = r.get('eventId') as string;
+  // The calendar to ask: none for a roster made on another.
+  const there = connected && (!madeOn || madeOn === connected.calendarId) ? connected : null;
+  const e = there && (await deps.google.get(there.token, there.calendarId, id));
+  if (there && e && !e.cancelled) return followEvent(r, e, there.calendarId, timeZone);
+  const ours = await ourEventOrDeleted(deps, r.ref.parent.parent!.id, id, connected?.calendarId ?? null);
+  if (ours && ours !== 'deleted') return followEvent(r, ours, null, timeZone);
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
-  // One kept with us was never there; calendarWrite takes its roster along.
-  if (await ourEvent(deps, r.ref.parent.parent!.id, r.get('eventId'), calendarId)) return null;
+  if (ours === 'deleted') {
+    await cancelGone(deps, r);
+    return 'cancelled';
+  }
+  if (!there) return null;
+  const { token, calendarId } = there;
   if (await relink(deps, token, calendarId, timeZone, r)) return 'relinked';
   // Only the calendar it was made on can say the event is gone, and only
   // while it can be read at all.
-  if (madeOn !== calendarId || !(await calendarReadable())) return null;
+  if (madeOn !== calendarId || !(await calendarReadable(there))) return null;
   await cancelGone(deps, r);
   return 'cancelled';
 }

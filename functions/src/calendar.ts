@@ -5,7 +5,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
-import { appCalendar, ourEvent, withOurs } from './appEvents.js';
+import { appCalendar, ourEvent, withOurs, withOursIfRead } from './appEvents.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
@@ -552,14 +552,16 @@ export async function calendarEvents(deps: CalDeps, caller: Caller | null, data:
       firsts.set(series, await deps.google.get(token, calendarId, series).catch(() => null));
     }),
   );
-  const events = (await withOurs(deps, churchId, read, calendarId, { timeZone, from, to })).map((e) => {
+  const both = await withOursIfRead(deps, churchId, read, calendarId, { timeZone, from, to });
+  const events = both.events.map((e) => {
     const whole = e.recurringEventId ? firsts.get(e.recurringEventId) : null;
     const first = whole && !whole.cancelled && startsSeries(e, whole, timeZone);
     return Object.fromEntries(
       Object.entries({ ...inZone(e, timeZone), ...(first ? { firstOfSeries: true } : {}) }).filter(([, v]) => v !== undefined),
     ) as unknown as CalendarEvent;
   });
-  await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
+  // Without the church's own it is not the month: the next read asks again.
+  if (both.whole) await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
   return { events, cached: false };
 }
 
@@ -800,7 +802,9 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     if (typeof input.eventId !== 'string') fail('invalid-argument', 'unknown');
     const eventId = input.eventId;
     // What it was, for the webhook: Google's DELETE returns nothing.
-    const found = editor
+    // One of the church's own not there is refused: a roster may be of an
+    // event Google had, on a calendar no longer connected, and stays.
+    const found = editor && !own
       ? await calendar.get(token, calendarId, eventId).catch(() => null)
       : (await groupNow(eventId)).found;
     if (!editor) may(groupsOf(found), null);
@@ -951,7 +955,8 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   const id = r.get('eventId') as string;
   const e = (await ourEvent(deps, churchId, id, a?.calendarId ?? null))
     ?? (a?.calendarId ? await deps.google.get(a.token, a.calendarId, id) : null);
-  // Not found, the sync cancels it as it does any roster whose event went.
+  // Not found, it is left to the sync (eventSync.ts), which can tell an
+  // event that went from one it cannot see.
   // Each group it says is one its event has (an app from before #87 says only the first).
   if (!e || (!e.cancelled && claimed.every((g) => groupsOf(e).includes(g)))) return;
   console.warn(`event roster ${churchId}/${r.id}: says ${claimed.join(' ')}, its event does not; removed`);

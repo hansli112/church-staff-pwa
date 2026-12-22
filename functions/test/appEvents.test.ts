@@ -16,7 +16,10 @@ import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
 import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
-import { caller, clearFirestore, db, deps as plain, rejectsWith, seedChurch, setNow } from './support.js';
+import { webhookSave } from '../src/webhook.js';
+import { caller, clearFirestore, db, deps as plain, fakeFetch, rejectsWith, seedChurch, setNow } from './support.js';
+
+const HOOK = 'https://n8n.example/webhook/martha';
 
 const config: OAuthConfig = {
   clientId: 'client',
@@ -54,6 +57,23 @@ const remove = (d: World, e: CalendarEvent, who = 'editor') =>
 async function refused(p: Promise<unknown>, reason: string, detail: string | null = null) {
   const e = await rejectsWith(p, reason);
   assert.equal((e as { details: { detail: unknown } }).details.detail, detail);
+}
+
+/** [d] with the church's own events out of reach, and nothing else. */
+function oursDown(d: World): World {
+  const down = () => Promise.reject(new Error('Firestore is out of reach'));
+  const own = (path: string) => path.includes('/calendarEvents');
+  const partly = new Proxy(d.db, {
+    get(real, key) {
+      if (key === 'collection') {
+        return (path: string) => (own(path) ? { doc: (id: string) => real.doc(`${path}/${id}`), where: () => ({ get: down }) } : real.collection(path));
+      }
+      if (key === 'getAll') return (...refs: { path: string }[]) => (refs.some((r) => own(r.path)) ? down() : real.getAll(...(refs as never[])));
+      const v = Reflect.get(real, key, real) as unknown;
+      return typeof v === 'function' ? v.bind(real) : v;
+    },
+  });
+  return { ...d, db: partly };
 }
 
 const practice = { title: '練唱', start: '2026-10-17T19:00:00', end: '2026-10-17T21:00:00', allDay: false };
@@ -125,6 +145,24 @@ describe('a church with no Google Calendar', () => {
     assert.deepEqual(await read(d), []);
     // An older way to send one: with its offset.
     assert.equal((await save(d, { ...practice, start: '2026-10-17T11:00:00Z', end: '2026-10-17T21:00:00+08:00' })).start, '2026-10-17T19:00:00+08:00');
+  });
+
+  test('one not there is not deleted: its roster stays and nobody is told', async () => {
+    const d = world();
+    const e = await save(d, practice);
+    await remove(d, e);
+    // Google's, from a calendar connected before.
+    const roster = db.doc('churches/C1/rosters/ev_e1');
+    await roster.set({ kind: 'event', eventId: 'e1', title: '同工會', dateKey: '2026-10-10', endDateKey: '2026-10-10', events: [], duties: [] });
+    const f = fakeFetch({ [HOOK]: { status: 200 } });
+    const told = { ...d, fetch: f.fetch };
+    await webhookSave(told, caller('pastor'), { churchId: 'C1', url: HOOK, events: { calendar: true } });
+    const deletions = () => f.requests.filter((r) => r.headers['x-martha-event'] === 'calendar.deleted').length;
+    for (const gone of [e, { ...e, id: 'e1' }, { ...e, id: 'abcdef' }]) await rejectsWith(remove(told, gone), 'notFound');
+    assert.equal((await roster.get()).get('cancelledAt'), undefined);
+    assert.equal(deletions(), 0);
+    await remove(told, await save(told, practice));
+    assert.equal(deletions(), 1, 'one that was there is told');
   });
 
   test('writing goes by the same powers as Google’s events, by whose the event is now', async () => {
@@ -206,6 +244,14 @@ describe('a church with a Google Calendar', () => {
     await write({ op: 'delete', eventId: before.id, event: { start: before.start, end: before.end } });
     assert.deepEqual(titles(await read(d, '2026-10', 'staff', {})), ['主日', '同工會']);
     assert.deepEqual(d.calls.removed, []);
+  });
+
+  test('its own events out of reach: Google’s are still read, and that is not kept for the next', async () => {
+    const d = world();
+    await save(d, practice);
+    await connect(d);
+    assert.deepEqual(titles(await read(oursDown(d))), ['同工會']);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
   });
 
   test('an event in both is shown once, as Google has it', async () => {
@@ -305,4 +351,63 @@ describe('what goes by the church’s own events', () => {
     setNow(new Date('2026-10-02T12:00:00+08:00'));
     assert.match(await open(), /DTSTART[^\r]*:20261017T(120000Z|200000)\r/);
   });
+
+  test('its time in the feed stays as last known while the church’s own are out of reach', async () => {
+    const d = world();
+    await rosterFor(await save(d, practice));
+    const { url } = await calendarFeedUrl({ ...d }, caller('staff'), { churchId: 'C1' });
+    const open = (from: World) => calendarFeed(from, { method: 'GET', path: new URL(url).pathname });
+    await open(d);
+    setNow(new Date('2026-10-02T12:00:00+08:00'));
+    const { status, body } = await open(oursDown(d));
+    assert.equal(status, 200);
+    assert.match(body, /DTSTART[^\r]*:20261017T(110000Z|190000)\r/);
+  });
+
+  for (const connected of [false, true]) {
+    describe(`the sync, ${connected ? 'a calendar connected' : 'none connected'}`, () => {
+      const withOne = async () => {
+        const d = world();
+        const e = await save(d, practice);
+        if (connected) await connect(d);
+        setNow(new Date('2026-10-02T12:30:00+08:00'));
+        return { d, e };
+      };
+
+      test('a roster saved from an old screen after its event was deleted is cancelled', async () => {
+        const { d, e } = await withOne();
+        await remove(d, e);
+        await rosterFor(e);
+        assert.equal((await syncEventRosters(d)).cancelled, 1);
+        assert.ok((await rosterOf(e.id!))!.cancelledAt);
+        assert.equal((await syncEventRosters(d)).cancelled, 0);
+      });
+
+      test('a roster that missed an edit takes it', async () => {
+        const { d, e } = await withOne();
+        await save(d, { ...practice, id: e.id, title: '練唱（改）', start: '2026-10-18T19:00:00', end: '2026-10-18T21:00:00' });
+        await rosterFor(e);
+        assert.equal((await syncEventRosters(d)).updated, 1);
+        const r = (await rosterOf(e.id!))!;
+        assert.deepEqual([r.title, r.dateKey, r.calendarId], ['練唱（改）', '2026-10-18', undefined]);
+        assert.equal((await syncEventRosters(d)).updated, 0);
+      });
+
+      test('a roster of an event Google had, on a calendar no longer connected, stays', async () => {
+        const { d } = await withOne();
+        // Google's own ids and one like ours, which we never had.
+        const ids = ['gone1', '0123456789abcdef0123456789abcdef', 'abc123_20261017T110000Z'];
+        for (const id of ids) await rosterFor({ ...practice, id }, { calendarId: 'cal-0' });
+        assert.equal((await syncEventRosters(d)).cancelled, 0);
+        for (const id of ids) assert.equal((await rosterOf(id))!.cancelledAt, undefined);
+      });
+
+      test('nothing is cancelled while the church’s own are out of reach', async () => {
+        const { d, e } = await withOne();
+        await rosterFor(e, { calendarId: 'cal-1' });
+        assert.equal((await syncEventRosters(oursDown(d))).cancelled, 0);
+        assert.equal((await rosterOf(e.id!))!.cancelledAt, undefined);
+      });
+    });
+  }
 });

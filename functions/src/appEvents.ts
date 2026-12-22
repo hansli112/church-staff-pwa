@@ -5,6 +5,7 @@ import { Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 import type { CalendarEvent, GoogleApi } from './calendar.js';
 import { DAY_MS, fail, type Deps } from './common.js';
 import { groupsOf } from './powers.js';
+import { loggable } from './redact.js';
 import { instantOf, instantOfTime, type ChurchTimeZone } from './timeZones.js';
 
 /**
@@ -19,6 +20,9 @@ import { instantOf, instantOfTime, type ChurchTimeZone } from './timeZones.js';
  *
  * With a calendar connected, an event is Google's when its [AppEvent.calendarId]
  * is that calendar: shown, and changed, as Google has it. Any other is ours.
+ *
+ * One deleted leaves its document with nothing but `deletedAt`, which tells
+ * it from an event that was only ever Google's: its roster goes, theirs stay.
  */
 export interface AppEvent {
   /** Times as Google gives them: a date, or an instant (`…Z`). */
@@ -54,20 +58,49 @@ const read = (d: DocumentSnapshot): AppEvent => {
   };
 };
 
-/** Whether [e] is ours to show and change with [calendarId] connected (null: none is), not Google's. */
-const isOurs = (e: AppEvent, calendarId: string | null) => calendarId === null || e.calendarId !== calendarId;
+/** Whether one kept as in [calendarId] of its own is ours to show and change with [connected] (null: none is), not Google's. */
+const isOurs = (e: Pick<AppEvent, 'calendarId'>, connected: string | null) => connected === null || e.calendarId !== connected;
+
+const isDeleted = (d: DocumentSnapshot) => d.get('deletedAt') != null;
 
 /** Those of [ids] kept here that are ours with [calendarId] connected (null: none is), by id. */
 export async function ourEvents(deps: Pick<Deps, 'db'>, cid: string, ids: string[], calendarId: string | null) {
   const refs = [...new Set(ids)].filter((id) => EVENT_ID.test(id)).map((id) => eventsOf(deps, cid).doc(id));
   const docs = refs.length ? await deps.db.getAll(...refs) : [];
-  const ours = docs.filter((d) => d.exists).map(read).filter((e) => isOurs(e, calendarId));
+  const ours = docs.filter((d) => d.exists && !isDeleted(d)).map(read).filter((e) => isOurs(e, calendarId));
   return new Map(ours.map(({ event }) => [event.id, event]));
 }
 
 /** Event [id], when it is kept here and ours with [calendarId] connected (null: none is). */
 export const ourEvent = async (deps: Pick<Deps, 'db'>, cid: string, id: unknown, calendarId: string | null) =>
   typeof id === 'string' ? (await ourEvents(deps, cid, [id], calendarId)).get(id) : undefined;
+
+/** Event [id] as [ourEvent], or `deleted` when it was ours and was deleted; undefined: never ours. */
+export async function ourEventOrDeleted(deps: Pick<Deps, 'db'>, cid: string, id: string, calendarId: string | null) {
+  if (!EVENT_ID.test(id)) return undefined;
+  const d = await eventsOf(deps, cid).doc(id).get();
+  if (!d.exists || !isOurs({ calendarId: d.get('calendarId') as string | undefined }, calendarId)) return undefined;
+  return isDeleted(d) ? ('deleted' as const) : read(d).event;
+}
+
+/**
+ * [withOurs] for a church with [calendarId] connected, whose Google events
+ * are still given when ours cannot be read. `whole`: ours are in it.
+ */
+export async function withOursIfRead(
+  deps: Pick<Deps, 'db'>,
+  cid: string,
+  google: CalendarEvent[],
+  calendarId: string,
+  o: { timeZone: ChurchTimeZone; from: Date; to: Date },
+) {
+  try {
+    return { events: await withOurs(deps, cid, google, calendarId, o), whole: true };
+  } catch (e) {
+    console.error(`church's own events of ${cid} not read`, loggable(e));
+    return { events: google, whole: false };
+  }
+}
 
 /**
  * [google], what Google has on from [from] to [to], with ours on then, in
@@ -144,7 +177,7 @@ export function appCalendar(deps: Deps, cid: string): Pick<GoogleApi, 'get' | 'u
       return deps.db.runTransaction(async (tx) => {
         const d = await tx.get(ref);
         // Deleted meanwhile: an edit does not make it again.
-        if (!d.exists) fail('not-found', 'notFound');
+        if (!d.exists || isDeleted(d)) fail('not-found', 'notFound');
         tx.update(ref, fields);
         const { event } = read(d);
         const { until: _until, updatedAt: _at, groups = groupsOf(event), ...changed } = fields;
@@ -153,7 +186,14 @@ export function appCalendar(deps: Deps, cid: string): Pick<GoogleApi, 'get' | 'u
       });
     },
     async remove(_token, _calendarId, id) {
-      if (EVENT_ID.test(id)) await eventsOf(deps, cid).doc(id).delete();
+      if (!EVENT_ID.test(id)) fail('not-found', 'notFound');
+      const ref = eventsOf(deps, cid).doc(id);
+      await deps.db.runTransaction(async (tx) => {
+        const d = await tx.get(ref);
+        if (!d.exists || isDeleted(d)) fail('not-found', 'notFound');
+        const calendar = d.get('calendarId') as string | undefined;
+        tx.set(ref, { deletedAt: Timestamp.fromDate(deps.now()), ...(calendar ? { calendarId: calendar } : {}) });
+      });
     },
   };
 }

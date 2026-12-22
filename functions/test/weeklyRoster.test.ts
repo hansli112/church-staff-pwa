@@ -241,6 +241,30 @@ describe('每週服事表', () => {
     ]);
   });
 
+  test('the church’s own events out of reach: Google’s are still sent', async () => {
+    await church();
+    const { d, bodies } = weeklyDeps(
+      memoryGoogle([{ id: 'ev1', title: '同工會', start: '2026-11-28', end: '2026-11-29', allDay: true }]).google,
+    );
+    await weekly(d);
+    await db.doc('calendarTokens/C1').set({ token: seal('refresh-good', key), calendarId: 'cal-1', connectedBy: 'pastor' });
+    const real = d.db;
+    const partly = new Proxy(real, {
+      get(_, key) {
+        if (key === 'collection') {
+          return (path: string) =>
+            path.endsWith('/calendarEvents')
+              ? { where: () => ({ get: () => Promise.reject(new Error('Firestore is out of reach')) }) }
+              : real.collection(path);
+        }
+        const v = Reflect.get(real, key, real) as unknown;
+        return typeof v === 'function' ? v.bind(real) : v;
+      },
+    });
+    assert.equal(await sendWeeklyRosters({ ...d, db: partly }), 1);
+    assert.deepEqual(bodies()[0].calendar.map((e: { title: string }) => e.title), ['同工會']);
+  });
+
   test('once a week: not again that day, not at another hour or on another day', async () => {
     await church();
     const { d, requests } = weeklyDeps();
