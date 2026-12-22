@@ -2,7 +2,7 @@
 title: 教會服事表怎麼排：範本、輪值做法和排班 App
 date: 2026-11-30
 section: scheduling
-updated: 2026-12-29
+updated: 2026-12-23
 description: 一份可以直接複製到 Excel 或 Google 試算表的教會服事表範本，加上排班前先問什麼、怎麼看誰排太多次、排好怎麼通知同工，以及在馬大別忙 App 裡的做法。
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: 服事表怎么发到 LINE 或 WhatsApp 群，换了人怎么更新
-date: 2026-12-29
+date: 2026-12-23
 section: scheduling
 description: 把服事表发到 LINE 或 WhatsApp 群有三种做法：发图片、发 Google 表格链接、自动转发。比较各自适合谁、换人之后怎么更新，也说明在马大别忙里怎么分享。
 ---

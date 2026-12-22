@@ -2,7 +2,7 @@
 title: 教会服事表怎么排：模板、轮值做法和排班 App
 date: 2026-11-30
 section: scheduling
-updated: 2026-12-29
+updated: 2026-12-23
 description: 一份可以直接复制到 Excel 或 Google 表格的教会服事表模板，加上排班前先问什么、怎么看谁排太多次、排好怎么通知同工，以及在马大别忙 App 里的做法。
 ---
 
