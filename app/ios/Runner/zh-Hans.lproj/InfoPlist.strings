@@ -1,4 +1,5 @@
 "CFBundleDisplayName" = "马大别忙";
 "CFBundleName" = "马大别忙";
 "NSPhotoLibraryUsageDescription" = "选一张图片当教会 logo，或导入纸本服事表的照片";
+"NSPhotoLibraryAddUsageDescription" = "把服事表图片存到照片";
 "NSCameraUsageDescription" = "拍下纸本服事表，识别成草稿";

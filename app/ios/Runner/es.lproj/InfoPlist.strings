@@ -1,4 +1,5 @@
 "CFBundleDisplayName" = "Martha, sit";
 "CFBundleName" = "Martha, sit";
 "NSPhotoLibraryUsageDescription" = "Elige una imagen para el logo de tu iglesia o importa la foto de una programación en papel";
+"NSPhotoLibraryAddUsageDescription" = "Guarda la imagen de la programación en tus fotos";
 "NSCameraUsageDescription" = "Toma una foto de una programación en papel para convertirla en un borrador";

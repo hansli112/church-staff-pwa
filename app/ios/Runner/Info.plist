@@ -38,6 +38,8 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a picture for your church’s logo, or import a photo of a paper schedule</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the schedule image to your photos</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of a paper schedule to turn it into a draft</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
