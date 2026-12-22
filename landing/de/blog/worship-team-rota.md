@@ -10,9 +10,9 @@ Ein Worship-Team einzuteilen ist schwieriger als die meisten anderen Dienste. Di
 
 | Datum | Worship-Leitung | Keys | Schlagzeug | Gitarre | Bass | Backings |
 |---|---|---|---|---|---|---|
-| 7.12. | Hanna | Ruth | Jonas | Markus | Jakob | Lena, Sarah |
-| 14.12. | Isaak | Sarah | Elias | Markus | | Hanna, Elisa |
-| 21.12. | Hanna | Ruth | Jonas | Johannes | Jakob | Lena, Elisa |
+| 3.1. | Hanna | Ruth | Jonas | Markus | Jakob | Lena, Sarah |
+| 10.1. | Isaak | Sarah | Elias | Markus | | Hanna, Elisa |
+| 17.1. | Hanna | Ruth | Jonas | Johannes | Jakob | Lena, Elisa |
 
 Ein leeres Feld ist in Ordnung, wenn du die Stelle bewusst nicht besetzt. Dann sollte aber jeder sehen, dass es Absicht ist, zum Beispiel mit ‚entfällt‘.
 

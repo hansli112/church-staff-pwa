@@ -10,9 +10,9 @@ Organizar a un equipo de alabanza es más difícil que otros servicios. Hay que 
 
 | Fecha | Director | Teclado | Batería | Guitarra | Bajo | Coros |
 |---|---|---|---|---|---|---|
-| 7/12 | Gracia | Rut | Josué | Marcos | Santiago | Lilia, Sara |
-| 14/12 | Isaac | Sara | Elías | Marcos | | Gracia, Elena |
-| 21/12 | Gracia | Rut | Josué | Juan | Santiago | Lilia, Elena |
+| 3/1 | Gracia | Rut | Josué | Marcos | Santiago | Lilia, Sara |
+| 10/1 | Isaac | Sara | Elías | Marcos | | Gracia, Elena |
+| 17/1 | Gracia | Rut | Josué | Juan | Santiago | Lilia, Elena |
 
 Una casilla vacía está bien si decidiste no cubrir ese puesto. Solo asegúrate de que todos vean que fue a propósito, por ejemplo escribiendo “ninguno”.
 

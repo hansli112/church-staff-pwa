@@ -48,7 +48,7 @@ Por eso, además de publicarla, recuerda a cada uno unos días antes de su turno
 Martha, sit es una app gratuita para organizar los turnos de servicio de la iglesia, para iPhone, Android y web. Así se hace en la app cada paso de arriba:
 
 - **Cultos y funciones:** Un administrador crea los cultos en **Configuración** → **Cultos y ministerios**, añade las funciones de cada culto y marca a las personas que pueden hacer cada una. Esa es su lista.
-- **Preguntar quién no puede:** En **Organizar turnos**, toca ⋯ arriba a la derecha y elige **Días en que no pueden servir** y luego **Preguntar por los días en que no pueden servir**, y escoge con cuántos meses de antelación. Las personas de la lista reciben una notificación. Cuando elijas a alguien después, quien no pueda ese día aparece como **No puede servir este día**.
+- **Preguntar quién no puede:** En **Organizar turnos**, toca ⋯ arriba a la derecha y elige **Días en que no pueden servir**, luego **Preguntar por los días en que no pueden servir** y escoge con cuántos meses de antelación. Las personas de la lista reciben una notificación. Cuando elijas a alguien después, quien no pueda ese día aparece como **No puede servir este día**.
 - **Organizar varias semanas a la vez:** **Organizar turnos** es la plantilla de arriba: una fila por día, una columna por función. Toca una celda para elegir a alguien. La lista muestra quién ha hecho esa función, cuántas veces ya sale este mes y sus otras funciones ese día.
 - **Cambiar dos semanas:** Mantén pulsada una celda y arrástrala a otra semana. Las dos semanas intercambian a las personas.
 - **Avisar al equipo:** Toca **Listo**. Quien se añadió o se quitó recibe su notificación. Hay otro recordatorio cada lunes o unos días antes.

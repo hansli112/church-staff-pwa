@@ -10,9 +10,9 @@ Organizar a escala de uma equipa de louvor é mais difícil do que a maioria dos
 
 | Data | Dirigente | Teclas | Bateria | Guitarra | Baixo | Vozes |
 |---|---|---|---|---|---|---|
-| 7/12 | Graça | Rute | Josué | Marcos | Tiago | Lília, Sara |
-| 14/12 | Isaac | Sara | Elias | Marcos | | Graça, Helena |
-| 21/12 | Graça | Rute | Josué | João | Tiago | Lília, Helena |
+| 3/1 | Graça | Rute | Josué | Marcos | Tiago | Lília, Sara |
+| 10/1 | Isaac | Sara | Elias | Marcos | | Graça, Helena |
+| 17/1 | Graça | Rute | Josué | João | Tiago | Lília, Helena |
 
 Uma célula vazia não tem problema se decidiu não escalar essa posição. Só tem de ficar claro para todos que foi de propósito, por exemplo escrevendo “ninguém”.
 

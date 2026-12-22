@@ -10,9 +10,9 @@ Organizzare i turni di un team di lode è più difficile di altri servizi. Gli s
 
 | Data | Guida | Tastiera | Batteria | Chitarra | Basso | Cori |
 |---|---|---|---|---|---|---|
-| 7/12 | Grazia | Rut | Giosuè | Marco | Giacomo | Lilia, Sara |
-| 14/12 | Isacco | Sara | Elia | Marco | | Grazia, Elena |
-| 21/12 | Grazia | Rut | Giosuè | Giovanni | Giacomo | Lilia, Elena |
+| 3/1 | Grazia | Rut | Giosuè | Marco | Giacomo | Lilia, Sara |
+| 10/1 | Isacco | Sara | Elia | Marco | | Grazia, Elena |
+| 17/1 | Grazia | Rut | Giosuè | Giovanni | Giacomo | Lilia, Elena |
 
 Una cella vuota va bene se hai scelto di non coprire quel ruolo. Basta che tutti capiscano che è voluto, per esempio scrivendo ‘nessuno’.
 
