@@ -1919,11 +1919,12 @@ describe('平台統計與名稱保留', () => {
 });
 
 describe('行事曆的授權', () => {
-  it('refresh token、OAuth state、快取都只有後端能碰（管理員也不行）', async () => {
+  it('refresh token、OAuth state、快取、搬移工作都只有後端能碰（管理員也不行）', async () => {
     await seed(`calendarTokens/${A}`, { token: 'sealed' });
     await seed('calendarStates/abc', { cid: A });
     await seed(`calendarCache/${A}_2026-10`, { cid: A, events: [] });
-    for (const path of [`calendarTokens/${A}`, 'calendarStates/abc', `calendarCache/${A}_2026-10`]) {
+    await seed(`calendarMoves/${A}`, { calendarId: 'cal-1', pending: true });
+    for (const path of [`calendarTokens/${A}`, 'calendarStates/abc', `calendarCache/${A}_2026-10`, `calendarMoves/${A}`]) {
       await assertFails(getDoc(doc(as(ADMIN_A), path)));
       await assertFails(setDoc(doc(as(ADMIN_A), path), { x: 1 }));
     }

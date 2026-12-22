@@ -79,16 +79,16 @@ async function rosterFor(e: CalendarEvent, extra: object = {}) {
 }
 
 /** What Google fails at once with, once or [times], before ([after]: only after) it has done it. */
-function failing(d: World, method: 'insert' | 'upsert' | 'remove', o: { times?: number; after?: boolean; id?: string } = {}) {
+function failing(d: World, method: 'insert' | 'upsert' | 'remove', o: { times?: number; after?: boolean; id?: string; ids?: string[]; says?: string } = {}) {
   const real = d.google[method] as (...args: unknown[]) => Promise<unknown>;
   let left = o.times ?? 1;
   Object.assign(d.google, {
     [method]: async (...args: unknown[]) => {
       const id = (args[2] as { id?: string }).id ?? args[2];
-      if (left > 0 && (!o.id || o.id === id)) {
+      if (left > 0 && (!o.id || o.id === id) && (!o.ids || o.ids.includes(id as string))) {
         left--;
         if (o.after) await real(...args);
-        throw new Error('google 503: try later');
+        throw new Error(o.says ?? 'google 503: try later');
       }
       return real(...args);
     },
@@ -225,6 +225,43 @@ describe('what goes wrong on the way', () => {
     assert.equal((await job.get()).get('pending'), false);
   });
 
+  /** Three that Google always answers so, and one after them it takes. */
+  const threeAndOne = async (says: string) => {
+    const d = world();
+    const bad: string[] = [];
+    for (const day of [10, 11, 12]) bad.push((await save(d, { ...practice, title: `壞${day}`, start: `2026-10-${day}T19:00:00`, end: `2026-10-${day}T20:00:00` })).id!);
+    const good = await save(d, practice);
+    failing(d, 'insert', { ids: bad, times: Infinity, says });
+    await connect(d);
+    return { d, bad, good };
+  };
+
+  test('several in a row Google will never take do not hold up those after them', async () => {
+    for (const says of ['google 400: invalid', 'google 404: Not Found', 'google 403: {"reason":"forbiddenForNonOrganizer"}']) {
+      const { d, good } = await threeAndOne(says);
+      assert.deepEqual(d.events.map((e) => e.id), [good.id], says);
+      assert.deepEqual(titles(await read(d)), ['壞10', '壞11', '壞12', '練唱']);
+      await clearFirestore();
+      await seedChurch('C1', { pastor: 'admin', editor: 'staff', staff: 'staff' });
+      await db.doc('churches/C1/members/editor').update({ groups: ['calendar-editors'] });
+    }
+  });
+
+  test('three in a row that say it is Google: no more are tried now, and next time the others go first', async () => {
+    for (const says of ['google 503: try later', 'google 429: slow down', 'google 403: {"reason":"rateLimitExceeded"}', 'fetch failed']) {
+      setNow(NOW);
+      const { d, good } = await threeAndOne(says);
+      assert.deepEqual(d.events, [], says);
+      at(60);
+      await runDueMoves(d);
+      assert.deepEqual(d.events.map((e) => e.id), [good.id], says);
+      assert.equal((await job.get()).get('pending'), true);
+      await clearFirestore();
+      await seedChurch('C1', { pastor: 'admin', editor: 'staff', staff: 'staff' });
+      await db.doc('churches/C1/members/editor').update({ groups: ['calendar-editors'] });
+    }
+  });
+
   test('made in Google and then cut off: found there by its id, not made again', async () => {
     const d = world();
     const e = await save(d, practice);
@@ -288,13 +325,48 @@ describe('what goes wrong on the way', () => {
     assert.equal((await job.get()).get('pending'), false);
   });
 
-  test('an id Google has cancelled is put on again; one said to be taken but not found is too', async () => {
+  test('an id Google has cancelled is put on again', async () => {
     const d = world();
     const e = await save(d, practice);
     d.events.push({ id: e.id, title: '', start: '', end: '', allDay: false, cancelled: true });
     await connect(d);
     assert.deepEqual(inGoogle(d).map((x) => [x.id, x.title]), [[e.id, '練唱']]);
     assert.equal((await kept(e.id!).get()).get('calendarId'), 'cal-1');
+  });
+
+  /** Google says [e]'s id is taken, and that it has none by it. */
+  const takenNotFound = (d: World) => {
+    d.google.look = async () => null;
+    d.google.insert = async () => null;
+  };
+
+  test('an id Google says is taken but does not find: put on by that id', async () => {
+    const d = world();
+    const e = await save(d, practice);
+    takenNotFound(d);
+    await connect(d);
+    assert.deepEqual(inGoogle(d).map((x) => [x.id, x.title]), [[e.id, '練唱']]);
+    const doc = await kept(e.id!).get();
+    assert.deepEqual([doc.get('calendarId'), doc.get('moving')], ['cal-1', undefined]);
+    assert.equal((await job.get()).get('pending'), false);
+  });
+
+  test('and not put on by it either: it stays ours, and is tried again', async () => {
+    const d = world();
+    const e = await save(d, practice);
+    const { look, insert } = d.google;
+    takenNotFound(d);
+    failing(d, 'upsert', { says: 'google 404: Not Found' });
+    await connect(d);
+    assert.deepEqual(d.events, []);
+    assert.equal((await kept(e.id!).get()).get('calendarId'), undefined);
+    assert.deepEqual(titles(await read(d)), ['練唱']);
+    assert.equal((await job.get()).get('pending'), true);
+    Object.assign(d.google, { look, insert });
+    at(60);
+    await runDueMoves(d);
+    assert.deepEqual(d.events.map((x) => x.id), [e.id]);
+    assert.equal((await job.get()).get('pending'), false);
   });
 
   test('disconnected while it is being moved: it stops, and the event is still the church’s', async () => {
@@ -446,6 +518,76 @@ describe('changed while it is being moved', () => {
   });
 });
 
+describe('deleted in the App with a change Google has not got yet', () => {
+  /** Moved, then changed with no calendar connected. */
+  const changed = async () => {
+    const d = world();
+    const e = await save(d, practice);
+    await rosterFor(e);
+    await connect(d);
+    at(60);
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    await save(d, { ...practice, id: e.id, title: '改過' });
+    at(120);
+    await consent(d);
+    return { d, e };
+  };
+  const stays = async (d: World, id: string) => {
+    at(24 * 60 + 150);
+    await runDueMoves(d);
+    await syncEventRosters(d);
+    assert.deepEqual(inGoogle(d), []);
+    assert.deepEqual(await read(d), []);
+    const doc = await kept(id).get();
+    assert.ok(doc.get('deletedAt'));
+    assert.equal(doc.get('moving'), undefined);
+    assert.ok((await rosterAt(id).get()).get('cancelledAt'));
+  };
+
+  test('the same calendar picked again, before its turn: it stays deleted, its roster cancelled', async () => {
+    const { d, e } = await changed();
+    await pick(d);
+    await remove(d, e);
+    at(121);
+    await triggered(d);
+    await stays(d, e.id!);
+  });
+
+  test('while it is being moved', async () => {
+    for (const method of ['look', 'upsert'] as const) {
+      setNow(NOW);
+      const { d, e } = await changed();
+      await pick(d);
+      during(d, method, () => remove(d, e));
+      at(121);
+      await triggered(d);
+      await stays(d, e.id!);
+      await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+      await kept(e.id!).delete();
+    }
+  });
+
+  test('with its whole series', async () => {
+    const day = { start: '2026-10-17T11:00:00Z', end: '2026-10-17T13:00:00Z', allDay: false };
+    const id = 'ser_20261017T110000Z';
+    const d = world([{ id: 'ser', title: '練唱', start: '2026-10-10T11:00:00Z', end: '2026-10-10T13:00:00Z', allDay: false }, { id, title: '練唱', ...day, recurringEventId: 'ser', originalStart: day.start }]);
+    const e = await save(d, practice);
+    await rosterFor(e);
+    await connect(d);
+    assert.equal((await kept(e.id!).get()).get('mergedInto'), id);
+    at(60);
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    await save(d, { ...practice, id, title: '改過' });
+    at(120);
+    await consent(d);
+    await pick(d);
+    await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'delete', eventId: id, event: day, scope: 'all', appEvents: true });
+    at(121);
+    await triggered(d);
+    await stays(d, id);
+  });
+});
+
 describe('the same event in Google already', () => {
   const theirs = (extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
     id: 'google1', title: '練唱 ', start: '2026-10-17T11:00:00Z', end: '2026-10-17T12:30:00Z', allDay: false, ...extra,
@@ -470,6 +612,117 @@ describe('the same event in Google already', () => {
     await remove(d, e);
     assert.deepEqual(inGoogle(d), []);
     assert.ok((await rosterAt('google1').get()).get('cancelledAt'));
+  });
+
+  test('deleted from a screen opened before, and undone: the roster is back on it', async () => {
+    const d = world([theirs()]);
+    const e = await save(d, { ...practice, groups: ['ministry:worship'] });
+    await rosterFor(e, { group: 'ministry:worship' });
+    await connect(d);
+    const undo = (who: string) =>
+      calendarWrite(d, caller(who), { churchId: 'C1', op: 'upsert', event: { ...practice, group: 'ministry:media' }, restoreRosterOf: e.id, appEvents: true });
+    await remove(d, e);
+    // Whose the roster is, is asked of the one it is now.
+    await db.doc('churches/C1/members/staff').update({ leadMinistries: ['media'] });
+    await rejectsWith(undo('staff'), 'permissionDenied');
+    const { event } = await undo('editor');
+    const roster = await rosterAt(event!.id!).get();
+    assert.deepEqual([roster.get('duties')?.[0].people, roster.get('cancelledAt')], [['staff'], undefined]);
+    assert.equal((await rosterAt('google1').get()).exists, false);
+  });
+
+  /** On 'google1' and, saved from a screen opened before, on the old id too: their duties. */
+  const twoRosters = async (there: object[], old: object[]) => {
+    const d = world([theirs()]);
+    const e = await save(d, practice);
+    await connect(d);
+    await rosterFor(theirs(), { duties: there, calendarId: 'cal-1' });
+    await rosterFor(e, { duties: old, via: 'app' });
+    return { d, e };
+  };
+  const synced = async (d: World) => {
+    at(150);
+    await syncEventRosters(d);
+  };
+
+  test('a roster saved on the old id while the new one has its own: nobody on either is lost', async () => {
+    const { d, e } = await twoRosters(
+      [{ role: '司琴', people: ['staff'], uids: { staff: 'staff' } }, { role: '主領', people: ['阿明'], uids: {} }, { role: '音控', people: [], uids: { 阿華: 'gone' }, undecided: true }],
+      [{ role: '司琴', people: ['staff', '阿美'], uids: { 阿美: 'mei' } }, { role: '鼓手', people: ['一組'], groups: { 一組: 'g1' } }, { role: '音控', people: ['阿華'], uids: {} }],
+    );
+    await synced(d);
+    assert.equal((await rosterAt(e.id!).get()).exists, false);
+    const roster = await rosterAt('google1').get();
+    assert.equal(roster.get('cancelledAt'), undefined);
+    assert.deepEqual(roster.get('duties'), [
+      { role: '司琴', people: ['staff', '阿美'], uids: { staff: 'staff', 阿美: 'mei' } },
+      { role: '主領', people: ['阿明'], uids: {} },
+      { role: '音控', people: ['阿華'], uids: {} },
+      { role: '鼓手', people: ['一組'], groups: { 一組: 'g1' } },
+    ]);
+  });
+
+  const apart: Record<string, { duties?: object[]; seed?: (id: string) => Promise<unknown> }> = {
+    'one name for two people': { duties: [{ role: '司琴', people: ['staff'], uids: { staff: 'other' } }] },
+    'a duty twice': { duties: [{ role: '司琴', people: ['阿美'], uids: {} }, { role: '司琴', people: ['阿華'], uids: {} }] },
+    'files on it': { seed: (id) => db.doc(`churches/C1/rosterNotes/ev_${id}`).set({ text: '譜' }) },
+    'someone asked to take over a duty on it': { seed: (id) => db.doc('churches/C1/swapRequests/s1').set({ rosterId: `ev_${id}`, status: 'open' }) },
+  };
+  for (const [what, { duties = [{ role: '鼓手', people: ['阿美'], uids: {} }], seed }] of Object.entries(apart)) {
+    test(`not sure how to make them one (${what}): both stay on`, async () => {
+      const there = [{ role: '司琴', people: ['staff'], uids: { staff: 'staff' } }];
+      const { d, e } = await twoRosters(there, duties);
+      await seed?.(e.id!);
+      await synced(d);
+      const [old, now] = [await rosterAt(e.id!).get(), await rosterAt('google1').get()];
+      assert.deepEqual([old.get('duties'), old.get('cancelledAt')], [duties, undefined]);
+      assert.deepEqual([now.get('duties'), now.get('cancelledAt')], [there, undefined]);
+    });
+  }
+
+  test('a day of a series, whose time is then changed in Google: the roster goes to the day’s new id', async () => {
+    const day = { title: '練唱', start: '2026-10-17T11:00:00Z', end: '2026-10-17T13:00:00Z', allDay: false, recurringEventId: 'ser', originalStart: '2026-10-17T11:00:00Z' };
+    const [old, now] = ['ser_20261017T110000Z', 'ser_20261017T120000Z'];
+    const d = world([{ id: old, ...day }]);
+    const e = await save(d, practice);
+    await rosterFor(e);
+    await connect(d);
+    at(8 * 60 + 35);
+    d.edit(old, { cancelled: true });
+    d.events.push({ ...day, id: now, start: '2026-10-17T12:00:00Z', end: '2026-10-17T14:00:00Z', originalStart: '2026-10-17T12:00:00Z' });
+    at(9 * 60 + 40);
+    await runDueMoves(d);
+    assert.ok((await kept(old).get()).get('deletedAt'));
+    at(24 * 60 + 150);
+    await syncEventRosters(d);
+    assert.equal((await rosterAt(old).get()).exists, false);
+    const roster = await rosterAt(now).get();
+    assert.deepEqual([roster.get('duties')?.[0].people, roster.get('cancelledAt')], [['staff'], undefined]);
+  });
+
+  test('a day of a series deleted in Google, and in the App: the roster is cancelled', async () => {
+    const id = 'ser_20261017T110000Z';
+    for (const where of ['Google', 'App']) {
+      setNow(NOW);
+      const d = world([theirs({ id, title: '練唱', recurringEventId: 'ser', originalStart: '2026-10-17T11:00:00Z' })]);
+      // The next day's, which is not that one.
+      if (where === 'App') d.events.push(theirs({ id: 'ser_20261018T110000Z', start: '2026-10-18T11:00:00Z', end: '2026-10-18T13:00:00Z', recurringEventId: 'ser', originalStart: '2026-10-18T11:00:00Z' }));
+      const e = await save(d, practice);
+      await rosterFor(e);
+      await connect(d);
+      at(20);
+      if (where === 'Google') await d.google.remove('access', 'cal-1', id);
+      else await remove(d, { ...e, id });
+      at(60);
+      await runDueMoves(d);
+      // Saved again from an old screen.
+      if (where === 'App') await rosterFor(theirs({ id }), { recurringEventId: 'ser', originalStart: '2026-10-17T11:00:00Z', calendarId: 'cal-1' });
+      at(150);
+      await syncEventRosters(d);
+      assert.ok((await rosterAt(id).get()).get('cancelledAt'), where);
+      await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+      for (const c of ['calendarEvents', 'rosters']) for (const doc of (await db.collection(`churches/C1/${c}`).get()).docs) await doc.ref.delete();
+    }
   });
 
   test('cut off halfway, it is the same the next time', async () => {
@@ -562,6 +815,30 @@ describe('the same event in Google already', () => {
       assert.deepEqual((await rosterAt(e.id!).get()).data(), roster);
     });
   }
+});
+
+describe('another calendar picked after the move', () => {
+  test('the roster goes by the new one: it follows its event there, on a new clock too', async () => {
+    const d = world();
+    const e = await save(d, { ...practice, start: '2026-10-17T10:00:00', end: '2026-10-17T11:00:00' });
+    await rosterFor(e);
+    await connect(d);
+    at(150);
+    await syncEventRosters(d);
+    const before = (await rosterAt(e.id!).get()).data()!;
+    assert.equal(before.calendarId, 'cal-1');
+    await pick(d, 'cal-2');
+    await triggered(d);
+    // No more than that is written, which tells nobody.
+    assert.deepEqual((await rosterAt(e.id!).get()).data(), { ...before, calendarId: 'cal-2' });
+    d.edit(e.id!, { title: '練唱（Google）', start: '2026-10-19T02:00:00Z', end: '2026-10-19T03:00:00Z' });
+    at(8 * 60 + 30);
+    await syncEventRosters(d);
+    const after = await rosterAt(e.id!).get();
+    assert.deepEqual([after.get('title'), after.get('dateKey')], ['練唱（Google）', '2026-10-19']);
+    await setChurchTimeZone(d, caller('pastor'), { churchId: 'C1', timeZone: 'America/Los_Angeles' });
+    assert.equal((await rosterAt(e.id!).get()).get('dateKey'), '2026-10-18');
+  });
 });
 
 describe('while connected, our copy follows', () => {

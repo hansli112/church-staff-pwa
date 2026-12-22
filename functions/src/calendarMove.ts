@@ -6,9 +6,9 @@ import { isChurchOpen } from './access.js';
 import {
   copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, keepCopy, printOf, read, samePrint, tombstone, type Moving, type Print,
 } from './appEvents.js';
-import { calendarAccess, clearCache, type CalDeps, type CalendarEvent } from './calendar.js';
+import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
 import { DAY_MS } from './common.js';
-import { cancelWithEvent, moveRoster, takeMatch } from './eventRosters.js';
+import { cancelWithEvent, goesById, moveRoster, takeMatch } from './eventRosters.js';
 import { groupsOf } from './powers.js';
 import { loggable } from './redact.js';
 import { timeZoneOf } from './timeZones.js';
@@ -46,7 +46,7 @@ const RUN_MS = 7 * 60e3;
 const EARLY_MS = 5 * 60e3;
 /** Changes in Google are asked for from this long before the last time: its clock is not ours. */
 const OVERLAP_MS = 5 * 60e3;
-/** Failures in a row that say it is Google and not the event. */
+/** Events in a row that failed as if Google were down ([isGoogleDown]): no more are tried now. */
 const GIVE_UP_AFTER = 3;
 /** How many times one event is gone through again because it was changed meanwhile. */
 const TURNS = 5;
@@ -187,16 +187,21 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
   });
 }
 
-/** Every event of the church's own into the calendar: those not over yet in order, then the others, the latest first. */
+/**
+ * Every event of the church's own into the calendar: those not over yet in
+ * order, then the others, the latest first. Those that failed before go
+ * after all the rest, the longest ago first, so none is ever in the way.
+ */
 async function moveAll(run: Run): Promise<'none' | 'failed' | 'more'> {
   const docs = (await eventsOf(run.deps, run.cid).get()).docs;
   const now = run.deps.now().getTime();
   const on = (d: DocumentSnapshot) => Date.parse((d.get('start') as string | undefined) ?? '') || 0;
   const ahead = (d: DocumentSnapshot) => ((d.get('until') as Timestamp | undefined)?.toMillis() ?? 0) > now;
+  const failedAt = (d: DocumentSnapshot) => movingOf(d)?.failedAt?.toMillis() ?? 0;
   const inOrder = [
     ...docs.filter(ahead).sort((a, b) => on(a) - on(b)),
     ...docs.filter((d) => !ahead(d)).sort((a, b) => on(b) - on(a)),
-  ];
+  ].sort((a, b) => failedAt(a) - failedAt(b));
   let [failed, inARow] = [0, 0];
   for (const d of inOrder) {
     if (!toMove(d, run.calendarId)) continue;
@@ -208,11 +213,20 @@ async function moveAll(run: Run): Promise<'none' | 'failed' | 'more'> {
       if (e instanceof Stopped) throw e;
       console.warn(`calendar move ${run.cid}/${d.id}`, loggable(e));
       failed++;
-      if (++inARow >= GIVE_UP_AFTER) break;
+      await markFailed(run, d.id).catch((e: unknown) => console.warn(`calendar move ${run.cid}/${d.id}`, loggable(e)));
+      inARow = isGoogleDown(e) ? inARow + 1 : 0;
+      if (inARow >= GIVE_UP_AFTER) break;
     }
   }
   return failed ? 'failed' : 'none';
 }
+
+/** Event [id] failed on its way: it goes after the others next time. */
+const markFailed = (run: Run, id: string) =>
+  run.deps.db.runTransaction(async (tx) => {
+    const d = await tx.get(eventsOf(run.deps, run.cid).doc(id));
+    if (movingOf(d)?.to === run.calendarId) tx.update(d.ref, { 'moving.failedAt': Timestamp.fromDate(run.deps.now()) });
+  });
 
 const movingOf = (d: DocumentSnapshot) => d.get('moving') as Moving | undefined;
 
@@ -286,7 +300,7 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
       const gone = await db.runTransaction(async (tx) => {
         const last = await tx.get(ref);
         if (!last.exists || isDeleted(last) || !samePrint(printOf(read(last).event), print)) return false;
-        tx.set(ref, tombstone(last, { calendarId, at: now() }));
+        tx.set(ref, tombstone(last, { calendarId, at: now(), goneFromGoogle: true }));
         return true;
       });
       if (!gone) continue;
@@ -325,7 +339,7 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
     }
     run.changed = true;
     const done = await db.runTransaction(async (tx) => {
-      const last = await tx.get(ref);
+      const [last, roster] = await tx.getAll(ref, db.doc(`churches/${cid}/rosters/ev_${id}`));
       if (!last.exists) return true;
       if (movingOf(last)?.to !== calendarId) throw new Stopped();
       // Deleted meanwhile: the next turn takes it out again.
@@ -335,6 +349,9 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
         return false;
       }
       tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...madeAt(last) });
+      // Made on another calendar, its roster is on this one now, or no sync
+      // would look at it (eventSync.ts). Nothing on it changed: nobody is told.
+      if ((roster.get('calendarId') ?? calendarId) !== calendarId) tx.update(roster.ref, { calendarId });
       return true;
     });
     if (done) return;
@@ -412,12 +429,8 @@ async function joinTwin(run: Run, id: string, print: Print, twin: CalendarEvent 
   const church = deps.db.doc(`churches/${cid}`);
   const [ref, copy] = [eventsOf(deps, cid).doc(id), eventsOf(deps, cid).doc(twin.id)];
   const rosters = async (tx: Transaction) => {
-    const [from, to, note] = await tx.getAll(
-      church.collection('rosters').doc(`ev_${id}`), church.collection('rosters').doc(`ev_${twin.id}`), church.collection('rosterNotes').doc(`ev_${id}`),
-    );
-    const asked = await Promise.all(['rosterId', 'toRosterId'].map((k) =>
-      tx.get(church.collection('swapRequests').where(k, '==', `ev_${id}`).where('status', '==', 'open').limit(1))));
-    return { from, to, apart: note.exists || asked.some((q) => !q.empty) || (from.exists && to.exists) };
+    const [from, to] = await tx.getAll(church.collection('rosters').doc(`ev_${id}`), church.collection('rosters').doc(`ev_${twin.id}`));
+    return { from, to, apart: (await goesById(tx, from.ref)) || (from.exists && to.exists) };
   };
   const first = await deps.db.runTransaction(rosters, { readOnly: true });
   if (first.apart) return 'apart';

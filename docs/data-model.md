@@ -221,11 +221,11 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 
 - id：後端產生，UUID 去掉連字號（32 個字，0–9 和 a–f），是 Google 日曆收的自訂 id，之後搬到 Google 時 id 不變，服事表 `ev_<id>` 不用改。
 - 欄位：`title`；`start`、`end`（整天是 `YYYY-MM-DD`，結束是最後一天的隔天；有時間的是 UTC 時刻 `…Z`）；`allDay`；`location`、`description`（選填）；`groups`（同「行事曆活動的歸屬」，全教會是 `[]`）；`until`（不管哪個時區都已經結束的時刻，只給查詢用）；`createdAt`、`updatedAt`；`calendarId`（哪一本 Google 日曆也有同 id 的這個活動，沒有這個欄位就是只在 App）；`moving`（正要放進哪一本：`to`、`at`、送出的內容 `sent`）；`synced`、`syncedAt`（上次兩邊一樣時的內容和時間，內容只存每個部分的雜湊值）；`recurringEventId`（Google 重複活動的某一天）。
-- 刪除：文件留著，只剩 `deletedAt` 和搬移記號（`calendarId`、`moving`、`synced`、`syncedAt`；還在搬的多留 `until`），活動內容不留。同步靠它分辨「自己的活動被刪了」和「以前 Google 的活動」。併到 Google 另一個活動的也是這樣，多一個 `mergedInto`（那個活動的 id），用舊 id 的修改和服事表會轉過去。連接中的教會滿 60 天清掉，還要到 Google 補刪的除外。
+- 刪除：文件留著，只剩 `deletedAt` 和搬移記號（`calendarId`、`moving`、`synced`、`syncedAt`；還在搬的多留 `until`），活動內容不留。同步靠它分辨「自己的活動被刪了」和「以前 Google 的活動」。併到 Google 另一個活動的也是這樣，多一個 `mergedInto`（那個活動的 id），用舊 id 的修改、刪除、復原和服事表都會轉過去；兩邊都有服事表時，兩張的人合在一起，不確定怎麼合（同名不同人、同一項出現兩次、有備註、有還在問的交換服事或找人代）就兩張都留。在 Google 刪掉的多一個 `goneFromGoogle`：重複活動的某一天可能只是換了 id，同步先找新的那天，找不到才取消服事表；在 App 刪的直接取消。連接中的教會滿 60 天清掉，還要到 Google 補刪的除外。
 - 以誰為準：`calendarId` 等於現在連接的那本，以 Google 的為準；其他情況（沒連接、連的是別本、沒有 `calendarId`）以我們存的為準。
 - 讀：`calendarEvents` 把 Google 的和自己的合成一份，格式一樣（自己的沒有 `link`），同 id 只留一份：`calendarId` 是這本就用 Google 的，否則用自己的，照開始時間排。沒有自己的活動時，回應和以前完全一樣。有連接的教會讀不到自己的活動時，記 log、只回 Google 的，那次不寫快取；每週服事表的 webhook 也只送 Google 的。
 - 寫：`calendarWrite` 的權限、webhook、服事表跟著改名改日期、刪除取消和復原，和 Google 的活動相同。改和刪照活動在哪裡就改哪裡；新活動在有連接的教會進 Google，沒連接的存我們這裡。沒連接時刪一個找不到的活動回 `notFound`，不動服事表、不送 webhook：它可能是以前 Google 日曆上的活動，服事表要留著。
-- 選好日曆：`onSettingsWritten` 看到 `settings/calendar` 選了日曆，而且教會有自己的活動，就在背景全部放進 Google（先放還沒過的），id 不變，服事表不動，沒有畫面或通知。做不完或失敗的由每小時的 `syncEventRosters` 接著做，等 1、2、4…小時，最長一天。Google 已有名稱和開始時間都相同、兩邊都只有一個的活動就合併：Google 那個補上它沒有的地點、說明和所屬團隊，服事表接過去；不確定就兩個都留。搬移中兩邊都改過的，後存的為準。沒有自己活動的教會什麼都不做。
+- 選好日曆：`onSettingsWritten` 看到 `settings/calendar` 選了日曆，而且教會有自己的活動，就在背景全部放進 Google（先放還沒過的），id 不變，服事表不動，沒有畫面或通知。做不完或失敗的由每小時的 `syncEventRosters` 接著做，等 1、2、4…小時，最長一天；失敗過的（`moving.failedAt`）排到最後。連續三個因為 Google 連不上、限流、5xx 或沒有權限而失敗，這次就先停；Google 只是不收某一個活動，不影響後面的。換到另一本時，服事表的 `calendarId` 一起改。Google 已有名稱和開始時間都相同、兩邊都只有一個的活動就合併：Google 那個補上它沒有的地點、說明和歸屬（哪個聚會、事工或小組的），服事表接過去；不確定就兩個都留。搬移中兩邊都改過的，後存的為準。沒有自己活動的教會什麼都不做。
 - 搬過去以後：我們的那份是副本，在 App 改或刪時一起更新；直接在 Google 改的，讀到那個月或每小時檢查時更新。
 - 舊版 App：請求要帶 `appEvents: true`，沒連接（或還沒選日曆）的教會才會用到自己的活動；沒帶的照舊回 `notConnected`、`noCalendar`，畫面仍是「還沒有連接」。`settings/calendar` 不寫任何東西，因為舊版 App 看它判斷有沒有連接。授權失效（`needsReconnect`）仍然回 `reconnect`。
 - 服事表：`syncEventRosters` 也處理自己的活動，有沒有連接都一樣。活動還在就補上漏掉的名稱、日期和群組；有 `deletedAt` 就取消（例如活動刪掉後，有人用舊畫面存了服事表）；我們從來沒存過的照 Google 的規則，沒連接時不動。連著但暫時讀不到 Google 時，已經在 Google 的活動一律不動，也不拿副本比對。改時區、每週服事表的 webhook、服事加到手機日曆、`onEventRosterCreated` 的群組檢查也都認得自己的活動。

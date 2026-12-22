@@ -153,15 +153,21 @@ async function syncOne(
   const e = there && (await deps.google.get(there.token, there.calendarId, id));
   if (there && e && !e.cancelled) return followEvent(r, e, there.calendarId, timeZone);
   const ours = await ourEventOrGone(deps, r.ref.parent.parent!.id, id, current, there !== null);
-  if (there && ours && ours !== 'deleted' && 'mergedInto' in ours) {
+  const gone = ours === 'deleted' || ours === 'goneFromGoogle';
+  if (ours && !gone && !('mergedInto' in ours)) return followEvent(r, ours, null, timeZone);
+  if (there && ours && !gone && 'mergedInto' in ours) {
     // Saved from an old screen after its event became another of Google's.
     const now = await deps.google.get(there.token, there.calendarId, ours.mergedInto);
-    if (now && !now.cancelled && (await relinkTo(deps, r, { ...now, id: ours.mergedInto }, there.calendarId, timeZone))) return 'relinked';
-  } else if (ours && ours !== 'deleted' && !('mergedInto' in ours)) {
-    return followEvent(r, ours, null, timeZone);
+    if (now && !now.cancelled) {
+      if (await relinkTo(deps, r, { ...now, id: ours.mergedInto }, there.calendarId, timeZone, { join: true })) return 'relinked';
+      // Both stay on, for someone to see to, rather than one going unsaid.
+      console.warn(`event roster sync ${r.ref.path}: its event is ${ours.mergedInto} now, which has a roster of its own`);
+      return null;
+    }
   }
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
-  if (ours) {
+  // A day of a series deleted in Google may be there under another id.
+  if (ours && !(there && ours === 'goneFromGoogle')) {
     await cancelGone(deps, r);
     return 'cancelled';
   }
@@ -170,7 +176,7 @@ async function syncOne(
   if (await relink(deps, token, calendarId, timeZone, r)) return 'relinked';
   // Only the calendar it was made on can say the event is gone, and only
   // while it can be read at all.
-  if (madeOn !== calendarId || !(await calendarReadable(there))) return null;
+  if ((madeOn !== calendarId && !ours) || !(await calendarReadable(there))) return null;
   await cancelGone(deps, r);
   return 'cancelled';
 }

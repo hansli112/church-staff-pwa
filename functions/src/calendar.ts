@@ -5,7 +5,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
-import { appCalendar, copiesOfSeries, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
+import { appCalendar, copiesOfSeries, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
@@ -124,6 +124,21 @@ function refusalReason(text: string) {
 
 /** Google refused to change one of its own events (googleOnly). */
 export class GoogleOnlyEvent extends Error {}
+
+/**
+ * Whether [e], thrown by a [GoogleApi], says that Google cannot be used now
+ * (out of reach, failing, too many requests, not allowed in), so the next
+ * request would fail too, rather than that it will not have this one.
+ */
+export function isGoogleDown(e: unknown) {
+  if (e instanceof GoogleAuthRevoked) return true;
+  if (!(e instanceof Error)) return false;
+  const status = Number(/^(?:google|token) (\d{3}):/.exec(e.message)?.[1]);
+  // Of an event somebody else organizes, not of the calendar.
+  if (status === 403) return !e.message.includes('forbiddenForNonOrganizer');
+  if (status) return [401, 408, 429].includes(status) || status >= 500;
+  return e.name === 'AbortError' || e.name === 'TimeoutError' || /^(fetch failed|terminated|google unreachable)$/.test(e.message);
+}
 
 /** False when Google says what [scope] (space-separated) grants and it is not all of SCOPES. */
 const grantsAll = (scope: unknown) => typeof scope !== 'string' || SCOPES.every((s) => scope.split(' ').includes(s));
@@ -804,12 +819,14 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
   const calendar = own ? appCalendar(deps, churchId, connected ? calendarId : null) : deps.google;
   // Our copies of what is changed in Google, if any: a failure is made up
   // for within the hour (calendarMove.ts).
-  const copy = (id: string, e: CalendarEvent | null) => rosterStep(`copy ${churchId}/${id}`, async () => void (await keepCopy(deps, churchId, calendarId, id, e, deps.now())));
-  const copySeries = (series: string) => rosterStep(`copies of ${churchId}/${series}`, async () => {
+  const copy = (id: string, e: CalendarEvent) => rosterStep(`copy ${churchId}/${id}`, async () => void (await keepCopy(deps, churchId, calendarId, id, e, deps.now())));
+  const copyDeleted = (id: string) => rosterStep(`copy ${churchId}/${id}`, () => deleteCopy(deps, churchId, calendarId, id));
+  const copySeries = (series: string, o: { deleted?: true } = {}) => rosterStep(`copies of ${churchId}/${series}`, async () => {
     for (const id of await copiesOfSeries(deps, churchId, series)) {
       const at = deps.now();
       const there = await deps.google.get(token, calendarId, id);
-      await keepCopy(deps, churchId, calendarId, id, there && !there.cancelled ? there : null, at);
+      if (o.deleted && (!there || there.cancelled)) await copyDeleted(id);
+      else await keepCopy(deps, churchId, calendarId, id, there && !there.cancelled ? there : null, at);
     }
   });
   let result: CalendarEvent | null = null;
@@ -866,13 +883,13 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${eventId}`).get().catch(() => null);
     if (scope === 'this' || !series || !found) {
       await inGoogle(calendar.remove(token, calendarId, eventId));
-      if (where.copy) await copy(eventId, null);
+      if (where.copy) await copyDeleted(eventId);
     } else {
       wide = true;
       const from = found.originalStart ?? found.start;
       if (scope === 'all') await inGoogle(deps.google.remove(token, calendarId, series));
       else await inGoogle(deps.google.endSeries(token, calendarId, series, from, found.allDay));
-      await copySeries(series);
+      await copySeries(series, { deleted: true });
       await rosterStep(`cancel series ${churchId}/${series}`, () =>
         cancelSeriesRosters(deps, { churchId, timeZone, calendarId, series, ...(scope === 'following' ? { from: dayKeyOf(from, timeZone) } : {}) }));
     }
@@ -894,9 +911,13 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       : write.groups;
     if (!editor) may(before?.groups ?? null, groups ?? before?.groups ?? []);
     // Undoing a delete takes the cancelled roster along: only one of an
-    // event the caller could have deleted.
-    if (!editor && typeof input.restoreRosterOf === 'string' && /^[A-Za-z0-9_-]{1,1024}$/.test(input.restoreRosterOf)) {
-      const r = await deps.db.doc(`churches/${churchId}/rosters/ev_${input.restoreRosterOf}`).get();
+    // event the caller could have deleted. The delete went to the event it
+    // had become, if any, and so does this.
+    const restore = typeof input.restoreRosterOf === 'string'
+      ? (await whereIs(deps, churchId, input.restoreRosterOf, connected ? calendarId : null)).id as string
+      : undefined;
+    if (!editor && restore !== undefined && /^[A-Za-z0-9_-]{1,1024}$/.test(restore)) {
+      const r = await deps.db.doc(`churches/${churchId}/rosters/ev_${restore}`).get();
       if (r.exists) may(rosterGroups(r), null);
     }
     const { scope, series, whole } = await scopeOf(before?.found ?? null, (seriesGroups) => groups ?? seriesGroups);
@@ -953,8 +974,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
           ...(saved.recurringEventId && saved.recurringEventId !== series ? { also: saved.recurringEventId } : {}),
         }));
     }
-    const restore = input.restoreRosterOf;
-    if (typeof restore === 'string') {
+    if (restore !== undefined) {
       await rosterStep(`restore ${churchId}/ev_${restore}`, () => restoreOnto(deps, churchId, timeZone, restore, saved));
     }
     notice = {

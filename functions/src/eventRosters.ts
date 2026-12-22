@@ -4,6 +4,7 @@ import type { CalendarEvent } from './calendar.js';
 import { DAY_MS, type Deps } from './common.js';
 import { cutText, TEXT_LIMITS } from './limits.js';
 import { groupsOf } from './powers.js';
+import type { DutyDoc } from './renames.js';
 import { tellsOf, viaOf } from './rosterNews.js';
 import { dateKeyIn, type ChurchTimeZone } from './timeZones.js';
 
@@ -228,21 +229,77 @@ export async function cancelGone(deps: Deps, r: DocumentSnapshot) {
  * Moves roster [r] onto [match], the same day of its recurring event under
  * a new id: quietly, then takes [match]'s title and days, so a change of
  * day is told. False, leaving it for the next sync, when the app saved it
- * meanwhile or [match] already has one.
+ * meanwhile or [match] already has one; with [join], that one gets what is
+ * on [r], and it is false only when they cannot be made one ([joinedDuties],
+ * [goesById]).
  */
-export async function relinkTo(deps: Deps, r: DocumentSnapshot, match: CalendarEvent & { id: string }, calendarId: string, timeZone: ChurchTimeZone) {
+export async function relinkTo(
+  deps: Deps, r: DocumentSnapshot, match: CalendarEvent & { id: string }, calendarId: string, timeZone: ChurchTimeZone, o: { join?: true } = {},
+) {
   const to = r.ref.parent.doc(`ev_${match.id}`);
   // Marked first, so the old one's going is quiet.
   await r.ref.update({ via: 'relink' });
   const moved = await deps.db.runTransaction(async (tx) => {
     const [old, there] = await Promise.all([tx.get(r.ref), tx.get(to)]);
-    if (!old.exists || there.exists || old.get('via') !== 'relink') return false;
-    moveRoster(tx, old, to, match.id);
+    if (!old.exists || old.get('via') !== 'relink') return false;
+    if (!there.exists) {
+      moveRoster(tx, old, to, match.id);
+      return true;
+    }
+    const duties = o.join ? joinedDuties(dutiesOf(there), dutiesOf(old)) : null;
+    if (!duties || (await goesById(tx, r.ref))) return false;
+    tx.update(to, { duties, via: 'relink', updatedAt: FieldValue.serverTimestamp() });
+    tx.delete(r.ref);
     return true;
   });
   if (!moved) return false;
   await takeMatch(to, match, calendarId, timeZone);
   return true;
+}
+
+type StoredDuty = DutyDoc & { role?: string; undecided?: boolean };
+const dutiesOf = (r: DocumentSnapshot) => (r.get('duties') as StoredDuty[] | undefined) ?? [];
+
+/**
+ * The duties [a] with those of [b], a roster made as if [a] were not there,
+ * so all on it is to be added: everyone on either. Null when it is not
+ * sure: a duty twice on one of them, or one name for two people.
+ */
+export function joinedDuties(a: StoredDuty[], b: StoredDuty[]): StoredDuty[] | null {
+  if ([a, b].some((ds) => new Set(ds.map((d) => d.role)).size !== ds.length)) return null;
+  const out = [...a];
+  for (const d of b) {
+    const i = out.findIndex((x) => x.role === d.role);
+    if (i < 0) {
+      out.push(d);
+      continue;
+    }
+    const { undecided, ...was } = out[i];
+    const [there, added] = [was.people ?? [], d.people ?? []];
+    // One bound to a name no longer listed is no one's (rosters.ts, holders).
+    const listed = (x: StoredDuty, of: 'uids' | 'groups') => Object.fromEntries(Object.entries(x[of] ?? {}).filter(([n]) => x.people?.includes(n)));
+    const who = (x: StoredDuty, n: string) => listed(x, 'uids')[n] ?? listed(x, 'groups')[n];
+    if (added.some((n) => who(was, n) && who(d, n) && who(was, n) !== who(d, n))) return null;
+    const people = [...new Set([...there, ...added])];
+    out[i] = {
+      ...was,
+      people,
+      ...(was.uids || d.uids ? { uids: { ...listed(was, 'uids'), ...listed(d, 'uids') } } : {}),
+      ...(was.groups || d.groups ? { groups: { ...listed(was, 'groups'), ...listed(d, 'groups') } } : {}),
+      ...(undecided && !people.length ? { undecided } : {}),
+    };
+  }
+  return out;
+}
+
+/** Whether something else goes by the id of the roster at [r], and would be lost with it: its 備註, or someone asked to take over a duty. */
+export async function goesById(tx: Transaction, r: DocumentReference) {
+  const church = r.parent.parent!;
+  const [note, ...asked] = await Promise.all([
+    tx.get(church.collection('rosterNotes').doc(r.id)),
+    ...['rosterId', 'toRosterId'].map((k) => tx.get(church.collection('swapRequests').where(k, '==', r.id).where('status', '==', 'open').limit(1))),
+  ]);
+  return note.exists || asked.some((q) => !q.empty);
 }
 
 /** Roster [old], marked `relink` before so that its going is quiet, onto [to], event [eventId]'s, where there is none. */

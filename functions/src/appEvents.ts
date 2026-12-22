@@ -33,6 +33,8 @@ import { instantOf, instantOfTime, type ChurchTimeZone } from './timeZones.js';
  *   `calendarId`, and when; so what each side changed since can be told.
  * - `recurringEventId`: of one that is a day of a series in Google.
  * - `mergedInto` (a deleted one): it is this event of Google's now.
+ * - `goneFromGoogle` (a deleted one): Google has it no more, and nobody
+ *   deleted it here: a day of a series may be there under another id.
  */
 export interface AppEvent {
   /** Times as Google gives them: a date, or an instant (`…Z`). */
@@ -41,11 +43,12 @@ export interface AppEvent {
   calendarId?: string;
 }
 
-/** An event on its way into calendar `to`: since when, and how Google was last given it (none: not known). */
+/** An event on its way into calendar `to`: since when, how Google was last given it (none: not known), and when that last failed. */
 export interface Moving {
   to: string;
   at: Timestamp;
   sent?: Print;
+  failedAt?: Timestamp;
 }
 
 /** Google's rule for an event id given to it, and so for every one made here: base32hex, 5 to 1024 characters. */
@@ -106,13 +109,35 @@ export const copyFields = (e: CalendarEvent, o: { calendarId: string; at: Timest
 });
 
 /** What is left of [d], deleted in calendar [calendarId] too as of [at]: nothing of the event. */
-export const tombstone = (d: DocumentSnapshot, o: { calendarId: string; at: Timestamp; mergedInto?: string }) => ({
+export const tombstone = (d: DocumentSnapshot, o: { calendarId: string; at: Timestamp; mergedInto?: string; goneFromGoogle?: true }) => ({
   deletedAt: (d.get('deletedAt') as Timestamp | undefined) ?? o.at,
   calendarId: o.calendarId,
   syncedAt: o.at,
   ...(d.get('synced') !== undefined ? { synced: d.get('synced') as Print } : {}),
   ...(o.mergedInto ? { mergedInto: o.mergedInto } : {}),
+  ...(o.goneFromGoogle ? { goneFromGoogle: true } : {}),
 });
+
+/** What is left of [d], deleted here at [at]: where Google has it or may, and as what, to be deleted there too. */
+function deletedHere(d: DocumentSnapshot, at: Timestamp) {
+  const keep = ['calendarId', 'synced', 'syncedAt', 'moving', ...(d.get('moving') ? ['until'] : [])];
+  return { deletedAt: at, ...Object.fromEntries(keep.flatMap((k) => (d.get(k) === undefined ? [] : [[k, d.get(k) as unknown]]))) };
+}
+
+/**
+ * Event [id] was deleted in the App, and in [calendarId] just now: so is
+ * our copy, if any, whatever was changed here that Google has not got. One
+ * on its way there is left for the move, which may just have put it back.
+ */
+export function deleteCopy(deps: Deps, cid: string, calendarId: string, id: string) {
+  const ref = eventsOf(deps, cid).doc(id);
+  const at = Timestamp.fromDate(deps.now());
+  return deps.db.runTransaction(async (tx) => {
+    const d = await tx.get(ref);
+    if (!d.exists || d.get('calendarId') !== calendarId || d.get('mergedInto')) return;
+    tx.set(ref, d.get('moving') ? deletedHere(d, at) : tombstone(d, { calendarId, at }));
+  });
+}
 
 /**
  * Our copy of event [id], as Google has it in [calendarId]: [e], or null
@@ -130,14 +155,14 @@ export function keepCopy(deps: Pick<Deps, 'db'>, cid: string, calendarId: string
     const [synced, syncedAt] = [d.get('synced') as Print | undefined, d.get('syncedAt') as Timestamp | undefined];
     if (syncedAt && syncedAt.toMillis() > at.toMillis()) return false;
     if (isDeleted(d)) {
-      const deletedHere = !syncedAt || syncedAt.toMillis() < (d.get('deletedAt') as Timestamp).toMillis();
-      if (!e || deletedHere) return false;
+      const byApp = !syncedAt || syncedAt.toMillis() < (d.get('deletedAt') as Timestamp).toMillis();
+      if (!e || byApp) return false;
     } else {
       const print = printOf(read(d).event);
       if (synced && !samePrint(print, synced)) return false;
       if (e && samePrint(printOf(e), print)) return false;
     }
-    if (!e) tx.set(ref, tombstone(d, { calendarId, at }));
+    if (!e) tx.set(ref, tombstone(d, { calendarId, at, goneFromGoogle: true }));
     else tx.set(ref, { ...copyFields(e, { calendarId, at }), createdAt: (d.get('createdAt') as Timestamp | undefined) ?? at, updatedAt: at });
     return true;
   });
@@ -156,7 +181,8 @@ export const ourEvent = async (deps: Pick<Deps, 'db'>, cid: string, id: unknown,
   typeof id === 'string' ? (await ourEvents(deps, cid, [id], calendarId)).get(id) : undefined;
 
 /**
- * Event [id] as [ourEvent]; or `deleted` when it was ours and was deleted,
+ * Event [id] as [ourEvent]; or `deleted` when it was ours and was deleted
+ * (`goneFromGoogle`: there, not here),
  * and `{ mergedInto }` when it is another of Google's now. What was
  * deleted in Google, or went into another there, counts only [asked]:
  * Google said just now it has none by [id]. Undefined: never ours.
@@ -169,7 +195,8 @@ export async function ourEventOrGone(deps: Pick<Deps, 'db'>, cid: string, id: st
   if (!isDeleted(d)) return ours ? read(d).event : undefined;
   if (!ours && !asked) return undefined;
   const mergedInto = d.get('mergedInto') as string | undefined;
-  return mergedInto && !ours ? { mergedInto } : ('deleted' as const);
+  if (mergedInto && !ours) return { mergedInto };
+  return d.get('goneFromGoogle') && !ours ? ('goneFromGoogle' as const) : ('deleted' as const);
 }
 
 /**
@@ -346,12 +373,7 @@ export function appCalendar(deps: Deps, cid: string, connected: string | null): 
       const ref = eventsOf(deps, cid).doc(id);
       await change(ref, (tx, d) => {
         if (!d.exists || isDeleted(d)) fail('not-found', 'notFound');
-        // Where Google has it or may, and as what: to be deleted there too.
-        const keep = ['calendarId', 'synced', 'syncedAt', 'moving', ...(d.get('moving') ? ['until'] : [])];
-        tx.set(ref, {
-          deletedAt: Timestamp.fromDate(deps.now()),
-          ...Object.fromEntries(keep.flatMap((k) => (d.get(k) === undefined ? [] : [[k, d.get(k) as unknown]]))),
-        });
+        tx.set(ref, deletedHere(d, Timestamp.fromDate(deps.now())));
       });
     },
   };

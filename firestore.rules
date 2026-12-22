@@ -1027,6 +1027,8 @@ service cloud.firestore {
     // linkSources/{cid} (the church link fetch schedule),
     // churches/{cid}/calendarEvents/{id} (the church's own events: members
     // read them through the calendarEvents callable, functions/src/appEvents.ts),
+    // calendarMoves/{cid} (putting those in the Google calendar it picked,
+    // functions/src/calendarMove.ts),
     // calendarFeeds/{token hash} (服事加到手機日曆: whose link it is and what
     // it last gave, functions/src/calendarFeed.ts),
     // webhookSecrets/{cid}, webhookOutbox/{cid} (roster changes waiting to
