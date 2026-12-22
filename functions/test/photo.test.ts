@@ -59,6 +59,73 @@ describe('recognizeRoster', () => {
     assert.equal(budget.get('costUsd'), 9); // USD 1.50 input + 7.50 output
   });
 
+  /** A 200 reply of 1M tokens in and 1M out, USD 9, whose text is [text]. */
+  const billed = (text: string, finishReason = 'STOP') =>
+    Response.json({
+      candidates: [{ content: { parts: [{ text }] }, finishReason }],
+      usageMetadata: { promptTokenCount: 1_000_000, candidatesTokenCount: 600_000, thoughtsTokenCount: 400_000 },
+    });
+
+  /** The error is what the editor saw before; the spend is kept and the photo given back. */
+  async function unreadableButBilled(models: string[]) {
+    const gemini = geminiClient({ project: 'p1', accessToken: async () => 'token' }, models);
+    const err = await rejectsWith(
+      recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] }),
+      'unknown',
+    );
+    assert.equal((err as { code: string }).code, 'internal');
+    assert.equal((err as { details: { detail: string } }).details.detail, 'unparseable');
+    const budget = await db.doc('platform/photoBudget_2026-10').get();
+    assert.equal(budget.get('costUsd'), 9);
+    assert.equal((await db.doc('churches/C1/usage/2026-10').get()).get('photos'), 0);
+  }
+
+  test('a reply that is not JSON is still spent', async (t) => {
+    await church();
+    t.mock.method(globalThis, 'fetch', async () => billed('這張照片看不清楚'));
+    await unreadableButBilled(['gemini-x']);
+  });
+
+  test("a reply cut short is still spent, the fallback model's too", async (t) => {
+    await church();
+    const replies = [new Response('busy', { status: 429 }), billed('{"rows":[{"date":"2026-10', 'MAX_TOKENS')];
+    const fetch = t.mock.method(globalThis, 'fetch', async () => replies.shift()!);
+    await unreadableButBilled(['gemini-x', 'gemini-y']);
+    assert.match(String(fetch.mock.calls[1].arguments[0]), /gemini-y/);
+  });
+
+  test('a reply without rows is still spent', async (t) => {
+    await church();
+    t.mock.method(globalThis, 'fetch', async () => billed('{}'));
+    await unreadableButBilled(['gemini-x']);
+  });
+
+  test('a spend that cannot be written is logged, and the editor still hears why', async (t) => {
+    await church();
+    const doc = db.doc.bind(db);
+    t.mock.method(db, 'doc', (path: string) => {
+      const ref = doc(path);
+      if (path.startsWith('platform/')) {
+        ref.set = async () => {
+          throw new Error('firestore down');
+        };
+      }
+      return ref;
+    });
+    t.mock.method(globalThis, 'fetch', async () => billed('這張照片看不清楚'));
+    const warn = t.mock.method(console, 'warn', () => {});
+    const gemini = geminiClient({ project: 'p1', accessToken: async () => 'token' }, ['gemini-x']);
+    const err = await rejectsWith(
+      recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] }),
+      'unknown',
+    );
+    assert.equal((err as { details: { detail: string } }).details.detail, 'unparseable');
+    const logged = warn.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
+    assert.match(logged, /firestore down/);
+    assert.doesNotMatch(logged, /看不清楚/, "the model's reply is never logged");
+    assert.equal((await doc('churches/C1/usage/2026-10').get()).get('photos'), 0);
+  });
+
   test('staff, editors of other services and other churches are refused', async () => {
     await church();
     const call = (uid: string, type = 'sunday', cid = 'C1') =>
