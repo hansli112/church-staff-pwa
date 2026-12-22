@@ -777,8 +777,6 @@ class _AgendaState extends ConsumerState<_Agenda> {
             for (final d in days)
               for (final (i, x) in byDay[d]!.indexed)
                 switch (x) {
-                  // The row itself, not in a wrapper: the line above it is
-                  // drawn from its leading's width.
                   _ListedHoliday(:final h) => holidayRow(
                     h,
                     key: i == 0 && d == todayRow ? _todayRow : null,

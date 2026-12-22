@@ -370,6 +370,8 @@ class FootnoteLinks extends StatelessWidget {
 /// under the row's text, as iOS draws it. Where that starts is read from
 /// the row laid out, so whatever a [ListRow] is wrapped in, its line is
 /// right; a row that is none has it where a row without a leading does.
+/// Not in a box of fixed width and height: a leading that grows in there
+/// does not lay this out again, and the line stays where it was.
 class _LinedRow extends StatelessWidget {
   // The row's own key again, to follow it when the rows around it change.
   _LinedRow({required this.line, required this.row}) : super(key: row.key == null ? null : ValueKey(row.key));
