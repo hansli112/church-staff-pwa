@@ -1,0 +1,745 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, test } from 'node:test';
+
+import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarWrite, releaseCalendarIfConnector, type CalendarEvent } from '../src/calendar.js';
+import { onEventRosterMade } from '../src/calendarKeep.js';
+import { runDueMoves } from '../src/calendarMove.js';
+import { syncEventRosters } from '../src/eventSync.js';
+import { onMemberDeleted, onMemberUpdated } from '../src/triggers.js';
+import {
+  at, camp, connect, consent, freshChurch, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
+  triggered, world, type World,
+} from './calendarWorld.js';
+import { caller, db, fakePush } from './support.js';
+
+beforeEach(freshChurch);
+
+/** Events made in Google Calendar itself. */
+const meeting: CalendarEvent = { id: 'meeting1', title: '同工會', start: '2026-10-10T11:00:00Z', end: '2026-10-10T12:00:00Z', allDay: false, location: '會議室' };
+const dentist: CalendarEvent = { id: 'dentist1', title: '看牙醫', start: '2026-10-12T02:00:00Z', end: '2026-10-12T03:00:00Z', allDay: false };
+/** A day of a series, by the id Google gives it. */
+const dayAt = (hour: number, extra: Partial<CalendarEvent> = {}): CalendarEvent => {
+  const [start, end] = [`2026-10-17T${hour}:00:00Z`, `2026-10-17T${hour + 1}:00:00Z`];
+  return { id: `ser_20261017T${hour}0000Z`, title: '晨禱', start, end, allDay: false, recurringEventId: 'ser', originalStart: start, ...extra };
+};
+const DAY = 'ser_20261017T110000Z';
+
+const disconnect = (d: World) => calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+const own = async () => (await db.collection('churches/C1/calendarEvents').get()).docs.filter((e) => !e.get('deletedAt'));
+const people = async (id: string) => (await rosterAt(id).get()).get('duties')?.[0].people as string[] | undefined;
+/** The roster sync of [minutes] after the start (a sync hour: 150 is 12:30). */
+const synced = async (d: World, minutes = 150) => {
+  at(minutes);
+  await syncEventRosters(d);
+};
+/** The trigger on event [id]'s roster made. */
+const rosterMade = async (d: World, id: string) => onEventRosterMade(d, 'C1', await rosterAt(id).get());
+
+describe('the calendar disconnected', () => {
+  test('what was added in the App and what has a roster stay, as Google had them; the rest is not shown, and Google keeps all', async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    await connect(d);
+    const added = await save(d, practice);
+    await rosterFor(meeting);
+    const before = await read(d);
+    const says = () => ['title', 'dateKey', 'endDateKey', 'duties'].map((k) => [k, roster.get(k)]);
+    let roster = await rosterAt('meeting1').get();
+    const said = says();
+    await disconnect(d);
+    const after = await read(d);
+    assert.deepEqual(titles(after), ['同工會', '練唱']);
+    const plain = (e: CalendarEvent) => ({ ...e, link: undefined });
+    assert.deepEqual(after.map(plain), before.filter((e) => e.id !== 'dentist1').map(plain));
+    assert.deepEqual((await own()).map((e) => e.id).sort(), ['meeting1', added.id!].sort(), 'nothing is kept of the other');
+    roster = await rosterAt('meeting1').get();
+    assert.deepEqual(says(), said);
+    assert.equal(inGoogle(d).length, 3);
+    assert.deepEqual(d.calls.removed, []);
+    // The syncs after find nothing to do.
+    await synced(d);
+    assert.deepEqual([await people('meeting1'), (await rosterAt('meeting1').get()).get('cancelledAt')], [['staff'], undefined]);
+  });
+
+  test('one added and deleted in the App while connected does not come back', async () => {
+    const d = world();
+    await connect(d);
+    await remove(d, await save(d, practice));
+    await disconnect(d);
+    assert.deepEqual(await read(d), []);
+  });
+
+  test('a roster of an event over already keeps its event', async () => {
+    const d = world([{ ...meeting, start: '2026-09-10T11:00:00Z', end: '2026-09-10T12:00:00Z' }]);
+    await connect(d);
+    await rosterFor({ ...meeting, start: '2026-09-10' });
+    await disconnect(d);
+    assert.deepEqual(titles(await read(d, '2026-09')), ['同工會']);
+  });
+
+  test('a day of a series with a roster becomes an event of its own', async () => {
+    const d = world([dayAt(11)]);
+    await connect(d);
+    await rosterFor(dayAt(11));
+    await disconnect(d);
+    const [e] = await read(d);
+    assert.deepEqual([e.id, e.title, e.recurringEventId], [DAY, '晨禱', undefined]);
+    // It is changed and deleted here now.
+    await save(d, { ...practice, id: DAY, title: '晨禱（改）' });
+    assert.deepEqual(titles(await read(d)), ['晨禱（改）']);
+    await remove(d, e);
+    assert.deepEqual(await read(d), []);
+  });
+
+  test('a roster taken off again: its event is only Google’s, and does not stay', async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting);
+    await rosterMade(d, 'meeting1');
+    assert.equal((await kept('meeting1').get()).get('title'), '同工會');
+    // An edit in the App does not make it the App's.
+    await save(d, { ...practice, id: 'meeting1' });
+    await rosterAt('meeting1').delete();
+    await disconnect(d);
+    assert.deepEqual(await read(d), []);
+    assert.equal((await kept('meeting1').get()).exists, false);
+  });
+
+  test('changed in Google just before: it stays as changed; deleted there, its roster is cancelled', async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    await connect(d);
+    await rosterFor(meeting);
+    await rosterFor(dentist);
+    await synced(d);
+    d.edit('meeting1', { title: '同工會（改）', start: '2026-10-11T11:00:00Z', end: '2026-10-11T12:00:00Z' });
+    d.edit('dentist1', { cancelled: true });
+    at(151);
+    await disconnect(d);
+    assert.deepEqual(titles(await read(d)), ['同工會（改）']);
+    const roster = await rosterAt('meeting1').get();
+    assert.deepEqual([roster.get('title'), roster.get('dateKey')], ['同工會（改）', '2026-10-11']);
+    assert.ok((await rosterAt('dentist1').get()).get('cancelledAt'));
+  });
+
+  for (const [how, cut] of Object.entries({
+    'Google is out of reach': (d: World) => d.goDown(),
+    'the grant is gone': (d: World) => d.revokeAll('revoked'),
+    'the calendar is no longer shared': (d: World) => d.unshare(),
+  })) {
+    test(`${how}: disconnected all the same, with the copies there are`, async () => {
+      const d = world([{ ...meeting }, { ...dentist }]);
+      await connect(d);
+      await save(d, practice);
+      await rosterFor(meeting);
+      await synced(d);
+      cut(d);
+      at(200);
+      // Made since: all that is known of its event is what the roster says.
+      await rosterFor({ ...dentist, title: '看牙醫' }, { group: 'ministry:worship' });
+      await disconnect(d);
+      const [known, guessed, added] = await read(d);
+      assert.deepEqual([known.title, known.start, known.location], ['同工會', '2026-10-10T19:00:00+08:00', '會議室']);
+      assert.deepEqual([guessed.title, guessed.start, guessed.end, guessed.allDay, guessed.groups], ['看牙醫', '2026-10-12', '2026-10-13', true, ['ministry:worship']]);
+      assert.equal(added.title, '練唱');
+      assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
+      assert.equal(await people('dentist1').then((p) => p?.[0]), 'staff');
+    });
+  }
+
+  test('what is only known from its roster does not go over Google’s when connected again', async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting);
+    d.goDown();
+    await disconnect(d);
+    d.comeBack();
+    at(10);
+    await connect(d);
+    assert.deepEqual([d.events[0].start, d.events[0].allDay, d.events[0].location], ['2026-10-10T11:00:00Z', false, '會議室']);
+    assert.equal((await kept('meeting1').get()).get('location'), '會議室');
+  });
+
+  test('Google slow to answer: it goes once the time is up, and the rest is asked for once more after', async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting);
+    const { events, get, changes } = d.google;
+    const late: string[] = [];
+    let slow = false;
+    d.google.events = async (...args) => {
+      at(0.35);
+      slow = true;
+      return events(...args);
+    };
+    const connected = async () => (await db.doc('calendarTokens/C1').get()).exists;
+    d.google.get = async (...args) => {
+      if (slow) late.push(`get, connected: ${await connected()}`);
+      return get(...args);
+    };
+    d.google.changes = async (...args) => {
+      if (slow) late.push('changes');
+      return changes(...args);
+    };
+    await disconnect(d);
+    assert.deepEqual(late, ['get, connected: false']);
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.allDay]), [['同工會', false]]);
+  });
+
+  test('one read that fails is tried again', async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting);
+    const { get } = d.google;
+    let failed = false;
+    d.google.get = async (...args) => {
+      if (failed) return get(...args);
+      failed = true;
+      throw new Error('google 503: try later');
+    };
+    await disconnect(d);
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.allDay]), [['同工會', false]]);
+  });
+
+  test('stopped halfway, it is still connected, and the next time does the rest', async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    await connect(d);
+    await rosterFor(meeting);
+    await rosterFor(dentist);
+    const { get } = d.google;
+    let [stuck, goOn] = [() => {}, () => {}];
+    const reached = new Promise<void>((resolve) => (stuck = resolve));
+    const waits = new Promise<void>((resolve) => (goOn = resolve));
+    d.google.get = async (...args) => {
+      if (args[2] === 'dentist1') {
+        stuck();
+        await waits;
+      }
+      return get(...args);
+    };
+    const first = disconnect(d);
+    await reached;
+    assert.equal((await db.doc('calendarTokens/C1').get()).exists, true);
+    assert.deepEqual(d.calls.revoked, []);
+    d.google.get = get;
+    await disconnect(d);
+    const stays = [['同工會', false], ['看牙醫', false]];
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.allDay]), stays);
+    assert.equal(d.calls.revoked.length, 1);
+    // And the first, had it only been slow.
+    goOn();
+    await first;
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.allDay]), stays);
+    assert.equal(d.calls.revoked.length, 1);
+  });
+
+  test('a roster made just as it is disconnected keeps its event', async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    await connect(d);
+    await rosterFor(meeting);
+    const { get } = d.google;
+    d.google.get = async (...args) => {
+      // The rosters there were are known by now.
+      if (args[2] === 'meeting1') await rosterFor(dentist);
+      return get(...args);
+    };
+    await disconnect(d);
+    assert.deepEqual((await read(d)).map((e) => [e.title, e.allDay]), [['同工會', false], ['看牙醫', false]]);
+  });
+
+  test('an event added just as it is disconnected stays', async () => {
+    const d = world();
+    await connect(d);
+    const { upsert } = d.google;
+    d.google.upsert = async (...args) => {
+      const saved = await upsert(...args);
+      await disconnect(d);
+      return saved;
+    };
+    await save(d, practice);
+    assert.deepEqual(titles(await read(d)), ['練唱']);
+  });
+});
+
+describe('at the same time as', () => {
+  /** An event of the App's on its way, three with rosters: one unchanged, one renamed and one deleted in Google since. */
+  const busy = async () => {
+    const d = world([{ ...meeting }, { ...dentist }, dayAt(11)]);
+    await connect(d);
+    await save(d, practice);
+    for (const e of [meeting, dentist, dayAt(11)]) await rosterFor(e);
+    await synced(d);
+    d.edit('meeting1', { title: '同工會（改）' });
+    d.edit('dentist1', { cancelled: true });
+    d.edit(DAY, { cancelled: true });
+    d.events.push(dayAt(12));
+    at(8 * 60 + 30);
+    return d;
+  };
+  const running: Record<string, (d: World) => Promise<unknown>> = {
+    'the roster sync': (d) => syncEventRosters(d),
+    'the hourly look': (d) => runDueMoves(d),
+    'another disconnecting it': (d) => disconnect(d),
+  };
+  for (const [what, run] of Object.entries(running)) {
+    for (const first of [0, 1]) {
+      test(`${what}${first ? ', which began first' : ''}: the same stays`, async () => {
+        const d = await busy();
+        await Promise.all(first ? [run(d), disconnect(d)] : [disconnect(d), run(d)]);
+        const now = await read(d);
+        assert.deepEqual(now.map((e) => [e.id, e.title]), [['meeting1', '同工會（改）'], [dayAt(12).id, '晨禱'], ['made1', '練唱']].sort((a, b) => now.findIndex((e) => e.id === a[0]) - now.findIndex((e) => e.id === b[0])));
+        const rosters = (await db.collection('churches/C1/rosters').get()).docs;
+        assert.deepEqual(
+          rosters.map((r) => [r.get('eventId') as string, r.get('title') as string, r.get('cancelledAt') !== undefined]).sort(),
+          [['dentist1', '看牙醫', true], ['meeting1', '同工會（改）', false], [dayAt(12).id, '晨禱', false]].sort(),
+        );
+        assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
+        assert.equal((await job.get()).exists, false);
+      });
+    }
+  }
+});
+
+describe('while connected, what is to stay is kept', () => {
+  const connected = async (...events: CalendarEvent[]) => {
+    const d = world(events.map((e) => ({ ...e })));
+    await connect(d);
+    return d;
+  };
+
+  test('an event with a roster, once the roster is made; the App reads as before', async () => {
+    const d = await connected(meeting, dentist);
+    const before = await read(d);
+    await rosterFor(meeting);
+    await rosterMade(d, 'meeting1');
+    assert.deepEqual((await own()).map((e) => e.id), ['meeting1']);
+    at(20);
+    assert.deepEqual(await read(d), before);
+    // Google out of reach: nothing is kept yet, and nobody hears of it.
+    await rosterFor(dentist);
+    d.goDown();
+    await rosterMade(d, 'dentist1');
+    assert.equal((await kept('dentist1').get()).exists, false);
+    d.comeBack();
+    await synced(d);
+    assert.equal((await kept('dentist1').get()).get('title'), '看牙醫');
+  });
+
+  test('those of a church connected since before, at the roster sync, without asking Google more', async () => {
+    const d = await connected(meeting);
+    await rosterFor(meeting);
+    await synced(d);
+    assert.equal((await kept('meeting1').get()).get('title'), '同工會');
+    const { get } = d.calls;
+    await synced(d, 151);
+    assert.equal(d.calls.get, get + 1);
+    assert.equal((await own()).length, 1);
+  });
+
+  test('one added in the App follows Google within the hour, though the church had none of its own', async () => {
+    const d = await connected();
+    const e = await save(d, practice);
+    d.edit(e.id!, { title: '練唱（Google）' });
+    at(60);
+    await runDueMoves(d);
+    assert.equal((await kept(e.id!).get()).get('title'), '練唱（Google）');
+  });
+
+  test('a day of a series that changes its id: the copy goes with the roster', async () => {
+    const d = await connected(dayAt(11));
+    await rosterFor(dayAt(11));
+    await synced(d);
+    d.edit(DAY, { cancelled: true });
+    d.events.push(dayAt(12));
+    at(60 * 8 + 30);
+    await syncEventRosters(d);
+    d.goDown();
+    await disconnect(d);
+    const now = await read(d);
+    assert.deepEqual(now.map((e) => [e.id, e.start]), [[dayAt(12).id, '2026-10-17T20:00:00+08:00']]);
+    assert.deepEqual(await people(dayAt(12).id!), ['staff']);
+    // A screen opened before still finds it.
+    await save(d, { ...practice, id: DAY, title: '晨禱（改）' });
+    assert.deepEqual(titles(await read(d)), ['晨禱（改）']);
+  });
+});
+
+describe('whoever connected it is no longer an admin', () => {
+  const withPhones = async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    await db.doc('churches/C1/members/other').set({ uid: 'other', name: 'other', role: 'admin', groups: [] });
+    for (const uid of ['pastor', 'other', 'staff']) await db.doc(`users/${uid}`).set({ name: uid, fcm: { phone: `tok-${uid}` } });
+    await connect(d);
+    await rosterFor(meeting);
+    const { messaging, sent } = fakePush();
+    return { d: { ...d, messaging }, sent };
+  };
+  const demoted = async () => {
+    const ref = db.doc('churches/C1/members/pastor');
+    const before = await ref.get();
+    await ref.update({ role: 'staff' });
+    return [before, await ref.get()] as const;
+  };
+
+  test('disconnected, the same events stay, and the other admins are told once', async () => {
+    const { d, sent } = await withPhones();
+    const change = await demoted();
+    assert.deepEqual((await Promise.all([onMemberUpdated(d, 'C1', ...change), onMemberUpdated(d, 'C1', ...change)])).sort(), [false, true]);
+    assert.equal(await onMemberUpdated(d, 'C1', ...change), false);
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    assert.deepEqual(sent.map((s) => [s.tokens, s.title, s.body, s.link]), [
+      [['tok-other'], 'Google 日曆已中斷連接', '當初連接的人已不是管理員，點一下重新連接', '/c/C1?to=%2Fme%2Fcalendar'],
+    ]);
+    assert.equal(d.calls.revoked.length, 1);
+  });
+
+  test('leaving the church, too', async () => {
+    const { d, sent } = await withPhones();
+    const ref = db.doc('churches/C1/members/pastor');
+    const was = await ref.get();
+    await ref.delete();
+    await onMemberDeleted(d, 'C1', was, undefined);
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    assert.deepEqual(sent.map((s) => [s.tokens, s.title]), [[['tok-other'], 'Google 日曆已中斷連接']]);
+  });
+
+  test('nobody is told when an admin disconnects it, when it was another’s, or when no calendar was picked', async () => {
+    const { d, sent } = await withPhones();
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'other'), false);
+    await disconnect(d);
+    await consent(d);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.deepEqual(sent, []);
+  });
+
+  test('a church being deleted: nothing is kept, nobody is told', async () => {
+    const { d, sent } = await withPhones();
+    const change = await demoted();
+    await db.doc('churches/C1').update({ status: 'deleted' });
+    assert.equal(await onMemberUpdated(d, 'C1', ...change), true);
+    assert.deepEqual([(await own()).map((e) => e.id), sent], [[], []]);
+  });
+
+  test('a push that fails holds nothing up', async () => {
+    const { d } = await withPhones();
+    const push = fakePush();
+    push.goDown();
+    assert.equal(await onMemberUpdated({ ...d, messaging: push.messaging }, 'C1', ...(await demoted())), true);
+    assert.equal((await settings.get()).exists, false);
+  });
+});
+
+/** What the hourly run does [minutes] after the start. */
+const hourly = async (d: World, minutes: number) => {
+  at(minutes);
+  await runDueMoves(d);
+};
+/** Another calendar picked, or the same one again after a disconnection. */
+const pickAgain = async (d: World, calendarId?: string) => {
+  await pick(d, calendarId);
+  await triggered(d);
+};
+
+describe('another calendar', () => {
+  /** An event made in the App and two in Google, one with a roster, then calendar 2 picked. */
+  const switched = async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    const second = secondCalendar(d);
+    await connect(d);
+    const added = await save(d, practice);
+    await rosterFor(meeting);
+    at(10);
+    await pickAgain(d, 'cal-2');
+    return { d, second, added };
+  };
+  const live = (events: CalendarEvent[]) => titles(events.filter((e) => !e.cancelled)).sort();
+
+  test('what stays goes into it; the rest is not shown, and the first keeps all', async () => {
+    const { d, second, added } = await switched();
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+    assert.equal(inGoogle(d).length, 3);
+    assert.deepEqual(live(second.events), ['同工會', '練唱']);
+    const roster = await rosterAt('meeting1').get();
+    assert.deepEqual([roster.get('calendarId'), roster.get('cancelledAt'), await people('meeting1')], ['cal-2', undefined, ['staff']]);
+    // It is the church's event in the second now, roster or not.
+    await rosterAt('meeting1').delete();
+    await disconnect(d);
+    assert.deepEqual((await own()).map((e) => e.id).sort(), ['meeting1', added.id!].sort());
+  });
+
+  test('back to the first: each is there once, changed as it was in the meantime', async () => {
+    const { d, second, added } = await switched();
+    at(20);
+    await save(d, { ...practice, id: added.id, title: '練唱（改）' });
+    at(30);
+    await pickAgain(d, 'cal-1');
+    assert.deepEqual(titles(await read(d)), ['同工會', '看牙醫', '練唱（改）']);
+    assert.deepEqual(live(d.events), ['同工會', '看牙醫', '練唱（改）'].sort());
+    assert.equal(second.events.length, 2);
+    assert.equal((await rosterAt('meeting1').get()).get('calendarId'), 'cal-1');
+  });
+
+  test('connected anew without disconnecting, to another account: the same', async () => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    const second = secondCalendar(d);
+    await connect(d);
+    const added = await save(d, practice);
+    await rosterFor(meeting);
+    await consent(d);
+    // Nothing picked yet.
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+    await pickAgain(d, 'cal-2');
+    assert.deepEqual(live(second.events), ['同工會', '練唱']);
+    assert.deepEqual((await own()).map((e) => e.id).sort(), ['meeting1', added.id!].sort());
+  });
+
+  test('right after disconnecting, and with the first one slow to answer an earlier save', async () => {
+    const d = world([{ ...meeting }]);
+    const second = secondCalendar(d);
+    await connect(d);
+    await rosterFor(meeting);
+    const { upsert } = d.google;
+    d.google.upsert = async (...args) => {
+      const saved = await upsert(...args);
+      d.google.upsert = upsert;
+      await disconnect(d);
+      await consent(d);
+      await pickAgain(d, 'cal-2');
+      return saved;
+    };
+    await save(d, practice);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+    await hourly(d, 60);
+    assert.deepEqual(live(second.events), ['同工會', '練唱']);
+    at(80);
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱']);
+  });
+
+  test('picked while events are still going into the first', async () => {
+    const d = world([{ ...meeting }]);
+    const second = secondCalendar(d);
+    const [one, two] = [await save(d, practice), await save(d, camp)];
+    await consent(d);
+    await pick(d);
+    let done = false;
+    const { insert } = d.google;
+    d.google.insert = async (...args) => {
+      const made = await insert(...args);
+      if (!done) {
+        done = true;
+        await rosterFor(meeting);
+        await pick(d, 'cal-2');
+      }
+      return made;
+    };
+    await triggered(d);
+    await triggered(d);
+    await hourly(d, 60);
+    assert.deepEqual(live(second.events), ['同工會', '練唱', '退修會'].sort());
+    assert.deepEqual(titles(await read(d)), ['同工會', '練唱', '退修會']);
+    assert.deepEqual((await own()).map((e) => e.id).sort(), ['meeting1', one.id!, two.id!].sort());
+  });
+
+  describe('a day of a series', () => {
+    const withDay = async () => {
+      const d = world([dayAt(11)]);
+      const second = secondCalendar(d);
+      await connect(d);
+      await rosterFor(dayAt(11));
+      await rosterMade(d, DAY);
+      return { d, second };
+    };
+
+    test('is an event of its own there, under an id it takes; its roster goes along, and the old id is still good', async () => {
+      const { d, second } = await withDay();
+      await pickAgain(d, 'cal-2');
+      assert.deepEqual(live(second.events), ['晨禱']);
+      const id = second.events[0].id!;
+      assert.notEqual(id, DAY);
+      assert.equal(second.events[0].recurringEventId, undefined);
+      assert.equal((await rosterAt(DAY).get()).exists, false);
+      const roster = await rosterAt(id).get();
+      assert.deepEqual(
+        ['duties', 'via', 'eventId', 'recurringEventId', 'originalStart'].map((k) => roster.get(k)),
+        [[{ role: '司琴', people: ['staff'], uids: { staff: 'staff' } }], 'relink', id, undefined, undefined],
+      );
+      await save(d, { ...practice, id: DAY, title: '晨禱（改）' });
+      assert.deepEqual(titles(await read(d)), ['晨禱（改）']);
+      assert.deepEqual(inGoogle(d).map((e) => e.title), ['晨禱'], 'the first is as it was');
+      await synced(d);
+      assert.deepEqual([await people(id), (await rosterAt(id).get()).get('cancelledAt')], [['staff'], undefined]);
+    });
+
+    test('back to the first: the same day of the series again', async () => {
+      const { d } = await withDay();
+      await pickAgain(d, 'cal-2');
+      at(20);
+      await save(d, { ...practice, id: DAY, title: '晨禱（改）', start: '2026-10-17T19:00:00', end: '2026-10-17T20:00:00' });
+      at(30);
+      await pickAgain(d, 'cal-1');
+      assert.deepEqual(inGoogle(d).map((e) => [e.id, e.title, e.recurringEventId]), [[DAY, '晨禱（改）', 'ser']]);
+      assert.deepEqual((await read(d)).map((e) => [e.id, e.title]), [[DAY, '晨禱（改）']]);
+      assert.deepEqual(await people(DAY), ['staff']);
+      assert.equal((await rosterAt(DAY).get()).get('recurringEventId'), 'ser');
+      assert.equal((await db.collection('churches/C1/rosters').get()).size, 1);
+    });
+
+    test('with files on its roster: it stays under its id, still shown, until they are gone', async () => {
+      const { d, second } = await withDay();
+      const note = db.doc(`churches/C1/rosterNotes/ev_${DAY}`);
+      await note.set({ text: '譜' });
+      await pickAgain(d, 'cal-2');
+      assert.deepEqual(second.events, []);
+      assert.deepEqual((await read(d)).map((e) => e.id), [DAY]);
+      assert.deepEqual(await people(DAY), ['staff']);
+      await note.delete();
+      await hourly(d, 60);
+      assert.deepEqual(live(second.events), ['晨禱']);
+    });
+
+    test('its move stopped anywhere, it is there once in the end', async () => {
+      const { d, second } = await withDay();
+      const { insert } = d.google;
+      d.google.insert = async (...args) => {
+        await insert(...args);
+        d.google.insert = insert;
+        throw new Error('google 503');
+      };
+      await pickAgain(d, 'cal-2');
+      await hourly(d, 60);
+      assert.deepEqual(live(second.events), ['晨禱']);
+      assert.equal((await own()).length, 1);
+      assert.deepEqual(await people(second.events[0].id!), ['staff']);
+      assert.equal((await db.collection('churches/C1/rosters').get()).size, 1);
+    });
+  });
+});
+
+describe('the same calendar again', () => {
+  /** Two events of Google's with rosters, disconnected; then [then], and connected again. */
+  const again = async (then: (d: World) => Promise<unknown>, events = [meeting, dentist]) => {
+    const d = world(events.map((e) => ({ ...e })));
+    await connect(d);
+    for (const e of events) await rosterFor(e);
+    at(10);
+    await disconnect(d);
+    at(20);
+    await then(d);
+    at(30);
+    await connect(d);
+    return d;
+  };
+  const cancelledAt = async (id: string) => (await rosterAt(id).get()).get('cancelledAt') as unknown;
+
+  test('what was changed in the App goes to Google; the rest is as Google has it', async () => {
+    const d = await again(async (d) => {
+      await save(d, { ...practice, id: 'meeting1', title: '同工會（改）' });
+      d.edit('dentist1', { title: '看牙醫（改）' });
+    });
+    assert.deepEqual(titles(d.events), ['同工會（改）', '看牙醫（改）']);
+    assert.deepEqual(titles(await read(d)).sort(), ['同工會（改）', '看牙醫（改）'].sort());
+    assert.equal((await kept('dentist1').get()).get('title'), '看牙醫（改）');
+  });
+
+  test('deleted in the App: deleted in Google, unless it was changed there since', async () => {
+    const d = await again(async (d) => {
+      const [m, t] = await read(d);
+      await remove(d, m);
+      await remove(d, t);
+      d.edit('dentist1', { title: '看牙醫（改）' });
+    });
+    assert.deepEqual(titles(inGoogle(d)), ['看牙醫（改）']);
+    assert.deepEqual(titles(await read(d)), ['看牙醫（改）']);
+    assert.ok(await cancelledAt('meeting1'));
+    assert.deepEqual([await cancelledAt('dentist1'), await people('dentist1')], [undefined, ['staff']]);
+    at(150);
+    await syncEventRosters(d);
+    assert.ok(await cancelledAt('meeting1'));
+    assert.equal(await cancelledAt('dentist1'), undefined);
+  });
+
+  test('deleted in the App, Google failing or cut off then: it is not shown, and is deleted there later', async () => {
+    const d = await again(async (d) => {
+      await remove(d, (await read(d))[0]);
+      const { google } = d;
+      const take = google.remove;
+      google.remove = async (...args) => {
+        google.remove = take;
+        await take(...args);
+        throw new Error('google 503');
+      };
+    }, [meeting]);
+    assert.deepEqual(await read(d), []);
+    await hourly(d, 90);
+    assert.deepEqual(inGoogle(d), []);
+    assert.deepEqual(await read(d), []);
+    assert.ok(await cancelledAt('meeting1'));
+  });
+
+  test('one deleted here is not brought back by what was deleted while still going there', async () => {
+    const d = world([]);
+    const e = await save(d, practice);
+    await consent(d);
+    await pick(d);
+    const { insert } = d.google;
+    d.google.insert = async (...args) => {
+      const made = await insert(...args);
+      await save(d, { ...practice, id: e.id, title: '練唱（改）' });
+      await remove(d, e);
+      return made;
+    };
+    await triggered(d);
+    assert.deepEqual(inGoogle(d), []);
+    assert.deepEqual(await read(d), []);
+  });
+
+  test('a day of a series changed in the App, while its time was changed in Google: the day under its new id has the change', async () => {
+    const d = await again(async (d) => {
+      await save(d, { ...practice, id: DAY, title: '晨禱（改）', start: '2026-10-17T19:00:00', end: '2026-10-17T20:00:00' });
+      d.edit(DAY, { cancelled: true });
+      d.events.push(dayAt(12));
+    }, [dayAt(11)]);
+    assert.deepEqual(inGoogle(d).map((e) => [e.id, e.title]), [[dayAt(12).id, '晨禱（改）']]);
+    assert.deepEqual((await read(d)).map((e) => [e.id, e.title]), [[dayAt(12).id, '晨禱（改）']]);
+    assert.deepEqual(await people(dayAt(12).id!), ['staff']);
+    assert.equal((await db.collection('churches/C1/rosters').get()).size, 1);
+  });
+
+  test('a day of a series changed in the App, its series gone from Google: it is put there as an event of its own', async () => {
+    const d = await again(async (d) => {
+      d.events.length = 0;
+      await save(d, { ...practice, id: DAY, title: '晨禱（改）' });
+    }, [dayAt(11)]);
+    assert.deepEqual(titles(inGoogle(d)), ['晨禱（改）']);
+    assert.deepEqual(titles(await read(d)), ['晨禱（改）']);
+    assert.deepEqual(await people(inGoogle(d)[0].id!), ['staff']);
+  });
+
+  test('a birthday, which only Google changes, is as Google has it', async () => {
+    const d = await again(
+      (d) => save(d, { ...practice, id: 'meeting1', title: '改過' }), [{ ...meeting, googleOnly: true }],
+    );
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    assert.equal((await job.get()).get('pending'), false);
+  });
+
+  test('disconnected and connected again and again: nothing is lost or doubled', async () => {
+    const d = world([{ ...meeting }, { ...dentist }, dayAt(11)]);
+    const second = secondCalendar(d);
+    await connect(d);
+    const added = await save(d, practice);
+    await rosterFor(meeting);
+    await rosterFor(dayAt(11));
+    let minutes = 0;
+    for (const calendarId of ['cal-1', 'cal-2', 'cal-1', 'cal-2', 'cal-1']) {
+      at((minutes += 10));
+      await disconnect(d);
+      assert.deepEqual(titles(await read(d)).sort(), ['同工會', '晨禱', '練唱'].sort());
+      await consent(d);
+      await pickAgain(d, calendarId);
+      await hourly(d, (minutes += 60));
+    }
+    assert.deepEqual(titles(inGoogle(d)).sort(), ['同工會', '看牙醫', '晨禱', '練唱'].sort());
+    assert.deepEqual(titles(second.events).sort(), ['同工會', '晨禱', '練唱'].sort());
+    assert.deepEqual((await db.collection('churches/C1/rosters').get()).docs.map((r) => [r.id, r.get('cancelledAt')]).sort(), [[`ev_meeting1`, undefined], [`ev_${DAY}`, undefined]].sort());
+    assert.ok(inGoogle(d).some((e) => e.id === added.id));
+  });
+});

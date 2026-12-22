@@ -5,12 +5,13 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
-import { appCalendar, copiesOfSeries, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
+import { addCopy, appCalendar, copiesOfSeries, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto, rosterGroups } from './eventRosters.js';
+import { leave, type Leaving } from './calendarKeep.js';
 import { cancelSeriesRosters, followSeriesWrite } from './eventSync.js';
 import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
@@ -290,6 +291,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
   const { churchId, uid } = grant;
   let installed = false;
   try {
+    const leaving = await leave(deps, churchId);
     installed = await deps.db.runTransaction(async (tx) => {
       const [current, church, member] = await tx.getAll(
         ref, deps.db.doc(`churches/${churchId}`), deps.db.doc(`churches/${churchId}/members/${uid}`),
@@ -313,6 +315,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
       });
       return true;
     });
+    if (installed) await leaving.again();
     return back(installed ? 'connected' : 'denied');
   } finally {
     if (!installed) {
@@ -374,17 +377,21 @@ async function connectedElsewhere(deps: CalDeps, uid: string | undefined, church
   return snap.docs.some((d) => d.id !== churchId);
 }
 
-/** Tells the church's admins its calendar link broke and has to be connected again (a push failing holds nothing up). */
-async function tellLinkBroken(deps: CalDeps, churchId: string) {
+/** Tells the church's admins its calendar link broke and has to be connected again. */
+const tellLinkBroken = async (deps: CalDeps, churchId: string) => tellAdmins(deps, churchId, 'calendarLinkBroken');
+
+/** Tells the church's admins, but for [but], what became of its calendar (a push failing holds nothing up). */
+async function tellAdmins(deps: CalDeps, churchId: string, what: 'calendarLinkBroken' | 'calendarReleased', but?: string) {
   if (!deps.messaging || !deps.appUrl) return;
   try {
     const push = { ...deps, messaging: deps.messaging, appUrl: deps.appUrl };
-    await notifyMembers(push, churchId, await adminUids(deps.db, churchId), 'calendar', (w) => ({
-      ...w.calendarLinkBroken,
+    const uids = (await adminUids(deps.db, churchId)).filter((uid) => uid !== but);
+    await notifyMembers(push, churchId, uids, 'calendar', (w) => ({
+      ...w[what],
       link: '/me/calendar',
     }));
   } catch (e) {
-    console.warn(`calendar link broken push ${churchId}`, loggable(e));
+    console.warn(`${what} push ${churchId}`, loggable(e));
   }
 }
 
@@ -456,37 +463,56 @@ export async function calendarSelect(deps: CalDeps, caller: Caller | null, data:
   const { cid: churchId } = await churchAccess(deps, caller, data, 'admin');
   const input = data as { calendarId?: unknown; calendarName?: unknown };
   if (typeof input.calendarId !== 'string' || typeof input.calendarName !== 'string') fail('invalid-argument', 'unknown');
-  await deps.db.doc(`calendarTokens/${churchId}`).update({ calendarId: input.calendarId });
-  await deps.db.doc(`churches/${churchId}/settings/calendar`).set(
-    { calendarId: input.calendarId, calendarName: input.calendarName.slice(0, 100), updatedAt: FieldValue.serverTimestamp() },
-    { merge: true },
-  );
+  const picked = input.calendarId;
+  const token = deps.db.doc(`calendarTokens/${churchId}`);
+  const was = (await token.get()).get('calendarId') as string | null | undefined;
+  const leaving = was && was !== picked ? await leave(deps, churchId) : null;
+  const batch = deps.db.batch();
+  batch.update(token, { calendarId: picked });
+  batch.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
+    calendarId: picked, calendarName: input.calendarName.slice(0, 100), updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  await batch.commit();
   await clearCache(deps, churchId);
+  await leaving?.again();
   return {};
 }
 
 export async function calendarDisconnect(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId } = await churchAccess(deps, caller, data, 'admin');
-  await forgetCalendar(deps, churchId);
+  await letGo(deps, churchId);
   return {};
+}
+
+/** The connection ends and the church stays: what is to stay of its events is kept first (calendarKeep.ts). */
+async function letGo(deps: CalDeps, churchId: string, connectorUid?: string) {
+  for (let turn = 0; ; turn++) {
+    const leaving = await leave(deps, churchId);
+    // Another calendar picked meanwhile: what was in that is to be kept too.
+    const done = await forgetGrant(deps, churchId, { connectorUid, ...(turn < 3 ? { leaving } : {}) });
+    if (done !== 'another') return done;
+  }
 }
 
 /**
  * Revokes the church's Google grant and deletes the token, settings, cache
- * and any connecting still in progress. Used when an admin disconnects,
- * when the church is purged, and when the person who connected it stops
- * being an admin there (their Google account must not stay reachable
- * through the church).
+ * and any connecting still in progress. Used as it is when the church is
+ * purged; [letGo] when an admin disconnects, and when the person who
+ * connected it stops being an admin there (their Google account must not
+ * stay reachable through the church).
  */
 export async function forgetCalendar(deps: CalDeps, churchId: string) {
   await forgetGrant(deps, churchId);
 }
 
-async function forgetGrant(deps: CalDeps, churchId: string, connectorUid?: string) {
+/** `another`: not done, as the calendar connected is not the one [leaving] kept from. */
+async function forgetGrant(deps: CalDeps, churchId: string, { connectorUid, leaving }: { connectorUid?: string; leaving?: Leaving } = {}) {
   const tokenDoc = await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`calendarTokens/${churchId}`);
     const current = await tx.get(ref);
     if (connectorUid && (!current.exists || current.get('connectedBy') !== connectorUid)) return null;
+    const calendarId = (current.get('calendarId') as string | null | undefined) ?? null;
+    if (leaving && calendarId !== null && calendarId !== leaving.calendarId) return 'another' as const;
     // Unlink before waiting on Google, and never unlink a newer connector's
     // grant because a delayed member trigger read an older token earlier.
     tx.delete(ref);
@@ -496,7 +522,10 @@ async function forgetGrant(deps: CalDeps, churchId: string, connectorUid?: strin
     return current;
   });
   if (!tokenDoc) return false;
+  if (tokenDoc === 'another') return tokenDoc;
   await clearCache(deps, churchId);
+  // While the token still works.
+  if (tokenDoc.exists) await leaving?.again();
   const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
   await Promise.all(states.docs.map((d) => d.ref.delete()));
   if (tokenDoc.exists) {
@@ -512,11 +541,21 @@ async function forgetGrant(deps: CalDeps, churchId: string, connectorUid?: strin
   return tokenDoc.exists;
 }
 
-/** Clears [uid]'s unfinished consents, and releases a grant they connected. */
+/**
+ * [uid] is no longer an admin: their unfinished consents go, and so does a
+ * grant they connected. The other admins hear of a calendar that was in
+ * use, once: only the run that let go of it tells.
+ */
 export async function releaseCalendarIfConnector(deps: CalDeps, churchId: string, uid: string) {
   const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
   await Promise.all(states.docs.filter((d) => d.get('uid') === uid).map((d) => d.ref.delete()));
-  return forgetGrant(deps, churchId, uid);
+  const grant = await deps.db.doc(`calendarTokens/${churchId}`).get();
+  if (grant.get('connectedBy') !== uid) return false;
+  const released = await letGo(deps, churchId, uid);
+  if (released && grant.get('calendarId') && isChurchOpen(await deps.db.doc(`churches/${churchId}`).get())) {
+    await tellAdmins(deps, churchId, 'calendarReleased', uid);
+  }
+  return released;
 }
 
 /** Drops the church's cached [months], or every cached month. */
@@ -958,6 +997,11 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     }
     if (scope !== 'this' && series) await copySeries(series);
     else if (where.copy) await copy(where.id as string, saved);
+    // Added in the App, it is the church's, whatever becomes of the calendar.
+    else if (connected && !own && typeof e.id !== 'string' && saved.id) {
+      const added = { ...saved, id: saved.id };
+      await rosterStep(`copy ${churchId}/${saved.id}`, async () => void (await addCopy(deps, churchId, calendarId, added, deps.now())));
+    }
     result = inZone(saved, timeZone);
     spans.push(span(e));
     if (scope === 'this' && typeof e.id === 'string') {

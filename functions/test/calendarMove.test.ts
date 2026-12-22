@@ -1,128 +1,20 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
-import { beforeEach, describe, mock, test } from 'node:test';
+import { beforeEach, describe, test } from 'node:test';
 
-import { Timestamp } from 'firebase-admin/firestore';
+import type { Timestamp } from 'firebase-admin/firestore';
 
-import {
-  calendarAuthUrl,
-  calendarCallback,
-  calendarDisconnect,
-  calendarEvents,
-  calendarSelect,
-  calendarWrite,
-  checkEventRosterGroup,
-  type CalendarEvent,
-  type OAuthConfig,
-} from '../src/calendar.js';
+import { calendarDisconnect, calendarEvents, calendarWrite, checkEventRosterGroup, type CalendarEvent } from '../src/calendar.js';
 import { calendarFeed, calendarFeedUrl } from '../src/calendarFeed.js';
 import { onCalendarPicked, runDueMoves } from '../src/calendarMove.js';
 import { setChurchTimeZone } from '../src/church.js';
 import { syncEventRosters } from '../src/eventSync.js';
-import { memoryGoogle } from '../src/memoryGoogle.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
-import { caller, clearFirestore, db, deps as plain, rejectsWith, seedChurch, setNow } from './support.js';
+import {
+  at, camp, connect, consent, during, failing, freshChurch, inGoogle, job, kept, NOW, past, pick, practice, read, remove, rosterAt, rosterFor, save, settings, titles, triggered, world, type World,
+} from './calendarWorld.js';
+import { caller, clearFirestore, db, rejectsWith, seedChurch, setNow } from './support.js';
 
-const config: OAuthConfig = {
-  clientId: 'client',
-  clientSecret: 'secret',
-  redirectUri: 'https://fn/calendarCallback',
-  appUrl: 'https://app.example',
-  tokenKey: randomBytes(32).toString('base64'),
-};
-
-const NOW = new Date('2026-10-02T10:00:00+08:00');
-/** The clock [minutes] after [NOW]. */
-const at = (minutes: number) => setNow(new Date(NOW.getTime() + minutes * 60e3));
-
-function world(events: CalendarEvent[] = []) {
-  const g = memoryGoogle(events, plain.now);
-  return { ...plain, secretKey: config.tokenKey, appUrl: config.appUrl, config, ...g };
-}
-type World = ReturnType<typeof world>;
-
-const settings = db.doc('churches/C1/settings/calendar');
-const job = db.doc('calendarMoves/C1');
-const kept = (id: string) => db.doc(`churches/C1/calendarEvents/${id}`);
-const rosterAt = (id: string) => db.doc(`churches/C1/rosters/ev_${id}`);
-
-async function pick(d: World, calendarId = 'cal-1') {
-  await calendarSelect(d, caller('pastor'), { churchId: 'C1', calendarId, calendarName: '教會行事曆' });
-}
-async function consent(d: World) {
-  const { url } = await calendarAuthUrl(d, caller('pastor'), { churchId: 'C1' });
-  await calendarCallback(d, { state: new URL(url).searchParams.get('state')!, code: 'good' });
-}
-/** What the trigger on the church's calendar settings does. */
-const triggered = async (d: World) => onCalendarPicked(d, 'C1', undefined, await settings.get());
-async function connect(d: World) {
-  await consent(d);
-  await pick(d);
-  await triggered(d);
-}
-
-const read = async (d: World, month = '2026-10') =>
-  (await calendarEvents(d, caller('staff'), { churchId: 'C1', month, appEvents: true })).events;
-const save = async (d: World, event: Partial<CalendarEvent>) =>
-  (await calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event, appEvents: true })).event!;
-const remove = (d: World, e: CalendarEvent) =>
-  calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'delete', eventId: e.id, event: { start: e.start, end: e.end }, appEvents: true });
-const titles = (events: CalendarEvent[]) => events.map((e) => e.title);
-const inGoogle = (d: World) => d.events.filter((e) => !e.cancelled);
-
-async function rosterFor(e: CalendarEvent, extra: object = {}) {
-  const dateKey = e.start.slice(0, 10);
-  await rosterAt(e.id!).set({
-    kind: 'event', eventId: e.id, title: e.title, dateKey, endDateKey: dateKey, events: [],
-    duties: [{ role: '司琴', people: ['staff'], uids: { staff: 'staff' } }], ...extra,
-  });
-}
-
-/** What Google fails at once with, once or [times], before ([after]: only after) it has done it. */
-function failing(d: World, method: 'insert' | 'upsert' | 'remove', o: { times?: number; after?: boolean; id?: string; ids?: string[]; says?: string } = {}) {
-  const real = d.google[method] as (...args: unknown[]) => Promise<unknown>;
-  let left = o.times ?? 1;
-  Object.assign(d.google, {
-    [method]: async (...args: unknown[]) => {
-      const id = (args[2] as { id?: string }).id ?? args[2];
-      if (left > 0 && (!o.id || o.id === id) && (!o.ids || o.ids.includes(id as string))) {
-        left--;
-        if (o.after) await real(...args);
-        throw new Error(o.says ?? 'google 503: try later');
-      }
-      return real(...args);
-    },
-  });
-}
-
-/** Runs [then] the first time Google has been asked to [method], before the answer is back. */
-function during(d: World, method: 'insert' | 'look' | 'upsert', then: () => Promise<unknown>) {
-  const real = d.google[method] as (...args: unknown[]) => Promise<unknown>;
-  let done = false;
-  Object.assign(d.google, {
-    [method]: async (...args: unknown[]) => {
-      const answer = await real(...args);
-      if (!done) {
-        done = true;
-        await then();
-      }
-      return answer;
-    },
-  });
-}
-
-const practice = { title: '練唱', start: '2026-10-17T19:00:00', end: '2026-10-17T21:00:00', allDay: false };
-const camp = { title: '退修會', start: '2026-10-30', end: '2026-11-02', allDay: true };
-const past = { title: '開學禮拜', start: '2026-09-06', end: '2026-09-07', allDay: true };
-
-beforeEach(async () => {
-  mock.restoreAll();
-  for (const level of ['info', 'warn', 'error'] as const) mock.method(console, level, () => {});
-  await clearFirestore();
-  setNow(NOW);
-  await seedChurch('C1', { pastor: 'admin', editor: 'staff', staff: 'staff' });
-  await db.doc('churches/C1/members/editor').update({ groups: ['calendar-editors'] });
-});
+beforeEach(freshChurch);
 
 describe('picking a calendar', () => {
   test('puts every event of the church’s own in it, the ones to come first, under the same ids; rosters are not touched', async () => {
@@ -514,7 +406,7 @@ describe('changed while it is being moved', () => {
     await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
     const made = await save({ ...d, db: slow }, camp);
     assert.ok(d.events.some((x) => x.id === made.id), 'a new one goes to Google');
-    assert.equal((await kept(made.id!).get()).exists, false);
+    assert.equal((await kept(made.id!).get()).get('calendarId'), 'cal-1');
   });
 });
 
@@ -679,6 +571,63 @@ describe('the same event in Google already', () => {
       assert.deepEqual([now.get('duties'), now.get('cancelledAt')], [there, undefined]);
     });
   }
+
+  test('not sure how to make them one: the old one goes by the event’s title and days all the same', async () => {
+    const [there, old] = [[{ role: '司琴', people: ['staff'], uids: { staff: 'staff' } }], [{ role: '司琴', people: ['staff'], uids: { staff: 'other' } }]];
+    const { d, e } = await twoRosters(there, old);
+    await synced(d);
+    d.edit('google1', { title: '練唱（改期）', start: '2026-10-24T11:00:00Z', end: '2026-10-24T13:00:00Z' });
+    at(24 * 60 + 150);
+    await syncEventRosters(d);
+    for (const [id, duties] of [[e.id!, old], ['google1', there]] as const) {
+      const r = await rosterAt(id).get();
+      assert.deepEqual([r.get('title'), r.get('dateKey'), r.get('endDateKey'), r.get('duties'), r.get('cancelledAt')], ['練唱（改期）', '2026-10-24', '2026-10-24', duties, undefined], id);
+    }
+    // And when no calendar is connected.
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    await save(d, { ...practice, id: 'google1', title: '練唱（又改）' });
+    at(48 * 60 + 150);
+    await syncEventRosters(d);
+    const r = await rosterAt(e.id!).get();
+    assert.deepEqual([r.get('title'), r.get('dateKey'), r.get('duties'), r.get('cancelledAt')], ['練唱（又改）', '2026-10-17', old, undefined]);
+  });
+
+  for (const looked of [true, false]) {
+    test(`a roster saved on the old id after its day of a series took a new one in Google (${looked ? 'after' : 'before'} the hourly look): it goes there`, async () => {
+      const day = { title: '練唱', start: '2026-10-17T11:00:00Z', end: '2026-10-17T13:00:00Z', allDay: false, recurringEventId: 'ser', originalStart: '2026-10-17T11:00:00Z' };
+      const [was, now] = ['ser_20261017T110000Z', 'ser_20261017T120000Z'];
+      const d = world([{ id: was, ...day }]);
+      const e = await save(d, practice);
+      await connect(d);
+      assert.equal((await kept(e.id!).get()).get('mergedInto'), was);
+      at(30);
+      d.edit(was, { cancelled: true });
+      d.events.push({ ...day, id: now, start: '2026-10-17T12:00:00Z', end: '2026-10-17T14:00:00Z', originalStart: '2026-10-17T12:00:00Z' });
+      at(60);
+      if (looked) await runDueMoves(d);
+      // An old screen knows neither the series nor the calendar.
+      await rosterFor(e);
+      await synced(d);
+      assert.equal((await rosterAt(e.id!).get()).exists, false);
+      const r = await rosterAt(now).get();
+      assert.deepEqual([r.get('duties')?.[0].people, r.get('cancelledAt')], [['staff'], undefined]);
+    });
+  }
+
+  test('a roster saved on the old id after the new one was deleted in Google: cancelled, but not when it cannot be read', async () => {
+    const d = world([theirs()]);
+    const e = await save(d, practice);
+    await connect(d);
+    await rosterFor(e);
+    d.edit('google1', { cancelled: true });
+    d.goDown();
+    await synced(d);
+    assert.equal((await rosterAt(e.id!).get()).get('cancelledAt'), undefined);
+    d.comeBack();
+    at(24 * 60 + 150);
+    await syncEventRosters(d);
+    assert.ok((await rosterAt(e.id!).get()).get('cancelledAt'));
+  });
 
   test('a day of a series, whose time is then changed in Google: the roster goes to the day’s new id', async () => {
     const day = { title: '練唱', start: '2026-10-17T11:00:00Z', end: '2026-10-17T13:00:00Z', allDay: false, recurringEventId: 'ser', originalStart: '2026-10-17T11:00:00Z' };

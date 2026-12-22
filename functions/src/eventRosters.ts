@@ -231,10 +231,10 @@ export async function cancelGone(deps: Deps, r: DocumentSnapshot) {
  * day is told. False, leaving it for the next sync, when the app saved it
  * meanwhile or [match] already has one; with [join], that one gets what is
  * on [r], and it is false only when they cannot be made one ([joinedDuties],
- * [goesById]).
+ * [goesById]). [calendarId]: where [match] is, null for one of our own.
  */
 export async function relinkTo(
-  deps: Deps, r: DocumentSnapshot, match: CalendarEvent & { id: string }, calendarId: string, timeZone: ChurchTimeZone, o: { join?: true } = {},
+  deps: Deps, r: DocumentSnapshot, match: CalendarEvent & { id: string }, calendarId: string | null, timeZone: ChurchTimeZone, o: { join?: true } = {},
 ) {
   const to = r.ref.parent.doc(`ev_${match.id}`);
   // Marked first, so the old one's going is quiet.
@@ -302,16 +302,24 @@ export async function goesById(tx: Transaction, r: DocumentReference) {
   return note.exists || asked.some((q) => !q.empty);
 }
 
-/** Roster [old], marked `relink` before so that its going is quiet, onto [to], event [eventId]'s, where there is none. */
-export function moveRoster(tx: Transaction, old: DocumentSnapshot, to: DocumentReference, eventId: string) {
+/** Where an event is, as its roster records it: none of it for one that is only here. */
+export type Whereabouts = Partial<Record<'calendarId' | 'recurringEventId' | 'originalStart', string>>;
+
+/**
+ * Roster [old], marked `relink` before so that its going is quiet, onto
+ * [to], event [eventId]'s, where there is none; [now] is where that is,
+ * when not where it was.
+ */
+export function moveRoster(tx: Transaction, old: DocumentSnapshot, to: DocumentReference, eventId: string, now?: Whereabouts) {
   const { cancelledAt: _gone, movedBy: _by, ...data } = old.data()!;
-  tx.set(to, { ...data, eventId, via: 'relink', updatedAt: FieldValue.serverTimestamp() });
+  if (now) for (const k of ['calendarId', 'recurringEventId', 'originalStart']) delete data[k];
+  tx.set(to, { ...data, ...now, eventId, via: 'relink', updatedAt: FieldValue.serverTimestamp() });
   tx.delete(old.ref);
 }
 
 /** Roster [to], just moved onto [match], takes its title and days and where it is. */
-export async function takeMatch(to: DocumentReference, match: CalendarEvent, calendarId: string, timeZone: ChurchTimeZone) {
-  await to.update({ ...updateFromEvent(match, timeZone), ...stamps(match, calendarId) });
+export async function takeMatch(to: DocumentReference, match: CalendarEvent, calendarId: string | null, timeZone: ChurchTimeZone) {
+  await to.update({ ...updateFromEvent(match, timeZone), ...(calendarId === null ? {} : stamps(match, calendarId)) });
 }
 
 /** The church's time zone changed: roster [r] takes [e]'s days on the new clock, quietly. False when they are the same. */

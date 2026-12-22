@@ -578,7 +578,8 @@ describe('member triggers', () => {
     await alice.ref.delete();
     assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, 'alice'), { calendar: true, memberLeft: 1, notifications: 0, unavailable: true, calendarFeed: true, family: true });
     assert.deepEqual(revoked, ['refresh-alice']);
-    assert.deepEqual(sent.map((p) => p.tokens), [['tok-bob']]);
+    assert.deepEqual(sent.map((p) => p.tokens), [['tok-bob'], ['tok-bob']]);
+    assert.ok(sent.some((p) => p.title === 'Google 日曆已中斷連接'));
   });
 
   test('the push failing still releases the calendar', async () => {
