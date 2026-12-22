@@ -3,3 +3,5 @@ node_modules/
 *.log
 # Emulator secrets (scripts/check.sh contract writes a throwaway one).
 .secret.local
+# Deploys the scheduled functions to the test project (src/index.ts).
+dev-schedules.on

@@ -1,4 +1,5 @@
 "CFBundleDisplayName" = "Martha, sit";
 "CFBundleName" = "Martha, sit";
 "NSPhotoLibraryUsageDescription" = "Escolha uma imagem para o logótipo da sua igreja ou importe a fotografia de uma escala em papel";
+"NSPhotoLibraryAddUsageDescription" = "Guarde a imagem da escala nas suas fotografias";
 "NSCameraUsageDescription" = "Tire uma fotografia a uma escala em papel para a transformar num rascunho";

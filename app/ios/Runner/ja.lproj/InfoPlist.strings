@@ -1,4 +1,5 @@
 "CFBundleDisplayName" = "マルタ、ひと休み";
 "CFBundleName" = "マルタ、ひと休み";
 "NSPhotoLibraryUsageDescription" = "教会のロゴにする画像や、紙の奉仕表の写真を選ぶために使います";
+"NSPhotoLibraryAddUsageDescription" = "奉仕表の画像を写真に保存します";
 "NSCameraUsageDescription" = "紙の奉仕表を撮影して、下書きとして読み込むために使います";

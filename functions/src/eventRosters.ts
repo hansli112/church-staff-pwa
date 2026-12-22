@@ -198,26 +198,28 @@ export async function restoreOnto(deps: Deps, churchId: string, timeZone: Church
   });
 }
 
-// Changes made in Google Calendar itself (eventSync.ts).
+// What the sync finds (eventSync.ts).
 
 /**
- * Roster [r] against its event [e] as Google has it in [calendarId]: a
+ * Roster [r] against its event [e] as Google has it in [calendarId], or as
+ * we keep it (null: appEvents.ts, its roster is on no calendar): a
  * cancelled one is on again, quietly (back from Google's trash); one on
  * takes a new title or days, and whoever moved it in the app before is
  * told this time.
  */
-export async function followGoogle(r: DocumentSnapshot, e: CalendarEvent, calendarId: string, timeZone: ChurchTimeZone) {
-  const next = { ...updateFromEvent(e, timeZone), ...stamps(e, calendarId) };
+export async function followEvent(r: DocumentSnapshot, e: CalendarEvent, calendarId: string | null, timeZone: ChurchTimeZone) {
+  const at = calendarId === null ? {} : stamps(e, calendarId);
+  const next = { ...updateFromEvent(e, timeZone), ...at };
   if (eventRosterFate('seenInGoogle', stateOf(r)) === 'reopens') {
     await r.ref.update({ ...next, cancelledAt: FieldValue.delete(), via: 'restore' });
     return 'restored' as const;
   }
-  if (same(r, next, e) && Object.entries(stamps(e, calendarId)).every(([k, v]) => r.get(k) === v)) return null;
+  if (same(r, next, e) && Object.entries(at).every(([k, v]) => r.get(k) === v)) return null;
   await r.ref.update({ ...next, movedBy: FieldValue.delete() });
   return 'updated' as const;
 }
 
-/** Roster [r]'s event gone from Google: cancelled, as when deleted in the app. */
+/** Roster [r]'s event gone: cancelled, as when deleted in the app. */
 export async function cancelGone(deps: Deps, r: DocumentSnapshot) {
   await r.ref.update({ cancelledAt: Timestamp.fromDate(deps.now()) });
 }
