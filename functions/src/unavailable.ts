@@ -20,7 +20,7 @@ interface Listed {
  * (testdata/church_rules.json, askedToFill).
  */
 export function askedToFill(caller: MemberFields & { uid: string }, serviceId: string, members: Listed[]) {
-  const powers = powersOf(caller);
+  const powers = powersOf(caller, []);
   const led = powers.ledDuties(serviceId);
   const arranges = (duty: string) => powers.editsRosters(serviceId) || led.has(duty);
   return members
@@ -246,7 +246,7 @@ export function askWrites(
   thisMonth: string,
 ): Map<string, Months> {
   if (ask.to < ask.from) fail('invalid-argument', 'unknown');
-  const powers = powersOf(caller);
+  const powers = powersOf(caller, []);
   const arranges = (serviceIds.includes(ask.serviceId) && powers.editsRosters(ask.serviceId)) || powers.ledDuties(ask.serviceId).size > 0;
   if (!arranges) fail('permission-denied', 'permissionDenied');
   const out = new Map<string, Months>();
@@ -359,18 +359,20 @@ export interface UnavailableOwner {
  * none), anything kept since [caller] saw them, `since` being when that
  * was (null: nothing yet), conflict: they look again. A stretch as it was
  * stays whoever wrote it; any other is [caller]'s, `by` them unless they
- * are [owner] (testdata/callables.json, saveUnavailable).
+ * are [owner] (testdata/callables.json, saveUnavailable). [current]: as
+ * [powersOf] takes it.
  */
 export function unavailableSave(
   caller: MemberFields & { uid: string; name?: unknown },
   owner: UnavailableOwner | null,
   before: { spans: unknown; updatedAt: number | null } | null,
   input: { spans: unknown; since?: unknown },
+  current: readonly string[],
 ): KeptSpan[] {
   const kept = keptSpans(input.spans);
   if (!owner) fail('not-found', 'notFound');
   const self = owner.uid === caller.uid;
-  if (!powersOf(caller).writesUnavailable(self ? 'self' : owner.pending ? 'pending' : 'member')) fail('permission-denied', 'permissionDenied');
+  if (!powersOf(caller, current).writesUnavailable(self ? 'self' : owner.pending ? 'pending' : 'member')) fail('permission-denied', 'permissionDenied');
   if ('since' in input && input.since !== (before?.updatedAt ?? null)) fail('aborted', 'conflict');
   const was = Array.isArray(before?.spans) ? (before.spans as Record<string, unknown>[]) : [];
   const mine = self ? {} : { by: caller.uid, byName: typeof caller.name === 'string' ? caller.name : '' };
@@ -405,7 +407,7 @@ export async function saveUnavailableDays(deps: Deps, caller: Caller | null, dat
       || ('since' in input && input.since !== null && (typeof input.since !== 'number' || !Number.isInteger(input.since)))
       || Object.keys(input).some((k) => !['churchId', 'spans', 'uid', 'since'].includes(k))) fail('invalid-argument', 'unknown');
   keptSpans(spans);
-  const { cid, caller: c, member } = await churchAccess(deps, caller, data, 'member');
+  const { cid, caller: c, member, current } = await churchAccess(deps, caller, data, 'member');
   const uid = typeof input.uid === 'string' ? input.uid : c.uid;
   const ref = deps.db.doc(`churches/${cid}/unavailable/${uid}`);
   const saved = await deps.db.runTransaction(async (tx) => {
@@ -421,6 +423,7 @@ export async function saveUnavailableDays(deps: Deps, caller: Caller | null, dat
       owner,
       theirs.exists ? { spans: theirs.get('spans'), updatedAt: was } : null,
       { ...input, spans },
+      current,
     );
     // Later than what it was over, so a change made since always shows.
     const at = Timestamp.fromMillis(Math.max(deps.now().getTime(), (was ?? 0) + 1));

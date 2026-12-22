@@ -945,7 +945,7 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   const claimed = rosterGroups(r);
   if (!by || !isEvent(r) || claimed.length === 0) return;
   const member = await deps.db.doc(`churches/${churchId}/members/${by}`).get();
-  if (powersOf(member.data() ?? {}).writesAnyEvent) return;
+  if (powersOf(member.data() ?? {}, []).writesAnyEvent) return;
   // A calendar no longer connected, or to reconnect, has nothing to check
   // an event of Google's against; its trigger is retried, so that is no failure.
   const a = await access(deps, churchId).catch((e: unknown) => {

@@ -1,0 +1,742 @@
+{
+ "about": "What a 牧者 sees and does by the services taken off them (`pastorOff`), beside every other 身分. The church has the services sunday and youth, and had old (deleted: in settings/services `ids` alone); the 小組 joy (sunday's), hope (youth's) and lone (no service's: kept in each way of `noService`, all alike), and one closed whose 人數 are kept, gone (no doc of it), the 事工 worship and the 其他聚會 prayer. Run by functions/test/pastorServices.test.ts and firestore-tests/rules.test.js; the app does from its next part on. rosters: whose rosters they edit. reads, writes: whose 人數. offering: whose 奉獻 amounts. members: reads the 同工名單. unavailable: reads everyone's 不能服事的日子. keepsPending: keeps those of someone with no account. finance: named 財務. editsLone, movesLone: may change or close lone (editSmallGroup), and add and take out its 同工 (setGroupMember, addByName), the backend alone deciding.",
+ "noService": [
+  {
+   "service": ""
+  },
+  {
+   "service": null
+  },
+  {}
+ ],
+ "rows": [
+  {
+   "why": "plain 同工",
+   "member": {
+    "role": "staff"
+   },
+   "rosters": [],
+   "reads": [],
+   "writes": [],
+   "offering": [],
+   "members": false,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "管理員, whatever list was left on them",
+   "member": {
+    "role": "admin",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "admin"
+     },
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "sunday",
+     "youth",
+     "old"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer",
+    "small:gone"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer",
+    "small:gone"
+   ],
+   "offering": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": true,
+   "movesLone": true
+  },
+  {
+   "why": "行政",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "roster-editors",
+     "calendar-editors"
+    ],
+    "identities": [
+     {
+      "kind": "office"
+     }
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer",
+    "small:gone"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer",
+    "small:gone"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": true
+  },
+  {
+   "why": "財務 (settings/offering)",
+   "member": {
+    "role": "staff",
+    "finance": true
+   },
+   "rosters": [],
+   "reads": [],
+   "writes": [],
+   "offering": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "members": false,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "負責人 of a service",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "lead",
+      "service": "sunday"
+     }
+    ],
+    "leadTypes": [
+     "sunday"
+    ]
+   },
+   "rosters": [
+    "sunday"
+   ],
+   "reads": [
+    "service:sunday",
+    "small:joy"
+   ],
+   "writes": [
+    "service:sunday",
+    "small:joy"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "負責人 of a 事工",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "lead",
+      "ministry": "worship"
+     }
+    ],
+    "leadMinistries": [
+     "worship"
+    ]
+   },
+   "rosters": [],
+   "reads": [
+    "ministry:worship"
+   ],
+   "writes": [
+    "ministry:worship"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "小組長",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "lead",
+      "smallGroup": "joy"
+     }
+    ],
+    "leadSmallGroups": [
+     "joy"
+    ]
+   },
+   "rosters": [],
+   "reads": [
+    "small:joy"
+   ],
+   "writes": [
+    "small:joy"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "a duty's 負責人",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "dutyLead",
+      "service": "sunday",
+      "duty": "攝影"
+     }
+    ],
+    "leadDuties": [
+     "sunday/攝影"
+    ]
+   },
+   "rosters": [],
+   "reads": [],
+   "writes": [],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者, no list (every one from before): every service",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer",
+    "small:gone"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone"
+   ],
+   "offering": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": true,
+   "movesLone": true
+  },
+  {
+   "why": "牧者, an empty list: the same",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": []
+   },
+   "rosters": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer",
+    "small:gone"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone"
+   ],
+   "offering": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": true,
+   "movesLone": true
+  },
+  {
+   "why": "牧者 with one service taken off: neither it, its 小組 nor its 奉獻",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "youth"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "old"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:old",
+    "small:joy",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:old",
+    "small:joy"
+   ],
+   "offering": [
+    "sunday",
+    "old"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 with a deleted service alone taken off: every one the church has now, but nothing of a 小組 of no service besides its 人數",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "old"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope"
+   ],
+   "offering": [
+    "sunday",
+    "youth"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 with every service the church has now taken off, a deleted one not: leads none",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "sunday",
+     "youth"
+    ]
+   },
+   "rosters": [
+    "old"
+   ],
+   "reads": [
+    "service:old",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [
+    "service:old"
+   ],
+   "offering": [
+    "old"
+   ],
+   "members": false,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 with every service taken off: still sees the 人數 of what is no service's",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "sunday",
+     "youth",
+     "old"
+    ]
+   },
+   "rosters": [],
+   "reads": [
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [],
+   "offering": [],
+   "members": false,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 taken off a service they are the 負責人 of: as a 負責人, no 奉獻",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "youth"
+    ],
+    "leadTypes": [
+     "youth"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "service:old",
+    "small:joy",
+    "small:hope"
+   ],
+   "offering": [
+    "sunday",
+    "old"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 taken off everything who leads a 事工: as its 負責人",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "sunday",
+     "youth",
+     "old"
+    ],
+    "leadMinistries": [
+     "worship"
+    ]
+   },
+   "rosters": [],
+   "reads": [
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [
+    "ministry:worship"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 taken off everything who is 財務: every 奉獻",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "sunday",
+     "youth",
+     "old"
+    ],
+    "finance": true
+   },
+   "rosters": [],
+   "reads": [
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [],
+   "offering": [
+    "sunday",
+    "youth",
+    "old"
+   ],
+   "members": false,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 of given services, as an older app writes one: as its 負責人, as before",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "pastor",
+      "services": [
+       "sunday"
+      ]
+     }
+    ],
+    "leadTypes": [
+     "sunday"
+    ]
+   },
+   "rosters": [
+    "sunday"
+   ],
+   "reads": [
+    "service:sunday",
+    "small:joy"
+   ],
+   "writes": [
+    "service:sunday",
+    "small:joy"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "a list left on someone no 牧者 any more: nothing",
+   "member": {
+    "role": "staff",
+    "pastorOff": [
+     "youth"
+    ]
+   },
+   "rosters": [],
+   "reads": [],
+   "writes": [],
+   "offering": [],
+   "members": false,
+   "unavailable": false,
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 of given services, every one the church has now: leads no 小組 of no service",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "pastor",
+      "services": [
+       "sunday",
+       "youth"
+      ]
+     }
+    ],
+    "leadTypes": [
+     "sunday",
+     "youth"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  }
+ ]
+}

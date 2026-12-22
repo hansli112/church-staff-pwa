@@ -1946,3 +1946,223 @@ describe('行事曆的授權', () => {
     await assertFails(getDoc(doc(as(ADMIN_B), `churches/${A}/settings/calendar`)));
   });
 });
+
+// 牧者只有一種：負責全部聚會，扣掉 pastorOff（移出名單）。
+describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）', () => {
+  const C = 'church-pastors';
+  const { rows, noService } = JSON.parse(readFileSync(new URL('../testdata/pastor_services.json', import.meta.url), 'utf8'));
+  const all = ['sunday', 'youth', 'old'];
+  // 沒掛聚會的小組，每種存法（''、null、沒有欄位）各一個，都照 small:lone 的答案。
+  const lone = noService.map((_, i) => `small:lone${i}`);
+  const each = (keys) => keys.flatMap((k) => (k === 'small:lone' ? lone : [k]));
+  const groups = each(['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'small:gone', 'ministry:worship', 'gathering:prayer']);
+  const live = { services: [{ id: 'sunday', name: 'sunday' }, { id: 'youth', name: 'youth' }], ids: all };
+  const past = (pastorOff, more = {}) => ({ role: 'staff', groups: ['pastors'], identities: [{ kind: 'pastor' }], pastorOff, ...more });
+  const put = (uid, m) => seed(`churches/${C}/members/${uid}`, { ...memberDoc(uid, 'staff'), ...m });
+  const day = (key) => `churches/${C}/attendance/${key}/days/2030-01-06`;
+  const allowed = async (p) => {
+    try {
+      await p;
+      return true;
+    } catch (e) {
+      if (e.code !== 'permission-denied') throw e;
+      assert.doesNotMatch(e.message, /maximum of 1000 expressions/, 'refused by the rules, not by their limits');
+      return false;
+    }
+  };
+  /** Which of [of] [act] is let do. */
+  const those = async (of, act) => {
+    const may = await Promise.all(of.map((x) => allowed(act(x))));
+    return of.filter((_, i) => may[i]);
+  };
+  const sorted = (list) => [...list].sort();
+
+  before(async () => {
+    await seed(`churches/${C}`, { name: '牧者堂', status: 'active' });
+    await seed(`churches/${C}/settings/services`, live);
+    await seed(`churches/${C}/settings/ministries`, { ministries: [{ id: 'worship', name: '敬拜' }], ids: ['worship'] });
+    await seed(`churches/${C}/settings/offering`, { finance: rows.flatMap((r, i) => (r.member.finance ? [`row-${i}`] : [])) });
+    await seed(`churches/${C}/smallGroups/joy`, { name: '喜樂', service: 'sunday' });
+    await seed(`churches/${C}/smallGroups/hope`, { name: '盼望', service: 'youth' });
+    for (const [i, kept] of noService.entries()) await seed(`churches/${C}/smallGroups/lone${i}`, { name: `獨立${i}`, ...kept });
+    await put('boss', { role: 'admin' });
+    for (const key of groups) await seed(day(key), { count: 1, by: 'boss' });
+    for (const id of all) {
+      await seed(`churches/${C}/offerings/service:${id}/days/2030-01-06`, { by: 'boss' });
+      await seed(`churches/${C}/offerings/service:${id}/filled/2030-01-06`, { by: 'boss' });
+    }
+    await seed(`churches/${C}/unavailable/boss`, { spans: [] });
+    await seed(`churches/${C}/pendingMembers/p1`, { name: '沒帳號' });
+    await seed('plannedPushes/pastors-1', { cid: C, uid: 'boss' });
+  });
+
+  rows.forEach((r, i) => {
+    it(r.why, async () => {
+      const uid = `row-${i}`;
+      const { finance: _, ...m } = r.member;
+      await put(uid, m);
+      const db = as(uid);
+      const at = (path) => doc(db, path);
+      assert.deepEqual(
+        await those(all, (s) => setDoc(at(`churches/${C}/rosters/${uid}-${s}`), { type: s, serviceName: s })),
+        all.filter((s) => r.rosters.includes(s)),
+        'rosters',
+      );
+      assert.deepEqual(sorted(await those(groups, (k) => getDoc(at(day(k))))), sorted(each(r.reads)), 'reads');
+      assert.deepEqual(
+        sorted(await those(groups, (k) => setDoc(at(`churches/${C}/attendance/${k}/days/2030-02-03`), { count: 2, by: uid }))),
+        sorted(each(r.writes)),
+        'writes',
+      );
+      const offering = await those(all, (s) => getDoc(at(`churches/${C}/offerings/service:${s}/days/2030-01-06`)));
+      assert.deepEqual(offering, all.filter((s) => r.offering.includes(s)), 'offering');
+      assert.deepEqual(
+        await those(all, (s) => setDoc(at(`churches/${C}/offerings/service:${s}`), { fillers: [] })),
+        offering,
+        'who fills in the offering',
+      );
+      assert.equal(await allowed(getDocs(collection(db, `churches/${C}/members`))), r.members, 'members');
+      assert.equal(await allowed(getDocs(collection(db, `churches/${C}/pendingMembers`))), r.members, 'pendingMembers');
+      assert.equal(await allowed(getDocs(query(collection(db, 'plannedPushes'), where('cid', '==', C)))), r.members, 'plannedPushes');
+      assert.equal(await allowed(getDoc(at(`churches/${C}/unavailable/boss`))), r.unavailable, 'unavailable');
+      assert.equal(await allowed(getDocs(collection(db, `churches/${C}/unavailable`))), r.unavailable, 'unavailable list');
+      await assertSucceeds(getDocs(collection(db, `churches/${C}/rosters`)));
+    });
+  });
+
+  it('被移出的牧者仍是大家看得到的那些人之一：負責回報的人、服事項目填人數的聚會', async () => {
+    const key = 'service:asked';
+    await put('asked', past(all));
+    await seed(day(key), { count: 1, by: 'boss' });
+    const read = () => getDoc(doc(as('asked'), day(key)));
+    await assertFails(getDoc(doc(as('asked'), day('service:sunday'))));
+    await seed(`churches/${C}/attendance/${key}`, { fillerDuties: ['招待'] });
+    await assertSucceeds(read());
+    await seed(`churches/${C}/attendance/small:hope`, { fillers: ['asked'] });
+    await assertSucceeds(getDoc(doc(as('asked'), day('small:hope'))));
+    await assertSucceeds(setDoc(doc(as('asked'), `churches/${C}/attendance/small:hope/days/2030-03-03`), { count: 5, note: '三位新朋友', newcomers: 3, decisions: 1, by: 'asked', updatedAt: serverTimestamp() }));
+    await seed(`churches/${C}/attendance/small:hope`, {});
+  });
+
+  it('牧者設負責的聚會和小組的回報人數，移出的不行', async () => {
+    await put('sets', past(['youth']));
+    const set = (key, more = {}) => setDoc(doc(as('sets'), `churches/${C}/attendance/${key}`), {
+      pauses: [], fillers: ['sets'], leadsOff: [], updatedAt: serverTimestamp(), ...more,
+    });
+    await assertSucceeds(set('service:sunday', { everyWeek: true, fillerDuties: ['招待'], every: 2, startsOn: '2030-01-06', monthWeeks: [1, 3] }));
+    await assertSucceeds(set('small:joy', { moves: { '2030-01-06': '2030-01-07' } }));
+    for (const key of ['service:youth', 'small:hope', 'ministry:worship', ...lone]) await assertFails(set(key));
+    await seed(`churches/${C}/attendance/service:sunday`, {});
+    await seed(`churches/${C}/attendance/small:joy`, {});
+  });
+
+  it('填了沒有（filled）跟著看得到金額的聚會', async () => {
+    await put('filled', past(['youth']));
+    const seen = await those(all, (s) => getDoc(doc(as('filled'), `churches/${C}/offerings/service:${s}/filled/2030-01-06`)));
+    assert.deepEqual(seen, ['sunday', 'old']);
+  });
+
+  it('活動的服事表：只有掛在負責的聚會才排得動', async () => {
+    await put('events', past(['youth', 'old']));
+    const event = (id, keys) => seed(`churches/${C}/rosters/ev_${id}`, { kind: 'event', eventId: id, title: id, dateKey: '2030-01-06', endDateKey: '2030-01-06', duties: [], events: [], groups: keys });
+    const kinds = { s: ['service:sunday'], y: ['service:youth'], both: ['service:youth', 'service:sunday'], gone: ['service:old', 'service:youth'], w: ['ministry:worship'], church: [] };
+    for (const [id, keys] of Object.entries(kinds)) await event(id, keys);
+    assert.deepEqual(await those(Object.keys(kinds), (id) => deleteDoc(doc(as('events'), `churches/${C}/rosters/ev_${id}`))), ['s', 'both']);
+  });
+
+  it('之後新增的聚會自動負責；移出最後一個後新增的也是', async () => {
+    await put('later', past(['sunday', 'youth', 'old']));
+    const members = () => getDocs(collection(as('later'), `churches/${C}/members`));
+    await assertFails(members());
+    await seed(`churches/${C}/settings/services`, { services: [...live.services, { id: 'new', name: '新' }], ids: [...all, 'new'] });
+    await seed(day('service:new'), { count: 1, by: 'boss' });
+    await assertSucceeds(members());
+    await assertSucceeds(getDoc(doc(as('later'), day('service:new'))));
+    await seed(`churches/${C}/settings/services`, live);
+  });
+
+  it('刪除聚會：被移出的那個刪了、復原了都看不到；負責的最後一個刪了就看不到同工名單', async () => {
+    const D = 'church-pastors-2';
+    await seed(`churches/${D}`, { name: '牧者堂二', status: 'active' });
+    const settings = `churches/${D}/settings/services`;
+    const services = (...ids) => ({ services: ids.map((id) => ({ id, name: id })), ids: ['sunday', 'youth'] });
+    await seed(settings, services('sunday', 'youth'));
+    await seed(`churches/${D}/members/boss`, memberDoc('boss', 'admin'));
+    await seed(`churches/${D}/members/p`, { ...memberDoc('p', 'staff'), ...past(['youth']) });
+    const db = as('p');
+    const members = () => getDocs(collection(db, `churches/${D}/members`));
+    const youth = () => getDoc(doc(db, `churches/${D}/attendance/service:youth/days/2030-01-06`));
+    const gifts = () => getDoc(doc(db, `churches/${D}/offerings/service:youth/days/2030-01-06`));
+    const boss = doc(as('boss'), settings);
+    await assertSucceeds(members());
+    await assertSucceeds(setDoc(boss, services('sunday')));
+    await assertFails(youth());
+    await assertFails(gifts());
+    await assertSucceeds(members());
+    await assertSucceeds(setDoc(boss, services('sunday', 'youth')));
+    await assertFails(youth());
+    await assertFails(gifts());
+    await assertSucceeds(setDoc(boss, services('youth')));
+    await assertFails(members());
+    // 舊資料用 enabled: false 表示刪除。
+    await assertSucceeds(setDoc(boss, { services: [{ id: 'sunday', name: 'sunday', enabled: false }, { id: 'youth', name: 'youth' }], ids: ['sunday', 'youth'] }));
+    await assertFails(members());
+  });
+
+  it('聚會到上限（20 個、ids 100 個）仍在規則的運算上限內', async () => {
+    const D = 'church-pastors-3';
+    const ids = Array.from({ length: 100 }, (_, i) => `service-with-a-long-id-${i}`);
+    await seed(`churches/${D}`, { name: '大堂', status: 'active' });
+    await seed(`churches/${D}/settings/services`, { services: ids.slice(80).map((id) => ({ id, name: id })), ids });
+    await seed(`churches/${D}/members/boss`, memberDoc('boss', 'admin'));
+    await seed(`churches/${D}/members/p`, { ...memberDoc('p', 'staff'), ...past(ids.slice(0, 99)) });
+    await seed(`churches/${D}/members/none`, { ...memberDoc('none', 'staff'), ...past(ids) });
+    await seed(`churches/${D}/smallGroups/g`, { name: 'g', service: ids[99] });
+    for (const c of ['members', 'unavailable', 'pendingMembers']) {
+      await assertSucceeds(getDocs(collection(as('p'), `churches/${D}/${c}`)));
+      await assertFails(getDocs(collection(as('none'), `churches/${D}/${c}`)));
+    }
+    await assertSucceeds(getDoc(doc(as('p'), `churches/${D}/attendance/small:g/days/2030-01-06`)));
+    await assertSucceeds(updateDoc(doc(as('boss'), `churches/${D}/members/p`), { pastorOff: ids, identities: [{ kind: 'pastor' }], groups: ['pastors'], zoneTypes: ids, leadTypes: [] }));
+    const event = { kind: 'event', eventId: 'e', title: 'e', dateKey: '2030-01-06', endDateKey: '2030-01-06', duties: [], events: [], groups: ids.slice(90).map((id) => `service:${id}`) };
+    await seed(`churches/${D}/rosters/ev_e`, event);
+    await assertFails(deleteDoc(doc(as('p'), `churches/${D}/rosters/ev_e`)));
+    await seed(`churches/${D}/members/q`, { ...memberDoc('q', 'staff'), ...past(ids.slice(0, 99)) });
+    await assertSucceeds(updateDoc(doc(as('q'), `churches/${D}/rosters/ev_e`), { ...event, via: 'app', updatedAt: serverTimestamp() }));
+  });
+
+  it('只有管理員改得了移出名單，牧者改不了自己的', async () => {
+    await put('mine', past(['youth']));
+    const ref = (uid) => doc(as(uid), `churches/${C}/members/mine`);
+    await put('office', { groups: ['roster-editors', 'calendar-editors'] });
+    await put('leader', { leadTypes: ['youth'] });
+    for (const pastorOff of [[], ['youth', 'sunday'], deleteField()]) {
+      for (const uid of ['mine', 'office', 'leader']) await assertFails(updateDoc(ref(uid), { pastorOff }));
+    }
+    await assertFails(updateDoc(ref('mine'), { pastorOff: [], notificationPrefs: { muted: [] } }));
+    await assertSucceeds(updateDoc(ref('mine'), { notificationPrefs: { muted: [] } }));
+    await assertSucceeds(updateDoc(ref('boss'), { pastorOff: ['youth', 'sunday'] }));
+    await assertSucceeds(updateDoc(ref('boss'), { pastorOff: [] }));
+    await assertFails(updateDoc(ref('boss'), { pastorOff: ['nope'] }));
+    await assertFails(updateDoc(ref('boss'), { pastorOff: 'youth' }));
+  });
+
+  it('沒有帳號的同工：管理員先設移出名單', async () => {
+    const ref = (uid) => doc(as(uid), `churches/${C}/pendingMembers/p1`);
+    await put('p-pastor', past([]));
+    await assertSucceeds(updateDoc(ref('boss'), { identities: [{ kind: 'pastor' }], pastorOff: ['youth'] }));
+    await assertFails(updateDoc(ref('boss'), { pastorOff: ['nope'] }));
+    await assertFails(updateDoc(ref('boss'), { pastorOff: 'youth' }));
+    await assertFails(updateDoc(ref('p-pastor'), { pastorOff: [] }));
+    // 舊版 App 只寫 identities。
+    await assertSucceeds(updateDoc(ref('boss'), { identities: [{ kind: 'pastor', services: ['sunday'] }] }));
+  });
+
+  it('舊版 App 的寫法照樣存得進去，不動移出名單', async () => {
+    await put('old-app', past(['youth']));
+    const ref = doc(as('boss'), `churches/${C}/members/old-app`);
+    await assertSucceeds(updateDoc(ref, { role: 'staff', groups: ['roster-editors', 'calendar-editors', 'pastors'], identities: [{ kind: 'pastor' }, { kind: 'office' }], leadTypes: [] }));
+    assert.deepEqual((await getDoc(ref)).get('pastorOff'), ['youth']);
+    await assertSucceeds(updateDoc(ref, { groups: [], identities: [{ kind: 'pastor', services: ['sunday'] }], leadTypes: ['sunday'] }));
+  });
+});

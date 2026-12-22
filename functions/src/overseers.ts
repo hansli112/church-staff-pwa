@@ -6,8 +6,8 @@ import { findMembers, groupOf, groupsOf, mayEditAnyRoster, mayLead, mayLeadDutie
 /**
  * Who oversees a roster (`rosterOversight`): told of its 服事表異動, of a
  * 找人代／交換 on it, of someone on it leaving the church. On a service's
- * day: the admins, 行政, the service's 負責人 and 牧者 (`leadTypes`; a
- * whole church's 牧者, the pastors group, every service's), all of it; a
+ * day: the admins, 行政, the service's 負責人 (`leadTypes`) and 牧者 (the
+ * pastors group, but those it was taken off, `pastorOff`), all of it; a
  * duty's 負責人 (`leadDuties`), that duty's lines alone. On an event's roster: the admins, 行政, and its
  * group's 負責人 (a 小組's 小組長). One place decides it: whom, and which
  * lines each sees.
@@ -32,7 +32,7 @@ const groupsOfOverseen = (of: Overseen) => groupsOf({ group: of.group ?? undefin
 
 /** What [m] oversees of [of]; null for nothing. */
 export function sightOf(m: MemberFields, of: Overseen): Sight | null {
-  const p = powersOf(m);
+  const p = powersOf(m, []);
   if (p.inGroup('roster-editors')) return 'all';
   if (of.serviceId !== null) {
     if (p.leadsService(of.serviceId)) return 'all';
