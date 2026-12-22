@@ -193,10 +193,10 @@ async function readable(deps: Pick<Deps, 'db'>, cid: string, r: FirebaseFirestor
  */
 function leadsOf(members: DocumentSnapshot[], serviceId: string, duty: string) {
   const leads = members.filter((m) => {
-    const p = powersOf(m.data() ?? {});
+    const p = powersOf(m.data() ?? {}, []);
     return p.leadsService(serviceId) || p.ledDuties(serviceId).has(duty);
   });
-  const who = leads.length > 0 ? leads : members.filter((m) => powersOf(m.data() ?? {}).inGroup('roster-editors'));
+  const who = leads.length > 0 ? leads : members.filter((m) => powersOf(m.data() ?? {}, []).inGroup('roster-editors'));
   return who.map((m) => m.id);
 }
 

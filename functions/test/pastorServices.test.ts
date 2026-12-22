@@ -5,9 +5,12 @@ import { beforeEach, describe, test } from 'node:test';
 import { churchAccess } from '../src/access.js';
 import { fillOffering, readOffering } from '../src/offering.js';
 import { overseersIn } from '../src/overseers.js';
+import { fillAttendanceTogether, remindAttendance } from '../src/attendance.js';
+import { addByName, setGroupMember } from '../src/groupMembers.js';
 import { attendanceGroupOf, powersOf } from '../src/powers.js';
+import { editSmallGroup } from '../src/smallGroups.js';
 import { saveUnavailableDays } from '../src/unavailable.js';
-import { caller, clearFirestore, db, deps, rejectsWith, seedChurch, setNow } from './support.js';
+import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 // One kind of 牧者 (2026-12-22): the 負責人 of every service but those an
 // admin took off them (`pastorOff`).
@@ -27,8 +30,10 @@ interface Row {
   members: boolean;
   unavailable: boolean;
   keepsPending: boolean;
+  editsLone: boolean;
+  movesLone: boolean;
 }
-const { rows } = JSON.parse(readFileSync(new URL('../../testdata/pastor_services.json', import.meta.url), 'utf8')) as { rows: Row[] };
+const { rows, noService } = JSON.parse(readFileSync(new URL('../../testdata/pastor_services.json', import.meta.url), 'utf8')) as { rows: Row[]; noService: { service?: string | null }[] };
 
 const live = ['sunday', 'youth'];
 const ids = [...live, 'old'];
@@ -51,6 +56,10 @@ describe('what a 牧者 may do (testdata/pastor_services.json)', () => {
       assert.deepEqual(ids.filter((s) => powers.editsRosters(s)), ids.filter((s) => r.rosters.includes(s)), 'rosters');
       assert.deepEqual(groups.filter((k) => powers.readsAttendance(groupIn(k))), groups.filter((k) => r.reads.includes(k)), 'reads');
       assert.deepEqual(groups.filter((k) => powers.writesAttendance(groupIn(k))), groups.filter((k) => r.writes.includes(k)), 'writes');
+      for (const { service } of noService) {
+        const lone = attendanceGroupOf('small:lone', service)!;
+        assert.deepEqual([powers.writesAttendance(lone), powers.readsAttendance(lone)], [r.writes, r.reads].map((k) => k.includes('small:lone')), `lone, ${String(service)}`);
+      }
       assert.deepEqual(ids.filter((s) => powers.seesOffering(config, s)), ids.filter((s) => r.offering.includes(s)), 'offering');
       assert.equal(powers.arrangesRosters, r.unavailable, 'unavailable');
       assert.equal(powers.writesUnavailable('pending'), r.keepsPending, 'keepsPending');
@@ -64,11 +73,49 @@ describe('what a 牧者 may do (testdata/pastor_services.json)', () => {
     });
   }
 
-  test('not knowing the services the church has, one with any taken off leads none', () => {
-    assert.equal(powersOf(pastor(['youth'])).arrangesRosters, false);
-    assert.equal(powersOf(pastor(['youth'])).leadsService('sunday'), true);
-    assert.equal(powersOf(pastor()).arrangesRosters, true);
-  });
+});
+
+describe('a 小組 of no service, however kept (testdata/pastor_services.json, noService)', () => {
+  /** Whether [act] is let through: refused, permissionDenied; anything else it says of the group is after who may. */
+  const may = async (act: Promise<unknown>) => {
+    try {
+      await act;
+      return true;
+    } catch (e) {
+      const reason = (e as { details?: { reason?: string } }).details?.reason;
+      if (reason === 'permissionDenied') return false;
+      if (reason === 'conflict') return true;
+      throw e;
+    }
+  };
+  const push = { ...deps, messaging: fakePush().messaging, appUrl: 'https://app.example' };
+
+  for (const r of rows) {
+    test(r.why, async () => {
+      const { finance: _, ...m } = r.member;
+      for (const kept of noService) {
+        const how = JSON.stringify(kept);
+        await clearFirestore();
+        await seedChurch('C1', { u: 'staff', them: 'staff' }, { attendanceSince: '2026-10-01' });
+        await db.doc('churches/C1/settings/services').set(services(...live));
+        await put('u', m);
+        const lone = db.doc('churches/C1/smallGroups/lone');
+        await lone.set({ name: '獨立', weekday: 7, ...kept });
+        await db.doc('churches/C1/smallGroups/other').set({ name: '另一個', weekday: 7, service: '' });
+        const u = caller('u');
+        const ask = { churchId: 'C1', key: 'small:lone', day: '2026-12-20' };
+        const writes = r.writes.includes('small:lone');
+        assert.equal(await may(remindAttendance(push, u, ask)), writes, `reminds, ${how}`);
+        assert.equal(await may(fillAttendanceTogether(deps, u, { ...ask, count: 3, together: ['small:other'] })), writes, `fills in, ${how}`);
+        assert.equal(await may(setGroupMember(deps, u, { churchId: 'C1', uid: 'them', smallGroup: 'lone', member: true })), r.movesLone, `adds, ${how}`);
+        assert.equal(await may(addByName(deps, u, { churchId: 'C1', name: '新人', smallGroup: 'lone' })), r.movesLone, `adds by name, ${how}`);
+        const save = { churchId: 'C1', op: 'save', group: { id: 'lone', name: '獨立', service: 'sunday', weekday: 7 } };
+        assert.equal(await may(editSmallGroup(deps, u, save)), r.editsLone, `moves to a service, ${how}`);
+        await lone.set({ name: '獨立', ...kept });
+        assert.equal(await may(editSmallGroup(deps, u, { churchId: 'C1', op: 'delete', id: 'lone' })), r.editsLone, `closes, ${how}`);
+      }
+    });
+  }
 });
 
 describe('what follows from the services led', () => {

@@ -204,7 +204,7 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
     // Serialize authorization with all writes, not just the initial callable check.
     if (!editor.exists) fail('permission-denied', 'permissionDenied');
     if (!isChurchOpen(church)) churchClosed();
-    serviceEditPermitted(powersOf({ ...editor.data(), uid: editor.id }), edit);
+    serviceEditPermitted(powersOf({ ...editor.data(), uid: editor.id }, []), edit);
     const services = settings.get('services') as Service[] | undefined;
     const ids = settings.get('ids') as string[] | undefined;
     if (!Array.isArray(services) || services.length < 1 || services.length > LIMITS.services

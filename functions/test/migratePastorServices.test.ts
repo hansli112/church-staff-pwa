@@ -53,6 +53,14 @@ describe('planning', () => {
     assert.deepEqual(p.alsoSees, { offering: ['sunday'], attendance: ['ministry:worship', 'small:joy'] });
   });
 
+  test('refuses everyone of a church with a service not in its `ids`: it would come to be led', async () => {
+    await db.doc('churches/C1/settings/services').update({ ids: ['sunday', 'old'] });
+    const plan = await planPastorServices(db);
+    assert.deepEqual(plan.moves, []);
+    assert.equal(plan.refused.length, 3);
+    assert.match(plan.refused[0].why, /youth/);
+  });
+
   test('refuses one who would lead other services than now, or none the church has', async () => {
     await db.doc('churches/C1/members/p').update({ identities: [{ kind: 'pastor', services: ['sunday', 'youth'] }], leadTypes: ['sunday'] });
     await db.doc('churches/C1/members/both').update(partly(['old'], { groups: [] }));
@@ -79,6 +87,15 @@ describe('moving', () => {
     assert.deepEqual(after['C1/pendingMembers/mei'], { name: '美', identities: [{ kind: 'office' }, { kind: 'pastor' }], pastorOff: ['sunday', 'old'] });
     for (const path of ['C1/members/whole', 'C1/members/lead']) assert.deepEqual(after[path], before[path]);
     assert.deepEqual((await planPastorServices(db)).moves, [], 'nothing left to move');
+  });
+
+  test('anyone who would see more: nothing is written, unless that is asked for', async () => {
+    await db.doc('churches/C1/attendance/ministry:worship/days/2026-12-20').set({ count: 3 });
+    const before = await all();
+    const { moves } = await planPastorServices(db);
+    await assert.rejects(applyPlan(db, moves), /--allow-seeing-more/);
+    assert.deepEqual(await all(), before);
+    assert.equal((await applyPlan(db, moves, { seeingMore: true })).written.length, 3);
   });
 
   test('half way: each is one or the other, leading the same', async () => {

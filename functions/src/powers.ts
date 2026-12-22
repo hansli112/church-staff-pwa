@@ -28,12 +28,16 @@ export interface MemberFields {
 
 /**
  * A group of the church: a service, a 事工, or a 小組 (#85) with the
- * service it is in (null: none known, a 小組 gone).
+ * service it is in: '' in none ([smallGroupService]), and null none known,
+ * which is taken for the same.
  */
 export type ChurchGroup =
   | { kind: 'service'; id: string }
   | { kind: 'ministry'; id: string }
   | { kind: 'small'; id: string; service: string | null };
+
+/** The service smallGroups/{id} [doc] is in: '' for none, kept as '', null or not at all. */
+export const smallGroupService = (doc: Record<string, unknown> | null | undefined) => (typeof doc?.service === 'string' ? doc.service : '');
 
 const KINDS = '(service|ministry|small)';
 const ID = '[A-Za-z0-9_-]{1,64}';
@@ -195,9 +199,10 @@ export const needsServices = (m: MemberFields) =>
  * What member doc [m] may do. [current]: the IDs of the services the
  * church has now (rosters.ts keptServices), which a 牧者 some services
  * were taken off ([needsServices]) is asked against for whether any is
- * left; not given, none is taken to be. churchAccess gives them.
+ * left. churchAccess gives them. `[]` does where neither `makesEvents`,
+ * `arrangesRosters` nor `writesUnavailable` is asked, the ones it decides.
  */
-export function powersOf(m: MemberFields, current: readonly string[] = []) {
+export function powersOf(m: MemberFields, current: readonly string[]) {
   const admin = m.role === 'admin';
   const groups = strings(m.groups);
   const services = strings(m.leadTypes);
@@ -228,8 +233,14 @@ export function powersOf(m: MemberFields, current: readonly string[] = []) {
   const leads = (g: ChurchGroup) =>
     g.kind === 'service' ? leadsService(g.id) : g.kind === 'ministry' ? ministries.includes(g.id) : smallGroups.includes(g.id);
 
+  /**
+   * Whether they lead service [id] a 小組 is in, or, it being in none
+   * (''), everything: a 牧者 nothing was taken off (firestore.rules managesIn).
+   */
+  const leadsServiceOf = (id: string) => (id === '' ? pastor && off.length === 0 : leadsService(id));
+
   /** Whether they lead [g] or, for a 小組, the service it is in. */
-  const manages = (g: ChurchGroup) => leads(g) || (g.kind === 'small' && g.service !== null && leadsService(g.service));
+  const manages = (g: ChurchGroup) => leads(g) || (g.kind === 'small' && leadsServiceOf(g.service ?? ''));
 
   /** Whether they write every event, whoever's: admins and calendar-editors (行政). */
   const writesAnyEvent = inGroup('calendar-editors');
@@ -303,12 +314,13 @@ export function powersOf(m: MemberFields, current: readonly string[] = []) {
 
     /**
      * Whether they may change a 小組 of service [before] (null: none yet)
-     * to service [after] (null: closed) (smallGroupEditing): admins any; a
-     * service's 負責人 and 牧者 those in it.
+     * to service [after] (null: closed) (smallGroupEditing), '' being in
+     * none: admins any; a service's 負責人 and 牧者 those in it, and a 牧者
+     * nothing was taken off those in none.
      */
     mayEditSmallGroup(before: string | null, after: string | null) {
       if (admin) return true;
-      return (before !== null || after !== null) && [before, after].every((s) => s === null || leadsService(s));
+      return (before !== null || after !== null) && [before, after].every((s) => s === null || leadsServiceOf(s));
     },
 
     /**
@@ -316,7 +328,7 @@ export function powersOf(m: MemberFields, current: readonly string[] = []) {
      * (smallGroupScheduling): who may change it, and its 小組長.
      */
     schedulesSmallGroup: (group: ChurchGroup & { kind: 'small' }) =>
-      leads(group) || (group.service !== null && self.mayEditSmallGroup(group.service, group.service)),
+      leads(group) || self.mayEditSmallGroup(group.service ?? '', group.service ?? ''),
 
     /**
      * Whether they may add [target] to [group] or take them out
@@ -325,7 +337,7 @@ export function powersOf(m: MemberFields, current: readonly string[] = []) {
      * giving or taking a 身分 is the admin's.
      */
     mayMove: (target: MemberFields, group: ChurchGroup) =>
-      admin || (inGroup('roster-editors') && !powersOf(target).admin) || (manages(group) && powersOf(target).plain),
+      admin || (inGroup('roster-editors') && !powersOf(target, []).admin) || (manages(group) && powersOf(target, []).plain),
 
     /**
      * Whether they may put anyone on the list of [duty] in service

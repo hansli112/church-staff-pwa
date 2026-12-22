@@ -5,11 +5,13 @@
 // after as before; those made later they lead too. Members and those with
 // no account (pendingMembers) alike.
 //
-// Only after firestore.rules and the functions that read `pastorOff` are
-// deployed: the rules from before take one moved for the 負責人 of every
-// service. Each is one write of one doc, so half way through everyone is
-// one or the other, leading the same. Running it again moves whoever an
-// older app made since, and changes nothing already moved.
+// In this order: firestore.rules and the functions that read `pastorOff`,
+// then the app that does, then this. The rules from before take one moved
+// for the 負責人 of every service, and an app from before shows them as one.
+// To go back to those rules, --restore first. Each is one write of one doc,
+// so half way through everyone is one or the other, leading the same.
+// Running it again moves whoever an older app made since, and changes
+// nothing already moved.
 //
 //   # Look first (writes nothing):
 //   npx tsx scripts/migrate-pastor-services.ts --project marthasit-dev
@@ -17,6 +19,15 @@
 //   npx tsx scripts/migrate-pastor-services.ts --project marthasit-dev --apply --rules-deployed --backup <file>
 //   # Back as they were, by that file (looks first, writes with --apply):
 //   npx tsx scripts/migrate-pastor-services.ts --project marthasit-dev --restore <file>
+//
+// Stopped half way, run it again with a new backup file: one is never
+// written over, and holds only its own run, so going back takes --restore
+// of every one. It puts back only those still as moved: whoever was given
+// or taken off a service since (setServicePastor) is listed as skipped, and
+// anyone it never moved is not looked at; those are put right by hand.
+//
+// Whoever would see 奉獻 or 人數 they do not now is listed so, and stops
+// --apply unless --allow-seeing-more is given.
 //
 // Every church, or one with --church. Whoever would lead anything else
 // than now is refused and listed, and left as they are. Prints church and
@@ -32,7 +43,7 @@ import { FieldValue, getFirestore, type DocumentReference, type DocumentSnapshot
 import { strings } from '../src/common.js';
 import { presetIdentities } from '../src/claim.js';
 import { asOnePastor, withIdentities } from '../src/identities.js';
-import { attendanceGroupOf, powersOf } from '../src/powers.js';
+import { attendanceGroupOf, powersOf, smallGroupService } from '../src/powers.js';
 import { keptServices } from '../src/rosters.js';
 
 type Doc = Record<string, unknown>;
@@ -74,10 +85,12 @@ function moveOf(snap: DocumentSnapshot, church: Church): Move | Refused | null {
   const pending = snap.ref.parent.id === 'pendingMembers';
   const update = asOnePastor(m, church.ids, pending);
   if (!update) return null;
+  const path = snap.ref.path;
+  const unlisted = church.current.filter((s) => !church.ids.includes(s));
+  if (unlisted.length > 0) return { path, why: `the church's ids lack ${unlisted.join(', ')}` };
   const next = { ...m, ...update };
   const [was, now] = [m, next].map((d) => powersOf({ ...(pending ? joined(d) : d), uid: snap.id }, church.current));
   const led = (p: typeof was) => [...new Set([...church.ids, ...strings(m.leadTypes)])].filter((s) => p.leadsService(s));
-  const path = snap.ref.path;
   if (!isDeepStrictEqual(led(was), led(now))) return { path, why: `leads ${led(was).join(', ')} now, would ${led(now).join(', ')}` };
   if (was.arrangesRosters !== now.arrangesRosters) return { path, why: 'leads no service the church has now' };
   const offering = { finance: [], officeSees: false };
@@ -102,8 +115,8 @@ async function churchOf(db: Firestore, root: DocumentReference): Promise<Church>
   const counted: Church['counted'] = [];
   for (const g of groups.sort((a, b) => a.id.localeCompare(b.id))) {
     if (!attendanceGroupOf(g.id) || (await g.collection('days').limit(1).get()).empty) continue;
-    const service = g.id.startsWith('small:') ? (await root.collection('smallGroups').doc(g.id.slice('small:'.length)).get()).get('service') : null;
-    counted.push({ key: g.id, service: typeof service === 'string' ? service : null });
+    const service = g.id.startsWith('small:') ? smallGroupService((await root.collection('smallGroups').doc(g.id.slice('small:'.length)).get()).data()) : null;
+    counted.push({ key: g.id, service });
   }
   return {
     ids: strings(settings.get('ids')),
@@ -134,18 +147,30 @@ export async function planPastorServices(db: Firestore, churches: string[] = [])
 /** What to write so [FIELDS] are [to]. */
 const writeOf = (to: Doc) => Object.fromEntries(FIELDS.map((f) => [f, to[f] ?? FieldValue.delete()]));
 
+/** Stops at any of [moves] that lets someone see more, unless that is let ([seeingMore]). */
+function checkSeeingMore(moves: Move[], seeingMore: boolean) {
+  const more = moves.filter((m) => m.alsoSees.offering.length + m.alsoSees.attendance.length > 0);
+  if (more.length > 0 && !seeingMore) {
+    throw new Error(`Nothing written: ${more.length} would see more than now (${more.map((m) => m.path).join(', ')}). Add --allow-seeing-more to move them all the same`);
+  }
+}
+
 /**
  * Writes [moves], each in a transaction: one whose doc, or whose church's
  * services, are no longer as planned is skipped, to be planned again.
+ * Writes none when any would see more than now, but with [seeingMore].
  */
-export async function applyPlan(db: Firestore, moves: Move[]) {
+export async function applyPlan(db: Firestore, moves: Move[], { seeingMore = false } = {}) {
+  checkSeeingMore(moves, seeingMore);
   const out = { written: [] as string[], skipped: [] as string[] };
   for (const move of moves) {
     const ref = db.doc(move.path);
     const done = await db.runTransaction(async (tx) => {
       const [now, settings] = await tx.getAll(ref, ref.parent.parent!.collection('settings').doc('services'));
       if (!now.exists || !isDeepStrictEqual(fieldsOf(now.data()!), move.before)) return false;
-      const update = asOnePastor(now.data()!, strings(settings.get('ids')), ref.parent.id === 'pendingMembers');
+      const ids = strings(settings.get('ids'));
+      if (keptServices<{ id: string }>(settings).some((s) => !ids.includes(s.id))) return false;
+      const update = asOnePastor(now.data()!, ids, ref.parent.id === 'pendingMembers');
       if (!update || !isDeepStrictEqual(fieldsOf({ ...now.data()!, ...update }), move.after)) return false;
       tx.update(ref, writeOf(move.after));
       return true;
@@ -191,6 +216,7 @@ async function main(argv: string[]) {
   const apply = argv.includes('--apply');
   const [church, backup, restore] = [flag('church'), flag('backup'), flag('restore')];
   const db = getFirestore(initializeApp({ projectId: project }));
+  console.log(`Project ${project}${emulated ? ' (emulator)' : ''}: ${restore ? 'restoring' : 'moving'}, ${apply ? 'WRITING' : 'preview'}`);
 
   if (restore) {
     const kept = JSON.parse(readFileSync(restore, 'utf8')) as { project: string; moves: Move[] };
@@ -204,7 +230,7 @@ async function main(argv: string[]) {
   }
 
   if (apply && !argv.includes('--rules-deployed')) {
-    throw new Error('Deploy firestore.rules and the functions first, then add --rules-deployed: the rules from before would show them every service');
+    throw new Error('Deploy firestore.rules and the functions, then the app that reads pastorOff, before adding --rules-deployed: the rules from before would show them every service');
   }
   if (apply && !backup) throw new Error('--apply needs --backup <file>, a new file');
   const { moves, refused } = await planPastorServices(db, church ? [church] : []);
@@ -218,10 +244,12 @@ async function main(argv: string[]) {
     console.log(`${moves.length} to move, ${refused.length} refused. Preview only: nothing written.`);
     return;
   }
+  const seeingMore = argv.includes('--allow-seeing-more');
+  checkSeeingMore(moves, seeingMore);
   // Before anything is written, and never over another run's.
   writeFileSync(backup!, `${JSON.stringify({ project, at: new Date().toISOString(), moves }, null, 2)}\n`, { flag: 'wx' });
-  const { written, skipped } = await applyPlan(db, moves);
-  for (const path of skipped) console.log(`${path}: skipped, changed meanwhile; run again`);
+  const { written, skipped } = await applyPlan(db, moves, { seeingMore });
+  for (const path of skipped) console.log(`${path}: skipped, changed meanwhile; run again, with a new --backup file`);
   if (skipped.length > 0) process.exitCode = 1;
   console.log(`Moved ${written.length}, skipped ${skipped.length}, refused ${refused.length}. As they were: ${backup}`);
 }

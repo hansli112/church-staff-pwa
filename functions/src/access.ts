@@ -62,8 +62,8 @@ export interface ChurchAccess {
   open: boolean;
   /** What the caller may do there. */
   powers: Powers;
-  /** The services [powers] were worked out from, read only when they matter (powers.ts needsServices). */
-  current?: string[];
+  /** The services [powers] were worked out from, read only when they matter (powers.ts needsServices), else none. */
+  current: string[];
 }
 
 /**
@@ -109,7 +109,7 @@ export async function churchAccess(
 
   const current = needsServices(member.data() ?? {})
     ? currentServices(await deps.db.doc(`churches/${cid}/settings/services`).get())
-    : undefined;
+    : [];
   const powers = powersOf({ ...member.data(), uid: member.id }, current);
   const access: ChurchAccess = {
     cid,
@@ -152,7 +152,7 @@ export async function accessIn(tx: Transaction, deps: Deps, a: ChurchAccess, ...
   if (!me.exists) fail('permission-denied', 'permissionDenied');
   if (!isChurchOpen(church)) churchClosed();
   const mine: MemberFields = { ...me.data()!, uid: me.id };
-  const current = needsServices(mine) ? currentServices(await tx.get(deps.db.doc(`churches/${a.cid}/settings/services`))) : undefined;
+  const current = needsServices(mine) ? currentServices(await tx.get(deps.db.doc(`churches/${a.cid}/settings/services`))) : [];
   return { powers: powersOf(mine, current), docs };
 }
 

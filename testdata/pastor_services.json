@@ -1,5 +1,14 @@
 {
- "about": "What a 牧者 sees and does by the services taken off them (`pastorOff`), beside every other 身分. The church has the services sunday and youth, and had old (deleted: in settings/services `ids` alone); the 小組 joy (sunday's), hope (youth's) and lone (no service's), the 事工 worship and the 其他聚會 prayer. Run by functions/test/pastorServices.test.ts and firestore-tests/rules.test.js; the app does from its next part on. rosters: whose rosters they edit. reads, writes: whose 人數. offering: whose 奉獻 amounts. members: reads the 同工名單. unavailable: reads everyone's 不能服事的日子. keepsPending: keeps those of someone with no account. finance: named 財務.",
+ "about": "What a 牧者 sees and does by the services taken off them (`pastorOff`), beside every other 身分. The church has the services sunday and youth, and had old (deleted: in settings/services `ids` alone); the 小組 joy (sunday's), hope (youth's) and lone (no service's: kept in each way of `noService`, all alike), the 事工 worship and the 其他聚會 prayer. Run by functions/test/pastorServices.test.ts and firestore-tests/rules.test.js; the app does from its next part on. rosters: whose rosters they edit. reads, writes: whose 人數. offering: whose 奉獻 amounts. members: reads the 同工名單. unavailable: reads everyone's 不能服事的日子. keepsPending: keeps those of someone with no account. finance: named 財務. editsLone, movesLone: may change or close lone (editSmallGroup), and add and take out its 同工 (setGroupMember, addByName), the backend alone deciding.",
+ "noService": [
+  {
+   "service": ""
+  },
+  {
+   "service": null
+  },
+  {}
+ ],
  "rows": [
   {
    "why": "plain 同工",
@@ -12,7 +21,9 @@
    "offering": [],
    "members": false,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "管理員, whatever list was left on them",
@@ -67,7 +78,9 @@
    ],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": true,
+   "movesLone": true
   },
   {
    "why": "行政",
@@ -111,7 +124,9 @@
    "offering": [],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": true
   },
   {
    "why": "財務 (settings/offering)",
@@ -129,7 +144,9 @@
    ],
    "members": false,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "負責人 of a service",
@@ -159,7 +176,9 @@
    "offering": [],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "負責人 of a 事工",
@@ -185,7 +204,9 @@
    "offering": [],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "小組長",
@@ -211,7 +232,9 @@
    "offering": [],
    "members": true,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "a duty's 負責人",
@@ -234,7 +257,9 @@
    "offering": [],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者, no list (every one from before): every service",
@@ -269,7 +294,8 @@
     "service:youth",
     "service:old",
     "small:joy",
-    "small:hope"
+    "small:hope",
+    "small:lone"
    ],
    "offering": [
     "sunday",
@@ -278,7 +304,9 @@
    ],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": true,
+   "movesLone": true
   },
   {
    "why": "牧者, an empty list: the same",
@@ -314,7 +342,8 @@
     "service:youth",
     "service:old",
     "small:joy",
-    "small:hope"
+    "small:hope",
+    "small:lone"
    ],
    "offering": [
     "sunday",
@@ -323,7 +352,9 @@
    ],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": true,
+   "movesLone": true
   },
   {
    "why": "牧者 with one service taken off: neither it, its 小組 nor its 奉獻",
@@ -364,7 +395,9 @@
    ],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者 with every service the church has now taken off, a deleted one not: leads none",
@@ -400,7 +433,9 @@
    ],
    "members": false,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者 with every service taken off: still sees the 人數 of what is no service's",
@@ -430,7 +465,9 @@
    "offering": [],
    "members": false,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者 taken off a service they are the 負責人 of: as a 負責人, no 奉獻",
@@ -479,7 +516,9 @@
    ],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者 taken off everything who leads a 事工: as its 負責人",
@@ -514,7 +553,9 @@
    "offering": [],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者 taken off everything who is 財務: every 奉獻",
@@ -549,7 +590,9 @@
    ],
    "members": false,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "牧者 of given services, as an older app writes one: as its 負責人, as before",
@@ -581,7 +624,9 @@
    "offering": [],
    "members": true,
    "unavailable": true,
-   "keepsPending": true
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   },
   {
    "why": "a list left on someone no 牧者 any more: nothing",
@@ -597,7 +642,50 @@
    "offering": [],
    "members": false,
    "unavailable": false,
-   "keepsPending": false
+   "keepsPending": false,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 of given services, every one the church has now: leads no 小組 of no service",
+   "member": {
+    "role": "staff",
+    "identities": [
+     {
+      "kind": "pastor",
+      "services": [
+       "sunday",
+       "youth"
+      ]
+     }
+    ],
+    "leadTypes": [
+     "sunday",
+     "youth"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope"
+   ],
+   "offering": [],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
   }
  ]
 }

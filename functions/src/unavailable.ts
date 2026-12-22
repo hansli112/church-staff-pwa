@@ -20,7 +20,7 @@ interface Listed {
  * (testdata/church_rules.json, askedToFill).
  */
 export function askedToFill(caller: MemberFields & { uid: string }, serviceId: string, members: Listed[]) {
-  const powers = powersOf(caller);
+  const powers = powersOf(caller, []);
   const led = powers.ledDuties(serviceId);
   const arranges = (duty: string) => powers.editsRosters(serviceId) || led.has(duty);
   return members
@@ -246,7 +246,7 @@ export function askWrites(
   thisMonth: string,
 ): Map<string, Months> {
   if (ask.to < ask.from) fail('invalid-argument', 'unknown');
-  const powers = powersOf(caller);
+  const powers = powersOf(caller, []);
   const arranges = (serviceIds.includes(ask.serviceId) && powers.editsRosters(ask.serviceId)) || powers.ledDuties(ask.serviceId).size > 0;
   if (!arranges) fail('permission-denied', 'permissionDenied');
   const out = new Map<string, Months>();
@@ -367,7 +367,7 @@ export function unavailableSave(
   owner: UnavailableOwner | null,
   before: { spans: unknown; updatedAt: number | null } | null,
   input: { spans: unknown; since?: unknown },
-  current?: readonly string[],
+  current: readonly string[],
 ): KeptSpan[] {
   const kept = keptSpans(input.spans);
   if (!owner) fail('not-found', 'notFound');

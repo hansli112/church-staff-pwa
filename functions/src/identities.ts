@@ -1,7 +1,8 @@
 /**
  * 身分 (#82) on a member doc: `identities`, beside what the rules read of
  * them (`role`, `groups`, `leadTypes`, `leadMinistries`,
- * `leadSmallGroups`, `leadDuties`). Every backend write of someone's 身分 goes through
+ * `leadSmallGroups`, `leadDuties`), and, on its own, what was taken off a
+ * 牧者 (`pastorOff`, [pastorOffOf]; servicePastors.ts). Every backend write of someone's 身分 goes through
  * [withIdentities], as every app write goes through Member.withIdentities
  * (testdata/church_rules.json, memberIdentities and identityProjection).
  */
@@ -72,6 +73,12 @@ export const pastorOfAll = (i: Identity) => i.kind === 'pastor' && i.services ==
  */
 export const pastorOffOf = (m: Record<string, unknown>) => strings(m.pastorOff);
 
+/** Whether [stored], one of the 身分 a doc keeps, is 負責人 of service [service]. */
+export function isLeadOf(stored: unknown, service: string) {
+  const i = parse(stored);
+  return i?.kind === 'lead' && 'service' in i && i.service === service;
+}
+
 /**
  * A 牧者 of given services (`services` on their 身分, led by `leadTypes`),
  * as every app before 2026-12-22 writes one, made the one kind of 牧者
@@ -91,13 +98,12 @@ export function asOnePastor(m: Record<string, unknown>, ids: string[], pending =
   const storedWhole = stored.map(parse).some((i) => i !== null && pastorOfAll(i));
   const whole = pending ? storedWhole : strings(m.groups).includes(PASTORS);
   const first = stored.findIndex((v) => given(v) !== null);
-  const asLead = (s: string) => stored.map(parse).some((i) => i?.kind === 'lead' && 'service' in i && i.service === s);
   return {
     identities: stored.flatMap((v, at) => (given(v) === null ? [v] : at === first && !storedWhole ? [{ kind: 'pastor' }] : [])),
     pastorOff: (whole ? pastorOffOf(m) : ids).filter((s) => !led.has(s)),
     ...(!pending && {
       groups: [...new Set([...strings(m.groups), PASTORS])],
-      leadTypes: strings(m.leadTypes).filter((s) => !led.has(s) || asLead(s)),
+      leadTypes: strings(m.leadTypes).filter((s) => !led.has(s) || stored.some((v) => isLeadOf(v, s))),
     }),
   };
 }

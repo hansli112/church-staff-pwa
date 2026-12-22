@@ -325,11 +325,12 @@ service cloud.firestore {
           || (smalls.size() > 0 && lines.matches('(?s).*\nsmall:(' + smalls.join('|') + ')\n.*'))));
     }
 
-    // Leads the service [id] a 小組 is in ('': in none, a 牧者's only when
-    // nothing was taken off them); [m] is member(cid).
+    // Leads the service [id] a 小組 is in ('' or null: in none, a 牧者's only
+    // when nothing was taken off them, powers.ts leadsServiceOf); [m] is
+    // member(cid).
     function managesIn(m, id) {
       return id in m.get('leadTypes', [])
-        || (id == '' ? isPastor(m) && removedServices(m).size() == 0 : pastorOf(m, id));
+        || (id == '' || id == null ? isPastor(m) && removedServices(m).size() == 0 : pastorOf(m, id));
     }
 
     // 回報人數 (#85) of group [key], `service:<id>`, `small:<id>`,

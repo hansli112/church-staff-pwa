@@ -6,7 +6,7 @@ import { fail, isDateKey, record, strings, text, type Caller, type Deps } from '
 import { weekdayOf } from './attendance.js';
 import { givenBy, identitiesOf, withIdentities, type Identity } from './identities.js';
 import { LIMITS, TEXT_LIMITS } from './limits.js';
-import type { Powers } from './powers.js';
+import { smallGroupService, type Powers } from './powers.js';
 import { renameGroupOnRosters } from './renames.js';
 
 /**
@@ -161,12 +161,12 @@ export function smallGroupWrite(
   const { fields, seen } = checkedSmallGroup(ask);
   const { id, was, leadsNow } = read;
   if (!ask.isNew && !was) fail('not-found', 'notFound');
-  const before = was ? (was.service as string) : null;
+  const before = was ? smallGroupService(was) : null;
   const after = (fields?.service as string | undefined) ?? null;
   // Its 小組長 set when it meets, and nothing else.
   const scheduling = !!was && fields !== null && ask.leads === null
     && fields.name === was.name && fields.service === before
-    && powers.schedulesSmallGroup({ kind: 'small', id, service: before });
+    && before !== null && powers.schedulesSmallGroup({ kind: 'small', id, service: before });
   if (!scheduling && !powers.mayEditSmallGroup(before, after)) fail('permission-denied', 'permissionDenied');
   const { order, ...stored } = was ?? {};
   if (seen && !isDeepStrictEqual(seen, stored)) fail('aborted', 'conflict');

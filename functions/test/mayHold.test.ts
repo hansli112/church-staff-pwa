@@ -46,7 +46,7 @@ const groups: ChurchGroup[] = [
 
 test('mayEditAnyRoster finds everyone who edits the rosters of any service', () => {
   for (const [name, m] of Object.entries(members)) {
-    if (powersOf(m).inGroup('roster-editors')) assert.ok(found(m, mayEditAnyRoster()), name);
+    if (powersOf(m, []).inGroup('roster-editors')) assert.ok(found(m, mayEditAnyRoster()), name);
   }
   assert.ok(!found(members.staffer, mayEditAnyRoster()));
 });
@@ -54,7 +54,7 @@ test('mayEditAnyRoster finds everyone who edits the rosters of any service', () 
 test('mayLead finds everyone who leads the group, and the church-wide 牧者 for a service', () => {
   for (const g of groups) {
     for (const [name, m] of Object.entries(members)) {
-      if (powersOf(m).leads(g)) assert.ok(found(m, mayLead(g)), `${name} leads ${g.kind}:${g.id}`);
+      if (powersOf(m, []).leads(g)) assert.ok(found(m, mayLead(g)), `${name} leads ${g.kind}:${g.id}`);
     }
   }
   assert.ok(found(members.pastor, mayLead({ kind: 'service', id: 'made-later' })));
@@ -63,7 +63,7 @@ test('mayLead finds everyone who leads the group, and the church-wide 牧者 for
 
 test("mayLeadDuties finds a duty's 負責人 of the duties asked for, in batches of 30", () => {
   for (const [name, m] of Object.entries(members)) {
-    if (powersOf(m).ledDuties('sunday').has('司琴')) assert.ok(found(m, mayLeadDuties('sunday', ['司琴'])), name);
+    if (powersOf(m, []).ledDuties('sunday').has('司琴')) assert.ok(found(m, mayLeadDuties('sunday', ['司琴'])), name);
   }
   assert.ok(found(members.leadsPlayer, mayLeadDuties('sunday', ['司琴'])));
   assert.ok(!found(members.leadsOtherDuty, mayLeadDuties('sunday', ['司琴'])));
@@ -80,7 +80,7 @@ test('mayBeRemindedOfAttendance finds everyone the group reminds by what they le
   ];
   for (const g of asked) {
     for (const [name, m] of Object.entries(members)) {
-      if (powersOf(m).remindedOfAttendance(g)) assert.ok(found(m, mayBeRemindedOfAttendance(g)), `${name} for ${g.kind}`);
+      if (powersOf(m, []).remindedOfAttendance(g)) assert.ok(found(m, mayBeRemindedOfAttendance(g)), `${name} for ${g.kind}`);
     }
   }
   assert.deepEqual(mayBeRemindedOfAttendance({ kind: 'gathering', id: 'prayer' }), []);

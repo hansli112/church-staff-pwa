@@ -52,7 +52,7 @@ describe('setServicePastor', () => {
     assert.deepEqual(off.identities, [{ kind: 'pastor' }, { kind: 'lead', service: 'sunday' }, { kind: 'dutyLead', service: 'youth', duty: '攝影' }]);
     assert.deepEqual(off.leadTypes, ['sunday']);
     assert.deepEqual(off.leadDuties, ['youth/攝影'], 'a duty of it stays');
-    assert.equal(powersOf(off).leadsService('youth'), false);
+    assert.equal(powersOf(off, []).leadsService('youth'), false);
 
     await set('p', 'youth', true, { lead: true });
     const back = await get('p');
@@ -113,33 +113,42 @@ describe('a 牧者 joining', () => {
     await pendingDoc('old-hao').set({ name: '豪', email: null, emailHash: null, role: 'staff', zones: [], zoneTypes: [], identities: [{ kind: 'pastor' }], pastorOff: ['youth'] });
     await claimPending(cd as never, caller('p'), { churchId: 'C1', pendingId: 'old-hao' });
     assert.equal((await get('p')).pastorOff, undefined);
-    assert.equal(powersOf(await get('p')).leadsService('sunday'), false);
+    assert.equal(powersOf(await get('p'), []).leadsService('sunday'), false);
   });
 });
 
 describe('told of being a 牧者, and 服事表異動 muted', () => {
-  const change = async (from: Record<string, unknown>, to: Record<string, unknown>) => {
+  /** What is told, and what is muted, once p goes from [from] by [write]. */
+  const change = async (from: Record<string, unknown>, write: () => Promise<unknown>) => {
     const { messaging, sent } = fakePush();
     await db.doc('users/p').set({ fcm: { phone: 'tok-p' } });
     await doc('p').set({ uid: 'p', name: 'p', role: 'staff', groups: [], leadTypes: [], notificationPrefs: { muted: ['reminder'] }, ...from });
     const before = await doc('p').get();
-    await doc('p').update(to);
+    await write();
     const after = await doc('p').get();
     await onPastorMade({ db }, 'C1', before, after);
     await onIdentitiesGiven({ db, messaging, appUrl: 'https://app.example' }, 'C1', before, after, 'admin');
     return { pushed: sent.length, muted: (await get('p')).notificationPrefs.muted };
   };
-  const was = partly(['sunday']);
+  const to = (fields: Record<string, unknown>) => () => doc('p').update(fields);
+  const was = partly(['sunday'], { groups: [] });
   const now = pastor({ pastorOff: ['youth', 'old'] });
+  const nothing = { pushed: 0, muted: ['reminder'] };
 
   test('moved from given services to the one kind, or back, they hear nothing and their switches stay', async () => {
-    assert.deepEqual(await change(was, now), { pushed: 0, muted: ['reminder'] });
-    assert.deepEqual(await change(now, was), { pushed: 0, muted: ['reminder'] });
+    assert.deepEqual(await change(was, to(now)), nothing);
+    assert.deepEqual(await change(now, to(was)), nothing);
   });
 
-  test('made a 牧者, or one of more services than before, as ever', async () => {
-    assert.deepEqual(await change({}, pastor()), { pushed: 1, muted: ['reminder', 'rosterOversight'] });
-    assert.deepEqual(await change(was, pastor()), { pushed: 1, muted: ['reminder', 'rosterOversight'] });
-    assert.deepEqual(await change(was, withIdentities({ role: 'staff' }, [{ kind: 'pastor', services: ['sunday', 'youth'] }])), { pushed: 1, muted: ['reminder'] });
+  test('given a service back, or it taken off, the same, whichever shape they were', async () => {
+    for (const from of [was, now]) {
+      assert.deepEqual(await change(from, () => set('p', 'youth', true)), nothing);
+      assert.deepEqual(await change(from, () => set('p', 'sunday', false)), nothing);
+    }
+  });
+
+  test('made a 牧者, or an older app’s of more services than before, as ever', async () => {
+    assert.deepEqual(await change({}, to(pastor())), { pushed: 1, muted: ['reminder', 'rosterOversight'] });
+    assert.deepEqual(await change(was, to(withIdentities({ role: 'staff' }, [{ kind: 'pastor', services: ['sunday', 'youth'] }]))), { pushed: 1, muted: ['reminder'] });
   });
 });

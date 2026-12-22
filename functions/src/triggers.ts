@@ -7,14 +7,13 @@ import { forgetCalendarFeeds } from './calendarFeed.js';
 import { runEach, strings, type Deps } from './common.js';
 import { rosterGroups } from './eventRosters.js';
 import { leaveFamilies } from './family.js';
-import { identitiesOf, identitiesWrite, pastorOnly, renamedDuty, sameIdentity, type Identity } from './identities.js';
+import { identitiesOf, identitiesWrite, pastorOfAll, pastorOnly, renamedDuty, sameIdentity, type Identity } from './identities.js';
 import type { NamedIdentity, Words } from './languages.js';
 import { ministriesOf } from './ministries.js';
 import { forgetNotificationsFrom } from './notificationList.js';
 import { ICON_FILES, iconStoragePath, makeIcons } from './icons.js';
 import { personName } from './limits.js';
 import { overseersIn, type Overseen } from './overseers.js';
-import { powersOf } from './powers.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
 import { loggable } from './redact.js';
 import { renameInChurch } from './renames.js';
@@ -206,7 +205,7 @@ export async function onIdentitiesGiven(
   const had = identitiesOf(before.data() ?? {}).map((i) => renamedDuty(i, write?.dutyRenamed));
   // A 牧者 of more services is told only of those added; of fewer, nothing.
   const pastorOf = new Set(had.flatMap((h) => (h.kind === 'pastor' ? (h.services ?? []) : [])));
-  const same = await samePastor(deps, cid, before, after);
+  const same = samePastor(before, after);
   const given = identitiesOf(after.data()!).flatMap((i): Identity[] => {
     if (had.some((h) => sameIdentity(h, i)) || (same && i.kind === 'pastor')) return [];
     if (i.kind !== 'pastor' || !i.services) return [i];
@@ -243,17 +242,14 @@ export async function onIdentitiesGiven(
 }
 
 /**
- * Whether a 牧者 [before] is one [after] by the other shape, leading no
- * service more (identities.ts asOnePastor, scripts/migrate-pastor-services.ts,
- * and back): given nothing, whatever the 身分 stored says.
+ * Whether a 牧者 [before] is one [after] by the other shape, an older
+ * app's of given services and the one kind (identities.ts asOnePastor):
+ * moved, or given a service back or taken off it (setServicePastor).
+ * They were a 牧者 already, so are given nothing, whatever they lead now.
  */
-async function samePastor(deps: Pick<Deps, 'db'>, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
-  const [was, now] = [before.data() ?? {}, after.data() ?? {}];
-  const pastors = [was, now].map((m) => identitiesOf(m).filter((i) => i.kind === 'pastor'));
-  if (pastors.some((p) => p.length === 0) || JSON.stringify(pastors[0]) === JSON.stringify(pastors[1])) return false;
-  const [led, leads] = [powersOf(was), powersOf(now)];
-  const services = await deps.db.doc(`churches/${cid}/settings/services`).get();
-  return strings(services.get('ids')).every((id) => !leads.leadsService(id) || led.leadsService(id));
+function samePastor(before: DocumentSnapshot, after: DocumentSnapshot) {
+  const [was, now] = [before, after].map((d) => identitiesOf(d.data() ?? {}).filter((i) => i.kind === 'pastor'));
+  return was.length > 0 && now.length > 0 && was.some(pastorOfAll) !== now.some(pastorOfAll);
 }
 
 /**
@@ -261,12 +257,12 @@ async function samePastor(deps: Pick<Deps, 'db'>, cid: string, before: DocumentS
  * ([pastorOnly]): every service's 服事表異動 (`rosterOversight`) muted
  * until they turn it on (設定 → 通知). Only as they become one: what
  * they chose since stays, and so does what a 牧者 of given services chose
- * when made the one kind leading the same ([samePastor]). Returns whether
+ * when made the one kind ([samePastor]). Returns whether
  * it muted it.
  */
 export async function onPastorMade(deps: Pick<Deps, 'db'>, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
   if (!after.exists || !pastorOnly(after.data()!) || (before.exists && pastorOnly(before.data()!))) return false;
-  if (await samePastor(deps, cid, before, after)) return false;
+  if (samePastor(before, after)) return false;
   await after.ref.update({ 'notificationPrefs.muted': FieldValue.arrayUnion('rosterOversight') });
   return true;
 }

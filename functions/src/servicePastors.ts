@@ -1,6 +1,6 @@
 import { accessIn, churchAccess } from './access.js';
 import { fail, record, strings, type Caller, type Deps } from './common.js';
-import { asOnePastor, givenBy, identitiesOf, parse, pastorOfAll, pastorOffOf, PASTORS } from './identities.js';
+import { asOnePastor, givenBy, identitiesOf, isLeadOf, parse, pastorOfAll, pastorOffOf, PASTORS } from './identities.js';
 
 /**
  * Who of the 牧者 leads a service (2026-12-22): every one, those made later
@@ -32,10 +32,7 @@ export function servicePastorWrite(doc: Doc, pending: boolean, ids: string[], as
   if (!identitiesOf(doc).some((i) => i.kind === 'pastor')) fail('failed-precondition', 'conflict');
   const one = { ...doc, ...asOnePastor(doc, ids, pending) };
   const stored = Array.isArray(one.identities) ? (one.identities as unknown[]) : [];
-  const leadsIt = (v: unknown) => {
-    const i = parse(v);
-    return i?.kind === 'lead' && 'service' in i && i.service === service;
-  };
+  const leadsIt = (v: unknown) => isLeadOf(v, service);
   const wasLead = stored.some(leadsIt) || strings(one.leadTypes).includes(service);
   const others = pastorOffOf(one).filter((s) => s !== service);
   const types = strings(one.leadTypes).filter((s) => s !== service);

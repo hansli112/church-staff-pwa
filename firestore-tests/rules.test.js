@@ -1950,9 +1950,12 @@ describe('行事曆的授權', () => {
 // 牧者只有一種：負責全部聚會，扣掉 pastorOff（移出名單）。
 describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）', () => {
   const C = 'church-pastors';
-  const { rows } = JSON.parse(readFileSync(new URL('../testdata/pastor_services.json', import.meta.url), 'utf8'));
+  const { rows, noService } = JSON.parse(readFileSync(new URL('../testdata/pastor_services.json', import.meta.url), 'utf8'));
   const all = ['sunday', 'youth', 'old'];
-  const groups = ['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'ministry:worship', 'gathering:prayer'];
+  // 沒掛聚會的小組，每種存法（''、null、沒有欄位）各一個，都照 small:lone 的答案。
+  const lone = noService.map((_, i) => `small:lone${i}`);
+  const each = (keys) => keys.flatMap((k) => (k === 'small:lone' ? lone : [k]));
+  const groups = each(['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'ministry:worship', 'gathering:prayer']);
   const live = { services: [{ id: 'sunday', name: 'sunday' }, { id: 'youth', name: 'youth' }], ids: all };
   const past = (pastorOff, more = {}) => ({ role: 'staff', groups: ['pastors'], identities: [{ kind: 'pastor' }], pastorOff, ...more });
   const put = (uid, m) => seed(`churches/${C}/members/${uid}`, { ...memberDoc(uid, 'staff'), ...m });
@@ -1981,7 +1984,7 @@ describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）',
     await seed(`churches/${C}/settings/offering`, { finance: rows.flatMap((r, i) => (r.member.finance ? [`row-${i}`] : [])) });
     await seed(`churches/${C}/smallGroups/joy`, { name: '喜樂', service: 'sunday' });
     await seed(`churches/${C}/smallGroups/hope`, { name: '盼望', service: 'youth' });
-    await seed(`churches/${C}/smallGroups/lone`, { name: '獨立', service: '' });
+    for (const [i, kept] of noService.entries()) await seed(`churches/${C}/smallGroups/lone${i}`, { name: `獨立${i}`, ...kept });
     await put('boss', { role: 'admin' });
     for (const key of groups) await seed(day(key), { count: 1, by: 'boss' });
     for (const id of all) {
@@ -2005,12 +2008,10 @@ describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）',
         all.filter((s) => r.rosters.includes(s)),
         'rosters',
       );
-      assert.deepEqual(sorted(await those(groups, (k) => getDoc(at(day(k))))), sorted(r.reads), 'reads');
-      // 沒掛在聚會下的小組：功能端沒有這個寫入路徑，規則照舊另外測。
-      const written = groups.filter((k) => k !== 'small:lone' || r.writes.includes(k) || r.member.pastorOff?.length > 0);
+      assert.deepEqual(sorted(await those(groups, (k) => getDoc(at(day(k))))), sorted(each(r.reads)), 'reads');
       assert.deepEqual(
-        sorted(await those(written, (k) => setDoc(at(`churches/${C}/attendance/${k}/days/2030-02-03`), { count: 2, by: uid }))),
-        sorted(r.writes),
+        sorted(await those(groups, (k) => setDoc(at(`churches/${C}/attendance/${k}/days/2030-02-03`), { count: 2, by: uid }))),
+        sorted(each(r.writes)),
         'writes',
       );
       const offering = await those(all, (s) => getDoc(at(`churches/${C}/offerings/service:${s}/days/2030-01-06`)));
@@ -2050,7 +2051,7 @@ describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）',
     });
     await assertSucceeds(set('service:sunday', { everyWeek: true, fillerDuties: ['招待'], every: 2, startsOn: '2030-01-06', monthWeeks: [1, 3] }));
     await assertSucceeds(set('small:joy', { moves: { '2030-01-06': '2030-01-07' } }));
-    for (const key of ['service:youth', 'small:hope', 'ministry:worship', 'small:lone']) await assertFails(set(key));
+    for (const key of ['service:youth', 'small:hope', 'ministry:worship', ...lone]) await assertFails(set(key));
     await seed(`churches/${C}/attendance/service:sunday`, {});
     await seed(`churches/${C}/attendance/small:joy`, {});
   });
