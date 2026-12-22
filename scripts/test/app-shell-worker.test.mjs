@@ -294,3 +294,27 @@ test('another release\'s copy is not used when its contents differ', async () =>
   assert.equal(await (await w.request(image)).text(), 'image');
   assert.ok(w.requests.includes(origin + image));
 });
+
+const damage = (w, letter) => w.stores.get(`martha-app-demo-martha-${letter.repeat(20)}`).set(origin + image, new Response('damaged'));
+
+test('a damaged copy is passed over for the download, which is still checked', async () => {
+  const w = await sharedImage();
+  damage(w, 'b');
+  w.responses.set(origin + image, appPage);
+  await assert.rejects(w.request(image), /hash mismatch/);
+  w.responses.set(origin + image, 'image');
+  const response = await w.request(image);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'image');
+});
+
+test('a damaged copy is passed over for another release\'s good one, without the network', async () => {
+  const w = await sharedImage();
+  const c = release('c', { extra: [[image, 'image', false]] });
+  for (const [url, response] of c.responses) w.responses.set(url, response);
+  await w.message('INIT', { boot: c.pointer, used: [] });
+  damage(w, 'b');
+  w.requests.length = 0;
+  assert.equal(await (await w.request(image)).text(), 'image');
+  assert.ok(!w.requests.includes(origin + image));
+});

@@ -319,7 +319,8 @@ self.addEventListener('fetch', (event) => {
     for (const other of listed) {
       if (other.file.sha256 !== file.sha256) continue;
       const cached = await (await caches.open(cacheName(other.pointer))).match(url.href);
-      if (cached) return checked(cached, file);
+      if (!cached) continue;
+      try { return await checked(cached, file); } catch { /* Damaged: the next copy, or Hosting's. */ }
     }
     const cache = await caches.open(cacheName(first));
     const response = await checked(await fetch(request), file);
