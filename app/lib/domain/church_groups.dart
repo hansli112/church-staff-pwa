@@ -10,14 +10,11 @@ typedef NamedGroup = ({ChurchGroup group, String name});
 /// its service.
 class ChurchGroups {
   ChurchGroups({
-    required ServiceSettings services,
-    required MinistrySettings ministries,
-    required List<SmallGroupDetails> smallGroups,
-    List<Gathering> gatherings = const [],
-  }) : _services = services,
-       _ministries = ministries,
-       _smallGroups = smallGroups,
-       _gatherings = gatherings;
+    required this._services,
+    required this._ministries,
+    required this._smallGroups,
+    this._gatherings = const [],
+  });
 
   final ServiceSettings _services;
   final MinistrySettings _ministries;

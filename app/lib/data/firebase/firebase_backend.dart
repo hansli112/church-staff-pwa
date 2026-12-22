@@ -168,10 +168,9 @@ class FirebaseBackend implements Backend {
 class FirebaseAuthGateway implements AuthGateway {
   FirebaseAuthGateway(
     this._auth, {
-    Future<Object?> Function(Map<String, Object?> data)? adopt,
-    Future<String?> Function(fa.AuthCredential credential)? signInAside,
-  }) : _adopt = adopt,
-       _signInAside = signInAside;
+    this._adopt,
+    this._signInAside,
+  });
 
   final fa.FirebaseAuth _auth;
 

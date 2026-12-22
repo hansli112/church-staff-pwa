@@ -134,18 +134,15 @@ class PlanWindow {
 /// 安排服事's months as [PlanWindow.view] read them, for one build.
 class PlanMonthsView {
   PlanMonthsView._({
-    required Service service,
-    required Arranges arranges,
+    required this._service,
+    required this._arranges,
     required this.today,
     required this.all,
     required this.duties,
     required this.earlier,
     required Day? picked,
-    required int most,
-  }) : _service = service,
-       _arranges = arranges,
-       _picked = picked,
-       _most = most,
+    required this._most,
+  }) : _picked = picked,
        month = _shown(all, picked, today: today);
 
   final Service _service;

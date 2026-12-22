@@ -47,11 +47,9 @@ class SavedRead<T> extends AsyncNotifier<Saved<T>> {
   SavedRead(
     this._key, {
     required Future<T> Function(Ref ref) read,
-    required Object? Function(T value) encode,
-    required T Function(Map<Object?, Object?> json) decode,
-  }) : _readServer = read,
-       _encode = encode,
-       _decode = decode;
+    required this._encode,
+    required this._decode,
+  }) : _readServer = read;
 
   final String _key;
   final Future<T> Function(Ref ref) _readServer;
