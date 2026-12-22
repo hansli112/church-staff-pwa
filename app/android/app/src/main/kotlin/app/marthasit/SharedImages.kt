@@ -31,31 +31,45 @@ import kotlin.math.sqrt
 class SharedImages(private val context: Context) {
     private val root get() = File(context.cacheDir, "shared_images")
 
-    /** Keeps the images of [uris]. False, and nothing kept, when none can be read. */
-    fun put(uris: List<Uri>): Boolean = synchronized(lock) {
-        val making = File(root, MAKING)
-        making.deleteRecursively()
-        if (!making.mkdirs()) return false
-        var kept = 0
+    /**
+     * Keeps the images of [uris], and answers when they were shared, which
+     * [clear] knows them by. Null when none can be read or there is no room;
+     * those kept before then stay.
+     */
+    fun put(uris: List<Uri>): Long? {
+        // Read before the lock: another app may take its time to answer.
+        val images = mutableListOf<ByteArray>()
         var unreadable = 0
-        for (uri in uris) {
-            if (kept == MOST) break
-            val jpeg = read(uri)
-            if (jpeg == null) {
-                unreadable++
-            } else {
-                File(making, "$kept.jpg").writeBytes(jpeg)
-                kept++
+        for (uri in uris.take(TRIES)) {
+            if (images.size == MOST) break
+            read(uri)?.let { images += it } ?: unreadable++
+        }
+        if (images.isEmpty()) return null
+        val extra = uris.size - images.size - unreadable
+        return synchronized(lock) {
+            val making = File(root, MAKING)
+            try {
+                making.deleteRecursively()
+                if (!making.mkdirs()) return null
+                images.forEachIndexed { i, image -> File(making, "$i.jpg").writeBytes(image) }
+                root.listFiles()?.forEach { if (it != making) it.deleteRecursively() }
+                val at = System.currentTimeMillis()
+                if (making.renameTo(File(root, "$at-$extra-$unreadable"))) at else null
+            } catch (_: IOException) {
+                // No room left.
+                null
+            } finally {
+                // Nothing half made is left behind; renamed, it is not there.
+                making.deleteRecursively()
             }
         }
-        val extra = uris.size - kept - unreadable
-        root.listFiles()?.forEach { if (kept == 0 || it != making) it.deleteRecursively() }
-        kept > 0 && making.renameTo(File(root, "${System.currentTimeMillis()}-$extra-$unreadable"))
     }
 
     /** Those kept, as the channel `martha/shared_images` answers. */
     fun waiting(): Map<String, Any>? = synchronized(lock) {
-        val folder = root.listFiles()?.firstOrNull { it.name != MAKING } ?: return null
+        // Made under the same lock: still there, the app was killed half way.
+        File(root, MAKING).deleteRecursively()
+        val folder = root.listFiles()?.firstOrNull() ?: return null
         val (at, extra, unreadable) = folder.name.split('-').map { it.toLongOrNull() ?: 0L }.plus(listOf(0L, 0L, 0L))
         mapOf(
             "at" to at,
@@ -164,6 +178,9 @@ class SharedImages(private val context: Context) {
         // As the backend takes them (functions/src/photo.ts).
         const val MOST = 3
         const val BYTES = 2_097_152
+
+        /** The most addresses tried for them, when many cannot be read. */
+        const val TRIES = 10
 
         const val WIDEST = 2400f
         const val PIXELS = 24_000_000f

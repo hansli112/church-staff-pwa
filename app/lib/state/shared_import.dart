@@ -40,8 +40,8 @@ class SharedBatch {
 /// The most images taken at once: as many as one recognition reads.
 const sharedImagesMost = 3;
 
-/// How long shared images wait for the app to be opened. After it they are
-/// deleted: opened for something else, the app would come up on an import
+/// How long shared images wait for the app to be opened. Opened after it,
+/// the app deletes them: opened for something else, the app would come up on an import
 /// the person has long forgotten.
 const sharedImagesWait = Duration(minutes: 30);
 
@@ -198,10 +198,9 @@ class SharedImport extends Notifier<SharedBatch?> {
   /// Their page opened.
   void opened() => _open = true;
 
-  /// They were read: the phone's copies are not needed again.
-  Future<void> used() async {
-    if (state case final batch?) await _phone.clear(batch.id);
-  }
+  /// Those of the share [id] were read: the phone's copies are not needed
+  /// again.
+  Future<void> used(int id) => _phone.clear(id);
 
   /// Their page was left, imported or not: they are deleted, and any shared
   /// meanwhile come up.

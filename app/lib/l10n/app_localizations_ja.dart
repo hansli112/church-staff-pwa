@@ -4957,7 +4957,7 @@ class L10nJa extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return '一度に$max枚までです。残りは追加されていません';
+    return '一度に$max枚までです。残りは追加されていません。';
   }
 
   @override
@@ -4975,7 +4975,7 @@ class L10nJa extends L10n {
   String get sharedImportSignIn => 'ログインすると、さきほどの画像を読み込めます';
 
   @override
-  String get sharedImportCannot => '奉仕表を読み込めるのは、奉仕を割り当てられる人だけです。教会の管理者に連絡してください';
+  String get sharedImportCannot => '奉仕表を読み込めるのは、奉仕を割り当てられる人だけです。教会の管理者に連絡してください。';
 
   @override
   String get sharedImportNoChurch => '奉仕表を読み込むには、先に教会に参加してください。参加したら、もう一度画像を共有してください。';

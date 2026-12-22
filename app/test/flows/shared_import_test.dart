@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/state/providers.dart';
 import 'package:martha/state/shared_import.dart';
 
 import '../support/harness.dart';
@@ -230,5 +231,60 @@ void main() {
     await shareTo(tester, phone, sharedBatch(at: testNow.add(const Duration(minutes: 1))));
     expect(find.text('1 張圖片'), findsOneWidget);
     expect(preview, findsNothing);
+  });
+
+  testWidgets('others shared while the AI question is up: neither is read until 辨識 is pressed on them', (tester) async {
+    final b = seededChurch(as: editor)..recognized = _rows;
+    final phone = await open(tester, b, sharedBatch());
+    await tapText(tester, '辨識');
+    await shareTo(tester, phone, sharedBatch(at: testNow.add(const Duration(seconds: 9)), count: 2));
+    await tapText(tester, '同意並繼續');
+    expect(b.photosUsed['grace'] ?? 0, 0);
+    expect(find.text('2 張圖片'), findsOneWidget);
+    expect(phone.batch, isNotNull, reason: 'not read yet');
+    await tapText(tester, '辨識');
+    expect(b.photosUsed['grace'], 1);
+    expect(preview, findsOneWidget);
+    expect(phone.batch, isNull);
+  });
+
+  testWidgets('picking a service leaves the pictures as they are, not read again', (tester) async {
+    await open(tester, agreed(pastor), sharedBatch());
+    Object shown() => (tester.widget<Image>(pictures).image as ResizeImage).imageProvider;
+    final before = shown();
+    await tapText(tester, '青年崇拜');
+    expect(shown(), before);
+  });
+
+  testWidgets('services slow to come: blank for a second, then the spinner', (tester) async {
+    final phone = FakeSharedImages(sharedBatch());
+    final services = StreamController<ServiceSettings>();
+    addTearDown(services.close);
+    await pumpApp(
+      tester,
+      agreed(editor),
+      settled: false,
+      overrides: [
+        sharedImagesProvider.overrideWithValue(phone),
+        servicesProvider.overrideWith((ref) => services.stream),
+      ],
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(at(tester), '/import');
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('not signed in, the images deleted for waiting too long: the sign-in page promises none', (tester) async {
+    var now = testNow;
+    final b = seededChurch(as: editor, clock: () => now);
+    await b.auth.signOut();
+    final phone = await open(tester, b, sharedBatch());
+    expect(findShown('登入後就能匯入剛才的圖片'), findsOneWidget);
+    now = now.add(const Duration(minutes: 31));
+    await shareTo(tester, phone, phone.batch!);
+    expect(phone.batch, isNull);
+    expect(findShown('登入後就能匯入剛才的圖片'), findsNothing);
   });
 }

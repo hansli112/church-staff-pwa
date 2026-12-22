@@ -75,7 +75,7 @@ class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
       );
     }
     final services = ref.watch(servicesProvider).value;
-    if (services == null || ref.watch(meProvider).value == null) return instead(const SizedBox.shrink());
+    if (services == null || ref.watch(meProvider).value == null) return instead(const DelayedSpinner());
     final mine = [
       for (final s in services.services)
         if (ref.watch(arrangesProvider(s.id)).any) s,

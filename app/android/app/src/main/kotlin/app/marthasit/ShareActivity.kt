@@ -32,9 +32,10 @@ class ShareActivity : Activity() {
             val kept = images.put(uris)
             runOnUiThread {
                 when {
-                    // Backed out of meanwhile.
-                    isFinishing || isDestroyed -> thread { images.clear(null) }
-                    kept -> openApp()
+                    // Backed out of meanwhile. Only these: more may have
+                    // been shared since.
+                    isFinishing || isDestroyed -> kept?.let { thread { images.clear(it) } }
+                    kept != null -> openApp()
                     else -> Toast.makeText(this, R.string.share_unreadable, Toast.LENGTH_LONG).show()
                 }
                 finish()

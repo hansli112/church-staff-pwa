@@ -129,6 +129,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// pasted instead of them.
   void _begin() {
     if (widget.shared == null) return;
+    // At once, not from the next build: none may come up in between.
+    ref.read(sharedImportProvider.notifier).held = true;
     _session.restart();
     _shownDraft = _session.draftKey;
     _begun = true;
@@ -205,16 +207,19 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   Future<void> _readShared() => _during(() async {
     if (!_ready || _busy || _choosing) return;
-    final images = widget.shared!.batch.images;
+    final batch = widget.shared!.batch;
     final shared = ref.read(sharedImportProvider.notifier);
     setState(() => _choosing = true);
     try {
       final key = _session.draftKey;
       if (!await _agreedToPhotoAi() || !_sameDraft(key)) return;
+      // Others were shared while it asked, and are shown now: 辨識 is
+      // pressed again for them.
+      if (widget.shared?.batch.id != batch.id) return;
       _begin();
-      await _session.recognize(images);
+      await _session.recognize(batch.images);
       if (!mounted) return;
-      if (_draft.loaded) unawaited(shared.used());
+      if (_draft.loaded) unawaited(shared.used(batch.id));
       ref.invalidate(_quotaProvider);
     } finally {
       if (mounted) setState(() => _choosing = false);
@@ -1786,7 +1791,12 @@ class _SharedStart extends StatelessWidget {
                       height: width * 4 / 3,
                       color: c.surface,
                       child: Image.memory(
-                        Uint8List.fromList(image.bytes),
+                        // The same bytes each build: copied, the picture
+                        // would be read again and blink.
+                        switch (image.bytes) {
+                          final Uint8List bytes => bytes,
+                          final bytes => Uint8List.fromList(bytes),
+                        },
                         fit: BoxFit.cover,
                         cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
                         excludeFromSemantics: true,
