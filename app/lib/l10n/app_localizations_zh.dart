@@ -793,14 +793,6 @@ class L10nZh extends L10n {
   String get identityPastor => '牧者';
 
   @override
-  String get identityPastorChurch => '全教會 牧者';
-
-  @override
-  String identityPastorOf(String services) {
-    return '$services 牧者';
-  }
-
-  @override
   String identityLeadOf(String group) {
     return '$group 負責人';
   }
@@ -820,7 +812,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get canPastorChurch => '排每個聚會的服事表、加入和移出它們的同工，看所有聚會的人數';
+  String get canPastor => '排負責聚會的服事表、加入和移出同工，看這些聚會的人數';
 
   @override
   String canMinistryLead(String ministry) {
@@ -829,6 +821,19 @@ class L10nZh extends L10n {
 
   @override
   String get addIdentity => '新增身分';
+
+  @override
+  String pastorRemoved(String name, String service) {
+    return '已把$name移出$service的負責人';
+  }
+
+  @override
+  String pastorAddedBack(String name, String service) {
+    return '已把$name加回$service的負責人';
+  }
+
+  @override
+  String get notifRosterOversightLed => '負責聚會的服事表異動';
 
   @override
   String identityRemoved(String identity) {
@@ -842,9 +847,6 @@ class L10nZh extends L10n {
 
   @override
   String get wholeChurch => '全教會';
-
-  @override
-  String get pickPastorScope => '牧養範圍';
 
   @override
   String get groupsTitle => '聚會與事工';
@@ -5731,14 +5733,6 @@ class L10nZhHans extends L10nZh {
   String get identityPastor => '牧者';
 
   @override
-  String get identityPastorChurch => '全教会 牧者';
-
-  @override
-  String identityPastorOf(String services) {
-    return '$services 牧者';
-  }
-
-  @override
   String identityLeadOf(String group) {
     return '$group 负责人';
   }
@@ -5758,7 +5752,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get canPastorChurch => '排每个聚会的服事表、加入和移出它们的同工，看所有聚会的人数';
+  String get canPastor => '排负责聚会的服事表、加入和移出同工，看这些聚会的人数';
 
   @override
   String canMinistryLead(String ministry) {
@@ -5767,6 +5761,19 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get addIdentity => '新增身份';
+
+  @override
+  String pastorRemoved(String name, String service) {
+    return '已把$name移出$service的负责人';
+  }
+
+  @override
+  String pastorAddedBack(String name, String service) {
+    return '已把$name加回$service的负责人';
+  }
+
+  @override
+  String get notifRosterOversightLed => '负责聚会的服事表变动';
 
   @override
   String identityRemoved(String identity) {
@@ -5780,9 +5787,6 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get wholeChurch => '全教会';
-
-  @override
-  String get pickPastorScope => '牧养范围';
 
   @override
   String get groupsTitle => '聚会与事工';

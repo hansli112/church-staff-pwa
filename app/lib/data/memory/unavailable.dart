@@ -37,7 +37,7 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
       final self = owner == me.uid;
       final pending = !self && _b.members[churchId]?[owner] == null;
       if (pending && _b.pendingMembers[churchId]?[owner] == null) throw const CloudException(CloudErrorCode.notFound);
-      if (!self && !me.writesUnavailableFor(pending: pending)) {
+      if (!self && !me.writesUnavailableFor(pending: pending, current: _currentServices)) {
         throw const CloudException(CloudErrorCode.permissionDenied);
       }
       final theirs = _b.unavailable[churchId] ??= {};

@@ -44,6 +44,12 @@ class MemoryChurchData extends _MemoryChurchBase
         duties: duties,
         smallGroups: smallGroups,
       ),
+      SetServicePastor(:final uid, :final service, :final leads, :final lead) => setServicePastor(
+        uid,
+        service,
+        leads: leads,
+        lead: lead,
+      ),
       SetMinistryColor(:final id, :final color) => setMinistryColor(id, color),
       AddByName(:final name, :final group) => addByName(name, group),
       SetDuty(:final uid, :final serviceType, :final duty, on: true) => grantDuty(uid, serviceType, duty),
@@ -136,11 +142,14 @@ abstract class _MemoryChurchBase implements ChurchData {
 
   void _requireAdmin() => _b.requireAdmin(churchId);
 
+  /// The IDs of the services the church has now.
+  List<String> get _currentServices => [...?_b.services[churchId]?.services.map((s) => s.id)];
+
   /// Admins and roster editors: the member list and pending members.
   /// The member list: admins, 行政 and whoever leads something
   /// (firestore.rules readsMembers).
   void _requireRosterEditors() {
-    if (!_b.requireMember(churchId).readsMembers) {
+    if (!_b.requireMember(churchId).readsMembers(_currentServices)) {
       throw const CloudException(CloudErrorCode.permissionDenied);
     }
   }
@@ -240,7 +249,9 @@ abstract class _MemoryChurchBase implements ChurchData {
 
   /// Who sees everyone's 不能服事的日子 (firestore.rules arrangesRosters).
   void _requireArrangesRosters() {
-    if (!_b.requireMember(churchId).arrangesRosters) throw const CloudException(CloudErrorCode.permissionDenied);
+    if (!_b.requireMember(churchId).arrangesRosters(_currentServices)) {
+      throw const CloudException(CloudErrorCode.permissionDenied);
+    }
   }
 
   // What the Cloud Functions do for the church: refused as
@@ -257,7 +268,8 @@ abstract class _MemoryChurchBase implements ChurchData {
       churchId,
       // Admins and 行政 write any event: whose it was is looked up for
       // others, and anyone who leads nothing is refused before that.
-      allowed: (me) => me.inGroup(Group.calendarEditors) || (me.makesEvents && me.mayWriteEvent(before(), after)),
+      allowed: (me) =>
+          me.inGroup(Group.calendarEditors) || (me.makesEvents(_currentServices) && me.mayWriteEvent(before(), after)),
     );
     if (after != null && eventGroupsOf(after) == null) {
       throw const CloudException(CloudErrorCode.unknown);

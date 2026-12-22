@@ -52,6 +52,7 @@ class IdentitySection extends ConsumerWidget {
           if (identityStands(i, services: services, smallGroups: groups))
             ListRow(
               title: label(i),
+              subtitle: i is PastorIdentity ? _shepherds(l10n, services) : null,
               chevron: false,
               // Taken away at once, with 復原 (docs/design-principles.md).
               trailing: _removable(i)
@@ -67,9 +68,9 @@ class IdentitySection extends ConsumerWidget {
           leading: const Icon(Symbols.add_rounded),
           chevron: false,
           onTap: () async {
-            final added = await _pick(context, ref, held);
+            final added = await _pick(context, held);
             if (added != null && context.mounted) {
-              await _set(context, ref, _with(held, added), l10n.identityAdded(label(added)));
+              await _set(context, ref, [...held, added], l10n.identityAdded(label(added)));
             }
           },
         ),
@@ -82,20 +83,19 @@ class IdentitySection extends ConsumerWidget {
   bool _removable(Identity i) =>
       member == null || !self || member!.withIdentities([...member!.identities]..remove(i)).isAdmin;
 
-  /// [held] with [added]: a second service for a 牧者 joins the first.
-  static List<Identity> _with(List<Identity> held, Identity added) {
-    if (added case PastorIdentity(services: final more?)) {
-      for (final (n, i) in held.indexed) {
-        if (i case PastorIdentity(services: final some?)) {
-          return [...held]..[n] = PastorIdentity({...some, ...more}.toList());
-        }
-      }
-    }
-    return [
-      for (final i in held)
-        if (!(added is PastorIdentity && i is PastorIdentity)) i,
-      added,
+  /// The services this 牧者 is shown leading ([shownAsPastor], or as its
+  /// 負責人): 全教會 when every one the church has; null for none, or while
+  /// they are not read.
+  String? _shepherds(L10n l10n, ServiceSettings? services) {
+    if (services == null) return null;
+    final held = member?.identities ?? pending!.identities;
+    final off = member?.pastorOff ?? pending!.pastorOff;
+    final led = [
+      for (final s in services.services)
+        if ((member?.leadTypes.contains(s.id) ?? false) || shownAsPastor(held, off, s.id)) s.name,
     ];
+    if (led.isEmpty) return null;
+    return led.length == services.services.length ? l10n.wholeChurch : led.join(l10n.listSeparator);
   }
 
   Future<void> _set(BuildContext context, WidgetRef ref, List<Identity> next, String done) async {
@@ -107,9 +107,13 @@ class IdentitySection extends ConsumerWidget {
       final data = ref.churchData;
       final id = pending!.id;
       final before = pending!.identities;
+      // A 牧者 anew leads every service again (Member.withIdentities); 復原
+      // puts back what was taken off them.
+      final off = pending!.pastorOff;
+      final anew = off.isNotEmpty && next.any((i) => i is PastorIdentity) && !before.any((i) => i is PastorIdentity);
       write = (
-        done: data.setPendingIdentities(id, next),
-        undo: () => data.setPendingIdentities(id, before),
+        done: data.setPendingIdentities(id, next, pastorOff: anew ? const [] : null),
+        undo: () => data.setPendingIdentities(id, before, pastorOff: anew ? off : null),
       );
     }
     try {
@@ -121,29 +125,17 @@ class IdentitySection extends ConsumerWidget {
     if (context.mounted) showToast(context, done, onUndo: write.undo);
   }
 
-  /// A 身分 to add: 管理員, 行政, or 牧者 and where they shepherd.
-  Future<Identity?> _pick(BuildContext context, WidgetRef ref, List<Identity> held) async {
+  /// A 身分 to add: 管理員, 牧者 or 行政. One who is a 牧者 already, of given
+  /// services as an older app wrote it too, is offered it no more: their
+  /// services are given and taken on each service's page.
+  Future<Identity?> _pick(BuildContext context, List<Identity> held) async {
     final l10n = L10n.of(context);
-    final services = ref.read(servicesProvider).value?.services ?? const <Service>[];
     // 牧者 before 行政, out of respect (2026-11-23).
-    final kind = await _choose<String>(context, l10n.addIdentity, [
-      if (!held.contains(const AdminIdentity())) ('admin', l10n.roleAdmin, null),
-      ('pastor', l10n.identityPastor, null),
-      if (!held.contains(const OfficeIdentity())) ('office', l10n.identityOffice, null),
+    return _choose<Identity>(context, l10n.addIdentity, [
+      if (!held.contains(const AdminIdentity())) (const AdminIdentity(), l10n.roleAdmin, null),
+      if (!held.any((i) => i is PastorIdentity)) (const PastorIdentity(null), l10n.identityPastor, null),
+      if (!held.contains(const OfficeIdentity())) (const OfficeIdentity(), l10n.identityOffice, null),
     ]);
-    if (kind == null || !context.mounted) return null;
-    switch (kind) {
-      case 'admin':
-        return const AdminIdentity();
-      case 'office':
-        return const OfficeIdentity();
-      default:
-        final id = await _choose<String>(context, l10n.pickPastorScope, [
-          ('', l10n.wholeChurch, null),
-          for (final s in services) (s.id, s.name, null),
-        ]);
-        return id == null ? null : PastorIdentity(id.isEmpty ? null : [id]);
-    }
   }
 
   /// One of [options] (value, title, what it means), picked in a sheet.

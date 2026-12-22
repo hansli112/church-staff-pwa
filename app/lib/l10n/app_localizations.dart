@@ -1530,23 +1530,11 @@ abstract class L10n {
   /// **'行政'**
   String get identityOffice;
 
-  /// 身分 #82: a pastor, of the whole church or some services
+  /// 身分 #82: a pastor
   ///
   /// In zh, this message translates to:
   /// **'牧者'**
   String get identityPastor;
-
-  /// A pastor of the whole church, as a row on a member's page
-  ///
-  /// In zh, this message translates to:
-  /// **'全教會 牧者'**
-  String get identityPastorChurch;
-
-  /// A pastor of some services; services is their names joined
-  ///
-  /// In zh, this message translates to:
-  /// **'{services} 牧者'**
-  String identityPastorOf(String services);
 
   /// A service's or ministry's lead, e.g. 敬拜團 負責人
   ///
@@ -1578,11 +1566,11 @@ abstract class L10n {
   /// **'排{service}的服事表、加入和移出它的同工'**
   String canServiceLead(String service);
 
-  /// What a whole church's pastor can do (2026-12-01: every service's lead, sees all attendance; no admin); one sentence
+  /// What a pastor can do (2026-12-22: the lead of the services they look after); one sentence
   ///
   /// In zh, this message translates to:
-  /// **'排每個聚會的服事表、加入和移出它們的同工，看所有聚會的人數'**
-  String get canPastorChurch;
+  /// **'排負責聚會的服事表、加入和移出同工，看這些聚會的人數'**
+  String get canPastor;
 
   /// What a ministry's lead can do; one sentence
   ///
@@ -1596,6 +1584,24 @@ abstract class L10n {
   /// **'新增身分'**
   String get addIdentity;
 
+  /// Toast: an admin took a service off a pastor on its page
+  ///
+  /// In zh, this message translates to:
+  /// **'已把{name}移出{service}的負責人'**
+  String pastorRemoved(String name, String service);
+
+  /// Toast: an admin gave a pastor a service back
+  ///
+  /// In zh, this message translates to:
+  /// **'已把{name}加回{service}的負責人'**
+  String pastorAddedBack(String name, String service);
+
+  /// Notification switch, for a pastor who is neither admin nor office: changes to the rosters of the services they look after
+  ///
+  /// In zh, this message translates to:
+  /// **'負責聚會的服事表異動'**
+  String get notifRosterOversightLed;
+
   /// Toast after taking a 身分 away, with undo
   ///
   /// In zh, this message translates to:
@@ -1608,17 +1614,11 @@ abstract class L10n {
   /// **'已加上「{identity}」'**
   String identityAdded(String identity);
 
-  /// A pastor's scope: the whole church
+  /// Under 牧者 on a member's page: they look after every service
   ///
   /// In zh, this message translates to:
   /// **'全教會'**
   String get wholeChurch;
-
-  /// Header: where this pastor shepherds
-  ///
-  /// In zh, this message translates to:
-  /// **'牧養範圍'**
-  String get pickPastorScope;
 
   /// Page and row in 管理教會: the church's services and ministries
   ///
@@ -2352,7 +2352,7 @@ abstract class L10n {
   /// **'服事表異動'**
   String get notifRosterChange;
 
-  /// Notification switch, for admins, 行政 and a whole church's pastor: any change to any service's roster, by anyone
+  /// Notification switch, for admins and 行政: any change to any service's roster, by anyone
   ///
   /// In zh, this message translates to:
   /// **'每個聚會的服事表異動'**

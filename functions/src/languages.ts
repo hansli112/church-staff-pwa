@@ -240,7 +240,7 @@ export interface Words {
   placeholder: string;
 }
 
-/** A 身分 as a push names it, with its services', 事工's or 小組's names; a whole church's 牧者 has none. */
+/** A 身分 as a push names it, with its services', 事工's or 小組's names; a 牧者 of the one kind has none. */
 export type NamedIdentity =
   | { kind: 'admin' }
   | { kind: 'office' }
@@ -321,7 +321,7 @@ const zhHant: Words = {
         naming({
           admin: () => '管理員',
           office: () => '行政',
-          pastor: ({ of }) => (of ? `${of.map((n) => `「${n}」`).join('、')}的牧者` : '全教會的牧者'),
+          pastor: ({ of }) => (of ? `${of.map((n) => `「${n}」`).join('、')}的牧者` : '牧者'),
           lead: ({ of }) => `「${of}」的負責人`,
           smallGroupLead: ({ of }) => `「${of}」的小組長`,
         }),
@@ -419,7 +419,7 @@ const zhHans: Words = {
         naming({
           admin: () => '管理员',
           office: () => '行政',
-          pastor: ({ of }) => (of ? `${of.map((n) => `“${n}”`).join('、')}的牧者` : '全教会的牧者'),
+          pastor: ({ of }) => (of ? `${of.map((n) => `“${n}”`).join('、')}的牧者` : '牧者'),
           lead: ({ of }) => `“${of}”的负责人`,
           smallGroupLead: ({ of }) => `“${of}”的小组长`,
         }),
@@ -519,7 +519,7 @@ const en: Words = {
         naming({
           admin: () => 'Admin',
           office: () => 'Office',
-          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'Whole church'}`,
+          pastor: ({ of }) => (of ? `Pastor · ${of.join(', ')}` : 'Pastor'),
           lead: ({ of }) => `${of} lead`,
           smallGroupLead: ({ of }) => `${of} small group leader`,
         }),
@@ -617,7 +617,7 @@ const ja: Words = {
         naming({
           admin: () => '管理者',
           office: () => '事務',
-          pastor: ({ of }) => (of ? `${of.map((n) => `「${n}」`).join('、')}の牧師` : '教会全体の牧師'),
+          pastor: ({ of }) => (of ? `${of.map((n) => `「${n}」`).join('、')}の牧師` : '牧師'),
           lead: ({ of }) => `「${of}」のリーダー`,
           smallGroupLead: ({ of }) => `「${of}」の小グループリーダー`,
         }),
@@ -714,7 +714,7 @@ const ko: Words = {
         naming({
           admin: () => '관리자',
           office: () => '행정',
-          pastor: ({ of }) => (of ? `${of.join('·')} 목회자` : '교회 전체 목회자'),
+          pastor: ({ of }) => (of ? `${of.join('·')} 목회자` : '목회자'),
           lead: ({ of }) => `${of} 리더`,
           smallGroupLead: ({ of }) => `${of} 소그룹 리더`,
         }),
@@ -813,7 +813,7 @@ const it: Words = {
         naming({
           admin: () => 'Admin',
           office: () => 'Segreteria',
-          pastor: ({ of }) => `Pastore · ${of ? of.join(', ') : 'dell’intera chiesa'}`,
+          pastor: ({ of }) => (of ? `Pastore · ${of.join(', ')}` : 'Pastore'),
           lead: ({ of }) => `Responsabile di ${of}`,
           smallGroupLead: ({ of }) => `Responsabile del piccolo gruppo ${of}`,
         }),
@@ -914,7 +914,7 @@ const de: Words = {
         naming({
           admin: () => 'Admin',
           office: () => 'Gemeindebüro',
-          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'ganze Gemeinde'}`,
+          pastor: ({ of }) => (of ? `Pastor · ${of.join(', ')}` : 'Pastor'),
           lead: ({ of }) => `Leitung ${of}`,
           smallGroupLead: ({ of }) => `Leitung der Kleingruppe ${of}`,
         }),
@@ -1015,7 +1015,7 @@ const es: Words = {
         naming({
           admin: () => 'Administrador',
           office: () => 'Secretaría',
-          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'toda la iglesia'}`,
+          pastor: ({ of }) => (of ? `Pastor · ${of.join(', ')}` : 'Pastor'),
           lead: ({ of }) => `Responsable de ${of}`,
           smallGroupLead: ({ of }) => `Líder del pequeño grupo ${of}`,
         }),
@@ -1116,7 +1116,7 @@ const ptPT: Words = {
         naming({
           admin: () => 'Administrador',
           office: () => 'Secretaria',
-          pastor: ({ of }) => `Pastor · ${of ? of.join(', ') : 'toda a igreja'}`,
+          pastor: ({ of }) => (of ? `Pastor · ${of.join(', ')}` : 'Pastor'),
           lead: ({ of }) => `Responsável de ${of}`,
           smallGroupLead: ({ of }) => `Responsável do pequeno grupo ${of}`,
         }),

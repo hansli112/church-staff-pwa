@@ -195,8 +195,9 @@ void main() {
     await settle(tester);
     expect(find.text('管理員'), findsNothing, reason: 'no admin');
     expect(find.text('同工加入'), findsNothing);
-    expect(on('每個聚會的服事表異動'), isFalse);
-    await tester.tap(find.text('每個聚會的服事表異動'));
+    expect(on('負責聚會的服事表異動'), isFalse);
+    expect(find.text('每個聚會的服事表異動'), findsNothing, reason: 'a 牧者 who is no admin hears of the services led');
+    await tester.tap(find.text('負責聚會的服事表異動'));
     await settle(tester);
     expect(b.members['grace']!['lin']!.mutedNotifications, isEmpty);
   });

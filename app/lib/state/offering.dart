@@ -17,11 +17,19 @@ final offeringSettingsProvider = StreamProvider.autoDispose<OfferingSettings?>((
   return on ? openChurch(ref).offering.settings() : Stream.value(null);
 });
 
-/// Whether I see the amounts (Member.seesOffering).
+/// Whether I see the amounts of any service (Member.seesAnyOffering).
 final seesOfferingProvider = Provider.autoDispose<bool>((ref) {
   final me = ref.watch(meProvider).value;
   final access = ref.watch(offeringSettingsProvider.select((s) => s.value?.access)) ?? const OfferingAccess();
-  return me != null && me.seesOffering(access);
+  final current = ref.watch(currentServiceIdsProvider);
+  return me != null && me.seesAnyOffering(access, current);
+});
+
+/// Whether I see the amounts of service [serviceId] (Member.seesOffering).
+final seesOfferingOfProvider = Provider.autoDispose.family<bool, String>((ref, serviceId) {
+  final me = ref.watch(meProvider).value;
+  final access = ref.watch(offeringSettingsProvider.select((s) => s.value?.access)) ?? const OfferingAccess();
+  return me != null && me.seesOffering(access, serviceId);
 });
 
 /// Who fills in service [key]'s. Refused to one who neither sees the
@@ -41,29 +49,24 @@ final offeringFilledProvider = StreamProvider.autoDispose.family<Map<Day, Offeri
 
 /// The amounts of service [key]'s days, from [from] on; only while I see them.
 final offeringDaysProvider = StreamProvider.autoDispose.family<Map<Day, OfferingDay>, (String, Day)>((ref, a) {
-  if (!ref.watch(seesOfferingProvider)) return Stream.value(const {});
+  if (!ref.watch(seesOfferingOfProvider(ChurchGroup.parse(a.$1)!.id))) return Stream.value(const {});
   return openChurch(ref).offering.days(a.$1, from: a.$2);
 });
 
-/// The services whose offerings I may fill in or see: all of them for who
-/// see the amounts and for 行政, else those that name me. Empty while it is off.
+/// The services whose offerings I may fill in or see: those whose amounts
+/// I see, all for 行政, else those that name me. Empty while it is off.
 final offeringServicesProvider = Provider.autoDispose<List<Service>>((ref) {
   if (ref.watch(churchProvider.select((c) => c.value?.offeringSince)) == null) return const [];
   final services = ref.watch(servicesProvider).value?.services ?? const <Service>[];
-  if (ref.watch(seesOfferingProvider) || ref.watch(_officeFillsProvider)) return services;
+  // 行政 fills in without seeing the amounts, whether the church lets them see or not.
+  if (ref.watch(meProvider).value?.inGroup(Group.rosterEditors) ?? false) return services;
   final me = ref.watch(uidProvider);
   return [
     for (final s in services)
-      if (ref.watch(offeringFillersProvider(ServiceGroup(s.id).key)).value?.contains(me) ?? false) s,
+      if (ref.watch(seesOfferingOfProvider(s.id)) ||
+          (ref.watch(offeringFillersProvider(ServiceGroup(s.id).key)).value?.contains(me) ?? false))
+        s,
   ];
-});
-
-/// Whether I am 行政, who fills in without seeing the amounts, whether the
-/// church lets them see or not (Member.writesOffering).
-final _officeFillsProvider = Provider.autoDispose<bool>((ref) {
-  final me = ref.watch(meProvider).value;
-  final access = ref.watch(offeringSettingsProvider.select((s) => s.value?.access)) ?? const OfferingAccess();
-  return me != null && me.writesOffering(access, const []);
 });
 
 /// The days service [serviceId] met, from today back as far as I may change
@@ -79,7 +82,7 @@ final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>
   final key = ServiceGroup(serviceId).key;
   final meState = ref.watch(meProvider);
   final settings = ref.watch(offeringSettingsProvider);
-  final sees = ref.watch(seesOfferingProvider);
+  final sees = ref.watch(seesOfferingOfProvider(serviceId));
   final groups = ref.watch(attendanceGroupsProvider);
   final time = ref.watch(attendanceProvider(key));
   // Who sees the amounts is not asked what is filled.
@@ -167,7 +170,9 @@ final offeringStatsProvider = Provider.autoDispose.family<OfferingStats?, Offeri
   final deleted = ref.watch(deletedOfferingServicesProvider);
   if (services == null || deleted == null) return null;
   final days = <(Day, OfferingDay)>[];
+  // Not those I was taken off, deleted ones too: refused, never read.
   for (final id in [for (final s in services) s.id, ...deleted]) {
+    if (!ref.watch(seesOfferingOfProvider(id))) continue;
     final read = ref.watch(offeringDaysProvider((ServiceGroup(id).key, from))).value;
     if (read == null) return null;
     for (final MapEntry(:key, :value) in read.entries) {
@@ -187,12 +192,12 @@ Future<List<OfferingLine>> loadOfferingLines(
 }) async {
   final data = ref.churchData;
   final settingsOf = await ref.read(servicesProvider.future);
+  final settings = await ref.read(offeringSettingsProvider.future);
   final groups = [
     for (final s in settingsOf.services) (id: s.id, name: s.name),
     for (final id in settingsOf.ids)
       if (settingsOf.byId(id) == null) (id: id, name: deletedName),
-  ];
-  final settings = await ref.read(offeringSettingsProvider.future);
+  ].where((g) => ref.read(seesOfferingOfProvider(g.id))).toList();
   final people = ref.read(membersProvider).value ?? const <Member>[];
   String name(String uid) => people.where((m) => m.uid == uid).map((m) => m.name).firstOrNull ?? '';
   final types = settings?.categories ?? const <OfferingCategory>[];

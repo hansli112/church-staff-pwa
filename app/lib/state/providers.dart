@@ -161,6 +161,15 @@ final servicesProvider = StreamProvider<ServiceSettings>(
   (ref) => openChurch(ref).services(),
 );
 
+/// The IDs of the services the church has now; none until read. What a
+/// 牧者 some were taken off is asked about (MemberPowers.leadsAnyService).
+final currentServiceIdsProvider = Provider<List<String>>((ref) {
+  final ids = ref.watch(
+    servicesProvider.select((s) => [...?s.value?.services.map((x) => x.id)].join('\u0000')),
+  );
+  return ids.isEmpty ? const [] : ids.split('\u0000');
+});
+
 /// The church's 事工 (#82).
 final ministriesProvider = StreamProvider<MinistrySettings>((ref) => openChurch(ref).ministries());
 
@@ -335,11 +344,17 @@ final recentRostersProvider = FutureProvider<List<Roster>>((ref) async {
   ];
 });
 
+/// Whether I read the member list (Member.readsMembers).
+bool _readsMembers(Ref ref) {
+  final current = ref.watch(currentServiceIdsProvider);
+  return ref.watch(meProvider.select((m) => m.value?.readsMembers(current) ?? false));
+}
+
 /// Everyone in the church, read once per church and shared by every
 /// screen. Only for admins, 行政 and leads (Member.readsMembers); others get
 /// an empty list.
 final membersProvider = StreamProvider<List<Member>>((ref) {
-  final canRead = ref.watch(meProvider.select((m) => m.value?.readsMembers ?? false));
+  final canRead = _readsMembers(ref);
   if (!canRead) return Stream.value(const []);
   return openChurch(ref).members();
 });
@@ -347,7 +362,7 @@ final membersProvider = StreamProvider<List<Member>>((ref) {
 /// Members moved from self-host who have not signed in yet. Like
 /// [membersProvider], only for those who read the member list.
 final pendingMembersProvider = StreamProvider<List<PendingMember>>((ref) {
-  final canRead = ref.watch(meProvider.select((m) => m.value?.readsMembers ?? false));
+  final canRead = _readsMembers(ref);
   if (!canRead) return Stream.value(const []);
   return openChurch(ref).pendingMembers();
 });
@@ -411,15 +426,16 @@ final staffOrderProvider = StreamProvider.family<StaffOrder, String>(
 /// 通知同工 (#90), a person and day each. Only for those who read the
 /// member list.
 final plannedWaitingProvider = StreamProvider.autoDispose.family<List<PlannedWait>, String>((ref, serviceType) {
-  final canRead = ref.watch(meProvider.select((m) => m.value?.readsMembers ?? false));
+  final canRead = _readsMembers(ref);
   if (!canRead) return Stream.value(const []);
   return openChurch(ref).plannedWaiting(serviceType);
 });
 
 /// Whether I arrange any roster, and so see everyone's 不能服事的日子 (#91).
-final _arrangesRostersProvider = Provider<bool>(
-  (ref) => ref.watch(meProvider.select((m) => m.value?.arrangesRosters ?? false)),
-);
+final _arrangesRostersProvider = Provider<bool>((ref) {
+  final current = ref.watch(currentServiceIdsProvider);
+  return ref.watch(meProvider.select((m) => m.value?.arrangesRosters(current) ?? false));
+});
 
 /// My 不能服事的日子 (#91) in the current church.
 final myUnavailableDaysProvider = StreamProvider<UnavailableDays>((ref) {

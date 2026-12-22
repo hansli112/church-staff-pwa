@@ -153,8 +153,11 @@ List<GettingStarted> gettingStarted({
   List<GettingStartedStep> steps(Identity i) => switch (i) {
     AdminIdentity() => forAdmin(),
     OfficeIdentity() => [step(StartStep.arrange, anyArranged)],
-    // A whole church's 牧者 every service, as its 負責人 (2026-12-01).
-    PastorIdentity(services: null) => [for (final s in services.services) ...forService(s.id)],
+    // A 牧者 every service not taken off them, as its 負責人.
+    PastorIdentity(services: null) => [
+      for (final s in services.services)
+        if (me.pastorOf(s.id)) ...forService(s.id),
+    ],
     PastorIdentity(services: final ids?) => [
       for (final id in ids)
         if (open(id)) ...forService(id),

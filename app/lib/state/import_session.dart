@@ -592,7 +592,7 @@ final importEventGroupsProvider = Provider.autoDispose<List<String?>?>((ref) {
   final me = ref.watch(meProvider).value;
   final groups = ref.watch(churchGroupsProvider);
   final ready = ref.watch(calendarSettingsProvider.select((s) => s.value?.ready ?? false));
-  if (me == null || groups == null || !ready || !me.makesEvents) return null;
+  if (me == null || groups == null || !ready || !me.makesEvents(ref.watch(currentServiceIdsProvider))) return null;
   final keys = [for (final g in groups.eventGroupsOf(me)) g?.group.key];
   return keys.isEmpty ? null : keys;
 });

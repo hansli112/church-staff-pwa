@@ -73,7 +73,7 @@ class OfferingScreen extends ConsumerWidget {
               ListSection(
                 header: service.name,
                 children: [
-                  _Fillers(service: service, canSet: sees),
+                  _Fillers(service: service, canSet: ref.watch(seesOfferingOfProvider(service.id))),
                   for (final day in ref.watch(offeringMeetingsProvider(service.id)) ?? const <Day>[])
                     _DayRow(service: service, day: day, settings: settings),
                 ],
@@ -146,7 +146,7 @@ class _DayRow extends ConsumerWidget {
     final l10n = L10n.of(context);
     final key = ServiceGroup(service.id).key;
     final from = ref.watch(todayProvider).addDays(-7 * offeringWeeks);
-    final sees = ref.watch(seesOfferingProvider);
+    final sees = ref.watch(seesOfferingOfProvider(service.id));
     final filled = ref.watch(offeringFilledProvider((key, from))).value?[day];
     final amounts = ref.watch(offeringDaysProvider((key, from))).value?[day];
     final currency = settings?.currency ?? OfferingCurrency.forLanguage(AppLanguage.shownIn(context));
@@ -181,7 +181,7 @@ Future<void> fillOffering(
     return;
   }
   final data = ref.churchData;
-  final sees = ref.read(seesOfferingProvider);
+  final sees = ref.read(seesOfferingOfProvider(service.id));
   final from = ref.read(todayProvider).addDays(-7 * offeringWeeks);
   OfferingDay? was;
   if (sees) {

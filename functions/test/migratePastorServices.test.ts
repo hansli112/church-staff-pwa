@@ -178,13 +178,23 @@ describe('restoring', () => {
 
   test('who has services taken off still, in the backup or not, is named: the rules from before would show them every one', async () => {
     const { moves } = await planPastorServices(db);
-    assert.deepEqual((await stillTakenOff(db)), ['churches/C1/members/whole']);
+    const left = async () => (await stillTakenOff(db)).pastors.sort();
+    assert.deepEqual(await left(), ['churches/C1/members/whole']);
     await applyPlan(db, moves);
     await db.doc('churches/C1/members/both').update({ pastorOff: ['old', 'youth'] });
     await restorePastorServices(db, moves, true);
     await db.doc('churches/C1/members/lead').update({ pastorOff: [] });
-    assert.deepEqual((await stillTakenOff(db)).sort(), ['churches/C1/members/both', 'churches/C1/members/whole']);
+    assert.deepEqual(await left(), ['churches/C1/members/both', 'churches/C1/members/whole']);
+    await db.doc('churches/C1/pendingMembers/mei').update({ identities: [{ kind: 'pastor' }], pastorOff: ['old'] });
+    assert.equal((await left()).length, 3);
+  });
+
+  test('who is no 牧者 of the whole church now is named apart: nothing shows them more', async () => {
+    await db.doc('churches/C1/members/p').update({ pastorOff: ['youth'] });
+    await db.doc('churches/C1/members/lead').update({ pastorOff: ['youth'] });
     await db.doc('churches/C1/pendingMembers/mei').update({ pastorOff: ['old'] });
-    assert.equal((await stillTakenOff(db)).length, 3);
+    const { pastors, others } = await stillTakenOff(db);
+    assert.deepEqual(pastors, ['churches/C1/members/whole']);
+    assert.deepEqual(others.sort(), ['churches/C1/members/lead', 'churches/C1/members/p', 'churches/C1/pendingMembers/mei']);
   });
 });

@@ -64,7 +64,7 @@ void main() {
     ServiceLead('youth'),
     OfficeIdentity(),
   ];
-  const labels = {'管理員', '全教會 牧者', '主日崇拜 負責人', '青年崇拜 負責人', '行政'};
+  const labels = {'管理員', '牧者', '主日崇拜 負責人', '青年崇拜 負責人', '行政'};
 
   for (final (name, scale) in [('390 wide', 1.0), ('390 wide, large text', 1.6)]) {
     testWidgets('settings card: many 身分, $name, one line, whole labels and +N', (tester) async {

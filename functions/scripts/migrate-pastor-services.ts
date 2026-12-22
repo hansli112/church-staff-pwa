@@ -27,9 +27,12 @@
 // written over, and holds only its own run, so going back takes --restore
 // of every one. It puts back only those still as moved: whoever was given
 // or taken off a service since (setServicePastor) is listed as skipped. In
-// the end it lists everyone, of every church, with services taken off
-// still, in the file or not: until those are put right by hand, do not go
-// back to the rules from before.
+// the end it lists everyone, of every church, who is a 牧者 of the whole
+// church with services taken off still, in the file or not: until those are
+// put right by hand, do not go back to the rules from before. So --restore
+// can do all it should and still end in failure: that is those people left,
+// not the restore going wrong. Whoever keeps such a list but is no 牧者 of
+// the whole church now is listed apart, and is no failure.
 //
 // Whoever would see 奉獻 or 人數 they do not now is listed so, and stops
 // --apply unless --allow-seeing-more is given.
@@ -49,7 +52,7 @@ import { FieldValue, getFirestore, type DocumentReference, type DocumentSnapshot
 
 import { strings } from '../src/common.js';
 import { presetIdentities } from '../src/claim.js';
-import { asOnePastor, withIdentities } from '../src/identities.js';
+import { asOnePastor, parse, pastorOfAll, PASTORS, withIdentities } from '../src/identities.js';
 import { attendanceGroupOf, powersOf, smallGroupService, type OfferingAccess } from '../src/powers.js';
 import { keptServices } from '../src/rosters.js';
 
@@ -216,11 +219,26 @@ export async function restorePastorServices(db: Firestore, moves: Move[], apply:
   return out;
 }
 
-/** Everyone with services taken off (`pastorOff`), of every church: whom the rules from before would show every one. Writes nothing. */
+/**
+ * Everyone with services taken off (`pastorOff`), of every church. [pastors]:
+ * the 牧者 of the whole church now (a member in the pastors group; someone
+ * with no account by their 身分), whom the rules from before would show every
+ * service; [others] keep a list that shows them nothing. Writes nothing.
+ */
 export async function stillTakenOff(db: Firestore) {
   const roots = await db.collection('churches').listDocuments();
-  const people = await Promise.all(roots.flatMap((r) => ['members', 'pendingMembers'].map((c) => r.collection(c).select('pastorOff').get())));
-  return people.flatMap((s) => s.docs).filter((p) => strings(p.get('pastorOff')).length > 0).map((p) => p.ref.path);
+  const people = await Promise.all(
+    roots.flatMap((r) => ['members', 'pendingMembers'].map((c) => r.collection(c).select('pastorOff', 'groups', 'identities').get())),
+  );
+  const whole = (p: DocumentSnapshot) =>
+    p.ref.parent.id === 'members'
+      ? strings(p.get('groups')).includes(PASTORS)
+      : (Array.isArray(p.get('identities')) ? (p.get('identities') as unknown[]) : []).map(parse).some((i) => i !== null && pastorOfAll(i));
+  const out = { pastors: [] as string[], others: [] as string[] };
+  for (const p of people.flatMap((s) => s.docs)) {
+    if (strings(p.get('pastorOff')).length > 0) out[whole(p) ? 'pastors' : 'others'].push(p.ref.path);
+  }
+  return out;
 }
 
 async function main(argv: string[]) {
@@ -246,8 +264,11 @@ async function main(argv: string[]) {
     for (const path of written) console.log(path);
     for (const path of skipped) console.log(`${path}: skipped, changed since it was moved`);
     console.log(`${written.length} ${apply ? 'put back' : 'to put back'}, ${skipped.length} skipped.${apply ? '' : ' Preview only: nothing written. Add --apply to write.'}`);
-    const left = (await stillTakenOff(db)).filter((path) => apply || !written.includes(path));
+    const { pastors, others } = await stillTakenOff(db);
+    const pending = (path: string) => apply || !written.includes(path);
+    const left = pastors.filter(pending);
     for (const path of left) console.log(`${path}: has services taken off still`);
+    for (const path of others.filter(pending)) console.log(`${path}: keeps services taken off, but is no 牧者 of the whole church: nothing to do`);
     if (left.length > 0) console.log(`這 ${left.length} 人處理完之前不要退回舊規則（移出名單還在，舊規則會讓他們看到每個聚會）。`);
     if (skipped.length + left.length > 0) process.exitCode = 1;
     return;

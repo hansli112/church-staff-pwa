@@ -114,6 +114,17 @@ class ChurchWrites {
     (data) => data.compareAndSetMember(before: after, after: before),
   );
 
+  /// Takes service [service] off 牧者 [uid] ([leads] false), or gives it back
+  /// (setServicePastor). Undo does the opposite, a 負責人 of it being that
+  /// again too. [ids]: every service the church has or had.
+  ChurchWrite servicePastor(String uid, String service, {required bool leads, required List<String> ids}) {
+    var wasLead = false;
+    return _reversible(
+      (data) async => wasLead = await data.run(SetServicePastor(uid, service, leads: leads, ids: ids)),
+      (data) => data.run(SetServicePastor(uid, service, leads: !leads, lead: !leads && wasLead, ids: ids)),
+    );
+  }
+
   /// Edits one service, leaving every other one as it is. A duty rename
   /// also moves members' duties and the staff order; old rosters keep the
   /// old name.
