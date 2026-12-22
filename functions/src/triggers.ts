@@ -205,7 +205,7 @@ export async function onIdentitiesGiven(
   const had = identitiesOf(before.data() ?? {}).map((i) => renamedDuty(i, write?.dutyRenamed));
   // A 牧者 of more services is told only of those added; of fewer, nothing.
   const pastorOf = new Set(had.flatMap((h) => (h.kind === 'pastor' ? (h.services ?? []) : [])));
-  const same = samePastor(before, after);
+  const same = onlyReshaped(before, after);
   const given = identitiesOf(after.data()!).flatMap((i): Identity[] => {
     if (had.some((h) => sameIdentity(h, i)) || (same && i.kind === 'pastor')) return [];
     if (i.kind !== 'pastor' || !i.services) return [i];
@@ -242,14 +242,20 @@ export async function onIdentitiesGiven(
 }
 
 /**
- * Whether a 牧者 [before] is one [after] by the other shape, an older
- * app's of given services and the one kind (identities.ts asOnePastor):
- * moved, or given a service back or taken off it (setServicePastor).
- * They were a 牧者 already, so are given nothing, whatever they lead now.
+ * Whether a 牧者 [before] is only kept by the other shape [after] (of given
+ * services, or the one kind; identities.ts asOnePastor): moved
+ * (scripts/migrate-pastor-services.ts), given a service back or taken off
+ * it (setServicePastor), or restored. They were a 牧者 already, so are given
+ * nothing, whatever they lead now. The list of what is taken off them
+ * (`pastorOff`) tells: those write it, or take it away; an older app, which
+ * makes one of the other kind by an admin's choice, leaves it be.
  */
-function samePastor(before: DocumentSnapshot, after: DocumentSnapshot) {
-  const [was, now] = [before, after].map((d) => identitiesOf(d.data() ?? {}).filter((i) => i.kind === 'pastor'));
-  return was.length > 0 && now.length > 0 && was.some(pastorOfAll) !== now.some(pastorOfAll);
+function onlyReshaped(before: DocumentSnapshot, after: DocumentSnapshot) {
+  const pastors = (d: DocumentSnapshot) => identitiesOf(d.data() ?? {}).filter((i) => i.kind === 'pastor');
+  const [was, now] = [pastors(before), pastors(after)];
+  if (was.length === 0 || now.length === 0 || was.some(pastorOfAll) === now.some(pastorOfAll)) return false;
+  const listed = (d: DocumentSnapshot) => d.get('pastorOff') !== undefined;
+  return now.some(pastorOfAll) ? listed(after) : listed(before) && !listed(after);
 }
 
 /**
@@ -257,12 +263,12 @@ function samePastor(before: DocumentSnapshot, after: DocumentSnapshot) {
  * ([pastorOnly]): every service's 服事表異動 (`rosterOversight`) muted
  * until they turn it on (設定 → 通知). Only as they become one: what
  * they chose since stays, and so does what a 牧者 of given services chose
- * when made the one kind ([samePastor]). Returns whether
+ * when made the one kind ([onlyReshaped]). Returns whether
  * it muted it.
  */
 export async function onPastorMade(deps: Pick<Deps, 'db'>, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
   if (!after.exists || !pastorOnly(after.data()!) || (before.exists && pastorOnly(before.data()!))) return false;
-  if (samePastor(before, after)) return false;
+  if (onlyReshaped(before, after)) return false;
   await after.ref.update({ 'notificationPrefs.muted': FieldValue.arrayUnion('rosterOversight') });
   return true;
 }

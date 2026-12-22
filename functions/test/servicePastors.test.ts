@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
+import { FieldValue } from 'firebase-admin/firestore';
+
 import { claimPending, mergePending } from '../src/claim.js';
 import { withIdentities, type Identity } from '../src/identities.js';
 import { powersOf } from '../src/powers.js';
@@ -137,7 +139,7 @@ describe('told of being a 牧者, and 服事表異動 muted', () => {
 
   test('moved from given services to the one kind, or back, they hear nothing and their switches stay', async () => {
     assert.deepEqual(await change(was, to(now)), nothing);
-    assert.deepEqual(await change(now, to(was)), nothing);
+    assert.deepEqual(await change(now, to({ ...was, pastorOff: FieldValue.delete() })), nothing);
   });
 
   test('given a service back, or it taken off, the same, whichever shape they were', async () => {
@@ -145,6 +147,13 @@ describe('told of being a 牧者, and 服事表異動 muted', () => {
       assert.deepEqual(await change(from, () => set('p', 'youth', true)), nothing);
       assert.deepEqual(await change(from, () => set('p', 'sunday', false)), nothing);
     }
+  });
+
+  test('made one of every service by an older app, which writes no list: told, and muted', async () => {
+    const { pastorOff: _, ...whole } = pastor({ pastorOff: [] });
+    assert.deepEqual(await change(was, to(whole)), { pushed: 1, muted: ['reminder', 'rosterOversight'] });
+    // And back, over the list left on them.
+    assert.deepEqual(await change(now, to(was)), { pushed: 1, muted: ['reminder'] });
   });
 
   test('made a 牧者, or an older app’s of more services than before, as ever', async () => {

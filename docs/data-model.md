@@ -117,14 +117,15 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
   - 放頂層，因為規則讀不到 `identities` 裡面，而且舊版 App 存身分時整份重寫 `identities`、不動不認得的頂層欄位。沒有 `pastors` 群組時這個欄位沒有作用。讀得到同工文件的人就讀得到；只有管理員能改（牧者不能改自己的），規則檢查是陣列、最多 100 項、每一項都在 `settings/services` 的 `ids` 裡。
   - 移出和加回經後端 `setServicePastor`（`{churchId, uid, service, leads, lead?}`，只有管理員，`uid` 可以是沒有帳號的同工）：同一次寫入裡，移出時把他那個聚會的負責人身分一起拿掉，回傳 `wasLead`；復原時 `leads: true` 並把 `wasLead` 當 `lead` 帶回去，兩個一起恢復。舊形狀的牧者先換成新形狀再改。
   - 移出最後一個聚會後身分仍是牧者。這時看不到別人不能服事的日子和同工名單；事工、其他聚會、沒掛聚會的小組的人數照舊看得到。「還負責任何一個」只算教會現在有的聚會（`settings/services.services` 裡沒刪除的）。
-  - 沒掛聚會的小組（`service` 是空字串、null 或沒有這一欄，三種一樣）：人數每個牧者（有 `pastors` 群組的）都看得到。填人數、改小組、加入和移出同工，只有沒被移出任何聚會的牧者可以；移出過任何一個的、舊形狀的都不行（規則 `managesIn`，後端 `leadsServiceOf`）。
-  - 刪除聚會不會把它從 `pastorOff` 拿掉：它的人數和奉獻留著，聚會也能復原，拿掉的話移出的人就看得到了。所以名單裡會有已刪除的聚會，畫面和判斷都略過它們。
+  - 沒掛聚會的小組（`service` 是空字串、null 或沒有這一欄，三種一樣）：人數每個牧者（有 `pastors` 群組的）都看得到。填人數、改小組、加入和移出同工，只有沒被移出任何聚會的牧者可以；移出過任何一個的、舊形狀的都不行（規則 `managesIn`，後端 `leadsServiceOf`）。這裡看的是整份名單是不是空的，只移出已刪除的聚會也算移出過。已刪除、人數還留著的小組，牧者也是名單全空的才看得到。
+  - 刪除聚會不會把它從 `pastorOff` 拿掉：它的人數和奉獻留著，聚會也能復原，拿掉的話移出的人就看得到了。所以名單裡會有已刪除的聚會，畫面略過它們，判斷「還負責任何一個」也不算它們；例外是上一條沒掛聚會的小組，已刪除的聚會也算在名單裡。
   - 權限照 `testdata/pastor_services.json`（規則和後端跑同一份）。人數點名了服事項目（`fillerDuties`）的聚會本來就全體同工讀得到，移出的牧者也一樣；負責回報的人（`fillers`）照樣能填。
-  - 舊形狀（`services` 有值）的判斷不變，等同那幾個聚會的負責人，搬之前、搬到一半都一樣。用 `functions/scripts/migrate-pastor-services.ts` 搬：沒負責的聚會（含已刪除的）全部放進 `pastorOff`，負責的聚會前後不同就不搬、列出來；預設只列出，`--apply` 要 `--backup <檔>` 和 `--rules-deployed`，`--restore <檔>` 還原，可以重跑（舊版 App 之後新給的也搬得到）。換形狀不推播，也不改他的通知開關，經 `setServicePastor` 換的也一樣。
-    - 順序：規則和後端 → 讀得懂 `pastorOff` 的 App → 搬資料。之前的規則不看 `pastorOff`，會讓他看到每個聚會；要退回那版規則，先還原資料。
-    - 有人會多看到奉獻或人數時，`--apply` 不寫，確認過才加 `--allow-seeing-more`。教會現有的聚會不全在 `ids` 裡的，那間的人不搬、列出來。寫之前會印出目標專案。
+  - 舊形狀（`services` 有值）的判斷不變，等同那幾個聚會的負責人，搬之前、搬到一半都一樣。用 `functions/scripts/migrate-pastor-services.ts` 搬：沒負責的聚會（含已刪除的）全部放進 `pastorOff`；預設只列出，`--apply` 要 `--backup <檔>` 和 `--rules-deployed`，`--restore <檔>` 還原，可以重跑（舊版 App 之後新給的也搬得到）。換形狀不推播，也不改他的通知開關，經 `setServicePastor` 換的也一樣（後端看 `pastorOff` 有沒有寫上，`onlyReshaped`）；管理員用舊版 App 把指定聚會改成全教會不寫 `pastorOff`，照舊推播、照舊把「每個聚會的服事表異動」設成關。
+    - 順序：規則和後端 → 讀得懂 `pastorOff` 的 App → 多數人更新後，把 `platform/app` 的 `minBuild`（`android`、`ios`、`web`）提高到那一版 → 搬資料。舊版 App 拿掉牧者再重新給時不會清 `pastorOff`，以前的移出名單會回來，所以要先擋掉舊版。之前的規則不看 `pastorOff`，會讓他看到每個聚會；要退回那版規則，先還原資料。
+    - 這些人不搬、列出來：教會現有的聚會不全在 `ids` 裡的（整間）；負責的聚會前後會不同的；搬前或搬後沒有負責任何現有聚會、兩邊不一致的；會少看到人數的。
+    - 有人會多看到奉獻或人數時，`--apply` 整批不寫，確認過才加 `--allow-seeing-more`。本來就看得到的（財務、可看奉獻的行政、被指定回報的人）不算；奉獻統計關掉但還留著金額的聚會也算，因為規則仍讀得到。寫之前會印出目標專案。
     - 中途失敗就重跑，備份檔換一個檔名（不覆蓋舊的）。每個備份檔只有那一次搬的人，還原要把所有備份檔都跑過。
-    - `--restore` 不處理搬完之後又用 `setServicePastor` 移出或加回的人：備份裡有的列為略過，備份裡沒有的不會列出來，都要另外手動處理。
+    - `--restore` 不處理搬完之後又用 `setServicePastor` 移出或加回的人：備份裡有的列為略過。最後會列出每間教會所有 `pastorOff` 還不是空的人（不在備份裡的也列），都要另外手動處理，處理完之前不要退回舊規則。
 - 2026-12-01 前全教會的牧者是 `role: 'admin'`。還是這樣的（`identities` 有全教會牧者、沒有管理員）讀起來是「管理員」加「全教會 牧者」，規則也照樣當管理員；用 `functions/scripts/migrate-pastors.ts` 轉一次（預設只列出，`--apply` 才寫）：照他的身分重寫 `role`、`groups`、`leadTypes`（`withIdentities`），`notificationPrefs.muted` 加上 `rosterOversight`；轉完會沒有 `role: 'admin'` 的教會整間不轉，列出來。同時有管理員身分的不動。規則上線後要馬上跑。之後新給的由 App 和後端照新的方式寫；成為全教會的牧者（又不是管理員或行政）時，後端（`onPastorMade`）把 `rosterOversight` 加進 `muted`，本人可以在「設定 → 通知」打開。
 - 只有管理員能給身分。行政可以加入、移出管理員以外的任何人；負責人只能加入、移出自己群組的一般同工（沒有身分、不是管理員、不在權限群組的；`setGroupMember`，規則在 `testdata/church_rules.json` 的 `groupMembership`），看得到全教會的同工名單。教會至少要有一位 `role: 'admin'`。
 - `role` 另外的 `leader`、`staff`、`member` 是舊的身分標示，不再顯示；`leader` 的同工在轉換時變成他那幾個小組的小組長。

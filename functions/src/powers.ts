@@ -10,7 +10,7 @@
 import type { CollectionReference, DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { strings } from './common.js';
-import { dutyKey, dutyOfKey, identitiesOf, pastorOffOf, PASTORS } from './identities.js';
+import { dutyKey, dutyOfKey, identitiesOf, isLeadOf, pastorOffOf, PASTORS } from './identities.js';
 
 /** The member fields what they may do is worked out from. */
 export interface MemberFields {
@@ -28,8 +28,8 @@ export interface MemberFields {
 
 /**
  * A group of the church: a service, a 事工, or a 小組 (#85) with the
- * service it is in: '' in none ([smallGroupService]), and null none known,
- * which is taken for the same.
+ * service it is in: '' in none ([smallGroupService]), null when there is no
+ * such 小組 (closed, its 人數 kept) or it is not known.
  */
 export type ChurchGroup =
   | { kind: 'service'; id: string }
@@ -199,7 +199,8 @@ export const needsServices = (m: MemberFields) =>
  * What member doc [m] may do. [current]: the IDs of the services the
  * church has now (rosters.ts keptServices), which a 牧者 some services
  * were taken off ([needsServices]) is asked against for whether any is
- * left. churchAccess gives them. `[]` does where neither `makesEvents`,
+ * left. churchAccess gives them (`[]` when not [needsServices], nothing
+ * then being asked of them). `[]` does, too, where neither `makesEvents`,
  * `arrangesRosters` nor `writesUnavailable` is asked, the ones it decides.
  */
 export function powersOf(m: MemberFields, current: readonly string[]) {
@@ -240,7 +241,7 @@ export function powersOf(m: MemberFields, current: readonly string[]) {
   const leadsServiceOf = (id: string) => (id === '' ? pastor && off.length === 0 : leadsService(id));
 
   /** Whether they lead [g] or, for a 小組, the service it is in. */
-  const manages = (g: ChurchGroup) => leads(g) || (g.kind === 'small' && leadsServiceOf(g.service ?? ''));
+  const manages = (g: ChurchGroup) => leads(g) || (g.kind === 'small' && g.service !== null && leadsServiceOf(g.service));
 
   /** Whether they write every event, whoever's: admins and calendar-editors (行政). */
   const writesAnyEvent = inGroup('calendar-editors');
@@ -328,7 +329,7 @@ export function powersOf(m: MemberFields, current: readonly string[]) {
      * (smallGroupScheduling): who may change it, and its 小組長.
      */
     schedulesSmallGroup: (group: ChurchGroup & { kind: 'small' }) =>
-      leads(group) || self.mayEditSmallGroup(group.service ?? '', group.service ?? ''),
+      leads(group) || (group.service !== null && self.mayEditSmallGroup(group.service, group.service)),
 
     /**
      * Whether they may add [target] to [group] or take them out
@@ -358,12 +359,16 @@ export function powersOf(m: MemberFields, current: readonly string[]) {
      * Whether they see the 人數 of [group] in 人數總覽: who puts them
      * together, every group's; a 牧者, those of the services they lead and
      * the 小組 in them, and every 事工's, 其他聚會's and 小組's in no
-     * service, whatever was taken off them (2026-12-22).
+     * service, whatever was taken off them (2026-12-22); a closed 小組's
+     * only when nothing was, there being no saying whose it is.
      */
     seesAttendance: (group: ChurchGroup | AttendanceGroup) =>
       inGroup('roster-editors')
       || (pastor
-        && (group.kind === 'service' ? pastorOf(group.id) : group.kind !== 'small' || !group.service || pastorOf(group.service))),
+        && (off.length === 0
+          || (group.kind === 'service'
+            ? pastorOf(group.id)
+            : group.kind !== 'small' || group.service === '' || (group.service !== null && pastorOf(group.service))))),
 
     /**
      * Whether they fill in the 人數 of [group], and set when it meets and
@@ -414,7 +419,7 @@ export function powersOf(m: MemberFields, current: readonly string[]) {
           ? smallGroups.includes(group.id)
           : group.kind === 'ministry'
             ? ministries.includes(group.id)
-            : group.kind === 'service' && identities.some((i) => i.kind === 'lead' && 'service' in i && i.service === group.id))),
+            : group.kind === 'service' && identities.some((i) => isLeadOf(i, group.id)))),
   };
   return self;
 }

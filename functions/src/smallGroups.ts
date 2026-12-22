@@ -123,7 +123,7 @@ export interface SmallGroupAsk {
 /** [ask]'s 小組 and what it was made over, checked: or refused (thrown). */
 function checkedSmallGroup(ask: SmallGroupAsk) {
   const fields = ask.op === 'save' ? smallGroupFields(ask.group!) : null;
-  const seen = ask.op === 'save' && !ask.isNew && ask.before !== undefined ? smallGroupFields(ask.before) : null;
+  const seen = ask.op === 'save' && !ask.isNew && ask.before !== undefined ? smallGroupSeen(ask.before) : null;
   return { fields, seen };
 }
 
@@ -169,7 +169,7 @@ export function smallGroupWrite(
     && before !== null && powers.schedulesSmallGroup({ kind: 'small', id, service: before });
   if (!scheduling && !powers.mayEditSmallGroup(before, after)) fail('permission-denied', 'permissionDenied');
   const { order, ...stored } = was ?? {};
-  if (seen && !isDeepStrictEqual(seen, stored)) fail('aborted', 'conflict');
+  if (seen && !isDeepStrictEqual(seen, { ...stored, service: before })) fail('aborted', 'conflict');
   if (after !== null && !((read.services?.services as { id: string }[] | undefined) ?? []).some((s) => s.id === after)) {
     fail('invalid-argument', 'unknown');
   }
@@ -252,10 +252,16 @@ export function meetingTimeFields(g: Record<string, unknown>): Record<string, un
   return out;
 }
 
-/** What a 小組 is, as the app sends it, checked. */
+/** What a 小組 is to be, as the app sends it, checked: it is in a service. */
 function smallGroupFields(g: Record<string, unknown>) {
-  const service = g.service;
-  if (typeof service !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(service)) fail('invalid-argument', 'unknown');
+  if (typeof g.service !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(g.service)) fail('invalid-argument', 'unknown');
+  return smallGroupSeen(g);
+}
+
+/** What a 小組 was, as the app showed it, checked: it may be in no service, '', null or not said ([smallGroupService]). */
+function smallGroupSeen(g: Record<string, unknown>) {
+  const service = g.service ?? '';
+  if (typeof service !== 'string' || !/^[A-Za-z0-9_-]{0,64}$/.test(service)) fail('invalid-argument', 'unknown');
   const out: Record<string, unknown> = { name: text(g.name, TEXT_LIMITS.profileName), service };
   const time = meetingTimeFields(g);
   if (time === null) fail('invalid-argument', 'unknown');

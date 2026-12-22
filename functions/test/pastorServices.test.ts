@@ -7,7 +7,7 @@ import { fillOffering, readOffering } from '../src/offering.js';
 import { overseersIn } from '../src/overseers.js';
 import { fillAttendanceTogether, remindAttendance } from '../src/attendance.js';
 import { addByName, setGroupMember } from '../src/groupMembers.js';
-import { attendanceGroupOf, powersOf } from '../src/powers.js';
+import { attendanceGroupOf, powersOf, smallGroupService } from '../src/powers.js';
 import { editSmallGroup } from '../src/smallGroups.js';
 import { saveUnavailableDays } from '../src/unavailable.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
@@ -37,8 +37,8 @@ const { rows, noService } = JSON.parse(readFileSync(new URL('../../testdata/past
 
 const live = ['sunday', 'youth'];
 const ids = [...live, 'old'];
-const inService: Record<string, string> = { joy: 'sunday', hope: 'youth' };
-const groups = ['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'ministry:worship', 'gathering:prayer'];
+const inService: Record<string, string> = { joy: 'sunday', hope: 'youth', lone: '' };
+const groups = ['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'small:gone', 'ministry:worship', 'gathering:prayer'];
 const groupIn = (key: string) => attendanceGroupOf(key, inService[key.split(':')[1]] ?? null)!;
 
 const pastor = (pastorOff?: string[], more: Record<string, unknown> = {}) => ({
@@ -56,9 +56,9 @@ describe('what a 牧者 may do (testdata/pastor_services.json)', () => {
       assert.deepEqual(ids.filter((s) => powers.editsRosters(s)), ids.filter((s) => r.rosters.includes(s)), 'rosters');
       assert.deepEqual(groups.filter((k) => powers.readsAttendance(groupIn(k))), groups.filter((k) => r.reads.includes(k)), 'reads');
       assert.deepEqual(groups.filter((k) => powers.writesAttendance(groupIn(k))), groups.filter((k) => r.writes.includes(k)), 'writes');
-      for (const { service } of noService) {
-        const lone = attendanceGroupOf('small:lone', service)!;
-        assert.deepEqual([powers.writesAttendance(lone), powers.readsAttendance(lone)], [r.writes, r.reads].map((k) => k.includes('small:lone')), `lone, ${String(service)}`);
+      for (const kept of noService) {
+        const lone = attendanceGroupOf('small:lone', smallGroupService(kept))!;
+        assert.deepEqual([powers.writesAttendance(lone), powers.readsAttendance(lone)], [r.writes, r.reads].map((k) => k.includes('small:lone')), `lone, ${JSON.stringify(kept)}`);
       }
       assert.deepEqual(ids.filter((s) => powers.seesOffering(config, s)), ids.filter((s) => r.offering.includes(s)), 'offering');
       assert.equal(powers.arrangesRosters, r.unavailable, 'unavailable');
@@ -88,6 +88,16 @@ describe('a 小組 of no service, however kept (testdata/pastor_services.json, n
       throw e;
     }
   };
+  /** Whether [act] is done: refused for who asks alone. */
+  const saves = async (act: Promise<unknown>) => {
+    try {
+      await act;
+      return true;
+    } catch (e) {
+      assert.equal((e as { details?: { reason?: string } }).details?.reason, 'permissionDenied');
+      return false;
+    }
+  };
   const push = { ...deps, messaging: fakePush().messaging, appUrl: 'https://app.example' };
 
   for (const r of rows) {
@@ -112,10 +122,46 @@ describe('a 小組 of no service, however kept (testdata/pastor_services.json, n
         const save = { churchId: 'C1', op: 'save', group: { id: 'lone', name: '獨立', service: 'sunday', weekday: 7 } };
         assert.equal(await may(editSmallGroup(deps, u, save)), r.editsLone, `moves to a service, ${how}`);
         await lone.set({ name: '獨立', ...kept });
+        for (const seen of noService) {
+          // As the app saves one: over what it showed.
+          await lone.set({ name: '獨立', order: 2, ...kept });
+          assert.equal(await saves(editSmallGroup(deps, u, { ...save, before: { name: '獨立', ...seen } })), r.editsLone && r.rosters.includes('sunday'), `over ${JSON.stringify(seen)}, ${how}`);
+        }
+        await lone.set({ name: '獨立', ...kept });
         assert.equal(await may(editSmallGroup(deps, u, { churchId: 'C1', op: 'delete', id: 'lone' })), r.editsLone, `closes, ${how}`);
       }
     });
   }
+});
+
+describe('saving a 小組 over what the app showed of it (`before`)', () => {
+  const save = (who: string, service: unknown, before: Record<string, unknown>, id = 'lone') =>
+    editSmallGroup(deps, caller(who), { churchId: 'C1', op: 'save', group: { id, name: '獨立', service }, before: { name: '獨立', ...before } });
+  beforeEach(async () => {
+    await clearFirestore();
+    await seedChurch('C1', { admin: 'admin', p: 'staff', some: 'staff' });
+    await db.doc('churches/C1/settings/services').set(services(...live));
+    await put('p', pastor());
+    await put('some', pastor(['youth']));
+    await db.doc('churches/C1/smallGroups/lone').set({ name: '獨立', service: '' });
+    await db.doc('churches/C1/smallGroups/joy').set({ name: '獨立', service: 'sunday' });
+  });
+
+  test('never into a service not theirs, whatever it says it was', async () => {
+    for (const before of [...noService, { service: 'sunday' }]) {
+      await rejectsWith(save('some', 'youth', before), 'permissionDenied');
+      await rejectsWith(save('some', 'sunday', before), 'permissionDenied');
+      await rejectsWith(save('some', 'youth', before, 'joy'), 'permissionDenied');
+    }
+  });
+
+  test('one put in a service meanwhile is a conflict; what is saved still names a service', async () => {
+    await rejectsWith(save('admin', 'youth', { service: '' }, 'joy'), 'conflict');
+    for (const service of ['', null, undefined]) await rejectsWith(save('admin', service, { service: '' }), 'unknown');
+    await rejectsWith(save('admin', 'sunday', { service: 3 }), 'unknown');
+    await save('admin', 'sunday', { service: '' });
+    assert.equal((await db.doc('churches/C1/smallGroups/lone').get()).get('service'), 'sunday');
+  });
 });
 
 describe('what follows from the services led', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { applyPlan, planPastorServices, restorePastorServices } from '../scripts/migrate-pastor-services.js';
+import { applyPlan, planPastorServices, restorePastorServices, stillTakenOff } from '../scripts/migrate-pastor-services.js';
 import { powersOf } from '../src/powers.js';
 import { clearFirestore, db, seedChurch } from './support.js';
 
@@ -51,6 +51,34 @@ describe('planning', () => {
     await db.doc('churches/C1/attendance/small:hope/days/2026-12-20').set({ count: 3 });
     const p = (await planPastorServices(db)).moves.find((m) => m.path.endsWith('/p'))!;
     assert.deepEqual(p.alsoSees, { offering: ['sunday'], attendance: ['ministry:worship', 'small:joy'] });
+  });
+
+  const alsoSees = async (who: string) => (await planPastorServices(db)).moves.find((m) => m.path.endsWith(`/${who}`))!.alsoSees;
+
+  test('not what they see already: named 財務, 行政 let see the 奉獻, or asked to fill in the 人數', async () => {
+    await db.doc('churches/C1').update({ offeringSince: '2026-10-01' });
+    await db.doc('churches/C1/attendance/ministry:worship').set({ fillers: ['p'] });
+    await db.doc('churches/C1/attendance/ministry:worship/days/2026-12-20').set({ count: 3 });
+    await db.doc('churches/C1/settings/offering').set({ finance: ['p'], officeSees: false });
+    assert.deepEqual(await alsoSees('p'), { offering: [], attendance: [] });
+    assert.deepEqual((await alsoSees('both')).offering, ['sunday', 'youth']);
+    await db.doc('churches/C1/settings/offering').set({ finance: [], officeSees: true });
+    assert.deepEqual(await alsoSees('both'), { offering: [], attendance: [] });
+    assert.deepEqual((await alsoSees('p')).offering, ['sunday']);
+  });
+
+  test('奉獻 turned off: the amounts kept from before are still read', async () => {
+    assert.deepEqual((await alsoSees('both')).offering, []);
+    await db.doc('churches/C1/offerings/service:youth/days/2026-12-20').set({ amounts: { a: 1 } });
+    assert.deepEqual((await alsoSees('both')).offering, ['youth']);
+    assert.deepEqual((await alsoSees('p')).offering, []);
+  });
+
+  test('a 小組 closed whose 人數 are kept: seen only by one nothing is taken off', async () => {
+    await db.doc('churches/C1/attendance/small:gone/days/2026-12-20').set({ count: 3 });
+    assert.deepEqual((await alsoSees('p')).attendance, []);
+    await db.doc('churches/C1/members/p').update(partly(ids));
+    assert.deepEqual((await alsoSees('p')).attendance, ['small:gone']);
   });
 
   test('refuses everyone of a church with a service not in its `ids`: it would come to be led', async () => {
@@ -146,5 +174,17 @@ describe('restoring', () => {
     assert.deepEqual(after['C1/members/p'], before['C1/members/p']);
     assert.deepEqual(after['C1/pendingMembers/mei'], before['C1/pendingMembers/mei']);
     assert.deepEqual((await restorePastorServices(db, kept, true)).written, [], 'once');
+  });
+
+  test('who has services taken off still, in the backup or not, is named: the rules from before would show them every one', async () => {
+    const { moves } = await planPastorServices(db);
+    assert.deepEqual((await stillTakenOff(db)), ['churches/C1/members/whole']);
+    await applyPlan(db, moves);
+    await db.doc('churches/C1/members/both').update({ pastorOff: ['old', 'youth'] });
+    await restorePastorServices(db, moves, true);
+    await db.doc('churches/C1/members/lead').update({ pastorOff: [] });
+    assert.deepEqual((await stillTakenOff(db)).sort(), ['churches/C1/members/both', 'churches/C1/members/whole']);
+    await db.doc('churches/C1/pendingMembers/mei').update({ pastorOff: ['old'] });
+    assert.equal((await stillTakenOff(db)).length, 3);
   });
 });

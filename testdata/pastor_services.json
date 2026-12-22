@@ -1,5 +1,5 @@
 {
- "about": "What a 牧者 sees and does by the services taken off them (`pastorOff`), beside every other 身分. The church has the services sunday and youth, and had old (deleted: in settings/services `ids` alone); the 小組 joy (sunday's), hope (youth's) and lone (no service's: kept in each way of `noService`, all alike), the 事工 worship and the 其他聚會 prayer. Run by functions/test/pastorServices.test.ts and firestore-tests/rules.test.js; the app does from its next part on. rosters: whose rosters they edit. reads, writes: whose 人數. offering: whose 奉獻 amounts. members: reads the 同工名單. unavailable: reads everyone's 不能服事的日子. keepsPending: keeps those of someone with no account. finance: named 財務. editsLone, movesLone: may change or close lone (editSmallGroup), and add and take out its 同工 (setGroupMember, addByName), the backend alone deciding.",
+ "about": "What a 牧者 sees and does by the services taken off them (`pastorOff`), beside every other 身分. The church has the services sunday and youth, and had old (deleted: in settings/services `ids` alone); the 小組 joy (sunday's), hope (youth's) and lone (no service's: kept in each way of `noService`, all alike), and one closed whose 人數 are kept, gone (no doc of it), the 事工 worship and the 其他聚會 prayer. Run by functions/test/pastorServices.test.ts and firestore-tests/rules.test.js; the app does from its next part on. rosters: whose rosters they edit. reads, writes: whose 人數. offering: whose 奉獻 amounts. members: reads the 同工名單. unavailable: reads everyone's 不能服事的日子. keepsPending: keeps those of someone with no account. finance: named 財務. editsLone, movesLone: may change or close lone (editSmallGroup), and add and take out its 同工 (setGroupMember, addByName), the backend alone deciding.",
  "noService": [
   {
    "service": ""
@@ -59,7 +59,8 @@
     "small:hope",
     "small:lone",
     "ministry:worship",
-    "gathering:prayer"
+    "gathering:prayer",
+    "small:gone"
    ],
    "writes": [
     "service:sunday",
@@ -69,7 +70,8 @@
     "small:hope",
     "small:lone",
     "ministry:worship",
-    "gathering:prayer"
+    "gathering:prayer",
+    "small:gone"
    ],
    "offering": [
     "sunday",
@@ -109,7 +111,8 @@
     "small:hope",
     "small:lone",
     "ministry:worship",
-    "gathering:prayer"
+    "gathering:prayer",
+    "small:gone"
    ],
    "writes": [
     "service:sunday",
@@ -119,7 +122,8 @@
     "small:hope",
     "small:lone",
     "ministry:worship",
-    "gathering:prayer"
+    "gathering:prayer",
+    "small:gone"
    ],
    "offering": [],
    "members": true,
@@ -287,7 +291,8 @@
     "small:hope",
     "small:lone",
     "ministry:worship",
-    "gathering:prayer"
+    "gathering:prayer",
+    "small:gone"
    ],
    "writes": [
     "service:sunday",
@@ -335,7 +340,8 @@
     "small:hope",
     "small:lone",
     "ministry:worship",
-    "gathering:prayer"
+    "gathering:prayer",
+    "small:gone"
    ],
    "writes": [
     "service:sunday",
@@ -392,6 +398,51 @@
    "offering": [
     "sunday",
     "old"
+   ],
+   "members": true,
+   "unavailable": true,
+   "keepsPending": true,
+   "editsLone": false,
+   "movesLone": false
+  },
+  {
+   "why": "牧者 with a deleted service alone taken off: every one the church has now, but nothing of a 小組 of no service besides its 人數",
+   "member": {
+    "role": "staff",
+    "groups": [
+     "pastors"
+    ],
+    "identities": [
+     {
+      "kind": "pastor"
+     }
+    ],
+    "pastorOff": [
+     "old"
+    ]
+   },
+   "rosters": [
+    "sunday",
+    "youth"
+   ],
+   "reads": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope",
+    "small:lone",
+    "ministry:worship",
+    "gathering:prayer"
+   ],
+   "writes": [
+    "service:sunday",
+    "service:youth",
+    "small:joy",
+    "small:hope"
+   ],
+   "offering": [
+    "sunday",
+    "youth"
    ],
    "members": true,
    "unavailable": true,

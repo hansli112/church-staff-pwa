@@ -404,7 +404,7 @@ const KEY = /^(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}$/;
 
 /** The 小組 smallGroups/{id} [doc] has, with its service, for who may fill in its 人數. */
 const smallGroupIn = (doc: DocumentSnapshot): Extract<ChurchGroup, { kind: 'small' }> => {
-  return { kind: 'small', id: doc.id, service: smallGroupService(doc.data()) };
+  return { kind: 'small', id: doc.id, service: doc.exists ? smallGroupService(doc.data()) : null };
 };
 const SMALL = /^small:[A-Za-z0-9_-]{1,64}$/;
 

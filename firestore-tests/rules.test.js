@@ -1955,7 +1955,7 @@ describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）',
   // 沒掛聚會的小組，每種存法（''、null、沒有欄位）各一個，都照 small:lone 的答案。
   const lone = noService.map((_, i) => `small:lone${i}`);
   const each = (keys) => keys.flatMap((k) => (k === 'small:lone' ? lone : [k]));
-  const groups = each(['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'ministry:worship', 'gathering:prayer']);
+  const groups = each(['service:sunday', 'service:youth', 'service:old', 'small:joy', 'small:hope', 'small:lone', 'small:gone', 'ministry:worship', 'gathering:prayer']);
   const live = { services: [{ id: 'sunday', name: 'sunday' }, { id: 'youth', name: 'youth' }], ids: all };
   const past = (pastorOff, more = {}) => ({ role: 'staff', groups: ['pastors'], identities: [{ kind: 'pastor' }], pastorOff, ...more });
   const put = (uid, m) => seed(`churches/${C}/members/${uid}`, { ...memberDoc(uid, 'staff'), ...m });

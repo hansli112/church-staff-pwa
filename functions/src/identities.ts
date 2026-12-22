@@ -73,7 +73,7 @@ export const pastorOfAll = (i: Identity) => i.kind === 'pastor' && i.services ==
  */
 export const pastorOffOf = (m: Record<string, unknown>) => strings(m.pastorOff);
 
-/** Whether [stored], one of the 身分 a doc keeps, is 負責人 of service [service]. */
+/** Whether [stored], a 身分 as a doc keeps it or parsed, is 負責人 of service [service]. */
 export function isLeadOf(stored: unknown, service: string) {
   const i = parse(stored);
   return i?.kind === 'lead' && 'service' in i && i.service === service;
@@ -137,7 +137,7 @@ export function identitiesOf(m: Record<string, unknown>): Identity[] {
   const stored = (Array.isArray(m.identities) ? m.identities : []).map(parse).filter((i): i is Identity => i !== null);
   const admin = m.role === 'admin';
   const leadsService = (id: string) =>
-    stored.some((i) => (i.kind === 'lead' && 'service' in i && i.service === id) || (i.kind === 'pastor' && (i.services ?? []).includes(id)));
+    stored.some((i) => isLeadOf(i, id) || (i.kind === 'pastor' && (i.services ?? []).includes(id)));
   return [
     ...(admin && !stored.some(makesAdmin) ? [{ kind: 'admin' } as const] : []),
     ...(!admin && strings(m.groups).some((g) => OFFICE_GROUPS.includes(g)) && !stored.some((i) => i.kind === 'office')

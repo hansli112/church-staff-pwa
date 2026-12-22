@@ -5,9 +5,12 @@
 // after as before; those made later they lead too. Members and those with
 // no account (pendingMembers) alike.
 //
-// In this order: firestore.rules and the functions that read `pastorOff`,
-// then the app that does, then this. The rules from before take one moved
-// for the 負責人 of every service, and an app from before shows them as one.
+// In this order: firestore.rules and the functions that read `pastorOff`;
+// then the app that does; then, once most have it, `platform/app` minBuild
+// raised to it (android, ios and web); then this. The rules from before
+// take one moved for the 負責人 of every service. An app from before shows
+// them as one, and leaves `pastorOff` as it is when an admin takes 牧者 off
+// someone and gives it again: the list from before would come back.
 // To go back to those rules, --restore first. Each is one write of one doc,
 // so half way through everyone is one or the other, leading the same.
 // Running it again moves whoever an older app made since, and changes
@@ -23,14 +26,18 @@
 // Stopped half way, run it again with a new backup file: one is never
 // written over, and holds only its own run, so going back takes --restore
 // of every one. It puts back only those still as moved: whoever was given
-// or taken off a service since (setServicePastor) is listed as skipped, and
-// anyone it never moved is not looked at; those are put right by hand.
+// or taken off a service since (setServicePastor) is listed as skipped. In
+// the end it lists everyone, of every church, with services taken off
+// still, in the file or not: until those are put right by hand, do not go
+// back to the rules from before.
 //
 // Whoever would see 奉獻 or 人數 they do not now is listed so, and stops
 // --apply unless --allow-seeing-more is given.
 //
-// Every church, or one with --church. Whoever would lead anything else
-// than now is refused and listed, and left as they are. Prints church and
+// Every church, or one with --church. Refused and listed, and left as they
+// are: everyone of a church with a service not in its settings/services
+// `ids`; whoever would lead other services than now; whoever leads none the
+// church has now and would come to, or the other way; and whoever would see fewer 人數. Prints church and
 // member IDs, not names. Credentials: Application Default Credentials, as
 // the other scripts.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -43,7 +50,7 @@ import { FieldValue, getFirestore, type DocumentReference, type DocumentSnapshot
 import { strings } from '../src/common.js';
 import { presetIdentities } from '../src/claim.js';
 import { asOnePastor, withIdentities } from '../src/identities.js';
-import { attendanceGroupOf, powersOf, smallGroupService } from '../src/powers.js';
+import { attendanceGroupOf, powersOf, smallGroupService, type OfferingAccess } from '../src/powers.js';
 import { keptServices } from '../src/rosters.js';
 
 type Doc = Record<string, unknown>;
@@ -71,9 +78,11 @@ interface Refused {
 interface Church {
   ids: string[];
   current: string[];
-  offering: boolean;
-  /** The groups with 人數, a 小組's service beside it. */
-  counted: { key: string; service: string | null }[];
+  /** The services whose 奉獻 there is to see: every one while it is on, those with amounts kept once off. */
+  offered: string[];
+  access: OfferingAccess;
+  /** The groups with 人數, a 小組's service beside it (null: closed), and who are asked to fill them in. */
+  counted: { key: string; service: string | null; fillers: string[] }[];
 }
 
 /** What pending member [m] is once they join, as far as leading goes. */
@@ -93,15 +102,16 @@ function moveOf(snap: DocumentSnapshot, church: Church): Move | Refused | null {
   const led = (p: typeof was) => [...new Set([...church.ids, ...strings(m.leadTypes)])].filter((s) => p.leadsService(s));
   if (!isDeepStrictEqual(led(was), led(now))) return { path, why: `leads ${led(was).join(', ')} now, would ${led(now).join(', ')}` };
   if (was.arrangesRosters !== now.arrangesRosters) return { path, why: 'leads no service the church has now' };
-  const offering = { finance: [], officeSees: false };
   const counted = church.counted.map((c) => ({ ...c, group: attendanceGroupOf(c.key, c.service)! }));
-  if (counted.some((c) => was.readsAttendance(c.group) && !now.readsAttendance(c.group))) return { path, why: 'would see fewer 人數' };
+  const reads = (p: typeof was) => counted.filter((c) => p.readsAttendance(c.group, c.fillers)).map((c) => c.key);
+  const [read, readsNow] = [reads(was), reads(now)];
+  if (read.some((k) => !readsNow.includes(k))) return { path, why: 'would see fewer 人數' };
   return {
     path,
     leads: led(was),
     alsoSees: {
-      offering: church.offering ? church.ids.filter((s) => now.seesOffering(offering, s) && !was.seesOffering(offering, s)) : [],
-      attendance: counted.filter((c) => now.readsAttendance(c.group) && !was.readsAttendance(c.group)).map((c) => c.key),
+      offering: church.offered.filter((s) => now.seesOffering(church.access, s) && !was.seesOffering(church.access, s)),
+      attendance: readsNow.filter((k) => !read.includes(k)),
     },
     before: fieldsOf(m),
     after: fieldsOf(next),
@@ -110,18 +120,22 @@ function moveOf(snap: DocumentSnapshot, church: Church): Move | Refused | null {
 
 /** Church [root] as [moveOf] asks about it. */
 async function churchOf(db: Firestore, root: DocumentReference): Promise<Church> {
-  const [church, settings] = await db.getAll(root, root.collection('settings').doc('services'));
+  const [church, settings, offering] = await db.getAll(root, root.collection('settings').doc('services'), root.collection('settings').doc('offering'));
   const groups = await root.collection('attendance').listDocuments();
   const counted: Church['counted'] = [];
   for (const g of groups.sort((a, b) => a.id.localeCompare(b.id))) {
     if (!attendanceGroupOf(g.id) || (await g.collection('days').limit(1).get()).empty) continue;
-    const service = g.id.startsWith('small:') ? smallGroupService((await root.collection('smallGroups').doc(g.id.slice('small:'.length)).get()).data()) : null;
-    counted.push({ key: g.id, service });
+    const small = g.id.startsWith('small:') ? await root.collection('smallGroups').doc(g.id.slice('small:'.length)).get() : null;
+    counted.push({ key: g.id, service: small?.exists ? smallGroupService(small.data()) : null, fillers: strings((await g.get()).get('fillers')) });
   }
+  const ids = strings(settings.get('ids'));
+  const kept = async (id: string) => !(await root.collection(`offerings/service:${id}/days`).limit(1).get()).empty;
+  const amounts = typeof church.get('offeringSince') === 'string' ? ids.map(() => true) : await Promise.all(ids.map(kept));
   return {
-    ids: strings(settings.get('ids')),
+    ids,
     current: keptServices<{ id: string }>(settings).map((s) => s.id),
-    offering: typeof church.get('offeringSince') === 'string',
+    offered: ids.filter((_, i) => amounts[i]),
+    access: { finance: strings(offering.get('finance')), officeSees: offering.get('officeSees') === true },
     counted,
   };
 }
@@ -202,6 +216,13 @@ export async function restorePastorServices(db: Firestore, moves: Move[], apply:
   return out;
 }
 
+/** Everyone with services taken off (`pastorOff`), of every church: whom the rules from before would show every one. Writes nothing. */
+export async function stillTakenOff(db: Firestore) {
+  const roots = await db.collection('churches').listDocuments();
+  const people = await Promise.all(roots.flatMap((r) => ['members', 'pendingMembers'].map((c) => r.collection(c).select('pastorOff').get())));
+  return people.flatMap((s) => s.docs).filter((p) => strings(p.get('pastorOff')).length > 0).map((p) => p.ref.path);
+}
+
 async function main(argv: string[]) {
   const flag = (name: string) => {
     const i = argv.indexOf(`--${name}`);
@@ -225,7 +246,10 @@ async function main(argv: string[]) {
     for (const path of written) console.log(path);
     for (const path of skipped) console.log(`${path}: skipped, changed since it was moved`);
     console.log(`${written.length} ${apply ? 'put back' : 'to put back'}, ${skipped.length} skipped.${apply ? '' : ' Preview only: nothing written. Add --apply to write.'}`);
-    if (skipped.length > 0) process.exitCode = 1;
+    const left = (await stillTakenOff(db)).filter((path) => apply || !written.includes(path));
+    for (const path of left) console.log(`${path}: has services taken off still`);
+    if (left.length > 0) console.log(`這 ${left.length} 人處理完之前不要退回舊規則（移出名單還在，舊規則會讓他們看到每個聚會）。`);
+    if (skipped.length + left.length > 0) process.exitCode = 1;
     return;
   }
 
