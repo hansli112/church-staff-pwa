@@ -2,7 +2,7 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
-import { addCopy, copyMoved, eventsOf, isDeleted, keptOf, movingInto, ourEvent, ourEventOrGone, whereIs } from './appEvents.js';
+import { addCopy, copyMoved, eventsOf, isDeletedIn, keptOf, movingInto, ourEvent, ourEventOrGone, whereIs } from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
@@ -175,7 +175,7 @@ async function syncOne(
     if (!kept) await addCopy(deps, cid, there.calendarId, { ...e, id }, asked, { forRoster: true });
     return done;
   }
-  const ours = await ourEventOrGone(deps, cid, id, current, there !== null);
+  const ours = await ourEventOrGone(deps, cid, id, current, { asked: there !== null, on: madeOn ?? current });
   const gone = ours === 'deleted' || ours === 'goneFromGoogle';
   if (ours && !gone && !('mergedInto' in ours)) return followEvent(r, ours, null, timeZone);
   if (ours && !gone) return followMerged(deps, { calendarId: current, connected }, timeZone, r, ours.mergedInto, calendarReadable);
@@ -223,7 +223,7 @@ async function followMerged(
     if (there && !there.cancelled) e = { ...there, id };
     else {
       const copy = await eventsOf(deps, cid).doc(id).get();
-      gone = isDeleted(copy);
+      gone = isDeletedIn(copy, calendarId);
       // A day of a series may be there under a new id, but not when it was deleted in the App.
       if (!gone || copy.get('goneFromGoogle')) {
         e = await matchOf(deps, token, calendarId, timeZone, {

@@ -1,11 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
-import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
-import { addCopy, appCalendar, copiesOfSeries, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
+import { addCopy, appCalendar, copiesOfSeries, copyLater, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
@@ -75,11 +75,13 @@ export interface GoogleApi {
   /** [get], with when it was last changed, as far as Google says (a deleted one may have only its id). */
   look(accessToken: string, calendarId: string, eventId: string): Promise<{ event: CalendarEvent; updated?: Date } | null>;
   /**
-   * The ids of the events changed or deleted since [since], a series by its
-   * main event and the days changed on their own. Null when Google no
-   * longer says that far back.
+   * `ids`: of the events changed or deleted since [since] (null: of all
+   * there are), a series by its main event and the days changed on their
+   * own. `marked`: those of them, still there, that the App made or gave a
+   * team, as the mark it left on them says; a series, which it never
+   * makes, is not. Null when Google no longer says that far back.
    */
-  changes(accessToken: string, calendarId: string, since: Date): Promise<string[] | null>;
+  changes(accessToken: string, calendarId: string, since: Date | null): Promise<{ ids: string[]; marked: (CalendarEvent & { id: string })[] } | null>;
   /**
    * Changes a whole recurring series ([seriesId] is its main event) by
    * [patch]: its days that were not changed on their own follow it, the
@@ -158,6 +160,11 @@ export interface CalendarEvent {
   link?: string;
   /** Deleted (Google's status `cancelled`), as a get of it may still say. An upsert given false puts it on again. */
   cancelled?: boolean;
+  /**
+   * A recurring event itself, its main event: what is written to it, or
+   * deleted, is so on all its days. Read only; the lists have its days.
+   */
+  repeats?: true;
   /** For one day of a recurring event: the series, and the start it had in it. */
   recurringEventId?: string;
   originalStart?: string;
@@ -291,11 +298,14 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
   const { churchId, uid } = grant;
   let installed = false;
   try {
-    const leaving = await leave(deps, churchId);
-    installed = await deps.db.runTransaction(async (tx) => {
-      const [current, church, member] = await tx.getAll(
-        ref, deps.db.doc(`churches/${churchId}`), deps.db.doc(`churches/${churchId}/members/${uid}`),
+    let leaving = await leave(deps, churchId);
+    const install = (turn: number) => deps.db.runTransaction(async (tx) => {
+      const [current, church, member, was] = await tx.getAll(
+        ref, deps.db.doc(`churches/${churchId}`), deps.db.doc(`churches/${churchId}/members/${uid}`), deps.db.doc(`calendarTokens/${churchId}`),
       );
+      // Another calendar picked meanwhile: what was in that is to be kept too.
+      const calendarId = (was.get('calendarId') as string | null | undefined) ?? null;
+      if (turn < 3 && calendarId !== null && calendarId !== leaving.calendarId) return 'another' as const;
       // The provider exchange can take time. These reads serialize the grant
       // installation with cancellation, demotion, removal or church closure.
       tx.delete(ref);
@@ -315,6 +325,14 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
       });
       return true;
     });
+    for (let turn = 0; ; turn++) {
+      const done = await install(turn);
+      if (done !== 'another') {
+        installed = done;
+        break;
+      }
+      leaving = await leave(deps, churchId);
+    }
     if (installed) await leaving.again();
     return back(installed ? 'connected' : 'denied');
   } finally {
@@ -464,15 +482,43 @@ export async function calendarSelect(deps: CalDeps, caller: Caller | null, data:
   const input = data as { calendarId?: unknown; calendarName?: unknown };
   if (typeof input.calendarId !== 'string' || typeof input.calendarName !== 'string') fail('invalid-argument', 'unknown');
   const picked = input.calendarId;
+  const name = input.calendarName.slice(0, 100);
   const token = deps.db.doc(`calendarTokens/${churchId}`);
-  const was = (await token.get()).get('calendarId') as string | null | undefined;
-  const leaving = was && was !== picked ? await leave(deps, churchId) : null;
-  const batch = deps.db.batch();
-  batch.update(token, { calendarId: picked });
-  batch.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
-    calendarId: picked, calendarName: input.calendarName.slice(0, 100), updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
-  await batch.commit();
+  // Which was asked for last, while that takes its time (no id a consent's state has).
+  const latest = deps.db.doc(`calendarStates/pick.${churchId}`);
+  const save = (tx: Transaction) => {
+    tx.update(token, { calendarId: picked });
+    tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
+      calendarId: picked, calendarName: name, updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.delete(latest);
+  };
+  // Leaving the one there is takes a while, in which another may be picked:
+  // the last one asked for is it, whichever is done first.
+  const picking = randomUUID();
+  const from = await deps.db.runTransaction(async (tx) => {
+    const grant = await tx.get(token);
+    if (!grant.exists) fail('failed-precondition', 'unknown', 'notConnected');
+    const was = grant.get('calendarId') as string | null | undefined;
+    if (!was || was === picked) {
+      save(tx);
+      return null;
+    }
+    tx.set(latest, { cid: churchId, picking, expiresAt: Timestamp.fromMillis(deps.now().getTime() + STATE_MINUTES * 60e3) });
+    return grant;
+  });
+  const leaving = from && (await leave(deps, churchId));
+  if (from) {
+    const saved = await deps.db.runTransaction(async (tx) => {
+      const [grant, last] = await tx.getAll(token, latest);
+      // Disconnected, or connected anew, maybe to an account without this calendar.
+      if (grant.get('token') !== from.get('token')) fail('aborted', 'unknown', 'calendarChanged');
+      if (last.get('picking') !== picking) return false;
+      save(tx);
+      return true;
+    });
+    if (!saved) return {};
+  }
   await clearCache(deps, churchId);
   await leaving?.again();
   return {};
@@ -904,6 +950,13 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     if (scope === 'following' && whole && startsSeries(day, whole, timeZone)) scope = 'all';
     return { scope, series, whole };
   };
+  // Made a series in Google since the screen was opened, which had it as one
+  // event: written by its id, every day of it would be.
+  const oneEvent = async (e: CalendarEvent | null) => {
+    if (!e?.repeats) return;
+    await clearCache(deps, churchId);
+    fail('aborted', 'unknown', 'calendarChanged');
+  };
   // More than a month changes, and a day may be found under another id.
   let wide = false;
   if (input.op === 'delete') {
@@ -916,6 +969,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       ? await calendar.get(token, calendarId, eventId).catch(() => null)
       : (await groupNow(eventId)).found;
     if (!editor) may(groupsOf(found), null);
+    await oneEvent(found);
     const before = found && inZone(found, timeZone);
     const { scope, series } = await scopeOf(found, () => null);
     // Whose it was serving, for those told it is cancelled (eventPushes.ts).
@@ -949,6 +1003,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       ? before.groups
       : write.groups;
     if (!editor) may(before?.groups ?? null, groups ?? before?.groups ?? []);
+    await oneEvent(before?.found ?? null);
     // Undoing a delete takes the cancelled roster along: only one of an
     // event the caller could have deleted. The delete went to the event it
     // had become, if any, and so does this.
@@ -1000,7 +1055,14 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
     // Added in the App, it is the church's, whatever becomes of the calendar.
     else if (connected && !own && typeof e.id !== 'string' && saved.id) {
       const added = { ...saved, id: saved.id };
-      await rosterStep(`copy ${churchId}/${saved.id}`, async () => void (await addCopy(deps, churchId, calendarId, added, deps.now())));
+      await rosterStep(`copy ${churchId}/${saved.id}`, async () => {
+        try {
+          await addCopy(deps, churchId, calendarId, added, deps.now());
+        } catch (err) {
+          await copyLater(deps, churchId, calendarId);
+          throw err;
+        }
+      });
     }
     result = inZone(saved, timeZone);
     spans.push(span(e));
@@ -1134,6 +1196,9 @@ export const untilRule = (rule: string, until: string) =>
 export const continuedRule = (rule: string, done: number) =>
   rule.split(';').map((p) => (/^COUNT=\d+$/.test(p) ? `COUNT=${Math.max(1, Number(p.slice(6)) - done)}` : p)).join(';');
 
+/** The private property of an event added in the App, whose team may be none. */
+const ADDED = { marthaAdded: '1' };
+
 /** The real Google APIs over fetch. */
 export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): GoogleApi {
   const fetch = options.fetch ?? globalThis.fetch;
@@ -1161,7 +1226,10 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     description: e.description,
     // Whose it is, kept with the event so an edit in Google keeps it; left
     // out, a PATCH keeps what it had.
-    ...(groupsToWrite(e) !== undefined ? { extendedProperties: { private: groupProperties(groupsToWrite(e)!) } } : {}),
+    // A new one says it was added in the App, which Google keeps too.
+    ...(groupsToWrite(e) !== undefined || !e.id
+      ? { extendedProperties: { private: { ...(groupsToWrite(e) ? groupProperties(groupsToWrite(e)!) : {}), ...(e.id ? {} : ADDED) } } }
+      : {}),
     // Its color: null takes Google's off (a new one has none to take off);
     // left out, a PATCH keeps it.
     ...(e.colorId !== undefined && (e.colorId !== null || e.id) ? { colorId: e.colorId } : {}),
@@ -1182,9 +1250,10 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     end?: { date?: string; dateTime?: string };
     recurringEventId?: string;
     originalStartTime?: { date?: string; dateTime?: string };
-    extendedProperties?: { private?: { marthaGroup?: string; marthaGroups?: string } };
+    extendedProperties?: { private?: { marthaGroup?: string; marthaGroups?: string; marthaAdded?: string } };
     eventType?: string;
     colorId?: string;
+    recurrence?: string[];
   }): CalendarEvent => ({
     id: g.id,
     title: g.summary ?? '',
@@ -1195,6 +1264,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     description: g.description,
     link: g.htmlLink,
     ...(g.status === 'cancelled' ? { cancelled: true } : {}),
+    ...(g.recurrence?.length ? { repeats: true as const } : {}),
     recurringEventId: g.recurringEventId,
     originalStart: g.originalStartTime?.date ?? g.originalStartTime?.dateTime,
     ...groupFieldsOf(groupsFromProperties(g.extendedProperties?.private)),
@@ -1203,7 +1273,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
   });
   const eventUrl = (calendarId: string, eventId: string) =>
     `${api}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`;
-  type Raw = Parameters<typeof fromGoogle>[0] & { recurrence?: string[]; start?: { date?: string; dateTime?: string; timeZone?: string } };
+  type Raw = Parameters<typeof fromGoogle>[0] & { start?: { date?: string; dateTime?: string; timeZone?: string } };
   const rawEvent = async (token: string, calendarId: string, eventId: string) =>
     (await json(await fetch(eventUrl(calendarId, eventId), { headers: { authorization: `Bearer ${token}` } }), token)) as Raw;
   /** The days of series [seriesId] changed on their own or cancelled, as Google keeps them (not its repeats). */
@@ -1373,21 +1443,28 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
     },
     async changes(token, calendarId, since) {
       const ids: string[] = [];
+      const marked: (CalendarEvent & { id: string })[] = [];
       let page: string | undefined;
       do {
         const params = new URLSearchParams({
-          updatedMin: since.toISOString(), showDeleted: 'true', singleEvents: 'false', maxResults: '2500',
-          fields: 'items(id),nextPageToken', ...(page ? { pageToken: page } : {}),
+          ...(since ? { updatedMin: since.toISOString(), showDeleted: 'true' } : {}), singleEvents: 'false', maxResults: '2500',
+          fields: 'items(id,status,summary,location,description,start,end,recurrence,recurringEventId,originalStartTime,extendedProperties/private,eventType),nextPageToken',
+          ...(page ? { pageToken: page } : {}),
         });
         const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events?${params}`, {
           headers: { authorization: `Bearer ${token}` },
         });
         if (res.status === 410) return null;
-        const body = (await json(res, token)) as { items?: { id: string }[]; nextPageToken?: string };
-        ids.push(...(body.items ?? []).map((e) => e.id));
+        const body = (await json(res, token)) as { items?: Raw[]; nextPageToken?: string };
+        for (const g of body.items ?? []) {
+          ids.push(g.id);
+          const e = fromGoogle(g);
+          if (e.cancelled || e.repeats || e.googleOnly) continue;
+          if (groupsOf(e).length > 0 || g.extendedProperties?.private?.marthaAdded === ADDED.marthaAdded) marked.push({ ...e, id: g.id });
+        }
         page = body.nextPageToken;
       } while (page);
-      return ids;
+      return { ids, marked };
     },
     async patchSeries(token, calendarId, seriesId, patch) {
       // The series' main event: its days that follow it change with it.

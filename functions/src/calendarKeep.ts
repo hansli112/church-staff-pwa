@@ -1,12 +1,13 @@
 import type { DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 import { isChurchOpen } from './access.js';
-import { addCopy, eventsOf, isDeleted, isKeptId, keptOf, printOf, read, samePrint, type Print } from './appEvents.js';
+import { addCopies, addCopy, eventsOf, isDeleted, isKeptId, keptOf, printOf, read, samePrint, type Print } from './appEvents.js';
 import { calendarAccess, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
 import { pullLast } from './calendarMove.js';
 import { DAY_MS } from './common.js';
 import { isCancelled, isEvent, rosterGroups } from './eventRosters.js';
 import { rosterSync } from './eventSync.js';
+import { groupsOf } from './powers.js';
 import { loggable } from './redact.js';
 import { unseal } from './sealing.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
@@ -20,15 +21,17 @@ import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
  *
  * Google may be out of reach by then, so our copies (appEvents.ts) are kept
  * up all along: one is made when an event is added in the App
- * (calendarWrite), when a roster is ([onEventRosterMade]) and by the roster
- * sync (eventSync.ts). [leave] makes up for what those missed, just before
- * the connection goes and, for what was made in that moment, just after.
+ * (calendarWrite), when a roster is ([onEventRosterMade]), by the roster
+ * sync (eventSync.ts) and, for one that bears the App's mark (its own, or a
+ * team's: GoogleApi.changes), by the hourly look (calendarMove.ts).
+ * [leave] makes up for what those missed, just before the connection goes
+ * and, for what was made in that moment, just after.
  *
- * It neither fails nor takes long, whatever Google does: an event with a
- * roster that could not be read is kept as its roster says it is, all day.
+ * Google failing or slow never holds it up: an event with a roster that
+ * could not be read is kept as its roster says it is, all day.
  */
 
-/** Google is not waited for after this long in all: a function has 60 seconds. */
+/** Google is not waited for after this long in all, before the connection goes: a function has 60 seconds. What our own database takes comes on top. */
 const KEEP_MS = 20e3;
 /** The same after the connection is gone, when next to nothing is left. */
 const AGAIN_MS = 8e3;
@@ -41,7 +44,9 @@ export async function onEventRosterMade(deps: CalDeps, cid: string, r: DocumentS
   const id = r.get('eventId') as unknown;
   if (!isEvent(r) || isCancelled(r) || typeof id !== 'string' || !isKeptId(id)) return;
   try {
-    if ((await eventsOf(deps, cid).doc(id).get()).exists) return;
+    // Kept already, as most are: no need to ask which calendar.
+    const d = await eventsOf(deps, cid).doc(id).get();
+    if (d.exists && !isDeleted(d)) return;
     const calendar = await calendarAccess(deps, cid);
     if (!calendar?.token || !calendar.calendarId || !isOn(r, calendar.calendarId)) return;
     await keepOf(deps, cid, calendar.token, calendar.calendarId, id);
@@ -81,6 +86,8 @@ export async function leave(deps: CalDeps, cid: string): Promise<Leaving> {
   const until = deps.now().getTime() + KEEP_MS;
   const o = by(until);
   const token = settings.get('needsReconnect') === true ? null : await readable(o.deps, grant, calendarId);
+  // First, as nothing else says what these were.
+  if (token) await step(`events added to ${cid}`, () => keepAdded(o, token));
   await step(`events of ${cid}`, () => keepRostered(o, token, until, true));
   if (token) await step(`copies of ${cid}`, () => pullLast(o.deps, cid, calendarId, token, until));
   await step(`copies of ${cid}`, () => dropUnrostered(deps, cid, calendarId));
@@ -115,12 +122,15 @@ async function readable(deps: CalDeps, grant: DocumentSnapshot, calendarId: stri
   }
 }
 
+/** Google did not answer in time ([answering]). */
+class NoAnswer extends Error {}
+
 /** Google, for which no answer in [ANSWER_MS], or by [until], is a failure. */
 const answering = ({ google, now }: CalDeps, until: number) =>
   new Proxy(google, {
     get: (g, method: keyof GoogleApi) => async (...args: unknown[]) => {
       const left = Math.min(ANSWER_MS, until - now().getTime());
-      const none = () => new Error(`google: no answer to ${method}`);
+      const none = () => new NoAnswer(`google: no answer to ${method}`);
       if (left <= 0) throw none();
       let timer: NodeJS.Timeout;
       const late = new Promise((_, reject) => (timer = setTimeout(() => reject(none()), left)));
@@ -133,6 +143,15 @@ interface Left {
   cid: string;
   calendarId: string;
   timeZone: ChurchTimeZone;
+}
+
+/** Every event the App put in [calendarId], or gave a team, is kept: also those from before it kept copies, or whose copy failed. */
+async function keepAdded({ deps, cid, calendarId }: Left, token: string) {
+  const asked = deps.now();
+  const ask = () => deps.google.changes(token, calendarId, null);
+  // Not again when it was slow: the rosters' events are to be read yet.
+  const all = await ask().catch((e: unknown) => (e instanceof NoAnswer ? Promise.reject(e) : ask()));
+  await addCopies(deps, cid, calendarId, all?.marked ?? [], asked);
 }
 
 /**
@@ -193,13 +212,15 @@ function asRosterSays(r: DocumentSnapshot): (CalendarEvent & { id: string }) | n
   };
 }
 
-/** Those kept for a roster they no longer have are Google's alone again. */
+/** Those kept for a roster they no longer have are Google's alone again, but for a team's. */
 async function dropUnrostered(deps: CalDeps, cid: string, calendarId: string) {
   const kept = await eventsOf(deps, cid).where('forRoster', '==', true).get();
   await each(kept.docs, (d) =>
     deps.db.runTransaction(async (tx) => {
       const [now, roster] = await tx.getAll(d.ref, deps.db.doc(`churches/${cid}/rosters/ev_${d.id}`));
       if (!now.exists || isDeleted(now) || roster.exists || now.get('calendarId') !== calendarId || now.get('moving') || !now.get('forRoster')) return;
+      // The App gave it a team since: it is the church's.
+      if (groupsOf(read(now).event).length > 0) return;
       // Changed here while no calendar was connected, and Google has not got it yet.
       if (!samePrint(printOf(read(now).event), now.get('synced') as Print)) return;
       tx.delete(d.ref);
