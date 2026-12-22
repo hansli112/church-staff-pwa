@@ -35,7 +35,7 @@ description: 每种身份能做什么，管理员、牧者、行政在哪里设�
 
 ![投影的页面，在负责人点指派负责人](shot:roles-duty-lead)
 
-负责人可以有好几位，点「再加一位负责人」，权限都一样。他们被指派之后做什么，见[负责人：加入同工、安排自己负责的服事](/zh-Hans/blog/for-leads/)和[小组长：设置聚会时间、回报人数](/zh-Hans/blog/small-groups/)。
+负责人可以有好几位，点「再加一位负责人」，权限都一样。他们被指派之后做什么，见[负责人：加入同工、安排自己负责的服事](/zh-Hans/blog/for-leads/)和[小组长：设置聚会时间、回报人数](/zh-Hans/blog/small-groups/)。敬拜团的排法见[敬拜团、诗班轮值表怎么排](/zh-Hans/blog/worship-team-rota/)。
 
 ## 拿掉身份
 

@@ -1,6 +1,7 @@
 ---
 title: "Come organizzare i turni di servizio in chiesa: modello e rotazione mensile"
 date: 2026-11-30
+section: scheduling
 description: Quali colonne servono ai turni di servizio di una chiesa, come far ruotare le persone in modo equo e come avvisare il team. Con un modello da copiare e il modo di organizzarli gratis in Martha, sit.
 ---
 
@@ -51,7 +52,7 @@ Martha, sit è un'app gratuita per i turni di servizio della chiesa, per iPhone,
 - **Chiedere chi non può:** In **Pianifica turni** tocca ⋯ in alto a destra e scegli **Giorni in cui le persone non possono**, poi **Chiedi i giorni in cui non possono** e quanti mesi avanti. Le persone dell'elenco ricevono una notifica. Quando poi scegli qualcuno, chi non può in quel giorno è indicato come **Non può quel giorno**.
 - **Organizzare più settimane insieme:** **Pianifica turni** è il modello qui sopra: una riga per giorno, una colonna per ruolo. Tocca una cella per scegliere una persona. L'elenco mostra chi ha già fatto quel ruolo, quante volte è già in turno questo mese e gli altri ruoli che ha quel giorno.
 - **Scambiare due settimane:** Tieni premuta una cella e trascinala su un'altra settimana. Le due settimane si scambiano le persone.
-- **Avvisare il team:** Tocca **Fine**. Chi è stato aggiunto o tolto riceve una notifica. C'è un altro promemoria ogni lunedì o qualche giorno prima.
+- **Avvisare il team:** Tocca **Fine**, poi **Avvisa N persone**. Chi è stato aggiunto o tolto riceve una notifica. Se ti sfugge, lo trovi anche in **⋯**. C'è un altro promemoria ogni lunedì o qualche giorno prima.
 - **Qualcuno non può esserci:** La persona in turno tocca **Non posso esserci** nei turni di quel giorno. L'app lo chiede a chi è nell'elenco e libero quel giorno. Chi tocca per primo **Ci penso io** subentra, e i turni si aggiornano da soli.
 - **Come li vedono tutti:** I membri del team aprono l'app e vedono i prossimi turni nella schermata iniziale. Per vedere tutti i turni apri **Turni** e tocca **Tabella** in alto a destra.
 - **Continuare a pubblicarli nel gruppo di chat:** In ⋯ di **Pianifica turni** tocca **Condividi come immagine**. Un mese di turni diventa un'immagine da mandare al gruppo. La volta dopo, l'immagine segna chi è cambiato rispetto all'ultima.

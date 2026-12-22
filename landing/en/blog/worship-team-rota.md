@@ -1,6 +1,7 @@
 ---
 title: How to plan a worship team and choir rota
 date: 2026-11-30
+section: scheduling
 description: How to arrange a worship team (keys, drums, guitar, lead, harmony) and choir rota. A template, how to rotate people, and where setlists and charts should go. Plus how the worship lead can arrange it all in Martha, sit, and how members find a cover.
 ---
 

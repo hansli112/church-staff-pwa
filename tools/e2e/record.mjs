@@ -184,6 +184,23 @@ async function screencast(page, dir) {
   };
 }
 
+/** A 司會 for each of the month's last two weeks, not arranged yet. */
+async function fillWeeks(s, duties) {
+  for (const week of [2, 3]) {
+    await s.tap(s.nodes(`${duties[0]}, `).nth(week));
+    await s.wait(900);
+    await s.tap(s.nodes('').nth(4 + week));
+    await s.wait(900);
+  }
+}
+
+/** 安排服事's ⋯ (its name is Flutter's, not the app's: tapped where it is), then its [item]. */
+async function openMenu(s, item) {
+  await s.tap([317, 28]);
+  await s.wait(900);
+  await s.tap(s.page.getByRole('menuitem', { name: item }).first());
+}
+
 /** The clips: where each starts and what it does. */
 const CLIPS = {
   // 同工: 首頁 lists what I serve next; one opens its day.
@@ -509,6 +526,47 @@ const CLIPS = {
       await s.tap([196, 700]);
       await s.wait(600);
       await s.still('webhook-setup');
+    },
+  },
+  // 分享圖片, for the LINE group guide: a month shared once, two people
+  // changed, then shared again, their names marked. The clock is at the
+  // 1st, so the whole month is ahead.
+  share: {
+    stills: true,
+    day: 1,
+    route: '/rosters/plan/sunday',
+    async play(s, { duties }) {
+      await s.wait(1500);
+      await fillWeeks(s, duties);
+      await openMenu(s, s.t('rosterShareImage'));
+      await s.wait(2000);
+      await s.tap(s.node(s.t('share')));
+      await s.wait(2500);
+      await s.tap(s.node(s.t('done')));
+      await s.wait(1000);
+      // 司會 of the first week and 鼓 of the second, someone else each.
+      for (const [duty, week, person] of [[duties[0], 0, 6], [duties[3], 1, 6]]) {
+        await s.tap(s.nodes(`${duty}, `).nth(week));
+        await s.wait(900);
+        await s.tap(s.nodes('').nth(person));
+        await s.wait(900);
+      }
+      await openMenu(s, s.t('rosterShareImage'));
+      await s.wait(2500);
+      await s.still();
+    },
+  },
+  // 排了幾次, for the serving schedule guide.
+  load: {
+    stills: true,
+    day: 1,
+    route: '/rosters/plan/sunday',
+    async play(s, { duties }) {
+      await s.wait(1500);
+      await fillWeeks(s, duties);
+      await openMenu(s, s.t('serveCountsTitle'));
+      await s.wait(1500);
+      await s.still();
     },
   },
   // 照片匯入: a table pasted under 進階 (the demo reads no photo), its names to confirm, then one of them.

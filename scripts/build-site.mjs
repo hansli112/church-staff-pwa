@@ -19,7 +19,17 @@
 //   title: 第一次使用：建立教會、邀請同工
 //   date: 2026-10-07
 //   description: 一兩句摘要，列表和搜尋結果會顯示
+//   updated: 2026-12-29   (only once the post has changed much since)
+//   section: scheduling   (about scheduling itself; else listed under using the app)
 //   ---
+//
+// Search engines read each post as an article (its dates and first picture,
+// also the picture a link to it shows), and the sitemap says when it last
+// changed (updated, else date).
+//
+// A YouTube video goes in a post as an image whose address is youtube:<id>
+// and whose title is the day it was published:
+//   ![排了幾次](youtube:<id> "2027-01-13")
 //
 // A clip of the app (tools/e2e/record.mjs, landing/media/<language>/) goes
 // in a page or a post as an image whose address is media:<clip>:
@@ -97,6 +107,8 @@ export const LANGUAGES = {
     blogTitle: '教學文章｜馬大別忙',
     blogDescription: '馬大別忙的使用教學：建立教會、邀請同工、安排服事表。',
     blogLead: '馬大別忙怎麼用，一篇講一件事。',
+    scheduling: '排服事',
+    usingTheApp: '使用教學',
     postTitle: (title) => `${title}｜馬大別忙`,
     date: zhDate,
   },
@@ -127,6 +139,8 @@ export const LANGUAGES = {
     blogTitle: '教学文章｜马大别忙',
     blogDescription: '马大别忙的使用教学：建立教会、邀请同工、安排服事表。',
     blogLead: '马大别忙怎么用，一篇讲一件事。',
+    scheduling: '排服事',
+    usingTheApp: '使用教学',
     postTitle: (title) => `${title}｜马大别忙`,
     date: zhDate,
   },
@@ -157,6 +171,8 @@ export const LANGUAGES = {
     blogTitle: 'Guides | Martha, sit',
     blogDescription: 'How to use Martha, sit: set up your church, invite your team, and plan the schedule.',
     blogLead: 'How Martha, sit works, one thing at a time.',
+    scheduling: 'Scheduling',
+    usingTheApp: 'Using the app',
     postTitle: (title) => `${title} | Martha, sit`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -190,6 +206,8 @@ export const LANGUAGES = {
     blogTitle: '使い方ガイド｜マルタ、ひと休み',
     blogDescription: 'マルタ、ひと休みの使い方：教会の作成、メンバーの招待、奉仕表の作成。',
     blogLead: 'マルタ、ひと休みの使い方を、1回にひとつずつ。',
+    scheduling: '奉仕表づくり',
+    usingTheApp: 'アプリの使い方',
     postTitle: (title) => `${title}｜マルタ、ひと休み`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -223,6 +241,8 @@ export const LANGUAGES = {
     blogTitle: '사용 가이드 | 마르다의 쉼표',
     blogDescription: '마르다의 쉼표 사용법: 교회 만들기, 멤버 초대, 봉사표 만들기.',
     blogLead: '마르다의 쉼표 사용법을 한 번에 하나씩 알려 드려요.',
+    scheduling: '봉사표 짜기',
+    usingTheApp: '앱 사용법',
     postTitle: (title) => `${title} | 마르다의 쉼표`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -256,6 +276,8 @@ export const LANGUAGES = {
     blogTitle: 'Guide | Martha, sit',
     blogDescription: 'Come usare Martha, sit: creare la chiesa, invitare il team e organizzare i turni.',
     blogLead: 'Come funziona Martha, sit, una cosa alla volta.',
+    scheduling: 'Organizzare i turni',
+    usingTheApp: 'Usare l’app',
     postTitle: (title) => `${title} | Martha, sit`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -289,6 +311,8 @@ export const LANGUAGES = {
     blogTitle: 'Anleitungen | Martha, sit',
     blogDescription: 'So nutzt du Martha, sit: Gemeinde einrichten, Team einladen und Dienstpläne erstellen.',
     blogLead: 'Wie Martha, sit funktioniert, Schritt für Schritt.',
+    scheduling: 'Dienstplanung',
+    usingTheApp: 'Die App nutzen',
     postTitle: (title) => `${title} | Martha, sit`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -322,6 +346,8 @@ export const LANGUAGES = {
     blogTitle: 'Guías | Martha, sit',
     blogDescription: 'Cómo usar Martha, sit: crear la iglesia, invitar al equipo y organizar la programación.',
     blogLead: 'Cómo funciona Martha, sit, una cosa cada vez.',
+    scheduling: 'Organizar la programación',
+    usingTheApp: 'Usar la app',
     postTitle: (title) => `${title} | Martha, sit`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -355,6 +381,8 @@ export const LANGUAGES = {
     blogTitle: 'Guias | Martha, sit',
     blogDescription: 'Como usar o Martha, sit: criar a igreja, convidar a equipa e organizar a escala.',
     blogLead: 'Como funciona o Martha, sit, uma coisa de cada vez.',
+    scheduling: 'Organizar a escala',
+    usingTheApp: 'Usar a app',
     postTitle: (title) => `${title} | Martha, sit`,
     date: (iso) => {
       const [y, m, d] = iso.split('-').map(Number);
@@ -363,6 +391,7 @@ export const LANGUAGES = {
   },
 };
 const TAGS = Object.keys(LANGUAGES);
+
 
 /** [page] (/support, /blog/x/) in [language]. */
 export const sitePath = (language, page) => (language === 'zh-Hant' ? page : `/${language}${page}`);
@@ -444,6 +473,28 @@ const CLIPS = `<script>
 })();
 </script>
 `;
+
+/**
+ * [html]'s youtube:<id> images as links to the video, which intro.js plays in
+ * the home page's lightbox (nothing is loaded from YouTube before one is
+ * pressed), and what each is for the post's VideoObject. [words] is the home
+ * page's <script id="intro-text">, the lightbox's words in this language.
+ */
+export function embedVideos(html, words) {
+  const videos = [];
+  const out = html.replace(
+    /(?:<p>)?<img src="youtube:([A-Za-z0-9_-]+)" alt="([^"]*)"(?: title="([^"]*)")?>(?:<\/p>)?/g,
+    (_, id, name, uploadDate) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(uploadDate ?? '')) throw new Error(`youtube:${id}: its title is the date it was published, YYYY-MM-DD`);
+      videos.push({ id, name, uploadDate });
+      return `<p class="video"><a class="btn btn-soft video-watch" href="https://www.youtube.com/watch?v=${id}" data-video="${id}" target="_blank" rel="noopener">${name}</a></p>`;
+    },
+  );
+  return { html: videos.length ? `${out}${words}\n<script src="/intro.js" defer></script>\n` : out, videos };
+}
+
+/** [data] as structured data for search engines. */
+const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>\n`;
 
 /** [html]'s media:<clip> images as [language]'s clips, and its shot:<name> ones as its pictures, at a phone's size (a post's on a paragraph of their own). */
 function clips(html, language) {
@@ -568,7 +619,10 @@ function footer(language, page, available) {
 </footer>`;
 }
 
-/** Builds the site; returns the paths for the sitemap. */
+/**
+ * Builds the site; returns the paths for the sitemap, with lastmod: the day
+ * each of the blog's last changed (hand-written pages carry no date).
+ */
 export function buildSite({ out, origin, project = '', payments = 'off', heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')) }) {
   /**
    * The home page's second phone picture as a short muted loop of the app, the
@@ -639,23 +693,23 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
    * copies of it), the picture a link to it shows in chats and social
    * media, and the browser's colors, light and dark.
    */
-  const shared = (language, page) => `<link rel="canonical" href="${origin}${sitePath(language, page)}">
-<meta property="og:image" content="${origin}/${OG_IMAGE}">
-<meta property="og:image:width" content="512">
+  const shared = (language, page, image) => `<link rel="canonical" href="${origin}${sitePath(language, page)}">
+<meta property="og:image" content="${origin}${image ?? `/${OG_IMAGE}`}">
+${image ? '' : `<meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="${LANGUAGES[language].appName}">
+`}<meta property="og:image:alt" content="${LANGUAGES[language].appName}">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 `;
 
   /** A page from landing/ in [language] with the shared parts and this project's values. */
-  function fill(html, language, page) {
+  function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return withoutComments(
       clips(paymentParts(html), language)
         .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
-        .replace('</head>', `${shared(language, page)}${alternates(page)}</head>`)
+        .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
         .replace('<!-- site-footer -->', footer(language, page, available))
         .replace('<!-- site-languages -->', languageLinks(language, page, available)),
@@ -664,7 +718,7 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
       .replaceAll('__FIREBASE_PROJECT__', project);
   }
 
-  function blogPage(language, { title, description, page, type, main }) {
+  function blogPage(language, { title, description, page, type, main, image, data = [] }) {
     const w = LANGUAGES[language];
     return fill(`<!doctype html>
 <html lang="${language}">
@@ -683,7 +737,7 @@ if (${JSON.stringify(firebaseHosts)}.indexOf(location.hostname) >= 0) {
 <link rel="stylesheet" href="/site.css">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/icons/Icon-192.png">
-</head>
+${data.map(jsonLd).join('')}</head>
 <body>
 
 <!-- site-header -->
@@ -698,10 +752,11 @@ ${main}
 
 </body>
 </html>
-`, language, page);
+`, language, page, image);
   }
 
   const listed = [];
+  listed.lastmod = {};
   mkdirSync(out, { recursive: true });
   for (const file of ['site.css', 'intro.js', OG_IMAGE]) copyFileSync(join(landing, file), join(out, file));
   if (existsSync(join(landing, 'media'))) cpSync(join(landing, 'media'), join(out, 'media'), { recursive: true });
@@ -734,37 +789,71 @@ ${main}
     const posts = postsIn[language]
       .map((f) => readPost(f))
       .sort((a, b) => b.date.localeCompare(a.date));
+    const changed = (post) => post.updated ?? post.date;
+    const words = /<script type="application\/json" id="intro-text">[^<]*<\/script>/.exec(readFileSync(join(from, 'index.html'), 'utf8'))[0];
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;
+      const { html: body, videos } = embedVideos(post.body, words);
+      // Its first picture of the app (a clip's first frame), for a link to it.
+      const image = /(?:poster|<img src)="(\/media\/[^"]+\.jpg)"/.exec(clips(body, language))?.[1];
+      const maker = { '@type': 'Organization', name: w.appName, url: `__ORIGIN__${sitePath(language, '/')}` };
       write(`blog/${post.slug}/index.html`, page, blogPage(language, {
         title: w.postTitle(post.title),
         description: post.description,
         page,
         type: 'article',
+        image,
+        data: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: post.title,
+            description: post.description,
+            datePublished: post.date,
+            dateModified: changed(post),
+            image: [`__ORIGIN__${image ?? `/${OG_IMAGE}`}`],
+            inLanguage: language,
+            mainEntityOfPage: `__ORIGIN__${sitePath(language, page)}`,
+            author: maker,
+            publisher: maker,
+          },
+          ...videos.map((v) => ({
+            '@context': 'https://schema.org',
+            '@type': 'VideoObject',
+            name: v.name,
+            description: post.description,
+            thumbnailUrl: [`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`],
+            uploadDate: v.uploadDate,
+            embedUrl: `https://www.youtube-nocookie.com/embed/${v.id}`,
+          })),
+        ],
         main: `    <article class="prose">
       <p class="meta"><a href="${sitePath(language, '/blog/')}">${w.posts}</a> · <time datetime="${post.date}">${w.date(post.date)}</time></p>
       <h1>${escapeHtml(post.title)}</h1>
-${post.body}    </article>`,
+${body}    </article>`,
       }));
+      listed.lastmod[sitePath(language, page)] = changed(post);
     }
-    const items = posts.map((post) => `      <li>
+    const list = (title, some) => (some.length ? `
+    <h2 class="posts-title">${title}</h2>
+    <ul class="posts">
+${some.map((post) => `      <li>
         <a href="${sitePath(language, `/blog/${post.slug}/`)}">
-          <h2>${escapeHtml(post.title)}</h2>
+          <h3>${escapeHtml(post.title)}</h3>
           <p>${escapeHtml(post.description)}</p>
           <time datetime="${post.date}">${w.date(post.date)}</time>
         </a>
-      </li>`).join('\n');
+      </li>`).join('\n')}
+    </ul>` : '');
     write('blog/index.html', '/blog/', blogPage(language, {
       title: w.blogTitle,
       description: w.blogDescription,
       page: '/blog/',
       type: 'website',
       main: `    <h1>${w.posts}</h1>
-    <p class="lead">${w.blogLead}</p>
-    <ul class="posts">
-${items}
-    </ul>`,
+    <p class="lead">${w.blogLead}</p>${list(w.scheduling, posts.filter((p) => p.section === 'scheduling'))}${list(w.usingTheApp, posts.filter((p) => !p.section))}`,
     }));
+    listed.lastmod[sitePath(language, '/blog/')] = posts.map(changed).sort().at(-1);
   }
   return listed;
 }
@@ -806,8 +895,29 @@ export function readPost(file) {
   for (const key of ['title', 'date', 'description']) {
     if (!meta[key]) throw new Error(`${file}: missing ${key}`);
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date)) throw new Error(`${file}: date must be YYYY-MM-DD`);
+  if (meta.section && meta.section !== 'scheduling') throw new Error(`${file}: section is scheduling, or left out`);
+  for (const key of ['date', 'updated']) {
+    if (meta[key] && !/^\d{4}-\d{2}-\d{2}$/.test(meta[key])) throw new Error(`${file}: ${key} must be YYYY-MM-DD`);
+  }
   return { ...meta, slug: basename(file, '.md'), body: marked.parse(text.slice(front[0].length)) };
+}
+
+/**
+ * Throws if a post is dated (date, or updated) after [today]: the production
+ * site is not to show one before its day (hosting-predeploy.sh runs this for
+ * it only; the test site and local builds take any date).
+ */
+export function checkDates(today) {
+  const late = TAGS.flatMap((tag) => {
+    const dir = join(sourceDir(tag), 'blog');
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).filter((f) => f.endsWith('.md')).flatMap((f) => {
+      const post = readPost(join(dir, f));
+      const day = [post.date, post.updated ?? post.date].sort()[1];
+      return day > today ? [`${join(dir, f).slice(root.length + 1)}: ${day}`] : [];
+    });
+  });
+  if (late.length) throw new Error(`posts dated after ${today}:\n${late.join('\n')}`);
 }
 
 // Run as a script (not imported by its test); /var is /private/var on macOS.
@@ -817,11 +927,18 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     const i = args.indexOf(`--${name}`);
     return i >= 0 ? args[i + 1] : undefined;
   };
+  if (args.includes('--check-dates')) {
+    // The church's day, not the machine's: a CI runs in UTC.
+    checkDates(flag('today') ?? new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }));
+    process.exit(0);
+  }
   const out = args[0];
   const origin = flag('origin');
   const payments = flag('payments') ?? 'off';
   if (!out || out.startsWith('--') || !origin || !['on', 'off'].includes(payments)) {
     throw new Error('usage: build-site.mjs <out> --origin <https://…> [--project <id>] [--payments on|off]');
   }
-  for (const path of buildSite({ out, origin, project: flag('project') ?? '', payments })) console.log(path);
+  // A line each for the sitemap: the path, then when it last changed if known.
+  const paths = buildSite({ out, origin, project: flag('project') ?? '', payments });
+  for (const path of paths) console.log(paths.lastmod[path] ? `${path} ${paths.lastmod[path]}` : path);
 }

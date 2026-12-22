@@ -1,7 +1,7 @@
 ---
 title: Arrange serving: several weeks at once, drag to swap
 date: 2026-10-31
-description: Put several weeks in one table and notify your team when you tap Done. To switch people, press and hold, then drag to another week to swap.
+description: Put several weeks in one table, tap Done, then notify your team. To switch people, press and hold, then drag to another week to swap.
 ---
 
 This guide is for whoever plans the schedule: admins, office staff, and service or role leads. Opening one week at a time is slow. **Arrange serving** puts several weeks in one table, so you can do it all in one go.
@@ -26,7 +26,7 @@ Tap a cell to bring up the list of people:
 - To leave a cell that already has someone empty for now, tap **Leave empty**.
 - For roles that take one person (like Host or Piano), tap a name and you’re set. To schedule two or more people this time, switch the toggle at the top to **Several**, make your picks, then tap **Done** at the top right. For a role that usually takes several, an admin can turn on **Several people** on the role’s page.
 
-![Tap Host for two weeks, pick someone for each, then tap Done to notify the team](media:plan)
+![Tap Host for two weeks, pick someone for each, then tap Done](media:plan)
 
 ## Swap two weeks
 
@@ -38,10 +38,10 @@ You can also tap a cell, choose **Swap with another week** in the list of people
 
 ## Tap “Done” when you’re finished
 
-Changes you make here don’t notify anyone right away. When you’re finished, tap **Done** at the top right, then **Notify** when asked **Notify 3 people?** Everyone added or removed gets one notification, not one for every cell. Every service you switched to is included.
+Changes you make here don’t notify anyone right away. When you’re finished, tap **Done** at the top right. You go back to the previous page, where a message offers **Notify 3 People**. Tap it, and everyone added or removed gets one notification, not one for every cell. Every service you switched to is included.
 
-- If you tap **Done** after 10 p.m., notifications wait until 7 a.m., so no one gets woken up in the middle of the night.
-- Not ready to tell them? Tap **Not Now**. What you arranged is saved, and the next **Done** asks again for everyone.
+- If you notify after 10 p.m., notifications wait until 7 a.m., so no one gets woken up in the middle of the night.
+- If you don’t tap it, no one is told, and what you arranged is still saved. To notify later, open **Arrange serving**, tap **⋯**, then **Notify 3 People**. The next **Done** offers it again.
 
 ## Related
 

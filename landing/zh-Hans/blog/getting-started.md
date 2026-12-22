@@ -6,6 +6,8 @@ description: 从登录、创建教会，照着「开始使用」设置聚会、�
 
 这篇写给第一次使用马大别忙的管理员：从登录开始，到同工加入你的教会。
 
+<!-- 影片位置：T1「邀請同工」。2026/12/30 公開後才放。 -->
+
 ## 1. 登录
 
 <span data-from-app="hide">从 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-CN) 下载马大别忙，打开后</span>选「使用 Google 登录」。<span data-from-app="hide">在电脑上用[网页版](/home)也可以。</span>也可以选「通过 Apple 登录」。
@@ -71,3 +73,9 @@ description: 从登录、创建教会，照着「开始使用」设置聚会、�
 - 想让司琴、音控各有人排，就在「设置」→「聚会与事工」打开聚会，点「服事项目」，再点那一项，点「指派负责人」。详见[负责人：加入同工、安排自己负责的服事](/zh-Hans/blog/for-leads/)。
 - 有小组的话，点「开始使用」的「创建小组」，小组长可以自己加组员、回报人数。详见[小组长：设置聚会时间、回报人数](/zh-Hans/blog/small-groups/)。
 - 同工问怎么装 App，可以发[马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)给他。
+
+## 相关文章
+
+- [教会服事表怎么排：模板、轮值做法和排班 App](/zh-Hans/blog/church-serving-schedule/)
+- [马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)
+- [从自架的同工助手迁移到马大别忙](/zh-Hans/blog/move-from-self-host/)

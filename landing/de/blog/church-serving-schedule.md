@@ -1,6 +1,7 @@
 ---
 title: "Dienstplan für die Gemeinde erstellen: Vorlage und monatliche Rotation"
 date: 2026-11-30
+section: scheduling
 description: Welche Spalten ein Dienstplan für die Gemeinde braucht, wie du gerecht rotierst und wie das Team Bescheid weiß. Mit Vorlage zum Kopieren und der kostenlosen Planung in Martha, sit.
 ---
 
@@ -51,7 +52,7 @@ Martha, sit ist eine kostenlose App für den Dienstplan der Gemeinde, für iPhon
 - **Nach den Tagen fragen, an denen jemand nicht kann:** Tippe in **Dienste planen** oben rechts auf ⋯ und wähle **Tage, an denen Leute nicht können**, dann **Nach Tagen fragen, an denen sie nicht können** und lege fest, wie viele Monate im Voraus. Die Leute auf der Liste bekommen eine Benachrichtigung. Wenn du später jemanden auswählst, steht bei allen, die an dem Tag nicht können, **Kann an diesem Tag nicht**.
 - **Mehrere Wochen auf einmal planen:** **Dienste planen** ist genau die Vorlage oben: eine Zeile pro Tag, eine Spalte pro Dienst. Tippe auf eine Zelle, um jemanden zu wählen. Die Liste zeigt, wer den Dienst schon gemacht hat, wie oft die Person diesen Monat schon eingeteilt ist und welche anderen Dienste sie an dem Tag hat.
 - **Zwei Wochen tauschen:** Halte eine Zelle gedrückt und zieh sie auf eine andere Woche. Die beiden Wochen tauschen ihre Leute.
-- **Das Team benachrichtigen:** Tippe auf **Fertig**. Wer neu eingeteilt oder entfernt wurde, bekommt jeweils eine Benachrichtigung. Dazu kommt jeden Montag oder ein paar Tage vorher eine Erinnerung.
+- **Das Team benachrichtigen:** Tippe auf **Fertig** und dann auf **N informieren**. Wer neu eingeteilt oder entfernt wurde, bekommt jeweils eine Benachrichtigung. Verpasst? Du findest es auch unter **⋯**. Dazu kommt jeden Montag oder ein paar Tage vorher eine Erinnerung.
 - **Jemand kann nicht:** Die eingeteilte Person tippt am jeweiligen Tag im Dienstplan auf **Ich kann nicht**. Die App fragt die Leute auf der Liste, die an dem Tag frei sind. Wer zuerst **Ich übernehme** tippt, springt ein, und der Dienstplan aktualisiert sich selbst.
 - **Wie alle den Plan sehen:** Im Team öffnet man die App und sieht auf dem Startbildschirm den nächsten eigenen Dienst. Den ganzen Plan gibt es unter **Dienstplan** mit **Tabelle** oben rechts.
 - **Trotzdem in die Gruppe posten:** Tippe in ⋯ bei **Dienste planen** auf **Als Bild teilen**. Ein Monat wird zu einem Bild für die Gruppe. Beim nächsten Teilen markiert das Bild, wer sich seit dem letzten Mal geändert hat.

@@ -6,6 +6,8 @@ description: 從登入、建立教會，照著「開始使用」設定聚會、�
 
 這篇給第一次使用馬大別忙的管理員：從登入開始，到同工加入你的教會。
 
+<!-- 影片位置：T1「邀請同工」。2026/12/30 公開後才放。 -->
+
 ## 1. 登入
 
 <span data-from-app="hide">從 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-TW) 下載馬大別忙，打開後</span>選「使用 Google 登入」。<span data-from-app="hide">在電腦上用[網頁版](/home)也可以。</span>也可以選「透過 Apple 登入」。
@@ -71,3 +73,9 @@ description: 從登入、建立教會，照著「開始使用」設定聚會、�
 - 想讓司琴、音控各有人排，在「設定」→「聚會與事工」打開聚會，點「服事項目」，再點那一項，點「指派負責人」。詳見[負責人：加入同工、排自己負責的服事](/blog/for-leads/)。
 - 有小組的話，點「開始使用」的「建立小組」，小組長可以自己加組員、回報人數。詳見[小組長：設定聚會時間、回報人數](/blog/small-groups/)。
 - 同工問怎麼裝 App，可以傳[馬大別忙怎麼下載、安裝：iPhone、Android 和網頁版](/blog/install/)給他。
+
+## 相關
+
+- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [馬大別忙怎麼下載、安裝：iPhone、Android 和網頁版](/blog/install/)
+- [從自架的同工助手搬到馬大別忙](/blog/move-from-self-host/)

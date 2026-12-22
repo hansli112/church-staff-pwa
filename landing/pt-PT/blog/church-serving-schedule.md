@@ -1,6 +1,7 @@
 ---
 title: "Como organizar a escala de serviço da igreja: modelo e rotação mensal"
 date: 2026-11-30
+section: scheduling
 description: Que colunas precisa a escala de serviço de uma igreja, como rodar as pessoas de forma justa e como avisar a equipa. Inclui um modelo para copiar e como organizar a escala gratuitamente no Martha, sit.
 ---
 
@@ -51,7 +52,7 @@ O Martha, sit é uma aplicação gratuita para a escala de serviço da igreja, p
 - **Perguntar quem não pode:** Em **Organizar escala**, toque em ⋯ no canto superior direito e escolha **Dias em que as pessoas não podem servir**, depois **Perguntar pelos dias em que não podem servir** e indique com quantos meses de antecedência. As pessoas da lista recebem uma notificação. Quando escolher alguém mais tarde, quem não puder nesse dia aparece como **Não pode servir neste dia**.
 - **Organizar várias semanas de uma vez:** **Organizar escala** é o modelo acima: uma linha por dia, uma coluna por função. Toque numa célula para escolher alguém. A lista mostra quem já fez essa função, quantas vezes já está escalado este mês e as outras funções que tem nesse dia.
 - **Trocar duas semanas:** Mantenha uma célula premida e arraste-a para outra semana. As duas semanas trocam de pessoas.
-- **Avisar a equipa:** Toque em **Concluído**. Quem foi acrescentado ou retirado recebe uma notificação. Há outro lembrete todas as segundas-feiras ou uns dias antes.
+- **Avisar a equipa:** Toque em **Concluído** e depois em **Avisar N pessoas**. Quem foi acrescentado ou retirado recebe uma notificação. Se passar, também está em **⋯**. Há outro lembrete todas as segundas-feiras ou uns dias antes.
 - **Alguém não pode vir:** A pessoa escalada toca em **Não posso** na escala desse dia. A aplicação pergunta às pessoas da lista que estão livres nesse dia. Quem tocar primeiro em **Eu fico com isso** fica com o turno, e a escala atualiza-se sozinha.
 - **Como cada um a vê:** Os membros da equipa abrem a aplicação e veem os próximos turnos no ecrã inicial. Para ver a escala toda, abra **Escala** e toque em **Tabela** no canto superior direito.
 - **Continuar a publicá-la no grupo de conversa:** Em ⋯ de **Organizar escala**, toque em **Partilhar imagem**. Um mês de escala torna-se uma imagem para o grupo. Da próxima vez que a partilhar, a imagem assinala quem mudou desde a anterior.
