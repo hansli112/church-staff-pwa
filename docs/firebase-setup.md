@@ -209,6 +209,37 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 
 OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Google 不接受只有登入畫面的首頁。
 
+### 測試專案不部署排程
+
+Cloud Scheduler 按 job 數收費（暫停的也算），所以 `marthasit-dev` 部署時沒有任何排程函式（`functions/src/index.ts` 的 `scheduled`，看部署時的 `GCLOUD_PROJECT`）。只有專案名稱是 `marthasit-dev` 時才拿掉：正式專案、本機 emulator、其他專案都照舊。
+
+**第一次要先手動刪掉舊的 13 個**，不然 `scripts/deploy.sh dev` 會停下來：`deploy.sh` 用 `--non-interactive`，Firebase CLI 遇到「線上有、程式碼沒有」的函式時不會詢問，直接中止（互動模式才問要不要刪，選 No 會保留並部署其他的）。刪函式會一併刪掉它的 Scheduler job：
+
+```sh
+scripts/firebase.sh marthasit-dev functions:delete \
+  purgeDeletedChurches fetchChurchLinks sendJoinedPushes sendHeldNotifications dailyStats weeklyReport fundingDaily \
+  sendRosterChanges sendWebhookDigests sendWeeklyRosters syncEventRosters sendHeldRosterPushes sendReminders \
+  --region asia-east1 --force
+gcloud scheduler jobs list --configuration=martha --project=marthasit-dev --location=asia-east1   # 應該是空的
+```
+
+不要改用 `deploy.sh` 加 `--force`。
+
+dev 沒有這些排程，代表服事提醒、延後推播、每日清除、匯率與每月目標更新等在 dev 不會自己跑。
+
+**在 dev 驗排程**（沒有部署就沒有東西可以手動觸發，要先暫時部署）：
+
+```sh
+touch functions/dev-schedules.on      # 不進 git
+scripts/firebase.sh marthasit-dev deploy --only functions:sendReminders --non-interactive
+gcloud scheduler jobs run firebase-schedule-sendReminders-asia-east1 --configuration=martha --project=marthasit-dev --location=asia-east1
+# 驗完
+scripts/firebase.sh marthasit-dev functions:delete sendReminders --region asia-east1 --force
+rm functions/dev-schedules.on
+```
+
+用 `--only functions:<名字>` 只開要驗的那一個。標記檔留著的話，之後每次部署 dev 都會帶上 13 個排程。用檔案而不是環境變數，是因為部署分析程式碼時讀不到 shell 和 `.env` 的變數。
+
 ## 雲端費用進度（商店付款通知）
 
 支持頁的進度條由後端自動加總收入。平台營運者只在「平台後台」→ 存錢筒圖示裡填費用清單，價格變了才需要改。每天 00:10（台北時間）`fundingDaily` 會開新的月份、更新匯率。
@@ -226,11 +257,12 @@ OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Googl
   - 一個 App 只能設一個主題，所以 Google 的通知只進 prod。授權測試帳號的購買會被略過，不算進收入。
 - **雲端費用**（GCP 預算通知，支持頁「到目前為止」那一句用）：
   1. prod 專案要有 Pub/Sub 主題 `cloud-budget`（部署時會自動建立，和 `play-billing` 一樣）。dev 的預算也發到這個主題，函式只在 prod 收。
-  2. GCP console →「帳單」→「預算與快訊」，prod 和 dev 各一個預算（幣別要是 TWD），勾「將通知連結至 Pub/Sub 主題」選 `cloud-budget`。
-  3. 預算的 Pub/Sub 發布權限：照 Google 說明的步驟授權，不要自己猜服務帳號。
+  2. `firebase-project.sh`（帶 billing account）建預算時就接上這個主題；預算已經在、但沒接通知的也會補上，已經接好的不動。兩個預算的幣別是帳單帳戶的 TWD。主控台的位置是「帳單」→「預算與快訊」→「將通知連結至 Pub/Sub 主題」。
+  3. 發布權限不用自己加：接主題的帳號要有該主題的 `pubsub.topics.setIamPolicy`（專案 Owner 有），Cloud Billing 會把發布權限給自己（`billing-budget-alert@system.gserviceaccount.com`）。確認：`gcloud pubsub topics get-iam-policy cloud-budget --configuration=martha --project=marthasit`。
   4. 預算只送接上之後的通知。接上之前的月份（2026-10、2026-11）到 Firestore 的 `fundingMonths/{月份}` 直接填 `cloudSpent`（新台幣整數）。
   - 非 TWD 的通知會記錯誤 log、不算進去。
-  - 官方說明：https://docs.cloud.google.com/billing/docs/how-to/notify 、https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications
+  - 預算照預設把抵免扣掉（`INCLUDE_ALL_CREDITS`），所以免費試用期間通知裡的花費可能是 0。
+  - 官方說明：https://docs.cloud.google.com/billing/docs/how-to/notify 、https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications 、https://docs.cloud.google.com/billing/docs/reference/budget/rest/v1/billingAccounts.budgets 、https://docs.cloud.google.com/billing/docs/how-to/budgets
 - 匯率來自 `open.er-api.com`，每天抓一次，抓不到就沿用上次的匯率（超過 7 天會記錯誤 log）。免費方案要求在用到匯率的頁面註明來源，支持頁已加上。
 
 ## 線上支持（綠界）
