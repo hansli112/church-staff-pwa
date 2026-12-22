@@ -181,6 +181,8 @@ export interface Words {
 
   /** To admins (calendar.ts): Google refused the church's calendar link, so it has to be connected again. */
   calendarLinkBroken: { title: string; body: string };
+  /** To the other admins (calendar.ts): the church's calendar was disconnected, as whoever connected it is no longer an admin. */
+  calendarReleased: { title: string; body: string };
 
   /** 回報人數 (attendance.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's). */
   attendanceTitle: string;
@@ -330,6 +332,7 @@ const zhHant: Words = {
   joinRequested: (name, note) => `${name ? `「${name}」申請加入教會` : '有人申請加入教會'}${note ? `：${note}` : ''}`,
   joinAllowed: '管理員允許你加入了，歡迎！',
   calendarLinkBroken: { title: 'Google 日曆連結已中斷', body: '點一下重新連結' },
+  calendarReleased: { title: 'Google 日曆已中斷連接', body: '當初連接的人已不是管理員，點一下重新連接' },
   attendanceTitle: '填寫人數',
   attendanceBody: (group, day) => `「${group}」${day}的聚會有幾個人？`,
   attendanceAgainBody: (group, day) => `「${group}」${day}的聚會人數還沒填`,
@@ -428,6 +431,7 @@ const zhHans: Words = {
   joinRequested: (name, note) => `${name ? `“${name}”申请加入教会` : '有人申请加入教会'}${note ? `：${note}` : ''}`,
   joinAllowed: '管理员允许你加入了，欢迎！',
   calendarLinkBroken: { title: 'Google 日历连接已中断', body: '点一下重新连接' },
+  calendarReleased: { title: 'Google 日历已断开连接', body: '当初连接的人已不是管理员，点一下重新连接' },
   attendanceTitle: '填写人数',
   attendanceBody: (group, day) => `“${group}”${day}的聚会有几个人？`,
   attendanceAgainBody: (group, day) => `“${group}”${day}的聚会人数还没填`,
@@ -528,6 +532,7 @@ const en: Words = {
   joinRequested: (name, note) => `${name ?? 'Someone'} asked to join the church${note ? `: ${note}` : ''}`,
   joinAllowed: 'An admin let you in. Welcome!',
   calendarLinkBroken: { title: 'Google Calendar link lost', body: 'Tap to reconnect' },
+  calendarReleased: { title: 'Google Calendar disconnected', body: 'The person who connected it is no longer an admin. Tap to reconnect' },
   attendanceTitle: 'Attendance',
   attendanceBody: (group, day) => `How many came to ${group} on ${day}?`,
   attendanceAgainBody: (group, day) => `${group} on ${day} has no attendance yet`,
@@ -626,6 +631,7 @@ const ja: Words = {
   joinRequested: (name, note) => `${name ?? 'どなたか'}が教会への参加を申請しました${note ? `：${note}` : ''}`,
   joinAllowed: '管理者が参加を承認しました。ようこそ！',
   calendarLinkBroken: { title: 'Googleカレンダーの連携が切れました', body: 'タップして再連携' },
+  calendarReleased: { title: 'Googleカレンダーの接続が解除されました', body: '接続した人が管理者ではなくなりました。タップして再接続' },
   attendanceTitle: '人数の記録',
   attendanceBody: (group, day) => `${day}の「${group}」には何人集まりましたか？`,
   attendanceAgainBody: (group, day) => `${day}の「${group}」の人数がまだ記録されていません`,
@@ -724,6 +730,7 @@ const ko: Words = {
     `${name ? `${name} 님이 교회 가입을 신청했어요` : '누군가 교회 가입을 신청했어요'}${note ? `: ${note}` : ''}`,
   joinAllowed: '관리자가 가입을 승인했어요. 환영해요!',
   calendarLinkBroken: { title: 'Google 캘린더 연결이 끊어졌어요', body: '탭해서 다시 연결' },
+  calendarReleased: { title: 'Google 캘린더 연결이 해제됐어요', body: '연결한 사람이 더 이상 관리자가 아니에요. 탭해서 다시 연결' },
   attendanceTitle: '인원 기록',
   attendanceBody: (group, day) => `${day} ${group}에 몇 명이 모였나요?`,
   attendanceAgainBody: (group, day) => `${day} ${group}의 인원이 아직 기록되지 않았어요`,
@@ -822,6 +829,7 @@ const it: Words = {
   joinRequested: (name, note) => `${name ?? 'Qualcuno'} ha chiesto di entrare nella chiesa${note ? `: ${note}` : ''}`,
   joinAllowed: 'Un admin ha approvato la tua richiesta. Ti diamo il benvenuto!',
   calendarLinkBroken: { title: 'Collegamento a Google Calendar interrotto', body: 'Tocca per ricollegare' },
+  calendarReleased: { title: 'Google Calendar scollegato', body: 'Chi l’aveva collegato non è più amministratore. Tocca per ricollegare' },
   attendanceTitle: 'Presenze',
   attendanceBody: (group, day) => `Quante persone c’erano a ${group} ${day}?`,
   attendanceAgainBody: (group, day) => `Per ${group} ${day} non sono ancora state registrate le presenze`,
@@ -923,6 +931,7 @@ const de: Words = {
   joinRequested: (name, note) => `${name ?? 'Jemand'} möchte der Gemeinde beitreten${note ? `: ${note}` : ''}`,
   joinAllowed: 'Ein Admin hat dich aufgenommen. Willkommen!',
   calendarLinkBroken: { title: 'Google-Kalender-Verbindung unterbrochen', body: 'Zum Neuverbinden tippen' },
+  calendarReleased: { title: 'Google Kalender getrennt', body: 'Die Person, die ihn verbunden hat, ist kein Admin mehr. Zum Neuverbinden tippen' },
   attendanceTitle: 'Teilnehmerzahl',
   attendanceBody: (group, day) => `Wie viele waren bei ${group} am ${day}?`,
   attendanceAgainBody: (group, day) => `Für ${group} am ${day} fehlt noch die Teilnehmerzahl`,
@@ -1024,6 +1033,7 @@ const es: Words = {
   joinRequested: (name, note) => `${name ?? 'Alguien'} pidió unirse a la iglesia${note ? `: ${note}` : ''}`,
   joinAllowed: 'Un administrador te dejó entrar. ¡Te damos la bienvenida!',
   calendarLinkBroken: { title: 'Se perdió el vínculo con Google Calendar', body: 'Toca para volver a vincular' },
+  calendarReleased: { title: 'Google Calendar desconectado', body: 'Quien lo conectó ya no es administrador. Toca para volver a conectar' },
   attendanceTitle: 'Asistencia',
   attendanceBody: (group, day) => `¿Cuántas personas vinieron a ${group} el ${day}?`,
   attendanceAgainBody: (group, day) => `Falta la asistencia de ${group} del ${day}`,
@@ -1125,6 +1135,7 @@ const ptPT: Words = {
   joinRequested: (name, note) => `${name ?? 'Alguém'} pediu para entrar na igreja${note ? `: ${note}` : ''}`,
   joinAllowed: 'Um administrador aceitou a sua entrada. Boas-vindas!',
   calendarLinkBroken: { title: 'A ligação ao Google Agenda foi interrompida', body: 'Toque para ligar novamente' },
+  calendarReleased: { title: 'Google Agenda desligado', body: 'Quem o ligou já não é administrador. Toque para ligar novamente' },
   attendanceTitle: 'Presenças',
   attendanceBody: (group, day) => `Quantas pessoas vieram a ${group} em ${day}?`,
   attendanceAgainBody: (group, day) => `Ainda não há presenças de ${group} em ${day}`,

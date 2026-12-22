@@ -4,14 +4,16 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 
 import { isChurchOpen } from './access.js';
 import {
-  copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, keepCopy, printOf, read, samePrint, tombstone, type Moving, type Print,
+  addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, keepCopy, keptOf, newId, ownFields, printOf, read, samePrint, tombstone,
+  type Formerly, type Moving, type Print,
 } from './appEvents.js';
 import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
 import { DAY_MS } from './common.js';
-import { cancelWithEvent, goesById, moveRoster, takeMatch } from './eventRosters.js';
+import { cancelWithEvent, followEvent, goesById, isCancelled, moveRoster, takeMatch } from './eventRosters.js';
+import { matchOf } from './eventSync.js';
 import { groupsOf } from './powers.js';
 import { loggable } from './redact.js';
-import { timeZoneOf } from './timeZones.js';
+import { dateKeyIn, instantOfTime, timeZoneOf } from './timeZones.js';
 
 /**
  * A church's own events (appEvents.ts) into the Google calendar it picked
@@ -21,7 +23,8 @@ import { timeZoneOf } from './timeZones.js';
  * roster is not touched.
  *
  * The job is calendarMoves/{cid}, made when a calendar is picked by a church
- * that has events of its own, and gone with the connection:
+ * that has events of its own, or when the first copy of an event is kept
+ * (appEvents.ts, addCopy), and gone with the connection:
  *
  * - `calendarId`; `pending`, some are still to go; `attempts` failed in a
  *   row and `retryAt`, no sooner than when they are tried again (1, 2, 4…
@@ -232,14 +235,18 @@ const movingOf = (d: DocumentSnapshot) => d.get('moving') as Moving | undefined;
 
 /** Whether [d] is still to go into [calendarId], or to be taken out of it. */
 function toMove(d: DocumentSnapshot, calendarId: string) {
-  // One Google gave an id we could not (a day of a series): not to another calendar.
-  if (!d.exists || !isGoogleId(d.id)) return false;
+  if (!d.exists) return false;
   if (movingOf(d)?.to === calendarId) return true;
-  if (isDeleted(d)) return false;
+  if (isDeleted(d)) return deletedMeanwhile(d, calendarId);
   // In it, but changed here while it was not connected.
   const synced = d.get('synced') as Print | undefined;
   return d.get('calendarId') !== calendarId || (synced !== undefined && !samePrint(printOf(read(d).event), synced));
 }
+
+/** Whether [d] was deleted here while [calendarId], which has it, was not connected. */
+const deletedMeanwhile = (d: DocumentSnapshot, calendarId: string) =>
+  d.get('calendarId') === calendarId && !d.get('mergedInto') && !d.get('goneFromGoogle') && !movingOf(d)
+  && ((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? Infinity) < (d.get('deletedAt') as Timestamp).toMillis();
 
 /** The job is still this run's and the calendar still the church's; else [Stopped]. */
 async function still(tx: Transaction, run: Run) {
@@ -252,8 +259,117 @@ function inTime(run: Run) {
   if (run.deps.now().getTime() >= run.leaseUntil) throw new Stopped();
 }
 
-/** Event [id] into the calendar, as it is once nobody changes it meanwhile. [docs]: all the church had when the run began. */
+/** Event [id] into the calendar, under an id it takes there, as it is once nobody changes it meanwhile. [docs]: all the church had when the run began. */
 async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
+  for (let turn = 0; turn < TURNS; turn++) {
+    const to = await idThere(run, id);
+    if (!to) return moveAs(run, id, docs);
+    // `again`: changed meanwhile.
+    if ((await rename(run, id, to)) === 'renamed') id = to.id;
+  }
+  throw new Error('changed every time it was given its id');
+}
+
+/** What an event goes by in the calendar, and what of it is there already. */
+interface IdThere {
+  id: string;
+  /** What Google has it as, none for one not there yet. */
+  was?: Omit<Formerly, 'id'>;
+}
+
+/**
+ * The id event [id] is to have in the calendar, when not its own: the one
+ * it had there before, or a new one for a day of a series, whose id Google
+ * takes from nobody. A day whose id is gone from the calendar it is of may
+ * be there under another.
+ */
+async function idThere(run: Run, id: string): Promise<IdThere | null> {
+  const { deps, cid, calendarId, token } = run;
+  const d = await eventsOf(deps, cid).doc(id).get();
+  if (!toMove(d, calendarId) || isDeleted(d)) return null;
+  const alive = async (at: string) => {
+    const seen = await deps.google.look(token, calendarId, at);
+    return seen !== null && !seen.event.cancelled ? { ...seen, alive: true as const } : { ...seen, alive: false as const };
+  };
+  if (d.get('calendarId') !== calendarId) {
+    const formerly = d.get('formerly') as Formerly | undefined;
+    if (formerly?.calendarId === calendarId && (await alive(formerly.id)).alive) {
+      const { id: was, ...rest } = formerly;
+      return { id: was, was: rest };
+    }
+    return isGoogleId(id) ? null : { id: newId() };
+  }
+  if (isGoogleId(id)) return null;
+  const seen = await alive(id);
+  if (seen.alive) return null;
+  const [synced, syncedAt] = [d.get('synced') as Print, d.get('syncedAt') as Timestamp];
+  const [series, originalStart] = ['recurringEventId', 'originalStart'].map((k) => d.get(k) as string | undefined);
+  const timeZone = timeZoneOf(await deps.db.doc(`churches/${cid}`).get());
+  const match = series && originalStart
+    ? await matchOf(deps, token, calendarId, timeZone, { id, series, originalStart, day: dateKeyIn(timeZone, new Date(instantOfTime(timeZone, originalStart))) }, { sameDay: true })
+    : null;
+  if (match && !((await keptOf(deps, cid, [match.id], calendarId)).has(match.id))) {
+    return {
+      id: match.id,
+      was: {
+        calendarId, synced, syncedAt,
+        ...(match.recurringEventId ? { recurringEventId: match.recurringEventId } : {}), ...(match.originalStart ? { originalStart: match.originalStart } : {}),
+        ...(d.get('forRoster') ? { forRoster: true as const } : {}),
+      },
+    };
+  }
+  // Deleted there after it was changed here, it goes ([moveAs]).
+  const changedAt = (d.get('updatedAt') as Timestamp | undefined)?.toMillis() ?? 0;
+  return seen.updated && seen.updated.getTime() > changedAt ? null : { id: newId() };
+}
+
+/**
+ * Event [id] goes by [to] from now on, with its roster, as if it always
+ * had: nobody is told, and whoever asks for the old id finds it. Nothing
+ * is done in Google. `again`: changed meanwhile. Throws while something
+ * goes by the roster's id ([goesById]), or both have a roster: until then
+ * the event is ours, under the id it has.
+ */
+async function rename(run: Run, id: string, to: IdThere): Promise<'renamed' | 'again'> {
+  const { deps, cid } = run;
+  const [ref, there] = [id, to.id].map((x) => eventsOf(deps, cid).doc(x));
+  const [from, onto] = [id, to.id].map((x) => deps.db.doc(`churches/${cid}/rosters/ev_${x}`));
+  // Before any mark is left on the roster.
+  const free = async (tx: Transaction) => {
+    const [r, taken] = await tx.getAll(from, onto);
+    if (r.exists && (taken.exists || (await goesById(tx, from)))) throw new Error('something goes by its id, or it has a roster under both');
+    return r;
+  };
+  const roster = await deps.db.runTransaction(free, { readOnly: true });
+  // So its going from the old id is quiet (eventRosters.ts).
+  if (roster.exists) await from.update({ via: 'relink' });
+  run.changed = true;
+  return deps.db.runTransaction(async (tx) => {
+    await still(tx, run);
+    const [d, taken] = await tx.getAll(ref, there);
+    const r = await free(tx);
+    if (!toMove(d, run.calendarId) || isDeleted(d) || (taken.exists && !isDeleted(taken))) return 'again';
+    if (r.exists && r.get('via') !== 'relink') return 'again';
+    const { calendarId, synced: _s, syncedAt: _at, recurringEventId: _r, originalStart: _o, forRoster: _f, moving: _m, formerly, guessed: _g, ...event } = d.data()!;
+    const { was } = to;
+    tx.set(there, { ...event, ...defined({ formerly }), ...wasIn(d, run.calendarId), ...was });
+    tx.set(ref, tombstone(d, { calendarId: calendarId ?? run.calendarId, at: Timestamp.fromDate(deps.now()), mergedInto: to.id }));
+    if (r.exists) moveRoster(tx, r, onto, to.id, was ? defined({ calendarId: was.calendarId, recurringEventId: was.recurringEventId, originalStart: was.originalStart }) : {});
+    return 'renamed';
+  });
+}
+
+/** `formerly` of what [d], which another calendar than [calendarId] has, is in this one by another id. */
+function wasIn(d: DocumentSnapshot, calendarId: string): { formerly?: Formerly } {
+  const { calendarId: there, synced, syncedAt, recurringEventId, originalStart, forRoster } = d.data() as Partial<Formerly>;
+  if (!there || there === calendarId || !synced || !syncedAt) return {};
+  return { formerly: { calendarId: there, id: d.id, synced, syncedAt, ...defined({ recurringEventId, originalStart, forRoster }) } };
+}
+
+const defined = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+/** [moveOne] under the id it has. */
+async function moveAs(run: Run, id: string, docs: DocumentSnapshot[]) {
   const { deps, cid, calendarId, token } = run;
   const { db, google } = deps;
   const ref = eventsOf(deps, cid).doc(id);
@@ -265,6 +381,11 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
       const d = await tx.get(ref);
       if (!toMove(d, calendarId)) return null;
       if (movingOf(d)?.to === calendarId) return { ...asDoc(d), moving: movingOf(d)! };
+      if (isDeleted(d)) {
+        const moving: Moving = { to: calendarId, at: d.get('syncedAt') as Timestamp, sent: d.get('synced') as Print, deleted: true };
+        tx.update(ref, { moving });
+        return { ...asDoc(d), moving };
+      }
       const there = d.get('calendarId') as string | undefined;
       // What Google was last given or had: of one from another calendar
       // that may have been in this one before, nothing is known.
@@ -276,6 +397,8 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
     if (!d) return;
     const seen = await google.look(token, calendarId, id);
     if (d.deleted) {
+      // Google's own, or a series by now: only Google Calendar deletes it.
+      if (seen && !seen.event.cancelled && (notOurs(seen.event) || changedThere(d.moving, d.synced, seen.event))) return putBack(run, id, seen.event);
       inTime(run);
       if (seen && !seen.event.cancelled) await google.remove(token, calendarId, id);
       run.changed = true;
@@ -288,10 +411,18 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
     const { event, moving, changedAt } = d;
     const print = printOf(event);
     let saved: CalendarEvent;
-    if (seen && !seen.event.cancelled) {
+    if (seen && !seen.event.cancelled && notOurs(seen.event)) saved = seen.event;
+    else if (seen && !seen.event.cancelled) {
       const want = settled(event, seen.event, moving.sent, changedAt > (seen.updated?.getTime() ?? 0));
       if (samePrint(printOf(want), printOf(seen.event))) saved = seen.event;
       else {
+        const told = await db.runTransaction(async (tx) => {
+          const last = await tx.get(ref);
+          if (isDeleted(last) || movingOf(last)?.to !== calendarId) return false;
+          tx.update(ref, { 'moving.giving': printOf(want) });
+          return true;
+        });
+        if (!told) continue;
         inTime(run);
         saved = await google.upsert(token, calendarId, { ...want, id });
       }
@@ -307,6 +438,11 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
       run.changed = true;
       await cancelWithEvent(deps, cid, id);
       return;
+    } else if (seen?.event.repeats) {
+      // Putting it on again would bring back every day of the series it had become.
+      const to = { id: newId() };
+      if ((await rename(run, id, to)) === 'again') continue;
+      return moveAs(run, to.id, docs);
     } else {
       if (!seen && !taken) {
         const twin = await twinOf(run, event, docs);
@@ -318,7 +454,7 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
         const told = await db.runTransaction(async (tx) => {
           const last = await tx.get(ref);
           if (!last.exists || isDeleted(last) || movingOf(last)?.to !== calendarId || !samePrint(printOf(read(last).event), print)) return false;
-          tx.update(ref, { moving: { to: calendarId, at: now(), sent: print } });
+          tx.update(ref, { moving: { to: calendarId, at: now(), sent: print } satisfies Moving });
           return true;
         });
         if (!told) continue;
@@ -348,7 +484,7 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
         tx.update(ref, { moving: { to: calendarId, at: now(), sent: printOf(saved) } });
         return false;
       }
-      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...madeAt(last) });
+      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...(last.get('calendarId') === calendarId ? ownFields(last) : madeAt(last)) });
       // Made on another calendar, its roster is on this one now, or no sync
       // would look at it (eventSync.ts). Nothing on it changed: nobody is told.
       if ((roster.get('calendarId') ?? calendarId) !== calendarId) tx.update(roster.ref, { calendarId });
@@ -359,13 +495,44 @@ async function moveOne(run: Run, id: string, docs: DocumentSnapshot[]) {
   throw new Error('changed every time it was moved');
 }
 
-/** When a kept event was made and changed, for a document written whole. */
+/** Whether [e] is not one to change or delete there for one event of ours: one of Google's own, or the whole of a series. */
+const notOurs = (e: CalendarEvent) => e.googleOnly === true || e.repeats === true;
+
+/**
+ * Whether [e], what Google has of an event on its way, is none of what we
+ * know it was given, so changed there, whenever that was: the move may have
+ * begun since. Not known what it was given, [synced] is how it was last.
+ */
+const changedThere = ({ sent, giving }: Moving, synced: Print | undefined, e: CalendarEvent) =>
+  ![sent ?? synced, giving].some((p) => p && samePrint(p, printOf(e)));
+
+/** Event [id], deleted here while the calendar was not connected or it was on its way, was changed there since: it stays, as [e], and its roster with it. */
+async function putBack(run: Run, id: string, e: CalendarEvent) {
+  const { deps, cid, calendarId } = run;
+  const at = Timestamp.fromDate(deps.now());
+  run.changed = true;
+  const back = await deps.db.runTransaction(async (tx) => {
+    const d = await tx.get(eventsOf(deps, cid).doc(id));
+    if (!isDeleted(d) || movingOf(d)?.to !== calendarId) return false;
+    tx.set(d.ref, { ...copyFields(e, { calendarId, at }), createdAt: at, ...ownFields(d), updatedAt: at });
+    return true;
+  });
+  if (!back) return;
+  const [roster, church] = await deps.db.getAll(deps.db.doc(`churches/${cid}/rosters/ev_${id}`), deps.db.doc(`churches/${cid}`));
+  // Failing, it is left to the roster sync.
+  if (isCancelled(roster)) {
+    await followEvent(roster, { ...e, id }, calendarId, timeZoneOf(church)).catch((err: unknown) => console.warn(`calendar move ${cid}/${id}`, loggable(err)));
+  }
+}
+
+/** When a kept event was made and changed, for a document written whole in another calendar, and what it was before. */
 const madeAt = (d: DocumentSnapshot) =>
-  Object.fromEntries(['createdAt', 'updatedAt'].flatMap((k) => (d.get(k) === undefined ? [] : [[k, d.get(k) as Timestamp]])));
+  Object.fromEntries(['createdAt', 'updatedAt', 'formerly'].flatMap((k) => (d.get(k) === undefined ? [] : [[k, d.get(k) as unknown]])));
 
 const asDoc = (d: DocumentSnapshot) => ({
   deleted: isDeleted(d),
   event: read(d).event,
+  synced: d.get('synced') as Print | undefined,
   changedAt: (d.get('updatedAt') as Timestamp | undefined)?.toMillis() ?? 0,
 });
 
@@ -458,7 +625,7 @@ async function joinTwin(run: Run, id: string, print: Print, twin: CalendarEvent 
     const at = Timestamp.fromDate(deps.now());
     if (from.exists) moveRoster(tx, from, to.ref, twin.id);
     tx.set(ref, tombstone(last, { calendarId, at, mergedInto: twin.id }));
-    tx.set(copy, { ...copyFields(whole, { calendarId, at }), ...madeAt(last) });
+    tx.set(copy, { ...copyFields(whole, { calendarId, at }), ...madeAt(last), ...wasIn(last, calendarId) });
     return from.exists ? to.ref : ('joined' as const);
   });
   if (typeof joined === 'string') return joined;
@@ -468,13 +635,16 @@ async function joinTwin(run: Run, id: string, print: Print, twin: CalendarEvent 
 
 /**
  * Our copies of what was changed in Google Calendar itself since [since]
- * (null: not known, so all of them). Now rather than when the connection
+ * (null: not known, so all of them), and one of each event of the App's
+ * there that has none. Now rather than when the connection
  * ends: by then it may no longer be readable.
  */
-async function pull(run: Run, since: Date | null) {
+async function pull(run: Pick<Run, 'deps' | 'cid' | 'calendarId' | 'token' | 'startedAt' | 'leaseUntil' | 'changed'>, since: Date | null) {
   const { deps, cid, calendarId, token } = run;
   const events = eventsOf(deps, cid);
-  const ids = since && (await deps.google.changes(token, calendarId, new Date(since.getTime() - OVERLAP_MS)));
+  const began = deps.now();
+  const changed = since && (await deps.google.changes(token, calendarId, new Date(since.getTime() - OVERLAP_MS)));
+  const ids = changed?.ids;
   let docs: DocumentSnapshot[] = [];
   if (ids) {
     const known = [...new Set(ids)].filter(isKeptId);
@@ -485,9 +655,8 @@ async function pull(run: Run, since: Date | null) {
     // But for those this run has just put there.
     docs = (await events.where('calendarId', '==', calendarId).get()).docs
       .filter((d) => !(((d.get('syncedAt') as Timestamp | undefined)?.toMillis() ?? 0) >= run.startedAt));
-    if (docs.length === 0) return;
     // One no longer shared with us says every event is gone.
-    await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
+    if (docs.length > 0) await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
   }
   const seen = new Set<string>();
   for (const d of docs) {
@@ -498,6 +667,15 @@ async function pull(run: Run, since: Date | null) {
     const there = await deps.google.look(token, calendarId, d.id);
     if (await keepCopy(deps, cid, calendarId, d.id, there && !there.event.cancelled ? there.event : null, asked)) run.changed = true;
   }
+  const { marked } = changed ?? (await deps.google.changes(token, calendarId, null)) ?? { marked: [] };
+  await addCopies(deps, cid, calendarId, marked, began);
+}
+
+/** [pull] for a calendar about to be left (calendarKeep.ts), as far as it gets by [until]. */
+export async function pullLast(deps: CalDeps, cid: string, calendarId: string, token: string, until: number) {
+  const job = await jobOf(deps, cid).get();
+  const since = job.get('calendarId') === calendarId ? (job.get('pulledAt') as Timestamp | undefined)?.toDate() : undefined;
+  await pull({ deps, cid, calendarId, token, startedAt: deps.now().getTime(), leaseUntil: until, changed: false }, since ?? null);
 }
 
 /** Marks of events deleted over [DELETED_KEEP_DAYS] ago go, but for those that still have something to do in a calendar. */

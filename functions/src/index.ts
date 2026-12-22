@@ -33,6 +33,7 @@ import * as offering from './offering.js';
 import * as unavailable from './unavailable.js';
 import * as swaps from './swaps.js';
 import * as calendar from './calendar.js';
+import * as calendarKeep from './calendarKeep.js';
 import * as calendarMove from './calendarMove.js';
 import * as feed from './calendarFeed.js';
 import * as eventSync from './eventSync.js';
@@ -584,10 +585,13 @@ export const onAttendanceDayWritten = onDocumentWrittenWithAuthContext(
 );
 
 // An event's roster a 負責人 made, against its event's group in Google (#84).
+// Its event is kept here too from then on (#228).
 export const onEventRosterCreated = using(calDeps, { region: REGION, document: 'churches/{cid}/rosters/{rosterId}', retry: true }, (opts, make) =>
   onDocumentCreatedWithAuthContext(opts, async (event) => {
     if (!event.params.rosterId.startsWith('ev_') || !event.data) return;
-    await calendar.checkEventRosterGroup(make(), event.params.cid, event.data, triggers.editorOf(event));
+    const deps = make();
+    await calendar.checkEventRosterGroup(deps, event.params.cid, event.data, triggers.editorOf(event));
+    await calendarKeep.onEventRosterMade(deps, event.params.cid, event.data);
   }),
 );
 

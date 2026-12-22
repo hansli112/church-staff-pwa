@@ -908,13 +908,41 @@ describe('writing', () => {
     test('what changed since: every page, the deleted ones too; null when too long ago', async () => {
       const { google, asked } = answering((url) =>
         url.searchParams.get('pageToken') ? Response.json({ items: [{ id: 'c' }] }) : Response.json({ items: [{ id: 'a' }, { id: 'b' }], nextPageToken: 'p2' }));
-      assert.deepEqual(await google.changes('access', 'cal-1', new Date('2026-10-02T00:00:00Z')), ['a', 'b', 'c']);
+      assert.deepEqual((await google.changes('access', 'cal-1', new Date('2026-10-02T00:00:00Z')))?.ids, ['a', 'b', 'c']);
       const q = asked[0].url.searchParams;
       assert.deepEqual([q.get('updatedMin'), q.get('showDeleted'), q.get('singleEvents')], ['2026-10-02T00:00:00.000Z', 'true', 'false']);
       const old = answering(() => new Response('', { status: 410 }));
       assert.equal(await old.google.changes('access', 'cal-1', new Date('2026-01-01')), null);
       const unshared = answering(() => new Response('', { status: 404 }));
       await assert.rejects(unshared.google.changes('access', 'cal-1', new Date('2026-10-01')), /google 404/);
+    });
+
+    test('which are the App’s: those it added or gave a team, neither a series nor one deleted', async () => {
+      const day = { summary: '練唱', start: { date: '2026-10-10' }, end: { date: '2026-10-11' } };
+      const own = (p: object) => ({ extendedProperties: { private: p } });
+      const { google, asked } = answering(() => Response.json({ items: [
+        { id: 'team', ...day, ...own({ marthaGroup: 'ministry:a' }) },
+        { id: 'added', ...day, ...own({ marthaGroup: '', marthaGroups: '[]', marthaAdded: '1' }) },
+        { id: 'church', ...day, ...own({ marthaGroup: '', marthaGroups: '[]' }) },
+        { id: 'plain', ...day },
+        { id: 'series', ...day, recurrence: ['RRULE:FREQ=WEEKLY'], ...own({ marthaAdded: '1' }) },
+        { id: 'gone', ...day, status: 'cancelled', ...own({ marthaAdded: '1' }) },
+      ] }));
+      const all = await google.changes('access', 'cal-1', null);
+      assert.deepEqual([all?.ids.length, all?.marked.map((e) => e.id)], [6, ['team', 'added']]);
+      assert.equal(asked[0].url.searchParams.has('updatedMin'), false);
+    });
+
+    test('a new event is marked as added in the App; a change to one says nothing of it', async () => {
+      const { google, asked } = answering(() => Response.json({ id: event.id, start: { date: event.start }, end: { date: event.end } }));
+      await google.upsert('access', 'cal-1', { ...event, id: undefined });
+      await google.upsert('access', 'cal-1', { ...event, groups: ['ministry:a'] });
+      assert.deepEqual(asked.map((a) => (a.body!.extendedProperties as { private: Record<string, string> } | undefined)?.private.marthaAdded), ['1', undefined]);
+    });
+
+    test('a series says so when looked at', async () => {
+      const { google } = answering(() => Response.json({ id: event.id, recurrence: ['RRULE:FREQ=WEEKLY'], start: { date: event.start }, end: { date: event.end } }));
+      assert.equal((await google.look('access', 'cal-1', event.id))?.event.repeats, true);
     });
   });
 

@@ -2,7 +2,7 @@ import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'fi
 
 import { isChurchOpen } from './access.js';
 import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
-import { movingInto, ourEvent, ourEventOrGone } from './appEvents.js';
+import { addCopy, copyMoved, eventsOf, isDeletedIn, keptOf, movingInto, ourEvent, ourEventOrGone, whereIs } from './appEvents.js';
 import { DAY_MS } from './common.js';
 import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
@@ -103,12 +103,34 @@ async function syncChurch(
     }
   }
   if (!left.length) return;
-  const calendar = await calendarAccess(deps, cid);
+  const sync = await rosterSync(deps, cid, timeZone, await calendarAccess(deps, cid), left);
+  for (const r of left) {
+    counts.checked++;
+    try {
+      const done = await sync(r);
+      if (done) counts[done]++;
+    } catch (e) {
+      console.error(`event roster sync ${cid}/${r.id}`, loggable(e));
+    }
+  }
+}
+
+/**
+ * What brings one roster of church [cid] up to its event, with [calendar]
+ * as [calendarAccess] gives it. An event of Google's found on the way is
+ * kept here too from then on ([addCopy]). [rosters]: all it will be asked.
+ */
+export async function rosterSync(
+  deps: CalDeps, cid: string, timeZone: ChurchTimeZone, calendar: { token: string | null; calendarId: string | null } | null, rosters: DocumentSnapshot[],
+) {
   const calendarId = calendar?.calendarId ?? null;
   // Null with a calendar connected that cannot be read now, too: which it
   // is still tells ours from our copies of its events.
   const readableNow = calendar?.token && calendarId ? { token: calendar.token, calendarId } : null;
-  const moving = calendarId ? await movingInto(deps, cid, calendarId) : new Set<string>();
+  const [moving, kept] = await Promise.all([
+    calendarId ? movingInto(deps, cid, calendarId) : new Set<string>(),
+    readableNow ? keptOf(deps, cid, rosters.map((r) => r.get('eventId') as string), readableNow.calendarId) : new Set<string>(),
+  ]);
   // Whether the calendar itself can be read, asked once before an event
   // missing from it counts as deleted: one unshared from the account that
   // connected it says every event is missing.
@@ -118,17 +140,12 @@ async function syncChurch(
       .events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS))
       .then(() => true)
       .catch(() => false));
-  for (const r of left) {
-    counts.checked++;
-    try {
-      // One on its way into Google is as we have it, whatever got there.
-      const from = { calendarId, connected: moving.has(r.get('eventId') as string) ? null : readableNow };
-      const done = await syncOne(deps, from, timeZone, r, calendarReadable);
-      if (done) counts[done]++;
-    } catch (e) {
-      console.error(`event roster sync ${cid}/${r.id}`, loggable(e));
-    }
-  }
+  return (r: DocumentSnapshot) => {
+    const id = r.get('eventId') as string;
+    // One on its way into Google is as we have it, whatever got there.
+    const from = { calendarId, connected: moving.has(id) ? null : readableNow, kept: kept.has(id) };
+    return syncOne(deps, from, timeZone, r, calendarReadable);
+  };
 }
 
 interface Connected {
@@ -140,31 +157,28 @@ type Outcome = 'updated' | 'cancelled' | 'restored' | 'relinked' | null;
 
 async function syncOne(
   deps: CalDeps,
-  /** The calendar connected (null: none), and how to ask it, if it is to be. */
-  { calendarId: current, connected }: { calendarId: string | null; connected: Connected | null },
+  /** The calendar connected (null: none), and how to ask it, if it is to be; whether the event has a copy here. */
+  { calendarId: current, connected, kept }: { calendarId: string | null; connected: Connected | null; kept: boolean },
   timeZone: ChurchTimeZone,
-  r: QueryDocumentSnapshot,
+  r: DocumentSnapshot,
   calendarReadable: (c: Connected) => Promise<boolean>,
 ): Promise<Outcome> {
   const madeOn = r.get('calendarId') as string | undefined;
   const id = r.get('eventId') as string;
   // The calendar to ask: none for a roster made on another.
   const there = connected && (!madeOn || madeOn === connected.calendarId) ? connected : null;
+  const cid = r.ref.parent.parent!.id;
+  const asked = deps.now();
   const e = there && (await deps.google.get(there.token, there.calendarId, id));
-  if (there && e && !e.cancelled) return followEvent(r, e, there.calendarId, timeZone);
-  const ours = await ourEventOrGone(deps, r.ref.parent.parent!.id, id, current, there !== null);
+  if (there && e && !e.cancelled) {
+    const done = await followEvent(r, e, there.calendarId, timeZone);
+    if (!kept) await addCopy(deps, cid, there.calendarId, { ...e, id }, asked, { forRoster: true });
+    return done;
+  }
+  const ours = await ourEventOrGone(deps, cid, id, current, { asked: there !== null, on: madeOn ?? current });
   const gone = ours === 'deleted' || ours === 'goneFromGoogle';
   if (ours && !gone && !('mergedInto' in ours)) return followEvent(r, ours, null, timeZone);
-  if (there && ours && !gone && 'mergedInto' in ours) {
-    // Saved from an old screen after its event became another of Google's.
-    const now = await deps.google.get(there.token, there.calendarId, ours.mergedInto);
-    if (now && !now.cancelled) {
-      if (await relinkTo(deps, r, { ...now, id: ours.mergedInto }, there.calendarId, timeZone, { join: true })) return 'relinked';
-      // Both stay on, for someone to see to, rather than one going unsaid.
-      console.warn(`event roster sync ${r.ref.path}: its event is ${ours.mergedInto} now, which has a roster of its own`);
-      return null;
-    }
-  }
+  if (ours && !gone) return followMerged(deps, { calendarId: current, connected }, timeZone, r, ours.mergedInto, calendarReadable);
   if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
   // A day of a series deleted in Google may be there under another id.
   if (ours && !(there && ours === 'goneFromGoogle')) {
@@ -182,35 +196,116 @@ async function syncOne(
 }
 
 /**
+ * Roster [r] was saved from an old screen after its event got another id,
+ * [mergedInto]: it goes onto that, joining what is there. When it is not
+ * sure how, both stay on for someone to see to, rather than one going
+ * unsaid, and [r] has the event's title and days as the other does.
+ */
+async function followMerged(
+  deps: CalDeps,
+  { calendarId: current, connected }: { calendarId: string | null; connected: Connected | null },
+  timeZone: ChurchTimeZone,
+  r: DocumentSnapshot,
+  mergedInto: string,
+  calendarReadable: (c: Connected) => Promise<boolean>,
+): Promise<Outcome> {
+  const cid = r.ref.parent.parent!.id;
+  // It may have got yet another since.
+  const id = (await whereIs(deps, cid, mergedInto, current)).id as string;
+  const own = await ourEvent(deps, cid, id, current);
+  if (!own && current !== null && !connected) return null;
+  let e: (CalendarEvent & { id: string }) | null = own ?? null;
+  let gone = false;
+  if (!own && connected) {
+    const { token, calendarId } = connected;
+    const asked = deps.now();
+    const there = await deps.google.get(token, calendarId, id);
+    if (there && !there.cancelled) e = { ...there, id };
+    else {
+      const copy = await eventsOf(deps, cid).doc(id).get();
+      gone = isDeletedIn(copy, calendarId);
+      // A day of a series may be there under a new id, but not when it was deleted in the App.
+      if (!gone || copy.get('goneFromGoogle')) {
+        e = await matchOf(deps, token, calendarId, timeZone, {
+          id, series: copy.get('recurringEventId') as string | undefined, day: r.get('dateKey') as string,
+          originalStart: copy.get('originalStart') as string | undefined,
+        }, { sameDay: true });
+        if (e) await copyMoved(deps, cid, calendarId, id, e, asked);
+      }
+    }
+  }
+  const at = own ? null : current;
+  if (e) {
+    if (await relinkTo(deps, r, e, at, timeZone, { join: true })) return 'relinked';
+    console.warn(`event roster sync ${r.ref.path}: its event is ${e.id} now, which has a roster of its own`);
+    return isCancelled(r) ? null : followEvent(r, e, at, timeZone);
+  }
+  if (eventRosterFate('goneFromGoogle', stateOf(r)) === 'nothing') return null;
+  if (connected && !gone && !(await calendarReadable(connected))) return null;
+  await cancelGone(deps, r);
+  return 'cancelled';
+}
+
+/**
  * A recurring event's day gone under its id but there under another: the
  * same series (or one split off it) on the same day it was, or, when the
  * whole series moved, the nearest day of the same series within three days.
  */
-async function relink(deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, r: QueryDocumentSnapshot) {
-  const match = await matchOf(deps, token, calendarId, timeZone, r);
-  return match ? relinkTo(deps, r, match, calendarId, timeZone) : false;
+async function relink(deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, r: DocumentSnapshot) {
+  const asked = deps.now();
+  const match = await matchOf(deps, token, calendarId, timeZone, dayOfRoster(r));
+  return match ? relinkDay(deps, r, match, calendarId, timeZone, asked) : false;
 }
 
+/** Roster [r] and our copy of its event onto [match], as Google had it at [asked]. */
+async function relinkDay(deps: CalDeps, r: DocumentSnapshot, match: CalendarEvent & { id: string }, calendarId: string, timeZone: ChurchTimeZone, asked: Date) {
+  if (!(await relinkTo(deps, r, match, calendarId, timeZone))) return false;
+  await copyMoved(deps, r.ref.parent.parent!.id, calendarId, r.get('eventId') as string, match, asked)
+    // The roster went; the next sync keeps its event.
+    .catch((e: unknown) => console.warn(`copy of the event of ${r.ref.path}`, loggable(e)));
+  return true;
+}
+
+/** A day of recurring event `series` by the `id` it had: the day it was on, on the church's clock, and its start in the series. */
+interface SeriesDay {
+  id: string;
+  series: string | undefined;
+  day: string;
+  originalStart: string | undefined;
+}
+
+const dayOfRoster = (r: DocumentSnapshot): SeriesDay => ({
+  id: r.get('eventId') as string,
+  series: r.get('recurringEventId') as string | undefined,
+  day: r.get('dateKey') as string,
+  originalStart: r.get('originalStart') as string | undefined,
+});
+
 /**
- * The day of recurring event [r] is of, now under another id: see [relink].
- * [also] is a series the days of [r]'s were split off to, whose id Google
- * did not make like the old one's.
+ * [was], now under another id: see [relink]. [also] is a series its days
+ * were split off to, whose id Google did not make like the old one's.
+ * [sameDay]: only one the series has on the day it was.
  */
-async function matchOf(deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, r: DocumentSnapshot, also?: string) {
-  const series = r.get('recurringEventId') as string | undefined;
+export async function matchOf(
+  deps: CalDeps, token: string, calendarId: string, timeZone: ChurchTimeZone, of: SeriesDay, { also, sameDay }: { also?: string; sameDay?: true } = {},
+) {
+  const { series, day } = of;
   if (!series) return null;
-  const day = r.get('dateKey') as string;
-  const originalStart = (r.get('originalStart') as string | undefined) ?? day;
+  const originalStart = of.originalStart ?? day;
   const was = dayOf(originalStart, timeZone);
   const dayStart = instantOf(timeZone, day);
   const events = await deps.google.events(token, calendarId, new Date(dayStart - 3 * DAY_MS), new Date(dayStart + 4 * DAY_MS));
   const others = events.filter(
     (e) =>
-      e.id && e.id !== r.get('eventId') && !e.cancelled && e.recurringEventId
+      e.id && e.id !== of.id && !e.cancelled && e.recurringEventId
       && (seriesOf(e.recurringEventId) === seriesOf(series) || e.recurringEventId === also),
   );
   const startOf = (e: CalendarEvent) => instantOfTime(timeZone, e.start);
   const wasAt = instantOfTime(timeZone, originalStart);
+  if (sameDay) {
+    const match = others.find((e) => dayOf(e.originalStart ?? e.start, timeZone) === was);
+    return match?.id ? { ...match, id: match.id } : null;
+  }
   const match =
     others.find((e) => dayOf(e.originalStart ?? e.start, timeZone) === was || eventRosterDays(e, timeZone).dateKey === day) ??
     others
@@ -244,10 +339,11 @@ export async function followSeriesWrite(
 ) {
   for (const r of await aheadOfSeries(deps, o.churchId, o.timeZone, o.calendarId, o.series, o.from)) {
     if (eventRosterFate('edited', stateOf(r)) !== 'follows') continue;
+    const asked = deps.now();
     let e = await deps.google.get(o.token, o.calendarId, r.get('eventId') as string);
     if (!e || e.cancelled) {
-      const match = await matchOf(deps, o.token, o.calendarId, o.timeZone, r, o.also);
-      if (!match || !(await relinkTo(deps, r, match, o.calendarId, o.timeZone))) continue;
+      const match = await matchOf(deps, o.token, o.calendarId, o.timeZone, dayOfRoster(r), { also: o.also });
+      if (!match || !(await relinkDay(deps, r, match, o.calendarId, o.timeZone, asked))) continue;
       e = match;
     }
     await followEdit(deps, o.churchId, o.timeZone, e, o.by);

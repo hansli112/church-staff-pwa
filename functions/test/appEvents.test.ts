@@ -214,7 +214,7 @@ describe('a church with no Google Calendar', () => {
 });
 
 describe('a church with a Google Calendar', () => {
-  test('reads and writes in Google as before: nothing of its events is kept here', async () => {
+  test('reads and writes in Google as before: of its events only those added in the App are kept here', async () => {
     const d = world();
     await connect(d);
     const old = {};
@@ -224,9 +224,11 @@ describe('a church with a Google Calendar', () => {
     await save(d, { ...practice, id: made.id, title: '練唱（改）' });
     assert.deepEqual(titles(await read(d, '2026-10', 'staff', old)), ['同工會', '練唱（改）']);
     assert.deepEqual(await read(d, '2026-10'), await read(d, '2026-10', 'staff', old));
+    const kept = async () => (await db.collection('churches/C1/calendarEvents').get()).docs.map((e) => [e.id, e.get('title')]);
+    assert.deepEqual(await kept(), [['new-1', '練唱（改）']]);
     await remove(d, made);
     assert.deepEqual(titles(await read(d)), ['同工會']);
-    assert.equal((await db.collection('churches/C1/calendarEvents').get()).size, 0);
+    assert.deepEqual(await kept(), [['new-1', undefined]]);
   });
 
   test('shows the events it had before along with Google’s, to older apps too, and changes each where it is', async () => {
