@@ -24,7 +24,7 @@ Tippe auf **Foto aufnehmen** oder auf **Foto auswählen**, um aus deiner Mediath
 - Anlässe auf dem Blatt, etwa Abendmahl oder Taufe, werden ebenfalls eingelesen.
 - Wenn das Foto zu groß ist, schneide es auf die Tabelle zu und versuche es noch einmal.
 
-Die Seite zeigt, wie viele Fotos in diesem Monat noch übrig sind. Am 1. wird zurückgesetzt.
+Die Seite zeigt, wie viele Foto-Importe in diesem Monat noch übrig sind. Am 1. wird zurückgesetzt.
 
 ## Namen bestätigen
 
@@ -68,9 +68,9 @@ Wenn jeder Name bestätigt ist und nichts mehr zu korrigieren bleibt, tippe auf 
 - Personen, die du als Mitarbeitende hinzugefügt hast, haben noch kein Konto. Wenn sie mit dem Einladungslink und demselben Namen wie im Dienstplan beitreten, werden sie gefragt, ob sie es sind. Tippen sie auf **Das bin ich**, übernehmen sie die für sie eingeteilten Dienste. Siehe [Erste Schritte: Gemeinde anlegen und dein Team einladen](/de/blog/getting-started/).
 - Wenn eine Dienstleitung importiert, kommt nur der Dienst herein, den sie leitet. Anlässe werden nicht importiert, und sie kann keine Mitarbeitenden hinzufügen.
 
-## Keine Fotos mehr oder Lesen fehlgeschlagen
+## Keine Foto-Importe mehr oder Lesen fehlgeschlagen
 
-Tippe auf **Erweitert** → **KI-Prompt kopieren**. Schick den Prompt und das Foto an eine KI, die du selbst nutzt, füge ihre ganze Antwort in das Feld darunter ein und tippe auf **Vorschau**. Ab da funktioniert es wie ein Foto-Import und zählt nicht zu deinen Fotos. Der Prompt enthält die Namen deiner Mitarbeitenden.
+Tippe auf **Erweitert** → **KI-Prompt kopieren**. Schick den Prompt und das Foto an eine KI, die du selbst nutzt, füge ihre ganze Antwort in das Feld darunter ein und tippe auf **Vorschau**. Ab da funktioniert es wie ein Foto-Import und zählt nicht zu deinen Importen. Der Prompt enthält die Namen deiner Mitarbeitenden.
 
 ## Verwandt
 

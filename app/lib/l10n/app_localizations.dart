@@ -2649,7 +2649,7 @@ abstract class L10n {
   /// No description provided for @photoRemaining.
   ///
   /// In zh, this message translates to:
-  /// **'這個月還剩 {count} 張・每月 1 日重算'**
+  /// **'這個月還剩 {count} 次・每月 1 日重算'**
   String photoRemaining(int count);
 
   /// No description provided for @photoTake.
@@ -2691,7 +2691,7 @@ abstract class L10n {
   /// No description provided for @photoChurchLimit.
   ///
   /// In zh, this message translates to:
-  /// **'這個月的 {limit} 張用完了，下個月 1 日恢復'**
+  /// **'這個月的 {limit} 次用完了，下個月 1 日恢復'**
   String photoChurchLimit(int limit);
 
   /// No description provided for @photoPlatformOff.

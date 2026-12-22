@@ -24,7 +24,7 @@ Tap **Take photo**, or tap **Choose photo** to pick from your library, up to 3 a
 - Occasions on the sheet, like Communion or Baptism, are read in too.
 - If the photo is too large, crop it to just the table and try again.
 
-The page shows how many photos are left this month. It resets on the 1st.
+The page shows how many photo imports are left this month. It resets on the 1st.
 
 ## Confirm names
 
@@ -68,9 +68,9 @@ Once every name is confirmed and nothing is left to fix, tap **Apply to schedule
 - People you added as team members don’t have an account yet. If they join with the invite link using the same name as on the schedule, they’re asked whether it’s them. Tapping **That’s me** brings over the serving arranged for them. See [Getting started: create your church and invite your team](/en/blog/getting-started/).
 - When a role lead imports, only the role they lead comes in. Occasions aren’t imported, and they can’t add team members.
 
-## Out of photos, or reading failed
+## Out of photo imports, or reading failed
 
-Tap **Advanced** → **Copy AI prompt**. Send the prompt and the photo to an AI you use yourself, paste its whole reply into the box below, and tap **Preview**. From there it works the same as a photo import, and it doesn’t count toward your photos. The prompt includes your team members’ names.
+Tap **Advanced** → **Copy AI prompt**. Send the prompt and the photo to an AI you use yourself, paste its whole reply into the box below, and tap **Preview**. From there it works the same as a photo import, and it doesn’t count toward your monthly imports. The prompt includes your team members’ names.
 
 ## Related
 

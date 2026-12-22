@@ -24,7 +24,7 @@ Tocca **Scatta una foto**, oppure tocca **Scegli una foto** per sceglierne dalla
 - Vengono lette anche le occasioni presenti nel foglio, come la Cena del Signore o il Battesimo.
 - Se la foto è troppo grande, ritagliala sulla sola tabella e riprova.
 
-La pagina mostra quante foto restano questo mese. Si azzerano il giorno 1.
+La pagina mostra quante importazioni da foto restano questo mese. Si azzerano il giorno 1.
 
 ## Conferma i nomi
 
@@ -68,9 +68,9 @@ Quando ogni nome è confermato e non resta nulla da correggere, tocca **Applica 
 - Le persone che hai aggiunto come membri del team non hanno ancora un account. Se entrano con il link d’invito usando lo stesso nome dei turni, viene chiesto se sono loro. Toccando **Sono io** ricevono i turni pianificati per loro. Vedi [Per iniziare: crea la tua chiesa e invita il tuo team](/it/blog/getting-started/).
 - Quando importa un responsabile di un ruolo, entra solo il ruolo che guida. Le occasioni non vengono importate, e non può aggiungere membri del team.
 
-## Foto finite o lettura non riuscita
+## Importazioni finite o lettura non riuscita
 
-Tocca **Avanzate** → **Copia il prompt per l’IA**. Manda il prompt e la foto a un’IA che usi tu, incolla tutta la sua risposta nella casella qui sotto e tocca **Anteprima**. Da lì funziona come l’importazione da foto e non conta sulle tue foto. Il prompt include i nomi dei tuoi membri del team.
+Tocca **Avanzate** → **Copia il prompt per l’IA**. Manda il prompt e la foto a un’IA che usi tu, incolla tutta la sua risposta nella casella qui sotto e tocca **Anteprima**. Da lì funziona come l’importazione da foto e non conta tra le importazioni del mese. Il prompt include i nomi dei tuoi membri del team.
 
 ## Correlati
 
