@@ -206,6 +206,9 @@ Future<void> editEvent(
     );
   }
   if (result == null || !context.mounted) return;
+  // Said over whatever page is there: this one may be left before it is
+  // answered, or before 重試.
+  final feedback = Navigator.of(context, rootNavigator: true).context;
   final calendar = ref.read(calendarActionsProvider);
   final edited = result.event;
   final deleting = result.delete && event != null && !result.openRoster;
@@ -226,11 +229,13 @@ Future<void> editEvent(
   final openRoster = result.openRoster;
   final request = NewEventRequest();
   Future<void> send(CalendarPlace place) async {
+    // Not once signed out, or in another church with this page gone.
+    bool told() => context.mounted || place.scope.holds;
     try {
       place.scope.check();
       if (deleting) {
         final undo = await calendar.delete(event, scope: scope);
-        if (context.mounted) showToast(context, l10n.calDeleted(event.title), onUndo: undo);
+        if (feedback.mounted && told()) showToast(feedback, l10n.calDeleted(event.title), onUndo: undo);
         return;
       }
       // Saved before its roster opens: that keeps what was changed here, and
@@ -240,24 +245,25 @@ Future<void> editEvent(
           : await calendar.save(edited, previous: previous, scope: scope, request: request);
       // The next new event starts on the group this one went to.
       if (event == null && edited?.group != null) await prefs.setString(lastKey, edited!.group!);
-      if (!context.mounted) return;
-      if (!openRoster) {
-        if (edited != null) showToast(context, l10n.calSaved);
-      } else if (saved != null && place.scope.holds) {
-        openEventRoster(context, saved);
+      if (openRoster && context.mounted) {
+        if (saved != null && place.scope.holds) openEventRoster(context, saved);
+      } else if (edited != null && feedback.mounted && told()) {
+        showToast(feedback, l10n.calSaved);
       }
     } catch (e) {
-      if (!context.mounted) return;
+      if (!feedback.mounted || !told()) return;
       final outOfDate = calendarOutOfDate(e);
       final failed = outOfDate ? l10n.calOutOfDate : l10n.saveFailed;
       void retry() {
-        // Signed out meanwhile, the toast outlives the page.
-        if (!context.mounted) return;
-        calendar.isAt(place) ? unawaited(send(place)) : showToast(context, failed);
+        if (calendar.isAt(place)) {
+          unawaited(send(place));
+        } else if (feedback.mounted && told()) {
+          showToast(feedback, failed);
+        }
       }
 
       // Sent again only where it was written.
-      showToast(context, failed, onRetry: calendar.isAt(place) && !outOfDate ? retry : null);
+      showToast(feedback, failed, onRetry: calendar.isAt(place) && !outOfDate ? retry : null);
     }
   }
 

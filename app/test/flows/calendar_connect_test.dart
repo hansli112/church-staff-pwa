@@ -535,6 +535,109 @@ void main() {
       expect(b.calendarEvents['grace'] ?? const [], isEmpty);
     });
 
+    for (final failsAgain in [false, true]) {
+      testWidgets(
+        '重試 on an event, once its 事工 page was left, adds it once${failsAgain ? ', failing again first' : ''}',
+        (
+          tester,
+        ) async {
+          final b = seededChurch();
+          b.ministries['grace'] = const MinistrySettings(
+            ministries: [Ministry(id: 'media', name: '多媒體')],
+            ids: ['media'],
+          );
+          await pumpApp(tester, b);
+          await go(tester, '/me/groups/ministry/media');
+          await tapText(tester, '新增活動');
+          await tester.enterText(find.byType(TextField).first, '禱告會');
+          await tester.pump();
+          b.failNextWrite = failure;
+          await tester.tap(shownText('儲存').last);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.tap(find.byType(BackButton));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 600));
+          expect(shownText('新增活動'), findsNothing, reason: 'the page is gone');
+          if (failsAgain) {
+            b.failNextWrite = failure;
+            await tapText(tester, '重試');
+            expect(b.calendarEvents['grace'] ?? const [], isEmpty);
+          }
+          await tapText(tester, '重試');
+          expect([for (final e in b.calendarEvents['grace']!) e.title], ['禱告會']);
+          expect(find.text('已儲存活動'), findsOneWidget);
+        },
+      );
+    }
+
+    for (final pick in [false, true]) {
+      final what = pick ? 'a pick' : 'disconnecting';
+      Future<VoidCallback> failed(WidgetTester tester, MemoryBackend b) async {
+        await pumpApp(tester, b);
+        await go(tester, '/me/calendar');
+        final held = Completer<void>();
+        if (pick) {
+          b.calendarSelectHeld = held;
+          await tester.tap(findShown('教會行事曆').last);
+        } else {
+          b.calendarDisconnectHeld = held;
+          await tapText(tester, '中斷連接');
+          await tester.tap(find.text('中斷連接').last);
+        }
+        await tester.pump(const Duration(milliseconds: 400));
+        held.completeError(failure);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        b.calendarSelectHeld = b.calendarDisconnectHeld = null;
+        return tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed;
+      }
+
+      MemoryBackend one() =>
+          seededChurch()
+            ..connectCalendar('grace', calendarName: pick ? '' : '教會行事曆', calendarId: pick ? null : 'cal-1');
+
+      testWidgets('重試 on $what, once signed out, does nothing', (tester) async {
+        final b = one();
+        final again = await failed(tester, b);
+        final before = b.calendars['grace'];
+        await b.auth.signOut();
+        await settle(tester);
+        again();
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(b.calendars['grace'], before);
+      });
+
+      testWidgets('重試 on $what, once 設定 was left, still does it', (tester) async {
+        final b = one();
+        await failed(tester, b);
+        await go(tester, '/home');
+        await tapText(tester, '重試');
+        expect(b.calendars['grace']?.calendarName, pick ? '教會行事曆' : null);
+      });
+    }
+
+    testWidgets('a pick that another replaced says nothing when it fails, in another church too', (tester) async {
+      final b = two()..connectCalendar('grace');
+      b.calendarChoices = const [
+        (id: 'a', name: '甲行事曆', timeZone: 'Asia/Taipei', primary: false),
+        (id: 'b', name: '乙行事曆', timeZone: 'Asia/Taipei', primary: false),
+      ];
+      await pumpApp(tester, b);
+      await go(tester, '/me/calendar');
+      final held = b.calendarSelectHeld = Completer<void>();
+      await tester.tap(findShown('甲行事曆').last);
+      await tester.pump();
+      b.calendarSelectHeld = null;
+      await tapText(tester, '乙行事曆');
+      await to(tester, 'north');
+      held.completeError(failure);
+      await settle(tester);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(b.calendars['grace']!.calendarId, 'b');
+    });
+
     testWidgets('重試 on a pick, once I am in another church, changes neither', (tester) async {
       final b = two()
         ..connectCalendar('grace')

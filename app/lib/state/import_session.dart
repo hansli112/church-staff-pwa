@@ -163,8 +163,17 @@ class ImportApplied {
 enum ImportOutcome { nothingDone, eventsOnly, daysOnly, daysAndEvents }
 
 /// What makes an event of a photo the same one when the photo is read
-/// again, and where it was to be made; its notes may be read differently.
-typedef _EventKey = ({String churchId, String? uid, String title, DateTime start, DateTime end, String groups});
+/// again, and where it was to be made. Its notes too: two on one photo may
+/// differ by them alone.
+typedef _EventKey = ({
+  String churchId,
+  String? uid,
+  String title,
+  DateTime start,
+  DateTime end,
+  String groups,
+  String? notes,
+});
 
 _EventKey _eventKey(CalendarEvent e, WriteScope scope) => (
   churchId: scope.data.churchId,
@@ -173,6 +182,7 @@ _EventKey _eventKey(CalendarEvent e, WriteScope scope) => (
   start: e.start,
   end: e.end,
   groups: e.groups.join(','),
+  notes: e.description,
 );
 
 /// The photo events that failed, to be sent under the same request when

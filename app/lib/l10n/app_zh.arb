@@ -1050,7 +1050,7 @@
       }
     }
   },
-  "calOutOfDate": "沒有成功，行事曆剛有變動，請確認後再改一次",
+  "calOutOfDate": "沒有成功，行事曆剛有變動，請確認後再操作一次",
   "@calOutOfDate": { "description": "Saving or deleting an event failed as the calendar is no longer as shown (deleted by someone, or a series that cannot be reached): sending the same again would fail too. The calendar has been read again" },
   "calSaved": "已儲存活動",
   "calRecurThis": "這項活動",

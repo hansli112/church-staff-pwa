@@ -1754,7 +1754,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get calOutOfDate => '완료하지 못했어요. 캘린더가 방금 바뀌었어요. 확인한 뒤 다시 수정해 주세요.';
+  String get calOutOfDate => '완료하지 못했어요. 캘린더가 방금 바뀌었어요. 확인한 뒤 다시 시도해 주세요.';
 
   @override
   String get calSaved => '행사를 저장했어요';

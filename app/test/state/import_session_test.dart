@@ -291,6 +291,22 @@ void main() {
       expect(titles(b), ['受洗']);
     });
 
+    test('two alike but for their notes: the one not made yet is made', () async {
+      const second = {...baptism, 'notes': '第二梯'};
+      final b = church(
+        events: const [
+          {...baptism, 'notes': '第一梯'},
+          second,
+        ],
+      );
+      final c = await photoLoaded(b, const []);
+      final both = ticked(c);
+      b.calendarAnswerLost = true;
+      await session(c).applyShown(plan(c), [both.first]);
+      await session(c).applyShown(plan(c), [both.last]);
+      expect([for (final e in b.calendarEvents['grace']!) e.description], ['第一梯', '第二梯']);
+    });
+
     test('two alike on one photo are both made', () async {
       final b = church(events: const [baptism, baptism]);
       final c = await photoLoaded(b, const []);

@@ -1890,7 +1890,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get calOutOfDate => 'That didn’t go through. The calendar just changed. Check it and make your change again.';
+  String get calOutOfDate => 'That didn’t go through. The calendar just changed. Check it, then try again.';
 
   @override
   String get calSaved => 'Event saved';

@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -258,18 +260,26 @@ class _DisconnectRow extends ConsumerWidget {
 }
 
 /// Sends a change of the church's calendar made in [scope]; one that fails is
-/// said, to send again while still there.
-Future<void> _sendLink(BuildContext feedback, L10n l10n, WriteScope scope, Future<void> Function() change) async {
-  // One that failed before gives way to this one.
-  ScaffoldMessenger.of(feedback).hideCurrentSnackBar();
-  try {
-    await change();
-  } catch (e) {
-    if (!feedback.mounted) return;
-    scope.holds
-        ? showToast(feedback, errorText(l10n, e), onRetry: () => _sendLink(feedback, l10n, scope, change))
-        : showToast(feedback, l10n.saveFailed);
+/// said, to send again while still there. Leaving the page changes neither.
+Future<void> _sendLink(BuildContext shell, L10n l10n, WriteScope scope, Future<void> Function() change) async {
+  final feedback = Navigator.of(shell, rootNavigator: true).context;
+  // Signed out meanwhile, the toast outlives the app's pages.
+  bool told() => shell.mounted || scope.holds;
+  Future<void> send() async {
+    if (!feedback.mounted || !told()) return;
+    // One that failed before gives way to this one.
+    ScaffoldMessenger.of(feedback).hideCurrentSnackBar();
+    try {
+      await change();
+    } catch (e) {
+      if (!feedback.mounted || !told()) return;
+      scope.holds
+          ? showToast(feedback, errorText(l10n, e), onRetry: () => unawaited(send()))
+          : showToast(feedback, l10n.saveFailed);
+    }
   }
+
+  await send();
 }
 
 /// The account connected, right under it the way off it (disconnecting then

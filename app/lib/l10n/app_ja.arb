@@ -536,7 +536,7 @@
   "calEnd": "終了",
   "calDelete": "行事を削除",
   "calDeleted": "{title}を削除しました",
-  "calOutOfDate": "うまくいきませんでした。カレンダーが変わったばかりです。確認してから、もう一度変更してください。",
+  "calOutOfDate": "うまくいきませんでした。カレンダーが変わったばかりです。確認してから、もう一度操作してください。",
   "calSaved": "行事を保存しました",
   "calRecurThis": "この行事",
   "calRecurFollowing": "この行事以降",

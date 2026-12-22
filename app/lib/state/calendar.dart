@@ -86,7 +86,7 @@ class CalendarLink extends Notifier<CalendarSettings?> {
       if (!ref.mounted) rethrow;
       if (identical(change, _shown)) {
         state = null;
-      } else if (scope.holds && !identical(change, _last[scope.data.churchId])) {
+      } else if (!identical(change, _last[scope.data.churchId])) {
         return false;
       }
       rethrow;
