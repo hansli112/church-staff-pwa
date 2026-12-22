@@ -24,7 +24,7 @@ Toca **Hacer foto**, o toca **Elegir foto** para escoger de tu fototeca, hasta 3
 - Las ocasiones de la hoja, como la Cena del Señor o el Bautismo, también se leen.
 - Si la foto es demasiado grande, recórtala a solo la tabla y vuelve a intentarlo.
 
-La página muestra cuántas fotos quedan este mes. Se reinicia el día 1.
+La página muestra cuántas importaciones con foto quedan este mes. Se reinicia el día 1.
 
 ## Confirma los nombres
 
@@ -68,9 +68,9 @@ Cuando todos los nombres estén confirmados y no quede nada por corregir, toca *
 - Las personas que añadiste al equipo todavía no tienen cuenta. Si se unen con el enlace de invitación usando el mismo nombre que en la programación, se les pregunta si son ellas. Al tocar **Soy yo** reciben el servicio organizado para ellas. Mira [Primeros pasos: crea tu iglesia e invita a tu equipo](/es/blog/getting-started/).
 - Cuando importa un responsable de una función, solo entra la función que dirige. Las ocasiones no se importan, y no puede añadir personas al equipo.
 
-## Sin fotos o con la lectura fallida
+## Sin importaciones o con la lectura fallida
 
-Toca **Avanzado** → **Copiar el prompt para la IA**. Envía el prompt y la foto a una IA que uses tú, pega toda su respuesta en el cuadro de abajo y toca **Vista previa**. A partir de ahí funciona igual que una importación con foto y no cuenta en tus fotos. El prompt incluye los nombres de las personas de tu equipo.
+Toca **Avanzado** → **Copiar el prompt para la IA**. Envía el prompt y la foto a una IA que uses tú, pega toda su respuesta en el cuadro de abajo y toca **Vista previa**. A partir de ahí funciona igual que una importación con foto y no cuenta como importación del mes. El prompt incluye los nombres de las personas de tu equipo.
 
 ## Relacionado
 

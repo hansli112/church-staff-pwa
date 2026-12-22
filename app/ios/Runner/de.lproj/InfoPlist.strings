@@ -1,4 +1,5 @@
 "CFBundleDisplayName" = "Martha, sit";
 "CFBundleName" = "Martha, sit";
 "NSPhotoLibraryUsageDescription" = "Wähle ein Bild für das Logo deiner Gemeinde oder importiere das Foto eines Dienstplans auf Papier";
+"NSPhotoLibraryAddUsageDescription" = "Speichere das Bild des Dienstplans in deinen Fotos";
 "NSCameraUsageDescription" = "Fotografiere einen Dienstplan auf Papier, um daraus einen Entwurf zu machen";

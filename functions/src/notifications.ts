@@ -89,7 +89,7 @@ export async function sendReminders(deps: PushDeps & { now: () => Date }) {
     .select('notificationPrefs.reminderDays')
     .get();
   const ahead = new Set([REMINDER_DAYS.usual, ...pickedDays.docs.map(reminderDays)]);
-  let sent = 0;
+  const rounds: Round[] = [];
   for (let hour = REMINDER_HOURS.first; hour <= REMINDER_HOURS.last; hour++) {
     const due = timeZonesAt([hour], new Date(now));
     if (due.size === 0) continue;
@@ -100,41 +100,64 @@ export async function sendReminders(deps: PushDeps & { now: () => Date }) {
       if (picked.empty) continue;
       pickedIn = new Set(picked.docs.map((d) => d.ref.parent.parent!.id));
     }
-    sent += await remindAt(deps, now, due, hour, pickedIn, ahead);
+    rounds.push(roundAt(now, due, hour, pickedIn, ahead));
+  }
+  if (rounds.length === 0) return 0;
+  // Every round's days at once, so each roster is read once. The zones' todays
+  // are at most a day apart, so at most 16 days, under the 30 `in` takes.
+  const rosters = await deps.db
+    .collectionGroup('rosters')
+    .where('dateKey', 'in', [...new Set(rounds.flatMap((r) => [...r.days]))])
+    .get();
+  // A church with rosters is looked at in several rounds, and read once.
+  const churches = new Map<string, DocumentSnapshot>();
+  let sent = 0;
+  for (const round of rounds) {
+    const theirs = rosters.docs.filter((r) => round.days.has(r.get('dateKey')));
+    sent += await remindAt(deps, round, theirs, churches);
   }
   return sent;
 }
 
-/** [sendReminders] for the churches of [due], all at [hour] now; of [pickedIn], those where someone picked it, if given. */
-async function remindAt(
-  deps: PushDeps,
-  now: number,
-  due: Set<ChurchTimeZone>,
-  hour: number,
-  pickedIn: Set<string> | null,
-  ahead: Set<number>,
-) {
+/** The churches of [due], all at [hour] now; of [pickedIn], those where someone picked it, if given. */
+interface Round {
+  due: Set<ChurchTimeZone>;
+  hour: number;
+  pickedIn: Set<string> | null;
+  today: string;
+  isMonday: boolean;
+  /** The days whose rosters it reminds of. */
+  days: Set<string>;
+}
+
+function roundAt(now: number, due: Set<ChurchTimeZone>, hour: number, pickedIn: Set<string> | null, ahead: Set<number>): Round {
   // Those due now share one offset, so one today and Monday.
   const timeZone = [...due][0];
   const today = dateKeyIn(timeZone, new Date(now));
   const isMonday = new Date(`${today}T00:00:00Z`).getUTCDay() === 1;
-  const sunday = daysAfter(today, 6);
-  // The week's on Monday, and each number of days ahead someone picked:
-  // at most 7 + 14 days, under the 30 `in` takes.
+  // The week's on Monday, and each number of days ahead someone picked.
   const days = new Set([...(isMonday ? [0, 1, 2, 3, 4, 5, 6] : []), ...ahead].map((d) => daysAfter(today, d)));
-  const rosters = await deps.db
-    .collectionGroup('rosters')
-    .where('dateKey', 'in', [...days])
-    .get();
+  return { due, hour, pickedIn, today, isMonday, days };
+}
+
+/** [sendReminders] for the churches of one round, from its days' [rosters]. */
+async function remindAt(
+  deps: PushDeps,
+  { due, hour, pickedIn, today, isMonday }: Round,
+  rosters: DocumentSnapshot[],
+  churches: Map<string, DocumentSnapshot>,
+) {
+  const sunday = daysAfter(today, 6);
   const byChurch = new Map<string, DocumentSnapshot[]>();
-  for (const r of rosters.docs) {
+  for (const r of rosters) {
     const cid = r.ref.parent.parent!.id;
     byChurch.set(cid, [...(byChurch.get(cid) ?? []), r]);
   }
   let sent = 0;
   for (const [cid, docs] of byChurch) {
     if (pickedIn && !pickedIn.has(cid)) continue;
-    const church = await deps.db.doc(`churches/${cid}`).get();
+    const church = churches.get(cid) ?? (await deps.db.doc(`churches/${cid}`).get());
+    churches.set(cid, church);
     if (!isChurchOpen(church) || !due.has(timeZoneOf(church))) continue;
     const services = await serviceNames(deps, cid);
     const perUid = new Map<string, DutyLine[]>();

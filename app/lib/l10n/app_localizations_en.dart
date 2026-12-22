@@ -1545,8 +1545,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos left this month',
-      one: '1 photo left this month',
+      other: '$count photo imports left this month',
+      one: '1 photo import left this month',
     );
     return '$_temp0 · resets on the 1st';
   }
@@ -1578,8 +1578,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       limit,
       locale: localeName,
-      other: 'This month’s $limit photos are used up',
-      one: 'This month’s 1 photo is used up',
+      other: 'This month’s $limit photo imports are used up',
+      one: 'This month’s 1 photo import is used up',
     );
     return '$_temp0. More on the 1st of next month.';
   }

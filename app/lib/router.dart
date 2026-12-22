@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'data/memory/demo_scenes.dart' show demoSceneStart;
 import 'deep_link.dart';
 import 'deferred_pages.dart';
 import 'domain/getting_started.dart';
@@ -100,7 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   }
 
   final router = GoRouter(
-    initialLocation: Env.current.startRoute,
+    initialLocation: demoSceneStart ?? Env.current.startRoute,
     refreshListenable: refresh,
     // A link to a page this app does not have (`from=/app` after signing
     // in, `/zh-TW`, the error page's own 首頁 at `/`): home, not an error.

@@ -1472,7 +1472,7 @@ class L10nZh extends L10n {
 
   @override
   String photoRemaining(int count) {
-    return '這個月還剩 $count 張・每月 1 日重算';
+    return '這個月還剩 $count 次・每月 1 日重算';
   }
 
   @override
@@ -1499,7 +1499,7 @@ class L10nZh extends L10n {
 
   @override
   String photoChurchLimit(int limit) {
-    return '這個月的 $limit 張用完了，下個月 1 日恢復';
+    return '這個月的 $limit 次用完了，下個月 1 日恢復';
   }
 
   @override
@@ -6443,7 +6443,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String photoRemaining(int count) {
-    return '这个月还剩 $count 张・每月 1 日重算';
+    return '这个月还剩 $count 次・每月 1 日重算';
   }
 
   @override
@@ -6470,7 +6470,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String photoChurchLimit(int limit) {
-    return '这个月的 $limit 张已经用完，下个月 1 日恢复';
+    return '这个月的 $limit 次已经用完，下个月 1 日恢复';
   }
 
   @override

@@ -5,6 +5,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
+import { appCalendar, ourEvent, withOurs, withOursIfRead } from './appEvents.js';
 import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
@@ -21,7 +22,9 @@ import { eventActingAs, logEventWrite } from './usage.js';
  * 行事曆: a church admin connects one Google Calendar. The backend keeps the
  * refresh token (sealed, in calendarTokens/{cid}, which no client can
  * read), reads through a 10-minute cache shared by everyone in
- * the church, and writes for admins and calendar-editors.
+ * the church, and writes for admins and calendar-editors. A church with
+ * none connected keeps its events with us (appEvents.ts), and those it has
+ * are read along with Google's.
  *
  * Times go to the app on the church's clock, with its offset, so the app
  * shows them as they are; the app sends them on that clock without one
@@ -392,6 +395,22 @@ async function access(deps: CalDeps, churchId: string) {
   }
 }
 
+/**
+ * The calendar connected, for reading or writing events; null when the
+ * church has none and goes by its own events (appEvents.ts), which only an
+ * app that knows of them (`appEvents: true`) is told: an older one hears
+ * that no calendar is connected, or picked, as it always has.
+ */
+async function connectedCalendar(deps: CalDeps, churchId: string, data: unknown) {
+  if ((data as { appEvents?: unknown } | null | undefined)?.appEvents === true) {
+    // Before Google is asked: picking one is not done until it is picked.
+    if (!(await deps.db.doc(`calendarTokens/${churchId}`).get()).get('calendarId')) return null;
+  }
+  const { token, calendarId } = await access(deps, churchId);
+  if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
+  return { token, calendarId };
+}
+
 export async function calendarList(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId } = await churchAccess(deps, caller, data, 'admin');
   const { token } = await access(deps, churchId);
@@ -499,8 +518,9 @@ function fromApp(t: string, allDay: boolean, timeZone: ChurchTimeZone) {
 }
 
 /**
- * Events of one month. Everyone in the church shares a 10-minute cached
- * copy; simultaneous cold misses can still make separate Google calls.
+ * Events of one month: Google's, and the church's own (appEvents.ts).
+ * Everyone in the church shares a 10-minute cached copy of what is read with
+ * Google's; simultaneous cold misses can still make separate Google calls.
  */
 export async function calendarEvents(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId, church } = await churchAccess(deps, caller, data, 'member');
@@ -515,8 +535,13 @@ export async function calendarEvents(deps: CalDeps, caller: Caller | null, data:
   if (fetchedAt && deps.now().getTime() - fetchedAt.toMillis() < CACHE_MINUTES * 60e3 && cached.get('timeZone') === timeZone) {
     return { events: cached.get('events') as CalendarEvent[], cached: true };
   }
-  const { token, calendarId } = await access(deps, churchId);
-  if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
+  const connected = await connectedCalendar(deps, churchId, data);
+  if (!connected) {
+    // Kept in no cache: an older app would be answered from it.
+    const ours = await withOurs(deps, churchId, [], null, { timeZone, from, to });
+    return { events: ours.map((e) => inZone(e, timeZone)), cached: false };
+  }
+  const { token, calendarId } = connected;
   // Google leaves out what an event does not have; Firestore refuses undefined.
   const read = await deps.google.events(token, calendarId, from, to);
   // The first day of each series (one read of its main event; one that
@@ -527,14 +552,16 @@ export async function calendarEvents(deps: CalDeps, caller: Caller | null, data:
       firsts.set(series, await deps.google.get(token, calendarId, series).catch(() => null));
     }),
   );
-  const events = read.map((e) => {
+  const both = await withOursIfRead(deps, churchId, read, calendarId, { timeZone, from, to });
+  const events = both.events.map((e) => {
     const whole = e.recurringEventId ? firsts.get(e.recurringEventId) : null;
     const first = whole && !whole.cancelled && startsSeries(e, whole, timeZone);
     return Object.fromEntries(
       Object.entries({ ...inZone(e, timeZone), ...(first ? { firstOfSeries: true } : {}) }).filter(([, v]) => v !== undefined),
     ) as unknown as CalendarEvent;
   });
-  await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
+  // Without the church's own it is not the month: the next read asks again.
+  if (both.whole) await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
   return { events, cached: false };
 }
 
@@ -692,7 +719,8 @@ async function dayOfSeries(deps: CalDeps, token: string, calendarId: string, tim
 const MAX_CLEARED_MONTHS = 12;
 
 /**
- * Create, update or delete one event: admins and calendar-editors (行政)
+ * Create, update or delete one event, in Google or, one of the church's
+ * own, here (appEvents.ts): admins and calendar-editors (行政)
  * any, a group's 負責人 that group's (powers.ts, mayWriteEvent).
  *
  * `{ churchId, op: 'upsert', event, previous?: { start, end },
@@ -726,8 +754,12 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   };
   // Which days of a recurring event it reaches (recurScope): none says the day alone.
   const requested = recurScopeOf(input.scope);
-  const { token, calendarId } = await access(deps, churchId);
-  if (!calendarId) fail('failed-precondition', 'unknown', 'noCalendar');
+  const connected = await connectedCalendar(deps, churchId, data);
+  // Where the event is, or a new one goes. One of the church's own is in no
+  // series, so what is done to one is Google's alone.
+  const own = !connected || (await ourEvent(deps, churchId, input.op === 'delete' ? input.eventId : input.event?.id, connected.calendarId));
+  const calendar = own ? appCalendar(deps, churchId) : deps.google;
+  const { token, calendarId } = connected ?? { token: '', calendarId: '' };
   let result: CalendarEvent | null = null;
   let cancelled: DocumentSnapshot | null = null;
   let notice: { action: 'created' | 'updated' | 'deleted'; event: Partial<CalendarEvent>; before?: Partial<CalendarEvent> } | null = null;
@@ -744,7 +776,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
   // Whose an event is now, as Google has it: an edit or a delete is
   // judged by that, not by what the app says it was.
   const groupNow = async (id: string) => {
-    const found = await deps.google.get(token, calendarId, id);
+    const found = await calendar.get(token, calendarId, id);
     if (!found || found.cancelled) fail('not-found', 'notFound');
     return { found, groups: groupsOf(found) };
   };
@@ -770,8 +802,10 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     if (typeof input.eventId !== 'string') fail('invalid-argument', 'unknown');
     const eventId = input.eventId;
     // What it was, for the webhook: Google's DELETE returns nothing.
-    const found = editor
-      ? await deps.google.get(token, calendarId, eventId).catch(() => null)
+    // One of the church's own not there is refused: a roster may be of an
+    // event Google had, on a calendar no longer connected, and stays.
+    const found = editor && !own
+      ? await calendar.get(token, calendarId, eventId).catch(() => null)
       : (await groupNow(eventId)).found;
     if (!editor) may(groupsOf(found), null);
     const before = found && inZone(found, timeZone);
@@ -779,7 +813,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     // Whose it was serving, for those told it is cancelled (eventPushes.ts).
     cancelled = await deps.db.doc(`churches/${churchId}/rosters/ev_${eventId}`).get().catch(() => null);
     if (scope === 'this' || !series || !found) {
-      await inGoogle(deps.google.remove(token, calendarId, eventId));
+      await inGoogle(calendar.remove(token, calendarId, eventId));
     } else {
       wide = true;
       const from = found.originalStart ?? found.start;
@@ -824,7 +858,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
     // As Google gives it back; the app and the webhook get it on the church's clock.
     let saved: CalendarEvent;
     if (scope === 'this' || !series || !whole || !before) {
-      saved = await inGoogle(deps.google.upsert(token, calendarId, {
+      saved = await inGoogle(calendar.upsert(token, calendarId, {
         id: typeof e.id === 'string' ? e.id : undefined,
         ...fields,
         ...(write.colorId !== undefined ? { colorId: write.colorId } : {}),
@@ -913,13 +947,16 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   const member = await deps.db.doc(`churches/${churchId}/members/${by}`).get();
   if (powersOf(member.data() ?? {}).writesAnyEvent) return;
   // A calendar no longer connected, or to reconnect, has nothing to check
-  // it against; its trigger is retried, so that is no failure.
+  // an event of Google's against; its trigger is retried, so that is no failure.
   const a = await access(deps, churchId).catch((e: unknown) => {
     if (e instanceof HttpsError && e.code === 'failed-precondition') return null;
     throw e;
   });
-  const e = a?.calendarId ? await deps.google.get(a.token, a.calendarId, r.get('eventId') as string) : null;
-  // Not found, the sync cancels it as it does any roster whose event went.
+  const id = r.get('eventId') as string;
+  const e = (await ourEvent(deps, churchId, id, a?.calendarId ?? null))
+    ?? (a?.calendarId ? await deps.google.get(a.token, a.calendarId, id) : null);
+  // Not found, it is left to the sync (eventSync.ts), which can tell an
+  // event that went from one it cannot see.
   // Each group it says is one its event has (an app from before #87 says only the first).
   if (!e || (!e.cancelled && claimed.every((g) => groupsOf(e).includes(g)))) return;
   console.warn(`event roster ${churchId}/${r.id}: says ${claimed.join(' ')}, its event does not; removed`);

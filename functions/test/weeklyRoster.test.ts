@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import type { CalDeps, OAuthConfig } from '../src/calendar.js';
+import { calendarWrite, type CalDeps, type OAuthConfig } from '../src/calendar.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal } from '../src/sealing.js';
 import { webhookSave } from '../src/webhook.js';
@@ -221,6 +221,48 @@ describe('每週服事表', () => {
     const last = (await settings())!.lastDelivery;
     assert.equal(last.event, 'roster.weekly');
     assert.equal(last.ok, true);
+  });
+
+  test('a church with no Google Calendar: its own events that week', async () => {
+    await church();
+    const { d, bodies } = weeklyDeps();
+    await weekly(d);
+    const event = { title: '感恩節聚餐', start: '2026-11-28T18:00:00', end: '2026-11-28T20:00:00', allDay: false, location: '副堂' };
+    const { event: made } = await calendarWrite(d, caller('pastor'), { churchId: 'C1', op: 'upsert', event, appEvents: true });
+    await calendarWrite(d, caller('pastor'), {
+      churchId: 'C1', op: 'upsert', event: { title: '下週的', start: '2026-11-30', end: '2026-12-01', allDay: true }, appEvents: true,
+    });
+    assert.equal(await sendWeeklyRosters(d), 1);
+    assert.deepEqual(bodies()[0].calendar, [
+      {
+        id: made!.id, title: '感恩節聚餐', allDay: false, start: '2026-11-28T18:00:00+08:00', end: '2026-11-28T20:00:00+08:00',
+        location: '副堂', description: '', link: null,
+      },
+    ]);
+  });
+
+  test('the church’s own events out of reach: Google’s are still sent', async () => {
+    await church();
+    const { d, bodies } = weeklyDeps(
+      memoryGoogle([{ id: 'ev1', title: '同工會', start: '2026-11-28', end: '2026-11-29', allDay: true }]).google,
+    );
+    await weekly(d);
+    await db.doc('calendarTokens/C1').set({ token: seal('refresh-good', key), calendarId: 'cal-1', connectedBy: 'pastor' });
+    const real = d.db;
+    const partly = new Proxy(real, {
+      get(_, key) {
+        if (key === 'collection') {
+          return (path: string) =>
+            path.endsWith('/calendarEvents')
+              ? { where: () => ({ get: () => Promise.reject(new Error('Firestore is out of reach')) }) }
+              : real.collection(path);
+        }
+        const v = Reflect.get(real, key, real) as unknown;
+        return typeof v === 'function' ? v.bind(real) : v;
+      },
+    });
+    assert.equal(await sendWeeklyRosters({ ...d, db: partly }), 1);
+    assert.deepEqual(bodies()[0].calendar.map((e: { title: string }) => e.title), ['同工會']);
   });
 
   test('once a week: not again that day, not at another hour or on another day', async () => {

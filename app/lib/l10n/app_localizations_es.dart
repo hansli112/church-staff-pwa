@@ -1549,8 +1549,8 @@ class L10nEs extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Quedan $count fotos este mes',
-      one: 'Queda 1 foto este mes',
+      other: 'Quedan $count importaciones este mes',
+      one: 'Queda 1 importación este mes',
     );
     return '$_temp0 · se restablece el día 1';
   }
@@ -1582,8 +1582,8 @@ class L10nEs extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       limit,
       locale: localeName,
-      other: 'Ya se usaron las $limit fotos de este mes',
-      one: 'Ya se usó la foto de este mes',
+      other: 'Ya se usaron las $limit importaciones de este mes',
+      one: 'Ya se usó la importación de este mes',
     );
     return '$_temp0. Habrá más el día 1 del mes que viene.';
   }

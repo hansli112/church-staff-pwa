@@ -10,9 +10,9 @@ Organizar a escala de uma equipa de louvor é mais difícil do que a maioria dos
 
 | Data | Dirigente | Teclas | Bateria | Guitarra | Baixo | Vozes |
 |---|---|---|---|---|---|---|
-| 7/12 | Graça | Rute | Josué | Marcos | Tiago | Lília, Sara |
-| 14/12 | Isaac | Sara | Elias | Marcos | | Graça, Helena |
-| 21/12 | Graça | Rute | Josué | João | Tiago | Lília, Helena |
+| 3/1 | Graça | Rute | Josué | Marcos | Tiago | Lília, Sara |
+| 10/1 | Isaac | Sara | Elias | Marcos | | Graça, Helena |
+| 17/1 | Graça | Rute | Josué | João | Tiago | Lília, Helena |
 
 Uma célula vazia não tem problema se decidiu não escalar essa posição. Só tem de ficar claro para todos que foi de propósito, por exemplo escrevendo “ninguém”.
 
@@ -37,7 +37,7 @@ A escala diz quem está. O alinhamento, as partituras e o áudio dos ensaios dev
 - **As vozes precisam de várias pessoas.** Ative **Várias pessoas** na página das Vozes.
 - **Deixe o dirigente do louvor organizar.** Em Teclas, Bateria e Guitarra toque em **Atribuir um responsável** e escolha a mesma pessoa. Só pode organizar estas funções, não o resto do domingo, e não tem de esperar por um administrador.
 - **Um trimestre de cada vez em Organizar escala.** Uma linha por dia e uma coluna por posição. Mais abaixo ficam os meses seguintes. Ao escolher alguém vê quantas vezes já está escalado este mês.
-- **Pergunte primeiro quem não pode.** Em **Organizar escala**, toque em ⋯ e escolha **Perguntar pelos dias em que não podem servir**. Essas pessoas mostram **Não pode servir neste dia** ao escolher.
+- **Pergunte primeiro quem não pode.** Em **Organizar escala**, toque em ⋯ e escolha **Dias em que as pessoas não podem servir** e depois **Perguntar pelos dias em que não podem servir**. Essas pessoas mostram **Não pode servir neste dia** ao escolher.
 - **Alinhamento e partituras.** Quem serve nesse dia abre a escala do dia e escreve o alinhamento em baixo, em **Notas**. Pode anexar até 5 ficheiros, como partituras e áudio de ensaio, e todos os da escala os veem. São apagados automaticamente 30 dias depois do culto.
 - **Alguém não pode vir.** Toca em **Não posso** na escala do dia. A app só pergunta às pessoas da lista dessa função que estão livres. Se falta o baterista, só os outros bateristas são avisados.
 - **O coro todo.** Crie o coro como pequeno grupo e escolha-o em **Pequenos grupos**, no fim do seletor. Todos os do coro contam como escalados e recebem lembretes e avisos de alterações.

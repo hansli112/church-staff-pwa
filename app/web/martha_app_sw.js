@@ -310,12 +310,19 @@ self.addEventListener('fetch', (event) => {
       return new Response(html, { headers });
     }
     if (navigation) return fetch(request);
-    const release = [...releases.values()].find((r) => r.manifest.files.some((f) => f.url === url.pathname));
-    if (!release) return fetch(request);
-    const file = release.manifest.files.find((f) => f.url === url.pathname);
-    const cache = await caches.open(cacheName(release.pointer));
-    const cached = await cache.match(url.href);
-    if (cached) return checked(cached, file);
+    // Releases share an asset bundle that did not change, and one may have
+    // kept a file another did not: every copy is looked for before Hosting,
+    // which may no longer have it. Only the same contents count.
+    const listed = [...releases.values()].flatMap((r) => r.manifest.files.filter((f) => f.url === url.pathname).map((file) => ({ file, pointer: r.pointer })));
+    if (!listed.length) return fetch(request);
+    const { file, pointer: first } = listed[0];
+    for (const other of listed) {
+      if (other.file.sha256 !== file.sha256) continue;
+      const cached = await (await caches.open(cacheName(other.pointer))).match(url.href);
+      if (!cached) continue;
+      try { return await checked(cached, file); } catch { /* Damaged: the next copy, or Hosting's. */ }
+    }
+    const cache = await caches.open(cacheName(first));
     const response = await checked(await fetch(request), file);
     await cache.put(url.href, response.clone());
     return response;
