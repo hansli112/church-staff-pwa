@@ -13,8 +13,10 @@ import '../../data/backend.dart' show CoverCandidate, SwapCandidate, WarmUp;
 import '../../domain/models.dart';
 import '../../domain/swap.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/swap_actions.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import 'format.dart';
 
@@ -223,6 +225,7 @@ Future<void> answerAsk(BuildContext context, WidgetRef ref, SwapRequest r, {requ
   final actions = ref.read(swapActionsProvider.notifier);
   final router = GoRouter.of(context);
   final toasts = Navigator.of(context, rootNavigator: true).context;
+  final scope = ref.read(churchWritesProvider).scope();
   try {
     final answered = await actions.answer(r, yes: yes);
     // One on its way: this tap is ignored.
@@ -233,9 +236,9 @@ Future<void> answerAsk(BuildContext context, WidgetRef ref, SwapRequest r, {requ
       return;
     }
     // To the day I now serve on: theirs, either way.
-    router.go('/rosters/${r.serviceId}/${r.day.key}');
+    if (scope.holds) router.go('/rosters/${r.serviceId}/${r.day.key}');
     if (toasts.mounted) {
-      showToast(toasts, r.kind == SwapKind.cover ? l10n.swapTook : l10n.swapTraded, onUndo: undo);
+      showChurchToast(scope, toasts, r.kind == SwapKind.cover ? l10n.swapTook : l10n.swapTraded, onUndo: undo);
     }
   } catch (e) {
     if (context.mounted) showToast(context, errorText(l10n, e));

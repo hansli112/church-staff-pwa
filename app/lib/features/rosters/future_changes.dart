@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
@@ -9,6 +10,7 @@ import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
 import '../../state/roster_actions.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import 'format.dart';
 
@@ -17,23 +19,26 @@ import 'format.dart';
 ///
 /// A failure the user can try again (the network, offline, unknown) offers
 /// 「重試」, which sends the same change: what was picked is not lost.
+/// Both only in the church and account it was made in ([showChurchToast]).
 Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Function() write) async {
   final l10n = L10n.of(context);
   // A duty row may disappear before the server acknowledgment; keep the
   // feedback on its navigator rather than dropping it with that row.
   final feedbackContext = Navigator.of(context).context;
+  final scope = ProviderScope.containerOf(context, listen: false).read(churchWritesProvider).scope();
   try {
     final w = write();
     await w.done;
     if (feedbackContext.mounted) {
-      showToast(feedbackContext, message, onUndo: w.undo);
+      showChurchToast(scope, feedbackContext, message, onUndo: w.undo);
     }
     return context.mounted;
   } catch (error) {
     if (feedbackContext.mounted) {
       final retry =
           error is! CloudException || const {CloudErrorCode.unavailable, CloudErrorCode.unknown}.contains(error.code);
-      showToast(
+      showChurchToast(
+        scope,
         feedbackContext,
         saveErrorText(l10n, error),
         duration: Duration(seconds: retry ? 8 : 5),

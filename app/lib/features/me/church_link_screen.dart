@@ -8,8 +8,10 @@ import '../../domain/church_link.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../common/site_pages.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/link_errors.dart';
 import '../common/time_zones.dart';
@@ -123,7 +125,8 @@ class _ChurchLinkScreenState extends ConsumerState<ChurchLinkScreen> {
 
   Future<void> _remove(ChurchLink link) async {
     final l10n = L10n.of(context);
-    final data = ref.churchData;
+    final scope = ref.read(churchWritesProvider).scope();
+    final data = scope.data;
     // Back at once, off while the backend has it; said on the page under
     // this one.
     final feedback = Navigator.of(context).context;
@@ -134,7 +137,9 @@ class _ChurchLinkScreenState extends ConsumerState<ChurchLinkScreen> {
       if (feedback.mounted) showToast(feedback, l10n.saveFailed);
       return;
     }
-    if (feedback.mounted) showToast(feedback, l10n.churchLinkRemoved, onUndo: () => data.churchLink.save(link));
+    if (feedback.mounted) {
+      showChurchToast(scope, feedback, l10n.churchLinkRemoved, onUndo: () => data.churchLink.save(link));
+    }
   }
 
   Future<void> _pickTime() async {

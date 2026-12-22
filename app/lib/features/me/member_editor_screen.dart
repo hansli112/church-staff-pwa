@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/shown_changes.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/labels.dart';
 import '../common/saving_indicator.dart';
@@ -55,6 +56,7 @@ class MemberEditorScreen extends ConsumerWidget {
     final index = member.zones.indexWhere((z) => z.serviceType == service.id);
     if (index < 0) return;
     final l10n = L10n.of(context);
+    final scope = ref.read(churchWritesProvider).scope();
     final write = ref
         .read(churchWritesProvider)
         .member(member, member.copyWith(zones: [...member.zones]..removeAt(index)));
@@ -64,7 +66,7 @@ class MemberEditorScreen extends ConsumerWidget {
       if (context.mounted) showToast(context, saveErrorText(l10n, e));
       return;
     }
-    if (context.mounted) showToast(context, l10n.zoneLeft(service.name), onUndo: write.undo);
+    if (context.mounted) showChurchToast(scope, context, l10n.zoneLeft(service.name), onUndo: write.undo);
   }
 
   /// Picks one of the 同工 without an account, those named like [member]

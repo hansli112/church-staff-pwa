@@ -13,8 +13,10 @@ import '../../core/design/tokens.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/note_draft.dart';
 import '../../state/providers.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../../core/links.dart';
 
@@ -459,7 +461,8 @@ class _NoteSheetState extends ConsumerState<NoteSheet> {
   void _done() {
     final l10n = L10n.of(context);
     final feedback = Navigator.of(context).context;
-    final notes = ref.churchData.rosterNotes;
+    final scope = ref.read(churchWritesProvider).scope();
+    final notes = scope.data.rosterNotes;
     final note = _draft.keep(_text.text);
     final saveFirst = widget.saveFirst;
     Future<void> save() async {
@@ -467,7 +470,7 @@ class _NoteSheetState extends ConsumerState<NoteSheet> {
         await saveFirst?.call();
         await notes.save(widget.rosterId, note);
       } catch (e) {
-        if (feedback.mounted) showToast(feedback, saveErrorText(l10n, e), onRetry: save);
+        if (feedback.mounted) showChurchToast(scope, feedback, saveErrorText(l10n, e), onRetry: save);
       }
     }
 

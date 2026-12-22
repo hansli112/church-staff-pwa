@@ -21,6 +21,7 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../../state/church_writes.dart';
 import '../../state/duty_pick.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import 'event_staff.dart';
 import 'format.dart';
@@ -327,6 +328,7 @@ Future<void> _savePicked(
     await runWithUndo(context, l10n.dutyRemoved(duty.role), () => actions.removeDuty(roster, duty.role, via: via));
     return;
   }
+  final scope = ref.read(churchWritesProvider).scope();
   final DutyPickSave save;
   try {
     final picking = ref.read(dutyPickingProvider);
@@ -347,14 +349,15 @@ Future<void> _savePicked(
       },
     ),
   );
-  if (!context.mounted) return;
+  if (!context.mounted || !scope.holds) return;
   if (save.day case final day?) {
     await _savePick(context, day, duty, result, save.peopleChanged, unavailable);
   }
   // Taken off the list alone: say so, with a way back. With the day
   // changed too, the day's 復原 comes first.
   if (save.undoTakeOff == null || save.peopleChanged || !context.mounted) return;
-  showToast(
+  showChurchToast(
+    scope,
     context,
     l10n.dutyListRemoved(duty.role, {for (final m in result.takeOffList) m.name}.join(l10n.listSeparator)),
     onUndo: save.undoTakeOff,

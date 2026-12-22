@@ -17,8 +17,10 @@ import '../../domain/models.dart';
 import '../../domain/swap.dart';
 import '../../domain/schedule.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/unavailable_draft.dart';
+import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../rosters/format.dart';
 import '../rosters/rosters_screen.dart' show selectedServiceProvider;
@@ -507,9 +509,15 @@ mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   Future<void> _remove(UnavailableSpan span) async {
     final l10n = L10n.of(context);
+    final scope = ref.read(churchWritesProvider).scope();
     final before = _days;
     if (!await _save(before.remove(span)) || !mounted) return;
-    showToast(context, l10n.deletedName(_spanLabel(span, ref.read(todayProvider))), onUndo: () => _save(before));
+    showChurchToast(
+      scope,
+      context,
+      l10n.deletedName(_spanLabel(span, ref.read(todayProvider))),
+      onUndo: () => _save(before),
+    );
   }
 }
 
