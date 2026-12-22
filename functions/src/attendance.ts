@@ -5,7 +5,7 @@ import { recordAction } from './activity.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
 import { ministriesOf } from './ministries.js';
-import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, type AttendanceGroup, type ChurchGroup } from './powers.js';
+import { attendanceGroupOf, findMembers, mayBeRemindedOfAttendance, powersOf, smallGroupService, type AttendanceGroup, type ChurchGroup } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { holdersOf, keptServices } from './rosters.js';
 import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
@@ -186,7 +186,7 @@ async function stillAsked(deps: { db: PushDeps['db'] }, cid: string, g: Due, day
     ? deps.db.getAll(...fillers.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)))
     : []);
   return [...new Set([...leads, ...asked.filter((m) => m.exists)]
-    .filter((m) => powersOf({ ...m.data(), uid: m.id }).remindedOfAttendance(group, fillers, leadsOffOf(state)))
+    .filter((m) => powersOf({ ...m.data(), uid: m.id }, []).remindedOfAttendance(group, fillers, leadsOffOf(state)))
     .map((m) => m.id))];
 }
 
@@ -404,8 +404,7 @@ const KEY = /^(service|ministry|small|gathering):[A-Za-z0-9_-]{1,64}$/;
 
 /** The 小組 smallGroups/{id} [doc] has, with its service, for who may fill in its 人數. */
 const smallGroupIn = (doc: DocumentSnapshot): Extract<ChurchGroup, { kind: 'small' }> => {
-  const service = doc.get('service');
-  return { kind: 'small', id: doc.id, service: typeof service === 'string' ? service : null };
+  return { kind: 'small', id: doc.id, service: doc.exists ? smallGroupService(doc.data()) : null };
 };
 const SMALL = /^small:[A-Za-z0-9_-]{1,64}$/;
 
@@ -495,7 +494,7 @@ export async function fillAttendanceTogether(deps: Deps, caller: Caller | null, 
     ]);
     others.forEach((_, i) => {
       const g = groups[i];
-      if (!g.exists || g.get('service') !== service || !attendanceDue(meetsOf(g), { since, pauses: pausesOf(states[i]), moves: movesOf(states[i]) }, day)) {
+      if (!g.exists || smallGroupIn(g).service !== service || !attendanceDue(meetsOf(g), { since, pauses: pausesOf(states[i]), moves: movesOf(states[i]) }, day)) {
         fail('invalid-argument', 'unknown');
       }
       if (days[i].exists && days[i].get('with') !== key) fail('failed-precondition', 'unknown', 'togetherFilled');

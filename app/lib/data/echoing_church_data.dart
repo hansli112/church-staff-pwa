@@ -24,9 +24,7 @@ import 'backend.dart';
 /// change goes off the screen again at once; a written one stays until the
 /// backend's copy shows it, or for [linger] at most.
 class EchoingChurchData implements ChurchData {
-  EchoingChurchData(this._inner, {DateTime Function()? clock, void Function() Function()? beginWrite})
-    : _clock = clock ?? DateTime.now,
-      _beginWrite = beginWrite;
+  EchoingChurchData(this._inner, {DateTime Function()? clock, this._beginWrite}) : _clock = clock ?? DateTime.now;
 
   /// How long a written change keeps showing over a backend copy that does
   /// not show it: two changes landing together, or someone else's right

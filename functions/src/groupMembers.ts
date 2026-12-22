@@ -4,7 +4,7 @@ import { recordAction } from './activity.js';
 import { accessIn, churchAccess } from './access.js';
 import { fail, record, serverTime, text, type Caller, type Deps } from './common.js';
 import { TEXT_LIMITS } from './limits.js';
-import type { ChurchGroup, Powers } from './powers.js';
+import { smallGroupService, type ChurchGroup, type Powers } from './powers.js';
 import { ministryStaffOf, newStaffFields, smallGroupsOf, withZones, zonesOf } from './staff.js';
 import { nameKey } from './text.js';
 
@@ -116,7 +116,7 @@ export function groupMemberWrite(
     ? { kind: 'service', id: ask.service }
     : ask.ministry !== undefined
       ? { kind: 'ministry', id: ask.ministry }
-      : { kind: 'small', id: ask.smallGroup!, service: small ? (small.service as string) : null };
+      : { kind: 'small', id: ask.smallGroup!, service: smallGroupService(small) };
   const known = group.kind === 'small' ? small : group.kind === 'ministry' ? ministryIn(ministries, group.id) : serviceIn(services, group.id);
   if (!known) fail('permission-denied', 'permissionDenied');
   if (!them) fail('not-found', 'notFound');
@@ -273,7 +273,7 @@ export function namedStaff(
     ? { kind: 'service', id: service }
     : ministry !== undefined
       ? { kind: 'ministry', id: ministry }
-      : { kind: 'small', id: smallGroup!, service: small ? (small.service as string) : null };
+      : { kind: 'small', id: smallGroup!, service: smallGroupService(small) };
   const known = group.kind === 'small' ? small : group.kind === 'ministry' ? ministryIn(ministries, group.id) : serviceIn(services, group.id);
   if (!known || !powers.mayMove({ role: 'staff' }, group)) fail('permission-denied', 'permissionDenied');
   const key = nameKey(name);

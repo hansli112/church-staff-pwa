@@ -159,7 +159,7 @@ describe('sentMonthsRead', () => {
 });
 
 describe('unavailableWriting', () => {
-  for (const r of rows('unavailableWriting')) test(r.why, () => assert.equal(powersOf(r.member).writesUnavailable(r.target), r.writes));
+  for (const r of rows('unavailableWriting')) test(r.why, () => assert.equal(powersOf(r.member, []).writesUnavailable(r.target), r.writes));
 });
 
 describe('groupMembership', () => {
@@ -169,34 +169,34 @@ describe('groupMembership', () => {
       : g.ministry
         ? { kind: 'ministry', id: g.ministry }
         : { kind: 'service', id: g.service };
-  for (const r of rows('groupMembership')) test(r.why, () => assert.equal(powersOf(r.caller).mayMove(r.target, group(r.group)), r.may));
+  for (const r of rows('groupMembership')) test(r.why, () => assert.equal(powersOf(r.caller, []).mayMove(r.target, group(r.group)), r.may));
 });
 
 describe('dutyListEditing', () => {
   for (const r of rows('dutyListEditing')) {
-    test(r.why, () => assert.equal(powersOf(r.caller).editsDutyList(r.service, r.duty), r.may));
+    test(r.why, () => assert.equal(powersOf(r.caller, []).editsDutyList(r.service, r.duty), r.may));
   }
 });
 
 describe('serviceDutyEditing', () => {
   for (const r of rows('serviceDutyEditing')) {
-    test(r.why, () => assert.equal(powersOf(r.caller).editsService(r.service, r.changes), r.may));
+    test(r.why, () => assert.equal(powersOf(r.caller, []).editsService(r.service, r.changes), r.may));
   }
 });
 
 describe('eventWriting', () => {
   // A string is the one group's list, '' the church's, none (#87).
   const groupsOf = (v: string | string[] | null) => (v === null ? null : Array.isArray(v) ? v : v === '' ? [] : [v]);
-  for (const r of rows('eventWriting')) test(r.why, () => assert.equal(powersOf(r.member).mayWriteEvent(groupsOf(r.before), groupsOf(r.after)), r.may));
+  for (const r of rows('eventWriting')) test(r.why, () => assert.equal(powersOf(r.member, []).mayWriteEvent(groupsOf(r.before), groupsOf(r.after)), r.may));
 });
 
 describe('smallGroupEditing', () => {
-  for (const r of rows('smallGroupEditing')) test(r.why, () => assert.equal(powersOf(r.member).mayEditSmallGroup(r.before, r.after), r.may));
+  for (const r of rows('smallGroupEditing')) test(r.why, () => assert.equal(powersOf(r.member, []).mayEditSmallGroup(r.before, r.after), r.may));
 });
 
 describe('smallGroupScheduling', () => {
   for (const r of rows('smallGroupScheduling')) {
-    test(r.why, () => assert.equal(powersOf(r.member).schedulesSmallGroup({ kind: 'small', id: r.smallGroup, service: r.service }), r.may));
+    test(r.why, () => assert.equal(powersOf(r.member, []).schedulesSmallGroup({ kind: 'small', id: r.smallGroup, service: r.service }), r.may));
   }
 });
 
@@ -204,7 +204,7 @@ describe('attendanceAccess', () => {
   for (const r of rows('attendanceAccess')) {
     test(r.why, () => {
       const group = attendanceGroupOf(r.group, r.smallGroupService ?? null)!;
-      const powers = powersOf({ ...r.member, uid: 'u' });
+      const powers = powersOf({ ...r.member, uid: 'u' }, []);
       const fillers = r.filler ? ['u'] : [];
       assert.equal(powers.fillsAttendance(group, fillers), r.writes, 'writes');
       assert.equal(powers.readsAttendance(group, fillers), r.reads, 'reads');
@@ -216,10 +216,10 @@ describe('attendanceAccess', () => {
 describe('offeringAccess', () => {
   for (const r of rows('offeringAccess')) {
     test(r.why, () => {
-      const powers = powersOf({ ...r.member, uid: 'u' });
+      const powers = powersOf({ ...r.member, uid: 'u' }, []);
       const config = { finance: r.finance ? ['u'] : [], officeSees: r.officeSees === true };
-      assert.equal(powers.seesOffering(config), r.sees, 'sees');
-      assert.equal(powers.writesOffering(config, r.filler ? ['u'] : []), r.writes, 'writes');
+      assert.equal(powers.seesOffering(config, 'sunday'), r.sees, 'sees');
+      assert.equal(powers.writesOffering(config, 'sunday', r.filler ? ['u'] : []), r.writes, 'writes');
     });
   }
 });
@@ -240,7 +240,7 @@ describe('attendanceFillersOn', () => {
   for (const r of rows('attendanceFillersOn')) {
     test(r.why, () => {
       const group = attendanceGroupOf(r.group, r.smallGroupService ?? null)!;
-      const powers = powersOf({ ...r.member, uid: 'u' });
+      const powers = powersOf({ ...r.member, uid: 'u' }, []);
       // fillAttendanceByDuty takes who is on the duty that day; the rest is fillsAttendance's.
       const day = r.day ?? '2030-10-06';
       const duties = r.rosterDay === day ? r.duties : undefined;
@@ -255,7 +255,7 @@ describe('attendanceReminded', () => {
   for (const r of rows('attendanceReminded')) {
     test(r.why, () =>
       assert.equal(
-        powersOf({ ...r.member, uid: 'u' }).remindedOfAttendance(attendanceGroupOf(r.group)!, r.filler ? ['u'] : [], r.leadOff ? ['u'] : []),
+        powersOf({ ...r.member, uid: 'u' }, []).remindedOfAttendance(attendanceGroupOf(r.group)!, r.filler ? ['u'] : [], r.leadOff ? ['u'] : []),
         r.reminded,
       ));
   }

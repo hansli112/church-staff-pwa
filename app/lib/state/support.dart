@@ -107,9 +107,7 @@ class NoStore implements SupportStore {
 }
 
 class StoreKitPlayStore implements SupportStore {
-  StoreKitPlayStore({PurchaseRevenue? revenue, InAppPurchase? iap})
-    : _revenue = revenue,
-      _iap = iap ?? InAppPurchase.instance {
+  StoreKitPlayStore({this._revenue, InAppPurchase? iap}) : _iap = iap ?? InAppPurchase.instance {
     _sub = _iap.purchaseStream.listen(_onPurchases);
   }
 

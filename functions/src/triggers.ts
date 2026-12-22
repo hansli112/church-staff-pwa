@@ -7,7 +7,7 @@ import { forgetCalendarFeeds } from './calendarFeed.js';
 import { runEach, strings, type Deps } from './common.js';
 import { rosterGroups } from './eventRosters.js';
 import { leaveFamilies } from './family.js';
-import { identitiesOf, identitiesWrite, pastorOnly, renamedDuty, sameIdentity, type Identity } from './identities.js';
+import { identitiesOf, identitiesWrite, pastorOfAll, pastorOnly, renamedDuty, sameIdentity, type Identity } from './identities.js';
 import type { NamedIdentity, Words } from './languages.js';
 import { ministriesOf } from './ministries.js';
 import { forgetNotificationsFrom } from './notificationList.js';
@@ -205,8 +205,9 @@ export async function onIdentitiesGiven(
   const had = identitiesOf(before.data() ?? {}).map((i) => renamedDuty(i, write?.dutyRenamed));
   // A 牧者 of more services is told only of those added; of fewer, nothing.
   const pastorOf = new Set(had.flatMap((h) => (h.kind === 'pastor' ? (h.services ?? []) : [])));
+  const same = onlyReshaped(before, after);
   const given = identitiesOf(after.data()!).flatMap((i): Identity[] => {
-    if (had.some((h) => sameIdentity(h, i))) return [];
+    if (had.some((h) => sameIdentity(h, i)) || (same && i.kind === 'pastor')) return [];
     if (i.kind !== 'pastor' || !i.services) return [i];
     const more = i.services.filter((s) => !pastorOf.has(s));
     return more.length > 0 ? [{ kind: 'pastor', services: more }] : [];
@@ -241,13 +242,33 @@ export async function onIdentitiesGiven(
 }
 
 /**
+ * Whether a 牧者 [before] is only kept by the other shape [after] (of given
+ * services, or the one kind; identities.ts asOnePastor): moved
+ * (scripts/migrate-pastor-services.ts), given a service back or taken off
+ * it (setServicePastor), or restored. They were a 牧者 already, so are given
+ * nothing, whatever they lead now. The list of what is taken off them
+ * (`pastorOff`) tells: those write it, or take it away; an older app, which
+ * makes one of the other kind by an admin's choice, leaves it be.
+ */
+function onlyReshaped(before: DocumentSnapshot, after: DocumentSnapshot) {
+  const pastors = (d: DocumentSnapshot) => identitiesOf(d.data() ?? {}).filter((i) => i.kind === 'pastor');
+  const [was, now] = [pastors(before), pastors(after)];
+  if (was.length === 0 || now.length === 0 || was.some(pastorOfAll) === now.some(pastorOfAll)) return false;
+  const listed = (d: DocumentSnapshot) => d.get('pastorOff') !== undefined;
+  return now.some(pastorOfAll) ? listed(after) : listed(before) && !listed(after);
+}
+
+/**
  * A member made a whole church's 牧者, neither 管理員 nor 行政
  * ([pastorOnly]): every service's 服事表異動 (`rosterOversight`) muted
  * until they turn it on (設定 → 通知). Only as they become one: what
- * they chose since stays. Returns whether it muted it.
+ * they chose since stays, and so does what a 牧者 of given services chose
+ * when made the one kind ([onlyReshaped]). Returns whether
+ * it muted it.
  */
 export async function onPastorMade(deps: Pick<Deps, 'db'>, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
   if (!after.exists || !pastorOnly(after.data()!) || (before.exists && pastorOnly(before.data()!))) return false;
+  if (onlyReshaped(before, after)) return false;
   await after.ref.update({ 'notificationPrefs.muted': FieldValue.arrayUnion('rosterOversight') });
   return true;
 }
