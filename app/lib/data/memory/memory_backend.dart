@@ -703,14 +703,20 @@ Set<String> _namedSmallGroups(MemoryBackend b, String cid, PendingMember p) {
 /// when [carry] (known to be them: their verified email, or an admin's
 /// merge), those set on it (#107, presetIdentities in claim.ts: 管理員,
 /// 牧者 and 行政 only).
-Member _withClaimedLeads(Member m, PendingMember p, {Set<String> named = const {}, bool carry = false}) =>
-    m.withIdentities([
-      ...m.identities,
-      ..._claimedLeads(p),
-      if (p.role == Role.leader)
-        for (final id in named) SmallGroupLead(id),
-      if (carry) ...p.identities.where((i) => i is AdminIdentity || i is OfficeIdentity || i is PastorIdentity),
-    ]);
+Member _withClaimedLeads(Member m, PendingMember p, {Set<String> named = const {}, bool carry = false}) {
+  final joined = m.withIdentities([
+    ...m.identities,
+    ..._claimedLeads(p),
+    if (p.role == Role.leader)
+      for (final id in named) SmallGroupLead(id),
+    if (carry) ...p.identities.where((i) => i is AdminIdentity || i is OfficeIdentity || i is PastorIdentity),
+  ]);
+  // As presetPastorOff: what was taken off them comes along, but to one a
+  // 牧者 already, who keeps theirs.
+  return carry && !m.groups.contains(Group.pastors) && joined.groups.contains(Group.pastors)
+      ? joined.copyWith(pastorOff: p.pastorOff)
+      : joined;
+}
 
 /// [uid], new to church [cid], joining as pending member [p] was, signed
 /// in with [email]: as claim.ts joinedMember.

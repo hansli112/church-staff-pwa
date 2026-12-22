@@ -259,6 +259,9 @@ class EchoingChurchData implements ChurchData {
       SetGroupMember(:final uid, :final group, :final member, :final duties, :final smallGroups) => _Echo(
         members: {uid: (m) => m.inGroupAs(group, member: member, duties: duties, smallGroups: smallGroups)},
       ),
+      SetServicePastor(:final uid, :final service, :final leads, :final lead, :final ids) => _Echo(
+        members: {uid: (m) => m.asServicePastor(service, leads: leads, lead: lead, ids: ids)},
+      ),
       SetMinistryColor(:final id, :final color) => _Echo(
         at: {
           _ministriesAt: _Change<MinistrySettings>(
@@ -502,9 +505,11 @@ class EchoingChurchData implements ChurchData {
   });
 
   @override
-  Future<void> setPendingIdentities(String id, List<Identity> identities) => _send(
-    _Echo(pending: {id: (p) => p?.copyWith(identities: identities)}),
-    () => _inner.setPendingIdentities(id, identities),
+  Future<void> setPendingIdentities(String id, List<Identity> identities, {List<String>? pastorOff}) => _send(
+    _Echo(
+      pending: {id: (p) => p?.copyWith(identities: identities, pastorOff: pastorOff)},
+    ),
+    () => _inner.setPendingIdentities(id, identities, pastorOff: pastorOff),
   );
 
   @override

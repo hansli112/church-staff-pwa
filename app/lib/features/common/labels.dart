@@ -11,16 +11,9 @@ import '../../state/support.dart';
 bool identityStands(Identity i, {required ServiceSettings? services, List<SmallGroupDetails>? smallGroups}) =>
     switch (i) {
       ServiceLead(service: final id) => services == null || services.byId(id) != null,
-      PastorIdentity(services: final ids?) => services == null || ids.any((id) => services.byId(id) != null),
       SmallGroupLead(:final smallGroup) => smallGroups == null || smallGroups.byId(smallGroup) != null,
       _ => true,
     };
-
-/// The names of [ids] among [services], not of one deleted.
-String _serviceNames(L10n l10n, List<String> ids, ServiceSettings? services) => [
-  for (final id in ids)
-    if (services == null) id else ?services.byId(id)?.name,
-].join(l10n.listSeparator);
 
 /// How a 身分 (#82) is shown, e.g. 「敬拜團 負責人」, with the names of the
 /// church's [services], [ministries] and [smallGroups].
@@ -35,8 +28,7 @@ String identityLabel(
   return switch (i) {
     AdminIdentity() => l10n.roleAdmin,
     OfficeIdentity() => l10n.identityOffice,
-    PastorIdentity(services: null) => l10n.identityPastorChurch,
-    PastorIdentity(services: final ids?) => l10n.identityPastorOf(_serviceNames(l10n, ids, services)),
+    PastorIdentity() => l10n.identityPastor,
     ServiceLead(service: final id) => l10n.identityLeadOf(service(id)),
     MinistryLead(:final ministry) => l10n.identityLeadOf(ministries?.nameOf(ministry) ?? ministry),
     DutyLead(service: final id, :final duty) => l10n.identityLeadOf(l10n.dutyLeadName(service(id), duty)),
@@ -58,9 +50,8 @@ String identityCan(
   String service(String id) => services?.byId(id)?.name ?? id;
   return switch (i) {
     AdminIdentity() => l10n.canAdmin,
-    PastorIdentity(services: null) => l10n.canPastorChurch,
+    PastorIdentity() => l10n.canPastor,
     OfficeIdentity() => l10n.canOffice,
-    PastorIdentity(services: final ids?) => l10n.canServiceLead(_serviceNames(l10n, ids, services)),
     ServiceLead(service: final id) => l10n.canServiceLead(service(id)),
     MinistryLead(:final ministry) => l10n.canMinistryLead(ministries?.nameOf(ministry) ?? ministry),
     DutyLead(service: final id, :final duty) => l10n.canDutyLead(service(id), duty),
@@ -68,7 +59,7 @@ String identityCan(
   };
 }
 
-/// [member]'s 身分, each as its label, e.g. 「全教會 牧者」, 「敬拜團 負責人」;
+/// [member]'s 身分, each as its label, e.g. 「牧者」, 「敬拜團 負責人」;
 /// none for a plain 同工. Not those of a deleted service or a 小組 that went
 /// with it; all kept while [services] or [smallGroups] are not known.
 List<String> identityLabels(
@@ -83,7 +74,7 @@ List<String> identityLabels(
       identityLabel(l10n, i, services: services, ministries: ministries, smallGroups: smallGroups ?? const []),
 ];
 
-/// [member]'s 身分 in a line, e.g. 「全教會 牧者、敬拜團 負責人」; empty for a
+/// [member]'s 身分 in a line, e.g. 「牧者、敬拜團 負責人」; empty for a
 /// plain 同工.
 String identitiesLine(
   L10n l10n,

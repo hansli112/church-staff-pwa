@@ -793,14 +793,6 @@ class L10nJa extends L10n {
   String get identityPastor => '牧師';
 
   @override
-  String get identityPastorChurch => '教会全体 牧師';
-
-  @override
-  String identityPastorOf(String services) {
-    return '$services 牧師';
-  }
-
-  @override
   String identityLeadOf(String group) {
     return '$group リーダー';
   }
@@ -820,7 +812,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get canPastorChurch => 'すべての集会の奉仕表を編集し、メンバーを加えたり外したりでき、すべての人数の記録を見られる';
+  String get canPastor => '担当する集会の奉仕表を編集し、メンバーを加えたり外したりでき、その人数の記録を見られる';
 
   @override
   String canMinistryLead(String ministry) {
@@ -829,6 +821,19 @@ class L10nJa extends L10n {
 
   @override
   String get addIdentity => '役割を追加';
+
+  @override
+  String pastorRemoved(String name, String service) {
+    return '$nameさんを$serviceのリーダーから外しました';
+  }
+
+  @override
+  String pastorAddedBack(String name, String service) {
+    return '$nameさんを$serviceのリーダーに戻しました';
+  }
+
+  @override
+  String get notifRosterOversightLed => '担当する集会の奉仕表の変更';
 
   @override
   String identityRemoved(String identity) {
@@ -842,9 +847,6 @@ class L10nJa extends L10n {
 
   @override
   String get wholeChurch => '教会全体';
-
-  @override
-  String get pickPastorScope => '牧会の範囲';
 
   @override
   String get groupsTitle => '集会とミニストリー';

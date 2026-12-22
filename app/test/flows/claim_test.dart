@@ -330,7 +330,7 @@ void main() {
       );
       await tapText(tester, '合併沒有帳號的同工');
       await tapText(tester, '李美玉');
-      expect(findShownContaining('李美玉先設好的行政、主日崇拜 牧者會一起加給美玉'), findsOneWidget);
+      expect(findShownContaining('李美玉先設好的行政、牧者會一起加給美玉'), findsOneWidget);
       await tapText(tester, '合併');
       final m = b.members['grace']!['mei-google']!;
       expect(

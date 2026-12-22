@@ -372,6 +372,28 @@ final class SetDuty extends _Write {
   Map<String, Object?> get data => {'uid': uid, 'service': serviceType, 'duty': duty, 'on': on};
 }
 
+/// Takes service [service] off 牧者 [uid], or gives it back ([leads]); given
+/// back as its 負責人 too with [lead] (復原). Answers whether they were its
+/// 負責人 besides, as it was. [ids], every service the church has or had,
+/// is for showing it at once, not sent.
+final class SetServicePastor extends ChurchCall<bool> {
+  const SetServicePastor(this.uid, this.service, {required this.leads, this.lead = false, this.ids = const []});
+  final String uid;
+  final String service;
+  final bool leads;
+  final bool lead;
+  final List<String> ids;
+
+  @override
+  String get callable => 'setServicePastor';
+
+  @override
+  Map<String, Object?> get data => {'uid': uid, 'service': service, 'leads': leads, 'lead': lead};
+
+  @override
+  bool answer(Map<String, Object?> data) => data['wasLead'] == true;
+}
+
 final class SetTimeZone extends _Write {
   const SetTimeZone(this.timeZone);
   final ChurchTimeZone timeZone;

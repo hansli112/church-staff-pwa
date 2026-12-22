@@ -15,6 +15,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/languages.dart';
 import 'package:martha/data/backend.dart';
@@ -2921,6 +2922,21 @@ void contractTests(Future<ContractWorld> Function() open) {
         )).single.identities,
         isEmpty,
       );
+    });
+
+    test('only admins take a service off a 牧者 and give it back; whether its 負責人 too is answered', () async {
+      final g = await moved();
+      await w.signIn(Grace.pastorEmail);
+      await g.church.setPendingIdentities(pid, const [PastorIdentity(null)]);
+      Future<PendingMember> off(List<String> services) async => (await g.church.pendingMembers().firstWhere(
+        (l) => listEquals(l.single.pastorOff, services),
+      )).single;
+      expect(await g.church.run(const SetServicePastor(pid, 'youth', leads: false)), isFalse);
+      await off(const ['youth']);
+      await g.church.run(const SetServicePastor(pid, 'youth', leads: true));
+      await off(const []);
+      await w.signIn(Grace.editorEmail);
+      await expectLater(g.church.run(const SetServicePastor(pid, 'youth', leads: false)), denied());
     });
 
     test('only admins merge or delete them', () async {

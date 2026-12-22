@@ -1137,6 +1137,11 @@ Future<void> assignLead(
   final l10n = L10n.of(context);
   final picked = await pickLead(context, ref, others, header: another ? l10n.addAnotherLead : l10n.assignLead);
   if (picked == null || !context.mounted) return;
+  // A 牧者 a service was taken off is given it back, not made its 負責人 besides.
+  if (lead case ServiceLead(:final service) when picked.identities.any((i) => i is PastorIdentity)) {
+    await _setServicePastor(context, ref, picked, service, leads: true);
+    return;
+  }
   await runWithUndo(
     context,
     l10n.identityAdded(identity),
@@ -1144,30 +1149,53 @@ Future<void> assignLead(
   );
 }
 
+/// Takes [service] off 牧者 [m], or gives it back ([leads]), at once, with
+/// 復原 (setServicePastor).
+Future<void> _setServicePastor(
+  BuildContext context,
+  WidgetRef ref,
+  Member m,
+  String service, {
+  required bool leads,
+}) async {
+  final l10n = L10n.of(context);
+  final settings = ref.read(servicesProvider).value;
+  final name = settings?.byId(service)?.name ?? service;
+  await runWithUndo(
+    context,
+    leads ? l10n.pastorAddedBack(m.name, name) : l10n.pastorRemoved(m.name, name),
+    () => ref.read(churchWritesProvider).servicePastor(m.uid, service, leads: leads, ids: settings?.ids ?? const []),
+  );
+}
+
 /// One of the holders, [m], of [lead] (shown as [identity]). A service's
-/// 牧者 says so and is changed only on their own page; a 負責人 an admin
-/// takes out here at once, with 復原 (#94). None left is fine.
+/// 牧者 says so, and an admin takes them off it here (not one who is an
+/// admin, who leads every one all the same); a 負責人 an admin takes out
+/// here at once, with 復原 (#94). None left is fine.
 Widget leadRow(BuildContext context, WidgetRef ref, Member m, Identity lead, String identity, {required bool admin}) {
   final l10n = L10n.of(context);
-  final pastor = switch (lead) {
-    ServiceLead(:final service) => m.identities.any(
-      (i) => i is PastorIdentity && (i.services == null || i.services!.contains(service)),
-    ),
-    _ => false,
+  final service = switch (lead) {
+    ServiceLead(:final service) => service,
+    _ => null,
   };
+  final pastor =
+      service != null &&
+      m.identities.any((i) => i is PastorIdentity && (i.services?.contains(service) ?? m.pastorOf(service)));
   return ListRow(
     title: m.name,
     subtitle: pastor ? l10n.identityPastor : null,
     chevron: false,
-    trailing: admin && !pastor && m.identities.contains(lead)
+    trailing: admin && (pastor ? !m.isAdmin : m.identities.contains(lead))
         ? RowButton(
             label: l10n.moveOutShort,
             semanticsLabel: l10n.removeIdentityLabel(identity),
-            onPressed: () => runWithUndo(
-              context,
-              l10n.identityRemoved(identity),
-              () => ref.read(churchWritesProvider).member(m, m.withIdentities([...m.identities]..remove(lead))),
-            ),
+            onPressed: () => pastor
+                ? _setServicePastor(context, ref, m, service, leads: false)
+                : runWithUndo(
+                    context,
+                    l10n.identityRemoved(identity),
+                    () => ref.read(churchWritesProvider).member(m, m.withIdentities([...m.identities]..remove(lead))),
+                  ),
           )
         : null,
   );

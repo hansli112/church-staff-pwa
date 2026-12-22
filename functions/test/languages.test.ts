@@ -192,3 +192,12 @@ describe("the app's name under its home-screen icon, in each language", () => {
 function escapeXml(s: string) {
   return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 }
+
+test('a 牧者 of the one kind is named 牧者 alone: there is no whole church’s besides (2026-12-22)', () => {
+  const named: Record<string, string> = { 'zh-Hant': '牧者', 'zh-Hans': '牧者', en: 'Pastor', ja: '牧師', ko: '목회자', it: 'Pastore', de: 'Pastor', es: 'Pastor', 'pt-PT': 'Pastor' };
+  for (const language of LANGUAGES) {
+    const said = words(language).identityGiven([{ kind: 'pastor', of: null }]);
+    assert.ok(said.includes(named[language]), `${language}: ${said}`);
+    assert.doesNotMatch(said, /全教|Whole church|教会全体|교회 전체|chiesa|Gemeinde|iglesia|igreja/, `${language}: ${said}`);
+  }
+});

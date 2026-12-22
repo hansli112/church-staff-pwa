@@ -74,9 +74,9 @@ void main() {
 
   test("a duty's 負責人 makes no events: the backend lets them write none", () {
     const dutyLead = Member(uid: 'd', name: 'd', identities: [DutyLead('sunday', '攝影')]);
-    expect(dutyLead.makesEvents, isFalse);
+    expect(dutyLead.makesEvents(const []), isFalse);
     expect(_groups.eventGroupsOf(dutyLead), isEmpty);
-    expect(const Member(uid: 'u', name: 'u', identities: [SmallGroupLead('joy')]).makesEvents, isTrue);
+    expect(const Member(uid: 'u', name: 'u', identities: [SmallGroupLead('joy')]).makesEvents(const []), isTrue);
   });
 
   test(

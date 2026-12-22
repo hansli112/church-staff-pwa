@@ -145,7 +145,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           // A lead's groups, one tap away (#82); admins have them all above.
-          if (me != null && !me.isAdmin && me.leads) _LedGroups(me: me),
+          if (me != null && !me.isAdmin && me.leads(ref.watch(currentServiceIdsProvider))) _LedGroups(me: me),
           // Who sees the amounts, or fills them in, has 奉獻統計 here; an admin has it above.
           if (me != null && !me.isAdmin && church?.offeringSince != null && ref.watch(_takesPartInOffering))
             const ListSection(children: [_OfferingRow(on: true)]),

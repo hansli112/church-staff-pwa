@@ -808,14 +808,6 @@ class L10nDe extends L10n {
   String get identityPastor => 'Pastor';
 
   @override
-  String get identityPastorChurch => 'Pastor der ganzen Gemeinde';
-
-  @override
-  String identityPastorOf(String services) {
-    return 'Pastor für $services';
-  }
-
-  @override
   String identityLeadOf(String group) {
     return 'Leitung $group';
   }
@@ -836,8 +828,8 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get canPastorChurch =>
-      'Teilt die Dienstpläne aller Gottesdienste ein, fügt deren Mitarbeitende hinzu oder entfernt sie und sieht alle Teilnehmerzahlen';
+  String get canPastor =>
+      'Teilt die Dienstpläne der eigenen Gottesdienste ein, fügt deren Mitarbeitende hinzu oder entfernt sie und sieht deren Teilnehmerzahlen';
 
   @override
   String canMinistryLead(String ministry) {
@@ -846,6 +838,19 @@ class L10nDe extends L10n {
 
   @override
   String get addIdentity => 'Rolle in der Gemeinde hinzufügen';
+
+  @override
+  String pastorRemoved(String name, String service) {
+    return '$name aus der Leitung von $service entfernt';
+  }
+
+  @override
+  String pastorAddedBack(String name, String service) {
+    return '$name wieder zur Leitung von $service hinzugefügt';
+  }
+
+  @override
+  String get notifRosterOversightLed => 'Änderungen im Dienstplan deiner Gottesdienste';
 
   @override
   String identityRemoved(String identity) {
@@ -859,9 +864,6 @@ class L10nDe extends L10n {
 
   @override
   String get wholeChurch => 'Ganze Gemeinde';
-
-  @override
-  String get pickPastorScope => 'Pastor für';
 
   @override
   String get groupsTitle => 'Gottesdienste und Bereiche';

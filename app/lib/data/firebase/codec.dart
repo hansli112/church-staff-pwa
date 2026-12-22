@@ -91,6 +91,7 @@ Member memberFromJson(String uid, Json data) {
             ),
     ],
     identities: _identitiesOf(data),
+    pastorOff: _strings(data['pastorOff']),
     smallGroups: _strings(data['smallGroups']).toSet(),
     ministryStaff: _strings(data['ministryStaff']).toSet(),
     mutedNotifications: {
@@ -566,6 +567,7 @@ PendingMember pendingMemberFromJson(String id, Json data) {
     smallGroups: m.smallGroups,
     ministryStaff: m.ministryStaff,
     mutedNotifications: m.mutedNotifications,
+    pastorOff: m.pastorOff,
     heardBy: {for (final u in data['heardBy'] as List? ?? const []) ?(u is String ? u : null)},
     identities: [
       if (data['identities'] is List)
