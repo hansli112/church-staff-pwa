@@ -39,19 +39,26 @@ async function publish(cloud: Record<string, number>) {
 }
 
 describe('the cloud in the monthly target', () => {
-  test('its own line, the average of the last three full months, in the target', async () => {
+  test('its own line, the average of the three months before this one, in the target', async () => {
     // Jan is the fourth back, May is this month: (200 + 300 + 401) ÷ 3 = 300.33
     const f = await publish({ '2027-01': 9000, '2027-02': 200, '2027-03': 300, '2027-04': 401, '2027-05': 7 });
     assert.deepEqual(f.costs, [domainLine, googleLine(300)]);
     assert.equal(f.target, 350);
   });
 
-  test('months at 0 (the trial credit) do not pull the average down', async () => {
-    const f = await publish({ '2027-01': 240, '2027-02': 0, '2027-03': 0, '2027-04': 0 });
-    assert.deepEqual(f.costs, [domainLine, googleLine(240)]);
+  test('months at 0 (the trial credit) or with no figure do not pull the average down, across the year', async () => {
+    setNow(new Date('2027-02-01T00:05:00+08:00'));
+    const f = await publish({ '2026-11': 0, '2026-12': 0, '2027-01': 300 });
+    assert.deepEqual(f.costs, [domainLine, googleLine(300)]);
   });
 
-  test('no full month above 0 yet: this month so far', async () => {
+  test('a figure older than three months is not carried along', async () => {
+    const f = await publish({ '2027-01': 240, '2027-02': 0, '2027-03': 0, '2027-04': 0 });
+    assert.deepEqual(f.costs, [domainLine]);
+    assert.equal(f.target, 50);
+  });
+
+  test('none of the three above 0: this month so far', async () => {
     const f = await publish({ '2027-04': 0, '2027-05': 120 });
     assert.deepEqual(f.costs, [domainLine, googleLine(120)]);
     assert.equal(f.target, 170);
@@ -84,10 +91,23 @@ describe('the cloud in the monthly target', () => {
     assert.equal((await funding())?.balance, 4300);
   });
 
-  test('how far a surplus goes leaves out months at 0 too', () => {
+  test('without a rate, the lines and the target stay as they were, and still add up', async () => {
+    const d = withRates();
+    await db.doc('fundingMonths/2027-04').set({ cloudSpent: 300 });
+    await adminSetFundingCosts(d, op, { items: [{ name: 'x', amount: 10, currency: 'USD', per: 'month' }] });
+    await db.doc('fundingMonths/2027-04').set({ cloudSpent: 900 });
+    await publishFunding(d, {});
+    const f = (await funding())!;
+    assert.deepEqual(f.costs, [{ name: 'x', perMonth: 320, per: 'month' }, googleLine(300)]);
+    assert.equal(f.target, 620);
+  });
+
+  test('how far a surplus goes uses the cloud figure of the target', () => {
     const m = (month: string, received: number, cloud: number) => ({ month, received, target: 0, cloud });
     const months = [m('2027-02', 2000, 300), m('2027-03', 0, 0), m('2027-04', 0, 0)];
     // 1,700 ÷ 300, not ÷ 100
     assert.equal(ledger(months, [], {}, '2027-05')?.balanceMonths, 5);
+    // by June, February is four back: nothing to measure by
+    assert.equal(ledger(months, [], {}, '2027-06')?.balanceMonths, 0);
   });
 });

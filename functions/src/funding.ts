@@ -138,18 +138,18 @@ const CLOUD_NAMES: Required<CostNames> = {
 };
 
 /**
- * A month of the cloud, in NT$: the average of the last three full months
- * that cost something (a month at 0, as under the trial credit, would pull
- * it down), else this month's so far, else 0.
+ * A month of the cloud, in NT$: the average of those of the three months
+ * before this one that cost something (none from before [FUNDING_START];
+ * a month at 0, as under the trial credit, would pull it down), else this
+ * month's so far, else 0.
  */
 function cloudAverage(months: MonthTotal[], current: string): number {
   const counted = months.filter((m) => m.month >= FUNDING_START && m.month <= current);
-  const full = counted
-    .filter((m) => m.month < current && (m.cloud ?? 0) > 0)
-    .sort((a, b) => b.month.localeCompare(a.month))
-    .slice(0, 3);
-  if (!full.length) return counted.find((m) => m.month === current)?.cloud ?? 0;
-  return full.reduce((sum, m) => sum + (m.cloud ?? 0), 0) / full.length;
+  const recent = counted.filter(
+    (m) => m.month < current && monthIndex(m.month) >= monthIndex(current) - 3 && (m.cloud ?? 0) > 0,
+  );
+  if (!recent.length) return counted.find((m) => m.month === current)?.cloud ?? 0;
+  return recent.reduce((sum, m) => sum + (m.cloud ?? 0), 0) / recent.length;
 }
 
 /** The cloud's line in the costs everyone sees; none when it rounds to 0. */
