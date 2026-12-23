@@ -1075,11 +1075,9 @@ class ImportRows {
             ...json,
             'duties': [
               for (final duty in json['duties'] as List)
-                if (duty
-                    case {
-                      'people': final List<dynamic> people,
-                    }
-                    when people.any((n) => n is String && n.trim() == from))
+                if (duty case {
+                  'people': final List<dynamic> people,
+                } when people.any((n) => n is String && n.trim() == from))
                   {
                     for (final e in duty.entries) e.key: e.value,
                     'people': {
