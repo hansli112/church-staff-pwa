@@ -197,10 +197,10 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       if (!_b.members[churchId]!.containsKey(uid)) throw const CloudException(CloudErrorCode.notFound);
       // Nor one who cannot serve my day, nor on a day I cannot serve.
       final away = _b.unavailable[churchId] ?? const {};
-      if (away[uid]?.on(saved.day) != null) {
+      if (cannotServeOn(saved, uid, away, duty)) {
         throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.away);
       }
-      if (away[me.uid]?.on(theirs.day) != null) throw const CloudException(CloudErrorCode.unknown);
+      if (cannotServeOn(theirs, me.uid, away, duty)) throw const CloudException(CloudErrorCode.unknown);
       _keep(request);
     });
   }
@@ -245,10 +245,10 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
       // by name (找一位同工代) need not be on the list.
       if (r.kind == SwapKind.cover &&
           ((!me.serves(r.serviceId, r.duty) && r.to != me.uid) ||
-              _b.unavailable[churchId]?[me.uid]?.on(r.day) != null ||
+              cannotServeOn(roster!, me.uid, _b.unavailable[churchId] ?? const {}, r.duty) ||
               taker.isEmpty ||
               isOnDuty(roster, r.duty, me.uid) ||
-              roster!.duties.firstWhere((d) => d.role == r.duty).people.contains(taker))) {
+              roster.duties.firstWhere((d) => d.role == r.duty).people.contains(taker))) {
         throw const CloudException(CloudErrorCode.unknown);
       }
       rosters[r.rosterId] = replacedOnDuty(roster!, r.duty, r.from, me.uid, taker);

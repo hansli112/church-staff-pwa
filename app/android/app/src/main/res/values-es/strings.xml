@@ -3,4 +3,5 @@
     <string name="app_name">Martha, sit</string>
     <string name="notification_channel">Servicio</string>
     <string name="notification_channel_description">Altas y bajas del servicio, cambios en la programación y recordatorios</string>
+    <string name="share_unreadable">La imagen no se puede abrir. Prueba con otra.</string>
 </resources>

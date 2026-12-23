@@ -192,7 +192,7 @@ List<SwapPartner> swapPartners(
           r.day.isAfter(today) &&
           r.id != roster.id &&
           !isOnDuty(r, duty, me) &&
-          !cannotServeOn(r, me, unavailable))
+          !cannotServeOn(r, me, unavailable, duty))
         r,
   ]..sort((a, b) => a.day.compareTo(b.day));
   return [
@@ -203,7 +203,7 @@ List<SwapPartner> swapPartners(
               when uid != me &&
                   !noAccount.contains(uid) &&
                   !isOnDuty(roster, duty, uid) &&
-                  !cannotServeOn(roster, uid, unavailable))
+                  !cannotServeOn(roster, uid, unavailable, duty))
             (day: r, name: name, uid: uid),
   ];
 }

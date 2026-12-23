@@ -100,6 +100,17 @@ void main() {
       expect(b.calendars['grace']!.connectorGone, ConnectorGone.left);
     });
 
+    testWidgets('a name in Latin letters has spaces around it in the Chinese sentence', (tester) async {
+      const hans = Member(uid: 'linhao', name: 'Hans Lee (Hans)', role: Role.admin);
+      await pumpApp(tester, connected(other: hans));
+      iPhone(tester);
+      await settle(tester);
+      await go(tester, '/me/members');
+      await tapText(tester, 'Hans Lee (Hans)');
+      await tapText(tester, '移除同工');
+      expect(findShown('Google 日曆是 Hans Lee (Hans) 連接的，移除後會中斷連接。要繼續同步，請先改由你連接。'), findsOneWidget);
+    });
+
     testWidgets('改由我連接: back on their page once done, where removing them no longer asks', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {

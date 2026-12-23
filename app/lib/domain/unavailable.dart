@@ -3,39 +3,65 @@
 /// note for whoever arranges.
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'day.dart';
 import 'models.dart';
 
-/// [from] to [to], both in, with what the member wrote about it; [by]
+/// [from] to [to], both in, with what the member wrote about it and the
+/// duties they can still serve then ([can], 這天還可以做); [by]
 /// who marked it when someone else did (admins and 行政 for anyone, those
 /// who arrange for one without an account), null when they did themself,
 /// and [byName] their name then, for the owner's page.
 /// Who wrote it is not what it is: two stretches are the same days with the
-/// same note, whoever wrote them, and a change leaves who wrote it to the
+/// same note and ticks, whoever wrote them, and a change leaves who wrote it to the
 /// backend (testdata/callables.json, saveUnavailable).
 class UnavailableSpan {
-  const UnavailableSpan(this.from, this.to, {this.note = '', this.by, this.byName = ''});
+  const UnavailableSpan(this.from, this.to, {this.note = '', this.can = const [], this.by, this.byName = ''});
 
   final Day from;
   final Day to;
   final String note;
+
+  /// The duties of 聚會 they can still serve on these days, each [canKey],
+  /// sorted. Events' rosters do not look.
+  final List<String> can;
   final String? by;
   final String byName;
 
   bool covers(Day day) => !day.isBefore(from) && !to.isBefore(day);
 
+  /// A duty of a service as [can] keeps it (a service's ID has no `/`, as
+  /// `leadDuties` has it).
+  static String canKey(String service, String duty) => '$service/$duty';
+
+  /// Whether [duty] on [roster] is one they can still serve.
+  bool allows(Roster roster, String duty) => !roster.isEvent && can.contains(canKey(roster.type, duty));
+
+  /// The duties of [service] in [can].
+  List<String> dutiesOf(String service) => [
+    for (final k in can)
+      if (k.startsWith('$service/')) k.substring(service.length + 1),
+  ];
+
   @override
   bool operator ==(Object other) =>
-      other is UnavailableSpan && other.from == from && other.to == to && other.note == note;
+      other is UnavailableSpan &&
+      other.from == from &&
+      other.to == to &&
+      other.note == note &&
+      listEquals(other.can, can);
 
   @override
-  int get hashCode => Object.hash(from, to, note);
+  int get hashCode => Object.hash(from, to, note, Object.hashAll(can));
 
   @override
-  String toString() => '$from–$to${note.isEmpty ? '' : ' $note'}${by == null ? '' : ' ($by)'}';
+  String toString() =>
+      '$from–$to${note.isEmpty ? '' : ' $note'}${can.isEmpty ? '' : ' +${can.join(',')}'}${by == null ? '' : ' ($by)'}';
 }
 
-/// A member's 不能服事的日子: stretches in order, none touching another;
+/// A member's 不能服事的日子: stretches in order, none overlapping, those
+/// that touch ticking differently;
 /// [updatedAt] when the backend last kept them (null: never, or not yet
 /// known), which a change says it was made over. Not part of what they
 /// are.
@@ -64,22 +90,47 @@ class UnavailableDays {
     return null;
   }
 
-  /// [from] to [to] added. Stretches it overlaps or touches become one with
-  /// it: [note], or else the first of theirs that says something.
+  /// [from] to [to] added. A stretch with duties ticked stays as it is;
+  /// the days of [from] to [to] outside it become one with the stretches
+  /// that tick none they overlap or touch: [note], or else the first of
+  /// theirs that says something.
   UnavailableDays add(Day from, Day to, {String note = ''}) {
     if (to.isBefore(from)) (from, to) = (to, from);
-    var (start, end, says) = (from, to, note.trim());
-    final rest = <UnavailableSpan>[];
-    for (final s in spans) {
-      if (s.to.addDays(1).isBefore(start) || end.addDays(1).isBefore(s.from)) {
-        rest.add(s);
-        continue;
-      }
-      if (s.from.isBefore(start)) start = s.from;
-      if (s.to.isAfter(end)) end = s.to;
-      if (says.isEmpty) says = s.note;
+    final ticked = [
+      for (final s in spans)
+        if (s.can.isNotEmpty) s,
+    ];
+    var plain = [
+      for (final s in spans)
+        if (s.can.isEmpty) s,
+    ];
+    var fresh = [(from, to)];
+    for (final t in ticked) {
+      fresh = [
+        for (final (a, b) in fresh)
+          if (t.to.isBefore(a) || b.isBefore(t.from))
+            (a, b)
+          else ...[
+            if (a.isBefore(t.from)) (a, t.from.addDays(-1)),
+            if (b.isAfter(t.to)) (t.to.addDays(1), b),
+          ],
+      ];
     }
-    return UnavailableDays(_sorted([...rest, UnavailableSpan(start, end, note: says)]));
+    for (final (a, b) in fresh) {
+      var (start, end, says) = (a, b, note.trim());
+      final rest = <UnavailableSpan>[];
+      for (final s in plain) {
+        if (s.to.addDays(1).isBefore(start) || end.addDays(1).isBefore(s.from)) {
+          rest.add(s);
+          continue;
+        }
+        if (s.from.isBefore(start)) start = s.from;
+        if (s.to.isAfter(end)) end = s.to;
+        if (says.isEmpty) says = s.note;
+      }
+      plain = _sorted([...rest, UnavailableSpan(start, end, note: says)]);
+    }
+    return UnavailableDays(_sorted([...ticked, ...plain]));
   }
 
   /// [from] to [to] (or [from] alone) taken out, splitting a stretch in
@@ -92,8 +143,8 @@ class UnavailableDays {
         if (s.to.isBefore(a) || b.isBefore(s.from))
           s
         else ...[
-          if (s.from.isBefore(a)) UnavailableSpan(s.from, a.addDays(-1), note: s.note, by: s.by, byName: s.byName),
-          if (s.to.isAfter(b)) UnavailableSpan(b.addDays(1), s.to, note: s.note, by: s.by, byName: s.byName),
+          if (s.from.isBefore(a)) _cut(s, s.from, a.addDays(-1)),
+          if (s.to.isAfter(b)) _cut(s, b.addDays(1), s.to),
         ],
     ]);
   }
@@ -104,10 +155,46 @@ class UnavailableDays {
       if (s != span) s,
   ]);
 
-  /// [span] with [note] in place of its own.
-  UnavailableDays noted(UnavailableSpan span, String note) => UnavailableDays([
-    for (final s in spans) s == span ? UnavailableSpan(s.from, s.to, note: note.trim(), by: s.by, byName: s.byName) : s,
+  /// [span] with [note] in place of its own, and [can] when given.
+  UnavailableDays edited(UnavailableSpan span, {required String note, List<String>? can}) => UnavailableDays([
+    for (final s in spans)
+      s == span
+          ? UnavailableSpan(
+              s.from,
+              s.to,
+              note: note.trim(),
+              can: [...(can ?? s.can)]..sort(),
+              by: s.by,
+              byName: s.byName,
+            )
+          : s,
   ]);
+
+  static UnavailableSpan _cut(UnavailableSpan s, Day from, Day to) =>
+      UnavailableSpan(from, to, note: s.note, can: s.can, by: s.by, byName: s.byName);
+
+  /// These once duty [from] of [service] is named [to], as
+  /// functions/src/unavailable.ts renamedCanSpans: ticked under the new
+  /// name, a tick of [to] left from a duty taken away before gone; null
+  /// when no stretch ticks either.
+  UnavailableDays? withCanRenamed(String service, String from, String to) {
+    final (was, now) = (UnavailableSpan.canKey(service, from), UnavailableSpan.canKey(service, to));
+    if (!spans.any((s) => s.can.contains(was) || s.can.contains(now))) return null;
+    return UnavailableDays([
+      for (final s in spans)
+        UnavailableSpan(
+          s.from,
+          s.to,
+          note: s.note,
+          can: [
+            for (final k in s.can)
+              if (k != now) k == was ? now : k,
+          ]..sort(),
+          by: s.by,
+          byName: s.byName,
+        ),
+    ], updatedAt);
+  }
 
   /// What still matters on [today]: stretches over before it are gone.
   UnavailableDays since(Day today) => UnavailableDays([
@@ -117,28 +204,63 @@ class UnavailableDays {
 
   /// These and [other]'s as one person's, as the backend joins those of
   /// one without an account into the member who claims them
-  /// (functions/src/unavailable.ts joinedSpans): in order, those that
-  /// overlap or touch made one, with the first note that says something,
-  /// by whoever wrote it when both were someone else's, else their own; at
-  /// most [limit], the earliest.
+  /// (functions/src/unavailable.ts joinedSpans): a day ticks only what
+  /// every stretch over it ticks, so a claim never ticks a day more.
+  /// Stretches that overlap or touch and tick the same are one, with the
+  /// first note that says something, by whoever wrote it when all were
+  /// someone else's, else their own; at most [limit], the earliest.
   UnavailableDays joined(UnavailableDays other, {required int limit}) {
-    final all = [...spans, ...other.spans]..sort((a, b) => a.from.compareTo(b.from));
-    final out = <UnavailableSpan>[];
-    for (final s in all) {
-      final last = out.lastOrNull;
-      if (last != null && !last.to.addDays(1).isBefore(s.from)) {
-        out.last = UnavailableSpan(
-          last.from,
-          s.to.isAfter(last.to) ? s.to : last.to,
-          note: last.note.isNotEmpty ? last.note : s.note,
-          by: last.by != null && s.by != null ? last.by : null,
-          byName: last.by != null && s.by != null ? last.byName : '',
-        );
+    final both = [...spans, ...other.spans];
+    // By first day, those of one day as they were.
+    final all = [
+      for (final (_, s)
+          in both.indexed.toList()..sort((a, b) {
+            final byDay = a.$2.from.compareTo(b.$2.from);
+            return byDay != 0 ? byDay : a.$1.compareTo(b.$1);
+          }))
+        s,
+    ];
+    // Where what covers a day may change.
+    final edges = {
+      for (final s in all) ...[s.from, s.to.addDays(1)],
+    }.toList()..sort((a, b) => a.compareTo(b));
+    final runs = <({Day from, Day to, List<String> can, Set<int> of})>[];
+    for (var i = 0; i + 1 < edges.length; i++) {
+      final (from, to) = (edges[i], edges[i + 1].addDays(-1));
+      final of = {
+        for (final (j, s) in all.indexed)
+          if (s.covers(from)) j,
+      };
+      if (of.isEmpty) continue;
+      var can = all[of.first].can;
+      for (final j in of) {
+        can = [
+          for (final k in can)
+            if (all[j].can.contains(k)) k,
+        ];
+      }
+      final last = runs.lastOrNull;
+      if (last != null && last.to.addDays(1) == from && listEquals(last.can, can)) {
+        runs.last = (from: last.from, to: to, can: can, of: {...last.of, ...of});
       } else {
-        out.add(s);
+        runs.add((from: from, to: to, can: can, of: of));
       }
     }
-    return UnavailableDays(out.take(limit).toList(), updatedAt);
+    return UnavailableDays([
+      for (final run in runs.take(limit))
+        () {
+          final of = [for (final j in run.of.toList()..sort()) all[j]];
+          final theirs = of.every((s) => s.by != null);
+          return UnavailableSpan(
+            run.from,
+            run.to,
+            note: of.map((s) => s.note).firstWhere((n) => n.isNotEmpty, orElse: () => ''),
+            can: run.can,
+            by: theirs ? of.first.by : null,
+            byName: theirs ? of.first.byName : '',
+          );
+        }(),
+    ], updatedAt);
   }
 
   static List<UnavailableSpan> _sorted(List<UnavailableSpan> spans) => spans..sort((a, b) => a.from.compareTo(b.from));
@@ -154,6 +276,23 @@ class UnavailableDays {
 
   @override
   String toString() => 'UnavailableDays($spans)';
+}
+
+/// The duties [member] may tick as ones they can still serve on a day they
+/// cannot (這天還可以做): those they are on the list of, in [services]'
+/// order, each as [UnavailableSpan.canKey], named with its service when
+/// they are in several. None for one on no list: nothing to tick.
+List<({String key, String label})> unavailableCanOptions(Member? member, Iterable<Service> services) {
+  final listed = [
+    for (final s in services)
+      for (final d in s.duties)
+        if (member?.serves(s.id, d) ?? false) (service: s, duty: d),
+  ];
+  final several = {for (final l in listed) l.service.id}.length > 1;
+  return [
+    for (final l in listed)
+      (key: UnavailableSpan.canKey(l.service.id, l.duty), label: several ? '${l.service.name} ${l.duty}' : l.duty),
+  ];
 }
 
 /// Whom 安排服事 picks from for [serviceType] (#91): everyone on the list

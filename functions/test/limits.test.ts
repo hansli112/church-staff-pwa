@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { LIMITS, personName, RULES_SIZE_FACTOR, SUPPORT_AMOUNT, TEXT_LIMITS } from '../src/limits.js';
+import { MAX_IMAGE_BYTES, MAX_IMAGES } from '../src/photo.js';
 
 // The same limits live in three places: src/limits.ts (here),
 // app/lib/domain/limits.dart and firestore.rules. This reads the other two
@@ -145,5 +146,35 @@ describe('limits', () => {
     assert.equal(personName(`  ${'👨‍👩‍👧'.repeat(41)} `), '👨‍👩‍👧'.repeat(40));
     assert.equal(personName(' 王小明 '), '王小明');
     assert.equal(personName(undefined), '');
+  });
+});
+
+// Images shared from another app (#222) are cut down on the phone to what a
+// recognition takes: by the app, and before it by each phone's own code.
+describe('images shared to the app: as many and as large as a recognition takes', () => {
+  const number = (source: string, pattern: RegExp) => {
+    const found = source.match(pattern)?.[1];
+    assert.ok(found, `not found: ${pattern}`);
+    return Number(found.replaceAll('_', ''));
+  };
+  const phones: [string, string, RegExp, RegExp][] = [
+    ['iPhone', '../../app/ios/Shared/SharedImages.swift', /static let most = ([\d_]+)/, /static let bytes = ([\d_]+)/],
+    [
+      'Android',
+      '../../app/android/app/src/main/kotlin/app/marthasit/SharedImages.kt',
+      /const val MOST = ([\d_]+)/,
+      /const val BYTES = ([\d_]+)/,
+    ],
+  ];
+  for (const [name, path, most, bytes] of phones) {
+    test(name, () => {
+      assert.equal(number(read(path), most), MAX_IMAGES);
+      assert.equal(number(read(path), bytes), MAX_IMAGE_BYTES);
+    });
+  }
+
+  test('the app', () => {
+    assert.equal(number(read('../../app/lib/state/shared_import.dart'), /const sharedImagesMost = (\d+);/), MAX_IMAGES);
+    assert.equal(number(dart, /static const photoBytes = (\d+);/), MAX_IMAGE_BYTES);
   });
 });

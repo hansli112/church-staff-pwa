@@ -20,9 +20,12 @@ UnavailableSpan? unavailableSpanOn(Roster roster, String uid, Map<String, Unavai
     unavailable[uid]?.during(roster.day, roster.lastDay);
 
 /// Whether [uid], by their 不能服事的日子 in [unavailable], cannot serve
-/// [roster]'s days.
-bool cannotServeOn(Roster roster, String uid, Map<String, UnavailableDays> unavailable) =>
-    unavailableSpanOn(roster, uid, unavailable) != null;
+/// [duty] on [roster]'s days: away, and it is not one they ticked as still
+/// possible (這天還可以做).
+bool cannotServeOn(Roster roster, String uid, Map<String, UnavailableDays> unavailable, String duty) {
+  final span = unavailableSpanOn(roster, uid, unavailable);
+  return span != null && !span.allows(roster, duty);
+}
 
 /// 能接的人 for [duty] on [roster].
 class StandIns {
@@ -53,7 +56,7 @@ class StandIns {
 
   /// How [uid] stands: 這天不行 over 同一場.
   Standing standingOf(String uid) {
-    if (cannotServeOn(roster, uid, _unavailable)) return Standing.cannotServe;
+    if (cannotServeOn(roster, uid, _unavailable, duty)) return Standing.cannotServe;
     final here = _here == null ? roster.dutiesOf(uid: uid) : _here[uid] ?? const <String>[];
     return here.any((d) => d != duty) ? Standing.sameService : Standing.free;
   }

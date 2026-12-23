@@ -85,10 +85,14 @@ interface Listed {
 }
 
 /** Spans of 不能服事的日子 (#91), as unavailable/{uid} keeps them. */
-type Spans = { from: string; to: string }[];
+type Spans = { from: string; to: string; can?: string[] }[];
 
-/** Whether [spans] say [dateKey] cannot be served. */
-const away = (spans: Spans | undefined, dateKey: string) => (spans ?? []).some((s) => s.from <= dateKey && dateKey <= s.to);
+/**
+ * Whether [spans] say [duty] of [serviceId] cannot be served on [dateKey]:
+ * away, and not one they ticked as still possible (這天還可以做).
+ */
+const away = (spans: Spans | undefined, dateKey: string, serviceId: string, duty: string) =>
+  (spans ?? []).some((s) => s.from <= dateKey && dateKey <= s.to && !s.can?.includes(`${serviceId}/${duty}`));
 
 /**
  * Whom 請人代 asks for [from]'s [duty] on [dateKey] of [serviceId]
@@ -104,7 +108,7 @@ export function coverAsked(members: Listed[], serviceId: string, dateKey: string
         m.uid !== from &&
         (anyone || (m.zones ?? []).some((z) => z.serviceType === serviceId && strings(z.duties).includes(duty))) &&
         !onDuty(list, duty, m.uid) &&
-        !away(unavailable[m.uid], dateKey),
+        !away(unavailable[m.uid], dateKey, serviceId, duty),
     )
     .map((m) => m.uid);
 }
@@ -151,13 +155,13 @@ export function swapPartners(
   const later = days
     .filter((d): d is ServiceDay & { dateKey: string } =>
       d.type === serviceId && typeof d.dateKey === 'string' && d.dateKey > today && d.dateKey !== dateKey && d.noService !== true
-      && !onDuty(d.duties, duty, me) && !away(unavailable[me], d.dateKey))
+      && !onDuty(d.duties, duty, me) && !away(unavailable[me], d.dateKey, serviceId, duty))
     .sort((a, b) => (a.dateKey < b.dateKey ? -1 : a.dateKey > b.dateKey ? 1 : 0));
   return later.flatMap((d) => {
     const on = dutiesOf(d.duties).find((x) => x.role === duty);
     if (!on) return [];
     return holders(on).flatMap(({ name, uid }) => {
-      if (uid === me || !hasAccount(uid) || onDuty(mine, duty, uid) || away(unavailable[uid], dateKey)) return [];
+      if (uid === me || !hasAccount(uid) || onDuty(mine, duty, uid) || away(unavailable[uid], dateKey, serviceId, duty)) return [];
       return [{ uid, name, dateKey: d.dateKey }];
     });
   });
@@ -544,7 +548,7 @@ export async function askSwap(deps: Deps & PushDeps, caller: Caller | null, data
   const ref = await a.create(swapFields(
     a.duty,
     a.caller.uid,
-    { dateKey: a.dateKey, duties: a.roster.get('duties') },
+    { serviceId: a.serviceId, dateKey: a.dateKey, duties: a.roster.get('duties') },
     { to, withDateKey, id: other.id, duties: other.get('duties') },
     them.exists,
     { from: mySpans.get('spans') as Spans | undefined, to: theirSpans.get('spans') as Spans | undefined },
@@ -564,15 +568,15 @@ export async function askSwap(deps: Deps & PushDeps, caller: Caller | null, data
 export function swapFields(
   duty: string,
   from: string,
-  mine: { dateKey: string; duties: unknown },
+  mine: { serviceId: string; dateKey: string; duties: unknown },
   other: { to: string; withDateKey: string; id: string; duties: unknown },
   member: boolean,
   spans: { from?: Spans; to?: Spans } = {},
 ) {
   if (!stillHolds('swap', duty, from, other.to, mine.duties, other.duties)) fail('failed-precondition', 'unknown');
   if (!member) fail('not-found', 'notFound');
-  if (away(spans.to, mine.dateKey)) fail('failed-precondition', 'unknown', 'away');
-  if (away(spans.from, other.withDateKey)) fail('failed-precondition', 'unknown');
+  if (away(spans.to, mine.dateKey, mine.serviceId, duty)) fail('failed-precondition', 'unknown', 'away');
+  if (away(spans.from, other.withDateKey, mine.serviceId, duty)) fail('failed-precondition', 'unknown');
   return { kind: 'swap', to: other.to, toName: nameOn(other.duties, duty, other.to), toDateKey: other.withDateKey, toRosterId: other.id };
 }
 
@@ -697,7 +701,7 @@ export function takenBy(
   if (!swap) {
     const listed = ((read.member.zones as Listed['zones']) ?? []).some((z) => z.serviceType === req.serviceId && strings(z.duties).includes(duty));
     // One asked by name (找一位同工代) need not be on the list.
-    if ((!listed && req.to !== me) || away(read.spans, dateKey) || !takerName || onDuty(read.roster, duty, me) || nameOnDuty(read.roster, duty, takerName)) {
+    if ((!listed && req.to !== me) || away(read.spans, dateKey, String(req.serviceId), duty) || !takerName || onDuty(read.roster, duty, me) || nameOnDuty(read.roster, duty, takerName)) {
       fail('failed-precondition', 'unknown');
     }
   }

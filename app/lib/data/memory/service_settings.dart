@@ -79,7 +79,14 @@ mixin _MemoryServiceSettings on _MemoryChurchBase {
         final changedPending = (_b.pendingMembers[churchId]?.values ?? const <PendingMember>[])
             .where((member) => affected(member.zones))
             .length;
-        if (1 + changedMembers + changedPending + ((order?.rankingsByRole.containsKey(rename.from) ?? false) ? 1 : 0) >
+        final changedDays = (_b.unavailable[churchId]?.values ?? const <UnavailableDays>[])
+            .where((days) => days.withCanRenamed(before.id, rename.from, rename.to) != null)
+            .length;
+        if (1 +
+                changedDays +
+                changedMembers +
+                changedPending +
+                ((order?.rankingsByRole.containsKey(rename.from) ?? false) ? 1 : 0) >
             RosterChange.maxWrites) {
           throw const CloudException(CloudErrorCode.quotaExceeded, reason: CloudReason.tooManyChanges);
         }
@@ -122,6 +129,18 @@ mixin _MemoryServiceSettings on _MemoryChurchBase {
         }
         if (order?.rankingsByRole.containsKey(rename.from) ?? false) {
           orders[before.id] = order!.withRolesRenamed({rename.from: rename.to});
+        }
+        // The days one ticked it as still possible (這天還可以做).
+        final theirs = _b.unavailable[churchId] ?? <String, UnavailableDays>{};
+        for (final MapEntry(key: uid, value: days) in theirs.entries.toList()) {
+          final renamed = days.withCanRenamed(before.id, rename.from, rename.to);
+          if (renamed == null) continue;
+          final now = _b.clock();
+          final was = days.updatedAt;
+          theirs[uid] = UnavailableDays(
+            renamed.spans,
+            was != null && !now.isAfter(was) ? was.add(const Duration(milliseconds: 1)) : now,
+          );
         }
       }
       _b.services[churchId] = settings.withServices([

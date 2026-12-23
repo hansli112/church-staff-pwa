@@ -5754,6 +5754,12 @@ abstract class L10n {
   /// **'、'**
   String get listSeparator;
 
+  /// Between stretches of days in one line, when the items within each use listSeparator.
+  ///
+  /// In zh, this message translates to:
+  /// **'；'**
+  String get listStretchSeparator;
+
   /// A label and what it says, as in a notification shown in the app.
   ///
   /// In zh, this message translates to:
@@ -7296,6 +7302,66 @@ abstract class L10n {
   /// **'寫原因'**
   String get unavailableAddNote;
 
+  /// unavailableAddNote for one on a duty list (#250d): tapping the row writes a reason and ticks duties
+  ///
+  /// In zh, this message translates to:
+  /// **'寫原因、還可以做的服事'**
+  String get unavailableAddNoteAndCan;
+
+  /// Header over the duties to tick as still possible, on a single day one cannot serve
+  ///
+  /// In zh, this message translates to:
+  /// **'這天還可以做'**
+  String get unavailableCanDay;
+
+  /// unavailableCanDay for a stretch of several days
+  ///
+  /// In zh, this message translates to:
+  /// **'這幾天還可以做'**
+  String get unavailableCanDays;
+
+  /// On a stretch of days one cannot serve: the duties ticked as still possible
+  ///
+  /// In zh, this message translates to:
+  /// **'還可以做：{duties}'**
+  String unavailableCanDo(String duties);
+
+  /// unavailableCanDo after the reason
+  ///
+  /// In zh, this message translates to:
+  /// **'{note}・還可以做：{duties}'**
+  String unavailableNoteCanDo(String note, String duties);
+
+  /// Under a name in the picker: away that day, but ticked this duty as still possible
+  ///
+  /// In zh, this message translates to:
+  /// **'這項可以做'**
+  String get pickerCanDo;
+
+  /// pickerCanDo after the reason
+  ///
+  /// In zh, this message translates to:
+  /// **'{note}・這項可以做'**
+  String pickerCanDoBecause(String note);
+
+  /// On 不能服事的日子 overview, after a day: the duties still possible
+  ///
+  /// In zh, this message translates to:
+  /// **'還可以做{duties}'**
+  String unavailableOverviewCan(String duties);
+
+  /// unavailableOverviewCan with the date, when one has several stretches
+  ///
+  /// In zh, this message translates to:
+  /// **'{day} 還可以做{duties}'**
+  String unavailableOverviewCanOn(String day, String duties);
+
+  /// Brackets around unavailableOverviewCan(On) after the days; keep a leading space where the language needs one
+  ///
+  /// In zh, this message translates to:
+  /// **'（{text}）'**
+  String unavailableOverviewCanWrap(String text);
+
   /// Header over the days a member marked but is already arranged to serve
   ///
   /// In zh, this message translates to:
@@ -8753,6 +8819,60 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已把 {count} 天的「{from}」改成「{to}」'**
   String importDutyRenamed(int count, String from, String to);
+
+  /// On the page for images shared from another app: how many there are, over their pictures.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 張圖片'**
+  String sharedImages(int count);
+
+  /// More were shared than are taken at once.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次最多 {max} 張，多的沒有放進來'**
+  String sharedImagesExtra(int max);
+
+  /// Some of the shared files could not be read as images.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 張圖片打不開，沒有放進來'**
+  String sharedImagesUnreadable(int count);
+
+  /// Header over the services, one to be picked for the shared images.
+  ///
+  /// In zh, this message translates to:
+  /// **'哪個聚會的服事表'**
+  String get sharedImportFor;
+
+  /// Button: has the AI read the shared images into a roster.
+  ///
+  /// In zh, this message translates to:
+  /// **'辨識'**
+  String get sharedImportRead;
+
+  /// On the sign-in page, opened by sharing images to the app.
+  ///
+  /// In zh, this message translates to:
+  /// **'登入後就能匯入剛才的圖片'**
+  String get sharedImportSignIn;
+
+  /// Images were shared by someone who arranges no roster.
+  ///
+  /// In zh, this message translates to:
+  /// **'能安排服事的人才能匯入服事表，請找教會的管理員'**
+  String get sharedImportCannot;
+
+  /// Images were shared by someone in no church yet.
+  ///
+  /// In zh, this message translates to:
+  /// **'要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。'**
+  String get sharedImportNoChurch;
+
+  /// Button under sharedImportNoChurch, to the page for joining a church.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入教會'**
+  String get sharedImportJoin;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

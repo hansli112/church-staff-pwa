@@ -3507,6 +3507,9 @@ class L10nPt extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }
@@ -4507,6 +4510,48 @@ class L10nPt extends L10n {
 
   @override
   String get unavailableAddNote => 'Adicionar um motivo';
+
+  @override
+  String get unavailableAddNoteAndCan => 'Adicionar motivo ou funções possíveis';
+
+  @override
+  String get unavailableCanDay => 'Ainda disponível neste dia para';
+
+  @override
+  String get unavailableCanDays => 'Ainda disponível nestes dias para';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Ainda disponível para: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Ainda disponível para: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Disponível para esta função';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Disponível para esta função';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'ainda disponível para $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: ainda disponível para $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
 
   @override
   String get unavailableServing => 'Já está escalado nestes dias';
@@ -5551,4 +5596,51 @@ class L10nPt extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens',
+      one: '1 imagem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'No máximo $max de cada vez. As restantes não foram adicionadas.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens não abrem e não foram adicionadas',
+      one: '1 imagem não abre e não foi adicionada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'De que culto é a escala?';
+
+  @override
+  String get sharedImportRead => 'Ler';
+
+  @override
+  String get sharedImportSignIn => 'Inicie sessão para importar as suas imagens';
+
+  @override
+  String get sharedImportCannot =>
+      'Só quem organiza o serviço pode importar uma escala. Fale com o administrador da sua igreja.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Para importar uma escala, primeiro junte-se a uma igreja. Depois partilhe novamente as imagens.';
+
+  @override
+  String get sharedImportJoin => 'Juntar-se a uma igreja';
 }

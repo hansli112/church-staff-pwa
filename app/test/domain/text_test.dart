@@ -80,6 +80,29 @@ void main() {
     });
   });
 
+  group('spacedName', () {
+    String zh(String name) => spacedName(name, (n) => '日曆是$n連接的');
+    test('a name in Latin letters is spaced from the Chinese around it', () {
+      expect(zh('Hans Lee (Hans)'), '日曆是 Hans Lee (Hans) 連接的');
+      expect(zh('Élise'), '日曆是 Élise 連接的');
+    });
+    test('a Chinese, Japanese or full-width name is not', () {
+      expect(zh('王小明'), '日曆是王小明連接的');
+      expect(zh('さくら'), '日曆是さくら連接的');
+      expect(zh('王小明（青年）'), '日曆是王小明（青年）連接的');
+    });
+    test('a name in both is spaced on its Latin side only', () {
+      expect(zh('Hans 李'), '日曆是 Hans 李連接的');
+      expect(zh('王小明 Ming'), '日曆是王小明 Ming 連接的');
+    });
+    test('no space at either end, by punctuation, or where there is one', () {
+      expect(spacedName('Hans', (n) => '$n連接'), 'Hans 連接');
+      expect(spacedName('Hans', (n) => '由「$n」連接'), '由「Hans」連接');
+      expect(spacedName('Hans', (n) => '캘린더는 $n 님이'), '캘린더는 Hans 님이');
+      expect(spacedName('Hans', (n) => 'da $n: con'), 'da Hans: con');
+    });
+  });
+
   group('characterCount', () {
     for (final r in _rows('characterCount')) {
       test(r['why'] as String, () => expect(characterCount(r['in'] as String), r['count']));

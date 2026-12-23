@@ -18,6 +18,7 @@ import 'text.dart' show isNobodyWord, nameKey, searchKey;
 class PickNotes {
   const PickNotes({
     this.unavailable,
+    this.canDo = false,
     this.sameService = const [],
     this.inMonth = 0,
     this.sameDay = const [],
@@ -26,6 +27,9 @@ class PickNotes {
 
   /// 這天不行: the stretch of 不能服事的日子 the day is in (#91).
   final UnavailableSpan? unavailable;
+
+  /// 這項可以做: away, but they ticked this duty as still possible.
+  final bool canDo;
 
   /// 同一場: their other duties at the same service (#90).
   final List<String> sameService;
@@ -208,6 +212,7 @@ class PickList {
       final a = around[m.uid];
       final notes = PickNotes(
         unavailable: unavailable[m.uid],
+        canDo: unavailable[m.uid]?.allows(roster, role) ?? false,
         sameService: [
           for (final d in a?.here ?? const <String>[])
             if (d != role) d,

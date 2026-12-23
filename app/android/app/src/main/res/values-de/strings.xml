@@ -3,4 +3,5 @@
     <string name="app_name">Martha, sit</string>
     <string name="notification_channel">Dienste</string>
     <string name="notification_channel_description">Ein- und Austragungen im Dienst, Änderungen im Dienstplan und Erinnerungen</string>
+    <string name="share_unreadable">Das Bild lässt sich nicht öffnen. Versuch es mit einem anderen.</string>
 </resources>

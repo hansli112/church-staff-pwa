@@ -7,4 +7,7 @@
          system settings list it. -->
     <string name="notification_channel">Serving</string>
     <string name="notification_channel_description">Put on or taken off serving, schedule changes, and serving reminders</string>
+    <!-- Images shared to the app, none of which could be read
+         (ShareActivity.kt). -->
+    <string name="share_unreadable">The image can’t be opened. Try another one.</string>
 </resources>

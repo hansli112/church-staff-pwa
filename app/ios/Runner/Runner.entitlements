@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Where the share extension puts images shared to the app
+	     (Shared/SharedImages.swift). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.app.marthasit</string>
+	</array>
 	<key>aps-environment</key>
 	<string>development</string>
 	<!-- Church URLs and invite links (/c/...) open the app when it is

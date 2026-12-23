@@ -3277,6 +3277,9 @@ class L10nZh extends L10n {
   String get listSeparator => '、';
 
   @override
+  String get listStretchSeparator => '；';
+
+  @override
   String labelValue(String label, String value) {
     return '$label：$value';
   }
@@ -4183,6 +4186,48 @@ class L10nZh extends L10n {
 
   @override
   String get unavailableAddNote => '寫原因';
+
+  @override
+  String get unavailableAddNoteAndCan => '寫原因、還可以做的服事';
+
+  @override
+  String get unavailableCanDay => '這天還可以做';
+
+  @override
+  String get unavailableCanDays => '這幾天還可以做';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return '還可以做：$duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note・還可以做：$duties';
+  }
+
+  @override
+  String get pickerCanDo => '這項可以做';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note・這項可以做';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '還可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day 還可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return '（$text）';
+  }
 
   @override
   String get unavailableServing => '這幾天你已經被排到';
@@ -5132,6 +5177,39 @@ class L10nZh extends L10n {
   String importDutyRenamed(int count, String from, String to) {
     return '已把 $count 天的「$from」改成「$to」';
   }
+
+  @override
+  String sharedImages(int count) {
+    return '$count 張圖片';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return '一次最多 $max 張，多的沒有放進來';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    return '有 $count 張圖片打不開，沒有放進來';
+  }
+
+  @override
+  String get sharedImportFor => '哪個聚會的服事表';
+
+  @override
+  String get sharedImportRead => '辨識';
+
+  @override
+  String get sharedImportSignIn => '登入後就能匯入剛才的圖片';
+
+  @override
+  String get sharedImportCannot => '能安排服事的人才能匯入服事表，請找教會的管理員';
+
+  @override
+  String get sharedImportNoChurch => '要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。';
+
+  @override
+  String get sharedImportJoin => '加入教會';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8407,6 +8485,9 @@ class L10nZhHans extends L10nZh {
   String get listSeparator => '、';
 
   @override
+  String get listStretchSeparator => '；';
+
+  @override
   String labelValue(String label, String value) {
     return '$label：$value';
   }
@@ -9313,6 +9394,48 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get unavailableAddNote => '写原因';
+
+  @override
+  String get unavailableAddNoteAndCan => '写原因、还可以做的服事';
+
+  @override
+  String get unavailableCanDay => '这天还可以做';
+
+  @override
+  String get unavailableCanDays => '这几天还可以做';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return '还可以做：$duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note・还可以做：$duties';
+  }
+
+  @override
+  String get pickerCanDo => '这项可以做';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note・这项可以做';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '还可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day 还可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return '（$text）';
+  }
 
   @override
   String get unavailableServing => '这几天你已经被排到';
@@ -10262,4 +10385,37 @@ class L10nZhHans extends L10nZh {
   String importDutyRenamed(int count, String from, String to) {
     return '已把 $count 天的“$from”改成“$to”';
   }
+
+  @override
+  String sharedImages(int count) {
+    return '$count 张图片';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return '一次最多 $max 张，多的没有放进来';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    return '有 $count 张图片打不开，没有放进来';
+  }
+
+  @override
+  String get sharedImportFor => '哪个聚会的服事表';
+
+  @override
+  String get sharedImportRead => '识别';
+
+  @override
+  String get sharedImportSignIn => '登录后就能导入刚才的图片';
+
+  @override
+  String get sharedImportCannot => '能安排服事的人才能导入服事表，请找教会的管理员';
+
+  @override
+  String get sharedImportNoChurch => '要先加入教会，才能导入服事表。加入后再把图片分享过来就好。';
+
+  @override
+  String get sharedImportJoin => '加入教会';
 }

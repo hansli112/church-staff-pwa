@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Cuando un administrador conecta el Google Calendar de tu iglesia, todos ven sus eventos en «Calendario». Eventos como una celebración de Navidad o un retiro pueden tener su propia programación.
 ---
 
-La mayoría de las iglesias ya tiene sus eventos en Google Calendar. Cuando un administrador lo conecta, todos los ven en la pestaña «Calendario», sin una segunda copia que mantener. Los eventos que no son todas las semanas, como una celebración de Navidad o un retiro, pueden tener su programación organizada directamente en el evento. Las iglesias que no han conectado Google Calendar pueden usar el calendario integrado para añadir eventos y organizar el servicio. En el móvil, actualiza la app a la versión 1.0.14; en la web ya puedes usarlo.
+La mayoría de las iglesias ya tiene sus eventos en Google Calendar. Cuando un administrador lo conecta, todos los ven en la pestaña «Calendario», sin una segunda copia que mantener. Los eventos que no son todas las semanas, como una celebración de Navidad o un retiro, pueden tener su programación organizada directamente en el evento. Las iglesias que no han conectado Google Calendar pueden usar el calendario integrado para añadir eventos y organizar el servicio.
 
 ## Conectar Google Calendar
 

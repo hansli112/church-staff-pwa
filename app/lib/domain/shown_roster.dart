@@ -183,7 +183,9 @@ ShownRoster shownRoster(
   if (roster.noService) return ShownRoster._(roster, const [], theme, tags);
 
   final atOnce = on.atOnce ? _dutiesAtOnce(roster) : const <String, int>{};
-  final off = on.unavailable && unavailable.isNotEmpty ? unavailableOn(roster, unavailable) : const {};
+  final off = on.unavailable && unavailable.isNotEmpty
+      ? unavailableOn(roster, unavailable)
+      : const <String, UnavailableSpan>{};
   final ordered = roster.isEvent || template == null
       ? roster.duties
       : _inOrder(roster.duties, [
@@ -202,7 +204,7 @@ ShownRoster shownRoster(
                 smallGroup: on.smallGroup && smallGroups.contains(duty.groupOf(name)),
                 mine: on.mine && me != null && uid == me,
                 atOnce: atOnce[uid],
-                unavailable: off.containsKey(uid),
+                unavailable: off[uid] != null && !off[uid]!.allows(roster, duty.role),
               ),
         ]),
     ],

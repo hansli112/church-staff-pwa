@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Quando un admin collega il Google Calendar della chiesa, tutti vedono i suoi eventi in “Calendario”. Eventi come una celebrazione di Natale o un ritiro possono avere un piano di turni tutto loro.
 ---
 
-Quasi ogni chiesa tiene già i suoi eventi su Google Calendar. Quando un admin lo collega, tutti li vedono nella scheda “Calendario”, senza una seconda copia da tenere aggiornata. Gli eventi che non ricorrono ogni settimana, come una celebrazione di Natale o un ritiro, possono avere i turni pianificati direttamente sull’evento. Le chiese che non hanno collegato Google Calendar possono usare il calendario integrato per aggiungere eventi e pianificare i turni. Sul telefono serve la versione 1.0.14 dell’app; sul web funziona già.
+Quasi ogni chiesa tiene già i suoi eventi su Google Calendar. Quando un admin lo collega, tutti li vedono nella scheda “Calendario”, senza una seconda copia da tenere aggiornata. Gli eventi che non ricorrono ogni settimana, come una celebrazione di Natale o un ritiro, possono avere i turni pianificati direttamente sull’evento. Le chiese che non hanno collegato Google Calendar possono usare il calendario integrato per aggiungere eventi e pianificare i turni.
 
 ## Collegare Google Calendar
 

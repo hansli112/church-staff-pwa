@@ -15,4 +15,6 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <!-- ShareActivity: nothing to see but a spinner over the app shared from. -->
+    <style name="ShareTheme" parent="@android:style/Theme.Translucent.NoTitleBar"/>
 </resources>

@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Once an admin connects your church’s Google Calendar, everyone sees its events under Calendar. Events like a Christmas celebration or a retreat can have a schedule of their own.
 ---
 
-Most churches already keep their events in Google Calendar. Once an admin connects it, everyone sees them in the **Calendar** tab, with no second copy to keep up. Events that don’t happen every week, like a Christmas celebration or a retreat, can have their serving arranged right on the event. Churches that haven’t connected Google Calendar can use the built-in calendar to add events and arrange serving. On your phone, update the app to version 1.0.14. The web version works now.
+Most churches already keep their events in Google Calendar. Once an admin connects it, everyone sees them in the **Calendar** tab, with no second copy to keep up. Events that don’t happen every week, like a Christmas celebration or a retreat, can have their serving arranged right on the event. Churches that haven’t connected Google Calendar can use the built-in calendar to add events and arrange serving.
 
 ## Connect Google Calendar
 

@@ -3505,6 +3505,9 @@ class L10nIt extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }
@@ -4506,6 +4509,48 @@ class L10nIt extends L10n {
 
   @override
   String get unavailableAddNote => 'Aggiungi un motivo';
+
+  @override
+  String get unavailableAddNoteAndCan => 'Aggiungi motivo o ruoli possibili';
+
+  @override
+  String get unavailableCanDay => 'Ancora disponibile quel giorno per';
+
+  @override
+  String get unavailableCanDays => 'Ancora disponibile quei giorni per';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Ancora disponibile per: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Ancora disponibile per: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Disponibile per questo ruolo';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Disponibile per questo ruolo';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'ancora disponibile per $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: ancora disponibile per $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
 
   @override
   String get unavailableServing => 'Sei già di turno in questi giorni';
@@ -5549,4 +5594,50 @@ class L10nIt extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini',
+      one: '1 immagine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'Massimo $max alla volta. Le altre non sono state aggiunte.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini non si aprono e non sono state aggiunte',
+      one: '1 immagine non si apre e non è stata aggiunta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'Di quale culto sono i turni?';
+
+  @override
+  String get sharedImportRead => 'Leggi';
+
+  @override
+  String get sharedImportSignIn => 'Accedi per importare le tue immagini';
+
+  @override
+  String get sharedImportCannot => 'Solo chi organizza i turni può importarli. Chiedi all’admin della tua chiesa.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Per importare i turni devi prima unirti a una chiesa. Poi condividi di nuovo le immagini.';
+
+  @override
+  String get sharedImportJoin => 'Unisciti a una chiesa';
 }

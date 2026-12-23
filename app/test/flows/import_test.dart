@@ -535,6 +535,98 @@ void main() {
     expect(peopleOn(b, 18, '司琴'), ['陳志豪']);
   });
 
+  testWidgets('a name with someone close to it is listed once, not under 還沒對到 too', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['陳志鈞'],
+          },
+          {
+            'role': '招待',
+            'people': ['吳小芬'],
+          },
+        ],
+      },
+    ]);
+    expect(find.text('「陳志鈞」對不到同工，但有相近的人'), findsOneWidget);
+    final unmatched = find.widgetWithText(ListSection, '還沒對到');
+    expect(find.descendant(of: unmatched, matching: find.text('吳小芬')), findsOneWidget);
+    expect(find.descendant(of: unmatched, matching: find.text('陳志鈞')), findsNothing);
+    expect(find.widgetWithText(FilledButton, '還有 2 個人名要確認'), findsOneWidget);
+  });
+
+  testWidgets('是其他人 under a close name arranges them once, or adds them as a 同工', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['陳志鈞'],
+          },
+          {
+            'role': '招待',
+            'people': ['李美王'],
+          },
+        ],
+      },
+    ]);
+    await tester.tap(find.widgetWithText(ListRow, '是其他人').first);
+    await settle(tester);
+    await tapText(tester, '臨時排「陳志鈞」');
+    await tester.tap(find.widgetWithText(ListRow, '是其他人'));
+    await settle(tester);
+    await tapText(tester, '新增同工「李美王」');
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['陳志鈞']);
+    expect(peopleOn(b, 18, '招待'), ['李美王']);
+    expect(savedDay(b, 18).duties.firstWhere((d) => d.role == '司琴').uids, isEmpty);
+    expect(b.pendingMembers['grace']!.values.single.name, '李美王');
+  });
+
+  testWidgets('a title after a name is left out, and two of that name are chosen as for any name', (tester) async {
+    final b = agreedChurch();
+    b.addMember('grace', const Member(uid: 'hao2', name: '陳志豪'));
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['李美玉姊妹'],
+          },
+          {
+            'role': '招待',
+            'people': ['陳志豪弟兄', '吳小芬', '張大衛'],
+          },
+        ],
+      },
+    ]);
+    expect(find.text('「陳志豪弟兄」對不到同工，但有相近的人'), findsNothing);
+    await tester.tap(find.widgetWithText(ListRow, '全部新增成同工'));
+    await settle(tester);
+    expect(findShown('新增 2 位同工'), findsOneWidget);
+    await tapText(tester, '新增');
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListRow, '陳志豪弟兄'));
+    await settle(tester);
+    // Both of the name are offered first.
+    expect(findShown('陳志豪'), findsNWidgets(2));
+    await tester.tap(findShown('陳志豪').first);
+    await settle(tester);
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['李美玉']);
+    expect(peopleOn(b, 18, '招待'), ['陳志豪', '吳小芬', '張大衛']);
+  });
+
   testWidgets('a name arranged this once, or added as a 同工, stays under matched and can be changed', (tester) async {
     final b = agreedChurch();
     await pumpApp(tester, b);

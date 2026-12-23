@@ -233,6 +233,12 @@ class ImportSession extends Notifier<ImportDraft> {
   /// draft is dropped.
   bool _isCurrent(Object draft) => ref.mounted && identical(draft, _draft);
 
+  /// Starts over with an empty draft: nothing here is the import begun now.
+  void restart() {
+    _draft = Object();
+    state = const ImportDraft();
+  }
+
   /// Reads [images] into rows, replacing the draft's. Kept while it reads,
   /// and its rows until the page is next left: the photos were counted,
   /// and the page left meanwhile shows them when opened again.
@@ -520,14 +526,15 @@ class ImportSession extends Notifier<ImportDraft> {
     });
   }
 
-  /// The members [name] could be: same name, or close to it.
-  List<Member> candidates(String name) {
+  /// The members [name] could be, as [report] matched it, and the one
+  /// chosen for it.
+  List<Member> candidates(String name, ImportReport? report) {
     // The 同工 without an account too, as the plan matches them.
     final members = ref.read(staffProvider).value?.all ?? const <Member>[];
-    final similar = similarMembers(name, members).map((m) => m.uid).toSet();
+    final suggested = {for (final m in report?.suggested[name] ?? const <Member>[]) m.uid};
     return [
       for (final member in members)
-        if (member.name.trim() == name || similar.contains(member.uid) || member.uid == state.people[name]?.uid) member,
+        if (suggested.contains(member.uid) || member.uid == state.people[name]?.uid) member,
     ];
   }
 

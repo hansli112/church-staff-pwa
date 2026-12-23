@@ -165,6 +165,13 @@ final churchOpenProvider = Provider<bool>(
   (ref) => ref.watch(churchProvider.select((c) => c.value?.isActive ?? false)),
 );
 
+/// Whether the current church is known to be closed. Not the opposite of
+/// [churchOpenProvider]: one that has not come in (no connection yet) is
+/// neither, though the app shows it as closed ([AppStage.churchClosed]).
+final churchKnownClosedProvider = Provider<bool>(
+  (ref) => ref.watch(churchProvider.select((c) => c.value?.isActive == false)),
+);
+
 /// The current church, for a provider that reads from it: every such
 /// provider goes through here, so none reads from a church that is closed
 /// (the reads would be denied) and each one starts over when the church

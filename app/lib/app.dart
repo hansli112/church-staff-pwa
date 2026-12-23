@@ -21,6 +21,7 @@ import 'state/providers.dart';
 import 'state/push.dart';
 import 'state/saved_read.dart';
 import 'state/session.dart';
+import 'state/shared_import.dart';
 import 'state/web_page.dart';
 
 /// Lets app-wide events (a notification arriving) show a toast without a
@@ -34,7 +35,7 @@ class MarthaApp extends ConsumerStatefulWidget {
   ConsumerState<MarthaApp> createState() => _MarthaAppState();
 }
 
-class _MarthaAppState extends ConsumerState<MarthaApp> {
+class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserver {
   GoRouter? _router;
   bool _splashHidden = false;
   Future<void>? _fontsSettled;
@@ -75,10 +76,30 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     ref.read(onFirstPageDrawnProvider)();
   }
 
+  // Added before the router's own observer, which is built below: the first
+  // to take a URL is the last to hear of it.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeChanged);
     super.dispose();
+  }
+
+  /// The iPhone's share extension, opening the app: not a page to go to,
+  /// whatever follows its scheme. What it kept is looked for, as when coming
+  /// to the front (which an app already there, side by side, does not), and
+  /// brought up if there is any.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    if (routeInformation.uri.scheme != shareExtensionScheme) return false;
+    unawaited(ref.read(sharedImportProvider.notifier).check());
+    return true;
   }
 
   /// [version], found by a quiet check, offered at the foot (once). With no
@@ -119,6 +140,27 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     );
   }
 
+  /// Images shared from another app come up on their page: over the page
+  /// open, or once the app is past loading and signing in. A closed church
+  /// takes none; one that has not come in (no connection yet) shows as closed
+  /// too, and they wait for it.
+  void _openShared(GoRouter router) {
+    if (ref.read(sharedImportProvider) == null) return;
+    final stage = ref.read(appStageProvider);
+    if (stage == AppStage.churchClosed) {
+      if (ref.read(churchKnownClosedProvider)) unawaited(ref.read(sharedImportProvider.notifier).leave());
+      return;
+    }
+    final open = router.routerDelegate.currentConfiguration;
+    if (screenName(open) == '/import') return;
+    final inside = stage == AppStage.ready || stage == AppStage.noChurch;
+    if (inside && !isStandInPage(open.uri)) {
+      unawaited(router.push('/import'));
+    } else {
+      router.go('/import');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(sessionEffectsProvider);
@@ -130,7 +172,23 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
       _router = router;
       router.routerDelegate.addListener(_routeChanged);
     }
-    ref.listen(appStageProvider, (_, _) => _routeChanged());
+    ref.listen(appStageProvider, (_, stage) {
+      _routeChanged();
+      // Any set aside until now, unless signing in brings them up itself:
+      // after the router has gone where this stage sends it.
+      final inside = stage == AppStage.ready || stage == AppStage.noChurch;
+      if (inside && ref.read(sharedImportProvider.notifier).stillWanted()) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openShared(router);
+        });
+      }
+    });
+    ref.listen(churchKnownClosedProvider, (_, closed) {
+      if (closed && ref.read(sharedImportProvider) != null) {
+        unawaited(ref.read(sharedImportProvider.notifier).leave());
+      }
+    });
+    ref.listen(sharedImportProvider, (_, _) => _openShared(router));
     _routeChanged();
     // A new web version, found by a quiet check: offered once, at the foot,
     // never while something is being edited; it applies only when tapped.

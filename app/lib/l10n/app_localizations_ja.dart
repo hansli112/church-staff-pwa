@@ -3283,6 +3283,9 @@ class L10nJa extends L10n {
   String get listSeparator => '、';
 
   @override
+  String get listStretchSeparator => '；';
+
+  @override
   String labelValue(String label, String value) {
     return '$label：$value';
   }
@@ -4190,6 +4193,48 @@ class L10nJa extends L10n {
 
   @override
   String get unavailableAddNote => '理由を書く';
+
+  @override
+  String get unavailableAddNoteAndCan => '理由・できる奉仕を書く';
+
+  @override
+  String get unavailableCanDay => 'この日でもできる奉仕';
+
+  @override
+  String get unavailableCanDays => 'この期間でもできる奉仕';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'できる奉仕：$duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note・できる奉仕：$duties';
+  }
+
+  @override
+  String get pickerCanDo => 'この奉仕は可';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note・この奉仕は可';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '$dutiesなら可';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$dayは$dutiesなら可';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return '（$text）';
+  }
 
   @override
   String get unavailableServing => 'この日はすでに奉仕が入っています';
@@ -5141,4 +5186,37 @@ class L10nJa extends L10n {
   String importDutyRenamed(int count, String from, String to) {
     return '$count日分の「$from」を「$to」にしました';
   }
+
+  @override
+  String sharedImages(int count) {
+    return '画像$count枚';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return '一度に$max枚までです。残りは追加されていません。';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    return '開けない画像が$count枚あり、追加されていません';
+  }
+
+  @override
+  String get sharedImportFor => 'どの集会の奉仕表ですか';
+
+  @override
+  String get sharedImportRead => '読み取る';
+
+  @override
+  String get sharedImportSignIn => 'ログインすると、さきほどの画像を読み込めます';
+
+  @override
+  String get sharedImportCannot => '奉仕表を読み込めるのは、奉仕を割り当てられる人だけです。教会の管理者に連絡してください。';
+
+  @override
+  String get sharedImportNoChurch => '奉仕表を読み込むには、先に教会に参加してください。参加したら、もう一度画像を共有してください。';
+
+  @override
+  String get sharedImportJoin => '教会に参加';
 }

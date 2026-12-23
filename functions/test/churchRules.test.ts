@@ -16,7 +16,7 @@ import { meetingTimeFields } from '../src/smallGroups.js';
 import { attendanceGroupOf, groupOf, powersOf, type ChurchGroup } from '../src/powers.js';
 import { dutiesByUid, holders, holdersOf } from '../src/rosters.js';
 import { validDutyRename, validServiceShape, validServiceTime } from '../src/serviceSettings.js';
-import { askedMonths, askedToFill, sentCovers, sentIn, sentOnSend } from '../src/unavailable.js';
+import { askedMonths, askedToFill, joinedSpans, renamedCanSpans, sentCovers, sentIn, sentOnSend } from '../src/unavailable.js';
 import { caller, db, deps, seedChurch } from './support.js';
 
 /** The rows app/test/domain/church_rules_test.dart runs too: both sides must agree. */
@@ -29,6 +29,18 @@ test("a new church starts with the default services, in its maker's language", (
   assert.deepEqual(Object.keys(rules.defaultServices), LANGUAGES);
   for (const language of LANGUAGES) {
     assert.deepEqual(words(language).newChurchServices, rules.defaultServices[language], language);
+  }
+});
+
+describe('unavailableJoin', () => {
+  for (const r of rows('unavailableJoin')) {
+    test(r.why, () => assert.deepEqual(joinedSpans(r.member, r.pending), r.after));
+  }
+});
+
+describe('canRename', () => {
+  for (const r of rows('canRename')) {
+    test(r.why, () => assert.deepEqual(renamedCanSpans(r.spans, r.service, r.from, r.to), r.after));
   }
 });
 

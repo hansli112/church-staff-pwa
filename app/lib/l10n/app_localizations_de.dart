@@ -3518,6 +3518,9 @@ class L10nDe extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }
@@ -4518,6 +4521,48 @@ class L10nDe extends L10n {
 
   @override
   String get unavailableAddNote => 'Grund hinzufügen';
+
+  @override
+  String get unavailableAddNoteAndCan => 'Grund oder mögliche Dienste hinzufügen';
+
+  @override
+  String get unavailableCanDay => 'An diesem Tag noch möglich';
+
+  @override
+  String get unavailableCanDays => 'An diesen Tagen noch möglich';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Noch möglich: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Noch möglich: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Kann diesen Dienst übernehmen';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Kann diesen Dienst übernehmen';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'noch möglich: $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day noch möglich: $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
 
   @override
   String get unavailableServing => 'An diesen Tagen bist du schon eingeteilt';
@@ -5563,4 +5608,51 @@ class L10nDe extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder',
+      one: '1 Bild',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'Höchstens $max auf einmal. Die übrigen wurden nicht hinzugefügt.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder lassen sich nicht öffnen und wurden nicht hinzugefügt',
+      one: '1 Bild lässt sich nicht öffnen und wurde nicht hinzugefügt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => 'Für welchen Gottesdienst ist der Dienstplan?';
+
+  @override
+  String get sharedImportRead => 'Auslesen';
+
+  @override
+  String get sharedImportSignIn => 'Melde dich an, um deine Bilder zu importieren';
+
+  @override
+  String get sharedImportCannot =>
+      'Nur wer Dienste einteilt, kann einen Dienstplan importieren. Frag den Admin deiner Gemeinde.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Tritt zuerst einer Gemeinde bei, um einen Dienstplan zu importieren. Teile die Bilder danach noch einmal.';
+
+  @override
+  String get sharedImportJoin => 'Gemeinde beitreten';
 }

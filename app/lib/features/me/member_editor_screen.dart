@@ -10,7 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../domain/family.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
-import '../../domain/text.dart' show nameKey;
+import '../../domain/text.dart' show nameKey, spacedName;
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart' show shownCalendarSettingsProvider;
 import '../../state/church_writes.dart';
@@ -164,7 +164,7 @@ class MemberEditorScreen extends ConsumerWidget {
       final takeOver = await confirmOrInstead(
         context,
         title: l10n.removeMemberTitle(member.name),
-        message: l10n.removeConnectorBody(member.name),
+        message: spacedName(member.name, l10n.removeConnectorBody),
         instead: l10n.calTakeOver,
         action: l10n.removeAndDisconnect,
       );

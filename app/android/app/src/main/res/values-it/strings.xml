@@ -3,4 +3,5 @@
     <string name="app_name">Martha, sit</string>
     <string name="notification_channel">Turni di servizio</string>
     <string name="notification_channel_description">Assegnazioni e rimozioni dai turni, modifiche ai turni e promemoria</string>
+    <string name="share_unreadable">L’immagine non si apre. Prova con un’altra.</string>
 </resources>

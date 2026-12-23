@@ -21,6 +21,7 @@ import '../../domain/service_changes.dart';
 import '../../domain/share_changes.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/staff_order.dart';
+import '../../domain/stand_in.dart';
 import '../../domain/swap.dart';
 import '../../domain/text.dart';
 import '../backend.dart';
