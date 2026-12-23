@@ -425,7 +425,7 @@ class PickList {
 
   /// 「和別週交換」 is offered: only before anyone is picked here, as a swap
   /// does not keep picks.
-  bool get offersSwap => _canSwapDay && !_searching && listEquals(_selected, initial);
+  bool get offersSwap => _canSwapDay && listEquals(_selected, initial);
 
   /// 「先空著」 is offered, searching too (「待定」 typed finds it): to mark it
   /// 待定, unless it is already with nobody picked.
@@ -435,7 +435,7 @@ class PickList {
   bool get _typedUndecided => _undecidedWords.contains(nameKey(query));
 
   /// 「這一天沒有這項服事」 is offered.
-  bool get offersRemove => !offDay && !_searching;
+  bool get offersRemove => !offDay;
 
   bool get _searching => nameKey(query).isNotEmpty;
 
@@ -579,8 +579,8 @@ class PickList {
   late final _onDay = initial.toSet();
 
   /// The rows as things stand, searched for [query]: the sections, their
-  /// headers, and a name typed nobody has. Ends with what is offered at
-  /// the end ([offersSwap], [offersLeaveEmpty], [offersRemove]) left out.
+  /// headers, and a name typed nobody has. The actions of its ⋯
+  /// ([offersSwap], [offersLeaveEmpty], [offersRemove]) are not among them.
   List<PickRow> get rows {
     final q = searchKey(query);
     // Put on the list by a tap here, they stay in the section they were

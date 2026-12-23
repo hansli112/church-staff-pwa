@@ -63,7 +63,8 @@ void main() {
     await tester.tap(find.text('招待').last);
     await settle(tester);
     expect(find.text('搜尋同工、小組，或新增'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('這一天沒有這項服事'), 100, scrollable: find.byType(Scrollable).last);
+    await tester.fling(find.byType(Scrollable).last, const Offset(0, -5000), 3000);
+    await settle(tester);
     expect(find.text('小組'), findsNothing);
     expect(find.text('喜樂小組'), findsNothing);
     expect(find.text('恩典小組'), findsNothing);

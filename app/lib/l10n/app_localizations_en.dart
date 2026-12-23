@@ -5355,4 +5355,125 @@ class L10nEn extends L10n {
   @override
   String get holidaySources =>
       'Public holidays: Taiwan’s Directorate-General of Personnel Administration (CC BY 4.0), holidays (MIT). Feasts of Israel: Hebcal (CC BY 4.0).';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return 'Delete “$name”';
+  }
+
+  @override
+  String get dutyRemoveAhead => 'Also remove from future schedules';
+
+  @override
+  String get dutyRemoveAheadFooter => 'Today and earlier stay as they are. Those scheduled are notified';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return 'Schedules already made keep “$name”';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days from tomorrow',
+      one: '1 day from tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $name and removed it from $count days',
+      one: 'Deleted $name and removed it from 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => 'The schedule has changed since, so nothing was undone';
+
+  @override
+  String get planRemoveDuty => 'Remove a role';
+
+  @override
+  String get planRemoveDutyGone => 'Not in Settings, still on schedules';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return '$service roles';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return 'Remove “$name”';
+  }
+
+  @override
+  String get selectAll => 'Select All';
+
+  @override
+  String get selectNone => 'Deselect All';
+
+  @override
+  String get planRemoveDutyHeader => 'Schedules from tomorrow on';
+
+  @override
+  String get planRemoveDutyFooter => 'Today’s and earlier schedules stay as they are';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Remove from $count days',
+      one: 'Remove from 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Removed $name from $count days',
+      one: 'Removed $name from 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planRemoveDutyNone => 'No schedules from tomorrow on';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Change every “$from” to “$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Changed “$from” to “$to” on $count days',
+      one: 'Changed “$from” to “$to” on 1 day',
+    );
+    return '$_temp0';
+  }
 }

@@ -581,16 +581,17 @@ void main() {
   });
 
   group('at the end', () {
-    test('和別週交換 before anything is picked, not while searching; 先空著 searching too', () {
+    test('和別週交換 before anything is picked; searching leaves the ⋯ as it was', () {
       final list = pickList(
         duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
         canSwapDay: true,
       );
       expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (true, true, true));
+      list.query = '美';
+      expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (true, true, true));
+      list.query = '';
       list.tap(row(list, '小豪'));
       expect(list.offersSwap, isFalse);
-      list.query = '美';
-      expect((list.offersLeaveEmpty, list.offersRemove), (true, false), reason: '先空著 stays while searching');
     });
 
     test('a duty off the day: 先空著 puts it back, nothing to remove or swap', () {

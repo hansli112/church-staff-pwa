@@ -39,6 +39,8 @@ ImportPlan plan(
 );
 
 void main() {
+  similarDutyTests();
+
   test('invalid import data reports language-neutral issues with item positions', () {
     final p = plan([
       {
@@ -974,6 +976,182 @@ void main() {
       );
       final s = importDaySummary([row], const {});
       expect((s.added, s.changed, s.filled), (0, 1, 0));
+    });
+  });
+}
+
+/// Duties on the sheet that nearly are the service's (#127).
+void similarDutyTests() {
+  Map<String, Object> row(String date, List<String> roles) => {
+    'date': date,
+    'duties': [
+      for (final r in roles) {'role': r, 'people': <String>[]},
+    ],
+  };
+  List<String> roles(List<dynamic> rows) => [
+    for (final d in (rows.single as Map)['duties'] as List) (d as Map)['role'] as String,
+  ];
+
+  group('dutiesAsSet', () {
+    test('one differing only in spaces, width or case is the service’s', () {
+      final out = dutiesAsSet(
+        [
+          row('2026-10-04', ['招 待', 'ＶＯＣＡＬ', '講道']),
+        ],
+        ['招待', 'Vocal', '講員'],
+      );
+      expect(roles(out), ['招待', 'Vocal', '講道']);
+    });
+
+    test('left as written when two of the service’s would be it', () {
+      final out = dutiesAsSet(
+        [
+          row('2026-10-04', ['招 待']),
+        ],
+        ['招待', '招　待'],
+      );
+      expect(roles(out), ['招 待']);
+    });
+
+    test('two spellings on one day become one duty with everyone', () {
+      final out = dutiesAsSet(
+        [
+          {
+            'date': '2026-10-04',
+            'duties': [
+              {
+                'role': '招待',
+                'people': ['甲', '乙'],
+              },
+              {
+                'role': '招 待',
+                'people': ['乙', '丙'],
+              },
+            ],
+          },
+        ],
+        ['招待'],
+      );
+      expect(out.single['duties'], [
+        {
+          'role': '招待',
+          'people': ['甲', '乙', '丙'],
+        },
+      ]);
+    });
+  });
+
+  group('similarDuties', () {
+    Map<String, List<String>> of(List<String> set, List<List<String>> days) => similarDuties(
+      ImportRows.parse([
+        for (final (i, d) in days.indexed) row('2026-10-${10 + i}', d),
+      ]),
+      set,
+    );
+
+    test('one character off at the same length, or a head or tail of the other', () {
+      expect(
+        of(
+          ['講員'],
+          [
+            ['講道'],
+          ],
+        ),
+        {
+          '講道': ['講員'],
+        },
+      );
+      expect(
+        of(
+          ['主日招待', '招待組', '招呼'],
+          [
+            ['招待'],
+          ],
+        ),
+        {
+          '招待': ['主日招待', '招待組', '招呼'],
+        },
+      );
+      expect(
+        of(
+          ['招待'],
+          [
+            ['主日招待'],
+          ],
+        ),
+        {
+          '主日招待': ['招待'],
+        },
+      );
+    });
+
+    test('not one character, not the middle, not two characters off', () {
+      expect(
+        of(
+          ['鼓', '鼓手'],
+          [
+            ['鼓'],
+          ],
+        ),
+        isEmpty,
+      );
+      expect(
+        of(
+          ['主日招待組'],
+          [
+            ['招待'],
+          ],
+        ),
+        isEmpty,
+      );
+      expect(
+        of(
+          ['音控'],
+          [
+            ['投影'],
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('three at most, in the service’s order', () {
+      expect(
+        of(
+          ['音控主手', '音控助手', '直播音控', '現場音控'],
+          [
+            ['音控'],
+          ],
+        ),
+        {
+          '音控': ['音控主手', '音控助手', '直播音控'],
+        },
+      );
+    });
+
+    test('never one the sheet has beside it on any day', () {
+      expect(
+        of(
+          ['司會'],
+          [
+            ['司琴'],
+            ['司琴', '司會'],
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('none for a duty the service has', () {
+      expect(
+        of(
+          ['司會', '司琴'],
+          [
+            ['司琴'],
+          ],
+        ),
+        isEmpty,
+      );
     });
   });
 }

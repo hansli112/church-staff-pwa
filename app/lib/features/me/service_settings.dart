@@ -21,6 +21,7 @@ import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../rosters/format.dart';
+import '../rosters/duty_removal.dart';
 import '../rosters/future_changes.dart';
 import '../common/errors.dart';
 import '../common/labels.dart';
@@ -212,8 +213,58 @@ class ServiceEdits {
     return await save(service.withDuty(name)) ? name : null;
   }
 
-  /// Duty [d] taken off the service; arranged days and the lists keep it.
-  Future<bool> removeDuty(String d) => save(service.withoutDuty(d), message: _l10n.deletedName(d));
+  /// Duty [d] taken off the service; the lists keep it. With saved days
+  /// after today still having it, asked first whether to take it off them
+  /// too (#126). [leave] once it goes.
+  Future<void> removeDuty(String d, {VoidCallback? leave}) async {
+    // Swiped or tapped again before it is done: once is enough.
+    final key = '${service.id}/$d';
+    if (!_removing.add(key)) return;
+    try {
+      await _removeDuty(d, leave: leave);
+    } finally {
+      _removing.remove(key);
+    }
+  }
+
+  /// The duties whose deletion is under way, by service and name.
+  static final _removing = <String>{};
+
+  Future<void> _removeDuty(String d, {VoidCallback? leave}) async {
+    final l10n = _l10n;
+    final today = ref.read(todayProvider);
+    final actions = ref.read(rosterActionsProvider);
+    // Read already, nearly always: the 服事表 tab keeps them. Listened to
+    // while waiting: unwatched, the provider is paused and never answers.
+    final rosters = ref.listenManual(savedRostersProvider, (_, _) {});
+    try {
+      if (ref.read(savedRostersProvider).value == null) await ref.read(savedRostersProvider.future);
+    } catch (e) {
+      rosters.close();
+      if (context.mounted) showToast(context, errorText(l10n, e));
+      return;
+    }
+    if (!context.mounted) return;
+    rosters.close();
+    final preview = actions.previewDutyRemoval(service.id, d);
+    var daysToo = false;
+    if (!preview.plan.isEmpty) {
+      final picked = await showDutyDeleteSheet(context, duty: d, plan: preview.plan, today: today);
+      if (picked == null || !context.mounted) return;
+      daysToo = picked;
+    }
+    // Sent before leaving: it takes the page's context with it.
+    final saving = daysToo
+        ? runWithUndo(
+            context,
+            l10n.dutyRemovedFromDays(d, preview.plan.before.length),
+            () => actions.removeServiceDuty(service, d, preview),
+            undoError: (e) => e is DaysChangedSince ? l10n.dutyRemoveUndoChanged : null,
+          )
+        : save(service.withoutDuty(d), message: l10n.deletedName(d));
+    leave?.call();
+    await saving;
+  }
 
   /// 多人服事 for duty [d]: set for every duty of the service at once,
   /// the others as they stood.
@@ -629,10 +680,7 @@ class _DutyScreenState extends ConsumerState<DutyScreen> {
                   destructive: true,
                   chevron: false,
                   // Back at once, off the list while the backend has it.
-                  onTap: () {
-                    unawaited(serviceEdits.removeDuty(duty));
-                    context.pop();
-                  },
+                  onTap: () => unawaited(serviceEdits.removeDuty(duty, leave: context.pop)),
                 ),
               ],
             ),

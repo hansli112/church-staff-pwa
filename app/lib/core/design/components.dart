@@ -37,10 +37,14 @@ class PrimaryButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.hangIcon = false,
+    this.destructive = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Filled red: what is pressed deletes or takes off.
+  final bool destructive;
   final Widget? icon;
 
   /// Shows a spinner and ignores taps while the action runs.
@@ -53,6 +57,7 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final style = destructive ? FilledButton.styleFrom(backgroundColor: c.destructive) : null;
     final child = busy
         ? SizedBox.square(
             dimension: 22,
@@ -64,7 +69,7 @@ class PrimaryButton extends StatelessWidget {
         : Text(label, textAlign: TextAlign.center);
     final i = icon;
     final button = i == null || busy
-        ? FilledButton(onPressed: busy ? () {} : onPressed, child: child)
+        ? FilledButton(style: style, onPressed: busy ? () {} : onPressed, child: child)
         : hangIcon
         ? FilledButton(
             onPressed: onPressed,
@@ -1159,6 +1164,7 @@ void showToast(
   Duration duration = const Duration(seconds: 5),
   Widget Function(Widget message)? around,
   bool Function()? live,
+  String? Function(Object error)? undoError,
 }) {
   assert([onUndo, onRetry, action].nonNulls.length <= 1, 'a toast has at most one action');
   final messenger = ScaffoldMessenger.of(context);
@@ -1188,13 +1194,14 @@ void showToast(
                   if (!messenger.mounted) return;
                   messenger.hideCurrentSnackBar();
                   messenger.showSnackBar(SnackBar(content: BalancedText(l10n.undoDone, textAlign: TextAlign.start)));
-                } catch (_) {
+                } catch (error) {
                   // The action itself closes its snackbar, including when a
                   // synchronous refusal happens before the first await.
                   await Future<void>.value();
                   if (!messenger.mounted) return;
                   messenger.hideCurrentSnackBar();
-                  messenger.showSnackBar(SnackBar(content: BalancedText(l10n.undoFailed, textAlign: TextAlign.start)));
+                  final why = undoError?.call(error) ?? l10n.undoFailed;
+                  messenger.showSnackBar(SnackBar(content: BalancedText(why, textAlign: TextAlign.start)));
                 }
               }),
             ),

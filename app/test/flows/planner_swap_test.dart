@@ -40,8 +40,7 @@ Future<TestGesture> hold(WidgetTester tester, Finder from, Finder over) async {
 Future<void> openSwap(WidgetTester tester, Finder from) async {
   await tester.tap(from);
   await settle(tester);
-  await tester.tap(find.text('和別週交換'));
-  await settle(tester);
+  await pickerMenu(tester, '和別週交換');
 }
 
 Future<void> go(WidgetTester tester, String path) async {
