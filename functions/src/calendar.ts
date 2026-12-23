@@ -833,14 +833,22 @@ export async function calendarDisconnect(deps: CalDeps, caller: Caller | null, d
 /** Why a calendar went with who connected it: they left the church, or disconnected it themselves, no admin any more. */
 type ConnectorGone = 'left' | 'withdrew';
 
-/** Whose grant is to go, and why; with [leftAt] only one from before then. */
-interface Connector { uid: string; gone: ConnectorGone; leftAt?: Date }
+/** Whose grant is to go, and why. */
+interface Connector { uid: string; gone: ConnectorGone }
 
-/** Whether [grant] is [connector]'s, and not one they gave since they left: they may be back, and have connected it anew. */
-const isTheirs = (grant: DocumentSnapshot, { uid, leftAt }: Pick<Connector, 'uid' | 'leftAt'>) => {
-  const connectedAt = grant.get('connectedAt') as Timestamp | undefined;
-  return grant.exists && grant.get('connectedBy') === uid && !(leftAt && connectedAt && connectedAt.toMillis() > leftAt.getTime());
-};
+/**
+ * Whether [grant] is [connector]'s to go. Who left may be back by now
+ * ([member] is there again) and have connected it anew: that one is not.
+ * Told by when they joined, not by the time of the event of their leaving,
+ * which has whole seconds only.
+ */
+const isToGo = (grant: DocumentSnapshot, member: DocumentSnapshot, { uid, gone }: Connector) =>
+  grant.exists && grant.get('connectedBy') === uid
+  && !(gone === 'left' && sinceJoining(member, (grant.get('connectedAt') as Timestamp | undefined)?.toMillis()));
+
+/** Whether [at] is since who [member] is of joined; never for one who is no member. */
+const sinceJoining = (member: DocumentSnapshot, at: number | undefined) =>
+  member.exists && at !== undefined && at >= member.createTime!.toMillis();
 
 /** The connection ends and the church stays: what is to stay of its events is kept first (calendarKeep.ts). */
 async function letGo(deps: CalDeps, churchId: string, connector?: Connector) {
@@ -881,7 +889,7 @@ async function forgetGrant(
   const tokenDoc = await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`calendarTokens/${churchId}`);
     const current = await tx.get(ref);
-    if (connector && !isTheirs(current, connector)) return null;
+    if (connector && !isToGo(current, await tx.get(deps.db.doc(`churches/${churchId}/members/${connector.uid}`)), connector)) return null;
     const calendarId = (current.get('calendarId') as string | null | undefined) ?? null;
     if (leaving && calendarId !== null && calendarId !== leaving.calendarId) return 'another' as const;
     // An admin is told why it is gone, but not of a church that goes too.
@@ -919,25 +927,25 @@ async function forgetGrant(
 
 /**
  * [uid]'s unfinished consents go: they are no admin any more. A calendar
- * they connected stays. With [leftAt], one begun since then stays too: they
- * are back.
+ * they connected stays. With [back], who they are in the church, one begun
+ * since they joined stays too.
  */
-export async function dropConsents(deps: CalDeps, churchId: string, uid: string, leftAt?: Date) {
+export async function dropConsents(deps: CalDeps, churchId: string, uid: string, back?: DocumentSnapshot) {
   const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
   const since = (d: DocumentSnapshot) =>
-    leftAt !== undefined && (d.get('expiresAt') as Timestamp).toMillis() - STATE_MINUTES * 60e3 > leftAt.getTime();
+    back !== undefined && sinceJoining(back, (d.get('expiresAt') as Timestamp).toMillis() - STATE_MINUTES * 60e3);
   await Promise.all(states.docs.filter((d) => d.get('uid') === uid && !since(d)).map((d) => d.ref.delete()));
 }
 
 /**
- * [uid] is out of the church, since [leftAt]: their unfinished consents go,
- * and so does a grant they connected, at once. Failing, it is run again,
- * maybe hours later: by then another may have taken the calendar over, or
- * they are back and connected it anew. Neither is touched.
+ * [uid] left the church: their unfinished consents go, and so does a
+ * grant they connected, at once. Failing, it is run again, maybe hours
+ * later: by then another may have taken the calendar over, or they are back
+ * and connected it anew. Neither is touched.
  */
-export async function releaseCalendarIfConnector(deps: CalDeps, churchId: string, uid: string, leftAt?: Date) {
-  await dropConsents(deps, churchId, uid, leftAt);
-  return release(deps, churchId, { uid, gone: 'left', leftAt });
+export async function releaseCalendarIfConnector(deps: CalDeps, churchId: string, uid: string) {
+  await dropConsents(deps, churchId, uid, await deps.db.doc(`churches/${churchId}/members/${uid}`).get());
+  return release(deps, churchId, { uid, gone: 'left' });
 }
 
 /**
@@ -946,8 +954,10 @@ export async function releaseCalendarIfConnector(deps: CalDeps, churchId: string
  * tells.
  */
 async function release(deps: CalDeps, churchId: string, connector: Connector) {
-  const [grant, church] = await deps.db.getAll(deps.db.doc(`calendarTokens/${churchId}`), deps.db.doc(`churches/${churchId}`));
-  if (!isTheirs(grant, connector)) return false;
+  const [grant, church, member] = await deps.db.getAll(
+    deps.db.doc(`calendarTokens/${churchId}`), deps.db.doc(`churches/${churchId}`), deps.db.doc(`churches/${churchId}/members/${connector.uid}`),
+  );
+  if (!isToGo(grant, member, connector)) return false;
   const released = await letGo(deps, churchId, connector);
   if (released && grant.get('calendarId') && isChurchOpen(church)) {
     await tellAdmins(deps, churchId, connector.gone === 'left' ? 'calendarReleased' : 'calendarWithdrawn', connector.uid);

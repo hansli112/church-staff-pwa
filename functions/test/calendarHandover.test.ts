@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { inspect } from 'node:util';
 
 import {
-  calendarAuthUrl, calendarCallback, calendarDisconnect, calendarList, calendarSelect, dropConsents, googleApi, releaseCalendarIfConnector, type CalendarEvent,
+  calendarAuthUrl, calendarCallback, calendarDisconnect, calendarList, calendarSelect, googleApi, releaseCalendarIfConnector, type CalendarEvent,
 } from '../src/calendar.js';
 import { unseal } from '../src/sealing.js';
 import { onMemberDeleted, onMemberUpdated } from '../src/triggers.js';
@@ -60,14 +60,15 @@ async function demote(uid: string) {
 }
 /** What the triggers on a member doc deleted do. */
 async function remove(d: World & { messaging: ReturnType<typeof fakePush>['messaging'] }, uid: string, by?: string) {
-  const { was, leftAt } = await left(uid);
+  const was = await left(uid);
   await onMemberDeleted(d, 'C1', was, by);
-  await releaseCalendarIfConnector(d, 'C1', uid, leftAt);
+  await releaseCalendarIfConnector(d, 'C1', uid);
 }
 /** [uid] is out of the church, no trigger of it run yet. */
 async function left(uid: string) {
   const was = await member(uid).get();
-  return { was, leftAt: (await was.ref.delete()).writeTime.toDate() };
+  await was.ref.delete();
+  return was;
 }
 /** [d], with [run] first the next time its cached months are asked for: right after the grant is unlinked, before it is revoked. */
 function onceUnlinked<D extends World>(d: D, run: () => Promise<unknown>): D {
@@ -363,21 +364,21 @@ describe('who connected it', () => {
 
   test('left, the first try failing: tried again, it is disconnected and revoked, and the admins hear once', async () => {
     const d = await connected();
-    const { leftAt } = await left('pastor');
+    await left('pastor');
     const down = { ...d, db: withDb({ runTransaction: async () => { throw new Error('firestore unavailable'); } }) };
-    await assert.rejects(releaseCalendarIfConnector(down, 'C1', 'pastor', leftAt), /firestore unavailable/);
+    await assert.rejects(releaseCalendarIfConnector(down, 'C1', 'pastor'), /firestore unavailable/);
     assert.deepEqual([await holder(), d.calls.revoked, d.sent], [pastors, [], []]);
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), true);
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), false);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), false);
     assert.deepEqual([await holder(), d.calls.revoked], [null, ['refresh-good']]);
     assert.deepEqual(d.sent.map((s) => [s.tokens, s.title]), [[['tok-other'], 'Google 日曆已中斷連接']]);
   });
 
   test('left, what comes after unlinking failing: revoked and told all the same, as no other try would', async () => {
     const d = await connected();
-    const { leftAt } = await left('pastor');
+    await left('pastor');
     const failing = onceUnlinked(d, async () => { throw new Error('firestore unavailable'); });
-    const { result, lines } = await logged(() => releaseCalendarIfConnector(failing, 'C1', 'pastor', leftAt));
+    const { result, lines } = await logged(() => releaseCalendarIfConnector(failing, 'C1', 'pastor'));
     assert.equal(result, true);
     assert.deepEqual([await holder(), d.calls.revoked, d.sent.length], [null, ['refresh-good'], 1]);
     assert.ok(lines.some((l) => l.includes('C1') && l.includes('firestore unavailable')), lines.join('\n'));
@@ -392,38 +393,38 @@ describe('who connected it', () => {
 
   test('tried again once another has taken it over: theirs stays', async () => {
     const d = await connected();
-    const { leftAt } = await left('pastor');
+    await left('pastor');
     assert.equal(await takeOver(d, 'mine'), '?result=takenOver');
     d.calls.revoked.length = 0;
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), false);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), false);
     assert.deepEqual([await holder(), d.calls.revoked, d.sent], [['other', 'refresh-mine', 'cal-1'], [], []]);
     await syncs(d);
   });
 
   test('tried again once they are back and an admin: a consent begun since stays, and so does what they connected since', async () => {
     const d = await connected();
-    const { was, leftAt } = await left('pastor');
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    const was = await left('pastor');
     await was.ref.set(was.data()!);
     // The states go by the clock of the tests, the rest by Firestore's.
-    const later = new Date(leftAt.getTime() + 60e3);
-    setNow(later);
+    setNow(new Date(Date.now() + 60e3));
     d.signIn('anew', 'pastor@example.com', { role: 'owner' });
     const { url } = await calendarAuthUrl(d, caller('pastor'), { churchId: 'C1' });
     const state = new URL(url).searchParams.get('state')!;
-    await dropConsents(d, 'C1', 'pastor', leftAt);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), false);
     assert.equal((await db.doc(`calendarStates/${state}`).get()).exists, true);
     assert.match(await calendarCallback(d, { state, code: 'anew' }), /result=connected/);
     await pick(d);
     d.calls.revoked.length = 0;
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), false);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), false);
     assert.deepEqual([await holder(), d.calls.revoked, d.sent], [['pastor', 'refresh-anew', 'cal-1'], [], []]);
   });
 
   test('back in the church with nothing connected since: what they had goes, as it would have at once', async () => {
     const d = await connected();
-    const { was, leftAt } = await left('pastor');
+    const was = await left('pastor');
     await was.ref.set(was.data()!);
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), true);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
     assert.deepEqual([await holder(), d.calls.revoked], [null, ['refresh-good']]);
   });
 
@@ -472,6 +473,7 @@ describe('who connected it', () => {
 
   test('unknown to the settings yet, removing them still disconnects it', async () => {
     const d = await connected();
+    await left('pastor');
     const { connectedBy: _, ...old } = (await settings.get()).data()!;
     await settings.set(old);
     assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);

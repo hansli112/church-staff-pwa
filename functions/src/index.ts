@@ -535,8 +535,7 @@ export const onConnectorRemoved = using(
   { region: REGION, document: 'churches/{cid}/members/{uid}', retry: true, timeoutSeconds: 540 },
   (opts, make) =>
     onDocumentDeleted(opts, async (event) => {
-      const { cid, uid } = event.params;
-      await calendar.releaseCalendarIfConnector(withPush(make()), cid, uid, new Date(event.time));
+      await calendar.releaseCalendarIfConnector(withPush(make()), event.params.cid, event.params.uid);
     }),
 );
 

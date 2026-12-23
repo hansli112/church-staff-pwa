@@ -18,7 +18,6 @@ import {
   googleApi,
   monthOf,
   monthsOf,
-  releaseCalendarIfConnector,
   type CalendarEvent,
   type GoogleApi,
   type OAuthConfig,
@@ -28,6 +27,7 @@ import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal, unseal } from '../src/sealing.js';
 import { notify, webhookSave } from '../src/webhook.js';
 import type { ChurchTimeZone } from '../src/timeZones.js';
+import { leaves } from './calendarWorld.js';
 import { actsOf, caller, clearFirestore, db, deps as plain, fakeFetch, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 const config: OAuthConfig = {
@@ -690,7 +690,7 @@ describe('a grant Google refuses (#123b)', () => {
 
   test('the connector leaving one church keeps the grant for their other church', async () => {
     const { f, d } = await sameConnector();
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'pastor'), true);
     assert.deepEqual(f.calls.revoked, []);
     assert.equal((await db.doc('calendarTokens/C2').get()).exists, true);
   });
@@ -973,8 +973,8 @@ describe('releasing the grant', () => {
     const { google, calls } = fakeGoogle();
     await connect(google);
     const d = { ...deps, google, config };
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'editor'), false);
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'editor'), false);
+    assert.equal(await leaves(d, 'pastor'), true);
     assert.deepEqual(calls.revoked, ['refresh-good']);
     assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
   });

@@ -3,12 +3,12 @@ import { beforeEach, describe, test } from 'node:test';
 
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, calendarWrite, releaseCalendarIfConnector, type CalendarEvent } from '../src/calendar.js';
+import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, calendarWrite, type CalendarEvent } from '../src/calendar.js';
 import { onEventRosterMade } from '../src/calendarKeep.js';
 import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import {
-  at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
+  at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, isBack, job, kept, leaves, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
 } from './calendarWorld.js';
 import { caller, db, fakePush, rejectsWith } from './support.js';
@@ -375,7 +375,7 @@ describe('whoever connected it is out of the church', () => {
   };
   test('disconnected, the same events stay, and the other admins are told once', async () => {
     const { d, sent } = await withPhones();
-    const gone = () => releaseCalendarIfConnector(d, 'C1', 'pastor');
+    const gone = () => leaves(d, 'pastor');
     assert.deepEqual((await Promise.all([gone(), gone()])).sort(), [false, true]);
     assert.equal(await gone(), false);
     assert.deepEqual(titles(await read(d)), ['同工會']);
@@ -387,34 +387,31 @@ describe('whoever connected it is out of the church', () => {
 
   test('leaving the church, too', async () => {
     const { d, sent } = await withPhones();
-    const ref = db.doc('churches/C1/members/pastor');
-    const was = await ref.get();
-    await ref.delete();
-    await releaseCalendarIfConnector(d, 'C1', was.id, new Date());
+    await leaves(d, 'pastor');
     assert.deepEqual(titles(await read(d)), ['同工會']);
     assert.deepEqual(sent.map((s) => [s.tokens, s.title]), [[['tok-other'], 'Google 日曆已中斷連接']]);
   });
 
   test('nobody is told when an admin disconnects it, when it was another’s, or when no calendar was picked', async () => {
     const { d, sent } = await withPhones();
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'other'), false);
+    assert.equal(await leaves(d, 'other'), false);
     await disconnect(d);
     await consent(d);
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'pastor'), true);
     assert.deepEqual(sent, []);
   });
 
   test('a church being deleted: nothing is kept, nobody is told', async () => {
     const { d, sent } = await withPhones();
     await db.doc('churches/C1').update({ status: 'deleted' });
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'pastor'), true);
     assert.deepEqual([(await own()).map((e) => e.id), sent], [[], []]);
     assert.equal((await settings.get()).exists, false, 'nothing is written in it');
   });
 
   test('its settings say so, which an older app takes for not connected', async () => {
     const { d } = await withPhones();
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'pastor'), true);
     const { updatedAt, ...said } = (await settings.get()).data()!;
     assert.deepEqual([said, updatedAt instanceof Timestamp], [{ connected: false, connectorLeft: true, connectorGone: 'left' }, true]);
     const e = await rejectsWith(calendarEvents(d, caller('staff'), { churchId: 'C1', month: '2026-10' }), 'unknown');
@@ -425,15 +422,16 @@ describe('whoever connected it is out of the church', () => {
 
   test('connected again, or disconnected by an admin, they no longer do', async () => {
     const { d } = await withPhones();
-    await releaseCalendarIfConnector(d, 'C1', 'pastor');
+    await leaves(d, 'pastor');
+    await isBack('pastor');
     await consent(d);
     assert.deepEqual([(await settings.get()).get('connected'), (await settings.get()).get('connectorLeft')], [true, undefined]);
     await disconnect(d);
     assert.equal((await settings.get()).exists, false);
     await consent(d);
-    await releaseCalendarIfConnector(d, 'C1', 'pastor');
+    await leaves(d, 'pastor');
     assert.equal((await settings.get()).get('connectorLeft'), true);
-    await disconnect(d);
+    await calendarDisconnect(d, caller('other'), { churchId: 'C1' });
     assert.equal((await settings.get()).exists, false);
   });
 
@@ -441,7 +439,7 @@ describe('whoever connected it is out of the church', () => {
     const { d } = await withPhones();
     const push = fakePush();
     push.goDown();
-    assert.equal(await releaseCalendarIfConnector({ ...d, messaging: push.messaging }, 'C1', 'pastor'), true);
+    assert.equal(await leaves({ ...d, messaging: push.messaging }, 'pastor'), true);
     assert.equal((await settings.get()).get('connected'), false);
   });
 });
