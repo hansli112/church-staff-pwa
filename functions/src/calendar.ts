@@ -1078,7 +1078,11 @@ async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
   });
   // Without the church's own it is not the month: the next read asks again,
   // as when a roster in the way of arranging one of these is still there.
-  if (both.whole && seenTo) await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
+  if (both.whole && seenTo) {
+    // Only a copy to spare Google: a month too big for a document (1 MiB) is read every time.
+    await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) })
+      .catch((e: unknown) => console.warn(`calendarEvents ${churchId}: month not cached`, loggable(e)));
+  }
   return { events, cached: false };
 }
 

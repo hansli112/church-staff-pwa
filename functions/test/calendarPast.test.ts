@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
 import { calendarPast, googleApi } from '../src/calendar.js';
-import { connect, NOW, save, world, type World } from './calendarWorld.js';
+import { connect, NOW, read, save, settings, world, type World } from './calendarWorld.js';
 import { caller, clearFirestore, db, seedChurch, setNow } from './support.js';
 
 const at = (title: string, day: string, extra: object = {}) => ({
@@ -91,6 +91,47 @@ describe('past events to start a new one from', () => {
     // A 負責人 makes their group's events.
     await db.doc('churches/C1/members/staff').update({ leadTypes: ['sunday'] });
     assert.equal((await past(d, 'staff')).length, 1);
+  });
+});
+
+describe('when things are not as usual', () => {
+  test('with the grant refused, the church’s own', async () => {
+    const d = world([at('Google 上的', '2026-09-01')]);
+    await save(d, { title: '我們的', start: '2026-08-04T19:00:00', end: '2026-08-04T21:00:00', allDay: false });
+    await connect(d);
+    d.revokeAll();
+
+    const found = await titles(d);
+    assert.ok(found.includes('我們的 2026-08-04'), found.join());
+    assert.ok(!found.includes('Google 上的 2026-09-01'), found.join());
+    assert.equal((await settings.get()).get('needsReconnect'), true);
+  });
+
+  test('on the clock of a church with summer time, at both ends', async () => {
+    await db.doc('churches/C1').update({ timeZone: 'America/Los_Angeles' });
+    // 2026-11-01 01:30 PST, the hour the clocks go through twice; the window starts 2025-11-01 00:00 PDT.
+    setNow(new Date('2026-11-01T09:30:00Z'));
+    const on = (title: string, start: string, end: string) => ({ id: title, title, start, end, allDay: false });
+    const d = world([
+      on('窗口前', '2025-10-31T22:00:00-07:00', '2025-10-31T23:59:00-07:00'),
+      on('跨進窗口', '2025-10-31T23:30:00-07:00', '2025-11-01T00:30:00-07:00'),
+      on('第一個一點剛結束', '2026-11-01T00:00:00-07:00', '2026-11-01T01:15:00-07:00'),
+      on('第二個一點還沒完', '2026-11-01T01:00:00-08:00', '2026-11-01T01:45:00-08:00'),
+    ]);
+    await connect(d);
+
+    assert.deepEqual((await past(d)).map((e) => [e.title, e.start]), [
+      ['第一個一點剛結束', '2026-11-01T00:00:00-07:00'],
+      ['跨進窗口', '2025-10-31T23:30:00-07:00'],
+    ]);
+  });
+
+  test('a month too big to keep is still read', async () => {
+    const d = world(Array.from({ length: 300 }, (_, i) => at(`大活動 ${i}`, '2026-10-10', { description: '說'.repeat(2000) })));
+    await connect(d);
+
+    assert.equal((await read(d)).length, 300);
+    assert.equal((await db.doc('calendarCache/C1_2026-10').get()).exists, false);
   });
 });
 

@@ -102,6 +102,12 @@ void main() {
       );
     });
 
+    test('one that ended as it started lasts an hour, so it can be saved', () {
+      final bare = CalendarEvent(title: '同工會', start: DateTime.utc(2026, 9, 4, 19), end: DateTime.utc(2026, 9, 4, 19));
+      final s = start(bare);
+      expect((s.times.start, s.times.end), (DateTime.utc(2026, 12, 24, 19), DateTime.utc(2026, 12, 24, 20)));
+    });
+
     test('what was changed by hand stays', () {
       final mine = initial.moveStart(initial.startDay, (hour: 18, minute: 0));
       final s = start(

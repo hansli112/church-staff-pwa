@@ -76,6 +76,8 @@ EventStart startFrom(
       endTime: then.endTime,
       allDay: then.allDay,
     );
+    // One that ends as it starts could not be saved: an hour, as moving the start gives.
+    if (!next.valid) next = next.moveStart(day, next.startTime);
   }
   var group = groups;
   if (!edited.contains(EventField.group) && choosable != null) {

@@ -29,6 +29,7 @@ import '../../state/providers.dart';
 import '../common/church_toast.dart';
 import '../common/time_zones.dart';
 import '../rosters/event_roster_screen.dart';
+import 'calendar_screen.dart' show eventWhen;
 
 /// Read-only details, for people who cannot edit the calendar, with the
 /// event's roster.
@@ -159,6 +160,8 @@ Future<void> editEvent(
   final prefs = ref.read(prefsProvider);
   final lastKey = 'new_event_group/${ref.read(currentChurchIdProvider)}/${ref.read(uidProvider)}';
   final List<String> initialGroups;
+  // Picked in the question before the form, which is as by hand in it.
+  var asked = false;
   if (event != null) {
     initialGroups = event.groups;
   } else if (groups.isEmpty) {
@@ -179,6 +182,7 @@ Future<void> editEvent(
     );
     if (picked == null || !context.mounted) return;
     initialGroups = [?picked.key];
+    asked = true;
   }
   final calendarData = ref.read(churchDataProvider)?.calendar;
   var result = await showAppSheet<_EditResult>(
@@ -192,7 +196,7 @@ Future<void> editEvent(
       initialGroups: initialGroups,
       pastEvents: event == null ? calendarData?.pastEvents : null,
       // Added from a group's page, it is that group's.
-      keepsGroups: group != null,
+      keepsGroups: group != null || asked,
     ),
   );
   if (result?.duplicate == true && context.mounted) {
@@ -477,8 +481,8 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   List<CalendarEvent> _past = const [];
   bool _pastAsked = false;
 
-  /// The name as last typed, not counting characters still being composed
-  /// (注音).
+  /// The name as last typed, not counting a Chinese or Japanese one still
+  /// being composed (注音, kana).
   late String _typed = _title.text;
 
   /// A past event was picked and the name not changed since.
@@ -489,7 +493,9 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
 
   void _nameTyped() {
     final value = _title.value;
-    if (value.composing.isValid && !value.composing.isCollapsed) return;
+    // Android's keyboards keep a whole English or Korean word composing:
+    // only a name with 漢字, kana or 注音 waits for it.
+    if (value.composing.isValid && !value.composing.isCollapsed && _composedScripts.hasMatch(value.text)) return;
     if (value.text == _typed) return;
     setState(() {
       _typed = value.text;
@@ -740,6 +746,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                         ListRow(
                           title: e.title,
                           subtitle: _pastLine(l10n, e),
+                          subtitleLines: 1,
                           chevron: false,
                           onTap: () => _startFrom(e),
                         ),
@@ -905,12 +912,16 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   }
 }
 
+final _composedScripts = RegExp(
+  r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Bopomofo}]',
+  unicode: true,
+);
+
 /// A past event's line under its name: the day it was on, when and where.
 String _pastLine(L10n l10n, CalendarEvent e) {
-  final time = DateFormat.Hm();
-  final when = e.allDay ? l10n.calAllDay : '${time.format(e.start)} – ${time.format(e.end)}';
   return [
-    '${DateFormat.yMMMd().format(e.start)} $when',
+    // Over several days, both of them, as the calendar's list says it.
+    e.lastDay == e.day ? '${DateFormat.yMMMd().format(e.start)} ${eventWhen(l10n, e)}' : eventWhen(l10n, e),
     if (e.location case final place? when place.isNotEmpty) place,
   ].join(' · ');
 }

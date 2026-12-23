@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -134,6 +136,97 @@ void main() {
     );
     await settle(tester);
     expect(find.text('過去的活動'), findsOneWidget);
+  });
+
+  testWidgets('a whole word being composed, as Gboard does with English, is looked for', (tester) async {
+    final b = church([
+      CalendarEvent(id: 'r', title: 'Retreat', start: DateTime(2026, 7, 4, 9), end: DateTime(2026, 7, 4, 17)),
+    ]);
+    await openForm(tester, b);
+    await tester.showKeyboard(name);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'Retreat',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange(start: 0, end: 7),
+      ),
+    );
+    await settle(tester);
+    expect(suggestion('Retreat'), findsOneWidget);
+  });
+
+  testWidgets('one of several days says the day it ended; a long place takes one line', (tester) async {
+    final b = church([
+      CalendarEvent(
+        id: 'camp',
+        title: '青年營會',
+        start: DateTime(2026, 7, 3, 19),
+        end: DateTime(2026, 7, 5, 12),
+        location: '宜蘭縣員山鄉某某路一段很長很長的營地名稱三樓大禮堂',
+      ),
+    ]);
+    await openForm(tester, b);
+    await type(tester, 0, '青年');
+    final row = tester.widget<ListRow>(suggestion('青年營會'));
+    expect(row.subtitle, startsWith('7/3 19:00 – 7/5 12:00 · 宜蘭縣'));
+    expect(row.subtitleLines, 1);
+  });
+
+  testWidgets('a group picked before the form opened stays', (tester) async {
+    const worship = Ministry(id: 'worship', name: '敬拜團');
+    const media = Ministry(id: 'media', name: '多媒體');
+    final lead = staffHao.withIdentities(const [MinistryLead('worship'), MinistryLead('media')]);
+    final b = seededChurch(as: lead, extra: [lead]);
+    b.ministries['grace'] = const MinistrySettings(ministries: [worship, media], ids: ['worship', 'media']);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [
+      christmas(groups: ['ministry:worship']),
+    ];
+    await pumpApp(tester, b);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/calendar');
+    await settle(tester);
+    await openNewEvent(tester, group: '多媒體');
+    await type(tester, 0, '聖誕');
+    await pick(tester, '聖誕晚會');
+    expect((await save(tester, b)).groups, ['ministry:media']);
+  });
+
+  testWidgets("added from a group's page it stays that group's", (tester) async {
+    final b = seededChurch();
+    b.ministries['grace'] = const MinistrySettings(
+      ministries: [Ministry(id: 'media', name: '多媒體')],
+      ids: ['media'],
+    );
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    b.calendarEvents['grace'] = [christmas()];
+    await pumpApp(tester, b);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/groups/ministry/media');
+    await settle(tester);
+    await tester.ensureVisible(find.text('新增活動'));
+    await tester.pump();
+    await tester.tap(find.text('新增活動'));
+    await settle(tester);
+    await type(tester, 0, '聖誕');
+    await pick(tester, '聖誕晚會');
+    expect((await save(tester, b)).groups, ['ministry:media']);
+  });
+
+  testWidgets('an answer that comes after the form is closed is dropped', (tester) async {
+    final b = church();
+    final held = b.pastEventsHeld = Completer<void>();
+    await openForm(tester, b);
+    await type(tester, 0, '聖誕');
+    await type(tester, 0, '聖誕晚');
+    expect(find.text('過去的活動'), findsNothing);
+    expect(b.pastEventsReads, 1);
+    await tester.tap(find.text('取消'));
+    await settle(tester);
+    await tester.tap(find.text('放棄變更').last);
+    await settle(tester);
+    expect(find.byType(TextField), findsNothing);
+    held.complete();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a backend without it shows nothing, and the event is saved as typed', (tester) async {

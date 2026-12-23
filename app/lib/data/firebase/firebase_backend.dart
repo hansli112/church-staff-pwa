@@ -2478,6 +2478,7 @@ class _Callables {
       'movePreview',
       'calendarList',
       'calendarEvents',
+      'calendarPast',
       'photoQuota',
       'photoPrompt',
       'adminSearchChurches',

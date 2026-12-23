@@ -153,6 +153,21 @@ void main() {
     expect(find.text('套用到服事表'), findsOneWidget, reason: 'no event left ticked');
   });
 
+  testWidgets('an event off a photo lists no past ones as its name is typed', (tester) async {
+    final b = church();
+    b.calendarEvents['grace']!.add(
+      CalendarEvent(id: 'last', title: '浸禮聚會', start: DateTime.utc(2026, 9, 5, 14), end: DateTime.utc(2026, 9, 5, 16)),
+    );
+    await pumpApp(tester, b);
+    await readPhoto(tester);
+    await tester.scrollUntilVisible(find.text('受洗'), 300, scrollable: find.byType(Scrollable).first);
+    await tapText(tester, '受洗');
+    await tester.enterText(find.byType(TextField).first, '浸禮');
+    await settle(tester);
+    expect(find.text('過去的活動'), findsNothing);
+    expect(b.pastEventsReads, 0);
+  });
+
   testWidgets('no events on the photo: no events section, the button as before', (tester) async {
     await pumpApp(tester, church(events: const []));
     await readPhoto(tester);

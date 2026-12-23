@@ -312,6 +312,9 @@ class MemoryBackend implements Backend {
   /// Scripted: reading them fails with this, as on a backend without it.
   Object? pastEventsFailure;
 
+  /// Scripted: while set, reading them waits for this to complete.
+  Completer<void>? pastEventsHeld;
+
   /// Scripted: while set, saving an event waits for this to complete, as
   /// on a slow network.
   Completer<void>? calendarSaveHeld;

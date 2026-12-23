@@ -93,6 +93,7 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
     _c._b.requireNetwork();
     _c._b.functionAccess(_c.churchId, allowed: (me) => me.makesEvents(_c._currentServices));
     _c._b.pastEventsReads++;
+    await _c._b.pastEventsHeld?.future;
     if (_c._b.pastEventsFailure case final failure?) throw failure;
     final all = _c._b.calendars[_c.churchId]?.needsReconnect ?? false
         ? _c._b.keptEvents(_c.churchId)
