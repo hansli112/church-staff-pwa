@@ -141,6 +141,10 @@ class ImportDiffRow {
   final Duty? newDuty;
   final EventTag? oldEvent;
   final EventTag? newEvent;
+
+  /// A duty that had people would lose them.
+  bool get replaces =>
+      item.kind == ImportItemKind.duty && kind != ImportDiffKind.add && (oldDuty?.people.isNotEmpty ?? false);
 }
 
 /// What differs between [before] (null: only a template draft, everything
@@ -226,8 +230,7 @@ ImportDaySummary importDaySummary(Iterable<ImportDiffRow> rows, Set<ImportItem> 
   final filledRoles = <String>[];
   for (final row in rows) {
     if (keep.contains(row.item)) continue;
-    final hadPeople = row.item.kind == ImportItemKind.duty && (row.oldDuty?.people.isNotEmpty ?? false);
-    if (hadPeople && row.kind != ImportDiffKind.add) {
+    if (row.replaces) {
       filled++;
       filledRoles.add(row.item.name);
     } else if (row.kind == ImportDiffKind.add || row.item.kind == ImportItemKind.duty) {
@@ -1102,22 +1105,31 @@ class ImportRows {
     (row) => row['events'] = _list(row, 'events')..removeAt(at),
   );
 
-  /// Duty [from] is [to] on every row that has it (「都改成」).
-  ImportRows withDutyRenamed(String from, String to) => ImportRows._([
+  /// Duties answered as others ([answers]: the sheet's role to the one it
+  /// is) named so on every row that has them, merged with one already on the
+  /// day. These rows stay as they are: an answer can be taken back.
+  ImportRows withDutiesAs(Map<String, String> answers) => ImportRows._([
     for (final row in items)
-      if (row.json case final Map<dynamic, dynamic> json when row.read.any((d) => d.role == from))
+      if (row.json case final Map<dynamic, dynamic> json when row.read.any((d) => answers[d.role] != null))
         ImportRow._parse(
           _copy({
             ...json,
-            'duties': [
+            'duties': _mergeDuties(const [], [
               for (final duty in json['duties'] as List)
-                if (duty case {'role': final String role} when role.trim() == from) {...duty, 'role': to} else duty,
-            ],
+                if (duty case {'role': final String role} when answers[role.trim()] != null)
+                  {...duty, 'role': answers[role.trim()]}
+                else
+                  duty,
+            ]),
           }),
         )
       else
         row,
   ]);
+
+  /// Row [index] as [row] has it.
+  ImportRows withRow(int index, ImportRow row) =>
+      ImportRows._([for (final (i, old) in items.indexed) i == index ? row : old]);
 
   /// [from] written as [to] wherever the rows have it, once on each duty.
   ImportRows renamed(String from, String to) => ImportRows._([

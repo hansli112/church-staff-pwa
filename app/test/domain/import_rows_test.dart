@@ -174,4 +174,52 @@ void main() {
       },
     ]);
   });
+
+  test('duties answered as others are named so on every day, merged with one already there', () {
+    final rows = ImportRows.parse([
+      {
+        'date': '2026-10-04',
+        'duties': [
+          {
+            'role': '敬拜',
+            'people': ['李美玉'],
+          },
+          {
+            'role': '敬拜主領',
+            'people': ['陳志豪', '李美玉'],
+          },
+        ],
+      },
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '講道',
+            'people': ['王牧師'],
+          },
+        ],
+      },
+    ]);
+    expect(rows.withDutiesAs(const {'敬拜': '敬拜主領', '講道': '講道'}).toJson(), [
+      {
+        'date': '2026-10-04',
+        'duties': [
+          {
+            'role': '敬拜主領',
+            'people': ['李美玉', '陳志豪'],
+          },
+        ],
+      },
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '講道',
+            'people': ['王牧師'],
+          },
+        ],
+      },
+    ]);
+    expect(rows.items.first.duties!.first.role, '敬拜', reason: 'the rows as read stay as they are');
+  });
 }

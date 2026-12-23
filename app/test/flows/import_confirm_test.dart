@@ -1,0 +1,374 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:martha/core/design/components.dart';
+import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/state/providers.dart';
+import 'package:martha/state/shared_import.dart';
+
+import '../support/harness.dart';
+import '../support/seed.dart';
+import '../support/shared_images.dart';
+import 'import_test.dart' show agreedChurch, back, go, PhotoPickerFake, previewPasted, tapImport, tapText;
+
+// 照片匯入的確認流程 (#252). The tests start on Thursday 1 October 2026;
+// 主日崇拜 has 司會, 司琴 and 招待.
+
+Map<String, Object> _row(String date, Map<String, List<String>> duties) => {
+  'date': date,
+  'duties': [
+    for (final MapEntry(:key, :value) in duties.entries) {'role': key, 'people': value},
+  ],
+};
+
+List<String> _rolesOn(MemoryBackend b, int day) => [for (final d in savedDay(b, day).duties) d.role];
+
+Finder _sheet(String text) => find.descendant(of: find.byType(BottomSheet), matching: findShown(text));
+
+/// 安排服事 under the import page, as the app opens it, then [rows] pasted
+/// and previewed.
+Future<void> _previewOver(WidgetTester tester, List<Object> rows) async {
+  await go(tester, '/rosters');
+  unawaited(GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/rosters/import/sunday'));
+  await settle(tester);
+  await tapText(tester, '進階');
+  await tester.ensureVisible(find.byType(TextField).last);
+  await tester.pump();
+  await tester.enterText(find.byType(TextField), jsonEncode(rows));
+  await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
+  await tapText(tester, '預覽');
+}
+
+Future<void> _push(WidgetTester tester, String location) async {
+  unawaited(GoRouter.of(tester.element(find.byType(Scaffold).first)).push(location));
+  await settle(tester);
+}
+
+Finder get _preview => find.descendant(of: find.byType(AppBar), matching: find.text('預覽'));
+
+/// The circle of a row reading [label] to screen readers, ticked or not.
+bool _ticked(WidgetTester tester, String label) => tester
+    .widget<Semantics>(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label).first)
+    .properties
+    .checked!;
+
+void main() {
+  group('a duty the service lacks', () {
+    final rows = [
+      _row('2026-10-18', {
+        '招待組': ['李美玉'],
+      }),
+      _row('2026-10-25', {
+        '招待組': ['陳志豪'],
+      }),
+    ];
+
+    testWidgets('asked once at the top, its pick on every day, and 復原', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await previewPasted(tester, rows);
+      expect(find.text('還沒對到的服事項目'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, '招待組'), findsOneWidget);
+      expect(findShown('建議：招待'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, '還有 1 項要確認'), findsOneWidget);
+
+      await tapText(tester, '招待組');
+      expect(findShown('「招待組」是哪一項'), findsOneWidget);
+      expect(_sheet('建議'), findsOneWidget);
+      expect(_sheet('其他服事項目'), findsOneWidget);
+      expect(_sheet('新增「招待組」到主日崇拜的服事項目'), findsOneWidget);
+      expect(_sheet('只在這幾天加「招待組」'), findsOneWidget);
+      await tester.tap(_sheet('招待'));
+      await settle(tester);
+      expect(find.text('還沒對到的服事項目'), findsNothing);
+      expect(findShown('已把 2 天的「招待組」改成「招待」'), findsOneWidget);
+      await tapText(tester, '復原');
+      expect(find.text('還沒對到的服事項目'), findsOneWidget);
+    });
+
+    testWidgets('changed from the matched list, applied as the last answer', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await previewPasted(tester, rows);
+      await tapText(tester, '招待組');
+      await tester.tap(_sheet('招待'));
+      await settle(tester);
+      await tapText(tester, '已對到');
+      await tapText(tester, '照片上寫「招待組」');
+      await tester.tap(_sheet('司琴'));
+      await settle(tester);
+      await tapImport(tester);
+      expect(peopleOn(b, 18, '司琴'), ['李美玉']);
+      expect(peopleOn(b, 25, '司琴'), ['陳志豪']);
+      expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '司琴', '招待']);
+    });
+
+    testWidgets('only on these days: kept as written, settings untouched', (tester) async {
+      final b = seededChurch(as: editor);
+      await pumpApp(tester, b);
+      await previewPasted(tester, rows);
+      await tapText(tester, '招待組');
+      expect(_sheet('新增「招待組」到主日崇拜的服事項目'), findsNothing, reason: 'cannot change the settings');
+      await tester.tap(_sheet('只在這幾天加「招待組」'));
+      await settle(tester);
+      expect(find.text('還沒對到的服事項目'), findsNothing);
+      await tapImport(tester);
+      expect(_rolesOn(b, 18), ['司會', '司琴', '招待', '招待組']);
+      expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '司琴', '招待']);
+    });
+
+    testWidgets('added to the service, at once while the server is slow, and 復原', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await previewPasted(tester, rows);
+      b.writeHeld = Completer();
+      await tapText(tester, '招待組');
+      await tester.tap(_sheet('新增「招待組」到主日崇拜的服事項目'));
+      await settle(tester);
+      expect(find.text('還沒對到的服事項目'), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '匯入 2 天')).onPressed, isNotNull);
+      expect(findShown('已新增「招待組」到主日崇拜的服事項目'), findsOneWidget);
+      b.writeHeld!.complete();
+      await settle(tester);
+      expect(b.services['grace']!.byId('sunday')!.duties, contains('招待組'));
+      await tapText(tester, '復原');
+      expect(b.services['grace']!.byId('sunday')!.duties, isNot(contains('招待組')));
+      expect(find.text('還沒對到的服事項目'), findsOneWidget);
+    });
+  });
+
+  group('what comes first', () {
+    // 10/11 has 王牧師 on 司會 saved, 李美玉 on 招待.
+    final rows = [
+      _row('2026-10-11', {
+        '司會': ['陳志豪'],
+        '招待': ['李美玉'],
+      }),
+      _row('2026-10-18', {
+        '司琴': ['吳小芬'],
+      }),
+    ];
+
+    testWidgets('names, then who is replaced, then one closed line per day', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await previewPasted(tester, rows);
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+      expect(top('還沒對到的名字'), lessThan(top('會取代原本排的人')));
+      expect(top('會取代原本排的人'), lessThan(top('要套用的變更')));
+      expect(findShown('司會：王牧師 → 陳志豪'), findsOneWidget);
+      expect(find.widgetWithText(ListRow, '日期'), findsNothing);
+    });
+
+    testWidgets('unticked above is unticked in the day, and back', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await previewPasted(tester, [rows.first]);
+      await tester.tap(find.bySemanticsLabel('套用司會的變更'));
+      await settle(tester);
+      expect(_ticked(tester, '套用司會的變更'), isFalse);
+      await tester.tap(find.text('10月11日 週日').last);
+      await settle(tester);
+      final both = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '套用司會的變更');
+      expect([for (final s in tester.widgetList<Semantics>(both)) s.properties.checked], [false, false]);
+      await tester.ensureVisible(both.last);
+      await tester.tap(both.last);
+      await settle(tester);
+      expect([for (final s in tester.widgetList<Semantics>(both)) s.properties.checked], [true, true]);
+    });
+  });
+
+  group('asking who', () {
+    testWidgets('臨時排 is above 所有同工, saying it adds nobody', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await previewPasted(tester, [
+        _row('2026-10-18', {
+          '司琴': ['線上連線'],
+        }),
+      ]);
+      await tapText(tester, '線上連線');
+      final once = tester.getTopLeft(_sheet('臨時排「線上連線」')).dy;
+      expect(once, lessThan(tester.getTopLeft(_sheet('所有同工')).dy));
+      expect(_sheet('只寫名字，不會新增同工'), findsOneWidget);
+    });
+
+    testWidgets('找不到的都新增成同工 counts only those with nobody close, each to be left out', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await previewPasted(tester, [
+        _row('2026-10-18', {
+          '司琴': ['陳志鈞'],
+          '招待': ['吳小芬', '線上連線'],
+        }),
+      ]);
+      expect(find.widgetWithText(ListRow, '陳志鈞'), findsOneWidget);
+      await tapText(tester, '找不到的都新增成同工');
+      expect(findShown('新增 2 位同工'), findsOneWidget);
+      expect(_sheet('陳志鈞'), findsNothing);
+      await tester.tap(_sheet('線上連線'));
+      await settle(tester);
+      expect(findShown('新增 1 位同工'), findsOneWidget);
+      await tapText(tester, '新增');
+      expect([for (final p in b.pendingMembers['grace']!.values) p.name], ['吳小芬']);
+      await tapText(tester, '已對到');
+      expect(find.widgetWithText(ListRow, '新增同工'), findsOneWidget);
+    });
+  });
+
+  group('left before importing', () {
+    final rows = [
+      _row('2026-10-18', {
+        '司琴': ['吳小芬'],
+      }),
+      _row('2026-10-25', {
+        '司琴': ['李美玉'],
+      }),
+    ];
+
+    testWidgets('not asked; the page under says so, 繼續 goes on', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await _previewOver(tester, rows);
+      await back(tester);
+      expect(find.byType(Dialog), findsNothing);
+      expect(_preview, findsNothing);
+      expect(findShown('照片匯入還沒完成'), findsOneWidget);
+      await tapText(tester, '繼續');
+      expect(_preview, findsOneWidget);
+      expect(find.widgetWithText(ListRow, '吳小芬'), findsOneWidget);
+    });
+
+    testWidgets('opened again: the row to go on with it, and what is left of it', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await _previewOver(tester, rows);
+      await back(tester);
+      await _push(tester, '/rosters/import/sunday');
+      expect(_preview, findsNothing);
+      expect(findShown('10月18日–10月25日 · 還有 1 項要確認'), findsOneWidget);
+      await tapText(tester, '繼續上次的匯入');
+      expect(_preview, findsOneWidget);
+    });
+
+    testWidgets('imported: nothing is left to go on with', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await _previewOver(tester, [rows.last]);
+      await tapImport(tester);
+      expect(findShown('照片匯入還沒完成'), findsNothing);
+      await _push(tester, '/rosters/import/sunday');
+      expect(findShown('繼續上次的匯入'), findsNothing);
+      expect(_preview, findsNothing);
+    });
+
+    testWidgets('another church opened: nothing of it is there, nor back in this one', (tester) async {
+      final b = seededChurch();
+      b.addChurch('另一間教會', id: 'other');
+      b.setServices('other', const [sundayService]);
+      b.addMember('other', pastor);
+      await pumpApp(tester, b);
+      await _previewOver(tester, rows);
+      await back(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      for (final church in ['other', 'grace']) {
+        container.read(selectedChurchProvider.notifier).select(church);
+        await settle(tester);
+        await go(tester, '/rosters');
+        await _push(tester, '/rosters/import/sunday');
+        expect(findShown('繼續上次的匯入'), findsNothing, reason: church);
+        expect(_preview, findsNothing, reason: church);
+        await back(tester);
+      }
+    });
+
+    testWidgets('shared images: back keeps the draft, the photo with it', (tester) async {
+      final b = seededChurch(as: editor)..recognized = [rows.first];
+      b.users[editor.uid] = b.users[editor.uid]!.copyWith(photoAiConsent: true);
+      final phone = FakeSharedImages(sharedBatch());
+      await pumpApp(tester, b, overrides: [sharedImagesProvider.overrideWithValue(phone)]);
+      await tapText(tester, '辨識');
+      expect(_preview, findsOneWidget);
+      await back(tester);
+      expect(findShown('照片匯入還沒完成'), findsOneWidget);
+      await tapText(tester, '繼續');
+      expect(_preview, findsOneWidget);
+      await tapText(tester, '照片');
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+    });
+  });
+
+  group('the photo', () {
+    Future<void> read(WidgetTester tester, {Future<void>? until}) async {
+      final old = ImagePickerPlatform.instance;
+      ImagePickerPlatform.instance = PhotoPickerFake(bytes: pngBytes);
+      addTearDown(() => ImagePickerPlatform.instance = old);
+      final b = agreedChurch()
+        ..recognizing = until
+        ..recognized = [
+          _row('2026-10-18', {
+            '司琴': ['李美玉'],
+          }),
+        ];
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/import/sunday');
+      await tapText(tester, '選照片');
+    }
+
+    testWidgets('照片 shows it whole, to be zoomed, and back returns to the preview', (tester) async {
+      await read(tester);
+      await tapText(tester, '照片');
+      final viewer = find.byType(InteractiveViewer);
+      expect(viewer, findsOneWidget);
+      expect(tester.widget<Image>(find.descendant(of: viewer, matching: find.byType(Image))).fit, BoxFit.contain);
+      await back(tester);
+      expect(_preview, findsOneWidget);
+    });
+
+    testWidgets('none for pasted JSON', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await previewPasted(tester, [
+        _row('2026-10-18', {
+          '司琴': ['李美玉'],
+        }),
+      ]);
+      expect(findShown('照片'), findsNothing);
+    });
+
+    testWidgets('while it is read it is not cropped', (tester) async {
+      final reading = Completer<void>();
+      await read(tester, until: reading.future);
+      expect(tester.widget<Image>(find.byType(Image)).fit, isNot(BoxFit.cover));
+      reading.complete();
+      await settle(tester);
+    });
+  });
+
+  testWidgets('390 wide, five Sundays and three-character names: none cut', (tester) async {
+    final b = seededChurch();
+    await pumpApp(tester, b);
+    tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+    await previewPasted(tester, [
+      for (final day in ['01', '08', '15', '22', '29'])
+        _row('2026-11-$day', {
+          '司琴': ['陳志豪', '李美玉', '吳小芬'],
+          '招待組': ['張大衛', '周大衛'],
+        }),
+    ]);
+    void whole() {
+      for (final p in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+        expect(p.didExceedMaxLines, isFalse, reason: p.text.toPlainText());
+      }
+      expect(tester.takeException(), isNull);
+    }
+
+    expect(find.widgetWithText(ListRow, '吳小芬'), findsOneWidget);
+    whole();
+    await tester.scrollUntilVisible(find.text('11月1日 週日'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('11月1日 週日'));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('陳志豪、李美玉、吳小芬'), 100, scrollable: find.byType(Scrollable).first);
+    expect(tester.getRect(find.text('陳志豪、李美玉、吳小芬')).right, lessThanOrEqualTo(390 - 16));
+    whole();
+  });
+}

@@ -1544,11 +1544,6 @@ class L10nJa extends L10n {
   String get importApply => '奉仕表に適用';
 
   @override
-  String importConfirmNamesFirst(int count) {
-    return 'あと$count人の名前を確認';
-  }
-
-  @override
   String importFixFirst(int count) {
     return 'あと$countか所を修正';
   }
@@ -1562,7 +1557,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importAddAllStaff => '全員をメンバーに追加';
+  String get importAddAllStaff => '見つからない人をメンバーに追加';
 
   @override
   String importApplied(int count) {
@@ -2867,43 +2862,13 @@ class L10nJa extends L10n {
   String get importFixEvent => '特別行事を修正';
 
   @override
-  String importRemoveDuty(String role, String names) {
-    return '$roleを外す：$names';
-  }
-
-  @override
-  String importAddDuty(String role, String names) {
-    return '$roleを追加：$names';
-  }
-
-  @override
   String importChangeDuty(String role, String before, String after) {
     return '$role：$before → $after';
   }
 
   @override
-  String importMemberIdentity(String name) {
-    return '$name（メンバー）';
-  }
-
-  @override
-  String importGuestIdentity(String name) {
-    return '$name（アカウントなし）';
-  }
-
-  @override
   String importRemoveEvent(String name) {
     return '特別行事を外す：$name';
-  }
-
-  @override
-  String importAddEvent(String name) {
-    return '特別行事を追加：$name';
-  }
-
-  @override
-  String importChangeEvent(String name) {
-    return '特別行事：$name';
   }
 
   @override
@@ -2923,26 +2888,13 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importNamesNoMatch => '未照合';
+  String get importNamesNoMatch => '未照合の名前';
 
   @override
   String get importNamesMatched => '照合済み';
 
   @override
   String get importGuestsHeader => 'メンバーではない人（名前だけ）';
-
-  @override
-  String importSimilarTitle(String name) {
-    return '「$name」はメンバーに見つかりませんが、近い人がいます';
-  }
-
-  @override
-  String importIsMember(String name) {
-    return '$nameさん';
-  }
-
-  @override
-  String get importIsSomeoneElse => 'ほかの人';
 
   @override
   String importFromPhoto(String name) {
@@ -2963,11 +2915,6 @@ class L10nJa extends L10n {
   @override
   String importAddConfiguredDuty(String role, String service) {
     return '「$role」を$serviceの担当に追加';
-  }
-
-  @override
-  String importUnconfiguredDuty(String role) {
-    return '未設定の担当：$role';
   }
 
   @override
@@ -3006,11 +2953,6 @@ class L10nJa extends L10n {
   @override
   String importOffRead(int count) {
     return '$count人の名前を読み取りました';
-  }
-
-  @override
-  String importKeepRowKept(String role, String name) {
-    return '$role：$name';
   }
 
   @override
@@ -5175,11 +5117,6 @@ class L10nJa extends L10n {
   String get planRemoveDutyNone => '明日以降の奉仕表はまだありません';
 
   @override
-  String importRenameDuty(String from, String to) {
-    return '「$from」をすべて「$to」にする';
-  }
-
-  @override
   String importDutyRenamed(int count, String from, String to) {
     return '$count日分の「$from」を「$to」にしました';
   }
@@ -5216,4 +5153,69 @@ class L10nJa extends L10n {
 
   @override
   String get sharedImportJoin => '教会に参加';
+
+  @override
+  String get importDutiesNoMatch => '未照合の担当';
+
+  @override
+  String importWhichDuty(String name) {
+    return '「$name」はどの担当？';
+  }
+
+  @override
+  String get importOtherDuties => 'ほかの担当';
+
+  @override
+  String importOnlyTheseDays(String name) {
+    return 'この日だけ「$name」を追加';
+  }
+
+  @override
+  String get importOnlyTheseNote => 'この日だけ追加';
+
+  @override
+  String importDutyAdded(String role, String service) {
+    return '「$role」を$serviceの担当に追加しました';
+  }
+
+  @override
+  String get importReplaces => '今の担当者と入れ替わる';
+
+  @override
+  String importMatchedCount(int count) {
+    return '$count件';
+  }
+
+  @override
+  String get importAddedStaff => '新しいメンバー';
+
+  @override
+  String get importOnceDetail => '名前だけを記入し、メンバーは追加しません';
+
+  @override
+  String importConfirmFirst(int count) {
+    return 'あと$count件を確認';
+  }
+
+  @override
+  String get importPhoto => '写真';
+
+  @override
+  String get importUnfinished => '写真の取り込みが未完了です';
+
+  @override
+  String get importContinue => '続ける';
+
+  @override
+  String get importContinueLast => '前回の取り込みを続ける';
+
+  @override
+  String importDateRange(String first, String last) {
+    return '$first～$last';
+  }
+
+  @override
+  String importApplyDays(int days) {
+    return '$days日分を取り込む';
+  }
 }

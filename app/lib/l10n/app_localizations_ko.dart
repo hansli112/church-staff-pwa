@@ -1545,11 +1545,6 @@ class L10nKo extends L10n {
   String get importApply => '봉사표에 적용';
 
   @override
-  String importConfirmNamesFirst(int count) {
-    return '확인할 이름 $count개 남음';
-  }
-
-  @override
   String importFixFirst(int count) {
     return '고칠 곳 $count곳 남음';
   }
@@ -1563,7 +1558,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get importAddAllStaff => '모두 멤버로 추가';
+  String get importAddAllStaff => '못 찾은 사람 모두 멤버로 추가';
 
   @override
   String importApplied(int count) {
@@ -2866,43 +2861,13 @@ class L10nKo extends L10n {
   String get importFixEvent => '특별 순서 수정';
 
   @override
-  String importRemoveDuty(String role, String names) {
-    return '$role 빼기: $names';
-  }
-
-  @override
-  String importAddDuty(String role, String names) {
-    return '$role 추가: $names';
-  }
-
-  @override
   String importChangeDuty(String role, String before, String after) {
     return '$role: $before → $after';
   }
 
   @override
-  String importMemberIdentity(String name) {
-    return '$name(멤버)';
-  }
-
-  @override
-  String importGuestIdentity(String name) {
-    return '$name(계정 없음)';
-  }
-
-  @override
   String importRemoveEvent(String name) {
     return '특별 순서 빼기: $name';
-  }
-
-  @override
-  String importAddEvent(String name) {
-    return '특별 순서 추가: $name';
-  }
-
-  @override
-  String importChangeEvent(String name) {
-    return '특별 순서: $name';
   }
 
   @override
@@ -2922,26 +2887,13 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get importNamesNoMatch => '아직 연결 안 됨';
+  String get importNamesNoMatch => '아직 연결 안 된 이름';
 
   @override
   String get importNamesMatched => '연결됨';
 
   @override
   String get importGuestsHeader => '멤버가 아닌 사람 (이름만)';
-
-  @override
-  String importSimilarTitle(String name) {
-    return '“$name”은(는) 멤버에 없지만 비슷한 사람이 있어요';
-  }
-
-  @override
-  String importIsMember(String name) {
-    return '$name님';
-  }
-
-  @override
-  String get importIsSomeoneElse => '다른 사람';
 
   @override
   String importFromPhoto(String name) {
@@ -2962,11 +2914,6 @@ class L10nKo extends L10n {
   @override
   String importAddConfiguredDuty(String role, String service) {
     return '“$role”을(를) $service의 담당에 추가';
-  }
-
-  @override
-  String importUnconfiguredDuty(String role) {
-    return '설정되지 않은 담당: $role';
   }
 
   @override
@@ -3005,11 +2952,6 @@ class L10nKo extends L10n {
   @override
   String importOffRead(int count) {
     return '이름 $count개를 읽었어요';
-  }
-
-  @override
-  String importKeepRowKept(String role, String name) {
-    return '$role: $name';
   }
 
   @override
@@ -5174,11 +5116,6 @@ class L10nKo extends L10n {
   String get planRemoveDutyNone => '내일부터의 봉사표가 아직 없어요';
 
   @override
-  String importRenameDuty(String from, String to) {
-    return '‘$from’을(를) 모두 ‘$to’(으)로 바꾸기';
-  }
-
-  @override
   String importDutyRenamed(int count, String from, String to) {
     return '$count일의 ‘$from’을(를) ‘$to’(으)로 바꿨어요';
   }
@@ -5215,4 +5152,69 @@ class L10nKo extends L10n {
 
   @override
   String get sharedImportJoin => '교회 가입';
+
+  @override
+  String get importDutiesNoMatch => '아직 연결 안 된 담당';
+
+  @override
+  String importWhichDuty(String name) {
+    return '‘$name’은(는) 어느 담당인가요?';
+  }
+
+  @override
+  String get importOtherDuties => '다른 담당';
+
+  @override
+  String importOnlyTheseDays(String name) {
+    return '이 날짜에만 ‘$name’ 추가';
+  }
+
+  @override
+  String get importOnlyTheseNote => '이 날짜에만 추가';
+
+  @override
+  String importDutyAdded(String role, String service) {
+    return '‘$role’을(를) $service의 담당에 추가했어요';
+  }
+
+  @override
+  String get importReplaces => '원래 배정된 사람이 바뀜';
+
+  @override
+  String importMatchedCount(int count) {
+    return '$count개';
+  }
+
+  @override
+  String get importAddedStaff => '새 멤버';
+
+  @override
+  String get importOnceDetail => '이름만 적고 멤버는 추가하지 않아요';
+
+  @override
+  String importConfirmFirst(int count) {
+    return '확인할 항목 $count개 남음';
+  }
+
+  @override
+  String get importPhoto => '사진';
+
+  @override
+  String get importUnfinished => '사진 가져오기가 아직 안 끝났어요';
+
+  @override
+  String get importContinue => '계속';
+
+  @override
+  String get importContinueLast => '지난 가져오기 이어서 하기';
+
+  @override
+  String importDateRange(String first, String last) {
+    return '$first~$last';
+  }
+
+  @override
+  String importApplyDays(int days) {
+    return '$days일 가져오기';
+  }
 }

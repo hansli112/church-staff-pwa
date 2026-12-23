@@ -33,6 +33,17 @@ UserProfile firstProfile(AuthUser user) => UserProfile(
 /// the app comes back to the front with notifications on.
 const pushRetryEvery = Duration(minutes: 5);
 
+/// Counts the times an account or a church was left, so what was kept in
+/// memory for one is not found again, even back in it.
+final accountEpochProvider = NotifierProvider<AccountEpoch, int>(AccountEpoch.new);
+
+class AccountEpoch extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
 /// Side effects of who is signed in and which church is open. Watched once
 /// by the app root.
 final sessionEffectsProvider = Provider<void>((ref) {
@@ -95,6 +106,18 @@ final sessionEffectsProvider = Provider<void>((ref) {
   ref.onDispose(lifecycle.dispose);
 
   ref.listen(currentChurchIdProvider, (_, cid) => ref.read(telemetryProvider).setChurch(cid), fireImmediately: true);
+  // Signed out, or out of a church: what was kept in memory for it goes.
+  // Told from here, which is never paused: a provider nothing listens to
+  // would miss a change and back.
+  void left(String? before) {
+    if (before == null) return;
+    scheduleMicrotask(() {
+      if (ref.mounted) ref.read(accountEpochProvider.notifier).bump();
+    });
+  }
+
+  ref.listen(uidProvider, (before, _) => left(before));
+  ref.listen(currentChurchIdProvider, (before, _) => left(before));
   // My role in it (GA4 `role`): admins and staff use the app differently.
   ref.listen(
     meProvider.select((m) => m.value?.role),

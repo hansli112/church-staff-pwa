@@ -16,7 +16,7 @@ import 'package:martha/state/shared_import.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 import '../support/shared_images.dart';
-import 'import_test.dart' show back, tapText;
+import 'import_test.dart' show back, tapImport, tapText;
 
 const _rows = [
   {
@@ -92,8 +92,7 @@ void main() {
     expect(preview, findsOneWidget);
     expect(phone.batch, isNull, reason: 'read, the phone keeps no copy');
 
-    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
-    await tapText(tester, '套用到服事表');
+    await tapImport(tester);
     expect(at(tester), '/rosters');
     expect(peopleOn(b, 18, '司會'), ['林同工']);
   });
@@ -179,6 +178,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '[{"date":"2026-10-18","duties":[]}]');
     await tester.pump();
     await tester.ensureVisible(find.text('預覽'));
+    await tester.pump();
     await tapText(tester, '預覽');
     expect(preview, findsOneWidget);
   });
@@ -255,6 +255,7 @@ void main() {
     await settle(tester);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/rosters/import/sunday');
     await settle(tester);
+    await tapText(tester, '繼續上次的匯入');
     expect(preview, findsOneWidget);
     // Other images shared now start clean, not on that preview.
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));

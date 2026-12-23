@@ -1626,17 +1626,6 @@ class L10nEn extends L10n {
   String get importApply => 'Apply to schedule';
 
   @override
-  String importConfirmNamesFirst(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count names to confirm',
-      one: '1 name to confirm',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String importFixFirst(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1656,7 +1645,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importAddAllStaff => 'Add all as team members';
+  String get importAddAllStaff => 'Add those not found as team members';
 
   @override
   String importApplied(int count) {
@@ -3044,43 +3033,13 @@ class L10nEn extends L10n {
   String get importFixEvent => 'Fix occasion';
 
   @override
-  String importRemoveDuty(String role, String names) {
-    return 'Remove $role: $names';
-  }
-
-  @override
-  String importAddDuty(String role, String names) {
-    return 'Add $role: $names';
-  }
-
-  @override
   String importChangeDuty(String role, String before, String after) {
     return '$role: $before → $after';
   }
 
   @override
-  String importMemberIdentity(String name) {
-    return '$name (team member)';
-  }
-
-  @override
-  String importGuestIdentity(String name) {
-    return '$name (no account)';
-  }
-
-  @override
   String importRemoveEvent(String name) {
     return 'Remove occasion: $name';
-  }
-
-  @override
-  String importAddEvent(String name) {
-    return 'Add occasion: $name';
-  }
-
-  @override
-  String importChangeEvent(String name) {
-    return 'Occasion: $name';
   }
 
   @override
@@ -3100,26 +3059,13 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importNamesNoMatch => 'Not matched yet';
+  String get importNamesNoMatch => 'Names not matched yet';
 
   @override
   String get importNamesMatched => 'Matched';
 
   @override
   String get importGuestsHeader => 'Not on the team, name only';
-
-  @override
-  String importSimilarTitle(String name) {
-    return '“$name” isn\'t a team member, but these are close';
-  }
-
-  @override
-  String importIsMember(String name) {
-    return 'It\'s $name';
-  }
-
-  @override
-  String get importIsSomeoneElse => 'Someone else';
 
   @override
   String importFromPhoto(String name) {
@@ -3146,11 +3092,6 @@ class L10nEn extends L10n {
   @override
   String importAddConfiguredDuty(String role, String service) {
     return 'Add “$role” to $service roles';
-  }
-
-  @override
-  String importUnconfiguredDuty(String role) {
-    return 'Role not set up: $role';
   }
 
   @override
@@ -3207,11 +3148,6 @@ class L10nEn extends L10n {
       one: 'Read 1 name',
     );
     return '$_temp0';
-  }
-
-  @override
-  String importKeepRowKept(String role, String name) {
-    return '$role: $name';
   }
 
   @override
@@ -5563,11 +5499,6 @@ class L10nEn extends L10n {
   String get planRemoveDutyNone => 'No schedules from tomorrow on';
 
   @override
-  String importRenameDuty(String from, String to) {
-    return 'Change every “$from” to “$to”';
-  }
-
-  @override
   String importDutyRenamed(int count, String from, String to) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5622,4 +5553,81 @@ class L10nEn extends L10n {
 
   @override
   String get sharedImportJoin => 'Join a church';
+
+  @override
+  String get importDutiesNoMatch => 'Roles not matched yet';
+
+  @override
+  String importWhichDuty(String name) {
+    return 'Which role is “$name”?';
+  }
+
+  @override
+  String get importOtherDuties => 'Other roles';
+
+  @override
+  String importOnlyTheseDays(String name) {
+    return 'Add “$name” on these days only';
+  }
+
+  @override
+  String get importOnlyTheseNote => 'These days only';
+
+  @override
+  String importDutyAdded(String role, String service) {
+    return 'Added “$role” to $service roles';
+  }
+
+  @override
+  String get importReplaces => 'Replaces who was scheduled';
+
+  @override
+  String importMatchedCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get importAddedStaff => 'New team member';
+
+  @override
+  String get importOnceDetail => 'Just the name, no new team member';
+
+  @override
+  String importConfirmFirst(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items to confirm',
+      one: '1 item to confirm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importPhoto => 'Photo';
+
+  @override
+  String get importUnfinished => 'Photo import isn’t finished';
+
+  @override
+  String get importContinue => 'Resume';
+
+  @override
+  String get importContinueLast => 'Resume last import';
+
+  @override
+  String importDateRange(String first, String last) {
+    return '$first – $last';
+  }
+
+  @override
+  String importApplyDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Import $days days',
+      one: 'Import 1 day',
+    );
+    return '$_temp0';
+  }
 }

@@ -10,6 +10,7 @@ import 'package:martha/domain/photo_events.dart';
 import 'package:martha/domain/roster_import.dart';
 import 'package:martha/state/import_session.dart';
 import 'package:martha/state/providers.dart';
+import 'package:martha/state/session.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -138,7 +139,7 @@ void main() {
       },
     ]);
     expect(plan(c).report.unknownDuties, ['鼓']);
-    await session(c).addDuty('鼓');
+    await session(c).addDuty('鼓')!.done;
     await pumpEventQueue();
     expect(b.services['grace']!.byId('sunday')!.duties, contains('鼓'));
     expect(plan(c).report.unknownDuties, isEmpty);
@@ -405,6 +406,107 @@ void main() {
         throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
       );
       expect(titles(b), isEmpty, reason: 'events wait for the days');
+    });
+  });
+
+  group('a draft left', () {
+    ImportDraft again(ProviderContainer c) => c.read(importSessionProvider('sunday'));
+
+    /// A container nobody watches the import from, as after leaving its page.
+    Future<ProviderContainer> left(MemoryBackend b) async {
+      final c = ProviderContainer(overrides: await testOverrides(b));
+      addTearDown(c.dispose);
+      // The app root, which says when an account or church is left.
+      c.listen(sessionEffectsProvider, (_, _) {});
+      c.listen(appStageProvider, (_, _) {});
+      await pumpEventQueue();
+      final page = c.listen(importSessionProvider('sunday'), (_, _) {});
+      session(c).load(_rows);
+      page.close();
+      await pumpEventQueue();
+      return c;
+    }
+
+    test('stays, pasted rows too, until it is imported', () async {
+      final c = await left(seededChurch());
+      expect(again(c).hasDraft, isTrue);
+      session(c).finish();
+      await pumpEventQueue();
+      expect(again(c).hasDraft, isFalse);
+    });
+
+    test('is gone once signed out, also for the same account signing in again', () async {
+      final b = seededChurch(as: editor);
+      final c = await left(b);
+      await b.auth.signOut();
+      await pumpEventQueue();
+      b.auth.signInAs('editor@example.com', uid: editor.uid, name: editor.name);
+      await pumpEventQueue();
+      expect(again(c).hasDraft, isFalse);
+    });
+
+    test('is gone once another church is opened, also back in the first', () async {
+      final b = seededChurch(as: editor);
+      b.addChurch('另一間教會', id: 'other');
+      b.addMember('other', editor);
+      final c = await left(b);
+      c.read(selectedChurchProvider.notifier).select('other');
+      await pumpEventQueue();
+      c.read(selectedChurchProvider.notifier).select('grace');
+      await pumpEventQueue();
+      expect(again(c).hasDraft, isFalse);
+    });
+  });
+
+  group('a duty the service lacks', () {
+    final unknown = [
+      for (final date in ['2026-10-11', '2026-10-18'])
+        {
+          'date': date,
+          'duties': [
+            {
+              'role': '招待組',
+              'people': ['李美玉'],
+            },
+          ],
+        },
+    ];
+
+    List<String> roles(ProviderContainer c) => [
+      for (final row in c.read(importSessionProvider('sunday')).effective.items) row.duties!.single.role!,
+    ];
+
+    test('answered once it is that one on every day, the answer changed or taken back', () async {
+      final c = await opened(seededChurch());
+      session(c).load(unknown);
+      final answered = session(c).answerDuty('招待組', '招待');
+      expect(answered.days, 2);
+      expect(roles(c), ['招待', '招待']);
+      expect(plan(c).report.unknownDuties, isEmpty);
+      session(c).answerDuty('招待組', '司琴');
+      expect(roles(c), ['司琴', '司琴']);
+      await expectLater(answered.undo(), throwsA(isA<CloudException>()), reason: 'answered again since');
+      final again = session(c).answerDuty('招待組', '招待');
+      await again.undo();
+      expect(roles(c), ['司琴', '司琴']);
+    });
+
+    test('what was kept of it is kept under its answer', () async {
+      final c = await opened(seededChurch());
+      session(c).load(unknown);
+      session(c).setKept([ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '招待組')], kept: true);
+      session(c).answerDuty('招待組', '招待');
+      session(c).answerDuty('招待組', '司琴');
+      expect(c.read(importSessionProvider('sunday')).keep, {ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '司琴')});
+    });
+
+    test('a day edited after the answer is edited as it shows', () async {
+      final c = await opened(seededChurch());
+      session(c).load(unknown);
+      session(c).answerDuty('招待組', '招待');
+      session(c).putDuty(0, 0, role: '招待', people: const ['陳志豪']);
+      expect(plan(c).changes.values.first.after.duties.firstWhere((d) => d.role == '招待').people, ['陳志豪']);
+      expect(roles(c), ['招待', '招待']);
     });
   });
 

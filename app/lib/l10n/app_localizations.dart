@@ -2760,12 +2760,6 @@ abstract class L10n {
   /// **'套用到服事表'**
   String get importApply;
 
-  /// The import button while names are still to be confirmed
-  ///
-  /// In zh, this message translates to:
-  /// **'還有 {count} 個人名要確認'**
-  String importConfirmNamesFirst(int count);
-
   /// The import button while something on the days is still to fix
   ///
   /// In zh, this message translates to:
@@ -2787,7 +2781,7 @@ abstract class L10n {
   /// Adds every imported name nobody in the church has as a team member without an account
   ///
   /// In zh, this message translates to:
-  /// **'全部新增成同工'**
+  /// **'找不到的都新增成同工'**
   String get importAddAllStaff;
 
   /// No description provided for @importApplied.
@@ -5094,53 +5088,17 @@ abstract class L10n {
   /// **'修正特別活動'**
   String get importFixEvent;
 
-  /// Import diff removes a duty and its current names
-  ///
-  /// In zh, this message translates to:
-  /// **'移除{role}：{names}'**
-  String importRemoveDuty(String role, String names);
-
-  /// Import diff adds a duty with arranged names
-  ///
-  /// In zh, this message translates to:
-  /// **'新增{role}：{names}'**
-  String importAddDuty(String role, String names);
-
   /// Import duty diff before and after names
   ///
   /// In zh, this message translates to:
   /// **'{role}：{before} → {after}'**
   String importChangeDuty(String role, String before, String after);
 
-  /// Import diff name is linked to a member UID
-  ///
-  /// In zh, this message translates to:
-  /// **'{name}（同工）'**
-  String importMemberIdentity(String name);
-
-  /// Import diff name is explicitly not linked to a member UID
-  ///
-  /// In zh, this message translates to:
-  /// **'{name}（無帳號）'**
-  String importGuestIdentity(String name);
-
   /// Import diff removes an event
   ///
   /// In zh, this message translates to:
   /// **'移除特別活動：{name}'**
   String importRemoveEvent(String name);
-
-  /// Import diff adds an event
-  ///
-  /// In zh, this message translates to:
-  /// **'新增特別活動：{name}'**
-  String importAddEvent(String name);
-
-  /// Import diff changes an existing event color
-  ///
-  /// In zh, this message translates to:
-  /// **'特別活動：{name}'**
-  String importChangeEvent(String name);
 
   /// Localized palette labels before and after import event color change
   ///
@@ -5169,7 +5127,7 @@ abstract class L10n {
   /// Header over sheet names nobody in the church matches yet
   ///
   /// In zh, this message translates to:
-  /// **'還沒對到'**
+  /// **'還沒對到的名字'**
   String get importNamesNoMatch;
 
   /// Header over sheet names put on a member (by itself or by choice) or arranged for this once; tap to change
@@ -5183,24 +5141,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'不是同工，只寫名字'**
   String get importGuestsHeader;
-
-  /// Header over a sheet name members are close to
-  ///
-  /// In zh, this message translates to:
-  /// **'「{name}」對不到同工，但有相近的人'**
-  String importSimilarTitle(String name);
-
-  /// No description provided for @importIsMember.
-  ///
-  /// In zh, this message translates to:
-  /// **'是{name}'**
-  String importIsMember(String name);
-
-  /// No description provided for @importIsSomeoneElse.
-  ///
-  /// In zh, this message translates to:
-  /// **'是其他人'**
-  String get importIsSomeoneElse;
 
   /// Grey line under a matched member: the name as the photo has it
   ///
@@ -5231,12 +5171,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'新增「{role}」到{service}的服事項目'**
   String importAddConfiguredDuty(String role, String service);
-
-  /// Imported one-day duty is not in the service template
-  ///
-  /// In zh, this message translates to:
-  /// **'未設定的服事項目：{role}'**
-  String importUnconfiguredDuty(String role);
 
   /// Admin keeps an imported event as a common service option
   ///
@@ -5285,12 +5219,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'讀到 {count} 個名字'**
   String importOffRead(int count);
-
-  /// Import diff row left as saved: duty or event name and what it was
-  ///
-  /// In zh, this message translates to:
-  /// **'{role}：{name}'**
-  String importKeepRowKept(String role, String name);
 
   /// Second line of an import diff row left as saved
   ///
@@ -8802,12 +8730,6 @@ abstract class L10n {
   /// **'明天起還沒有排好的服事表'**
   String get planRemoveDutyNone;
 
-  /// Under a duty on the imported sheet the service lacks: makes every one of it the one set
-  ///
-  /// In zh, this message translates to:
-  /// **'「{from}」都改成「{to}」'**
-  String importRenameDuty(String from, String to);
-
   /// Toast, with 復原
   ///
   /// In zh, this message translates to:
@@ -8867,6 +8789,108 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'加入教會'**
   String get sharedImportJoin;
+
+  /// Header: duties on the photo the service lacks, each asked once
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒對到的服事項目'**
+  String get importDutiesNoMatch;
+
+  /// Sheet title: which of the service's duties a name on the photo is
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」是哪一項'**
+  String importWhichDuty(String name);
+
+  /// Sheet header under the suggested duties
+  ///
+  /// In zh, this message translates to:
+  /// **'其他服事項目'**
+  String get importOtherDuties;
+
+  /// Sheet row and toast: keep the duty as named, on the imported days only
+  ///
+  /// In zh, this message translates to:
+  /// **'只在這幾天加「{name}」'**
+  String importOnlyTheseDays(String name);
+
+  /// Under a matched duty answered that way
+  ///
+  /// In zh, this message translates to:
+  /// **'只在這幾天加'**
+  String get importOnlyTheseNote;
+
+  /// Toast, with 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'已新增「{role}」到{service}的服事項目'**
+  String importDutyAdded(String role, String service);
+
+  /// Header: duties whose saved people the photo replaces
+  ///
+  /// In zh, this message translates to:
+  /// **'會取代原本排的人'**
+  String get importReplaces;
+
+  /// Beside 已對到
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 個'**
+  String importMatchedCount(int count);
+
+  /// Under a name added as a 同工 during this import
+  ///
+  /// In zh, this message translates to:
+  /// **'新增同工'**
+  String get importAddedStaff;
+
+  /// Under 臨時排 when asking who a name is
+  ///
+  /// In zh, this message translates to:
+  /// **'只寫名字，不會新增同工'**
+  String get importOnceDetail;
+
+  /// The import button while duties or names wait for an answer
+  ///
+  /// In zh, this message translates to:
+  /// **'還有 {count} 項要確認'**
+  String importConfirmFirst(int count);
+
+  /// App bar button: look at the photo read; also that page's title
+  ///
+  /// In zh, this message translates to:
+  /// **'照片'**
+  String get importPhoto;
+
+  /// Toast after leaving an import not applied
+  ///
+  /// In zh, this message translates to:
+  /// **'照片匯入還沒完成'**
+  String get importUnfinished;
+
+  /// Its action
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續'**
+  String get importContinue;
+
+  /// Row on 照片匯入 while an import waits
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續上次的匯入'**
+  String get importContinueLast;
+
+  /// The first to the last day of the waiting import
+  ///
+  /// In zh, this message translates to:
+  /// **'{first}–{last}'**
+  String importDateRange(String first, String last);
+
+  /// The import button: how many days will be written
+  ///
+  /// In zh, this message translates to:
+  /// **'匯入 {days} 天'**
+  String importApplyDays(int days);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
