@@ -835,6 +835,33 @@ void main() {
     expect(row('牧者外出'), findsNothing, reason: 'read again: not one of ours');
   });
 
+  testWidgets('who connected it is no longer an admin: 設定 says why, until connected again', (tester) async {
+    const why = '原本連接的人已經不是管理員';
+    final b = seededChurch()
+      ..connectCalendar('grace', calendarName: '教會行事曆')
+      ..loseCalendarConnector('grace');
+    await pumpApp(tester, b, textScale: 1.3);
+    iPhone(tester);
+    await settle(tester);
+    await go(tester, '/me/calendar');
+    expectWhole(tester, why);
+    // The steps, where the calendar's prompt leads too.
+    await tapText(tester, connect);
+    expectWhole(tester, why);
+    expect(tester.takeException(), isNull);
+    b.connectCalendar('grace');
+    await settle(tester);
+    expect(findShown(why), findsNothing);
+  });
+
+  testWidgets('never connected: 設定 gives no reason', (tester) async {
+    await pumpApp(tester, seededChurch());
+    await go(tester, '/me/calendar');
+    expect(findShownContaining('不是管理員'), findsNothing);
+    await tapText(tester, connect);
+    expect(findShownContaining('不是管理員'), findsNothing);
+  });
+
   testWidgets('every calendar prompt has its icon in the accent color, light and dark', (tester) async {
     for (final (brightness, colors) in [(Brightness.light, AppColors.light), (Brightness.dark, AppColors.dark)]) {
       for (final prompt in CalendarPrompt.values) {
