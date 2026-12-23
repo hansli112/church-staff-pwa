@@ -48,7 +48,22 @@
     </aside>
     <main class="legal">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: <time datetime="2026-12-22">Dec 22, 2026</time></p>
+    <p class="updated">Last updated: <time datetime="2026-12-23">Dec 23, 2026</time></p>
+
+    <!-- upcoming -->
+    <h3 id="upcoming">Upcoming change (effective <time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time>)</h3>
+    <p>How the calendar works is changing. From that date:</p>
+    <ul>
+      <li>You can use the calendar without connecting Google Calendar. Events are stored in our database (asia-east1, Taiwan), and team members of the same church can see them. Calendar events include the title, time, location, description, and the service, ministry, or small group they belong to. Events added to the built-in calendar are kept until a team member who can edit them deletes them, or the church is permanently deleted.</li>
+      <li>Our database also keeps a copy of events added in the app, events assigned to a service, ministry, or small group in the app, and events with a schedule, so the app can still show them after disconnecting or if access expires. No copy is kept of events added before this update that have no assignment or schedule, or of a whole repeating series assigned to a service, ministry, or small group (except days changed individually or with a schedule).</li>
+      <li>After disconnecting, the copies and the schedules stay, other Google Calendar events are no longer shown, and nothing in Google Calendar is deleted. A copy is kept until the event is deleted in the app or in the currently connected Google Calendar, or the church is permanently deleted. A copy kept only because the event had a schedule is also deleted on disconnecting or switching calendars if the schedule is gone.</li>
+      <li>Events kept in our database (for example, ones added to the built-in calendar before connecting, or ones left from an earlier calendar when you switch calendars or connect a different one after disconnecting) are put into the Google Calendar once the admin picks it.</li>
+      <li>In Section 3.9, caching and authorization deletion change as follows: Months that have been viewed are cached on our backend. When someone views one again more than 10 minutes later, it is read from Google again and replaced. A cached month stays until it is replaced or cleared, the calendar is disconnected, access expires, or the church is permanently deleted. The authorization is deleted when an admin disconnects the calendar; for a deleted church, when it is permanently deleted 30 days later.</li>
+      <li>When an event is deleted in the app, or an event that hasn’t passed is deleted in Google Calendar, its schedule (with the event’s name and team members’ names) is canceled and deleted after 30 days. If a past event is deleted in Google Calendar, its schedule may stay until the church is permanently deleted. Of the event itself only its ID, times, calendar ID, and hashes of its content remain, not its name, location, or description; these are cleared after 60 days at the earliest, and some stay until the church is permanently deleted.</li>
+      <li>The Add my serving to my calendar link includes an event’s time whenever it has one, not only for events on Google Calendar.</li>
+    </ul>
+    <p>Sections 2, 3.3, 3.9, 3.13, and 4 of this policy will be updated the same day.</p>
+    <!-- /upcoming -->
     <p>This is an English translation. If it differs from the <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (the Traditional Chinese version), the Traditional Chinese version prevails.</p>
 
     <p>Martha, sit (the “Service”) is a serving schedule tool for church team members, made up of an iOS app, an Android app, and a web app. This policy explains what data the Service collects, why, where it’s stored, how long it’s kept, who can see it, and how you can delete it.</p>
