@@ -23,7 +23,7 @@ Admin, Pastor and Office are given on a team member’s page. Leads and small gr
 
 1. Go to **Settings** → **Team members** and tap a team member.
 2. Under **Church role**, tap **Add a church role**, then pick **Admin**, **Pastor**, or **Office**.
-3. If you picked **Pastor**, they lead every service. To take one off, go to **Settings** → **Services & ministries**, open the service, and under **Leads**, tap **Remove** next to them. To give it back, tap **Assign a lead** (**Add another lead** if it has one) and pick them. The phone app 1.0.13 looks different: there you also pick **Pastor of** when giving the role.
+3. If you picked **Pastor**, they lead every service. To take one off, go to **Settings** → **Services & ministries**, open the service, and under **Leads**, tap **Remove** next to them. To give it back, tap **Assign a lead** (**Add another lead** if it has one) and pick them.
 
 ![Tap Add a church role, then pick Admin, Pastor or Office](shot:roles-add)
 

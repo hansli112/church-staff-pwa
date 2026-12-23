@@ -23,7 +23,7 @@ Admin, Pastore e Segreteria si danno nella pagina di un membro del team. I respo
 
 1. Vai su **Impostazioni** → **Membri del team** e tocca un membro del team.
 2. Sotto **Ruolo nella chiesa**, tocca **Aggiungi un ruolo nella chiesa**, poi scegli **Admin**, **Pastore** o **Segreteria**.
-3. Se hai scelto **Pastore**, diventa responsabile di ogni culto. Per togliergliene uno, vai su **Impostazioni** → **Culti e ministeri**, apri il culto e sotto **Responsabili** tocca **Rimuovi** accanto al suo nome. Per ridarglielo, tocca **Assegna un responsabile** (**Aggiungi un altro responsabile** se ce n’è già uno) e scegli quella persona. Nell’app per telefono 1.0.13 la schermata è diversa: quando dai il ruolo scegli anche **Pastore di**.
+3. Se hai scelto **Pastore**, diventa responsabile di ogni culto. Per togliergliene uno, vai su **Impostazioni** → **Culti e ministeri**, apri il culto e sotto **Responsabili** tocca **Rimuovi** accanto al suo nome. Per ridarglielo, tocca **Assegna un responsabile** (**Aggiungi un altro responsabile** se ce n’è già uno) e scegli quella persona.
 
 ![Tocca Aggiungi un ruolo nella chiesa, poi scegli Admin, Pastore o Segreteria](shot:roles-add)
 

@@ -23,7 +23,7 @@ Administrador, Pastor y Secretaría se dan en la página de una persona del equi
 
 1. Ve a **Configuración** → **Equipo** y toca a una persona del equipo.
 2. Bajo **Rol en la iglesia**, toca **Añadir un rol en la iglesia** y elige **Administrador**, **Pastor** o **Secretaría**.
-3. Si elegiste **Pastor**, pasa a ser responsable de todos los cultos. Para quitarle uno, ve a **Configuración** → **Cultos y ministerios**, abre el culto y, bajo **Responsables**, toca **Quitar** junto a su nombre. Para devolvérselo, toca **Asignar un responsable** (**Añadir otro líder** si ya hay uno) y elige a esa persona. En la app móvil 1.0.13 la pantalla es distinta: al dar el rol también eliges **Pastor de**.
+3. Si elegiste **Pastor**, pasa a ser responsable de todos los cultos. Para quitarle uno, ve a **Configuración** → **Cultos y ministerios**, abre el culto y, bajo **Responsables**, toca **Quitar** junto a su nombre. Para devolvérselo, toca **Asignar un responsable** (**Añadir otro líder** si ya hay uno) y elige a esa persona.
 
 ![Toca Añadir un rol en la iglesia y elige Administrador, Pastor o Secretaría](shot:roles-add)
 

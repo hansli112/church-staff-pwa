@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Sobald ein Admin den Google Kalender deiner Gemeinde verbindet, sehen alle seine Termine unter „Kalender“. Termine wie eine Weihnachtsfeier oder eine Freizeit können einen eigenen Dienstplan haben.
 ---
 
-Die meisten Gemeinden führen ihre Termine schon in Google Kalender. Sobald ein Admin ihn verbindet, sehen alle sie im Tab „Kalender“, ohne dass eine zweite Kopie gepflegt werden muss. Termine, die nicht jede Woche stattfinden, wie eine Weihnachtsfeier oder eine Freizeit, können ihre Dienste direkt am Termin einteilen. Gemeinden ohne verbundenen Google Kalender können im integrierten Kalender Termine hinzufügen und Dienste einteilen. Auf dem Handy brauchst du dafür Version 1.0.14 der App, in der Webversion geht es schon jetzt.
+Die meisten Gemeinden führen ihre Termine schon in Google Kalender. Sobald ein Admin ihn verbindet, sehen alle sie im Tab „Kalender“, ohne dass eine zweite Kopie gepflegt werden muss. Termine, die nicht jede Woche stattfinden, wie eine Weihnachtsfeier oder eine Freizeit, können ihre Dienste direkt am Termin einteilen. Gemeinden ohne verbundenen Google Kalender können im integrierten Kalender Termine hinzufügen und Dienste einteilen.
 
 ## Google Kalender verbinden
 
