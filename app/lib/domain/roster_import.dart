@@ -264,8 +264,8 @@ class ImportPlan {
 }
 
 /// Titles a sheet writes after a name (王小明牧師), Simplified ones found by
-/// [searchKey].
-const _titles = ['牧師', '師母', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹'];
+/// [searchKey]. Not 師母: 王小明師母 is 王小明's wife, not him.
+const _titles = ['牧師', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹'];
 final _titleKeys = {for (final t in _titles) searchKey(t)};
 
 /// The name of the sheet's [raw] to look [members] up by: as written when

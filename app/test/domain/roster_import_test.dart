@@ -1202,14 +1202,23 @@ void honorificTests() {
 
     test('is left out when no member is written that way', () {
       for (final title in [
-        '牧師', '師母', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹', //
-        '牧师', '师母', '传道', '长老', '执事',
+        '牧師', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹', //
+        '牧师', '传道', '长老', '执事',
       ]) {
         final p = sheet('陳小明$title');
         expect(duty(p).uids, {'陳小明': 'u1'}, reason: title);
         expect(p.report.unresolved, isEmpty, reason: title);
       }
       expect(duty(sheet('陳小明 牧師')).uids, {'陳小明': 'u1'});
+    });
+
+    test('師母 is not one: it is the wife of the man named', () {
+      for (final name in ['陳小明師母', '陳小明师母', '小明師母']) {
+        final p = sheet(name);
+        expect(duty(p).uids, isEmpty, reason: name);
+        expect(p.report.guessed, isEmpty, reason: name);
+        expect(p.report.unresolved[name], isEmpty, reason: name);
+      }
     });
 
     test('stays when a member is named with it', () {
