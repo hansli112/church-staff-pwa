@@ -28,8 +28,8 @@ const _rows = [
 ];
 
 /// The church, whoever is signed in having agreed to the photo AI.
-MemoryBackend agreed(Member as) {
-  final b = seededChurch(as: as)..recognized = _rows;
+MemoryBackend agreed(Member as, {DateTime Function() clock = testClock}) {
+  final b = seededChurch(as: as, clock: clock)..recognized = _rows;
   b.users[as.uid] = b.users[as.uid]!.copyWith(photoAiConsent: true);
   return b;
 }
@@ -423,6 +423,69 @@ void main() {
       });
     }
 
+    /// On the closed page, my church not found yet, the images set aside.
+    Future<(FakeSharedImages, StreamController<List<Membership>>, StreamController<Church?>)> setAside(
+      WidgetTester tester,
+      MemoryBackend b,
+    ) async {
+      final church = StreamController<Church?>.broadcast();
+      addTearDown(church.close);
+      final (phone, mine) = await signedIn(tester, b, church: () => church.stream);
+      mine.add(membership);
+      await settle(tester);
+      church.add(null);
+      await settle(tester);
+      expect(at(tester), '/closed');
+      expect(phone.batch, isNotNull);
+      return (phone, mine, church);
+    }
+
+    testWidgets('set aside, then in no church after all: their page says to join one', (tester) async {
+      final (phone, mine, _) = await setAside(tester, agreed(editor));
+      mine.add(const []);
+      await settle(tester);
+      expect(at(tester), '/import');
+      expect(findShown('要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。'), findsOneWidget);
+      await tapText(tester, '加入教會');
+      expect(at(tester), '/welcome');
+      expect(phone.batch, isNull);
+    });
+
+    for (final (where, church) in [('in no church', false), ('my church there', true)]) {
+      testWidgets('set aside for over 30 minutes, then $where: deleted, not brought up', (tester) async {
+        var now = testNow;
+        final b = agreed(editor, clock: () => now);
+        final (phone, mine, doc) = await setAside(tester, b);
+        now = now.add(const Duration(minutes: 31));
+        church ? doc.add(b.churches['grace']) : mine.add(const []);
+        await settle(tester);
+        expect(at(tester), church ? '/home' : '/welcome');
+        expect(phone.batch, isNull);
+      });
+    }
+
+    testWidgets('set aside, then back in the app over 30 minutes later: deleted', (tester) async {
+      var now = testNow;
+      final b = agreed(editor, clock: () => now);
+      final (phone, _, doc) = await setAside(tester, b);
+      now = now.add(const Duration(minutes: 31));
+      await shareTo(tester, phone, phone.batch!);
+      expect(phone.batch, isNull);
+      doc.add(b.churches['grace']);
+      await settle(tester);
+      expect(at(tester), '/home');
+    });
+
+    testWidgets('set aside, then signed out: deleted', (tester) async {
+      final b = agreed(editor);
+      final (phone, _, _) = await setAside(tester, b);
+      await b.auth.signOut();
+      await settle(tester);
+      expect(at(tester), '/login');
+      expect(phone.batch, isNull);
+      expect(findShown('登入後就能匯入剛才的圖片'), findsNothing);
+    });
+
     testWidgets('my church closed: the images are deleted, also when not found at first', (tester) async {
       final b = agreed(editor);
       final church = StreamController<Church?>.broadcast();
@@ -441,6 +504,25 @@ void main() {
       expect(at(tester), '/home');
     });
   });
+
+  for (final over in [false, true]) {
+    testWidgets('the images gone with their page up${over ? ' over another' : ''}: back, not a blank page', (
+      tester,
+    ) async {
+      final b = agreed(editor);
+      final phone = await open(tester, b, over ? null : sharedBatch());
+      if (over) {
+        await tapText(tester, '行事曆');
+        await shareTo(tester, phone, sharedBatch());
+      }
+      expect(at(tester), '/import');
+      // Straight into another account: what was shared is not theirs.
+      b.auth.signInAs('mei@example.com', uid: staffMei.uid, name: staffMei.name);
+      await settle(tester);
+      expect(phone.batch, isNull);
+      expect(at(tester), over ? '/calendar' : '/home');
+    });
+  }
 
   testWidgets('the church closed: images shared are deleted, on their page or not', (tester) async {
     final b = agreed(editor);

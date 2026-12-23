@@ -182,14 +182,21 @@ class SharedImport extends Notifier<SharedBatch?> {
     if (!ref.mounted) return;
     final found = await _phone.waiting();
     if (!ref.mounted || generation != _generation) return;
-    if (state case final shown? when !_open && _stale(shown)) {
-      state = null;
-      await _phone.clear(shown.id);
-      if (!ref.mounted) return;
-    }
+    stillWanted();
     if (found == null || found.id == state?.id) return;
     if (_stale(found)) return _phone.clear(found.id);
     if (!held) state = found;
+  }
+
+  /// Whether there are images to bring up. Those that waited too long, their
+  /// page not open, are deleted instead.
+  bool stillWanted() {
+    final batch = state;
+    if (batch == null) return false;
+    if (_open || !_stale(batch)) return true;
+    state = null;
+    unawaited(_phone.clear(batch.id));
+    return false;
   }
 
   /// Either way round: a phone whose clock was moved back.

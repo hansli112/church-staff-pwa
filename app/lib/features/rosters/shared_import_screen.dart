@@ -28,6 +28,7 @@ class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
   late final SharedImport _shared;
   late final GoRouter _router;
   String? _picked;
+  bool _leaving = false;
 
   @override
   void initState() {
@@ -44,8 +45,7 @@ class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
     if (screenName(open) != '/import') {
       // After this frame's teardown: it changes what the app root listens to.
       // A closed church's images the app root deletes.
-      final taken = isWaitingPage(open.uri) || open.uri.path == '/closed';
-      scheduleMicrotask(taken ? _shared.setAside : _shared.leave);
+      scheduleMicrotask(isStandInPage(open.uri) ? _shared.setAside : _shared.leave);
     }
     super.dispose();
   }
@@ -57,6 +57,19 @@ class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
     final router = GoRouter.of(context)..pop();
     if (const {'/home', '/rosters', '/calendar', '/me'}.contains(router.state.uri.path)) router.go('/rosters');
   }
+
+  /// The images gone with their page still up (another account signed in):
+  /// back to the page under it, or home. After the frame, and only where the
+  /// app is not already taking the page away: signed out, church closed.
+  void _leaveEmpty() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || _leaving || ref.read(sharedImportProvider) != null) return;
+    final stage = ref.read(appStageProvider);
+    if (stage != AppStage.ready && stage != AppStage.noChurch) return;
+    if (screenName(_router.routerDelegate.currentConfiguration) != '/import') return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    _leaving = true;
+    _router.canPop() ? _router.pop() : _router.go('/home');
+  });
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -74,8 +87,12 @@ class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
       body: body,
     );
     final batch = ref.watch(sharedImportProvider);
-    if (batch == null) return instead(const SizedBox.shrink());
-    if (ref.watch(appStageProvider) == AppStage.noChurch) {
+    final stage = ref.watch(appStageProvider);
+    if (batch == null) {
+      _leaveEmpty();
+      return instead(const SizedBox.shrink());
+    }
+    if (stage == AppStage.noChurch) {
       return instead(
         EmptyState(
           icon: Symbols.church_rounded,

@@ -101,6 +101,11 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
 bool isWaitingPage(Uri uri) =>
     const ['/loading', '/login', '/get-app', '/verify'].any((p) => uri.path == p || uri.path.startsWith('$p/'));
 
+/// Whether [uri] is a page the app itself puts up in place of the one
+/// open, which may come back: a waiting page, or the closed page, also there
+/// for a church that has not come in.
+bool isStandInPage(Uri uri) => isWaitingPage(uri) || uri.path == '/closed';
+
 /// Signing in to open a church's link (an invite link, a church URL) on a
 /// phone's browser offers the app first ([offerApp]), on a page of its own,
 /// `/get-app`, which GA4 counts apart from signing in; `/login` otherwise.

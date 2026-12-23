@@ -128,13 +128,13 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     if (ref.read(sharedImportProvider) == null) return;
     final stage = ref.read(appStageProvider);
     if (stage == AppStage.churchClosed) {
-      if (ref.read(churchProvider).value?.isActive == false) unawaited(ref.read(sharedImportProvider.notifier).leave());
+      if (ref.read(churchKnownClosedProvider)) unawaited(ref.read(sharedImportProvider.notifier).leave());
       return;
     }
     final open = router.routerDelegate.currentConfiguration;
     if (screenName(open) == '/import') return;
     final inside = stage == AppStage.ready || stage == AppStage.noChurch;
-    if (inside && !isWaitingPage(open.uri) && open.uri.path != '/closed') {
+    if (inside && !isStandInPage(open.uri)) {
       unawaited(router.push('/import'));
     } else {
       router.go('/import');
@@ -154,18 +154,17 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     }
     ref.listen(appStageProvider, (_, stage) {
       _routeChanged();
-      if (stage == AppStage.churchClosed) _openShared(router);
       // Any set aside until now, unless signing in brings them up itself:
       // after the router has gone where this stage sends it.
-      if (stage == AppStage.ready && ref.read(sharedImportProvider) != null) {
+      final inside = stage == AppStage.ready || stage == AppStage.noChurch;
+      if (inside && ref.read(sharedImportProvider.notifier).stillWanted()) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _openShared(router);
         });
       }
     });
-    // Come in only now, and closed: the stage was that already.
-    ref.listen(churchProvider.select((c) => c.value?.isActive), (_, active) {
-      if (active == false && ref.read(sharedImportProvider) != null) {
+    ref.listen(churchKnownClosedProvider, (_, closed) {
+      if (closed && ref.read(sharedImportProvider) != null) {
         unawaited(ref.read(sharedImportProvider.notifier).leave());
       }
     });
