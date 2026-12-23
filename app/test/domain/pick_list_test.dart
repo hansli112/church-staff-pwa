@@ -55,7 +55,6 @@ PickList pickList({
   List<String> guestSuggestions = const [],
   bool onePerson = false,
   bool canSwapDay = false,
-  Set<String> undecidedWords = const {},
   Set<String> notFilled = const {},
   String? serviceName,
 }) => PickList(
@@ -70,7 +69,6 @@ PickList pickList({
   guestSuggestions: guestSuggestions,
   onePerson: onePerson,
   canSwapDay: canSwapDay,
-  undecidedWords: undecidedWords,
   notFilled: notFilled,
   serviceName: serviceName,
 );
@@ -594,31 +592,31 @@ void main() {
       expect(list.offersSwap, isFalse);
     });
 
-    test('a duty off the day: 先空著 puts it back, nothing to remove or swap', () {
+    test('a duty off the day: nothing to take off, remove or swap', () {
       final list = pickList(roster: day(const []), canSwapDay: true);
       expect(list.offDay, isTrue);
-      expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (false, true, false));
+      expect((list.offersSwap, list.offersLeaveEmpty, list.offersRemove), (false, false, false));
     });
 
-    test('an empty cell offers 先空著, to mark it 待定; one 待定 already does not', () {
-      expect(pickList().offersLeaveEmpty, isTrue);
-      final held = pickList(duty: const Duty(role: '司琴', undecided: true));
-      expect(held.offersLeaveEmpty, isFalse);
-      held.query = '美';
-      expect(held.offersLeaveEmpty, isFalse);
-      held.query = '';
-      held.pickSeveral();
-      held.tap(row(held, '小豪'));
-      expect(held.offersLeaveEmpty, isTrue, reason: 'someone picked: 先空著 takes them off again');
+    test('先空著 only takes people off: not offered for a cell that opened empty', () {
+      final empty = pickList();
+      expect(empty.offersLeaveEmpty, isFalse);
+      empty.pickSeveral();
+      empty.tap(row(empty, '小豪'));
+      expect(empty.offersLeaveEmpty, isFalse, reason: 'unticked again, not 先空著');
+      final held = pickList(
+        duty: const Duty(role: '司琴', people: ['美玉'], uids: {'美玉': 'mei'}),
+      );
+      expect(held.offersLeaveEmpty, isTrue);
     });
 
-    test('「待定」 typed is no name to arrange: 先空著 is there instead', () {
-      final list = pickList(undecidedWords: const {'待定', 'TBD'});
-      for (final typed in ['待定', ' tbd ']) {
+    test('a word for nobody yet, typed, is no name to arrange', () {
+      final list = pickList();
+      for (final typed in ['待定', ' tbd ', '未定', '미정', 'offen', 'Por definir', 'Da definire']) {
         list.query = typed;
         expect(shown(list).where((r) => r.startsWith('+')), isEmpty, reason: typed);
-        expect(list.offersLeaveEmpty, isTrue);
-        expect(list.useTyped(), isFalse);
+        expect(list.useTyped(), isFalse, reason: typed);
+        expect(list.useTyped(asStaff: true), isFalse, reason: typed);
         expect(list.people, isEmpty);
       }
     });

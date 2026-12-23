@@ -496,7 +496,8 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
 ///
 /// The only accepted format is an array of {date, duties, events?} rows:
 /// date is YYYY-MM-DD; duties contain {role, people: [name]}; events contain
-/// {name, color?: 0..5} (no color = weekly theme). Empty people is [], not a placeholder string.
+/// {name, color?: 0..5} (no color = weekly theme). Empty people is []; a word for nobody
+/// yet is taken off as the rows are read ([normalizeImportRows]).
 /// Invalid rows or unresolved identities block the entire apply; past dates
 /// are explicitly reported and omitted.
 ///
@@ -745,26 +746,46 @@ ImportPlan planImport({
 }
 
 /// Rows with every event colour that is a whole-number double (what the web
-/// build decodes `4` as) turned into an int, so it reads and re-encodes as `4`.
+/// build decodes `4` as) turned into an int, so it reads and re-encodes as
+/// `4`, and every word for nobody yet ([isNobodyWord]) taken off the duties:
+/// a sheet's 「待定」 is an empty duty, not a name.
 List<dynamic> normalizeImportRows(List<dynamic> rows) => [
   for (final row in rows)
-    if (row is Map && row['events'] is List)
+    if (row is Map)
       {
         ...row,
-        'events': [
-          for (final e in row['events'] as List)
-            if (e is Map &&
-                e['color'] is double &&
-                (e['color'] as double).isFinite &&
-                (e['color'] as double) == (e['color'] as double).roundToDouble())
-              {...e, 'color': (e['color'] as double).toInt()}
-            else
-              e,
-        ],
+        if (row['duties'] case final List<dynamic> duties) 'duties': [for (final d in duties) _withoutNobodyWords(d)],
+        if (row['events'] case final List<dynamic> events)
+          'events': [
+            for (final e in events)
+              if (e is Map &&
+                  e['color'] is double &&
+                  (e['color'] as double).isFinite &&
+                  (e['color'] as double) == (e['color'] as double).roundToDouble())
+                {...e, 'color': (e['color'] as double).toInt()}
+              else
+                e,
+          ],
       }
     else
       row,
 ];
+
+/// Anything not in the documented format is left as it is.
+Object? _withoutNobodyWords(Object? duty) {
+  if (duty case final Map<dynamic, dynamic> map) {
+    if (map['people'] case final List<dynamic> people) {
+      return {
+        ...map,
+        'people': [
+          for (final p in people)
+            if (p is! String || !isNobodyWord(p)) p,
+        ],
+      };
+    }
+  }
+  return duty;
+}
 
 List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
   final errors = <ImportIssue>[];

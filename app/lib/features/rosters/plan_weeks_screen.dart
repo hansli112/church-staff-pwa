@@ -425,7 +425,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final duty = day.duties.where((d) => d.role == lift.role).firstOrNull;
     if (duty == null || !duty.people.contains(lift.person)) return;
     final l10n = L10n.of(context);
-    final canUnlist = canTakeOffList(ref, l10n, day, duty, lift.person);
+    final canUnlist = canTakeOffList(ref, day, duty, lift.person);
     final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
     final choice = await showMenu<String>(
       context: context,
@@ -1105,7 +1105,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       onSwap: swapDays.any((d) => canSwapDuty(role, day, d))
           ? (duty) => pickDayToSwap(context, ref, day, duty, swapDays, via: RosterVia.plan)
           : null,
-      canUnlist: (duty, name) => canTakeOffList(ref, L10n.of(context), day, duty, name),
+      canUnlist: (duty, name) => canTakeOffList(ref, day, duty, name),
       onUnlist: (duty, name) => takeOffDutyList(context, ref, day, duty, name, RosterVia.plan),
     );
   }
@@ -1983,9 +1983,6 @@ class _DutyCell extends StatelessWidget {
           ),
           child: duty == null
               ? Text('—', style: AppText.subheadline.copyWith(color: c.tertiaryLabel))
-              // 先空著: 待定 on purpose, no open place to fill.
-              : people.isEmpty && duty.undecided
-              ? Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel))
               : people.isEmpty
               ? EmptySlot(wide: alone)
               : _People(this.people, keyOf: people.length > 1 ? nameKey : null),

@@ -11,7 +11,7 @@ import 'serving_around.dart';
 import 'staff.dart';
 import 'staff_order.dart';
 import 'stand_in.dart';
-import 'text.dart' show nameKey, searchKey;
+import 'text.dart' show isNobodyWord, nameKey, searchKey;
 
 /// What is said under a member's name: why they may not be the one to
 /// pick. Empty, nothing.
@@ -181,12 +181,9 @@ class PickList {
     this._guestSuggestions = const [],
     this.onePerson = false,
     bool canSwapDay = false,
-    Set<String> undecidedWords = const {},
     Set<String> notFilled = const {},
     this.serviceName,
   }) : role = duty.role,
-       initialUndecided = duty.undecided && duty.people.isEmpty,
-       _undecidedWords = {for (final w in undecidedWords) nameKey(w)},
        _notFilledUids = notFilled,
        serviceType = roster.isEvent ? null : roster.type,
        initial = duty.people,
@@ -280,16 +277,9 @@ class PickList {
   /// The 小組 on the duty as it opened: name → id.
   final Map<String, String> initialGroups;
 
-  /// The duty is not on the day (taken off it): 先空著 puts it back with
-  /// nobody yet.
+  /// The duty is not on the day (taken off it): picking someone puts it
+  /// back.
   final bool offDay;
-
-  /// 待定 as it opened: left empty on purpose (先空著).
-  final bool initialUndecided;
-
-  /// The words for 待定 (the language's, and 待定 itself): typed, they are
-  /// no name to arrange but 先空著.
-  final Set<String> _undecidedWords;
 
   /// Who has not filled in their 不能服事的日子 for the day's month, by uid.
   final Set<String> _notFilledUids;
@@ -427,12 +417,8 @@ class PickList {
   /// does not keep picks.
   bool get offersSwap => _canSwapDay && listEquals(_selected, initial);
 
-  /// 「先空著」 is offered, searching too (「待定」 typed finds it): to mark it
-  /// 待定, unless it is already with nobody picked.
-  bool get offersLeaveEmpty => offDay || !initialUndecided || _selected.isNotEmpty;
-
-  /// What is searched for is a word for 待定.
-  bool get _typedUndecided => _undecidedWords.contains(nameKey(query));
+  /// 「先空著」 is offered, searching too: to take off who is on the duty.
+  bool get offersLeaveEmpty => initial.isNotEmpty;
 
   /// 「這一天沒有這項服事」 is offered.
   bool get offersRemove => !offDay;
@@ -458,7 +444,7 @@ class PickList {
   /// 新增同工), or a name this once. Whether the picker is done.
   bool useTyped({bool asStaff = false}) {
     final name = query.trim();
-    if (name.isEmpty || _selected.contains(name) || _typedUndecided) return false;
+    if (name.isEmpty || _selected.contains(name) || isNobodyWord(name)) return false;
     return _choose(name, guest: !asStaff, staff: asStaff);
   }
 
@@ -662,7 +648,7 @@ class PickList {
     ];
     final typedIsKnown =
         typed.isEmpty ||
-        _typedUndecided ||
+        isNobodyWord(typed) ||
         onDayListed.contains(typed) ||
         onDayOthers.contains(typed) ||
         rest.contains(typed) ||

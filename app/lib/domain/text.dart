@@ -60,6 +60,15 @@ final Map<int, int> _hanFold = () {
   return map;
 }();
 
+/// 「待定」 in each language the app has (`nobodyYet` in the .arb files): on
+/// a sheet or typed, it says nobody is on the duty and is no one's name.
+final _nobodyWords = {
+  for (final w in const ['待定', 'TBD', '未定', '미정', 'Da definire', 'Offen', 'Por definir']) nameKey(w),
+};
+
+/// Whether [name] is a word for nobody yet.
+bool isNobodyWord(String name) => _nobodyWords.contains(nameKey(name));
+
 /// The key a search compares by: [nameKey] with Simplified, Traditional and
 /// variant characters of one group (发 髮 發, 裏 裡 里, 臺 台) made one. Only
 /// for searching: it never decides that two names are the same.

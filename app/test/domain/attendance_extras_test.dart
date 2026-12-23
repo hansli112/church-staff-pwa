@@ -69,7 +69,7 @@ void main() {
         ]),
         ['招待', '司事'],
       );
-      expect(dutiesWithNobody(record, const [Duty(role: '招待', undecided: true)]), ['招待', '司事']);
+      expect(dutiesWithNobody(record, const [Duty(role: '招待')]), ['招待', '司事']);
     });
 
     test('names nothing when one has someone', () {

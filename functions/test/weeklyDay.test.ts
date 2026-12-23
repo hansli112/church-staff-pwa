@@ -65,7 +65,7 @@ describe('weeklyDay', () => {
     });
   });
 
-  test('待定 (先空著) is sent as nobody, marked undecided; a duty with people, or empty and not marked, is not', () => {
+  test('nobody on a duty is an empty people, whatever an older app marked it', () => {
     const sent = weeklyDay({
       service: { id: 'sunday', name: '主日崇拜', duties: ['司琴', '司會', '招待'] },
       day: '2026-11-29',
@@ -80,7 +80,7 @@ describe('weeklyDay', () => {
       members: new Set(),
     });
     assert.deepEqual(sent.duties, [
-      { duty: '司琴', people: [], undecided: true },
+      { duty: '司琴', people: [] },
       { duty: '司會', people: [{ name: '路人', uid: null }] },
       { duty: '招待', people: [] },
     ]);

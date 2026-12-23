@@ -302,8 +302,11 @@ export async function relinkTo(
   return true;
 }
 
+/** `undecided`: what older apps mark an empty duty with; never written here. */
 type StoredDuty = DutyDoc & { role?: string; undecided?: boolean };
 const dutiesOf = (r: DocumentSnapshot) => (r.get('duties') as StoredDuty[] | undefined) ?? [];
+
+const unmarked = ({ undecided: _, ...duty }: StoredDuty): StoredDuty => duty;
 
 /**
  * The duties [a] with those of [b], a roster made as if [a] were not there,
@@ -312,14 +315,14 @@ const dutiesOf = (r: DocumentSnapshot) => (r.get('duties') as StoredDuty[] | und
  */
 export function joinedDuties(a: StoredDuty[], b: StoredDuty[]): StoredDuty[] | null {
   if ([a, b].some((ds) => new Set(ds.map((d) => d.role)).size !== ds.length)) return null;
-  const out = [...a];
-  for (const d of b) {
+  const out = a.map(unmarked);
+  for (const d of b.map(unmarked)) {
     const i = out.findIndex((x) => x.role === d.role);
     if (i < 0) {
       out.push(d);
       continue;
     }
-    const { undecided, ...was } = out[i];
+    const was = out[i];
     const [there, added] = [was.people ?? [], d.people ?? []];
     // One bound to a name no longer listed is no one's (rosters.ts, holders).
     const listed = (x: StoredDuty, of: 'uids' | 'groups') => Object.fromEntries(Object.entries(x[of] ?? {}).filter(([n]) => x.people?.includes(n)));
@@ -331,7 +334,6 @@ export function joinedDuties(a: StoredDuty[], b: StoredDuty[]): StoredDuty[] | n
       people,
       ...(was.uids || d.uids ? { uids: { ...listed(was, 'uids'), ...listed(d, 'uids') } } : {}),
       ...(was.groups || d.groups ? { groups: { ...listed(was, 'groups'), ...listed(d, 'groups') } } : {}),
-      ...(undecided && !people.length ? { undecided } : {}),
     };
   }
   return out;

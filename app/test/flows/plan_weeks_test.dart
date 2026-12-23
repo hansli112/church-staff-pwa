@@ -1966,11 +1966,11 @@ void main() {
     );
     await tester.tap(cell('司琴', 11));
     await settle(tester);
-    await openPickerMenu(tester);
-    expect(find.text('先空著'), findsOneWidget);
-    expect(find.text('這一天沒有這項服事'), findsNothing, reason: 'already off');
-    await tester.tapAt(const Offset(5, 5));
-    await settle(tester);
+    expect(
+      find.descendant(of: find.byType(PeoplePicker), matching: find.byIcon(Symbols.more_horiz_rounded)),
+      findsNothing,
+      reason: 'nothing to do to a duty already off: no empty ⋯',
+    );
     await tester.tap(find.text('李美玉').last);
     await settle(tester);
     expect(find.descendant(of: cell('司琴', 11), matching: find.text('李美玉')), findsOneWidget);
@@ -1982,7 +1982,7 @@ void main() {
     /// What is under October [day]'s date in the table.
     Finder under(int day, String text) => find.descendant(of: date(day), matching: find.text(text));
 
-    testWidgets('「空 N 格」 under each date, none under the month; 先空著 there is 待定, no longer counted', (
+    testWidgets('「空 N 格」 under each date, none under the month; 先空著 leaves it counted', (
       tester,
     ) async {
       final b = seededChurch();
@@ -2002,49 +2002,29 @@ void main() {
         findsOneWidget,
         reason: 'the picker says which day',
       );
-      await pickerMenu(tester, '先空著');
+      await tester.tap(find.text('李美玉').last);
+      await settle(tester);
       expect(find.descendant(of: date(11), matching: find.textContaining('空 ')), findsNothing);
-      expect(find.descendant(of: cell('司琴', 11), matching: find.text('待定')), findsOneWidget);
-      expect(find.descendant(of: cell('司琴', 11), matching: find.byIcon(Symbols.add_rounded)), findsNothing);
+      await tester.tap(cell('司琴', 11));
+      await settle(tester);
+      await pickerMenu(tester, '先空著');
+      expect(under(11, '空 1 格'), findsOneWidget);
+      expect(find.descendant(of: cell('司琴', 11), matching: find.text('待定')), findsNothing);
+      expect(find.descendant(of: cell('司琴', 11), matching: find.byIcon(Symbols.add_rounded)), findsOneWidget);
       await finish(tester);
-      expect(savedDay(b, 11).duties.firstWhere((d) => d.role == '司琴').undecided, isTrue);
+      expect(peopleOn(b, 11, '司琴'), isEmpty);
     });
 
-    testWidgets('someone picked into a 待定 cell ends it; 「待定」 typed in the picker is 先空著, not a name', (
-      tester,
-    ) async {
-      final b = seededChurch();
-      await pumpApp(tester, b);
+    testWidgets('「待定」 typed in the picker of an empty cell is no name', (tester) async {
+      await pumpApp(tester, seededChurch());
       await go(tester, '/rosters/plan/sunday');
       await tester.tap(cell('司琴', 18));
       await settle(tester);
       await tester.enterText(find.byType(TextField), '待定');
       await settle(tester);
       expect(find.textContaining('只排這一次'), findsNothing);
-      await pickerMenu(tester, '先空著');
-      expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsOneWidget);
-      expect(under(18, '空 2 格'), findsOneWidget);
-      await pick(tester, '司琴', 18, '李美玉');
-      expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsNothing);
-      expect(under(18, '空 2 格'), findsOneWidget, reason: '司會 招待');
-    });
-
-    testWidgets('all filled or 待定: nothing said', (tester) async {
-      final b = seededChurch();
-      for (final d in [11, 18, 25]) {
-        b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, d))] = Roster(
-          type: 'sunday',
-          day: Day(2026, 10, d),
-          duties: const [
-            Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}),
-            Duty(role: '司琴', undecided: true),
-            Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
-          ],
-        );
-      }
-      await pumpApp(tester, b);
-      await go(tester, '/rosters/plan/sunday');
-      expect(find.textContaining('空 '), findsNothing);
+      await openPickerMenu(tester);
+      expect(find.text('先空著'), findsNothing);
     });
 
     testWidgets('turning the month by a swipe: the count is under the new month\'s dates as it slides in', (
@@ -2064,24 +2044,22 @@ void main() {
       await settle(tester);
     });
 
-    testWidgets('the day\'s own page: an empty duty a dashed ＋, a 待定 one 「待定」', (tester) async {
-      final b = seededChurch();
-      b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 18))] = Roster(
-        type: 'sunday',
-        day: Day(2026, 10, 18),
-        duties: const [
-          Duty(role: '司會', undecided: true),
-          Duty(role: '司琴'),
-          Duty(role: '招待', people: ['李美玉'], uids: {'李美玉': 'mei'}),
-        ],
-      );
-      await pumpApp(tester, b);
+    testWidgets('the day\'s own page: every empty duty a dashed ＋', (tester) async {
+      await pumpApp(tester, seededChurch());
       await go(tester, '/rosters/sunday/2026-10-18');
       Finder row(String role) => find.ancestor(of: find.text(role), matching: find.byType(InkWell)).first;
-      expect(find.descendant(of: row('司會'), matching: find.text('待定')), findsOneWidget);
-      expect(find.descendant(of: row('司會'), matching: find.byType(EmptySlot)), findsNothing);
-      expect(find.descendant(of: row('司琴'), matching: find.byType(EmptySlot)), findsOneWidget);
-      expect(find.descendant(of: row('司琴'), matching: find.text('待定')), findsNothing);
+      for (final role in ['司會', '司琴', '招待']) {
+        expect(
+          find.descendant(of: row(role), matching: find.byType(EmptySlot)),
+          findsOneWidget,
+          reason: role,
+        );
+        expect(
+          find.descendant(of: row(role), matching: find.text('待定')),
+          findsNothing,
+          reason: role,
+        );
+      }
       await tester.tap(row('司琴'));
       await settle(tester);
       expect(
@@ -2219,20 +2197,6 @@ void main() {
       await settle(tester);
       expect(find.textContaining('還沒填不能服事的日子'), findsNothing);
     });
-  });
-
-  testWidgets('先空著 on a dash puts the duty back with nobody yet', (tester) async {
-    final b = seededChurch();
-    await pumpApp(tester, b);
-    await go(tester, '/rosters/plan/sunday');
-    await tester.tap(cell('司琴', 11));
-    await settle(tester);
-    await pickerMenu(tester, '這一天沒有這項服事');
-    await tester.tap(cell('司琴', 11));
-    await settle(tester);
-    await pickerMenu(tester, '先空著');
-    await finish(tester);
-    expect(savedDay(b, 11).duties.map((d) => d.role), contains('司琴'));
   });
 
   testWidgets('a date is its day’s number and weekday, its 特別活動 under them, each a line', (tester) async {
