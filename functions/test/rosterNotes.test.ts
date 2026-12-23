@@ -144,8 +144,9 @@ describe('備註的檔案', () => {
     const kept = await upload('2026-10-19_sunday', 'old');
     await db.doc('churches/C1/rosterNotes/2026-10-19_sunday').set({ text: 'x', files: [kept], dateKey: '2026-10-19' });
     await db.doc('churches/C1/rosterNotes/2026-10-22_sunday').set({ text: 'y', files: [], dateKey: '2026-10-22' });
+    // Far off: the clock is set to the real one's below.
     const keep = await upload(ROSTER, 'keep');
-    await db.doc(`churches/C1/rosterNotes/${ROSTER}`).set({ text: 'z', files: [keep], dateKey: '2026-11-22' });
+    await db.doc(`churches/C1/rosterNotes/${ROSTER}`).set({ text: 'z', files: [keep], dateKey: '2099-11-22' });
     await upload(ROSTER, 'dropped');
     setNow(new Date('2026-11-21T10:00:00+08:00'));
     assert.equal(await forgetOldRosterNotes(d), 1);
