@@ -3493,6 +3493,9 @@ class L10nEn extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }
@@ -4489,6 +4492,48 @@ class L10nEn extends L10n {
 
   @override
   String get unavailableAddNote => 'Add a reason';
+
+  @override
+  String get unavailableAddNoteAndCan => 'Add a reason or available roles';
+
+  @override
+  String get unavailableCanDay => 'Still available this day for';
+
+  @override
+  String get unavailableCanDays => 'Still available these days for';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Still available for: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Still available for: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Available for this role';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Available for this role';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'still available for $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: still available for $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
 
   @override
   String get unavailableServing => 'You\'re already serving on these days';

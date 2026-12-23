@@ -282,7 +282,10 @@ class _PeoplePickerState extends State<PeoplePicker> {
       ? null
       : [
           if (n.unavailable case final span?)
-            span.note.isEmpty ? l10n.pickerUnavailable : l10n.pickerUnavailableBecause(span.note),
+            if (n.canDo)
+              span.note.isEmpty ? l10n.pickerCanDo : l10n.pickerCanDoBecause(span.note)
+            else
+              span.note.isEmpty ? l10n.pickerUnavailable : l10n.pickerUnavailableBecause(span.note),
           if (n.sameService.isNotEmpty) l10n.pickerSameService(n.sameService.join(l10n.listSeparator)),
           if (n.inMonth > 0) l10n.pickerMonthCount(n.inMonth),
           if (n.weeksRunning > 0) l10n.pickerWeeksRunning(n.weeksRunning),

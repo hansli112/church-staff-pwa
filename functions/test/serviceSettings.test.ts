@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import { Timestamp } from 'firebase-admin/firestore';
+
 import { editService } from '../src/serviceSettings.js';
 import { caller, clearFirestore, db, deps, rejectsWith, seedChurch } from './support.js';
 
@@ -345,4 +347,19 @@ test("a 負責人's duty rename moves only that service's 同工, 同工排序 a
   assert.equal(admin.get('role'), 'admin');
   assert.deepEqual((await db.doc('churches/C1/staff_orders/sunday').get()).get('roles'), { 主持: ['admin'] });
   assert.deepEqual((await db.doc('churches/C1/staff_orders/youth').get()).get('roles'), { 司會: ['admin'] });
+});
+
+test('a duty rename moves it in the days still possible (這天還可以做) of that service, with a new updatedAt', async () => {
+  await church();
+  const at = Timestamp.fromMillis(1000);
+  const span = (can: string[]) => ({ from: '2030-10-06', to: '2030-10-06', note: '回南部', can });
+  await db.doc('churches/C1/unavailable/staff').set({ spans: [span(['sunday/司會', 'sunday/主持', 'youth/司會'])], updatedAt: at, sentThrough: '2030-10' });
+  await db.doc('churches/C1/unavailable/admin').set({ spans: [span(['youth/司會'])], updatedAt: at });
+  await editService(deps, caller('admin'), { churchId: 'C1', before: sunday, after: { ...sunday, duties: ['主持', '司琴'] }, dutyRename: { from: '司會', to: '主持' } });
+  const staff = await db.doc('churches/C1/unavailable/staff').get();
+  // A stale 主持 (a duty taken away before) is dropped: the renamed one is not ticked by it.
+  assert.deepEqual(staff.get('spans'), [span(['sunday/主持', 'youth/司會'])]);
+  assert.equal(staff.get('sentThrough'), '2030-10');
+  assert.ok(staff.get('updatedAt').toMillis() > 1000, 'a save made before is a conflict');
+  assert.equal((await db.doc('churches/C1/unavailable/admin').get()).get('updatedAt').toMillis(), 1000);
 });

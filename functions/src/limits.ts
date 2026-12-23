@@ -81,6 +81,10 @@ export const LIMITS = {
   monthWeeks: 4,
   /** A member's stretches of 不能服事的日子 (#91). */
   unavailableSpans: 100,
+  /** The duties a stretch of them ticks as still possible (這天還可以做). */
+  unavailableCan: 30,
+  /** One of those, `<service>/<duty>`, in UTF-16 code units. */
+  unavailableCanKey: 200,
   /** A service's 小組, or the 其他聚會, put in order by hand. */
   ordered: 200,
   /** Files on a roster's 備註. */

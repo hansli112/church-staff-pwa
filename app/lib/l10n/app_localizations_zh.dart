@@ -3274,6 +3274,9 @@ class L10nZh extends L10n {
   String get listSeparator => '、';
 
   @override
+  String get listStretchSeparator => '；';
+
+  @override
   String labelValue(String label, String value) {
     return '$label：$value';
   }
@@ -4180,6 +4183,48 @@ class L10nZh extends L10n {
 
   @override
   String get unavailableAddNote => '寫原因';
+
+  @override
+  String get unavailableAddNoteAndCan => '寫原因、還可以做的服事';
+
+  @override
+  String get unavailableCanDay => '這天還可以做';
+
+  @override
+  String get unavailableCanDays => '這幾天還可以做';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return '還可以做：$duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note・還可以做：$duties';
+  }
+
+  @override
+  String get pickerCanDo => '這項可以做';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note・這項可以做';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '還可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day 還可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return '（$text）';
+  }
 
   @override
   String get unavailableServing => '這幾天你已經被排到';
@@ -8401,6 +8446,9 @@ class L10nZhHans extends L10nZh {
   String get listSeparator => '、';
 
   @override
+  String get listStretchSeparator => '；';
+
+  @override
   String labelValue(String label, String value) {
     return '$label：$value';
   }
@@ -9307,6 +9355,48 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get unavailableAddNote => '写原因';
+
+  @override
+  String get unavailableAddNoteAndCan => '写原因、还可以做的服事';
+
+  @override
+  String get unavailableCanDay => '这天还可以做';
+
+  @override
+  String get unavailableCanDays => '这几天还可以做';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return '还可以做：$duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note・还可以做：$duties';
+  }
+
+  @override
+  String get pickerCanDo => '这项可以做';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note・这项可以做';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '还可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day 还可以做$duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return '（$text）';
+  }
 
   @override
   String get unavailableServing => '这几天你已经被排到';

@@ -5,7 +5,7 @@ import { backfillSentThrough } from '../scripts/backfill-sent-through.js';
 import { mergePending } from '../src/claim.js';
 import { onPendingMemberDeleted } from '../src/pendingMembers.js';
 import { onMemberDeleted } from '../src/triggers.js';
-import { askUnavailable, remindUnavailable, saveUnavailableDays, sendUnavailableDays, sentThroughOnAsk } from '../src/unavailable.js';
+import { askUnavailable, joinedSpans, remindUnavailable, saveUnavailableDays, sendUnavailableDays, sentThroughOnAsk } from '../src/unavailable.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { actsOf, caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 

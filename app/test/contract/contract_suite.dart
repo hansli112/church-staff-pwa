@@ -1780,7 +1780,9 @@ void contractTests(Future<ContractWorld> Function() open) {
           ],
         ),
       );
-      final trip = const UnavailableDays().add(Day(2030, 12, 20), Day(2030, 12, 27), note: '出國');
+      final trip = UnavailableDays([
+        UnavailableSpan(Day(2030, 12, 20), Day(2030, 12, 27), note: '出國', can: const ['sunday/司琴']),
+      ]);
       const wait = Duration(seconds: 30);
       await w.signIn(Grace.meiEmail);
       final kept = await g.church.saveUnavailable(trip, since: null);

@@ -3504,6 +3504,9 @@ class L10nPt extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }
@@ -4504,6 +4507,48 @@ class L10nPt extends L10n {
 
   @override
   String get unavailableAddNote => 'Adicionar um motivo';
+
+  @override
+  String get unavailableAddNoteAndCan => 'Adicionar motivo ou funções possíveis';
+
+  @override
+  String get unavailableCanDay => 'Ainda disponível neste dia para';
+
+  @override
+  String get unavailableCanDays => 'Ainda disponível nestes dias para';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Ainda disponível para: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Ainda disponível para: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Disponível para esta função';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Disponível para esta função';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'ainda disponível para $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: ainda disponível para $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
 
   @override
   String get unavailableServing => 'Já está escalado nestes dias';

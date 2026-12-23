@@ -371,15 +371,15 @@ void main() {
     expect(meisDays(b)!.spans, [UnavailableSpan(_oct(20), _oct(23))]);
 
     await top(tester);
-    expect(find.text('寫原因'), findsOneWidget, reason: 'on the row, not only in the small words under the list');
-    await tester.tap(find.text('寫原因'));
+    expect(find.text('寫原因、還可以做的服事'), findsOneWidget, reason: 'on the row, not only in the small words under the list');
+    await tester.tap(find.text('寫原因、還可以做的服事'));
     await settle(tester);
     await tester.enterText(find.byType(TextField), '出國');
-    await tester.tap(find.text('儲存'));
+    await tester.tap(find.text('完成'));
     await settle(tester);
     expect(meisDays(b)!.spans.single.note, '出國');
     expect(find.text('出國'), findsOneWidget);
-    expect(find.text('寫原因'), findsNothing);
+    expect(find.text('寫原因、還可以做的服事'), findsNothing);
 
     await tester.tap(find.text('刪除'));
     await settle(tester);
@@ -1129,10 +1129,10 @@ void main() {
       expect(mine, const UnavailableDays().add(_oct(18), _oct(18)));
       expect((mine.spans.single.by, mine.spans.single.byName), ('pastor', '王牧師'));
       expect(b.unavailableSent['grace']?['mei'], isNull, reason: 'kept for her is not sent');
-      await tester.tap(find.text('寫原因'));
+      await tester.tap(find.text('寫原因、還可以做的服事'));
       await settle(tester);
       await tester.enterText(find.byType(TextField), '出國');
-      await tester.tap(find.text('儲存'));
+      await tester.tap(find.descendant(of: find.byType(SheetBar).last, matching: find.text('完成')));
       await settle(tester);
       expect(meisDays(b)!.spans.single.note, '出國');
 
@@ -1195,7 +1195,7 @@ void main() {
         await tester.tap(find.text('出國'));
         await settle(tester);
         await tester.enterText(find.byType(TextField), '回南部');
-        await tester.tap(find.text('儲存'));
+        await tester.tap(find.text('完成'));
         await settle(tester);
         expect(meisDays(b)!.spans.single.by, isNull, reason: 'changed by her: hers');
         expect(find.text('回南部'), findsOneWidget);

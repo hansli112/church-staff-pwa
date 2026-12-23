@@ -88,6 +88,7 @@ class SwapRule {
     final uid = here.duties.where((d) => d.role == role).firstOrNull?.uids[person];
     if (uid == null) return null;
     final span = unavailableSpanOn(there, uid, unavailable);
-    return span == null ? null : (name: person, day: there.day, note: span.note);
+    // As cannotServeOn: a duty they ticked is one they can still serve.
+    return span == null || span.allows(there, role) ? null : (name: person, day: there.day, note: span.note);
   }
 }

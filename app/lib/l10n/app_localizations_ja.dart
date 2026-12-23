@@ -3280,6 +3280,9 @@ class L10nJa extends L10n {
   String get listSeparator => '、';
 
   @override
+  String get listStretchSeparator => '；';
+
+  @override
   String labelValue(String label, String value) {
     return '$label：$value';
   }
@@ -4187,6 +4190,48 @@ class L10nJa extends L10n {
 
   @override
   String get unavailableAddNote => '理由を書く';
+
+  @override
+  String get unavailableAddNoteAndCan => '理由・できる奉仕を書く';
+
+  @override
+  String get unavailableCanDay => 'この日でもできる奉仕';
+
+  @override
+  String get unavailableCanDays => 'この期間でもできる奉仕';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'できる奉仕：$duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note・できる奉仕：$duties';
+  }
+
+  @override
+  String get pickerCanDo => 'この奉仕は可';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note・この奉仕は可';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '$dutiesなら可';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$dayは$dutiesなら可';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return '（$text）';
+  }
 
   @override
   String get unavailableServing => 'この日はすでに奉仕が入っています';

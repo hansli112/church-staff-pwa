@@ -126,6 +126,12 @@ abstract final class Limits {
   /// A member's stretches of 不能服事的日子 (#91).
   static const unavailableSpans = 100;
 
+  /// The duties a stretch of them ticks as still possible (這天還可以做).
+  static const unavailableCan = 30;
+
+  /// One of those, `<service>/<duty>`, in UTF-16 code units.
+  static const unavailableCanKey = 200;
+
   /// A service's 小組, or the 其他聚會, put in order by hand.
   static const ordered = 200;
 

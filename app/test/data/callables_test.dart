@@ -357,11 +357,14 @@ void main() {
           Day.parse(s['from'] as String),
           Day.parse(s['to'] as String),
           note: s['note'] as String,
+          can: [...?(s['can'] as List?)?.cast<String>()],
           by: s['by'] as String?,
           byName: s['byName'] as String? ?? '',
         ),
     ], at);
     for (final r in _rows('saveUnavailable')) {
+      // An app from before: the app now always says what is ticked.
+      if (r['app'] == false) continue;
       test(r['why'] as String, () async {
         final b = _church({...r, 'caller': r['caller'] ?? <String, dynamic>{}});
         final request = _doc(r['request']) ?? const <String, dynamic>{};
@@ -391,6 +394,7 @@ void main() {
                   'from': s.from.key,
                   'to': s.to.key,
                   'note': s.note,
+                  if (s.can.isNotEmpty) 'can': s.can,
                   'by': ?s.by,
                   if (s.by != null && s.byName.isNotEmpty) 'byName': s.byName,
                 },

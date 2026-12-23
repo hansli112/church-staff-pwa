@@ -3279,6 +3279,9 @@ class L10nKo extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }
@@ -4186,6 +4189,48 @@ class L10nKo extends L10n {
 
   @override
   String get unavailableAddNote => '이유 쓰기';
+
+  @override
+  String get unavailableAddNoteAndCan => '이유나 할 수 있는 봉사 쓰기';
+
+  @override
+  String get unavailableCanDay => '이날도 할 수 있는 봉사';
+
+  @override
+  String get unavailableCanDays => '이 기간에도 할 수 있는 봉사';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return '할 수 있는 봉사: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · 할 수 있는 봉사: $duties';
+  }
+
+  @override
+  String get pickerCanDo => '이 봉사는 돼요';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · 이 봉사는 돼요';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '$duties 가능';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day에는 $duties 가능';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
 
   @override
   String get unavailableServing => '이날은 이미 봉사가 있어요';
