@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Quando um administrador liga o Google Agenda da igreja, todos veem os seus eventos em «Calendário». Eventos como uma celebração de Natal ou um retiro podem ter uma escala própria.
 ---
 
-A maioria das igrejas já tem os seus eventos no Google Agenda. Quando um administrador o liga, todos os veem no separador «Calendário», sem uma segunda cópia para manter. Os eventos que não são todas as semanas, como uma celebração de Natal ou um retiro, podem ter a escala organizada diretamente no evento.
+A maioria das igrejas já tem os seus eventos no Google Agenda. Quando um administrador o liga, todos os veem no separador «Calendário», sem uma segunda cópia para manter. Os eventos que não são todas as semanas, como uma celebração de Natal ou um retiro, podem ter a escala organizada diretamente no evento. As igrejas que não ligaram o Google Agenda podem usar o calendário integrado para adicionar eventos e organizar a escala. No telemóvel, atualize a app para a versão 1.0.14; na versão web já funciona.
 
 ## Ligar o Google Agenda
 
@@ -17,9 +17,9 @@ Só os administradores o podem fazer.
 
 Num telemóvel Android, no fim chega a «Google Agenda ligado». Feche essa página para voltar à app.
 
-O Martha, sit só lê e escreve no calendário escolhido. Para mudar, volte a esta página e toque noutro. Os eventos adicionados ou alterados no Google Agenda aparecem em cerca de 10 minutos. As alterações feitas na app são guardadas logo no Google Agenda.
+O Martha, sit só lê e escreve no calendário escolhido. Para mudar, volte a esta página e toque noutro. Os eventos adicionados na app, atribuídos a um culto, ministério ou pequeno grupo ou com escala passam para a nova. A exceção são os eventos repetidos atribuídos a um culto, ministério ou pequeno grupo: só passam os dias alterados individualmente ou com escala. Os eventos adicionados ou alterados no Google Agenda aparecem em cerca de 10 minutos. As alterações feitas na app são guardadas logo no Google Agenda.
 
-- **Para deixar de o usar:** toque em «Desligar». Os colaboradores deixam de ver o calendário e o seu Google Agenda não é alterado. Para mudar de conta Google, desligue e volte a ligar.
+- **Para deixar de o usar:** toque em «Desligar». Os eventos adicionados na app, atribuídos a um culto, ministério ou pequeno grupo ou com escala ficam, os outros do Google Agenda deixam de aparecer e o seu Google Agenda não é alterado. A exceção são os eventos repetidos atribuídos a um culto, ministério ou pequeno grupo: só ficam os dias alterados individualmente ou com escala. Para mudar de conta Google, desligue e volte a ligar.
 - **Se o acesso expirar:** os administradores veem «Voltar a ligar o Google Agenda» no separador «Calendário». Toque nele, depois em «Voltar a ligar» e permita novamente o acesso.
 
 ## Ler o calendário
@@ -38,7 +38,7 @@ Toque num evento para ver quando e onde é, os detalhes e a escala. «Próximos 
 
 Podem adicionar eventos os administradores, a secretaria e os responsáveis (também dos pequenos grupos). Toque em **+** em cima à direita, ou toque num dia do mês e depois em «Novo evento», e começa nesse dia. Se puder adicionar a mais de um grupo, é primeiro perguntado «Adicionar a que grupo?».
 
-Preencha o nome, o local, o início e o fim do evento e toque em «Guardar». O evento é guardado no Google Agenda.
+Preencha o nome, o local, o início e o fim do evento e toque em «Guardar». Se o Google Agenda estiver ligado, o evento é guardado lá.
 
 - **Pertence a:** toda a igreja, ou um culto, um ministério ou um pequeno grupo. Os responsáveis só podem escolher o que dirigem e só alterar os eventos aí.
 - **Alterar ou eliminar:** se puder editar um evento, ao tocar nele abre «Editar evento», com «Duplicar evento» e «Eliminar evento» no fim. Eliminou o errado? Toque em «Anular».

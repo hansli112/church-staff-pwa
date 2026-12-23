@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Cuando un administrador conecta el Google Calendar de tu iglesia, todos ven sus eventos en «Calendario». Eventos como una celebración de Navidad o un retiro pueden tener su propia programación.
 ---
 
-La mayoría de las iglesias ya tiene sus eventos en Google Calendar. Cuando un administrador lo conecta, todos los ven en la pestaña «Calendario», sin una segunda copia que mantener. Los eventos que no son todas las semanas, como una celebración de Navidad o un retiro, pueden tener su programación organizada directamente en el evento.
+La mayoría de las iglesias ya tiene sus eventos en Google Calendar. Cuando un administrador lo conecta, todos los ven en la pestaña «Calendario», sin una segunda copia que mantener. Los eventos que no son todas las semanas, como una celebración de Navidad o un retiro, pueden tener su programación organizada directamente en el evento. Las iglesias que no han conectado Google Calendar pueden usar el calendario integrado para añadir eventos y organizar el servicio. En el móvil, actualiza la app a la versión 1.0.14; en la web ya puedes usarlo.
 
 ## Conectar Google Calendar
 
@@ -17,9 +17,9 @@ Solo pueden hacerlo los administradores.
 
 En un teléfono Android, al terminar llegarás a «Google Calendar conectado». Cierra esa página para volver a la app.
 
-Martha, sit solo lee y escribe en el calendario que elegiste. Para cambiarlo, vuelve a esta página y toca otro. Los eventos que se añaden o cambian en Google Calendar aparecen en unos 10 minutos. Los cambios hechos en la app se guardan al instante en Google Calendar.
+Martha, sit solo lee y escribe en el calendario que elegiste. Para cambiarlo, vuelve a esta página y toca otro. Los eventos añadidos en la app, los asignados a un culto, ministerio o pequeño grupo y los que tienen turnos pasan al nuevo. La excepción son los eventos repetidos asignados a un culto, ministerio o pequeño grupo: solo pasan los días cambiados por separado o con turnos. Los eventos que se añaden o cambian en Google Calendar aparecen en unos 10 minutos. Los cambios hechos en la app se guardan al instante en Google Calendar.
 
-- **Para dejar de usarlo:** toca «Desconectar». El equipo dejará de ver el calendario y tu Google Calendar no cambia. Para cambiar de cuenta de Google, desconecta y vuelve a conectar.
+- **Para dejar de usarlo:** toca «Desconectar». Los eventos añadidos en la app, los asignados a un culto, ministerio o pequeño grupo y los que tienen turnos se quedan, los demás de Google Calendar dejan de mostrarse y tu Google Calendar no cambia. La excepción son los eventos repetidos asignados a un culto, ministerio o pequeño grupo: solo se quedan los días cambiados por separado o con turnos. Para cambiar de cuenta de Google, desconecta y vuelve a conectar.
 - **Si el acceso caduca:** los administradores ven «Reconectar Google Calendar» en la pestaña «Calendario». Tócalo, toca «Reconectar» y permite el acceso de nuevo.
 
 ## Leer el calendario
@@ -38,7 +38,7 @@ Toca un evento para ver cuándo y dónde es, sus detalles y su programación. «
 
 Pueden añadir eventos los administradores, la secretaría y los líderes (también los de pequeños grupos). Toca **+** arriba a la derecha, o toca un día del mes y luego «Nuevo evento», y empieza ese día. Si puedes añadir a más de un grupo, primero se te pregunta «¿A qué grupo añadirlo?».
 
-Rellena el nombre, el lugar, el inicio y el fin del evento y toca «Guardar». El evento se guarda en Google Calendar.
+Rellena el nombre, el lugar, el inicio y el fin del evento y toca «Guardar». Si Google Calendar está conectado, el evento se guarda allí.
 
 - **Pertenece a:** toda la iglesia, o un culto, un ministerio o un pequeño grupo. Los líderes solo pueden elegir lo que dirigen y solo cambiar los eventos de ahí.
 - **Cambiar o eliminar:** si puedes editar un evento, al tocarlo se abre «Editar evento», con «Duplicar evento» y «Eliminar evento» al final. ¿Eliminaste el que no era? Toca «Deshacer».

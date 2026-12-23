@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Sobald ein Admin den Google Kalender deiner Gemeinde verbindet, sehen alle seine Termine unter „Kalender“. Termine wie eine Weihnachtsfeier oder eine Freizeit können einen eigenen Dienstplan haben.
 ---
 
-Die meisten Gemeinden führen ihre Termine schon in Google Kalender. Sobald ein Admin ihn verbindet, sehen alle sie im Tab „Kalender“, ohne dass eine zweite Kopie gepflegt werden muss. Termine, die nicht jede Woche stattfinden, wie eine Weihnachtsfeier oder eine Freizeit, können ihre Dienste direkt am Termin einteilen.
+Die meisten Gemeinden führen ihre Termine schon in Google Kalender. Sobald ein Admin ihn verbindet, sehen alle sie im Tab „Kalender“, ohne dass eine zweite Kopie gepflegt werden muss. Termine, die nicht jede Woche stattfinden, wie eine Weihnachtsfeier oder eine Freizeit, können ihre Dienste direkt am Termin einteilen. Gemeinden ohne verbundenen Google Kalender können im integrierten Kalender Termine hinzufügen und Dienste einteilen. Auf dem Handy brauchst du dafür Version 1.0.14 der App, in der Webversion geht es schon jetzt.
 
 ## Google Kalender verbinden
 
@@ -17,9 +17,9 @@ Das können nur Admins.
 
 Auf einem Android-Handy landest du am Ende bei „Google Kalender verbunden“. Schließ diese Seite, um zur App zurückzukehren.
 
-Martha, sit liest und schreibt nur den Kalender, den du gewählt hast. Zum Wechseln kommst du zu dieser Seite zurück und tippst auf einen anderen. Termine, die in Google Kalender hinzugefügt oder geändert werden, erscheinen nach etwa 10 Minuten. Änderungen in der App werden sofort in Google Kalender gespeichert.
+Martha, sit liest und schreibt nur den Kalender, den du gewählt hast. Zum Wechseln kommst du zu dieser Seite zurück und tippst auf einen anderen. In der App erstellte Termine, Termine mit zugeordnetem Gottesdienst, Bereich oder Kleingruppe und solche mit Dienstplan werden in den neuen eingetragen. Ausnahme sind Terminserien mit zugeordnetem Gottesdienst, Bereich oder Kleingruppe: Eingetragen werden nur einzeln geänderte Tage und Tage mit Dienstplan. Termine, die in Google Kalender hinzugefügt oder geändert werden, erscheinen nach etwa 10 Minuten. Änderungen in der App werden sofort in Google Kalender gespeichert.
 
-- **Zum Beenden:** Tippe auf „Trennen“. Mitarbeitende sehen den Kalender dann nicht mehr, und dein Google Kalender selbst bleibt unverändert. Um das Google-Konto zu wechseln, trennst du und verbindest neu.
+- **Zum Beenden:** Tippe auf „Trennen“. In der App erstellte Termine, Termine mit zugeordnetem Gottesdienst, Bereich oder Kleingruppe und solche mit Dienstplan bleiben, andere Termine aus Google Kalender werden nicht mehr angezeigt, und dein Google Kalender selbst bleibt unverändert. Ausnahme sind Terminserien mit zugeordnetem Gottesdienst, Bereich oder Kleingruppe: Von ihnen bleiben nur einzeln geänderte Tage und Tage mit Dienstplan. Um das Google-Konto zu wechseln, trennst du und verbindest neu.
 - **Wenn der Zugriff abläuft:** Admins sehen im Tab „Kalender“ den Eintrag „Google Kalender neu verbinden“. Tippe darauf, dann auf „Neu verbinden“ und erlaube den Zugriff noch einmal.
 
 ## Den Kalender lesen
@@ -38,7 +38,7 @@ Tippe auf einen Termin, um zu sehen, wann und wo er stattfindet, die Einzelheite
 
 Termine hinzufügen können Admins, das Gemeindebüro und Leitungen (auch von Kleingruppen). Tippe oben rechts auf **+** oder tippe im Monat auf einen Tag und dann auf „Neuer Termin“, dann beginnt er an diesem Tag. Kannst du zu mehr als einer Gruppe hinzufügen, wirst du zuerst gefragt: „Zu welcher Gruppe hinzufügen?“
 
-Trage Name, Ort, Beginn und Ende des Termins ein und tippe auf „Speichern“. Der Termin wird in Google Kalender gespeichert.
+Trage Name, Ort, Beginn und Ende des Termins ein und tippe auf „Speichern“. Ist Google Kalender verbunden, wird der Termin dort gespeichert.
 
 - **Gehört zu:** der ganzen Gemeinde oder einem Gottesdienst, Bereich oder einer Kleingruppe. Leitungen können nur wählen, was sie leiten, und nur die Termine dort ändern.
 - **Ändern oder löschen:** Kannst du einen Termin bearbeiten, öffnet das Antippen „Termin bearbeiten“, unten mit „Termin duplizieren“ und „Termin löschen“. Den falschen gelöscht? Tippe auf „Rückgängig“.

@@ -58,6 +58,6 @@ Bevor Dienste eingeteilt werden, kann eine Leitung alle bitten, das einzutragen.
 ## Mehr
 
 - **Benachrichtigungen:** Du wirst benachrichtigt, wenn du in einen Dienst eingeteilt oder daraus genommen wirst oder wenn dich jemand um eine Vertretung bittet. Kommt nichts an, oder willst du ändern, wann die Dienst-Erinnerungen kommen? Lies [Keine Benachrichtigungen?](/de/blog/notifications/)
-- **Kalender:** Wenn deine Gemeinde einen Kalender verbunden hat, steht oben rechts im Tab „Kalender“ „Betrifft mich“: die Termine der ganzen Gemeinde, die Termine der Gottesdienste und Kleingruppen, in denen du bist, und Termine, bei denen du dienst. Tippe darauf und wähle „Alle“, um alle Termine zu sehen.
+- **Kalender:** Oben rechts im Tab „Kalender“ steht „Betrifft mich“: die Termine der ganzen Gemeinde, die Termine der Gottesdienste und Kleingruppen, in denen du bist, und Termine, bei denen du dienst. Tippe darauf und wähle „Alle“, um alle Termine zu sehen.
 - **Auch in einer anderen Gemeinde dienen:** Tritt mit dem Einladungslink dieser Gemeinde bei, geh dann zu „Einstellungen“ → „Infos zur Gemeinde“ und tippe auf „Gemeinde wechseln“.
 - **Die Gemeinde verlassen:** Geh zu „Einstellungen“ → „Infos zur Gemeinde“, tippe auf „Gemeinde verlassen“ und dann noch einmal auf „Gemeinde verlassen“. Um wiederzukommen, brauchst du eine neue Einladung.
