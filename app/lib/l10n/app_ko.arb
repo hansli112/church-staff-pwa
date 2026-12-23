@@ -1488,5 +1488,14 @@
   "planRemovedFromDays": "{count}일에서 ‘{name}’을(를) 뺐어요",
   "planRemoveDutyNone": "내일부터의 봉사표가 아직 없어요",
   "importRenameDuty": "‘{from}’을(를) 모두 ‘{to}’(으)로 바꾸기",
-  "importDutyRenamed": "{count}일의 ‘{from}’을(를) ‘{to}’(으)로 바꿨어요"
+  "importDutyRenamed": "{count}일의 ‘{from}’을(를) ‘{to}’(으)로 바꿨어요",
+  "sharedImages": "이미지 {count}장",
+  "sharedImagesExtra": "한 번에 {max}장까지예요. 나머지는 넣지 않았어요.",
+  "sharedImagesUnreadable": "열 수 없는 이미지 {count}장은 넣지 않았어요",
+  "sharedImportFor": "어느 예배의 봉사표인가요?",
+  "sharedImportRead": "인식하기",
+  "sharedImportSignIn": "로그인하면 방금 공유한 이미지를 가져올 수 있어요",
+  "sharedImportCannot": "봉사를 배정할 수 있는 사람만 봉사표를 가져올 수 있어요. 교회 관리자에게 문의하세요.",
+  "sharedImportNoChurch": "먼저 교회에 가입해야 봉사표를 가져올 수 있어요. 가입한 뒤 이미지를 다시 공유하세요.",
+  "sharedImportJoin": "교회 가입"
 }

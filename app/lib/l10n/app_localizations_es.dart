@@ -5596,4 +5596,51 @@ class L10nEs extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String sharedImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imágenes',
+      one: '1 imagen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return 'Máximo $max a la vez. Las demás no se han añadido.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imágenes no se pueden abrir y no se han añadido',
+      one: '1 imagen no se puede abrir y no se ha añadido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedImportFor => '¿De qué culto es la programación?';
+
+  @override
+  String get sharedImportRead => 'Leer';
+
+  @override
+  String get sharedImportSignIn => 'Inicia sesión para importar tus imágenes';
+
+  @override
+  String get sharedImportCannot =>
+      'Solo quien organiza los servicios puede importar una programación. Pregunta al administrador de tu iglesia.';
+
+  @override
+  String get sharedImportNoChurch =>
+      'Para importar una programación, primero únete a una iglesia. Después vuelve a compartir las imágenes.';
+
+  @override
+  String get sharedImportJoin => 'Unirme a una iglesia';
 }

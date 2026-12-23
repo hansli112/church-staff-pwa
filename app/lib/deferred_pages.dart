@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'core/design/components.dart';
+import 'features/common/home_when_first.dart';
 import 'l10n/app_localizations.dart';
 
 import 'page_code_native.dart' if (dart.library.js_interop) 'page_code_web.dart' as code;
@@ -41,7 +40,7 @@ enum PageLibrary {
       return calendarSettings;
     }
     if (path == '/welcome/move') return move;
-    if (path.startsWith('/rosters/import/')) return rosterImport;
+    if (path.startsWith('/rosters/import/') || path == '/import') return rosterImport;
     return null;
   }
 }
@@ -63,6 +62,7 @@ class DeferredPage extends ConsumerWidget {
   const DeferredPage.adminFunding({super.key}) : library = PageLibrary.admin, _builder = _adminFunding;
   const DeferredPage.adminSupportRecords({super.key}) : library = PageLibrary.admin, _builder = _adminSupportRecords;
   const DeferredPage.churchInfo({super.key}) : library = PageLibrary.churchInfo, _builder = _churchInfo;
+  const DeferredPage.sharedImport({super.key}) : library = PageLibrary.rosterImport, _builder = _sharedImport;
   const DeferredPage.move({super.key}) : library = PageLibrary.move, _builder = _move;
 
   factory DeferredPage.calendarSettings({Key? key, String? result}) => DeferredPage._(
@@ -104,6 +104,7 @@ class DeferredPage extends ConsumerWidget {
   static Widget _adminSupportRecords(BuildContext context) => code.adminSupportRecordsScreen();
   static Widget _myCalendarConnection(BuildContext context) => code.myCalendarConnectionScreen();
   static Widget _churchInfo(BuildContext context) => code.churchInfoScreen();
+  static Widget _sharedImport(BuildContext context) => code.sharedImportScreen();
   static Widget _move(BuildContext context) => code.moveScreen();
 
   AppBar _appBar(BuildContext context) {
@@ -116,13 +117,7 @@ class DeferredPage extends ConsumerWidget {
         PageLibrary.move => l10n.moveFromSelfHost,
         PageLibrary.rosterImport => l10n.photoImport,
       }),
-      leading: context.canPop()
-          ? null
-          : IconButton(
-              tooltip: l10n.goHome,
-              icon: const Icon(Symbols.home_rounded),
-              onPressed: () => context.go('/home'),
-            ),
+      leading: homeWhenFirst(context),
     );
   }
 

@@ -5182,4 +5182,37 @@ class L10nKo extends L10n {
   String importDutyRenamed(int count, String from, String to) {
     return '$count일의 ‘$from’을(를) ‘$to’(으)로 바꿨어요';
   }
+
+  @override
+  String sharedImages(int count) {
+    return '이미지 $count장';
+  }
+
+  @override
+  String sharedImagesExtra(int max) {
+    return '한 번에 $max장까지예요. 나머지는 넣지 않았어요.';
+  }
+
+  @override
+  String sharedImagesUnreadable(int count) {
+    return '열 수 없는 이미지 $count장은 넣지 않았어요';
+  }
+
+  @override
+  String get sharedImportFor => '어느 예배의 봉사표인가요?';
+
+  @override
+  String get sharedImportRead => '인식하기';
+
+  @override
+  String get sharedImportSignIn => '로그인하면 방금 공유한 이미지를 가져올 수 있어요';
+
+  @override
+  String get sharedImportCannot => '봉사를 배정할 수 있는 사람만 봉사표를 가져올 수 있어요. 교회 관리자에게 문의하세요.';
+
+  @override
+  String get sharedImportNoChurch => '먼저 교회에 가입해야 봉사표를 가져올 수 있어요. 가입한 뒤 이미지를 다시 공유하세요.';
+
+  @override
+  String get sharedImportJoin => '교회 가입';
 }

@@ -26,13 +26,30 @@ import '../../state/church_writes.dart';
 import '../../state/import_session.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
+import '../../state/shared_import.dart';
 import '../calendar/calendar_screen.dart' show eventWhen;
 import '../calendar/event_sheet.dart' show editImportEvent;
 import '../common/church_toast.dart';
 import '../common/errors.dart';
+import '../common/home_when_first.dart';
 import 'format.dart';
 import 'people_picker.dart';
 import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServiceProvider;
+
+/// What [ImportScreen] needs to import images shared from another app.
+@immutable
+class SharedIntake {
+  const SharedIntake({required this.batch, required this.services, required this.onPick, required this.onDone});
+
+  final SharedBatch batch;
+
+  /// The services the images can be for.
+  final List<Service> services;
+  final ValueChanged<String> onPick;
+
+  /// Imported: where to go from the page.
+  final VoidCallback onDone;
+}
 
 final _quotaProvider = FutureProvider.autoDispose<PhotoQuota>((ref) => openChurch(ref).photos.quota());
 
@@ -40,8 +57,14 @@ final _quotaProvider = FutureProvider.autoDispose<PhotoQuota>((ref) => openChurc
 /// What is being imported lives in [importSessionProvider]; this screen
 /// shows it and asks.
 class ImportScreen extends ConsumerStatefulWidget {
-  const ImportScreen({super.key, required this.serviceType});
+  const ImportScreen({super.key, required this.serviceType, this.shared});
+
+  /// The service imported into. Empty while [shared] still asks which: no
+  /// service's id, so nothing can be read or edited.
   final String serviceType;
+
+  /// Images shared from another app, in place of taking or choosing photos.
+  final SharedIntake? shared;
 
   @override
   ConsumerState<ImportScreen> createState() => _ImportScreenState();
@@ -101,6 +124,33 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   bool get _busy => _draft.busy || _applying;
 
+  /// With shared images: whether this page began the draft shown. One left
+  /// from photos read earlier is another import's.
+  bool _begun = false;
+
+  /// Starts the service's draft over for the shared images, or for what is
+  /// pasted instead of them.
+  void _begin() {
+    if (widget.shared == null) return;
+    // At once, not from the next build: none may come up in between.
+    ref.read(sharedImportProvider.notifier).held = true;
+    _session.restart();
+    _shownDraft = _session.draftKey;
+    _begun = true;
+  }
+
+  @override
+  void didUpdateWidget(ImportScreen old) {
+    super.didUpdateWidget(old);
+    if (old.serviceType != widget.serviceType || old.shared?.batch.id != widget.shared?.batch.id) {
+      // Another service or other images, not another account: what was
+      // pasted stays.
+      _shownDraft = null;
+      _lastPlan = null;
+      _begun = false;
+    }
+  }
+
   @override
   void dispose() {
     _json.dispose();
@@ -158,6 +208,27 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (mounted) ref.invalidate(_quotaProvider);
   }
 
+  Future<void> _readShared() => _during(() async {
+    if (!_ready || _busy || _choosing) return;
+    final batch = widget.shared!.batch;
+    final shared = ref.read(sharedImportProvider.notifier);
+    setState(() => _choosing = true);
+    try {
+      final key = _session.draftKey;
+      if (!await _agreedToPhotoAi() || !_sameDraft(key)) return;
+      // Others were shared while it asked, and are shown now: 辨識 is
+      // pressed again for them.
+      if (widget.shared?.batch.id != batch.id) return;
+      _begin();
+      await _session.recognize(batch.images);
+      if (!mounted) return;
+      if (_draft.loaded) unawaited(shared.used(batch.id));
+      ref.invalidate(_quotaProvider);
+    } finally {
+      if (mounted) setState(() => _choosing = false);
+    }
+  });
+
   /// Whether this account agreed that recognition sends the photos and the
   /// member list to Google's Gemini (App Store 5.1.2(i)); asks the first
   /// time. Pasting JSON from one's own AI sends nothing and never asks.
@@ -191,6 +262,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   void _parsePasted() {
     if (!_ready || _busy) return;
+    _begin();
     _session.paste(_json.text);
   }
 
@@ -471,7 +543,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         final first = shown.rosters.map((r) => r.day).reduce((a, b) => a.isBefore(b) ? a : b);
         ref.read(rosterScrollRequestProvider.notifier).request(widget.serviceType, first);
       }
-      Navigator.of(context).pop();
+      if (widget.shared case final shared?) {
+        shared.onDone();
+      } else {
+        Navigator.of(context).pop();
+      }
     } on CloudException catch (error) {
       if (mounted && _sameDraft(key)) {
         showToast(context, error.code == CloudErrorCode.conflict ? l10n.importConflict : errorText(l10n, error));
@@ -523,18 +599,22 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
-    final draft = ref.watch(importSessionProvider(widget.serviceType));
+    final current = ref.watch(importSessionProvider(widget.serviceType));
     final key = _session.draftKey;
     if (_shownDraft != null && !identical(_shownDraft, key)) {
       _applying = false;
       _lastPlan = null;
+      _begun = false;
       // The old field is removed in this frame; do not notify it mid-build.
       final old = _json;
       _json = TextEditingController();
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     }
     _shownDraft = key;
-    final plan = ref.watch(importPlanProvider(widget.serviceType));
+    final own = widget.shared == null || _begun;
+    final draft = own ? current : const ImportDraft();
+    final planned = ref.watch(importPlanProvider(widget.serviceType));
+    final plan = own ? planned : null;
     _ready =
         ref.watch(rosterEditingProvider(widget.serviceType)) &&
         ref.watch(churchOpenProvider) &&
@@ -542,12 +622,16 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (_ready && plan != null && !_applying) _lastPlan = plan;
     if (!draft.loaded) _lastPlan = null;
     final shown = _ready && !_applying ? plan : _lastPlan;
+    if (widget.shared != null) {
+      ref.read(sharedImportProvider.notifier).held = _begun && (draft.busy || draft.loaded);
+    }
     final preview = shown == null ? null : _preview(shown, draft, l10n);
     // Its own toasts ([_page]) show above the preview's button, not over it.
     return ScaffoldMessenger(
       child: Scaffold(
         key: _page,
         appBar: AppBar(
+          leading: widget.shared != null ? homeWhenFirst(context) : null,
           title: Text(shown == null ? l10n.photoImport : l10n.importPreview),
           actions: [
             if (shown != null)
@@ -565,12 +649,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   Widget _start(ImportDraft draft, L10n l10n, AppColors c) {
+    final shared = widget.shared;
     final quota = ref.watch(_quotaProvider).value;
-    final blocked = !_ready || _choosing || (quota != null && (!quota.platformOpen || quota.remaining <= 0));
+    final blocked =
+        !_ready ||
+        widget.serviceType.isEmpty ||
+        _choosing ||
+        (quota != null && (!quota.platformOpen || quota.remaining <= 0));
     return ListView(
       padding: const EdgeInsets.all(Space.m),
       children: [
-        BalancedText(l10n.photoIntro, textAlign: TextAlign.start, style: AppText.body),
+        if (shared == null)
+          BalancedText(l10n.photoIntro, textAlign: TextAlign.start, style: AppText.body)
+        else if (!(_busy && _begun))
+          _SharedStart(shared: shared, picked: widget.serviceType, onPick: _choosing ? null : shared.onPick),
         Padding(
           padding: const EdgeInsets.only(top: Space.xs, bottom: Space.m),
           child: BalancedText(
@@ -585,20 +677,27 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             style: AppText.subheadline.copyWith(color: c.secondaryLabel),
           ),
         ),
-        if (_busy)
+        if (_busy && (shared == null || _begun))
           _Recognizing(photo: draft.photo, since: draft.readingSince)
         else ...[
-          PrimaryButton(
-            label: l10n.photoTake,
-            icon: const Icon(Symbols.photo_camera_rounded),
-            onPressed: blocked ? null : () => _photos(ImageSource.camera),
-          ),
-          const SizedBox(height: Space.s),
-          SecondaryButton(
-            label: l10n.photoPick,
-            expand: true,
-            onPressed: blocked ? null : () => _photos(ImageSource.gallery),
-          ),
+          if (shared != null)
+            PrimaryButton(
+              label: l10n.sharedImportRead,
+              onPressed: blocked || _busy ? null : _readShared,
+            )
+          else ...[
+            PrimaryButton(
+              label: l10n.photoTake,
+              icon: const Icon(Symbols.photo_camera_rounded),
+              onPressed: blocked ? null : () => _photos(ImageSource.camera),
+            ),
+            const SizedBox(height: Space.s),
+            SecondaryButton(
+              label: l10n.photoPick,
+              expand: true,
+              onPressed: blocked ? null : () => _photos(ImageSource.gallery),
+            ),
+          ],
           const SizedBox(height: Space.l),
           // 進階 and what it opens, one card: the row its header.
           ClipRRect(
@@ -1688,6 +1787,97 @@ class _AddStaffSheet extends StatelessWidget {
             children: [for (final name in names) ListRow(title: name, chevron: false)],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The shared images, what was left out of them, and which service's roster
+/// they are.
+class _SharedStart extends StatelessWidget {
+  const _SharedStart({required this.shared, required this.picked, required this.onPick});
+
+  final SharedIntake shared;
+  final String picked;
+  final ValueChanged<String>? onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final batch = shared.batch;
+    final onPick = this.onPick;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.sharedImages(batch.images.length), style: AppText.headline),
+        const SizedBox(height: Space.s),
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = (box.maxWidth - Space.s * (sharedImagesMost - 1)) / sharedImagesMost;
+            return Row(
+              spacing: Space.s,
+              children: [
+                for (final image in batch.images)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.s),
+                    child: Container(
+                      width: width,
+                      height: width * 4 / 3,
+                      color: c.surface,
+                      child: Image.memory(
+                        // The same bytes each build: copied, the picture
+                        // would be read again and blink.
+                        switch (image.bytes) {
+                          final Uint8List bytes => bytes,
+                          final bytes => Uint8List.fromList(bytes),
+                        },
+                        fit: BoxFit.cover,
+                        cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        for (final note in [
+          if (batch.extra > 0) l10n.sharedImagesExtra(sharedImagesMost),
+          if (batch.unreadable > 0) l10n.sharedImagesUnreadable(batch.unreadable),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s),
+            child: BalancedText(
+              note,
+              textAlign: TextAlign.start,
+              style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+            ),
+          ),
+        const SizedBox(height: Space.l),
+        Text(l10n.sharedImportFor, style: AppText.headline),
+        const SizedBox(height: Space.s),
+        // As wide as the rest of the page, where a ListSection is set in.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.m),
+          child: Material(
+            color: c.surface,
+            child: Column(
+              children: [
+                for (final (i, service) in shared.services.indexed) ...[
+                  if (i > 0) Divider(height: 0.5, thickness: 0.5, indent: Space.m, color: c.separator),
+                  ListRow(
+                    title: service.name,
+                    selected: service.id == picked,
+                    onTap: onPick == null ? null : () => onPick(service.id),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.s),
       ],
     );
   }

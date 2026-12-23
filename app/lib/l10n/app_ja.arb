@@ -1488,5 +1488,14 @@
   "planRemovedFromDays": "{count}日分から{name}を外しました",
   "planRemoveDutyNone": "明日以降の奉仕表はまだありません",
   "importRenameDuty": "「{from}」をすべて「{to}」にする",
-  "importDutyRenamed": "{count}日分の「{from}」を「{to}」にしました"
+  "importDutyRenamed": "{count}日分の「{from}」を「{to}」にしました",
+  "sharedImages": "画像{count}枚",
+  "sharedImagesExtra": "一度に{max}枚までです。残りは追加されていません。",
+  "sharedImagesUnreadable": "開けない画像が{count}枚あり、追加されていません",
+  "sharedImportFor": "どの集会の奉仕表ですか",
+  "sharedImportRead": "読み取る",
+  "sharedImportSignIn": "ログインすると、さきほどの画像を読み込めます",
+  "sharedImportCannot": "奉仕表を読み込めるのは、奉仕を割り当てられる人だけです。教会の管理者に連絡してください。",
+  "sharedImportNoChurch": "奉仕表を読み込むには、先に教会に参加してください。参加したら、もう一度画像を共有してください。",
+  "sharedImportJoin": "教会に参加"
 }

@@ -233,6 +233,12 @@ class ImportSession extends Notifier<ImportDraft> {
   /// draft is dropped.
   bool _isCurrent(Object draft) => ref.mounted && identical(draft, _draft);
 
+  /// Starts over with an empty draft: nothing here is the import begun now.
+  void restart() {
+    _draft = Object();
+    state = const ImportDraft();
+  }
+
   /// Reads [images] into rows, replacing the draft's. Kept while it reads,
   /// and its rows until the page is next left: the photos were counted,
   /// and the page left meanwhile shows them when opened again.

@@ -104,6 +104,15 @@ xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa --apiKey <金鑰 ID> --a
 1. `openssl genrsa` 產生新私鑰和 CSR，`POST /v1/certificates`（`certificateType: DISTRIBUTION`）拿到憑證，和私鑰包成 `.p12` 用 `security import … -T /usr/bin/codesign` 匯入登入鑰匙圈。鑰匙圈要有 Apple WWDR G3 中繼憑證（apple.com/certificateauthority），否則 `security find-identity -v -p codesigning` 看不到它。
 2. `POST /v1/profiles`（`profileType: IOS_APP_STORE`，名稱一樣叫 Martha sit App Store，bundle ID `app.marthasit`，用新憑證），把回傳的描述檔存成 `<UUID>.mobileprovision` 放進上面的資料夾。描述檔要有推播和 Sign in with Apple（App ID 開著，就會帶進去）。
 
+分享圖片進來用的擴充功能（`app/ios/ShareExtension`，#222）是另一個 App ID，也要自己的描述檔。兩個 App ID 都要開 App Groups 並選 `group.app.marthasit`，不然 release 會簽章失敗：
+
+| App ID | 描述檔 | 要開的功能 |
+| --- | --- | --- |
+| `app.marthasit` | Martha sit App Store | 原有的，加 App Groups |
+| `app.marthasit.share` | Martha sit Share App Store | App Groups |
+
+App Group 要在 developer.apple.com 網頁上建和指定，App Store Connect API 沒有這個端點；描述檔可以用 API 建。憑證換新時兩個描述檔都要重建。
+
 API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，altool 會自己找到。`Info.plist` 寫了 `ITSAppUsesNonExemptEncryption = false`（只用 HTTPS），上傳後不用每次回答出口合規。
 
 **商店截圖**：App Store、Google Play 和官網首頁用同一套畫面、同一個順序：首頁、主日崇拜服事表、行事曆、安排服事。都是網站影片那間示範教會（`DEMO_SHOWCASE=true`），服事表從今天算起，所以三邊要同一天拍。示範教會的 logo 是 `app/web/demo-church-logo.png`：網頁版從自己的網址讀，模擬器上的 App 從 marthasit-dev.web.app 讀，所以拍 App Store 前 dev 要已經部署過。

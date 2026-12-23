@@ -5,6 +5,7 @@ import 'features/calendar/calendar_settings_screen.dart';
 import 'features/church/move_screen.dart';
 import 'features/me/church_info_screen.dart';
 import 'features/rosters/import_screen.dart';
+import 'features/rosters/shared_import_screen.dart';
 
 // iOS and Android: the pages are in the app, not deferred. On iOS a
 // Shorebird patch that changed code in a deferred library made the app
@@ -31,3 +32,4 @@ Widget myCalendarConnectionScreen() => const MyCalendarConnectionScreen();
 Widget churchInfoScreen() => const ChurchInfoScreen();
 Widget moveScreen() => const MoveScreen();
 Widget importScreen(String serviceType) => ImportScreen(serviceType: serviceType);
+Widget sharedImportScreen() => const SharedImportScreen();

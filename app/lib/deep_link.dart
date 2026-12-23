@@ -38,9 +38,7 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
   bool at(String prefix) => path == prefix || path.startsWith('$prefix/');
   final from = appLocation(uri.queryParameters['from']);
 
-  /// A page that only waits for the next stage (loading, signing in,
-  /// verifying the email), never somewhere to come back to.
-  bool waiting() => at('/loading') || at('/login') || at('/get-app') || at('/verify');
+  bool waiting() => isWaitingPage(uri);
 
   /// Away from the page asked for (an invite link, a deep link), which goes
   /// along in `from` so they land there once signed in.
@@ -68,13 +66,15 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
       // 加入主畫面 and 開啟通知 come right after joining, maybe before the
       // church has come in.
       // 平台後台 is no church's: it opens in none.
+      // Images shared to the app: their page says to join one first.
       if (at('/welcome') ||
           at('/c') ||
           at('/account') ||
           at('/admin') ||
           at('/dev') ||
           at('/add-to-home') ||
-          at('/turn-on-notifications')) {
+          at('/turn-on-notifications') ||
+          at('/import')) {
         return _stay;
       }
       if (waiting()) return resume('/welcome');
@@ -96,6 +96,16 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
   }
 }
 
+/// Whether [uri] is a page that only waits for the next stage (loading,
+/// signing in, verifying the email), never somewhere to come back to.
+bool isWaitingPage(Uri uri) =>
+    const ['/loading', '/login', '/get-app', '/verify'].any((p) => uri.path == p || uri.path.startsWith('$p/'));
+
+/// Whether [uri] is a page the app itself puts up in place of the one
+/// open, which may come back: a waiting page, or the closed page, also there
+/// for a church that has not come in.
+bool isStandInPage(Uri uri) => isWaitingPage(uri) || uri.path == '/closed';
+
 /// Signing in to open a church's link (an invite link, a church URL) on a
 /// phone's browser offers the app first ([offerApp]), on a page of its own,
 /// `/get-app`, which GA4 counts apart from signing in; `/login` otherwise.
@@ -112,6 +122,11 @@ String? getAppFirst(Uri at, String? location, {required bool offerApp}) {
   if (to.path == page) return location;
   return to.replace(path: page).toString();
 }
+
+/// The scheme of the URL the iPhone's share extension opens the app with,
+/// once it has kept the images (Info.plist, ShareViewController.swift). Only
+/// that: not a link to a page.
+const shareExtensionScheme = 'app.marthasit.share';
 
 /// The church ID of a church URL (`/c/ID`), or null.
 String? churchUrlId(Uri uri) {

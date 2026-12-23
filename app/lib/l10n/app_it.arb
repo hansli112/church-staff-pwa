@@ -1532,5 +1532,14 @@
   "planRemovedFromDays": "{count, plural, =1{{name} rimosso da 1 giorno} other{{name} rimosso da {count} giorni}}",
   "planRemoveDutyNone": "Ancora nessun turno da domani",
   "importRenameDuty": "Cambia tutti i “{from}” in “{to}”",
-  "importDutyRenamed": "{count, plural, =1{“{from}” cambiato in “{to}” in 1 giorno} other{“{from}” cambiato in “{to}” in {count} giorni}}"
+  "importDutyRenamed": "{count, plural, =1{“{from}” cambiato in “{to}” in 1 giorno} other{“{from}” cambiato in “{to}” in {count} giorni}}",
+  "sharedImages": "{count, plural, =1{1 immagine} other{{count} immagini}}",
+  "sharedImagesExtra": "Massimo {max} alla volta. Le altre non sono state aggiunte.",
+  "sharedImagesUnreadable": "{count, plural, =1{1 immagine non si apre e non è stata aggiunta} other{{count} immagini non si aprono e non sono state aggiunte}}",
+  "sharedImportFor": "Di quale culto sono i turni?",
+  "sharedImportRead": "Leggi",
+  "sharedImportSignIn": "Accedi per importare le tue immagini",
+  "sharedImportCannot": "Solo chi organizza i turni può importarli. Chiedi all’admin della tua chiesa.",
+  "sharedImportNoChurch": "Per importare i turni devi prima unirti a una chiesa. Poi condividi di nuovo le immagini.",
+  "sharedImportJoin": "Unisciti a una chiesa"
 }

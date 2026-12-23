@@ -12,6 +12,7 @@ import '../../domain/limits.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
+import '../../state/shared_import.dart';
 import '../church/get_the_app.dart';
 import '../church/links.dart';
 import '../common/errors.dart';
@@ -247,6 +248,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               BalancedText(l10n.getAppOnPhone, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
               const SizedBox(height: Space.xl),
               _OrOnTheWeb(label: l10n.orSignInOnWeb),
+              const SizedBox(height: Space.m),
+            ],
+            if (widget.from == '/import' && ref.watch(sharedImportProvider) != null) ...[
+              BalancedText(l10n.sharedImportSignIn, style: AppText.headline),
               const SizedBox(height: Space.m),
             ],
             if (_invitedTo() case final church?) ...[

@@ -8813,6 +8813,60 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已把 {count} 天的「{from}」改成「{to}」'**
   String importDutyRenamed(int count, String from, String to);
+
+  /// On the page for images shared from another app: how many there are, over their pictures.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 張圖片'**
+  String sharedImages(int count);
+
+  /// More were shared than are taken at once.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次最多 {max} 張，多的沒有放進來'**
+  String sharedImagesExtra(int max);
+
+  /// Some of the shared files could not be read as images.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 張圖片打不開，沒有放進來'**
+  String sharedImagesUnreadable(int count);
+
+  /// Header over the services, one to be picked for the shared images.
+  ///
+  /// In zh, this message translates to:
+  /// **'哪個聚會的服事表'**
+  String get sharedImportFor;
+
+  /// Button: has the AI read the shared images into a roster.
+  ///
+  /// In zh, this message translates to:
+  /// **'辨識'**
+  String get sharedImportRead;
+
+  /// On the sign-in page, opened by sharing images to the app.
+  ///
+  /// In zh, this message translates to:
+  /// **'登入後就能匯入剛才的圖片'**
+  String get sharedImportSignIn;
+
+  /// Images were shared by someone who arranges no roster.
+  ///
+  /// In zh, this message translates to:
+  /// **'能安排服事的人才能匯入服事表，請找教會的管理員'**
+  String get sharedImportCannot;
+
+  /// Images were shared by someone in no church yet.
+  ///
+  /// In zh, this message translates to:
+  /// **'要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。'**
+  String get sharedImportNoChurch;
+
+  /// Button under sharedImportNoChurch, to the page for joining a church.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入教會'**
+  String get sharedImportJoin;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

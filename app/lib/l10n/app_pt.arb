@@ -1532,5 +1532,14 @@
   "planRemovedFromDays": "{count, plural, =1{{name} removido de 1 dia} other{{name} removido de {count} dias}}",
   "planRemoveDutyNone": "Ainda não há escalas a partir de amanhã",
   "importRenameDuty": "Mudar todos os “{from}” para “{to}”",
-  "importDutyRenamed": "{count, plural, =1{“{from}” mudado para “{to}” em 1 dia} other{“{from}” mudado para “{to}” em {count} dias}}"
+  "importDutyRenamed": "{count, plural, =1{“{from}” mudado para “{to}” em 1 dia} other{“{from}” mudado para “{to}” em {count} dias}}",
+  "sharedImages": "{count, plural, =1{1 imagem} other{{count} imagens}}",
+  "sharedImagesExtra": "No máximo {max} de cada vez. As restantes não foram adicionadas.",
+  "sharedImagesUnreadable": "{count, plural, =1{1 imagem não abre e não foi adicionada} other{{count} imagens não abrem e não foram adicionadas}}",
+  "sharedImportFor": "De que culto é a escala?",
+  "sharedImportRead": "Ler",
+  "sharedImportSignIn": "Inicie sessão para importar as suas imagens",
+  "sharedImportCannot": "Só quem organiza o serviço pode importar uma escala. Fale com o administrador da sua igreja.",
+  "sharedImportNoChurch": "Para importar uma escala, primeiro junte-se a uma igreja. Depois partilhe novamente as imagens.",
+  "sharedImportJoin": "Juntar-se a uma igreja"
 }

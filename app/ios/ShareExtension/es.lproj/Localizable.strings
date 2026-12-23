@@ -1,0 +1,9 @@
+"keeping" = "Añadiendo imágenes…";
+"kept.one" = "1 imagen añadida";
+"kept.other" = "%d imágenes añadidas";
+"open" = "Abre Martha, sit para importar la programación";
+"extra" = "Máximo %d a la vez. Las demás no se han añadido.";
+"left.one" = "1 imagen no se puede abrir y no se ha añadido";
+"left.other" = "%d imágenes no se pueden abrir y no se han añadido";
+"unreadable" = "La imagen no se puede abrir. Prueba con otra.";
+"done" = "OK";

@@ -1,0 +1,9 @@
+"keeping" = "Bilder werden hinzugefügt …";
+"kept.one" = "1 Bild hinzugefügt";
+"kept.other" = "%d Bilder hinzugefügt";
+"open" = "Öffne Martha, sit, um den Dienstplan zu importieren";
+"extra" = "Höchstens %d auf einmal. Die übrigen wurden nicht hinzugefügt.";
+"left.one" = "1 Bild lässt sich nicht öffnen und wurde nicht hinzugefügt";
+"left.other" = "%d Bilder lassen sich nicht öffnen und wurden nicht hinzugefügt";
+"unreadable" = "Das Bild lässt sich nicht öffnen. Versuch es mit einem anderen.";
+"done" = "Fertig";

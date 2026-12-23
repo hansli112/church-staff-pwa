@@ -300,6 +300,7 @@ bool isUpdateEditorRoute(String path) =>
     path.startsWith('/welcome/move') ||
     path.startsWith('/admin') && path != '/admin/stats' ||
     path.startsWith('/rosters/import/') ||
+    path == '/import' ||
     const {
       '/me/profile/name',
       '/me/language',
