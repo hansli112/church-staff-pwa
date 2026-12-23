@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -602,7 +603,61 @@ class _AgendaState extends ConsumerState<_Agenda> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _todayRow.currentContext;
       if (!mounted || row == null) return;
-      Scrollable.ensureVisible(row);
+      _bringUp(row);
+    });
+  }
+
+  /// Room added below the rows so that [_bringUp] can reach a row's edge
+  /// past where they end.
+  double _room = 0;
+
+  /// Scrolls [target] to the top, under the card that stays. Where the list
+  /// ends before that, it stops at the first row's edge at or past the end
+  /// instead, with [_room] added to reach it: no row is cut in two at the
+  /// top, and [target] is not pushed off the bottom. Where all the rows are
+  /// in view as they are, it does not scroll. Scrolling by hand is left alone.
+  void _bringUp(BuildContext target, {Duration duration = Duration.zero, Curve curve = Curves.linear}) {
+    final position = _scroll.position;
+    double offsetOf(RenderObject box) => RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    var offset = offsetOf(target.findRenderObject()!);
+    final end = position.maxScrollExtent - _room;
+    var room = 0.0;
+    if (offset > end) {
+      // Past the end by no more than the margin below the rows.
+      if (end <= Space.xl) {
+        offset = 0;
+      } else {
+        var first = true;
+        void visit(Element element) {
+          // The card that stays is not scrolled.
+          if (element.widget is PinnedHeaderSliver) return;
+          if (isCalendarRow(element.widget)) {
+            final edge = offsetOf(element.renderObject!);
+            // Above the list's first row is only its margin.
+            if (!first && edge >= end && edge < offset) offset = edge;
+            first = false;
+          }
+          element.visitChildren(visit);
+        }
+
+        position.context.notificationContext?.visitChildElements(visit);
+        room = offset - end;
+      }
+    }
+    void move() {
+      final to = offset.clamp(position.minScrollExtent, position.maxScrollExtent);
+      if (duration == Duration.zero) {
+        position.jumpTo(to);
+      } else {
+        position.animateTo(to, duration: duration, curve: curve);
+      }
+    }
+
+    if (room == _room) return move();
+    setState(() => _room = room);
+    // Once the list is that much longer.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) move();
     });
   }
 
@@ -619,11 +674,13 @@ class _AgendaState extends ConsumerState<_Agenda> {
   void _select(Day day) {
     final picked = ref.read(calendarSelectedDayProvider) == day ? null : day;
     ref.read(calendarSelectedDayProvider.notifier).select(picked);
+    // What was added was for the rows shown until now.
+    if (_room != 0) setState(() => _room = 0);
     if (picked == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final section = _pickedDay.currentContext;
       if (!mounted || section == null) return;
-      Scrollable.ensureVisible(
+      _bringUp(
         section,
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
         curve: Curves.easeOut,
@@ -900,7 +957,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
                     else ...[
                       if (instead != null) SliverToBoxAdapter(child: instead),
                       SliverPadding(
-                        padding: const EdgeInsets.only(bottom: Space.xl),
+                        padding: EdgeInsets.only(bottom: Space.xl + _room),
                         sliver: SliverList.list(children: agenda),
                       ),
                     ],
@@ -914,6 +971,11 @@ class _AgendaState extends ConsumerState<_Agenda> {
     );
   }
 }
+
+/// Whether [widget] is a row the calendar's list may stop at: one of the
+/// list, or a week of the grid that scrolls with it.
+@visibleForTesting
+bool isCalendarRow(Widget widget) => widget is ListRow || widget is _NothingOn || MonthGrid.isWeek(widget);
 
 /// A row of the month's list: a holiday or an event.
 sealed class _Listed {
