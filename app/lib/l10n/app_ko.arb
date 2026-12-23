@@ -972,6 +972,7 @@
   "linkSourceToday": "오늘 내용이 업데이트되지 않았어요: {reason}",
   "linkSourceRetry": "지금 업데이트",
   "listSeparator": ", ",
+  "listStretchSeparator": "; ",
   "labelValue": "{label}: {value}",
   "nameIsYou": "{name}(나)",
   "churchListSeparator": ", ",

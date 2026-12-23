@@ -5748,6 +5748,12 @@ abstract class L10n {
   /// **'、'**
   String get listSeparator;
 
+  /// Between stretches of days in one line, when the items within each use listSeparator.
+  ///
+  /// In zh, this message translates to:
+  /// **'；'**
+  String get listStretchSeparator;
+
   /// A label and what it says, as in a notification shown in the app.
   ///
   /// In zh, this message translates to:

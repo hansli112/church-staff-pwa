@@ -2309,6 +2309,8 @@
   "linkSourceRetry": "立即更新",
   "listSeparator": "、",
   "@listSeparator": { "description": "Between items in a list of names or roles." },
+  "listStretchSeparator": "；",
+  "@listStretchSeparator": { "description": "Between stretches of days in one line, when the items within each use listSeparator." },
   "labelValue": "{label}：{value}",
   "@labelValue": {
     "description": "A label and what it says, as in a notification shown in the app.",

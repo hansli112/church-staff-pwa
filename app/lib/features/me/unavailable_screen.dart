@@ -650,11 +650,12 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
 
   /// The stretch being written on, in the sheet's own place: no sheet on a
   /// sheet.
-  ({UnavailableSpan span, List<({String key, String label})> options})? _editing;
+  /// [height]: the sheet's on the month, kept while writing.
+  ({UnavailableSpan span, List<({String key, String label})> options, double height})? _editing;
 
   @override
   Future<void> _edit(UnavailableSpan span, List<({String key, String label})> options) async =>
-      setState(() => _editing = (span: span, options: options));
+      setState(() => _editing = (span: span, options: options, height: context.size!.height));
 
   void _toggle(Day day) => _save(_days.on(day) != null ? _days.without(day) : _days.add(day, day));
 
@@ -669,12 +670,13 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
     final days = ref.watch(unavailableDraftProvider(_owner)).since(today);
     final member = ref.watch(staffProvider).value?.all.where((m) => m.uid == widget.uid).firstOrNull;
     final options = unavailableCanOptions(member, ref.watch(servicesProvider).value?.services ?? const []);
-    if (_editing case (:final span, options: final ticks)) {
+    if (_editing case (:final span, options: final ticks, :final height)) {
       return _SpanEditor(
         title: _spanLabel(span, today),
         name: widget.name,
         span: span,
         options: ticks,
+        height: height,
         onBack: () => setState(() => _editing = null),
         onDone: (edit) {
           setState(() => _editing = null);
@@ -763,6 +765,7 @@ class _SpanEditor extends StatefulWidget {
     this.name,
     required this.span,
     required this.options,
+    this.height,
     this.onBack,
     required this.onDone,
   });
@@ -773,6 +776,10 @@ class _SpanEditor extends StatefulWidget {
   final String? name;
   final UnavailableSpan span;
   final List<({String key, String label})> options;
+
+  /// As tall as this, above the keyboard when the sheet has room; null, as
+  /// tall as its content.
+  final double? height;
 
   /// 取消 goes back in the sheet with this; without, it closes the sheet.
   final VoidCallback? onBack;
@@ -818,75 +825,82 @@ class _SpanEditorState extends State<_SpanEditor> {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final several = widget.span.from != widget.span.to;
+    // The most the backend keeps: no more ticks past it.
+    final full = _ticked.length >= Limits.unavailableCan;
     return UnsavedChanges(
       changed: () => _changed,
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetBar(
-                title: widget.title,
-                subtitle: widget.name,
-                leading: switch (widget.onBack) {
-                  null => null,
-                  final back => SecondaryButton(label: l10n.cancel, onPressed: () => _back(back)),
-                },
-                actions: [SecondaryButton(label: l10n.done, onPressed: _done)],
-              ),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.only(bottom: Space.l),
-                  children: [
-                    ListSection(
-                      header: l10n.unavailableNote,
-                      children: [
-                        TextField(
-                          controller: _note,
-                          maxLength: TextLimits.unavailableNote,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            hintText: l10n.unavailableNoteHint,
-                            counterText: '',
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                          ),
-                        ),
-                      ],
-                    ),
-                    ListSection(
-                      header: several ? l10n.unavailableCanDays : l10n.unavailableCanDay,
-                      children: [
-                        for (final o in widget.options)
-                          Semantics(
-                            selected: _ticked.contains(o.key),
-                            child: ListRow(
-                              title: o.label,
-                              leading: Icon(
-                                _ticked.contains(o.key)
-                                    ? Symbols.check_circle_rounded
-                                    : Symbols.radio_button_unchecked_rounded,
-                                fill: _ticked.contains(o.key) ? 1 : 0,
-                                color: _ticked.contains(o.key) ? c.accent : c.tertiaryLabel,
-                                size: 24,
-                              ),
-                              chevron: false,
-                              onTap: () => setState(() {
-                                if (!_ticked.remove(o.key)) _ticked.add(o.key);
-                              }),
+        child: SizedBox(
+          height: widget.height,
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetBar(
+                  title: widget.title,
+                  subtitle: widget.name,
+                  leading: switch (widget.onBack) {
+                    null => null,
+                    final back => SecondaryButton(label: l10n.cancel, onPressed: () => _back(back)),
+                  },
+                  actions: [SecondaryButton(label: l10n.done, onPressed: _done)],
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: Space.l),
+                    children: [
+                      ListSection(
+                        header: l10n.unavailableNote,
+                        children: [
+                          TextField(
+                            controller: _note,
+                            maxLength: TextLimits.unavailableNote,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: l10n.unavailableNoteHint,
+                              counterText: '',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                             ),
                           ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                      ListSection(
+                        header: several ? l10n.unavailableCanDays : l10n.unavailableCanDay,
+                        children: [
+                          for (final o in widget.options)
+                            Semantics(
+                              selected: _ticked.contains(o.key),
+                              child: ListRow(
+                                title: o.label,
+                                leading: Icon(
+                                  _ticked.contains(o.key)
+                                      ? Symbols.check_circle_rounded
+                                      : Symbols.radio_button_unchecked_rounded,
+                                  fill: _ticked.contains(o.key) ? 1 : 0,
+                                  color: _ticked.contains(o.key) ? c.accent : c.tertiaryLabel,
+                                  size: 24,
+                                ),
+                                chevron: false,
+                                onTap: !_ticked.contains(o.key) && full
+                                    ? null
+                                    : () => setState(() {
+                                        if (!_ticked.remove(o.key)) _ticked.add(o.key);
+                                      }),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

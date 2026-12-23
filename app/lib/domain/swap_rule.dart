@@ -1,7 +1,7 @@
 import 'day.dart';
 import 'models.dart';
 import 'roster_edit.dart';
-import 'stand_in.dart' show cannotServeOn, unavailableSpanOn;
+import 'stand_in.dart' show unavailableSpanOn;
 
 /// One a trade would put on a day they marked as one they cannot serve
 /// (#169): [name] on [day], with the reason they gave, if any.
@@ -86,8 +86,9 @@ class SwapRule {
   SwapAway? _away(String role, Roster here, String? person, Roster there) {
     if (person == null) return null;
     final uid = here.duties.where((d) => d.role == role).firstOrNull?.uids[person];
-    if (uid == null || !cannotServeOn(there, uid, unavailable, role)) return null;
+    if (uid == null) return null;
     final span = unavailableSpanOn(there, uid, unavailable);
-    return span == null ? null : (name: person, day: there.day, note: span.note);
+    // As cannotServeOn: a duty they ticked is one they can still serve.
+    return span == null || span.allows(there, role) ? null : (name: person, day: there.day, note: span.note);
   }
 }

@@ -6,6 +6,7 @@ import 'package:martha/core/languages.dart';
 import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/limits.dart';
 import 'package:martha/domain/meeting_time.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/offering.dart';
@@ -61,7 +62,42 @@ List<Duty> _duties(Object? v) => [
     ),
 ];
 
+/// Stretches as an unavailableJoin or canRename row writes them.
+UnavailableDays _away(Object? spans) => unavailableDaysFromJson({'spans': spans});
+
+List<Map<String, Object>> _written(UnavailableDays days) => [
+  for (final s in days.spans)
+    {
+      'from': s.from.key,
+      'to': s.to.key,
+      'note': s.note,
+      if (s.can.isNotEmpty) 'can': s.can,
+      'by': ?s.by,
+      if (s.by != null) 'byName': s.byName,
+    },
+];
+
 void main() {
+  group('unavailableJoin', () {
+    for (final r in _rows('unavailableJoin')) {
+      test(r['why'] as String, () {
+        final joined = _away(r['member']).joined(_away(r['pending']), limit: Limits.unavailableSpans);
+        expect(_written(joined), r['after']);
+      });
+    }
+  });
+
+  group('canRename', () {
+    for (final r in _rows('canRename')) {
+      test(r['why'] as String, () {
+        final renamed = _away(
+          r['spans'],
+        ).withCanRenamed(r['service'] as String, r['from'] as String, r['to'] as String);
+        expect(renamed == null ? null : _written(renamed), r['after']);
+      });
+    }
+  });
+
   test("a new church starts with the default services, in its maker's language", () {
     final rules = _rules['defaultServices'] as Map<String, dynamic>;
     expect(rules.keys, [for (final l in AppLanguage.values) l.tag]);

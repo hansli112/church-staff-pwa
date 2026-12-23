@@ -426,7 +426,7 @@ class UnavailableOverview {
               ),
       );
     }
-    return said.isEmpty ? '' : l10n.unavailableOverviewCanWrap(said.join(l10n.listSeparator));
+    return said.isEmpty ? '' : l10n.unavailableOverviewCanWrap(said.join(l10n.listStretchSeparator));
   }
 
   /// [text] with an invisible WORD JOINER (U+2060) between each two

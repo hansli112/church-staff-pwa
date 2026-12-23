@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/limits.dart';
 import 'package:martha/domain/models.dart';
 
 import '../support/harness.dart';
@@ -168,6 +169,102 @@ void main() {
 
     expect(findShownContaining('10/18（日） 不行：回南部（還可以做司琴）'), findsOneWidget);
     expect(findShownContaining('（10/18 還可以做司琴、招待）'), findsOneWidget);
+  });
+
+  testWidgets('the overview parts one stretch from the next with ；', (tester) async {
+    phone(tester);
+    final b = seededChurch(as: editor, extra: [ho]);
+    kept(b, [
+      UnavailableSpan(_oct(11), _oct(11), can: const ['sunday/司琴']),
+      UnavailableSpan(_oct(18), _oct(18), can: const ['sunday/司琴', 'sunday/招待']),
+    ], uid: 'ho');
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byTooltip('更多'));
+    await settle(tester);
+    await tester.tap(find.text('不能服事的日子').last);
+    await settle(tester);
+
+    expect(findShownContaining('（10/11 還可以做司琴；10/18 還可以做司琴、招待）'), findsOneWidget);
+  });
+
+  testWidgets('ticks stop at the most a stretch keeps', (tester) async {
+    phone(tester);
+    final duties = [for (var i = 0; i <= Limits.unavailableCan; i++) '服事$i'];
+    final many = staffMei.copyWith(
+      zones: [Zone(serviceType: 'sunday', duties: duties)],
+    );
+    final b = seededChurch(as: many);
+    b.setServices('grace', [sundayService.copyWith(duties: duties), youthService]);
+    b.addMember('grace', many);
+    kept(b, [
+      UnavailableSpan(
+        _oct(18),
+        _oct(18),
+        can: [for (final d in duties.take(Limits.unavailableCan)) 'sunday/$d']..sort(),
+      ),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+    await tester.scrollUntilVisible(findShownContaining('還可以做：'), 200, scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+    await tester.tap(findShownContaining('還可以做：'));
+    await settle(tester);
+
+    Future<ListRow> row(String duty) async {
+      await tester.ensureVisible(inSheet(duty));
+      await settle(tester);
+      return tester.widget<ListRow>(find.ancestor(of: inSheet(duty), matching: find.byType(ListRow)));
+    }
+
+    expect((await row(duties.last)).onTap, isNull);
+    await tester.tap(inSheet(duties.last));
+    await settle(tester);
+    // One taken off makes room for it.
+    await row(duties[29]);
+    await tester.tap(inSheet(duties[29]));
+    await settle(tester);
+    expect((await row(duties.last)).onTap, isNotNull);
+    await tester.tap(inSheet(duties.last));
+    await settle(tester);
+    await tester.tap(inSheet('完成'));
+    await settle(tester);
+
+    expect(meis(b).can, hasLength(Limits.unavailableCan));
+    expect(meis(b).can, contains('sunday/${duties.last}'));
+  });
+
+  testWidgets('filled for someone, the sheet stays as tall on the day', (tester) async {
+    phone(tester);
+    final b = seededChurch();
+    kept(b, [UnavailableSpan(_oct(18), _oct(18))]);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byTooltip('更多'));
+    await settle(tester);
+    await tester.tap(find.text('不能服事的日子').last);
+    await settle(tester);
+    await tester.tap(inSheet('李美玉'));
+    await settle(tester);
+    Rect sheet() => tester.getRect(find.byType(BottomSheet).last);
+    final onMonth = sheet();
+
+    await tester.scrollUntilVisible(
+      find.text('寫原因、還可以做的服事'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await settle(tester);
+    await tester.tap(find.text('寫原因、還可以做的服事'));
+    await settle(tester);
+    expect(sheet(), onMonth);
+
+    // The keyboard up, what is written on stays above it.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await settle(tester);
+    expect(tester.getRect(find.byType(TextField)).bottom, lessThan(844 - 300));
+    expect(find.descendant(of: find.byType(SheetBar).last, matching: find.text('完成')).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('filled for someone, the same sheet turns to the day and back', (tester) async {

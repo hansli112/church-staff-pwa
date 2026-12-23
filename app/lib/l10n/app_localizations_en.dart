@@ -3493,6 +3493,9 @@ class L10nEn extends L10n {
   String get listSeparator => ', ';
 
   @override
+  String get listStretchSeparator => '; ';
+
+  @override
   String labelValue(String label, String value) {
     return '$label: $value';
   }

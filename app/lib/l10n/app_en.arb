@@ -973,6 +973,7 @@
   "linkSourceToday": "Today’s content didn’t update: {reason}",
   "linkSourceRetry": "Update now",
   "listSeparator": ", ",
+  "listStretchSeparator": "; ",
   "labelValue": "{label}: {value}",
   "nameIsYou": "{name} (you)",
   "churchListSeparator": ", ",

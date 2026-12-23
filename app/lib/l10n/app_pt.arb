@@ -984,6 +984,7 @@
   "linkSourceToday": "O conteúdo de hoje não foi atualizado: {reason}",
   "linkSourceRetry": "Atualizar agora",
   "listSeparator": ", ",
+  "listStretchSeparator": "; ",
   "labelValue": "{label}: {value}",
   "nameIsYou": "{name} (eu)",
   "churchListSeparator": ", ",

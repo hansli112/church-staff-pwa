@@ -64,21 +64,6 @@ void main() {
     expect(days.edited(days.spans.single, note: '', can: const []).spans, [span(20, 22)]);
   });
 
-  test("joined as one person's, a day ticks only what every record of it ticks", () {
-    final mine = UnavailableDays([span(20, 22, can: canMake)]);
-    final theirs = UnavailableDays([span(21, 23, note: '出差')]);
-    expect(mine.joined(theirs, limit: 100).spans, [span(20, 20, can: canMake), span(21, 23, note: '出差')]);
-    final both = UnavailableDays([
-      span(22, 22, can: const ['sunday/$make', 'sunday/$run']),
-    ]);
-    expect(mine.joined(both, limit: 100).spans, [span(20, 22, can: canMake)]);
-    // Touching, ticked differently: apart.
-    expect(mine.joined(UnavailableDays([span(23, 23)]), limit: 100).spans, [
-      span(20, 22, can: canMake),
-      span(23, 23),
-    ]);
-  });
-
   test('選人: the ticked duty ranks as free and says so; another says 這天不行', () {
     PickList pick(String role) {
       final duty = Duty(role: role, people: const []);

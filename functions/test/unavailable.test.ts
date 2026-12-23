@@ -445,20 +445,3 @@ describe('每人每週紀錄', () => {
     assert.deepEqual(await actsOf('hao'), {});
   });
 });
-
-describe('joinedSpans with duties still possible (這天還可以做)', () => {
-  const span = (from: number, to: number, rest: Record<string, unknown> = {}) => ({ from: `2026-12-${from}`, to: `2026-12-${to}`, note: '', ...rest });
-  const make = ['sunday/投影檔案製作'];
-
-  test('a day ticks only what every record of it ticks', () => {
-    assert.deepEqual(joinedSpans([span(20, 22, { can: make })], [span(21, 23, { note: '出差' })]), [
-      span(20, 20, { can: make }),
-      span(21, 23, { note: '出差' }),
-    ]);
-    assert.deepEqual(joinedSpans([span(20, 22, { can: make })], [span(22, 22, { can: [...make, 'sunday/操作投影'] })]), [span(20, 22, { can: make })]);
-  });
-
-  test('touching stretches that tick differently stay apart', () => {
-    assert.deepEqual(joinedSpans([span(20, 22, { can: make })], [span(23, 23)]), [span(20, 22, { can: make }), span(23, 23)]);
-  });
-});

@@ -380,8 +380,8 @@ export function unavailableSave(
   const was = Array.isArray(before?.spans) ? (before.spans as Record<string, unknown>[]) : [];
   const mine = self ? {} : { by: caller.uid, byName: typeof caller.name === 'string' ? caller.name : '' };
   return kept.map(({ can: asked, ...days }) => {
-    const before = was.find((w) => w && w.from === days.from && w.to === days.to);
-    const can = asked ?? canOf(before);
+    const sameDays = was.find((w) => w && w.from === days.from && w.to === days.to);
+    const can = asked ?? canOf(sameDays);
     const s = { ...days, ...(can.length ? { can } : {}) };
     const same = was.find((w) => w && w.from === s.from && w.to === s.to && (w.note ?? '') === s.note && sameCan(canOf(w), can));
     if (!same) return { ...s, ...mine };

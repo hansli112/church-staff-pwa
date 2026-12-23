@@ -972,6 +972,7 @@
   "linkSourceToday": "今日の内容が更新されていません：{reason}",
   "linkSourceRetry": "今すぐ更新",
   "listSeparator": "、",
+  "listStretchSeparator": "；",
   "labelValue": "{label}：{value}",
   "nameIsYou": "{name}（自分）",
   "churchListSeparator": "」「",

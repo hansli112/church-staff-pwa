@@ -972,6 +972,7 @@
   "linkSourceToday": "今天的内容没有更新：{reason}",
   "linkSourceRetry": "立即更新",
   "listSeparator": "、",
+  "listStretchSeparator": "；",
   "labelValue": "{label}：{value}",
   "nameIsYou": "{name}（你）",
   "churchListSeparator": "”、“",
