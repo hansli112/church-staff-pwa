@@ -76,8 +76,15 @@ describe('what the App asks of a calendar that refuses as expected', () => {
     for (const l of logged()) assert.doesNotMatch(l, /example\.com/);
   });
 
+  // It asks for the account's calendars, none in particular: not found is the address or the API wrong.
+  test('listing the calendars, not found is thrown as it is', async () => {
+    const d = world();
+    await connect(d);
+    throws(d, 'calendars', gone);
+    await assert.rejects(calendarList(d, caller('pastor'), { churchId: 'C1' }), { status: 404 });
+  });
+
   for (const [why, error, says] of [
-    ['gone', gone, 'GoogleRefused 404'],
     ['not theirs', notTheirs, 'GoogleRefused 403 requiredAccessLevel'],
     ['its token refused, twice', () => new GoogleTokenRefused('google 401: no'), 'GoogleTokenRefused 401'],
   ] as const) {

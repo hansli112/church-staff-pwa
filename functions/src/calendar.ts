@@ -172,13 +172,14 @@ export function logGoogleFailure(level: 'info' | 'warn' | 'error', what: string,
 /**
  * What the App asks, at the callable's edge: an [expectedRefusal] is the
  * App's to be told of as any failure it has no word for, not an error of
- * ours (Functions logs one thrown as it is, with its stack).
+ * ours (Functions logs one thrown as it is, with its stack). One [ours]
+ * says is not to be expected of this asking is thrown as it is.
  */
-async function askedByApp<T>(what: string, run: () => Promise<T>) {
+async function askedByApp<T>(what: string, run: () => Promise<T>, ours: (e: unknown) => boolean = () => false) {
   try {
     return await run();
   } catch (e) {
-    if (!expectedRefusal(e)) throw e;
+    if (!expectedRefusal(e) || ours(e)) throw e;
     logGoogleFailure('info', what, e);
     fail('failed-precondition', 'unknown');
   }
@@ -757,8 +758,11 @@ export async function calendarList(deps: CalDeps, caller: Caller | null, data: u
   return askedByApp(`calendarList ${churchOf(data)}`, () => listCalendars(deps, caller, data).catch((e: unknown) => {
     if (!(e instanceof GoogleTokenRefused)) throw e;
     return listCalendars(deps, caller, data);
-  }));
+  }), notFound);
 }
+
+/** Of the account's calendars, none in particular, so not one gone: the address or the API is wrong. */
+const notFound = (e: unknown) => e instanceof GoogleRefused && e.status === 404;
 
 async function listCalendars(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId, caller: c, powers } = await churchAccess(deps, caller, data, 'member');
@@ -909,7 +913,7 @@ async function forgetGrant(
     // But one who left, is back and has begun to consent since goes on with it.
     const states = await tx.get(deps.db.collection('calendarStates').where('cid', '==', churchId));
     for (const d of states.docs) {
-      if (!(member && d.get('uid') === connector!.uid && begunSinceJoining(member, d))) tx.delete(d.ref);
+      if (!(connector?.gone === 'left' && d.get('uid') === connector.uid && begunSinceJoining(member!, d))) tx.delete(d.ref);
     }
     // Unlink before waiting on Google, and never unlink a newer connector's
     // grant because a delayed member trigger read an older token earlier.
@@ -2040,20 +2044,20 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         }),
       });
       const made = fromGoogle((await json(res, token)) as Parameters<typeof fromGoogle>[0]);
-      // The new series is there: from here on, gone is not to be expected of
-      // any of it, and may leave it half split, so the stack is kept.
+      // After the new one is there: failing in between, no day is lost.
+      const was = main.recurrence ?? [];
       try {
-        // After the new one is there: failing in between, no day is lost.
-        const was = main.recurrence ?? [];
-        try {
-          await endRecurrence(token, calendarId, seriesId, was, from, day.allDay);
-        } catch (e) {
-          const ended = notDone(e) ? false : await hasEnded(token, calendarId, seriesId, was, untilBefore(from, day.allDay));
-          // Deleting the new one when the old did end would lose every later day; both there, they can be seen and put right.
-          if (ended === null) console.warn('a series half split, not known whether the old one ended: both left', loggable(e));
-          if (ended === false) await takeBack(token, calendarId, made.id!);
-          if (!ended) throw e;
-        }
+        await endRecurrence(token, calendarId, seriesId, was, from, day.allDay);
+      } catch (e) {
+        const ended = notDone(e) ? false : await hasEnded(token, calendarId, seriesId, was, untilBefore(from, day.allDay));
+        // Deleting the new one when the old did end would lose every later day; both there, they can be seen and put right.
+        if (ended === null) console.warn('a series half split, not known whether the old one ended: both left', loggable(e));
+        if (ended === false) await takeBack(token, calendarId, made.id!);
+        if (!ended) throw e;
+      }
+      // The old one has ended and the new one stays: from here on, gone is not
+      // to be expected of any of it, and leaves it half split, so the stack is kept.
+      try {
         // Its days, by the start they have in the new series.
         const days = await listInstances(token, calendarId, made.id!, day.start);
         const by = instantOfGoogle(day.start) - instantOfGoogle(from);

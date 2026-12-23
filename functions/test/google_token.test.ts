@@ -388,28 +388,31 @@ test('this and following events, failing half way: no day is lost, and none is t
   assert.deepEqual(both.asked.filter((r) => !r.startsWith('GET')), ['POST ', 'PATCH /main', 'DELETE /fresh']);
 });
 
-test('this and following events, gone after the new series is made: the whole error is logged, as it is not one to expect', async () => {
-  for (const [where, gone] of [
-    ['before the new one is made', (m: string) => m === 'GET'],
-    ['ending the old one', (m: string) => m === 'PATCH'],
-    ['reading the new days', (m: string, path: string) => path.endsWith('/instances') && path.startsWith('/fresh')],
+test('this and following events, gone half way: the whole error is logged only when a half split series is left', async () => {
+  for (const [where, gone, busy, logged] of [
+    ['before the new one is made', (m: string) => m === 'GET', '', []],
+    ['ending the old one, the new one taken back', (m: string) => m === 'PATCH', '', []],
+    // [takeBack] has said so itself.
+    ['ending the old one, the new one left', (m: string) => m === 'PATCH', 'DELETE', ['warn']],
+    ['reading the new days', (m: string, path: string) => path === '/fresh/instances', '', ['error']],
   ] as const) {
-    const errors: unknown[][] = [];
-    const error = mock.method(console, 'error', (...a: unknown[]) => void errors.push(a));
+    const lines: [string, unknown[]][] = [];
+    const mocks = (['warn', 'error'] as const).map((level) => mock.method(console, level, (...a: unknown[]) => void lines.push([level, a])));
     const google = googleApi({ fetch: async (url, init) => {
       const [method, path] = [init?.method ?? 'GET', new URL(url).pathname.split('/events')[1]];
       if (gone(method, path)) return new Response('gone', { status: 404 });
+      if (method === busy) return new Response('busy', { status: 503 });
       if (method === 'POST') return Response.json({ id: 'fresh', start: { date: '2026-10-21' }, end: { date: '2026-10-22' } });
+      if (method === 'DELETE') return new Response(null, { status: 204 });
       return Response.json({ id: 'main', start: { date: '2026-10-07' }, end: { date: '2026-10-08' }, recurrence: ['RRULE:FREQ=WEEKLY'], items: [] });
     } });
     const day = { id: 'main_20261021', title: '晨禱', start: '2026-10-21', end: '2026-10-22', allDay: true };
     await assert.rejects(google.splitSeries('access', 'cal', 'main', day), { status: 404 }, where);
-    error.mock.restore();
-    if (where === 'before the new one is made') {
-      assert.deepEqual(errors, [], where);
-    } else {
-      assert.equal(errors.length, 1, where);
-      assert.match((errors[0][1] as Error).stack!, /google 404.*\n\s+at /s, where);
+    for (const m of mocks) m.mock.restore();
+    assert.deepEqual(lines.map(([level]) => level), logged, where);
+    for (const [, [what, e]] of lines) {
+      assert.match(what as string, /^a series half split/, where);
+      assert.match((e as Error).stack!, /google (404|503).*\n\s+at /s, where);
     }
   }
 });

@@ -439,6 +439,16 @@ describe('who connected it', () => {
     });
   }
 
+  test('no admin any more, disconnecting it themselves: every consent under way ends with it, theirs too', async () => {
+    const d = await connected();
+    // The states go by the clock of the tests, the rest by Firestore's.
+    setNow(new Date(Date.now() + 60e3));
+    const state = await begin(d, 'pastor');
+    await demote('pastor');
+    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
+    assert.equal((await db.doc(`calendarStates/${state}`).get()).exists, false);
+  });
+
   test('back in the church with nothing connected since: what they had goes, as it would have at once', async () => {
     const d = await connected();
     const was = await left('pastor');
