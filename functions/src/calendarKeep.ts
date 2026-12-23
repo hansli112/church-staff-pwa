@@ -2,7 +2,7 @@ import type { DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/fir
 
 import { isChurchOpen } from './access.js';
 import { addCopies, addCopy, eventsOf, isDeleted, isKeptId, keptOf, printOf, read, samePrint, type Print } from './appEvents.js';
-import { calendarAccess, isGoogleDown, logGoogleFailure, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
+import { calendarAccess, expectedRefusal, isGoogleDown, logGoogleFailure, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
 import { pullLast, type LookAll } from './calendarMove.js';
 import { DAY_MS } from './common.js';
 import { isCancelled, isEvent, rosterGroups } from './eventRosters.js';
@@ -88,7 +88,12 @@ export async function leave(deps: CalDeps, cid: string): Promise<Leaving> {
   // First, as nothing else says what these were.
   if (token) await step(`events added to ${cid}`, () => keepAdded(o, token));
   await step(`events of ${cid}`, () => keepRostered(o, token, until, true));
-  if (token) await step(`copies of ${cid}`, () => pullLast(o.deps, cid, calendarId, token, lookLast(o.deps, cid, until)));
+  if (token) await step(`copies of ${cid}`, () => pullLast({ ...o.deps, google: askingAgain(o.deps.google) }, cid, calendarId, token, lookLast(o.deps, cid, until))
+    // What it asks before it looks at any: only that says how many there were.
+    .catch((e: unknown) => {
+      if (!(e instanceof NoAnswer)) throw e;
+      console.error(`leaving a calendar: copies of ${cid}: unknown how many events not read`);
+    }));
   await step(`copies of ${cid}`, () => dropUnrostered(deps, cid, calendarId));
   const again = () => {
     const last = deps.now().getTime() + AGAIN_MS;
@@ -97,9 +102,17 @@ export async function leave(deps: CalDeps, cid: string): Promise<Leaving> {
   return { calendarId, again };
 }
 
+/** [google], an [answering] one, asked once more what it does not answer in time, as far as the time goes. */
+const askingAgain = (google: GoogleApi) =>
+  new Proxy(google, {
+    get: (g, method: keyof GoogleApi) => (...args: unknown[]) => {
+      const ask = () => (g[method] as (...args: unknown[]) => Promise<unknown>)(...args);
+      return ask().catch((e: unknown) => (e instanceof NoAnswer ? ask() : Promise.reject(e)));
+    },
+  });
+
 /**
- * The last looks at church [cid]'s events, [AT_ONCE] at a time: one Google
- * does not answer in time is asked once more. When Google cannot be used now
+ * The last looks at church [cid]'s events, [AT_ONCE] at a time. When Google cannot be used now
  * ([isGoogleDown]: a quota too) none further is asked, and nothing again.
  * How many were not read, by [until] or at all, is logged; what failed
  * otherwise is thrown once none is being read any more.
@@ -111,15 +124,16 @@ const lookLast = (deps: CalDeps, cid: string, until: number): LookAll => async (
   await each(docs, async (d) => {
     if (down || deps.now().getTime() >= until) return void unread++;
     try {
-      await lookAt(d).catch((e: unknown) => (e instanceof NoAnswer ? lookAt(d) : Promise.reject(e)));
+      await lookAt(d);
     } catch (e) {
       unread++;
       if (e instanceof NoAnswer) return;
-      failed ??= e;
+      // One not expected is not to be hidden by one that was.
+      if (failed === undefined || (expectedRefusal(failed) && !expectedRefusal(e))) failed = e;
       down ||= isGoogleDown(e);
     }
   });
-  if (unread) console.error(`leaving a calendar: copies of ${cid}: ${unread} events not read`);
+  if (unread) console.error(`leaving a calendar: copies of ${cid}: ${unread} of ${docs.length} events not read`);
   if (failed) throw failed;
 };
 

@@ -6,7 +6,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { churchAccess, isChurchOpen } from './access.js';
 import { recordAction } from './activity.js';
 import { addCopy, appCalendar, idOfRequest, isRequestId, keptAs, connectedIn, connectionOf, copiesOfSeries, copyLater, deleteCopy, keepCopy, MovedMeanwhile, ourEvent, whereIs, withOurs, withOursIfRead } from './appEvents.js';
-import { fail, type Caller, type Deps } from './common.js';
+import { fail, isDateKey, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
@@ -124,7 +124,8 @@ export class GoogleAuthRevoked extends Error {
 
 /** Google answered a request with [status], none of success. */
 export class GoogleRefused extends Error {
-  constructor(readonly status: number, message: string) {
+  /** [reason]: the word Google gives for it (`errors[0].reason`), when it gave one. */
+  constructor(readonly status: number, message: string, readonly reason?: string) {
     super(message);
   }
 }
@@ -138,22 +139,58 @@ export class GoogleTokenRefused extends GoogleRefused {
 
 /**
  * The reasons of a 403 that say who connected may not do this with this
- * calendar. Any other (the API off, a quota, a rate) is ours to know of, as
- * is one whose reason was cut off.
+ * calendar. Any other (the API off, a quota, a rate) is ours to know of.
  */
-const NOT_THEIRS = /"reason":\s*"(requiredAccessLevel|forbidden|forbiddenForNonOrganizer)"/;
+const NOT_THEIRS = ['requiredAccessLevel', 'forbidden', 'forbiddenForNonOrganizer'];
 
 /**
- * Logs [e], which came of asking Google, at [level]. What is to be expected
- * of a calendar that is gone or no longer theirs to use (404, 410, a 403
- * [NOT_THEIRS], the grant or its access token refused) is one line: a stack, at any level,
- * makes Error Reporting take it for a new error and mail about it.
+ * What [e] is, in a few words, when it is to be expected of a calendar that
+ * is gone or no longer theirs to use (404, 410, a 403 [NOT_THEIRS], the
+ * grant or its access token refused); else null.
+ */
+export function expectedRefusal(e: unknown): string | null {
+  if (e instanceof GoogleAuthRevoked) return 'GoogleAuthRevoked';
+  if (e instanceof GoogleTokenRefused) return `GoogleTokenRefused ${e.status}`;
+  if (e instanceof GoogleRefused && (e.status === 404 || e.status === 410 || (e.status === 403 && NOT_THEIRS.includes(e.reason ?? '')))) {
+    return `GoogleRefused ${e.status}`;
+  }
+  return null;
+}
+
+/**
+ * Logs [e], which came of asking Google, at [level]. An [expectedRefusal]
+ * is one line at info, whatever [level] says: a stack, at any level, makes
+ * Error Reporting take it for a new error and mail about it.
  */
 export function logGoogleFailure(level: 'info' | 'warn' | 'error', what: string, e: unknown) {
-  if (e instanceof GoogleAuthRevoked) console.info(`${what} (GoogleAuthRevoked)`);
-  else if (e instanceof GoogleTokenRefused) console.info(`${what} (GoogleTokenRefused ${e.status})`);
-  else if (e instanceof GoogleRefused && (e.status === 404 || e.status === 410 || (e.status === 403 && NOT_THEIRS.test(e.message)))) console.info(`${what} (GoogleRefused ${e.status})`);
+  const expected = expectedRefusal(e);
+  if (expected) console.info(`${what} (${expected})`);
   else console[level](what, loggable(e));
+}
+
+/**
+ * What the App asks, at the callable's edge: an [expectedRefusal] is the
+ * App's to be told of as any failure it has no word for, not an error of
+ * ours (Functions logs one thrown as it is, with its stack).
+ */
+async function askedByApp<T>(what: string, run: () => Promise<T>) {
+  try {
+    return await run();
+  } catch (e) {
+    if (!expectedRefusal(e)) throw e;
+    logGoogleFailure('info', what, e);
+    fail('failed-precondition', 'unknown');
+  }
+}
+
+/** Google's `reason` of a refusal, from the whole of its answer; undefined when it gave none. */
+function errorReason(text: string) {
+  try {
+    const r = (JSON.parse(text) as { error?: { errors?: { reason?: unknown }[] } }).error?.errors?.[0]?.reason;
+    return typeof r === 'string' ? r : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Google's `error_description` of a refused token (400 or 401), cut short; undefined when it gave none. */
@@ -181,7 +218,7 @@ export function isGoogleDown(e: unknown) {
   if (e instanceof GoogleAuthRevoked) return true;
   if (e instanceof GoogleRefused) {
     // Of an event somebody else organizes, not of the calendar.
-    if (e.status === 403) return !e.message.includes('forbiddenForNonOrganizer');
+    if (e.status === 403) return e.reason !== 'forbiddenForNonOrganizer';
     return [401, 408, 429].includes(e.status) || e.status >= 500;
   }
   if (!(e instanceof Error)) return false;
@@ -914,11 +951,14 @@ function fromApp(t: string, allDay: boolean, timeZone: ChurchTimeZone) {
  * Google's; simultaneous cold misses can still make separate Google calls.
  */
 export async function calendarEvents(deps: CalDeps, caller: Caller | null, data: unknown) {
-  return readMonth(deps, caller, data).catch((e: unknown) => {
+  return askedByApp(`calendarEvents ${churchOf(data)}`, () => readMonth(deps, caller, data).catch((e: unknown) => {
     if (!(e instanceof GoogleTokenRefused)) throw e;
     return readMonth(deps, caller, data);
-  });
+  }));
 }
+
+/** The church [data] says it is for, to name it in a log once Google was asked, which is after [churchAccess]. */
+const churchOf = (data: unknown) => String((data as { churchId?: unknown } | null | undefined)?.churchId);
 
 async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId, church } = await churchAccess(deps, caller, data, 'member');
@@ -1012,7 +1052,7 @@ const TIMED = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?(Z|[+-]\d{2}
  * always been taken too: testdata/event_writes.json).
  */
 const isEventTime = (t: string, allDay: boolean) =>
-  (TIMED.test(t) || (allDay && /^\d{4}-\d{2}-\d{2}$/.test(t))) && !Number.isNaN(instantOf('UTC', t.slice(0, 10)));
+  (TIMED.test(t) && isDateKey(t.slice(0, 10))) || (allDay && isDateKey(t));
 
 /**
  * [e] as an event to save, or null when it is not one: a title (cut to 200
@@ -1170,6 +1210,11 @@ async function takeToldNote(deps: CalDeps, id: string) {
  * One deleted since is not found.
  */
 export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: unknown) {
+  return askedByApp(`calendarWrite ${churchOf(data)}`, () => writeAgain(deps, caller, data));
+}
+
+/** [writeEvent], gone through again where that is safe. */
+async function writeAgain(deps: CalDeps, caller: Caller | null, data: unknown) {
   for (let turn = 0; ; turn++) {
     try {
       return await writeEvent(deps, caller, data);
@@ -1184,7 +1229,7 @@ export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: 
 
 /** Whether the grant of the church [data] is for is refused, as Google says when asked now. */
 const grantRefused = (deps: CalDeps, data: unknown) =>
-  access(deps, String((data as { churchId?: unknown }).churchId)).then(() => false, (e: unknown) => detailOf(e) === 'reconnect');
+  access(deps, churchOf(data)).then(() => false, (e: unknown) => detailOf(e) === 'reconnect');
 
 async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
   const me = await churchAccess(deps, caller, data, 'member');
@@ -1491,8 +1536,22 @@ export async function checkEventRosterGroup(deps: CalDeps, churchId: string, r: 
   });
   const id = r.get('eventId') as string;
   const calendarId = a ? a.calendarId : (((await deps.db.doc(`calendarTokens/${churchId}`).get()).get('calendarId') as string | null | undefined) ?? null);
-  const e = (await ourEvent(deps, churchId, id, calendarId))
-    ?? (a?.token && a.calendarId ? await deps.google.get(a.token, a.calendarId, id) : null);
+  let e: CalendarEvent | null | undefined = await ourEvent(deps, churchId, id, calendarId);
+  if (!e && a?.token && a.calendarId) {
+    try {
+      // A token refused is asked for anew: a grant revoked is found so.
+      e = await deps.google.get(a.token, a.calendarId, id).catch(async (err: unknown) => {
+        if (!(err instanceof GoogleTokenRefused)) throw err;
+        return deps.google.get((await access(deps, churchId)).token, a.calendarId!, id);
+      });
+    } catch (err) {
+      // Refused as expected, or found to be reconnected: as with none to
+      // ask. Anything else may pass, and the trigger is tried again.
+      if (!expectedRefusal(err) && detailOf(err) !== 'reconnect') throw err;
+      if (expectedRefusal(err)) logGoogleFailure('info', `event roster ${churchId}/${r.id}: group not checked`, err);
+      return;
+    }
+  }
   // Not found, it is left to the sync (eventSync.ts), which can tell an
   // event that went from one it cannot see.
   // Each group it says is one its event has (an app from before #87 says only the first).
@@ -1513,7 +1572,7 @@ async function rosterStep(what: string, step: () => Promise<void>) {
   try {
     await step();
   } catch (e) {
-    console.error(`event roster: ${what} failed`, loggable(e));
+    logGoogleFailure('error', `event roster: ${what} failed`, e);
   }
 }
 
@@ -1570,7 +1629,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       const text = await res.text();
       if (res.status === 400 && text.includes('eventTypeRestriction')) throw new GoogleOnlyEvent(text.slice(0, 300));
       const message = `google ${res.status}: ${text.slice(0, 300)}`;
-      throw res.status === 401 ? new GoogleTokenRefused(message) : new GoogleRefused(res.status, message);
+      throw res.status === 401 ? new GoogleTokenRefused(message) : new GoogleRefused(res.status, message, errorReason(text));
     }
     return res.status === 204 ? {} : res.json();
   };

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { inspect } from 'node:util';
 
-import { calendarDisconnect, GoogleAuthRevoked, GoogleRefused, GoogleTokenRefused, type GoogleApi } from '../src/calendar.js';
+import { calendarDisconnect, googleApi, GoogleAuthRevoked, GoogleRefused, GoogleTokenRefused, type GoogleApi } from '../src/calendar.js';
 import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { weeklyDetails } from '../src/weeklyRoster.js';
@@ -24,7 +24,7 @@ const throws = (d: World, method: keyof GoogleApi, error: Error) =>
     },
   });
 const refused = (status: number, reason = status === 403 ? 'requiredAccessLevel' : 'notFound') =>
-  new GoogleRefused(status, `google ${status}: {\n "error": {\n  "errors": [\n   {\n    "reason": "${reason}",\n    "message": "同工會 a@example.com"`);
+  new GoogleRefused(status, `google ${status}: {"summary":"同工會","email":"a@example.com"}`, reason);
 
 /** What was logged, one string for each call; freshChurch has console mocked. */
 const logged = () =>
@@ -74,20 +74,22 @@ describe('leaving a calendar that cannot be read', () => {
     });
   }
 
-  // Ours to know of. The last as it arrives: cut off before its reason.
-  for (const [name, says] of [
-    ...['rateLimitExceeded', 'userRateLimitExceeded', 'quotaExceeded', 'dailyLimitExceeded', 'accessNotConfigured', 'SERVICE_DISABLED']
-      .map((reason) => [reason, refused(403, reason).message] as const),
-    ['cut off before the reason', `google 403: {\n "error": {\n  "code": 403,\n  "message": "Google Calendar API has not been used in project 1 before or it is disabled. ${'x'.repeat(200)}`] as const,
-  ]) {
-    test(`403 ${name}: keeps its stack`, async () => {
+  // Ours to know of.
+  for (const reason of ['rateLimitExceeded', 'userRateLimitExceeded', 'quotaExceeded', 'dailyLimitExceeded', 'accessNotConfigured', 'SERVICE_DISABLED', undefined]) {
+    test(`403 ${reason ?? 'with no reason'}: keeps its stack`, async () => {
       const d = world();
       await connect(d);
-      throws(d, 'events', new GoogleRefused(403, says));
+      throws(d, 'events', new GoogleRefused(403, 'google 403: no', reason));
       await disconnect(d);
       assert.ok(logged().some((l) => /cannot be read/.test(l) && /\n\s+at /.test(l)), logged().join('\n'));
     });
   }
+
+  test('the reason is read off the whole answer, however long what comes before it', async () => {
+    const body = JSON.stringify({ error: { code: 403, message: 'x'.repeat(600), errors: [{ reason: 'accessNotConfigured' }] } }, null, 2);
+    const google = googleApi({ fetch: async () => new Response(body, { status: 403 }) });
+    await assert.rejects(google.events('token', 'cal-1', new Date(), new Date()), { status: 403, reason: 'accessNotConfigured' });
+  });
 
   test('an event with a roster that Google refuses: one line', async () => {
     const d = world([{ ...meeting }]);
