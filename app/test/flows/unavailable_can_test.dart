@@ -84,6 +84,26 @@ void main() {
     expect(meis(b).can, ['sunday/招待']);
   });
 
+  testWidgets('days of next year say the year once, and the reason lines up with its header', (tester) async {
+    phone(tester);
+    final b = seededChurch(as: staffMei);
+    kept(b, [
+      UnavailableSpan(Day(2026, 12, 30), Day(2027, 1, 2)),
+      UnavailableSpan(Day(2027, 1, 12), Day(2027, 1, 14)),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+
+    expect(find.text('2026年12月30日 – 2027年1月2日'), findsOneWidget);
+    final row = find.text('2027年1月12日 – 1月14日');
+    await tester.ensureVisible(row);
+    await settle(tester);
+    await tester.tap(row);
+    await settle(tester);
+    expect(inSheet('2027年1月12日 – 1月14日'), findsOneWidget);
+    expect(tester.getTopLeft(inSheet('選填，例如出國')).dx, tester.getTopLeft(inSheet('原因')).dx);
+  });
+
   testWidgets('one on no list is asked the reason only, as before', (tester) async {
     final b = seededChurch(as: johnOnSunday, extra: [johnOnSunday.copyWith()]);
     kept(b, [UnavailableSpan(_oct(18), _oct(18))], uid: 'john');

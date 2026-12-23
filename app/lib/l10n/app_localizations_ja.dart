@@ -4189,7 +4189,7 @@ class L10nJa extends L10n {
   String get unavailableAddNote => '理由を書く';
 
   @override
-  String get unavailableAddNoteAndCan => '理由や、できる奉仕を書く';
+  String get unavailableAddNoteAndCan => '理由・できる奉仕を書く';
 
   @override
   String get unavailableCanDay => 'この日でもできる奉仕';
@@ -4217,12 +4217,12 @@ class L10nJa extends L10n {
 
   @override
   String unavailableOverviewCan(String duties) {
-    return '$dutiesは可';
+    return '$dutiesなら可';
   }
 
   @override
   String unavailableOverviewCanOn(String day, String duties) {
-    return '$dayは$dutiesは可';
+    return '$dayは$dutiesなら可';
   }
 
   @override

@@ -599,13 +599,20 @@ mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 }
 
 /// 「11月16日 週日」, or 「12月20日 – 12月27日」, with the year when it is
-/// not this one.
+/// not this one: said once when both days are in it (「2027年1月12日 –
+/// 1月14日」, 「13. Jan. – 15. Jan. 2027」), or the sheet's title is cut.
 String _spanLabel(UnavailableSpan span, Day today) {
   String day(Day d, DateFormat Function() f) => f().format(d.midnight);
   final thisYear = span.to.year == today.year;
   if (span.from == span.to) return day(span.from, thisYear ? DateFormat.MMMEd : DateFormat.yMMMEd);
-  final f = thisYear ? DateFormat.MMMd : DateFormat.yMMMd;
-  return '${day(span.from, f)} – ${day(span.to, f)}';
+  if (thisYear) return '${day(span.from, DateFormat.MMMd)} – ${day(span.to, DateFormat.MMMd)}';
+  final from = day(span.from, DateFormat.yMMMd);
+  final to = day(span.to, DateFormat.yMMMd);
+  if (span.from.year != span.to.year) return '$from – $to';
+  // Chinese, Japanese and Korean write the year first, the others last.
+  return from.startsWith('${span.from.year}')
+      ? '$from – ${day(span.to, DateFormat.MMMd)}'
+      : '${day(span.from, DateFormat.MMMd)} – $to';
 }
 
 /// The days in [days] from [today] on, one stretch after another, for a row
@@ -837,20 +844,17 @@ class _SpanEditorState extends State<_SpanEditor> {
                     ListSection(
                       header: l10n.unavailableNote,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                          child: TextField(
-                            controller: _note,
-                            maxLength: TextLimits.unavailableNote,
-                            textInputAction: TextInputAction.done,
-                            decoration: InputDecoration(
-                              hintText: l10n.unavailableNoteHint,
-                              counterText: '',
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                            ),
+                        TextField(
+                          controller: _note,
+                          maxLength: TextLimits.unavailableNote,
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            hintText: l10n.unavailableNoteHint,
+                            counterText: '',
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
                           ),
                         ),
                       ],

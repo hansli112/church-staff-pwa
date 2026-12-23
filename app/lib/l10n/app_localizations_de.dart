@@ -4536,21 +4536,21 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get pickerCanDo => 'Dieser Dienst geht';
+  String get pickerCanDo => 'Kann diesen Dienst übernehmen';
 
   @override
   String pickerCanDoBecause(String note) {
-    return '$note · Dieser Dienst geht';
+    return '$note · Kann diesen Dienst übernehmen';
   }
 
   @override
   String unavailableOverviewCan(String duties) {
-    return '$duties geht noch';
+    return 'noch möglich: $duties';
   }
 
   @override
   String unavailableOverviewCanOn(String day, String duties) {
-    return '$day: $duties geht noch';
+    return '$day noch möglich: $duties';
   }
 
   @override

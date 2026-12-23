@@ -4188,7 +4188,7 @@ class L10nKo extends L10n {
   String get unavailableAddNote => '이유 쓰기';
 
   @override
-  String get unavailableAddNoteAndCan => '이유, 할 수 있는 봉사 쓰기';
+  String get unavailableAddNoteAndCan => '이유나 할 수 있는 봉사 쓰기';
 
   @override
   String get unavailableCanDay => '이날도 할 수 있는 봉사';
@@ -4221,7 +4221,7 @@ class L10nKo extends L10n {
 
   @override
   String unavailableOverviewCanOn(String day, String duties) {
-    return '$day $duties 가능';
+    return '$day에는 $duties 가능';
   }
 
   @override

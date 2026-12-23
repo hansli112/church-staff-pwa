@@ -400,7 +400,7 @@ class UnavailableOverview {
 
   /// What of [off] has duties of [service] ticked as still possible
   /// (這天還可以做), to say after the days: 「（還可以做司琴）」, each with its
-  /// date when [off] is several stretches; empty for none.
+  /// date, kept on one line, when [off] is several stretches; empty for none.
   static String _canSaid(
     L10n l10n,
     UnavailableDays? theirs,
@@ -420,7 +420,10 @@ class UnavailableOverview {
       said.add(
         off.length == 1
             ? l10n.unavailableOverviewCan(duties)
-            : l10n.unavailableOverviewCanOn(s.from == s.to ? date(s.from) : '${date(s.from)}–${date(s.to)}', duties),
+            : l10n.unavailableOverviewCanOn(
+                _keepWhole(s.from == s.to ? date(s.from) : '${date(s.from)}–${date(s.to)}'),
+                duties,
+              ),
       );
     }
     return said.isEmpty ? '' : l10n.unavailableOverviewCanWrap(said.join(l10n.listSeparator));
