@@ -1275,6 +1275,32 @@ void honorificTests() {
       expect(duty(p).uids, {'陳小明': 'u1'});
     });
 
+    test('姐妹 and 姊妹 are one title', () {
+      const both = [Member(uid: 'a', name: '李美玉'), Member(uid: 'b', name: '李美玉姊妹')];
+      for (final name in ['李美玉姐妹', '美玉姐妹', '李美玉 姐妹']) {
+        expect(duty(sheet(name, both)).uids, {'李美玉姊妹': 'b'}, reason: name);
+      }
+      expect(duty(sheet('李美玉姐妹', const [Member(uid: 'b', name: '李美玉姊妹')])).uids, {'李美玉姊妹': 'b'});
+    });
+
+    test('with no name before it puts nobody on by itself', () {
+      const church = [Member(uid: 'a', name: '陳長老'), Member(uid: 'b', name: '王牧師'), Member(uid: 'c', name: '林傳道')];
+      for (final (name, uid) in [('長老', 'a'), ('长老', 'a'), ('牧師', 'b'), ('傳道', 'c')]) {
+        final p = sheet(name, church);
+        expect(duty(p).uids, isEmpty, reason: name);
+        expect(p.report.guessed, isEmpty, reason: name);
+        expect(p.report.unresolved[name]!.map((m) => m.uid), [uid], reason: name);
+      }
+    });
+
+    test('after 主任 leaves no name', () {
+      for (final name in ['主任牧師', '主任 牧师']) {
+        final p = sheet(name, const [Member(uid: 'a', name: '王主任')]);
+        expect(duty(p).uids, isEmpty, reason: name);
+        expect(p.report.unresolved.keys, [name]);
+      }
+    });
+
     test('stays when a member is named with it', () {
       const church = [Member(uid: 'a', name: '周小美'), Member(uid: 'b', name: '周小美傳道')];
       expect(duty(sheet('周小美傳道', church)).uids, {'周小美傳道': 'b'});

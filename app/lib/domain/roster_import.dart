@@ -319,11 +319,13 @@ final _titleKeys = {for (final t in _titles) searchKey(t)};
 bool _endsWithTitle(String name) => _titleKeys.contains(searchKey('${name.characters.takeLast(2)}'));
 
 /// [name] with the title after it written one way, no space before it:
-/// 「王小明 牧师」 and 「王小明牧師」 are one name.
+/// 「王小明 牧师」 and 「王小明牧師」 are one name, and so are 姐妹 and 姊妹.
 String _oneTitle(String name) {
   final n = name.trim();
   if (!_endsWithTitle(n)) return n;
-  return '${'${n.characters.skipLast(2)}'.trim()}${searchKey('${n.characters.takeLast(2)}')}';
+  var title = searchKey('${n.characters.takeLast(2)}');
+  if (title == searchKey('姐妹')) title = searchKey('姊妹');
+  return '${'${n.characters.skipLast(2)}'.trim()}$title';
 }
 
 /// Who a sheet name matches: the members of that name ([same]), those it is
@@ -342,7 +344,8 @@ class NameMatcher {
 
   /// [raw] is looked up as written first; only when that is nobody's name,
   /// with or without the family name, is a title after it left out: never
-  /// leaving less than two characters, or another title (長老執事).
+  /// leaving less than two characters, or another title (長老執事, 主任牧師).
+  /// A title alone (長老) names nobody: those it ends are only [close].
   ImportNameMatch match(String raw) {
     final written = _oneTitle(raw);
     List<Member> of(Iterable<Member> compared) {
@@ -357,10 +360,11 @@ class NameMatcher {
     final exact = _members.where((m) => m.name.trim() == raw.trim()).toList();
     var name = written;
     var same = exact.isNotEmpty ? exact : named(name);
-    var ending = familyNameLeftOff(name, _compared);
+    // 陳長老 is not who a bare 「長老」 is, only who it may be.
+    var ending = _titleKeys.contains(searchKey(raw)) ? const <Member>[] : familyNameLeftOff(name, _compared);
     if (same.isEmpty && ending.isEmpty && _endsWithTitle(written)) {
       final bare = '${written.characters.skipLast(2)}';
-      if (bare.characters.length >= 2 && !_endsWithTitle(bare)) {
+      if (bare.characters.length >= 2 && !_endsWithTitle(bare) && bare != '主任') {
         name = bare;
         same = named(name);
         ending = familyNameLeftOff(name, _compared);
