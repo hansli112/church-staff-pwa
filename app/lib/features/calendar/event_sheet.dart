@@ -752,7 +752,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                           title: l10n.eventGroup,
                           value: _groupsSummary(l10n),
                           // As the event's bar on the month.
-                          valueColor: ref.watch(groupColorsProvider).colorOfGroups(_groups),
+                          valueDot: ref.watch(groupColorsProvider).colorOfGroups(_groups),
                           chevron: false,
                           onTap: widget.groups.length > 1 ? _pickGroups : null,
                         ),

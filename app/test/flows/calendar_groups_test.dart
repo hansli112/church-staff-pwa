@@ -1,3 +1,5 @@
+import 'dart:ui' show BoxHeightStyle;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -138,7 +140,7 @@ void main() {
   });
 
   testWidgets("屬於's dot: a 小組's is its 聚會's, in dark mode too, and stays with a long name", (tester) async {
-    const long = '青年崇拜暨社區關懷聯合服事籌備小組';
+    const long = '青年崇拜暨社區關懷聯合服事籌備小組與各區代表同工聯合禱告小組';
     final b = church(as: pastor);
     b.services['grace'] = ServiceSettings(
       services: [sundayService.copyWith(color: 1), youthService.copyWith(color: 3)],
@@ -170,7 +172,29 @@ void main() {
     final name = findShownContaining(long).last;
     expect(tester.getRect(name).right, lessThanOrEqualTo(390));
     expect(tester.getRect(groupDots()).right, lessThan(tester.getRect(name).left));
-    expect(tester.takeException(), isNull);
+
+    // The name wraps under 屬於: the dot stays by its first line.
+    for (final scale in [1.0, 1.3, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await settle(tester);
+      await tester.ensureVisible(find.text('屬於'));
+      await settle(tester);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: findShownContaining(long).last, matching: find.byType(RichText), matchRoot: true),
+      );
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: paragraph.text.toPlainText().length),
+        boxHeightStyle: BoxHeightStyle.max,
+      );
+      expect(boxes.last.top, greaterThan(boxes.first.top), reason: 'two lines at $scale');
+      final firstLine = paragraph.localToGlobal(boxes.first.toRect().center);
+      expect(
+        tester.getRect(groupDots()).center.dy,
+        moreOrLessEquals(firstLine.dy, epsilon: 1),
+        reason: 'text scale $scale',
+      );
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('an admin sees everything at first', (tester) async {
