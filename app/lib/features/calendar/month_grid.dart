@@ -55,6 +55,10 @@ class MonthGrid extends StatelessWidget {
   /// at this text size. Neither events nor holidays change it.
   static double tallest(BuildContext context) => _Metrics.of(context).height(weeks: 6);
 
+  /// Whether [widget] is one of the grid's weeks, a row the list it scrolls
+  /// with may stop at.
+  static bool isWeek(Widget widget) => widget is _Week;
+
   @override
   Widget build(BuildContext context) {
     final material = MaterialLocalizations.of(context);
