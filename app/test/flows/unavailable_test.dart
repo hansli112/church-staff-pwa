@@ -1311,8 +1311,37 @@ void main() {
       expectSeen(tester, '9月', 390);
     });
 
+    testWidgets('a later month sent first: still seen, the parts wider for its tick', (tester) async {
+      await open(tester, from: Day(2027, 1, 1), to: Day(2027, 12, 1));
+      for (var i = 0; i < 11; i++) {
+        await tester.tap(find.byTooltip('下個月'));
+        await settle(tester);
+      }
+      expectSeen(tester, '12月', 390);
+      await tester.tap(find.text('12月都可以服事'));
+      await settle(tester);
+      expect(find.descendant(of: tabs, matching: find.byIcon(Symbols.check_rounded)), findsOneWidget);
+      expectSeen(tester, '12月', 390);
+    });
+
+    testWidgets('a part wider than the window: opened without an error', (tester) async {
+      final b = seededChurch(as: staffMei);
+      b.unavailableAsked['grace'] = {'mei': (at: testNow, from: Day(2026, 10, 1), to: Day(2026, 12, 1))};
+      await pumpApp(tester, b, textScale: 3);
+      // Narrower than any phone, and tall, so nothing else runs out of room.
+      tester.view.physicalSize = const Size(170 * 3, 3000 * 3);
+      // Some of the page's rows do run out at this width: only what the
+      // scrolling throws is of interest.
+      final thrown = <Object>[];
+      final report = FlutterError.onError;
+      FlutterError.onError = (details) => thrown.add(details.exception);
+      await go(tester, '/me/unavailable');
+      FlutterError.onError = report;
+      expect(tester.getSize(strip).width, lessThan(tester.getSize(tabs).width / 3), reason: 'a part does not fit');
+      expect(thrown.whereType<ArgumentError>(), isEmpty);
+    });
+
     testWidgets('text three times as large on a narrow phone: none cut', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 3;
       final b = seededChurch(as: staffMei);
       b.unavailableAsked['grace'] = {'mei': (at: testNow, from: Day(2026, 10, 1), to: Day(2026, 12, 1))};
       await pumpApp(tester, b, textScale: 3);

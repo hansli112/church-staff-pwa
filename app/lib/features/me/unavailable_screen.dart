@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -686,7 +687,8 @@ class _AskedMonthsState extends State<_AskedMonths> {
   @override
   void didUpdateWidget(_AskedMonths old) {
     super.didUpdateWidget(old);
-    if (old.shown != widget.shown) _revealShown();
+    // A tick newly there may widen the parts, the one showing moved by it.
+    if (old.shown != widget.shown || !setEquals(old.sent, widget.sent)) _revealShown();
   }
 
   @override
@@ -703,7 +705,8 @@ class _AskedMonthsState extends State<_AskedMonths> {
     final position = _scroll.position;
     // The parts are all as wide as one another.
     final part = (position.maxScrollExtent + position.viewportDimension) / widget.months.length;
-    final to = position.pixels.clamp((at + 1) * part - position.viewportDimension, at * part);
+    // A part wider than what is seen is shown from its start.
+    final to = position.pixels.clamp(math.min((at + 1) * part - position.viewportDimension, at * part), at * part);
     _scroll.jumpTo(to.clamp(0, position.maxScrollExtent).toDouble());
   });
 
