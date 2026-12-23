@@ -4653,7 +4653,7 @@ abstract class L10n {
   /// No description provided for @fundingCostsFooter.
   ///
   /// In zh, this message translates to:
-  /// **'價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，不公開。名稱和每月金額會公開在支持頁。'**
+  /// **'價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，月底才付的可以填下個月。名稱和金額會公開在支持頁。'**
   String get fundingCostsFooter;
 
   /// Platform console: every 支持 paid, by month (App Store, Google Play, 線上支持)

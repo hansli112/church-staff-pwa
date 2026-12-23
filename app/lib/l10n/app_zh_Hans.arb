@@ -789,7 +789,7 @@
   "fundingTarget": "每月目标 {amount}",
   "fundingTargetUpdating": "每月目标更新中…",
   "fundingCostsHeader": "费用",
-  "fundingCostsFooter": "价格变了再改。金额填实际付的；每年的项目平均分到每个月，一次性的只算在付款那个月，不公开。名称和每月金额会公开在支持页。",
+  "fundingCostsFooter": "价格变了再改。金额填实际付的；每年的项目平均分到每个月，一次性的只算在付款那个月，月底才付的可以填下个月。名称和金额会公开在支持页。",
   "supportRecords": "支持记录",
   "supportRecordsMonth": "{month} {count} 笔",
   "supportKindAll": "全部",

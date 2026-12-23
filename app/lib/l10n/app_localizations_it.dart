@@ -2795,7 +2795,7 @@ class L10nIt extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Aggiorna quando i prezzi cambiano. Inserisci quanto è stato pagato davvero. Le voci annuali sono ripartite in parti uguali sui mesi; una voce una tantum conta solo nel mese in cui è stata pagata e non viene mostrata. Ogni nome e il suo importo mensile sono visibili a tutti nella pagina del sostegno.';
+      'Aggiorna quando i prezzi cambiano. Inserisci quanto è stato pagato davvero. Le voci annuali sono ripartite in parti uguali sui mesi; una voce una tantum conta solo nel mese in cui è stata pagata, e se è pagata a fine mese puoi indicare il mese dopo. Nomi e importi sono pubblici nella pagina del sostegno.';
 
   @override
   String get supportRecords => 'Pagamenti di sostegno';

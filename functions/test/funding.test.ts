@@ -20,6 +20,7 @@ describe('this month\'s costs', () => {
         { name: '網域', amount: 600, currency: 'TWD', per: 'year' },
       ],
       RATES.rates,
+      '2026-10',
     );
     // 99 × 32 ÷ 12 = 264, 600 ÷ 12 = 50
     assert.deepEqual(costs, [
@@ -30,7 +31,7 @@ describe('this month\'s costs', () => {
   });
 
   test('a currency without a rate gives no costs, rather than wrong ones', () => {
-    assert.equal(monthlyCosts([{ name: 'x', amount: 1, currency: 'USD', per: 'month' }], {}), null);
+    assert.equal(monthlyCosts([{ name: 'x', amount: 1, currency: 'USD', per: 'month' }], {}, '2026-10'), null);
   });
 });
 
@@ -187,6 +188,72 @@ describe('the operator sets the costs', () => {
       { month: '2026-10', received: 0, target: 400 },
       { month: '2026-09', received: 0, target: 200 },
     ]);
+  });
+});
+
+describe('a one-time cost is shown, and in the target, in the month it was paid', () => {
+  const server = { name: '伺服器', amount: 300, currency: 'TWD', per: 'month' };
+  const play = { name: 'Google Play 註冊費', amount: 828, currency: 'TWD', per: 'once', paidMonth: '2026-10' };
+  const serverLine = { name: '伺服器', perMonth: 300, per: 'month' };
+  const playNames = {
+    'zh-Hans': 'Google Play 注册费', en: 'Google Play registration fee', ja: 'Google Play 登録料', ko: 'Google Play 등록비',
+    it: 'Quota di registrazione Google Play', de: 'Google Play-Registrierungsgebühr', es: 'Cuota de registro de Google Play', 'pt-PT': 'Taxa de inscrição no Google Play',
+  };
+  const playLine = { name: 'Google Play 註冊費', names: playNames, perMonth: 828, per: 'once' };
+  const save = (items: object[], d = withRates()) => adminSetFundingCosts(d, op, { items });
+
+  test('this month\'s: the whole amount, where the operator put it in the list', async () => {
+    await save([play, server, { name: '美金', amount: 25, currency: 'USD', per: 'once', paidMonth: '2026-10' }]);
+    const f = await funding();
+    assert.deepEqual(f?.costs, [playLine, serverLine, { name: '美金', perMonth: 800, per: 'once' }]);
+    assert.equal(f?.target, 1928);
+  });
+
+  test('not a past month\'s, a later one\'s, or one with no month', async () => {
+    const { paidMonth: _, ...undated } = play;
+    await save([server, { ...play, paidMonth: '2026-09' }, { ...play, paidMonth: '2026-11' }, undated]);
+    const f = await funding();
+    assert.deepEqual(f?.costs, [serverLine]);
+    assert.equal(f?.target, 300);
+  });
+
+  test('the next month the daily run takes it off; the month it was in keeps its target', async () => {
+    await save([server, play]);
+    setNow(new Date('2026-11-01T00:10:00+08:00'));
+    await publishFunding(withRates());
+    const f = await funding();
+    assert.deepEqual(f?.costs, [serverLine]);
+    assert.equal(f?.target, 300);
+    assert.deepEqual((await adminFunding(withRates(), op, {})).months, [
+      { month: '2026-11', received: 0, target: 300 },
+      { month: '2026-10', received: 0, target: 1128 },
+    ]);
+  });
+
+  test('the next month without a rate, it is still taken off the lines last published', async () => {
+    const usd = { name: '美金', amount: 10, currency: 'USD', per: 'month' };
+    await save([usd, play]);
+    setNow(new Date('2026-11-01T00:10:00+08:00'));
+    await publishFunding(deps, {});
+    assert.deepEqual((await funding())?.costs, [{ name: '美金', perMonth: 320, per: 'month' }]);
+  });
+
+  test('spent once: the balance is the same as before it was shown', async () => {
+    await db.doc('fundingMonths/2026-10').set({ received: 2000 });
+    await save([server, play]);
+    const f = await funding();
+    // 2,000 - 300 - 828 = 872, to the ten
+    assert.deepEqual([f?.balance, f?.spentSince, f?.receivedSince], [870, 1130, 2000]);
+  });
+
+  test('how many months the money lasts goes by the standing costs only', async () => {
+    await db.doc('fundingMonths/2026-10').set({ received: 2100 });
+    await save([server, play]);
+    const f = await funding();
+    // 2,100 - 1,128 = 972 over: three more months of 300, not none of 1,128
+    assert.equal(f?.monthsLeft, 3);
+    // 2,100 - 1,128 = 970: 970 ÷ 300
+    assert.equal(f?.balanceMonths, 3);
   });
 });
 

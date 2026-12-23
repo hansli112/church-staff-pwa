@@ -1024,6 +1024,7 @@ class FundingCost {
     this.names = const {},
     required this.perMonth,
     this.yearly = false,
+    this.once = false,
     this.cloud = false,
   });
 
@@ -1036,11 +1037,14 @@ class FundingCost {
 
   String nameIn(AppLanguage language) => names[language] ?? name;
 
-  /// NT\$ a month; a twelfth of a yearly one.
+  /// NT\$ a month; a twelfth of a yearly one, all of a one-time one.
   final int perMonth;
 
   /// Paid once a year.
   final bool yearly;
+
+  /// Paid one time, listed in the month it was paid only.
+  final bool once;
 
   /// The cloud's line, which the backend works out from its bills: not one
   /// of the operator's items ([CostItem]).

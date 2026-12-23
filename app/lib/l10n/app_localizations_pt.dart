@@ -2798,7 +2798,7 @@ class L10nPt extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Atualize quando os preços mudarem. Introduza o que foi realmente pago. Os itens anuais são repartidos por igual pelos meses; um item único conta apenas no mês em que foi pago e não é mostrado. Cada nome e o respetivo valor mensal são visíveis para todos na página de apoio.';
+      'Atualize quando os preços mudarem. Introduza o que foi realmente pago. Os itens anuais são repartidos por igual pelos meses; um item único conta apenas no mês em que foi pago e, se for pago no fim do mês, pode indicar o mês seguinte. Os nomes e os valores são públicos na página de apoio.';
 
   @override
   String get supportRecords => 'Pagamentos de apoio';

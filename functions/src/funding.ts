@@ -19,7 +19,8 @@ import { loggable } from './redact.js';
  *
  * - `platform/fundingCosts`: { items: CostItem[] }, the operator's list;
  *   `platform/funding` shows each monthly or yearly item in NT$ a month
- *   ([PublicCost]); a one-time item is only in the balance. The cloud has a
+ *   ([PublicCost]), and a one-time item in full in the month it was paid,
+ *   part of that month's target only. The cloud has a
  *   line of its own after them ([cloudCost]), worked out from what the
  *   budgets reported: it is not an item, so it is never saved among them.
  * - `fundingMonths/{YYYY-MM}`: { received, target, cloud, cloudSpent } in
@@ -109,7 +110,7 @@ export function toTwd(amount: number, currency: string, rates: Rates): number | 
   return rate ? amount / rate : null;
 }
 
-/** One line of the costs as everyone sees it: NT$ a month. */
+/** One line of the costs as everyone sees it: NT$ a month, or all of a one-time one. */
 export interface PublicCost {
   name: string;
   names?: CostNames;
@@ -142,6 +143,11 @@ const COST_NAMES = new Map<string, Required<CostNames>>([
   ['Google Play 註冊費（一次性）', {
     'zh-Hans': 'Google Play 注册费（一次性）', en: 'Google Play registration fee (one-time)', ja: 'Google Play 登録料（1回のみ）', ko: 'Google Play 등록비 (1회)',
     it: 'Quota di registrazione Google Play (una tantum)', de: 'Google Play-Registrierungsgebühr (einmalig)', es: 'Cuota de registro de Google Play (única)', 'pt-PT': 'Taxa de inscrição no Google Play (única)',
+  }],
+  // As above, for the operator who leaves （一次性） to the line's own label.
+  ['Google Play 註冊費', {
+    'zh-Hans': 'Google Play 注册费', en: 'Google Play registration fee', ja: 'Google Play 登録料', ko: 'Google Play 등록비',
+    it: 'Quota di registrazione Google Play', de: 'Google Play-Registrierungsgebühr', es: 'Cuota de registro de Google Play', 'pt-PT': 'Taxa de inscrição no Google Play',
   }],
   ['網域', {
     'zh-Hans': '域名', en: 'Domain name', ja: 'ドメイン', ko: '도메인',
@@ -181,13 +187,14 @@ function cloudCost(months: MonthTotal[], current: string): PublicCost[] {
 }
 
 /**
- * Each item in NT$ a month: monthly items in full, yearly ones a twelfth,
- * one-time ones left out. Null when a rate is missing.
+ * The lines of the month [current] in NT$: monthly items in full, yearly ones
+ * a twelfth, and in full the one-time ones paid in it (none without a
+ * [CostItem.paidMonth]). Null when a rate is missing.
  */
-export function monthlyCosts(items: CostItem[], rates: Rates): PublicCost[] | null {
+export function monthlyCosts(items: CostItem[], rates: Rates, current: string): PublicCost[] | null {
   const costs: PublicCost[] = [];
   for (const item of items) {
-    if (item.per === 'once') continue;
+    if (item.per === 'once' && item.paidMonth !== current) continue;
     const twd = toTwd(item.amount, item.currency, rates);
     if (twd === null) return null;
     const perMonth = Math.round(item.per === 'year' ? twd / 12 : twd);
@@ -199,9 +206,11 @@ export function monthlyCosts(items: CostItem[], rates: Rates): PublicCost[] | nu
 /**
  * This month against its target. What a month gets over its target
  * carries on; a shortfall does not (the platform operator covers it).
- * [monthsLeft] is how many whole months beyond this one the money covers.
+ * [monthsLeft] is how many whole months beyond this one the money covers,
+ * a month being [standing]: this month's target without its one-time costs,
+ * the target itself unless given.
  */
-export function summarize(months: MonthTotal[], current: string) {
+export function summarize(months: MonthTotal[], current: string, standing?: number) {
   let carried = 0;
   for (const m of [...months].sort((a, b) => a.month.localeCompare(b.month))) {
     if (m.month >= current) continue;
@@ -211,7 +220,8 @@ export function summarize(months: MonthTotal[], current: string) {
   const target = now?.target ?? 0;
   const received = now?.received ?? 0;
   const over = carried + received - target;
-  const monthsLeft = target > 0 && over > 0 ? Math.floor(over / target) : 0;
+  const month = standing ?? target;
+  const monthsLeft = month > 0 && over > 0 ? Math.floor(over / month) : 0;
   return { target, received, carried, monthsLeft };
 }
 
@@ -315,11 +325,15 @@ export async function publishFunding(deps: Deps, rates?: Rates) {
   const { db } = deps;
   const items = ((await db.doc('platform/fundingCosts').get()).get('items') as CostItem[] | undefined) ?? [];
   const today = rates ?? (await currentRates(deps));
-  const itemCosts = monthlyCosts(items, today);
   const month = monthOf(deps.now());
+  const itemCosts = monthlyCosts(items, today, month);
   await db.runTransaction(async (tx) => {
     const summary = db.doc('platform/funding');
-    const last = itemCosts ? [] : (((await tx.get(summary)).get('costs') as PublicCost[] | undefined) ?? []);
+    // The lines to keep without a rate: an earlier month's one-time ones are over.
+    const published = itemCosts ? undefined : await tx.get(summary);
+    const last = ((published?.get('costs') as PublicCost[] | undefined) ?? []).filter(
+      (c) => c.per !== 'once' || published?.get('month') === month,
+    );
     const months = (await tx.get(db.collection('fundingMonths'))).docs.map(monthTotal);
     const costs = itemCosts && [...itemCosts, ...cloudCost(months, month)];
     if (costs) {
@@ -331,8 +345,10 @@ export async function publishFunding(deps: Deps, rates?: Rates) {
       else months.push({ month, received: 0, target });
     }
     const balance = ledger(months, items, today, month);
+    const lines = costs ?? last.map(translated);
+    const standing = lines.filter((c) => c.per !== 'once').reduce((sum, c) => sum + c.perMonth, 0);
     // Merged, so the balance stays when a rate is missing.
-    tx.set(summary, { month, ...summarize(months, month), ...balance, costs: costs ?? last.map(translated), updatedAt: serverTime() }, { merge: true });
+    tx.set(summary, { month, ...summarize(months, month, standing), ...balance, costs: lines, updatedAt: serverTime() }, { merge: true });
   });
 }
 

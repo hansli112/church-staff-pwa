@@ -2607,7 +2607,7 @@ class L10nZh extends L10n {
   String get fundingCostsHeader => '費用';
 
   @override
-  String get fundingCostsFooter => '價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，不公開。名稱和每月金額會公開在支持頁。';
+  String get fundingCostsFooter => '價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，月底才付的可以填下個月。名稱和金額會公開在支持頁。';
 
   @override
   String get supportRecords => '支持紀錄';
@@ -7666,7 +7666,7 @@ class L10nZhHans extends L10nZh {
   String get fundingCostsHeader => '费用';
 
   @override
-  String get fundingCostsFooter => '价格变了再改。金额填实际付的；每年的项目平均分到每个月，一次性的只算在付款那个月，不公开。名称和每月金额会公开在支持页。';
+  String get fundingCostsFooter => '价格变了再改。金额填实际付的；每年的项目平均分到每个月，一次性的只算在付款那个月，月底才付的可以填下个月。名称和金额会公开在支持页。';
 
   @override
   String get supportRecords => '支持记录';

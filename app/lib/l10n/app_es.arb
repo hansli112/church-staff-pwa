@@ -801,7 +801,7 @@
   "fundingTarget": "Meta mensual {amount}",
   "fundingTargetUpdating": "Actualizando la meta mensual…",
   "fundingCostsHeader": "Gastos",
-  "fundingCostsFooter": "Actualízalos cuando cambien los precios. Escribe lo que se pagó de verdad. Los conceptos anuales se reparten por igual entre los meses; uno único cuenta solo en el mes en que se pagó y no se muestra. Cada nombre y su importe mensual los ve todo el mundo en la página de apoyo.",
+  "fundingCostsFooter": "Actualízalos cuando cambien los precios. Escribe lo que se pagó de verdad. Los conceptos anuales se reparten por igual entre los meses; uno único cuenta solo en el mes en que se pagó, y si se paga a final de mes puedes poner el mes siguiente. Los nombres e importes se publican en la página de apoyo.",
   "supportRecords": "Pagos de apoyo",
   "supportRecordsMonth": "{month}: {count}",
   "supportKindAll": "Todos",

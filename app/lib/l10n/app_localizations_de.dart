@@ -2803,7 +2803,7 @@ class L10nDe extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Aktualisiere sie, wenn sich Preise ändern. Trage ein, was tatsächlich bezahlt wurde. Jährliche Posten werden gleichmäßig auf die Monate verteilt; ein einmaliger Posten zählt nur im Monat der Zahlung und wird nicht angezeigt. Jeder Name und sein Monatsbetrag sind für alle auf der Unterstützungsseite sichtbar.';
+      'Aktualisiere sie, wenn sich Preise ändern. Trage ein, was tatsächlich bezahlt wurde. Jährliche Posten werden gleichmäßig auf die Monate verteilt; ein einmaliger Posten zählt nur im Monat der Zahlung, und wenn er am Monatsende bezahlt wird, kannst du den Folgemonat eintragen. Namen und Beträge sind auf der Unterstützungsseite öffentlich.';
 
   @override
   String get supportRecords => 'Unterstützungszahlungen';

@@ -789,7 +789,7 @@
   "fundingTarget": "毎月の目標 {amount}",
   "fundingTargetUpdating": "毎月の目標を更新中…",
   "fundingCostsHeader": "費用",
-  "fundingCostsFooter": "料金が変わったら更新してください。金額は実際に支払った額を入れます。年額は12か月に均等に割り、1回のみの費用は支払った月だけに計上し、公開しません。名前と月額はサポートページで全員に表示されます。",
+  "fundingCostsFooter": "料金が変わったら更新してください。金額は実際に支払った額を入れます。年額は12か月に均等に割り、1回のみの費用は支払った月だけに計上します。月末に支払ったものは翌月にしてもかまいません。名前と金額はサポートページで公開されます。",
   "supportRecords": "応援の記録",
   "supportRecordsMonth": "{month} {count} 件",
   "supportKindAll": "すべて",

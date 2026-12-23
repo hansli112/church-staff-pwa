@@ -2799,7 +2799,7 @@ class L10nEs extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Actualízalos cuando cambien los precios. Escribe lo que se pagó de verdad. Los conceptos anuales se reparten por igual entre los meses; uno único cuenta solo en el mes en que se pagó y no se muestra. Cada nombre y su importe mensual los ve todo el mundo en la página de apoyo.';
+      'Actualízalos cuando cambien los precios. Escribe lo que se pagó de verdad. Los conceptos anuales se reparten por igual entre los meses; uno único cuenta solo en el mes en que se pagó, y si se paga a final de mes puedes poner el mes siguiente. Los nombres e importes se publican en la página de apoyo.';
 
   @override
   String get supportRecords => 'Pagos de apoyo';

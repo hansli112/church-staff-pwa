@@ -112,4 +112,15 @@ void main() {
     });
     expect(costItemToJson(read.costs.single), {'name': '網域', 'amount': 600, 'currency': 'TWD', 'per': 'year'});
   });
+
+  test('a one-time line stays one-time in the kept copy', () {
+    final line = {'name': '註冊費', 'perMonth': 828, 'per': 'once'};
+    final read = fundingFromJson({
+      'month': '2026-10',
+      'target': 828,
+      'costs': [line],
+    });
+    expect(read.costs.single.once, isTrue);
+    expect(fundingToJson(read)['costs'], [line]);
+  });
 }

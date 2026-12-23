@@ -853,6 +853,29 @@ void main() {
       expect(find.text('每年付一次的費用平均分到每個月'), findsOneWidget);
     });
 
+    testWidgets('a one-time cost says so beside its amount', (tester) async {
+      const funding = Funding(
+        month: '2026-10',
+        target: 1128,
+        received: 0,
+        carried: 0,
+        monthsLeft: 0,
+        costs: [
+          FundingCost(name: '雲端', perMonth: 300),
+          FundingCost(name: '註冊費', perMonth: 828, once: true),
+        ],
+      );
+      for (final (locale, shown) in [
+        (const Locale('zh'), 'NT\$828 · 一次性'),
+        (const Locale('en'), 'NT\$828 · one-time'),
+      ]) {
+        await open(tester, funding, deviceLocales: [locale]);
+        await tester.scrollUntilVisible(find.text('註冊費'), 200, scrollable: find.byType(Scrollable).first);
+        expect(find.text(shown), findsOneWidget, reason: '$locale');
+        expect(find.text('NT\$300'), findsOneWidget, reason: 'a monthly one is its amount alone');
+      }
+    });
+
     testWidgets('each cost in the app\'s language as the backend translates it, else as typed', (tester) async {
       const funding = Funding(
         month: '2026-10',

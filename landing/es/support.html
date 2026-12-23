@@ -144,7 +144,7 @@
         const names = c.names?.mapValue?.fields ?? {};
         name.textContent = names['es']?.stringValue ?? names['en']?.stringValue ?? c.name?.stringValue ?? '';
         const amount = document.createElement('dd');
-        amount.textContent = money(Number(c.perMonth?.integerValue ?? c.perMonth?.doubleValue ?? 0));
+        amount.textContent = money(Number(c.perMonth?.integerValue ?? c.perMonth?.doubleValue ?? 0)) + (c.per?.stringValue === 'once' ? ' · único' : '');
         list.append(name, amount);
       }
       document.getElementById('costs-yearly').hidden = !costs.some((v) => v.mapValue?.fields?.per?.stringValue === 'year');
