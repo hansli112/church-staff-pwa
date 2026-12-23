@@ -128,14 +128,19 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
                 child: Center(child: CircularProgressIndicator.adaptive()),
               ),
           ],
-          CalendarSettings(connected: false) when !widget.connect && !failed && !_left => [
+          CalendarSettings(connected: false, :final connectorLeft) when !widget.connect && !failed && !_left => [
             ListSection(
+              footer: connectorLeft ? l10n.calConnectorLeft : null,
               children: [
                 ListRow(title: l10n.calConnect, onTap: () => context.push('/me/calendar/connect', extra: true)),
               ],
             ),
           ],
-          CalendarSettings(connected: false) => _steps(l10n, unfinished: failed || _left),
+          CalendarSettings(connected: false, :final connectorLeft) => _steps(
+            l10n,
+            unfinished: failed || _left,
+            connectorLeft: connectorLeft,
+          ),
           CalendarSettings(needsReconnect: true) => [
             if (failed) _unfinished(l10n),
             ListSection(
@@ -170,10 +175,11 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
     ],
   );
 
-  List<Widget> _steps(L10n l10n, {required bool unfinished}) => [
+  List<Widget> _steps(L10n l10n, {required bool unfinished, required bool connectorLeft}) => [
     if (unfinished) _unfinished(l10n),
     ListSection(
       header: l10n.calConnect,
+      footer: connectorLeft ? l10n.calConnectorLeft : null,
       children: [
         ListRow(leading: const _StepNumber(1), title: l10n.calStepAccount),
         ListRow(leading: const _StepNumber(2), title: l10n.calStepPermissions),

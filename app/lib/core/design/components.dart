@@ -559,6 +559,7 @@ class ListRow extends StatelessWidget {
     this.leading,
     this.trailing,
     this.value,
+    this.valueColor,
     this.onTap,
     this.chevron,
     this.destructive = false,
@@ -605,6 +606,10 @@ class ListRow extends StatelessWidget {
 
   /// Short text on the trailing side, e.g. the current setting.
   final String? value;
+
+  /// A [ColorSwatchDot] of this one of the [EventColors] before [value]:
+  /// the group's an event is for.
+  final int? valueColor;
   final VoidCallback? onTap;
 
   /// Shows a disclosure chevron. Defaults to true when [onTap] is set and
@@ -629,6 +634,7 @@ class ListRow extends StatelessWidget {
   final bool? selected;
 
   static const double _checkSize = 22;
+  static const double _dotSize = 12;
 
   static bool _fitsOneLine(BuildContext context, String text, TextStyle style, TextScaler textScaler, double width) {
     final painter = TextPainter(
@@ -681,7 +687,21 @@ class ListRow extends StatelessWidget {
               // A value beside the title gets at most half the row. One that
               // needs more (large text, a longer language's) goes under the
               // title, whole: wrapped beside it, it reads as two values.
-              final stacked = value != null && !_fitsOneLine(context, value!, valueStyle, textScaler, box.maxWidth / 2);
+              final dot = valueColor == null ? null : ColorSwatchDot(valueColor!, size: _dotSize);
+              final dotWidth = dot == null ? 0 : _dotSize + Space.s;
+              final stacked =
+                  value != null && !_fitsOneLine(context, value!, valueStyle, textScaler, box.maxWidth / 2 - dotWidth);
+              // [child], the value's text, after its dot.
+              Widget dotted(Widget child) => dot == null
+                  ? child
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.s,
+                      children: [
+                        dot,
+                        Flexible(child: child),
+                      ],
+                    );
               return Row(
                 children: [
                   if (leading != null) ...[
@@ -716,7 +736,7 @@ class ListRow extends StatelessWidget {
                           if (stacked)
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
-                              child: BalancedText(value!, textAlign: TextAlign.start, style: valueStyle),
+                              child: dotted(BalancedText(value!, textAlign: TextAlign.start, style: valueStyle)),
                             ),
                           if (subtitle != null)
                             Padding(
@@ -776,7 +796,7 @@ class ListRow extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(start: Space.s),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
-                        child: Text(value!, textAlign: TextAlign.end, maxLines: 1, style: valueStyle),
+                        child: dotted(Text(value!, textAlign: TextAlign.end, maxLines: 1, style: valueStyle)),
                       ),
                     ),
                   if (trailing != null)
