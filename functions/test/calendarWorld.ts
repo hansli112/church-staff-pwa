@@ -77,7 +77,7 @@ export async function rosterFor(e: CalendarEvent, extra: object = {}) {
 /** The error [GoogleApi] throws of [says]: `google 503: …` is an answer, anything else is none. */
 export function googleSays(says: string) {
   const status = /^google (\d{3})/.exec(says)?.[1];
-  return status ? new GoogleRefused(Number(status), says) : new Error(says);
+  return status ? new GoogleRefused(Number(status), says, /"reason":\s*"(\w+)"/.exec(says)?.[1]) : new Error(says);
 }
 
 /** What Google fails at once with, once or [times], before ([after]: only after) it has done it. */
