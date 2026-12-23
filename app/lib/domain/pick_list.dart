@@ -648,7 +648,7 @@ class PickList {
     ];
     final typedIsKnown =
         typed.isEmpty ||
-        _typedUndecided ||
+        isNobodyWord(typed) ||
         onDayListed.contains(typed) ||
         onDayOthers.contains(typed) ||
         rest.contains(typed) ||
