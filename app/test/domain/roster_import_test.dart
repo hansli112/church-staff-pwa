@@ -40,6 +40,7 @@ ImportPlan plan(
 
 void main() {
   similarDutyTests();
+  honorificTests();
 
   test('invalid import data reports language-neutral issues with item positions', () {
     final p = plan([
@@ -1173,6 +1174,68 @@ void similarDutyTests() {
         ),
         isEmpty,
       );
+    });
+  });
+}
+
+void honorificTests() {
+  group('a title after the name on the sheet', () {
+    ImportPlan sheet(String name, [List<Member> church = members]) => planImport(
+      rows: ImportRows.parse([
+        {
+          'date': '2026-10-04',
+          'duties': [
+            {
+              'role': '司會',
+              'people': [name],
+            },
+          ],
+        },
+      ]),
+      service: service,
+      members: church,
+      saved: const [],
+      order: StaffOrder(),
+      today: today,
+    );
+    Duty duty(ImportPlan p) => p.rosters.single.duties.firstWhere((d) => d.role == '司會');
+
+    test('is left out when no member is written that way', () {
+      for (final title in [
+        '牧師', '師母', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹', //
+        '牧师', '师母', '传道', '长老', '执事',
+      ]) {
+        final p = sheet('陳小明$title');
+        expect(duty(p).uids, {'陳小明': 'u1'}, reason: title);
+        expect(p.report.unresolved, isEmpty, reason: title);
+      }
+      expect(duty(sheet('陳小明 牧師')).uids, {'陳小明': 'u1'});
+    });
+
+    test('stays when a member is named with it', () {
+      const church = [Member(uid: 'a', name: '周小美'), Member(uid: 'b', name: '周小美傳道')];
+      expect(duty(sheet('周小美傳道', church)).uids, {'周小美傳道': 'b'});
+      expect(duty(sheet('小美傳道', church)).uids, {'周小美傳道': 'b'});
+    });
+
+    test('is not left out when less than two characters would remain', () {
+      final p = sheet('林牧師', const [Member(uid: 'a', name: '林')]);
+      expect(p.report.unresolved.keys, ['林牧師']);
+    });
+
+    test('leaves two members of one name to choose from', () {
+      const church = [Member(uid: 'a', name: '陳小明'), Member(uid: 'b', name: '陳小明')];
+      final p = sheet('陳小明弟兄', church);
+      expect(p.canApply, isFalse);
+      expect(p.report.unresolved['陳小明弟兄']!.map((m) => m.uid), ['a', 'b']);
+    });
+
+    test('is left out to find who is close to the name', () {
+      expect(sheet('小明長老').report.guessed['小明長老']?.uid, 'u1');
+      expect(sheet('雅亭姊妹').report.unresolved['雅亭姊妹']!.map((m) => m.uid), ['u3']);
+      final nobody = sheet('趙子龍執事');
+      expect(nobody.report.unresolved['趙子龍執事'], isEmpty);
+      expect(nobody.report.notInList['趙子龍執事'], isEmpty);
     });
   });
 }

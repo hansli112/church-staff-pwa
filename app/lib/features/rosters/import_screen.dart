@@ -1139,11 +1139,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     // for an exact name two members share.
     final similar = [
       for (final e in report.unresolved.entries)
-        if (e.value.isNotEmpty && !e.value.any((m) => m.name.trim() == e.key)) e,
+        if (e.value.isNotEmpty && !e.value.any((m) => m.name.trim() == comparedName(e.key, staff.all))) e,
     ];
+    final similarNames = {for (final e in similar) e.key};
     final unmatched = [
       for (final e in report.unresolved.entries)
-        if (!similar.contains(e)) e,
+        if (!similarNames.contains(e.key)) e,
     ];
     final toFix = {
       for (final MapEntry(key: row, value: issues) in report.errors.entries)

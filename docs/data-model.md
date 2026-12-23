@@ -62,6 +62,7 @@
 - 推播 token 放在 `users/{uid}`，只有本人和 Cloud Functions 讀得到。self-host 版的 roster editor 讀得到全部 token，這裡改掉了。
 - 教會內顯示的名字來自 member doc，不讀 `users/{uid}`。本人改帳號名字時抄到每一間教會（`syncProfileName`）；管理員和行政可以只改自己教會的（`renameMember`，沒有帳號的同工是 `renamePending`），服事表上的名字一起改；不能改成教會裡別人的名字（服事表和選人都用名字分人，沒有帳號的同工還會被當成同一個人）。帳號名字本來就可能一樣，那是本人取的。之後本人再改帳號名字，照樣蓋過去。
 - 服事表上誰是誰只看 `duties[].uids`（名字 → uid），和交給小組的 `duties[].groups`（名字 → 小組 id）。名字沒有 uid 就是無帳號，即使和某位同工同名；提醒、異動通知、「我接下來的服事」、搬家都不以名字補 uid。舊資料要補 uid 時用 `functions/scripts/backfill-roster-uids.ts`：預設只預覽，只對沒有 `uids` 欄位的服事、名字和唯一一位同工完全相同時自動補；明確的空 `uids` 只能靠人工確認的對應檔補。
+- 匯入（照片、貼上 JSON）的名字只在 App 比對（`comparedName`，`app/lib/domain/roster_import.dart`）：先照原字找同工，找不到才去掉字尾稱謂（牧師、師母、傳道、長老、執事、弟兄、姊妹、姐妹，含簡體）再找；去掉後不到兩個字不去。辨識端照原文抄名字。
 - `zones[].smallGroups` 是舊的小組名稱，自架版和 #85 之前留下的；現在的小組在 `smallGroups`（同工所在的小組 ID）。`functions/scripts/migrate-small-groups.ts` 把名稱轉成小組一次，搬家和認領時也照名稱轉。
 - 每日內容來源只接受一種 JSON：`{"date":"YYYY-MM-DD","title":"…","body":"…","link":"https://…"}`，四個欄位都要有，`date` 必須是教會的今天（照教會的時區）。抓不到、格式不對或不是今天，都記成失敗，首頁說明原因，不改顯示舊內容或固定連結；管理員可以重抓目前設定的來源。
 - 行事曆活動的時間一律照教會的時區顯示與分日，不看手機在哪裡。後端送給 App 的時間是教會當地的時刻加上當時的時差（`calendar.ts` 的 `inZone`），App 只取時刻；沒有時差的時間視為錯誤資料。App 送出的時間是教會當地的時刻、不帶時差，由後端照教會的時區換算（舊版 App 送的帶時差的時間照原樣收）。行事曆的月份快取也照教會的時區分月，記下當時的時區，時區改了就重抓。
