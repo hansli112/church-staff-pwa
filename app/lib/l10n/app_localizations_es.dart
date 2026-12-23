@@ -5448,4 +5448,125 @@ class L10nEs extends L10n {
   @override
   String get holidaySources =>
       'Festivos: administración de personal de Taiwán (CC BY 4.0), holidays (MIT). Fiestas de Israel: Hebcal (CC BY 4.0).';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return 'Eliminar “$name”';
+  }
+
+  @override
+  String get dutyRemoveAhead => 'Quitar también de las programaciones futuras';
+
+  @override
+  String get dutyRemoveAheadFooter => 'Lo de hoy y antes no cambia. Se avisa a quienes estaban asignados';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return 'Las programaciones ya hechas conservan “$name”';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días a partir de mañana',
+      one: '1 día a partir de mañana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se eliminó $name y se quitó de $count días',
+      one: 'Se eliminó $name y se quitó de 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => 'La programación cambió después, así que no se deshizo nada';
+
+  @override
+  String get planRemoveDuty => 'Quitar una función';
+
+  @override
+  String get planRemoveDutyGone => 'No están en Ajustes, aún en programaciones';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return 'Funciones de $service';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días',
+      one: '1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return 'Quitar “$name”';
+  }
+
+  @override
+  String get selectAll => 'Seleccionar todo';
+
+  @override
+  String get selectNone => 'Deseleccionar todo';
+
+  @override
+  String get planRemoveDutyHeader => 'Programaciones a partir de mañana';
+
+  @override
+  String get planRemoveDutyFooter => 'Las de hoy y anteriores no cambian';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Quitar de $count días',
+      one: 'Quitar de 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se quitó $name de $count días',
+      one: 'Se quitó $name de 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planRemoveDutyNone => 'Aún no hay programaciones a partir de mañana';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Cambiar todos los “$from” por “$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se cambió “$from” por “$to” en $count días',
+      one: 'Se cambió “$from” por “$to” en 1 día',
+    );
+    return '$_temp0';
+  }
 }

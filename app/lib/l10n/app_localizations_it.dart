@@ -5443,4 +5443,125 @@ class L10nIt extends L10n {
   @override
   String get holidaySources =>
       'Festività: amministrazione del personale di Taiwan (CC BY 4.0), holidays (MIT). Feste d’Israele: Hebcal (CC BY 4.0).';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return 'Elimina “$name”';
+  }
+
+  @override
+  String get dutyRemoveAhead => 'Rimuovi anche dai turni futuri';
+
+  @override
+  String get dutyRemoveAheadFooter => 'Oggi e prima resta tutto uguale. Chi era assegnato riceve una notifica';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return 'I turni già fatti mantengono “$name”';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni da domani',
+      one: '1 giorno da domani',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminato $name e rimosso da $count giorni',
+      one: 'Eliminato $name e rimosso da 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => 'Il turno è cambiato nel frattempo, nulla è stato annullato';
+
+  @override
+  String get planRemoveDuty => 'Rimuovi un ruolo';
+
+  @override
+  String get planRemoveDutyGone => 'Non nelle impostazioni, ancora nei turni';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return 'Ruoli di $service';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return 'Rimuovi “$name”';
+  }
+
+  @override
+  String get selectAll => 'Seleziona tutto';
+
+  @override
+  String get selectNone => 'Deseleziona tutto';
+
+  @override
+  String get planRemoveDutyHeader => 'Turni da domani in poi';
+
+  @override
+  String get planRemoveDutyFooter => 'I turni di oggi e precedenti non cambiano';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Rimuovi da $count giorni',
+      one: 'Rimuovi da 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name rimosso da $count giorni',
+      one: '$name rimosso da 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planRemoveDutyNone => 'Ancora nessun turno da domani';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Cambia tutti i “$from” in “$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '“$from” cambiato in “$to” in $count giorni',
+      one: '“$from” cambiato in “$to” in 1 giorno',
+    );
+    return '$_temp0';
+  }
 }

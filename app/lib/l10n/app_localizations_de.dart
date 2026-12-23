@@ -5451,4 +5451,125 @@ class L10nDe extends L10n {
   @override
   String get holidaySources =>
       'Feiertage: Personalverwaltung Taiwans (CC BY 4.0), holidays (MIT). Feste Israels: Hebcal (CC BY 4.0).';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return '„$name“ löschen';
+  }
+
+  @override
+  String get dutyRemoveAhead => 'Auch aus künftigen Dienstplänen entfernen';
+
+  @override
+  String get dutyRemoveAheadFooter => 'Heute und früher bleibt alles. Eingeteilte werden benachrichtigt';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return 'Bereits erstellte Dienstpläne behalten „$name“';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage ab morgen',
+      one: '1 Tag ab morgen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name gelöscht und aus $count Tagen entfernt',
+      one: '$name gelöscht und aus 1 Tag entfernt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => 'Der Dienstplan wurde inzwischen geändert, nichts wurde rückgängig gemacht';
+
+  @override
+  String get planRemoveDuty => 'Dienst entfernen';
+
+  @override
+  String get planRemoveDutyGone => 'Nicht in den Einstellungen, noch in Dienstplänen';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return 'Dienste: $service';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: '1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return '„$name“ entfernen';
+  }
+
+  @override
+  String get selectAll => 'Alle auswählen';
+
+  @override
+  String get selectNone => 'Alle abwählen';
+
+  @override
+  String get planRemoveDutyHeader => 'Dienstpläne ab morgen';
+
+  @override
+  String get planRemoveDutyFooter => 'Heutige und frühere Dienstpläne bleiben unverändert';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aus $count Tagen entfernen',
+      one: 'Aus 1 Tag entfernen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name aus $count Tagen entfernt',
+      one: '$name aus 1 Tag entfernt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planRemoveDutyNone => 'Noch keine Dienstpläne ab morgen';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Alle „$from“ in „$to“ ändern';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '„$from“ an $count Tagen in „$to“ geändert',
+      one: '„$from“ an 1 Tag in „$to“ geändert',
+    );
+    return '$_temp0';
+  }
 }

@@ -274,6 +274,55 @@ FutureRosterPlan planGuestRemoval({
   return FutureRosterPlan(before: before, after: after);
 }
 
+/// Takes duty [role] off the saved days of service [type] after today, its
+/// people with it (#126); only those in [ids], when given. In day order.
+FutureRosterPlan planDutyRemoval({
+  required Iterable<Roster> saved,
+  required String type,
+  required String role,
+  required Day today,
+  Set<String>? ids,
+}) {
+  final days = [
+    for (final r in saved)
+      if (!r.isEvent &&
+          r.type == type &&
+          r.day.isAfter(today) &&
+          (ids?.contains(r.id) ?? true) &&
+          r.duties.any((d) => d.role == role))
+        r,
+  ]..sort((a, b) => a.day.compareTo(b.day));
+  return FutureRosterPlan(
+    before: {for (final r in days) r.id: r},
+    after: {for (final r in days) r.id: withoutDuty(r, role)},
+  );
+}
+
+/// The duties on [service]'s saved days after today, each with how many of
+/// them: [gone], those the service no longer has, and [set], those it does,
+/// in its order (移除服事項目).
+({List<({String role, int days})> gone, List<({String role, int days})> set}) dutiesAhead({
+  required Service service,
+  required Iterable<Roster> saved,
+  required Day today,
+}) {
+  final days = <String, int>{};
+  for (final r in saved) {
+    if (r.isEvent || r.type != service.id || !r.day.isAfter(today)) continue;
+    for (final role in {for (final d in r.duties) d.role}) {
+      days[role] = (days[role] ?? 0) + 1;
+    }
+  }
+  List<({String role, int days})> counted(Iterable<String> roles) => [
+    for (final role in roles)
+      if (days[role] case final n?) (role: role, days: n),
+  ];
+  return (
+    gone: counted(days.keys.where((role) => !service.duties.contains(role)).toList()..sort()),
+    set: counted(service.duties),
+  );
+}
+
 /// Explicitly updates wording only on saved future services. A destination
 /// duty already present is a conflict, not an invitation to merge identities.
 FutureRosterPlan planDutyRename({

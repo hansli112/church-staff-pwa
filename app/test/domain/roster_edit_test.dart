@@ -14,6 +14,8 @@ Roster day(int d, Map<String, List<String>> duties) => Roster(
 List<String> people(Roster r, String role) => r.duties.firstWhere((d) => d.role == role).people;
 
 void main() {
+  dutyRemovalTests();
+
   final order = StaffOrder({
     '招待': ['志豪', '美玉', '小明', '阿德'],
   });
@@ -308,6 +310,57 @@ void main() {
       );
       expect(canSwapDuty('招待', day(4, {'招待': []}), day(11, {'招待': []})), isFalse);
       expect(canSwapDuty('招待', day(4, {'招待': []}), from), isFalse, reason: 'the same day');
+    });
+  });
+}
+
+/// planDutyRemoval and dutiesAhead (#126): a duty off the days after today.
+void dutyRemovalTests() {
+  group('planDutyRemoval', () {
+    final today = Day(2026, 10, 4);
+    Roster on(int day, {String type = 'sunday', List<String> duties = const ['司會', '投影']}) => Roster(
+      type: type,
+      day: Day(2026, 10, day),
+      duties: [
+        for (final d in duties) Duty(role: d, people: const ['李美玉']),
+      ],
+      dutyOrder: [...duties.reversed],
+    );
+    final saved = [
+      on(25),
+      on(4),
+      on(3),
+      on(11),
+      on(18, duties: const ['司會']),
+      on(12, type: 'youth'),
+    ];
+
+    test('takes it, people and place in the day’s order, off this service’s days after today only', () {
+      final plan = planDutyRemoval(saved: saved, type: 'sunday', role: '投影', today: today);
+      expect(plan.before.values.map((r) => r!.day), [Day(2026, 10, 11), Day(2026, 10, 25)]);
+      for (final after in plan.after.values) {
+        expect(after!.duties.map((d) => d.role), ['司會']);
+        expect(after.dutyOrder, ['司會']);
+      }
+      expect(plan.conflicts, isEmpty);
+    });
+
+    test('only the days picked', () {
+      final plan = planDutyRemoval(
+        saved: saved,
+        type: 'sunday',
+        role: '投影',
+        today: today,
+        ids: {Roster.idFor('sunday', Day(2026, 10, 25)), Roster.idFor('sunday', Day(2026, 10, 3))},
+      );
+      expect(plan.before.values.map((r) => r!.day), [Day(2026, 10, 25)]);
+    });
+
+    test('dutiesAhead counts the days after today: those no longer set first, then the service’s in its order', () {
+      const service = Service(id: 'sunday', name: '主日崇拜', weekdays: [DateTime.sunday], duties: ['招待', '司會']);
+      final ahead = dutiesAhead(service: service, saved: saved, today: today);
+      expect(ahead.gone, [(role: '投影', days: 2)]);
+      expect(ahead.set, [(role: '司會', days: 3)]);
     });
   });
 }

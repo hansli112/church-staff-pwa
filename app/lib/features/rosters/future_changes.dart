@@ -25,7 +25,13 @@ import 'format.dart';
 ///
 /// [write] is called again by 「重試」, when the page may be gone: it uses
 /// objects read before, never a page's `ref`. [saveWithUndo] reads them.
-Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Function() write) async {
+/// [undoError] says why 復原 was refused, where 復原失敗 would not.
+Future<bool> runWithUndo(
+  BuildContext context,
+  String message,
+  ChurchWrite Function() write, {
+  String? Function(Object error)? undoError,
+}) async {
   final l10n = L10n.of(context);
   // A duty row may disappear before the server acknowledgment; keep the
   // feedback on its navigator rather than dropping it with that row.
@@ -35,7 +41,7 @@ Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Funct
     final w = write();
     await w.done;
     if (feedbackContext.mounted) {
-      showChurchToast(scope, feedbackContext, message, onUndo: w.undo);
+      showChurchToast(scope, feedbackContext, message, onUndo: w.undo, undoError: undoError);
     }
     return context.mounted;
   } catch (error) {
@@ -48,7 +54,7 @@ Future<bool> runWithUndo(BuildContext context, String message, ChurchWrite Funct
         feedbackContext,
         saveErrorText(l10n, error),
         duration: Duration(seconds: retry ? 8 : 5),
-        onRetry: retry ? () => runWithUndo(feedbackContext, message, write) : null,
+        onRetry: retry ? () => runWithUndo(feedbackContext, message, write, undoError: undoError) : null,
       );
     }
     return false;

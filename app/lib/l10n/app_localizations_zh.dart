@@ -5055,6 +5055,91 @@ class L10nZh extends L10n {
 
   @override
   String get holidaySources => '國定假日：行政院人事行政總處（CC BY 4.0）、holidays（MIT）。以色列節期：Hebcal（CC BY 4.0）。';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return '刪除「$name」';
+  }
+
+  @override
+  String get dutyRemoveAhead => '未來的服事表也移除';
+
+  @override
+  String get dutyRemoveAheadFooter => '今天和以前的不變，排到的同工會收到通知';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return '已經排好的服事表會留著「$name」';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    return '明天起有 $count 天';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    return '已刪除「$name」，也從 $count 天的服事表移除';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => '服事表後來改過，沒有復原';
+
+  @override
+  String get planRemoveDuty => '移除服事項目';
+
+  @override
+  String get planRemoveDutyGone => '設定裡沒有，服事表上還有';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return '$service的服事項目';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return '移除「$name」';
+  }
+
+  @override
+  String get selectAll => '全選';
+
+  @override
+  String get selectNone => '全不選';
+
+  @override
+  String get planRemoveDutyHeader => '明天起排好的服事表';
+
+  @override
+  String get planRemoveDutyFooter => '今天和以前的服事表不會變';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    return '從 $count 天移除';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    return '已從 $count 天移除「$name」';
+  }
+
+  @override
+  String get planRemoveDutyNone => '明天起還沒有排好的服事表';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '「$from」都改成「$to」';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '已把 $count 天的「$from」改成「$to」';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10108,4 +10193,89 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get holidaySources => '法定节假日：行政院人事行政总处（CC BY 4.0）、holidays（MIT）。以色列节期：Hebcal（CC BY 4.0）。';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return '删除“$name”';
+  }
+
+  @override
+  String get dutyRemoveAhead => '未来的服事表也移除';
+
+  @override
+  String get dutyRemoveAheadFooter => '今天和以前的不变，排到的同工会收到通知';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return '已经排好的服事表会留着“$name”';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    return '明天起有 $count 天';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    return '已删除“$name”，也从 $count 天的服事表移除';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => '服事表后来改过，没有撤销';
+
+  @override
+  String get planRemoveDuty => '移除服事项目';
+
+  @override
+  String get planRemoveDutyGone => '设置里没有，服事表上还有';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return '$service的服事项目';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return '移除“$name”';
+  }
+
+  @override
+  String get selectAll => '全选';
+
+  @override
+  String get selectNone => '全不选';
+
+  @override
+  String get planRemoveDutyHeader => '明天起排好的服事表';
+
+  @override
+  String get planRemoveDutyFooter => '今天和以前的服事表不会变';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    return '从 $count 天移除';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    return '已从 $count 天移除“$name”';
+  }
+
+  @override
+  String get planRemoveDutyNone => '明天起还没有排好的服事表';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '“$from”都改成“$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '已把 $count 天的“$from”改成“$to”';
+  }
 }

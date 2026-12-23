@@ -5445,4 +5445,125 @@ class L10nPt extends L10n {
   @override
   String get holidaySources =>
       'Feriados: administração de pessoal de Taiwan (CC BY 4.0), holidays (MIT). Festas de Israel: Hebcal (CC BY 4.0).';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return 'Eliminar “$name”';
+  }
+
+  @override
+  String get dutyRemoveAhead => 'Remover também das escalas futuras';
+
+  @override
+  String get dutyRemoveAheadFooter => 'Hoje e antes fica igual. Quem estava escalado é notificado';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return 'As escalas já feitas mantêm “$name”';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias a partir de amanhã',
+      one: '1 dia a partir de amanhã',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name eliminado e removido de $count dias',
+      one: '$name eliminado e removido de 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => 'A escala mudou entretanto, por isso nada foi anulado';
+
+  @override
+  String get planRemoveDuty => 'Remover uma função';
+
+  @override
+  String get planRemoveDutyGone => 'Não estão nas definições, ainda nas escalas';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return 'Funções de $service';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return 'Remover “$name”';
+  }
+
+  @override
+  String get selectAll => 'Selecionar tudo';
+
+  @override
+  String get selectNone => 'Desmarcar tudo';
+
+  @override
+  String get planRemoveDutyHeader => 'Escalas a partir de amanhã';
+
+  @override
+  String get planRemoveDutyFooter => 'As de hoje e anteriores não mudam';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Remover de $count dias',
+      one: 'Remover de 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name removido de $count dias',
+      one: '$name removido de 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planRemoveDutyNone => 'Ainda não há escalas a partir de amanhã';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Mudar todos os “$from” para “$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '“$from” mudado para “$to” em $count dias',
+      one: '“$from” mudado para “$to” em 1 dia',
+    );
+    return '$_temp0';
+  }
 }

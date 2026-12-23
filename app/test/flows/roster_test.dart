@@ -1077,7 +1077,7 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-04');
       await tapText(tester, '司琴');
-      await tapText(tester, '先空著');
+      await pickerMenu(tester, '先空著');
       expect(find.byType(PeoplePicker), findsNothing, reason: 'done at once');
       expect(peopleOn(b, 4, '司琴'), isEmpty);
       expect(savedDay(b, 4).duties.map((d) => d.role), contains('司琴'));
@@ -1085,13 +1085,59 @@ void main() {
       expect(peopleOn(b, 4, '司琴'), ['李美玉']);
     });
 
+    testWidgets('和別週交換, 先空著 and 這一天沒有這項服事 are in ⋯, not under the names; searching leaves it the same', (
+      tester,
+    ) async {
+      await pumpApp(tester, seededChurch());
+      await go(tester, '/rosters/sunday/2026-10-04');
+      await tapText(tester, '司琴');
+      const actions = ['和別週交換', '先空著', '這一天沒有這項服事'];
+      for (final a in actions) {
+        expect(find.text(a), findsNothing, reason: a);
+      }
+      Future<void> expectMenu() async {
+        await openPickerMenu(tester);
+        final tops = [for (final a in actions) tester.getTopLeft(find.text(a)).dy];
+        expect(tops, orderedEquals([...tops]..sort()));
+        final divider = tester.getTopLeft(find.byType(PopupMenuDivider)).dy;
+        expect(divider, inExclusiveRange(tops[1], tops[2]));
+        expect(
+          tester.widget<Text>(find.text(actions[2])).style?.color,
+          AppColors.of(tester.element(find.byType(PeoplePicker))).destructive,
+        );
+        await tester.tapAt(const Offset(5, 5));
+        await settle(tester);
+      }
+
+      await expectMenu();
+      await tester.enterText(find.byType(TextField), '王');
+      await settle(tester);
+      await expectMenu();
+    });
+
+    testWidgets('picking several, ⋯ is left of 完成; three-character names and large text fit at 390 wide', (
+      tester,
+    ) async {
+      await pumpApp(tester, seededChurch(), textScale: 2);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      await go(tester, '/rosters/sunday/2026-10-04');
+      await tapText(tester, '招待');
+      final more = find.descendant(of: find.byType(PeoplePicker), matching: find.byIcon(Symbols.more_horiz_rounded));
+      expect(tester.getCenter(more).dx, lessThan(tester.getCenter(find.text('完成')).dx));
+      await openPickerMenu(tester);
+      expect(find.text('這一天沒有這項服事').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a duty nobody is on has no 先空著', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-04');
       await tapText(tester, '司琴');
-      await tapText(tester, '先空著');
+      await pickerMenu(tester, '先空著');
       await tapText(tester, '司琴');
+      await openPickerMenu(tester);
+      expect(find.text('這一天沒有這項服事'), findsOneWidget);
       expect(find.text('先空著'), findsNothing);
     });
 
@@ -1145,7 +1191,7 @@ void main() {
       );
       await settle(tester);
       expect(
-        tester.getRect(find.text('這一天沒有這項服事')).bottom,
+        tester.getRect(find.descendant(of: find.byType(PeoplePicker), matching: find.byType(ListRow)).last).bottom,
         lessThan(half / tester.view.devicePixelRatio),
         reason: 'not under the keyboard',
       );
@@ -1273,7 +1319,7 @@ void main() {
       await go(tester, '/rosters/sunday/2026-10-04');
       // From the duty's picker: the day loses the duty, the service keeps it.
       await tapText(tester, '司琴');
-      await tapText(tester, '這一天沒有這項服事');
+      await pickerMenu(tester, '這一天沒有這項服事');
       expect(savedDay(b, 4).duties.map((d) => d.role), ['司會', '招待']);
       await tapText(tester, '復原');
       expect(savedDay(b, 4).duties.map((d) => d.role), ['司會', '司琴', '招待']);
@@ -1349,7 +1395,7 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-04');
       await tapText(tester, '招待');
-      await tapText(tester, '和別週交換');
+      await pickerMenu(tester, '和別週交換');
       await tapText(tester, '陳志豪');
       expect(find.text('和誰交換招待？'), findsOneWidget, reason: 'one of the two on it');
       // 李美玉 already serves 招待 on 10/4, so 10/11 offers nobody to swap
@@ -1370,7 +1416,7 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司會');
-      await tapText(tester, '和別週交換');
+      await pickerMenu(tester, '和別週交換');
       b.failNextWrite = Exception('offline');
       await tapText(tester, '林同工');
       expect(peopleOn(b, 4, '司會'), ['林同工']);
@@ -1390,6 +1436,8 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-04');
       await tapText(tester, '司琴');
+      await openPickerMenu(tester);
+      expect(find.text('先空著'), findsOneWidget);
       expect(find.text('和別週交換'), findsNothing);
     });
   });

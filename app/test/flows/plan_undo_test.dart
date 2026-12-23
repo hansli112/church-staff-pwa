@@ -37,8 +37,7 @@ Future<void> _ctrlZ(WidgetTester tester) async {
 Future<void> _empty(WidgetTester tester, String role, int day) async {
   await tester.tap(cell(role, day));
   await settle(tester);
-  await tester.tap(find.text('先空著'));
-  await settle(tester);
+  await pickerMenu(tester, '先空著');
 }
 
 Finder _nov(String role, int date) =>
