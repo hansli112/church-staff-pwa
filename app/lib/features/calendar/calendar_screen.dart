@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -602,8 +603,43 @@ class _AgendaState extends ConsumerState<_Agenda> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _todayRow.currentContext;
       if (!mounted || row == null) return;
-      Scrollable.ensureVisible(row);
+      _bringUp(row);
     });
+  }
+
+  /// Scrolls [target] to the top, under the card that stays. Where the list
+  /// ends before that, to the last row's edge within reach instead (not at
+  /// all, when all but the first row's edge are past it), so no row is cut
+  /// in two at the top. Scrolling by hand is left alone.
+  void _bringUp(BuildContext target, {Duration duration = Duration.zero, Curve curve = Curves.linear}) {
+    final position = _scroll.position;
+    double offsetOf(RenderObject box) => RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    var offset = offsetOf(target.findRenderObject()!);
+    final end = position.maxScrollExtent;
+    if (offset > end) {
+      offset = 0;
+      var first = true;
+      void visit(Element element) {
+        final widget = element.widget;
+        // The card that stays is not scrolled.
+        if (widget is PinnedHeaderSliver) return;
+        if (widget is ListRow || widget is _NothingOn || MonthGrid.isWeek(widget)) {
+          final edge = offsetOf(element.renderObject!);
+          // Above the list's first row is only its margin.
+          if (!first && edge <= end && edge > offset) offset = edge;
+          first = false;
+        }
+        element.visitChildren(visit);
+      }
+
+      position.context.notificationContext?.visitChildElements(visit);
+    }
+    offset = offset.clamp(position.minScrollExtent, end);
+    if (duration == Duration.zero) {
+      position.jumpTo(offset);
+    } else {
+      position.animateTo(offset, duration: duration, curve: curve);
+    }
   }
 
   @override
@@ -623,7 +659,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final section = _pickedDay.currentContext;
       if (!mounted || section == null) return;
-      Scrollable.ensureVisible(
+      _bringUp(
         section,
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
         curve: Curves.easeOut,
