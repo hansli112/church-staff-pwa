@@ -4740,24 +4740,6 @@ abstract class L10n {
   /// **'名稱'**
   String get costName;
 
-  /// No description provided for @costNamesOther.
-  ///
-  /// In zh, this message translates to:
-  /// **'沒填的語言顯示英文，英文也沒填就顯示上面的名稱；簡體中文沒填顯示上面的名稱。'**
-  String get costNamesOther;
-
-  /// No description provided for @costNamesOtherRow.
-  ///
-  /// In zh, this message translates to:
-  /// **'其他語言的名稱'**
-  String get costNamesOtherRow;
-
-  /// Value of 其他語言的名稱 in a 費用項目: how many of the other languages have a name
-  ///
-  /// In zh, this message translates to:
-  /// **'已填 {count} 種'**
-  String costNamesFilled(int count);
-
   /// No description provided for @costAmount.
   ///
   /// In zh, this message translates to:

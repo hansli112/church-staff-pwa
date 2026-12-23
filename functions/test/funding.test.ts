@@ -25,7 +25,7 @@ describe('this month\'s costs', () => {
     assert.deepEqual(costs, [
       { name: '雲端', perMonth: 300, per: 'month' },
       { name: 'Apple 開發者', perMonth: 264, per: 'year' },
-      { name: '網域', perMonth: 50, per: 'year' },
+      { name: '網域', names: { 'zh-Hans': '域名', en: 'Domain name', ja: 'ドメイン', ko: '도메인', it: 'Dominio', de: 'Domain', es: 'Dominio', 'pt-PT': 'Domínio' }, perMonth: 50, per: 'year' },
     ]);
   });
 
@@ -99,20 +99,81 @@ describe('the operator sets the costs', () => {
       { name: 'x', amount: 0, currency: 'TWD', per: 'month' },
       { name: 'x', amount: 1, currency: 'JPY', per: 'month' },
       { name: 'x', amount: 1, currency: 'TWD', per: 'week' },
-      { name: 'x', names: { en: 'x'.repeat(41) }, amount: 1, currency: 'TWD', per: 'month' },
-      { name: 'x', names: { en: 1 }, amount: 1, currency: 'TWD', per: 'month' },
     ]) {
       await rejectsWith(adminSetFundingCosts(deps, op, { items: [bad] }), 'unknown');
     }
   });
 
-  test('a cost\'s name in the other languages is kept, and shown to everyone; one left empty is not', async () => {
+  // As the support pages have always shown them; a literal, not the backend's table.
+  const known = {
+    'Claude 開發': {
+      'zh-Hans': 'Claude 开发', en: 'Claude for development', ja: 'Claude（開発用）', ko: 'Claude 개발용',
+      it: 'Claude per lo sviluppo', de: 'Claude für die Entwicklung', es: 'Claude para desarrollo', 'pt-PT': 'Claude para desenvolvimento',
+    },
+    'Apple 開發者年費': {
+      'zh-Hans': 'Apple 开发者年费', en: 'Apple Developer annual fee', ja: 'Apple Developer 年会費', ko: 'Apple 개발자 연회비',
+      it: 'Quota annuale Apple Developer', de: 'Apple Developer Jahresgebühr', es: 'Cuota anual de Apple Developer', 'pt-PT': 'Taxa anual do Apple Developer',
+    },
+    'Google Play 註冊費（一次性）': {
+      'zh-Hans': 'Google Play 注册费（一次性）', en: 'Google Play registration fee (one-time)', ja: 'Google Play 登録料（1回のみ）', ko: 'Google Play 등록비 (1회)',
+      it: 'Quota di registrazione Google Play (una tantum)', de: 'Google Play-Registrierungsgebühr (einmalig)', es: 'Cuota de registro de Google Play (única)', 'pt-PT': 'Taxa de inscrição no Google Play (única)',
+    },
+    '網域': {
+      'zh-Hans': '域名', en: 'Domain name', ja: 'ドメイン', ko: '도메인',
+      it: 'Dominio', de: 'Domain', es: 'Dominio', 'pt-PT': 'Domínio',
+    },
+  };
+
+  test('the names the support pages translate go out in every language, any other as typed', async () => {
     const d = withRates();
-    const names = { en: 'Apple developer fee', ja: 'Apple デベロッパー年会費', ko: '' };
-    await adminSetFundingCosts(d, op, { items: [{ name: 'Apple 開發者', names, amount: 99, currency: 'USD', per: 'year' }] });
-    const kept = { en: 'Apple developer fee', ja: 'Apple デベロッパー年会費' };
-    assert.deepEqual((await funding())?.costs, [{ name: 'Apple 開發者', names: kept, perMonth: 264, per: 'year' }]);
-    assert.deepEqual((await adminFunding(d, op, {})).costs, [{ name: 'Apple 開發者', names: kept, amount: 99, currency: 'USD', per: 'year' }]);
+    const typed = [...Object.keys(known), '咖啡', 'toString'];
+    // A one-time cost has no line; monthly, so that each has one.
+    await adminSetFundingCosts(d, op, { items: typed.map((name) => ({ name, amount: 100, currency: 'TWD', per: 'month' })) });
+    assert.deepEqual((await funding())?.costs, [
+      ...Object.entries(known).map(([name, names]) => ({ name, names, perMonth: 100, per: 'month' })),
+      { name: '咖啡', perMonth: 100, per: 'month' },
+      { name: 'toString', perMonth: 100, per: 'month' },
+    ]);
+  });
+
+  test('names an older app still sends are taken without complaint and not kept', async () => {
+    const d = withRates();
+    const items = [
+      { name: '網域', names: { en: 'My domain', ja: 'x'.repeat(41), ko: 1 }, amount: 600, currency: 'TWD', per: 'year' },
+      { name: '咖啡', names: { en: 'Coffee' }, amount: 100, currency: 'TWD', per: 'month' },
+    ];
+    await adminSetFundingCosts(d, op, { items });
+    assert.deepEqual((await db.doc('platform/fundingCosts').get()).get('items'), [
+      { name: '網域', amount: 600, currency: 'TWD', per: 'year' },
+      { name: '咖啡', amount: 100, currency: 'TWD', per: 'month' },
+    ]);
+  });
+
+  test('names saved before do not override the built-in ones', async () => {
+    const d = withRates();
+    await db.doc('platform/fundingCosts').set({
+      items: [
+        { name: '網域', names: { en: 'My domain' }, amount: 600, currency: 'TWD', per: 'year' },
+        { name: '咖啡', names: { en: 'Coffee' }, amount: 100, currency: 'TWD', per: 'month' },
+      ],
+    });
+    await publishFunding(d);
+    assert.deepEqual((await funding())?.costs, [
+      { name: '網域', names: known['網域'], perMonth: 50, per: 'year' },
+      { name: '咖啡', perMonth: 100, per: 'month' },
+    ]);
+    // The operator's list, as an older app's form reads it.
+    assert.deepEqual((await adminFunding(d, op, {})).costs, [
+      { name: '網域', names: known['網域'], amount: 600, currency: 'TWD', per: 'year' },
+      { name: '咖啡', amount: 100, currency: 'TWD', per: 'month' },
+    ]);
+  });
+
+  test('without a rate, the lines last published take the built-in names too', async () => {
+    await db.doc('platform/funding').set({ costs: [{ name: '網域', names: { en: 'My domain' }, perMonth: 50, per: 'year' }] });
+    await db.doc('platform/fundingCosts').set({ items: [{ name: '網域', amount: 20, currency: 'USD', per: 'year' }] });
+    await publishFunding(deps, {});
+    assert.deepEqual((await funding())?.costs, [{ name: '網域', names: known['網域'], perMonth: 50, per: 'year' }]);
   });
 
   test('a past month keeps the target it had, when the costs change later', async () => {

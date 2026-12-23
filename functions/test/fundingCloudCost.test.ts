@@ -11,7 +11,12 @@ beforeEach(async () => {
 });
 
 const domain = { name: '網域', amount: 600, currency: 'TWD', per: 'year' };
-const domainLine = { name: '網域', perMonth: 50, per: 'year' };
+const domainLine = {
+  name: '網域',
+  names: { 'zh-Hans': '域名', en: 'Domain name', ja: 'ドメイン', ko: '도메인', it: 'Dominio', de: 'Domain', es: 'Dominio', 'pt-PT': 'Domínio' },
+  perMonth: 50,
+  per: 'year',
+};
 const googleLine = (perMonth: number) => ({
   name: 'Google 雲端',
   names: {
@@ -86,7 +91,7 @@ describe('the cloud in the monthly target', () => {
     await db.doc('fundingMonths/2027-04').set({ received: 5000 }, { merge: true });
     await publish({ '2027-04': 300 });
     await publishFunding(withRates());
-    assert.deepEqual((await adminFunding(withRates(), op, {})).costs, [domain]);
+    assert.deepEqual((await adminFunding(withRates(), op, {})).costs, [{ ...domain, names: domainLine.names }]);
     // 5,000 - 300 (cloud) - 50 × 8 months of the domain (Oct to May)
     assert.equal((await funding())?.balance, 4300);
   });

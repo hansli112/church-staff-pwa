@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
-import '../../core/languages.dart';
 import '../../data/admin_codec.dart';
 import '../../data/backend.dart';
 import '../../domain/apple_relay.dart';
@@ -1342,15 +1341,6 @@ class _CostSheet extends StatefulWidget {
 class _CostSheetState extends State<_CostSheet> {
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
 
-  /// Its name in the other languages, for the support pages.
-  late final _names = {
-    for (final l in AppLanguage.values)
-      if (l != AppLanguage.zhHant) l: TextEditingController(text: widget.initial?.names[l] ?? ''),
-  };
-
-  /// Whether the other languages' fields are showing: open, they push the
-  /// amount below the first screen.
-  var _namesOpen = false;
   late final _amount = TextEditingController(text: widget.initial == null ? '' : '${widget.initial!.amount}');
   late Currency _currency = widget.initial?.currency ?? Currency.twd;
   late CostPeriod _per = widget.initial?.per ?? CostPeriod.month;
@@ -1361,9 +1351,6 @@ class _CostSheetState extends State<_CostSheet> {
   @override
   void dispose() {
     _name.dispose();
-    for (final c in _names.values) {
-      c.dispose();
-    }
     _amount.dispose();
     _paidMonth.dispose();
     super.dispose();
@@ -1378,10 +1365,6 @@ class _CostSheetState extends State<_CostSheet> {
     if (paid.isNotEmpty && !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(paid)) return null;
     return CostItem(
       name: name,
-      names: {
-        for (final MapEntry(key: l, value: c) in _names.entries)
-          if (c.text.trim() case final n when n.isNotEmpty) l: n,
-      },
       amount: amount,
       currency: _currency,
       per: _per,
@@ -1396,8 +1379,7 @@ class _CostSheetState extends State<_CostSheet> {
         _amount.text.trim() != (was == null ? '' : '${was.amount}') ||
         _currency != (was?.currency ?? Currency.twd) ||
         _per != (was?.per ?? CostPeriod.month) ||
-        _paidMonth.text.trim() != (was?.paidMonth ?? '') ||
-        _names.entries.any((e) => e.value.text.trim() != (was?.names[e.key] ?? ''));
+        _paidMonth.text.trim() != (was?.paidMonth ?? '');
   }
 
   @override
@@ -1433,36 +1415,6 @@ class _CostSheetState extends State<_CostSheet> {
                       decoration: InputDecoration(labelText: l10n.costName),
                       onChanged: (_) => setState(() {}),
                     ),
-                    // The row's own padding sits where the fields' labels do.
-                    LayoutBuilder(
-                      builder: (context, box) => FractionallySizedBox(
-                        widthFactor: (box.maxWidth + 2 * Space.m) / box.maxWidth,
-                        child: Semantics(
-                          expanded: _namesOpen,
-                          child: ListRow(
-                            key: const Key('costNamesOther'),
-                            title: l10n.costNamesOtherRow,
-                            value: l10n.costNamesFilled(_names.values.where((n) => n.text.trim().isNotEmpty).length),
-                            trailing: Icon(
-                              _namesOpen ? Symbols.expand_less_rounded : Symbols.expand_more_rounded,
-                              color: c.secondaryLabel,
-                            ),
-                            onTap: () => setState(() => _namesOpen = !_namesOpen),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_namesOpen) ...[
-                      Text(l10n.costNamesOther, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
-                      for (final MapEntry(key: l, value: controller) in _names.entries)
-                        TextField(
-                          key: Key('costName-${l.tag}'),
-                          controller: controller,
-                          maxLength: TextLimits.costName,
-                          decoration: InputDecoration(labelText: l.label),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                    ],
                     TextField(
                       key: const Key('costAmount'),
                       controller: _amount,

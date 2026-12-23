@@ -2850,24 +2850,6 @@ class L10nEs extends L10n {
   String get costName => 'Nombre';
 
   @override
-  String get costNamesOther =>
-      'Un idioma vacío muestra el nombre en inglés, o el nombre de arriba si también está vacío; el chino simplificado muestra el nombre de arriba.';
-
-  @override
-  String get costNamesOtherRow => 'Nombres en otros idiomas';
-
-  @override
-  String costNamesFilled(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count rellenados',
-      one: '1 rellenado',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get costAmount => 'Importe';
 
   @override

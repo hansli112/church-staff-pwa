@@ -853,7 +853,7 @@ void main() {
       expect(find.text('每年付一次的費用平均分到每個月'), findsOneWidget);
     });
 
-    testWidgets('each cost in the app\'s language: English when it has none, Chinese for Simplified', (tester) async {
+    testWidgets('each cost in the app\'s language as the backend translates it, else as typed', (tester) async {
       const funding = Funding(
         month: '2026-10',
         target: 350,
@@ -868,8 +868,7 @@ void main() {
       for (final (locale, shown) in [
         (const Locale('en'), ['Cloud hosting', '網域']),
         (const Locale('ja'), ['クラウド', '網域']),
-        (const Locale('ko'), ['Cloud hosting', '網域']),
-        (const Locale('de'), ['Cloud hosting', '網域']),
+        (const Locale('ko'), ['雲端', '網域']),
         (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), ['雲端', '網域']),
       ]) {
         await open(tester, funding, deviceLocales: [locale]);

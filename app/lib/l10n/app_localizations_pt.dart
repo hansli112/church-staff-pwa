@@ -2849,24 +2849,6 @@ class L10nPt extends L10n {
   String get costName => 'Nome';
 
   @override
-  String get costNamesOther =>
-      'Um idioma deixado vazio mostra o nome em inglês, ou o nome acima se este também estiver vazio; o chinês simplificado mostra o nome acima.';
-
-  @override
-  String get costNamesOtherRow => 'Nomes noutros idiomas';
-
-  @override
-  String costNamesFilled(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count preenchidos',
-      one: '1 preenchido',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get costAmount => 'Valor';
 
   @override

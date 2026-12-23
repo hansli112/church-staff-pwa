@@ -99,7 +99,6 @@ FundingOverview fundingOverviewFromJson(ReplyJson d) {
         } when Currency.fromCode(code) != null)
           CostItem(
             name: name,
-            names: costNamesFromJson(raw['names']),
             amount: amount,
             currency: Currency.fromCode(code)!,
             per: CostPeriod.values.where((p) => p.name == per).firstOrNull ?? CostPeriod.month,
@@ -162,7 +161,6 @@ Map<String, Object?> fundingOverviewToJson(FundingOverview o) => {
 
 Map<String, Object?> costItemToJson(CostItem i) => {
   'name': i.name,
-  if (i.names.isNotEmpty) 'names': costNamesToJson(i.names),
   'amount': i.amount,
   'currency': i.currency.code,
   'per': i.per.name,

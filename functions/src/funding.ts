@@ -2,7 +2,7 @@ import { FieldValue, type DocumentSnapshot, type Timestamp } from 'firebase-admi
 import { logger } from 'firebase-functions/v2';
 
 import { DAY_MS, dateKeyUtc8, fail, requireOperator, serverTime, text, type Caller, type Deps } from './common.js';
-import { LANGUAGES, type Language } from './languages.js';
+import { type Language } from './languages.js';
 import { TEXT_LIMITS } from './limits.js';
 import { loggable } from './redact.js';
 
@@ -48,12 +48,7 @@ const STALE_RATE_DAYS = 7;
 export const COST_CURRENCIES = ['TWD', 'USD'] as const;
 export type CostCurrency = (typeof COST_CURRENCIES)[number];
 
-/**
- * A cost's name in the languages besides Traditional Chinese ([CostItem.name]),
- * those the operator filled in. The support pages, website and app alike,
- * show Simplified Chinese without one in Traditional, and the others in
- * English, or without that too in Traditional.
- */
+/** A cost's name in the languages besides Traditional Chinese ([CostItem.name]). */
 export type CostNames = Partial<Record<Exclude<Language, 'zh-Hant'>, string>>;
 
 /**
@@ -64,7 +59,6 @@ export const FUNDING_START = '2026-10';
 
 export interface CostItem {
   name: string;
-  names?: CostNames;
   /** What was actually paid (what is paid each time, for a yearly one). */
   amount: number;
   currency: CostCurrency;
@@ -126,16 +120,44 @@ export interface PublicCost {
 }
 
 const CLOUD_NAME = 'Google 雲端';
-const CLOUD_NAMES: Required<CostNames> = {
-  'zh-Hans': 'Google 云端',
-  en: 'Google Cloud',
-  ja: 'Google Cloud',
-  ko: 'Google Cloud',
-  it: 'Google Cloud',
-  de: 'Google Cloud',
-  es: 'Google Cloud',
-  'pt-PT': 'Google Cloud',
-};
+
+/**
+ * The lines the support pages show translated, by the name as typed
+ * (Traditional Chinese); any other name is shown as it is in every language.
+ * Renaming an item away from one of these loses its translations.
+ */
+const COST_NAMES = new Map<string, Required<CostNames>>([
+  [CLOUD_NAME, {
+    'zh-Hans': 'Google 云端', en: 'Google Cloud', ja: 'Google Cloud', ko: 'Google Cloud',
+    it: 'Google Cloud', de: 'Google Cloud', es: 'Google Cloud', 'pt-PT': 'Google Cloud',
+  }],
+  ['Claude 開發', {
+    'zh-Hans': 'Claude 开发', en: 'Claude for development', ja: 'Claude（開発用）', ko: 'Claude 개발용',
+    it: 'Claude per lo sviluppo', de: 'Claude für die Entwicklung', es: 'Claude para desarrollo', 'pt-PT': 'Claude para desenvolvimento',
+  }],
+  ['Apple 開發者年費', {
+    'zh-Hans': 'Apple 开发者年费', en: 'Apple Developer annual fee', ja: 'Apple Developer 年会費', ko: 'Apple 개발자 연회비',
+    it: 'Quota annuale Apple Developer', de: 'Apple Developer Jahresgebühr', es: 'Cuota anual de Apple Developer', 'pt-PT': 'Taxa anual do Apple Developer',
+  }],
+  ['Google Play 註冊費（一次性）', {
+    'zh-Hans': 'Google Play 注册费（一次性）', en: 'Google Play registration fee (one-time)', ja: 'Google Play 登録料（1回のみ）', ko: 'Google Play 등록비 (1회)',
+    it: 'Quota di registrazione Google Play (una tantum)', de: 'Google Play-Registrierungsgebühr (einmalig)', es: 'Cuota de registro de Google Play (única)', 'pt-PT': 'Taxa de inscrição no Google Play (única)',
+  }],
+  ['網域', {
+    'zh-Hans': '域名', en: 'Domain name', ja: 'ドメイン', ko: '도메인',
+    it: 'Dominio', de: 'Domain', es: 'Dominio', 'pt-PT': 'Domínio',
+  }],
+]);
+
+/**
+ * [line] with the built-in translations of its name, and no others: `names`
+ * saved before there was a table are dropped.
+ */
+function translated<T extends { name: string; names?: CostNames }>(line: T): T {
+  const { names: _saved, ...rest } = line;
+  const names = COST_NAMES.get(line.name);
+  return { ...rest, ...(names ? { names } : {}) } as T;
+}
 
 /**
  * A month of the cloud, in NT$: the average of those of the three months
@@ -155,7 +177,7 @@ function cloudAverage(months: MonthTotal[], current: string): number {
 /** The cloud's line in the costs everyone sees; none when it rounds to 0. */
 function cloudCost(months: MonthTotal[], current: string): PublicCost[] {
   const perMonth = Math.round(cloudAverage(months, current));
-  return perMonth > 0 ? [{ name: CLOUD_NAME, names: CLOUD_NAMES, perMonth, per: 'month', cloud: true }] : [];
+  return perMonth > 0 ? [translated<PublicCost>({ name: CLOUD_NAME, perMonth, per: 'month', cloud: true })] : [];
 }
 
 /**
@@ -169,7 +191,7 @@ export function monthlyCosts(items: CostItem[], rates: Rates): PublicCost[] | nu
     const twd = toTwd(item.amount, item.currency, rates);
     if (twd === null) return null;
     const perMonth = Math.round(item.per === 'year' ? twd / 12 : twd);
-    costs.push({ name: item.name, ...(item.names ? { names: item.names } : {}), perMonth, per: item.per });
+    costs.push(translated<PublicCost>({ name: item.name, perMonth, per: item.per }));
   }
   return costs;
 }
@@ -310,7 +332,7 @@ export async function publishFunding(deps: Deps, rates?: Rates) {
     }
     const balance = ledger(months, items, today, month);
     // Merged, so the balance stays when a rate is missing.
-    tx.set(summary, { month, ...summarize(months, month), ...balance, costs: costs ?? last, updatedAt: serverTime() }, { merge: true });
+    tx.set(summary, { month, ...summarize(months, month), ...balance, costs: costs ?? last.map(translated), updatedAt: serverTime() }, { merge: true });
   });
 }
 
@@ -400,9 +422,8 @@ function costItem(value: unknown): CostItem {
   const currency = COST_CURRENCIES.find((c) => c === v?.currency);
   if (!currency) fail('invalid-argument', 'unknown');
   if (v?.per !== 'month' && v?.per !== 'year' && v?.per !== 'once') fail('invalid-argument', 'unknown');
-  const names = costNames(v.names);
   const paidMonth = costMonth(v.paidMonth);
-  return { name, ...(names ? { names } : {}), amount, currency, per: v.per, ...(paidMonth ? { paidMonth } : {}) };
+  return { name, amount, currency, per: v.per, ...(paidMonth ? { paidMonth } : {}) };
 }
 
 /** The month a cost was paid, if given: `YYYY-MM`. */
@@ -410,17 +431,6 @@ function costMonth(value: unknown): string | undefined {
   if (value === undefined || value === '') return undefined;
   if (typeof value !== 'string' || !MONTH_FORMAT.test(value)) fail('invalid-argument', 'unknown');
   return value;
-}
-
-/** The names filled in; an empty one is left out, as is an empty set. */
-function costNames(value: unknown): CostNames | undefined {
-  const v = (value ?? {}) as Record<string, unknown>;
-  const names: CostNames = {};
-  for (const language of LANGUAGES) {
-    if (language === 'zh-Hant' || v[language] === undefined || v[language] === '') continue;
-    names[language] = text(v[language], TEXT_LIMITS.costName);
-  }
-  return Object.keys(names).length ? names : undefined;
 }
 
 /** How many payments 支持紀錄 lists, newest first: years of them, at a few a month. */
@@ -439,7 +449,7 @@ export async function adminFunding(deps: Deps, caller: Caller | null, _data: unk
     db.collection('fundingPayments').orderBy('at', 'desc').limit(PAYMENTS_SHOWN).get(),
   ]);
   return {
-    costs: (costs.get('items') as CostItem[] | undefined) ?? [],
+    costs: ((costs.get('items') as CostItem[] | undefined) ?? []).map(translated),
     months: months.docs
       .map(monthTotal)
       .sort((a, b) => b.month.localeCompare(a.month))
