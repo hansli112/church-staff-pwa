@@ -747,11 +747,15 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     // Said with one to give it to as well: whose it is
                     // tells who else may change it.
                     if (widget.groups.isNotEmpty) ...[
-                      ListRow(
-                        title: l10n.eventGroup,
-                        value: _groupsSummary(l10n),
-                        chevron: false,
-                        onTap: widget.groups.length > 1 ? _pickGroups : null,
+                      Consumer(
+                        builder: (context, ref, _) => ListRow(
+                          title: l10n.eventGroup,
+                          value: _groupsSummary(l10n),
+                          // As the event's bar on the month.
+                          valueDot: ref.watch(groupColorsProvider).colorOfGroups(_groups),
+                          chevron: false,
+                          onTap: widget.groups.length > 1 ? _pickGroups : null,
+                        ),
                       ),
                     ],
                   ],

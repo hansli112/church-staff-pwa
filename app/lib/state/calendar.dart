@@ -62,7 +62,12 @@ class CalendarLink extends Notifier<CalendarSettings?> {
   /// when another change came after it: whatever became of this one.
   Future<bool> select(CalendarChoice calendar, {required WriteScope scope}) => _send(
     scope,
-    CalendarSettings(connected: true, calendarId: calendar.id, calendarName: calendar.name),
+    CalendarSettings(
+      connected: true,
+      calendarId: calendar.id,
+      calendarName: calendar.name,
+      connectedBy: ref.read(calendarSettingsProvider).value?.connectedBy,
+    ),
     (writes) => writes.select(calendar.id, calendar.name),
   );
 

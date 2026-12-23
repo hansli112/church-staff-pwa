@@ -308,6 +308,8 @@ bool isUpdateEditorRoute(String path) =>
       '/me/webhook/weekly',
       '/me/calendar',
       '/me/calendar/connect',
+      '/me/calendar/take-over',
+      '/me/profile/calendar',
       '/me/notifications',
       '/me/invites',
     }.contains(path) ||

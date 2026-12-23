@@ -1,5 +1,8 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
@@ -9,6 +12,7 @@ import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/text.dart' show nameKey;
 import '../../l10n/app_localizations.dart';
+import '../../state/calendar.dart' show shownCalendarSettingsProvider;
 import '../../state/church_writes.dart';
 import '../../state/providers.dart';
 import '../../state/shown_changes.dart';
@@ -17,6 +21,7 @@ import '../common/errors.dart';
 import '../common/labels.dart';
 import '../common/saving_indicator.dart';
 import 'identity_section.dart';
+import 'members_screen.dart' show removeWithUndo;
 import 'unavailable_screen.dart' show UnavailableFillSheet, unavailableDaysSummary;
 import 'no_account_picker.dart';
 import 'service_staff.dart';
@@ -151,6 +156,29 @@ class MemberEditorScreen extends ConsumerWidget {
     }
   }
 
+  /// 移除同工, undone from the list this goes back to. Who the church's Google
+  /// Calendar syncs by takes it with them, which is asked about first.
+  Future<void> _remove(BuildContext context, WidgetRef ref, Member member) async {
+    final l10n = L10n.of(context);
+    if (ref.read(shownCalendarSettingsProvider).value?.syncsBy(uid) ?? false) {
+      final takeOver = await confirmOrInstead(
+        context,
+        title: l10n.removeMemberTitle(member.name),
+        message: l10n.removeConnectorBody(member.name),
+        instead: l10n.calTakeOver,
+        action: l10n.removeAndDisconnect,
+      );
+      if (takeOver == null || !context.mounted) return;
+      if (takeOver) {
+        unawaited(context.push<void>('/me/calendar/take-over?removing=${Uri.encodeQueryComponent(uid)}'));
+        return;
+      }
+    }
+    final list = Navigator.of(context).context;
+    removeWithUndo(ref, list, member);
+    context.pop();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
@@ -170,6 +198,8 @@ class MemberEditorScreen extends ConsumerWidget {
     if (!(me?.editsMember(member.role) ?? false)) {
       return Scaffold(appBar: AppBar(title: Text(member.name)));
     }
+    // Read by the time 移除同工 is tapped.
+    if (admin && !self) ref.watch(shownCalendarSettingsProvider);
     final writes = ref.read(churchWritesProvider);
     // 行政's changes go through the backend, as a 負責人's do.
     Future<bool> backend(ChurchWrite write) => savedOrSaid(context, write.done);
@@ -256,11 +286,13 @@ class MemberEditorScreen extends ConsumerWidget {
                 ListRow(
                   title: l10n.removeMember,
                   destructive: true,
-                  onTap: () => Navigator.of(context).pop('remove'),
+                  onTap: () => _remove(context, ref, member),
                 ),
               ],
             ),
-          const SizedBox(height: 32),
+          // 「Google 日曆已改由你連接」 shows over the end of this page, and
+          // 移除同工, next to be tapped, is not to be under it.
+          const SizedBox(height: 96),
         ],
       ),
     );

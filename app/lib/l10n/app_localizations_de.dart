@@ -741,6 +741,10 @@ class L10nDe extends L10n {
   String get leaveChurchBody => 'Um zurückzukommen, brauchst du eine neue Einladung';
 
   @override
+  String get leaveChurchCalendar =>
+      'Du hast den Google Kalender der Gemeinde verbunden. Wenn du gehst, wird er getrennt.';
+
+  @override
   String get leave => 'Gemeinde verlassen';
 
   @override
@@ -1020,6 +1024,19 @@ class L10nDe extends L10n {
   String get removeMember => 'Aus dem Team entfernen';
 
   @override
+  String removeMemberTitle(String name) {
+    return '$name entfernen?';
+  }
+
+  @override
+  String removeConnectorBody(String name) {
+    return '$name hat Google Kalender verbunden. Beim Entfernen wird die Verbindung getrennt. Damit weiter synchronisiert wird, verbinde ihn zuerst selbst.';
+  }
+
+  @override
+  String get removeAndDisconnect => 'Entfernen und trennen';
+
+  @override
   String memberRemoved(String name) {
     return '$name entfernt';
   }
@@ -1165,6 +1182,11 @@ class L10nDe extends L10n {
   @override
   String get deleteAccountBody =>
       'Du verlässt alle Gemeinden, und dein Konto und deine persönlichen Daten werden endgültig gelöscht. Dein Name bleibt in den Dienstplänen stehen.';
+
+  @override
+  String deleteAccountCalendar(String church) {
+    return 'Du hast Google Kalender für $church verbunden. Wenn du dein Konto löschst, wird er getrennt.';
+  }
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -1796,6 +1818,54 @@ class L10nDe extends L10n {
 
   @override
   String get calConnectorLeft => 'Wer ihn verbunden hat, ist kein Admin mehr';
+
+  @override
+  String get calConnectorOut => 'Wer ihn verbunden hat, hat die Gemeinde verlassen';
+
+  @override
+  String get calConnectorWithdrew => 'Wer ihn verbunden hat, hat die Verbindung getrennt';
+
+  @override
+  String get calTakeOver => 'Selbst verbinden';
+
+  @override
+  String get calTakeOverTitle => 'Google Kalender selbst verbinden';
+
+  @override
+  String calTakeOverAccountNote(String calendar) {
+    return 'Wenn du ein anderes Konto nutzt, gib „$calendar“ zuerst in Google Kalender für dieses Konto frei, mit der Berechtigung „Änderungen vornehmen und Termindetails ansehen“';
+  }
+
+  @override
+  String calTakeOverNote(String calendar) {
+    return 'Es wird nur „$calendar“ gelesen und geschrieben';
+  }
+
+  @override
+  String calTakeOverReadonly(String calendar) {
+    return 'Dieses Konto kann „$calendar“ nicht bearbeiten';
+  }
+
+  @override
+  String get calStillSyncing => 'Der Kalender wird weiter synchronisiert';
+
+  @override
+  String get calOtherAccount => 'Anderes Konto verwenden';
+
+  @override
+  String get calTakenOver => 'Google Kalender ist jetzt über dich verbunden';
+
+  @override
+  String calConnectedBy(String name) {
+    return 'Verbunden von $name';
+  }
+
+  @override
+  String get calConnectedByYou => 'Von dir verbunden';
+
+  @override
+  String get calNotAdminNote =>
+      'Du bist kein Admin mehr. Der Kalender der Gemeinde wird weiter mit diesem Konto synchronisiert.';
 
   @override
   String get calPickNote => 'Danach werden Termine mit Google Kalender synchronisiert';

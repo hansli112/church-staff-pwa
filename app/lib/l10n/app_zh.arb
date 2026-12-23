@@ -461,6 +461,10 @@
     }
   },
   "leaveChurchBody": "需要重新邀請才能回來",
+  "leaveChurchCalendar": "教會的 Google 日曆是你連接的，退出後會中斷連接",
+  "@leaveChurchCalendar": {
+    "description": "Over leaveChurchBody, asked before leaving the church, of who connected its Google Calendar."
+  },
   "leave": "退出教會",
   "leftChurch": "已退出〈{church}〉",
   "@leftChurch": {
@@ -611,6 +615,27 @@
   "@addGroupStaff": { "description": "Row on a group's page: add any team member of the church to it" },
   "zones": "聚會與服事",
   "removeMember": "移除同工",
+  "removeMemberTitle": "移除「{name}」？",
+  "@removeMemberTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeConnectorBody": "Google 日曆是{name}連接的，移除後會中斷連接。要繼續同步，請先改由你連接。",
+  "@removeConnectorBody": {
+    "description": "Asked before removing from the church who connected its Google Calendar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeAndDisconnect": "移除並中斷連接",
+  "@removeAndDisconnect": {
+    "description": "Answer to removeConnectorBody."
+  },
   "memberRemoved": "已移除「{name}」",
   "@memberRemoved": {
     "placeholders": {
@@ -682,6 +707,15 @@
   "@weekdayRange": {"description": "Three or more days in a row a service meets on: 週一到週五; from and to are weekday1–7's", "placeholders": {"from": {"type": "String", "example": "週一"}, "to": {"type": "String", "example": "週五"}}},
   "deleteAccountTitle": "刪除你的帳號？",
   "deleteAccountBody": "你會退出所有教會，帳號與個人資料會刪除且無法復原。服事表上的名字會保留。",
+  "deleteAccountCalendar": "〈{church}〉的 Google 日曆是你連接的，刪除帳號後會中斷連接。",
+  "@deleteAccountCalendar": {
+    "description": "On the delete-account page, one for each church whose Google Calendar the reader connected.",
+    "placeholders": {
+      "church": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountLastAdmin": "你是〈{churches}〉唯一的管理員，請先把管理員交給別的同工",
   "@deleteAccountLastAdmin": {
     "placeholders": {
@@ -1002,6 +1036,70 @@
   "calReconnectGoogle": "重新連接 Google 日曆",
   "calReconnectNote": "授權失效了，連接後會自動同步",
   "calConnectorLeft": "原本連接的人已經不是管理員",
+  "calConnectorOut": "原本連接的人已離開教會",
+  "@calConnectorOut": {
+    "description": "Under the row to connect Google Calendar again: it was disconnected as whoever connected it is no longer in the church."
+  },
+  "calConnectorWithdrew": "原本連接的人自己中斷了",
+  "@calConnectorWithdrew": {
+    "description": "As calConnectorOut: whoever connected it, no longer an admin, disconnected it themselves."
+  },
+  "calTakeOver": "改由我連接",
+  "@calTakeOver": {
+    "description": "Row and button: the calendar is to be connected with the reader’s Google account from now on, not a colleague’s."
+  },
+  "calTakeOverTitle": "改由你連接 Google 日曆",
+  "@calTakeOverTitle": {
+    "description": "Over the steps to calTakeOver."
+  },
+  "calTakeOverAccountNote": "用其他帳號的話，先在 Google 日曆把「{calendar}」共用給那個帳號，權限選「變更活動及查看活動詳細資料」",
+  "@calTakeOverAccountNote": {
+    "description": "Under the step to sign in with the church’s Google account. The permission is called what Google Calendar calls it in this language: https://support.google.com/calendar/answer/37082",
+    "placeholders": {
+      "calendar": {
+        "type": "String"
+      }
+    }
+  },
+  "calTakeOverNote": "只會讀寫「{calendar}」",
+  "@calTakeOverNote": {
+    "placeholders": {
+      "calendar": {
+        "type": "String"
+      }
+    }
+  },
+  "calTakeOverReadonly": "這個帳號不能編輯「{calendar}」",
+  "@calTakeOverReadonly": {
+    "description": "The account signed in to cannot edit the church’s calendar.",
+    "placeholders": {
+      "calendar": {
+        "type": "String"
+      }
+    }
+  },
+  "calStillSyncing": "日曆仍照常同步",
+  "@calStillSyncing": {
+    "description": "Under calTakeOverReadonly: nothing changed, it syncs as before."
+  },
+  "calOtherAccount": "換一個帳號",
+  "@calOtherAccount": {
+    "description": "Button: to Google again, to sign in with another account."
+  },
+  "calTakenOver": "Google 日曆已改由你連接",
+  "calConnectedBy": "由「{name}」連接",
+  "@calConnectedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "calConnectedByYou": "由你連接",
+  "calNotAdminNote": "你已經不是管理員，教會的日曆仍用這個帳號同步",
+  "@calNotAdminNote": {
+    "description": "On the page of who connected the church’s Google Calendar and is no longer an admin."
+  },
   "calPickNote": "選好後，活動會和 Google 日曆同步",
   "calStepAccount": "用教會的 Google 帳號登入",
   "calStepPermissions": "權限每一項都勾選",

@@ -22,6 +22,9 @@ Widget adminSupportRecordsScreen() => admin_screens.AdminSupportRecordsScreen();
 Widget calendarSettingsScreen(String? result) => calendar_settings.CalendarSettingsScreen(result: result);
 Widget calendarConnectScreen({required bool fromSettings}) =>
     calendar_settings.CalendarSettingsScreen(connect: true, fromSettings: fromSettings);
+Widget calendarTakeOverScreen({String? result, String? removing}) =>
+    calendar_settings.CalendarSettingsScreen(takeOver: true, result: result, removing: removing);
+Widget myCalendarConnectionScreen() => calendar_settings.MyCalendarConnectionScreen();
 Widget churchInfoScreen() => church_info.ChurchInfoScreen();
 Widget moveScreen() => move_screen.MoveScreen();
 Widget importScreen(String serviceType) => roster_import.ImportScreen(serviceType: serviceType);

@@ -742,6 +742,9 @@ class L10nPt extends L10n {
   String get leaveChurchBody => 'Vai precisar de um novo convite para voltar';
 
   @override
+  String get leaveChurchCalendar => 'O Google Agenda da igreja foi ligado por si. Se sair, é desligado.';
+
+  @override
   String get leave => 'Sair da igreja';
 
   @override
@@ -1021,6 +1024,19 @@ class L10nPt extends L10n {
   String get removeMember => 'Remover colaborador';
 
   @override
+  String removeMemberTitle(String name) {
+    return 'Remover $name?';
+  }
+
+  @override
+  String removeConnectorBody(String name) {
+    return 'O Google Agenda foi ligado por $name e, ao remover, é desligado. Para continuar a sincronizar, ligue-o primeiro com a sua conta.';
+  }
+
+  @override
+  String get removeAndDisconnect => 'Remover e desligar';
+
+  @override
   String memberRemoved(String name) {
     return 'Removido: $name';
   }
@@ -1166,6 +1182,11 @@ class L10nPt extends L10n {
   @override
   String get deleteAccountBody =>
       'Vai sair de todas as igrejas, e a sua conta e os seus dados pessoais serão eliminados definitivamente. O seu nome fica nas escalas.';
+
+  @override
+  String deleteAccountCalendar(String church) {
+    return 'O Google Agenda de $church foi ligado por si. Se eliminar a conta, é desligado.';
+  }
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -1797,6 +1818,53 @@ class L10nPt extends L10n {
 
   @override
   String get calConnectorLeft => 'Quem o ligou já não é administrador';
+
+  @override
+  String get calConnectorOut => 'Quem o ligou saiu da igreja';
+
+  @override
+  String get calConnectorWithdrew => 'Quem o ligou desligou-o';
+
+  @override
+  String get calTakeOver => 'Ligar com a minha conta';
+
+  @override
+  String get calTakeOverTitle => 'Ligue o Google Agenda com a sua conta';
+
+  @override
+  String calTakeOverAccountNote(String calendar) {
+    return 'Para usar outra conta, primeiro partilhe “$calendar” com ela no Google Agenda, com a permissão “Fazer alterações e ver detalhes do evento”';
+  }
+
+  @override
+  String calTakeOverNote(String calendar) {
+    return 'Só lê e escreve em “$calendar”';
+  }
+
+  @override
+  String calTakeOverReadonly(String calendar) {
+    return 'Esta conta não pode editar “$calendar”';
+  }
+
+  @override
+  String get calStillSyncing => 'O calendário continua a sincronizar';
+
+  @override
+  String get calOtherAccount => 'Usar outra conta';
+
+  @override
+  String get calTakenOver => 'O Google Agenda está agora ligado por si';
+
+  @override
+  String calConnectedBy(String name) {
+    return 'Ligado por $name';
+  }
+
+  @override
+  String get calConnectedByYou => 'Ligado por si';
+
+  @override
+  String get calNotAdminNote => 'Já não é administrador. O calendário da igreja continua a sincronizar com esta conta.';
 
   @override
   String get calPickNote => 'Depois, os eventos sincronizam com o Google Agenda';

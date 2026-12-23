@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
-import 'package:martha/data/backend.dart' show CalendarChoice, CloudErrorCode, CloudException;
+import 'package:martha/data/backend.dart' show CloudErrorCode, CloudException;
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/models.dart';
 
@@ -57,15 +57,16 @@ const wasAdmin = Member(
 const removeBody = 'Google 日曆是歐陽林豪佳連接的，移除後會中斷連接。要繼續同步，請先改由你連接。';
 const account = 'grace.church@example.com';
 
-MemoryBackend connected({String by = 'linhao', Member as = pastor, Member other = hao}) => seededChurch(
-  as: as,
-  extra: [other],
-)
-  ..calendarChoices = const [
-    CalendarChoice(id: 'cal-1', name: '教會行事曆', primary: false),
-    CalendarChoice(id: account, name: account, primary: true),
-  ]
-  ..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1', by: by);
+MemoryBackend connected({String by = 'linhao', Member as = pastor, Member other = hao}) =>
+    seededChurch(
+        as: as,
+        extra: [other],
+      )
+      ..calendarChoices = const [
+        (id: 'cal-1', name: '教會行事曆', timeZone: null, primary: false),
+        (id: account, name: account, timeZone: null, primary: true),
+      ]
+      ..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1', by: by);
 
 void main() {
   group('removing who connected it', () {
@@ -310,11 +311,11 @@ void main() {
     });
 
     testWidgets('no one else has that row', (tester) async {
-      for (final (as, by) in [(hao, 'linhao'), (staffMei, 'linhao')]) {
-        await pumpApp(tester, connected(as: as, by: by));
+      for (final (who, by) in [(hao, 'linhao'), (staffMei, 'linhao')]) {
+        await pumpApp(tester, connected(as: who, by: by));
         await go(tester, '/me/profile');
         expect(row('登入方式'), findsOneWidget);
-        expect(row('Google 日曆'), findsNothing, reason: as.name);
+        expect(row('Google 日曆'), findsNothing, reason: who.name);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -345,7 +346,7 @@ void main() {
 
     for (final (gone, said) in [
       (ConnectorGone.left, '原本連接的人已離開教會'),
-      (ConnectorGone.withdrew, '原本連接的人中斷了連接'),
+      (ConnectorGone.withdrew, '原本連接的人自己中斷了'),
       (null, '原本連接的人已經不是管理員'),
     ]) {
       testWidgets('the admins see why: ${gone?.name ?? 'of before'}', (tester) async {

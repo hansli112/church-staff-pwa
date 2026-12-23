@@ -13,6 +13,7 @@ import 'domain/models.dart';
 import 'env.dart';
 import 'features/auth/login_screen.dart';
 import 'features/calendar/calendar_screen.dart';
+import 'features/calendar/taken_over_toast.dart';
 import 'features/church/add_to_home.dart';
 import 'features/church/church_entry_screen.dart';
 import 'features/church/closed_screen.dart';
@@ -275,7 +276,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 '/me',
                 (_) => const SettingsScreen(),
                 routes: [
-                  page('profile', (_) => const ProfileScreen(), routes: [page('name', (_) => const NameScreen())]),
+                  page(
+                    'profile',
+                    (_) => const ProfileScreen(),
+                    routes: [
+                      page('name', (_) => const NameScreen()),
+                      page('calendar', (_) => const DeferredPage.myCalendarConnection()),
+                    ],
+                  ),
                   page('about', (_) => const AboutScreen()),
                   // Store apps only: the web build has no support page at all.
                   if (!ref.read(isWebProvider))
@@ -298,7 +306,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     'calendar',
                     (s) => WarmUpOnOpen(
                       WarmUp.calendarSettings,
-                      child: DeferredPage.calendarSettings(result: s.uri.queryParameters['result']),
+                      child: TakenOverToast(
+                        s.uri.queryParameters['result'],
+                        child: DeferredPage.calendarSettings(result: s.uri.queryParameters['result']),
+                      ),
                     ),
                     routes: [
                       page(
@@ -306,6 +317,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                         (s) => WarmUpOnOpen(
                           WarmUp.calendarSettings,
                           child: DeferredPage.calendarConnect(fromSettings: s.extra == true),
+                        ),
+                      ),
+                      page(
+                        'take-over',
+                        (s) => WarmUpOnOpen(
+                          WarmUp.calendarSettings,
+                          child: DeferredPage.calendarTakeOver(
+                            result: s.uri.queryParameters['result'],
+                            removing: s.uri.queryParameters['removing'],
+                          ),
                         ),
                       ),
                     ],
@@ -417,7 +438,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         (s) => WarmUpOnOpen(
                           WarmUp.mergePending,
                           when: _anyPending,
-                          child: MemberEditorScreen(uid: s.pathParameters['uid']!),
+                          child: TakenOverToast(
+                            s.uri.queryParameters['result'],
+                            child: MemberEditorScreen(uid: s.pathParameters['uid']!),
+                          ),
                         ),
                       ),
                     ],

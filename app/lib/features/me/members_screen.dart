@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -461,28 +463,30 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     ),
   );
 
-  Future<void> _open(Member m) async {
-    final l10n = L10n.of(context);
-    final result = await context.push<String>('/me/members/${m.uid}');
-    if (result != 'remove' || !mounted) return;
-    final pending = ref.read(pendingRemovalsProvider.notifier);
-    final scope = ref.read(churchWritesProvider).scope();
-    final data = scope.data;
-    pending.add(m.uid);
-    showChurchDeferredUndo(
-      scope,
-      context,
-      l10n.memberRemoved(m.name),
-      commit: () async {
-        await data.removeMember(m.uid);
-        pending.remove(m.uid);
-      },
-      onUndo: () => pending.remove(m.uid),
-      onError: (e) {
-        if (mounted) showToast(context, errorText(l10n, e));
-      },
-    );
-  }
+  void _open(Member m) => unawaited(context.push<void>('/me/members/${m.uid}'));
+}
+
+/// Takes [m] out of the church once the 復原 said over [feedback]'s page was
+/// let go by; off the list at once.
+void removeWithUndo(WidgetRef ref, BuildContext feedback, Member m) {
+  final l10n = L10n.of(feedback);
+  final pending = ref.read(pendingRemovalsProvider.notifier);
+  final scope = ref.read(churchWritesProvider).scope();
+  final data = scope.data;
+  pending.add(m.uid);
+  showChurchDeferredUndo(
+    scope,
+    feedback,
+    l10n.memberRemoved(m.name),
+    commit: () async {
+      await data.removeMember(m.uid);
+      pending.remove(m.uid);
+    },
+    onUndo: () => pending.remove(m.uid),
+    onError: (e) {
+      if (feedback.mounted) showToast(feedback, errorText(l10n, e));
+    },
+  );
 }
 
 extension on String {

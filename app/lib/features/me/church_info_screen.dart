@@ -10,6 +10,7 @@ import '../../domain/limits.dart';
 import '../../domain/logo.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/calendar.dart' show shownCalendarSettingsProvider;
 import '../../state/export.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
@@ -130,7 +131,10 @@ class _ChurchInfoScreenState extends ConsumerState<ChurchInfoScreen> {
     final ok = await confirmDestructive(
       context,
       title: l10n.leaveChurchTitle(church.name),
-      message: l10n.leaveChurchBody,
+      message: [
+        if (ref.read(shownCalendarSettingsProvider).value?.syncsBy(me.uid) ?? false) l10n.leaveChurchCalendar,
+        l10n.leaveChurchBody,
+      ].join('\n'),
       action: l10n.leave,
     );
     if (!ok || !mounted) return;
@@ -173,6 +177,8 @@ class _ChurchInfoScreenState extends ConsumerState<ChurchInfoScreen> {
     final church = ref.watch(churchProvider).value;
     final me = ref.watch(meProvider).value;
     if (church == null || me == null) return unreadPage(context, ref, [churchProvider, meProvider]);
+    // Read by the time 退出教會 is tapped.
+    ref.watch(shownCalendarSettingsProvider);
     final admin = me.isAdmin;
     final logo = church.logoUrl;
     return Scaffold(

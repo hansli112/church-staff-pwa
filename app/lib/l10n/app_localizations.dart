@@ -1428,6 +1428,12 @@ abstract class L10n {
   /// **'需要重新邀請才能回來'**
   String get leaveChurchBody;
 
+  /// Over leaveChurchBody, asked before leaving the church, of who connected its Google Calendar.
+  ///
+  /// In zh, this message translates to:
+  /// **'教會的 Google 日曆是你連接的，退出後會中斷連接'**
+  String get leaveChurchCalendar;
+
   /// No description provided for @leave.
   ///
   /// In zh, this message translates to:
@@ -1842,6 +1848,24 @@ abstract class L10n {
   /// **'移除同工'**
   String get removeMember;
 
+  /// No description provided for @removeMemberTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除「{name}」？'**
+  String removeMemberTitle(String name);
+
+  /// Asked before removing from the church who connected its Google Calendar.
+  ///
+  /// In zh, this message translates to:
+  /// **'Google 日曆是{name}連接的，移除後會中斷連接。要繼續同步，請先改由你連接。'**
+  String removeConnectorBody(String name);
+
+  /// Answer to removeConnectorBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除並中斷連接'**
+  String get removeAndDisconnect;
+
   /// No description provided for @memberRemoved.
   ///
   /// In zh, this message translates to:
@@ -2081,6 +2105,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'你會退出所有教會，帳號與個人資料會刪除且無法復原。服事表上的名字會保留。'**
   String get deleteAccountBody;
+
+  /// On the delete-account page, one for each church whose Google Calendar the reader connected.
+  ///
+  /// In zh, this message translates to:
+  /// **'〈{church}〉的 Google 日曆是你連接的，刪除帳號後會中斷連接。'**
+  String deleteAccountCalendar(String church);
 
   /// No description provided for @deleteAccountLastAdmin.
   ///
@@ -2951,6 +2981,84 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'原本連接的人已經不是管理員'**
   String get calConnectorLeft;
+
+  /// Under the row to connect Google Calendar again: it was disconnected as whoever connected it is no longer in the church.
+  ///
+  /// In zh, this message translates to:
+  /// **'原本連接的人已離開教會'**
+  String get calConnectorOut;
+
+  /// As calConnectorOut: whoever connected it, no longer an admin, disconnected it themselves.
+  ///
+  /// In zh, this message translates to:
+  /// **'原本連接的人自己中斷了'**
+  String get calConnectorWithdrew;
+
+  /// Row and button: the calendar is to be connected with the reader’s Google account from now on, not a colleague’s.
+  ///
+  /// In zh, this message translates to:
+  /// **'改由我連接'**
+  String get calTakeOver;
+
+  /// Over the steps to calTakeOver.
+  ///
+  /// In zh, this message translates to:
+  /// **'改由你連接 Google 日曆'**
+  String get calTakeOverTitle;
+
+  /// Under the step to sign in with the church’s Google account. The permission is called what Google Calendar calls it in this language: https://support.google.com/calendar/answer/37082
+  ///
+  /// In zh, this message translates to:
+  /// **'用其他帳號的話，先在 Google 日曆把「{calendar}」共用給那個帳號，權限選「變更活動及查看活動詳細資料」'**
+  String calTakeOverAccountNote(String calendar);
+
+  /// No description provided for @calTakeOverNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'只會讀寫「{calendar}」'**
+  String calTakeOverNote(String calendar);
+
+  /// The account signed in to cannot edit the church’s calendar.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個帳號不能編輯「{calendar}」'**
+  String calTakeOverReadonly(String calendar);
+
+  /// Under calTakeOverReadonly: nothing changed, it syncs as before.
+  ///
+  /// In zh, this message translates to:
+  /// **'日曆仍照常同步'**
+  String get calStillSyncing;
+
+  /// Button: to Google again, to sign in with another account.
+  ///
+  /// In zh, this message translates to:
+  /// **'換一個帳號'**
+  String get calOtherAccount;
+
+  /// No description provided for @calTakenOver.
+  ///
+  /// In zh, this message translates to:
+  /// **'Google 日曆已改由你連接'**
+  String get calTakenOver;
+
+  /// No description provided for @calConnectedBy.
+  ///
+  /// In zh, this message translates to:
+  /// **'由「{name}」連接'**
+  String calConnectedBy(String name);
+
+  /// No description provided for @calConnectedByYou.
+  ///
+  /// In zh, this message translates to:
+  /// **'由你連接'**
+  String get calConnectedByYou;
+
+  /// On the page of who connected the church’s Google Calendar and is no longer an admin.
+  ///
+  /// In zh, this message translates to:
+  /// **'你已經不是管理員，教會的日曆仍用這個帳號同步'**
+  String get calNotAdminNote;
 
   /// No description provided for @calPickNote.
   ///

@@ -64,6 +64,26 @@ void main() {
     expect(await _titles(b), {'看牙醫'});
   });
 
+  test('the one who connected it, no longer an admin: only their account, and the way off it (#228p)', () async {
+    const wasAdmin = Member(uid: 'hao', name: '歐陽林豪佳');
+    final b = seededChurch(as: wasAdmin)
+      ..calendarChoices = const [
+        (id: 'cal-1', name: '教會行事曆', timeZone: null, primary: false),
+        (id: 'hao@example.com', name: 'hao@example.com', timeZone: null, primary: true),
+      ]
+      ..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1', by: 'hao');
+    final denied = throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.permissionDenied));
+    final church = b.church('grace');
+    expect([for (final c in await church.calendar.choices()) c.id], ['hao@example.com']);
+    await expectLater(church.calendar.authUrl(takeOver: true), denied);
+    await expectLater(church.calendarWrites.select('cal-2', '別本'), denied);
+    await church.calendarWrites.disconnect();
+    final now = await church.calendar.settings().first;
+    expect((now.connected, now.connectorGone, now.connectedBy), (false, ConnectorGone.withdrew, null));
+    await expectLater(church.calendar.choices(), denied);
+    await expectLater(church.calendarWrites.disconnect(), denied);
+  });
+
   test('the grant gone: a day of a series is changed alone, not the series with it', () async {
     final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1');
     final day = CalendarEvent(
