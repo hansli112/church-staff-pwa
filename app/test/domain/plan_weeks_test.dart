@@ -21,22 +21,22 @@ void main() {
     });
 
     test(
-      '空格: the cells I arrange from today on with nobody, by day then column; 待定, 沒有聚會, a duty off the day are none',
+      '空格: the cells I arrange from today on with nobody, by day then column; 沒有聚會, a duty off the day are none',
       () {
         const mei = ['李美玉'];
         final days = [
           day(12, 6, const [Duty(role: '司琴'), Duty(role: '招待')]),
           day(12, 13, const [Duty(role: '司琴', people: mei), Duty(role: '招待'), Duty(role: '司會')]),
-          day(12, 20, const [Duty(role: '司琴', undecided: true), Duty(role: '招待', people: mei)]),
+          day(12, 20, const [Duty(role: '司琴'), Duty(role: '招待', people: mei)]),
           day(12, 27, const [Duty(role: '司琴')]).copyWith(noService: true),
         ];
         List<String> gaps(Arranges a) => [
           for (final g in emptyCells(days, ['司會', '司琴', '招待'], a, today: Day(2026, 12, 10)))
             '${g.day.day.day} ${g.role}',
         ];
-        expect(gaps(const Arranges.all()), ['13 司會', '13 招待']);
-        expect(gaps(const Arranges.only({'司琴'})), isEmpty);
-        expect(monthArranged([days[2]], const Arranges.all()), isTrue, reason: '待定 is arranged');
+        expect(gaps(const Arranges.all()), ['13 司會', '13 招待', '20 司琴']);
+        expect(gaps(const Arranges.only({'司琴'})), ['20 司琴']);
+        expect(monthArranged([days[2]], const Arranges.all()), isFalse);
       },
     );
 
@@ -45,14 +45,14 @@ void main() {
       final days = [
         day(12, 6, const [Duty(role: '司琴'), Duty(role: '招待')]),
         day(12, 13, const [Duty(role: '司琴', people: mei), Duty(role: '招待'), Duty(role: '司會')]),
-        day(12, 20, const [Duty(role: '司琴', undecided: true), Duty(role: '招待', people: mei)]),
+        day(12, 20, const [Duty(role: '司琴'), Duty(role: '招待', people: mei)]),
         day(12, 27, const [Duty(role: '司琴')]),
       ];
       final byDay = emptyCellsByDay(days, ['司會', '司琴', '招待'], const Arranges.all(), today: Day(2026, 12, 10));
-      expect(byDay, {Day(2026, 12, 13): 2, Day(2026, 12, 27): 1}, reason: '12/6 gone by; 12/20 待定 and filled');
+      expect(byDay, {Day(2026, 12, 13): 2, Day(2026, 12, 20): 1, Day(2026, 12, 27): 1}, reason: '12/6 gone by');
       expect(
         emptyCellsByDay(days, ['司會', '司琴', '招待'], const Arranges.only({'司琴'}), today: Day(2026, 12, 10)),
-        {Day(2026, 12, 27): 1},
+        {Day(2026, 12, 20): 1, Day(2026, 12, 27): 1},
       );
     });
 

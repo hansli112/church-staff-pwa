@@ -300,7 +300,6 @@ Der Body hat immer `source` (immer `martha`), `churchId`, `churchName` und `time
 - `theme` ist das Thema des Tages oder `null`, wenn es keins gibt. `specialEvents` sind die Anlässe des Tages. `events` listet beides zusammen auf, das Thema zuerst, für Integrationen, die darauf aufbauen; nimm für neue `theme` und `specialEvents`.
 - Ein leeres `people` heißt offen. `uid` ist das Martha, sit-Konto der Person; bei Mitarbeitenden ohne Konto, Kleingruppen und eingetippten Namen ist es `null`.
 - `changed: true` heißt, dass seit dem letzten Teilen des Dienstplans dieses Monats mit Als Bild teilen jemand in diesem Dienst ersetzt oder herausgenommen wurde. Wurde der Monat noch nicht geteilt, wird nichts markiert.
-- `undecided: true` heißt, dass die Person, die einteilt, bewusst leer gelassen hat (`people` ist leer).
 - `calendar` listet die Termine des Kalenders in diesen 7 Tagen auf, mit denselben Feldern wie die Kalenderänderungen, ohne `actorUid` und `actorName`.
 
 ## Fragen

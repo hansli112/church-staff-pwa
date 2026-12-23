@@ -10,6 +10,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/state/providers.dart';
 import 'package:martha/state/session.dart';
 
 import '../support/harness.dart';
@@ -768,6 +769,29 @@ void main() {
       expect(find.text('青年崇拜'), findsNothing);
       await tapText(tester, '復原');
       expect(b.services['grace']!.services, const [sundayService, youthService]);
+    });
+
+    testWidgets('a service is deleted though the rosters were not yet read when 刪除聚會 was tapped', (tester) async {
+      final b = seededChurch();
+      final read = Completer<void>();
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          savedRostersProvider.overrideWith((ref) async* {
+            await read.future;
+            yield b.rosters['grace']!.values.toList();
+          }),
+        ],
+      );
+      await go(tester, '/me/groups/service/youth');
+      await scrollTo(tester, '刪除聚會');
+      await tapText(tester, '刪除聚會');
+      expect(b.services['grace']!.byId('youth'), isNotNull, reason: 'still reading');
+
+      read.complete();
+      await settle(tester);
+      expect(b.services['grace']!.byId('youth'), isNull);
     });
 
     testWidgets('deleting a service with days arranged asks first; it leaves 服事表 and 首頁', (tester) async {

@@ -300,7 +300,6 @@ Il corpo ha sempre `source` (sempre `martha`), `churchId`, `churchName` e `timeZ
 - `theme` è il tema di quel giorno, o `null` se non c’è. `specialEvents` sono le occasioni di quel giorno. `events` elenca entrambi insieme, con il tema per primo, per le integrazioni costruite su di esso; per le nuove usa `theme` e `specialEvents`.
 - Un `people` vuoto significa da definire. `uid` è l’account Martha, sit della persona; è `null` per i membri del team senza account, i piccoli gruppi e i nomi scritti a mano.
 - `changed: true` significa che qualcuno in quel ruolo è stato sostituito o tolto da quando i turni del mese sono stati condivisi l’ultima volta con Condividi come immagine. Se quel mese non è ancora stato condiviso, non viene segnato nulla.
-- `undecided: true` significa che chi organizza i turni ha scelto di lasciare vuoto di proposito (`people` è vuoto).
 - `calendar` elenca gli eventi del calendario in quei 7 giorni, con gli stessi campi delle modifiche al calendario, meno `actorUid` e `actorName`.
 
 ## Domande

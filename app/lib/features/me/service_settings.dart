@@ -146,12 +146,17 @@ class ServiceEdits {
     final before = ref.read(servicesProvider).value?.services;
     if (before == null) return false;
     final List<Roster> rosters;
+    // Listened to while waiting: unwatched, the provider is paused and
+    // never answers.
+    final kept = ref.listenManual(savedRostersProvider, (_, _) {});
     try {
       // Read already, nearly always: the 服事表 tab keeps them.
       rosters = ref.read(savedRostersProvider).value ?? await ref.read(savedRostersProvider.future);
     } catch (e) {
       if (context.mounted) showToast(context, errorText(l10n, e));
       return false;
+    } finally {
+      kept.close();
     }
     final arranged = rosters.where((r) => r.type == service.id && r.duties.any((d) => d.people.isNotEmpty)).length;
     if (!context.mounted) return false;

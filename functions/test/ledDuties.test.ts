@@ -44,25 +44,19 @@ test("a duty's 負責人 arranges the duties they lead, and only those", async (
   assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), after.duties);
 });
 
-test('待定 (先空著) on a duty they lead is kept; on one they do not, changing it is refused', async () => {
+test("an older app's undecided is taken but not stored, and reads as empty in the conflict check", async () => {
   await church();
-  const before = day([duty('司會'), duty('司琴')]);
-  await db.doc(`churches/C1/rosters/${ID}`).set(before);
-  const after = day([duty('司會'), { ...duty('司琴'), undecided: true }]);
-  await editLedDuties(deps, caller('lead'), { churchId: 'C1', before: { [ID]: before }, after: { [ID]: after }, via: 'app' });
+  const stored = day([{ ...duty('司會'), undecided: true } as ReturnType<typeof duty>, duty('司琴')]);
+  await db.doc(`churches/C1/rosters/${ID}`).set(stored);
+  // A newer app sends the day without it.
+  const shown = day([duty('司會'), duty('司琴')]);
+  const after = day([duty('司會'), duty('司琴', ['美玉'], { 美玉: 'staff' })]);
+  await editLedDuties(deps, caller('lead'), { churchId: 'C1', before: { [ID]: shown }, after: { [ID]: after }, via: 'app' });
   assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), after.duties);
-  await rejectsWith(
-    editLedDuties(deps, caller('lead'), {
-      churchId: 'C1', before: { [ID]: before }, after: { [ID]: after }, via: 'app',
-    }),
-    'conflict',
-  );
-  await rejectsWith(
-    editLedDuties(deps, caller('lead'), {
-      churchId: 'C1', before: { [ID]: after }, after: { [ID]: day([{ ...duty('司會'), undecided: true }, after.duties[1]]) }, via: 'app',
-    }),
-    'permissionDenied',
-  );
+  // An older one still sends it.
+  const left = day([duty('司會'), { ...duty('司琴'), undecided: true } as ReturnType<typeof duty>]);
+  await editLedDuties(deps, caller('lead'), { churchId: 'C1', before: { [ID]: after }, after: { [ID]: left }, via: 'app' });
+  assert.deepEqual((await db.doc(`churches/C1/rosters/${ID}`).get()).get('duties'), [duty('司會'), duty('司琴')]);
 });
 
 test('a day changed meanwhile is refused with conflict, not overwritten', async () => {

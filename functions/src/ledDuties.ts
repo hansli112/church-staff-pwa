@@ -26,8 +26,6 @@ interface Duty {
   uids: Record<string, string>;
   /** 服事交給小組: name → 小組 id. */
   groups?: Record<string, string>;
-  /** 待定 on purpose (先空著), while nobody is on it. */
-  undecided?: true;
 }
 
 type Roster = Record<string, unknown> & { duties: Duty[] };
@@ -54,7 +52,6 @@ function content(data: Record<string, unknown> | undefined) {
       people,
       uids: Object.fromEntries(Object.entries(uids).filter(([name]) => people.includes(name))),
       groups: Object.fromEntries(Object.entries(groups).filter(([name]) => people.includes(name))),
-      undecided: d?.undecided === true && people.length === 0,
     };
   });
   return out;
@@ -67,13 +64,13 @@ function duty(value: unknown): Duty {
   const groups = d.groups === undefined ? undefined : record(d.groups);
   if (typeof d.role !== 'string' || !Array.isArray(people) || people.some((p) => typeof p !== 'string')
       || [...Object.values(uids), ...Object.values(groups ?? {})].some((u) => typeof u !== 'string')
+      // Older apps mark an empty duty `undecided`: taken, not kept.
       || !(d.undecided === undefined || typeof d.undecided === 'boolean')) fail('invalid-argument', 'unknown');
   return {
     role: d.role,
     people: people as string[],
     uids: uids as Record<string, string>,
     ...(groups ? { groups: groups as Record<string, string> } : {}),
-    ...(d.undecided === true && people.length === 0 ? { undecided: true as const } : {}),
   };
 }
 

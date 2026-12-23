@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/limits.dart';
 import 'package:martha/domain/text.dart';
+import 'package:martha/l10n/app_localizations.dart';
 
 /// The rows functions/test/text.test.ts runs too: both sides must agree.
 final _rules = jsonDecode(File('../testdata/text_rules.json').readAsStringSync()) as Map<String, dynamic>;
@@ -88,6 +89,12 @@ void main() {
   group('withinTextLimit', () {
     for (final r in _rows('withinTextLimit')) {
       test(r['why'] as String, () => expect(withinTextLimit(r['in'] as String, r['max'] as int), r['within']));
+    }
+  });
+
+  test("every supported language's nobodyYet is a word for nobody yet", () {
+    for (final locale in L10n.supportedLocales) {
+      expect(isNobodyWord(lookupL10n(locale).nobodyYet), isTrue, reason: '$locale');
     }
   });
 }
