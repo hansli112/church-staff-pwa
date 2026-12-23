@@ -122,18 +122,19 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
 
   /// Images shared from another app come up on their page: over the page
   /// open, or once the app is past loading and signing in. A closed church
-  /// takes none.
+  /// takes none; one that has not come in (no connection yet) shows as closed
+  /// too, and they wait for it.
   void _openShared(GoRouter router) {
     if (ref.read(sharedImportProvider) == null) return;
     final stage = ref.read(appStageProvider);
     if (stage == AppStage.churchClosed) {
-      unawaited(ref.read(sharedImportProvider.notifier).leave());
+      if (ref.read(churchProvider).value?.isActive == false) unawaited(ref.read(sharedImportProvider.notifier).leave());
       return;
     }
     final open = router.routerDelegate.currentConfiguration;
     if (screenName(open) == '/import') return;
     final inside = stage == AppStage.ready || stage == AppStage.noChurch;
-    if (inside && open.uri.path != '/loading') {
+    if (inside && !isWaitingPage(open.uri) && open.uri.path != '/closed') {
       unawaited(router.push('/import'));
     } else {
       router.go('/import');
@@ -154,6 +155,19 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     ref.listen(appStageProvider, (_, stage) {
       _routeChanged();
       if (stage == AppStage.churchClosed) _openShared(router);
+      // Any set aside until now, unless signing in brings them up itself:
+      // after the router has gone where this stage sends it.
+      if (stage == AppStage.ready && ref.read(sharedImportProvider) != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openShared(router);
+        });
+      }
+    });
+    // Come in only now, and closed: the stage was that already.
+    ref.listen(churchProvider.select((c) => c.value?.isActive), (_, active) {
+      if (active == false && ref.read(sharedImportProvider) != null) {
+        unawaited(ref.read(sharedImportProvider.notifier).leave());
+      }
     });
     ref.listen(sharedImportProvider, (_, _) => _openShared(router));
     _routeChanged();

@@ -217,6 +217,14 @@ class SharedImport extends Notifier<SharedBatch?> {
     if (ref.mounted) await check();
   }
 
+  /// Their page was taken away while the app waits (loading again as someone
+  /// signs in, their church not come in), not left: they stay, to come up
+  /// again after it.
+  void setAside() {
+    _open = false;
+    held = false;
+  }
+
   Future<void> _drop() async {
     _generation++;
     held = false;

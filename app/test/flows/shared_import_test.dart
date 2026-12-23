@@ -287,4 +287,173 @@ void main() {
     expect(phone.batch, isNull);
     expect(findShown('登入後就能匯入剛才的圖片'), findsNothing);
   });
+
+  group('signing in with email, my church slow to come', () {
+    /// Images shared while signed out, then signed in after a wrong
+    /// password, my churches coming as the test sends them.
+    Future<(FakeSharedImages, StreamController<List<Membership>>)> signedIn(
+      WidgetTester tester,
+      MemoryBackend b, {
+      Stream<Church?> Function()? church,
+      bool shared = true,
+    }) async {
+      final mine = StreamController<List<Membership>>.broadcast();
+      addTearDown(mine.close);
+      await b.auth.signOut();
+      final phone = FakeSharedImages(shared ? sharedBatch() : null);
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          sharedImagesProvider.overrideWithValue(phone),
+          membershipsProvider.overrideWith(
+            (ref) => ref.watch(uidProvider) == null ? Stream.value(const <Membership>[]) : mine.stream,
+          ),
+          if (church != null)
+            churchProvider.overrideWith(
+              (ref) => ref.watch(currentChurchIdProvider) == null ? Stream.value(null) : church(),
+            ),
+        ],
+      );
+      await tapText(tester, '用 email 登入');
+      await tester.enterText(find.byType(TextField).first, 'editor@example.com');
+      await tester.enterText(find.byType(TextField).last, 'wrong');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(at(tester), '/login');
+      b.auth.signInAs('editor@example.com', uid: editor.uid, name: editor.name);
+      await settle(tester);
+      expect(at(tester), '/loading');
+      return (phone, mine);
+    }
+
+    final membership = [const Membership(churchId: 'grace', member: editor)];
+
+    /// My church's doc, [wait] after it is asked for.
+    Stream<Church?> after(MemoryBackend b, int wait) =>
+        Stream.fromFuture(Future.delayed(Duration(milliseconds: wait), () => b.churches['grace']));
+
+    // Firestore, its server out of reach, answers an empty list from a new
+    // phone's cache: in no church, until the server is there. Then the
+    // church itself is read, the loading page up meanwhile: shorter than
+    // the import page takes to go, or longer.
+    for (final wait in [0, 50, 200, 2000]) {
+      testWidgets('in no church at first, then mine, read in ${wait}ms: the images are still there', (tester) async {
+        final b = agreed(editor);
+        final (phone, mine) = await signedIn(tester, b, church: () => after(b, wait));
+        mine.add(const []);
+        await settle(tester);
+        expect(at(tester), '/import');
+        mine.add(membership);
+        await tester.pump(const Duration(milliseconds: 10));
+        for (var i = 0; i < 3; i++) {
+          await settle(tester);
+        }
+        expect(at(tester), '/import');
+        expect(find.text('1 張圖片'), findsOneWidget);
+        expect(phone.batch, isNotNull);
+
+        await back(tester);
+        expect(at(tester), '/home');
+        expect(phone.batch, isNull, reason: 'left by the person: deleted');
+      });
+    }
+
+    testWidgets('my churches refused at first: the images are still there', (tester) async {
+      final (phone, mine) = await signedIn(tester, agreed(editor));
+      mine.addError(Exception('refused'));
+      await settle(tester);
+      expect(findShown('要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。'), findsOneWidget);
+      mine.add(membership);
+      await settle(tester);
+      expect(find.text('1 張圖片'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+    });
+
+    testWidgets('shared again on the sign-in page: the newer ones come up', (tester) async {
+      final b = agreed(editor);
+      final (phone, mine) = await signedIn(tester, b, church: () => after(b, 50));
+      await shareTo(tester, phone, sharedBatch(at: testNow.add(const Duration(seconds: 9)), count: 2));
+      mine.add(const []);
+      await settle(tester);
+      mine.add(membership);
+      await settle(tester);
+      expect(find.text('2 張圖片'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+    });
+
+    testWidgets('shared while in no church yet, over the welcome page: there once my church is', (tester) async {
+      final b = agreed(editor);
+      final (phone, mine) = await signedIn(tester, b, church: () => after(b, 50), shared: false);
+      mine.add(const []);
+      await settle(tester);
+      expect(at(tester), '/welcome');
+      await shareTo(tester, phone, sharedBatch());
+      mine.add(membership);
+      await settle(tester);
+      expect(at(tester), '/import');
+      expect(find.text('1 張圖片'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+    });
+
+    // No answer yet is not closed: its doc is not on this phone, and the
+    // server is out of reach.
+    for (final (what, answer) in [
+      ('not found', (StreamController<Church?> c) => c.add(null)),
+      ('refused', (StreamController<Church?> c) => c.addError(Exception('refused'))),
+    ]) {
+      testWidgets('my church $what at first: the images come up once it is there', (tester) async {
+        final b = agreed(editor);
+        final church = StreamController<Church?>.broadcast();
+        addTearDown(church.close);
+        final (phone, mine) = await signedIn(tester, b, church: () => church.stream);
+        mine.add(membership);
+        await settle(tester);
+        answer(church);
+        await settle(tester);
+        expect(at(tester), '/closed');
+        expect(phone.batch, isNotNull);
+        church.add(b.churches['grace']);
+        await settle(tester);
+        expect(at(tester), '/import');
+        expect(find.text('1 張圖片'), findsOneWidget);
+        await back(tester);
+        expect(at(tester), '/home');
+        expect(phone.batch, isNull);
+      });
+    }
+
+    testWidgets('my church closed: the images are deleted, also when not found at first', (tester) async {
+      final b = agreed(editor);
+      final church = StreamController<Church?>.broadcast();
+      addTearDown(church.close);
+      final (phone, mine) = await signedIn(tester, b, church: () => church.stream);
+      mine.add(membership);
+      await settle(tester);
+      church.add(null);
+      await settle(tester);
+      church.add(b.churches['grace']!.copyWith(status: ChurchStatus.suspended));
+      await settle(tester);
+      expect(at(tester), '/closed');
+      expect(phone.batch, isNull);
+      church.add(b.churches['grace']);
+      await settle(tester);
+      expect(at(tester), '/home');
+    });
+  });
+
+  testWidgets('the church closed: images shared are deleted, on their page or not', (tester) async {
+    final b = agreed(editor);
+    final asOpen = b.churches['grace']!;
+    final phone = await open(tester, b, sharedBatch());
+    expect(at(tester), '/import');
+    b.churches['grace'] = asOpen.copyWith(status: ChurchStatus.suspended);
+    b.notify();
+    await settle(tester);
+    expect(at(tester), '/closed');
+    expect(phone.batch, isNull);
+    await shareTo(tester, phone, sharedBatch(at: testNow.add(const Duration(seconds: 9))));
+    expect(at(tester), '/closed');
+    expect(phone.batch, isNull);
+  });
 }

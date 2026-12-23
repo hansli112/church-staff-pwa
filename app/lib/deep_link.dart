@@ -38,9 +38,7 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
   bool at(String prefix) => path == prefix || path.startsWith('$prefix/');
   final from = appLocation(uri.queryParameters['from']);
 
-  /// A page that only waits for the next stage (loading, signing in,
-  /// verifying the email), never somewhere to come back to.
-  bool waiting() => at('/loading') || at('/login') || at('/get-app') || at('/verify');
+  bool waiting() => isWaitingPage(uri);
 
   /// Away from the page asked for (an invite link, a deep link), which goes
   /// along in `from` so they land there once signed in.
@@ -97,6 +95,11 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
       return _stay;
   }
 }
+
+/// Whether [uri] is a page that only waits for the next stage (loading,
+/// signing in, verifying the email), never somewhere to come back to.
+bool isWaitingPage(Uri uri) =>
+    const ['/loading', '/login', '/get-app', '/verify'].any((p) => uri.path == p || uri.path.startsWith('$p/'));
 
 /// Signing in to open a church's link (an invite link, a church URL) on a
 /// phone's browser offers the app first ([offerApp]), on a page of its own,

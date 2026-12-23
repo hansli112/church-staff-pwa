@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
+import '../../deep_link.dart';
 import '../../l10n/app_localizations.dart';
+import '../../router.dart' show screenName;
 import '../../state/providers.dart';
 import '../../state/shared_import.dart';
 import '../common/home_when_first.dart';
@@ -14,7 +16,7 @@ import 'import_screen.dart';
 
 /// Images shared from another app (#222): which service's roster they are,
 /// then [ImportScreen] as with photos chosen there. Leaving it, imported or
-/// not, deletes them.
+/// not, deletes them; the app taking it away while it loads does not.
 class SharedImportScreen extends ConsumerStatefulWidget {
   const SharedImportScreen({super.key});
 
@@ -24,18 +26,27 @@ class SharedImportScreen extends ConsumerStatefulWidget {
 
 class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
   late final SharedImport _shared;
+  late final GoRouter _router;
   String? _picked;
 
   @override
   void initState() {
     super.initState();
+    _router = GoRouter.of(context);
     _shared = ref.read(sharedImportProvider.notifier)..opened();
   }
 
   @override
   void dispose() {
-    // After this frame's teardown: it changes what the app root listens to.
-    scheduleMicrotask(_shared.leave);
+    // This comes only once the page has faded out: by then the app may be
+    // back on another of it, which has the images now.
+    final open = _router.routerDelegate.currentConfiguration;
+    if (screenName(open) != '/import') {
+      // After this frame's teardown: it changes what the app root listens to.
+      // A closed church's images the app root deletes.
+      final taken = isWaitingPage(open.uri) || open.uri.path == '/closed';
+      scheduleMicrotask(taken ? _shared.setAside : _shared.leave);
+    }
     super.dispose();
   }
 
