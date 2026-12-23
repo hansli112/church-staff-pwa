@@ -58,6 +58,6 @@ Antes de organizar a escala, um responsável pode pedir a todos que os preencham
 ## Mais
 
 - **Notificações:** é avisado quando é escalado ou retirado de um serviço, ou quando alguém lhe pede que o substitua. Não as recebe, ou quer mudar quando chegam os lembretes de serviço? Veja [Não recebe notificações?](/pt-PT/blog/notifications/)
-- **Calendário:** se a sua igreja ligou um calendário, no canto superior direito de «Calendário» aparece «Relacionados comigo»: os eventos de toda a igreja, os dos cultos e pequenos grupos em que está e aqueles em que está de serviço. Toque e escolha «Todos» para ver todos os eventos.
+- **Calendário:** no canto superior direito de «Calendário» aparece «Relacionados comigo»: os eventos de toda a igreja, os dos cultos e pequenos grupos em que está e aqueles em que está de serviço. Toque e escolha «Todos» para ver todos os eventos.
 - **Servir também noutra igreja:** entre com a ligação de convite dessa igreja, depois vá a «Definições» → «Informação da igreja» e toque em «Mudar de igreja».
 - **Sair da igreja:** vá a «Definições» → «Informação da igreja», toque em «Sair da igreja» e depois outra vez em «Sair da igreja». Para voltar, vai precisar de um novo convite.

@@ -58,6 +58,6 @@ Antes de organizar la programación, un responsable puede pedir a todos que los 
 ## Más
 
 - **Notificaciones:** se te avisa cuando te programan o te quitan de un servicio, o cuando alguien te pide que lo sustituyas. ¿No te llegan, o quieres cambiar cuándo llegan los recordatorios de servicio? Mira [¿No te llegan las notificaciones?](/es/blog/notifications/)
-- **Calendario:** si tu iglesia ha conectado un calendario, arriba a la derecha en «Calendario» aparece «Relacionados conmigo»: los eventos de toda la iglesia, los de los cultos y pequeños grupos en los que estás y aquellos en los que sirves. Tócalo y elige «Todos» para ver todos los eventos.
+- **Calendario:** arriba a la derecha en «Calendario» aparece «Relacionados conmigo»: los eventos de toda la iglesia, los de los cultos y pequeños grupos en los que estás y aquellos en los que sirves. Tócalo y elige «Todos» para ver todos los eventos.
 - **Servir también en otra iglesia:** únete con el enlace de invitación de esa iglesia, luego ve a «Configuración» → «Información de la iglesia» y toca «Cambiar de iglesia».
 - **Salir de la iglesia:** ve a «Configuración» → «Información de la iglesia», toca «Salir de la iglesia» y luego otra vez «Salir de la iglesia». Para volver necesitarás una invitación nueva.

@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Política de privacidade</h1>
-    <p class="updated">Última atualização: <time datetime="2026-12-22">22 de dezembro de 2026</time></p>
+    <p class="updated">Última atualização: <time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time></p>
     <p>Esta é uma tradução para português. Se diferir da <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (a versão em chinês tradicional), prevalece a versão em chinês tradicional.</p>
 
     <p>O Martha, sit (o «Serviço») é uma ferramenta para organizar a escala de serviço das equipas da igreja, composta por uma app iOS, uma app Android e uma app web. Esta política explica que dados o Serviço recolhe, porquê, onde são guardados, durante quanto tempo, quem os pode ver e como podem ser eliminados.</p>
@@ -58,7 +58,7 @@
     <p>Os administradores de cada igreja decidem que colaboradores adicionam à igreja e quem incluem na escala. Os administradores são responsáveis pelos dados dos colaboradores da sua própria igreja. Consulte os <a href="/pt-PT/terms">Termos de utilização</a> para mais pormenores.</p>
 
     <h2 id="where">2. Onde são guardados os seus dados</h2>
-    <p>O Serviço usa o Google Firebase. Exceto as contas, os dados principais (dados dos colaboradores, escalas, definições da igreja e logótipos das igrejas) são guardados na região <strong>asia-east1 (Taiwan)</strong> do Google Cloud.</p>
+    <p>O Serviço usa o Google Firebase. Exceto as contas, os dados principais (dados dos colaboradores, escalas, eventos do calendário, definições da igreja e logótipos das igrejas) são guardados na região <strong>asia-east1 (Taiwan)</strong> do Google Cloud.</p>
     <p>Os seguintes serviços da Google são processados na infraestrutura global da Google, pelo que os dados podem ser guardados ou processados fora de Taiwan (por exemplo, nos Estados Unidos): Firebase Authentication (início de sessão), Google Analytics for Firebase (estatísticas de utilização), Firebase Crashlytics (relatórios de falhas), Firebase Cloud Messaging (notificações push) e Gemini no Google Cloud Vertex AI (reconhecimento de fotografias). Todos estão abrangidos pelos termos de tratamento de dados e pelas medidas de segurança da Google. Ao usar o Serviço, fica ciente de que os seus dados serão processados nestas regiões.</p>
 
     <h2 id="data">3. Os dados que recolhemos e como os usamos</h2>
@@ -79,12 +79,12 @@
       <div><dt>Conservado até</dt><dd>Sair da igreja, um administrador removê-lo, eliminar a sua conta ou a igreja ser eliminada.</dd></div>
     </dl>
 
-    <h3>3.3 Escalas</h3>
+    <h3>3.3 Escalas e eventos do calendário</h3>
     <dl>
-      <div><dt>O quê</dt><dd>Datas, serviços, funções e os nomes dos colaboradores que neles servem, e etiquetas de ocasião.</dd></div>
-      <div><dt>Finalidade</dt><dd>Permitir que os colaboradores vejam e organizem a escala.</dd></div>
+      <div><dt>O quê</dt><dd>Datas, serviços, funções e os nomes dos colaboradores que neles servem, e etiquetas de ocasião. Os eventos do calendário incluem o nome, a hora, o local, a descrição e o culto, ministério ou pequeno grupo a que pertencem.</dd></div>
+      <div><dt>Finalidade</dt><dd>Permitir que os colaboradores vejam e organizem a escala e os eventos do calendário.</dd></div>
       <div><dt>Onde</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
-      <div><dt>Conservado até</dt><dd>Um administrador da igreja ou um colaborador que possa organizar escalas eliminá-la, ou a igreja ser eliminada. Depois de eliminar a sua conta, o seu nome mantém-se como texto simples nas escalas em que já constava; veja a <a href="#delete">Secção 6</a>.</dd></div>
+      <div><dt>Conservado até</dt><dd>Um administrador da igreja ou um colaborador que possa organizar escalas eliminá-la, ou a igreja ser eliminada definitivamente. Depois de eliminar a sua conta, o seu nome mantém-se como texto simples nas escalas em que já constava; veja a <a href="#delete">Secção 6</a>. Os eventos adicionados no calendário integrado são conservados até um colaborador que possa editá-los os eliminar, ou a igreja ser eliminada definitivamente. Quando um evento é eliminado na app, ou um evento que ainda não passou é eliminado no Google Agenda, a sua escala (com o nome do evento e os nomes dos colaboradores) é cancelada e eliminada ao fim de 30 dias. Se um evento já passado for eliminado no Google Agenda, a sua escala pode ficar até a igreja ser eliminada definitivamente. Do evento ficam apenas o identificador, as horas, o identificador da agenda e impressões (hashes) do conteúdo, sem nome, local nem descrição; são apagados, no mínimo, 60 dias depois, e alguns ficam até a igreja ser eliminada definitivamente.</dd></div>
     </dl>
 
     <h3>3.4 Dados da igreja</h3>
@@ -131,10 +131,10 @@
     <h3>3.9 Ligação ao Google Agenda (só para administradores que ligam uma agenda)</h3>
     <dl>
       <div><dt>O quê</dt><dd>Quando um administrador escolhe ligar o Google Agenda, recebemos um token de atualização OAuth da Google e os eventos da agenda que o administrador seleciona. Âmbitos: <code>calendar.events</code> (ler e escrever eventos) e <code>calendar.calendarlist.readonly</code> (listar as agendas para o administrador escolher uma). Iniciar sessão com uma conta Google, por si só, não concede acesso à agenda.</dd></div>
-      <div><dt>Finalidade</dt><dd>Mostrar e editar a agenda da igreja na app. Todas as leituras e escritas passam pelo nosso backend, que guarda os eventos em cache por pouco tempo para carregarem mais depressa. A utilização e a transferência, pelo Serviço, das informações recebidas das APIs da Google cumprirão a <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, incluindo os requisitos de utilização limitada (Limited Use).</dd></div>
-      <div><dt>Onde</dt><dd>O token de atualização é guardado <strong>cifrado</strong> no nosso backend. Nem a app nem outros colaboradores o podem obter.</dd></div>
+      <div><dt>Finalidade</dt><dd>Mostrar e editar a agenda da igreja na app. Todas as leituras e escritas passam pelo nosso backend, que guarda os eventos em cache por pouco tempo para carregarem mais depressa. A utilização e a transferência, pelo Serviço, das informações recebidas das APIs da Google cumprirão a <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, incluindo os requisitos de utilização limitada (Limited Use). Os eventos guardados na nossa base de dados (por exemplo, os adicionados no calendário integrado antes da ligação, ou os que ficam de uma agenda anterior ao mudar de agenda ou ligar outra depois de desligar) são colocados nesse Google Agenda quando o administrador o escolhe.</dd></div>
+      <div><dt>Onde</dt><dd>O token de atualização é guardado <strong>cifrado</strong> no nosso backend. Nem a app nem outros colaboradores o podem obter. A nossa base de dados guarda também uma cópia dos eventos adicionados na app, dos atribuídos na app a um culto, ministério ou pequeno grupo e dos que têm escala, para que a app os possa mostrar depois de desligar ou se o acesso expirar. Não é guardada cópia dos eventos adicionados antes desta atualização sem atribuição nem escala, nem de uma série repetida inteira atribuída a um culto, ministério ou pequeno grupo (exceto os dias alterados individualmente ou com escala).</dd></div>
       <div><dt>Quem pode ver</dt><dd>Os colaboradores dessa igreja podem ver os eventos da agenda na app.</dd></div>
-      <div><dt>Conservação e eliminação</dt><dd>Os eventos em cache são conservados, no máximo, 10 minutos antes de serem lidos de novo da Google. Quando um administrador desliga a agenda ou a igreja é eliminada, a autorização e a cache são eliminadas em conjunto. Pode também revogar o acesso a qualquer momento na página «Aplicações e serviços de terceiros» da sua Conta Google.</dd></div>
+      <div><dt>Conservação e eliminação</dt><dd>Os meses consultados são guardados em cache no nosso backend. Se alguém voltar a consultar um mais de 10 minutos depois, é lido de novo da Google e substituído. A cache mantém-se até ser substituída ou limpa, a agenda ser desligada, o acesso expirar ou a igreja ser eliminada definitivamente. A autorização é eliminada quando um administrador desliga a agenda; no caso de uma igreja eliminada, quando é apagada definitivamente 30 dias depois. Pode também revogar o acesso a qualquer momento na página «Aplicações e serviços de terceiros» da sua Conta Google. Depois de desligar, as cópias e as escalas ficam, os outros eventos do Google Agenda deixam de aparecer e nada é eliminado no Google Agenda. Cada cópia é conservada até o evento ser eliminado na app ou no Google Agenda ligado nesse momento, ou a igreja ser eliminada definitivamente. Se foi guardada só porque o evento tinha escala e esta já não existe, também é eliminada ao desligar ou mudar de agenda.</dd></div>
     </dl>
 
     <h3>3.10 Reconhecimento de fotografias</h3>
@@ -159,7 +159,7 @@
 
     <h3>3.13 Adicionar o meu serviço ao calendário (só para quem o usa)</h3>
     <dl>
-      <div><dt>O quê</dt><dd>Ao abrir «Adicionar o meu serviço ao calendário», criamos uma ligação de subscrição privada para si nessa igreja. O calendário lido através da ligação tem apenas o seu próprio serviço nessa igreja: as suas funções, o nome do culto ou do evento e a data, e também a hora se o evento a tiver no Google Agenda ligado pela igreja. Não inclui o nome, o telefone nem o email de outros colaboradores.</dd></div>
+      <div><dt>O quê</dt><dd>Ao abrir «Adicionar o meu serviço ao calendário», criamos uma ligação de subscrição privada para si nessa igreja. O calendário lido através da ligação tem apenas o seu próprio serviço nessa igreja: as suas funções, o nome do culto ou do evento e a data, e também a hora se o evento a tiver. Não inclui o nome, o telefone nem o email de outros colaboradores.</dd></div>
       <div><dt>Finalidade</dt><dd>Permitir que o Calendário do iPhone ou do Mac, ou o Google Agenda, o subscreva, para ver o seu serviço no calendário.</dd></div>
       <div><dt>Onde</dt><dd>O nosso backend guarda o código da ligação apenas <strong>cifrado</strong> e em hash; nem a app nem outros colaboradores o conseguem ler. O backend guarda também o último calendário criado e volta a criá-lo no máximo uma vez por hora. Os pedidos com que os calendários leem a ligação ficam registados no Google Cloud Logging, incluindo o endereço da ligação.</dd></div>
       <div><dt>Quem pode ver</dt><dd>Quem tiver a ligação pode ver este conteúdo sem iniciar sessão, por isso não a partilhe. Pode repor a ligação na app em qualquer momento, e a antiga deixa de funcionar de imediato. Depois de adicionada a um calendário da Apple ou da Google, o conteúdo é tratado segundo as políticas de privacidade deles.</dd></div>
@@ -179,7 +179,7 @@
     <ul>
       <li><strong>O próprio</strong>: os dados da sua conta, os seus dados de colaborador e os seus tokens push.</li>
       <li><strong>Administradores da mesma igreja e colaboradores que podem organizar escalas</strong>: os dados de colaborador de todos nessa igreja, <strong>incluindo o email</strong>.</li>
-      <li><strong>Outros colaboradores da mesma igreja</strong>: as escalas (incluindo os nomes inscritos) e o nome e o logótipo da igreja.</li>
+      <li><strong>Outros colaboradores da mesma igreja</strong>: as escalas (incluindo os nomes inscritos), os eventos do calendário e o nome e o logótipo da igreja.</li>
       <li><strong>Pessoas de outras igrejas</strong>: nenhum dos seus dados nesta igreja.</li>
       <li><strong>O Operador</strong>: acede aos dados apenas na medida do necessário para gerir o Serviço, tratar problemas, combater abusos ou resolver litígios. A consola de administração do Operador pode mudar o nome de uma igreja, suspendê-la e transferir direitos de administrador.</li>
     </ul>

@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>隱私權政策</h1>
-    <p class="updated">最後更新：<time datetime="2026-12-22">2026 年 12 月 22 日</time></p>
+    <p class="updated">最後更新：<time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time></p>
 
     <p>「馬大別忙」（以下稱「本服務」）是給教會同工使用的服事表工具，包含 iOS App、Android App 與網頁版。這份政策說明本服務蒐集哪些資料、為什麼蒐集、存在哪裡、保存多久、誰看得到，以及你可以怎麼刪除。</p>
 
@@ -57,7 +57,7 @@
     <p>每間教會的管理員決定要把哪些同工加進教會、在服事表上安排誰。管理員對自己教會的同工資料負有責任，詳見<a href="/terms">服務條款</a>。</p>
 
     <h2 id="where">2. 資料存放在哪裡</h2>
-    <p>本服務使用 Google Firebase。帳號以外的主要資料（同工資料、服事表、教會設定、教會 logo）存放在 Google Cloud <strong>asia-east1（台灣）</strong>區域。</p>
+    <p>本服務使用 Google Firebase。帳號以外的主要資料（同工資料、服事表、行事曆活動、教會設定、教會 logo）存放在 Google Cloud <strong>asia-east1（台灣）</strong>區域。</p>
     <p>以下 Google 服務由 Google 的全球設施處理，資料可能存放或處理於台灣以外的地區（例如美國）：Firebase Authentication（登入）、Google Analytics for Firebase（使用分析）、Firebase Crashlytics（當機紀錄）、Firebase Cloud Messaging（推播）、Google Cloud Vertex AI 上的 Gemini（照片辨識）。這些服務都受 Google 的資料處理條款與安全措施保護。你使用本服務，即表示你了解你的資料會在這些地區處理。</p>
 
     <h2 id="data">3. 蒐集的資料與用途</h2>
@@ -78,12 +78,12 @@
       <div><dt>保存期間</dt><dd>直到你退出教會、被管理員移除、刪除帳號，或教會被刪除。</dd></div>
     </dl>
 
-    <h3>3.3 服事表</h3>
+    <h3>3.3 服事表與行事曆活動</h3>
     <dl>
-      <div><dt>內容</dt><dd>日期、服事、服事項目與負責同工的名字、特別活動標籤。</dd></div>
-      <div><dt>用途</dt><dd>讓同工查看與安排服事表。</dd></div>
+      <div><dt>內容</dt><dd>日期、服事、服事項目與負責同工的名字、特別活動標籤。行事曆活動包括名稱、時間、地點、說明，以及屬於哪個聚會、事工或小組。</dd></div>
+      <div><dt>用途</dt><dd>讓同工查看與安排服事表和行事曆活動。</dd></div>
       <div><dt>存放</dt><dd>Firestore，asia-east1（台灣）。</dd></div>
-      <div><dt>保存期間</dt><dd>直到教會管理員或能安排服事表的同工刪除，或教會被刪除。你刪除帳號後，已經在服事表上的名字會以純文字保留，見<a href="#delete">第 6 節</a>。</dd></div>
+      <div><dt>保存期間</dt><dd>直到教會管理員或能安排服事表的同工刪除，或教會永久刪除。你刪除帳號後，已經在服事表上的名字會以純文字保留，見<a href="#delete">第 6 節</a>。在內建行事曆新增的活動，保存到能修改它的同工刪除，或教會永久刪除。在 App 刪掉活動，或在 Google 日曆刪掉還沒過的活動，它的服事表（含活動名稱和同工名字）會取消，保留 30 天後刪除。已經過的活動在 Google 日曆刪掉，服事表可能會留到教會永久刪除。活動本身只留下編號、時間、日曆 ID 和內容的雜湊值，不含名稱、地點、說明；最快 60 天後清掉，有些會留到教會永久刪除。</dd></div>
     </dl>
 
     <h3>3.4 教會資料</h3>
@@ -130,10 +130,10 @@
     <h3>3.9 Google 日曆連接（只限連接日曆的管理員）</h3>
     <dl>
       <div><dt>內容</dt><dd>管理員選擇連接 Google 日曆時，我們取得一組 Google OAuth refresh token，以及管理員選定日曆的活動。權限範圍：<code>calendar.events</code>（讀寫活動）、<code>calendar.calendarlist.readonly</code>（列出日曆讓管理員挑選）。只用 Google 帳號登入不會取得日曆權限。</dd></div>
-      <div><dt>用途</dt><dd>在 App 裡顯示與編輯教會日曆。所有讀寫都經由我們的後端代理，並暫存活動以加快顯示。本服務使用及轉移從 Google API 取得的資料，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服務使用者資料政策</a>，包括其中的「有限使用」（Limited Use）規定。</dd></div>
-      <div><dt>存放</dt><dd>refresh token <strong>加密</strong>存放在後端，App 與其他同工都拿不到。</dd></div>
+      <div><dt>用途</dt><dd>在 App 裡顯示與編輯教會日曆。所有讀寫都經由我們的後端代理，並暫存活動以加快顯示。本服務使用及轉移從 Google API 取得的資料，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服務使用者資料政策</a>，包括其中的「有限使用」（Limited Use）規定。原本存在我們資料庫的活動（例如連接前在內建行事曆新增的，或換日曆、中斷後改連別本時，先前日曆留下的），管理員選好日曆後會放進那本 Google 日曆。</dd></div>
+      <div><dt>存放</dt><dd>refresh token <strong>加密</strong>存放在後端，App 與其他同工都拿不到。在 App 新增的、在 App 指定聚會、事工或小組的，以及排了服事的活動，資料庫會另存一份，中斷連接或授權失效後 App 仍能顯示。以下不會另存：改版前新增、沒指定也沒排服事的活動；整個重複系列指定聚會、事工或小組的（個別改過或排了服事的那幾天除外）。</dd></div>
       <div><dt>誰看得到</dt><dd>該教會的同工可以在 App 裡看到這個日曆的活動。</dd></div>
-      <div><dt>保存期間與刪除</dt><dd>暫存的活動最多保留 10 分鐘就會重新向 Google 讀取；管理員中斷連接或教會被刪除時，授權與暫存一併刪除。你也可以隨時在 Google 帳戶的「第三方存取權」頁面撤銷授權。</dd></div>
+      <div><dt>保存期間與刪除</dt><dd>看過的月份會暫存在後端，超過 10 分鐘後再有人看，就重新向 Google 讀取並取代。暫存會留到被取代或清除、中斷連接、授權失效，或教會永久刪除。管理員中斷連接時，授權一併刪除；教會刪除的話，是在 30 天後永久刪除時刪除。你也可以隨時在 Google 帳戶的「第三方存取權」頁面撤銷授權。中斷連接後，另存的活動和服事表會留著，其他 Google 日曆的活動不再顯示，Google 日曆上的內容不會被刪除。另存的活動留到它在 App 或目前連接的 Google 日曆被刪除，或教會永久刪除。只因為排了服事而另存、服事表已經不在的，中斷連接或換日曆時也會刪除。</dd></div>
     </dl>
 
     <h3>3.10 照片辨識</h3>
@@ -158,7 +158,7 @@
 
     <h3>3.13 服事加到手機日曆（只限使用這個功能的人）</h3>
     <dl>
-      <div><dt>內容</dt><dd>你打開「服事加到手機日曆」時，我們會為你在這間教會產生一個私人的訂閱連結。透過這個連結讀到的日曆只有你自己在這間教會的服事：服事項目、聚會或活動的名稱和日期；活動在教會連接的 Google 日曆上有時間的話，也包括時間。不含其他同工的名字、電話或 email。</dd></div>
+      <div><dt>內容</dt><dd>你打開「服事加到手機日曆」時，我們會為你在這間教會產生一個私人的訂閱連結。透過這個連結讀到的日曆只有你自己在這間教會的服事：服事項目、聚會或活動的名稱和日期；活動有時間的話，也包括時間。不含其他同工的名字、電話或 email。</dd></div>
       <div><dt>用途</dt><dd>讓 iPhone、Mac 或 Google 日曆訂閱，在日曆裡看到自己的服事。</dd></div>
       <div><dt>存放</dt><dd>連結裡的代碼在後端只存<strong>加密</strong>與雜湊後的形式，App 與其他同工都讀不到。後端也暫存最近做好的日曆內容，最多一小時重做一次。日曆讀取連結的請求紀錄（含連結網址）存在 Google Cloud Logging。</dd></div>
       <div><dt>誰看得到</dt><dd>拿到連結的人不用登入就看得到這些內容，所以不要傳給別人。你可以隨時在 App 裡重設連結，舊連結會馬上失效。加到 Apple 或 Google 的日曆後，日曆裡的內容由他們依自己的隱私權政策處理。</dd></div>
@@ -178,7 +178,7 @@
     <ul>
       <li><strong>你本人</strong>：自己的帳號資料、同工資料與推播 token。</li>
       <li><strong>同一間教會的管理員，以及能安排服事表的同工</strong>：這間教會裡所有同工的同工資料，<strong>包括 email</strong>。</li>
-      <li><strong>同一間教會的其他同工</strong>：服事表（包括上面的名字）、教會名稱與 logo。</li>
+      <li><strong>同一間教會的其他同工</strong>：服事表（包括上面的名字）、行事曆活動、教會名稱與 logo。</li>
       <li><strong>其他教會的人</strong>：看不到你在這間教會的任何資料。</li>
       <li><strong>營運者</strong>：基於維運、處理問題、處理濫用或爭議的必要範圍內存取資料。營運者的後台可以把教會改名、停用教會、轉移管理員。</li>
     </ul>

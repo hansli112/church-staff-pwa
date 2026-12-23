@@ -1,10 +1,11 @@
 ---
 title: Calendar: connect Google Calendar and arrange serving for events
 date: 2026-11-23
+updated: 2026-12-23
 description: Once an admin connects your church’s Google Calendar, everyone sees its events under Calendar. Events like a Christmas celebration or a retreat can have a schedule of their own.
 ---
 
-Most churches already keep their events in Google Calendar. Once an admin connects it, everyone sees them in the **Calendar** tab, with no second copy to keep up. Events that don’t happen every week, like a Christmas celebration or a retreat, can have their serving arranged right on the event.
+Most churches already keep their events in Google Calendar. Once an admin connects it, everyone sees them in the **Calendar** tab, with no second copy to keep up. Events that don’t happen every week, like a Christmas celebration or a retreat, can have their serving arranged right on the event. Churches that haven’t connected Google Calendar can use the built-in calendar to add events and arrange serving. On your phone, update the app to version 1.0.14. The web version works now.
 
 ## Connect Google Calendar
 
@@ -16,10 +17,10 @@ Only admins can connect it.
 
 On an Android phone, you’ll land on **Google Calendar connected** when you’re done. Close that page to go back to the app.
 
-Martha, sit only reads and writes the calendar you chose. To switch, come back to this page and tap another one. Events added or changed in Google Calendar show up within about 10 minutes. Changes made in the app are saved straight to Google Calendar.
+Martha, sit only reads and writes the calendar you chose. To switch, come back to this page and tap another one. Events added in the app, assigned to a service, ministry, or small group, or with a schedule are put into the new one. Repeating events assigned to a service, ministry, or small group are an exception: only days changed individually or with a schedule are put in. Events added or changed in Google Calendar show up within about 10 minutes. Changes made in the app are saved straight to Google Calendar.
 
-- **To stop using it:** Tap **Disconnect**. Team members won’t see the calendar, and your Google Calendar itself won’t change. To switch Google accounts, disconnect and connect again.
-- **If access expires:** The calendar says **Calendar access has expired**. Tap **Reconnect** and allow access again.
+- **To stop using it:** Tap **Disconnect**. Events added in the app, assigned to a service, ministry, or small group, or with a schedule stay, other Google Calendar events are no longer shown, and your Google Calendar itself won’t change. Repeating events assigned to a service, ministry, or small group are an exception: only days changed individually or with a schedule stay. To switch Google accounts, disconnect and connect again.
+- **If access expires:** Admins see **Reconnect Google Calendar** in the **Calendar** tab. Tap it, then tap **Reconnect** and allow access again.
 
 ## Read the calendar
 
@@ -37,7 +38,7 @@ Tap an event to see when and where it is, its details, and its schedule. **Upcom
 
 Admins, office staff, and leads (small group leaders too) can add events. Tap **+** at the top right, or tap a day on the month, then **New event**, and it starts on that day. If you can add to more than one group, you’re first asked **Add to which group?**
 
-Fill in the event name, location, start, and end, then tap **Save**. The event is saved to Google Calendar.
+Fill in the event name, location, start, and end, then tap **Save**. If Google Calendar is connected, the event is saved there.
 
 - **Belongs to:** The whole church, or a service, ministry, or small group. Leads can only pick what they lead, and only change events there.
 - **Change or delete:** If you can edit an event, tapping it opens **Edit event**, with **Duplicate event** and **Delete event** at the bottom. Deleted the wrong one? Tap **Undo**.
