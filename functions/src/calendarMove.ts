@@ -5,7 +5,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from '
 import { isChurchOpen } from './access.js';
 import {
   addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, isUnsent, keepCopy, keptOf, moveJob, newId, ownFields, printOf, read, samePrint, tombstone,
-  type Formerly, type Moving, type Print,
+  type Before, type Formerly, type Moving, type Print,
 } from './appEvents.js';
 import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
 import { DAY_MS } from './common.js';
@@ -344,7 +344,7 @@ async function rename(run: Run, id: string, to: IdThere): Promise<'renamed' | 'a
     const r = await free(tx);
     if (!toMove(d, run.calendarId) || isDeleted(d) || (taken.exists && !isDeleted(taken))) return 'again';
     if (r.exists && r.get('via') !== 'relink') return 'again';
-    const { calendarId, synced: _s, syncedAt: _at, recurringEventId: _r, originalStart: _o, forRoster: _f, moving: _m, formerly, guessed: _g, ...event } = d.data()!;
+    const { calendarId, synced: _s, syncedAt: _at, recurringEventId: _r, originalStart: _o, forRoster: _f, moving: _m, formerly, before: _b, guessed: _g, ...event } = d.data()!;
     const { was } = to;
     tx.set(there, { ...event, ...defined({ formerly }), ...wasIn(d, run.calendarId), ...was });
     tx.set(ref, tombstone(d, { calendarId: calendarId ?? run.calendarId, at: Timestamp.fromDate(deps.now()), mergedInto: to.id }));
@@ -358,6 +358,12 @@ function wasIn(d: DocumentSnapshot, calendarId: string): { formerly?: Formerly }
   const { calendarId: there, synced, syncedAt, recurringEventId, originalStart, forRoster } = d.data() as Partial<Formerly>;
   if (!there || there === calendarId || !synced || !syncedAt) return {};
   return { formerly: { calendarId: there, id: d.id, synced, syncedAt, ...defined({ recurringEventId, originalStart, forRoster }) } };
+}
+
+/** `before` of [d], which goes from the calendar it is in to another under the same id. */
+function beforeOf(d: DocumentSnapshot): { before?: Before } {
+  const { calendarId, synced } = d.data() as Partial<Before>;
+  return calendarId && synced ? { before: { calendarId, synced } } : {};
 }
 
 const defined = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -430,7 +436,7 @@ async function moveAs(run: Run, id: string, docs: DocumentSnapshot[]) {
       });
       if (!gone) continue;
       run.changed = true;
-      await cancelWithEvent(deps, cid, id);
+      await cancelWithEvent(deps, cid, id, calendarId);
       return;
     } else if (seen?.event.repeats) {
       // Putting it on again would bring back every day of the series it had become.
@@ -478,7 +484,7 @@ async function moveAs(run: Run, id: string, docs: DocumentSnapshot[]) {
         tx.update(ref, { moving: { to: calendarId, at: now(), sent: printOf(saved) } });
         return false;
       }
-      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...(last.get('calendarId') === calendarId ? ownFields(last) : madeAt(last)) });
+      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...(last.get('calendarId') === calendarId ? ownFields(last) : { ...madeAt(last), ...beforeOf(last) }) });
       // Made on another calendar, its roster is on this one now, or no sync
       // would look at it (eventSync.ts). Nothing on it changed: nobody is told.
       if ((roster.get('calendarId') ?? calendarId) !== calendarId) tx.update(roster.ref, { calendarId });

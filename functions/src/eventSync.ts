@@ -6,7 +6,7 @@ import {
   addCopy, copyMoved, eventsOf, isDeleted, isDeletedIn, isUnsent, keepCopy, keptOf, mayHaveNewId, ourEvent, ourEventOrGone, printOf, read, samePrint, whereIs,
 } from './appEvents.js';
 import { DAY_MS } from './common.js';
-import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, stateOf, takeTimeZone } from './eventRosters.js';
+import { cancelGone, cancelWithEvent, eventRosterDays, eventRosterFate, followEdit, followEvent, isCancelled, isEvent, relinkTo, setAside, stateOf, takeTimeZone } from './eventRosters.js';
 import { dateKeyIn, earliestDay, instantOf, instantOfTime, timeZoneOf, timeZonesAt, type ChurchTimeZone } from './timeZones.js';
 import { loggable } from './redact.js';
 
@@ -152,6 +152,31 @@ export async function rosterSync(
     const from = { calendarId, connected: copy && calendarId && isUnsent(copy, calendarId) ? null : readableNow, kept: copy };
     return syncOne(deps, from, timeZone, r, calendarReadable);
   };
+}
+
+/**
+ * [shown] are events the App is about to show, with [calendar] connected:
+ * the roster of one that is there again after it was cancelled is seen to
+ * now, as it can neither be shown nor written, and none added beside it.
+ * Deleted from this calendar and back (Google's trash), the roster is on
+ * again, as at the sync; deleted from another, which says nothing of this
+ * one, it is out of the way ([setAside]). False: not all of them.
+ */
+export async function seeToCancelled(
+  deps: CalDeps, cid: string, timeZone: ChurchTimeZone, calendar: Connected, shown: CalendarEvent[],
+): Promise<boolean> {
+  try {
+    const all = await deps.db.collection(`churches/${cid}/rosters`).where('cancelledAt', '>', Timestamp.fromMillis(0)).get();
+    const ids = new Set(shown.map((e) => e.id));
+    const rosters = all.docs.filter((r) => isEvent(r) && ids.has(r.get('eventId') as string));
+    if (!rosters.length) return true;
+    const sync = await rosterSync(deps, cid, timeZone, calendar, rosters);
+    await Promise.all(rosters.map((r) => ((r.get('calendarId') ?? calendar.calendarId) !== calendar.calendarId ? setAside(deps, r) : sync(r))));
+    return true;
+  } catch (e) {
+    console.warn(`cancelled rosters of ${cid}`, loggable(e));
+    return false;
+  }
 }
 
 interface Connected {
@@ -370,7 +395,7 @@ export async function followSeriesWrite(
 /** The days of series [series] from [from] (`YYYY-MM-DD`; none: all) are deleted: their rosters are cancelled, kept a while. */
 export async function cancelSeriesRosters(deps: CalDeps, o: { churchId: string; timeZone: ChurchTimeZone; calendarId: string; series: string; from?: string }) {
   for (const r of await aheadOfSeries(deps, o.churchId, o.timeZone, o.calendarId, o.series, o.from)) {
-    await cancelWithEvent(deps, o.churchId, r.get('eventId') as string);
+    await cancelWithEvent(deps, o.churchId, r.get('eventId') as string, o.calendarId);
   }
 }
 

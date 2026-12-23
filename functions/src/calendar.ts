@@ -10,9 +10,9 @@ import { fail, type Caller, type Deps } from './common.js';
 import { eventGroupsOf, groupProperties, groupsFromProperties, groupsOf, isEventGroup, powersOf, type Powers } from './powers.js';
 import { ministriesOf, tellEventAdded, tellEventCancelled } from './eventPushes.js';
 import { adminUids, notifyMembers, type PushDeps } from './push.js';
-import { cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto, rosterGroups } from './eventRosters.js';
+import { cancelledRosterOf, cancelWithEvent, followEdit, inclusiveEnd, isEvent, restoreOnto, rosterGroups } from './eventRosters.js';
 import { answering, leave, type Leaving } from './calendarKeep.js';
-import { cancelSeriesRosters, followSeriesWrite } from './eventSync.js';
+import { cancelSeriesRosters, followSeriesWrite, seeToCancelled } from './eventSync.js';
 import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
 import { dateKeyIn, instantOf, instantOfTime, LOCAL_TIME, localIso, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
@@ -756,6 +756,7 @@ async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
     }),
   );
   const both = await withOursIfRead(deps, churchId, read, calendarId, { timeZone, from, to, asked });
+  const seenTo = await seeToCancelled(deps, churchId, timeZone, connected, both.events);
   const events = both.events.map((e) => {
     const whole = e.recurringEventId ? firsts.get(e.recurringEventId) : null;
     const first = whole && !whole.cancelled && startsSeries(e, whole, timeZone);
@@ -763,8 +764,9 @@ async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
       Object.entries({ ...inZone(e, timeZone), ...(first ? { firstOfSeries: true } : {}) }).filter(([, v]) => v !== undefined),
     ) as unknown as CalendarEvent;
   });
-  // Without the church's own it is not the month: the next read asks again.
-  if (both.whole) await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
+  // Without the church's own it is not the month: the next read asks again,
+  // as when a roster in the way of arranging one of these is still there.
+  if (both.whole && seenTo) await cacheRef.set({ cid: churchId, month, timeZone, events, fetchedAt: Timestamp.fromDate(deps.now()) });
   return { events, cached: false };
 }
 
@@ -1119,7 +1121,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       await rosterStep(`cancel series ${churchId}/${series}`, () =>
         cancelSeriesRosters(deps, { churchId, timeZone, calendarId, series, ...(scope === 'following' ? { from: dayKeyOf(from, timeZone) } : {}) }));
     }
-    await rosterStep(`cancel ${churchId}/ev_${eventId}`, () => cancelWithEvent(deps, churchId, eventId));
+    await rosterStep(`cancel ${churchId}/ev_${eventId}`, () => cancelWithEvent(deps, churchId, eventId, connected?.calendarId));
     spans.push(span(input.event), span(before));
     notice = { action: 'deleted', event: before ?? { ...input.event, id: eventId } };
   } else if (input.op === 'upsert') {
@@ -1144,7 +1146,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
       ? (await whereIs(deps, churchId, input.restoreRosterOf, connected ? calendarId : null)).id as string
       : undefined;
     if (!editor && restore !== undefined && /^[A-Za-z0-9_-]{1,1024}$/.test(restore)) {
-      const r = await deps.db.doc(`churches/${churchId}/rosters/ev_${restore}`).get();
+      const r = await (await cancelledRosterOf(deps, churchId, restore)).get();
       if (r.exists) may(rosterGroups(r), null);
     }
     const { scope, series, whole } = await scopeOf(before?.found ?? null, (seriesGroups) => groups ?? seriesGroups);
@@ -1224,7 +1226,7 @@ async function writeEvent(deps: CalDeps, caller: Caller | null, data: unknown) {
         }));
     }
     if (restore !== undefined) {
-      await rosterStep(`restore ${churchId}/ev_${restore}`, () => restoreOnto(deps, churchId, timeZone, restore, saved));
+      await rosterStep(`restore ${churchId}/ev_${restore}`, () => restoreOnto(deps, churchId, timeZone, restore, saved, connected?.calendarId));
     }
     if (!told) notice = {
       action: typeof e.id === 'string' ? 'updated' : 'created',

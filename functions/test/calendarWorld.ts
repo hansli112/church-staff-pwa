@@ -98,7 +98,7 @@ export function failing(d: World, method: 'insert' | 'upsert' | 'remove', o: { t
 }
 
 /** Runs [then] the first time Google has been asked to [method], before the answer is back. */
-export function during(d: World, method: 'insert' | 'look' | 'upsert' | 'changes' | 'calendars', then: () => Promise<unknown>) {
+export function during(d: World, method: 'events' | 'insert' | 'look' | 'upsert' | 'changes' | 'calendars', then: () => Promise<unknown>) {
   const real = d.google[method] as (...args: unknown[]) => Promise<unknown>;
   let done = false;
   Object.assign(d.google, {
