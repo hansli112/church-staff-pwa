@@ -323,9 +323,10 @@ void main() {
 
   group('going with who connected it', () {
     testWidgets('leaving the church says so first', (tester) async {
-      final b = connected(as: hao);
+      final b = connected(as: wasAdmin, other: wasAdmin);
       await pumpApp(tester, b);
       await go(tester, '/me/church');
+      await tester.scrollUntilVisible(find.text('退出教會'), 300);
       await tapText(tester, '退出教會');
       expect(findShownContaining('教會的 Google 日曆是你連接的，退出後會中斷連接'), findsOneWidget);
       expect(findShownContaining('需要重新邀請才能回來'), findsOneWidget);

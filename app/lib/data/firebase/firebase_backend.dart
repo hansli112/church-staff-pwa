@@ -1499,10 +1499,10 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
     _c._changesSettings(const ['calendar']);
     return Uri.parse(
       (await _c._call('calendarAuthUrl', {
-        if (!kIsWeb) 'from': 'app',
-        if (takeOver) 'takeOver': true,
-        'removing': ?removing,
-      }))['url']
+            if (!kIsWeb) 'from': 'app',
+            if (takeOver) 'takeOver': true,
+            'removing': ?removing,
+          }))['url']
           as String,
     );
   }

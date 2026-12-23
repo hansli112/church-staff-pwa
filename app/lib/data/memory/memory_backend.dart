@@ -603,7 +603,10 @@ class MemoryBackend implements Backend {
       calendarName: was.calendarName,
       calendarId: was.calendarId,
       connectedBy: refused ? was.connectedBy : uid,
-      takeOverRefused: refused ? (uid: uid, at: clock()) : null,
+      // Each at a time of its own, where the clock stands still too.
+      takeOverRefused: refused
+          ? (uid: uid, at: (was.takeOverRefused?.at ?? clock()).add(const Duration(seconds: 1)))
+          : null,
       revision: refused ? was.revision : 'memory:${++_calendarRevision}',
     );
     notify();
