@@ -135,15 +135,22 @@ export class GoogleTokenRefused extends GoogleRefused {
 }
 
 /**
+ * The reasons of a 403 that say who connected may not do this with this
+ * calendar. Any other (the API off, a quota, a rate) is ours to know of, as
+ * is one whose reason was cut off.
+ */
+const NOT_THEIRS = /"reason":\s*"(requiredAccessLevel|forbidden|forbiddenForNonOrganizer)"/;
+
+/**
  * Logs [e], which came of asking Google, at [level]. What is to be expected
- * of a calendar that is gone or no longer ours to use (404, 403, 410, the
- * grant or its access token refused) is one line: a stack, at any level,
+ * of a calendar that is gone or no longer theirs to use (404, 410, a 403
+ * [NOT_THEIRS], the grant or its access token refused) is one line: a stack, at any level,
  * makes Error Reporting take it for a new error and mail about it.
  */
 export function logGoogleFailure(level: 'info' | 'warn' | 'error', what: string, e: unknown) {
   if (e instanceof GoogleAuthRevoked) console.info(`${what} (GoogleAuthRevoked)`);
   else if (e instanceof GoogleTokenRefused) console.info(`${what} (GoogleTokenRefused ${e.status})`);
-  else if (e instanceof GoogleRefused && [403, 404, 410].includes(e.status)) console.info(`${what} (GoogleRefused ${e.status})`);
+  else if (e instanceof GoogleRefused && (e.status === 404 || e.status === 410 || (e.status === 403 && NOT_THEIRS.test(e.message)))) console.info(`${what} (GoogleRefused ${e.status})`);
   else console[level](what, loggable(e));
 }
 
