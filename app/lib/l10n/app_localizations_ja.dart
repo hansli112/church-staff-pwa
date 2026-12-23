@@ -2681,7 +2681,7 @@ class L10nJa extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      '料金が変わったら更新してください。金額は実際に支払った額を入れます。年額は12か月に均等に割り、1回のみの費用は支払った月だけに計上し、公開しません。名前と月額はサポートページで全員に表示されます。';
+      '料金が変わったら更新してください。金額は実際に支払った額を入れます。年額は12か月に均等に割り、1回のみの費用は支払った月だけに計上します。月末に支払ったものは翌月にしてもかまいません。名前と金額はサポートページで公開されます。';
 
   @override
   String get supportRecords => '応援の記録';
@@ -2730,17 +2730,6 @@ class L10nJa extends L10n {
 
   @override
   String get costName => '名前';
-
-  @override
-  String get costNamesOther => '空欄の言語は英語の名前、英語も空欄なら上の名前を表示します。簡体字中国語が空欄なら上の名前を表示します。';
-
-  @override
-  String get costNamesOtherRow => 'ほかの言語の名前';
-
-  @override
-  String costNamesFilled(int count) {
-    return '$count件入力済み';
-  }
 
   @override
   String get costAmount => '金額';

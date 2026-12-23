@@ -2857,7 +2857,7 @@ class L10nEn extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Update when prices change. Enter what was actually paid. Yearly items are split evenly across the months; a one-time item counts only in the month it was paid and is not shown. Each name and its monthly amount are shown to everyone on the support page.';
+      'Update when prices change. Enter what was actually paid. Yearly items are split evenly across the months; a one-time item counts only in the month it was paid, and one paid at the end of a month can be entered as the next month. Names and amounts are shown on the support page.';
 
   @override
   String get supportRecords => 'Support payments';
@@ -2906,18 +2906,6 @@ class L10nEn extends L10n {
 
   @override
   String get costName => 'Name';
-
-  @override
-  String get costNamesOther =>
-      'A language left empty shows the English name, or the name above if that is empty too; Simplified Chinese shows the name above.';
-
-  @override
-  String get costNamesOtherRow => 'Names in other languages';
-
-  @override
-  String costNamesFilled(int count) {
-    return '$count filled';
-  }
 
   @override
   String get costAmount => 'Amount';

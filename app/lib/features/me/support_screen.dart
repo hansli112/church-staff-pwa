@@ -147,7 +147,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   for (final cost in funding.costs)
                     ListRow(
                       title: cost.nameIn(AppLanguage.shownIn(context)),
-                      value: money(l10n, cost.perMonth),
+                      value: cost.once ? l10n.costValueOnce(money(l10n, cost.perMonth)) : money(l10n, cost.perMonth),
                     ),
                 ],
               ),

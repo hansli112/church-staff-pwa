@@ -2873,7 +2873,7 @@ class L10nDe extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Aktualisiere sie, wenn sich Preise ändern. Trage ein, was tatsächlich bezahlt wurde. Jährliche Posten werden gleichmäßig auf die Monate verteilt; ein einmaliger Posten zählt nur im Monat der Zahlung und wird nicht angezeigt. Jeder Name und sein Monatsbetrag sind für alle auf der Unterstützungsseite sichtbar.';
+      'Aktualisiere sie, wenn sich Preise ändern. Trage ein, was tatsächlich bezahlt wurde. Jährliche Posten werden gleichmäßig auf die Monate verteilt; ein einmaliger Posten zählt nur im Monat der Zahlung, und wenn er am Monatsende bezahlt wird, kannst du den Folgemonat eintragen. Namen und Beträge sind auf der Unterstützungsseite öffentlich.';
 
   @override
   String get supportRecords => 'Unterstützungszahlungen';
@@ -2922,18 +2922,6 @@ class L10nDe extends L10n {
 
   @override
   String get costName => 'Name';
-
-  @override
-  String get costNamesOther =>
-      'Bleibt eine Sprache leer, wird der englische Name angezeigt, oder der Name oben, wenn auch der leer ist; Vereinfachtes Chinesisch zeigt den Namen oben.';
-
-  @override
-  String get costNamesOtherRow => 'Namen in anderen Sprachen';
-
-  @override
-  String costNamesFilled(int count) {
-    return '$count ausgefüllt';
-  }
 
   @override
   String get costAmount => 'Betrag';

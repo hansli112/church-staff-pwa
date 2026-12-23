@@ -99,7 +99,6 @@ FundingOverview fundingOverviewFromJson(ReplyJson d) {
         } when Currency.fromCode(code) != null)
           CostItem(
             name: name,
-            names: costNamesFromJson(raw['names']),
             amount: amount,
             currency: Currency.fromCode(code)!,
             per: CostPeriod.values.where((p) => p.name == per).firstOrNull ?? CostPeriod.month,
@@ -162,7 +161,6 @@ Map<String, Object?> fundingOverviewToJson(FundingOverview o) => {
 
 Map<String, Object?> costItemToJson(CostItem i) => {
   'name': i.name,
-  if (i.names.isNotEmpty) 'names': costNamesToJson(i.names),
   'amount': i.amount,
   'currency': i.currency.code,
   'per': i.per.name,
@@ -190,6 +188,7 @@ Funding fundingFromJson(Map<String, Object?> d) {
             names: costNamesFromJson(c['names']),
             perMonth: (c['perMonth'] as num?)?.round() ?? 0,
             yearly: c['per'] == 'year',
+            once: c['per'] == 'once',
             cloud: c['cloud'] == true,
           ),
     ],
@@ -212,7 +211,11 @@ Map<String, Object?> fundingToJson(Funding f) => {
         'name': c.name,
         if (c.names.isNotEmpty) 'names': costNamesToJson(c.names),
         'perMonth': c.perMonth,
-        'per': c.yearly ? 'year' : 'month',
+        'per': c.once
+            ? 'once'
+            : c.yearly
+            ? 'year'
+            : 'month',
         if (c.cloud) 'cloud': true,
       },
   ],

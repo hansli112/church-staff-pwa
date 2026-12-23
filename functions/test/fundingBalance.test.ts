@@ -181,7 +181,7 @@ describe('what everyone sees of the balance', () => {
     assert.equal((await funding())?.balance, -320);
   });
 
-  test('one-time costs are not in the monthly target nor in the list everyone sees', async () => {
+  test('a one-time cost of this month is in the target and the list, and spent once', async () => {
     const d = withRates();
     await adminSetFundingCosts(d, op, {
       items: [
@@ -190,8 +190,11 @@ describe('what everyone sees of the balance', () => {
       ],
     });
     const f = await funding();
-    assert.equal(f?.target, 300);
-    assert.deepEqual(f?.costs, [{ name: '雲端', perMonth: 300, per: 'month' }]);
+    assert.equal(f?.target, 1100);
+    assert.deepEqual(f?.costs, [
+      { name: '雲端', perMonth: 300, per: 'month' },
+      { name: 'Play', perMonth: 800, per: 'once' },
+    ]);
     assert.deepEqual((await adminFunding(d, op, {})).costs[1], {
       name: 'Play',
       amount: 800,

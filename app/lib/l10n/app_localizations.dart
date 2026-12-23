@@ -4761,7 +4761,7 @@ abstract class L10n {
   /// No description provided for @fundingCostsFooter.
   ///
   /// In zh, this message translates to:
-  /// **'價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，不公開。名稱和每月金額會公開在支持頁。'**
+  /// **'價格變了再改。金額填實際付的；每年的項目平均分到每個月，一次性的只算在付款那個月，月底才付的可以填下個月。名稱和金額會公開在支持頁。'**
   String get fundingCostsFooter;
 
   /// Platform console: every 支持 paid, by month (App Store, Google Play, 線上支持)
@@ -4847,24 +4847,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'名稱'**
   String get costName;
-
-  /// No description provided for @costNamesOther.
-  ///
-  /// In zh, this message translates to:
-  /// **'沒填的語言顯示英文，英文也沒填就顯示上面的名稱；簡體中文沒填顯示上面的名稱。'**
-  String get costNamesOther;
-
-  /// No description provided for @costNamesOtherRow.
-  ///
-  /// In zh, this message translates to:
-  /// **'其他語言的名稱'**
-  String get costNamesOtherRow;
-
-  /// Value of 其他語言的名稱 in a 費用項目: how many of the other languages have a name
-  ///
-  /// In zh, this message translates to:
-  /// **'已填 {count} 種'**
-  String costNamesFilled(int count);
 
   /// No description provided for @costAmount.
   ///

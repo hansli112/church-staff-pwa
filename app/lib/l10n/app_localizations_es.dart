@@ -2868,7 +2868,7 @@ class L10nEs extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      'Actualízalos cuando cambien los precios. Escribe lo que se pagó de verdad. Los conceptos anuales se reparten por igual entre los meses; uno único cuenta solo en el mes en que se pagó y no se muestra. Cada nombre y su importe mensual los ve todo el mundo en la página de apoyo.';
+      'Actualízalos cuando cambien los precios. Escribe lo que se pagó de verdad. Los conceptos anuales se reparten por igual entre los meses; uno único cuenta solo en el mes en que se pagó, y si se paga a final de mes puedes poner el mes siguiente. Los nombres e importes se publican en la página de apoyo.';
 
   @override
   String get supportRecords => 'Pagos de apoyo';
@@ -2917,24 +2917,6 @@ class L10nEs extends L10n {
 
   @override
   String get costName => 'Nombre';
-
-  @override
-  String get costNamesOther =>
-      'Un idioma vacío muestra el nombre en inglés, o el nombre de arriba si también está vacío; el chino simplificado muestra el nombre de arriba.';
-
-  @override
-  String get costNamesOtherRow => 'Nombres en otros idiomas';
-
-  @override
-  String costNamesFilled(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count rellenados',
-      one: '1 rellenado',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get costAmount => 'Importe';

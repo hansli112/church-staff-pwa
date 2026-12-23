@@ -990,7 +990,8 @@ class Funding {
   /// `YYYY-MM`.
   final String month;
 
-  /// What the platform costs a month; 0 until the operator sets the costs.
+  /// What the platform costs a month, with this month's one-time costs;
+  /// 0 until the operator sets the costs.
   final int target;
 
   /// Paid in this month.
@@ -1029,30 +1030,27 @@ class FundingCost {
     this.names = const {},
     required this.perMonth,
     this.yearly = false,
+    this.once = false,
     this.cloud = false,
   });
 
   /// In Traditional Chinese.
   final String name;
 
-  /// In the other languages, those the operator filled in ([CostItem.names]).
+  /// In the other languages, when the backend has them for this name
+  /// (COST_NAMES in functions/src/funding.ts).
   final Map<AppLanguage, String> names;
 
-  /// Its name for [language]: Simplified Chinese without one in
-  /// Traditional, the others in English, or without that too in
-  /// Traditional, as the website's support page (CostNames in
-  /// functions/src/funding.ts).
-  String nameIn(AppLanguage language) => switch (language) {
-    AppLanguage.zhHant => name,
-    AppLanguage.zhHans => names[language] ?? name,
-    _ => names[language] ?? names[AppLanguage.en] ?? name,
-  };
+  String nameIn(AppLanguage language) => names[language] ?? name;
 
-  /// NT\$ a month; a twelfth of a yearly one.
+  /// NT\$ a month; a twelfth of a yearly one, all of a one-time one.
   final int perMonth;
 
   /// Paid once a year.
   final bool yearly;
+
+  /// Paid one time, listed in the month it was paid only.
+  final bool once;
 
   /// The cloud's line, which the backend works out from its bills: not one
   /// of the operator's items ([CostItem]).
@@ -1076,7 +1074,6 @@ enum Currency {
 class CostItem {
   const CostItem({
     required this.name,
-    this.names = const {},
     required this.amount,
     required this.currency,
     required this.per,
@@ -1086,9 +1083,6 @@ class CostItem {
   /// In Traditional Chinese.
   final String name;
 
-  /// Its name in the other languages the operator filled in, for the
-  /// support pages ([FundingCost.nameIn]); none in Traditional Chinese.
-  final Map<AppLanguage, String> names;
   final num amount;
   final Currency currency;
   final CostPeriod per;
@@ -1101,22 +1095,13 @@ class CostItem {
   bool operator ==(Object other) =>
       other is CostItem &&
       other.name == name &&
-      other.names.length == names.length &&
-      names.entries.every((e) => other.names[e.key] == e.value) &&
       other.amount == amount &&
       other.currency == currency &&
       other.per == per &&
       other.paidMonth == paidMonth;
 
   @override
-  int get hashCode => Object.hash(
-    name,
-    Object.hashAllUnordered(names.entries.map((e) => (e.key, e.value))),
-    amount,
-    currency,
-    per,
-    paidMonth,
-  );
+  int get hashCode => Object.hash(name, amount, currency, per, paidMonth);
 }
 
 /// A month's totals in NT\$, for the operator.

@@ -2680,7 +2680,7 @@ class L10nKo extends L10n {
 
   @override
   String get fundingCostsFooter =>
-      '가격이 바뀌면 고쳐 주세요. 실제로 낸 금액을 넣습니다. 연간 항목은 12개월로 나누고, 1회성 항목은 결제한 달에만 반영하며 공개하지 않습니다. 이름과 월 금액은 후원 페이지에서 모두에게 보여요.';
+      '가격이 바뀌면 고쳐 주세요. 실제로 낸 금액을 넣습니다. 연간 항목은 12개월로 나누고, 1회성 항목은 결제한 달에만 반영해요. 월말에 낸 것은 다음 달로 넣어도 됩니다. 이름과 금액은 후원 페이지에 공개돼요.';
 
   @override
   String get supportRecords => '후원 기록';
@@ -2729,17 +2729,6 @@ class L10nKo extends L10n {
 
   @override
   String get costName => '이름';
-
-  @override
-  String get costNamesOther => '비워 둔 언어는 영어 이름을, 영어도 비어 있으면 위의 이름을 보여요. 간체 중국어가 비어 있으면 위의 이름을 보여요.';
-
-  @override
-  String get costNamesOtherRow => '다른 언어 이름';
-
-  @override
-  String costNamesFilled(int count) {
-    return '$count개 입력됨';
-  }
 
   @override
   String get costAmount => '금액';

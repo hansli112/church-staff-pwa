@@ -42,7 +42,6 @@ void main() {
       'costs': [
         {
           'name': 'Apple 開發者',
-          'names': {'en': 'Apple Developer', 'ja': 'Apple デベロッパー'},
           'amount': 99,
           'currency': 'USD',
           'per': 'year',
@@ -97,5 +96,31 @@ void main() {
     expect(old.receivedSince, isNull);
     expect(fundingToJson(old).containsKey('balance'), isFalse);
     expect(fundingToJson(old).containsKey('spentSince'), isFalse);
+  });
+
+  test('a cost list from a backend that still sends names saves none back', () {
+    final read = fundingOverviewFromJson({
+      'costs': [
+        {
+          'name': '網域',
+          'names': {'en': 'My domain'},
+          'amount': 600,
+          'currency': 'TWD',
+          'per': 'year',
+        },
+      ],
+    });
+    expect(costItemToJson(read.costs.single), {'name': '網域', 'amount': 600, 'currency': 'TWD', 'per': 'year'});
+  });
+
+  test('a one-time line stays one-time in the kept copy', () {
+    final line = {'name': '註冊費', 'perMonth': 828, 'per': 'once'};
+    final read = fundingFromJson({
+      'month': '2026-10',
+      'target': 828,
+      'costs': [line],
+    });
+    expect(read.costs.single.once, isTrue);
+    expect(fundingToJson(read)['costs'], [line]);
   });
 }
