@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -656,7 +657,7 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
 /// The months asked, above the month while not sent: home says them, and
 /// the page opens only on the first. A tap goes to one; the arrows still go
 /// to the others, whose days matter as much.
-class _AskedMonths extends StatelessWidget {
+class _AskedMonths extends StatefulWidget {
   const _AskedMonths({required this.months, required this.sent, required this.shown, required this.onPick});
 
   /// The first of each, those not gone by.
@@ -670,9 +671,47 @@ class _AskedMonths extends StatelessWidget {
   final ValueChanged<Day> onPick;
 
   @override
+  State<_AskedMonths> createState() => _AskedMonthsState();
+}
+
+class _AskedMonthsState extends State<_AskedMonths> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _revealShown();
+  }
+
+  @override
+  void didUpdateWidget(_AskedMonths old) {
+    super.didUpdateWidget(old);
+    if (old.shown != widget.shown) _revealShown();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls the month showing into sight, once laid out; nowhere for one
+  /// not asked, or seen already.
+  void _revealShown() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final at = widget.months.indexOf(widget.shown);
+    if (!mounted || at < 0) return;
+    final position = _scroll.position;
+    // The parts are all as wide as one another.
+    final part = (position.maxScrollExtent + position.viewportDimension) / widget.months.length;
+    final to = position.pixels.clamp((at + 1) * part - position.viewportDimension, at * part);
+    _scroll.jumpTo(to.clamp(0, position.maxScrollExtent).toDouble());
+  });
+
+  @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
+    final months = widget.months;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
       child: Column(
@@ -684,29 +723,32 @@ class _AskedMonths extends StatelessWidget {
           ),
           const SizedBox(height: Space.s),
           LayoutBuilder(
-            builder: (context, constraints) {
-              // Each wide enough for its name; scrolled when there are many.
-              final width = months.length * 88.0;
-              final segments = SegmentedButton<Day>(
-                showSelectedIcon: false,
-                emptySelectionAllowed: true,
-                segments: [
-                  for (final m in months)
-                    ButtonSegment(
-                      value: m,
-                      label: Text(DateFormat.MMM().format(m.midnight), maxLines: 1),
-                      icon: sent.contains(m) ? const Icon(Symbols.check_rounded, size: 18) : null,
-                    ),
-                ],
-                selected: {if (months.contains(shown)) shown},
-                onSelectionChanged: (v) {
-                  if (v.isEmpty) return;
-                  onPick(v.first);
-                },
-              );
-              if (width <= constraints.maxWidth) return SizedBox(width: width, child: segments);
-              return SingleChildScrollView(scrollDirection: Axis.horizontal, child: segments);
-            },
+            // The width of the page, as tabs elsewhere; each part 88 at the
+            // least, or its name's width, and scrolled when they do not fit.
+            builder: (context, constraints) => SingleChildScrollView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: math.max(constraints.maxWidth, months.length * 88.0)),
+                child: SegmentedButton<Day>(
+                  showSelectedIcon: false,
+                  emptySelectionAllowed: true,
+                  segments: [
+                    for (final m in months)
+                      ButtonSegment(
+                        value: m,
+                        label: Text(DateFormat.MMM().format(m.midnight), maxLines: 1),
+                        icon: widget.sent.contains(m) ? const Icon(Symbols.check_rounded, size: 18) : null,
+                      ),
+                  ],
+                  selected: {if (months.contains(widget.shown)) widget.shown},
+                  onSelectionChanged: (v) {
+                    if (v.isEmpty) return;
+                    widget.onPick(v.first);
+                  },
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -1229,6 +1230,100 @@ void main() {
     await go(tester, '/rosters/table/sunday');
     expect(find.byIcon(Symbols.more_horiz_rounded), findsNothing);
     expect(find.text('不能服事的日子'), findsNothing);
+  });
+
+  group('the months asked, as wide as the page', () {
+    final tabs = find.byType(SegmentedButton<Day>);
+
+    /// What a finger takes hold of to scroll them.
+    final strip = find.ancestor(of: tabs, matching: find.byType(SingleChildScrollView));
+    Finder month(String name) => find.descendant(of: tabs, matching: find.text(name));
+
+    Future<void> open(WidgetTester tester, {required Day from, required Day to, Day? sent, double width = 390}) async {
+      final b = seededChurch(as: staffMei);
+      b.unavailableAsked['grace'] = {'mei': (at: testNow, from: from, to: to)};
+      if (sent != null) b.unavailableSent['grace'] = {'mei': SentMonths.through(sent)};
+      await pumpApp(tester, b);
+      tester.view.physicalSize = Size(width * 3, 852 * 3);
+      await go(tester, '/me/unavailable');
+    }
+
+    /// From the page's margin to the other, as the tabs elsewhere; the page
+    /// no wider than its own limit on a tablet.
+    void expectFilled(WidgetTester tester, double width) {
+      final page = tester.getRect(find.ancestor(of: tabs, matching: find.byType(ListView)));
+      expect(tester.getRect(tabs).left, moreOrLessEquals(page.left + Space.m), reason: 'at $width');
+      expect(tester.getRect(tabs).right, moreOrLessEquals(page.right - Space.m), reason: 'at $width');
+    }
+
+    /// Wholly on the screen, not cut.
+    void expectSeen(WidgetTester tester, String name, double width) {
+      final label = month(name);
+      expect(tester.getRect(label).left, greaterThanOrEqualTo(Space.m), reason: name);
+      expect(tester.getRect(label).right, lessThanOrEqualTo(width - Space.m), reason: name);
+      final text = tester.renderObject<RenderParagraph>(find.descendant(of: label, matching: find.byType(RichText)));
+      expect(text.didExceedMaxLines, isFalse, reason: name);
+    }
+
+    for (final width in [320.0, 390.0, 1024.0]) {
+      testWidgets('two, at $width', (tester) async {
+        await open(tester, from: Day(2026, 12, 1), to: Day(2027, 1, 1), width: width);
+        expectFilled(tester, width);
+      });
+
+      testWidgets('one, at $width', (tester) async {
+        await open(tester, from: Day(2026, 12, 1), to: Day(2026, 12, 1), width: width);
+        expectFilled(tester, width);
+      });
+    }
+
+    testWidgets('too many for the width: 88 each, scrolled', (tester) async {
+      await open(tester, from: Day(2026, 10, 1), to: Day(2027, 3, 1));
+      expect(tester.getSize(tabs).width, moreOrLessEquals(6 * 88));
+      expect(tester.getRect(tabs).left, moreOrLessEquals(Space.m), reason: 'from the margin, at the first');
+      await tester.drag(strip, const Offset(-2000, 0));
+      await settle(tester);
+      expect(tester.getRect(tabs).right, moreOrLessEquals(390 - Space.m));
+    });
+
+    testWidgets('scrolled to the one showing', (tester) async {
+      await open(tester, from: Day(2026, 11, 1), to: Day(2027, 10, 1), sent: Day(2027, 8, 1));
+      expect(tester.getSize(tabs).width, greaterThanOrEqualTo(12 * 88), reason: 'wider with the ticks');
+      expect(find.text('2027年9月'), findsOneWidget);
+      expectSeen(tester, '9月', 390);
+
+      // Turned by the arrows, the tabs follow.
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+      expectSeen(tester, '10月', 390);
+
+      // Dragged by hand, they stay while the month does.
+      await tester.drag(strip, const Offset(2000, 0));
+      await settle(tester);
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is Semantics && (w.properties.label?.startsWith('2027年10月15日') ?? false)),
+      );
+      await settle(tester);
+      expect(tester.getRect(tabs).left, moreOrLessEquals(Space.m));
+
+      await tester.tap(find.byTooltip('上個月'));
+      await settle(tester);
+      expectSeen(tester, '9月', 390);
+    });
+
+    testWidgets('text three times as large on a narrow phone: none cut', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      final b = seededChurch(as: staffMei);
+      b.unavailableAsked['grace'] = {'mei': (at: testNow, from: Day(2026, 10, 1), to: Day(2026, 12, 1))};
+      await pumpApp(tester, b, textScale: 3);
+      tester.view.physicalSize = const Size(320 * 3, 852 * 3);
+      await go(tester, '/me/unavailable');
+      expectSeen(tester, '10月', 320);
+      await tester.drag(strip, const Offset(-2000, 0));
+      await settle(tester);
+      expectSeen(tester, '12月', 320);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 
