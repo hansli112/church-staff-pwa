@@ -1,7 +1,7 @@
 import { Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 import { isChurchOpen } from './access.js';
-import { calendarAccess, type CalDeps, type CalendarEvent } from './calendar.js';
+import { calendarAccess, logGoogleFailure, type CalDeps, type CalendarEvent } from './calendar.js';
 import {
   addCopy, copyMoved, eventsOf, isDeleted, isDeletedIn, isUnsent, keepCopy, keptOf, mayHaveNewId, ourEvent, ourEventOrGone, printOf, read, samePrint, whereIs,
 } from './appEvents.js';
@@ -117,7 +117,7 @@ async function syncChurch(
       const done = await sync(r);
       if (done) counts[done]++;
     } catch (e) {
-      console.error(`event roster sync ${cid}/${r.id}`, loggable(e));
+      logGoogleFailure('error', `event roster sync ${cid}/${r.id}`, e);
     }
   }
 }
