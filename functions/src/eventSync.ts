@@ -174,7 +174,7 @@ export async function seeToCancelled(
     await Promise.all(rosters.map((r) => ((r.get('calendarId') ?? calendar.calendarId) !== calendar.calendarId ? setAside(deps, r) : sync(r))));
     return true;
   } catch (e) {
-    console.warn(`cancelled rosters of ${cid}`, loggable(e));
+    logGoogleFailure('warn', `cancelled rosters of ${cid}`, e);
     return false;
   }
 }

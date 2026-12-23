@@ -16,6 +16,109 @@
       }
     },
     {
+      "why": "an instant with microseconds, as an older app sends it",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T11:00:00.000000Z",
+        "end": "2026-12-24T12:00:00.000Z",
+        "allDay": false
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T11:00:00.000000Z",
+        "end": "2026-12-24T12:00:00.000Z",
+        "allDay": false
+      }
+    },
+    {
+      "why": "an instant with its offset",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00+08:00",
+        "end": "2026-12-24T20:00:00-07:00",
+        "allDay": false
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00+08:00",
+        "end": "2026-12-24T20:00:00-07:00",
+        "allDay": false
+      }
+    },
+    {
+      "why": "a time without seconds",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T08:00",
+        "end": "2026-12-24T09:00",
+        "allDay": false
+      },
+      "out": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T08:00",
+        "end": "2026-12-24T09:00",
+        "allDay": false
+      }
+    },
+    {
+      "why": "an hour of one digit is not a time",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T8:00",
+        "end": "2026-12-24T09:00",
+        "allDay": false
+      },
+      "out": null
+    },
+    {
+      "why": "the hour 24 is not a time",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00",
+        "end": "2026-12-24T24:00",
+        "allDay": false
+      },
+      "out": null
+    },
+    {
+      "why": "a day there is not",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-02-30T19:00",
+        "end": "2026-02-30T20:00",
+        "allDay": false
+      },
+      "out": null
+    },
+    {
+      "why": "a timed event is not saved with a date alone",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24",
+        "end": "2026-12-25",
+        "allDay": false
+      },
+      "out": null
+    },
+    {
+      "why": "a fraction without an offset is not a time",
+      "wire": true,
+      "event": {
+        "title": "聖誕晚會",
+        "start": "2026-12-24T19:00:00.000",
+        "end": "2026-12-24T20:00:00",
+        "allDay": false
+      },
+      "out": null
+    },
+    {
       "why": "its title is trimmed",
       "event": {
         "title": "  聖誕晚會 \n",
