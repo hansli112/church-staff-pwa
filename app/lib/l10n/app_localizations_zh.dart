@@ -5062,6 +5062,16 @@ class L10nZh extends L10n {
 
   @override
   String get planRemoveDutyNone => '明天起還沒有排好的服事表';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '「$from」都改成「$to」';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '已把 $count 天的「$from」改成「$to」';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10122,4 +10132,14 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get planRemoveDutyNone => '明天起还没有排好的服事表';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '“$from”都改成“$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '已把 $count 天的“$from”改成“$to”';
+  }
 }

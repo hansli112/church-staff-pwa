@@ -1460,5 +1460,7 @@
   "planRemoveDutyFooter": "今日とそれ以前の奉仕表は変わりません",
   "planRemoveDutyFrom": "{count}日分から外す",
   "planRemovedFromDays": "{count}日分から{name}を外しました",
-  "planRemoveDutyNone": "明日以降の奉仕表はまだありません"
+  "planRemoveDutyNone": "明日以降の奉仕表はまだありません",
+  "importRenameDuty": "「{from}」をすべて「{to}」にする",
+  "importDutyRenamed": "{count}日分の「{from}」を「{to}」にしました"
 }

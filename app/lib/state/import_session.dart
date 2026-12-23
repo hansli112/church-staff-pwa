@@ -294,7 +294,9 @@ class ImportSession extends Notifier<ImportDraft> {
     final group = _defaultGroup;
     state = state.copyWith(
       // Read as a copy: never shares the recognizer's response or a caller's list.
-      rows: _scoped(ImportRows.parse(fromPhotos ? mergeRepeats(rows) : rows)),
+      rows: _scoped(
+        ImportRows.parse(fromPhotos ? mergeRepeats(dutiesAsSet(rows, _duties)) : dutiesAsSet(rows, _duties)),
+      ),
       loaded: true,
       people: const {},
       clearError: true,
@@ -392,7 +394,36 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// Replaces the rows with [rows], edited: who each name is stays.
-  void edit(List<dynamic> rows) => _set(ImportRows.parse(rows));
+  void edit(List<dynamic> rows) => _set(ImportRows.parse(dutiesAsSet(rows, _duties)));
+
+  /// The service's duties as set; none before they are read.
+  List<String> get _duties => ref.read(servicesProvider).value?.byId(serviceType)?.duties ?? const [];
+
+  /// 「「講道」都改成「講員」」: duty [from] is [to] on every day that has it,
+  /// what was kept of it kept still. Answers with how many days, and the
+  /// undo, refused once the rows are not as this left them.
+  ({int days, Future<void> Function() undo}) renameDuty(String from, String to) {
+    final before = state.rows;
+    final keep = state.keep;
+    final next = before.withDutyRenamed(from, to);
+    state = state.copyWith(
+      rows: next,
+      keep: {
+        for (final k in keep) k.kind == ImportItemKind.duty && k.name == from ? ImportItem(k.day, k.kind, to) : k,
+      },
+      clearError: true,
+    );
+    final draft = _draft;
+    return (
+      days: before.items.where((row) => row.read.any((d) => d.role == from)).length,
+      undo: () async {
+        if (!_isCurrent(draft) || !identical(state.rows, next)) {
+          throw const CloudException(CloudErrorCode.conflict);
+        }
+        state = state.copyWith(rows: before, keep: keep);
+      },
+    );
+  }
 
   void _set(ImportRows rows) => state = state.copyWith(rows: _scoped(rows), clearError: true);
 
@@ -439,6 +470,7 @@ class ImportSession extends Notifier<ImportDraft> {
   /// [people], each trimmed, blank ones left out.
   void putDuty(int index, int? at, {required String role, required List<String> people}) {
     final rows = state.rows;
+    role = dutyAsSet(role, _duties);
     final was = at == null || index >= rows.items.length ? null : rows.items[index].duties?.elementAtOrNull(at)?.role;
     _edited(rows, rows.withDuty(index, at, role: role, people: people));
     _rekey(index, ImportItemKind.duty, was, role.trim());

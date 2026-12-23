@@ -5484,4 +5484,20 @@ class L10nEs extends L10n {
 
   @override
   String get planRemoveDutyNone => 'Aún no hay programaciones a partir de mañana';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Cambiar todos los “$from” por “$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se cambió “$from” por “$to” en $count días',
+      one: 'Se cambió “$from” por “$to” en 1 día',
+    );
+    return '$_temp0';
+  }
 }

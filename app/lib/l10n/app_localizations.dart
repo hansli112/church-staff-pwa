@@ -8645,6 +8645,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'明天起還沒有排好的服事表'**
   String get planRemoveDutyNone;
+
+  /// Under a duty on the imported sheet the service lacks: makes every one of it the one set
+  ///
+  /// In zh, this message translates to:
+  /// **'「{from}」都改成「{to}」'**
+  String importRenameDuty(String from, String to);
+
+  /// Toast, with 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'已把 {count} 天的「{from}」改成「{to}」'**
+  String importDutyRenamed(int count, String from, String to);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

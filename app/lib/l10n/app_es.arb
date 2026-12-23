@@ -1504,5 +1504,7 @@
   "planRemoveDutyFooter": "Las de hoy y anteriores no cambian",
   "planRemoveDutyFrom": "{count, plural, =1{Quitar de 1 día} other{Quitar de {count} días}}",
   "planRemovedFromDays": "{count, plural, =1{Se quitó {name} de 1 día} other{Se quitó {name} de {count} días}}",
-  "planRemoveDutyNone": "Aún no hay programaciones a partir de mañana"
+  "planRemoveDutyNone": "Aún no hay programaciones a partir de mañana",
+  "importRenameDuty": "Cambiar todos los “{from}” por “{to}”",
+  "importDutyRenamed": "{count, plural, =1{Se cambió “{from}” por “{to}” en 1 día} other{Se cambió “{from}” por “{to}” en {count} días}}"
 }

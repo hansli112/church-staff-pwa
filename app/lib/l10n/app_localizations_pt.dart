@@ -5482,4 +5482,20 @@ class L10nPt extends L10n {
 
   @override
   String get planRemoveDutyNone => 'Ainda não há escalas a partir de amanhã';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return 'Mudar todos os “$from” para “$to”';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '“$from” mudado para “$to” em $count dias',
+      one: '“$from” mudado para “$to” em 1 dia',
+    );
+    return '$_temp0';
+  }
 }

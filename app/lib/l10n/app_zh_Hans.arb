@@ -1460,5 +1460,7 @@
   "planRemoveDutyFooter": "今天和以前的服事表不会变",
   "planRemoveDutyFrom": "从 {count} 天移除",
   "planRemovedFromDays": "已从 {count} 天移除“{name}”",
-  "planRemoveDutyNone": "明天起还没有排好的服事表"
+  "planRemoveDutyNone": "明天起还没有排好的服事表",
+  "importRenameDuty": "“{from}”都改成“{to}”",
+  "importDutyRenamed": "已把 {count} 天的“{from}”改成“{to}”"
 }

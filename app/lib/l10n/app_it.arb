@@ -1504,5 +1504,7 @@
   "planRemoveDutyFooter": "I turni di oggi e precedenti non cambiano",
   "planRemoveDutyFrom": "{count, plural, =1{Rimuovi da 1 giorno} other{Rimuovi da {count} giorni}}",
   "planRemovedFromDays": "{count, plural, =1{{name} rimosso da 1 giorno} other{{name} rimosso da {count} giorni}}",
-  "planRemoveDutyNone": "Ancora nessun turno da domani"
+  "planRemoveDutyNone": "Ancora nessun turno da domani",
+  "importRenameDuty": "Cambia tutti i “{from}” in “{to}”",
+  "importDutyRenamed": "{count, plural, =1{“{from}” cambiato in “{to}” in 1 giorno} other{“{from}” cambiato in “{to}” in {count} giorni}}"
 }

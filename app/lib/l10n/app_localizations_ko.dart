@@ -5070,4 +5070,14 @@ class L10nKo extends L10n {
 
   @override
   String get planRemoveDutyNone => '내일부터의 봉사표가 아직 없어요';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '‘$from’을(를) 모두 ‘$to’(으)로 바꾸기';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '$count일의 ‘$from’을(를) ‘$to’(으)로 바꿨어요';
+  }
 }

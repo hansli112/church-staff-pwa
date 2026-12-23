@@ -1460,5 +1460,7 @@
   "planRemoveDutyFooter": "오늘과 그 이전 봉사표는 그대로예요",
   "planRemoveDutyFrom": "{count}일에서 빼기",
   "planRemovedFromDays": "{count}일에서 ‘{name}’을(를) 뺐어요",
-  "planRemoveDutyNone": "내일부터의 봉사표가 아직 없어요"
+  "planRemoveDutyNone": "내일부터의 봉사표가 아직 없어요",
+  "importRenameDuty": "‘{from}’을(를) 모두 ‘{to}’(으)로 바꾸기",
+  "importDutyRenamed": "{count}일의 ‘{from}’을(를) ‘{to}’(으)로 바꿨어요"
 }

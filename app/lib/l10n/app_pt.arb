@@ -1504,5 +1504,7 @@
   "planRemoveDutyFooter": "As de hoje e anteriores não mudam",
   "planRemoveDutyFrom": "{count, plural, =1{Remover de 1 dia} other{Remover de {count} dias}}",
   "planRemovedFromDays": "{count, plural, =1{{name} removido de 1 dia} other{{name} removido de {count} dias}}",
-  "planRemoveDutyNone": "Ainda não há escalas a partir de amanhã"
+  "planRemoveDutyNone": "Ainda não há escalas a partir de amanhã",
+  "importRenameDuty": "Mudar todos os “{from}” para “{to}”",
+  "importDutyRenamed": "{count, plural, =1{“{from}” mudado para “{to}” em 1 dia} other{“{from}” mudado para “{to}” em {count} dias}}"
 }

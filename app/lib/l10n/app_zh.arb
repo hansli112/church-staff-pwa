@@ -3095,5 +3095,9 @@
   "planRemovedFromDays": "已從 {count} 天移除「{name}」",
   "@planRemovedFromDays": {"description": "Toast, with 復原", "placeholders": {"count": {"type": "int"}, "name": {"type": "String"}}},
   "planRemoveDutyNone": "明天起還沒有排好的服事表",
-  "@planRemoveDutyNone": {"description": "The sheet with no saved day after today"}
+  "@planRemoveDutyNone": {"description": "The sheet with no saved day after today"},
+  "importRenameDuty": "「{from}」都改成「{to}」",
+  "@importRenameDuty": {"description": "Under a duty on the imported sheet the service lacks: makes every one of it the one set", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "importDutyRenamed": "已把 {count} 天的「{from}」改成「{to}」",
+  "@importDutyRenamed": {"description": "Toast, with 復原", "placeholders": {"count": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}}}
 }

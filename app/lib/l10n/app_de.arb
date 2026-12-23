@@ -1504,5 +1504,7 @@
   "planRemoveDutyFooter": "Heutige und frühere Dienstpläne bleiben unverändert",
   "planRemoveDutyFrom": "{count, plural, =1{Aus 1 Tag entfernen} other{Aus {count} Tagen entfernen}}",
   "planRemovedFromDays": "{count, plural, =1{{name} aus 1 Tag entfernt} other{{name} aus {count} Tagen entfernt}}",
-  "planRemoveDutyNone": "Noch keine Dienstpläne ab morgen"
+  "planRemoveDutyNone": "Noch keine Dienstpläne ab morgen",
+  "importRenameDuty": "Alle „{from}“ in „{to}“ ändern",
+  "importDutyRenamed": "{count, plural, =1{„{from}“ an 1 Tag in „{to}“ geändert} other{„{from}“ an {count} Tagen in „{to}“ geändert}}"
 }

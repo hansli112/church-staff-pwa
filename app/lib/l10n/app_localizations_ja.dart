@@ -5071,4 +5071,14 @@ class L10nJa extends L10n {
 
   @override
   String get planRemoveDutyNone => '明日以降の奉仕表はまだありません';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '「$from」をすべて「$to」にする';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '$count日分の「$from」を「$to」にしました';
+  }
 }

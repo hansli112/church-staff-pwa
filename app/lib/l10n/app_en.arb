@@ -1461,5 +1461,7 @@
   "planRemoveDutyFooter": "Today’s and earlier schedules stay as they are",
   "planRemoveDutyFrom": "{count, plural, =1{Remove from 1 day} other{Remove from {count} days}}",
   "planRemovedFromDays": "{count, plural, =1{Removed {name} from 1 day} other{Removed {name} from {count} days}}",
-  "planRemoveDutyNone": "No schedules from tomorrow on"
+  "planRemoveDutyNone": "No schedules from tomorrow on",
+  "importRenameDuty": "Change every “{from}” to “{to}”",
+  "importDutyRenamed": "{count, plural, =1{Changed “{from}” to “{to}” on 1 day} other{Changed “{from}” to “{to}” on {count} days}}"
 }
