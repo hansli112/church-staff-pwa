@@ -554,7 +554,7 @@ describe('member triggers', () => {
         await alice.ref.delete();
         const { messaging, sent } = fakePush();
         assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, undefined), { memberLeft: 0, notifications: 0, unavailable: true, calendarFeed: true, family: true });
-        assert.equal(await releaseCalendarIfConnector({ ...cal, messaging }, 'C1', 'alice'), false);
+        assert.equal(await releaseCalendarIfConnector({ ...cal, messaging, appUrl }, 'C1', 'alice'), false);
         assert.deepEqual(sent, [], 'removed by nobody: no push');
       }
       assert.equal((await own.get()).exists, false, changeKind);
@@ -579,7 +579,7 @@ describe('member triggers', () => {
     await alice.ref.delete();
     assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, 'alice'), { memberLeft: 1, notifications: 0, unavailable: true, calendarFeed: true, family: true });
     assert.deepEqual([revoked, sent.length], [[], 1], 'the calendar is the other trigger’s, which is tried again');
-    assert.equal(await releaseCalendarIfConnector({ ...cal, messaging }, 'C1', 'alice'), true);
+    assert.equal(await releaseCalendarIfConnector({ ...cal, messaging, appUrl }, 'C1', 'alice'), true);
     assert.deepEqual(revoked, ['refresh-alice']);
     assert.deepEqual(sent.map((p) => p.tokens), [['tok-bob'], ['tok-bob']]);
     assert.ok(sent.some((p) => p.title === 'Google 日曆已中斷連接'));
@@ -593,7 +593,7 @@ describe('member triggers', () => {
     const alice = await db.doc('churches/C1/members/alice').get();
     await alice.ref.delete();
     await assert.rejects(onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, 'alice'), /fcm unreachable/);
-    await releaseCalendarIfConnector({ ...cal, messaging }, 'C1', 'alice');
+    await releaseCalendarIfConnector({ ...cal, messaging, appUrl }, 'C1', 'alice');
     assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
   });
 });
