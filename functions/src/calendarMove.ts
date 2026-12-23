@@ -7,7 +7,7 @@ import {
   addCopies, copyFields, eventsOf, isDeleted, isGoogleId, isKeptId, isUnsent, keepCopy, keptOf, moveJob, newId, ownFields, printOf, read, samePrint, tombstone,
   type Before, type Formerly, type Moving, type Print,
 } from './appEvents.js';
-import { calendarAccess, clearCache, isGoogleDown, type CalDeps, type CalendarEvent } from './calendar.js';
+import { calendarAccess, clearCache, isGoogleDown, logGoogleFailure, type CalDeps, type CalendarEvent } from './calendar.js';
 import { DAY_MS } from './common.js';
 import { cancelWithEvent, followEvent, goesById, isCancelled, moveRoster, takeMatch } from './eventRosters.js';
 import { matchOf } from './eventSync.js';
@@ -161,7 +161,7 @@ async function runOnce(deps: CalDeps, cid: string, until: number): Promise<boole
   } catch (e) {
     if (!(e instanceof Stopped)) {
       reached = false;
-      console.warn(`calendar move ${cid}`, loggable(e));
+      logGoogleFailure('warn', `calendar move ${cid}`, e);
     }
   }
   if (run.changed) await clearCache(deps, cid).catch((e: unknown) => console.warn(`calendar move ${cid}: cache`, loggable(e)));
@@ -217,7 +217,7 @@ async function moveAll(run: Run): Promise<'none' | 'failed' | 'more'> {
       inARow = 0;
     } catch (e) {
       if (e instanceof Stopped) throw e;
-      console.warn(`calendar move ${run.cid}/${d.id}`, loggable(e));
+      logGoogleFailure('warn', `calendar move ${run.cid}/${d.id}`, e);
       failed++;
       await markFailed(run, d.id).catch((e: unknown) => console.warn(`calendar move ${run.cid}/${d.id}`, loggable(e)));
       inARow = isGoogleDown(e) ? inARow + 1 : 0;

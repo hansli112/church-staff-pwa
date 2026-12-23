@@ -2,13 +2,12 @@ import type { DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/fir
 
 import { isChurchOpen } from './access.js';
 import { addCopies, addCopy, eventsOf, isDeleted, isKeptId, keptOf, printOf, read, samePrint, type Print } from './appEvents.js';
-import { calendarAccess, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
+import { calendarAccess, logGoogleFailure, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
 import { pullLast } from './calendarMove.js';
 import { DAY_MS } from './common.js';
 import { isCancelled, isEvent, rosterGroups } from './eventRosters.js';
 import { rosterSync } from './eventSync.js';
 import { groupsOf } from './powers.js';
-import { loggable } from './redact.js';
 import { unseal } from './sealing.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 
@@ -51,7 +50,7 @@ export async function onEventRosterMade(deps: CalDeps, cid: string, r: DocumentS
     if (!calendar?.token || !calendar.calendarId || !isOn(r, calendar.calendarId)) return;
     await keepOf(deps, cid, calendar.token, calendar.calendarId, id);
   } catch (e) {
-    console.warn(`event of ${r.ref.path} not kept yet`, loggable(e));
+    logGoogleFailure('warn', `event of ${r.ref.path} not kept yet`, e);
   }
 }
 
@@ -102,7 +101,7 @@ async function step(what: string, run: () => Promise<unknown>) {
   try {
     await run();
   } catch (e) {
-    console.error(`leaving a calendar: ${what}`, loggable(e));
+    logGoogleFailure('error', `leaving a calendar: ${what}`, e);
   }
 }
 
@@ -117,7 +116,7 @@ async function readable(deps: CalDeps, grant: DocumentSnapshot, calendarId: stri
     await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
     return token;
   } catch (e) {
-    console.info(`leaving a calendar: ${grant.id}'s cannot be read`, loggable(e));
+    logGoogleFailure('info', `leaving a calendar: ${grant.id}'s cannot be read`, e);
     return null;
   }
 }
@@ -172,7 +171,7 @@ async function keepRostered(o: Left, token: string | null, until: number, sync: 
     const ahead = rosters.filter((r) => (r.get('endDateKey') as string) >= today);
     const syncOne = await rosterSync(deps, cid, timeZone, { token, calendarId }, ahead);
     await each(ahead, async (r) => {
-      if (inTime()) await twice(() => syncOne(r)).catch((e: unknown) => console.warn(`leaving a calendar: ${r.ref.path}`, loggable(e)));
+      if (inTime()) await twice(() => syncOne(r)).catch((e: unknown) => logGoogleFailure('warn', `leaving a calendar: ${r.ref.path}`, e));
     });
   }
   const ids = async (rs: QueryDocumentSnapshot[]) => {
@@ -183,7 +182,7 @@ async function keepRostered(o: Left, token: string | null, until: number, sync: 
   await each(missing, async (r) => {
     if (!token || !inTime()) return void unread.add(r.id);
     await twice(() => keepOf(deps, cid, token, calendarId, r.get('eventId') as string)).catch((e: unknown) => {
-      console.warn(`leaving a calendar: ${r.ref.path}`, loggable(e));
+      logGoogleFailure('warn', `leaving a calendar: ${r.ref.path}`, e);
       unread.add(r.id);
     });
   });
