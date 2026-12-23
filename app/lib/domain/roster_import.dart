@@ -3,15 +3,15 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import 'day.dart';
 import 'models.dart';
-import 'roster_edit.dart';
 import 'staff_order.dart';
 import 'text.dart';
 
-/// A deliberate decision for a sheet name. A unique exact name links a
-/// member by itself, and so does a name only one member is close to (see
-/// [similarMembers]); duplicate names and names two or more members are
-/// close to need confirmation. A guest never acquires a UID, even if their
-/// name equals a member's name.
+/// A deliberate decision for a sheet name. Without one, a member is linked
+/// by itself when theirs is the only name it is, or else the only one it is
+/// with the family name left off (see [NameMatcher], which also leaves out a
+/// title after it); duplicate names, two or more such, and names only close
+/// (see [similarMembers]) need confirmation. A guest never acquires a UID,
+/// even if their name equals a member's name.
 class ImportPersonChoice {
   const ImportPersonChoice.member(this.uid);
   const ImportPersonChoice.guest() : uid = null;
@@ -59,8 +59,9 @@ class ImportReport {
   /// to confirm.
   final notInList = <String, List<String>>{};
 
-  /// Name on the sheet → the one member it is close to (the sheet says 美玉,
-  /// the member is 李美玉), put on the duty by itself. Open to change.
+  /// Name on the sheet → the member put on the duty by itself though not
+  /// written that way (the sheet says 美玉 or 李美玉牧師, the member is 李美玉).
+  /// Open to change.
   final guessed = <String, Member>{};
 
   /// Name on the sheet → the member someone chose for it (or added as a 同工
@@ -73,6 +74,12 @@ class ImportReport {
 
   /// Names two or more members could be.
   final ambiguous = <String>{};
+
+  /// Of [ambiguous], names two or more members have.
+  final sameName = <String>{};
+
+  /// Name on the sheet → the members to offer first when asking who it is.
+  final suggested = <String, List<Member>>{};
 
   /// Duties the service does not have.
   final unknownDuties = <String>{};
@@ -263,24 +270,6 @@ class ImportPlan {
   bool get canApply => rosters.isNotEmpty && report.badRows.isEmpty && report.unresolved.isEmpty;
 }
 
-/// Titles a sheet writes after a name (王小明牧師), Simplified ones found by
-/// [searchKey]. Not 師母: 王小明師母 is 王小明's wife, not him.
-const _titles = ['牧師', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹'];
-final _titleKeys = {for (final t in _titles) searchKey(t)};
-
-/// The name of the sheet's [raw] to look [members] up by: as written when
-/// that is a member's name, or a member's with the family name left off;
-/// else without the title after it, if two characters or more remain.
-String comparedName(String raw, Iterable<Member> members) {
-  final name = raw.trim();
-  final characters = name.characters;
-  if (!_titleKeys.contains(searchKey('${characters.takeLast(2)}'))) return name;
-  final bare = '${characters.skipLast(2)}'.trim();
-  if (bare.characters.length < 2) return name;
-  if (members.any((m) => m.name.trim() == name) || familyNameLeftOff(name, members).isNotEmpty) return name;
-  return bare;
-}
-
 /// The members whose name ends with the sheet's [name]: the family name left
 /// off (美玉 for 李美玉). The only ones a name is taken to be by itself.
 List<Member> familyNameLeftOff(String name, Iterable<Member> members) {
@@ -322,43 +311,73 @@ bool _oneOff(List<int> target, List<int> full) {
   return diff == 1;
 }
 
+/// Titles a sheet writes after a name (王小明牧師), Simplified ones found by
+/// [searchKey]. Not 師母: 王小明師母 is 王小明's wife, not him.
+const _titles = ['牧師', '傳道', '長老', '執事', '弟兄', '姊妹', '姐妹'];
+final _titleKeys = {for (final t in _titles) searchKey(t)};
+
+bool _endsWithTitle(String name) => _titleKeys.contains(searchKey('${name.characters.takeLast(2)}'));
+
+/// [name] with the title after it written one way, no space before it:
+/// 「王小明 牧师」 and 「王小明牧師」 are one name.
+String _oneTitle(String name) {
+  final n = name.trim();
+  if (!_endsWithTitle(n)) return n;
+  return '${'${n.characters.skipLast(2)}'.trim()}${searchKey('${n.characters.takeLast(2)}')}';
+}
+
+/// Who a sheet name matches: the members of that name ([same]), those it is
+/// with the family name left off ([ending]), and [close] ones
+/// ([similarMembers]). [untitled]: found without the title after the name.
+typedef ImportNameMatch = ({List<Member> same, List<Member> ending, List<Member> close, bool untitled});
+
 /// Matches sheet names to members.
 class NameMatcher {
-  NameMatcher(Iterable<Member> members) : _members = members.toList() {
-    _ids = uniqueNameIds(_members);
-  }
+  NameMatcher(Iterable<Member> members) : _members = members.toList();
 
   final List<Member> _members;
-  late final Map<String, String> _ids;
 
-  Map<String, String> get ids => _ids;
+  /// The members as their names are compared ([_oneTitle]).
+  late final _compared = [for (final m in _members) Member(uid: m.uid, name: _oneTitle(m.name))];
 
-  Iterable<String> get _names => [
-    for (final m in _members)
-      if (m.name.trim().isNotEmpty) m.name.trim(),
-  ];
-
-  /// The member's name [raw] is ([comparedName]), [raw] unchanged when
-  /// unresolved. Only [ids] can link unique exact names; [report] records,
-  /// under [raw], the members it may be, for the caller to default to when
-  /// it is one.
-  String resolve(String raw, ImportReport report) {
-    final written = raw.trim();
-    final name = comparedName(written, _members);
-    final exact = _names.where((n) => n == name).length;
-    if (exact == 1) return name;
-    if (exact > 1) {
-      report.ambiguous.add(written);
-      return written;
+  /// [raw] is looked up as written first; only when that is nobody's name,
+  /// with or without the family name, is a title after it left out: never
+  /// leaving less than two characters, or another title (長老執事).
+  ImportNameMatch match(String raw) {
+    final written = _oneTitle(raw);
+    List<Member> of(Iterable<Member> compared) {
+      final uids = {for (final m in compared) m.uid};
+      return [
+        for (final m in _members)
+          if (uids.contains(m.uid)) m,
+      ];
     }
-    final similar = similarMembers(name, _members);
-    final suffix = similar.where((m) => m.name.trim().length > name.length && m.name.trim().endsWith(name)).toList();
-    if (suffix.length > 1) {
-      report.ambiguous.add(written);
-      return written;
+
+    List<Member> named(String name) => of(_compared.where((m) => m.name == name));
+    final exact = _members.where((m) => m.name.trim() == raw.trim()).toList();
+    var name = written;
+    var same = exact.isNotEmpty ? exact : named(name);
+    var ending = familyNameLeftOff(name, _compared);
+    if (same.isEmpty && ending.isEmpty && _endsWithTitle(written)) {
+      final bare = '${written.characters.skipLast(2)}';
+      if (bare.characters.length >= 2 && !_endsWithTitle(bare)) {
+        name = bare;
+        same = named(name);
+        ending = familyNameLeftOff(name, _compared);
+      }
     }
-    report.notInList[written] = [for (final m in similar) m.name.trim()];
-    return written;
+    final untitled = name != written;
+    return (
+      same: same,
+      ending: of(ending),
+      // Nobody is the name without its title: a member written with one may
+      // still be close to it as written.
+      close: of([
+        ...similarMembers(name, _compared),
+        if (untitled && same.isEmpty && ending.isEmpty) ...similarMembers(written, _compared),
+      ]),
+      untitled: untitled,
+    );
   }
 }
 
@@ -543,6 +562,7 @@ ImportPlan planImport({
   final report = ImportReport();
   final offDays = <Day, ImportOffDay>{};
   final matcher = NameMatcher(members);
+  final matches = <String, ImportNameMatch>{};
   final byDay = <Day, Roster>{
     for (final r in saved)
       if (r.type == service.id) r.day: r,
@@ -607,6 +627,11 @@ ImportPlan planImport({
         final names = <String>[];
         for (final p in peopleOnDuty) {
           final choice = people[p];
+          final match = matches[p] ??= matcher.match(p);
+          report.suggested[p] = [
+            for (final m in members)
+              if (match.same.contains(m) || match.close.contains(m)) m,
+          ];
           if (choice != null && choice.uid == null) {
             names.add(p);
             report.guests.add(p);
@@ -621,30 +646,31 @@ ImportPlan planImport({
               report.chosen[p] = member;
             }
           } else {
-            final name = matcher.resolve(p, report);
-            final uid = matcher.ids[name];
-            final compared = comparedName(p, members);
-            final only = report.notInList.containsKey(p) ? familyNameLeftOff(compared, members) : const <Member>[];
-            if (uid == null && only.length == 1) {
-              // Only one member it could be: put on the duty, open to change.
-              report.notInList.remove(p);
-              report.guessed[p] = only.single;
-              names.add(only.single.name.trim());
-              ids[only.single.name.trim()] = only.single.uid;
+            final (:same, :ending, :close, :untitled) = match;
+            // The only member it could be: put on the duty.
+            final only = same.length == 1
+                ? same.single
+                : same.isEmpty && ending.length == 1
+                ? ending.single
+                : null;
+            if (only != null) {
+              names.add(only.name.trim());
+              ids[only.name.trim()] = only.uid;
+              // Not written as theirs: open to change.
+              if (same.isEmpty || untitled) report.guessed[p] = only;
               continue;
             }
-            names.add(name);
-            if (uid != null) {
-              ids[name] = uid;
+            names.add(p.trim());
+            if (same.length > 1) report.sameName.add(p);
+            if (same.isNotEmpty || ending.length > 1) {
+              report.ambiguous.add(p);
+              report.unresolved[p] = [
+                for (final m in members)
+                  if (same.contains(m) || ending.contains(m)) m,
+              ];
             } else {
-              final candidates = {
-                ...?report.notInList[p],
-                if (report.ambiguous.contains(p))
-                  ...members
-                      .where((m) => m.name.trim() == compared || m.name.trim().endsWith(compared))
-                      .map((m) => m.name.trim()),
-              };
-              report.unresolved[p] = members.where((m) => candidates.contains(m.name.trim())).toList();
+              report.notInList[p] = [for (final m in close) m.name.trim()];
+              report.unresolved[p] = close;
             }
           }
         }

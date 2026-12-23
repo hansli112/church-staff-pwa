@@ -520,16 +520,15 @@ class ImportSession extends Notifier<ImportDraft> {
     });
   }
 
-  /// The members [name] could be: same name, or close to it.
-  List<Member> candidates(String name) {
+  /// The members [name] could be, as [report] matched it, and the one
+  /// chosen for it.
+  List<Member> candidates(String name, ImportReport? report) {
     // The 同工 without an account too, as the plan matches them.
     final members = ref.read(staffProvider).value?.all ?? const <Member>[];
-    final compared = comparedName(name, members);
-    final similar = similarMembers(compared, members).map((m) => m.uid).toSet();
+    final suggested = {for (final m in report?.suggested[name] ?? const <Member>[]) m.uid};
     return [
       for (final member in members)
-        if (member.name.trim() == compared || similar.contains(member.uid) || member.uid == state.people[name]?.uid)
-          member,
+        if (suggested.contains(member.uid) || member.uid == state.people[name]?.uid) member,
     ];
   }
 

@@ -560,6 +560,37 @@ void main() {
     expect(find.widgetWithText(FilledButton, '還有 2 個人名要確認'), findsOneWidget);
   });
 
+  testWidgets('是其他人 under a close name arranges them once, or adds them as a 同工', (tester) async {
+    final b = agreedChurch();
+    await pumpApp(tester, b);
+    await previewPasted(tester, [
+      {
+        'date': '2026-10-18',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': ['陳志鈞'],
+          },
+          {
+            'role': '招待',
+            'people': ['李美王'],
+          },
+        ],
+      },
+    ]);
+    await tester.tap(find.widgetWithText(ListRow, '是其他人').first);
+    await settle(tester);
+    await tapText(tester, '臨時排「陳志鈞」');
+    await tester.tap(find.widgetWithText(ListRow, '是其他人'));
+    await settle(tester);
+    await tapText(tester, '新增同工「李美王」');
+    await tapText(tester, '套用到服事表');
+    expect(peopleOn(b, 18, '司琴'), ['陳志鈞']);
+    expect(peopleOn(b, 18, '招待'), ['李美王']);
+    expect(savedDay(b, 18).duties.firstWhere((d) => d.role == '司琴').uids, isEmpty);
+    expect(b.pendingMembers['grace']!.values.single.name, '李美王');
+  });
+
   testWidgets('a title after a name is left out, and two of that name are chosen as for any name', (tester) async {
     final b = agreedChurch();
     b.addMember('grace', const Member(uid: 'hao2', name: '陳志豪'));

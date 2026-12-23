@@ -1221,6 +1221,60 @@ void honorificTests() {
       }
     });
 
+    test('is not left out when what remains is a title too', () {
+      const church = [
+        Member(uid: 'a', name: '陳長老'),
+        Member(uid: 'b', name: '王大衛弟兄'),
+        Member(uid: 'c', name: '長老'),
+        Member(uid: 'd', name: '弟兄'),
+      ];
+      for (final name in ['長老執事', '长老执事', '弟兄姊妹', '弟兄 姊妹']) {
+        final p = sheet(name, church);
+        expect(duty(p).uids, isEmpty, reason: name);
+        expect(p.report.unresolved.keys, [name]);
+      }
+    });
+
+    test('is the same title in Simplified or after a space', () {
+      const church = [Member(uid: 'a', name: '王小明'), Member(uid: 'b', name: '王小明牧師')];
+      for (final name in ['王小明牧师', '王小明 牧師', '小明牧师', '小明 牧師']) {
+        expect(duty(sheet(name, church)).uids, {'王小明牧師': 'b'}, reason: name);
+      }
+    });
+
+    test('still finds a member named with a title who is one character off', () {
+      const church = [Member(uid: 'a', name: '王小明牧師')];
+      final p = sheet('王小朋牧師', church);
+      expect(p.report.unresolved['王小朋牧師']!.map((m) => m.uid), ['a']);
+      expect(duty(p).uids, isEmpty);
+    });
+
+    test('is left out before a member with a title is asked about', () {
+      const church = [Member(uid: 'a', name: '陳小明'), Member(uid: 'b', name: '陳曉明牧師')];
+      expect(duty(sheet('陳小明牧師', church)).uids, {'陳小明': 'a'});
+    });
+
+    test('left out, the member found is listed as matched, open to change', () {
+      expect(sheet('陳小明牧師').report.guessed['陳小明牧師']?.uid, 'u1');
+      expect(sheet('陳小明').report.guessed, isEmpty);
+    });
+
+    test('left out, the same member twice on a duty is on it once', () {
+      final p = plan([
+        {
+          'date': '2026-10-04',
+          'duties': [
+            {
+              'role': '司會',
+              'people': ['陳小明', '陳小明牧師'],
+            },
+          ],
+        },
+      ]);
+      expect(duty(p).people, ['陳小明']);
+      expect(duty(p).uids, {'陳小明': 'u1'});
+    });
+
     test('stays when a member is named with it', () {
       const church = [Member(uid: 'a', name: '周小美'), Member(uid: 'b', name: '周小美傳道')];
       expect(duty(sheet('周小美傳道', church)).uids, {'周小美傳道': 'b'});
