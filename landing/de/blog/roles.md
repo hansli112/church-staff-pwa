@@ -23,7 +23,7 @@ Admin, Pastor und Gemeindebüro vergibst du auf der Seite einer oder eines Mitar
 
 1. Geh zu **Einstellungen** → **Mitarbeitende** und tippe auf eine Person.
 2. Tippe unter **Rolle in der Gemeinde** auf **Rolle in der Gemeinde hinzufügen** und wähle dann **Admin**, **Pastor** oder **Gemeindebüro**.
-3. Wenn du **Pastor** gewählt hast, leitet die Person jeden Gottesdienst. Um einen wegzunehmen, geh zu **Einstellungen** → **Gottesdienste und Bereiche**, öffne den Gottesdienst und tippe unter **Leitung** neben der Person auf **Entfernen**. Zum Zurückgeben tippst du auf **Leitung festlegen** (**Weitere Leitung hinzufügen**, wenn es schon eine gibt) und wählst die Person aus. In der Handy-App 1.0.13 sieht es anders aus: Dort wählst du beim Vergeben auch **Pastor für**.
+3. Wenn du **Pastor** gewählt hast, leitet die Person jeden Gottesdienst. Um einen wegzunehmen, geh zu **Einstellungen** → **Gottesdienste und Bereiche**, öffne den Gottesdienst und tippe unter **Leitung** neben der Person auf **Entfernen**. Zum Zurückgeben tippst du auf **Leitung festlegen** (**Weitere Leitung hinzufügen**, wenn es schon eine gibt) und wählst die Person aus.
 
 ![Tippe auf Rolle in der Gemeinde hinzufügen und wähle dann Admin, Pastor oder Gemeindebüro](shot:roles-add)
 

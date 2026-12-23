@@ -5,7 +5,7 @@ updated: 2026-12-23
 description: Quando um administrador liga o Google Agenda da igreja, todos veem os seus eventos em «Calendário». Eventos como uma celebração de Natal ou um retiro podem ter uma escala própria.
 ---
 
-A maioria das igrejas já tem os seus eventos no Google Agenda. Quando um administrador o liga, todos os veem no separador «Calendário», sem uma segunda cópia para manter. Os eventos que não são todas as semanas, como uma celebração de Natal ou um retiro, podem ter a escala organizada diretamente no evento. As igrejas que não ligaram o Google Agenda podem usar o calendário integrado para adicionar eventos e organizar a escala. No telemóvel, atualize a app para a versão 1.0.14; na versão web já funciona.
+A maioria das igrejas já tem os seus eventos no Google Agenda. Quando um administrador o liga, todos os veem no separador «Calendário», sem uma segunda cópia para manter. Os eventos que não são todas as semanas, como uma celebração de Natal ou um retiro, podem ter a escala organizada diretamente no evento. As igrejas que não ligaram o Google Agenda podem usar o calendário integrado para adicionar eventos e organizar a escala.
 
 ## Ligar o Google Agenda
 

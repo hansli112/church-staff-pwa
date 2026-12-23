@@ -23,7 +23,7 @@ Administrador, Pastor e Secretaria dão-se na página de um colaborador. Os resp
 
 1. Vá a **Definições** → **Colaboradores** e toque num colaborador.
 2. Em **Função na igreja**, toque em **Adicionar uma função na igreja** e escolha **Administrador**, **Pastor** ou **Secretaria**.
-3. Se escolheu **Pastor**, fica responsável por todos os cultos. Para lhe retirar um, vá a **Definições** → **Cultos e ministérios**, abra o culto e, em **Responsáveis**, toque em **Remover** junto ao nome. Para lho devolver, toque em **Atribuir um responsável** (**Adicionar outro responsável** se já houver um) e escolha essa pessoa. Na app de telemóvel 1.0.13 o ecrã é diferente: ao atribuir a função escolhe também **Pastor de**.
+3. Se escolheu **Pastor**, fica responsável por todos os cultos. Para lhe retirar um, vá a **Definições** → **Cultos e ministérios**, abra o culto e, em **Responsáveis**, toque em **Remover** junto ao nome. Para lho devolver, toque em **Atribuir um responsável** (**Adicionar outro responsável** se já houver um) e escolha essa pessoa.
 
 ![Toque em Adicionar uma função na igreja e escolha Administrador, Pastor ou Secretaria](shot:roles-add)
 

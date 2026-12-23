@@ -152,3 +152,27 @@ NameMatch nameMatch(String a, String b) {
   final (short, long) = x.length <= y.length ? (x, y) : (y, x);
   return characterCount(short) >= 2 && long.contains(short) ? NameMatch.partial : NameMatch.none;
 }
+
+/// What [spacedName] puts a space between: Chinese or Japanese letters, and
+/// half-width ones (Latin letters, digits and punctuation).
+final _cjkEnd = RegExp(r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$', unicode: true);
+final _cjkStart = RegExp(r'^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]', unicode: true);
+const _halfWidth = r'[!-~\u00C0-\u024F\u1E00-\u1EFF]';
+final _halfWidthStart = RegExp('^$_halfWidth');
+final _halfWidthEnd = RegExp('$_halfWidth\$');
+
+/// [sentence] with [name] in it, and a space where a name in Latin letters
+/// meets Chinese or Japanese, as the app's own text has them: 「日曆是 Hans Lee
+/// 連接的」, but 「日曆是王小明連接的」. For a name not in 「」.
+String spacedName(String name, String Function(String name) sentence) {
+  const mark = '\uE000';
+  final parts = sentence(mark).split(mark);
+  final out = StringBuffer(parts.first);
+  for (var i = 1; i < parts.length; i++) {
+    if (_cjkEnd.hasMatch(parts[i - 1]) && _halfWidthStart.hasMatch(name)) out.write(' ');
+    out.write(name);
+    if (_halfWidthEnd.hasMatch(name) && _cjkStart.hasMatch(parts[i])) out.write(' ');
+    out.write(parts[i]);
+  }
+  return out.toString();
+}
