@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
+import { inspect } from 'node:util';
 
 import {
-  calendarAuthUrl, calendarCallback, calendarDisconnect, calendarList, calendarSelect, googleApi, releaseCalendarIfConnector, type CalendarEvent,
+  calendarAuthUrl, calendarCallback, calendarDisconnect, calendarList, calendarSelect, dropConsents, googleApi, releaseCalendarIfConnector, type CalendarEvent,
 } from '../src/calendar.js';
 import { unseal } from '../src/sealing.js';
 import { onMemberDeleted, onMemberUpdated } from '../src/triggers.js';
-import { at, config, connect, during, kept, NOW, read, save, settings, titles, world, type World } from './calendarWorld.js';
+import { at, config, connect, during, kept, NOW, pick, read, save, settings, titles, triggered, world, type World } from './calendarWorld.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 const meeting: CalendarEvent = { id: 'meeting', title: '同工會', start: '2026-10-10', end: '2026-10-11', allDay: true };
@@ -57,11 +58,35 @@ async function demote(uid: string) {
   await member(uid).update({ role: 'staff' });
   return [before, await member(uid).get()] as const;
 }
+/** What the triggers on a member doc deleted do. */
 async function remove(d: World & { messaging: ReturnType<typeof fakePush>['messaging'] }, uid: string, by?: string) {
-  const was = await member(uid).get();
-  await was.ref.delete();
+  const { was, leftAt } = await left(uid);
   await onMemberDeleted(d, 'C1', was, by);
+  await releaseCalendarIfConnector(d, 'C1', uid, leftAt);
 }
+/** [uid] is out of the church, no trigger of it run yet. */
+async function left(uid: string) {
+  const was = await member(uid).get();
+  return { was, leftAt: (await was.ref.delete()).writeTime.toDate() };
+}
+/** [d], with [run] first the next time its cached months are asked for: right after the grant is unlinked, before it is revoked. */
+function onceUnlinked<D extends World>(d: D, run: () => Promise<unknown>): D {
+  let done = false;
+  const collection = (name: string) => {
+    if (name !== 'calendarCache' || done) return db.collection(name);
+    done = true;
+    return { where: (...w: [string, '==', string]) => ({ get: async () => (await run(), db.collection(name).where(...w).get()) }) };
+  };
+  return { ...d, db: withDb({ collection }) };
+}
+/** The database, [instead] in the place of what it has of that name. */
+const withDb = (instead: object) => new Proxy(db, {
+  get(real, key) {
+    if (key in instead) return (instead as Record<PropertyKey, unknown>)[key];
+    const own = Reflect.get(real, key) as unknown;
+    return typeof own === 'function' ? own.bind(real) : own;
+  },
+});
 
 describe('taking the calendar over', () => {
   test("by an account that can edit the calendar: it stays the one picked, and the one before's grant goes", async () => {
@@ -276,20 +301,36 @@ describe('meanwhile', () => {
     assert.deepEqual([await shown(), (await settings.get()).get('needsReconnect')], [[true, 'other', 'cal-1', '教會行事曆'], false]);
   });
 
-  test('disconnected and connected anew with the same Google account before the old grant is revoked: the new one stays', async () => {
+  test('disconnected and connected anew with the same Google account before the old grant is revoked: neither is', async () => {
     const d = await connected();
     d.signIn('again', CHURCH, { role: 'owner' });
-    let first = true;
-    const real = d.google.events;
-    d.google.events = async (...a) => {
-      const answer = await real(...a);
-      // While it is seen to that what is to stay is kept, once the grant is gone.
-      if (first && !(await token.get()).exists) first = false;
-      return answer;
+    const anew = async () => {
+      assert.equal(await holder(), null, 'the old one is unlinked');
+      const { url } = await calendarAuthUrl(d, caller('pastor'), { churchId: 'C1' });
+      assert.match(await calendarCallback(d, { state: new URL(url).searchParams.get('state')!, code: 'again' }), /result=connected/);
+      await pick(d);
+      await triggered(d);
     };
-    await calendarDisconnect(d, caller('pastor'), { churchId: 'C1' });
-    await connect(d);
+    await calendarDisconnect(onceUnlinked(d, anew), caller('pastor'), { churchId: 'C1' });
+    assert.deepEqual([await holder(), d.calls.revoked], [['pastor', 'refresh-again', 'cal-1'], []]);
     await syncs(d);
+  });
+
+  test('a consent that took over 15 minutes: back to where it began, the calendar as it was', async () => {
+    const d = await connected();
+    for (const removing of ['pastor', undefined]) {
+      const state = await begin(d, 'other', { removing });
+      at(16);
+      const to = `https://app.example/me/calendar/take-over?result=expired${removing ? '&removing=pastor' : ''}`;
+      assert.equal(await calendarCallback(d, { state, code: 'mine' }), to);
+      assert.equal((await db.doc(`calendarStates/${state}`).get()).exists, false);
+      setNow(NOW);
+    }
+    assert.deepEqual([await holder(), d.calls.revoked], [pastors, []]);
+    // One that only connects goes to 設定, as ever.
+    const { url } = await calendarAuthUrl(d, caller('other'), { churchId: 'C1' });
+    at(16);
+    assert.equal(await calendarCallback(d, { state: new URL(url).searchParams.get('state')!, code: 'mine' }), 'https://app.example/me/calendar?result=expired');
   });
 });
 
@@ -318,6 +359,72 @@ describe('who connected it', () => {
       await seedChurch('C1', { pastor: 'admin', other: 'admin', staff: 'staff' });
       await db.doc('users/other').set({ name: 'other', fcm: { phone: 'tok-other' } });
     }
+  });
+
+  test('left, the first try failing: tried again, it is disconnected and revoked, and the admins hear once', async () => {
+    const d = await connected();
+    const { leftAt } = await left('pastor');
+    const down = { ...d, db: withDb({ runTransaction: async () => { throw new Error('firestore unavailable'); } }) };
+    await assert.rejects(releaseCalendarIfConnector(down, 'C1', 'pastor', leftAt), /firestore unavailable/);
+    assert.deepEqual([await holder(), d.calls.revoked, d.sent], [pastors, [], []]);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), true);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), false);
+    assert.deepEqual([await holder(), d.calls.revoked], [null, ['refresh-good']]);
+    assert.deepEqual(d.sent.map((s) => [s.tokens, s.title]), [[['tok-other'], 'Google 日曆已中斷連接']]);
+  });
+
+  test('left, what comes after unlinking failing: revoked and told all the same, as no other try would', async () => {
+    const d = await connected();
+    const { leftAt } = await left('pastor');
+    const failing = onceUnlinked(d, async () => { throw new Error('firestore unavailable'); });
+    const { result, lines } = await logged(() => releaseCalendarIfConnector(failing, 'C1', 'pastor', leftAt));
+    assert.equal(result, true);
+    assert.deepEqual([await holder(), d.calls.revoked, d.sent.length], [null, ['refresh-good'], 1]);
+    assert.ok(lines.some((l) => l.includes('C1') && l.includes('firestore unavailable')), lines.join('\n'));
+  });
+
+  test('an admin disconnecting, what comes after unlinking failing: revoked, and said to have failed', async () => {
+    const d = await connected();
+    const failing = onceUnlinked(d, async () => { throw new Error('firestore unavailable'); });
+    await assert.rejects(calendarDisconnect(failing, caller('pastor'), { churchId: 'C1' }), /firestore unavailable/);
+    assert.deepEqual([await holder(), d.calls.revoked], [null, ['refresh-good']]);
+  });
+
+  test('tried again once another has taken it over: theirs stays', async () => {
+    const d = await connected();
+    const { leftAt } = await left('pastor');
+    assert.equal(await takeOver(d, 'mine'), '?result=takenOver');
+    d.calls.revoked.length = 0;
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), false);
+    assert.deepEqual([await holder(), d.calls.revoked, d.sent], [['other', 'refresh-mine', 'cal-1'], [], []]);
+    await syncs(d);
+  });
+
+  test('tried again once they are back and an admin: a consent begun since stays, and so does what they connected since', async () => {
+    const d = await connected();
+    const { was, leftAt } = await left('pastor');
+    await was.ref.set(was.data()!);
+    // The states go by the clock of the tests, the rest by Firestore's.
+    const later = new Date(leftAt.getTime() + 60e3);
+    setNow(later);
+    d.signIn('anew', 'pastor@example.com', { role: 'owner' });
+    const { url } = await calendarAuthUrl(d, caller('pastor'), { churchId: 'C1' });
+    const state = new URL(url).searchParams.get('state')!;
+    await dropConsents(d, 'C1', 'pastor', leftAt);
+    assert.equal((await db.doc(`calendarStates/${state}`).get()).exists, true);
+    assert.match(await calendarCallback(d, { state, code: 'anew' }), /result=connected/);
+    await pick(d);
+    d.calls.revoked.length = 0;
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), false);
+    assert.deepEqual([await holder(), d.calls.revoked, d.sent], [['pastor', 'refresh-anew', 'cal-1'], [], []]);
+  });
+
+  test('back in the church with nothing connected since: what they had goes, as it would have at once', async () => {
+    const d = await connected();
+    const { was, leftAt } = await left('pastor');
+    await was.ref.set(was.data()!);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor', leftAt), true);
+    assert.deepEqual([await holder(), d.calls.revoked], [null, ['refresh-good']]);
   });
 
   test('may disconnect it, no longer an admin: revoked, and the admins hear who did', async () => {
@@ -392,3 +499,32 @@ describe('whether Google lets an account edit a calendar', () => {
     }
   });
 });
+
+describe('Google refusing to revoke a grant', () => {
+  for (const [status, answer, says] of [
+    [400, { error: 'invalid_token', error_description: 'refresh-good is expired or revoked' }, 'google 400: invalid_token'],
+    [503, 'refresh-good: backend error', 'google 503'],
+  ] as const) {
+    test(`${status}: logged without the token, and disconnected all the same`, async () => {
+      const d = await connected();
+      const { revoke } = googleApi({ now: deps.now, fetch: async () => (typeof answer === 'string' ? new Response(answer, { status }) : Response.json(answer, { status })) });
+      d.google.revoke = revoke;
+      const { result, lines } = await logged(() => calendarDisconnect(d, caller('pastor'), { churchId: 'C1' }));
+      assert.deepEqual([result, await holder()], [{}, null]);
+      assert.ok(lines.some((l) => l.includes('C1') && l.includes(says)), lines.join('\n'));
+      assert.ok(!lines.some((l) => l.includes('refresh-good')), lines.join('\n'));
+    });
+  }
+});
+
+/** What [run] gives, and the lines it logs. */
+async function logged<T>(run: () => Promise<T>) {
+  const lines: string[] = [];
+  const saved = { warn: console.warn, error: console.error, info: console.info };
+  for (const level of ['warn', 'error', 'info'] as const) console[level] = (...args: unknown[]) => void lines.push(args.map((a) => inspect(a)).join(' '));
+  try {
+    return { result: await run(), lines };
+  } finally {
+    Object.assign(console, saved);
+  }
+}

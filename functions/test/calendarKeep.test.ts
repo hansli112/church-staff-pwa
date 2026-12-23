@@ -7,7 +7,6 @@ import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, 
 import { onEventRosterMade } from '../src/calendarKeep.js';
 import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
-import { onMemberDeleted } from '../src/triggers.js';
 import {
   at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
@@ -391,7 +390,7 @@ describe('whoever connected it is out of the church', () => {
     const ref = db.doc('churches/C1/members/pastor');
     const was = await ref.get();
     await ref.delete();
-    await onMemberDeleted(d, 'C1', was, undefined);
+    await releaseCalendarIfConnector(d, 'C1', was.id, new Date());
     assert.deepEqual(titles(await read(d)), ['同工會']);
     assert.deepEqual(sent.map((s) => [s.tokens, s.title]), [[['tok-other'], 'Google 日曆已中斷連接']]);
   });

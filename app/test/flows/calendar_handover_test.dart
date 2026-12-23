@@ -238,6 +238,7 @@ void main() {
     for (final (result, title, note) in [
       ('readonly', '這個帳號不能編輯「教會行事曆」', '日曆仍照常同步'),
       ('denied', 'Google 日曆還沒連接好', '日曆仍照常同步'),
+      ('expired', 'Google 日曆還沒連接好', '日曆仍照常同步'),
     ]) {
       testWidgets('back on the web with $result: said, 取消 to the page it began on', (tester) async {
         final b = connected();
@@ -337,7 +338,7 @@ void main() {
       seededChurch(as: hao, id: 'north', into: b, extra: [hao]);
       await pumpApp(tester, b);
       await go(tester, '/account');
-      const said = '〈恩典堂〉的 Google 日曆是你連接的，刪除帳號後會中斷連接。';
+      const said = '〈恩典堂〉的 Google 日曆是你連接的，刪除帳號後會中斷連接';
       expect(findShown(said), findsOneWidget, reason: 'not of the church with none');
       b.connectCalendar('north', calendarName: '北門', calendarId: 'cal-2', by: 'linhao');
       await go(tester, '/home');
