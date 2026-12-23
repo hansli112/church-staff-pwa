@@ -1956,8 +1956,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(cell('司琴', 11));
     await settle(tester);
-    await tester.tap(find.text('這一天沒有這項服事'));
-    await settle(tester);
+    await pickerMenu(tester, '這一天沒有這項服事');
     final dash = find.descendant(of: cell('司琴', 11), matching: find.text('—'));
     expect(dash, findsOneWidget);
     expect(
@@ -1967,7 +1966,11 @@ void main() {
     );
     await tester.tap(cell('司琴', 11));
     await settle(tester);
+    await openPickerMenu(tester);
+    expect(find.text('先空著'), findsOneWidget);
     expect(find.text('這一天沒有這項服事'), findsNothing, reason: 'already off');
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
     await tester.tap(find.text('李美玉').last);
     await settle(tester);
     expect(find.descendant(of: cell('司琴', 11), matching: find.text('李美玉')), findsOneWidget);
@@ -1999,8 +2002,7 @@ void main() {
         findsOneWidget,
         reason: 'the picker says which day',
       );
-      await tester.tap(find.text('先空著'));
-      await settle(tester);
+      await pickerMenu(tester, '先空著');
       expect(find.descendant(of: date(11), matching: find.textContaining('空 ')), findsNothing);
       expect(find.descendant(of: cell('司琴', 11), matching: find.text('待定')), findsOneWidget);
       expect(find.descendant(of: cell('司琴', 11), matching: find.byIcon(Symbols.add_rounded)), findsNothing);
@@ -2019,8 +2021,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '待定');
       await settle(tester);
       expect(find.textContaining('只排這一次'), findsNothing);
-      await tester.tap(find.text('先空著'));
-      await settle(tester);
+      await pickerMenu(tester, '先空著');
       expect(find.descendant(of: cell('司琴', 18), matching: find.text('待定')), findsOneWidget);
       expect(under(18, '空 2 格'), findsOneWidget);
       await pick(tester, '司琴', 18, '李美玉');
@@ -2226,12 +2227,10 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(cell('司琴', 11));
     await settle(tester);
-    await tester.tap(find.text('這一天沒有這項服事'));
-    await settle(tester);
+    await pickerMenu(tester, '這一天沒有這項服事');
     await tester.tap(cell('司琴', 11));
     await settle(tester);
-    await tester.tap(find.text('先空著'));
-    await settle(tester);
+    await pickerMenu(tester, '先空著');
     await finish(tester);
     expect(savedDay(b, 11).duties.map((d) => d.role), contains('司琴'));
   });
@@ -2735,8 +2734,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(cell('司琴', 4));
     await settle(tester);
-    await tester.tap(find.text('和別週交換'));
-    await settle(tester);
+    await pickerMenu(tester, '和別週交換');
     expect(find.text('和誰交換司琴？'), findsOneWidget);
     await tester.tap(find.text('10月11日 週日').last);
     await settle(tester);
@@ -2752,8 +2750,7 @@ void main() {
 
     await tester.tap(cell('司琴', 4));
     await settle(tester);
-    await tester.tap(find.text('和別週交換'));
-    await settle(tester);
+    await pickerMenu(tester, '和別週交換');
     await tester.tap(find.text('10月11日 週日').last);
     await settle(tester);
     await finish(tester);
@@ -2957,9 +2954,13 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(cell('招待', 4));
     await settle(tester);
+    await openPickerMenu(tester);
     expect(find.text('和別週交換'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
     await tester.tap(find.text('李美玉').last);
     await settle(tester);
+    await openPickerMenu(tester);
     expect(find.text('和別週交換'), findsNothing);
   });
 

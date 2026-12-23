@@ -788,6 +788,11 @@ void main() {
     expect(find.text('招待'), findsWidgets);
     expect(find.text('先空著'), findsNothing, reason: 'nothing here to leave empty or take off the day');
     expect(find.text('這一天沒有這項服事'), findsNothing);
+    expect(
+      find.descendant(of: find.byType(PeoplePicker), matching: find.byIcon(Symbols.more_horiz_rounded)),
+      findsNothing,
+      reason: 'no ⋯ either',
+    );
     await tester.tap(inPicker('陳志豪'));
     await settle(tester);
     await tapText(tester, '完成');

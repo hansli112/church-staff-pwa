@@ -56,7 +56,7 @@ class PickerResult extends DutyPick {
 /// time, so nobody has to set duties up beforehand. Swiped away, an admin
 /// takes someone off the list again. A typed name nobody has can be
 /// a 同工 without an account (新增同工, whose day it is once they join by
-/// that name), or used as is, for a visiting speaker. 先空著 at the end
+/// that name), or used as is, for a visiting speaker. 先空著 in ⋯
 /// takes everyone off the day's duty and keeps it. For a duty that takes
 /// one person (多人服事 off), picking someone puts them there in place of
 /// whoever was, and closes; 「選多位」 in the switch under the title ticks
@@ -69,7 +69,7 @@ class PickerResult extends DutyPick {
 class PeoplePicker extends StatefulWidget {
   const PeoplePicker({super.key, required this.list, this.day, this.onNotFilled, this.bare = false});
 
-  /// Only the names: no 先空著, 這一天沒有這項服事 or 和別週交換, which are for a
+  /// Only the names: no ⋯ (先空著, 這一天沒有這項服事, 和別週交換), which is for a
   /// day of the roster. Where the names are picked for a preview.
   final bool bare;
 
@@ -122,6 +122,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
             title: _list.role,
             subtitle: widget.day,
             actions: [
+              if (!widget.bare && (_list.offersSwap || _list.offersLeaveEmpty || _list.offersRemove)) _more(l10n, c),
               // One at a time, a tap is done already: 完成 is for several, or
               // a change to keep (someone swiped off the list).
               if (_list.several || _list.changed)
@@ -164,9 +165,62 @@ class _PeoplePickerState extends State<PeoplePicker> {
     );
   }
 
+  /// ⋯ (#128): what is done to the duty's day rather than to who is on it,
+  /// only what can be done now.
+  Widget _more(L10n l10n, AppColors c) {
+    PopupMenuItem<VoidCallback> item(IconData icon, String text, VoidCallback onTap, {Color? color}) => PopupMenuItem(
+      value: onTap,
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: color ?? c.secondaryLabel),
+          const SizedBox(width: Space.m),
+          Expanded(
+            child: Text(text, style: TextStyle(color: color)),
+          ),
+        ],
+      ),
+    );
+    void close(PickerResult result) => Navigator.pop(context, result);
+    return PopupMenuButton<VoidCallback>(
+      tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+      icon: const Icon(Symbols.more_horiz_rounded),
+      onSelected: (act) => act(),
+      itemBuilder: (_) {
+        final above = [
+          if (_list.offersSwap)
+            item(
+              Symbols.swap_vert_rounded,
+              l10n.pickerSwapDay,
+              () => close(PickerResult(people: _list.initial, swapDay: true)),
+            ),
+          if (_list.offersLeaveEmpty)
+            item(
+              Symbols.person_off_rounded,
+              l10n.pickerLeaveEmpty,
+              // 待定 on purpose: no longer an empty cell to fill.
+              () => close(
+                PickerResult(people: const [], ranking: _list.ranking, takeOffList: _list.takeOffList, undecided: true),
+              ),
+            ),
+        ];
+        return [
+          ...above,
+          if (_list.offersRemove) ...[
+            if (above.isNotEmpty) const PopupMenuDivider(),
+            item(
+              Symbols.block_rounded,
+              l10n.removeDuty,
+              () => close(PickerResult(people: _list.initial, removeDuty: true)),
+              color: c.destructive,
+            ),
+          ],
+        ];
+      },
+    );
+  }
+
   Widget _rows(L10n l10n, AppColors c) {
     final rows = _list.rows;
-    final initial = _list.initial;
     final notFilled = widget.onNotFilled == null ? const <String>[] : _list.notFilled;
     final entries = <(String, Widget Function(int index))>[
       for (final r in rows) (r.key, (i) => _row(r, i, l10n, c)),
@@ -177,41 +231,6 @@ class _PeoplePickerState extends State<PeoplePicker> {
           (_) => _NotFilled(
             text: l10n.pickerNotFilled(notFilled.join(l10n.listSeparator)),
             onTap: widget.onNotFilled!,
-          ),
-        ),
-      if (!widget.bare && (_list.offersSwap || _list.offersLeaveEmpty || _list.offersRemove))
-        ('gap', (_) => const SizedBox(height: Space.l)),
-      if (!widget.bare && _list.offersSwap)
-        (
-          'swap',
-          (_) => ListRow(
-            title: l10n.pickerSwapDay,
-            leading: const Icon(Symbols.swap_vert_rounded),
-            onTap: () => Navigator.pop(context, PickerResult(people: initial, swapDay: true)),
-          ),
-        ),
-      if (!widget.bare && _list.offersLeaveEmpty)
-        (
-          'empty',
-          (_) => ListRow(
-            title: l10n.pickerLeaveEmpty,
-            leading: const Icon(Symbols.person_off_rounded),
-            // Done at once: nothing further to open.
-            chevron: false,
-            // 待定 on purpose: no longer an empty cell to fill.
-            onTap: () => Navigator.pop(
-              context,
-              PickerResult(people: const [], ranking: _list.ranking, takeOffList: _list.takeOffList, undecided: true),
-            ),
-          ),
-        ),
-      if (!widget.bare && _list.offersRemove)
-        (
-          'remove',
-          (_) => ListRow(
-            title: l10n.removeDuty,
-            destructive: true,
-            onTap: () => Navigator.pop(context, PickerResult(people: initial, removeDuty: true)),
           ),
         ),
     ];
