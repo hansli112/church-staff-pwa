@@ -2,7 +2,7 @@ import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import type { Storage } from 'firebase-admin/storage';
 
 import { CHURCH_ID, isChurchOpen } from './access.js';
-import { dropConsents, releaseCalendarIfConnector, type CalDeps } from './calendar.js';
+import { dropConsents, type CalDeps } from './calendar.js';
 import { forgetCalendarFeeds } from './calendarFeed.js';
 import { runEach, strings, type Deps } from './common.js';
 import { rosterGroups } from './eventRosters.js';
@@ -38,20 +38,21 @@ export const personOf = (auth: { authType: string; authId?: string }) =>
 
 /**
  * A member doc deleted: removed by an admin, left on their own, or their
- * account deleted. A calendar they connected goes with them, so do the
- * church's notifications in their 通知列表, their 不能服事的日子 (#91) and
- * their place in a 家人 (family.ts), the link of their 服事 in the phone's
- * calendar (calendarFeed.ts), and their leaving is told to the admins; one failing never stops the
- * others.
+ * account deleted. The church's notifications in their 通知列表 go with
+ * them, so do their 不能服事的日子 (#91), their place in a 家人 (family.ts)
+ * and the link of their 服事 in the phone's calendar (calendarFeed.ts), and
+ * their leaving is told to the admins; one failing never stops the others.
+ * A calendar they connected is let go of by a trigger of its own
+ * (`onConnectorRemoved`), which is tried again: this one is not, or the
+ * admins would hear twice that they left.
  */
 export async function onMemberDeleted(
-  deps: CalDeps & PushDeps,
+  deps: Deps & PushDeps,
   cid: string,
   member: DocumentSnapshot,
   deletedBy: string | undefined,
 ) {
   return runEach(`member ${cid}/${member.id} deleted`, {
-    calendar: () => releaseCalendarIfConnector(deps, cid, member.id),
     memberLeft: () => onMemberLeft(deps, cid, member, deletedBy),
     notifications: () => forgetNotificationsFrom(deps.db, member.id, cid),
     unavailable: () => deps.db.doc(`churches/${cid}/unavailable/${member.id}`).delete().then(() => true),

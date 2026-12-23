@@ -490,8 +490,9 @@ export const logClientError = onCall({ ...callOpts, maxInstances: 3 }, (req) =>
 
 // Triggers. Those with `retry` are sent again for up to a day when they
 // fail, an instance not starting in time too (2026-10-27); each must come
-// to the same whether it runs once or again. Not those that push: a push
-// sent before a later step failed would be sent twice.
+// to the same whether it runs once or again. Not those that push, unless it
+// is the last thing they do: one sent before a later step failed would be
+// sent twice.
 // What the app reads of a church's settings on opening, copied to one doc.
 // And a calendar picked there gets the church's own events: as long as it
 // can take (a church may have hundreds), the rest is syncEventRosters'.
@@ -517,13 +518,25 @@ export const onUserWritten = onDocumentWritten(
   },
 );
 
-export const onMemberDeleted = using(
-  calDeps,
+export const onMemberDeleted = onDocumentDeletedWithAuthContext(
   { region: REGION, document: 'churches/{cid}/members/{uid}' },
+  async (event) => {
+    if (!event.data) return;
+    await triggers.onMemberDeleted(pushDeps(), event.params.cid, event.data, triggers.editorOf(event));
+  },
+);
+
+// The church's calendar must not go on with the Google account of someone
+// who left: on its own, to be tried again without the pushes of
+// onMemberDeleted, and as long as keeping its events first can take. It
+// pushes too, but only once it is done, which no failure comes after.
+export const onConnectorRemoved = using(
+  calDeps,
+  { region: REGION, document: 'churches/{cid}/members/{uid}', retry: true, timeoutSeconds: 540 },
   (opts, make) =>
-    onDocumentDeletedWithAuthContext(opts, async (event) => {
-      if (!event.data) return;
-      await triggers.onMemberDeleted(withPush(make()), event.params.cid, event.data, triggers.editorOf(event));
+    onDocumentDeleted(opts, async (event) => {
+      const { cid, uid } = event.params;
+      await calendar.releaseCalendarIfConnector(withPush(make()), cid, uid, new Date(event.time));
     }),
 );
 

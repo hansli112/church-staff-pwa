@@ -128,7 +128,7 @@
       <div><dt>Conservado durante</dt><dd>O identificador fica guardado na app e desaparece quando a desinstala ou apaga os respetivos dados. A Shorebird conserva os seus registos apenas o tempo necessário, segundo a sua política de privacidade.</dd></div>
     </dl>
 
-    <h3>3.9 Ligação ao Google Agenda (só para administradores que ligam uma agenda)</h3>
+    <h3>3.9 Ligação ao Google Agenda (só para quem liga uma agenda)</h3>
     <dl>
       <div><dt>O quê</dt><dd>Quando um administrador escolhe ligar o Google Agenda, recebemos um token de atualização OAuth da Google e os eventos da agenda que o administrador seleciona. Âmbitos: <code>calendar.events</code> (ler e escrever eventos) e <code>calendar.calendarlist.readonly</code> (listar as agendas para o administrador escolher uma). Iniciar sessão com uma conta Google, por si só, não concede acesso à agenda.</dd></div>
       <div><dt>Finalidade</dt><dd>Mostrar e editar a agenda da igreja na app. Todas as leituras e escritas passam pelo nosso backend, que guarda os eventos em cache por pouco tempo para carregarem mais depressa. A utilização e a transferência, pelo Serviço, das informações recebidas das APIs da Google cumprirão a <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, incluindo os requisitos de utilização limitada (Limited Use). Os eventos guardados na nossa base de dados (por exemplo, os adicionados no calendário integrado antes da ligação, ou os que ficam de uma agenda anterior ao mudar de agenda ou ligar outra depois de desligar) são colocados nesse Google Agenda quando o administrador o escolhe.</dd></div>

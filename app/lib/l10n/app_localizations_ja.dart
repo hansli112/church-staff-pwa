@@ -1140,7 +1140,7 @@ class L10nJa extends L10n {
 
   @override
   String deleteAccountCalendar(String church) {
-    return '「$church」の Google カレンダーはあなたが接続しているため、アカウントを削除すると接続が解除されます。';
+    return '「$church」の Google カレンダーはあなたが接続しているため、アカウントを削除すると接続が解除されます';
   }
 
   @override

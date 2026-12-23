@@ -128,7 +128,7 @@
       <div><dt>Kept for</dt><dd>The identifier is stored in the app and is gone once you uninstall the app or clear its data. Shorebird keeps its records only as long as needed, under its privacy policy.</dd></div>
     </dl>
 
-    <h3>3.9 Google Calendar connection (only for admins who connect a calendar)</h3>
+    <h3>3.9 Google Calendar connection (only for people who connect a calendar)</h3>
     <dl>
       <div><dt>What</dt><dd>When an admin chooses to connect Google Calendar, we receive a Google OAuth refresh token and the events on the calendar the admin selects. Scopes: <code>calendar.events</code> (read and write events) and <code>calendar.calendarlist.readonly</code> (list calendars so the admin can pick one). Signing in with a Google account alone doesn’t grant calendar access.</dd></div>
       <div><dt>Purpose</dt><dd>Showing and editing the church calendar in the app. All reads and writes go through our backend, which caches events briefly so they load faster. The Service’s use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Events kept in our database (for example, ones added to the built-in calendar before connecting, or ones left from an earlier calendar when you switch calendars or connect a different one after disconnecting) are put into the Google Calendar once the admin picks it.</dd></div>

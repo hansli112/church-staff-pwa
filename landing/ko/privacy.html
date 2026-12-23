@@ -128,7 +128,7 @@
       <div><dt>보관 기간</dt><dd>식별자는 앱 안에 저장되며, 앱을 삭제하거나 앱 데이터를 지우면 사라집니다. Shorebird의 기록은 Shorebird의 개인정보 처리방침에 따라 필요한 기간만 보관됩니다.</dd></div>
     </dl>
 
-    <h3>3.9 Google 캘린더 연결(캘린더를 연결한 관리자만 해당)</h3>
+    <h3>3.9 Google 캘린더 연결(캘린더를 연결한 사람만 해당)</h3>
     <dl>
       <div><dt>내용</dt><dd>관리자가 Google 캘린더 연결을 선택하면, 저희는 Google OAuth refresh token 1개와 관리자가 선택한 캘린더의 일정을 받습니다. 권한 범위: <code>calendar.events</code>(일정 읽기·쓰기), <code>calendar.calendarlist.readonly</code>(관리자가 고를 수 있도록 캘린더 목록 표시). Google 계정으로 로그인만 해서는 캘린더 권한을 받지 않습니다.</dd></div>
       <div><dt>용도</dt><dd>앱에서 교회 캘린더를 표시하고 편집합니다. 모든 읽기와 쓰기는 저희 백엔드를 거치며, 빠르게 표시하기 위해 일정을 임시로 저장합니다. 본 서비스가 Google API에서 받은 정보를 사용하고 전송할 때는 ‘제한적 사용’(Limited Use) 요건을 포함한 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 서비스 사용자 데이터 정책</a>을 준수합니다. 저희 데이터베이스에 보관 중인 행사(연결 전에 내장 캘린더에 추가한 행사, 캘린더를 바꾸거나 연결 해제 후 다른 캘린더를 연결할 때 이전 캘린더에서 남은 행사 등)는 관리자가 캘린더를 선택하면 그 Google 캘린더에 들어갑니다.</dd></div>

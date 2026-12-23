@@ -2109,7 +2109,7 @@ abstract class L10n {
   /// On the delete-account page, one for each church whose Google Calendar the reader connected.
   ///
   /// In zh, this message translates to:
-  /// **'〈{church}〉的 Google 日曆是你連接的，刪除帳號後會中斷連接。'**
+  /// **'〈{church}〉的 Google 日曆是你連接的，刪除帳號後會中斷連接'**
   String deleteAccountCalendar(String church);
 
   /// No description provided for @deleteAccountLastAdmin.

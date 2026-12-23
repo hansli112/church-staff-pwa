@@ -128,7 +128,7 @@
       <div><dt>Aufbewahrt für</dt><dd>Die Kennung ist in der App gespeichert und verschwindet, wenn du die App deinstallierst oder ihre Daten löschst. Shorebird bewahrt seine Aufzeichnungen nur so lange auf, wie nötig, gemäß seiner Datenschutzerklärung.</dd></div>
     </dl>
 
-    <h3>3.9 Verbindung mit Google Kalender (nur für Admins, die einen Kalender verbinden)</h3>
+    <h3>3.9 Verbindung mit Google Kalender (nur für Personen, die einen Kalender verbinden)</h3>
     <dl>
       <div><dt>Was</dt><dd>Wenn ein Admin Google Kalender verbindet, erhalten wir ein OAuth-Refresh-Token von Google und die Termine des Kalenders, den der Admin auswählt. Scopes: <code>calendar.events</code> (Termine lesen und schreiben) und <code>calendar.calendarlist.readonly</code> (Kalender auflisten, damit der Admin einen auswählen kann). Die Anmeldung mit einem Google-Konto allein gibt keinen Zugriff auf den Kalender.</dd></div>
       <div><dt>Zweck</dt><dd>Den Kalender der Gemeinde in der App anzeigen und bearbeiten. Alle Lese- und Schreibzugriffe laufen über unser Backend, das Termine kurz zwischenspeichert, damit sie schneller laden. Die Nutzung und Weitergabe von Informationen, die der Dienst über Google-APIs erhält, erfolgt in Übereinstimmung mit der <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Termine aus unserer Datenbank (zum Beispiel vor dem Verbinden im integrierten Kalender angelegte, oder beim Wechsel des Kalenders bzw. beim Verbinden eines anderen nach dem Trennen aus dem früheren Kalender verbliebene) werden in den Google Kalender eingetragen, sobald der Admin ihn ausgewählt hat.</dd></div>

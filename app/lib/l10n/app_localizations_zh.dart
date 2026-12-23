@@ -1140,7 +1140,7 @@ class L10nZh extends L10n {
 
   @override
   String deleteAccountCalendar(String church) {
-    return '〈$church〉的 Google 日曆是你連接的，刪除帳號後會中斷連接。';
+    return '〈$church〉的 Google 日曆是你連接的，刪除帳號後會中斷連接';
   }
 
   @override
@@ -6278,7 +6278,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String deleteAccountCalendar(String church) {
-    return '“$church”的 Google 日历是你连接的，删除账号后会断开连接。';
+    return '“$church”的 Google 日历是你连接的，删除账号后会断开连接';
   }
 
   @override

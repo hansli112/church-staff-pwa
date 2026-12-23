@@ -707,7 +707,7 @@
   "@weekdayRange": {"description": "Three or more days in a row a service meets on: 週一到週五; from and to are weekday1–7's", "placeholders": {"from": {"type": "String", "example": "週一"}, "to": {"type": "String", "example": "週五"}}},
   "deleteAccountTitle": "刪除你的帳號？",
   "deleteAccountBody": "你會退出所有教會，帳號與個人資料會刪除且無法復原。服事表上的名字會保留。",
-  "deleteAccountCalendar": "〈{church}〉的 Google 日曆是你連接的，刪除帳號後會中斷連接。",
+  "deleteAccountCalendar": "〈{church}〉的 Google 日曆是你連接的，刪除帳號後會中斷連接",
   "@deleteAccountCalendar": {
     "description": "On the delete-account page, one for each church whose Google Calendar the reader connected.",
     "placeholders": {

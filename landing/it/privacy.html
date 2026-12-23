@@ -128,7 +128,7 @@
       <div><dt>Conservato per</dt><dd>L’identificatore è salvato nell’app e scompare quando la disinstalli o cancelli i suoi dati. Shorebird conserva i propri registri solo per il tempo necessario, secondo la sua informativa sulla privacy.</dd></div>
     </dl>
 
-    <h3>3.9 Collegamento a Google Calendar (solo per gli amministratori che collegano un calendario)</h3>
+    <h3>3.9 Collegamento a Google Calendar (solo per chi collega un calendario)</h3>
     <dl>
       <div><dt>Cosa</dt><dd>Quando un amministratore sceglie di collegare Google Calendar, riceviamo un refresh token OAuth di Google e gli eventi del calendario selezionato. Ambiti: <code>calendar.events</code> (leggere e modificare eventi) e <code>calendar.calendarlist.readonly</code> (elencare i calendari per sceglierne uno). L’accesso con un account Google, da solo, non concede l’accesso al calendario.</dd></div>
       <div><dt>Scopo</dt><dd>Mostrare e modificare il calendario della chiesa nell’app. Ogni lettura e scrittura passa dal nostro backend, che conserva gli eventi in cache per breve tempo per caricarli più in fretta. L’uso e il trasferimento da parte del Servizio delle informazioni ricevute dalle API di Google rispetteranno la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, compresi i requisiti di uso limitato (Limited Use). Gli eventi conservati nel nostro database (per esempio quelli aggiunti nel calendario integrato prima del collegamento, o quelli rimasti da un calendario precedente quando si cambia calendario o se ne collega un altro dopo lo scollegamento) vengono inseriti in quel Google Calendar quando l’amministratore lo sceglie.</dd></div>

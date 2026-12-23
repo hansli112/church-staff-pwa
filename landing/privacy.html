@@ -127,7 +127,7 @@
       <div><dt>保存期間</dt><dd>識別碼存在 App 裡，解除安裝或清除 App 資料後就會消失。Shorebird 的紀錄依它的隱私權政策，只保留必要的期間。</dd></div>
     </dl>
 
-    <h3>3.9 Google 日曆連接（只限連接日曆的管理員）</h3>
+    <h3>3.9 Google 日曆連接（只限連接日曆的人）</h3>
     <dl>
       <div><dt>內容</dt><dd>管理員選擇連接 Google 日曆時，我們取得一組 Google OAuth refresh token，以及管理員選定日曆的活動。權限範圍：<code>calendar.events</code>（讀寫活動）、<code>calendar.calendarlist.readonly</code>（列出日曆讓管理員挑選）。只用 Google 帳號登入不會取得日曆權限。</dd></div>
       <div><dt>用途</dt><dd>在 App 裡顯示與編輯教會日曆。所有讀寫都經由我們的後端代理，並暫存活動以加快顯示。本服務使用及轉移從 Google API 取得的資料，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服務使用者資料政策</a>，包括其中的「有限使用」（Limited Use）規定。原本存在我們資料庫的活動（例如連接前在內建行事曆新增的，或換日曆、中斷後改連別本時，先前日曆留下的），管理員選好日曆後會放進那本 Google 日曆。</dd></div>
