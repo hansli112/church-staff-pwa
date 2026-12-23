@@ -420,6 +420,25 @@ describe('who connected it', () => {
     assert.deepEqual([await holder(), d.calls.revoked, d.sent], [['pastor', 'refresh-anew', 'cal-1'], [], []]);
   });
 
+  // The old connection still there: their leaving is heard of only now.
+  for (const takeOver of [false, true]) {
+    test(`back and consenting again when their leaving is heard of: the old grant goes, the consent stays (takeOver ${takeOver})`, async () => {
+      const d = await connected();
+      const was = await left('pastor');
+      await was.ref.set(was.data()!);
+      // The states go by the clock of the tests, the rest by Firestore's.
+      setNow(new Date(Date.now() + 60e3));
+      d.signIn('anew', 'pastor@example.com', { role: 'owner' });
+      const state = await begin(d, 'pastor', { takeOver });
+      const others = await begin(d, 'other');
+      assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+      assert.equal(await holder(), null);
+      assert.equal((await db.doc(`calendarStates/${others}`).get()).exists, false, "another's ends with it");
+      assert.match(await calendarCallback(d, { state, code: 'anew' }), /result=connected/);
+      assert.deepEqual((await holder())!.slice(0, 2), ['pastor', 'refresh-anew']);
+    });
+  }
+
   test('back in the church with nothing connected since: what they had goes, as it would have at once', async () => {
     const d = await connected();
     const was = await left('pastor');

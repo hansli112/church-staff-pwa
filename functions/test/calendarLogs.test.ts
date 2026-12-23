@@ -42,7 +42,7 @@ function plainly(line: RegExp) {
 describe('leaving a calendar that cannot be read', () => {
   for (const [name, method, error, says] of [
     ['gone (404)', 'events', refused(404), 'GoogleRefused 404'],
-    ['not allowed (403)', 'events', refused(403), 'GoogleRefused 403'],
+    ['not allowed (403)', 'events', refused(403), 'GoogleRefused 403 requiredAccessLevel'],
     ['deleted (410)', 'events', refused(410), 'GoogleRefused 410'],
     ['the access token refused (401)', 'events', new GoogleTokenRefused('google 401: no'), 'GoogleTokenRefused 401'],
     ['the grant revoked', 'accessToken', new GoogleAuthRevoked('Token has been revoked.'), 'GoogleAuthRevoked'],
@@ -70,7 +70,7 @@ describe('leaving a calendar that cannot be read', () => {
       await connect(d);
       throws(d, 'events', refused(403, reason));
       await disconnect(d);
-      plainly(/^leaving a calendar: C1's cannot be read \(GoogleRefused 403\)$/);
+      plainly(new RegExp(`^leaving a calendar: C1's cannot be read \\(GoogleRefused 403 ${reason}\\)$`));
     });
   }
 
@@ -97,7 +97,7 @@ describe('leaving a calendar that cannot be read', () => {
     await rosterFor(meeting);
     throws(d, 'get', refused(403));
     await disconnect(d);
-    plainly(/^leaving a calendar: churches\/C1\/rosters\/ev_meeting1 \(GoogleRefused 403\)$/);
+    plainly(/^leaving a calendar: churches\/C1\/rosters\/ev_meeting1 \(GoogleRefused 403 requiredAccessLevel\)$/);
   });
 });
 
@@ -127,7 +127,7 @@ describe('a calendar Google no longer has, or will not give', () => {
     throws(d, 'get', refused(403));
     at(150);
     await syncEventRosters(d);
-    plainly(/^event roster sync C1\/ev_meeting1 \(GoogleRefused 403\)$/);
+    plainly(/^event roster sync C1\/ev_meeting1 \(GoogleRefused 403 requiredAccessLevel\)$/);
   });
 
   test('the weekly roster: one line', async () => {

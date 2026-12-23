@@ -89,10 +89,10 @@ export async function leave(deps: CalDeps, cid: string): Promise<Leaving> {
   if (token) await step(`events added to ${cid}`, () => keepAdded(o, token));
   await step(`events of ${cid}`, () => keepRostered(o, token, until, true));
   if (token) await step(`copies of ${cid}`, () => pullLast({ ...o.deps, google: askingAgain(o.deps.google) }, cid, calendarId, token, lookLast(o.deps, cid, until))
-    // What it asks before it looks at any: only that says how many there were.
+    // What it asks before it looks at any (what changed in Google): only that says how many there were to read.
     .catch((e: unknown) => {
       if (!(e instanceof NoAnswer)) throw e;
-      console.error(`leaving a calendar: copies of ${cid}: unknown how many events not read`);
+      console.error(`leaving a calendar: copies of ${cid}: not told what changed, so not known how many events were not read`);
     }));
   await step(`copies of ${cid}`, () => dropUnrostered(deps, cid, calendarId));
   const again = () => {
