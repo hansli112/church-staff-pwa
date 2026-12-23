@@ -2049,8 +2049,16 @@ void main() {
       await go(tester, '/rosters/sunday/2026-10-18');
       Finder row(String role) => find.ancestor(of: find.text(role), matching: find.byType(InkWell)).first;
       for (final role in ['司會', '司琴', '招待']) {
-        expect(find.descendant(of: row(role), matching: find.byType(EmptySlot)), findsOneWidget, reason: role);
-        expect(find.descendant(of: row(role), matching: find.text('待定')), findsNothing, reason: role);
+        expect(
+          find.descendant(of: row(role), matching: find.byType(EmptySlot)),
+          findsOneWidget,
+          reason: role,
+        );
+        expect(
+          find.descendant(of: row(role), matching: find.text('待定')),
+          findsNothing,
+          reason: role,
+        );
       }
       await tester.tap(row('司琴'));
       await settle(tester);

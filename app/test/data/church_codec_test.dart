@@ -169,7 +169,11 @@ void main() {
       ],
     })!;
     expect(read.duties.single, const Duty(role: '司琴'));
-    expect((rosterToJson(read)['duties'] as List).single, {'role': '司琴', 'people': <String>[], 'uids': <String, String>{}});
+    expect((rosterToJson(read)['duties'] as List).single, {
+      'role': '司琴',
+      'people': <String>[],
+      'uids': <String, String>{},
+    });
   });
 
   test(
