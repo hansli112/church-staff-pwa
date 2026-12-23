@@ -14,8 +14,8 @@ import '../../state/providers.dart';
 /// Whether a [CalendarPromptCard] was put away on this device, by its key.
 final _promptHiddenProvider = NotifierProvider.family<DeviceFlag, bool, String>(DeviceFlag.new);
 
-/// Per person per church. Each time the one who connected it stops being an
-/// admin is news of its own.
+/// Per person per church. Each time it goes with who connected it is news of
+/// its own.
 final _promptKeyProvider = Provider.family<String, CalendarPrompt>(
   (ref, prompt) => [
     'calendar_prompt_hidden',
@@ -40,6 +40,13 @@ final calendarPromptProvider = Provider<CalendarPrompt?>((ref) {
   return ref.watch(_promptHiddenProvider(ref.watch(_promptKeyProvider(prompt)))) ? null : prompt;
 });
 
+/// Why the church's Google Calendar went with who connected it.
+String connectorGoneText(L10n l10n, ConnectorGone? gone) => switch (gone) {
+  ConnectorGone.left => l10n.calConnectorOut,
+  ConnectorGone.withdrew => l10n.calConnectorWithdrew,
+  null => l10n.calConnectorLeft,
+};
+
 /// [prompt] as a row over the events (行事曆, and 選日曆 on 首頁 too): what
 /// to do, and there it goes.
 class CalendarPromptCard extends ConsumerWidget {
@@ -54,7 +61,10 @@ class CalendarPromptCard extends ConsumerWidget {
       CalendarPrompt.connect => (l10n.calConnect, l10n.calConnectNoteCard),
       CalendarPrompt.pick => (l10n.calPickCalendar, l10n.calPickNote),
       CalendarPrompt.reconnect => (l10n.calReconnectGoogle, l10n.calReconnectNote),
-      CalendarPrompt.connectorLeft => (l10n.calReconnectGoogle, l10n.calConnectorLeft),
+      CalendarPrompt.connectorLeft => (
+        l10n.calReconnectGoogle,
+        connectorGoneText(l10n, ref.watch(shownCalendarSettingsProvider).value?.connectorGone),
+      ),
     };
     return ListSection(
       children: [

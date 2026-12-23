@@ -281,6 +281,7 @@ mixin _MemoryGroupMembers on _MemoryChurchBase {
       _b.unavailableAsked[churchId]?.remove(uid);
       _b.unavailableSent[churchId]?.remove(uid);
       _leaveFamilies(_b, churchId, uid);
+      _b._releaseCalendar(churchId, uid);
     });
   }
 }

@@ -8,6 +8,8 @@ import {
   calendarSelect,
   calendarWrite,
   GoogleRefused,
+  releaseCalendarIfConnector,
+  type CalDeps,
   type CalendarEvent,
   type GoogleApi,
   type OAuthConfig,
@@ -56,6 +58,14 @@ export async function connect(d: World) {
   await pick(d);
   await triggered(d);
 }
+
+/** [uid] leaves C1, and what the trigger on that does with the calendar. */
+export async function leaves(d: CalDeps, uid: string) {
+  await db.doc(`churches/C1/members/${uid}`).delete();
+  return releaseCalendarIfConnector(d, 'C1', uid);
+}
+/** They are in it again. */
+export const isBack = (uid: string, role = 'admin') => db.doc(`churches/C1/members/${uid}`).set({ uid, name: uid, role, groups: [] });
 
 export const read = async (d: World, month = '2026-10') =>
   (await calendarEvents(d, caller('staff'), { churchId: 'C1', month, appEvents: true })).events;

@@ -11,6 +11,7 @@ import '../../domain/apple_relay.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/calendar.dart' show shownCalendarSettingsProvider;
 import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../common/church_toast.dart';
@@ -28,6 +29,13 @@ class ProfileScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final profile = ref.watch(profileProvider).value;
     final me = ref.watch(meProvider).value;
+    // An admin has it in 設定.
+    final mine =
+        me != null &&
+        !me.isAdmin &&
+        ref.watch(
+          shownCalendarSettingsProvider.select((s) => s.value?.usable == true && s.value?.connectedBy == me.uid),
+        );
     // 身分, by name only, one to a row; nothing for a plain 同工.
     final identity = me == null
         ? const <String>[]
@@ -57,6 +65,16 @@ class ProfileScreen extends ConsumerWidget {
             ListSection(
               header: l10n.role,
               children: [for (final label in identity) ListRow(title: label, chevron: false)],
+            ),
+          if (mine)
+            ListSection(
+              children: [
+                ListRow(
+                  title: l10n.googleCalendar,
+                  subtitle: ref.watch(churchProvider).value?.name,
+                  onTap: () => context.push('/me/profile/calendar'),
+                ),
+              ],
             ),
           ListSection(
             children: [

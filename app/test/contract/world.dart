@@ -36,6 +36,10 @@ abstract interface class ContractWorld {
   /// through Google's consent screen would, and picks calendar `cal-1`.
   Future<void> connectCalendar(String churchId);
 
+  /// As its signed-in admin, takes the church's Google Calendar over from
+  /// whoever connected it, with an account that can edit it.
+  Future<void> takeOverCalendar(String churchId);
+
   /// Moves the church's deletion [ago] into the past.
   Future<void> backdateDeletion(String churchId, Duration ago);
 

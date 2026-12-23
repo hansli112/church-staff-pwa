@@ -30,6 +30,8 @@ const _pages = [
   '/me/calendar',
   '/me/calendar/connect',
   '/me/calendar?result=scopes',
+  '/me/calendar/take-over',
+  '/me/profile/calendar',
   '/me/notifications',
   '/me/support',
   '/me/invites',
@@ -73,6 +75,30 @@ void main() {
         ]) {
           change();
           for (final page in ['/home', '/calendar', '/me/calendar']) {
+            GoRouter.of(tester.element(find.byType(Scaffold).first)).go(page);
+            await settle(tester);
+            expect(tester.takeException(), isNull, reason: page);
+          }
+        }
+        // Connected by another admin, taken over; by me; and gone with them.
+        for (final (change, pages) in [
+          (
+            () => b.connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1', by: 'mei'),
+            [
+              '/me/calendar',
+              '/me/calendar/take-over',
+              '/me/calendar/take-over?result=readonly&removing=mei',
+              '/me/calendar/take-over?result=scopes',
+            ],
+          ),
+          (
+            () => b.connectCalendar('grace', calendarName: '教會行事曆', calendarId: 'cal-1', by: pastor.uid),
+            ['/me/calendar', '/me/profile/calendar', '/account'],
+          ),
+          (() => b.loseCalendarConnector('grace', gone: ConnectorGone.withdrew), ['/home', '/me/calendar/connect']),
+        ]) {
+          change();
+          for (final page in pages) {
             GoRouter.of(tester.element(find.byType(Scaffold).first)).go(page);
             await settle(tester);
             expect(tester.takeException(), isNull, reason: page);

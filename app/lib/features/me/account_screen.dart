@@ -36,6 +36,28 @@ final soleAdminChurchesProvider = FutureProvider.autoDispose<({List<Church> bloc
   return (blocking: blocking, alone: alone);
 });
 
+/// The churches whose Google Calendar syncs with my account, which deleting
+/// it ends. One whose settings cannot be read is not named.
+final _syncingChurchesProvider = FutureProvider.autoDispose<List<Church>>((ref) async {
+  final memberships = await ref.watch(membershipsProvider.future);
+  final backend = ref.watch(backendProvider);
+  final churches = await Future.wait([
+    for (final m in memberships)
+      () async {
+        try {
+          final data = backend.church(m.churchId);
+          final settings = await data.calendar.settings().first;
+          if (!settings.syncsBy(m.member.uid)) return null;
+          final church = await data.church().first;
+          return church?.status == ChurchStatus.deleted ? null : church;
+        } catch (_) {
+          return null;
+        }
+      }(),
+  ]);
+  return [...churches.nonNulls];
+});
+
 /// Deleting my account (App Store 5.1.1(v)). The page says what deleting
 /// does; the confirmation only asks. The only admin of a church others are
 /// in is told so on arrival, with the way to hand it over, and cannot delete
@@ -95,6 +117,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final check = ref.watch(soleAdminChurchesProvider);
     final blocking = check.value?.blocking ?? const <Church>[];
     final alone = check.value?.alone ?? const <Church>[];
+    final syncing = ref.watch(_syncingChurchesProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.deleteAccount)),
       body: ListView(
@@ -114,6 +137,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 style: AppText.body.copyWith(color: c.label),
               ),
             ],
+            // Not of one deleted with the account.
+            for (final church in syncing.value ?? const <Church>[])
+              if (alone.every((a) => a.id != church.id)) ...[
+                const SizedBox(height: Space.m),
+                BalancedText(
+                  l10n.deleteAccountCalendar(church.name),
+                  textAlign: TextAlign.start,
+                  style: AppText.body.copyWith(color: c.label),
+                ),
+              ],
           ] else ...[
             BalancedText(
               l10n.deleteAccountLastAdmin(blocking.map((ch) => ch.name).join(l10n.churchListSeparator)),
@@ -136,10 +169,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             label: l10n.deleteAccount,
             destructive: true,
             expand: true,
-            // Waits for the check, so the only admin never gets as far as
-            // the confirmation to be refused.
+            // Waits for the checks, so the only admin never gets as far as
+            // the confirmation to be refused, and all that goes is said.
             busy: _busy,
-            onPressed: _busy || check.isLoading || blocking.isNotEmpty ? null : _delete,
+            onPressed: _busy || check.isLoading || syncing.isLoading || blocking.isNotEmpty ? null : _delete,
           ),
         ],
       ),

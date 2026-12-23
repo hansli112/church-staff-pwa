@@ -34,7 +34,7 @@
 
 ## 中斷、換日曆、再連接（第 4 階段，已做）
 
-一間教會同時只用一個行事曆。中斷、改選、重新授權、連接的人不再是管理員，離開舊日曆前都走同一條路（`functions/src/calendarKeep.ts` 的 `leave`），不問、不顯示進度。讀不到 Google 不會擋住離開，只會少補一些副本；自己的資料庫出錯時照一般錯誤處理。
+一間教會同時只用一個行事曆。中斷、改選、重新授權、連接的人離開教會，離開舊日曆前都走同一條路（`functions/src/calendarKeep.ts` 的 `leave`），不問、不顯示進度。讀不到 Google 不會擋住離開，只會少補一些副本；自己的資料庫出錯時照一般錯誤處理。
 
 - 留下的是 App 新增的、在 App 標了所屬團隊的和排了服事的活動，服事表全留。其他只在 Google 的不留。離開時不刪 Google 的任何東西。
 - 「App 新增的」看寫進 Google 活動的標記：這一版起新增的都有 `marthaAdded`；更早的只有標了團隊的才有標記（`marthaGroup` 那一組）。更早新增、沒標團隊也沒排服事的認不出來，不留。#228f 的對照表只寫「新活動和有服事表的活動」，和同一份的限制段不一致，以這裡為準：標了團隊的也留。
@@ -57,9 +57,17 @@
 - `isKeptId`（查找用，收 `_`）和 `isGoogleId`（能不能當 Google 自訂 id）不要混用。
 - 搬到一半換到另一本時，`moving` 改記新的那本；原本那本裡可能留著一份，不會去刪。
 
+## 連接的人離開時怎麼交接（#228p）
+
+授權綁在連接的人的 Google 帳號上。他不再是管理員但還在教會時照常同步：以前會自動中斷，結果只是換個職務，日曆就斷了。離開教會才立刻中斷並撤銷，沒有寬限期，因為他已經不在教會，不該再用他的帳號。不做服務帳號，也不強制先交接，移除他時可以選「改由我連接」或直接中斷。
+
+- 換人連接只換授權，日曆不變，所以不走 `leave`，不搬活動。原本的授權已經失效時例外：先補完再換，和重新連接一樣。
+- 新帳號要確定能編輯那本日曆才換。以 `events.list` 的 `accessRole` 為準，不看日曆清單：剛共用給他的，要點過信裡的連結才會進清單。
+- Google 撤銷一個授權，會讓同一個帳號對這個 App 的授權全部失效。兩位管理員常用同一個教會帳號登入，所以換完要比對帳號，同一個就只刪不撤銷。多留一個沒用的授權沒有影響，撤錯會讓日曆斷線。
+
 ## 授權失效時照常使用（第 5 階段，後端已做）
 
-`settings/calendar.needsReconnect` 是 `true` 時，這間教會的活動當成沒連接：以我們存的為準，讀、寫、同步都走第 4 階段那一套，重新連接後的補上也是。沒有另寫一套規則。判斷授權失效沒有加新欄位，App 只看 `needsReconnect`。其他用途後來加了幾個欄位：`settings/calendar.connectorLeft`（連接的人離開），以及只有後端用的 `calendarMoves.again`、`calendarStates/{state}.refusedCalendarId` 和 `calendarStates/told.*`。
+`settings/calendar.needsReconnect` 是 `true` 時，這間教會的活動當成沒連接：以我們存的為準，讀、寫、同步都走第 4 階段那一套，重新連接後的補上也是。沒有另寫一套規則。判斷授權失效沒有加新欄位，App 只看 `needsReconnect`。其他用途後來加了幾個欄位：`settings/calendar` 的 `connectorLeft` 和 `connectorGone`（連接的人離開，或自己中斷）、`connectedBy`（誰連接的）、`takeOver`（上一次換人連接沒成功），以及只有後端用的 `calendarMoves.again`、`calendarStates/{state}.refusedCalendarId` 和 `calendarStates/told.*`。
 
 - 「現在以哪一本為準」只問 `connectedIn`（`appEvents.ts`）：授權失效就是 null，即使 `calendarTokens` 還留著 `calendarId`。寫入的 transaction 裡也用它再確認一次，不要直接比 `calendarTokens.calendarId`。只是要確認「連的還是不是同一本」的地方（`addCopy`、`copyLater`、搬移工作），以及要知道副本是不是來自失效的那本（`checkEventRosterGroup`），不在此限。
 - 只有 Google 回 `invalid_grant` 或授權沒勾全才算授權失效。連不上、限流、5xx、逾時都是暫時的：不用副本、不提醒，之後再試。暫時的錯誤也用副本的話，會把 Google 剛改過的蓋回舊的，服事表還會推播錯的時間。

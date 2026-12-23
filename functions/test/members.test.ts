@@ -6,7 +6,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 import { deleteAccount } from '../src/account.js';
-import { calendarAuthUrl, type CalDeps } from '../src/calendar.js';
+import { calendarAuthUrl, releaseCalendarIfConnector, type CalDeps } from '../src/calendar.js';
 import { previewInvite, redeemInvite } from '../src/invites.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { withIdentities, type Identity } from '../src/identities.js';
@@ -528,11 +528,11 @@ describe('member triggers', () => {
     assert.equal(personOf({ authType: 'unauthenticated' }), undefined);
   });
 
-  test('an admin made staff lets go of the calendar they connected', async () => {
+  test('an admin made staff keeps the calendar they connected going', async () => {
     await connected();
-    assert.equal(await onMemberUpdated(cal, 'C1', ...(await change('alice', { role: 'staff' }))), true);
-    assert.deepEqual(revoked, ['refresh-alice']);
-    assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
+    await onMemberUpdated(cal, 'C1', ...(await change('alice', { role: 'staff' })));
+    assert.deepEqual(revoked, []);
+    assert.equal((await db.doc('calendarTokens/C1').get()).get('connectedBy'), 'alice');
   });
 
   test('demotion or leaving clears only that connector’s unfinished OAuth states, even before any grant exists', async () => {
@@ -548,12 +548,13 @@ describe('member triggers', () => {
       const otherAdmin = await stateFor('bob', 'C1');
       const otherChurch = await stateFor('alice', 'C2');
       if (changeKind === 'demoted') {
-        assert.equal(await onMemberUpdated(cal, 'C1', ...(await change('alice', { role: 'staff' }))), false, 'there was no installed grant');
+        await onMemberUpdated(cal, 'C1', ...(await change('alice', { role: 'staff' })));
       } else {
         const alice = await db.doc('churches/C1/members/alice').get();
         await alice.ref.delete();
         const { messaging, sent } = fakePush();
-        assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, undefined), { calendar: false, memberLeft: 0, notifications: 0, unavailable: true, calendarFeed: true, family: true });
+        assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, undefined), { memberLeft: 0, notifications: 0, unavailable: true, calendarFeed: true, family: true });
+        assert.equal(await releaseCalendarIfConnector({ ...cal, messaging, appUrl }, 'C1', 'alice'), false);
         assert.deepEqual(sent, [], 'removed by nobody: no push');
       }
       assert.equal((await own.get()).exists, false, changeKind);
@@ -565,9 +566,9 @@ describe('member triggers', () => {
 
   test('other member changes keep the calendar', async () => {
     await connected();
-    assert.equal(await onMemberUpdated(cal, 'C1', ...(await change('alice', { name: '愛麗絲' }))), false, 'still admin');
-    assert.equal(await onMemberUpdated(cal, 'C1', ...(await change('bob', { role: 'staff' }))), false, 'not who connected');
-    assert.equal(await onMemberUpdated(cal, 'C1', ...(await change('carol', { role: 'admin' }))), false, 'promoted');
+    await onMemberUpdated(cal, 'C1', ...(await change('alice', { name: '愛麗絲' })));
+    await onMemberUpdated(cal, 'C1', ...(await change('bob', { role: 'staff' })));
+    await onMemberUpdated(cal, 'C1', ...(await change('carol', { role: 'admin' })));
     assert.equal((await db.doc('calendarTokens/C1').get()).exists, true);
   });
 
@@ -576,7 +577,9 @@ describe('member triggers', () => {
     const { messaging, sent } = fakePush();
     const alice = await db.doc('churches/C1/members/alice').get();
     await alice.ref.delete();
-    assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, 'alice'), { calendar: true, memberLeft: 1, notifications: 0, unavailable: true, calendarFeed: true, family: true });
+    assert.deepEqual(await onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, 'alice'), { memberLeft: 1, notifications: 0, unavailable: true, calendarFeed: true, family: true });
+    assert.deepEqual([revoked, sent.length], [[], 1], 'the calendar is the other trigger’s, which is tried again');
+    assert.equal(await releaseCalendarIfConnector({ ...cal, messaging, appUrl }, 'C1', 'alice'), true);
     assert.deepEqual(revoked, ['refresh-alice']);
     assert.deepEqual(sent.map((p) => p.tokens), [['tok-bob'], ['tok-bob']]);
     assert.ok(sent.some((p) => p.title === 'Google 日曆已中斷連接'));
@@ -590,6 +593,7 @@ describe('member triggers', () => {
     const alice = await db.doc('churches/C1/members/alice').get();
     await alice.ref.delete();
     await assert.rejects(onMemberDeleted({ ...cal, messaging, appUrl }, 'C1', alice, 'alice'), /fcm unreachable/);
+    await releaseCalendarIfConnector({ ...cal, messaging, appUrl }, 'C1', 'alice');
     assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
   });
 });

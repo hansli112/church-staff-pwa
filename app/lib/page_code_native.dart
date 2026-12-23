@@ -25,6 +25,9 @@ Widget adminSupportRecordsScreen() => const AdminSupportRecordsScreen();
 Widget calendarSettingsScreen(String? result) => CalendarSettingsScreen(result: result);
 Widget calendarConnectScreen({required bool fromSettings}) =>
     CalendarSettingsScreen(connect: true, fromSettings: fromSettings);
+Widget calendarTakeOverScreen({String? result, String? removing}) =>
+    CalendarSettingsScreen(takeOver: true, result: result, removing: removing);
+Widget myCalendarConnectionScreen() => const MyCalendarConnectionScreen();
 Widget churchInfoScreen() => const ChurchInfoScreen();
 Widget moveScreen() => const MoveScreen();
 Widget importScreen(String serviceType) => ImportScreen(serviceType: serviceType);

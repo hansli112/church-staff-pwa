@@ -2,7 +2,7 @@ import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import type { Storage } from 'firebase-admin/storage';
 
 import { CHURCH_ID, isChurchOpen } from './access.js';
-import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
+import { dropConsents, type CalDeps } from './calendar.js';
 import { forgetCalendarFeeds } from './calendarFeed.js';
 import { runEach, strings, type Deps } from './common.js';
 import { rosterGroups } from './eventRosters.js';
@@ -38,20 +38,21 @@ export const personOf = (auth: { authType: string; authId?: string }) =>
 
 /**
  * A member doc deleted: removed by an admin, left on their own, or their
- * account deleted. A calendar they connected goes with them, so do the
- * church's notifications in their 通知列表, their 不能服事的日子 (#91) and
- * their place in a 家人 (family.ts), the link of their 服事 in the phone's
- * calendar (calendarFeed.ts), and their leaving is told to the admins; one failing never stops the
- * others.
+ * account deleted. The church's notifications in their 通知列表 go with
+ * them, so do their 不能服事的日子 (#91), their place in a 家人 (family.ts)
+ * and the link of their 服事 in the phone's calendar (calendarFeed.ts), and
+ * their leaving is told to the admins; one failing never stops the others.
+ * A calendar they connected is let go of by a trigger of its own
+ * (`onConnectorRemoved`), which is tried again: this one is not, or the
+ * admins would hear twice that they left.
  */
 export async function onMemberDeleted(
-  deps: CalDeps & PushDeps,
+  deps: Deps & PushDeps,
   cid: string,
   member: DocumentSnapshot,
   deletedBy: string | undefined,
 ) {
   return runEach(`member ${cid}/${member.id} deleted`, {
-    calendar: () => releaseCalendarIfConnector(deps, cid, member.id),
     memberLeft: () => onMemberLeft(deps, cid, member, deletedBy),
     notifications: () => forgetNotificationsFrom(deps.db, member.id, cid),
     unavailable: () => deps.db.doc(`churches/${cid}/unavailable/${member.id}`).delete().then(() => true),
@@ -61,12 +62,13 @@ export async function onMemberDeleted(
 }
 
 /**
- * A member doc changed. An admin who is no longer one lets go of the
- * church's calendar if they connected it. Returns whether it was released.
+ * A member doc changed. An admin who is no longer one cannot finish
+ * connecting a calendar; one they connected stays, as long as they are in
+ * the church (they may disconnect it themselves, calendarDisconnect).
  */
 export async function onMemberUpdated(deps: CalDeps, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
-  if (before.get('role') !== 'admin' || after.get('role') === 'admin') return false;
-  return releaseCalendarIfConnector(deps, cid, after.id);
+  if (before.get('role') !== 'admin' || after.get('role') === 'admin') return;
+  await dropConsents(deps, cid, after.id);
 }
 
 /**

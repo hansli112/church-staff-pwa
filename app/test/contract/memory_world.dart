@@ -49,7 +49,18 @@ class MemoryWorld implements ContractWorld {
   ChurchData anotherDevice(String churchId) => backend.church(churchId);
 
   @override
-  Future<void> connectCalendar(String churchId) => backend.church(churchId).calendarWrites.select('cal-1', '教會行事曆');
+  Future<void> connectCalendar(String churchId) async => backend.connectCalendar(
+    churchId,
+    calendarName: '教會行事曆',
+    calendarId: 'cal-1',
+    by: backend.auth.currentUser!.uid,
+  );
+
+  @override
+  Future<void> takeOverCalendar(String churchId) async {
+    await backend.church(churchId).calendar.authUrl(takeOver: true);
+    backend.takeOverCalendar(churchId, backend.auth.currentUser!.uid);
+  }
 
   @override
   Future<void> stopPhotoReading() async => backend.recognizeFailure = const CloudException(CloudErrorCode.unavailable);

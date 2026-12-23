@@ -32,7 +32,14 @@ enum PageLibrary {
     final path = location.path;
     if (const {'/admin', '/admin/stats', '/admin/funding', '/admin/funding/records'}.contains(path)) return admin;
     if (path == '/me/church') return churchInfo;
-    if (const {'/me/calendar', '/me/calendar/connect'}.contains(path)) return calendarSettings;
+    if (const {
+      '/me/calendar',
+      '/me/calendar/connect',
+      '/me/calendar/take-over',
+      '/me/profile/calendar',
+    }.contains(path)) {
+      return calendarSettings;
+    }
     if (path == '/welcome/move') return move;
     if (path.startsWith('/rosters/import/')) return rosterImport;
     return null;
@@ -70,6 +77,16 @@ class DeferredPage extends ConsumerWidget {
     builder: (_) => code.calendarConnectScreen(fromSettings: fromSettings),
   );
 
+  factory DeferredPage.calendarTakeOver({Key? key, String? result, String? removing}) => DeferredPage._(
+    key: key,
+    library: PageLibrary.calendarSettings,
+    builder: (_) => code.calendarTakeOverScreen(result: result, removing: removing),
+  );
+
+  const DeferredPage.myCalendarConnection({super.key})
+    : library = PageLibrary.calendarSettings,
+      _builder = _myCalendarConnection;
+
   factory DeferredPage.rosterImport({Key? key, required String serviceType}) => DeferredPage._(
     key: key,
     library: PageLibrary.rosterImport,
@@ -85,6 +102,7 @@ class DeferredPage extends ConsumerWidget {
   static Widget _adminStats(BuildContext context) => code.adminStatsScreen();
   static Widget _adminFunding(BuildContext context) => code.adminFundingScreen();
   static Widget _adminSupportRecords(BuildContext context) => code.adminSupportRecordsScreen();
+  static Widget _myCalendarConnection(BuildContext context) => code.myCalendarConnectionScreen();
   static Widget _churchInfo(BuildContext context) => code.churchInfoScreen();
   static Widget _move(BuildContext context) => code.moveScreen();
 

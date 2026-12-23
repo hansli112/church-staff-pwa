@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/domain/day.dart';
@@ -12,6 +13,38 @@ void main() {
     expect(prompt({'connected': true}), CalendarPrompt.pick);
     expect(prompt(picked), null);
     expect(prompt({...picked, 'needsReconnect': true}), CalendarPrompt.reconnect);
+  });
+
+  test('who a church\'s Google Calendar is connected by, and why it went with them (#228p)', () {
+    const picked = {'connected': true, 'calendarId': 'cal-1', 'calendarName': '教會行事曆', 'connectedBy': 'hao'};
+    bool syncs(Map<String, dynamic> data) => calendarSettingsFromJson(data).syncsBy('hao');
+    expect(syncs(picked), isTrue);
+    expect(calendarSettingsFromJson(picked).syncsBy('mei'), isFalse);
+    expect(syncs({...picked, 'needsReconnect': true}), isFalse, reason: 'syncs with no one');
+    expect(syncs({'connected': true, 'connectedBy': 'hao'}), isFalse, reason: 'no calendar picked');
+    // Connected before there was connectedBy.
+    final old = calendarSettingsFromJson({...picked}..remove('connectedBy'));
+    expect((old.connectedBy, old.syncsBy('hao'), old.prompt), (null, false, null));
+
+    ConnectorGone? gone(Object? why) =>
+        calendarSettingsFromJson({'connected': false, 'connectorLeft': true, 'connectorGone': ?why}).connectorGone;
+    expect(gone('left'), ConnectorGone.left);
+    expect(gone('withdrew'), ConnectorGone.withdrew);
+    expect(gone(null), isNull, reason: 'before 2026-12');
+    expect(gone('something new'), isNull);
+  });
+
+  test('an account refused as the church\'s next one', () {
+    TakeOverRefused? refused(Object? takeOver) =>
+        calendarSettingsFromJson({'connected': true, 'takeOver': ?takeOver}).takeOverRefused;
+    final at = DateTime.utc(2026, 12, 23, 3);
+    final stamp = Timestamp.fromDate(at);
+    expect(refused(null), isNull);
+    expect(refused({'uid': 'hao', 'result': 'readonly', 'at': stamp})?.uid, 'hao');
+    expect(refused({'uid': 'hao', 'result': 'readonly', 'at': stamp})?.at.isAtSameMomentAs(at), isTrue);
+    expect(refused({'uid': 'hao', 'result': 'something new', 'at': stamp}), isNull);
+    // Written, the server's time not there yet.
+    expect(refused({'uid': 'hao', 'result': 'readonly', 'at': null}), isNull);
   });
 
   // The web build (dart2wasm) reads every number Firestore sends as a double, 4 as 4.0.

@@ -109,19 +109,27 @@ class FirebaseWorld implements ContractWorld {
 
   @override
   Future<void> connectCalendar(String churchId) async {
-    final church = backend.church(churchId);
-    final state = (await church.calendar.authUrl()).queryParameters['state']!;
+    await _consent(await backend.church(churchId).calendar.authUrl(), 'good');
+    await backend.church(churchId).calendarWrites.select('cal-1', '教會行事曆');
+    await _movedIn(churchId);
+  }
+
+  @override
+  Future<void> takeOverCalendar(String churchId) async =>
+      _consent(await backend.church(churchId).calendar.authUrl(takeOver: true), 'another');
+
+  /// The consent screen of [url] agreed to, Google giving [code].
+  Future<void> _consent(Uri url, String code) async {
+    final state = url.queryParameters['state']!;
     // Where Google's consent screen sends the browser back. The emulator's
     // Google (functions/src/memoryGoogle.ts) grants any code but `used`;
     // the answer is a redirect to the app, so it is not read.
     await web.window
         .fetch(
-          '$_functions/$_project/asia-east1/calendarCallback?state=$state&code=good'.toJS,
+          '$_functions/$_project/asia-east1/calendarCallback?state=$state&code=$code'.toJS,
           web.RequestInit(mode: 'no-cors'),
         )
         .toDart;
-    await church.calendarWrites.select('cal-1', '教會行事曆');
-    await _movedIn(churchId);
   }
 
   /// Waits for the church's own events to be in the calendar just picked

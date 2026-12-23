@@ -734,6 +734,9 @@ class L10nKo extends L10n {
   String get leaveChurchBody => '다시 돌아오려면 새 초대가 필요해요';
 
   @override
+  String get leaveChurchCalendar => '교회 Google 캘린더는 내가 연결했어요. 나가면 연결이 해제돼요.';
+
+  @override
   String get leave => '교회 나가기';
 
   @override
@@ -990,6 +993,19 @@ class L10nKo extends L10n {
   String get removeMember => '멤버 내보내기';
 
   @override
+  String removeMemberTitle(String name) {
+    return '$name 님을 내보낼까요?';
+  }
+
+  @override
+  String removeConnectorBody(String name) {
+    return 'Google 캘린더는 $name 님이 연결했어요. 내보내면 연결이 해제돼요. 계속 동기화하려면 먼저 직접 연결해 주세요.';
+  }
+
+  @override
+  String get removeAndDisconnect => '내보내고 연결 해제';
+
+  @override
   String memberRemoved(String name) {
     return '$name 님을 내보냈어요';
   }
@@ -1122,6 +1138,11 @@ class L10nKo extends L10n {
 
   @override
   String get deleteAccountBody => '모든 교회에서 나가고, 계정과 개인정보가 영구 삭제돼요. 봉사표에 있는 이름은 남아요.';
+
+  @override
+  String deleteAccountCalendar(String church) {
+    return '$church의 Google 캘린더는 내가 연결했어요. 계정을 삭제하면 연결이 해제돼요.';
+  }
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -1655,6 +1676,53 @@ class L10nKo extends L10n {
 
   @override
   String get calConnectorLeft => '연결했던 사람이 이제 관리자가 아니에요';
+
+  @override
+  String get calConnectorOut => '연결했던 사람이 교회를 나갔어요';
+
+  @override
+  String get calConnectorWithdrew => '연결했던 사람이 직접 연결을 해제했어요';
+
+  @override
+  String get calTakeOver => '내가 연결하기';
+
+  @override
+  String get calTakeOverTitle => '내 계정으로 Google 캘린더 연결';
+
+  @override
+  String calTakeOverAccountNote(String calendar) {
+    return '다른 계정을 쓰려면 먼저 Google 캘린더에서 ‘$calendar’ 캘린더를 그 계정과 공유하고, 권한은 ‘변경 후 일정 세부정보 확인’을 선택해 주세요';
+  }
+
+  @override
+  String calTakeOverNote(String calendar) {
+    return '‘$calendar’ 캘린더만 읽고 써요';
+  }
+
+  @override
+  String calTakeOverReadonly(String calendar) {
+    return '이 계정으로는 ‘$calendar’ 캘린더를 편집할 수 없어요';
+  }
+
+  @override
+  String get calStillSyncing => '캘린더는 계속 동기화되고 있어요';
+
+  @override
+  String get calOtherAccount => '다른 계정 사용';
+
+  @override
+  String get calTakenOver => '이제 내가 Google 캘린더를 연결하고 있어요';
+
+  @override
+  String calConnectedBy(String name) {
+    return '$name 님이 연결함';
+  }
+
+  @override
+  String get calConnectedByYou => '내가 연결함';
+
+  @override
+  String get calNotAdminNote => '이제 관리자가 아니지만, 교회 캘린더는 계속 이 계정으로 동기화돼요';
 
   @override
   String get calPickNote => '선택하면 행사가 Google 캘린더와 동기화돼요';

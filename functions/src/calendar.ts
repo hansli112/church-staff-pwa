@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
-import { FieldValue, Timestamp, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, isChurchOpen } from './access.js';
@@ -42,7 +42,7 @@ export const SCOPES = [
 ];
 export const CACHE_MINUTES = 10;
 const STATE_MINUTES = 15;
-/** How long Google is asked whether the calendar there was can be picked again. */
+/** How long Google is asked, of one who consented, whether the calendar there was can be picked again, or edited; and whose Google account a grant is of. */
 const STILL_THEIRS_MS = 8e3;
 
 export interface OAuthConfig {
@@ -66,6 +66,8 @@ export interface GoogleApi {
   /** Throws GoogleAuthRevoked when the refresh token no longer works, or no longer grants SCOPES. */
   accessToken(refreshToken: string, config: OAuthConfig, grant?: { churchId: string; revision: string }): Promise<string>;
   calendars(accessToken: string): Promise<{ id: string; name: string; primary: boolean; timeZone?: string }[]>;
+  /** Whether [accessToken]'s account may change [calendarId], and see all there is in it; one just shared with it need not be among its [calendars] yet. */
+  canWrite(accessToken: string, calendarId: string): Promise<boolean>;
   events(accessToken: string, calendarId: string, from: Date, to: Date): Promise<CalendarEvent[]>;
   upsert(accessToken: string, calendarId: string, event: CalendarEvent): Promise<CalendarEvent>;
   /** One event, or null when it is gone. */
@@ -181,6 +183,16 @@ async function askedByApp<T>(what: string, run: () => Promise<T>) {
   }
 }
 
+/** What Google calls its refusal to revoke a grant (`invalid_token`: revoked already), when it gave a plain word. */
+function revokeError(text: string) {
+  try {
+    const { error } = JSON.parse(text) as { error?: unknown };
+    return typeof error === 'string' && /^[a-z_]{1,40}$/.test(error) ? error : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Google's `reason` of a refusal, from the whole of its answer; undefined when it gave none. */
 function errorReason(text: string) {
   try {
@@ -285,6 +297,9 @@ const groupFieldsOf = (groups: string[]): Pick<CalendarEvent, 'group' | 'groups'
 /** Changes go out to the church's webhook, hence WebhookDeps. */
 export type CalDeps = WebhookDeps & { google: GoogleApi; config: OAuthConfig } & Partial<Pick<PushDeps, 'messaging' | 'appUrl'>>;
 
+/** A uid that can stand in a link. */
+const UID = /^[A-Za-z0-9_-]{1,128}$/;
+
 /** The OAuth state's first letter: where the browser goes back to. */
 const startedIn = { app: 'a', web: 'w' } as const;
 
@@ -292,19 +307,28 @@ const startedIn = { app: 'a', web: 'w' } as const;
  * Starts connecting: a Google consent URL bound to this admin and church.
  * `from: 'app'` when the phone app opens it in its own browser sheet, which
  * then ends on a page saying to go back rather than on the web app.
+ * `takeOver`: this admin is to be the one it is connected by, the calendar
+ * staying the same ([takenOver]); with none connected it is connecting, as
+ * ever. `removing`: whose 同工 page that began on, which the web app goes
+ * back to.
  */
 export async function calendarAuthUrl(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId, caller: c } = await churchAccess(deps, caller, data, 'admin');
   // Even when the state has expired by then, it says where to go back.
-  const from = (data as { from?: unknown })?.from === 'app' ? startedIn.app : startedIn.web;
+  const input = data as { from?: unknown; takeOver?: unknown; removing?: unknown };
+  const from = input.from === 'app' ? startedIn.app : startedIn.web;
   const state = from + randomBytes(24).toString('base64url');
-  const settings = await deps.db.doc(`churches/${churchId}/settings/calendar`).get();
+  const docs = await deps.db.getAll(...connectionOf(deps, churchId));
+  const settings = docs[1];
   const refusedCalendarId = settings.get('needsReconnect') === true ? (settings.get('calendarId') as string | null | undefined) : null;
+  const takeOver = input.takeOver === true && connectedIn(docs) !== null;
   await deps.db.doc(`calendarStates/${state}`).set({
     cid: churchId,
     uid: c.uid,
     // To get this one back, though another admin is done first ([stillTheirs]).
     ...(refusedCalendarId ? { refusedCalendarId } : {}),
+    ...(takeOver ? { takeOver } : {}),
+    ...(typeof input.removing === 'string' && UID.test(input.removing) ? { removing: input.removing } : {}),
     expiresAt: Timestamp.fromMillis(deps.now().getTime() + STATE_MINUTES * 60e3),
   });
   const params = new URLSearchParams({
@@ -325,10 +349,16 @@ export async function calendarAuthUrl(deps: CalDeps, caller: Caller | null, data
 /** OAuth redirect: stores the refresh token and sends the browser back. */
 export async function calendarCallback(deps: CalDeps, query: Record<string, unknown>) {
   const state = typeof query.state === 'string' ? query.state : '';
-  const back = (result: string) =>
-    state.startsWith(startedIn.app)
-      ? `${deps.config.appUrl}/calendar-done.html?result=${result}`
-      : `${deps.config.appUrl}/me/calendar?result=${result}`;
+  let begun: { takeOver?: boolean; removing?: string } = {};
+  const back = (result: string) => {
+    // That page only says it is connected, or why not.
+    if (state.startsWith(startedIn.app)) return `${deps.config.appUrl}/calendar-done.html?result=${result === 'takenOver' ? 'connected' : result}`;
+    const { takeOver, removing } = begun;
+    if (!takeOver || result === 'connected') return `${deps.config.appUrl}/me/calendar?result=${result}`;
+    // Not taken over: to try again, or go back to where it began.
+    if (result !== 'takenOver') return `${deps.config.appUrl}/me/calendar/take-over?result=${result}${removing ? `&removing=${removing}` : ''}`;
+    return `${deps.config.appUrl}/me/${removing ? `members/${removing}` : 'calendar'}?result=${result}`;
+  };
   const code = typeof query.code === 'string' ? query.code : '';
   if (!state || !/^[A-Za-z0-9_-]{16,64}$/.test(state)) return back('invalid');
   const ref = deps.db.doc(`calendarStates/${state}`);
@@ -338,6 +368,8 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
     // A repeated callback cannot exchange again or cancel the first callback.
     if (snap.get('exchanging') === true) return null;
     if (!snap.exists || !expiresAt || expiresAt.toMillis() < deps.now().getTime()) {
+      // Too late, but it still says where it began.
+      begun = { takeOver: snap.get('takeOver') === true, removing: snap.get('removing') as string | undefined };
       tx.delete(ref);
       return null;
     }
@@ -350,9 +382,15 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
     // Reserve once, but keep it cancellable while the provider is pending.
     if (authorized && code) tx.update(ref, { exchanging: true });
     else tx.delete(ref);
-    return { churchId, uid, authorized, refusedCalendarId: snap.get('refusedCalendarId') as string | undefined };
+    return {
+      churchId, uid, authorized,
+      refusedCalendarId: snap.get('refusedCalendarId') as string | undefined,
+      takeOver: snap.get('takeOver') === true,
+      removing: snap.get('removing') as string | undefined,
+    };
   });
   if (!grant) return back('expired');
+  begun = grant;
   if (!code || !grant.authorized) return back('denied');
   let refreshToken: string | null;
   let scopes: string[] | undefined;
@@ -372,14 +410,14 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
   // connect and then fail to read (or list) anything.
   if (scopes && !grantsAll(scopes.join(' '))) {
     await ref.delete();
-    try {
-      if (!(await connectedElsewhere(deps, grant.uid, grant.churchId))) await deps.google.revoke(refreshToken);
-    } catch (e) {
-      console.warn('calendarCallback: partial grant revocation failed', loggable(e));
-    }
+    await revokeUnused(deps, grant.churchId, grant.uid, refreshToken);
     return back('scopes');
   }
   const { churchId, uid } = grant;
+  if (grant.takeOver) {
+    const result = await takenOver(deps, ref, { churchId, uid, refreshToken });
+    if (result) return back(result);
+  }
   let installed = false;
   try {
     const same = await stillTheirs(deps, churchId, refreshToken, grant.refusedCalendarId);
@@ -396,19 +434,7 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
       tx.delete(ref);
       if (!current.exists || !isChurchOpen(church) || member.get('role') !== 'admin') return false;
       const kept = same && same.id === calendarId ? same : null;
-      tx.set(deps.db.doc(`calendarTokens/${churchId}`), {
-        token: seal(refreshToken, deps.config.tokenKey),
-        connectedBy: uid,
-        connectedAt: FieldValue.serverTimestamp(),
-        calendarId: kept?.id ?? null,
-      });
-      tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
-        connected: true,
-        needsReconnect: false,
-        calendarId: kept?.id ?? null,
-        calendarName: kept?.name ?? null,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      putGrant(tx, deps, churchId, { uid, refreshToken, calendarId: kept?.id ?? null, calendarName: kept?.name ?? null });
       return true;
     });
     for (let turn = 0; ; turn++) {
@@ -426,16 +452,131 @@ export async function calendarCallback(deps: CalDeps, query: Record<string, unkn
       try {
         await ref.delete();
       } finally {
-        try {
-          if (!(await connectedElsewhere(deps, uid, churchId))) await deps.google.revoke(refreshToken);
-        } catch (e) {
-          // Never install an unauthorized token, even when Google is unreachable.
-          console.warn('calendarCallback: unused grant revocation failed', loggable(e));
-        }
+        await revokeUnused(deps, churchId, uid, refreshToken);
       }
     }
   }
 }
+
+/** The church's calendar is [uid]'s grant from now on. */
+function putGrant(
+  tx: Transaction, deps: CalDeps, churchId: string,
+  o: { uid: string; refreshToken: string; calendarId: string | null; calendarName: string | null },
+) {
+  tx.set(deps.db.doc(`calendarTokens/${churchId}`), {
+    token: seal(o.refreshToken, deps.config.tokenKey),
+    connectedBy: o.uid,
+    connectedAt: FieldValue.serverTimestamp(),
+    calendarId: o.calendarId,
+  });
+  tx.set(deps.db.doc(`churches/${churchId}/settings/calendar`), {
+    connected: true,
+    needsReconnect: false,
+    connectedBy: o.uid,
+    calendarId: o.calendarId,
+    calendarName: o.calendarName,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+}
+
+/**
+ * [uid] consented to be the one the church's calendar is connected by
+ * (交接), the calendar staying the same: their Google account must be able
+ * to edit it, else everything is left as it is and goes on syncing. The
+ * grant it takes the place of is revoked only once this one is in, and only
+ * when it is another Google account's ([revokeUnused]). Null: the church
+ * has no calendar picked any more, and they connect as for the first time.
+ */
+async function takenOver(
+  deps: CalDeps, state: DocumentReference, { churchId, uid, refreshToken }: { churchId: string; uid: string; refreshToken: string },
+): Promise<'takenOver' | 'readonly' | 'denied' | 'failed' | null> {
+  // Of the grant not in use in the end: this one, until it is in.
+  let unused: { uid?: string; refreshToken: string } | null = { uid, refreshToken };
+  try {
+    const google = answering(deps, deps.now().getTime() + STILL_THEIRS_MS);
+    const access = await google.accessToken(refreshToken, deps.config);
+    // Again for another calendar picked meanwhile.
+    for (let turn = 0; turn < 3; turn++) {
+      const docs = await deps.db.getAll(...connectionOf(deps, churchId));
+      const calendarId = docs[0].get('calendarId') as string | null | undefined;
+      if (!calendarId) {
+        // Disconnected, this consent with it; or connected anew, none picked yet.
+        if (!(await state.get()).exists) return 'denied';
+        unused = null;
+        return null;
+      }
+      const canWrite = await google.canWrite(access, calendarId);
+      // Refused meanwhile, the church went by its own events: as when it is connected again.
+      const leaving = canWrite && docs[1].get('needsReconnect') === true ? await leave(deps, churchId) : null;
+      const done = await deps.db.runTransaction(async (tx) => {
+        const [current, church, member, grant, settings] = await tx.getAll(
+          state, deps.db.doc(`churches/${churchId}`), deps.db.doc(`churches/${churchId}/members/${uid}`), ...connectionOf(deps, churchId),
+        );
+        // Cancelled, demoted, removed, or the calendar disconnected, while Google was asked.
+        if (!current.exists || !isChurchOpen(church) || member.get('role') !== 'admin') return 'denied' as const;
+        if (grant.get('calendarId') !== calendarId) return 'another' as const;
+        tx.delete(state);
+        if (!canWrite) {
+          // How the phone app hears of it, its consent page being another browser's.
+          tx.set(settings.ref, { takeOver: { uid, result: 'readonly', at: Timestamp.fromDate(deps.now()) } }, { merge: true });
+          return 'readonly' as const;
+        }
+        putGrant(tx, deps, churchId, { uid, refreshToken, calendarId, calendarName: (settings.get('calendarName') as string | undefined) ?? null });
+        return grant;
+      });
+      if (done === 'another') continue;
+      if (done === 'denied' || done === 'readonly') return done;
+      unused = { uid: done.get('connectedBy') as string | undefined, refreshToken: unseal(done.get('token') as string, deps.config.tokenKey) };
+      await leaving?.again();
+      return 'takenOver';
+    }
+    return 'failed';
+  } catch (e) {
+    logGoogleFailure('warn', `calendarCallback ${churchId}: not taken over`, e);
+    return 'failed';
+  } finally {
+    if (unused) {
+      // First: a consent under way keeps a grant from being revoked.
+      await state.delete().catch((e: unknown) => console.warn('calendarCallback: state kept', loggable(e)));
+      await revokeUnused(deps, churchId, unused.uid, unused.refreshToken);
+    }
+  }
+}
+
+/**
+ * Revokes a grant [uid] gave that church [churchId] does not use (any
+ * more), unless that would end one in use: Google ends every grant its
+ * account gave this app with it. So it is kept while [uid] has another
+ * church's calendar connected, while the church's own is of the same Google
+ * account or nobody can say, and while a consent of the church's is being
+ * exchanged, which may be. A grant kept is harmless: it is stored nowhere.
+ */
+async function revokeUnused(deps: CalDeps, churchId: string, uid: string | undefined, refreshToken: string) {
+  try {
+    if (await connectedElsewhere(deps, uid, churchId)) return;
+    const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
+    const now = deps.now().getTime();
+    if (states.docs.some((d) => d.get('exchanging') === true && (d.get('expiresAt') as Timestamp).toMillis() > now)) return;
+    const [grant, settings] = await deps.db.getAll(...connectionOf(deps, churchId));
+    if (grant.exists && settings.get('needsReconnect') !== true) {
+      const google = answering(deps, now + STILL_THEIRS_MS);
+      const [used, unused] = await Promise.all(
+        [unseal(grant.get('token') as string, deps.config.tokenKey), refreshToken].map(async (t) => accountOf(google, await google.accessToken(t, deps.config))),
+      );
+      if (!used || !unused || used === unused) return;
+    }
+    await deps.google.revoke(refreshToken);
+  } catch (e) {
+    // Revoked already on Google's side (that is to be expected, so one line: [logGoogleFailure]),
+    // or it is out of reach; it is forgotten here all the same.
+    if (e instanceof GoogleRefused && e.reason === 'invalid_token') console.info(`calendar ${churchId}: unused grant revoked already (${e.message})`);
+    else logGoogleFailure('warn', `calendar ${churchId}: unused grant not revoked`, e);
+  }
+}
+
+/** Whose Google account [accessToken] is of: its primary calendar's id. Asked when needed, never stored. */
+const accountOf = async (google: Pick<GoogleApi, 'calendars'>, accessToken: string) =>
+  (await google.calendars(accessToken)).find((c) => c.primary)?.id;
 
 /**
  * The calendar a church whose grant is refused still has picked, when who
@@ -510,7 +651,7 @@ async function connectedElsewhere(deps: CalDeps, uid: string | undefined, church
 const tellLinkBroken = async (deps: CalDeps, churchId: string) => tellAdmins(deps, churchId, 'calendarLinkBroken');
 
 /** Tells the church's admins, but for [but], what became of its calendar (a push failing holds nothing up). */
-async function tellAdmins(deps: CalDeps, churchId: string, what: 'calendarLinkBroken' | 'calendarReleased', but?: string) {
+async function tellAdmins(deps: CalDeps, churchId: string, what: 'calendarLinkBroken' | 'calendarReleased' | 'calendarWithdrawn', but?: string) {
   if (!deps.messaging || !deps.appUrl) return;
   try {
     const push = { ...deps, messaging: deps.messaging, appUrl: deps.appUrl };
@@ -541,6 +682,7 @@ async function access(deps: CalDeps, churchId: string) {
     const current = await tokenDoc.ref.get();
     if (!current.exists) fail('failed-precondition', 'unknown', 'notConnected');
     if (!current.updateTime?.isEqual(revision)) fail('aborted', 'unknown', 'calendarChanged');
+    await sayConnectedBy(deps, churchId, tokenDoc, settings);
     return { token, calendarId: tokenDoc.get('calendarId') as string | null };
   } catch (e) {
     if (e instanceof GoogleAuthRevoked) {
@@ -571,6 +713,24 @@ async function access(deps: CalDeps, churchId: string) {
 }
 
 /**
+ * The settings say who connected the calendar since 2026-12: those of a
+ * church connected before do from the first time it is used. It is put
+ * nowhere else and nothing waits for it, so failing is only logged.
+ */
+async function sayConnectedBy(deps: CalDeps, churchId: string, grant: DocumentSnapshot, settings: DocumentSnapshot) {
+  const connectedBy = grant.get('connectedBy') as string | undefined;
+  if (!connectedBy || !settings.exists || settings.get('connectedBy') === connectedBy) return;
+  try {
+    await deps.db.runTransaction(async (tx) => {
+      const [current, now] = await tx.getAll(grant.ref, settings.ref);
+      if (now.exists && current.updateTime?.isEqual(grant.updateTime!)) tx.update(now.ref, { connectedBy });
+    });
+  } catch (e) {
+    console.warn(`calendar access ${churchId}: connectedBy`, loggable(e));
+  }
+}
+
+/**
  * The calendar connected, for reading or writing events; null when the
  * church has none, or one whose grant is refused, and goes by its own
  * events (appEvents.ts), which only an app that knows of them (`appEvents:
@@ -592,9 +752,23 @@ async function connectedCalendar(deps: CalDeps, churchId: string, data: unknown)
 }
 
 export async function calendarList(deps: CalDeps, caller: Caller | null, data: unknown) {
-  const { cid: churchId } = await churchAccess(deps, caller, data, 'admin');
+  const { cid: churchId, caller: c, powers } = await churchAccess(deps, caller, data, 'member');
+  if (powers.admin) {
+    const { token } = await access(deps, churchId);
+    return { calendars: await deps.google.calendars(token) };
+  }
+  // Who connected it, no admin any more: which Google account of theirs it is, none of its calendars.
+  await connectorOnly(deps, churchId, c.uid);
   const { token } = await access(deps, churchId);
-  return { calendars: await deps.google.calendars(token) };
+  const own = (await deps.google.calendars(token)).filter((d) => d.primary);
+  // Taken over by another meanwhile, it may be that one's.
+  await connectorOnly(deps, churchId, c.uid);
+  return { calendars: own };
+}
+
+/** Refuses anyone but who connected the church's calendar. */
+async function connectorOnly(deps: CalDeps, churchId: string, uid: string) {
+  if ((await deps.db.doc(`calendarTokens/${churchId}`).get()).get('connectedBy') !== uid) fail('permission-denied', 'permissionDenied');
 }
 
 export async function calendarSelect(deps: CalDeps, caller: Caller | null, data: unknown) {
@@ -644,18 +818,44 @@ export async function calendarSelect(deps: CalDeps, caller: Caller | null, data:
   return {};
 }
 
+/** An admin disconnects it, or who connected it does, still in the church and no admin any more: the admins are told. */
 export async function calendarDisconnect(deps: CalDeps, caller: Caller | null, data: unknown) {
-  const { cid: churchId } = await churchAccess(deps, caller, data, 'admin');
-  await letGo(deps, churchId);
+  const { cid: churchId, caller: c, powers } = await churchAccess(deps, caller, data, 'member');
+  if (powers.admin) {
+    await letGo(deps, churchId);
+    return {};
+  }
+  await connectorOnly(deps, churchId, c.uid);
+  await release(deps, churchId, { uid: c.uid, gone: 'withdrew' });
   return {};
 }
 
+/** Why a calendar went with who connected it: they left the church, or disconnected it themselves, no admin any more. */
+type ConnectorGone = 'left' | 'withdrew';
+
+/** Whose grant is to go, and why. */
+interface Connector { uid: string; gone: ConnectorGone }
+
+/**
+ * Whether [grant] is [connector]'s to go. Who left may be back by now
+ * ([member] is there again) and have connected it anew: that one is not.
+ * Told by when they joined, not by the time of the event of their leaving,
+ * which has whole seconds only.
+ */
+const isToGo = (grant: DocumentSnapshot, member: DocumentSnapshot, { uid, gone }: Connector) =>
+  grant.exists && grant.get('connectedBy') === uid
+  && !(gone === 'left' && sinceJoining(member, (grant.get('connectedAt') as Timestamp | undefined)?.toMillis()));
+
+/** Whether [at] is since who [member] is of joined; never for one who is no member. */
+const sinceJoining = (member: DocumentSnapshot, at: number | undefined) =>
+  member.exists && at !== undefined && at >= member.createTime!.toMillis();
+
 /** The connection ends and the church stays: what is to stay of its events is kept first (calendarKeep.ts). */
-async function letGo(deps: CalDeps, churchId: string, connectorUid?: string) {
+async function letGo(deps: CalDeps, churchId: string, connector?: Connector) {
   for (let turn = 0; ; turn++) {
     const leaving = await leave(deps, churchId);
     // Another calendar picked meanwhile: what was in that is to be kept too.
-    const done = await forgetGrant(deps, churchId, { connectorUid, ...(turn < 3 ? { leaving } : {}) });
+    const done = await forgetGrant(deps, churchId, { connector, ...(turn < 3 ? { leaving } : {}) });
     if (done !== 'another') return done;
   }
 }
@@ -664,8 +864,8 @@ async function letGo(deps: CalDeps, churchId: string, connectorUid?: string) {
  * Revokes the church's Google grant and deletes the token, settings, cache
  * and any connecting still in progress. Used as it is when the church is
  * purged; [letGo] when an admin disconnects, and when the person who
- * connected it stops being an admin there (their Google account must not
- * stay reachable through the church).
+ * connected it leaves the church (their Google account must not stay
+ * reachable through it).
  */
 export async function forgetCalendar(deps: CalDeps, churchId: string) {
   await forgetGrant(deps, churchId);
@@ -674,24 +874,35 @@ export async function forgetCalendar(deps: CalDeps, churchId: string) {
 /**
  * [forgetCalendar], once what is to stay is kept ([leaving]). `another`:
  * not done, as the calendar connected is not the one that kept from. With
- * [connectorUid], only a grant they connected goes, as they are no longer
- * an admin; the settings then say so (`connectorLeft`) rather than go too,
- * until it is connected again or an admin disconnects.
+ * [connector], only a grant they connected goes; the settings then say so
+ * (`connectorLeft`, and `connectorGone` why) rather than go too, until it is
+ * connected again or an admin disconnects.
+ *
+ * Once unlinked, the grant is revoked whatever else fails: nothing else has
+ * it any more, so no other try could. For the same reason what fails then is
+ * only logged with [connector]: the admins are still to be told, and a try
+ * after this one would find nothing of theirs.
  */
-async function forgetGrant(deps: CalDeps, churchId: string, { connectorUid, leaving }: { connectorUid?: string; leaving?: Leaving } = {}) {
+async function forgetGrant(
+  deps: CalDeps, churchId: string, { connector, leaving }: { connector?: Connector; leaving?: Leaving } = {},
+) {
   const tokenDoc = await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`calendarTokens/${churchId}`);
     const current = await tx.get(ref);
-    if (connectorUid && (!current.exists || current.get('connectedBy') !== connectorUid)) return null;
+    if (connector && !isToGo(current, await tx.get(deps.db.doc(`churches/${churchId}/members/${connector.uid}`)), connector)) return null;
     const calendarId = (current.get('calendarId') as string | null | undefined) ?? null;
     if (leaving && calendarId !== null && calendarId !== leaving.calendarId) return 'another' as const;
     // An admin is told why it is gone, but not of a church that goes too.
-    const left = connectorUid !== undefined && isChurchOpen(await tx.get(deps.db.doc(`churches/${churchId}`)));
+    const left = connector !== undefined && isChurchOpen(await tx.get(deps.db.doc(`churches/${churchId}`)));
+    // Every consent under way ends with it, in one: one that was just in
+    // time to take the calendar over did, and is the grant that goes or stays.
+    const states = await tx.get(deps.db.collection('calendarStates').where('cid', '==', churchId));
+    for (const d of states.docs) tx.delete(d.ref);
     // Unlink before waiting on Google, and never unlink a newer connector's
     // grant because a delayed member trigger read an older token earlier.
     tx.delete(ref);
     const settings = deps.db.doc(`churches/${churchId}/settings/calendar`);
-    if (left) tx.set(settings, { connected: false, connectorLeft: true, updatedAt: FieldValue.serverTimestamp() });
+    if (left) tx.set(settings, { connected: false, connectorLeft: true, connectorGone: connector!.gone, updatedAt: FieldValue.serverTimestamp() });
     else tx.delete(settings);
     // Whatever was still going into it stops (calendarMove.ts).
     tx.delete(deps.db.doc(`calendarMoves/${churchId}`));
@@ -699,37 +910,57 @@ async function forgetGrant(deps: CalDeps, churchId: string, { connectorUid, leav
   });
   if (!tokenDoc) return false;
   if (tokenDoc === 'another') return tokenDoc;
-  await clearCache(deps, churchId);
-  // While the token still works.
-  if (tokenDoc.exists) await leaving?.again();
-  const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
-  await Promise.all(states.docs.map((d) => d.ref.delete()));
-  if (tokenDoc.exists) {
-    try {
-      // Google drops every grant of this person when one token is revoked.
-      if (!(await connectedElsewhere(deps, tokenDoc.get('connectedBy') as string | undefined, churchId))) {
-        await deps.google.revoke(unseal(tokenDoc.get('token') as string, deps.config.tokenKey));
-      }
-    } catch {
-      // Already revoked on Google's side; it has still been forgotten here.
+  try {
+    await clearCache(deps, churchId);
+    // While the token still works.
+    if (tokenDoc.exists) await leaving?.again();
+  } catch (e) {
+    if (!connector) throw e;
+    logGoogleFailure('error', `calendar ${churchId}: disconnected, not all tidied up`, e);
+  } finally {
+    if (tokenDoc.exists) {
+      await revokeUnused(deps, churchId, tokenDoc.get('connectedBy') as string | undefined, unseal(tokenDoc.get('token') as string, deps.config.tokenKey));
     }
   }
   return tokenDoc.exists;
 }
 
 /**
- * [uid] is no longer an admin: their unfinished consents go, and so does a
- * grant they connected. The other admins hear of a calendar that was in
- * use, once: only the run that let go of it tells.
+ * [uid]'s unfinished consents go: they are no admin any more. A calendar
+ * they connected stays. With [back], who they are in the church, one begun
+ * since they joined stays too.
+ */
+export async function dropConsents(deps: CalDeps, churchId: string, uid: string, back?: DocumentSnapshot) {
+  const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
+  const since = (d: DocumentSnapshot) =>
+    back !== undefined && sinceJoining(back, (d.get('expiresAt') as Timestamp).toMillis() - STATE_MINUTES * 60e3);
+  await Promise.all(states.docs.filter((d) => d.get('uid') === uid && !since(d)).map((d) => d.ref.delete()));
+}
+
+/**
+ * [uid] left the church: their unfinished consents go, and so does a
+ * grant they connected, at once. Failing, it is run again, maybe hours
+ * later: by then another may have taken the calendar over, or they are back
+ * and connected it anew. Neither is touched.
  */
 export async function releaseCalendarIfConnector(deps: CalDeps, churchId: string, uid: string) {
-  const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
-  await Promise.all(states.docs.filter((d) => d.get('uid') === uid).map((d) => d.ref.delete()));
-  const grant = await deps.db.doc(`calendarTokens/${churchId}`).get();
-  if (grant.get('connectedBy') !== uid) return false;
-  const released = await letGo(deps, churchId, uid);
-  if (released && grant.get('calendarId') && isChurchOpen(await deps.db.doc(`churches/${churchId}`).get())) {
-    await tellAdmins(deps, churchId, 'calendarReleased', uid);
+  await dropConsents(deps, churchId, uid, await deps.db.doc(`churches/${churchId}/members/${uid}`).get());
+  return release(deps, churchId, { uid, gone: 'left' });
+}
+
+/**
+ * Lets go of a grant [connector] connected. The other admins hear of a calendar
+ * that was in use, and why it went, once: only the run that let go of it
+ * tells.
+ */
+async function release(deps: CalDeps, churchId: string, connector: Connector) {
+  const [grant, church, member] = await deps.db.getAll(
+    deps.db.doc(`calendarTokens/${churchId}`), deps.db.doc(`churches/${churchId}`), deps.db.doc(`churches/${churchId}/members/${connector.uid}`),
+  );
+  if (!isToGo(grant, member, connector)) return false;
+  const released = await letGo(deps, churchId, connector);
+  if (released && grant.get('calendarId') && isChurchOpen(church)) {
+    await tellAdmins(deps, churchId, connector.gone === 'left' ? 'calendarReleased' : 'calendarWithdrawn', connector.uid);
   }
   return released;
 }
@@ -1650,6 +1881,20 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       const body = (await json(res, token)) as { items?: { id: string; summary: string; primary?: boolean; timeZone?: string }[] };
       return (body.items ?? []).map((c) => ({ id: c.id, name: c.summary, primary: c.primary === true, timeZone: c.timeZone }));
     },
+    async canWrite(token, calendarId) {
+      const params = new URLSearchParams({ maxResults: '1', fields: 'accessRole' });
+      const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events?${params}`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      try {
+        const { accessRole } = (await json(res, token)) as { accessRole?: string };
+        return accessRole === 'writer' || accessRole === 'owner';
+      } catch (e) {
+        // Not too many requests, nor the API turned off: those are 403 too, and no answer.
+        if (e instanceof GoogleRefused && (e.status === 404 || (e.status === 403 && NOT_THEIRS.includes(e.reason ?? '')))) return false;
+        throw e;
+      }
+    },
     async events(token, calendarId, from, to) {
       const params = new URLSearchParams({
         timeMin: from.toISOString(),
@@ -1825,7 +2070,12 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       };
       clearGrant();
       try {
-        await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refreshToken)}`, { method: 'POST' });
+        const res = await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refreshToken)}`, { method: 'POST' });
+        // Its word for it alone is told, never the rest of the answer or the address: that has the token.
+        if (!res.ok) {
+          const word = revokeError(await res.text().catch(() => ''));
+          throw new GoogleRefused(res.status, `google ${res.status}${word ? `: ${word}` : ''}`, word);
+        }
       } finally {
         // A refresh started while revoke was waiting must not refill the grant.
         clearGrant();

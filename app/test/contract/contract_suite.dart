@@ -3087,6 +3087,49 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await g.church.eventRosters()).single.duties.single.people, ['李美玉']);
     });
 
+    test('who connected Google Calendar: taken over, no longer an admin, and gone (#228p)', () async {
+      final g = await Grace.open(w);
+      Future<CalendarSettings> settled(bool Function(CalendarSettings) test) =>
+          g.church.calendar.settings().firstWhere(test);
+      Future<void> editorIs(Role role) async {
+        await w.signIn(Grace.pastorEmail);
+        await g.church.putMember(Member(uid: g.editor, name: '林同工', role: role));
+      }
+
+      await w.connectCalendar(g.cid);
+      expect((await settled((s) => s.picked)).connectedBy, g.pastor);
+
+      // Another admin takes it over: the calendar picked stays.
+      await editorIs(Role.admin);
+      await w.signIn(Grace.editorEmail);
+      await w.takeOverCalendar(g.cid);
+      final taken = await settled((s) => s.connectedBy == g.editor);
+      expect((taken.usable, taken.calendarId, taken.calendarName), (true, 'cal-1', '教會行事曆'));
+
+      // No longer an admin, it stays connected; theirs only to disconnect.
+      await editorIs(Role.staff);
+      expect((await g.church.calendar.settings().first).syncsBy(g.editor), isTrue);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.calendarWrites.disconnect(), denied());
+      await expectLater(g.church.calendar.choices(), denied());
+      await w.signIn(Grace.editorEmail);
+      await expectLater(g.church.calendar.authUrl(takeOver: true), denied());
+      await expectLater(g.church.calendarWrites.select('cal-2', '別本'), denied());
+      expect((await g.church.calendar.choices()).where((c) => !c.primary), isEmpty);
+      await g.church.calendarWrites.disconnect();
+      final withdrew = await settled((s) => !s.connected);
+      expect((withdrew.prompt, withdrew.connectorGone), (CalendarPrompt.connectorLeft, ConnectorGone.withdrew));
+
+      // Out of the church, it goes with them.
+      await editorIs(Role.admin);
+      await w.signIn(Grace.editorEmail);
+      await w.connectCalendar(g.cid);
+      await w.signIn(Grace.pastorEmail);
+      await settled((s) => s.syncsBy(g.editor));
+      await g.church.removeMember(g.editor);
+      expect((await settled((s) => !s.connected)).connectorGone, ConnectorGone.left);
+    });
+
     test('a new event sent again under its request is there once, with Google Calendar or not', () async {
       final g = await Grace.open(w);
       final writes = g.church.calendarWrites;

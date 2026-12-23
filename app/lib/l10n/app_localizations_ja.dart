@@ -733,6 +733,9 @@ class L10nJa extends L10n {
   String get leaveChurchBody => '戻るには、もう一度招待してもらう必要があります';
 
   @override
+  String get leaveChurchCalendar => '教会の Google カレンダーはあなたが接続しているため、退出すると接続が解除されます';
+
+  @override
   String get leave => '教会を退出';
 
   @override
@@ -989,6 +992,19 @@ class L10nJa extends L10n {
   String get removeMember => 'メンバーを外す';
 
   @override
+  String removeMemberTitle(String name) {
+    return '$nameさんを外しますか？';
+  }
+
+  @override
+  String removeConnectorBody(String name) {
+    return 'Google カレンダーは$nameさんが接続しているため、外すと接続が解除されます。同期を続けるには、先に自分で接続してください。';
+  }
+
+  @override
+  String get removeAndDisconnect => '外して接続を解除';
+
+  @override
   String memberRemoved(String name) {
     return '$nameを外しました';
   }
@@ -1121,6 +1137,11 @@ class L10nJa extends L10n {
 
   @override
   String get deleteAccountBody => 'すべての教会から退出し、アカウントと個人情報は削除されて元に戻せません。奉仕表上の名前は残ります。';
+
+  @override
+  String deleteAccountCalendar(String church) {
+    return '「$church」の Google カレンダーはあなたが接続しているため、アカウントを削除すると接続が解除されます';
+  }
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -1654,6 +1675,53 @@ class L10nJa extends L10n {
 
   @override
   String get calConnectorLeft => '接続した人が管理者ではなくなりました';
+
+  @override
+  String get calConnectorOut => '接続した人が教会を退出しました';
+
+  @override
+  String get calConnectorWithdrew => '接続した人が接続を解除しました';
+
+  @override
+  String get calTakeOver => '自分が接続する';
+
+  @override
+  String get calTakeOverTitle => '自分で Google カレンダーに接続';
+
+  @override
+  String calTakeOverAccountNote(String calendar) {
+    return '別のアカウントを使う場合は、先に Google カレンダーで「$calendar」をそのアカウントと共有し、権限は「予定の詳細を変更、表示可能」を選んでください';
+  }
+
+  @override
+  String calTakeOverNote(String calendar) {
+    return '読み書きするのは「$calendar」だけです';
+  }
+
+  @override
+  String calTakeOverReadonly(String calendar) {
+    return 'このアカウントでは「$calendar」を編集できません';
+  }
+
+  @override
+  String get calStillSyncing => 'カレンダーの同期は続いています';
+
+  @override
+  String get calOtherAccount => '別のアカウントを使う';
+
+  @override
+  String get calTakenOver => 'Google カレンダーの接続をあなたに切り替えました';
+
+  @override
+  String calConnectedBy(String name) {
+    return '$nameさんが接続';
+  }
+
+  @override
+  String get calConnectedByYou => 'あなたが接続';
+
+  @override
+  String get calNotAdminNote => 'あなたは管理者ではなくなりましたが、教会のカレンダーは引き続きこのアカウントで同期しています';
 
   @override
   String get calPickNote => '選ぶと、行事が Google カレンダーと同期します';

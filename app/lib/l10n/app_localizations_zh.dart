@@ -733,6 +733,9 @@ class L10nZh extends L10n {
   String get leaveChurchBody => '需要重新邀請才能回來';
 
   @override
+  String get leaveChurchCalendar => '教會的 Google 日曆是你連接的，退出後會中斷連接';
+
+  @override
   String get leave => '退出教會';
 
   @override
@@ -989,6 +992,19 @@ class L10nZh extends L10n {
   String get removeMember => '移除同工';
 
   @override
+  String removeMemberTitle(String name) {
+    return '移除「$name」？';
+  }
+
+  @override
+  String removeConnectorBody(String name) {
+    return 'Google 日曆是$name連接的，移除後會中斷連接。要繼續同步，請先改由你連接。';
+  }
+
+  @override
+  String get removeAndDisconnect => '移除並中斷連接';
+
+  @override
   String memberRemoved(String name) {
     return '已移除「$name」';
   }
@@ -1121,6 +1137,11 @@ class L10nZh extends L10n {
 
   @override
   String get deleteAccountBody => '你會退出所有教會，帳號與個人資料會刪除且無法復原。服事表上的名字會保留。';
+
+  @override
+  String deleteAccountCalendar(String church) {
+    return '〈$church〉的 Google 日曆是你連接的，刪除帳號後會中斷連接';
+  }
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -1654,6 +1675,53 @@ class L10nZh extends L10n {
 
   @override
   String get calConnectorLeft => '原本連接的人已經不是管理員';
+
+  @override
+  String get calConnectorOut => '原本連接的人已離開教會';
+
+  @override
+  String get calConnectorWithdrew => '原本連接的人自己中斷了';
+
+  @override
+  String get calTakeOver => '改由我連接';
+
+  @override
+  String get calTakeOverTitle => '改由你連接 Google 日曆';
+
+  @override
+  String calTakeOverAccountNote(String calendar) {
+    return '用其他帳號的話，先在 Google 日曆把「$calendar」共用給那個帳號，權限選「變更活動及查看活動詳細資料」';
+  }
+
+  @override
+  String calTakeOverNote(String calendar) {
+    return '只會讀寫「$calendar」';
+  }
+
+  @override
+  String calTakeOverReadonly(String calendar) {
+    return '這個帳號不能編輯「$calendar」';
+  }
+
+  @override
+  String get calStillSyncing => '日曆仍照常同步';
+
+  @override
+  String get calOtherAccount => '換一個帳號';
+
+  @override
+  String get calTakenOver => 'Google 日曆已改由你連接';
+
+  @override
+  String calConnectedBy(String name) {
+    return '由「$name」連接';
+  }
+
+  @override
+  String get calConnectedByYou => '由你連接';
+
+  @override
+  String get calNotAdminNote => '你已經不是管理員，教會的日曆仍用這個帳號同步';
 
   @override
   String get calPickNote => '選好後，活動會和 Google 日曆同步';
@@ -5803,6 +5871,9 @@ class L10nZhHans extends L10nZh {
   String get leaveChurchBody => '需要重新邀请才能回来';
 
   @override
+  String get leaveChurchCalendar => '教会的 Google 日历是你连接的，退出后会断开连接';
+
+  @override
   String get leave => '退出教会';
 
   @override
@@ -6059,6 +6130,19 @@ class L10nZhHans extends L10nZh {
   String get removeMember => '移除同工';
 
   @override
+  String removeMemberTitle(String name) {
+    return '移除“$name”？';
+  }
+
+  @override
+  String removeConnectorBody(String name) {
+    return 'Google 日历是$name连接的，移除后会断开连接。要继续同步，请先改由你连接。';
+  }
+
+  @override
+  String get removeAndDisconnect => '移除并断开连接';
+
+  @override
   String memberRemoved(String name) {
     return '已移除“$name”';
   }
@@ -6191,6 +6275,11 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get deleteAccountBody => '你会退出所有教会，账号与个人资料会被删除且无法恢复。服事表上的名字会保留。';
+
+  @override
+  String deleteAccountCalendar(String church) {
+    return '“$church”的 Google 日历是你连接的，删除账号后会断开连接';
+  }
 
   @override
   String deleteAccountLastAdmin(String churches) {
@@ -6724,6 +6813,53 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calConnectorLeft => '原本连接的人已经不是管理员';
+
+  @override
+  String get calConnectorOut => '原本连接的人已离开教会';
+
+  @override
+  String get calConnectorWithdrew => '原本连接的人自己断开了';
+
+  @override
+  String get calTakeOver => '改由我连接';
+
+  @override
+  String get calTakeOverTitle => '改由你连接 Google 日历';
+
+  @override
+  String calTakeOverAccountNote(String calendar) {
+    return '用其他账号的话，先在 Google 日历把“$calendar”共享给那个账号，权限选“做出更改并查看活动详情”';
+  }
+
+  @override
+  String calTakeOverNote(String calendar) {
+    return '只会读写“$calendar”';
+  }
+
+  @override
+  String calTakeOverReadonly(String calendar) {
+    return '这个账号不能编辑“$calendar”';
+  }
+
+  @override
+  String get calStillSyncing => '日历仍照常同步';
+
+  @override
+  String get calOtherAccount => '换一个账号';
+
+  @override
+  String get calTakenOver => 'Google 日历已改由你连接';
+
+  @override
+  String calConnectedBy(String name) {
+    return '由“$name”连接';
+  }
+
+  @override
+  String get calConnectedByYou => '由你连接';
+
+  @override
+  String get calNotAdminNote => '你已经不是管理员，教会的日历仍用这个账号同步';
 
   @override
   String get calPickNote => '选好后，活动会和 Google 日历同步';

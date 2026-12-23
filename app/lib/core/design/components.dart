@@ -1334,6 +1334,44 @@ Future<bool?> askChoice(
   );
 }
 
+/// Asks before doing something the reader may rather do another way first.
+/// True for [instead], the bold answer; false for [action], in red; null
+/// for 「取消」.
+Future<bool?> confirmOrInstead(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String instead,
+  required String action,
+}) {
+  final cancel = L10n.of(context).cancel;
+  return showAdaptiveDialog<bool>(
+    context: context,
+    builder: (context) {
+      final ios = Theme.of(context).platform == TargetPlatform.iOS;
+      final actions = [
+        _dialogAction(context, ios, instead, () => Navigator.pop(context, true), defaultAction: true),
+        _dialogAction(
+          context,
+          ios,
+          action,
+          () => Navigator.pop(context, false),
+          color: AppColors.of(context).destructive,
+          destructive: true,
+        ),
+        _dialogAction(context, ios, cancel, () => Navigator.pop(context)),
+      ];
+      return AlertDialog.adaptive(
+        title: Text(title),
+        content: _dialogMessage(message, ios: ios),
+        // On Android the main answer is last in a row, and on top in a column.
+        actions: ios ? actions : [...actions.reversed],
+        actionsOverflowDirection: VerticalDirection.up,
+      );
+    },
+  );
+}
+
 /// Asks for a line of text. Null when cancelled or empty; with
 /// [optional], empty is an answer and only cancelling is null. The action
 /// is [action], or 「儲存」. [helper] says something under the field about

@@ -1494,10 +1494,17 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
   // The phone app's browser sheet ends on a page saying to go back; the web
   // app's tab comes back to the web app.
   @override
-  Future<Uri> authUrl() async {
+  Future<Uri> authUrl({bool takeOver = false, String? removing}) async {
     // Google sends the connection to the backend, which writes it.
     _c._changesSettings(const ['calendar']);
-    return Uri.parse((await _c._call('calendarAuthUrl', {if (!kIsWeb) 'from': 'app'}))['url'] as String);
+    return Uri.parse(
+      (await _c._call('calendarAuthUrl', {
+            if (!kIsWeb) 'from': 'app',
+            if (takeOver) 'takeOver': true,
+            'removing': ?removing,
+          }))['url']
+          as String,
+    );
   }
 
   @override

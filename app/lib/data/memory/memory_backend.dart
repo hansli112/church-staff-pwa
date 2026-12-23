@@ -564,10 +564,19 @@ class MemoryBackend implements Backend {
 
   int _calendarRevision = 0;
 
+  /// What each of Google's consent pages was asked for.
+  final calendarConsents = <({bool takeOver, String? removing})>[];
+
   /// Simulates Google Calendar's OAuth callback for [cid]. Its grant having
   /// been refused, the calendar picked before is picked again, unless the
-  /// account no longer [reachesPicked].
-  void connectCalendar(String cid, {String? calendarName, String? calendarId, bool reachesPicked = true}) {
+  /// account no longer [reachesPicked]. [by]: who consented.
+  void connectCalendar(
+    String cid, {
+    String? calendarName,
+    String? calendarId,
+    bool reachesPicked = true,
+    String? by,
+  }) {
     final was = calendars[cid];
     if (calendarName == null && reachesPicked && was != null && was.needsReconnect && was.picked) {
       calendarName = was.calendarName;
@@ -579,9 +588,28 @@ class MemoryBackend implements Backend {
         connected: true,
         calendarName: calendarName,
         calendarId: calendarName == null ? null : (calendarId ?? 'cal-$cid'),
+        connectedBy: by,
         revision: 'memory:${++_calendarRevision}',
       ),
     );
+  }
+
+  /// Simulates Google's callback once [uid] took [cid]'s calendar over, or
+  /// with their account not able to edit it ([refused]).
+  void takeOverCalendar(String cid, String uid, {bool refused = false}) {
+    final was = calendars[cid]!;
+    calendars[cid] = CalendarSettings(
+      connected: true,
+      calendarName: was.calendarName,
+      calendarId: was.calendarId,
+      connectedBy: refused ? was.connectedBy : uid,
+      // Each at a time of its own, where the clock stands still too.
+      takeOverRefused: refused
+          ? (uid: uid, at: (was.takeOverRefused?.at ?? clock()).add(const Duration(seconds: 1)))
+          : null,
+      revision: refused ? was.revision : 'memory:${++_calendarRevision}',
+    );
+    notify();
   }
 
   /// Google stops honouring [cid]'s grant.
@@ -592,14 +620,23 @@ class MemoryBackend implements Backend {
       needsReconnect: true,
       calendarName: was.calendarName,
       calendarId: was.calendarId,
+      connectedBy: was.connectedBy,
       revision: was.revision,
     );
     notify();
   }
 
-  /// Who connected [cid]'s calendar is no longer an admin.
-  void loseCalendarConnector(String cid) =>
-      _setCalendar(cid, CalendarSettings(connectorLeft: true, revision: 'memory:${++_calendarRevision}'));
+  /// [cid]'s calendar goes with who connected it; [gone] null as it was
+  /// before 2026-12, when they were no longer an admin.
+  void loseCalendarConnector(String cid, {ConnectorGone? gone}) => _setCalendar(
+    cid,
+    CalendarSettings(connectorLeft: true, connectorGone: gone, revision: 'memory:${++_calendarRevision}'),
+  );
+
+  /// [uid] is out of [cid]: a calendar they connected goes with them.
+  void _releaseCalendar(String cid, String uid) {
+    if (calendars[cid]?.connectedBy == uid) loseCalendarConnector(cid, gone: ConnectorGone.left);
+  }
 
   /// [cid]'s calendar becomes [next]'s, or none. As calendarKeep.ts and
   /// calendarMove.ts: of the one left, what is to stay stays; of the one

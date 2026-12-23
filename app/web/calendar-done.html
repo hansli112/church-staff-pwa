@@ -4,7 +4,8 @@
   church's calendar (calendarCallback, from: 'app'). The app sees the grant
   arrive and closes the sheet on iOS; on Android the person closes it.
   ?result=connected, or why not (denied, expired, failed, invalid, scopes:
-  a permission ticked off on Google's screen).
+  a permission ticked off on Google's screen; readonly: to take it over, an
+  account that can edit the church's calendar is needed).
 -->
 <html lang="zh-Hant">
 <head>
@@ -36,15 +37,15 @@
   const words = {
     // The app's names as its l10n/app_*.arb appName (tested against
     // functions/src/languages.ts).
-    'zh-Hant': ['已連接 Google 日曆', '關掉這個頁面，回到馬大別忙', '沒有連接成功', '關掉這個頁面，回到馬大別忙再試一次', 'Google 的授權畫面上，每個權限都要勾選。關掉這個頁面，回到馬大別忙再試一次'],
-    'zh-Hans': ['已连接 Google 日历', '关掉这个页面，回到马大别忙', '没有连接成功', '关掉这个页面，回到马大别忙再试一次', 'Google 的授权画面上，每个权限都要勾选。关掉这个页面，回到马大别忙再试一次'],
-    en: ['Google Calendar connected', 'Close this page to go back to Martha, sit', 'Not connected', 'Close this page and try again in Martha, sit', 'On Google’s screen, leave every permission ticked. Close this page and try again in Martha, sit'],
-    ja: ['Google カレンダーを接続しました', 'このページを閉じて、マルタ、ひと休みに戻ってください', '接続できませんでした', 'このページを閉じて、マルタ、ひと休みでもう一度お試しください', 'Google の画面で、すべての権限にチェックを入れてください。このページを閉じて、マルタ、ひと休みでもう一度お試しください'],
-    ko: ['Google 캘린더를 연결했어요', '이 페이지를 닫고 마르다의 쉼표로 돌아가세요', '연결하지 못했어요', '이 페이지를 닫고 마르다의 쉼표에서 다시 시도해 주세요', 'Google 화면에서 모든 권한을 선택해 주세요. 이 페이지를 닫고 마르다의 쉼표에서 다시 시도해 주세요'],
-    it: ['Google Calendar collegato', 'Chiudi questa pagina per tornare a Martha, sit', 'Non collegato', 'Chiudi questa pagina e riprova in Martha, sit', 'Nella schermata di Google lascia selezionati tutti i permessi. Chiudi questa pagina e riprova in Martha, sit'],
-    de: ['Google Kalender verbunden', 'Schließe diese Seite, um zu Martha, sit zurückzukehren', 'Nicht verbunden', 'Schließe diese Seite und versuche es in Martha, sit noch einmal', 'Lass auf dem Bildschirm von Google alle Berechtigungen angehakt. Schließe diese Seite und versuche es in Martha, sit noch einmal'],
-    es: ['Google Calendar conectado', 'Cierra esta página para volver a Martha, sit', 'No se conectó', 'Cierra esta página e inténtalo de nuevo en Martha, sit', 'En la pantalla de Google, deja marcados todos los permisos. Cierra esta página e inténtalo de nuevo en Martha, sit'],
-    'pt-PT': ['Google Agenda ligado', 'Feche esta página para voltar a Martha, sit', 'Não ligado', 'Feche esta página e tente novamente em Martha, sit', 'No ecrã da Google, deixe todas as autorizações selecionadas. Feche esta página e tente novamente em Martha, sit'],
+    'zh-Hant': ['已連接 Google 日曆', '關掉這個頁面，回到馬大別忙', '沒有連接成功', '關掉這個頁面，回到馬大別忙再試一次', 'Google 的授權畫面上，每個權限都要勾選。關掉這個頁面，回到馬大別忙再試一次', '這個帳號不能編輯教會的日曆，日曆仍照常同步。關掉這個頁面，回到馬大別忙換一個帳號'],
+    'zh-Hans': ['已连接 Google 日历', '关掉这个页面，回到马大别忙', '没有连接成功', '关掉这个页面，回到马大别忙再试一次', 'Google 的授权画面上，每个权限都要勾选。关掉这个页面，回到马大别忙再试一次', '这个账号不能编辑教会的日历，日历仍照常同步。关掉这个页面，回到马大别忙换一个账号'],
+    en: ['Google Calendar connected', 'Close this page to go back to Martha, sit', 'Not connected', 'Close this page and try again in Martha, sit', 'On Google’s screen, leave every permission ticked. Close this page and try again in Martha, sit', 'This account can’t edit the church’s calendar, which is still syncing. Close this page and use another account in Martha, sit'],
+    ja: ['Google カレンダーを接続しました', 'このページを閉じて、マルタ、ひと休みに戻ってください', '接続できませんでした', 'このページを閉じて、マルタ、ひと休みでもう一度お試しください', 'Google の画面で、すべての権限にチェックを入れてください。このページを閉じて、マルタ、ひと休みでもう一度お試しください', 'このアカウントでは教会のカレンダーを編集できません。カレンダーの同期は続いています。このページを閉じて、マルタ、ひと休みで別のアカウントをお試しください'],
+    ko: ['Google 캘린더를 연결했어요', '이 페이지를 닫고 마르다의 쉼표로 돌아가세요', '연결하지 못했어요', '이 페이지를 닫고 마르다의 쉼표에서 다시 시도해 주세요', 'Google 화면에서 모든 권한을 선택해 주세요. 이 페이지를 닫고 마르다의 쉼표에서 다시 시도해 주세요', '이 계정으로는 교회 캘린더를 편집할 수 없어요. 캘린더는 계속 동기화되고 있어요. 이 페이지를 닫고 마르다의 쉼표에서 다른 계정을 사용해 주세요'],
+    it: ['Google Calendar collegato', 'Chiudi questa pagina per tornare a Martha, sit', 'Non collegato', 'Chiudi questa pagina e riprova in Martha, sit', 'Nella schermata di Google lascia selezionati tutti i permessi. Chiudi questa pagina e riprova in Martha, sit', 'Questo account non può modificare il calendario della chiesa, che continua a sincronizzarsi. Chiudi questa pagina e usa un altro account in Martha, sit'],
+    de: ['Google Kalender verbunden', 'Schließe diese Seite, um zu Martha, sit zurückzukehren', 'Nicht verbunden', 'Schließe diese Seite und versuche es in Martha, sit noch einmal', 'Lass auf dem Bildschirm von Google alle Berechtigungen angehakt. Schließe diese Seite und versuche es in Martha, sit noch einmal', 'Dieses Konto kann den Kalender der Gemeinde nicht bearbeiten. Er wird weiter synchronisiert. Schließe diese Seite und verwende in Martha, sit ein anderes Konto'],
+    es: ['Google Calendar conectado', 'Cierra esta página para volver a Martha, sit', 'No se conectó', 'Cierra esta página e inténtalo de nuevo en Martha, sit', 'En la pantalla de Google, deja marcados todos los permisos. Cierra esta página e inténtalo de nuevo en Martha, sit', 'Esta cuenta no puede editar el calendario de la iglesia, que se sigue sincronizando. Cierra esta página y usa otra cuenta en Martha, sit'],
+    'pt-PT': ['Google Agenda ligado', 'Feche esta página para voltar a Martha, sit', 'Não ligado', 'Feche esta página e tente novamente em Martha, sit', 'No ecrã da Google, deixe todas as autorizações selecionadas. Feche esta página e tente novamente em Martha, sit', 'Esta conta não pode editar o calendário da igreja, que continua a sincronizar. Feche esta página e use outra conta em Martha, sit'],
   };
   // As app/web/index.html (and lib/core/languages.dart): the first language
   // on the browser's list the app speaks, else English.
@@ -68,7 +69,7 @@
   const result = new URLSearchParams(location.search).get('result');
   const ok = result === 'connected';
   const title = words[lang][ok ? 0 : 2];
-  const next = words[lang][ok ? 1 : result === 'scopes' ? 4 : 3];
+  const next = words[lang][ok ? 1 : result === 'scopes' ? 4 : result === 'readonly' ? 5 : 3];
   document.documentElement.lang = lang;
   document.getElementById('title').textContent = title;
   document.getElementById('next').textContent = next;

@@ -14,6 +14,7 @@ function coldImports() {
       functions: Object.keys(functions),
       secrets: Object.fromEntries(Object.entries(functions).map(([name, f]) =>
         [name, (f.__endpoint?.secretEnvironmentVariables ?? []).map((s) => s.key).sort()])),
+      retried: Object.entries(functions).filter(([, f]) => f.__endpoint?.eventTrigger?.retry === true).map(([name]) => name),
       apple: paths.some((path) => path.includes('/@apple/app-store-server-library/')),
       sharp: paths.some((path) => path.includes('/sharp/')),
     }));
@@ -29,7 +30,7 @@ function coldImports() {
     timeout: 15_000,
   });
   assert.equal(child.status, 0, child.stderr);
-  return JSON.parse(child.stdout) as { functions: string[]; secrets: Record<string, string[]>; apple: boolean; sharp: boolean };
+  return JSON.parse(child.stdout) as { functions: string[]; secrets: Record<string, string[]>; retried: string[]; apple: boolean; sharp: boolean };
 }
 
 test('ordinary Functions do not load Apple payment verification on cold import', () => {
@@ -60,7 +61,7 @@ test('each function lists the secrets its dependencies read, and no others', () 
     ecpayStart: ecpay,
     ecpayNotify: ecpay,
     onSettingsWritten: calendar,
-    onMemberDeleted: calendar,
+    onConnectorRemoved: calendar,
     onMemberDemoted: calendar,
     onEventRosterCreated: calendar,
     sendRosterChanges: webhook,
@@ -79,6 +80,11 @@ test('each function lists the secrets its dependencies read, and no others', () 
     calendarCallback: calendar,
     weeklyReport: ['RESEND_API_KEY'],
   });
+});
+
+test("the calendar of who left is let go of by a trigger tried again; the one that pushes that they left is not", () => {
+  const { retried } = coldImports();
+  assert.deepEqual([retried.includes('onConnectorRemoved'), retried.includes('onMemberDeleted')], [true, false]);
 });
 
 test('a warm-up call is answered at once, reading and checking nothing', () => {

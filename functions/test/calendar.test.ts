@@ -18,7 +18,6 @@ import {
   googleApi,
   monthOf,
   monthsOf,
-  releaseCalendarIfConnector,
   type CalendarEvent,
   type GoogleApi,
   type OAuthConfig,
@@ -28,6 +27,7 @@ import { memoryGoogle } from '../src/memoryGoogle.js';
 import { seal, unseal } from '../src/sealing.js';
 import { notify, webhookSave } from '../src/webhook.js';
 import type { ChurchTimeZone } from '../src/timeZones.js';
+import { leaves } from './calendarWorld.js';
 import { actsOf, caller, clearFirestore, db, deps as plain, fakeFetch, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 const config: OAuthConfig = {
@@ -108,7 +108,7 @@ describe('connecting', () => {
     assert.notEqual(token.get('token'), 'refresh-good');
     assert.equal(unseal(token.get('token'), config.tokenKey), 'refresh-good');
     const settings = await db.doc('churches/C1/settings/calendar').get();
-    assert.deepEqual(Object.keys(settings.data()!).sort(), ['calendarId', 'calendarName', 'connected', 'needsReconnect', 'updatedAt']);
+    assert.deepEqual(Object.keys(settings.data()!).sort(), ['calendarId', 'calendarName', 'connected', 'connectedBy', 'needsReconnect', 'updatedAt']);
   });
 
   test('an expired or reused state is refused', async () => {
@@ -258,7 +258,9 @@ describe('connecting', () => {
 
   test('refused grant cleanup leaves another authorized connector’s existing grant intact even if provider revocation fails', async () => {
     await church();
-    const { google, calls } = fakeGoogle();
+    const { google, calls, signIn } = fakeGoogle();
+    signIn('good', 'church@example.com');
+    signIn('refused', 'editor@example.com');
     await connect(google);
     await db.doc('churches/C1/members/editor').update({ role: 'admin' });
     const d = { ...deps, google, config };
@@ -266,11 +268,11 @@ describe('connecting', () => {
     const state = new URL(url).searchParams.get('state')!;
     google.exchangeCode = async () => {
       await db.doc('churches/C1/members/editor').update({ role: 'staff' });
-      return { refreshToken: 'refused-refresh' };
+      return { refreshToken: 'refresh-refused' };
     };
     google.revoke = async (token) => { calls.revoked.push(token); throw new Error('Google unreachable'); };
     assert.match(await calendarCallback(d, { state, code: 'good' }), /result=denied/);
-    assert.deepEqual(calls.revoked, ['refused-refresh']);
+    assert.deepEqual(calls.revoked, ['refresh-refused']);
     const token = await db.doc('calendarTokens/C1').get();
     assert.equal(token.get('connectedBy'), 'pastor');
     assert.equal(unseal(token.get('token'), config.tokenKey), 'refresh-good');
@@ -688,7 +690,7 @@ describe('a grant Google refuses (#123b)', () => {
 
   test('the connector leaving one church keeps the grant for their other church', async () => {
     const { f, d } = await sameConnector();
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'pastor'), true);
     assert.deepEqual(f.calls.revoked, []);
     assert.equal((await db.doc('calendarTokens/C2').get()).exists, true);
   });
@@ -971,8 +973,8 @@ describe('releasing the grant', () => {
     const { google, calls } = fakeGoogle();
     await connect(google);
     const d = { ...deps, google, config };
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'editor'), false);
-    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
+    assert.equal(await leaves(d, 'editor'), false);
+    assert.equal(await leaves(d, 'pastor'), true);
     assert.deepEqual(calls.revoked, ['refresh-good']);
     assert.equal((await db.doc('calendarTokens/C1').get()).exists, false);
   });

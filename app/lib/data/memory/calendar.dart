@@ -16,19 +16,28 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
   });
 
   @override
-  Future<Uri> authUrl() async {
+  Future<Uri> authUrl({bool takeOver = false, String? removing}) async {
     _c._functionAdmin();
+    _c._b.calendarConsents.add((takeOver: takeOver, removing: removing));
     return Uri.parse('https://accounts.google.com/o/oauth2/v2/auth?state=memory');
   }
 
   @override
   Future<List<CalendarChoice>> choices() async {
-    _c._functionAdmin();
+    final me = _adminOrConnector();
     if (_c._b.calendars[_c.churchId]?.needsReconnect ?? false) {
       throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.reconnect);
     }
-    return _c._b.calendarChoices;
+    return [
+      for (final c in _c._b.calendarChoices)
+        if (me.isAdmin || c.primary) c,
+    ];
   }
+
+  Member _adminOrConnector() => _c._b.functionAccess(
+    _c.churchId,
+    allowed: (me) => me.isAdmin || _c._b.calendars[_c.churchId]?.connectedBy == me.uid,
+  )!;
 
   @override
   Future<void> select(String calendarId, String calendarName) async {
@@ -40,6 +49,7 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
         connected: true,
         calendarName: calendarName,
         calendarId: calendarId,
+        connectedBy: _c._b.calendars[_c.churchId]?.connectedBy,
         revision: 'memory:${++_c._b._calendarRevision}',
       ),
     );
@@ -47,9 +57,11 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
 
   @override
   Future<void> disconnect() async {
-    _c._functionAdmin();
+    final me = _adminOrConnector();
     await _c._b.calendarDisconnectHeld?.future;
-    _c._b._setCalendar(_c.churchId, null);
+    me.isAdmin
+        ? _c._b._setCalendar(_c.churchId, null)
+        : _c._b.loseCalendarConnector(_c.churchId, gone: ConnectorGone.withdrew);
   }
 
   @override
