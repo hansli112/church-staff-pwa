@@ -516,6 +516,12 @@ describe('reading', () => {
       calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { title: 'x', start: '2026-02-30T19:00', end: '2026-02-30T20:00', allDay: false } }),
       'unknown',
     );
+    // Nor one Google would not read: it is not asked.
+    await rejectsWith(
+      calendarWrite(d, caller('editor'), { churchId: 'C1', op: 'upsert', event: { title: 'x', start: '2026-10-17T8:00', end: '2026-10-17T9:00', allDay: false } }),
+      'unknown',
+    );
+    assert.equal(sent.length, 2);
   });
 
   test('the calendars to pick from say their time zones', async () => {

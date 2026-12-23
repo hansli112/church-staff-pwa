@@ -3,7 +3,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type QueryDocumentSnapsho
 import { churchAccess, isChurchOpen } from './access.js';
 import { meetsOn, weekdayOf } from './attendance.js';
 import { withOurs, withOursIfRead } from './appEvents.js';
-import { calendarAccess, eventDetails, inZone, type CalDeps, type CalendarEvent } from './calendar.js';
+import { calendarAccess, eventDetails, inZone, logGoogleFailure, type CalDeps, type CalendarEvent } from './calendar.js';
 import { fail, type Caller } from './common.js';
 import { isEvent } from './eventRosters.js';
 import { loggable } from './redact.js';
@@ -169,7 +169,7 @@ async function calendarOn(deps: CalDeps, cid: string, timeZone: ChurchTimeZone, 
       if (!calendarId) break;
       if (!access?.token) continue;
       google = await deps.google.events(access.token, calendarId, start, end).catch((e: unknown) => {
-        console.warn(`weekly roster calendar for ${cid}`, loggable(e));
+        logGoogleFailure('warn', `weekly roster calendar for ${cid}`, e);
         return null;
       });
     }

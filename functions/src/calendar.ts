@@ -136,6 +136,26 @@ export class GoogleTokenRefused extends GoogleRefused {
   }
 }
 
+/**
+ * The reasons of a 403 that say who connected may not do this with this
+ * calendar. Any other (the API off, a quota, a rate) is ours to know of, as
+ * is one whose reason was cut off.
+ */
+const NOT_THEIRS = /"reason":\s*"(requiredAccessLevel|forbidden|forbiddenForNonOrganizer)"/;
+
+/**
+ * Logs [e], which came of asking Google, at [level]. What is to be expected
+ * of a calendar that is gone or no longer theirs to use (404, 410, a 403
+ * [NOT_THEIRS], the grant or its access token refused) is one line: a stack, at any level,
+ * makes Error Reporting take it for a new error and mail about it.
+ */
+export function logGoogleFailure(level: 'info' | 'warn' | 'error', what: string, e: unknown) {
+  if (e instanceof GoogleAuthRevoked) console.info(`${what} (GoogleAuthRevoked)`);
+  else if (e instanceof GoogleTokenRefused) console.info(`${what} (GoogleTokenRefused ${e.status})`);
+  else if (e instanceof GoogleRefused && (e.status === 404 || e.status === 410 || (e.status === 403 && NOT_THEIRS.test(e.message)))) console.info(`${what} (GoogleRefused ${e.status})`);
+  else console[level](what, loggable(e));
+}
+
 /** Google's `error_description` of a refused token (400 or 401), cut short; undefined when it gave none. */
 function refusalReason(text: string) {
   try {
@@ -983,6 +1003,17 @@ export interface EventWrite {
   colorId?: string | null;
 }
 
+/** A time on the church's clock, or, from an older app, an instant with its offset. */
+const TIMED = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?(Z|[+-]\d{2}:\d{2})?$|^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d+(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Whether [t] can be a start or end: the date and time (HH:MM) on a day
+ * there is, or for an all-day event the date alone (one with a time has
+ * always been taken too: testdata/event_writes.json).
+ */
+const isEventTime = (t: string, allDay: boolean) =>
+  (TIMED.test(t) || (allDay && /^\d{4}-\d{2}-\d{2}$/.test(t))) && !Number.isNaN(instantOf('UTC', t.slice(0, 10)));
+
 /**
  * [e] as an event to save, or null when it is not one: a title (cut to 200
  * once trimmed) and a start and an end, `groups` (eventGroupsOf) or, from
@@ -992,6 +1023,7 @@ export interface EventWrite {
  */
 export function eventWriteOf(e: Partial<CalendarEvent> | null | undefined): EventWrite | null {
   if (!e || typeof e.title !== 'string' || !e.title.trim() || typeof e.start !== 'string' || typeof e.end !== 'string') return null;
+  if (!isEventTime(e.start, e.allDay === true) || !isEventTime(e.end, e.allDay === true)) return null;
   // `groups` wins over `group`, which the app sends along as the first.
   let groups: string[] | undefined;
   if (e.groups !== undefined) {
