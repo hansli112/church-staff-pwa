@@ -1494,7 +1494,7 @@
   "dutyRemovedFromDays": "{count, plural, =1{{name} gelöscht und aus 1 Tag entfernt} other{{name} gelöscht und aus {count} Tagen entfernt}}",
   "dutyRemoveUndoChanged": "Der Dienstplan wurde inzwischen geändert, nichts wurde rückgängig gemacht",
   "planRemoveDuty": "Dienst entfernen",
-  "planRemoveDutyGone": "In den Einstellungen gelöscht, noch in Dienstplänen",
+  "planRemoveDutyGone": "Nicht in den Einstellungen, noch in Dienstplänen",
   "planRemoveDutySet": "Dienste: {service}",
   "planRemoveDutyDays": "{count, plural, =1{1 Tag} other{{count} Tage}}",
   "planRemoveDutyTitle": "„{name}“ entfernen",

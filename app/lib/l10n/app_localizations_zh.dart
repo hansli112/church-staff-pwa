@@ -5021,7 +5021,7 @@ class L10nZh extends L10n {
   String get planRemoveDuty => '移除服事項目';
 
   @override
-  String get planRemoveDutyGone => '已從設定刪除，服事表上還有';
+  String get planRemoveDutyGone => '設定裡沒有，服事表上還有';
 
   @override
   String planRemoveDutySet(String service) {
@@ -10091,7 +10091,7 @@ class L10nZhHans extends L10nZh {
   String get planRemoveDuty => '移除服事项目';
 
   @override
-  String get planRemoveDutyGone => '已从设置删除，服事表上还有';
+  String get planRemoveDutyGone => '设置里没有，服事表上还有';
 
   @override
   String planRemoveDutySet(String service) {

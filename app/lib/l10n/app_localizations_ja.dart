@@ -5030,7 +5030,7 @@ class L10nJa extends L10n {
   String get planRemoveDuty => '担当を外す';
 
   @override
-  String get planRemoveDutyGone => '設定で削除済みで、奉仕表に残っている担当';
+  String get planRemoveDutyGone => '設定にはないが、奉仕表に残っている担当';
 
   @override
   String planRemoveDutySet(String service) {

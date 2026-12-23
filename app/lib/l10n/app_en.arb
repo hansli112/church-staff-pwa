@@ -1451,7 +1451,7 @@
   "dutyRemovedFromDays": "{count, plural, =1{Deleted {name} and removed it from 1 day} other{Deleted {name} and removed it from {count} days}}",
   "dutyRemoveUndoChanged": "The schedule has changed since, so nothing was undone",
   "planRemoveDuty": "Remove a role",
-  "planRemoveDutyGone": "Deleted in Settings, still on schedules",
+  "planRemoveDutyGone": "Not in Settings, still on schedules",
   "planRemoveDutySet": "{service} roles",
   "planRemoveDutyDays": "{count, plural, =1{1 day} other{{count} days}}",
   "planRemoveDutyTitle": "Remove “{name}”",

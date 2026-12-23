@@ -8580,10 +8580,10 @@ abstract class L10n {
   /// **'移除服事項目'**
   String get planRemoveDuty;
 
-  /// Header: duties deleted in settings still on rosters ahead
+  /// Header: duties the settings do not have that are still on rosters ahead
   ///
   /// In zh, this message translates to:
-  /// **'已從設定刪除，服事表上還有'**
+  /// **'設定裡沒有，服事表上還有'**
   String get planRemoveDutyGone;
 
   /// Header: the service's duties

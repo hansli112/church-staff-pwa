@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -5,6 +7,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/state/providers.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -144,6 +147,34 @@ void main() {
       expect(findShown('已刪除「招待」，也從 2 天的服事表移除'), findsOneWidget);
     });
 
+    testWidgets('swiped again while the days ahead are still being read: asked once', (tester) async {
+      final b = seededChurch();
+      final read = Completer<void>();
+      await pumpApp(
+        tester,
+        b,
+        overrides: [
+          savedRostersProvider.overrideWith((ref) async* {
+            await read.future;
+            yield b.rosters['grace']!.values.toList();
+          }),
+        ],
+      );
+      await go(tester, _duties);
+      await _swipe(tester, '招待');
+      await _swipe(tester, '招待');
+      expect(_sheet, findsNothing, reason: 'still reading');
+
+      read.complete();
+      await settle(tester);
+      expect(_sheet, findsOneWidget);
+      // Closed, it can be asked again.
+      await _tap(tester, find.descendant(of: _sheet, matching: find.text('取消')));
+      await _swipe(tester, '招待');
+      expect(_sheet, findsOneWidget);
+      await _tap(tester, find.descendant(of: _sheet, matching: find.text('取消')));
+    });
+
     testWidgets('large text and many days: nothing overflows and 刪除 stays in reach', (tester) async {
       final b = seededChurch();
       for (var i = 0; i < 12; i++) {
@@ -179,7 +210,7 @@ void main() {
       final b = seededChurch();
       await open(tester, b);
       expect(_inSheet('主日崇拜的服事項目'), findsOneWidget);
-      expect(_inSheet('已從設定刪除'), findsNothing);
+      expect(_inSheet('設定裡沒有'), findsNothing);
       await _tap(tester, _inSheet('招待'));
       expect(_inSheet('移除「招待」'), findsOneWidget);
       expect(_inSheet('明天起排好的服事表'), findsOneWidget);
@@ -214,7 +245,7 @@ void main() {
       expect(_onDay(b, 11), ['司會', '司琴', '招待']);
     });
 
-    testWidgets('those deleted in 設定 come first; back returns to the duties', (tester) async {
+    testWidgets('those not in 設定 come first; back returns to the duties', (tester) async {
       final b = seededChurch()
         ..setServices('grace', [
           sundayService.copyWith(duties: ['司會', '招待']),
@@ -222,12 +253,27 @@ void main() {
         ]);
       await open(tester, b);
       expect(
-        tester.getTopLeft(_inSheet('已從設定刪除，服事表上還有')).dy,
+        tester.getTopLeft(_inSheet('設定裡沒有，服事表上還有')).dy,
         lessThan(tester.getTopLeft(_inSheet('主日崇拜的服事項目')).dy),
       );
       await _tap(tester, _inSheet('司琴'));
       await _tap(tester, find.descendant(of: _sheet, matching: find.byIcon(Symbols.chevron_left_rounded)));
       expect(_inSheet('主日崇拜的服事項目'), findsOneWidget);
+    });
+
+    testWidgets('a duty’s 負責人 is offered only theirs, and takes it off', (tester) async {
+      final lead = staffMei.withIdentities(const [DutyLead('sunday', '招待')]);
+      final b = seededChurch(extra: [lead], as: lead);
+      await open(tester, b);
+      expect(_inSheet('招待'), findsOneWidget);
+      expect(_inSheet('司會'), findsNothing);
+      expect(_inSheet('司琴'), findsNothing);
+      await _tap(tester, _inSheet('招待'));
+      await _tap(tester, remove);
+      await _tap(tester, find.text('完成'));
+      expect(_onDay(b, 4), ['司會', '司琴']);
+      expect(_onDay(b, 11), ['司會', '司琴']);
+      expect(peopleOn(b, 4, '司琴'), ['李美玉']);
     });
 
     testWidgets('no day saved after today: says so', (tester) async {

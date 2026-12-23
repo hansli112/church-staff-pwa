@@ -1450,7 +1450,7 @@
   "dutyRemovedFromDays": "已删除“{name}”，也从 {count} 天的服事表移除",
   "dutyRemoveUndoChanged": "服事表后来改过，没有撤销",
   "planRemoveDuty": "移除服事项目",
-  "planRemoveDutyGone": "已从设置删除，服事表上还有",
+  "planRemoveDutyGone": "设置里没有，服事表上还有",
   "planRemoveDutySet": "{service}的服事项目",
   "planRemoveDutyDays": "{count} 天",
   "planRemoveDutyTitle": "移除“{name}”",

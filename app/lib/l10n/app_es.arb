@@ -1494,7 +1494,7 @@
   "dutyRemovedFromDays": "{count, plural, =1{Se eliminó {name} y se quitó de 1 día} other{Se eliminó {name} y se quitó de {count} días}}",
   "dutyRemoveUndoChanged": "La programación cambió después, así que no se deshizo nada",
   "planRemoveDuty": "Quitar una función",
-  "planRemoveDutyGone": "Eliminadas en Ajustes, aún en programaciones",
+  "planRemoveDutyGone": "No están en Ajustes, aún en programaciones",
   "planRemoveDutySet": "Funciones de {service}",
   "planRemoveDutyDays": "{count, plural, =1{1 día} other{{count} días}}",
   "planRemoveDutyTitle": "Quitar “{name}”",

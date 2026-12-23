@@ -5425,7 +5425,7 @@ class L10nEs extends L10n {
   String get planRemoveDuty => 'Quitar una función';
 
   @override
-  String get planRemoveDutyGone => 'Eliminadas en Ajustes, aún en programaciones';
+  String get planRemoveDutyGone => 'No están en Ajustes, aún en programaciones';
 
   @override
   String planRemoveDutySet(String service) {

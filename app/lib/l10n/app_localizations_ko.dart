@@ -5029,7 +5029,7 @@ class L10nKo extends L10n {
   String get planRemoveDuty => '담당 빼기';
 
   @override
-  String get planRemoveDutyGone => '설정에서 삭제했지만 봉사표에 남은 담당';
+  String get planRemoveDutyGone => '설정에는 없지만 봉사표에 남은 담당';
 
   @override
   String planRemoveDutySet(String service) {

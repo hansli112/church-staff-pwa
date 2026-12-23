@@ -1450,7 +1450,7 @@
   "dutyRemovedFromDays": "‘{name}’을(를) 삭제하고 {count}일 봉사표에서도 뺐어요",
   "dutyRemoveUndoChanged": "그 뒤에 봉사표가 바뀌어서 되돌리지 않았어요",
   "planRemoveDuty": "담당 빼기",
-  "planRemoveDutyGone": "설정에서 삭제했지만 봉사표에 남은 담당",
+  "planRemoveDutyGone": "설정에는 없지만 봉사표에 남은 담당",
   "planRemoveDutySet": "{service} 담당",
   "planRemoveDutyDays": "{count}일",
   "planRemoveDutyTitle": "‘{name}’ 빼기",

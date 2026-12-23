@@ -217,17 +217,35 @@ class ServiceEdits {
   /// after today still having it, asked first whether to take it off them
   /// too (#126). [leave] once it goes.
   Future<void> removeDuty(String d, {VoidCallback? leave}) async {
+    // Swiped or tapped again before it is done: once is enough.
+    final key = '${service.id}/$d';
+    if (!_removing.add(key)) return;
+    try {
+      await _removeDuty(d, leave: leave);
+    } finally {
+      _removing.remove(key);
+    }
+  }
+
+  /// The duties whose deletion is under way, by service and name.
+  static final _removing = <String>{};
+
+  Future<void> _removeDuty(String d, {VoidCallback? leave}) async {
     final l10n = _l10n;
     final today = ref.read(todayProvider);
     final actions = ref.read(rosterActionsProvider);
+    // Read already, nearly always: the 服事表 tab keeps them. Listened to
+    // while waiting: unwatched, the provider is paused and never answers.
+    final rosters = ref.listenManual(savedRostersProvider, (_, _) {});
     try {
-      // Read already, nearly always: the 服事表 tab keeps them.
       if (ref.read(savedRostersProvider).value == null) await ref.read(savedRostersProvider.future);
     } catch (e) {
+      rosters.close();
       if (context.mounted) showToast(context, errorText(l10n, e));
       return;
     }
     if (!context.mounted) return;
+    rosters.close();
     final preview = actions.previewDutyRemoval(service.id, d);
     var daysToo = false;
     if (!preview.plan.isEmpty) {

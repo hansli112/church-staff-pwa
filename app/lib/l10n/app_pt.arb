@@ -1494,7 +1494,7 @@
   "dutyRemovedFromDays": "{count, plural, =1{{name} eliminado e removido de 1 dia} other{{name} eliminado e removido de {count} dias}}",
   "dutyRemoveUndoChanged": "A escala mudou entretanto, por isso nada foi anulado",
   "planRemoveDuty": "Remover uma função",
-  "planRemoveDutyGone": "Eliminadas nas definições, ainda nas escalas",
+  "planRemoveDutyGone": "Não estão nas definições, ainda nas escalas",
   "planRemoveDutySet": "Funções de {service}",
   "planRemoveDutyDays": "{count, plural, =1{1 dia} other{{count} dias}}",
   "planRemoveDutyTitle": "Remover “{name}”",

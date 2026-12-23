@@ -5401,7 +5401,7 @@ class L10nEn extends L10n {
   String get planRemoveDuty => 'Remove a role';
 
   @override
-  String get planRemoveDutyGone => 'Deleted in Settings, still on schedules';
+  String get planRemoveDutyGone => 'Not in Settings, still on schedules';
 
   @override
   String planRemoveDutySet(String service) {

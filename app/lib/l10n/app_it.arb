@@ -1494,7 +1494,7 @@
   "dutyRemovedFromDays": "{count, plural, =1{Eliminato {name} e rimosso da 1 giorno} other{Eliminato {name} e rimosso da {count} giorni}}",
   "dutyRemoveUndoChanged": "Il turno è cambiato nel frattempo, nulla è stato annullato",
   "planRemoveDuty": "Rimuovi un ruolo",
-  "planRemoveDutyGone": "Eliminati nelle impostazioni, ancora nei turni",
+  "planRemoveDutyGone": "Non nelle impostazioni, ancora nei turni",
   "planRemoveDutySet": "Ruoli di {service}",
   "planRemoveDutyDays": "{count, plural, =1{1 giorno} other{{count} giorni}}",
   "planRemoveDutyTitle": "Rimuovi “{name}”",

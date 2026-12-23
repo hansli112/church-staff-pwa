@@ -5427,7 +5427,7 @@ class L10nDe extends L10n {
   String get planRemoveDuty => 'Dienst entfernen';
 
   @override
-  String get planRemoveDutyGone => 'In den Einstellungen gelöscht, noch in Dienstplänen';
+  String get planRemoveDutyGone => 'Nicht in den Einstellungen, noch in Dienstplänen';
 
   @override
   String planRemoveDutySet(String service) {

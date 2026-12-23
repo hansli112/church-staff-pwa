@@ -5423,7 +5423,7 @@ class L10nPt extends L10n {
   String get planRemoveDuty => 'Remover uma função';
 
   @override
-  String get planRemoveDutyGone => 'Eliminadas nas definições, ainda nas escalas';
+  String get planRemoveDutyGone => 'Não estão nas definições, ainda nas escalas';
 
   @override
   String planRemoveDutySet(String service) {

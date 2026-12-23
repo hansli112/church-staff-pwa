@@ -1450,7 +1450,7 @@
   "dutyRemovedFromDays": "{name}を削除し、{count}日分の奉仕表からも外しました",
   "dutyRemoveUndoChanged": "その後に奉仕表が変更されたため、元に戻しませんでした",
   "planRemoveDuty": "担当を外す",
-  "planRemoveDutyGone": "設定で削除済みで、奉仕表に残っている担当",
+  "planRemoveDutyGone": "設定にはないが、奉仕表に残っている担当",
   "planRemoveDutySet": "{service}の担当",
   "planRemoveDutyDays": "{count}日",
   "planRemoveDutyTitle": "「{name}」を外す",

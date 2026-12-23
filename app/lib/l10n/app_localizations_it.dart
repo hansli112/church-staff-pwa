@@ -5420,7 +5420,7 @@ class L10nIt extends L10n {
   String get planRemoveDuty => 'Rimuovi un ruolo';
 
   @override
-  String get planRemoveDutyGone => 'Eliminati nelle impostazioni, ancora nei turni';
+  String get planRemoveDutyGone => 'Non nelle impostazioni, ancora nei turni';
 
   @override
   String planRemoveDutySet(String service) {

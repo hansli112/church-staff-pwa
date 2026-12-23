@@ -579,8 +579,8 @@ class PickList {
   late final _onDay = initial.toSet();
 
   /// The rows as things stand, searched for [query]: the sections, their
-  /// headers, and a name typed nobody has. Ends with what is offered at
-  /// the actions of its ⋯ ([offersSwap], [offersLeaveEmpty], [offersRemove]) left out.
+  /// headers, and a name typed nobody has. The actions of its ⋯
+  /// ([offersSwap], [offersLeaveEmpty], [offersRemove]) are not among them.
   List<PickRow> get rows {
     final q = searchKey(query);
     // Put on the list by a tap here, they stay in the section they were
