@@ -4995,4 +4995,89 @@ class L10nKo extends L10n {
 
   @override
   String get holidaySources => '공휴일: 대만 행정원 인사행정총처(CC BY 4.0), holidays(MIT). 이스라엘 절기: Hebcal(CC BY 4.0).';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return '‘$name’ 삭제';
+  }
+
+  @override
+  String get dutyRemoveAhead => '이후 봉사표에서도 빼기';
+
+  @override
+  String get dutyRemoveAheadFooter => '오늘과 그 이전은 그대로예요. 배정된 분께는 알림이 가요';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return '이미 짠 봉사표에는 ‘$name’이(가) 남아요';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    return '내일부터 $count일';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    return '‘$name’을(를) 삭제하고 $count일 봉사표에서도 뺐어요';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => '그 뒤에 봉사표가 바뀌어서 되돌리지 않았어요';
+
+  @override
+  String get planRemoveDuty => '담당 빼기';
+
+  @override
+  String get planRemoveDutyGone => '설정에는 없지만 봉사표에 남은 담당';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return '$service 담당';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    return '$count일';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return '‘$name’ 빼기';
+  }
+
+  @override
+  String get selectAll => '모두 선택';
+
+  @override
+  String get selectNone => '모두 해제';
+
+  @override
+  String get planRemoveDutyHeader => '내일부터의 봉사표';
+
+  @override
+  String get planRemoveDutyFooter => '오늘과 그 이전 봉사표는 그대로예요';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    return '$count일에서 빼기';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    return '$count일에서 ‘$name’을(를) 뺐어요';
+  }
+
+  @override
+  String get planRemoveDutyNone => '내일부터의 봉사표가 아직 없어요';
+
+  @override
+  String importRenameDuty(String from, String to) {
+    return '‘$from’을(를) 모두 ‘$to’(으)로 바꾸기';
+  }
+
+  @override
+  String importDutyRenamed(int count, String from, String to) {
+    return '$count일의 ‘$from’을(를) ‘$to’(으)로 바꿨어요';
+  }
 }

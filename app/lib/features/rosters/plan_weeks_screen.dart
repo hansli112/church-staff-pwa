@@ -36,8 +36,10 @@ import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
 import 'duty_picking.dart';
+import 'duty_removal.dart';
 import 'empty_slot.dart';
 import 'format.dart';
+import 'future_changes.dart';
 import 'no_service.dart';
 import 'plan_layout.dart';
 import 'roster_image.dart';
@@ -589,6 +591,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         }),
         'image' => showRosterImage(context, serviceType: type, month: shown),
         'table' => context.push('/rosters/table/$type'),
+        'remove' => _removeDuty(),
         _ => null,
       },
       itemBuilder: (_) => [
@@ -605,7 +608,25 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           const PopupMenuDivider(),
           _menuItem('table', Symbols.table_rows_rounded, l10n.planWholeTable),
         ],
+        const PopupMenuDivider(),
+        _menuItem('remove', Symbols.delete_rounded, l10n.planRemoveDuty),
       ],
+    );
+  }
+
+  /// ⋯'s 移除服事項目 (#126): a duty and the days picked, then off them,
+  /// waiting for 完成 as everything here does.
+  Future<void> _removeDuty() async {
+    final type = _type;
+    final picked = await showRemoveDutySheet(context, serviceType: type);
+    if (picked == null || !mounted) return;
+    final actions = ref.read(rosterActionsProvider);
+    final preview = actions.previewDutyRemoval(type, picked.role, ids: picked.ids);
+    if (preview.plan.isEmpty) return;
+    await runWithUndo(
+      context,
+      L10n.of(context).planRemovedFromDays(preview.plan.before.length, picked.role),
+      () => actions.applyFuturePreview(preview, via: RosterVia.plan),
     );
   }
 

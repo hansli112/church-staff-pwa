@@ -19,6 +19,7 @@ void showChurchToast(
   VoidCallback? onRetry,
   ({String label, VoidCallback onPressed})? action,
   Duration duration = const Duration(seconds: 5),
+  String? Function(Object error)? undoError,
 }) {
   if (!scope.holds || (onUndo ?? onRetry ?? action) == null) return showToast(context, message, duration: duration);
   showToast(
@@ -28,6 +29,7 @@ void showChurchToast(
     onUndo: onUndo,
     onRetry: onRetry,
     action: action,
+    undoError: undoError,
     // Tapped as the toast is going: nothing done, nothing said.
     live: () => scope.holds,
     around: (text) => _WhileIn(live: () => scope.holds, child: text),

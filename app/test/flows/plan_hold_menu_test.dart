@@ -85,6 +85,7 @@ void main() {
     await tester.tap(find.text('換人'));
     await settle(tester);
     expect(find.text('王牧師'), findsWidgets);
+    await openPickerMenu(tester);
     expect(find.text('先空著'), findsOneWidget);
   });
 

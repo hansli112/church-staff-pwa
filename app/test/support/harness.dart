@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:martha/features/rosters/people_picker.dart';
 import 'package:martha/app.dart';
 import 'package:martha/core/design/balanced_text.dart';
 import 'package:martha/core/design/components.dart' show DateBlock, ListRow;
@@ -292,3 +294,16 @@ Future<void> dragRow(WidgetTester tester, String text, int rows) async {
 /// Waits out the second before the app bar 儲存中… shows (a change
 /// confirmed sooner never shows it).
 Future<void> savingShows(WidgetTester tester) => tester.pump(const Duration(milliseconds: 1100));
+
+/// Opens the picker's ⋯ (#128): 和別週交換, 先空著, 這一天沒有這項服事.
+Future<void> openPickerMenu(WidgetTester tester) async {
+  await tester.tap(find.descendant(of: find.byType(PeoplePicker), matching: find.byIcon(Symbols.more_horiz_rounded)));
+  await settle(tester);
+}
+
+/// [label], out of the picker's ⋯.
+Future<void> pickerMenu(WidgetTester tester, String label) async {
+  await openPickerMenu(tester);
+  await tester.tap(find.text(label));
+  await settle(tester);
+}

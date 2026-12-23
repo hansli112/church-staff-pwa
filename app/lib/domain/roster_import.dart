@@ -1,7 +1,11 @@
+import 'package:characters/characters.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'day.dart';
 import 'models.dart';
 import 'roster_edit.dart';
 import 'staff_order.dart';
+import 'text.dart';
 
 /// A deliberate decision for a sheet name. A unique exact name links a
 /// member by itself, and so does a name only one member is close to (see
@@ -72,6 +76,10 @@ class ImportReport {
 
   /// Duties the service does not have.
   final unknownDuties = <String>{};
+
+  /// For those of [unknownDuties] with duties of the service near them,
+  /// which those are ([similarDuties]).
+  var similar = const <String, List<String>>{};
   final missingQualifications = <ImportQualification>[];
   final unknownEvents = <EventTag>[];
 
@@ -410,6 +418,80 @@ void _addNames(List<dynamic> names, List<dynamic> more) {
   }
 }
 
+/// The one of [duties] that [role] is, written with other spaces, width or
+/// case ([nameKey]); [role] as written when there is none, or two would be.
+String dutyAsSet(String role, List<String> duties) {
+  final written = role.trim();
+  if (duties.contains(written)) return written;
+  final key = nameKey(written);
+  final same = [
+    for (final d in duties)
+      if (nameKey(d) == key) d,
+  ];
+  return same.length == 1 ? same.single : written;
+}
+
+/// [rows] with each duty named as the service's [duties] have it
+/// ([dutyAsSet]); two spellings of one on a day become one.
+List<dynamic> dutiesAsSet(List<dynamic> rows, List<String> duties) => [
+  for (final row in rows)
+    if (row case {'duties': final List<dynamic> list})
+      () {
+        var renamed = false;
+        final named = [
+          for (final duty in list)
+            if (duty case {'role': final String role} when dutyAsSet(role, duties) != role.trim())
+              () {
+                renamed = true;
+                return {...duty, 'role': dutyAsSet(role, duties)};
+              }()
+            else
+              duty,
+        ];
+        return renamed ? {...row, 'duties': _mergeDuties(const [], named)} : row;
+      }()
+    else
+      row,
+];
+
+/// Whether duties [a] and [b] are near enough to ask about: two characters
+/// or more each, and at the same length all but one the same, or one the
+/// head or tail of the other.
+bool _nearly(String a, String b) {
+  final x = nameKey(a).characters.toList();
+  final y = nameKey(b).characters.toList();
+  if (x.length < 2 || y.length < 2) return false;
+  if (x.length == y.length) {
+    return [
+          for (var i = 0; i < x.length; i++)
+            if (x[i] != y[i]) i,
+        ].length <=
+        1;
+  }
+  final (short, long) = x.length < y.length ? (x, y) : (y, x);
+  return listEquals(long.sublist(0, short.length), short) ||
+      listEquals(long.sublist(long.length - short.length), short);
+}
+
+/// For each duty on [rows] the service's [duties] lack, those of them near
+/// it, three at most, in the service's order; never one the rows have on
+/// the same day as it.
+Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
+  final days = [
+    for (final row in rows.items) {for (final d in row.read) d.role},
+  ];
+  return {
+    for (final role in {for (final day in days) ...day})
+      if (!duties.contains(role))
+        if ([
+              for (final d in duties)
+                if (_nearly(role, d) && !days.any((day) => day.contains(role) && day.contains(d))) d,
+            ].take(3).toList()
+            case final near when near.isNotEmpty)
+          role: near,
+  };
+}
+
 /// Builds the days to write from [rows] (the JSON array), for [service].
 ///
 /// The only accepted format is an array of {date, duties, events?} rows:
@@ -448,6 +530,8 @@ ImportPlan planImport({
   final sheetRosters = <Roster>[];
   final seen = <Day>{};
   final unchanged = <Day>{};
+
+  report.similar = similarDuties(rows, service.duties);
 
   for (final (i, row) in rows.items.indexed) {
     if (row.issues.isNotEmpty) {
@@ -943,6 +1027,23 @@ class ImportRows {
     index,
     (row) => row['events'] = _list(row, 'events')..removeAt(at),
   );
+
+  /// Duty [from] is [to] on every row that has it (「都改成」).
+  ImportRows withDutyRenamed(String from, String to) => ImportRows._([
+    for (final row in items)
+      if (row.json case final Map<dynamic, dynamic> json when row.read.any((d) => d.role == from))
+        ImportRow._parse(
+          _copy({
+            ...json,
+            'duties': [
+              for (final duty in json['duties'] as List)
+                if (duty case {'role': final String role} when role.trim() == from) {...duty, 'role': to} else duty,
+            ],
+          }),
+        )
+      else
+        row,
+  ]);
 
   /// [from] written as [to] wherever the rows have it, once on each duty.
   ImportRows renamed(String from, String to) => ImportRows._([

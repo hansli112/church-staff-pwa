@@ -921,6 +921,8 @@ void main() {
       await go(tester, '/me/groups/service/sunday/duties');
       await tapText(tester, '司琴');
       await tapText(tester, '刪除');
+      await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+      await settle(tester);
       expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '招待']);
       await tapText(tester, '復原');
       expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '司琴', '招待']);
@@ -932,6 +934,11 @@ void main() {
       await go(tester, '/me/groups/service/sunday/duties');
       expect(find.textContaining('左滑刪除'), findsWidgets, reason: 'the swipe is not seen otherwise');
       await tester.drag(find.text('司琴').first, const Offset(-500, 0));
+      await settle(tester);
+      // Still on days ahead, so asked; the switch off leaves them.
+      await tester.tap(find.byType(Switch));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '刪除'));
       await settle(tester);
       expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '招待']);
       expect(savedDay(b, 4).duties.map((d) => d.role), ['司會', '司琴', '招待']);
@@ -966,8 +973,10 @@ void main() {
     await settle(tester);
     expect(find.text('刪除'), findsOneWidget, reason: 'one open at a time');
     await tapText(tester, '刪除');
+    await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+    await settle(tester);
     expect(b.services['grace']!.byId('sunday')!.duties, ['司會', '司琴']);
-    expect(find.text('已刪除「招待」'), findsOneWidget);
+    expect(findShown('已刪除「招待」，也從 2 天的服事表移除'), findsOneWidget);
   });
 
   group('operator', () {
@@ -1201,6 +1210,8 @@ void main() {
     b.writeHeld = Completer();
     await scrollTo(tester, '刪除');
     await tapText(tester, '刪除');
+    await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+    await settle(tester);
     expect(find.text('刪除'), findsNothing, reason: 'back at once');
     b.writeHeld!.complete();
     await settle(tester);

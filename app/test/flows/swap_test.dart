@@ -363,12 +363,11 @@ void main() {
     await tester.tap(findShown('林同工'));
     await settle(tester);
     final picker = find.byType(PeoplePicker);
-    expect(
-      find.descendant(of: picker, matching: find.text('和別週交換')),
-      findsOneWidget,
-      reason: 'they swap outright',
-    );
+    await openPickerMenu(tester);
+    expect(find.text('和別週交換'), findsOneWidget, reason: 'they swap outright');
     expect(find.descendant(of: picker, matching: find.text('我不行')), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
     await tester.tap(find.text('取消'));
     await settle(tester);
 

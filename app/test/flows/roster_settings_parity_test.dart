@@ -253,6 +253,8 @@ void main() {
     b.failNextWrite = const CloudException(CloudErrorCode.unavailable, reason: CloudReason.offlineReadOnly);
     await tester.drag(find.text('司琴'), const Offset(-500, 0));
     await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+    await settle(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.text('司琴'), findsOneWidget);
@@ -268,6 +270,11 @@ void main() {
     await go(tester, '/me/groups/service/sunday/duties');
     await tapText(tester, '司琴');
     await tapText(tester, '刪除');
+    // The days ahead keep it: the switch off.
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.byType(Switch)));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+    await settle(tester);
     expect(b.services['grace']!.byId('sunday')!.duties, isNot(contains('司琴')));
     expect(savedDay(b, 4), arranged);
     expect(b.members['grace']!['mei']!.serves('sunday', '司琴'), isTrue);
@@ -289,6 +296,8 @@ void main() {
     await go(tester, '/me/groups/service/sunday/duties');
     await tapText(tester, '司琴');
     await tapText(tester, '刪除');
+    await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+    await settle(tester);
     b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
     await tapText(tester, '復原');
 
