@@ -17,6 +17,7 @@ import { seal, unseal } from './sealing.js';
 import { notifyCalendar, type WebhookDeps } from './webhook.js';
 import { dateKeyIn, instantOf, instantOfTime, LOCAL_TIME, localIso, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { loggable } from './redact.js';
+import { nameKey } from './text.js';
 import { eventActingAs, logEventWrite } from './usage.js';
 
 /**
@@ -1081,6 +1082,51 @@ async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
   return { events, cached: false };
 }
 
+/**
+ * What a new event can start from: the events over, since the start of this
+ * month last year, one of each name, the latest, with only what the editor
+ * takes of them. For those who make events.
+ */
+export async function calendarPast(deps: CalDeps, caller: Caller | null, data: unknown) {
+  return askedByApp(`calendarPast ${churchOf(data)}`, () => readPast(deps, caller, data).catch((e: unknown) => {
+    if (!(e instanceof GoogleTokenRefused)) throw e;
+    return readPast(deps, caller, data);
+  }));
+}
+
+async function readPast(deps: CalDeps, caller: Caller | null, data: unknown) {
+  const { cid: churchId, church, powers } = await churchAccess(deps, caller, data, 'member');
+  if (!powers.makesEvents) fail('permission-denied', 'permissionDenied');
+  const timeZone = timeZoneOf(church);
+  const to = deps.now();
+  const today = dateKeyIn(timeZone, to);
+  const from = new Date(instantOf(timeZone, `${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`));
+  const on = { timeZone, from, to };
+  // Only apps that know of the church's own events ask this.
+  const connected = await connectedCalendar(deps, churchId, { appEvents: true });
+  const events = connected
+    ? (await withOursIfRead(deps, churchId, await deps.google.events(connected.token, connected.calendarId, from, to), connected.calendarId, on)).events
+    : await withOurs(deps, churchId, [], null, on);
+  const at = (t: string) => instantOfTime(timeZone, t);
+  const names = new Set<string>();
+  const past = events
+    .filter((e) => !e.googleOnly && !e.cancelled && at(e.end) <= to.getTime())
+    .sort((a, b) => at(b.start) - at(a.start))
+    .filter((e) => {
+      const name = nameKey(e.title);
+      if (!name || names.has(name)) return false;
+      names.add(name);
+      return true;
+    })
+    .map((e) => {
+      const { title, start, end, allDay, location, description, group, groups } = inZone(e, timeZone);
+      return Object.fromEntries(
+        Object.entries({ title, start, end, allDay, location, description, group, groups }).filter(([, v]) => v !== undefined),
+      ) as unknown as CalendarEvent;
+    });
+  return { events: past };
+}
+
 /** An event's start and end as the app sends them (CalendarEvent's). */
 interface Span {
   start: string;
@@ -1919,18 +1965,25 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       }
     },
     async events(token, calendarId, from, to) {
-      const params = new URLSearchParams({
-        timeMin: from.toISOString(),
-        timeMax: to.toISOString(),
-        singleEvents: 'true',
-        orderBy: 'startTime',
-        maxResults: '250',
-      });
-      const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events?${params}`, {
-        headers: { authorization: `Bearer ${token}` },
-      });
-      const body = (await json(res, token)) as { items?: Parameters<typeof fromGoogle>[0][] };
-      return (body.items ?? []).map(fromGoogle);
+      const items: Parameters<typeof fromGoogle>[0][] = [];
+      let page: string | undefined;
+      do {
+        const params = new URLSearchParams({
+          timeMin: from.toISOString(),
+          timeMax: to.toISOString(),
+          singleEvents: 'true',
+          orderBy: 'startTime',
+          maxResults: '2500',
+          ...(page ? { pageToken: page } : {}),
+        });
+        const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events?${params}`, {
+          headers: { authorization: `Bearer ${token}` },
+        });
+        const body = (await json(res, token)) as { items?: Parameters<typeof fromGoogle>[0][]; nextPageToken?: string };
+        items.push(...(body.items ?? []));
+        page = body.nextPageToken;
+      } while (page);
+      return items.map(fromGoogle);
     },
     async upsert(token, calendarId, event) {
       const base = `${api}/calendars/${encodeURIComponent(calendarId)}/events`;

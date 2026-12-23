@@ -5706,6 +5706,12 @@ abstract class L10n {
   /// **'複製活動'**
   String get calDuplicate;
 
+  /// Header over the past events like the name being typed in a new event's form; one tapped fills the form
+  ///
+  /// In zh, this message translates to:
+  /// **'過去的活動'**
+  String get calPastEvents;
+
   /// No description provided for @homeUpcomingEvents.
   ///
   /// In zh, this message translates to:

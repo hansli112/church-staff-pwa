@@ -16,6 +16,7 @@ import '../../domain/meeting_time.dart';
 import '../../domain/models.dart';
 import '../../domain/name_order.dart';
 import '../../domain/offering.dart';
+import '../../domain/past_events.dart';
 import '../../domain/service_changes.dart';
 import '../../domain/share_changes.dart';
 import '../../domain/roster_news.dart';
@@ -304,6 +305,12 @@ class MemoryBackend implements Backend {
   /// Scripted: while set, reading a month's events waits for this to
   /// complete, as on a slow network. Completing it with an error fails it.
   Completer<void>? calendarEventsHeld;
+
+  /// How many times the events to start a new one from were read.
+  int pastEventsReads = 0;
+
+  /// Scripted: reading them fails with this, as on a backend without it.
+  Object? pastEventsFailure;
 
   /// Scripted: while set, saving an event waits for this to complete, as
   /// on a slow network.

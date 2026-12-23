@@ -510,6 +510,11 @@ abstract interface class CalendarData {
 
   /// Events of [month] (`YYYY-MM`).
   Future<List<CalendarEvent>> events(String month);
+
+  /// The events a new one can start from: those over, since the start of
+  /// this month last year, one of each name, the latest; only their name,
+  /// time, place, text and groups. For those who make events.
+  Future<List<CalendarEvent>> pastEvents();
 }
 
 /// The calendar's connection and events, changed.

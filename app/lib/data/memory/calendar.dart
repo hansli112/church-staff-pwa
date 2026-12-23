@@ -89,6 +89,18 @@ class MemoryCalendarData implements CalendarData, CalendarWrites {
   }
 
   @override
+  Future<List<CalendarEvent>> pastEvents() async {
+    _c._b.requireNetwork();
+    _c._b.functionAccess(_c.churchId, allowed: (me) => me.makesEvents(_c._currentServices));
+    _c._b.pastEventsReads++;
+    if (_c._b.pastEventsFailure case final failure?) throw failure;
+    final all = _c._b.calendars[_c.churchId]?.needsReconnect ?? false
+        ? _c._b.keptEvents(_c.churchId)
+        : _c._b.calendarEvents[_c.churchId] ?? const <CalendarEvent>[];
+    return pastEventsOf(all, _c._b.churches[_c.churchId]!.timeZone.clock(_c._b.clock()));
+  }
+
+  @override
   Future<CalendarEvent> save(
     CalendarEvent event, {
     CalendarEvent? previous,

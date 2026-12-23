@@ -1545,6 +1545,14 @@ class _FirestoreCalendar implements CalendarData, CalendarWrites {
   }
 
   @override
+  Future<List<CalendarEvent>> pastEvents() async {
+    final d = await _c._call('calendarPast');
+    return [
+      for (final e in d['events'] as List<dynamic>? ?? const []) ?calendarEventFromJson(e),
+    ];
+  }
+
+  @override
   Future<CalendarEvent> save(
     CalendarEvent event, {
     CalendarEvent? previous,

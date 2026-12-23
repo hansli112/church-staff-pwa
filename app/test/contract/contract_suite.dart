@@ -3058,6 +3058,26 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(writes.save(again.copyWith(title: '改'), previous: again), denied());
     });
 
+    test('the past events to start a new one from: one of each name, for those who make events', () async {
+      final g = await Grace.open(w);
+      // Over whenever this runs, and not long ago.
+      final last = DateTime.now().toUtc().subtract(const Duration(days: 40));
+      CalendarEvent on(DateTime day, {String? location}) => CalendarEvent(
+        title: '同工退修會',
+        start: DateTime.utc(day.year, day.month, day.day, 19),
+        end: DateTime.utc(day.year, day.month, day.day, 21),
+        location: location,
+      );
+      await g.church.calendarWrites.save(on(last.subtract(const Duration(days: 30))));
+      await g.church.calendarWrites.save(on(last, location: '副堂'));
+
+      final past = await g.church.calendar.pastEvents();
+      expect([for (final e in past) (e.title, e.start, e.location)], [('同工退修會', on(last).start, '副堂')]);
+
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.calendar.pastEvents(), denied());
+    });
+
     test('what the church added stays, with its roster, as Google Calendar comes and goes', () async {
       final g = await Grace.open(w);
       final party = await g.church.calendarWrites.save(

@@ -17,9 +17,10 @@ import '../../domain/day.dart';
 import '../../domain/event_description.dart';
 import '../../domain/event_times.dart';
 import '../../domain/event_writes.dart';
+import '../../domain/past_events.dart';
 import '../../domain/models.dart';
 import '../../domain/photo_events.dart';
-import '../../domain/text.dart' show matchesSearch;
+import '../../domain/text.dart' show characterCount, matchesSearch;
 import '../../l10n/app_localizations.dart';
 import '../../state/calendar.dart';
 import '../../state/calendar_months.dart' show calendarOutOfDate;
@@ -179,6 +180,7 @@ Future<void> editEvent(
     if (picked == null || !context.mounted) return;
     initialGroups = [?picked.key];
   }
+  final calendarData = ref.read(churchDataProvider)?.calendar;
   var result = await showAppSheet<_EditResult>(
     context,
     expand: true,
@@ -188,6 +190,9 @@ Future<void> editEvent(
       thisYear: today.year,
       groups: groups,
       initialGroups: initialGroups,
+      pastEvents: event == null ? calendarData?.pastEvents : null,
+      // Added from a group's page, it is that group's.
+      keepsGroups: group != null,
     ),
   );
   if (result?.duplicate == true && context.mounted) {
@@ -408,7 +413,16 @@ class _EventEditor extends StatefulWidget {
     required this.groups,
     required this.initialGroups,
     this.importing = false,
+    this.pastEvents,
+    this.keepsGroups = false,
   });
+
+  /// For a new event only: reads the ones it can start from
+  /// ([CalendarData.pastEvents]).
+  final Future<List<CalendarEvent>> Function()? pastEvents;
+
+  /// 屬於 is not taken from a past event.
+  final bool keepsGroups;
 
   /// An event read off a photo, to be imported: no color, location,
   /// description, roster or copy, and 不匯入這個活動 for deleting.
@@ -457,6 +471,71 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   /// a two-day event's end past the start's time does not cut it to one.
   bool _endWithinDay = true;
 
+  /// The events a new one can start from, asked for once, when the name
+  /// first has two characters; none until they are here, or if they cannot
+  /// be.
+  List<CalendarEvent> _past = const [];
+  bool _pastAsked = false;
+
+  /// The name as last typed, not counting characters still being composed
+  /// (注音).
+  late String _typed = _title.text;
+
+  /// A past event was picked and the name not changed since.
+  bool _picked = false;
+
+  /// What was changed by hand: a past event picked leaves it.
+  final _byHand = <EventField>{};
+
+  void _nameTyped() {
+    final value = _title.value;
+    if (value.composing.isValid && !value.composing.isCollapsed) return;
+    if (value.text == _typed) return;
+    setState(() {
+      _typed = value.text;
+      _picked = false;
+    });
+    if (characterCount(_typed.trim()) >= 2) unawaited(_readPast());
+  }
+
+  Future<void> _readPast() async {
+    final read = widget.pastEvents;
+    if (read == null || _pastAsked) return;
+    _pastAsked = true;
+    try {
+      final past = await read();
+      if (mounted) setState(() => _past = past);
+    } catch (_) {
+      // Only a help: a backend without it (calendarPast) or out of reach
+      // leaves the form as it is.
+    }
+  }
+
+  void _startFrom(CalendarEvent past) {
+    final start = startFrom(
+      past,
+      times: _times,
+      location: _location.text,
+      description: _description.text,
+      groups: _groups,
+      initialGroups: widget.initialGroups,
+      choosable: widget.keepsGroups ? null : {for (final g in widget.groups) g.key},
+      edited: _byHand,
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _picked = true;
+      _typed = past.title;
+      _title.text = past.title;
+      _nameMissing = false;
+      _open = null;
+      _times = start.times;
+      _location.text = start.location;
+      _description.text = start.description;
+      _groups = start.groups;
+    });
+  }
+
   @override
   void dispose() {
     _title.dispose();
@@ -500,7 +579,9 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
       context: context,
       builder: (_) => EventGroupsDialog(choices: widget.groups, initial: _groups),
     );
-    if (picked != null && mounted) setState(() => _groups = picked);
+    if (picked == null || !mounted || listEquals(picked, _groups)) return;
+    _byHand.add(EventField.group);
+    setState(() => _groups = picked);
   }
 
   /// The 屬於 row's value: the names ticked, in the order ticked; from three,
@@ -552,6 +633,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _opened = _edited;
+    if (widget.pastEvents != null) _title.addListener(_nameTyped);
     // Not autofocus: the list drops the name when it scrolls far off, and
     // building it again would bring the keyboard back over a picker.
     if (widget.event?.id == null && !widget.importing) {
@@ -613,6 +695,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final like = _picked ? const <CalendarEvent>[] : similarEvents(_past, _typed);
     return UnsavedChanges(
       changed: () => _changed,
       child: Column(
@@ -649,12 +732,26 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     ),
                   ),
                 ),
+                if (like.isNotEmpty)
+                  ListSection(
+                    header: l10n.calPastEvents,
+                    children: [
+                      for (final e in like)
+                        ListRow(
+                          title: e.title,
+                          subtitle: _pastLine(l10n, e),
+                          chevron: false,
+                          onTap: () => _startFrom(e),
+                        ),
+                    ],
+                  ),
                 ListSection(
                   children: [
                     SwitchRow(
                       title: l10n.calAllDay,
                       value: _times.allDay,
                       onChanged: (v) => setState(() {
+                        _byHand.add(EventField.times);
                         _times = _times.withAllDay(v);
                         if (v && (_open == _Picker.startTime || _open == _Picker.endTime)) _open = null;
                       }),
@@ -685,7 +782,10 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                         opened: _pickerKeys[_Picker.startTime]!,
                         key: const ValueKey(_Picker.startTime),
                         time: _wheel(_times.startTime),
-                        onChanged: (t) => setState(() => _times = _times.moveStart(_times.startDay, _clock(t))),
+                        onChanged: (t) => setState(() {
+                          _byHand.add(EventField.times);
+                          _times = _times.moveStart(_times.startDay, _clock(t));
+                        }),
                       ),
                     _WhenRow(
                       title: l10n.calEnd,
@@ -704,6 +804,8 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                         day: _times.endDay,
                         first: _times.startDay,
                         onPicked: (d) => setState(() {
+                          // How many days it lasts.
+                          _byHand.add(EventField.times);
                           _times = _times.moveEndDay(d);
                           _open = null;
                         }),
@@ -713,8 +815,10 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                         opened: _pickerKeys[_Picker.endTime]!,
                         key: const ValueKey(_Picker.endTime),
                         time: _wheel(_times.endTime),
-                        onChanged: (t) =>
-                            setState(() => _times = _times.setEndTime(_clock(t), wasWithinDay: _endWithinDay)),
+                        onChanged: (t) => setState(() {
+                          _byHand.add(EventField.times);
+                          _times = _times.setEndTime(_clock(t), wasWithinDay: _endWithinDay);
+                        }),
                       ),
                   ],
                 ),
@@ -725,6 +829,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     child: TextField(
                       controller: _location,
                       onTap: _closePicker,
+                      onChanged: (_) => _byHand.add(EventField.location),
                       decoration: InputDecoration(hintText: l10n.calLocation),
                     ),
                   ),
@@ -733,6 +838,7 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
                     child: TextField(
                       controller: _description,
                       onTap: _closePicker,
+                      onChanged: (_) => _byHand.add(EventField.description),
                       decoration: InputDecoration(hintText: l10n.calDescription),
                       keyboardType: TextInputType.multiline,
                       minLines: 2,
@@ -797,6 +903,16 @@ class _EventEditorState extends State<_EventEditor> with SingleTickerProviderSta
       ),
     );
   }
+}
+
+/// A past event's line under its name: the day it was on, when and where.
+String _pastLine(L10n l10n, CalendarEvent e) {
+  final time = DateFormat.Hm();
+  final when = e.allDay ? l10n.calAllDay : '${time.format(e.start)} – ${time.format(e.end)}';
+  return [
+    '${DateFormat.yMMMd().format(e.start)} $when',
+    if (e.location case final place? when place.isNotEmpty) place,
+  ].join(' · ');
 }
 
 /// 開始 or 結束: its day, and its time unless the event is all day, each

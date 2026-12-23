@@ -3492,6 +3492,9 @@ class L10nDe extends L10n {
   String get calDuplicate => 'Termin duplizieren';
 
   @override
+  String get calPastEvents => 'Frühere Termine';
+
+  @override
   String get homeUpcomingEvents => 'Kommende Termine';
 
   @override
