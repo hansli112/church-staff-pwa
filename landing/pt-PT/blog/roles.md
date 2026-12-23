@@ -1,6 +1,7 @@
 ---
 title: Funções na igreja: o que podem fazer os administradores, pastores, a secretaria e os responsáveis
 date: 2026-11-23
+updated: 2026-12-23
 description: O que cada função na igreja pode fazer, onde dar a alguém Administrador, Pastor ou Secretaria, onde atribuir responsáveis e responsáveis de pequeno grupo, e como retirar uma função.
 ---
 
@@ -9,7 +10,7 @@ No Martha, sit, o que alguém pode fazer depende da sua **Função na igreja**. 
 ## As funções na igreja
 
 - **Administrador:** dá funções na igreja, altera as definições da igreja e remove colaboradores da igreja. Um administrador também pode fazer tudo o que as outras funções fazem.
-- **Pastor:** ao atribuí-la, escolhe **Pastor de**. Escolha **Toda a igreja** e dirige todos os cultos (também os acrescentados depois) e vê todas as presenças, mas não pode dar funções na igreja nem alterar as definições. Escolha cultos e é responsável por esses cultos.
+- **Pastor:** é responsável por todos os cultos (também os acrescentados depois): organiza as escalas e edita as funções. Vê as presenças e os valores das ofertas desses cultos, e as presenças de ministérios, outras reuniões e pequenos grupos sem culto (ministérios e outras reuniões só para consulta). Não pode dar funções, alterar outras definições, convidar, juntar ou remover colaboradores. Pode removê-lo de um culto que não acompanhe.
 - **Secretaria:** organiza toda a escala, de cultos e de eventos, edita todos os eventos do calendário e vê todas as presenças. Também pode alterar o nome, os cultos, as funções e os pequenos grupos de qualquer colaborador que não seja administrador. Não pode dar funções na igreja, remover colaboradores nem alterar as definições.
 - **Responsável por um culto:** organiza a escala desse culto, altera quem está nas listas das suas funções, adiciona e remove os seus colaboradores e pode adicionar-lhe pequenos grupos.
 - **Responsável por um ministério:** adiciona e edita os eventos do ministério no calendário e organiza a respetiva escala. Por exemplo, o responsável pela equipa de decoração.
@@ -22,7 +23,7 @@ Administrador, Pastor e Secretaria dão-se na página de um colaborador. Os resp
 
 1. Vá a **Definições** → **Colaboradores** e toque num colaborador.
 2. Em **Função na igreja**, toque em **Adicionar uma função na igreja** e escolha **Administrador**, **Pastor** ou **Secretaria**.
-3. Se escolheu **Pastor**, escolha a seguir **Pastor de**: **Toda a igreja** ou um culto. Para vários cultos, adicione **Pastor** outra vez e escolha outro culto.
+3. Se escolheu **Pastor**, fica responsável por todos os cultos. Para lhe retirar um, vá a **Definições** → **Cultos e ministérios**, abra o culto e, em **Responsáveis**, toque em **Remover** junto ao nome. Para lho devolver, toque em **Atribuir um responsável** (**Adicionar outro responsável** se já houver um) e escolha essa pessoa. Na app de telemóvel 1.0.13 o ecrã é diferente: ao atribuir a função escolhe também **Pastor de**.
 
 ![Toque em Adicionar uma função na igreja e escolha Administrador, Pastor ou Secretaria](shot:roles-add)
 
@@ -40,7 +41,7 @@ Um culto, um ministério ou uma função pode ter vários responsáveis, todos c
 ## Retirar uma função
 
 - Na página de um colaborador, em **Função na igreja**, toque em **Remover** junto à função. Os responsáveis e os responsáveis de pequeno grupo também aparecem aqui e retiram-se da mesma forma.
-- Na página de um culto, ministério ou função, toque em **Remover** junto a um responsável. Para quem aí esteja marcado como **Pastor**, altere na página desse colaborador.
+- Na página de um culto, ministério ou função, toque em **Remover** junto a um responsável. Se remover de um culto alguém marcado como **Pastor**, perde apenas esse culto; continua a ser pastor.
 - Na página de um pequeno grupo, toque em **Remover** junto a um responsável.
 
 Tocou por engano? Toque em **Anular** para a recuperar.

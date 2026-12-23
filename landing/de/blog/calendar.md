@@ -1,6 +1,7 @@
 ---
 title: Kalender: Google Kalender verbinden und Dienste für Termine einteilen
 date: 2026-11-23
+updated: 2026-12-23
 description: Sobald ein Admin den Google Kalender deiner Gemeinde verbindet, sehen alle seine Termine unter „Kalender“. Termine wie eine Weihnachtsfeier oder eine Freizeit können einen eigenen Dienstplan haben.
 ---
 
@@ -19,7 +20,7 @@ Auf einem Android-Handy landest du am Ende bei „Google Kalender verbunden“. 
 Martha, sit liest und schreibt nur den Kalender, den du gewählt hast. Zum Wechseln kommst du zu dieser Seite zurück und tippst auf einen anderen. Termine, die in Google Kalender hinzugefügt oder geändert werden, erscheinen nach etwa 10 Minuten. Änderungen in der App werden sofort in Google Kalender gespeichert.
 
 - **Zum Beenden:** Tippe auf „Trennen“. Mitarbeitende sehen den Kalender dann nicht mehr, und dein Google Kalender selbst bleibt unverändert. Um das Google-Konto zu wechseln, trennst du und verbindest neu.
-- **Wenn der Zugriff abläuft:** Der Kalender zeigt „Der Kalenderzugriff ist abgelaufen“. Tippe auf „Neu verbinden“ und erlaube den Zugriff noch einmal.
+- **Wenn der Zugriff abläuft:** Admins sehen im Tab „Kalender“ den Eintrag „Google Kalender neu verbinden“. Tippe darauf, dann auf „Neu verbinden“ und erlaube den Zugriff noch einmal.
 
 ## Den Kalender lesen
 

@@ -1,6 +1,7 @@
 ---
 title: Calendar: connect Google Calendar and arrange serving for events
 date: 2026-11-23
+updated: 2026-12-23
 description: Once an admin connects your church’s Google Calendar, everyone sees its events under Calendar. Events like a Christmas celebration or a retreat can have a schedule of their own.
 ---
 
@@ -19,7 +20,7 @@ On an Android phone, you’ll land on **Google Calendar connected** when you’r
 Martha, sit only reads and writes the calendar you chose. To switch, come back to this page and tap another one. Events added or changed in Google Calendar show up within about 10 minutes. Changes made in the app are saved straight to Google Calendar.
 
 - **To stop using it:** Tap **Disconnect**. Team members won’t see the calendar, and your Google Calendar itself won’t change. To switch Google accounts, disconnect and connect again.
-- **If access expires:** The calendar says **Calendar access has expired**. Tap **Reconnect** and allow access again.
+- **If access expires:** Admins see **Reconnect Google Calendar** in the **Calendar** tab. Tap it, then tap **Reconnect** and allow access again.
 
 ## Read the calendar
 

@@ -383,11 +383,16 @@ describe("what the guides and the features page quote is what the app says, so a
       const files = ['features.html', ...readdirSync(join(root, dir, 'blog')).map((f) => `blog/${f}`)];
       // Quoted, but not the app's: what a post suggests writing, and Google's sharing settings.
       const examples = ['主日崇拜 2027年2月', '以这张为准', '知道連結的任何人', '知道链接的任何人', '檢視者', '查看者', '不能來的日子', '不能来的日子'];
+      // What the phone's browser sheet says once Google Calendar is connected: a
+      // page of the app's own, its words not in the .arb.
+      const words = read('app/web/calendar-done.html').match(/const words = (\{[\s\S]*?\n {2}\});/)[1];
+      const donePage = new Function(`return ${words}`)()[tag].map(pattern);
       for (const file of files) {
+        const shown = file === 'blog/calendar.md' ? [...said, ...donePage] : said;
         // Comments are notes for whoever edits, not on the site.
         for (const [quote, words] of read(`${dir}/${file}`).replace(/<!--[\s\S]*?-->/g, '').matchAll(quoted)) {
           if (examples.includes(words)) continue;
-          assert.ok(said.some((p) => p.test(words)), `${dir}/${file}: ${quote} is not in ${arb}`);
+          assert.ok(shown.some((p) => p.test(words)), `${dir}/${file}: ${quote} is not in ${arb}`);
         }
       }
     });

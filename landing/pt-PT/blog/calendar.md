@@ -1,6 +1,7 @@
 ---
 title: Calendário: ligue o Google Agenda e organize a escala dos eventos
 date: 2026-11-23
+updated: 2026-12-23
 description: Quando um administrador liga o Google Agenda da igreja, todos veem os seus eventos em «Calendário». Eventos como uma celebração de Natal ou um retiro podem ter uma escala própria.
 ---
 
@@ -19,7 +20,7 @@ Num telemóvel Android, no fim chega a «Google Agenda ligado». Feche essa pág
 O Martha, sit só lê e escreve no calendário escolhido. Para mudar, volte a esta página e toque noutro. Os eventos adicionados ou alterados no Google Agenda aparecem em cerca de 10 minutos. As alterações feitas na app são guardadas logo no Google Agenda.
 
 - **Para deixar de o usar:** toque em «Desligar». Os colaboradores deixam de ver o calendário e o seu Google Agenda não é alterado. Para mudar de conta Google, desligue e volte a ligar.
-- **Se o acesso expirar:** o calendário mostra «O acesso ao calendário expirou». Toque em «Voltar a ligar» e permita novamente o acesso.
+- **Se o acesso expirar:** os administradores veem «Voltar a ligar o Google Agenda» no separador «Calendário». Toque nele, depois em «Voltar a ligar» e permita novamente o acesso.
 
 ## Ler o calendário
 

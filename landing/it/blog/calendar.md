@@ -1,6 +1,7 @@
 ---
 title: Calendario: collega Google Calendar e pianifica i turni degli eventi
 date: 2026-11-23
+updated: 2026-12-23
 description: Quando un admin collega il Google Calendar della chiesa, tutti vedono i suoi eventi in “Calendario”. Eventi come una celebrazione di Natale o un ritiro possono avere un piano di turni tutto loro.
 ---
 
@@ -19,7 +20,7 @@ Su un telefono Android, alla fine arrivi su “Google Calendar collegato”. Chi
 Martha, sit legge e scrive solo il calendario che hai scelto. Per cambiarlo, torna a questa pagina e tocca un altro calendario. Gli eventi aggiunti o modificati in Google Calendar compaiono entro circa 10 minuti. Le modifiche fatte nell’app vengono salvate subito su Google Calendar.
 
 - **Per smettere di usarlo:** tocca “Scollega”. I membri del team non vedranno più il calendario, e il tuo Google Calendar resta com’è. Per cambiare account Google, scollega e collega di nuovo.
-- **Se l’accesso scade:** il calendario mostra “L’accesso al calendario è scaduto”. Tocca “Ricollega” e consenti di nuovo l’accesso.
+- **Se l’accesso scade:** gli admin vedono “Ricollega Google Calendar” nella scheda “Calendario”. Toccalo, poi tocca “Ricollega” e consenti di nuovo l’accesso.
 
 ## Leggere il calendario
 

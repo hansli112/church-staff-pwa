@@ -1,6 +1,7 @@
 ---
 title: Calendario: conecta Google Calendar y organiza la programación de los eventos
 date: 2026-11-23
+updated: 2026-12-23
 description: Cuando un administrador conecta el Google Calendar de tu iglesia, todos ven sus eventos en «Calendario». Eventos como una celebración de Navidad o un retiro pueden tener su propia programación.
 ---
 
@@ -19,7 +20,7 @@ En un teléfono Android, al terminar llegarás a «Google Calendar conectado». 
 Martha, sit solo lee y escribe en el calendario que elegiste. Para cambiarlo, vuelve a esta página y toca otro. Los eventos que se añaden o cambian en Google Calendar aparecen en unos 10 minutos. Los cambios hechos en la app se guardan al instante en Google Calendar.
 
 - **Para dejar de usarlo:** toca «Desconectar». El equipo dejará de ver el calendario y tu Google Calendar no cambia. Para cambiar de cuenta de Google, desconecta y vuelve a conectar.
-- **Si el acceso caduca:** el calendario muestra «El acceso al calendario ha caducado». Toca «Reconectar» y permite el acceso de nuevo.
+- **Si el acceso caduca:** los administradores ven «Reconectar Google Calendar» en la pestaña «Calendario». Tócalo, toca «Reconectar» y permite el acceso de nuevo.
 
 ## Leer el calendario
 

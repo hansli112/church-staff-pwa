@@ -1,6 +1,7 @@
 ---
 title: Roles en la iglesia: qué pueden hacer los administradores, pastores, la secretaría y los responsables
 date: 2026-11-23
+updated: 2026-12-23
 description: Qué puede hacer cada rol en la iglesia, dónde dar a alguien Administrador, Pastor o Secretaría, dónde asignar responsables y líderes de pequeño grupo, y cómo quitar un rol.
 ---
 
@@ -9,7 +10,7 @@ En Martha, sit, lo que una persona puede hacer depende de su **Rol en la iglesia
 ## Los roles en la iglesia
 
 - **Administrador:** da roles en la iglesia, cambia los ajustes de la iglesia y quita personas del equipo de la iglesia. Un administrador también puede hacer todo lo que hacen los demás roles.
-- **Pastor:** al darlo, eliges **Pastor de**. Elige **Toda la iglesia** y dirige todos los cultos (también los que se añadan después) y ve toda la asistencia, pero no puede dar roles en la iglesia ni cambiar los ajustes. Elige cultos y es responsable de esos cultos.
+- **Pastor:** es responsable de todos los cultos (también los que se añadan después): organiza su programación y edita sus funciones. Ve la asistencia y los importes de las ofrendas de esos cultos, y la asistencia de ministerios, otras reuniones y pequeños grupos sin culto (ministerios y otras reuniones, solo lectura). No puede dar roles, cambiar otros ajustes, invitar, fusionar ni quitar miembros del equipo. Puedes quitarlo de un culto que no atienda.
 - **Secretaría:** organiza toda la programación, de cultos y de eventos, edita todos los eventos del calendario y ve toda la asistencia. También puede cambiar el nombre, los cultos, las funciones y los pequeños grupos de cualquier persona del equipo que no sea administradora. No puede dar roles en la iglesia, quitar personas del equipo ni cambiar los ajustes.
 - **Responsable de un culto:** organiza la programación de ese culto, cambia quién está en las listas de sus funciones, añade y quita a las personas de su equipo y puede añadirle pequeños grupos.
 - **Responsable de un ministerio:** añade y edita los eventos del ministerio en el calendario y organiza su programación. Por ejemplo, el responsable del equipo de decoración.
@@ -22,7 +23,7 @@ Administrador, Pastor y Secretaría se dan en la página de una persona del equi
 
 1. Ve a **Configuración** → **Equipo** y toca a una persona del equipo.
 2. Bajo **Rol en la iglesia**, toca **Añadir un rol en la iglesia** y elige **Administrador**, **Pastor** o **Secretaría**.
-3. Si elegiste **Pastor**, elige a continuación **Pastor de**: **Toda la iglesia** o un culto. Para varios cultos, añade **Pastor** otra vez y elige otro culto.
+3. Si elegiste **Pastor**, pasa a ser responsable de todos los cultos. Para quitarle uno, ve a **Configuración** → **Cultos y ministerios**, abre el culto y, bajo **Responsables**, toca **Quitar** junto a su nombre. Para devolvérselo, toca **Asignar un responsable** (**Añadir otro líder** si ya hay uno) y elige a esa persona. En la app móvil 1.0.13 la pantalla es distinta: al dar el rol también eliges **Pastor de**.
 
 ![Toca Añadir un rol en la iglesia y elige Administrador, Pastor o Secretaría](shot:roles-add)
 
@@ -40,7 +41,7 @@ Un culto, un ministerio o una función puede tener varios responsables, todos co
 ## Quitar un rol
 
 - En la página de una persona del equipo, bajo **Rol en la iglesia**, toca **Quitar** junto al rol. Los responsables y los líderes de pequeño grupo también aparecen aquí y se quitan igual.
-- En la página de un culto, ministerio o función, toca **Quitar** junto a un responsable. Para quien aparezca ahí como **Pastor**, cámbialo en la página de esa persona del equipo.
+- En la página de un culto, ministerio o función, toca **Quitar** junto a un responsable. Si quitas de un culto a alguien marcado como **Pastor**, solo pierde ese culto; sigue siendo pastor.
 - En la página de un pequeño grupo, toca **Quitar** junto a un líder.
 
 ¿Lo tocaste sin querer? Toca **Deshacer** para recuperarlo.
