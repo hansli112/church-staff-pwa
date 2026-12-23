@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/features/calendar/calendar_screen.dart';
 import 'package:martha/features/calendar/month_grid.dart';
 
 import '../support/calendar.dart';
@@ -16,8 +17,7 @@ void expectWholeRowOnTop(WidgetTester tester, String reason) {
   final list = find.byType(CustomScrollView);
   var top = tester.getTopLeft(list).dy;
   final card = find.descendant(of: list, matching: find.byType(PinnedHeaderSliver));
-  Finder rows = find.byWidgetPredicate((w) => w is ListRow || '${w.runtimeType}' == '_Week');
-  rows = find.descendant(of: list, matching: rows);
+  final rows = find.descendant(of: list, matching: find.byWidgetPredicate(isCalendarRow));
   final inCard = find.descendant(of: card, matching: find.byType(ListRow)).evaluate().toSet();
   if (inCard.isNotEmpty) {
     top = tester.getBottomLeft(find.descendant(of: card, matching: find.byType(ColoredBox)).first).dy;
@@ -33,6 +33,19 @@ void expectWholeRowOnTop(WidgetTester tester, String reason) {
     );
   }
 }
+
+/// [title]'s row is all on screen, not cut by the list's bottom edge.
+void expectRowInView(WidgetTester tester, String title, String reason) {
+  final list = tester.getRect(find.byType(CustomScrollView));
+  final row = tester.getRect(find.ancestor(of: agendaEvent(title), matching: find.byType(ListRow)));
+  expect(row.top, greaterThanOrEqualTo(list.top - 0.5), reason: '$reason: $row in $list');
+  expect(row.bottom, lessThanOrEqualTo(list.bottom + 0.5), reason: '$reason: $row in $list');
+}
+
+double scrolled(WidgetTester tester) => tester
+    .state<ScrollableState>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)))
+    .position
+    .pixels;
 
 CalendarEvent meeting(int day, [String? title]) => CalendarEvent(
   id: '$day',
@@ -86,6 +99,9 @@ void main() {
             await swipeMonth(tester, -1);
             await settle(tester);
             expectWholeRowOnTop(tester, '$height tall');
+            // In larger words the card scrolls with the rows, and the month
+            // opens at its top.
+            if (card && textScale > 1.15) expect(scrolled(tester), 0, reason: '$height tall');
           }
         });
       }
@@ -101,11 +117,45 @@ void main() {
         await resize(tester, height);
         await tapDay(tester, 12);
         expectWholeRowOnTop(tester, '$height tall');
+        expectRowInView(tester, '同工會', '$height tall');
         // The same day again: the whole month.
         await tapDay(tester, 12);
       }
     });
   }
+
+  testWidgets('today last in the month: its row is all in view, under the card', (tester) async {
+    // The pastor is asked to connect Google's calendar.
+    final b = seededChurch(clock: march8);
+    b.calendarEvents['grace'] = [for (var day = 1; day <= 8; day++) meeting(day)];
+    await pumpApp(tester, b);
+    await resize(tester, 844);
+    await openCalendar(tester);
+    for (final height in [736.0, 772.0, 808.0, 844.0, 868.0]) {
+      await resize(tester, height);
+      await swipeMonth(tester, 1);
+      await settle(tester);
+      await swipeMonth(tester, -1);
+      await settle(tester);
+      expectWholeRowOnTop(tester, '$height tall');
+      expectRowInView(tester, '活動8', '$height tall');
+    }
+  });
+
+  testWidgets("a day picked at the list's end: its event is all in view", (tester) async {
+    final b = seededChurch(clock: march8);
+    b.calendarEvents['grace'] = short;
+    await pumpApp(tester, b, textScale: 1.3);
+    await openCalendar(tester);
+    // A phone on its side, or nearly: the grid scrolls with the rows.
+    for (var height = 360.0; height <= 480; height += 20) {
+      await resize(tester, height);
+      await tapDay(tester, 12);
+      expectWholeRowOnTop(tester, '$height tall');
+      expectRowInView(tester, '同工會', '$height tall');
+      await tapDay(tester, 12);
+    }
+  });
 
   testWidgets('a list that all but fits is not scrolled', (tester) async {
     final b = seededChurch(clock: march8);
