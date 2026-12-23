@@ -379,7 +379,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       around: actions.servingAroundOf(roster),
       unavailableDays: ref.read(unavailableDaysProvider).value ?? const {},
       guestSuggestions: actions.guestSuggestions(widget.serviceType, duty.role),
-      undecidedWords: {l10n.nobodyYet, l10n.emptySlot, '待定'},
     );
     final result = await showAppSheet<PickerResult>(
       context,

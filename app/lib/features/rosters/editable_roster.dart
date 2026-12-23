@@ -398,9 +398,8 @@ class _DutyRow extends ConsumerWidget {
               const SizedBox(width: Space.s),
               Expanded(
                 // Nobody yet, to arrange: an open place, as in 安排服事's
-                // table; 「待定」 only where it was left so (先空著), or
-                // for who may not change it.
-                child: duty.people.isEmpty && !duty.undecided && editable
+                // table; 「待定」 for who may not change it.
+                child: duty.people.isEmpty && editable
                     ? Semantics(
                         label: l10n.nobodyYet,
                         child: const Align(alignment: AlignmentDirectional.centerStart, child: EmptySlot()),

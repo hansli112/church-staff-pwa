@@ -227,11 +227,11 @@ void main() {
     expect([for (final c in counts) (c.name, c.days, c.duties)], [('林豪佳', 1, 1), ('陳志玲', 1, 1)]);
   });
 
-  test('a 待定 cell (先空著) is nobody serving', () {
+  test('an empty cell is nobody serving', () {
     final counts = january([
       sunday(Day(2027, 1, 3), [
         on('司會', {'林豪佳': 'lin'}),
-        const Duty(role: '司琴', people: [], undecided: true),
+        const Duty(role: '司琴', people: []),
       ]),
     ]);
     expect([for (final c in counts) (c.name, c.days, c.duties)], [('林豪佳', 1, 1)]);

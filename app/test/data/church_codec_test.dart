@@ -160,32 +160,16 @@ void main() {
     expect(rosterToJson(event).containsKey('dutyOrder'), isFalse, reason: "an event's roster has none");
   });
 
-  test('待定 (先空著) goes and comes back on its duty; a duty with people, or one not marked, writes none', () {
-    final day = Roster(
-      type: 'sunday',
-      day: Day(2026, 12, 27),
-      duties: const [
-        Duty(role: '司琴', undecided: true),
-        Duty(role: '招待'),
-      ],
-    );
-    final json = rosterToJson(day);
-    final duties = (json['duties'] as List).cast<Map<String, Object?>>();
-    expect(duties[0]['undecided'], isTrue);
-    expect(duties[1].containsKey('undecided'), isFalse);
-    expect(rosterFromJson(json), day);
-    final named = rosterFromJson({
+  test('a duty an older version marked undecided reads as any empty one, and is written without it', () {
+    final read = rosterFromJson({
       'type': 'sunday',
       'dateKey': '2026-12-27',
       'duties': [
-        {
-          'role': '司琴',
-          'people': ['美玉'],
-          'undecided': true,
-        },
+        {'role': '司琴', 'people': <String>[], 'undecided': true},
       ],
     })!;
-    expect(named.duties.single.undecided, isFalse, reason: 'someone is on it');
+    expect(read.duties.single, const Duty(role: '司琴'));
+    expect((rosterToJson(read)['duties'] as List).single, {'role': '司琴', 'people': <String>[], 'uids': <String, String>{}});
   });
 
   test(

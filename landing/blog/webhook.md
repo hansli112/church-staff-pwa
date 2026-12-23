@@ -300,7 +300,6 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 - `theme` 是那天的主題，沒有就是 `null`。`specialEvents` 是那天的特別活動。`events` 把兩者併在一起（主題排第一），給舊的串接用，新的串接請用 `theme` 和 `specialEvents`。
 - `people` 是空的就是待定。`uid` 是馬大別忙的帳號；沒有帳號的同工、小組和手打的名字是 `null`。
 - `changed: true` 表示這一項跟那個月最近一次「分享圖片」的名單比，有人被換掉或拿掉。那個月還沒分享過就不標。
-- `undecided: true` 表示這一項排的人按了「先空著」，故意留空（`people` 是空的）。
 - `calendar` 是這 7 天行事曆上的活動，欄位和行事曆異動一樣，只是沒有 `actorUid`、`actorName`。
 
 ## 常見問題

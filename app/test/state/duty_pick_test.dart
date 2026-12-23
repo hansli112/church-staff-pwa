@@ -157,24 +157,20 @@ void main() {
       expect(b.staffOrders['grace']!['sunday']!.rankingOf('招待'), ['李美玉', '陳志豪']);
     });
 
-    test('先空著 marks it 待定, people off it; someone picked into it later ends 待定', () async {
+    test('先空著 takes people off; an empty duty picked empty writes nothing', () async {
       final b = seededChurch(as: editor);
       final c = await opened(b);
       final picking = c.read(dutyPickingProvider);
       final day = savedDay(b, 11);
-      final save = await picking.save(day, _duty(day, '司琴'), const DutyPick(people: [], undecided: true));
-      expect(save.peopleChanged, isTrue);
-      await save.day!().done;
-      final held = _duty(savedDay(b, 11), '司琴');
-      expect(held.people, isEmpty);
-      expect(held.undecided, isTrue);
+      final filled = await picking.save(day, _duty(day, '司琴'), const DutyPick(people: ['陳志豪']));
+      await filled.day!().done;
+      final off = await picking.save(savedDay(b, 11), _duty(savedDay(b, 11), '司琴'), const DutyPick(people: []));
+      expect(off.peopleChanged, isTrue);
+      await off.day!().done;
+      expect(_duty(savedDay(b, 11), '司琴'), const Duty(role: '司琴'));
 
-      final again = await picking.save(savedDay(b, 11), held, const DutyPick(people: [], undecided: true));
-      expect(again.day, isNull, reason: '待定 already');
-
-      final picked = await picking.save(savedDay(b, 11), held, const DutyPick(people: ['陳志豪']));
-      await picked.day!().done;
-      expect(_duty(savedDay(b, 11), '司琴').undecided, isFalse);
+      final again = await picking.save(savedDay(b, 11), _duty(savedDay(b, 11), '司琴'), const DutyPick(people: []));
+      expect(again.day, isNull);
     });
   });
 }

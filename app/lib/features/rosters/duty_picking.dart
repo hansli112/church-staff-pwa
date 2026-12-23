@@ -104,9 +104,6 @@ PickList _listFor(
     onePerson: !(roster.isEvent && isEventStaffDuty(duty.role)) && actions.takesOnePerson(roster, duty.role),
     serviceName: roster.isEvent ? null : ref.read(servicesProvider).value?.byId(roster.type)?.name,
     canSwapDay: swapDays.any((d) => canSwapDuty(duty.role, roster, d)),
-    // 「待定」 typed is 先空著, not a name: this language's, and 待定 itself,
-    // as an import reads it.
-    undecidedWords: {l10n.nobodyYet, l10n.emptySlot, '待定'},
     notFilled: fill == null
         ? const {}
         : notFilledFor(

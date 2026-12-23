@@ -292,20 +292,20 @@ void main() {
     expect(replacement.changes[before.id]!.after, replacement.rosters.single);
   });
 
-  test('unresolved names and invalid rows block apply; empty people has no legacy placeholder semantics', () {
+  test('unresolved names and invalid rows block apply', () {
     final unresolved = plan([
       {
         'date': '2026-10-04',
         'duties': [
           {
             'role': '司琴',
-            'people': ['待定'],
+            'people': ['陳大文'],
           },
         ],
       },
     ]);
     expect(unresolved.canApply, isFalse);
-    expect(unresolved.report.unresolved.keys, ['待定']);
+    expect(unresolved.report.unresolved.keys, ['陳大文']);
     final invalid = plan([
       {'date': '2026-10-04', 'duties': []},
       {
@@ -317,6 +317,27 @@ void main() {
     ]);
     expect(invalid.canApply, isFalse);
     expect(invalid.report.errors[2], isNotEmpty);
+  });
+
+  test('a word for nobody yet on the sheet is an empty duty, not a name', () {
+    final p = plan([
+      {
+        'date': '2026-10-04',
+        'duties': [
+          {
+            'role': '司琴',
+            'people': [' 待定 '],
+          },
+          {
+            'role': '鼓',
+            'people': ['TBD', '陳小明', '未定'],
+          },
+        ],
+      },
+    ]);
+    expect(p.report.unresolved, isEmpty);
+    expect(p.rosters.single.duties.firstWhere((d) => d.role == '司琴').people, isEmpty);
+    expect(p.rosters.single.duties.firstWhere((d) => d.role == '鼓').people, ['陳小明']);
   });
 
   test('preview reports repairable qualification, duty and common-event gaps without changing settings', () {

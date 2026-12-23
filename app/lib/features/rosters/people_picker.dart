@@ -21,7 +21,6 @@ class PickerResult extends DutyPick {
     this.removeDuty = false,
     this.swapDay = false,
     this.removeFutureGuest,
-    super.undecided,
   });
 
   /// What [list] hands back as it stands: only someone still picked is put
@@ -197,10 +196,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
             item(
               Symbols.person_off_rounded,
               l10n.pickerLeaveEmpty,
-              // 待定 on purpose: no longer an empty cell to fill.
-              () => close(
-                PickerResult(people: const [], ranking: _list.ranking, takeOffList: _list.takeOffList, undecided: true),
-              ),
+              () => close(PickerResult(people: const [], ranking: _list.ranking, takeOffList: _list.takeOffList)),
             ),
         ];
         return [

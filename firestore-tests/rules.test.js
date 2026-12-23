@@ -547,7 +547,7 @@ describe('服事表 (rosters)', () => {
     );
   });
 
-  it('待定（先空著）記在那一項上：排得到那天的人寫，同工不能', async () => {
+  it('舊版 App 寫的 undecided（先空著）照收：排得到那天的人寫，同工不能', async () => {
     const day = {
       type: 'sunday', dateKey: '2030-01-06', events: [],
       duties: [{ role: '司琴', people: [], uids: {}, undecided: true }],

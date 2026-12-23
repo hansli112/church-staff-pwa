@@ -300,7 +300,6 @@ The body always has `source` (always `martha`), `churchId`, `churchName`, and `t
 - `theme` is that day’s theme, or `null` if there isn’t one. `specialEvents` are that day’s occasions. `events` lists both together, the theme first, for integrations built on it; use `theme` and `specialEvents` for new ones.
 - An empty `people` means TBD. `uid` is the person’s Martha, sit account; it’s `null` for team members without an account, small groups, and names typed in.
 - `changed: true` means someone in that role was replaced or taken off since the month’s schedule was last shared with Share as image. Nothing is marked if that month hasn’t been shared yet.
-- `undecided: true` means whoever arranges it chose Leave empty: nobody on purpose (`people` is empty).
 - `calendar` lists the calendar’s events in those 7 days, with the same fields as calendar changes, minus `actorUid` and `actorName`.
 
 ## Questions

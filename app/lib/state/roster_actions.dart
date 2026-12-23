@@ -136,7 +136,6 @@ class RosterActions {
     List<String>? ranking,
     Map<String, String> newIds = const {},
     Map<String, String> groupIds = const {},
-    bool undecided = false,
     RosterVia via = RosterVia.app,
   }) {
     final order = orderOf(roster);
@@ -149,7 +148,6 @@ class RosterActions {
       order: afterOrder,
       guestNames: guestNames,
       groupIds: groupIds,
-      undecided: undecided,
     );
     if (ranking == null || order == afterOrder) return _dutyWrite(roster, next, role, via: via);
     if (roster.isEvent) throw StateError('Event rosters have no staff order');

@@ -300,7 +300,6 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 - `theme` 是那天的主题，没有就是 `null`。`specialEvents` 是那天的特别活动。`events` 把两者合在一起（主题排第一），给旧的对接用，新的对接请用 `theme` 和 `specialEvents`。
 - `people` 是空的就是待定。`uid` 是马大别忙的账号；没有账号的同工、小组和手打的名字是 `null`。
 - `changed: true` 表示这一项跟那个月最近一次「分享图片」的名单比，有人被换掉或拿掉。那个月还没分享过就不标。
-- `undecided: true` 表示这一项排的人按了「先空着」，故意留空（`people` 是空的）。
 - `calendar` 是这 7 天行事历上的活动，字段和行事历变动一样，只是没有 `actorUid`、`actorName`。
 
 ## 常见问题

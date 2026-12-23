@@ -1983,9 +1983,6 @@ class _DutyCell extends StatelessWidget {
           ),
           child: duty == null
               ? Text('—', style: AppText.subheadline.copyWith(color: c.tertiaryLabel))
-              // 先空著: 待定 on purpose, no open place to fill.
-              : people.isEmpty && duty.undecided
-              ? Text(l10n.nobodyYet, style: AppText.subheadline.copyWith(color: c.secondaryLabel))
               : people.isEmpty
               ? EmptySlot(wide: alone)
               : _People(this.people, keyOf: people.length > 1 ? nameKey : null),

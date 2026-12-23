@@ -5,8 +5,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/tokens.dart';
 
-/// A duty nobody is on yet: a dashed box with a ＋, as an open place, not
-/// 「待定」, which is left so on purpose (先空著). In 安排服事's table at the
+/// A duty nobody is on, to who may arrange it: a dashed box with a ＋, as
+/// an open place (others read 「待定」). In 安排服事's table at the
 /// start of the cell, under the duty's name, as names are: a column cut at
 /// the screen's edge still shows both. [wide]: across the row, the only
 /// duty shown, with no name above it; else as wide as the room it has, up
