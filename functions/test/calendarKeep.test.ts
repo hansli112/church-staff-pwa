@@ -9,7 +9,7 @@ import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
 import { onMemberDeleted, onMemberUpdated } from '../src/triggers.js';
 import {
-  at, camp, connect, consent, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
+  at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
 } from './calendarWorld.js';
 import { caller, db, fakePush, rejectsWith } from './support.js';
@@ -772,6 +772,122 @@ describe('the same calendar again', () => {
   });
 });
 
+describe('back in the first calendar, before its events are moved there', () => {
+  /** An event with a roster in calendar 1, taken to 2, and 1 picked again: the move is still to run. [then]: while 2 is connected. */
+  const between = async (then: (d: World) => Promise<unknown> = async () => {}) => {
+    const d = world([{ ...meeting }, { ...dentist }]);
+    const second = secondCalendar(d);
+    await connect(d);
+    await rosterFor(meeting, { calendarId: 'cal-1' });
+    at(10);
+    await pickAgain(d, 'cal-2');
+    at(15);
+    await then(d);
+    at(20);
+    await pick(d, 'cal-1');
+    return { d, second };
+  };
+  const theMeeting = async (d: World) => (await read(d)).find((e) => e.id === 'meeting1')!;
+  const live = (events: CalendarEvent[]) => titles(events.filter((e) => !e.cancelled)).sort();
+  const cancelled = async () => (await rosterAt('meeting1').get()).get('cancelledAt') !== undefined;
+
+  test('deleted: it is gone at once and stays gone, from this calendar only, and its roster is cancelled', async () => {
+    const { d, second } = await between();
+    await remove(d, await theMeeting(d));
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+    await triggered(d);
+    await hourly(d, 80);
+    await synced(d);
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+    assert.deepEqual(live(d.events), ['看牙醫']);
+    assert.deepEqual(live(second.events), ['同工會']);
+    assert.equal(await cancelled(), true);
+  });
+
+  test('changed while the second was connected, then deleted: gone all the same', async () => {
+    const { d } = await between(async (d) => save(d, { ...practice, id: 'meeting1', title: '同工會（改）' }));
+    await remove(d, await theMeeting(d));
+    await triggered(d);
+    await hourly(d, 80);
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+    assert.deepEqual(live(d.events), ['看牙醫']);
+  });
+
+  test('changed in Google Calendar since the church left it: it stays, with its roster', async () => {
+    const { d } = await between(async (d) => d.edit('meeting1', { title: '在 Google 改過' }));
+    await remove(d, await theMeeting(d));
+    await triggered(d);
+    assert.deepEqual(titles(await read(d)), ['在 Google 改過', '看牙醫']);
+    assert.equal(await cancelled(), false);
+  });
+
+  test('deleted, Google failing: it is not shown meanwhile, and goes at the retry', async () => {
+    const { d } = await between();
+    await remove(d, await theMeeting(d));
+    failing(d, 'remove', { id: 'meeting1' });
+    await triggered(d);
+    assert.deepEqual(live(d.events), ['同工會', '看牙醫'].sort());
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+    await hourly(d, 100);
+    assert.deepEqual(live(d.events), ['看牙醫']);
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+  });
+
+  test('changed: the change goes to Google; changed and then deleted, it is gone', async () => {
+    const { d } = await between();
+    await save(d, { ...practice, id: 'meeting1', title: '同工會（改）' });
+    await triggered(d);
+    assert.deepEqual(live(d.events), ['同工會（改）', '看牙醫'].sort());
+
+    at(30);
+    await pickAgain(d, 'cal-2');
+    at(40);
+    await pick(d, 'cal-1');
+    await save(d, { ...practice, id: 'meeting1', title: '再改' });
+    await remove(d, await theMeeting(d));
+    await triggered(d);
+    assert.deepEqual(live(d.events), ['看牙醫']);
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+  });
+
+  test('deleted and undone: it is there once, with its roster', async () => {
+    const { d } = await between();
+    const e = await theMeeting(d);
+    await remove(d, e);
+    const again = (await calendarWrite(d, caller('editor'), {
+      churchId: 'C1', op: 'upsert', event: { ...e, id: undefined }, restoreRosterOf: 'meeting1', appEvents: true,
+    })).event!;
+    await triggered(d);
+    await hourly(d, 80);
+    assert.deepEqual((await read(d)).map((x) => x.id).sort(), ['dentist1', again.id]);
+    assert.deepEqual(live(d.events), ['同工會', '看牙醫'].sort());
+    assert.deepEqual(await people(again.id!), ['staff']);
+  });
+
+  test('one not yet in the second, changed there: deleted in the first, it is gone', async () => {
+    const { d } = await between(async (d) => {
+      // It had not got to the second: as after a move that failed.
+      await kept('meeting1').update({ calendarId: 'cal-1', moving: { to: 'cal-2', at: Timestamp.fromDate(d.now()) } });
+      await save(d, { ...practice, id: 'meeting1', title: '同工會（改）' });
+    });
+    await remove(d, await theMeeting(d));
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+    await triggered(d);
+    assert.deepEqual(live(d.events), ['看牙醫']);
+  });
+
+  test('deleted, and the second picked right after: that one, which has it, shows it, and it is the church’s again from there', async () => {
+    const { d, second } = await between();
+    await remove(d, await theMeeting(d));
+    await pickAgain(d, 'cal-2');
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    at(60);
+    await pickAgain(d, 'cal-1');
+    assert.deepEqual(titles(await read(d)), ['同工會', '看牙醫']);
+    assert.deepEqual([live(d.events), live(second.events)], [['同工會', '看牙醫'].sort(), ['同工會']]);
+  });
+});
+
 describe('deleted while another calendar was connected', () => {
   /** An event with a roster taken from calendar 1 to 2, deleted there, and 1 again. */
   const back = async () => {
@@ -791,10 +907,57 @@ describe('deleted while another calendar was connected', () => {
 
   test('the first, which has it still, shows it again; its roster stays cancelled', async () => {
     const { d, second } = await back();
+    await synced(d);
+    assert.equal(await cancelled(), true);
     assert.deepEqual(titles(await read(d)), ['同工會']);
     assert.deepEqual(inGoogle(d).length, 1);
     assert.deepEqual(second.events.filter((e) => !e.cancelled), []);
-    assert.equal(await cancelled(), true);
+  });
+
+  test('it can be arranged at once, from none: the roster there was is out of the way, still cancelled', async () => {
+    const { d } = await back();
+    await read(d);
+    assert.equal((await rosterAt('meeting1').get()).exists, false, 'the App adds one only where there is none');
+    await rosterFor(meeting, { calendarId: 'cal-1', duties: [] });
+    await rosterMade(d, 'meeting1');
+    await synced(d);
+    await read(d);
+    const [now, ...was] = (await db.collection('churches/C1/rosters').get()).docs.sort((a) => (a.id === 'ev_meeting1' ? -1 : 1));
+    assert.deepEqual([now.get('cancelledAt'), now.get('duties')], [undefined, []]);
+    assert.equal(was.length, 1);
+    assert.equal(was[0].id, `ev_${was[0].get('eventId')}`);
+    assert.ok(was[0].get('cancelledAt'));
+    assert.deepEqual(was[0].get('duties')[0].people, ['staff']);
+  });
+
+  test('so too when it had not got to the second one yet, whatever looks at it first', async () => {
+    const d = world([{ ...meeting }]);
+    secondCalendar(d);
+    await connect(d);
+    await rosterFor(meeting, { calendarId: 'cal-1' });
+    at(10);
+    await pick(d, 'cal-2');
+    await remove(d, (await read(d))[0]);
+    at(30);
+    await pickAgain(d, 'cal-1');
+    await synced(d);
+    assert.equal(await cancelled(), true, 'not on again by itself');
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    assert.equal((await rosterAt('meeting1').get()).exists, false);
+  });
+
+  test('deleted there and undone only now: the roster goes onto the event made again', async () => {
+    const { d } = await back();
+    await read(d);
+    const undo = (by: string) => calendarWrite(d, caller(by), {
+      churchId: 'C1', op: 'upsert', event: { ...practice, groups: ['ministry:band'] }, restoreRosterOf: 'meeting1', appEvents: true,
+    });
+    await db.doc('churches/C1/members/staff').update({ identities: [{ kind: 'ministryLead', ministry: 'band' }], leadMinistries: ['band'] });
+    await rejectsWith(undo('staff'), 'permissionDenied');
+    const { event } = await undo('editor');
+    assert.deepEqual(await people(event!.id!), ['staff']);
+    assert.equal((await rosterAt(event!.id!).get()).get('cancelledAt'), undefined);
+    assert.equal((await db.collection('churches/C1/rosters').get()).size, 1);
   });
 
   for (const how of ['the trigger', 'the roster sync', 'disconnecting'] as const) {
@@ -1041,6 +1204,52 @@ describe('connected again, Google having changed an event deleted or changed in 
       assert.deepEqual(d.events, was);
       assert.deepEqual(d.calls.removed, []);
     });
+  });
+});
+
+describe('an event back in the calendar it was deleted from', () => {
+  /** Deleted in the App with its roster, and out of Google's trash again. */
+  const untrashed = async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting, { calendarId: 'cal-1' });
+    await rosterMade(d, 'meeting1');
+    at(5);
+    await remove(d, (await read(d))[0]);
+    at(30);
+    d.edit('meeting1', { cancelled: false });
+    return d;
+  };
+
+  test('its roster is on again once the App shows it, not only at the next sync', async () => {
+    const d = await untrashed();
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    const roster = await rosterAt('meeting1').get();
+    assert.deepEqual([roster.get('cancelledAt'), await people('meeting1')], [undefined, ['staff']]);
+  });
+
+  test('a month read from before it was deleted does not put its roster back', async () => {
+    const d = world([{ ...meeting }]);
+    await connect(d);
+    await rosterFor(meeting, { calendarId: 'cal-1' });
+    const e = (await read(d))[0];
+    during(d, 'events', () => remove(d, e));
+    await db.recursiveDelete(db.collection('calendarCache'));
+    await read(d);
+    assert.ok((await rosterAt('meeting1').get()).get('cancelledAt'));
+    assert.equal((await rosterAt('meeting1').get()).get('duties').length, 1);
+  });
+
+  test('its roster cannot be read: the month is still answered, and the next read sees to it', async () => {
+    const d = await untrashed();
+    const { get } = d.google;
+    d.google.get = async () => {
+      throw googleSays('google 503: later');
+    };
+    assert.deepEqual(titles(await read(d)), ['同工會']);
+    d.google.get = get;
+    await read(d);
+    assert.equal((await rosterAt('meeting1').get()).get('cancelledAt'), undefined);
   });
 });
 

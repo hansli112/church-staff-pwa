@@ -38,6 +38,8 @@ import { instantOf, instantOfTime, type ChurchTimeZone } from './timeZones.js';
  *   roster. `guessed`: Google could not say how it is; this is what its
  *   roster says.
  * - `formerly`: in the calendar before this one it has another id ([Formerly]).
+ * - `before`: how it was in the calendar before this one, by the same id
+ *   ([Before]); it may be there still.
  * - `mergedInto` (a deleted one): it goes by this id now.
  * - `goneFromGoogle` (a deleted one): Google has it no more, and nobody
  *   deleted it here: a day of a series may be there under another id.
@@ -75,6 +77,9 @@ export interface Formerly {
   originalStart?: string;
   forRoster?: true;
 }
+
+/** What an event was in the calendar it was in before, which has it under the same id. */
+export type Before = Pick<Formerly, 'calendarId' | 'synced'>;
 
 /** Google's rule for an event id given to it, and so for every one made here: base32hex, 5 to 1024 characters. */
 export const isGoogleId = (id: string) => /^[a-v0-9]{5,1024}$/.test(id);
@@ -184,7 +189,7 @@ const had = (d: DocumentSnapshot, fields: string[]) =>
   Object.fromEntries(fields.flatMap((k) => (d.get(k) === undefined ? [] : [[k, d.get(k) as unknown]])));
 
 /** What a copy has that Google does not say, for one written whole in the calendar it is in: when it was made and changed, why it is kept and what it was before. */
-export const ownFields = (d: DocumentSnapshot) => had(d, ['createdAt', 'updatedAt', 'forRoster', 'formerly']);
+export const ownFields = (d: DocumentSnapshot) => had(d, ['createdAt', 'updatedAt', 'forRoster', 'formerly', 'before']);
 
 /** What is left of [d], deleted in calendar [calendarId] too as of [at]: nothing of the event. */
 export const tombstone = (d: DocumentSnapshot, o: { calendarId: string; at: Timestamp; mergedInto?: string; goneFromGoogle?: true }) => ({
@@ -201,10 +206,26 @@ const ANY_MONTH = Timestamp.fromDate(new Date('9999-01-01'));
 /** Whether a calendar may have [d]. */
 const mayBeInGoogle = (d: DocumentSnapshot) => d.get('moving') !== undefined || d.get('synced') !== undefined;
 
-/** What is left of [d], deleted here at [at]: where Google has it or may, and as what, to be deleted there too. */
-function deletedHere(d: DocumentSnapshot, at: Timestamp) {
+/**
+ * What is left of [d], deleted here at [at]: where Google has it or may, and
+ * as what, to be deleted there too. That is [connected] when one is: the
+ * calendar just picked may have it from before, and is still to be given
+ * the others (calendarMove.ts).
+ */
+function deletedHere(d: DocumentSnapshot, at: Timestamp, connected: string | null) {
   const fields = ['calendarId', 'synced', 'syncedAt', 'moving', 'recurringEventId', 'originalStart', 'forRoster'];
-  return { deletedAt: at, ...had(d, fields), ...(mayBeInGoogle(d) ? { until: ANY_MONTH } : {}) };
+  const moving = connected !== null && mayBeInGoogle(d) ? { moving: outOf(d, at, connected) } : {};
+  return { deletedAt: at, ...had(d, fields), ...moving, ...(mayBeInGoogle(d) ? { until: ANY_MONTH } : {}) };
+}
+
+/** [Moving] of [d], deleted here at [at], out of [calendarId]: as that had it, if known, else as another was given it. */
+function outOf(d: DocumentSnapshot, at: Timestamp, calendarId: string): Moving {
+  const moving = d.get('moving') as Moving | undefined;
+  const [there, synced, before] = [d.get('calendarId') as string | undefined, d.get('synced') as Print | undefined, d.get('before') as Before | undefined];
+  const known = there === calendarId ? synced : before?.calendarId === calendarId ? before.synced : undefined;
+  if (moving?.to === calendarId) return !moving.sent && known ? { ...moving, sent: known } : moving;
+  const sent = known ?? synced ?? moving?.sent;
+  return { to: calendarId, at, ...(sent ? { sent } : {}), deleted: true };
 }
 
 /**
@@ -218,7 +239,7 @@ export function deleteCopy(deps: Deps, cid: string, calendarId: string, id: stri
   return deps.db.runTransaction(async (tx) => {
     const d = await tx.get(ref);
     if (!d.exists || d.get('calendarId') !== calendarId || d.get('mergedInto')) return;
-    tx.set(ref, d.get('moving') ? deletedHere(d, at) : tombstone(d, { calendarId, at }));
+    tx.set(ref, d.get('moving') ? deletedHere(d, at, null) : tombstone(d, { calendarId, at }));
   });
 }
 
@@ -637,7 +658,7 @@ export function appCalendar(deps: Deps, cid: string, connected: string | null): 
       await change(ref, (tx, d) => {
         if (!d.exists || isDeleted(d)) fail('not-found', 'notFound');
         const at = Timestamp.fromDate(deps.now());
-        tx.set(ref, deletedHere(d, at));
+        tx.set(ref, deletedHere(d, at, connected));
         const its = connected === null ? undefined : waitsFor(d, connected);
         if (connected === null || !its) return;
         // The calendar's own, by the id it has there, goes too, and is not
