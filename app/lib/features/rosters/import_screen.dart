@@ -208,7 +208,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       expand: true,
       builder: (_) => _WhoSheet(
         name: raw,
-        suggested: _session.candidates(raw),
+        suggested: _session.candidates(raw, ref.read(importPlanProvider(widget.serviceType))?.report),
         staff: ref.read(staffProvider).value ?? Staff.empty,
         addsStaff: _addsStaff(ref.read(meProvider).value),
       ),
@@ -1139,11 +1139,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     // for an exact name two members share.
     final similar = [
       for (final e in report.unresolved.entries)
-        if (e.value.isNotEmpty && !e.value.any((m) => m.name.trim() == e.key)) e,
+        if (e.value.isNotEmpty && !report.sameName.contains(e.key)) e,
     ];
+    final similarNames = {for (final e in similar) e.key};
     final unmatched = [
       for (final e in report.unresolved.entries)
-        if (!similar.contains(e)) e,
+        if (!similarNames.contains(e.key)) e,
     ];
     final toFix = {
       for (final MapEntry(key: row, value: issues) in report.errors.entries)
