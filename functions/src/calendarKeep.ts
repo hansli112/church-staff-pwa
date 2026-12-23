@@ -14,7 +14,7 @@ import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 /**
  * What stays with a church when its Google calendar goes (#228):
  * disconnected, another picked, connected anew, or let go of because who
- * connected it is no longer an admin. The events added in the App and those
+ * connected it left the church. The events added in the App and those
  * with a roster stay, as Google had them last, and every roster does; what
  * was only ever in Google does not, and nothing in Google is touched.
  *

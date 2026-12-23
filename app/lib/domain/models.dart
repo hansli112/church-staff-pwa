@@ -1586,12 +1586,25 @@ enum CalendarPrompt {
   /// Google no longer honours the grant.
   reconnect,
 
-  /// Let go of because who connected it is no longer an admin.
+  /// Let go of with who connected it ([ConnectorGone] says why).
   connectorLeft;
 
   /// Whether it can be put away: the church goes on without it.
   bool get dismissible => this == connect || this == connectorLeft;
 }
+
+/// Why a church's Google Calendar went with who connected it.
+enum ConnectorGone {
+  /// Out of the church: removed, left, or their account deleted.
+  left,
+
+  /// Disconnected it themselves, no longer an admin.
+  withdrew,
+}
+
+/// An admin's Google account could not edit the church's calendar, when they
+/// were to be the one it is connected by; [at] tells one try from another.
+typedef TakeOverRefused = ({String uid, DateTime at});
 
 /// churches/{cid}/settings/calendar, written by the backend: the Google
 /// calendar the church's events go to. A church has its events with or
@@ -1602,6 +1615,9 @@ class CalendarSettings {
     this.connected = false,
     this.needsReconnect = false,
     this.connectorLeft = false,
+    this.connectorGone,
+    this.connectedBy,
+    this.takeOverRefused,
     this.calendarName,
     this.calendarId,
     this.revision,
@@ -1614,8 +1630,19 @@ class CalendarSettings {
   final bool connected;
   final bool needsReconnect;
 
-  /// Not connected any more, because who connected it is no longer an admin.
+  /// Not connected any more, as whoever connected it is gone.
   final bool connectorLeft;
+
+  /// Why, with [connectorLeft]. Null when that was before 2026-12: they were
+  /// no longer an admin, which since then keeps it connected.
+  final ConnectorGone? connectorGone;
+
+  /// The uid of who connected it. Null for a church connected before 2026-12
+  /// whose calendar was not used since, and with none connected.
+  final String? connectedBy;
+
+  /// The last taking over that did not work out, until one does.
+  final TakeOverRefused? takeOverRefused;
 
   /// Connected, and Google still honours the grant.
   bool get usable => connected && !needsReconnect;
@@ -1628,6 +1655,10 @@ class CalendarSettings {
 
   /// A Google calendar is picked: the events are its, and those kept with us.
   bool get picked => connected && calendarName != null;
+
+  /// The events go to and come from Google with [uid]'s account: were they to
+  /// leave the church, that would stop.
+  bool syncsBy(String uid) => usable && picked && connectedBy == uid;
 
   /// What an admin is told, if anything.
   CalendarPrompt? get prompt => switch (this) {

@@ -327,7 +327,7 @@ describe('who connected it', () => {
     assert.deepEqual([await holder(), d.calls.revoked], [null, ['refresh-good']]);
     const { updatedAt: _, ...said } = (await settings.get()).data()!;
     assert.deepEqual(said, { connected: false, connectorLeft: true, connectorGone: 'withdrew' });
-    assert.deepEqual(d.sent.map((s) => [s.tokens, s.body]), [[['tok-other'], '連接的人中斷了連接，點一下重新連接']]);
+    assert.deepEqual(d.sent.map((s) => [s.tokens, s.body]), [[['tok-other'], '連接的人自己中斷了，點一下重新連接']]);
     await rejectsWith(calendarDisconnect(d, caller('pastor'), { churchId: 'C1' }), 'permissionDenied');
   });
 

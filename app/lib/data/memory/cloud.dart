@@ -125,8 +125,8 @@ class MemoryCloud implements CloudApi {
         _b.churches[c.id] = _deleted(c, _b.clock());
       }
     }
-    for (final m in _b.members.values) {
-      m.remove(uid);
+    for (final MapEntry(key: cid, value: m) in _b.members.entries) {
+      if (m.remove(uid) != null) _b._releaseCalendar(cid, uid);
     }
     for (final r in _b.joinRequests.values) {
       r.remove(uid);

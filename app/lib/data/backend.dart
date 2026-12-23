@@ -499,9 +499,13 @@ abstract interface class CalendarData {
   Stream<CalendarSettings> settings();
 
   /// Where an admin connects it: Google then gives the backend the
-  /// connection.
-  Future<Uri> authUrl();
+  /// connection. [takeOver]: this admin is to be the one it is connected by
+  /// instead, the calendar staying the same; [removing], whose 同工 page
+  /// that began on, which the web comes back to.
+  Future<Uri> authUrl({bool takeOver = false, String? removing});
 
+  /// The calendars of the account connected. Who connected it, no longer an
+  /// admin, is only told the account's own.
   Future<List<CalendarChoice>> choices();
 
   /// Events of [month] (`YYYY-MM`).
@@ -513,6 +517,7 @@ abstract interface class CalendarWrites {
   Future<void> select(String calendarId, String calendarName);
 
   /// The events added in the app, and those with a team or a roster, stay.
+  /// An admin does, or who connected it.
   Future<void> disconnect();
 
   /// [previous] is the event before editing, so a move to another month

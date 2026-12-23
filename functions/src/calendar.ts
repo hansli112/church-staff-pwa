@@ -483,7 +483,7 @@ async function takenOver(
     }
     return 'failed';
   } catch (e) {
-    console.warn(`calendarCallback ${churchId}: not taken over`, loggable(e));
+    logGoogleFailure('warn', `calendarCallback ${churchId}: not taken over`, e);
     return 'failed';
   } finally {
     if (unused) {
@@ -519,7 +519,7 @@ async function revokeUnused(deps: CalDeps, churchId: string, uid: string | undef
     await deps.google.revoke(refreshToken);
   } catch (e) {
     // Revoked already on Google's side, or it is out of reach; it is forgotten here all the same.
-    console.warn(`calendar ${churchId}: unused grant not revoked`, loggable(e));
+    logGoogleFailure('warn', `calendar ${churchId}: unused grant not revoked`, e);
   }
 }
 
@@ -1774,7 +1774,7 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       });
       if (res.status === 404) return false;
       // Not too many requests, nor the API turned off: those are 403 too, and no answer.
-      if (res.status === 403 && /"reason":\s*"(forbidden|requiredAccessLevel)"/.test(await res.clone().text())) return false;
+      if (res.status === 403 && NOT_THEIRS.test(await res.clone().text())) return false;
       const { accessRole } = (await json(res, token)) as { accessRole?: string };
       return accessRole === 'writer' || accessRole === 'owner';
     },
