@@ -1627,9 +1627,6 @@ class L10nDe extends L10n {
   String get importPreview => 'Vorschau';
 
   @override
-  String get importApply => 'In den Dienstplan übernehmen';
-
-  @override
   String importFixFirst(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

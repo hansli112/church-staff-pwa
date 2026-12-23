@@ -472,7 +472,6 @@
   "photoFailed": "読み取れませんでした。もっと鮮明な写真でお試しください。",
   "photoUnavailable": "写真の読み取りは現在利用できません。しばらくしてからお試しください。",
   "importPreview": "プレビュー",
-  "importApply": "奉仕表に適用",
   "importFixFirst": "あと{count}か所を修正",
   "importNoDay": "日付が読み取れません",
   "importWhoIs": "「{name}」は誰？",

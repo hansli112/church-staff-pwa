@@ -2754,12 +2754,6 @@ abstract class L10n {
   /// **'預覽'**
   String get importPreview;
 
-  /// No description provided for @importApply.
-  ///
-  /// In zh, this message translates to:
-  /// **'套用到服事表'**
-  String get importApply;
-
   /// The import button while something on the days is still to fix
   ///
   /// In zh, this message translates to:

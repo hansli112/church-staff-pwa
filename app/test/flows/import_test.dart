@@ -1418,7 +1418,7 @@ void main() {
       findsNWidgets(3),
       reason: 'the day circle clears what is left ticked: both rows, and the day line',
     );
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '套用到服事表')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '匯入 0 天')).onPressed, isNull);
     await tester.tap(dayCircle());
     await settle(tester);
     expect(findShownContaining('保留原本的'), findsNothing);

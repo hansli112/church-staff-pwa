@@ -473,7 +473,6 @@
   "photoFailed": "Couldn’t read this photo. Try a clearer one.",
   "photoUnavailable": "Photo import isn’t available right now. Try again later.",
   "importPreview": "Preview",
-  "importApply": "Apply to schedule",
   "importFixFirst": "{count, plural, =1{1 thing to fix} other{{count} things to fix}}",
   "importNoDay": "Date unclear",
   "importWhoIs": "Who is “{name}”?",

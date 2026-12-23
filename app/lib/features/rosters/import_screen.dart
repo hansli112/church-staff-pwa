@@ -73,7 +73,6 @@ class ImportScreen extends ConsumerStatefulWidget {
 class _ImportScreenState extends ConsumerState<ImportScreen> {
   final _page = GlobalKey<ScaffoldState>();
   bool _ready = false;
-  bool _applying = false;
   bool _advanced = false;
 
   /// Rows the person opened or closed, over how they start: open when
@@ -85,9 +84,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// The load of rows this page came to and has not gone on with: shown as
   /// 繼續上次的匯入, not as the preview.
   int? _aside;
-
-  /// Imported: leaving says nothing.
-  bool _applied = false;
 
   final _scroll = ScrollController();
   var _fixAt = -1;
@@ -131,7 +127,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   ImportDraft get _draft => ref.read(importSessionProvider(widget.serviceType));
 
-  bool get _busy => _draft.busy || _applying;
+  /// Busy with what this page shows: a write left behind does not hold up
+  /// another import.
+  bool get _busy => _draft.busy || (_draft.write == ImportWrite.writing && _draft.load != _aside);
 
   /// With shared images: whether this page began the draft shown. One left
   /// from photos read earlier is another import's.
@@ -156,7 +154,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   void initState() {
     super.initState();
     final draft = _draft;
-    if (!_session.takeResume() && draft.hasDraft) _aside = draft.load;
+    final resume = _session.takeResume();
+    // One being written is not to be applied again from here.
+    if (draft.write != null || (!resume && draft.hasDraft)) _aside = draft.load;
   }
 
   @override
@@ -410,9 +410,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// Leaving with rows not imported: nothing is asked, they are kept, and
   /// the page gone back to offers to go on.
   void _left() {
-    if (_applied || (widget.shared != null && !_begun)) return;
+    if (widget.shared != null && !_begun) return;
     final draft = _draft;
-    if (!draft.hasDraft || draft.readingSince != null) return;
+    if (!draft.hasDraft || draft.write != null || draft.readingSince != null) return;
     final l10n = L10n.of(context);
     final router = GoRouter.of(context);
     final session = _session;
@@ -471,7 +471,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       fields: [
         _ImportField(
           'JSON',
-          const JsonEncoder.withIndent('  ').convert(_draft.effective.toJson()),
+          // As the sheet wrote it: answers about duties stay answers.
+          const JsonEncoder.withIndent('  ').convert(_draft.rows.toJson()),
           lines: 10,
           validate: (text) {
             try {
@@ -633,12 +634,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final scope = ref.read(churchWritesProvider).scope();
     // Taken before the roster is written: the ticks as the person saw them.
     final ticked = _ticked;
-    setState(() => _applying = true);
+    // Said, with its 復原, whether or not the page is still there by then.
+    final app = Navigator.of(context, rootNavigator: true).context;
+    final route = ModalRoute.of(context);
+    bool here() => mounted && _sameDraft(key) && (route?.isCurrent ?? false);
     try {
       final applied = await _session.applyShown(shown, ticked);
-      if (!(mounted && _sameDraft(key))) return;
-      _applied = true;
-      _session.finish();
+      if (!scope.holds || !app.mounted) return;
       final days = applied.days, made = applied.eventsMade;
       final done = switch (applied.outcome) {
         ImportOutcome.nothingDone => null,
@@ -650,7 +652,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ?done,
         if (applied.eventsFailed.isNotEmpty) l10n.importEventsFailed(applied.eventsFailed.join(l10n.listSeparator)),
       ].join('\n');
-      showChurchToast(scope, context, text, onUndo: applied.undo);
+      showChurchToast(scope, app, text, onUndo: applied.undo);
+      if (!mounted || !here()) return;
       // 服事表 comes back on this service, at the first day imported.
       ref.read(selectedServiceProvider.notifier).select(widget.serviceType);
       if (shown.rosters.isNotEmpty) {
@@ -663,13 +666,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         Navigator.of(context).pop();
       }
     } on CloudException catch (error) {
-      if (mounted && _sameDraft(key)) {
-        showToast(context, error.code == CloudErrorCode.conflict ? l10n.importConflict : errorText(l10n, error));
+      if (scope.holds && app.mounted) {
+        showToast(app, error.code == CloudErrorCode.conflict ? l10n.importConflict : errorText(l10n, error));
       }
     } catch (_) {
-      if (mounted && _sameDraft(key)) showToast(context, l10n.saveFailed);
-    } finally {
-      if (mounted) setState(() => _applying = false);
+      if (scope.holds && app.mounted) showToast(app, l10n.saveFailed);
     }
   }
 
@@ -716,7 +717,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final current = ref.watch(importSessionProvider(widget.serviceType));
     final key = _session.draftKey;
     if (_shownDraft != null && !identical(_shownDraft, key)) {
-      _applying = false;
       _lastPlan = null;
       _begun = false;
       _aside = null;
@@ -731,13 +731,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final previews = own && _previews(draft);
     final planned = ref.watch(importPlanProvider(widget.serviceType));
     final plan = previews ? planned : null;
+    final applying = previews && draft.write != null;
     _ready =
         ref.watch(rosterEditingProvider(widget.serviceType)) &&
         ref.watch(churchOpenProvider) &&
         ref.watch(arrangesProvider(widget.serviceType)).any;
-    if (_ready && plan != null && !_applying) _lastPlan = plan;
+    if (_ready && plan != null && !applying) _lastPlan = plan;
     if (!previews) _lastPlan = null;
-    final shown = _ready && !_applying ? plan : _lastPlan;
+    final shown = _ready && !applying ? plan : _lastPlan;
     if (widget.shared != null) {
       ref.read(sharedImportProvider.notifier).held = _begun && (draft.busy || previews);
     }
@@ -765,7 +766,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             title: Text(shown == null ? l10n.photoImport : l10n.importPreview),
             actions: [
               if (shown != null) ...[
-                if (draft.photos.isNotEmpty) TextButton(onPressed: _showPhotos, child: Text(l10n.importPhoto)),
+                if (draft.photos.isNotEmpty)
+                  TextButton(onPressed: applying ? null : _showPhotos, child: Text(l10n.importPhoto)),
                 IconButton(
                   tooltip: l10n.importJsonEdit,
                   onPressed: _ready && !_busy ? _editJson : null,
@@ -830,7 +832,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return ListView(
       padding: const EdgeInsets.all(Space.m),
       children: [
-        if (shared == null && !_busy && draft.hasDraft) _resumeRow(draft, planned, l10n, c),
+        if (shared == null && !_busy && draft.hasDraft && draft.write == null) _resumeRow(draft, planned, l10n, c),
         if (shared == null)
           BalancedText(l10n.photoIntro, textAlign: TextAlign.start, style: AppText.body)
         else if (!(_busy && _begun))
@@ -1109,7 +1111,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       children: [
         for (final (day, row) in replaced)
           () {
-            final kept = draft.keep.contains(row.item);
+            final kept = draft.kept.contains(row.item);
             void toggle() => _session.setKept([row.item], kept: !kept);
             return _tickRow(
               lead: _tick(on: !kept, label: l10n.importKeepToggleLabel(row.item.name), onTap: enabled ? toggle : null),
@@ -1186,7 +1188,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       header: l10n.importChangesHeader,
       children: [
         for (final (i, row) in rows.indexed)
-          if (row.isObject) ..._day(i, row, plan, draft.keep, l10n),
+          if (row.isObject) ..._day(i, row, plan, draft.kept, l10n),
       ],
     );
   }
@@ -1209,7 +1211,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final summary = importDaySummary(listed, keep);
     final open = _open[index] ?? issues.isNotEmpty;
     final enabled = _ready && !_busy;
-    final on = !skipped && diff.any((r) => !keep.contains(r.item));
+    // By the lines shown: an empty duty of a new day has none to tick.
+    final on = !skipped && (listed.isEmpty ? diff : listed).any((r) => !keep.contains(r.item));
     final label = day == null ? l10n.importNoDay : dayLabel(l10n, day, today);
     final warn = EventColors.of(context, 1).fg;
     final grey = c.secondaryLabel;
@@ -1511,10 +1514,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return (
       // Said while it is applied: the page stays, faded, until it closes.
       list: AnimatedOpacity(
-        opacity: _applying ? 0.4 : 1,
+        opacity: draft.write != null ? 0.4 : 1,
         duration: const Duration(milliseconds: 200),
         child: IgnorePointer(
-          ignoring: _applying,
+          ignoring: draft.write != null,
           child: ListView(
             controller: _scroll,
             padding: const EdgeInsets.only(bottom: Space.xl),
@@ -1624,11 +1627,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 : toConfirm > 0
                 ? l10n.importConfirmFirst(toConfirm)
                 : eventsTicked == 0
-                ? (plan.rosters.isEmpty ? l10n.importApply : l10n.importApplyDays(plan.rosters.length))
+                ? l10n.importApplyDays(plan.rosters.length)
                 : eventsOnly
                 ? l10n.importApplyEvents(eventsTicked)
                 : l10n.importApplyBoth(plan.rosters.length, eventsTicked),
-            busy: _busy,
+            busy: _busy || draft.write != null,
             // With things to fix it is the way to them, one after another.
             onPressed: toFix > 0
                 ? () => _fixNext([

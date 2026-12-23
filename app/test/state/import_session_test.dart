@@ -491,15 +491,6 @@ void main() {
       expect(roles(c), ['司琴', '司琴']);
     });
 
-    test('what was kept of it is kept under its answer', () async {
-      final c = await opened(seededChurch());
-      session(c).load(unknown);
-      session(c).setKept([ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '招待組')], kept: true);
-      session(c).answerDuty('招待組', '招待');
-      session(c).answerDuty('招待組', '司琴');
-      expect(c.read(importSessionProvider('sunday')).keep, {ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '司琴')});
-    });
-
     test('a day edited after the answer is edited as it shows', () async {
       final c = await opened(seededChurch());
       session(c).load(unknown);
@@ -508,6 +499,204 @@ void main() {
       expect(plan(c).changes.values.first.after.duties.firstWhere((d) => d.role == '招待').people, ['陳志豪']);
       expect(roles(c), ['招待', '招待']);
     });
+  });
+
+  group('an answer and what was done since', () {
+    Map<String, Object> day(int day, Map<String, List<String>> duties) => {
+      'date': '2026-10-$day',
+      'duties': [
+        for (final MapEntry(:key, :value) in duties.entries) {'role': key, 'people': value},
+      ],
+    };
+    // 10/11 is saved with 王牧師 on 司會, nobody on 司琴, 李美玉 on 招待.
+    final rows = [
+      day(11, {
+        '司會': ['陳志豪'],
+        '招待組': ['吳小芬'],
+      }),
+      day(18, {
+        '招待組': ['吳小芬'],
+      }),
+    ];
+    final merged = [
+      day(11, {
+        '招待': ['陳志豪'],
+        '招待組': ['吳小芬'],
+      }),
+    ];
+
+    /// Who [role] would be on the [date] of October, as imported.
+    List<String>? written(ProviderContainer c, int date, String role) => plan(c).rosters
+        .where((r) => r.day == Day(2026, 10, date))
+        .firstOrNull
+        ?.duties
+        .where((d) => d.role == role)
+        .firstOrNull
+        ?.people;
+
+    ImportItem item(int date, String role) => ImportItem(Day(2026, 10, date), ImportItemKind.duty, role);
+
+    Future<ProviderContainer> loaded(List<Object> rows) async {
+      final c = await opened(seededChurch());
+      session(c).load(rows);
+      return c;
+    }
+
+    test('a day edited, then answered again: every day follows', () async {
+      final c = await loaded(rows);
+      session(c).answerDuty('招待組', '招待');
+      session(c).putDuty(0, 0, role: '司會', people: const ['王牧師']);
+      session(c).answerDuty('招待組', '司琴');
+      expect(written(c, 11, '司琴'), ['吳小芬']);
+      expect(written(c, 11, '招待'), ['李美玉'], reason: 'as saved');
+      expect(written(c, 18, '司琴'), ['吳小芬']);
+    });
+
+    test('a day edited, then the answer taken back: the sheet is as written', () async {
+      final c = await loaded(rows);
+      final answered = session(c).answerDuty('招待組', '招待');
+      session(c).putDuty(0, 0, role: '司會', people: const ['王牧師']);
+      await answered.undo();
+      expect(plan(c).report.unknownDuties, {'招待組'});
+      expect(written(c, 11, '招待組'), ['吳小芬']);
+      expect(written(c, 11, '招待'), ['李美玉'], reason: 'as saved');
+    });
+
+    test('two made one and edited: each keeps its own again when answered apart', () async {
+      final c = await loaded(merged);
+      session(c).answerDuty('招待組', '招待');
+      session(c).putDuty(0, 0, role: '招待', people: const ['陳志豪', '吳小芬', '林同工']);
+      expect(written(c, 11, '招待'), unorderedEquals(['陳志豪', '吳小芬', '林同工']));
+      session(c).answerDuty('招待組', '司琴');
+      expect(written(c, 11, '招待'), ['陳志豪', '林同工']);
+      expect(written(c, 11, '司琴'), ['吳小芬']);
+    });
+
+    test('two made one, a name taken off: off the one that had it', () async {
+      final c = await loaded(merged);
+      session(c).answerDuty('招待組', '招待');
+      session(c).putDuty(0, 0, role: '招待', people: const ['陳志豪']);
+      session(c).answerDuty('招待組', '司琴');
+      expect(written(c, 11, '招待'), ['陳志豪']);
+      expect(written(c, 11, '司琴'), isEmpty, reason: 'as saved: nothing of the sheet is left for it');
+    });
+
+    test('two made one, taken off: both gone', () async {
+      final c = await loaded(merged);
+      session(c).answerDuty('招待組', '招待');
+      session(c).removeDuty(0, 0);
+      expect(c.read(importSessionProvider('sunday')).rows.items.single.duties, isEmpty);
+    });
+
+    test('unticked stays with what the sheet wrote, whatever it is answered next', () async {
+      final c = await loaded(rows);
+      session(c).setKept([item(11, '司會')], kept: true);
+      session(c).answerDuty('招待組', '司會');
+      session(c).answerDuty('招待組', '司琴');
+      expect(written(c, 11, '司會'), ['王牧師'], reason: 'still unticked');
+      expect(written(c, 11, '司琴'), ['吳小芬']);
+    });
+
+    test('unticked under an answer stays unticked when the duty is added instead', () async {
+      final c = await loaded(rows);
+      session(c).answerDuty('招待組', '招待');
+      session(c).setKept([item(11, '招待')], kept: true);
+      await session(c).addDuty('招待組')!.done;
+      await pumpEventQueue();
+      expect(written(c, 11, '招待組'), isNot(['吳小芬']));
+      expect(written(c, 18, '招待組'), ['吳小芬']);
+    });
+
+    test('復原 of the answer leaves what was unticked since', () async {
+      final c = await loaded(rows);
+      final answered = session(c).answerDuty('招待組', '招待');
+      session(c).setKept([item(11, '司會')], kept: true);
+      await answered.undo();
+      expect(written(c, 11, '司會'), ['王牧師']);
+    });
+
+    test('two unticked as one are both written or both not', () async {
+      final c = await loaded(merged);
+      session(c).setKept([item(11, '招待')], kept: true);
+      session(c).answerDuty('招待組', '招待');
+      expect(written(c, 11, '招待'), anyOf(isNull, ['李美玉']), reason: 'shown unticked, so not written');
+      session(c).setKept([item(11, '招待')], kept: false);
+      expect(written(c, 11, '招待'), ['陳志豪', '吳小芬']);
+    });
+  });
+
+  test('an answered duty gone from the service is answered again, from what the sheet wrote', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    session(c).load([
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '招待組',
+            'people': ['吳小芬'],
+          },
+        ],
+      },
+    ]);
+    session(c).answerDuty('招待組', '招待');
+    b.setServices('grace', [
+      sundayService.copyWith(duties: ['司會', '司琴']),
+    ]);
+    await pumpEventQueue();
+    expect(plan(c).report.unknownDuties, {'招待'});
+    session(c).answerDuty('招待', '司琴');
+    expect(plan(c).report.unknownDuties, isEmpty);
+    expect(c.read(importSessionProvider('sunday')).effective.items.single.duties!.single.role, '司琴');
+  });
+
+  test('a draft gone on with after my rights shrank holds only what I still arrange', () async {
+    final b = seededChurch(as: editor);
+    final c = ProviderContainer(overrides: await testOverrides(b));
+    addTearDown(c.dispose);
+    c.listen(appStageProvider, (_, _) {});
+    await pumpEventQueue();
+    var page = c.listen(importPlanProvider('sunday'), (_, _) {});
+    await pumpEventQueue();
+    session(c).load([
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '司會',
+            'people': ['陳志豪'],
+          },
+          {
+            'role': '招待',
+            'people': ['陳志豪'],
+          },
+        ],
+      },
+    ]);
+    page.close();
+    await pumpEventQueue();
+    b.addMember(
+      'grace',
+      const Member(uid: 'editor', name: '林同工').withIdentities(const [DutyLead('sunday', '招待')]),
+    );
+    await pumpEventQueue();
+    page = c.listen(importPlanProvider('sunday'), (_, _) {});
+    await pumpEventQueue();
+    final draft = c.read(importSessionProvider('sunday'));
+    expect([for (final d in draft.rows.items.single.duties!) d.role], ['招待']);
+    expect(plan(c).rosters.single.duties.firstWhere((d) => d.role == '司會').people, ['王牧師']);
+  });
+
+  test('a write that lands after other rows were loaded leaves them to be imported', () async {
+    final b = seededChurch();
+    final c = await opened(b);
+    session(c).load(_rows);
+    b.writeHeld = Completer();
+    final applying = session(c).applyShown(plan(c), const []);
+    session(c).load(_rows);
+    b.writeHeld!.complete();
+    await applying;
+    expect(c.read(importSessionProvider('sunday')).hasDraft, isTrue);
   });
 
   group('editing a row', () {

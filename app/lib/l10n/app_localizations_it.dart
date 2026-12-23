@@ -1625,9 +1625,6 @@ class L10nIt extends L10n {
   String get importPreview => 'Anteprima';
 
   @override
-  String get importApply => 'Applica ai turni';
-
-  @override
   String importFixFirst(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

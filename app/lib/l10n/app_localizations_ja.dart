@@ -1541,9 +1541,6 @@ class L10nJa extends L10n {
   String get importPreview => 'プレビュー';
 
   @override
-  String get importApply => '奉仕表に適用';
-
-  @override
   String importFixFirst(int count) {
     return 'あと$countか所を修正';
   }

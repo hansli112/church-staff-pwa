@@ -484,7 +484,6 @@
   "photoFailed": "Impossibile leggere questa foto. Prova con una più nitida.",
   "photoUnavailable": "L’importazione da foto non è disponibile al momento. Riprova più tardi.",
   "importPreview": "Anteprima",
-  "importApply": "Applica ai turni",
   "importFixFirst": "{count, plural, =1{1 cosa da correggere} other{{count} cose da correggere}}",
   "importNoDay": "Data poco chiara",
   "importWhoIs": "Chi è “{name}”?",

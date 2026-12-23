@@ -27,6 +27,9 @@ class DraftEvent {
   final bool? ticked;
 }
 
+/// How far the write of a draft's preview got.
+enum ImportWrite { writing, written }
+
 /// What is being imported into one service before it is applied: the rows,
 /// from photos or pasted JSON, as edited, merged into the days; who each
 /// name is. It belongs to the church and account that opened it.
@@ -47,6 +50,7 @@ class ImportDraft {
     this.photos = const [],
     this.added = const {},
     this.load = 0,
+    this.write,
     this.photo,
     this.readingSince,
   });
@@ -78,15 +82,25 @@ class ImportDraft {
   final List<DraftEvent> events;
 
   /// What the person kept as it is saved, not taking the photo's: a duty by
-  /// its role or a 特別活動 by its name, in a day.
+  /// its role as [rows] wrote it, or a 特別活動 by its name, in a day. Read
+  /// as [kept].
   final Set<ImportItem> keep;
+
+  /// [keep] as the duties are now answered.
+  Set<ImportItem> get kept => {
+    for (final k in keep) k.kind == ImportItemKind.duty ? ImportItem(k.day, k.kind, roleOf(k.name)) : k,
+  };
+
+  /// What the duty [written] on the sheet is imported as.
+  String roleOf(String written) => answers[written] ?? written;
 
   /// Days with no meeting, or moved (#93), the person chose to write
   /// anyway: left alone otherwise.
   final Set<Day> applyOff;
 
-  /// What each duty the service lacks was said to be: one of the service's,
-  /// or itself (只在這幾天加). Read from [rows] as they are, so an answer can
+  /// What each duty the service lacks was said to be, by the name [rows]
+  /// wrote: one of the service's, or, as its own name, that it is added on
+  /// these days only (只在這幾天加). [rows] stay as written, so an answer can
   /// be changed or taken back.
   final Map<String, String> answers;
 
@@ -103,8 +117,11 @@ class ImportDraft {
   /// [rows] as they are imported: each duty as [answers] has it.
   ImportRows get effective => answers.isEmpty ? rows : rows.withDutiesAs(answers);
 
+  /// These rows being imported, or imported; null: not yet, or it failed.
+  final ImportWrite? write;
+
   /// Something not imported yet that leaving the page keeps.
-  bool get hasDraft => loaded && (!rows.isEmpty || events.isNotEmpty);
+  bool get hasDraft => loaded && write != ImportWrite.written && (!rows.isEmpty || events.isNotEmpty);
 
   /// The first photo being read, to show while it is: only until read.
   final Uint8List? photo;
@@ -130,6 +147,8 @@ class ImportDraft {
     List<Uint8List>? photos,
     Set<String>? added,
     int? load,
+    ImportWrite? write,
+    bool clearWrite = false,
     Uint8List? photo,
     DateTime? readingSince,
     bool clearReading = false,
@@ -148,6 +167,7 @@ class ImportDraft {
     photos: photos ?? this.photos,
     added: added ?? this.added,
     load: load ?? this.load,
+    write: clearWrite ? null : write ?? this.write,
     photo: clearReading ? null : photo ?? this.photo,
     readingSince: clearReading ? null : readingSince ?? this.readingSince,
   );
@@ -244,23 +264,40 @@ class ImportSession extends Notifier<ImportDraft> {
   /// Which draft is current; work begun on an earlier one is dropped.
   Object _draft = Object();
 
+  /// Which church and account this was built for.
+  Object _built = Object();
+
   @override
   ImportDraft build() {
     ref.onCancel(_onLeft);
     // Told here: onCancel may not read the state.
-    listenSelf((_, next) => _holds = next.hasDraft);
+    listenSelf((_, next) {
+      _holds = next.hasDraft;
+      _scopeSaid = next.scopeChanged;
+    });
     _holds = false;
     // Built again, the links made before are gone with it.
     _kept = null;
     _resumeNext = false;
+    // A draft gone on with after my rights shrank: only what I still
+    // arrange. A kept one hears of it when its page opens again.
+    ref.listen(arrangesProvider(serviceType), (_, next) {
+      if (next.any && !next.all && state.loaded) state = state.copyWith(rows: _scoped(state.rows, state.answers));
+    });
     // Kept drafts too: not to be found again by the next account or church.
     ref.watch(accountEpochProvider);
     final scope = (ref.watch(currentChurchIdProvider), ref.watch(uidProvider));
     final changed = _scope != null && _scope != scope;
     _scope = scope;
     _draft = Object();
-    return ImportDraft(scopeChanged: changed);
+    _built = Object();
+    // One change builds this twice, for the church and then for the epoch:
+    // still to be said the second time.
+    return ImportDraft(scopeChanged: changed || _scopeSaid);
   }
+
+  /// The draft now says the church or account changed.
+  bool _scopeSaid = false;
 
   (String?, String?)? _scope;
 
@@ -283,6 +320,8 @@ class ImportSession extends Notifier<ImportDraft> {
   /// Imported: nothing to keep once the page is left.
   void finish() {
     _finished = true;
+    // Other photos being read need it still.
+    if (_reading > 0) return;
     _kept?.close();
     _kept = null;
   }
@@ -349,9 +388,9 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// [rows] as given, or for a 事工's 負責人 with only the duties it leads
   /// and no 特別活動: the rest of the day is not theirs to import.
-  ImportRows _scoped(ImportRows rows) {
+  ImportRows _scoped(ImportRows rows, [Map<String, String> answers = const {}]) {
     final arranges = this.arranges;
-    return arranges.all ? rows : rows.scopedTo(arranges.has);
+    return arranges.all ? rows : rows.scopedTo((role) => arranges.has(answers[role.trim()] ?? role));
   }
 
   /// Loads [rows] as new: who each name is is asked again. [fromPhotos]:
@@ -382,6 +421,7 @@ class ImportSession extends Notifier<ImportDraft> {
       photos: photos,
       added: const {},
       load: state.load + 1,
+      clearWrite: true,
       events: [
         for (final json in fromPhotos ? calendarEvents : const [])
           if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
@@ -479,47 +519,36 @@ class ImportSession extends Notifier<ImportDraft> {
   List<String> get _duties => ref.read(servicesProvider).value?.byId(serviceType)?.duties ?? const [];
 
   /// The service lacks [from]: it is [to], one of its duties, on every day
-  /// that has it ([to] the same: only on these days). What was kept of it
-  /// is kept still. Answers with how many days, and the undo, refused once
-  /// it was answered again.
+  /// that has it ([to] the same: only on these days). [from] is a name the
+  /// sheet wrote, or one an earlier answer gave, gone from the service since:
+  /// then all the sheet's names answered so are answered again. Answers with
+  /// how many days, and the undo, refused once it was answered again.
   ({int days, Future<void> Function() undo}) answerDuty(String from, String to) {
     final before = state.answers;
-    final keep = state.keep;
-    final was = before[from] ?? from;
-    final days = {
-      for (final row in state.rows.items)
-        if (row.read.any((d) => d.role == from)) row.date,
-    };
-    final next = {...before, from: to};
-    state = state.copyWith(
-      answers: next,
-      keep: {
-        for (final k in keep)
-          k.kind == ImportItemKind.duty && k.name == was && days.contains(k.day) ? ImportItem(k.day, k.kind, to) : k,
-      },
-      clearError: true,
-    );
+    final written = before.containsKey(from)
+        ? {from}
+        : {
+            for (final row in state.rows.items)
+              for (final d in row.read)
+                if (state.roleOf(d.role) == from) d.role,
+          };
+    final days = state.rows.items.where((row) => row.read.any((d) => written.contains(d.role))).length;
+    // [from] too when it stays: said, and not to be asked about again.
+    final next = {...before, for (final name in written) name: to, if (to == from) from: to};
+    state = state.copyWith(answers: next, clearError: true);
     final draft = _draft;
     return (
-      days: state.rows.items.where((row) => row.read.any((d) => d.role == from)).length,
+      days: days,
       undo: () async {
         if (!_isCurrent(draft) || !identical(state.answers, next)) {
           throw const CloudException(CloudErrorCode.conflict);
         }
-        state = state.copyWith(answers: before, keep: keep);
+        state = state.copyWith(answers: before);
       },
     );
   }
 
-  /// Changes row [index] as it shows ([ImportDraft.effective]).
-  void _editRow(int index, ImportRows Function(ImportRows rows) change) {
-    final shown = state.effective;
-    final next = change(shown);
-    if (identical(shown, next) || index >= next.items.length) return;
-    _set(state.rows.withRow(index, next.items[index]));
-  }
-
-  void _set(ImportRows rows) => state = state.copyWith(rows: _scoped(rows), clearError: true);
+  void _set(ImportRows rows) => state = state.copyWith(rows: _scoped(rows, state.answers), clearError: true);
 
   /// Row [index] is for [date].
   void setDate(int index, Day date) {
@@ -545,14 +574,12 @@ class ImportSession extends Notifier<ImportDraft> {
 
   /// A kept [kind] item named [from] on row [index] is now named [to].
   void _rekey(int index, ImportItemKind kind, String? from, String to) {
-    final rows = state.effective;
+    final rows = state.rows;
     final day = index < rows.items.length ? rows.items[index].date : null;
     if (day == null || from == null || from == to) return;
-    state = state.copyWith(
-      keep: {
-        for (final k in state.keep) k.day == day && k.kind == kind && k.name == from ? ImportItem(day, kind, to) : k,
-      },
-    );
+    bool isFrom(ImportItem k) =>
+        k.day == day && k.kind == kind && (kind == ImportItemKind.duty ? state.roleOf(k.name) : k.name) == from;
+    state = state.copyWith(keep: {for (final k in state.keep) isFrom(k) ? ImportItem(day, kind, to) : k});
   }
 
   /// Duty [at] of row [index] (null: a new one, last) is [role], served by
@@ -562,27 +589,54 @@ class ImportSession extends Notifier<ImportDraft> {
     role = dutyAsSet(role, _duties);
     final was = at == null || index >= rows.items.length ? null : rows.items[index].duties?.elementAtOrNull(at)?.role;
     _rekey(index, ImportItemKind.duty, was, role.trim());
-    _editRow(index, (rows) => rows.withDuty(index, at, role: role, people: people));
+    _set(state.rows.withShownDuty(index, at, role: role, people: people, answers: state.answers));
   }
 
   /// Takes duty [at] off row [index].
-  void removeDuty(int index, int at) => _editRow(index, (rows) => rows.withoutDuty(index, at));
+  void removeDuty(int index, int at) => _set(state.rows.withoutShownDuty(index, at, state.answers));
 
   /// 特別活動 [at] of row [index] (null: a new one, last) is [name] in
   /// [color]; none, the day's 每週主題.
   void putEvent(int index, int? at, {required String name, required int? color}) {
-    final rows = state.effective;
+    final rows = state.rows;
     final was = at == null || index >= rows.items.length ? null : rows.items[index].events?.elementAtOrNull(at)?.name;
     _rekey(index, ImportItemKind.event, was, name.trim());
-    _editRow(index, (rows) => rows.withEvent(index, at, name: name, color: color));
+    _set(state.rows.withEvent(index, at, name: name, color: color));
   }
 
   /// Takes 特別活動 [at] off row [index].
-  void removeEvent(int index, int at) => _editRow(index, (rows) => rows.withoutEvent(index, at));
+  void removeEvent(int index, int at) => _set(state.rows.withoutEvent(index, at));
 
   /// [items] kept as they are saved, or taken from the photo again.
-  void setKept(Iterable<ImportItem> items, {required bool kept}) =>
-      state = state.copyWith(keep: kept ? {...state.keep, ...items} : state.keep.difference(items.toSet()));
+  void setKept(Iterable<ImportItem> items, {required bool kept}) {
+    var keep = state.keep;
+    for (final item in items) {
+      bool isItem(ImportItem k) =>
+          k.day == item.day &&
+          k.kind == item.kind &&
+          (k.kind == ImportItemKind.duty ? state.roleOf(k.name) : k.name) == item.name;
+      if (!kept) {
+        keep = {
+          for (final k in keep)
+            if (!isItem(k)) k,
+        };
+        continue;
+      }
+      // By what the sheet wrote there, so another answer takes it along.
+      final written = {
+        if (item.kind == ImportItemKind.duty)
+          for (final row in state.rows.items)
+            if (row.date == item.day)
+              for (final d in row.read)
+                if (state.roleOf(d.role) == item.name) d.role,
+      };
+      keep = {
+        ...keep,
+        if (written.isEmpty) item else for (final name in written) ImportItem(item.day, item.kind, name),
+      };
+    }
+    state = state.copyWith(keep: keep);
+  }
 
   /// A day with no meeting, or moved, written as the photo says
   /// ([apply]), or left alone again.
@@ -694,7 +748,28 @@ class ImportSession extends Notifier<ImportDraft> {
   /// there are listed). Admins also have the duties it scheduled people for
   /// remembered. Throws what [apply] does, a [CloudException] when the
   /// rosters changed since [shown].
+  ///
+  /// The draft says how far it got, and is finished with once written, page
+  /// or no page; another loaded meanwhile is left alone.
   Future<ImportApplied> applyShown(ImportPlan shown, List<ImportEvent> ticked) async {
+    final built = _built;
+    final load = state.load;
+    bool same() => ref.mounted && identical(built, _built) && state.load == load;
+    state = state.copyWith(write: ImportWrite.writing);
+    try {
+      final applied = await _writeShown(shown, ticked);
+      if (same()) {
+        state = state.copyWith(write: ImportWrite.written);
+        finish();
+      }
+      return applied;
+    } catch (_) {
+      if (same()) state = state.copyWith(clearWrite: true);
+      rethrow;
+    }
+  }
+
+  Future<ImportApplied> _writeShown(ImportPlan shown, List<ImportEvent> ticked) async {
     final scope = ref.read(churchWritesProvider).scope();
     final onlyEvents = eventsOnly(shown, ticked);
     final write = onlyEvents ? null : apply(shown);
@@ -733,7 +808,7 @@ class ImportSession extends Notifier<ImportDraft> {
           serviceType,
           state.effective,
           people: state.people,
-          keep: state.keep,
+          keep: state.kept,
           applyOff: state.applyOff,
           preview: shown,
         );
@@ -765,7 +840,7 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
         serviceType,
         draft.effective,
         people: draft.people,
-        keep: draft.keep,
+        keep: draft.kept,
         applyOff: draft.applyOff,
         read: ref.watch,
       );

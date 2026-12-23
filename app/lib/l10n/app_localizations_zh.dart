@@ -1541,9 +1541,6 @@ class L10nZh extends L10n {
   String get importPreview => '預覽';
 
   @override
-  String get importApply => '套用到服事表';
-
-  @override
   String importFixFirst(int count) {
     return '還有 $count 處要修';
   }
@@ -6746,9 +6743,6 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get importPreview => '预览';
-
-  @override
-  String get importApply => '应用到服事表';
 
   @override
   String importFixFirst(int count) {

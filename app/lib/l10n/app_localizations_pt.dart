@@ -1627,9 +1627,6 @@ class L10nPt extends L10n {
   String get importPreview => 'Pré-visualização';
 
   @override
-  String get importApply => 'Aplicar à escala';
-
-  @override
   String importFixFirst(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

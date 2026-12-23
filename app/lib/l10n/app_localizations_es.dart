@@ -1626,9 +1626,6 @@ class L10nEs extends L10n {
   String get importPreview => 'Vista previa';
 
   @override
-  String get importApply => 'Aplicar a la programación';
-
-  @override
   String importFixFirst(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

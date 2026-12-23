@@ -1542,9 +1542,6 @@ class L10nKo extends L10n {
   String get importPreview => '미리보기';
 
   @override
-  String get importApply => '봉사표에 적용';
-
-  @override
   String importFixFirst(int count) {
     return '고칠 곳 $count곳 남음';
   }

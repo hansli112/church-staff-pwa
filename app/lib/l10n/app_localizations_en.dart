@@ -1623,9 +1623,6 @@ class L10nEn extends L10n {
   String get importPreview => 'Preview';
 
   @override
-  String get importApply => 'Apply to schedule';
-
-  @override
   String importFixFirst(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

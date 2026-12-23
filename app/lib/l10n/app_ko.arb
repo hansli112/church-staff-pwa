@@ -472,7 +472,6 @@
   "photoFailed": "인식하지 못했어요. 더 선명한 사진으로 다시 시도해 주세요.",
   "photoUnavailable": "지금은 사진 인식을 쓸 수 없어요. 잠시 후 다시 시도해 주세요.",
   "importPreview": "미리보기",
-  "importApply": "봉사표에 적용",
   "importFixFirst": "고칠 곳 {count}곳 남음",
   "importNoDay": "날짜를 알 수 없어요",
   "importWhoIs": "‘{name}’ 님은 누구인가요?",

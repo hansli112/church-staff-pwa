@@ -472,7 +472,6 @@
   "photoFailed": "识别失败，请换一张清楚一点的照片再试",
   "photoUnavailable": "照片识别暂时不能用，请稍后再试",
   "importPreview": "预览",
-  "importApply": "应用到服事表",
   "importFixFirst": "还有 {count} 处要修",
   "importNoDay": "看不出是哪一天",
   "importWhoIs": "“{name}”是谁",

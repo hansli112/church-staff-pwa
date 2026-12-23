@@ -947,7 +947,6 @@
   "photoFailed": "辨識失敗，請換一張清楚一點的照片再試",
   "photoUnavailable": "照片辨識暫時不能用，請稍後再試",
   "importPreview": "預覽",
-  "importApply": "套用到服事表",
   "importFixFirst": "還有 {count} 處要修",
   "@importFixFirst": {
     "description": "The import button while something on the days is still to fix",
