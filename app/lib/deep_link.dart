@@ -123,6 +123,11 @@ String? getAppFirst(Uri at, String? location, {required bool offerApp}) {
   return to.replace(path: page).toString();
 }
 
+/// The scheme of the URL the iPhone's share extension opens the app with,
+/// once it has kept the images (Info.plist, ShareViewController.swift). Only
+/// that: not a link to a page.
+const shareExtensionScheme = 'app.marthasit.share';
+
 /// The church ID of a church URL (`/c/ID`), or null.
 String? churchUrlId(Uri uri) {
   final parts = uri.pathSegments;

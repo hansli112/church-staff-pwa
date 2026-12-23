@@ -25,6 +25,14 @@
 				<string>app-1-493104398300-ios-e0eeeffa194b9f2d0bd919</string>
 			</array>
 		</dict>
+		<dict>
+			<!-- The share extension opens the app with this once it has kept
+			     the images (ShareViewController.swift; lib/deep_link.dart). -->
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app.marthasit.share</string>
+			</array>
+		</dict>
 	</array>
 	<!-- Only HTTPS and the system's encryption: exempt, so App Store Connect
 	     doesn't ask about export compliance on every upload. -->

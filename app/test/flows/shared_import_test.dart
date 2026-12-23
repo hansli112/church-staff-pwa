@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/deep_link.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/shared_import.dart';
@@ -54,6 +57,19 @@ String at(WidgetTester tester) => GoRouter.of(tester.element(find.byType(Scaffol
 
 bool enabled(WidgetTester tester, String label) =>
     tester.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, label)).onPressed != null;
+
+/// [url] opened on the phone, as iOS hands it to Flutter.
+Future<void> openUrl(WidgetTester tester, String url, {bool settled = true}) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    SystemChannels.navigation.name,
+    SystemChannels.navigation.codec.encodeMethodCall(MethodCall('pushRouteInformation', {'location': url})),
+    (_) {},
+  );
+  if (settled) await settle(tester);
+}
+
+/// What the iPhone's share extension opens the app with.
+const jump = 'app.marthasit.share://import';
 
 Finder get pictures => find.byType(Image);
 
@@ -537,5 +553,110 @@ void main() {
     await shareTo(tester, phone, sharedBatch(at: testNow.add(const Duration(seconds: 9))));
     expect(at(tester), '/closed');
     expect(phone.batch, isNull);
+  });
+
+  group('the app opened by the iPhone\'s share extension', () {
+    testWidgets('closed until then: their page, and back goes home', (tester) async {
+      final phone = await open(tester, agreed(editor), sharedBatch());
+      await openUrl(tester, jump);
+      expect(at(tester), '/import');
+      expect(find.text('1 張圖片'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+      await back(tester);
+      expect(at(tester), '/home');
+      expect(phone.batch, isNull);
+    });
+
+    testWidgets('its URL there while the app still loads: their page', (tester) async {
+      final phone = FakeSharedImages(sharedBatch());
+      await pumpApp(tester, agreed(editor), settled: false, overrides: [sharedImagesProvider.overrideWithValue(phone)]);
+      await openUrl(tester, jump, settled: false);
+      await settle(tester);
+      expect(at(tester), '/import');
+      expect(find.text('1 張圖片'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+    });
+
+    for (final urlFirst in [false, true]) {
+      testWidgets('in the background, its URL ${urlFirst ? 'before' : 'after'} coming to the front: '
+          'one page, over the one open', (tester) async {
+        final phone = await open(tester, agreed(editor));
+        await tapText(tester, '行事曆');
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        phone.batch = sharedBatch();
+        if (urlFirst) await openUrl(tester, jump, settled: false);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        if (!urlFirst) await openUrl(tester, jump, settled: false);
+        await settle(tester);
+        expect(at(tester), '/import');
+        expect(find.text('1 張圖片'), findsOneWidget);
+        await back(tester);
+        expect(at(tester), '/calendar');
+        expect(phone.batch, isNull);
+      });
+    }
+
+    testWidgets('in front all along (side by side on an iPad): their page comes up', (tester) async {
+      final phone = await open(tester, agreed(editor));
+      await tapText(tester, '行事曆');
+      phone.batch = sharedBatch();
+      await openUrl(tester, jump);
+      expect(at(tester), '/import');
+      await back(tester);
+      expect(at(tester), '/calendar');
+    });
+
+    testWidgets('with their preview up: it stays, and nothing more comes up', (tester) async {
+      await open(tester, agreed(editor), sharedBatch());
+      await tapText(tester, '辨識');
+      await openUrl(tester, jump);
+      expect(preview, findsOneWidget);
+      await back(tester);
+      expect(at(tester), '/home');
+    });
+
+    testWidgets('not signed in: stays on signing in, then their page', (tester) async {
+      final b = agreed(editor);
+      await b.auth.signOut();
+      final phone = await open(tester, b, sharedBatch());
+      await openUrl(tester, jump);
+      expect(at(tester), '/login');
+      expect(findShown('登入後就能匯入剛才的圖片'), findsOneWidget);
+      b.auth.signInAs('editor@example.com', uid: editor.uid, name: editor.name);
+      await settle(tester);
+      expect(at(tester), '/import');
+      expect(find.text('1 張圖片'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+    });
+
+    // Anyone can open the scheme: with no images, that only opens the app.
+    for (final url in [jump, 'app.marthasit.share://c/hope/join/HOPE2026', 'app.marthasit.share:/me']) {
+      testWidgets('$url with nothing shared: the page open stays', (tester) async {
+        await open(tester, agreed(editor));
+        await tapText(tester, '行事曆');
+        await openUrl(tester, url);
+        expect(at(tester), '/calendar');
+      });
+    }
+
+    testWidgets('nothing shared, signing in for an invite link: the link is kept', (tester) async {
+      final b = agreed(editor);
+      await b.auth.signOut();
+      await open(tester, b);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/c/hope/join/HOPE2026');
+      await settle(tester);
+      Uri uri() => GoRouter.of(tester.element(find.byType(Scaffold).first)).state.uri;
+      final before = uri();
+      expect(before.queryParameters['from'], '/c/hope/join/HOPE2026');
+      await openUrl(tester, jump);
+      expect(uri(), before);
+    });
+  });
+
+  test('the share extension opens a URL the app registers and knows', () {
+    final scheme = Uri.parse(jump).scheme;
+    expect(File('ios/Runner/Info.plist').readAsStringSync(), contains('<string>$scheme</string>'));
+    expect(File('ios/ShareExtension/ShareViewController.swift').readAsStringSync(), contains('"$jump"'));
+    expect(scheme, shareExtensionScheme);
   });
 }

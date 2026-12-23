@@ -35,7 +35,7 @@ class MarthaApp extends ConsumerStatefulWidget {
   ConsumerState<MarthaApp> createState() => _MarthaAppState();
 }
 
-class _MarthaAppState extends ConsumerState<MarthaApp> {
+class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserver {
   GoRouter? _router;
   bool _splashHidden = false;
   Future<void>? _fontsSettled;
@@ -76,10 +76,30 @@ class _MarthaAppState extends ConsumerState<MarthaApp> {
     ref.read(onFirstPageDrawnProvider)();
   }
 
+  // Added before the router's own observer, which is built below: the first
+  // to take a URL is the last to hear of it.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeChanged);
     super.dispose();
+  }
+
+  /// The iPhone's share extension, opening the app: not a page to go to,
+  /// whatever follows its scheme. What it kept is looked for, as when coming
+  /// to the front (which an app already there, side by side, does not), and
+  /// brought up if there is any.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    if (routeInformation.uri.scheme != shareExtensionScheme) return false;
+    unawaited(ref.read(sharedImportProvider.notifier).check());
+    return true;
   }
 
   /// [version], found by a quiet check, offered at the foot (once). With no

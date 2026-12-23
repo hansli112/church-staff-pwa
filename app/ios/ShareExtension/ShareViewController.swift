@@ -3,8 +3,11 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// 馬大別忙 in the share sheet: keeps the images shared (SharedImages.swift)
-/// and says to open the app, which finds them there. It never opens the app
-/// itself: iOS lets no share extension do that.
+/// and opens the app, which finds them there. Apple documents opening it for
+/// other kinds of extension only, and `extensionContext.open` does nothing
+/// here; `UIApplication.open`, found up the responder chain, does, as
+/// Chrome's and Firefox's do. Public API all the same. Should it not, the
+/// page saying to open the app stays.
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
   private let icon = UIImageView()
@@ -13,12 +16,30 @@ final class ShareViewController: UIViewController {
   private let detail = UILabel()
   private let done = UIButton(type: .system)
 
+  /// What `lib/deep_link.dart` and the app's Info.plist know.
+  private static let app = URL(string: "app.marthasit.share://import")!
+  /// How long the app has to open before the page says to open it.
+  private static let patience: DispatchTimeInterval = .seconds(2)
+
+  private var appeared = false
+  /// The images are kept and the app not yet opened: what to say if it is not.
+  private var placed: (() -> Void)?
+  private var ended = false
+
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .systemBackground
     layOut()
     show(heading: text("keeping"), detail: [], symbol: nil)
     Task { await keep() }
+  }
+
+  /// Not before: leaving while the sheet is still coming up can leave the app
+  /// shared from stuck.
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    appeared = true
+    openApp()
   }
 
   /// Reads the images, no more than are taken, and keeps them.
@@ -53,14 +74,42 @@ final class ShareViewController: UIViewController {
       show(heading: text("unreadable"), detail: [], symbol: "exclamationmark.triangle")
       return
     }
-    show(
-      heading: images.count == 1 ? text("kept.one") : String(format: text("kept.other"), images.count),
-      detail: [
-        text("open"),
-        extra > 0 ? String(format: text("extra"), SharedImages.most) : nil,
-        unreadable == 1 ? text("left.one") : unreadable > 1 ? String(format: text("left.other"), unreadable) : nil,
-      ].compactMap { $0 },
-      symbol: "checkmark.circle.fill")
+    let count = images.count
+    placed = { [weak self] in
+      guard let self = self else { return }
+      self.show(
+        heading: count == 1 ? self.text("kept.one") : String(format: self.text("kept.other"), count),
+        detail: [
+          self.text("open"),
+          extra > 0 ? String(format: self.text("extra"), SharedImages.most) : nil,
+          unreadable == 1
+            ? self.text("left.one") : unreadable > 1 ? String(format: self.text("left.other"), unreadable) : nil,
+        ].compactMap { $0 },
+        symbol: "checkmark.circle.fill")
+    }
+    openApp()
+  }
+
+  /// Once the images are kept and the page is fully up. Still waiting until
+  /// the app is open, or is not going to be.
+  private func openApp() {
+    guard appeared, let stay = placed else { return }
+    placed = nil
+    var responder: UIResponder? = self
+    while let next = responder, !(next is UIApplication) { responder = next.next }
+    guard let application = responder as? UIApplication else { return stay() }
+    var said = false
+    let say = {
+      if !said { stay() }
+      said = true
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self] in
+      if self?.ended == false { say() }
+    }
+    application.open(Self.app, options: [:]) { [weak self] opened in
+      // Also after the wait: the app is open, this is done with.
+      if opened { self?.close() } else { say() }
+    }
   }
 
   private func jpeg(of provider: NSItemProvider) async -> Data? {
@@ -100,7 +149,10 @@ final class ShareViewController: UIViewController {
     }
   }
 
+  /// Once: 完成 and the app opening can both ask.
   @objc private func close() {
+    guard !ended else { return }
+    ended = true
     extensionContext?.completeRequest(returningItems: nil)
   }
 
