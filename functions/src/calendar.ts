@@ -146,13 +146,14 @@ const NOT_THEIRS = ['requiredAccessLevel', 'forbidden', 'forbiddenForNonOrganize
 /**
  * What [e] is, in a few words, when it is to be expected of a calendar that
  * is gone or no longer theirs to use (404, 410, a 403 [NOT_THEIRS], the
- * grant or its access token refused); else null.
+ * grant or its access token refused); else null. A 403 says its reason, one
+ * of those words.
  */
 export function expectedRefusal(e: unknown): string | null {
   if (e instanceof GoogleAuthRevoked) return 'GoogleAuthRevoked';
   if (e instanceof GoogleTokenRefused) return `GoogleTokenRefused ${e.status}`;
   if (e instanceof GoogleRefused && (e.status === 404 || e.status === 410 || (e.status === 403 && NOT_THEIRS.includes(e.reason ?? '')))) {
-    return `GoogleRefused ${e.status}`;
+    return `GoogleRefused ${e.status}${e.status === 403 ? ` ${e.reason}` : ''}`;
   }
   return null;
 }
@@ -171,13 +172,14 @@ export function logGoogleFailure(level: 'info' | 'warn' | 'error', what: string,
 /**
  * What the App asks, at the callable's edge: an [expectedRefusal] is the
  * App's to be told of as any failure it has no word for, not an error of
- * ours (Functions logs one thrown as it is, with its stack).
+ * ours (Functions logs one thrown as it is, with its stack). One [ours]
+ * says is not to be expected of this asking is thrown as it is.
  */
-async function askedByApp<T>(what: string, run: () => Promise<T>) {
+async function askedByApp<T>(what: string, run: () => Promise<T>, ours: (e: unknown) => boolean = () => false) {
   try {
     return await run();
   } catch (e) {
-    if (!expectedRefusal(e)) throw e;
+    if (!expectedRefusal(e) || ours(e)) throw e;
     logGoogleFailure('info', what, e);
     fail('failed-precondition', 'unknown');
   }
@@ -752,6 +754,17 @@ async function connectedCalendar(deps: CalDeps, churchId: string, data: unknown)
 }
 
 export async function calendarList(deps: CalDeps, caller: Caller | null, data: unknown) {
+  // A token refused is asked for again: a grant revoked since then says so.
+  return askedByApp(`calendarList ${churchOf(data)}`, () => listCalendars(deps, caller, data).catch((e: unknown) => {
+    if (!(e instanceof GoogleTokenRefused)) throw e;
+    return listCalendars(deps, caller, data);
+  }), notFound);
+}
+
+/** Of the account's calendars, none in particular, so not one gone: the address or the API is wrong. */
+const notFound = (e: unknown) => e instanceof GoogleRefused && e.status === 404;
+
+async function listCalendars(deps: CalDeps, caller: Caller | null, data: unknown) {
   const { cid: churchId, caller: c, powers } = await churchAccess(deps, caller, data, 'member');
   if (powers.admin) {
     const { token } = await access(deps, churchId);
@@ -889,15 +902,19 @@ async function forgetGrant(
   const tokenDoc = await deps.db.runTransaction(async (tx) => {
     const ref = deps.db.doc(`calendarTokens/${churchId}`);
     const current = await tx.get(ref);
-    if (connector && !isToGo(current, await tx.get(deps.db.doc(`churches/${churchId}/members/${connector.uid}`)), connector)) return null;
+    const member = connector && await tx.get(deps.db.doc(`churches/${churchId}/members/${connector.uid}`));
+    if (connector && !isToGo(current, member!, connector)) return null;
     const calendarId = (current.get('calendarId') as string | null | undefined) ?? null;
     if (leaving && calendarId !== null && calendarId !== leaving.calendarId) return 'another' as const;
     // An admin is told why it is gone, but not of a church that goes too.
     const left = connector !== undefined && isChurchOpen(await tx.get(deps.db.doc(`churches/${churchId}`)));
     // Every consent under way ends with it, in one: one that was just in
     // time to take the calendar over did, and is the grant that goes or stays.
+    // But one who left, is back and has begun to consent since goes on with it.
     const states = await tx.get(deps.db.collection('calendarStates').where('cid', '==', churchId));
-    for (const d of states.docs) tx.delete(d.ref);
+    for (const d of states.docs) {
+      if (!(connector?.gone === 'left' && d.get('uid') === connector.uid && begunSinceJoining(member!, d))) tx.delete(d.ref);
+    }
     // Unlink before waiting on Google, and never unlink a newer connector's
     // grant because a delayed member trigger read an older token earlier.
     tx.delete(ref);
@@ -932,10 +949,13 @@ async function forgetGrant(
  */
 export async function dropConsents(deps: CalDeps, churchId: string, uid: string, back?: DocumentSnapshot) {
   const states = await deps.db.collection('calendarStates').where('cid', '==', churchId).get();
-  const since = (d: DocumentSnapshot) =>
-    back !== undefined && sinceJoining(back, (d.get('expiresAt') as Timestamp).toMillis() - STATE_MINUTES * 60e3);
-  await Promise.all(states.docs.filter((d) => d.get('uid') === uid && !since(d)).map((d) => d.ref.delete()));
+  const stays = (d: DocumentSnapshot) => back !== undefined && begunSinceJoining(back, d);
+  await Promise.all(states.docs.filter((d) => d.get('uid') === uid && !stays(d)).map((d) => d.ref.delete()));
 }
+
+/** Whether consent [state] was begun since who [member] is of joined. */
+const begunSinceJoining = (member: DocumentSnapshot, state: DocumentSnapshot) =>
+  sinceJoining(member, (state.get('expiresAt') as Timestamp).toMillis() - STATE_MINUTES * 60e3);
 
 /**
  * [uid] left the church: their unfinished consents go, and so does a
@@ -1265,7 +1285,10 @@ async function takeToldNote(deps: CalDeps, id: string) {
  * One deleted since is not found.
  */
 export async function calendarWrite(deps: CalDeps, caller: Caller | null, data: unknown) {
-  return askedByApp(`calendarWrite ${churchOf(data)}`, () => writeAgain(deps, caller, data));
+  // Only a word we know goes in the log: the rest is whatever was sent.
+  const op = (data as { op?: unknown } | null | undefined)?.op;
+  const what = op === 'upsert' || op === 'delete' ? ` ${op}` : '';
+  return askedByApp(`calendarWrite ${churchOf(data)}${what}`, () => writeAgain(deps, caller, data));
 }
 
 /** [writeEvent], gone through again where that is safe. */
@@ -2032,35 +2055,42 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
         if (ended === false) await takeBack(token, calendarId, made.id!);
         if (!ended) throw e;
       }
-      // Its days, by the start they have in the new series.
-      const days = await listInstances(token, calendarId, made.id!, day.start);
-      const by = instantOfGoogle(day.start) - instantOfGoogle(from);
-      let answer: CalendarEvent = made;
-      for (const x of days) {
-        if (instantOfGoogle(x.originalStartTime) === instantOfGoogle(day.start)) answer = fromGoogle(x);
+      // The old one has ended and the new one stays: from here on, gone is not
+      // to be expected of any of it, and leaves it half split, so the stack is kept.
+      try {
+        // Its days, by the start they have in the new series.
+        const days = await listInstances(token, calendarId, made.id!, day.start);
+        const by = instantOfGoogle(day.start) - instantOfGoogle(from);
+        let answer: CalendarEvent = made;
+        for (const x of days) {
+          if (instantOfGoogle(x.originalStartTime) === instantOfGoogle(day.start)) answer = fromGoogle(x);
+        }
+        for (const old of later) {
+          const target = days.find((x) => instantOfGoogle(x.originalStartTime) === instantOfGoogle(old.originalStartTime) + by);
+          if (!target) continue;
+          const patch = old.status === 'cancelled'
+            ? { status: 'cancelled' }
+            : {
+                summary: old.summary, location: old.location, description: old.description, start: old.start, end: old.end,
+                ...(old.extendedProperties ? { extendedProperties: old.extendedProperties } : {}),
+              };
+          await json(
+            await fetch(eventUrl(calendarId, target.id), {
+              method: 'PATCH',
+              headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+              body: JSON.stringify(patch),
+            }),
+            token,
+          );
+          // Moved: it is no day of the old series.
+          const gone = await fetch(eventUrl(calendarId, old.id), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+          if (gone.status !== 404 && gone.status !== 410) await json(gone, token);
+        }
+        return answer;
+      } catch (e) {
+        if (e instanceof GoogleRefused && (e.status === 404 || e.status === 410)) console.error('a series half split', loggable(e));
+        throw e;
       }
-      for (const old of later) {
-        const target = days.find((x) => instantOfGoogle(x.originalStartTime) === instantOfGoogle(old.originalStartTime) + by);
-        if (!target) continue;
-        const patch = old.status === 'cancelled'
-          ? { status: 'cancelled' }
-          : {
-              summary: old.summary, location: old.location, description: old.description, start: old.start, end: old.end,
-              ...(old.extendedProperties ? { extendedProperties: old.extendedProperties } : {}),
-            };
-        await json(
-          await fetch(eventUrl(calendarId, target.id), {
-            method: 'PATCH',
-            headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify(patch),
-          }),
-          token,
-        );
-        // Moved: it is no day of the old series.
-        const gone = await fetch(eventUrl(calendarId, old.id), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
-        if (gone.status !== 404 && gone.status !== 410) await json(gone, token);
-      }
-      return answer;
     },
     async revoke(refreshToken) {
       const prefix = `${grantHash(refreshToken)}:`;

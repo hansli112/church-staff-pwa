@@ -17,6 +17,11 @@ import { sendHeldPushes } from '../src/rosterNewsQueue.js';
 
 export const PROJECT = 'demo-martha';
 
+// No test talks to a Google metadata server. Asked, the one of a CI runner
+// answers 401, and the library's warning of that is printed with
+// console.error, into what a test reads as ours.
+process.env.METADATA_SERVER_DETECTION = 'none';
+
 if (getApps().length === 0) initializeApp({ projectId: PROJECT });
 
 export const db = getFirestore();

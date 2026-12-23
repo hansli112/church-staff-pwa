@@ -137,7 +137,7 @@ function unanswering(d: World, method: 'changes' | 'events', which: (nth: number
     },
   });
 }
-const unknown = 'leaving a calendar: copies of C1: unknown how many events not read';
+const unknown = 'leaving a calendar: copies of C1: not told what changed, so not known how many events were not read';
 
 describe('what is asked before the looks is asked once more too', () => {
   test('what changed', async () => {
