@@ -58,6 +58,6 @@ Prima di pianificare i turni, un responsabile può chiedere a tutti di compilarl
 ## Altro
 
 - **Notifiche:** ricevi una notifica quando vieni messo di turno o tolto, o quando qualcuno ti chiede di sostituirlo. Non le ricevi, o vuoi cambiare quando arrivano i promemoria dei turni? Vedi [Non ricevi le notifiche?](/it/blog/notifications/)
-- **Calendario:** se la tua chiesa ha collegato un calendario, in alto a destra in “Calendario” c’è “Che mi riguardano”: gli eventi dell’intera chiesa, quelli dei culti e dei piccoli gruppi di cui fai parte e quelli in cui sei di turno. Toccalo e scegli “Tutti” per vedere ogni evento.
+- **Calendario:** in alto a destra in “Calendario” c’è “Che mi riguardano”: gli eventi dell’intera chiesa, quelli dei culti e dei piccoli gruppi di cui fai parte e quelli in cui sei di turno. Toccalo e scegli “Tutti” per vedere ogni evento.
 - **Servi anche in un’altra chiesa:** entra con il link d’invito di quella chiesa, poi vai su “Impostazioni” → “Info sulla chiesa” e tocca “Cambia chiesa”.
 - **Lasciare la chiesa:** vai su “Impostazioni” → “Info sulla chiesa”, tocca “Lascia la chiesa” e poi di nuovo “Lascia la chiesa”. Per tornare ti servirà un nuovo invito.

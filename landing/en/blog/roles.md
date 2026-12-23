@@ -1,6 +1,7 @@
 ---
 title: Church roles: what admins, pastors, office staff and leads can do
 date: 2026-11-23
+updated: 2026-12-23
 description: What each church role can do, where to give someone Admin, Pastor or Office, where to assign leads and small group leaders, and how to take a role away.
 ---
 
@@ -9,7 +10,7 @@ In Martha, sit, what someone can do depends on their **Church role**. Most team 
 ## The church roles
 
 - **Admin:** Gives church roles, changes the church’s settings, and removes team members from the church. An admin can also do whatever the other roles can.
-- **Pastor:** When you give it, you pick **Pastor of**. Pick **Whole church**, and they lead every service (ones added later too) and see all attendance, but can’t give church roles or change settings. Pick services, and they’re a lead of those services.
+- **Pastor:** A lead of every service (ones added later too): arranges their schedules and edits their roles. Sees attendance and offering amounts for those services, plus attendance for ministries, other meetings, and small groups not under a service (ministries and other meetings are view only). Can’t give church roles, change other settings, invite, merge, or remove team members. You can remove them from a service they don’t look after.
 - **Office:** Arranges every schedule, for services and events, edits every event on the Calendar, and sees all attendance. They can also change the name, services, roles and small groups of any team member who isn’t an admin. They can’t give church roles, remove team members, or change settings.
 - **Service lead:** Arranges that service’s schedule, changes who is on the lists for its roles, adds and removes its team members, and can add small groups to it.
 - **Ministry lead:** Adds and edits the ministry’s events on the Calendar, and arranges their schedules. For example, the decorating team lead.
@@ -22,7 +23,7 @@ Admin, Pastor and Office are given on a team member’s page. Leads and small gr
 
 1. Go to **Settings** → **Team members** and tap a team member.
 2. Under **Church role**, tap **Add a church role**, then pick **Admin**, **Pastor**, or **Office**.
-3. If you picked **Pastor**, pick **Pastor of** next: **Whole church**, or one service. For several services, add **Pastor** again and pick another service.
+3. If you picked **Pastor**, they lead every service. To take one off, go to **Settings** → **Services & ministries**, open the service, and under **Leads**, tap **Remove** next to them. To give it back, tap **Assign a lead** (**Add another lead** if it has one) and pick them. The phone app 1.0.13 looks different: there you also pick **Pastor of** when giving the role.
 
 ![Tap Add a church role, then pick Admin, Pastor or Office](shot:roles-add)
 
@@ -40,7 +41,7 @@ A service, ministry or role can have several leads, all with the same permission
 ## Take a role away
 
 - On a team member’s page, under **Church role**, tap **Remove** next to it. Leads and small group leaders are listed here too, and can be removed the same way.
-- On a service’s, ministry’s or role’s page, tap **Remove** next to a lead. For anyone marked **Pastor** there, change it on their team member page.
+- On a service’s, ministry’s or role’s page, tap **Remove** next to a lead. Removing someone marked **Pastor** from a service only takes that service off; they’re still a pastor.
 - On a small group’s page, tap **Remove** next to a leader.
 
 Tapped it by mistake? Tap **Undo** to bring it back.

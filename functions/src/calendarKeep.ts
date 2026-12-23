@@ -2,13 +2,12 @@ import type { DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/fir
 
 import { isChurchOpen } from './access.js';
 import { addCopies, addCopy, eventsOf, isDeleted, isKeptId, keptOf, printOf, read, samePrint, type Print } from './appEvents.js';
-import { calendarAccess, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
-import { pullLast } from './calendarMove.js';
+import { calendarAccess, expectedRefusal, isGoogleDown, logGoogleFailure, type CalDeps, type CalendarEvent, type GoogleApi } from './calendar.js';
+import { pullLast, type LookAll } from './calendarMove.js';
 import { DAY_MS } from './common.js';
 import { isCancelled, isEvent, rosterGroups } from './eventRosters.js';
 import { rosterSync } from './eventSync.js';
 import { groupsOf } from './powers.js';
-import { loggable } from './redact.js';
 import { unseal } from './sealing.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 
@@ -51,7 +50,7 @@ export async function onEventRosterMade(deps: CalDeps, cid: string, r: DocumentS
     if (!calendar?.token || !calendar.calendarId || !isOn(r, calendar.calendarId)) return;
     await keepOf(deps, cid, calendar.token, calendar.calendarId, id);
   } catch (e) {
-    console.warn(`event of ${r.ref.path} not kept yet`, loggable(e));
+    logGoogleFailure('warn', `event of ${r.ref.path} not kept yet`, e);
   }
 }
 
@@ -89,7 +88,12 @@ export async function leave(deps: CalDeps, cid: string): Promise<Leaving> {
   // First, as nothing else says what these were.
   if (token) await step(`events added to ${cid}`, () => keepAdded(o, token));
   await step(`events of ${cid}`, () => keepRostered(o, token, until, true));
-  if (token) await step(`copies of ${cid}`, () => pullLast(o.deps, cid, calendarId, token, until));
+  if (token) await step(`copies of ${cid}`, () => pullLast({ ...o.deps, google: askingAgain(o.deps.google) }, cid, calendarId, token, lookLast(o.deps, cid, until))
+    // What it asks before it looks at any: only that says how many there were.
+    .catch((e: unknown) => {
+      if (!(e instanceof NoAnswer)) throw e;
+      console.error(`leaving a calendar: copies of ${cid}: unknown how many events not read`);
+    }));
   await step(`copies of ${cid}`, () => dropUnrostered(deps, cid, calendarId));
   const again = () => {
     const last = deps.now().getTime() + AGAIN_MS;
@@ -98,11 +102,46 @@ export async function leave(deps: CalDeps, cid: string): Promise<Leaving> {
   return { calendarId, again };
 }
 
+/** [google], an [answering] one, asked once more what it does not answer in time, as far as the time goes. */
+const askingAgain = (google: GoogleApi) =>
+  new Proxy(google, {
+    get: (g, method: keyof GoogleApi) => (...args: unknown[]) => {
+      const ask = () => (g[method] as (...args: unknown[]) => Promise<unknown>)(...args);
+      return ask().catch((e: unknown) => (e instanceof NoAnswer ? ask() : Promise.reject(e)));
+    },
+  });
+
+/**
+ * The last looks at church [cid]'s events, [AT_ONCE] at a time. When Google cannot be used now
+ * ([isGoogleDown]: a quota too) none further is asked, and nothing again.
+ * How many were not read, by [until] or at all, is logged; what failed
+ * otherwise is thrown once none is being read any more.
+ */
+const lookLast = (deps: CalDeps, cid: string, until: number): LookAll => async (docs, lookAt) => {
+  let unread = 0;
+  let down = false;
+  let failed: unknown;
+  await each(docs, async (d) => {
+    if (down || deps.now().getTime() >= until) return void unread++;
+    try {
+      await lookAt(d);
+    } catch (e) {
+      unread++;
+      if (e instanceof NoAnswer) return;
+      // One not expected is not to be hidden by one that was.
+      if (failed === undefined || (expectedRefusal(failed) && !expectedRefusal(e))) failed = e;
+      down ||= isGoogleDown(e);
+    }
+  });
+  if (unread) console.error(`leaving a calendar: copies of ${cid}: ${unread} of ${docs.length} events not read`);
+  if (failed) throw failed;
+};
+
 async function step(what: string, run: () => Promise<unknown>) {
   try {
     await run();
   } catch (e) {
-    console.error(`leaving a calendar: ${what}`, loggable(e));
+    logGoogleFailure('error', `leaving a calendar: ${what}`, e);
   }
 }
 
@@ -117,13 +156,13 @@ async function readable(deps: CalDeps, grant: DocumentSnapshot, calendarId: stri
     await deps.google.events(token, calendarId, deps.now(), new Date(deps.now().getTime() + DAY_MS));
     return token;
   } catch (e) {
-    console.info(`leaving a calendar: ${grant.id}'s cannot be read`, loggable(e));
+    logGoogleFailure('info', `leaving a calendar: ${grant.id}'s cannot be read`, e);
     return null;
   }
 }
 
 /** Google did not answer in time ([answering]). */
-class NoAnswer extends Error {}
+export class NoAnswer extends Error {}
 
 /** Google, for which no answer in [ANSWER_MS], or by [until], is a failure. */
 export const answering = ({ google, now }: CalDeps, until: number) =>
@@ -172,7 +211,7 @@ async function keepRostered(o: Left, token: string | null, until: number, sync: 
     const ahead = rosters.filter((r) => (r.get('endDateKey') as string) >= today);
     const syncOne = await rosterSync(deps, cid, timeZone, { token, calendarId }, ahead);
     await each(ahead, async (r) => {
-      if (inTime()) await twice(() => syncOne(r)).catch((e: unknown) => console.warn(`leaving a calendar: ${r.ref.path}`, loggable(e)));
+      if (inTime()) await twice(() => syncOne(r)).catch((e: unknown) => logGoogleFailure('warn', `leaving a calendar: ${r.ref.path}`, e));
     });
   }
   const ids = async (rs: QueryDocumentSnapshot[]) => {
@@ -183,7 +222,7 @@ async function keepRostered(o: Left, token: string | null, until: number, sync: 
   await each(missing, async (r) => {
     if (!token || !inTime()) return void unread.add(r.id);
     await twice(() => keepOf(deps, cid, token, calendarId, r.get('eventId') as string)).catch((e: unknown) => {
-      console.warn(`leaving a calendar: ${r.ref.path}`, loggable(e));
+      logGoogleFailure('warn', `leaving a calendar: ${r.ref.path}`, e);
       unread.add(r.id);
     });
   });

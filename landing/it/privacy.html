@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Informativa sulla privacy</h1>
-    <p class="updated">Ultimo aggiornamento: <time datetime="2026-12-22">22 dicembre 2026</time></p>
+    <p class="updated">Ultimo aggiornamento: <time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time></p>
     <p>Questa è una traduzione in italiano. Se differisce dalla <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (la versione in cinese tradizionale), prevale la versione in cinese tradizionale.</p>
 
     <p>Martha, sit (il «Servizio») è uno strumento per organizzare i turni di servizio dei team di chiesa, composto da un’app iOS, un’app Android e un’app web. Questa informativa spiega quali dati raccoglie il Servizio, perché, dove sono conservati, per quanto tempo, chi può vederli e come puoi eliminarli.</p>
@@ -58,7 +58,7 @@
     <p>Gli amministratori di ogni chiesa decidono quali membri aggiungere alla chiesa e chi inserire nei turni. Gli amministratori sono responsabili dei dati dei membri del team della propria chiesa. Per i dettagli, consulta i <a href="/it/terms">Termini di servizio</a>.</p>
 
     <h2 id="where">2. Dove sono conservati i tuoi dati</h2>
-    <p>Il Servizio usa Google Firebase. Salvo gli account, i dati principali (dati dei membri del team, turni, impostazioni della chiesa e loghi delle chiese) sono conservati nella regione Google Cloud <strong>asia-east1 (Taiwan)</strong>.</p>
+    <p>Il Servizio usa Google Firebase. Salvo gli account, i dati principali (dati dei membri del team, turni, eventi del calendario, impostazioni della chiesa e loghi delle chiese) sono conservati nella regione Google Cloud <strong>asia-east1 (Taiwan)</strong>.</p>
     <p>I servizi Google seguenti sono elaborati sull’infrastruttura globale di Google, quindi i dati possono essere conservati o elaborati fuori da Taiwan (per esempio negli Stati Uniti): Firebase Authentication (accesso), Google Analytics for Firebase (statistiche di utilizzo), Firebase Crashlytics (rapporti sugli arresti anomali), Firebase Cloud Messaging (notifiche push) e Gemini su Google Cloud Vertex AI (riconoscimento delle foto). Tutti sono coperti dalle condizioni di trattamento dei dati e dalle misure di sicurezza di Google. Usando il Servizio, comprendi che i tuoi dati saranno elaborati in queste regioni.</p>
 
     <h2 id="data">3. I dati che raccogliamo e come li usiamo</h2>
@@ -79,12 +79,12 @@
       <div><dt>Conservato fino a</dt><dd>Quando lasci la chiesa, un amministratore ti rimuove, elimini il tuo account o la chiesa viene eliminata.</dd></div>
     </dl>
 
-    <h3>3.3 Turni</h3>
+    <h3>3.3 Turni ed eventi del calendario</h3>
     <dl>
-      <div><dt>Cosa</dt><dd>Date, servizi, ruoli e nomi dei membri del team che li svolgono, ed etichette delle occasioni.</dd></div>
-      <div><dt>Scopo</dt><dd>Permettere ai membri del team di vedere e pianificare i turni.</dd></div>
+      <div><dt>Cosa</dt><dd>Date, servizi, ruoli e nomi dei membri del team che li svolgono, ed etichette delle occasioni. Gli eventi del calendario comprendono nome, orario, luogo, descrizione e il culto, ministero o piccolo gruppo a cui appartengono.</dd></div>
+      <div><dt>Scopo</dt><dd>Permettere ai membri del team di vedere e pianificare i turni e gli eventi del calendario.</dd></div>
       <div><dt>Dove</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
-      <div><dt>Conservato fino a</dt><dd>Quando un amministratore della chiesa o un membro che può pianificare i turni li elimina, oppure la chiesa viene eliminata. Dopo che hai eliminato il tuo account, il tuo nome resta come semplice testo nei turni in cui eri già inserito; vedi la <a href="#delete">Sezione 6</a>.</dd></div>
+      <div><dt>Conservato fino a</dt><dd>Quando un amministratore della chiesa o un membro che può pianificare i turni li elimina, oppure la chiesa viene eliminata definitivamente. Dopo che hai eliminato il tuo account, il tuo nome resta come semplice testo nei turni in cui eri già inserito; vedi la <a href="#delete">Sezione 6</a>. Gli eventi aggiunti nel calendario integrato sono conservati finché un membro che può modificarli non li elimina, o finché la chiesa non viene eliminata definitivamente. Quando un evento viene eliminato nell’app, o un evento non ancora passato viene eliminato in Google Calendar, i suoi turni (con il nome dell’evento e i nomi dei membri del team) vengono annullati ed eliminati dopo 30 giorni. Se in Google Calendar viene eliminato un evento già passato, i suoi turni possono restare fino all’eliminazione definitiva della chiesa. Dell’evento restano solo ID, orari, ID del calendario e impronte (hash) del contenuto, non nome, luogo o descrizione; vengono rimossi non prima di 60 giorni e alcuni restano fino all’eliminazione definitiva della chiesa.</dd></div>
     </dl>
 
     <h3>3.4 Dati della chiesa</h3>
@@ -131,10 +131,10 @@
     <h3>3.9 Collegamento a Google Calendar (solo per gli amministratori che collegano un calendario)</h3>
     <dl>
       <div><dt>Cosa</dt><dd>Quando un amministratore sceglie di collegare Google Calendar, riceviamo un refresh token OAuth di Google e gli eventi del calendario selezionato. Ambiti: <code>calendar.events</code> (leggere e modificare eventi) e <code>calendar.calendarlist.readonly</code> (elencare i calendari per sceglierne uno). L’accesso con un account Google, da solo, non concede l’accesso al calendario.</dd></div>
-      <div><dt>Scopo</dt><dd>Mostrare e modificare il calendario della chiesa nell’app. Ogni lettura e scrittura passa dal nostro backend, che conserva gli eventi in cache per breve tempo per caricarli più in fretta. L’uso e il trasferimento da parte del Servizio delle informazioni ricevute dalle API di Google rispetteranno la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, compresi i requisiti di uso limitato (Limited Use).</dd></div>
-      <div><dt>Dove</dt><dd>Il refresh token è conservato <strong>cifrato</strong> sul nostro backend. Né l’app né gli altri membri del team possono ottenerlo.</dd></div>
+      <div><dt>Scopo</dt><dd>Mostrare e modificare il calendario della chiesa nell’app. Ogni lettura e scrittura passa dal nostro backend, che conserva gli eventi in cache per breve tempo per caricarli più in fretta. L’uso e il trasferimento da parte del Servizio delle informazioni ricevute dalle API di Google rispetteranno la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, compresi i requisiti di uso limitato (Limited Use). Gli eventi conservati nel nostro database (per esempio quelli aggiunti nel calendario integrato prima del collegamento, o quelli rimasti da un calendario precedente quando si cambia calendario o se ne collega un altro dopo lo scollegamento) vengono inseriti in quel Google Calendar quando l’amministratore lo sceglie.</dd></div>
+      <div><dt>Dove</dt><dd>Il refresh token è conservato <strong>cifrato</strong> sul nostro backend. Né l’app né gli altri membri del team possono ottenerlo. Il nostro database conserva anche una copia degli eventi aggiunti nell’app, di quelli assegnati nell’app a un culto, ministero o piccolo gruppo e di quelli con turni, così l’app può mostrarli anche dopo lo scollegamento o se l’accesso scade. Non si conserva una copia degli eventi aggiunti prima di questo aggiornamento senza assegnazione né turni, né di un’intera serie ricorrente assegnata a un culto, ministero o piccolo gruppo (tranne i giorni modificati singolarmente o con turni).</dd></div>
       <div><dt>Chi può vederlo</dt><dd>I membri del team di quella chiesa possono vedere gli eventi del calendario nell’app.</dd></div>
-      <div><dt>Conservazione ed eliminazione</dt><dd>Gli eventi in cache sono conservati per al massimo 10 minuti, poi vengono riletti da Google. Quando un amministratore scollega il calendario o la chiesa viene eliminata, l’autorizzazione e la cache vengono eliminate insieme. Puoi anche revocare l’accesso in qualsiasi momento dalla pagina «App e servizi di terze parti» del tuo Account Google.</dd></div>
+      <div><dt>Conservazione ed eliminazione</dt><dd>I mesi visualizzati vengono conservati in cache sul nostro backend. Se qualcuno ne riapre uno dopo più di 10 minuti, viene riletto da Google e sostituito. La cache resta finché non viene sostituita o svuotata, il calendario viene scollegato, l’accesso scade o la chiesa viene eliminata definitivamente. L’autorizzazione viene eliminata quando un amministratore scollega il calendario; per una chiesa eliminata, quando viene cancellata definitivamente 30 giorni dopo. Puoi anche revocare l’accesso in qualsiasi momento dalla pagina «App e servizi di terze parti» del tuo Account Google. Dopo lo scollegamento le copie e i turni restano, gli altri eventi di Google Calendar non vengono più mostrati e nulla viene eliminato da Google Calendar. Una copia è conservata finché l’evento non viene eliminato nell’app o nel Google Calendar attualmente collegato, o finché la chiesa non viene eliminata definitivamente. Se era stata creata solo perché l’evento aveva dei turni e questi non ci sono più, viene eliminata anche allo scollegamento o al cambio di calendario.</dd></div>
     </dl>
 
     <h3>3.10 Riconoscimento delle foto</h3>
@@ -159,7 +159,7 @@
 
     <h3>3.13 Aggiungi i miei turni al calendario (solo per chi lo usa)</h3>
     <dl>
-      <div><dt>Cosa</dt><dd>Quando apri «Aggiungi i miei turni al calendario», creiamo per te un link di iscrizione privato in quella chiesa. Il calendario letto tramite il link contiene solo i tuoi turni in quella chiesa: i tuoi ruoli, il nome del culto o dell’evento e la data, più l’orario se l’evento ne ha uno nel Google Calendar collegato dalla chiesa. Non contiene nomi, numeri di telefono o email di altri membri del team.</dd></div>
+      <div><dt>Cosa</dt><dd>Quando apri «Aggiungi i miei turni al calendario», creiamo per te un link di iscrizione privato in quella chiesa. Il calendario letto tramite il link contiene solo i tuoi turni in quella chiesa: i tuoi ruoli, il nome del culto o dell’evento e la data, più l’orario se l’evento ne ha uno. Non contiene nomi, numeri di telefono o email di altri membri del team.</dd></div>
       <div><dt>Scopo</dt><dd>Permettere al Calendario di iPhone o Mac, o a Google Calendar, di iscriversi, così vedi i tuoi turni nel calendario.</dd></div>
       <div><dt>Dove</dt><dd>Il nostro backend conserva il codice del link solo <strong>cifrato</strong> e come hash; né l’app né gli altri membri del team possono leggerlo. Il backend conserva anche l’ultimo calendario creato e lo ricrea al massimo una volta all’ora. Le richieste con cui i calendari leggono il link vengono registrate in Google Cloud Logging, compreso l’indirizzo del link.</dd></div>
       <div><dt>Chi può vederlo</dt><dd>Chiunque abbia il link può vedere questi contenuti senza accedere, quindi non condividerlo. Puoi reimpostare il link nell’app in qualsiasi momento e quello vecchio smette subito di funzionare. Una volta aggiunto a un calendario di Apple o Google, i contenuti sono trattati secondo le loro informative sulla privacy.</dd></div>
@@ -179,7 +179,7 @@
     <ul>
       <li><strong>Tu</strong>: i dati del tuo account, i dati di membro del team e i token push.</li>
       <li><strong>Gli amministratori della stessa chiesa e i membri che possono pianificare i turni</strong>: i dati di membro del team di tutti nella chiesa, <strong>email compresa</strong>.</li>
-      <li><strong>Gli altri membri del team della stessa chiesa</strong>: i turni (con i nomi inseriti) e il nome e il logo della chiesa.</li>
+      <li><strong>Gli altri membri del team della stessa chiesa</strong>: i turni (con i nomi inseriti), gli eventi del calendario e il nome e il logo della chiesa.</li>
       <li><strong>Le persone di altre chiese</strong>: nessun tuo dato in questa chiesa.</li>
       <li><strong>Il Gestore</strong>: accede ai dati solo quanto serve per far funzionare il Servizio, gestire problemi, contrastare abusi o risolvere controversie. La console di amministrazione del Gestore può rinominare una chiesa, sospenderla e trasferire i diritti di amministratore.</li>
     </ul>

@@ -48,7 +48,7 @@
     </aside>
     <main class="legal">
     <h1>Política de privacidad</h1>
-    <p class="updated">Última actualización: <time datetime="2026-12-22">22 de diciembre de 2026</time></p>
+    <p class="updated">Última actualización: <time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time></p>
     <p>Esta es una traducción al español. Si difiere de la <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (la versión en chino tradicional), prevalece la versión en chino tradicional.</p>
 
     <p>Martha, sit (el «Servicio») es una herramienta para organizar la programación de servicio de los equipos de iglesia, formada por una app para iOS, una app para Android y una app web. Esta política explica qué datos recopila el Servicio, por qué, dónde se guardan, cuánto tiempo se conservan, quién puede verlos y cómo puedes eliminarlos.</p>
@@ -58,7 +58,7 @@
     <p>Los administradores de cada iglesia deciden qué miembros del equipo añaden a la iglesia y a quién incluyen en la programación. Los administradores son responsables de los datos de los miembros del equipo de su propia iglesia. Consulta los <a href="/es/terms">Términos del servicio</a> para los detalles.</p>
 
     <h2 id="where">2. Dónde se guardan tus datos</h2>
-    <p>El Servicio usa Google Firebase. Salvo las cuentas, los datos principales (datos de los miembros del equipo, programaciones, ajustes de la iglesia y logotipos de las iglesias) se guardan en la región <strong>asia-east1 (Taiwán)</strong> de Google Cloud.</p>
+    <p>El Servicio usa Google Firebase. Salvo las cuentas, los datos principales (datos de los miembros del equipo, programaciones, eventos del calendario, ajustes de la iglesia y logotipos de las iglesias) se guardan en la región <strong>asia-east1 (Taiwán)</strong> de Google Cloud.</p>
     <p>Los siguientes servicios de Google se procesan en la infraestructura global de Google, por lo que los datos pueden guardarse o procesarse fuera de Taiwán (por ejemplo, en Estados Unidos): Firebase Authentication (inicio de sesión), Google Analytics for Firebase (analíticas de uso), Firebase Crashlytics (informes de fallos), Firebase Cloud Messaging (notificaciones push) y Gemini en Google Cloud Vertex AI (reconocimiento de fotos). Todos están cubiertos por las condiciones de tratamiento de datos y las medidas de seguridad de Google. Al usar el Servicio, entiendes que tus datos se procesarán en estas regiones.</p>
 
     <h2 id="data">3. Los datos que recopilamos y cómo los usamos</h2>
@@ -79,12 +79,12 @@
       <div><dt>Se conserva hasta</dt><dd>Que salgas de la iglesia, un administrador te quite, elimines tu cuenta o se elimine la iglesia.</dd></div>
     </dl>
 
-    <h3>3.3 Programaciones</h3>
+    <h3>3.3 Programaciones y eventos del calendario</h3>
     <dl>
-      <div><dt>Qué</dt><dd>Fechas, servicios, funciones y los nombres de los miembros del equipo que sirven en ellos, y etiquetas de ocasión.</dd></div>
-      <div><dt>Finalidad</dt><dd>Permitir que los miembros del equipo vean y organicen la programación.</dd></div>
+      <div><dt>Qué</dt><dd>Fechas, servicios, funciones y los nombres de los miembros del equipo que sirven en ellos, y etiquetas de ocasión. Los eventos del calendario incluyen el nombre, la hora, el lugar, la descripción y el culto, ministerio o pequeño grupo al que pertenecen.</dd></div>
+      <div><dt>Finalidad</dt><dd>Permitir que los miembros del equipo vean y organicen la programación y los eventos del calendario.</dd></div>
       <div><dt>Dónde</dt><dd>Firestore, asia-east1 (Taiwán).</dd></div>
-      <div><dt>Se conserva hasta</dt><dd>Que un administrador de la iglesia o un miembro que puede organizar la programación la elimine, o se elimine la iglesia. Cuando eliminas tu cuenta, tu nombre se queda como texto simple en las programaciones en las que ya figurabas; consulta la <a href="#delete">Sección 6</a>.</dd></div>
+      <div><dt>Se conserva hasta</dt><dd>Que un administrador de la iglesia o un miembro que puede organizar la programación la elimine, o se elimine definitivamente la iglesia. Cuando eliminas tu cuenta, tu nombre se queda como texto simple en las programaciones en las que ya figurabas; consulta la <a href="#delete">Sección 6</a>. Los eventos añadidos en el calendario integrado se conservan hasta que un miembro que puede editarlos los elimina, o la iglesia se elimina definitivamente. Si se elimina un evento en la app, o en Google Calendar un evento que aún no ha pasado, su programación (con el nombre del evento y los nombres de los miembros del equipo) se cancela y se elimina a los 30 días. Si se elimina en Google Calendar un evento ya pasado, su programación puede conservarse hasta que la iglesia se elimine definitivamente. Del evento solo quedan su identificador, sus horas, el identificador del calendario y huellas (hashes) del contenido, sin nombre, lugar ni descripción; se borran como pronto a los 60 días y algunos se conservan hasta que la iglesia se elimina definitivamente.</dd></div>
     </dl>
 
     <h3>3.4 Datos de la iglesia</h3>
@@ -131,10 +131,10 @@
     <h3>3.9 Conexión con Google Calendar (solo para administradores que conectan un calendario)</h3>
     <dl>
       <div><dt>Qué</dt><dd>Cuando un administrador decide conectar Google Calendar, recibimos un token de actualización OAuth de Google y los eventos del calendario que el administrador selecciona. Ámbitos: <code>calendar.events</code> (leer y escribir eventos) y <code>calendar.calendarlist.readonly</code> (listar los calendarios para que el administrador elija uno). Iniciar sesión con una cuenta de Google, por sí solo, no concede acceso al calendario.</dd></div>
-      <div><dt>Finalidad</dt><dd>Mostrar y editar el calendario de la iglesia en la app. Toda lectura y escritura pasa por nuestro backend, que guarda brevemente los eventos en caché para que carguen más rápido. El uso y la transferencia por parte del Servicio de la información recibida de las API de Google cumplirán la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, incluidos los requisitos de uso limitado (Limited Use).</dd></div>
-      <div><dt>Dónde</dt><dd>El token de actualización se guarda <strong>cifrado</strong> en nuestro backend. Ni la app ni otros miembros del equipo pueden obtenerlo.</dd></div>
+      <div><dt>Finalidad</dt><dd>Mostrar y editar el calendario de la iglesia en la app. Toda lectura y escritura pasa por nuestro backend, que guarda brevemente los eventos en caché para que carguen más rápido. El uso y la transferencia por parte del Servicio de la información recibida de las API de Google cumplirán la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, incluidos los requisitos de uso limitado (Limited Use). Los eventos guardados en nuestra base de datos (por ejemplo, los añadidos en el calendario integrado antes de conectar, o los que quedan de un calendario anterior al cambiar de calendario o conectar otro después de desconectar) se añaden a ese Google Calendar cuando el administrador lo elige.</dd></div>
+      <div><dt>Dónde</dt><dd>El token de actualización se guarda <strong>cifrado</strong> en nuestro backend. Ni la app ni otros miembros del equipo pueden obtenerlo. Nuestra base de datos guarda además una copia de los eventos añadidos en la app, de los asignados en la app a un culto, ministerio o pequeño grupo y de los que tienen turnos, para que la app pueda mostrarlos después de desconectar o si el acceso caduca. No se guarda copia de los eventos añadidos antes de esta actualización que no tengan asignación ni turnos, ni de una serie repetida completa asignada a un culto, ministerio o pequeño grupo (salvo los días cambiados por separado o con turnos).</dd></div>
       <div><dt>Quién puede verlo</dt><dd>Los miembros del equipo de esa iglesia pueden ver los eventos del calendario en la app.</dd></div>
-      <div><dt>Conservación y eliminación</dt><dd>Los eventos en caché se conservan como máximo 10 minutos antes de volver a leerse de Google. Cuando un administrador desconecta el calendario o se elimina la iglesia, la autorización y la caché se eliminan juntas. También puedes revocar el acceso en cualquier momento desde la página «Aplicaciones y servicios de terceros» de tu cuenta de Google.</dd></div>
+      <div><dt>Conservación y eliminación</dt><dd>Los meses consultados se guardan en caché en nuestro backend. Si alguien vuelve a consultar uno pasados más de 10 minutos, se lee de nuevo de Google y se sustituye. La caché se conserva hasta que se sustituye o se borra, se desconecta el calendario, caduca el acceso o la iglesia se elimina definitivamente. La autorización se elimina cuando un administrador desconecta el calendario; si se elimina la iglesia, cuando se borra definitivamente 30 días después. También puedes revocar el acceso en cualquier momento desde la página «Aplicaciones y servicios de terceros» de tu cuenta de Google. Al desconectar, las copias y las programaciones se quedan, los demás eventos de Google Calendar dejan de mostrarse y no se borra nada en Google Calendar. Cada copia se conserva hasta que el evento se elimina en la app o en el Google Calendar conectado en ese momento, o la iglesia se elimina definitivamente. Si se guardó solo porque el evento tenía turnos y estos ya no existen, también se elimina al desconectar o cambiar de calendario.</dd></div>
     </dl>
 
     <h3>3.10 Reconocimiento de fotos</h3>
@@ -159,7 +159,7 @@
 
     <h3>3.13 Añadir mis servicios al calendario (solo para quien lo usa)</h3>
     <dl>
-      <div><dt>Qué</dt><dd>Cuando abres «Añadir mis servicios al calendario», creamos para ti un enlace de suscripción privado en esa iglesia. El calendario que se lee con el enlace solo tiene tus propios servicios en esa iglesia: tus funciones, el nombre del culto o del evento y la fecha, y también la hora si el evento la tiene en el Google Calendar que conectó la iglesia. No incluye el nombre, el teléfono ni el email de otros miembros del equipo.</dd></div>
+      <div><dt>Qué</dt><dd>Cuando abres «Añadir mis servicios al calendario», creamos para ti un enlace de suscripción privado en esa iglesia. El calendario que se lee con el enlace solo tiene tus propios servicios en esa iglesia: tus funciones, el nombre del culto o del evento y la fecha, y también la hora si el evento la tiene. No incluye el nombre, el teléfono ni el email de otros miembros del equipo.</dd></div>
       <div><dt>Finalidad</dt><dd>Que el calendario del iPhone o del Mac, o Google Calendar, se suscriba y veas tus servicios en tu calendario.</dd></div>
       <div><dt>Dónde</dt><dd>Nuestro backend guarda el código del enlace solo <strong>cifrado</strong> y en hash; ni la app ni otros miembros del equipo pueden leerlo. El backend también guarda el último calendario generado y lo vuelve a generar como mucho una vez por hora. Las solicitudes con las que los calendarios leen el enlace quedan registradas en Google Cloud Logging, incluida la dirección del enlace.</dd></div>
       <div><dt>Quién puede verlo</dt><dd>Cualquiera que tenga el enlace puede ver este contenido sin iniciar sesión, así que no lo compartas. Puedes restablecer el enlace en la app en cualquier momento y el anterior deja de funcionar al instante. Una vez añadido a un calendario de Apple o de Google, ellos tratan su contenido según sus propias políticas de privacidad.</dd></div>
@@ -179,7 +179,7 @@
     <ul>
       <li><strong>Tú</strong>: los datos de tu cuenta, tus datos de miembro del equipo y tus tokens push.</li>
       <li><strong>Los administradores de la misma iglesia y los miembros que pueden organizar la programación</strong>: los datos de miembro del equipo de todos en esa iglesia, <strong>incluido el correo</strong>.</li>
-      <li><strong>Otros miembros del equipo de la misma iglesia</strong>: las programaciones (con los nombres que figuran) y el nombre y el logotipo de la iglesia.</li>
+      <li><strong>Otros miembros del equipo de la misma iglesia</strong>: las programaciones (con los nombres que figuran), los eventos del calendario y el nombre y el logotipo de la iglesia.</li>
       <li><strong>Las personas de otras iglesias</strong>: ninguno de tus datos en esta iglesia.</li>
       <li><strong>El Operador</strong>: accede a los datos solo cuando es necesario para gestionar el Servicio, atender problemas, hacer frente a abusos o resolver disputas. La consola de administración del Operador puede cambiar el nombre de una iglesia, suspenderla y transferir los derechos de administrador.</li>
     </ul>

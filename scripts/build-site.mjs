@@ -57,6 +57,9 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The day the announced change to the privacy policy takes effect; its pages
+// say __PRIVACY_EFFECTIVE__.
+const PRIVACY_EFFECTIVE = '2026-12-30';
 const landing = join(root, 'landing');
 const { marked } = createRequire(join(landing, 'package.json'))('marked');
 // A guide's link off the site (Cloud Shell, GitHub) or to the web app opens a
@@ -714,6 +717,8 @@ ${image ? '' : `<meta property="og:image:width" content="512">
         .replace('<!-- site-footer -->', footer(language, page, available))
         .replace('<!-- site-languages -->', languageLinks(language, page, available)),
     )
+      .replaceAll('__PRIVACY_EFFECTIVE_ISO__', PRIVACY_EFFECTIVE)
+      .replaceAll('__PRIVACY_EFFECTIVE__', LANGUAGES[language].date(PRIVACY_EFFECTIVE))
       .replaceAll('__ORIGIN__', origin)
       .replaceAll('__FIREBASE_PROJECT__', project);
   }

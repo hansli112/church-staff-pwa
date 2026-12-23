@@ -1,10 +1,11 @@
 ---
 title: Calendario: collega Google Calendar e pianifica i turni degli eventi
 date: 2026-11-23
+updated: 2026-12-23
 description: Quando un admin collega il Google Calendar della chiesa, tutti vedono i suoi eventi in “Calendario”. Eventi come una celebrazione di Natale o un ritiro possono avere un piano di turni tutto loro.
 ---
 
-Quasi ogni chiesa tiene già i suoi eventi su Google Calendar. Quando un admin lo collega, tutti li vedono nella scheda “Calendario”, senza una seconda copia da tenere aggiornata. Gli eventi che non ricorrono ogni settimana, come una celebrazione di Natale o un ritiro, possono avere i turni pianificati direttamente sull’evento.
+Quasi ogni chiesa tiene già i suoi eventi su Google Calendar. Quando un admin lo collega, tutti li vedono nella scheda “Calendario”, senza una seconda copia da tenere aggiornata. Gli eventi che non ricorrono ogni settimana, come una celebrazione di Natale o un ritiro, possono avere i turni pianificati direttamente sull’evento. Le chiese che non hanno collegato Google Calendar possono usare il calendario integrato per aggiungere eventi e pianificare i turni. Sul telefono serve la versione 1.0.14 dell’app; sul web funziona già.
 
 ## Collegare Google Calendar
 
@@ -16,10 +17,10 @@ Può farlo solo un admin.
 
 Su un telefono Android, alla fine arrivi su “Google Calendar collegato”. Chiudi quella pagina per tornare all’app.
 
-Martha, sit legge e scrive solo il calendario che hai scelto. Per cambiarlo, torna a questa pagina e tocca un altro calendario. Gli eventi aggiunti o modificati in Google Calendar compaiono entro circa 10 minuti. Le modifiche fatte nell’app vengono salvate subito su Google Calendar.
+Martha, sit legge e scrive solo il calendario che hai scelto. Per cambiarlo, torna a questa pagina e tocca un altro calendario. Gli eventi aggiunti nell’app, assegnati a un culto, ministero o piccolo gruppo o con turni vengono inseriti nel nuovo. Fanno eccezione gli eventi ricorrenti assegnati a un culto, ministero o piccolo gruppo: vengono inseriti solo i giorni modificati singolarmente o con turni. Gli eventi aggiunti o modificati in Google Calendar compaiono entro circa 10 minuti. Le modifiche fatte nell’app vengono salvate subito su Google Calendar.
 
-- **Per smettere di usarlo:** tocca “Scollega”. I membri del team non vedranno più il calendario, e il tuo Google Calendar resta com’è. Per cambiare account Google, scollega e collega di nuovo.
-- **Se l’accesso scade:** il calendario mostra “L’accesso al calendario è scaduto”. Tocca “Ricollega” e consenti di nuovo l’accesso.
+- **Per smettere di usarlo:** tocca “Scollega”. Gli eventi aggiunti nell’app, assegnati a un culto, ministero o piccolo gruppo o con turni restano, gli altri di Google Calendar non saranno più mostrati e il tuo Google Calendar resta com’è. Fanno eccezione gli eventi ricorrenti assegnati a un culto, ministero o piccolo gruppo: restano solo i giorni modificati singolarmente o con turni. Per cambiare account Google, scollega e collega di nuovo.
+- **Se l’accesso scade:** gli admin vedono “Ricollega Google Calendar” nella scheda “Calendario”. Toccalo, poi tocca “Ricollega” e consenti di nuovo l’accesso.
 
 ## Leggere il calendario
 
@@ -37,7 +38,7 @@ Tocca un evento per vedere quando e dove si svolge, i dettagli e i turni. “Pro
 
 Possono aggiungere eventi gli admin, la segreteria e i responsabili (anche dei piccoli gruppi). Tocca **+** in alto a destra, oppure tocca un giorno del mese e poi “Nuovo evento”, e parte da quel giorno. Se puoi aggiungere a più di un gruppo, ti viene chiesto prima “Aggiungere a quale gruppo?”.
 
-Compila nome, luogo, inizio e fine dell’evento, poi tocca “Salva”. L’evento viene salvato su Google Calendar.
+Compila nome, luogo, inizio e fine dell’evento, poi tocca “Salva”. Se Google Calendar è collegato, l’evento viene salvato lì.
 
 - **Appartiene a:** l’intera chiesa, oppure un culto, un ministero o un piccolo gruppo. I responsabili possono scegliere solo ciò che guidano e modificare solo gli eventi di quel gruppo.
 - **Modificare o eliminare:** se puoi modificare un evento, toccandolo si apre “Modifica evento”, con “Duplica evento” ed “Elimina evento” in fondo. Hai eliminato quello sbagliato? Tocca “Annulla”.
