@@ -264,7 +264,8 @@ final class SaveUnavailable extends ChurchCall<DateTime> {
   @override
   Map<String, Object?> get data => {
     'spans': [
-      for (final s in days.spans) {'from': s.from.key, 'to': s.to.key, 'note': s.note},
+      for (final s in days.spans) // 這天還可以做 sent always: absent would keep what is there.
+        {'from': s.from.key, 'to': s.to.key, 'note': s.note, 'can': s.can},
     ],
     'uid': ?uid,
     'since': since?.millisecondsSinceEpoch,

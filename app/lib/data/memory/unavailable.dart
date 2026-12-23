@@ -30,7 +30,13 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
     await _b.write(() {
       final me = _b.requireMember(churchId);
       if (days.spans.length > Limits.unavailableSpans ||
-          days.spans.any((s) => s.to.isBefore(s.from) || !withinTextLimit(s.note, TextLimits.unavailableNote))) {
+          days.spans.any(
+            (s) =>
+                s.to.isBefore(s.from) ||
+                !withinTextLimit(s.note, TextLimits.unavailableNote) ||
+                s.can.length > Limits.unavailableCan ||
+                !s.can.every((k) => k.length <= Limits.unavailableCanKey && _canKey.hasMatch(k)),
+          )) {
         throw const CloudException(CloudErrorCode.unknown);
       }
       final owner = uid ?? me.uid;
@@ -49,8 +55,11 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
       final was = before?.updatedAt;
       at = was != null && !now.isAfter(was) ? was.add(const Duration(milliseconds: 1)) : now;
       // The stretch kept before that [s] is, as it was.
-      UnavailableSpan? same(UnavailableSpan s) =>
-          before?.spans.where((w) => w.from == s.from && w.to == s.to && w.note == s.note.trim()).firstOrNull;
+      UnavailableSpan? same(UnavailableSpan s) => before?.spans
+          .where(
+            (w) => w.from == s.from && w.to == s.to && w.note == s.note.trim() && listEquals(w.can, _ticks(s)),
+          )
+          .firstOrNull;
       // As keptSpans: each note trimmed, in order of their first day.
       theirs[owner] = UnavailableDays(
         [
@@ -59,6 +68,7 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
               s.from,
               s.to,
               note: s.note.trim(),
+              can: _ticks(s),
               by: same(s) == null ? (self ? null : me.uid) : same(s)!.by,
               byName: same(s) == null ? (self ? '' : me.name) : same(s)!.byName,
             ),
@@ -148,3 +158,9 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
   Future<int> remindUnavailable(String serviceType, {required Day from, required Day to}) =>
       askUnavailable(serviceType, from: from, to: to);
 }
+
+/// A service's ID and a duty's name, as keptSpans takes them.
+final _canKey = RegExp(r'^[A-Za-z0-9_-]{1,64}/.+$', dotAll: true);
+
+/// What [s] ticks, each once, sorted.
+List<String> _ticks(UnavailableSpan s) => s.can.toSet().toList()..sort();

@@ -820,7 +820,15 @@
     {"why": "a service's 負責人 keeps one's without an account", "caller": {"leadTypes": ["sunday"]}, "pending": {}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "request": {"uid": "them", "since": null}, "after": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "by": "me", "byName": "我"}]}},
     {"why": "not one's with an account", "caller": {"leadTypes": ["sunday"]}, "member": {}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "request": {"uid": "them", "since": null}, "refused": "permissionDenied"},
     {"why": "a 同工 not even one's without an account", "caller": {}, "pending": {}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "request": {"uid": "them", "since": null}, "refused": "permissionDenied"},
-    {"why": "nobody by that ID", "caller": {"role": "admin"}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "request": {"uid": "them", "since": null}, "refused": "notFound"}
+    {"why": "nobody by that ID", "caller": {"role": "admin"}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "request": {"uid": "them", "since": null}, "refused": "notFound"},
+    {"why": "the duties still possible are kept, in order, each once", "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/操作投影", "sunday/司琴", "sunday/司琴"]}], "request": {"since": null}, "after": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/司琴", "sunday/操作投影"]}]}},
+    {"why": "none ticked is none kept", "before": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/司琴"]}], "updatedAt": 1000}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": []}], "request": {"since": 1000}, "after": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}]}},
+    {"why": "an app from before sends none: a stretch of the same days keeps its own, its reason changed or not", "app": false, "before": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/司琴"]}], "updatedAt": 1000}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "出差"}], "request": {"since": 1000}, "after": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "出差", "can": ["sunday/司琴"]}]}},
+    {"why": "and one of other days has none", "app": false, "before": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/司琴"]}], "updatedAt": 1000}, "spans": [{"from": "2026-12-13", "to": "2026-12-14", "note": ""}], "request": {"since": 1000}, "after": {"spans": [{"from": "2026-12-13", "to": "2026-12-14", "note": ""}]}},
+    {"why": "ticks changed by someone else make the stretch theirs", "caller": {"role": "admin"}, "member": {}, "before": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": ""}], "updatedAt": 1000}, "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/司琴"]}], "request": {"uid": "them", "since": 1000}, "after": {"spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/司琴"], "by": "me", "byName": "我"}]}},
+    {"why": "not a duty without its service", "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["司琴"]}], "request": {"since": null}, "refused": "unknown"},
+    {"why": "not one past its length", "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長"]}], "request": {"since": null}, "refused": "unknown"},
+    {"why": "not more than 30 on a stretch", "spans": [{"from": "2026-12-13", "to": "2026-12-13", "note": "", "can": ["sunday/0", "sunday/1", "sunday/2", "sunday/3", "sunday/4", "sunday/5", "sunday/6", "sunday/7", "sunday/8", "sunday/9", "sunday/10", "sunday/11", "sunday/12", "sunday/13", "sunday/14", "sunday/15", "sunday/16", "sunday/17", "sunday/18", "sunday/19", "sunday/20", "sunday/21", "sunday/22", "sunday/23", "sunday/24", "sunday/25", "sunday/26", "sunday/27", "sunday/28", "sunday/29", "sunday/30"]}], "request": {"since": null}, "refused": "unknown"}
   ],
   "sendUnavailable": [
     { "why": "sent through the last month asked", "asked": { "from": "2026-12", "to": "2027-02" }, "after": { "sentMonths": [{ "from": "2026-12", "to": "2027-02" }], "sentThrough": "2027-02" } },
@@ -1258,7 +1266,8 @@
       "request": { "op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "mei" },
       "refused": "unknown",
       "detail": "away"
-    }
+    },
+    {"why": "one away who ticked this duty as still possible (這天還可以做) may be asked", "caller": {"name": "王小明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, "members": {"mei": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴", "招待"]}]}, "hao": {"name": "陳志豪", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, "lin": {"name": "林小青", "zones": [{"serviceType": "youth", "duties": ["敬拜"]}]}, "x": {"name": "", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}}, "rosters": {"2026-10-25_sunday": [{"role": "司琴", "people": ["王小明"], "uids": {"王小明": "me"}}], "2026-11-08_sunday": [{"role": "司琴", "people": ["王小明"], "uids": {"王小明": "me"}}, {"role": "招待", "people": ["李美玉"], "uids": {"李美玉": "mei"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["陳志豪", "張小寶"], "uids": {"陳志豪": "hao", "張小寶": "p1"}}]}, "unavailable": {"mei": [{"from": "2026-11-08", "to": "2026-11-08", "can": ["sunday/司琴"]}]}, "request": {"op": "askCover", "dateKey": "2026-11-08", "duty": "司琴", "to": "mei"}, "after": {"request": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "passed": [], "asked": ["mei"], "to": "mei", "toName": "李美玉"}}}
   ],
   "askSwap": [
     {
@@ -1406,7 +1415,8 @@
       "unavailable": { "me": [{ "from": "2026-11-15", "to": "2026-11-15" }] },
       "request": { "op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15" },
       "refused": "unknown"
-    }
+    },
+    {"why": "one away on my day who ticked this duty may be asked to swap", "caller": {"name": "王小明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, "members": {"mei": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴", "招待"]}]}, "hao": {"name": "陳志豪", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, "lin": {"name": "林小青", "zones": [{"serviceType": "youth", "duties": ["敬拜"]}]}, "x": {"name": "", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}}, "rosters": {"2026-10-25_sunday": [{"role": "司琴", "people": ["王小明"], "uids": {"王小明": "me"}}], "2026-11-08_sunday": [{"role": "司琴", "people": ["王小明"], "uids": {"王小明": "me"}}, {"role": "招待", "people": ["李美玉"], "uids": {"李美玉": "mei"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["陳志豪", "張小寶"], "uids": {"陳志豪": "hao", "張小寶": "p1"}}]}, "unavailable": {"hao": [{"from": "2026-11-08", "to": "2026-11-08", "can": ["sunday/司琴"]}]}, "request": {"op": "askSwap", "dateKey": "2026-11-08", "duty": "司琴", "with": "hao", "withDateKey": "2026-11-15"}, "after": {"request": {"kind": "swap", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "me", "fromName": "王小明", "status": "open", "to": "hao", "toName": "陳志豪", "toDateKey": "2026-11-15", "toRosterId": "2026-11-15_sunday"}}}
   ],
   "answerSwap": [
     {
@@ -1546,7 +1556,8 @@
       },
       "request": { "op": "answerSwap", "id": "r1", "yes": true },
       "refused": "unknown"
-    }
+    },
+    {"why": "one away that day who ticked this duty may 我來", "caller": {"name": "李美玉", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}, "members": {"wang": {"name": "王大明", "zones": [{"serviceType": "sunday", "duties": ["司琴"]}]}}, "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["王大明"], "uids": {"王大明": "wang"}}], "2026-11-15_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]}, "requests": {"r1": {"kind": "cover", "serviceId": "sunday", "dateKey": "2026-11-08", "rosterId": "2026-11-08_sunday", "duty": "司琴", "from": "wang", "fromName": "王大明", "status": "open", "asked": ["me"], "passed": []}}, "unavailable": {"me": [{"from": "2026-11-01", "to": "2026-11-08", "can": ["sunday/司琴"]}]}, "request": {"op": "answerSwap", "id": "r1", "yes": true}, "after": {"request": {"status": "taken", "taker": "me", "takerName": "李美玉"}, "rosters": {"2026-11-08_sunday": [{"role": "司琴", "people": ["李美玉"], "uids": {"李美玉": "me"}}]}}}
   ],
   "editService": [
     {

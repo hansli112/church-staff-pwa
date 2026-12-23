@@ -52,7 +52,7 @@ void main() {
   test('a stretch is noted or taken out whole', () {
     final days = const UnavailableDays().add(_nov(20), _nov(25)).add(_nov(3), _nov(3));
     final trip = days.spans.last;
-    expect(days.noted(trip, ' 出國 ').on(_nov(21))?.note, '出國');
+    expect(days.edited(trip, note: ' 出國 ').on(_nov(21))?.note, '出國');
     expect(days.remove(trip).spans, [UnavailableSpan(_nov(3), _nov(3))]);
   });
 
@@ -106,7 +106,11 @@ void main() {
     expect(UnavailableDays([UnavailableSpan(d, d)], DateTime(2026)), UnavailableDays([UnavailableSpan(d, d)]));
     final kept = UnavailableDays([UnavailableSpan(d, d.addDays(2), note: '出國', by: 'pastor', byName: '王牧師')]);
     expect(kept.without(d.addDays(1)).spans.map((s) => s.byName), ['王牧師', '王牧師'], reason: 'split, still theirs');
-    expect(kept.noted(kept.spans.single, '回南部').spans.single.by, 'pastor', reason: 'the backend says whose once kept');
+    expect(
+      kept.edited(kept.spans.single, note: '回南部').spans.single.by,
+      'pastor',
+      reason: 'the backend says whose once kept',
+    );
   });
 
   test("one without an account claimed: their days and the member's as one, touching ones joined", () {

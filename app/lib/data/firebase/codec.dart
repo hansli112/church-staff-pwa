@@ -982,7 +982,7 @@ List<String> _eventGroups(Map<dynamic, dynamic> data) => eventGroupsOfKeys(
   },
 );
 
-/// unavailable/{uid} (#91): `spans`, each {from, to, note}. Stretches it
+/// unavailable/{uid} (#91): `spans`, each {from, to, note, can}. Stretches it
 /// cannot read are left out.
 UnavailableDays unavailableDaysFromJson(Map<String, dynamic>? data) {
   final spans = <UnavailableSpan>[];
@@ -995,6 +995,7 @@ UnavailableDays unavailableDaysFromJson(Map<String, dynamic>? data) {
         from,
         to,
         note: s['note'] is String ? s['note'] as String : '',
+        can: [for (final k in (s['can'] as List?) ?? const []) ?(k is String ? k : null)]..sort(),
         by: s['by'] is String ? s['by'] as String : null,
         byName: s['byName'] is String ? s['byName'] as String : '',
       ),

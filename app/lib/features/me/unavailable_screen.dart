@@ -51,6 +51,22 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
   @override
   String? get _owner => null;
 
+  @override
+  Future<void> _edit(UnavailableSpan span, List<({String key, String label})> options) async {
+    final today = ref.read(todayProvider);
+    final edit = await showAppSheet<_Edit>(
+      context,
+      backgroundColor: AppColors.of(context).background,
+      builder: (context) => _SpanEditor(
+        title: _spanLabel(span, today),
+        span: span,
+        options: options,
+        onDone: (edit) => Navigator.pop(context, edit),
+      ),
+    );
+    if (edit != null && mounted) await _change(span, edit);
+  }
+
   /// Which month shows: this one, or so many after it.
   var _page = 0;
 
@@ -340,12 +356,22 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
     ];
     final services = ref.watch(servicesProvider).value;
     final uid = ref.watch(uidProvider);
+    // A duty ticked as still possible on the day is no clash.
+    final clashes = [
+      for (final s in serving)
+        for (final duty
+            in s.roster.isEvent
+                ? [s.duties.join(l10n.listSeparator)]
+                : s.duties.where((d) => !(days.on(s.roster.day)?.allows(s.roster, d) ?? false)))
+          (s: s, duty: duty),
+    ];
     // Read out on the days I serve on, which a tap asks about.
     final servedOn = <Day, List<MyService>>{};
     for (final s in _serving(today, Day(today.year, today.month + months, 0))) {
       (servedOn[s.roster.day] ??= []).add(s);
     }
     final me = ref.watch(meProvider).value;
+    final options = unavailableCanOptions(me, services?.services ?? const []);
     final dimmed = me == null || services == null ? const <int>{} : dimmedWeekdays(me, services.services);
     final askedState = ref.watch(unavailableAskedProvider);
     final asked = askedState.value;
@@ -413,32 +439,31 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
                     style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
                   ),
                 ),
-                if (serving.isNotEmpty)
+                if (clashes.isNotEmpty)
                   ListSection(
                     header: l10n.unavailableServing,
                     footer: l10n.unavailableServingFooter,
                     children: [
-                      for (final s in serving)
-                        for (final duty in s.roster.isEvent ? [s.duties.join(l10n.listSeparator)] : s.duties)
-                          ListRow(
-                            title: '${s.roster.forEvent?.title ?? services?.byId(s.roster.type)?.name ?? ''} $duty',
-                            subtitle: dayLabel(l10n, s.roster.day, today),
-                            // 找人代 for it, as on the roster (#92): where asksForMyDuty says so.
-                            trailing: !asksForMyDuty(s.roster, duty, uid, today)
-                                ? null
-                                : RowButton(
-                                    label: l10n.swapMenu,
-                                    onPressed: () => showMyDutyMenu(context, ref, s.roster, duty),
-                                  ),
-                            onTap: () {
-                              if (s.roster.forEvent case final e?) {
-                                context.push('/rosters/event/${e.eventId}');
-                                return;
-                              }
-                              ref.read(selectedServiceProvider.notifier).select(s.roster.type);
-                              context.push('/rosters/${s.roster.type}/${s.roster.day.key}');
-                            },
-                          ),
+                      for (final (:s, :duty) in clashes)
+                        ListRow(
+                          title: '${s.roster.forEvent?.title ?? services?.byId(s.roster.type)?.name ?? ''} $duty',
+                          subtitle: dayLabel(l10n, s.roster.day, today),
+                          // 找人代 for it, as on the roster (#92): where asksForMyDuty says so.
+                          trailing: !asksForMyDuty(s.roster, duty, uid, today)
+                              ? null
+                              : RowButton(
+                                  label: l10n.swapMenu,
+                                  onPressed: () => showMyDutyMenu(context, ref, s.roster, duty),
+                                ),
+                          onTap: () {
+                            if (s.roster.forEvent case final e?) {
+                              context.push('/rosters/event/${e.eventId}');
+                              return;
+                            }
+                            ref.read(selectedServiceProvider.notifier).select(s.roster.type);
+                            context.push('/rosters/${s.roster.type}/${s.roster.day.key}');
+                          },
+                        ),
                     ],
                   ),
                 if (!days.isEmpty)
@@ -447,19 +472,12 @@ class _UnavailableScreenState extends ConsumerState<UnavailableScreen> with _Kee
                     footer: l10n.unavailableNoteFooter,
                     children: [
                       for (final span in days.spans)
-                        ListRow(
-                          title: _spanLabel(span, today),
-                          // Not written yet: said on the row, not only under the list. Who
-                          // marked it is not: one someone else marked for me reads as any.
-                          subtitle: span.note.isEmpty ? l10n.unavailableAddNote : span.note,
-                          subtitleAction: span.note.isEmpty,
-                          chevron: false,
-                          trailing: RowButton(
-                            label: l10n.delete,
-                            semanticsLabel: '${l10n.delete} ${_spanLabel(span, today)}',
-                            onPressed: () => _remove(span),
-                          ),
-                          onTap: () => _note(span),
+                        _spanRow(
+                          span,
+                          today,
+                          options,
+                          onTap: () => _note(span, options),
+                          onRemove: () => _remove(span),
                         ),
                     ],
                   ),
@@ -497,7 +515,47 @@ mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     showToast(context, changed ? l10n.unavailableChanged : errorText(l10n, e));
   }
 
-  Future<void> _note(UnavailableSpan span) async {
+  /// A stretch in 不行的日子: what was written and ticked, a tap to change
+  /// it ([_note]). [options]: what may be ticked ([unavailableCanOptions]).
+  Widget _spanRow(
+    UnavailableSpan span,
+    Day today,
+    List<({String key, String label})> options, {
+    required VoidCallback onTap,
+    required VoidCallback onRemove,
+  }) {
+    final l10n = L10n.of(context);
+    final can = [
+      for (final o in options)
+        if (span.can.contains(o.key)) o.label,
+    ].join(l10n.listSeparator);
+    final empty = span.note.isEmpty && can.isEmpty;
+    return ListRow(
+      title: _spanLabel(span, today),
+      // Not written yet: said on the row, not only under the list. Who
+      // marked it is not: one someone else marked for me reads as any.
+      subtitle: empty
+          ? (options.isEmpty ? l10n.unavailableAddNote : l10n.unavailableAddNoteAndCan)
+          : can.isEmpty
+          ? span.note
+          : span.note.isEmpty
+          ? l10n.unavailableCanDo(can)
+          : l10n.unavailableNoteCanDo(span.note, can),
+      subtitleAction: empty,
+      chevron: false,
+      trailing: RowButton(
+        label: l10n.delete,
+        semanticsLabel: '${l10n.delete} ${_spanLabel(span, today)}',
+        onPressed: onRemove,
+      ),
+      onTap: onTap,
+    );
+  }
+
+  /// Writes on [span]: with nothing to tick ([options] empty), the reason
+  /// alone, asked in a dialog; else [_edit].
+  Future<void> _note(UnavailableSpan span, List<({String key, String label})> options) async {
+    if (options.isNotEmpty) return _edit(span, options);
     final l10n = L10n.of(context);
     final note = await promptText(
       context,
@@ -508,8 +566,16 @@ mixin _KeepsUnavailable<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       maxLength: TextLimits.unavailableNote,
       optional: true,
     );
-    if (note == null || note.trim() == span.note || !mounted) return;
-    await _save(_days.noted(span, note));
+    if (note == null || !mounted) return;
+    await _change(span, (note: note.trim(), can: null));
+  }
+
+  /// The reason and the ticks of [span], together ([_SpanEditor]).
+  Future<void> _edit(UnavailableSpan span, List<({String key, String label})> options);
+
+  Future<void> _change(UnavailableSpan span, _Edit edit) async {
+    if (edit.note == span.note && edit.can == null) return;
+    await _save(_days.edited(span, note: edit.note, can: edit.can));
   }
 
   Future<void> _remove(UnavailableSpan span) async {
@@ -575,6 +641,14 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
   @override
   String? get _owner => widget.uid;
 
+  /// The stretch being written on, in the sheet's own place: no sheet on a
+  /// sheet.
+  ({UnavailableSpan span, List<({String key, String label})> options})? _editing;
+
+  @override
+  Future<void> _edit(UnavailableSpan span, List<({String key, String label})> options) async =>
+      setState(() => _editing = (span: span, options: options));
+
   void _toggle(Day day) => _save(_days.on(day) != null ? _days.without(day) : _days.add(day, day));
 
   void _drag(Day from, Day to, {required bool clear}) => _save(clear ? _days.without(from, to) : _days.add(from, to));
@@ -586,70 +660,231 @@ class _UnavailableFillSheetState extends ConsumerState<UnavailableFillSheet> wit
     final today = ref.watch(todayProvider);
     final months = monthsThroughNextYear(today.firstOfMonth, today: today);
     final days = ref.watch(unavailableDraftProvider(_owner)).since(today);
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetBar(
-            title: widget.name,
-            leading: IconButton(
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              icon: const Icon(Symbols.chevron_left_rounded),
-              onPressed: () => Navigator.pop(context),
+    final member = ref.watch(staffProvider).value?.all.where((m) => m.uid == widget.uid).firstOrNull;
+    final options = unavailableCanOptions(member, ref.watch(servicesProvider).value?.services ?? const []);
+    if (_editing case (:final span, options: final ticks)) {
+      return _SpanEditor(
+        title: _spanLabel(span, today),
+        name: widget.name,
+        span: span,
+        options: ticks,
+        onBack: () => setState(() => _editing = null),
+        onDone: (edit) {
+          setState(() => _editing = null);
+          _change(span, edit);
+        },
+      );
+    }
+    // Nothing of the month to lose: what [_SpanEditor] asked about is gone.
+    return UnsavedChanges(
+      changed: () => false,
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetBar(
+              title: widget.name,
+              leading: IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const Icon(Symbols.chevron_left_rounded),
+                onPressed: () => Navigator.pop(context),
+              ),
+              actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, true))],
             ),
-            actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, true))],
-          ),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.only(bottom: Space.l),
-              children: [
-                Text(
-                  l10n.unavailableTitle,
-                  textAlign: TextAlign.center,
-                  style: AppText.footnote.copyWith(color: c.secondaryLabel),
-                ),
-                _Month(
-                  month: Day(today.year, today.month + _page, 1),
-                  today: today,
-                  days: days,
-                  dimmed: const {},
-                  serving: const {},
-                  held: null,
-                  onTap: _toggle,
-                  onDrag: _drag,
-                  onShift: (by) => setState(() => _page = (_page + by).clamp(0, months - 1).toInt()),
-                  first: Day(today.year, today.month, 1),
-                  last: Day(today.year, today.month + months - 1, 1),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
-                  child: Text(l10n.unavailableHintFor, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
-                ),
-                if (!days.isEmpty)
-                  ListSection(
-                    header: l10n.unavailableMarked,
-                    children: [
-                      for (final span in days.spans)
-                        ListRow(
-                          title: _spanLabel(span, today),
-                          subtitle: span.note.isEmpty ? l10n.unavailableAddNote : span.note,
-                          subtitleAction: span.note.isEmpty,
-                          chevron: false,
-                          trailing: RowButton(
-                            label: l10n.delete,
-                            semanticsLabel: '${l10n.delete} ${_spanLabel(span, today)}',
-                            onPressed: () => _remove(span),
-                          ),
-                          onTap: () => _note(span),
-                        ),
-                    ],
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: Space.l),
+                children: [
+                  Text(
+                    l10n.unavailableTitle,
+                    textAlign: TextAlign.center,
+                    style: AppText.footnote.copyWith(color: c.secondaryLabel),
                   ),
-              ],
+                  _Month(
+                    month: Day(today.year, today.month + _page, 1),
+                    today: today,
+                    days: days,
+                    dimmed: const {},
+                    serving: const {},
+                    held: null,
+                    onTap: _toggle,
+                    onDrag: _drag,
+                    onShift: (by) => setState(() => _page = (_page + by).clamp(0, months - 1).toInt()),
+                    first: Day(today.year, today.month, 1),
+                    last: Day(today.year, today.month + months - 1, 1),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
+                    child: Text(l10n.unavailableHintFor, style: AppText.footnote.copyWith(color: c.secondaryLabel)),
+                  ),
+                  if (!days.isEmpty)
+                    ListSection(
+                      header: l10n.unavailableMarked,
+                      children: [
+                        for (final span in days.spans)
+                          _spanRow(
+                            span,
+                            today,
+                            options,
+                            onTap: () => _note(span, options),
+                            onRemove: () => _remove(span),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What [_SpanEditor] answers: the reason, and the ticks when they were
+/// changed (null: as they were).
+typedef _Edit = ({String note, List<String>? can});
+
+/// A stretch of days one cannot serve, in a sheet: its reason, and the
+/// duties they can still serve then (這天還可以做), ticked in circles as
+/// 選多位 has them. 取消 and every other way out ask first once changed.
+class _SpanEditor extends StatefulWidget {
+  const _SpanEditor({
+    required this.title,
+    this.name,
+    required this.span,
+    required this.options,
+    this.onBack,
+    required this.onDone,
+  });
+
+  final String title;
+
+  /// Whose, under [title], when filled for someone.
+  final String? name;
+  final UnavailableSpan span;
+  final List<({String key, String label})> options;
+
+  /// 取消 goes back in the sheet with this; without, it closes the sheet.
+  final VoidCallback? onBack;
+  final ValueChanged<_Edit> onDone;
+
+  @override
+  State<_SpanEditor> createState() => _SpanEditorState();
+}
+
+class _SpanEditorState extends State<_SpanEditor> {
+  late final _note = TextEditingController(text: widget.span.note);
+  late final _before = {
+    for (final o in widget.options)
+      if (widget.span.can.contains(o.key)) o.key,
+  };
+  late final _ticked = {..._before};
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  bool get _changed => _note.text.trim() != widget.span.note || !setEquals(_ticked, _before);
+
+  void _done() => widget.onDone((
+    note: _note.text.trim(),
+    can: setEquals(_ticked, _before)
+        ? null
+        : [
+            for (final o in widget.options)
+              if (_ticked.contains(o.key)) o.key,
+          ],
+  ));
+
+  Future<void> _back(VoidCallback back) async {
+    if (_changed && !await confirmDiscard(context)) return;
+    if (mounted) back();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    final several = widget.span.from != widget.span.to;
+    return UnsavedChanges(
+      changed: () => _changed,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetBar(
+                title: widget.title,
+                subtitle: widget.name,
+                leading: switch (widget.onBack) {
+                  null => null,
+                  final back => SecondaryButton(label: l10n.cancel, onPressed: () => _back(back)),
+                },
+                actions: [SecondaryButton(label: l10n.done, onPressed: _done)],
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: Space.l),
+                  children: [
+                    ListSection(
+                      header: l10n.unavailableNote,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                          child: TextField(
+                            controller: _note,
+                            maxLength: TextLimits.unavailableNote,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: l10n.unavailableNoteHint,
+                              counterText: '',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    ListSection(
+                      header: several ? l10n.unavailableCanDays : l10n.unavailableCanDay,
+                      children: [
+                        for (final o in widget.options)
+                          Semantics(
+                            selected: _ticked.contains(o.key),
+                            child: ListRow(
+                              title: o.label,
+                              leading: Icon(
+                                _ticked.contains(o.key)
+                                    ? Symbols.check_circle_rounded
+                                    : Symbols.radio_button_unchecked_rounded,
+                                fill: _ticked.contains(o.key) ? 1 : 0,
+                                color: _ticked.contains(o.key) ? c.accent : c.tertiaryLabel,
+                                size: 24,
+                              ),
+                              chevron: false,
+                              onTap: () => setState(() {
+                                if (!_ticked.remove(o.key)) _ticked.add(o.key);
+                              }),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -4517,6 +4517,48 @@ class L10nDe extends L10n {
   String get unavailableAddNote => 'Grund hinzufügen';
 
   @override
+  String get unavailableAddNoteAndCan => 'Grund oder mögliche Dienste hinzufügen';
+
+  @override
+  String get unavailableCanDay => 'An diesem Tag noch möglich';
+
+  @override
+  String get unavailableCanDays => 'An diesen Tagen noch möglich';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Noch möglich: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Noch möglich: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Dieser Dienst geht';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Dieser Dienst geht';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return '$duties geht noch';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: $duties geht noch';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
+
+  @override
   String get unavailableServing => 'An diesen Tagen bist du schon eingeteilt';
 
   @override

@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:martha/core/design/components.dart';
+import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/models.dart';
+
+import '../support/harness.dart';
+import '../support/seed.dart';
+
+// 「這天還可以做」(#250d). The tests start on Thursday 1 October 2026.
+
+Day _oct(int d) => Day(2026, 10, d);
+
+const _make = '投影檔案製作';
+
+/// 何志誠 makes the slides, runs them, and ushers.
+const ho = Member(
+  uid: 'ho',
+  name: '何志誠',
+  zones: [
+    Zone(serviceType: 'sunday', duties: ['司琴', '招待']),
+  ],
+);
+
+Future<void> go(WidgetTester tester, String path) async {
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go(path);
+  await settle(tester);
+}
+
+UnavailableSpan meis(MemoryBackend b) => b.unavailable['grace']!['mei']!.spans.single;
+
+void kept(MemoryBackend b, List<UnavailableSpan> spans, {String uid = 'mei'}) =>
+    (b.unavailable['grace'] ??= {})[uid] = UnavailableDays(spans);
+
+/// A phone 390 wide.
+void phone(WidgetTester tester) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 844);
+  addTearDown(tester.view.reset);
+}
+
+Finder inSheet(String text) => find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
+
+void main() {
+  testWidgets('a marked day ticks what I can still do, and its row says so', (tester) async {
+    final b = seededChurch(as: staffMei);
+    kept(b, [UnavailableSpan(_oct(18), _oct(18))]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+
+    await tester.tap(find.text('寫原因、還可以做的服事'));
+    await settle(tester);
+    expect(inSheet('這天還可以做'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '回南部');
+    await tester.tap(inSheet('司琴'));
+    await settle(tester);
+    await tester.tap(inSheet('完成'));
+    await settle(tester);
+
+    expect(meis(b), UnavailableSpan(_oct(18), _oct(18), note: '回南部', can: const ['sunday/司琴']));
+    expect(find.text('回南部・還可以做：司琴'), findsOneWidget);
+  });
+
+  testWidgets('several days say 這幾天; closed with changes, it asks before dropping them', (tester) async {
+    final b = seededChurch(as: staffMei);
+    kept(b, [
+      UnavailableSpan(_oct(18), _oct(20), can: const ['sunday/招待']),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+
+    await tester.tap(find.text('還可以做：招待'));
+    await settle(tester);
+    expect(inSheet('這幾天還可以做'), findsOneWidget);
+    await tester.tap(inSheet('司琴'));
+    await settle(tester);
+    await tester.tap(inSheet('取消'));
+    await settle(tester);
+    await tester.tap(find.text('放棄變更'));
+    await settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(meis(b).can, ['sunday/招待']);
+  });
+
+  testWidgets('one on no list is asked the reason only, as before', (tester) async {
+    final b = seededChurch(as: johnOnSunday, extra: [johnOnSunday.copyWith()]);
+    kept(b, [UnavailableSpan(_oct(18), _oct(18))], uid: 'john');
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+
+    await tester.tap(find.text('寫原因'));
+    await settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('a ticked duty is not among the days I am already on', (tester) async {
+    final b = seededChurch(as: staffMei);
+    kept(b, [
+      UnavailableSpan(_oct(4), _oct(4), can: const ['sunday/司琴']),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+
+    expect(find.text('主日崇拜 招待'), findsOneWidget);
+    expect(find.text('主日崇拜 司琴'), findsNothing);
+  });
+
+  testWidgets('the picker says 這項可以做 on the ticked duty, 這天不行 on another', (tester) async {
+    phone(tester);
+    final b = seededChurch(as: editor);
+    kept(b, [
+      UnavailableSpan(_oct(18), _oct(18), note: '回南部', can: const ['sunday/司琴']),
+    ]);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+
+    Finder cell(String role) =>
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '$role, 10月18日 週日');
+    await tester.tap(cell('司琴'));
+    await settle(tester);
+    expect(findShownContaining('回南部・這項可以做'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await settle(tester);
+    await tester.tap(cell('招待'));
+    await settle(tester);
+    expect(findShownContaining('這天不行：回南部'), findsOneWidget);
+  });
+
+  testWidgets('the overview says it after the day, dated when there are several', (tester) async {
+    phone(tester);
+    final b = seededChurch(as: editor, extra: [ho]);
+    kept(b, [
+      UnavailableSpan(_oct(18), _oct(18), note: '回南部', can: const ['sunday/司琴']),
+    ]);
+    kept(b, [
+      UnavailableSpan(_oct(11), _oct(11)),
+      UnavailableSpan(_oct(18), _oct(18), can: const ['sunday/司琴', 'sunday/招待']),
+    ], uid: 'ho');
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byTooltip('更多'));
+    await settle(tester);
+    await tester.tap(find.text('不能服事的日子').last);
+    await settle(tester);
+
+    expect(findShownContaining('10/18（日） 不行：回南部（還可以做司琴）'), findsOneWidget);
+    expect(findShownContaining('（10/18 還可以做司琴、招待）'), findsOneWidget);
+  });
+
+  testWidgets('filled for someone, the same sheet turns to the day and back', (tester) async {
+    final b = seededChurch();
+    kept(b, [UnavailableSpan(_oct(18), _oct(18))]);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/plan/sunday');
+    await tester.tap(find.byTooltip('更多'));
+    await settle(tester);
+    await tester.tap(find.text('不能服事的日子').last);
+    await settle(tester);
+    await tester.tap(inSheet('李美玉'));
+    await settle(tester);
+    final sheets = find.byType(BottomSheet).evaluate().length;
+
+    await tester.tap(find.text('寫原因、還可以做的服事'));
+    await settle(tester);
+    expect(find.byType(BottomSheet).evaluate().length, sheets, reason: 'no sheet on a sheet');
+    final bar = find.byType(SheetBar).last;
+    expect(find.descendant(of: bar, matching: find.text('李美玉')), findsOneWidget);
+    await tester.tap(find.text('招待').last);
+    await settle(tester);
+    await tester.tap(find.descendant(of: bar, matching: find.text('完成')));
+    await settle(tester);
+
+    expect(meis(b).can, ['sunday/招待']);
+    expect((meis(b).by, find.text('還可以做：招待').evaluate().length), ('pastor', 1));
+    expect(find.byType(BottomSheet).evaluate().length, sheets);
+  });
+
+  testWidgets('390 wide, long duty names: nothing overflows', (tester) async {
+    phone(tester);
+    const long = '$_make與主日週報排版印刷';
+    final b = seededChurch(
+      as: ho.copyWith(
+        zones: const [
+          Zone(serviceType: 'sunday', duties: [long, '操作投影']),
+        ],
+      ),
+      extra: [ho],
+    );
+    b.setServices('grace', [
+      sundayService.copyWith(duties: const [long, '操作投影']),
+      youthService,
+    ]);
+    b.addMember(
+      'grace',
+      ho.copyWith(
+        zones: const [
+          Zone(serviceType: 'sunday', duties: [long, '操作投影']),
+        ],
+      ),
+    );
+    kept(b, [
+      UnavailableSpan(_oct(18), _oct(18), note: '回南部探望家人', can: const ['sunday/$long']),
+    ], uid: 'ho');
+    await pumpApp(tester, b);
+    await go(tester, '/me/unavailable');
+    final row = findShownContaining('還可以做：');
+    await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+    expect(row, findsOneWidget);
+    await tester.tap(row);
+    await settle(tester);
+    expect(inSheet(long), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

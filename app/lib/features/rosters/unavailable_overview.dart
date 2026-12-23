@@ -62,9 +62,10 @@ class UnavailableOverview {
                   ))
                     ...m.days,
                 ];
+          final everyone = ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{};
           final overview = unavailableOverview(
             fill.pickable,
-            ref.watch(unavailableDaysProvider).value ?? const <String, UnavailableDays>{},
+            everyone,
             fill.through,
             days,
             today: today,
@@ -92,6 +93,7 @@ class UnavailableOverview {
               l10n,
               off,
               whole: true,
+              then: _canSaid(l10n, everyone[m.uid], off, ref.watch(servicesProvider).value?.byId(type)),
               notes.isEmpty
                   ? l10n.planAskDaysOff
                   : (days) => l10n.planAskDaysOffBecause(days, notes.join(l10n.listSeparator)),
@@ -300,7 +302,7 @@ class UnavailableOverview {
               parts: [(text: text, strong: false)],
             );
             ({String text, List<({String text, bool strong})> parts}) withDays(String Function(String days) template) =>
-                _daysOffParts(l10n, off, template);
+                _daysOffParts(l10n, off, template, then: _canSaid(l10n, everyone[m.uid], off, service));
 
             if (fill.partly[m.uid] case final through?) {
               final month = monthsLabel(l10n, through, through);
@@ -379,6 +381,7 @@ class UnavailableOverview {
     List<({Day from, Day to, String note, bool clash})> off,
     String Function(String days) template, {
     bool whole = false,
+    String then = '',
   }) {
     const mark = '\u0000';
     final [before, after] = template(mark).split(mark);
@@ -390,8 +393,37 @@ class UnavailableOverview {
         (text: keep(_offLabel(l10n, s.from, s.to)), strong: s.clash),
       ],
       (text: keep(after), strong: false),
+      if (then.isNotEmpty) (text: then, strong: false),
     ];
     return (text: parts.map((p) => p.text).join(), parts: parts);
+  }
+
+  /// What of [off] has duties of [service] ticked as still possible
+  /// (這天還可以做), to say after the days: 「（還可以做司琴）」, each with its
+  /// date when [off] is several stretches; empty for none.
+  static String _canSaid(
+    L10n l10n,
+    UnavailableDays? theirs,
+    List<({Day from, Day to, String note, bool clash})> off,
+    Service? service,
+  ) {
+    if (service == null) return '';
+    String date(Day d) => DateFormat.Md().format(d.midnight);
+    final said = <String>[];
+    for (final s in off) {
+      final ticked = theirs?.on(s.from)?.dutiesOf(service.id) ?? const <String>[];
+      final duties = [
+        for (final d in service.duties)
+          if (ticked.contains(d)) d,
+      ].join(l10n.listSeparator);
+      if (duties.isEmpty) continue;
+      said.add(
+        off.length == 1
+            ? l10n.unavailableOverviewCan(duties)
+            : l10n.unavailableOverviewCanOn(s.from == s.to ? date(s.from) : '${date(s.from)}–${date(s.to)}', duties),
+      );
+    }
+    return said.isEmpty ? '' : l10n.unavailableOverviewCanWrap(said.join(l10n.listSeparator));
   }
 
   /// [text] with an invisible WORD JOINER (U+2060) between each two

@@ -7290,6 +7290,66 @@ abstract class L10n {
   /// **'寫原因'**
   String get unavailableAddNote;
 
+  /// unavailableAddNote for one on a duty list (#250d): tapping the row writes a reason and ticks duties
+  ///
+  /// In zh, this message translates to:
+  /// **'寫原因、還可以做的服事'**
+  String get unavailableAddNoteAndCan;
+
+  /// Header over the duties to tick as still possible, on a single day one cannot serve
+  ///
+  /// In zh, this message translates to:
+  /// **'這天還可以做'**
+  String get unavailableCanDay;
+
+  /// unavailableCanDay for a stretch of several days
+  ///
+  /// In zh, this message translates to:
+  /// **'這幾天還可以做'**
+  String get unavailableCanDays;
+
+  /// On a stretch of days one cannot serve: the duties ticked as still possible
+  ///
+  /// In zh, this message translates to:
+  /// **'還可以做：{duties}'**
+  String unavailableCanDo(String duties);
+
+  /// unavailableCanDo after the reason
+  ///
+  /// In zh, this message translates to:
+  /// **'{note}・還可以做：{duties}'**
+  String unavailableNoteCanDo(String note, String duties);
+
+  /// Under a name in the picker: away that day, but ticked this duty as still possible
+  ///
+  /// In zh, this message translates to:
+  /// **'這項可以做'**
+  String get pickerCanDo;
+
+  /// pickerCanDo after the reason
+  ///
+  /// In zh, this message translates to:
+  /// **'{note}・這項可以做'**
+  String pickerCanDoBecause(String note);
+
+  /// On 不能服事的日子 overview, after a day: the duties still possible
+  ///
+  /// In zh, this message translates to:
+  /// **'還可以做{duties}'**
+  String unavailableOverviewCan(String duties);
+
+  /// unavailableOverviewCan with the date, when one has several stretches
+  ///
+  /// In zh, this message translates to:
+  /// **'{day} 還可以做{duties}'**
+  String unavailableOverviewCanOn(String day, String duties);
+
+  /// Brackets around unavailableOverviewCan(On) after the days; keep a leading space where the language needs one
+  ///
+  /// In zh, this message translates to:
+  /// **'（{text}）'**
+  String unavailableOverviewCanWrap(String text);
+
   /// Header over the days a member marked but is already arranged to serve
   ///
   /// In zh, this message translates to:

@@ -340,6 +340,8 @@ export interface KeptSpan {
   from: string;
   to: string;
   note: string;
+  /** The duties they can still serve then (這天還可以做), each `<service>/<duty>`, sorted; none: not kept. */
+  can?: string[];
   by?: string;
   byName?: string;
 }
@@ -357,8 +359,9 @@ export interface UnavailableOwner {
  * notFound; someone [caller] may not keep them for (unavailableWriting)
  * permissionDenied; and, with `input.since` (an app from before it sends
  * none), anything kept since [caller] saw them, `since` being when that
- * was (null: nothing yet), conflict: they look again. A stretch as it was
- * stays whoever wrote it; any other is [caller]'s, `by` them unless they
+ * was (null: nothing yet), conflict: they look again. A stretch without
+ * `can` (an app from before it) keeps that of the one of the same days. A
+ * stretch as it was stays whoever wrote it; any other is [caller]'s, `by` them unless they
  * are [owner] (testdata/callables.json, saveUnavailable). [current]: as
  * [powersOf] takes it.
  */
@@ -376,12 +379,26 @@ export function unavailableSave(
   if ('since' in input && input.since !== (before?.updatedAt ?? null)) fail('aborted', 'conflict');
   const was = Array.isArray(before?.spans) ? (before.spans as Record<string, unknown>[]) : [];
   const mine = self ? {} : { by: caller.uid, byName: typeof caller.name === 'string' ? caller.name : '' };
-  return kept.map((s) => {
-    const same = was.find((w) => w && w.from === s.from && w.to === s.to && (w.note ?? '') === s.note);
+  return kept.map(({ can: asked, ...days }) => {
+    const before = was.find((w) => w && w.from === days.from && w.to === days.to);
+    const can = asked ?? canOf(before);
+    const s = { ...days, ...(can.length ? { can } : {}) };
+    const same = was.find((w) => w && w.from === s.from && w.to === s.to && (w.note ?? '') === s.note && sameCan(canOf(w), can));
     if (!same) return { ...s, ...mine };
     return typeof same.by === 'string' ? { ...s, by: same.by, ...(typeof same.byName === 'string' ? { byName: same.byName } : {}) } : s;
   });
 }
+
+/** The duties a stretch as kept ticks. */
+function canOf(span: unknown): string[] {
+  const can = (span as { can?: unknown } | null | undefined)?.can;
+  return Array.isArray(can) ? can.filter((k): k is string => typeof k === 'string') : [];
+}
+
+const sameCan = (a: string[], b: string[]) => a.length === b.length && a.every((k, i) => k === b[i]);
+
+/** A service's ID and a duty's name: a service ID has no `/`. */
+const CAN_KEY = /^[A-Za-z0-9_-]{1,64}\/.+$/s;
 
 /** [value] (a Timestamp) in milliseconds; null when it is none. */
 function millisOf(value: unknown) {
@@ -437,16 +454,20 @@ export async function saveUnavailableDays(deps: Deps, caller: Caller | null, dat
 
 /**
  * 不能服事的日子 [spans] as kept: each `{from, to, note}`, `from` no later
- * than `to`, the note trimmed, in order of `from`; or refused (thrown).
+ * than `to`, the note trimmed, in order of `from`; and `can`, when sent
+ * (absent stays absent, for [unavailableSave]): each once, sorted, at most
+ * LIMITS.unavailableCan of `<service>/<duty>`; or refused (thrown).
  */
-export function keptSpans(spans: unknown): { from: string; to: string; note: string }[] {
+export function keptSpans(spans: unknown): { from: string; to: string; note: string; can?: string[] }[] {
   if (!Array.isArray(spans) || spans.length > LIMITS.unavailableSpans) fail('invalid-argument', 'unknown');
   return spans.map((s) => {
-    const { from, to, note = '' } = record(s);
+    const { from, to, note = '', can } = record(s);
+    if (can !== undefined && (!Array.isArray(can) || can.length > LIMITS.unavailableCan
+        || !can.every((k) => typeof k === 'string' && k.length <= LIMITS.unavailableCanKey && CAN_KEY.test(k)))) fail('invalid-argument', 'unknown');
     if (!isDateKey(from) || !isDateKey(to) || to < from
         || typeof note !== 'string' || !withinTextLimit(note, TEXT_LIMITS.unavailableNote)
-        || Object.keys(record(s)).some((k) => !['from', 'to', 'note'].includes(k))) fail('invalid-argument', 'unknown');
-    return { from, to, note: note.trim() };
+        || Object.keys(record(s)).some((k) => !['from', 'to', 'note', 'can'].includes(k))) fail('invalid-argument', 'unknown');
+    return { from, to, note: note.trim(), ...(can === undefined ? {} : { can: [...new Set(can as string[])].sort() }) };
   }).sort((a, b) => a.from.localeCompare(b.from));
 }
 
@@ -457,36 +478,72 @@ function dayAfter(day: string) {
   return d.toISOString().slice(0, 10);
 }
 
+/** The day before [day] (`YYYY-MM-DD`). */
+function dayBefore(day: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * [theirs] and [pending]'s stretches (each a list as unavailable/{uid}
  * keeps them) as one person's, for one who had no account claimed by one
- * who has: in order, those that overlap or touch made one, with the first
- * note that says something, written by whoever wrote it when both were by
- * someone else, else theirs; at most LIMITS.unavailableSpans, the earliest.
+ * who has: a day ticks only what every stretch over it ticks, so a claim
+ * never ticks a day more. In order, those that overlap or touch and tick
+ * the same made one, with the first note that says something, written by
+ * whoever wrote it when all were by someone else, else theirs; at most
+ * LIMITS.unavailableSpans, the earliest.
  */
 export function joinedSpans(theirs: unknown, pending: unknown): KeptSpan[] {
   const valid = (list: unknown) =>
     (Array.isArray(list) ? list : []).filter(
       (s): s is KeptSpan => !!s && isDateKey(s.from) && isDateKey(s.to) && s.from <= s.to,
     );
-  const writer = (s: KeptSpan) =>
-    typeof s.by === 'string' ? { by: s.by, ...(typeof s.byName === 'string' ? { byName: s.byName } : {}) } : {};
+  // By first day, those of one day as they were.
   const all = [...valid(theirs), ...valid(pending)].sort((a, b) => a.from.localeCompare(b.from));
-  const out: KeptSpan[] = [];
-  for (const s of all) {
-    const last = out.at(-1);
-    if (last && s.from <= dayAfter(last.to)) {
-      out[out.length - 1] = {
-        from: last.from,
-        to: s.to > last.to ? s.to : last.to,
-        note: last.note || (typeof s.note === 'string' ? s.note : ''),
-        ...(last.by && s.by ? writer(last) : {}),
-      };
+  // Where what covers a day may change.
+  const edges = [...new Set(all.flatMap((s) => [s.from, dayAfter(s.to)]))].sort();
+  const runs: { from: string; to: string; can: string[]; of: Set<KeptSpan> }[] = [];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const [from, to] = [edges[i], dayBefore(edges[i + 1])];
+    const of = all.filter((s) => s.from <= from && from <= s.to);
+    if (of.length === 0) continue;
+    const can = of.map(canOf).reduce((a, b) => a.filter((k) => b.includes(k)));
+    const last = runs.at(-1);
+    if (last && dayAfter(last.to) === from && sameCan(last.can, can)) {
+      last.to = to;
+      for (const s of of) last.of.add(s);
     } else {
-      out.push({ from: s.from, to: s.to, note: typeof s.note === 'string' ? s.note : '', ...writer(s) });
+      runs.push({ from, to, can, of: new Set(of) });
     }
   }
-  return out.slice(0, LIMITS.unavailableSpans);
+  return runs.slice(0, LIMITS.unavailableSpans).map((run) => {
+    const of = all.filter((s) => run.of.has(s));
+    const { by, byName } = of[0];
+    return {
+      from: run.from,
+      to: run.to,
+      note: of.map((s) => (typeof s.note === 'string' ? s.note : '')).find((n) => n !== '') ?? '',
+      ...(run.can.length ? { can: run.can } : {}),
+      ...(of.every((s) => typeof s.by === 'string') ? { by, ...(typeof byName === 'string' ? { byName } : {}) } : {}),
+    };
+  });
+}
+
+/**
+ * [spans] (as unavailable/{uid} keeps them) once duty [from] of [service]
+ * is named [to]: ticked under the new name, a tick of [to] left from a
+ * duty taken away before gone; null when no stretch ticks either.
+ */
+export function renamedCanSpans(spans: unknown, service: string, from: string, to: string): KeptSpan[] | null {
+  const [was, now] = [`${service}/${from}`, `${service}/${to}`];
+  const list = Array.isArray(spans) ? (spans as KeptSpan[]) : [];
+  if (!list.some((s) => canOf(s).some((k) => k === was || k === now))) return null;
+  return list.map((s) => {
+    const { can: _, ...rest } = s;
+    const can = canOf(s).filter((k) => k !== now).map((k) => (k === was ? now : k)).sort();
+    return can.length ? { ...rest, can } : rest;
+  });
 }
 
 /**

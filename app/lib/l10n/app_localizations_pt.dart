@@ -4506,6 +4506,48 @@ class L10nPt extends L10n {
   String get unavailableAddNote => 'Adicionar um motivo';
 
   @override
+  String get unavailableAddNoteAndCan => 'Adicionar motivo ou serviços que pode fazer';
+
+  @override
+  String get unavailableCanDay => 'Neste dia ainda pode';
+
+  @override
+  String get unavailableCanDays => 'Nestes dias ainda pode';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Ainda pode: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Ainda pode: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Este pode fazer';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Este pode fazer';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'ainda pode $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: ainda pode $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
+
+  @override
   String get unavailableServing => 'Já está escalado nestes dias';
 
   @override

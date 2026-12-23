@@ -4491,6 +4491,48 @@ class L10nEn extends L10n {
   String get unavailableAddNote => 'Add a reason';
 
   @override
+  String get unavailableAddNoteAndCan => 'Add a reason or duties you can still do';
+
+  @override
+  String get unavailableCanDay => 'Can still do this day';
+
+  @override
+  String get unavailableCanDays => 'Can still do these days';
+
+  @override
+  String unavailableCanDo(String duties) {
+    return 'Can still do: $duties';
+  }
+
+  @override
+  String unavailableNoteCanDo(String note, String duties) {
+    return '$note · Can still do: $duties';
+  }
+
+  @override
+  String get pickerCanDo => 'Can do this one';
+
+  @override
+  String pickerCanDoBecause(String note) {
+    return '$note · Can do this one';
+  }
+
+  @override
+  String unavailableOverviewCan(String duties) {
+    return 'can still do $duties';
+  }
+
+  @override
+  String unavailableOverviewCanOn(String day, String duties) {
+    return '$day: can still do $duties';
+  }
+
+  @override
+  String unavailableOverviewCanWrap(String text) {
+    return ' ($text)';
+  }
+
+  @override
   String get unavailableServing => 'You\'re already serving on these days';
 
   @override

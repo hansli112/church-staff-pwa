@@ -1,3 +1,4 @@
+import { Timestamp } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 
 import { churchAccess, churchClosed, isChurchOpen } from './access.js';
@@ -8,6 +9,7 @@ import { LIMITS } from './limits.js';
 import { MINISTRY_COLORS } from './ministries.js';
 import { powersOf, type Powers } from './powers.js';
 import { withZones, zonesOf } from './staff.js';
+import { renamedCanSpans } from './unavailable.js';
 
 interface Service {
   id: string;
@@ -211,10 +213,11 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
         || !Array.isArray(ids) || ids.length > 100) fail('failed-precondition', 'unknown', 'invalidServiceSettings');
     serviceEditCurrent(edit, services.find((s) => s.id === before.id));
     if (dutyRename) {
-      const [members, pending, order] = await Promise.all([
+      const [members, pending, order, unavailable] = await Promise.all([
         tx.get(deps.db.collection(`churches/${cid}/members`)),
         tx.get(deps.db.collection(`churches/${cid}/pendingMembers`)),
         tx.get(deps.db.doc(`churches/${cid}/staff_orders/${before.id}`)),
+        tx.get(deps.db.collection(`churches/${cid}/unavailable`)),
       ]);
       const roles = order.get('roles') as Record<string, string[]> | undefined;
       if (roles && Object.hasOwn(roles, dutyRename.to)) fail('aborted', 'conflict');
@@ -247,6 +250,16 @@ export async function editService(deps: Deps, caller: Caller | null, data: unkno
             } : {}),
           });
         }
+      }
+      // The days one ticked it as still possible (這天還可以做), a new
+      // updatedAt so a save made before does not write the old name back.
+      for (const theirs of unavailable.docs) {
+        const spans = renamedCanSpans(theirs.get('spans'), before.id, dutyRename.from, dutyRename.to);
+        if (!spans) continue;
+        if (++writeCount > 500) fail('resource-exhausted', 'quotaExceeded', 'tooManyChanges');
+        const was = theirs.get('updatedAt');
+        const at = Math.max(deps.now().getTime(), (was instanceof Timestamp ? was.toMillis() : 0) + 1);
+        tx.update(theirs.ref, { spans, updatedAt: Timestamp.fromMillis(at) });
       }
       if (roles && Object.hasOwn(roles, dutyRename.from)) {
         const next = { ...roles, [dutyRename.to]: roles[dutyRename.from] };

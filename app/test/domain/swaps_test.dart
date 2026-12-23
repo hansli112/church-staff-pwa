@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/data/firebase/codec.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/staff_order.dart';
@@ -24,10 +25,7 @@ List<Duty> _duties(Object? list) => [
 
 /// Who is away, as a row has it: uid → spans.
 Map<String, UnavailableDays> _away(Object? away) => {
-  for (final MapEntry(:key, :value) in (away as Map).entries)
-    key as String: [
-      for (final s in value as List) UnavailableSpan(Day.parse(s['from'] as String), Day.parse(s['to'] as String)),
-    ].fold(const UnavailableDays(), (days, s) => days.add(s.from, s.to)),
+  for (final MapEntry(:key, :value) in (away as Map).entries) key as String: unavailableDaysFromJson({'spans': value}),
 };
 
 void main() {
