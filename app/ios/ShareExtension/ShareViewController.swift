@@ -21,9 +21,11 @@ final class ShareViewController: UIViewController {
   /// How long the app has to open before the page says to open it.
   private static let patience: DispatchTimeInterval = .seconds(2)
 
-  private var appeared = false
-  /// The images are kept and the app not yet opened: what to say if it is not.
-  private var placed: (() -> Void)?
+  /// The page is up, not yet or no longer otherwise.
+  private var onScreen = false
+  /// Set once the images are kept, until the app is asked to open: shows the
+  /// page saying to open it, for when it does not.
+  private var sayToOpen: (() -> Void)?
   private var ended = false
 
   override func viewDidLoad() {
@@ -38,8 +40,15 @@ final class ShareViewController: UIViewController {
   /// shared from stuck.
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    appeared = true
+    onScreen = true
     openApp()
+  }
+
+  /// Swiped away while the images were still being kept: they are kept all
+  /// the same, but whoever left is not taken to the app.
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    onScreen = false
   }
 
   /// Reads the images, no more than are taken, and keeps them.
@@ -75,7 +84,7 @@ final class ShareViewController: UIViewController {
       return
     }
     let count = images.count
-    placed = { [weak self] in
+    sayToOpen = { [weak self] in
       guard let self = self else { return }
       self.show(
         heading: count == 1 ? self.text("kept.one") : String(format: self.text("kept.other"), count),
@@ -93,8 +102,8 @@ final class ShareViewController: UIViewController {
   /// Once the images are kept and the page is fully up. Still waiting until
   /// the app is open, or is not going to be.
   private func openApp() {
-    guard appeared, let stay = placed else { return }
-    placed = nil
+    guard onScreen, let stay = sayToOpen else { return }
+    sayToOpen = nil
     var responder: UIResponder? = self
     while let next = responder, !(next is UIApplication) { responder = next.next }
     guard let application = responder as? UIApplication else { return stay() }

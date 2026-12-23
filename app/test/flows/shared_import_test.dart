@@ -639,6 +639,24 @@ void main() {
       });
     }
 
+    // Only its own scheme is kept from the router.
+    testWidgets('other URLs opened while the app is up still go to their page', (tester) async {
+      final b = agreed(editor);
+      b.addChurch('希望堂', id: 'hope');
+      b.invites['HOPE2026'] = Invite(
+        code: 'HOPE2026',
+        churchId: 'hope',
+        churchName: '希望堂',
+        expiresAt: testNow.add(const Duration(days: 7)),
+      );
+      await open(tester, b);
+      await openUrl(tester, 'https://marthasit.com/calendar');
+      expect(at(tester), '/calendar');
+      await openUrl(tester, 'https://marthasit.com/c/hope/join/HOPE2026');
+      expect(at(tester), '/c/hope/join/HOPE2026');
+      expect(find.textContaining('希望堂'), findsWidgets);
+    });
+
     testWidgets('nothing shared, signing in for an invite link: the link is kept', (tester) async {
       final b = agreed(editor);
       await b.auth.signOut();
