@@ -128,7 +128,7 @@ describe('the operator sets the costs', () => {
   test('the names the support pages translate go out in every language, any other as typed', async () => {
     const d = withRates();
     const typed = [...Object.keys(known), '咖啡', 'toString'];
-    // A one-time cost has no line; monthly, so that each has one.
+    // Monthly, so that every line has the same amount and period.
     await adminSetFundingCosts(d, op, { items: typed.map((name) => ({ name, amount: 100, currency: 'TWD', per: 'month' })) });
     assert.deepEqual((await funding())?.costs, [
       ...Object.entries(known).map(([name, names]) => ({ name, names, perMonth: 100, per: 'month' })),

@@ -985,7 +985,8 @@ class Funding {
   /// `YYYY-MM`.
   final String month;
 
-  /// What the platform costs a month; 0 until the operator sets the costs.
+  /// What the platform costs a month, with this month's one-time costs;
+  /// 0 until the operator sets the costs.
   final int target;
 
   /// Paid in this month.

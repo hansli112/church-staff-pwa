@@ -42,7 +42,7 @@
       <p class="fine">匯率：<a href="https://www.exchangerate-api.com">Exchange Rate API</a></p>
     </section>
 
-    <!-- 每一項費用：platform/funding 的 costs（每月的新台幣，年繳的除以 12）。沒有就不顯示。 -->
+    <!-- 每一項費用：platform/funding 的 costs（每月的新台幣，年繳的除以 12，當月的一次性是全額）。沒有就不顯示。 -->
     <section class="panel" id="costs" hidden aria-labelledby="costs-title">
       <h2 id="costs-title">每個月用在哪裡</h2>
       <dl class="costs" id="costs-list"></dl>
@@ -143,7 +143,9 @@
         name.textContent = c.name?.stringValue ?? '';
         const amount = document.createElement('dd');
         amount.textContent = money(Number(c.perMonth?.integerValue ?? c.perMonth?.doubleValue ?? 0)) + (c.per?.stringValue === 'once' ? ' · 一次性' : '');
-        list.append(name, amount);
+        const row = document.createElement('div');
+        row.append(name, amount);
+        list.append(row);
       }
       document.getElementById('costs-yearly').hidden = !costs.some((v) => v.mapValue?.fields?.per?.stringValue === 'year');
       document.getElementById('costs').hidden = false;

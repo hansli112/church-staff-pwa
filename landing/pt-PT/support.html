@@ -140,12 +140,14 @@
       for (const v of costs) {
         const c = v.mapValue?.fields ?? {};
         const name = document.createElement('dt');
-        // Its name in this page's language, as the operator entered it (CostNames in functions/src/funding.ts).
+        // Its name in this page's language, when the backend has one (COST_NAMES in functions/src/funding.ts).
         const names = c.names?.mapValue?.fields ?? {};
         name.textContent = names['pt-PT']?.stringValue ?? names['en']?.stringValue ?? c.name?.stringValue ?? '';
         const amount = document.createElement('dd');
         amount.textContent = money(Number(c.perMonth?.integerValue ?? c.perMonth?.doubleValue ?? 0)) + (c.per?.stringValue === 'once' ? ' · único' : '');
-        list.append(name, amount);
+        const row = document.createElement('div');
+        row.append(name, amount);
+        list.append(row);
       }
       document.getElementById('costs-yearly').hidden = !costs.some((v) => v.mapValue?.fields?.per?.stringValue === 'year');
       document.getElementById('costs').hidden = false;

@@ -47,7 +47,8 @@ async function costAmounts(page) {
     Intl,
   });
   await new Promise((done) => setTimeout(done, 0));
-  return lines.map((l) => l.textContent);
+  // The names and amounts; the rows holding them have no text of their own.
+  return lines.map((l) => l.textContent).filter((t) => t !== undefined);
 }
 
 test('every support page says which cost is one-time', async () => {
