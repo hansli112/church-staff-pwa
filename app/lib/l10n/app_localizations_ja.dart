@@ -4996,4 +4996,79 @@ class L10nJa extends L10n {
 
   @override
   String get holidaySources => '祝日：台湾 行政院人事行政総処（CC BY 4.0）、holidays（MIT）。イスラエルの祭り：Hebcal（CC BY 4.0）。';
+
+  @override
+  String dutyRemoveTitle(String name) {
+    return '「$name」を削除';
+  }
+
+  @override
+  String get dutyRemoveAhead => '今後の奉仕表からも外す';
+
+  @override
+  String get dutyRemoveAheadFooter => '今日とそれ以前は変わりません。担当の人には通知が届きます';
+
+  @override
+  String dutyRemoveKeptFooter(String name) {
+    return '作成済みの奉仕表には「$name」が残ります';
+  }
+
+  @override
+  String dutyRemoveFromCount(int count) {
+    return '明日以降 $count日';
+  }
+
+  @override
+  String dutyRemovedFromDays(String name, int count) {
+    return '$nameを削除し、$count日分の奉仕表からも外しました';
+  }
+
+  @override
+  String get dutyRemoveUndoChanged => 'その後に奉仕表が変更されたため、元に戻しませんでした';
+
+  @override
+  String get planRemoveDuty => '担当を外す';
+
+  @override
+  String get planRemoveDutyGone => '設定で削除済みで、奉仕表に残っている担当';
+
+  @override
+  String planRemoveDutySet(String service) {
+    return '$serviceの担当';
+  }
+
+  @override
+  String planRemoveDutyDays(int count) {
+    return '$count日';
+  }
+
+  @override
+  String planRemoveDutyTitle(String name) {
+    return '「$name」を外す';
+  }
+
+  @override
+  String get selectAll => 'すべて選択';
+
+  @override
+  String get selectNone => '選択を解除';
+
+  @override
+  String get planRemoveDutyHeader => '明日以降の奉仕表';
+
+  @override
+  String get planRemoveDutyFooter => '今日とそれ以前の奉仕表は変わりません';
+
+  @override
+  String planRemoveDutyFrom(int count) {
+    return '$count日分から外す';
+  }
+
+  @override
+  String planRemovedFromDays(int count, String name) {
+    return '$count日分から$nameを外しました';
+  }
+
+  @override
+  String get planRemoveDutyNone => '明日以降の奉仕表はまだありません';
 }

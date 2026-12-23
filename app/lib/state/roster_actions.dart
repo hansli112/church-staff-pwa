@@ -13,6 +13,7 @@ import '../domain/roster_edit.dart';
 import '../domain/roster_import.dart';
 import '../domain/roster_news.dart';
 import '../domain/schedule.dart';
+import '../domain/service_changes.dart';
 import '../domain/serving_around.dart';
 import '../domain/shown_roster.dart';
 import '../domain/staff_order.dart';
@@ -27,6 +28,11 @@ class RosterPreview {
 
   final FutureRosterPlan plan;
   final WriteScope scope;
+}
+
+/// 復原 refused because a day it would put back was changed since.
+class DaysChangedSince implements Exception {
+  const DaysChangedSince();
 }
 
 /// Writes for 安排服事表. Each returns a [ChurchWrite], so screens offer
@@ -238,6 +244,11 @@ class RosterActions {
     _writes.scope(),
   );
 
+  RosterPreview previewDutyRemoval(String type, String role, {Set<String>? ids}) => RosterPreview._(
+    planDutyRemoval(saved: _saved, type: type, role: role, today: _ref.read(todayProvider), ids: ids),
+    _writes.scope(),
+  );
+
   RosterPreview previewEventRename(String type, String from, String to) => RosterPreview._(
     planEventRename(saved: _saved, type: type, from: from, to: to, today: _ref.read(todayProvider)),
     _writes.scope(),
@@ -245,7 +256,7 @@ class RosterActions {
 
   /// Applies exactly the previewed documents; a newer edit rejects the whole
   /// operation. Undo uses the reverse baseline, never overwriting newer work.
-  ChurchWrite applyFuturePreview(RosterPreview preview) {
+  ChurchWrite applyFuturePreview(RosterPreview preview, {RosterVia via = RosterVia.app}) {
     void stillFuture() {
       final today = _ref.read(todayProvider);
       if (preview.plan.conflicts.isNotEmpty ||
@@ -256,12 +267,59 @@ class RosterActions {
 
     preview.scope.check();
     stillFuture();
-    final change = RosterChange(before: preview.plan.before, after: preview.plan.after);
+    final change = RosterChange(before: preview.plan.before, after: preview.plan.after, via: via);
     return _writes.rosters(
       change,
       undo: () {
         stillFuture();
         return change.reversed;
+      },
+    );
+  }
+
+  /// 刪服事項目 with 未來的服事表也移除 (#126): [duty] off [service] and off
+  /// [preview]'s days, the two one deletion: with either refused, the other
+  /// comes back. Undo puts both back, the days first, and neither once one
+  /// of the days was changed since ([DaysChangedSince]).
+  ChurchWrite removeServiceDuty(Service service, String duty, RosterPreview preview) {
+    final days = applyFuturePreview(preview);
+    final setting = _writes.service(service, service.withoutDuty(duty));
+    Future<void> both() async {
+      (Object, StackTrace)? failed;
+      Future<bool> went(ChurchWrite write) => write.done.then(
+        (_) => true,
+        onError: (Object e, StackTrace s) {
+          failed ??= (e, s);
+          return false;
+        },
+      );
+      final [daysWent, settingWent] = await Future.wait([went(days), went(setting)]);
+      if (failed case (final error, final stack)?) {
+        try {
+          if (daysWent) await days.undo();
+          if (settingWent) await setting.undo();
+        } catch (_) {
+          // The first refusal is the one to say.
+        }
+        Error.throwWithStackTrace(error, stack);
+      }
+    }
+
+    return (
+      done: both(),
+      undo: () async {
+        try {
+          await days.undo();
+        } on CloudException catch (e) {
+          if (e.code != CloudErrorCode.conflict) rethrow;
+          throw const DaysChangedSince();
+        }
+        try {
+          await setting.undo();
+        } catch (_) {
+          await _writes.saveNow(RosterChange(before: preview.plan.before, after: preview.plan.after)).done;
+          rethrow;
+        }
       },
     );
   }

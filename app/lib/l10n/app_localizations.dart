@@ -8531,6 +8531,120 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'國定假日：行政院人事行政總處（CC BY 4.0）、holidays（MIT）。以色列節期：Hebcal（CC BY 4.0）。'**
   String get holidaySources;
+
+  /// Title of the sheet deleting a 服事項目 that is still on rosters ahead
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除「{name}」'**
+  String dutyRemoveTitle(String name);
+
+  /// Switch on that sheet: take the duty off the rosters after today too
+  ///
+  /// In zh, this message translates to:
+  /// **'未來的服事表也移除'**
+  String get dutyRemoveAhead;
+
+  /// Under that switch, on
+  ///
+  /// In zh, this message translates to:
+  /// **'今天和以前的不變，排到的同工會收到通知'**
+  String get dutyRemoveAheadFooter;
+
+  /// Under that switch, off
+  ///
+  /// In zh, this message translates to:
+  /// **'已經排好的服事表會留著「{name}」'**
+  String dutyRemoveKeptFooter(String name);
+
+  /// Header of the days listed on that sheet
+  ///
+  /// In zh, this message translates to:
+  /// **'明天起有 {count} 天'**
+  String dutyRemoveFromCount(int count);
+
+  /// Toast, with 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'已刪除「{name}」，也從 {count} 天的服事表移除'**
+  String dutyRemovedFromDays(String name, int count);
+
+  /// 復原 refused: a roster was changed since
+  ///
+  /// In zh, this message translates to:
+  /// **'服事表後來改過，沒有復原'**
+  String get dutyRemoveUndoChanged;
+
+  /// 安排服事's ⋯ and the title of its sheet
+  ///
+  /// In zh, this message translates to:
+  /// **'移除服事項目'**
+  String get planRemoveDuty;
+
+  /// Header: duties deleted in settings still on rosters ahead
+  ///
+  /// In zh, this message translates to:
+  /// **'已從設定刪除，服事表上還有'**
+  String get planRemoveDutyGone;
+
+  /// Header: the service's duties
+  ///
+  /// In zh, this message translates to:
+  /// **'{service}的服事項目'**
+  String planRemoveDutySet(String service);
+
+  /// On a duty's row: how many days have it
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天'**
+  String planRemoveDutyDays(int count);
+
+  /// Title of the sheet's second step
+  ///
+  /// In zh, this message translates to:
+  /// **'移除「{name}」'**
+  String planRemoveDutyTitle(String name);
+
+  /// Ticks every row
+  ///
+  /// In zh, this message translates to:
+  /// **'全選'**
+  String get selectAll;
+
+  /// Unticks every row
+  ///
+  /// In zh, this message translates to:
+  /// **'全不選'**
+  String get selectNone;
+
+  /// Header of the days to tick
+  ///
+  /// In zh, this message translates to:
+  /// **'明天起排好的服事表'**
+  String get planRemoveDutyHeader;
+
+  /// Under the days
+  ///
+  /// In zh, this message translates to:
+  /// **'今天和以前的服事表不會變'**
+  String get planRemoveDutyFooter;
+
+  /// Button
+  ///
+  /// In zh, this message translates to:
+  /// **'從 {count} 天移除'**
+  String planRemoveDutyFrom(int count);
+
+  /// Toast, with 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'已從 {count} 天移除「{name}」'**
+  String planRemovedFromDays(int count, String name);
+
+  /// The sheet with no saved day after today
+  ///
+  /// In zh, this message translates to:
+  /// **'明天起還沒有排好的服事表'**
+  String get planRemoveDutyNone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
