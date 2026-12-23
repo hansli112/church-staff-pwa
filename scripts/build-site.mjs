@@ -59,7 +59,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The day the announced change to the privacy policy takes effect; its pages
 // say __PRIVACY_EFFECTIVE__.
-const PRIVACY_EFFECTIVE = '2026-12-30';
+const PRIVACY_EFFECTIVE = '2026-12-23';
 const landing = join(root, 'landing');
 const { marked } = createRequire(join(landing, 'package.json'))('marked');
 // A guide's link off the site (Cloud Shell, GitHub) or to the web app opens a
