@@ -48,7 +48,7 @@ Future<void> pickPeople(
   // (the keyboard, a turn), and this page can be gone by then (a back, a
   // link), its ref with it. One list for the opening, kept across builds.
   final l10n = L10n.of(context);
-  final list = _listFor(ref, l10n, roster, duty, swapDays: swapDays, showUnavailable: showUnavailable);
+  final list = _listFor(ref, roster, duty, swapDays: swapDays, showUnavailable: showUnavailable);
   final fill = _fillAskFor(ref, roster, showUnavailable);
   // Which day it is for, under the duty's name: from a cell of a month,
   // nothing else in the sheet says.
@@ -81,7 +81,6 @@ FillAsk? _fillAskFor(WidgetRef ref, Roster roster, Future<void> Function()? show
 /// The 選人清單 for [duty] on [roster], as the picker opens it.
 PickList _listFor(
   WidgetRef ref,
-  L10n l10n,
   Roster roster,
   Duty duty, {
   List<Roster> swapDays = const [],
@@ -120,8 +119,8 @@ PickList _listFor(
 /// they are held: the picker's swipe, without the picker.
 ///
 /// Not before the staff are loaded: nobody to take off yet.
-bool canTakeOffList(WidgetRef ref, L10n l10n, Roster roster, Duty duty, String name) =>
-    ref.read(staffProvider).hasValue && _listFor(ref, l10n, roster, duty).offersUnlist(name);
+bool canTakeOffList(WidgetRef ref, Roster roster, Duty duty, String name) =>
+    ref.read(staffProvider).hasValue && _listFor(ref, roster, duty).offersUnlist(name);
 
 /// [name] off [duty]'s list, as swiping them off in the picker does: still
 /// on the day, 「已從…名單移除…」 with 復原.
@@ -134,7 +133,7 @@ Future<void> takeOffDutyList(
   RosterVia via,
 ) async {
   if (!ref.read(staffProvider).hasValue) return;
-  final list = _listFor(ref, L10n.of(context), roster, duty);
+  final list = _listFor(ref, roster, duty);
   if (!list.offersUnlist(name)) return;
   list.unlist(name);
   await _savePicked(
