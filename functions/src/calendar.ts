@@ -1831,11 +1831,14 @@ export function googleApi(options: Partial<Pick<Deps, 'fetch' | 'now'>> = {}): G
       const res = await fetch(`${api}/calendars/${encodeURIComponent(calendarId)}/events?${params}`, {
         headers: { authorization: `Bearer ${token}` },
       });
-      if (res.status === 404) return false;
-      // Not too many requests, nor the API turned off: those are 403 too, and no answer.
-      if (res.status === 403 && NOT_THEIRS.test(await res.clone().text())) return false;
-      const { accessRole } = (await json(res, token)) as { accessRole?: string };
-      return accessRole === 'writer' || accessRole === 'owner';
+      try {
+        const { accessRole } = (await json(res, token)) as { accessRole?: string };
+        return accessRole === 'writer' || accessRole === 'owner';
+      } catch (e) {
+        // Not too many requests, nor the API turned off: those are 403 too, and no answer.
+        if (e instanceof GoogleRefused && (e.status === 404 || (e.status === 403 && NOT_THEIRS.includes(e.reason ?? '')))) return false;
+        throw e;
+      }
     },
     async events(token, calendarId, from, to) {
       const params = new URLSearchParams({
