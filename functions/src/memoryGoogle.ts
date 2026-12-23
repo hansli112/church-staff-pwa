@@ -31,6 +31,9 @@ export function shifted(t: string, ms: number): string {
  * - Consent: code `used` is refused, as Google refuses a code twice; any
  *   other is granted, with refresh token `refresh-<code>`, until revoked.
  *   Code `partial`: the admin ticked off reading events.
+ *   signIn(): whose Google account a code is of, and what the calendar is
+ *   shared with it for. Revoking one grant of an account revokes them all,
+ *   as Google does. Others are of no account Google names.
  * - A new event gets ID `new-1`, `new-2`…, or what [newId] says. A deleted one stays, cancelled,
  *   as in Google's trash: a get still finds it. One `googleOnly` (a
  *   birthday) is neither changed nor deleted.
@@ -71,6 +74,9 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     if (events.some((e) => e.id === id && e.googleOnly)) throw new GoogleOnlyEvent(id);
   };
   const at = (t: string) => Date.parse(t);
+  const accounts = new Map<string, { email: string; role: string; listed: boolean }>();
+  /** Who [token] (`access:<code>`) is of, when [signIn] said. */
+  const accountOf = (token: string) => accounts.get(token.replace(/^access:/, ''));
   const google: GoogleApi = {
     async exchangeCode(code) {
       reach();
@@ -83,11 +89,20 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
       calls.tokens++;
       if (allRevoked !== false || revoked.has(refreshToken)) throw new GoogleAuthRevoked(allRevoked || undefined);
       reach();
-      return 'access';
+      const code = refreshToken.replace(/^refresh-/, '');
+      return accounts.has(code) ? `access:${code}` : 'access';
     },
-    async calendars() {
+    async calendars(token) {
       reach();
-      return [{ id: 'cal-1', name: '教會行事曆', primary: false }];
+      const account = accountOf(token);
+      return [
+        ...(account ? [{ id: account.email, name: account.email, primary: true }] : []),
+        ...(account && !(account.listed && ['writer', 'owner'].includes(account.role)) ? [] : [{ id: 'cal-1', name: '教會行事曆', primary: false }]),
+      ];
+    },
+    async canWrite(token) {
+      reach();
+      return !unshared && ['writer', 'owner'].includes(accountOf(token)?.role ?? 'owner');
     },
     async events(_token, _calendarId, from, to) {
       calls.events++;
@@ -213,12 +228,15 @@ export function memoryGoogle(events: CalendarEvent[] = [], now: () => Date = () 
     async revoke(refreshToken) {
       calls.revoked.push(refreshToken);
       revoked.add(refreshToken);
+      const account = accounts.get(refreshToken.replace(/^refresh-/, ''));
+      for (const [code, a] of accounts) if (account && a.email === account.email) revoked.add(`refresh-${code}`);
     },
   };
   return {
     google,
     events,
     calls,
+    signIn: (code: string, email: string, { role = 'writer', listed = true } = {}) => void accounts.set(code, { email, role, listed }),
     goDown: () => void (down = true),
     comeBack: () => {
       down = false;

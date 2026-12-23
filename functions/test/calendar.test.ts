@@ -108,7 +108,7 @@ describe('connecting', () => {
     assert.notEqual(token.get('token'), 'refresh-good');
     assert.equal(unseal(token.get('token'), config.tokenKey), 'refresh-good');
     const settings = await db.doc('churches/C1/settings/calendar').get();
-    assert.deepEqual(Object.keys(settings.data()!).sort(), ['calendarId', 'calendarName', 'connected', 'needsReconnect', 'updatedAt']);
+    assert.deepEqual(Object.keys(settings.data()!).sort(), ['calendarId', 'calendarName', 'connected', 'connectedBy', 'needsReconnect', 'updatedAt']);
   });
 
   test('an expired or reused state is refused', async () => {
@@ -258,7 +258,9 @@ describe('connecting', () => {
 
   test('refused grant cleanup leaves another authorized connector’s existing grant intact even if provider revocation fails', async () => {
     await church();
-    const { google, calls } = fakeGoogle();
+    const { google, calls, signIn } = fakeGoogle();
+    signIn('good', 'church@example.com');
+    signIn('refused', 'editor@example.com');
     await connect(google);
     await db.doc('churches/C1/members/editor').update({ role: 'admin' });
     const d = { ...deps, google, config };
@@ -266,11 +268,11 @@ describe('connecting', () => {
     const state = new URL(url).searchParams.get('state')!;
     google.exchangeCode = async () => {
       await db.doc('churches/C1/members/editor').update({ role: 'staff' });
-      return { refreshToken: 'refused-refresh' };
+      return { refreshToken: 'refresh-refused' };
     };
     google.revoke = async (token) => { calls.revoked.push(token); throw new Error('Google unreachable'); };
     assert.match(await calendarCallback(d, { state, code: 'good' }), /result=denied/);
-    assert.deepEqual(calls.revoked, ['refused-refresh']);
+    assert.deepEqual(calls.revoked, ['refresh-refused']);
     const token = await db.doc('calendarTokens/C1').get();
     assert.equal(token.get('connectedBy'), 'pastor');
     assert.equal(unseal(token.get('token'), config.tokenKey), 'refresh-good');

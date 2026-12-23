@@ -2,7 +2,7 @@ import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import type { Storage } from 'firebase-admin/storage';
 
 import { CHURCH_ID, isChurchOpen } from './access.js';
-import { releaseCalendarIfConnector, type CalDeps } from './calendar.js';
+import { dropConsents, releaseCalendarIfConnector, type CalDeps } from './calendar.js';
 import { forgetCalendarFeeds } from './calendarFeed.js';
 import { runEach, strings, type Deps } from './common.js';
 import { rosterGroups } from './eventRosters.js';
@@ -61,12 +61,13 @@ export async function onMemberDeleted(
 }
 
 /**
- * A member doc changed. An admin who is no longer one lets go of the
- * church's calendar if they connected it. Returns whether it was released.
+ * A member doc changed. An admin who is no longer one cannot finish
+ * connecting a calendar; one they connected stays, as long as they are in
+ * the church (they may disconnect it themselves, calendarDisconnect).
  */
 export async function onMemberUpdated(deps: CalDeps, cid: string, before: DocumentSnapshot, after: DocumentSnapshot) {
-  if (before.get('role') !== 'admin' || after.get('role') === 'admin') return false;
-  return releaseCalendarIfConnector(deps, cid, after.id);
+  if (before.get('role') !== 'admin' || after.get('role') === 'admin') return;
+  await dropConsents(deps, cid, after.id);
 }
 
 /**

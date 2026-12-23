@@ -7,7 +7,7 @@ import { calendarAuthUrl, calendarCallback, calendarDisconnect, calendarEvents, 
 import { onEventRosterMade } from '../src/calendarKeep.js';
 import { runDueMoves } from '../src/calendarMove.js';
 import { syncEventRosters } from '../src/eventSync.js';
-import { onMemberDeleted, onMemberUpdated } from '../src/triggers.js';
+import { onMemberDeleted } from '../src/triggers.js';
 import {
   at, camp, connect, consent, during, failing, freshChurch, googleSays, inGoogle, job, kept, pick, practice, read, remove, rosterAt, rosterFor, save, secondCalendar, settings, titles,
   triggered, world, type World,
@@ -364,7 +364,7 @@ describe('while connected, what is to stay is kept', () => {
   });
 });
 
-describe('whoever connected it is no longer an admin', () => {
+describe('whoever connected it is out of the church', () => {
   const withPhones = async () => {
     const d = world([{ ...meeting }, { ...dentist }]);
     await db.doc('churches/C1/members/other').set({ uid: 'other', name: 'other', role: 'admin', groups: [] });
@@ -374,21 +374,14 @@ describe('whoever connected it is no longer an admin', () => {
     const { messaging, sent } = fakePush();
     return { d: { ...d, messaging }, sent };
   };
-  const demoted = async () => {
-    const ref = db.doc('churches/C1/members/pastor');
-    const before = await ref.get();
-    await ref.update({ role: 'staff' });
-    return [before, await ref.get()] as const;
-  };
-
   test('disconnected, the same events stay, and the other admins are told once', async () => {
     const { d, sent } = await withPhones();
-    const change = await demoted();
-    assert.deepEqual((await Promise.all([onMemberUpdated(d, 'C1', ...change), onMemberUpdated(d, 'C1', ...change)])).sort(), [false, true]);
-    assert.equal(await onMemberUpdated(d, 'C1', ...change), false);
+    const gone = () => releaseCalendarIfConnector(d, 'C1', 'pastor');
+    assert.deepEqual((await Promise.all([gone(), gone()])).sort(), [false, true]);
+    assert.equal(await gone(), false);
     assert.deepEqual(titles(await read(d)), ['同工會']);
     assert.deepEqual(sent.map((s) => [s.tokens, s.title, s.body, s.link]), [
-      [['tok-other'], 'Google 日曆已中斷連接', '當初連接的人已不是管理員，點一下重新連接', '/c/C1?to=%2Fme%2Fcalendar'],
+      [['tok-other'], 'Google 日曆已中斷連接', '連接的人已離開教會，點一下重新連接', '/c/C1?to=%2Fme%2Fcalendar'],
     ]);
     assert.equal(d.calls.revoked.length, 1);
   });
@@ -414,9 +407,8 @@ describe('whoever connected it is no longer an admin', () => {
 
   test('a church being deleted: nothing is kept, nobody is told', async () => {
     const { d, sent } = await withPhones();
-    const change = await demoted();
     await db.doc('churches/C1').update({ status: 'deleted' });
-    assert.equal(await onMemberUpdated(d, 'C1', ...change), true);
+    assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
     assert.deepEqual([(await own()).map((e) => e.id), sent], [[], []]);
     assert.equal((await settings.get()).exists, false, 'nothing is written in it');
   });
@@ -425,7 +417,7 @@ describe('whoever connected it is no longer an admin', () => {
     const { d } = await withPhones();
     assert.equal(await releaseCalendarIfConnector(d, 'C1', 'pastor'), true);
     const { updatedAt, ...said } = (await settings.get()).data()!;
-    assert.deepEqual([said, updatedAt instanceof Timestamp], [{ connected: false, connectorLeft: true }, true]);
+    assert.deepEqual([said, updatedAt instanceof Timestamp], [{ connected: false, connectorLeft: true, connectorGone: 'left' }, true]);
     const e = await rejectsWith(calendarEvents(d, caller('staff'), { churchId: 'C1', month: '2026-10' }), 'unknown');
     assert.equal((e as { details: { detail?: string } }).details.detail, 'notConnected');
     await save(d, practice);
@@ -450,7 +442,7 @@ describe('whoever connected it is no longer an admin', () => {
     const { d } = await withPhones();
     const push = fakePush();
     push.goDown();
-    assert.equal(await onMemberUpdated({ ...d, messaging: push.messaging }, 'C1', ...(await demoted())), true);
+    assert.equal(await releaseCalendarIfConnector({ ...d, messaging: push.messaging }, 'C1', 'pastor'), true);
     assert.equal((await settings.get()).get('connected'), false);
   });
 });
