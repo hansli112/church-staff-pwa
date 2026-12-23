@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type CollectionReference, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 
 import { newId } from './appEvents.js';
 import type { CalendarEvent } from './calendar.js';
@@ -167,18 +167,25 @@ export async function followEdit(deps: Deps, churchId: string, timeZone: ChurchT
 }
 
 /**
- * Event [eventId] deleted in the app: its roster is cancelled, not shown,
- * not reminded, kept for undo. [on]: the calendar connected, if any, which
- * is the one it was deleted from ([setAside]).
+ * Event [eventId] deleted in the app, or found deleted in Google while on
+ * its way there (calendarMove.ts): its roster is cancelled, not shown,
+ * not reminded, kept for undo. [calendarId]: the calendar connected, if
+ * any, which is the one it was deleted from ([setAside]). One set aside
+ * after an earlier delete is not what undoing this one brings back.
  */
-export async function cancelWithEvent(deps: Deps, churchId: string, eventId: string, on?: string) {
+export async function cancelWithEvent(deps: Deps, churchId: string, eventId: string, calendarId?: string) {
   const at = ref(deps, churchId, eventId);
   await deps.db.runTransaction(async (tx) => {
-    if (eventRosterFate('deleted', stateOf(await tx.get(at))) === 'cancelled') {
-      tx.update(at, { cancelledAt: Timestamp.fromDate(deps.now()), ...(on ? { calendarId: on } : {}) });
+    const [r, aside] = await Promise.all([tx.get(at), tx.get(asideOf(at.parent, eventId))]);
+    for (const old of aside.docs) tx.update(old.ref, { setAsideFrom: FieldValue.delete() });
+    if (eventRosterFate('deleted', stateOf(r)) === 'cancelled') {
+      tx.update(at, { cancelledAt: Timestamp.fromDate(deps.now()), ...(calendarId ? { calendarId } : {}) });
     }
   });
 }
+
+/** The rosters of event [eventId] that were [setAside]. */
+const asideOf = (rosters: CollectionReference, eventId: string) => rosters.where('setAsideFrom', '==', eventId);
 
 /**
  * Cancelled roster [r], whose event was deleted from another calendar and
@@ -186,7 +193,8 @@ export async function cancelWithEvent(deps: Deps, churchId: string, eventId: str
  * way: the event has none and can be arranged anew. The app adds a roster
  * only where there is none, and nobody may write a cancelled one. It stays
  * cancelled, for undo and until it is purged, as that of an event there is
- * not, `setAsideFrom` the one it was of. Told nobody, as it is cancelled.
+ * not, `setAsideFrom` the one it was of until that is deleted again
+ * ([cancelWithEvent]). Told nobody, as it is cancelled.
  */
 export async function setAside(deps: Deps, r: DocumentSnapshot) {
   const eventId = newId();
@@ -202,18 +210,18 @@ export async function setAside(deps: Deps, r: DocumentSnapshot) {
 export async function cancelledRosterOf(deps: Deps, churchId: string, eventId: string): Promise<DocumentReference> {
   const own = ref(deps, churchId, eventId);
   if (isCancelled(await own.get())) return own;
-  const aside = await own.parent.where('setAsideFrom', '==', eventId).get();
+  const aside = await asideOf(own.parent, eventId).get();
   const at = (d: DocumentSnapshot) => (d.get('cancelledAt') as Timestamp | undefined)?.toMillis() ?? 0;
   return aside.docs.sort((a, b) => at(b) - at(a))[0]?.ref ?? own;
 }
 
 /**
- * A delete undone, the event made again as [e], in calendar [on] if one is
- * connected: the cancelled roster of [fromId] moves onto it, quietly. Asked
+ * A delete undone, the event made again as [e], in calendar [calendarId] if
+ * one is connected: the cancelled roster of [fromId] moves onto it, quietly. Asked
  * for again after somebody arranged the new event, theirs stays, and the
  * cancelled one is left as it is.
  */
-export async function restoreOnto(deps: Deps, churchId: string, timeZone: ChurchTimeZone, fromId: string, e: CalendarEvent, on?: string) {
+export async function restoreOnto(deps: Deps, churchId: string, timeZone: ChurchTimeZone, fromId: string, e: CalendarEvent, calendarId?: string) {
   if (!/^[A-Za-z0-9_-]{1,1024}$/.test(fromId) || !e.id || fromId === e.id) return;
   const from = await cancelledRosterOf(deps, churchId, fromId);
   const to = ref(deps, churchId, e.id);
@@ -226,7 +234,7 @@ export async function restoreOnto(deps: Deps, churchId: string, timeZone: Church
       eventId: e.id,
       duties: r.get('duties') ?? [],
       events: [],
-      ...(on ? { calendarId: on } : keep('calendarId')),
+      ...(calendarId ? { calendarId } : keep('calendarId')),
       ...keep('recurringEventId'),
       ...keep('originalStart'),
       ...fromEvent(e, timeZone),

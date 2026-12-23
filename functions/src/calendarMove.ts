@@ -361,7 +361,7 @@ function wasIn(d: DocumentSnapshot, calendarId: string): { formerly?: Formerly }
 }
 
 /** `before` of [d], which goes from the calendar it is in to another under the same id. */
-function wasAs(d: DocumentSnapshot): { before?: Before } {
+function beforeOf(d: DocumentSnapshot): { before?: Before } {
   const { calendarId, synced } = d.data() as Partial<Before>;
   return calendarId && synced ? { before: { calendarId, synced } } : {};
 }
@@ -436,7 +436,7 @@ async function moveAs(run: Run, id: string, docs: DocumentSnapshot[]) {
       });
       if (!gone) continue;
       run.changed = true;
-      await cancelWithEvent(deps, cid, id);
+      await cancelWithEvent(deps, cid, id, calendarId);
       return;
     } else if (seen?.event.repeats) {
       // Putting it on again would bring back every day of the series it had become.
@@ -484,7 +484,7 @@ async function moveAs(run: Run, id: string, docs: DocumentSnapshot[]) {
         tx.update(ref, { moving: { to: calendarId, at: now(), sent: printOf(saved) } });
         return false;
       }
-      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...(last.get('calendarId') === calendarId ? ownFields(last) : { ...madeAt(last), ...wasAs(last) }) });
+      tx.set(ref, { ...copyFields(saved, { calendarId, at: now() }), ...(last.get('calendarId') === calendarId ? ownFields(last) : { ...madeAt(last), ...beforeOf(last) }) });
       // Made on another calendar, its roster is on this one now, or no sync
       // would look at it (eventSync.ts). Nothing on it changed: nobody is told.
       if ((roster.get('calendarId') ?? calendarId) !== calendarId) tx.update(roster.ref, { calendarId });

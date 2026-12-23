@@ -395,7 +395,7 @@ export async function followSeriesWrite(
 /** The days of series [series] from [from] (`YYYY-MM-DD`; none: all) are deleted: their rosters are cancelled, kept a while. */
 export async function cancelSeriesRosters(deps: CalDeps, o: { churchId: string; timeZone: ChurchTimeZone; calendarId: string; series: string; from?: string }) {
   for (const r of await aheadOfSeries(deps, o.churchId, o.timeZone, o.calendarId, o.series, o.from)) {
-    await cancelWithEvent(deps, o.churchId, r.get('eventId') as string);
+    await cancelWithEvent(deps, o.churchId, r.get('eventId') as string, o.calendarId);
   }
 }
 

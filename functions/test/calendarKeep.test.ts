@@ -864,6 +864,22 @@ describe('back in the first calendar, before its events are moved there', () => 
     assert.deepEqual(await people(again.id!), ['staff']);
   });
 
+  test('deleted in Google Calendar before the move could be tried again, and out of its trash: its roster is on again', async () => {
+    const { d } = await between((d) => save(d, { ...practice, id: 'meeting1', title: '同工會（改）' }));
+    failing(d, 'upsert', { id: 'meeting1' });
+    await triggered(d);
+    at(30);
+    d.edit('meeting1', { cancelled: true });
+    await hourly(d, 100);
+    assert.deepEqual(titles(await read(d)), ['看牙醫']);
+    assert.equal(await cancelled(), true);
+    at(120);
+    d.edit('meeting1', { cancelled: false });
+    await db.recursiveDelete(db.collection('calendarCache'));
+    assert.deepEqual(titles(await read(d)).sort(), ['同工會', '看牙醫'].sort());
+    assert.deepEqual([await people('meeting1'), await cancelled()], [['staff'], false]);
+  });
+
   test('one not yet in the second, changed there: deleted in the first, it is gone', async () => {
     const { d } = await between(async (d) => {
       // It had not got to the second: as after a move that failed.
@@ -958,6 +974,53 @@ describe('deleted while another calendar was connected', () => {
     assert.deepEqual(await people(event!.id!), ['staff']);
     assert.equal((await rosterAt(event!.id!).get()).get('cancelledAt'), undefined);
     assert.equal((await db.collection('churches/C1/rosters').get()).size, 1);
+  });
+
+  /** The delete of [e] undone by [by]: the id it is made again under. */
+  const undone = async (d: World, e: CalendarEvent, by = 'editor') => (await calendarWrite(d, caller(by), {
+    churchId: 'C1', op: 'upsert', event: { ...e, id: undefined }, restoreRosterOf: e.id, appEvents: true,
+  })).event!.id!;
+  const rosters = async () => (await db.collection('churches/C1/rosters').get()).docs;
+
+  test('shown again with no roster, deleted and undone: it has none, as before that delete', async () => {
+    const { d } = await back();
+    const [e] = await read(d);
+    await remove(d, e);
+    const id = await undone(d, e);
+    assert.equal((await rosterAt(id).get()).exists, false);
+    assert.deepEqual((await rosters()).map((r) => [r.get('cancelledAt') !== undefined, r.get('duties')[0].people]), [[true, ['staff']]], 'the one before is kept until it is purged');
+  });
+
+  test('so too when the delete had to be tried again, and when the month was read meanwhile', async () => {
+    const { d } = await back();
+    const [e] = await read(d);
+    failing(d, 'remove', { after: true });
+    await assert.rejects(remove(d, e));
+    await db.recursiveDelete(db.collection('calendarCache'));
+    during(d, 'events', () => remove(d, e));
+    await read(d);
+    assert.equal((await rosterAt(await undone(d, e)).get()).exists, false);
+  });
+
+  test('arranged anew, deleted and undone: the new roster is back, not the one before', async () => {
+    const { d } = await back();
+    const [e] = await read(d);
+    await rosterFor(meeting, { calendarId: 'cal-1', duties: [{ role: '招待', people: ['editor'] }] });
+    await remove(d, e);
+    assert.deepEqual(await people(await undone(d, e)), ['editor']);
+  });
+
+  test('another ministry’s by now: its 負責人, who deleted it, can undo that', async () => {
+    const { d } = await back();
+    await read(d);
+    const aside = (await rosters())[0];
+    await aside.ref.update({ group: 'ministry:other' });
+    d.edit('meeting1', { groups: ['ministry:band'], group: 'ministry:band' });
+    await db.recursiveDelete(db.collection('calendarCache'));
+    await db.doc('churches/C1/members/staff').update({ identities: [{ kind: 'ministryLead', ministry: 'band' }], leadMinistries: ['band'] });
+    const [e] = await read(d);
+    await calendarWrite(d, caller('staff'), { churchId: 'C1', op: 'delete', eventId: e.id, event: { start: e.start, end: e.end }, appEvents: true });
+    assert.equal((await rosterAt(await undone(d, e, 'staff')).get()).exists, false);
   });
 
   for (const how of ['the trigger', 'the roster sync', 'disconnecting'] as const) {

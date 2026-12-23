@@ -54,9 +54,9 @@ export interface AppEvent {
 /**
  * An event on its way into calendar `to`: since when, how Google was last
  * given it (none: not known), and when that last failed. `giving`: what it
- * is being given, which it may have got. `deleted`: it is
- * on its way out, deleted here while `to` was not connected; as Google last
- * had it (`sent`, at `at`), or it stays.
+ * is being given, which it may have got. `deleted`: it is on its way out,
+ * deleted here while `to` was not connected, or was and had not been given
+ * it yet; as Google last had it (`sent`, at `at`), or it stays.
  */
 export interface Moving {
   to: string;
