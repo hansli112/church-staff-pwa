@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/domain/event_times.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/photo_events.dart';
 
@@ -56,6 +57,11 @@ void main() {
     expect(e.allDay, isTrue);
   });
 
+  test('a time written with a full-width colon is read', () {
+    final e = event({'title': '野餐', 'date': '2027-01-10', 'startTime': '9：30', 'endTime': '11：00'});
+    expect((e.startTime, e.endTime, e.allDay), ((hour: 9, minute: 30), (hour: 11, minute: 0), false));
+  });
+
   test('no date: nothing to put on the calendar, and not ticked', () {
     final e = event({'title': '野餐'});
     expect(e.hasDate, isFalse);
@@ -74,6 +80,81 @@ void main() {
     expect(e.onCalendar([existing('受洗 ', Day(2026, 10, 18))]), isTrue);
     expect(e.onCalendar([existing('受洗', Day(2026, 10, 19))]), isFalse);
     expect(e.onCalendar([existing('受洗禮', Day(2026, 10, 18))]), isFalse);
+  });
+
+  group('the same event read more than once is one', () {
+    const picnic = {'title': '野餐', 'date': '2027-01-10'};
+    const morning = {...picnic, 'startTime': '09:30', 'endTime': '11:00', 'allDay': false};
+    const evening = {...picnic, 'startTime': '19:30', 'allDay': false};
+
+    List<ImportEvent> merged(List<Map<String, dynamic>> found) =>
+        mergeRepeatedEvents([for (final j in found) event(j)]);
+    List<(String, ClockTime?, ClockTime?)> read(List<Map<String, dynamic>> found) => [
+      for (final e in merged(found)) (e.title, e.allDay ? null : e.startTime, e.allDay ? null : e.endTime),
+    ];
+    const nineThirty = (hour: 9, minute: 30), eleven = (hour: 11, minute: 0), halfSeven = (hour: 19, minute: 30);
+
+    test('same title, day and times', () {
+      expect(read([picnic, picnic, picnic]), [('野餐', null, null)]);
+      expect(
+        read([
+          morning,
+          {...morning, 'startTime': '9:30'},
+        ]),
+        [('野餐', nineThirty, eleven)],
+      );
+    });
+
+    test('the one with a time wins over the all-day one, either way round', () {
+      expect(read([picnic, morning]), [('野餐', nineThirty, eleven)]);
+      expect(read([morning, picnic]), [('野餐', nineThirty, eleven)]);
+    });
+
+    test('the one with an end wins over the one without', () {
+      expect(
+        read([
+          {...picnic, 'startTime': '09:30'},
+          morning,
+        ]),
+        [('野餐', nineThirty, eleven)],
+      );
+    });
+
+    test('two times in a day are two events, and an all-day one beside them adds none', () {
+      expect(read([morning, evening, picnic]), [('野餐', nineThirty, eleven), ('野餐', halfSeven, null)]);
+      expect(read([picnic, morning, evening]), [('野餐', nineThirty, eleven), ('野餐', halfSeven, null)]);
+    });
+
+    test('another title, day or last day is another event', () {
+      expect(
+        merged([
+          picnic,
+          {...picnic, 'title': '受洗'},
+          {...picnic, 'date': '2027-01-17'},
+          {...picnic, 'endDate': '2027-01-11'},
+        ]),
+        hasLength(4),
+      );
+    });
+
+    test('another group is another event', () {
+      expect(
+        mergeRepeatedEvents([
+          ImportEvent.fromJson(picnic, group: 'service:youth')!,
+          ImportEvent.fromJson(picnic)!,
+        ]),
+        hasLength(2),
+      );
+    });
+
+    test('notes that differ are all kept, and one confident reading ticks it', () {
+      final [e] = merged([
+        {...picnic, 'notes': '第一梯', 'confidence': 'low'},
+        {...picnic, 'notes': '第二梯'},
+        {...picnic, 'notes': '第一梯'},
+      ]);
+      expect((e.notes, e.low), ('第一梯\n第二梯', false));
+    });
   });
 
   test('whose: the church if I may, else my service, else the first', () {

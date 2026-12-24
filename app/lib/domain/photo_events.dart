@@ -45,7 +45,7 @@ class ImportEvent {
   }
 
   static ClockTime? _clock(Object? text) {
-    final m = text is String ? RegExp(r'^\s*(\d{1,2}):(\d{2})\s*$').firstMatch(text) : null;
+    final m = text is String ? RegExp(r'^\s*(\d{1,2})[:：](\d{2})\s*$').firstMatch(text) : null;
     if (m == null) return null;
     final (hour, minute) = (int.parse(m[1]!), int.parse(m[2]!));
     return hour < 24 && minute < 60 ? (hour: hour, minute: minute) : null;
@@ -113,6 +113,41 @@ class ImportEvent {
     );
   }
 
+  /// Whether [other] is this one read again: the same title, days and
+  /// groups, at the same times (one end missing aside). An all-day one beside
+  /// a timed one is that one read without its time.
+  bool _repeats(ImportEvent other) =>
+      title == other.title &&
+      day == other.day &&
+      lastDay == other.lastDay &&
+      listEquals(groups, other.groups) &&
+      (allDay ||
+          other.allDay ||
+          (startTime == other.startTime && (endTime == null || other.endTime == null || endTime == other.endTime)));
+
+  /// This and [other], which [_repeats] it, as one: the times of whichever
+  /// read more of them, what either said in its notes, and unsure only when
+  /// both were.
+  ImportEvent _with(ImportEvent other) {
+    final fuller = allDay != other.allDay
+        ? (allDay ? other : this)
+        : (endTime == null && other.endTime != null ? other : this);
+    return ImportEvent(
+      title: title,
+      day: day,
+      lastDay: lastDay,
+      startTime: fuller.startTime,
+      endTime: fuller.endTime,
+      allDay: fuller.allDay,
+      notes: {
+        for (final text in [notes, other.notes])
+          if (text.isNotEmpty) ...text.split('\n'),
+      }.join('\n'),
+      low: low && other.low,
+      groups: groups,
+    );
+  }
+
   /// The event as the calendar keeps it, null while it has no day. Timed
   /// with no end: an hour long; an end not after the start counts as that
   /// too.
@@ -156,6 +191,17 @@ class ImportEvent {
   /// Whether it is ticked before the person touches it: it has a day, it
   /// was read with confidence, and the calendar has no such event yet.
   bool checkedAtFirst({required bool duplicate}) => hasDate && !low && !duplicate;
+}
+
+/// [events] read off photos, each once: reading them repeats one (on two
+/// photos, or twice over in one answer). The first keeps its place.
+List<ImportEvent> mergeRepeatedEvents(List<ImportEvent> events) {
+  final out = <ImportEvent>[];
+  for (final e in events) {
+    final i = out.indexWhere((o) => o._repeats(e));
+    i < 0 ? out.add(e) : out[i] = out[i]._with(e);
+  }
+  return out;
 }
 
 /// Whose a photo's events are before the person picks: the whole church's

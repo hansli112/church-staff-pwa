@@ -434,8 +434,10 @@ class ImportSession extends Notifier<ImportDraft> {
       load: state.load + 1,
       clearWrite: true,
       events: [
-        for (final json in fromPhotos ? calendarEvents : const [])
-          if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
+        for (final event in mergeRepeatedEvents([
+          for (final json in fromPhotos ? calendarEvents : const []) ?ImportEvent.fromJson(json, group: group),
+        ]))
+          DraftEvent(event),
       ],
     );
   }

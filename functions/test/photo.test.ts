@@ -278,7 +278,7 @@ describe('calendar events on the same photos', () => {
 
   test('the prompt sorts cells into duties and events, and says what to skip', () => {
     const p = buildPrompt({ service: { id: 'sunday', name: '主日', duties: [] }, names: [], today: '2026-10-02', calendar: true });
-    for (const rule of [/沒有人名、像活動名稱/, /欄位標題帶時間/, /格子裡自己寫了別的日期/, /整列合併/, /腳註/, /節期標籤/]) {
+    for (const rule of [/沒有人名、像活動名稱/, /欄位標題帶時間/, /自己寫了時間[^\n]*startTime[^\n]*半形冒號[^\n]*allDay 填 false/, /格子裡自己寫了別的日期/, /整列合併/, /腳註/, /節期標籤/]) {
       assert.match(p, rule);
     }
     assert.doesNotMatch(buildPrompt({ service: { id: 'sunday', name: '主日', duties: [] }, names: [], today: '2026-10-02' }), /calendarEvents/);

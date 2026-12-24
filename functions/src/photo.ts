@@ -104,6 +104,7 @@ const CALENDAR_PROMPT = [
   '格子裡有人名的是服事，放 rows；沒有人名、像活動名稱的格子（退修會、受洗、聖誕崇拜、園遊會）是行事曆活動，放 calendarEvents。每一項只放一邊，不重複。',
   '每個活動：{"title":"活動名稱","date":"2026-07-04","endDate":"2026-07-05","startTime":"19:30","endTime":"21:00","allDay":false,"notes":"","confidence":"high"}。',
   'date 是活動第一天 YYYY-MM-DD，看不出日期填 null；endDate 是最後一天，單日活動省略；startTime、endTime 是 24 小時制 HH:mm，沒寫就省略；沒寫時間的活動 allDay 填 true。',
+  '格子裡或活動清單裡這個活動自己寫了時間（例如「野餐 7/12 9：30-11：00」），一定要填 startTime（有結束時間也填 endTime），改成半形冒號的 HH:mm，allDay 填 false。',
   '欄位標題帶時間（例如「週五 19:30」那一欄）的活動，用那個時間。格子裡自己寫了別的日期（例如「7/12 野餐」），用格子裡的日期，不用該列的日期。',
   '整列合併、橫跨全列的特別日（例如「全教會禁食禱告」「感恩見證主日」），放 calendarEvents，confidence 填 "low"，date 用那一列的日期。',
   '節期標籤（降臨節第一主日、復活節、聖餐主日）是服事表的特別活動，放 rows 的 events，不放 calendarEvents。',
