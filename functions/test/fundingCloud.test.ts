@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
+import { logger } from 'firebase-functions/v2';
+
 import { budgetNotification } from '../src/fundingCloud.js';
 import { funding, withRates } from './fundingFixtures.js';
 import { clearFirestore, db, setNow } from './support.js';
@@ -56,10 +58,36 @@ describe('cloud costs from the budgets', () => {
     assert.equal(typeof (await funding())?.balance, 'number');
   });
 
+  test('a newer negative notice (credits booked first) takes that budget to 0', async () => {
+    await send(body({ costAmount: 900 }), 'prod', '2026-12-06T01:00:00Z');
+    await send(body({ costAmount: 120 }), 'dev', '2026-12-06T01:00:00Z');
+    await send(body({ costAmount: -5 }), 'prod', '2026-12-06T05:00:00Z');
+    const d = await month();
+    assert.equal(d?.cloud.prod.amount, 0);
+    assert.equal(d?.cloud.dev.amount, 120);
+    assert.equal(d?.cloudSpent, 120);
+  });
+
+  test('a small negative figure is kept as 0, not -0', async () => {
+    await send(body({ costAmount: -0.3 }), 'b1');
+    const d = await month();
+    assert.equal(d?.cloud.b1.amount, 0);
+    assert.equal(d?.cloudSpent, 0);
+  });
+
+  test('a notice that cannot be used is logged with the figure it came with', async (t) => {
+    const error = t.mock.method(logger, 'error', () => {});
+    await send(body({ costAmount: 'a lot' }));
+    await send(body({ currencyCode: 'USD', costAmount: 7.5 }));
+    assert.deepEqual(
+      error.mock.calls.map((c) => (c.arguments[1] as { costAmount?: unknown }).costAmount),
+      ['a lot', 7.5],
+    );
+  });
+
   test('not NT dollars, no figure or no budget: logged and left out, without throwing', async () => {
     await send(body({ currencyCode: 'USD' }));
     await send(body({ costAmount: 'a lot' }));
-    await send(body({ costAmount: -5 }));
     await send(body({ costIntervalStart: 'yesterday' }));
     await send(null);
     await send('plain text');
