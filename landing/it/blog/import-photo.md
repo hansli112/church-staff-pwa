@@ -11,7 +11,7 @@ Questa guida è per chi organizza i turni: admin, segreteria e responsabili di u
 
 ## Da dove iniziare
 
-Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa da una foto**. Si importa un culto alla volta.
+Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa da foto**. Si importa un culto alla volta.
 
 Per un culto in cui nessuno è ancora in turno, in cima a **Turni** c’è scritto **Nessuno è ancora in turno** e puoi anche toccare **Importa da una foto** sotto.
 
@@ -69,13 +69,13 @@ Se il ruolo serve e manca solo la persona, toccalo e seleziona quei giorni: risu
 - Per un giorno la cui data non si è potuta leggere, l’intestazione dice **Data poco chiara**. Tocca **Data** e scegli il giorno.
 - Le date passate non vengono importate. Sono elencate sotto **Date passate, non importate**.
 
-Se il foglio contiene anche eventi del calendario, come un ritiro o una riunione del team, li trovi più in basso. Quelli con una data e non ancora nel calendario sono già selezionati. Se la data non è stata trovata, tocca l’evento per sceglierla. Questa parte la vede solo chi può aggiungere eventi al calendario.
+Se il foglio contiene anche eventi del calendario, come un ritiro o una riunione del team, li trovi più in basso. Quelli con una data e non ancora nel calendario sono già selezionati. Quelli che l’IA non è sicura di aver letto bene non lo sono: controllali e selezionali tu. Se la data non è stata trovata, tocca l’evento per sceglierla. Questa parte la vede solo chi può aggiungere eventi al calendario.
 
 ## Importa
 
-Finché il pulsante in basso dice **2 cose da correggere** o **2 voci da confermare**, toccandolo arrivi a quel punto. Quando è tutto a posto dice **Importa 8 giorni**, e toccandolo i turni vengono scritti. Compare il messaggio **Importati 8 giorni**. Tocca subito **Annulla** per ritirare l’intera importazione.
+Finché il pulsante in basso dice **2 cose da correggere** o **2 voci da confermare**, toccandolo arrivi a quel punto. Quando è tutto a posto dice **Importa 8 giorni**, e toccandolo i turni vengono scritti. Compare il messaggio **Importati 8 giorni**. Tocca subito **Annulla** per annullare tutte le modifiche ai turni. Gli eventi aggiunti al calendario restano: se non li vuoi, eliminali in **Calendario**.
 
-Se esci a metà, torna su **Importa da una foto** e tocca **Continua l’ultima importazione**.
+Se esci da questa schermata a metà e l’app non è stata chiusa, torna su **Importa da una foto** e tocca **Continua l’ultima importazione**. Se l’app è stata chiusa, ricomincia dalla scelta delle foto.
 
 ## Dopo l’importazione
 

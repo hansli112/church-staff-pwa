@@ -11,7 +11,7 @@ Esta guía es para quien organiza la programación: administradores, secretaría
 
 ## Por dónde empezar
 
-Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar desde una foto**. Se importa un culto cada vez.
+Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar foto**. Se importa un culto cada vez.
 
 En un culto donde todavía no hay nadie programado, arriba en **Programación** dice **Todavía no hay nadie programado**, y también puedes tocar **Importar desde una foto** debajo.
 
@@ -69,13 +69,13 @@ Si la función hace falta y solo falta la persona, tócala y marca esos días: q
 - En un día cuya fecha no se pudo leer, el encabezado dice **Fecha poco clara**. Toca **Fecha** y elige el día.
 - Las fechas pasadas no se importan. Aparecen en **Fechas pasadas, no importadas**.
 
-Si la hoja también tiene eventos del calendario, como un retiro o una reunión del equipo, aparecen más abajo. Los que tienen fecha y todavía no están en el calendario ya vienen marcados. Si no se encontró la fecha, toca el evento para elegirla. Esta parte solo la ve quien puede añadir eventos al calendario.
+Si la hoja también tiene eventos del calendario, como un retiro o una reunión del equipo, aparecen más abajo. Los que tienen fecha y todavía no están en el calendario ya vienen marcados. Los que la IA no está segura de haber leído bien vienen sin marcar: revísalos y márcalos tú. Si no se encontró la fecha, toca el evento para elegirla. Esta parte solo la ve quien puede añadir eventos al calendario.
 
 ## Importa
 
-Mientras el botón de abajo diga **2 cosas por corregir** o **2 elementos por confirmar**, al tocarlo vas a ese punto. Cuando todo está listo dice **Importar 8 días**, y al tocarlo se escribe en la programación. Aparece el mensaje **Se importaron 8 días**. Toca **Deshacer** enseguida para deshacer toda la importación.
+Mientras el botón de abajo diga **2 cosas por corregir** o **2 elementos por confirmar**, al tocarlo vas a ese punto. Cuando todo está listo dice **Importar 8 días**, y al tocarlo se escribe en la programación. Aparece el mensaje **Se importaron 8 días**. Toca **Deshacer** enseguida para deshacer todos los cambios en la programación. Los eventos añadidos al calendario se quedan: si no los quieres, elimínalos en **Calendario**.
 
-Si sales a medias, vuelve a **Importar desde una foto** y toca **Continuar la última importación**.
+Si sales de esta pantalla a medias y la app no se ha cerrado, vuelve a **Importar desde una foto** y toca **Continuar la última importación**. Si la app se cerró, empieza de nuevo eligiendo las fotos.
 
 ## Después de importar
 

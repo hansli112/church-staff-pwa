@@ -11,7 +11,7 @@ This guide is for whoever plans the schedule: admins, office staff, and service 
 
 ## Where to start
 
-Go to **Schedule** and tap **Arrange serving** at the top right. If you have several services, switch to the one you’re importing at the top. Then tap **⋯** next to **Done** at the top right and choose **Import from photo**. You import one service at a time.
+Go to **Schedule** and tap **Arrange serving** at the top right. If you have several services, switch to the one you’re importing at the top. Then tap **⋯** next to **Done** at the top right and choose **Photo import**. You import one service at a time.
 
 For a service where no one is scheduled yet, the top of **Schedule** says **No one is scheduled yet**, and you can also tap **Import from a photo** below it.
 
@@ -69,13 +69,13 @@ If a role is needed and you just don’t have anyone yet, tap it and check those
 - For a day whose date couldn’t be read, the heading says **Date unclear**. Tap **Date** and pick the day.
 - Past dates aren’t imported. They’re listed under **Past dates, not imported**.
 
-If the sheet also has calendar events, like a retreat or a team meeting, they’re listed further down. Events that have a date and aren’t on the calendar yet are already checked. If no date was found, tap the event to pick one. Only people who can add calendar events see this part.
+If the sheet also has calendar events, like a retreat or a team meeting, they’re listed further down. Events that have a date and aren’t on the calendar yet are already checked. Events the AI wasn’t sure it read correctly aren’t, so look them over and check them yourself. If no date was found, tap the event to pick one. Only people who can add calendar events see this part.
 
 ## Import
 
-While the button at the bottom says **2 things to fix** or **2 items to confirm**, tapping it takes you there. When nothing is left, it says **Import 8 days**. The schedule changes only when you tap that. You’ll see **Imported 8 days**. Tap **Undo** right away to take the whole import back.
+While the button at the bottom says **2 things to fix** or **2 items to confirm**, tapping it takes you there. When nothing is left, it says **Import 8 days**. The schedule changes only when you tap that. You’ll see **Imported 8 days**. Tap **Undo** right away to take back all the schedule changes. Events added to the calendar stay there. If you don’t want them, delete them in **Calendar**.
 
-If you leave partway through, go back to **Import from photo** and tap **Resume last import**.
+If you leave this screen partway through and the app hasn’t been closed, go back to **Import from photo** and tap **Resume last import**. If the app was closed, start again by choosing the photos.
 
 ## After importing
 

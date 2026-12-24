@@ -11,7 +11,7 @@ Diese Anleitung ist für alle, die den Dienstplan erstellen: Admins, das Gemeind
 
 ## Wo du anfängst
 
-Geh zu **Dienstplan** und tippe oben rechts auf **Dienste planen**. Wenn du mehrere Gottesdienste hast, wechsle oben zu dem, den du importierst. Tippe dann oben rechts neben **Fertig** auf **⋯** und wähle **Aus Foto importieren**. Importiert wird ein Gottesdienst nach dem anderen.
+Geh zu **Dienstplan** und tippe oben rechts auf **Dienste planen**. Wenn du mehrere Gottesdienste hast, wechsle oben zu dem, den du importierst. Tippe dann oben rechts neben **Fertig** auf **⋯** und wähle **Foto-Import**. Importiert wird ein Gottesdienst nach dem anderen.
 
 Bei einem Gottesdienst, in dem noch niemand eingeteilt ist, steht oben im **Dienstplan** **Noch niemand eingeteilt**, und du kannst darunter auch auf **Aus einem Foto importieren** tippen.
 
@@ -69,13 +69,13 @@ Wird der Dienst gebraucht und es fehlt nur noch jemand, tippe darauf und hake di
 - Bei einem Tag, dessen Datum nicht gelesen werden konnte, steht in der Überschrift **Datum unklar**. Tippe auf **Datum** und wähle den Tag.
 - Vergangene Termine werden nicht importiert. Sie stehen unter **Vergangene Termine, nicht importiert**.
 
-Stehen auf dem Blatt auch Kalendertermine, etwa eine Freizeit oder ein Mitarbeitertreffen, findest du sie weiter unten. Termine mit Datum, die noch nicht im Kalender sind, sind schon angehakt. Wurde kein Datum gefunden, tippe auf den Termin und wähle eins. Diesen Teil sehen nur Personen, die Kalendertermine hinzufügen können.
+Stehen auf dem Blatt auch Kalendertermine, etwa eine Freizeit oder ein Mitarbeitertreffen, findest du sie weiter unten. Termine mit Datum, die noch nicht im Kalender sind, sind schon angehakt. Termine, bei denen die KI unsicher war, sind es nicht. Prüfe sie und setze das Häkchen selbst. Wurde kein Datum gefunden, tippe auf den Termin und wähle eins. Diesen Teil sehen nur Personen, die Kalendertermine hinzufügen können.
 
 ## Importieren
 
-Solange die Schaltfläche unten **2 Punkte zu korrigieren** oder **2 Punkte zu bestätigen** zeigt, bringt dich ein Tippen dorthin. Wenn alles passt, steht dort **8 Tage importieren**, und erst dann wird in den Dienstplan geschrieben. Danach erscheint **8 Tage importiert**. Tippe gleich auf **Rückgängig**, um den ganzen Import zurückzunehmen.
+Solange die Schaltfläche unten **2 Punkte zu korrigieren** oder **2 Punkte zu bestätigen** zeigt, bringt dich ein Tippen dorthin. Wenn alles passt, steht dort **8 Tage importieren**, und erst dann wird in den Dienstplan geschrieben. Danach erscheint **8 Tage importiert**. Tippe gleich auf **Rückgängig**, um alle Änderungen am Dienstplan zurückzunehmen. Termine, die in den Kalender übernommen wurden, bleiben dort. Lösche sie unter **Kalender**, wenn du sie nicht willst.
 
-Wenn du mittendrin aufhörst, geh zurück zu **Aus Foto importieren** und tippe auf **Letzten Import fortsetzen**.
+Wenn du diesen Bildschirm mittendrin verlässt und die App nicht beendet wurde, geh zurück zu **Aus Foto importieren** und tippe auf **Letzten Import fortsetzen**. Wurde die App beendet, fang wieder bei der Fotoauswahl an.
 
 ## Nach dem Import
 

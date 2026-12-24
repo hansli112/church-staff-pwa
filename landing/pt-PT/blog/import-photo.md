@@ -11,7 +11,7 @@ Este guia é para quem organiza a escala: administradores, secretaria e respons�
 
 ## Por onde começar
 
-Vá a **Escala** e toque em **Organizar escala** no canto superior direito. Se tiver vários cultos, mude no topo para aquele que vai importar. Depois toque em **⋯** junto a **Concluído**, no canto superior direito, e escolha **Importar de uma foto**. Importa-se um culto de cada vez.
+Vá a **Escala** e toque em **Organizar escala** no canto superior direito. Se tiver vários cultos, mude no topo para aquele que vai importar. Depois toque em **⋯** junto a **Concluído**, no canto superior direito, e escolha **Importar foto**. Importa-se um culto de cada vez.
 
 Num culto em que ainda ninguém está escalado, o topo de **Escala** diz **Ainda ninguém foi escalado**, e também pode tocar em **Importar de uma foto** por baixo.
 
@@ -69,13 +69,13 @@ Se a função é precisa e só falta a pessoa, toque nela e assinale esses dias:
 - Num dia cuja data não foi possível ler, o título diz **Data pouco clara**. Toque em **Data** e escolha o dia.
 - As datas passadas não são importadas. Ficam listadas em **Datas passadas, não importadas**.
 
-Se a folha também tiver eventos do calendário, como um retiro ou uma reunião da equipa, aparecem mais abaixo. Os que têm data e ainda não estão no calendário já vêm assinalados. Se não foi encontrada data, toque no evento para a escolher. Só vê esta parte quem pode adicionar eventos ao calendário.
+Se a folha também tiver eventos do calendário, como um retiro ou uma reunião da equipa, aparecem mais abaixo. Os que têm data e ainda não estão no calendário já vêm assinalados. Os que a IA não tem a certeza de ter lido bem vêm por assinalar: confirme-os e assinale-os. Se não foi encontrada data, toque no evento para a escolher. Só vê esta parte quem pode adicionar eventos ao calendário.
 
 ## Importe
 
-Enquanto o botão em baixo disser **2 coisas por corrigir** ou **2 itens por confirmar**, ao tocar nele vai para esse ponto. Quando estiver tudo pronto, diz **Importar 8 dias**, e ao tocar é escrito na escala. Aparece a mensagem **8 dias importados**. Toque logo em **Anular** para desfazer toda a importação.
+Enquanto o botão em baixo disser **2 coisas por corrigir** ou **2 itens por confirmar**, ao tocar nele vai para esse ponto. Quando estiver tudo pronto, diz **Importar 8 dias**, e ao tocar é escrito na escala. Aparece a mensagem **8 dias importados**. Toque logo em **Anular** para desfazer todas as alterações à escala. Os eventos adicionados ao calendário ficam lá: se não os quiser, elimine-os em **Calendário**.
 
-Se sair a meio, volte a **Importar de uma foto** e toque em **Continuar a última importação**.
+Se sair deste ecrã a meio e a aplicação não tiver sido fechada, volte a **Importar de uma foto** e toque em **Continuar a última importação**. Se a aplicação foi fechada, recomece pela escolha das fotografias.
 
 ## Depois de importar
 
