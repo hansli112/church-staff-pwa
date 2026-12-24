@@ -1544,5 +1544,8 @@
   "importContinue": "Fortsetzen",
   "importContinueLast": "Letzten Import fortsetzen",
   "importDateRange": "{first} – {last}",
-  "importApplyDays": "{days, plural, =1{1 Tag importieren} other{{days} Tage importieren}}"
+  "importApplyDays": "{days, plural, =1{1 Tag importieren} other{{days} Tage importieren}}",
+  "importSkipDuty": "„{name}“ nicht importieren",
+  "importDutySkipped": "{count, plural, =1{„{name}“ wird an 1 Tag nicht importiert} other{„{name}“ wird an {count} Tagen nicht importiert}}",
+  "importDutiesSkipped": "Nicht importierte Dienste"
 }

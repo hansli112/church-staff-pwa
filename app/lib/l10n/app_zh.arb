@@ -3167,5 +3167,11 @@
   "importDateRange": "{first}–{last}",
   "@importDateRange": {"description": "The first to the last day of the waiting import", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
   "importApplyDays": "匯入 {days} 天",
-  "@importApplyDays": {"description": "The import button: how many days will be written", "placeholders": {"days": {"type": "int"}}}
+  "@importApplyDays": {"description": "The import button: how many days will be written", "placeholders": {"days": {"type": "int"}}},
+  "importSkipDuty": "不匯入「{name}」",
+  "@importSkipDuty": {"description": "Sheet row: leave this duty of the photo out on every day", "placeholders": {"name": {"type": "String"}}},
+  "importDutySkipped": "{count, plural, =1{1 天的「{name}」不匯入} other{{count} 天的「{name}」都不匯入}}",
+  "@importDutySkipped": {"description": "Toast, with 復原", "placeholders": {"count": {"type": "int"}, "name": {"type": "String"}}},
+  "importDutiesSkipped": "不匯入的服事項目",
+  "@importDutiesSkipped": {"description": "Header over the duties left out"}
 }

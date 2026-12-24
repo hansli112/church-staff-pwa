@@ -5657,4 +5657,23 @@ class L10nDe extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return '„$name“ nicht importieren';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '„$name“ wird an $count Tagen nicht importiert',
+      one: '„$name“ wird an 1 Tag nicht importiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => 'Nicht importierte Dienste';
 }

@@ -1544,5 +1544,8 @@
   "importContinue": "Continua",
   "importContinueLast": "Continua l’ultima importazione",
   "importDateRange": "{first} – {last}",
-  "importApplyDays": "{days, plural, =1{Importa 1 giorno} other{Importa {days} giorni}}"
+  "importApplyDays": "{days, plural, =1{Importa 1 giorno} other{Importa {days} giorni}}",
+  "importSkipDuty": "Non importare «{name}»",
+  "importDutySkipped": "{count, plural, =1{«{name}» non verrà importato in 1 giorno} other{«{name}» non verrà importato in {count} giorni}}",
+  "importDutiesSkipped": "Ruoli non importati"
 }

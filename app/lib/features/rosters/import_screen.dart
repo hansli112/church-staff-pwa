@@ -391,7 +391,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       showChurchToast(
         scope,
         page,
-        to == role ? l10n.importOnlyTheseDays(role) : l10n.importDutyRenamed(answered.days, role, to),
+        switch (to) {
+          notImported => l10n.importDutySkipped(answered.days, role),
+          _ when to == role => l10n.importOnlyTheseDays(role),
+          _ => l10n.importDutyRenamed(answered.days, role, to),
+        },
         onUndo: answered.undo,
       );
       return;
@@ -1152,7 +1156,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     };
     final rows = [
       for (final MapEntry(key: from, value: to) in draft.answers.entries)
-        if (read.contains(from))
+        if (read.contains(from) && to != notImported)
           (to, from == to ? l10n.importOnlyTheseNote : l10n.importFromPhoto(from), () => _askDuty(from)),
       for (final MapEntry(key: name, value: member) in <MapEntry<String, Member>>[
         ...plan.report.guessed.entries,
@@ -1187,6 +1191,25 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         if (_matchedOpen)
           for (final (title, subtitle, change) in rows)
             ListRow(title: title, subtitle: subtitle, onTap: enabled ? change : null),
+      ],
+    );
+  }
+
+  /// The sheet's duties answered 不匯入, each open to another answer.
+  Widget _notImported(ImportDraft draft, L10n l10n) {
+    final read = {
+      for (final row in draft.rows.items)
+        for (final d in row.read) d.role,
+    };
+    final roles = [
+      for (final MapEntry(key: from, value: to) in draft.answers.entries)
+        if (to == notImported && read.contains(from)) from,
+    ];
+    if (roles.isEmpty) return const SizedBox.shrink();
+    return ListSection(
+      header: l10n.importDutiesSkipped,
+      children: [
+        for (final role in roles) ListRow(title: role, onTap: _ready && !_busy ? () => _askDuty(role) : null),
       ],
     );
   }
@@ -1600,6 +1623,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 ),
               _replaced(plan, draft, l10n),
               _matched(plan, draft, l10n),
+              _notImported(draft, l10n),
               // Arranged for this once, who are no 同工: just the name,
               // open to change.
               if (report.guests.isNotEmpty)
@@ -2142,6 +2166,12 @@ class _DutySheet extends StatelessWidget {
                 leading: const Icon(Symbols.add_rounded),
                 chevron: false,
                 onTap: () => Navigator.pop(context, _DutyAnswer(role)),
+              ),
+              ListRow(
+                title: l10n.importSkipDuty(role),
+                leading: const Icon(Symbols.block_rounded),
+                chevron: false,
+                onTap: () => Navigator.pop(context, const _DutyAnswer(notImported)),
               ),
             ],
           ),

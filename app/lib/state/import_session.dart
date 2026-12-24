@@ -99,9 +99,9 @@ class ImportDraft {
   final Set<Day> applyOff;
 
   /// What each duty the service lacks was said to be, by the name [rows]
-  /// wrote: one of the service's, or, as its own name, that it is added on
-  /// these days only (只在這幾天加). [rows] stay as written, so an answer can
-  /// be changed or taken back.
+  /// wrote: one of the service's; as its own name, that it is added on these
+  /// days only (只在這幾天加); or [notImported]. [rows] stay as written, so an
+  /// answer can be changed or taken back.
   final Map<String, String> answers;
 
   /// Names added as 同工 while importing.
@@ -390,7 +390,12 @@ class ImportSession extends Notifier<ImportDraft> {
   /// and no 特別活動: the rest of the day is not theirs to import.
   ImportRows _scoped(ImportRows rows, [Map<String, String> answers = const {}]) {
     final arranges = this.arranges;
-    return arranges.all ? rows : rows.scopedTo((role) => arranges.has(answers[role.trim()] ?? role));
+    if (arranges.all) return rows;
+    return rows.scopedTo((role) {
+      final as = answers[role.trim()];
+      // One not imported is judged by its own name, to stay for another answer.
+      return arranges.has(as == null || as == notImported ? role : as);
+    });
   }
 
   /// Loads [rows] as new: who each name is is asked again. [fromPhotos]:
@@ -619,6 +624,10 @@ class ImportSession extends Notifier<ImportDraft> {
     final was = at == null || index >= rows.items.length ? null : rows.items[index].duties?.elementAtOrNull(at)?.role;
     _rekey(index, ImportItemKind.duty, was, role.trim());
     _rewrite(state.rows.withShownDuty(index, at, role: role, people: people, answers: state.answers));
+    // Put there by hand, it would not show: asked about again instead.
+    if (state.answers[role.trim()] == notImported) {
+      state = state.copyWith(answers: {...state.answers}..remove(role.trim()));
+    }
   }
 
   /// Takes duty [at] off row [index].

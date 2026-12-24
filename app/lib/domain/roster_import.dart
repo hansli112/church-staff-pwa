@@ -457,6 +457,10 @@ List<dynamic> _mergeDuties(List<dynamic> duties, List<dynamic> more) {
   return out;
 }
 
+/// The answer for a duty of the sheet that is not to be imported (不匯入): no
+/// duty of a service has no name.
+const notImported = '';
+
 /// The role [duty] is merged by, trimmed; null for one left on its own: not
 /// only a role and a list of people.
 String? _mergeableRole(Object? duty) {
@@ -605,6 +609,8 @@ ImportPlan planImport({
       report.pastDays.add(day.key);
       continue;
     }
+    // As a day the sheet says nothing about.
+    if (row.emptied && (row.events?.isEmpty ?? true)) continue;
     final savedDay = byDay[day];
     if (savedDay != null && (savedDay.noService || savedDay.movedTo != null)) {
       final applied = applyOff.contains(day);
@@ -972,9 +978,9 @@ class ImportRowEvent {
 /// and what is wrong with it. A row that is not an object (JSON pasted
 /// wrong) is kept for the person to fix.
 class ImportRow {
-  ImportRow._(this.json, {this.duties, this.events, this.issues = const []});
+  ImportRow._(this.json, {this.duties, this.events, this.issues = const [], this.emptied = false});
 
-  factory ImportRow._parse(Object? json) {
+  factory ImportRow._parse(Object? json, {bool emptied = false}) {
     if (json is! Map) {
       return ImportRow._(json, issues: [const ImportIssue(ImportIssueCode.rowObject)]);
     }
@@ -983,8 +989,12 @@ class ImportRow {
       duties: json['duties'] is List ? [for (final d in json['duties'] as List) ImportRowDuty._(d)] : null,
       events: json['events'] is List ? [for (final e in json['events'] as List) ImportRowEvent._(e)] : null,
       issues: _rowErrors(json),
+      emptied: emptied,
     );
   }
+
+  /// Every duty it had was answered [notImported].
+  final bool emptied;
 
   /// The row as JSON, with every key it came with.
   final Object? json;
@@ -1109,25 +1119,38 @@ class ImportRows {
 
   /// Duties answered as others ([answers]: the sheet's role to the one it
   /// is) named so on every row that has them, merged with one already on the
-  /// day. These rows stay as they are: an answer can be taken back.
+  /// day, and those answered [notImported] left out. These rows stay as they
+  /// are: an answer can be taken back.
   ImportRows withDutiesAs(Map<String, String> answers) => ImportRows._([
     for (final row in items)
       if (row.json case final Map<dynamic, dynamic> json when _answered(row, answers))
-        ImportRow._parse(
-          _copy({
-            ...json,
-            'duties': _mergeDuties(const [], [
-              for (final duty in json['duties'] as List)
-                if (duty case {'role': final String role} when answers[role.trim()] != null)
-                  {...duty, 'role': answers[role.trim()]}
-                else
-                  duty,
-            ]),
-          }),
-        )
+        _answeredRow(json, answers)
       else
         row,
   ]);
+
+  static ImportRow _answeredRow(Map<dynamic, dynamic> json, Map<String, String> answers) {
+    final imported = [
+      for (final duty in json['duties'] as List)
+        if (!_leftOut(duty, answers)) duty,
+    ];
+    return ImportRow._parse(
+      _copy({
+        ...json,
+        'duties': _mergeDuties(const [], [
+          for (final duty in imported)
+            if (duty case {'role': final String role} when answers[role.trim()] != null)
+              {...duty, 'role': answers[role.trim()]}
+            else
+              duty,
+        ]),
+      }),
+      emptied: imported.isEmpty,
+    );
+  }
+
+  static bool _leftOut(Object? duty, Map<String, String> answers) =>
+      duty is Map && duty['role'] is String && answers[(duty['role'] as String).trim()] == notImported;
 
   static bool _answered(ImportRow row, Map<String, String> answers) => row.read.any((d) => answers[d.role] != null);
 
@@ -1145,6 +1168,7 @@ class ImportRows {
     final out = <List<int>>[];
     final byRole = <String, List<int>>{};
     for (final (i, duty) in duties.indexed) {
+      if (_leftOut(duty, answers)) continue;
       final role = _mergeableRole(duty);
       if (role == null) {
         out.add([i]);

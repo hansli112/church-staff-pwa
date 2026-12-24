@@ -1500,5 +1500,8 @@
   "importContinue": "继续",
   "importContinueLast": "继续上次的导入",
   "importDateRange": "{first}–{last}",
-  "importApplyDays": "导入 {days} 天"
+  "importApplyDays": "导入 {days} 天",
+  "importSkipDuty": "不导入“{name}”",
+  "importDutySkipped": "{count, plural, =1{1 天的“{name}”不导入} other{{count} 天的“{name}”都不导入}}",
+  "importDutiesSkipped": "不导入的服事项目"
 }

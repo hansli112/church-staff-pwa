@@ -5214,4 +5214,17 @@ class L10nKo extends L10n {
   String importApplyDays(int days) {
     return '$days일 가져오기';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return '‘$name’ 가져오지 않기';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    return '$count일의 ‘$name’은(는) 가져오지 않아요';
+  }
+
+  @override
+  String get importDutiesSkipped => '가져오지 않는 담당';
 }

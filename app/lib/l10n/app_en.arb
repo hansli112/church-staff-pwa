@@ -1501,5 +1501,8 @@
   "importContinue": "Resume",
   "importContinueLast": "Resume last import",
   "importDateRange": "{first} – {last}",
-  "importApplyDays": "{days, plural, =1{Import 1 day} other{Import {days} days}}"
+  "importApplyDays": "{days, plural, =1{Import 1 day} other{Import {days} days}}",
+  "importSkipDuty": "Don’t import “{name}”",
+  "importDutySkipped": "{count, plural, =1{“{name}” won’t be imported on 1 day} other{“{name}” won’t be imported on {count} days}}",
+  "importDutiesSkipped": "Roles not imported"
 }

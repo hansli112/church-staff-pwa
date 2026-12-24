@@ -222,4 +222,23 @@ void main() {
     ]);
     expect(rows.items.first.duties!.first.role, '敬拜', reason: 'the rows as read stay as they are');
   });
+
+  test('a duty answered notImported is on no row, and the rows keep it', () {
+    final rows = ImportRows.parse([
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': ' 備註 ',
+            'people': ['聖餐'],
+          },
+        ],
+      },
+    ]);
+    final shown = rows.withDutiesAs({'備註': notImported});
+    expect(shown.items.single.duties, isEmpty);
+    expect(shown.items.single.emptied, isTrue);
+    expect(shown.names, isEmpty);
+    expect(rows.names, {'聖餐'});
+  });
 }

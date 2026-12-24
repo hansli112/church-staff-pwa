@@ -1500,5 +1500,8 @@
   "importContinue": "계속",
   "importContinueLast": "지난 가져오기 이어서 하기",
   "importDateRange": "{first}~{last}",
-  "importApplyDays": "{days}일 가져오기"
+  "importApplyDays": "{days}일 가져오기",
+  "importSkipDuty": "‘{name}’ 가져오지 않기",
+  "importDutySkipped": "{count}일의 ‘{name}’은(는) 가져오지 않아요",
+  "importDutiesSkipped": "가져오지 않는 담당"
 }

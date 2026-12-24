@@ -8885,6 +8885,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'匯入 {days} 天'**
   String importApplyDays(int days);
+
+  /// Sheet row: leave this duty of the photo out on every day
+  ///
+  /// In zh, this message translates to:
+  /// **'不匯入「{name}」'**
+  String importSkipDuty(String name);
+
+  /// Toast, with 復原
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =1{1 天的「{name}」不匯入} other{{count} 天的「{name}」都不匯入}}'**
+  String importDutySkipped(int count, String name);
+
+  /// Header over the duties left out
+  ///
+  /// In zh, this message translates to:
+  /// **'不匯入的服事項目'**
+  String get importDutiesSkipped;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

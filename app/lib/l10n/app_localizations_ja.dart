@@ -5215,4 +5215,17 @@ class L10nJa extends L10n {
   String importApplyDays(int days) {
     return '$days日分を取り込む';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return '「$name」は取り込まない';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    return '$count日分の「$name」は取り込みません';
+  }
+
+  @override
+  String get importDutiesSkipped => '取り込まない担当';
 }

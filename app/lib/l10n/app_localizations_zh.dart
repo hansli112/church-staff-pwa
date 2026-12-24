@@ -5206,6 +5206,25 @@ class L10nZh extends L10n {
   String importApplyDays(int days) {
     return '匯入 $days 天';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return '不匯入「$name」';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天的「$name」都不匯入',
+      one: '1 天的「$name」不匯入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => '不匯入的服事項目';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10410,4 +10429,23 @@ class L10nZhHans extends L10nZh {
   String importApplyDays(int days) {
     return '导入 $days 天';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return '不导入“$name”';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天的“$name”都不导入',
+      one: '1 天的“$name”不导入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => '不导入的服事项目';
 }

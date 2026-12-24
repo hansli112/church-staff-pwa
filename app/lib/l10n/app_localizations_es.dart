@@ -5648,4 +5648,23 @@ class L10nEs extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return 'No importar «$name»';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '«$name» no se importará en $count días',
+      one: '«$name» no se importará en 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => 'Funciones que no se importan';
 }

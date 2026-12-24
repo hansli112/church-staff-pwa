@@ -5642,4 +5642,23 @@ class L10nIt extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String importSkipDuty(String name) {
+    return 'Non importare «$name»';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '«$name» non verrà importato in $count giorni',
+      one: '«$name» non verrà importato in 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => 'Ruoli non importati';
 }

@@ -727,6 +727,78 @@ void main() {
     expect(c.read(importSessionProvider('sunday')).hasDraft, isTrue);
   });
 
+  group('a duty not imported', () {
+    final rows = [
+      {
+        'date': '2026-10-11',
+        'duties': [
+          {
+            'role': '備註',
+            'people': ['聖餐'],
+          },
+          {
+            'role': '招待組',
+            'people': ['吳小芬'],
+          },
+          {
+            'role': '司會',
+            'people': ['陳志豪'],
+          },
+        ],
+      },
+    ];
+
+    List<String> roles(ProviderContainer c) => [
+      for (final d in c.read(importSessionProvider('sunday')).effective.items.single.duties!) d.role!,
+    ];
+
+    Future<ProviderContainer> skipped() async {
+      final c = await opened(seededChurch());
+      session(c).load(rows);
+      session(c).answerDuty('招待組', '招待');
+      session(c).setKept([ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '司會')], kept: true);
+      session(c).answerDuty('備註', notImported);
+      return c;
+    }
+
+    test('leaves other answers and unticks alone, also once the day is edited and it is picked again', () async {
+      final c = await skipped();
+      expect(roles(c), ['招待', '司會']);
+      session(c).putDuty(0, 0, role: '招待', people: const ['林同工']);
+      expect(roles(c), ['招待', '司會']);
+      expect(c.read(importSessionProvider('sunday')).rows.items.single.duties!.first.names, ['聖餐']);
+      session(c).answerDuty('備註', '司琴');
+      expect(roles(c), ['司琴', '招待', '司會']);
+      final day = plan(c).rosters.single;
+      expect(day.duties.firstWhere((d) => d.role == '招待').people, ['林同工']);
+      expect(day.duties.firstWhere((d) => d.role == '司會').people, ['王牧師'], reason: 'still unticked');
+    });
+
+    test('a duty put on by that name is asked about again, not hidden', () async {
+      final c = await skipped();
+      session(c).putDuty(0, null, role: '備註', people: const ['林同工']);
+      expect(plan(c).report.unknownDuties, {'備註'});
+    });
+
+    test('a saved day with nothing else is not written', () async {
+      final c = await opened(seededChurch());
+      session(c).load([
+        {
+          'date': '2026-10-11',
+          'duties': [
+            {
+              'role': '備註',
+              'people': ['聖餐'],
+            },
+          ],
+        },
+      ]);
+      session(c).answerDuty('備註', notImported);
+      expect(plan(c).rosters, isEmpty);
+      expect(plan(c).report.unresolved, isEmpty);
+    });
+  });
+
   group('editing a row', () {
     test('a date picked is the day the row is for', () async {
       final c = await opened(seededChurch());

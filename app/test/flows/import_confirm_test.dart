@@ -425,6 +425,111 @@ void main() {
     whole();
   });
 
+  group('不匯入 a duty', () {
+    // 聖餐 is written nowhere but under 備註; 10/25 has nothing else.
+    final rows = [
+      _row('2026-10-18', {
+        '司琴': ['李美玉'],
+        '備註': ['聖餐'],
+      }),
+      _row('2026-10-25', {
+        '備註': ['陳志豪'],
+      }),
+    ];
+    const header = '不匯入的服事項目';
+
+    Future<void> skip(WidgetTester tester, [String role = '備註']) async {
+      await tapText(tester, role);
+      await tester.tap(_sheet('不匯入「$role」'));
+      await settle(tester);
+    }
+
+    testWidgets('once for every day: not asked, not written, its names not either', (tester) async {
+      final b = seededChurch(as: editor);
+      await pumpApp(tester, b);
+      await previewPasted(tester, rows);
+      expect(find.widgetWithText(FilledButton, '還有 2 項要確認'), findsOneWidget);
+      await skip(tester);
+      expect(findShown('2 天的「備註」都不匯入'), findsOneWidget);
+      expect(find.text('還沒對到的服事項目'), findsNothing);
+      expect(find.text('聖餐'), findsNothing);
+      expect(find.text(header), findsOneWidget);
+      // 10/25 comes to nothing: no circle.
+      expect(find.text('安排沒有變更'), findsOneWidget);
+      expect(find.bySemanticsLabel('10月25日 週日'), findsNothing);
+      await tapImport(tester);
+      expect(findShown('已匯入 1 天'), findsOneWidget);
+      expect(_rolesOn(b, 18), isNot(contains('備註')));
+      expect(b.rosters['grace']!.keys, isNot(contains(contains('2026-10-25'))));
+    });
+
+    testWidgets('復原 asks about it again', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await previewPasted(tester, rows);
+      await skip(tester);
+      await tapText(tester, '復原');
+      expect(find.text('還沒對到的服事項目'), findsOneWidget);
+      expect(find.text(header), findsNothing);
+      expect(find.text('聖餐'), findsOneWidget);
+    });
+
+    testWidgets('picked again from its list, as one of the service\'s', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await previewPasted(tester, [rows.last]);
+      await skip(tester);
+      expect(find.widgetWithText(FilledButton, '匯入 0 天'), findsOneWidget);
+      await tapText(tester, '備註');
+      await tester.tap(_sheet('招待'));
+      await settle(tester);
+      expect(find.text(header), findsNothing);
+      await tapImport(tester);
+      expect(peopleOn(b, 25, '招待'), ['陳志豪']);
+    });
+
+    testWidgets('still so in the draft gone on with', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await _previewOver(tester, rows);
+      await skip(tester);
+      await back(tester);
+      await tapText(tester, '繼續');
+      expect(find.text(header), findsOneWidget);
+      expect(find.text('聖餐'), findsNothing);
+      expect(find.widgetWithText(FilledButton, '匯入 1 天'), findsOneWidget);
+    });
+
+    testWidgets('390 wide, a long name: none of it cut', (tester) async {
+      const long = '直播字幕與簡報播放支援同工（第二堂加開時段）';
+      await pumpApp(tester, seededChurch());
+      tester.view.physicalSize = const Size(390 * 3, 852 * 3);
+      await previewPasted(tester, [
+        for (final day in ['01', '08', '15', '22', '29'])
+          _row('2026-11-$day', {
+            long: ['李美玉'],
+          }),
+      ]);
+      // The sheet's title is one line, as every sheet's: the rows under it
+      // have the name whole.
+      void whole() {
+        for (final p in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+          if (p.text.toPlainText() == '「$long」是哪一項') continue;
+          expect(p.didExceedMaxLines, isFalse, reason: p.text.toPlainText());
+        }
+        expect(tester.takeException(), isNull);
+      }
+
+      await tapText(tester, long);
+      await tester.ensureVisible(_sheet('不匯入「$long」'));
+      await tester.pump();
+      whole();
+      await tester.tap(_sheet('不匯入「$long」'));
+      await settle(tester);
+      expect(findShown('5 天的「$long」都不匯入'), findsOneWidget);
+      expect(findShown(long), findsOneWidget);
+      whole();
+    });
+  });
+
   group('left while it is writing', () {
     final rows = [
       _row('2026-10-18', {
