@@ -613,6 +613,25 @@ function playLinks(html, language, slug) {
   return html.replace(/href="(https:\/\/play\.google\.com\/store\/apps\/details\?[^"]*)"/g, `href="$1&amp;referrer=${referrer}"`);
 }
 
+/** Guides whose "<slug>_<language>" would not fit a campaign name, by a shorter one. */
+const CAMPAIGN_SLUGS = { 'church-serving-schedule': 'serving-schedule', 'scheduling-tools-compared': 'tools-compared' };
+
+/** The App Store campaign (ct) of a guide: Play's utm_campaign and utm_content in Apple's 30 characters. */
+export function appStoreCampaign(slug, language) {
+  const name = `${CAMPAIGN_SLUGS[slug] ?? slug}_${language}`;
+  if (name.length > 30) throw new Error(`${name} is over 30 characters: give ${slug} a shorter name in CAMPAIGN_SLUGS`);
+  return name;
+}
+
+/**
+ * [html] with its App Store links as campaign links, for App Store Connect's
+ * analytics; pt is the developer account's own number.
+ */
+function appStoreLinks(html, language, slug) {
+  const url = `https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&amp;ct=${appStoreCampaign(slug, language)}&amp;mt=8`;
+  return html.replaceAll('href="https://apps.apple.com/app/id6823826952"', `href="${url}"`);
+}
+
 /** [html] with its download:<name> links as buttons to the language's template. */
 function downloads(html, language) {
   return html.replace(/<a href="download:([a-z-]+)" title="([^"]+)">/g, (_, name, title) => `<a class="btn btn-soft" href="/downloads/${language}/${name}.xlsx" download="${title}.xlsx">`);
@@ -837,7 +856,7 @@ ${main}
     const words = /<script type="application\/json" id="intro-text">[^<]*<\/script>/.exec(readFileSync(join(from, 'index.html'), 'utf8'))[0];
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;
-      const { html: body, videos } = embedVideos(downloads(playLinks(post.body, language, post.slug), language), words);
+      const { html: body, videos } = embedVideos(downloads(appStoreLinks(playLinks(post.body, language, post.slug), language, post.slug), language), words);
       // Its first picture of the app (a clip's first frame), for a link to it.
       const image = /(?:poster|<img src)="(\/media\/[^"]+\.jpg)"/.exec(clips(body, language))?.[1];
       const maker = { '@type': 'Organization', name: w.appName, url: `__ORIGIN__${sitePath(language, '/')}` };
