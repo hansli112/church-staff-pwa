@@ -292,6 +292,53 @@ describe('calendar events on the same photos', () => {
     assert.deepEqual(await times([['14:00', '16:99']]), [['14:00', undefined]]);
   });
 
+  test('a morning or afternoon written after the time counts, for the start of a range too', async () => {
+    assert.deepEqual(
+      await times([
+        ['2:00-4:00 PM'], ['7:00-9:00 PM'], ['2:00 下午'], ['7:00 晚上'], ['2:00 (PM)'], ['2:00，下午'], ['2:00 午後'], ['2:00 오후'],
+        ['2:00', '4:00 PM'], ['10:00 - 2:00 PM'],
+      ]),
+      [
+        ['14:00', '16:00'], ['19:00', '21:00'], ['14:00', undefined], ['19:00', undefined], ['14:00', undefined], ['14:00', undefined],
+        ['14:00', undefined], ['14:00', undefined], ['14:00', '16:00'], ['10:00', '14:00'],
+      ],
+    );
+  });
+
+  test('a time of day it cannot tell leaves the event all day, unless the hour already says', async () => {
+    const none: [string, string?][] = [
+      ['7:00 夜'], ['2:00 深夜'], ['12:00 noon'], ['12:00 midnight'], ['2:00 傍晚'], ['7:00 in the evening'],
+      ['2:00-12:00 晚上'], ['3:00-5:00 傍晚'], ['2:00, 下午4:00'], ['上午2:00 PM'], ['2:00', '晚上12:00'],
+    ];
+    assert.deepEqual(await times(none), none.map(() => [undefined, undefined]));
+    assert.deepEqual(
+      await times([['14:00 夜'], ['14:00 noon'], ['14:00', '晚上12:00'], ['9:00 Rio'], ['9:00 destruction']]),
+      [['14:00', undefined], ['14:00', undefined], ['14:00', undefined], ['09:00', undefined], ['09:00', undefined]],
+    );
+  });
+
+  test('the period of the start reaches the end, noon and the other field too; 傍晚 and 晚間 are read', async () => {
+    assert.deepEqual(
+      await times([
+        ['上午10:00-12:00'], ['早上9:00-12:00'], ['下午2:00', '4:00'], ['傍晚4:00'], ['傍晚7:00'], ['傍晚8:00'], ['晚間7:30'], ['晚間7:00-9:00'],
+      ]),
+      [
+        ['10:00', '12:00'], ['09:00', '12:00'], ['14:00', '16:00'], ['16:00', undefined], ['19:00', undefined], [undefined, undefined],
+        ['19:30', undefined], ['19:00', '21:00'],
+      ],
+    );
+  });
+
+  test('a very long answer is read in no time', async () => {
+    const blank = ' '.repeat(80_000);
+    const from = performance.now();
+    assert.deepEqual(
+      await times([[`${blank}x`], [`14:00-${blank}x`, `${blank}x`], [`${blank}14:00-${blank}16:00`]]),
+      [[undefined, undefined], ['14:00', undefined], ['14:00', '16:00']],
+    );
+    assert.ok(performance.now() - from < 2000);
+  });
+
   test("the rest of an event is as the model gave it", async () => {
     const event = { title: '園遊會', date: '2027-01-23', allDay: false, confidence: 'high' };
     assert.deepEqual(await recognized([{ ...event, startTime: '14:00字' }, null, 'x']), [{ ...event, startTime: '14:00' }, null, 'x']);
