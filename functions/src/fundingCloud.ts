@@ -12,7 +12,8 @@ import { monthOf, publishFunding } from './funding.js';
  * - `cloud.{budgetId}`: { amount, at } the latest notice of each budget, in
  *   whole NT$; `at` is when it was published, so a late one does not
  *   replace a newer one. `costAmount` can go down (credits), so the newest
- *   wins, not the largest.
+ *   wins, not the largest. It can even be below zero for a while, when
+ *   Google books a credit before the cost it pays for: that is kept as 0.
  * - `cloudSpent`: those added up.
  *
  * Budgets only report from the month they were connected; earlier months
@@ -43,11 +44,16 @@ export async function budgetNotification(
   const amount = notice.costAmount;
   const start = typeof notice.costIntervalStart === 'string' ? new Date(notice.costIntervalStart) : null;
   if (notice.currencyCode !== 'TWD') {
-    logger.error('Budget notice not in TWD; left out', { currencyCode: String(notice.currencyCode), budgetId });
+    logger.error('Budget notice not in TWD; left out', { currencyCode: String(notice.currencyCode), budgetId, costAmount: amount });
     return;
   }
-  if (!budgetId || typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || !start || Number.isNaN(start.getTime())) {
-    logger.error('Budget notice unusable; left out', { budgetId, hasAmount: typeof amount === 'number', start: String(notice.costIntervalStart) });
+  if (!budgetId || typeof amount !== 'number' || !Number.isFinite(amount) || !start || Number.isNaN(start.getTime())) {
+    logger.error('Budget notice unusable; left out', {
+      budgetId,
+      hasAmount: typeof amount === 'number',
+      costAmount: amount,
+      start: String(notice.costIntervalStart),
+    });
     return;
   }
   const month = monthOf(start);
@@ -58,7 +64,8 @@ export async function budgetNotification(
     const budgets = (doc.get('cloud') as Record<string, { amount: number; at: Timestamp }> | undefined) ?? {};
     const was = budgets[budgetId]?.at.toMillis();
     if (was !== undefined && was > publishedAt.getTime()) return false;
-    const rounded = Math.round(amount);
+    // Math.max also turns the -0 that rounding -0.3 gives into 0.
+    const rounded = Math.max(0, Math.round(amount));
     const cloudSpent = Object.entries({ ...budgets, [budgetId]: { amount: rounded } }).reduce(
       (sum, [, b]) => sum + b.amount,
       0,
