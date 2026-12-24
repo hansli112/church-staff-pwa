@@ -716,6 +716,22 @@ void main() {
     expect(find.text('找不到這位同工'), findsOneWidget);
   });
 
+  testWidgets('a 牧者 who only reads a 事工 opens its 同工 to a search that offers no adding (#254)', (tester) async {
+    const lin = Member(uid: 'lin', name: '林牧師', identities: [PastorIdentity(null)], groups: {Group.pastors});
+    final b = seededChurch(as: lin, extra: [lin]);
+    b.ministries['grace'] = media;
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/ministry/media');
+    await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
+    await tapText(tester, '0 人');
+    expect(find.text('搜尋同工'), findsOneWidget);
+    expect(find.text('搜尋或新增同工'), findsNothing);
+    await tester.enterText(find.byType(TextField).last, '王小明');
+    await settle(tester);
+    expect(find.text('找不到這位同工'), findsOneWidget);
+    expect(find.text('新增同工「王小明」'), findsNothing);
+  });
+
   testWidgets('新增聚會、新增服事項目、新增特別活動 add in place: a ＋, no ＞ (#254)', (tester) async {
     await pumpApp(tester, seededChurch());
     for (final (path, label) in [

@@ -3145,7 +3145,7 @@
   "importAddedStaff": "新增同工",
   "@importAddedStaff": {"description": "Under a name added as a 同工 during this import"},
   "importOnceDetail": "只寫名字，不會新增同工",
-  "@importOnceDetail": {"description": "Under 臨時排 when asking who a name is"},
+  "@importOnceDetail": {"description": "Under 臨時排 when asking who a name is, and in the picker when nobody has the name searched for"},
   "importConfirmFirst": "還有 {count} 項要確認",
   "@importConfirmFirst": {"description": "The import button while duties or names wait for an answer", "placeholders": {"count": {"type": "int"}}},
   "importPhoto": "照片",

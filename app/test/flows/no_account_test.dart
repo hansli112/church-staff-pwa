@@ -161,16 +161,20 @@ void main() {
     await tapText(tester, '招待');
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
-    final once = find.widgetWithText(ListRow, '臨時排「王小明」');
-    final added = find.widgetWithText(ListRow, '新增同工「王小明」');
+    final once = find.ancestor(of: findShown('臨時排「王小明」'), matching: find.byType(ListRow));
+    final added = find.ancestor(of: findShown('新增同工「王小明」'), matching: find.byType(ListRow));
     expect(tester.getTopLeft(once).dy, lessThan(tester.getTopLeft(added).dy));
     expect(find.descendant(of: once, matching: find.text('只寫名字，不會新增同工')), findsOneWidget);
     expect(find.descendant(of: added, matching: find.text('之後加入，就接得到排好的服事')), findsOneWidget);
     for (final text in ['臨時排「王小明」', '新增同工「王小明」', '只寫名字，不會新增同工']) {
       final paragraph = tester.renderObject<RenderParagraph>(
-        find.descendant(of: find.text(text), matching: find.byType(RichText)).first,
+        find.descendant(of: findShown(text), matching: find.byType(RichText)).first,
       );
-      expect(paragraph.didExceedMaxLines, isFalse, reason: '$text is not cut at 390 wide');
+      // BalancedText wraps rather than cuts: one line is what to check.
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: paragraph.text.toPlainText().length),
+      );
+      expect({for (final box in boxes) box.top.round()}, hasLength(1), reason: '$text is one line at 390 wide');
     }
   });
 
