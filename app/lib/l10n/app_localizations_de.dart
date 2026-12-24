@@ -4941,6 +4941,14 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get homeOpenCovers => 'Noch nicht übernommen';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '$name sucht eine Vertretung';
+  }
+
+  @override
   String swapSwapAsks(String name) {
     return '$name bittet dich um einen Tausch';
   }

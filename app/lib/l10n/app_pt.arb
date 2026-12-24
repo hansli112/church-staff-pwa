@@ -1371,6 +1371,8 @@
   "swapRequestTitle": "Substituição ou troca",
   "swapWaitingForYou": "À espera de resposta",
   "swapCoverAsks": "{name} pede que o substitua",
+  "homeOpenCovers": "Ainda sem substituto",
+  "homeCoverLooking": "{name} procura um substituto",
   "swapSwapAsks": "{name} pede uma troca",
   "swapYouGet": "Fica com",
   "swapTheyGet": "{name} fica com",

@@ -2,6 +2,7 @@ import '../../core/languages.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/staff_order.dart';
+import '../../domain/swap.dart';
 import '../../env.dart';
 import 'memory_backend.dart';
 
@@ -196,8 +197,36 @@ MemoryBackend demoBackend({
       );
     }
   }
+  if (!showcase) _demoOpenCover(b, cid, services.first, people, start);
   b.notify();
   return b;
+}
+
+/// Someone looking for a cover on one of [service]'s days ahead, so the demo
+/// church's 首頁 has 還沒有人接手: the first, a week out or later, whose duty
+/// is one of its own to hand on. Nobody is asked, so whoever leads sees it.
+void _demoOpenCover(MemoryBackend b, String cid, Service service, List<Member> people, Day today) {
+  final ahead = b.rosters[cid]!.values.where((r) => r.type == service.id && !r.day.isBefore(today.addDays(7))).toList()
+    ..sort((x, y) => x.day.compareTo(y.day));
+  for (final roster in ahead) {
+    for (final duty in roster.duties) {
+      for (final MapEntry(key: name, value: uid) in duty.uids.entries) {
+        if (uid == people.first.uid) continue;
+        b.swapRequests[cid] = {
+          'demo-cover': SwapRequest(
+            id: 'demo-cover',
+            kind: SwapKind.cover,
+            serviceId: service.id,
+            day: roster.day,
+            duty: duty.role,
+            from: uid,
+            fromName: name,
+          ),
+        };
+        return;
+      }
+    }
+  }
 }
 
 /// The demo church's services in Traditional Chinese.

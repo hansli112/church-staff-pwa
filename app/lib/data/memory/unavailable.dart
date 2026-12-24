@@ -16,10 +16,13 @@ mixin _MemoryUnavailable on _MemoryChurchBase implements UnavailableData {
       });
 
   @override
-  Stream<Map<String, UnavailableDays>> everyones() => _b.watch(() {
-    _requireArrangesRosters();
-    return {...?_b.unavailable[churchId]};
-  }, equals: mapEquals);
+  Stream<Map<String, UnavailableDays>> everyones() async* {
+    await _b.unavailableReadHeld?.future;
+    yield* _b.watch(() {
+      _requireArrangesRosters();
+      return {...?_b.unavailable[churchId]};
+    }, equals: mapEquals);
+  }
 
   /// As functions/src/unavailable.ts keeps them (unavailableSave): the
   /// caller's own, or [uid]'s for one who may; over what was kept at

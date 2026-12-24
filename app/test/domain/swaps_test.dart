@@ -29,6 +29,42 @@ Map<String, UnavailableDays> _away(Object? away) => {
 };
 
 void main() {
+  group('coverViewers (testdata/swaps.json)', () {
+    for (final r in _rows('coverViewers')) {
+      test(r['why'] as String, () {
+        final members = [
+          for (final m in (r['members'] as List).cast<Map<String, dynamic>>())
+            Member(
+              uid: m['uid'] as String,
+              name: '',
+              role: m['role'] == 'admin' ? Role.admin : Role.staff,
+              groups: {
+                for (final g in (m['groups'] as List?) ?? const [])
+                  g == 'pastors' ? Group.pastors : Group.rosterEditors,
+              },
+              identities: [
+                for (final s in (m['leadTypes'] as List?) ?? const []) ServiceLead(s as String),
+                for (final key in (m['leadDuties'] as List?) ?? const [])
+                  DutyLead((key as String).split('/').first, key.split('/').last),
+              ],
+              pastorOff: ((m['pastorOff'] as List?) ?? const []).cast<String>(),
+            ),
+        ];
+        expect(
+          coverViewers(
+            members,
+            r['service'] as String,
+            r['duty'] as String,
+            from: r['from'] as String,
+            asked: (r['asked'] as List).cast<String>(),
+            passed: (r['passed'] as List).cast<String>(),
+          ),
+          r['viewers'],
+        );
+      });
+    }
+  });
+
   group('coverSoon', () {
     for (final r in _rows('coverSoon')) {
       test(r['why'] as String, () {

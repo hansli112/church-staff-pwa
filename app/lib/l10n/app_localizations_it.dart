@@ -4928,6 +4928,14 @@ class L10nIt extends L10n {
   }
 
   @override
+  String get homeOpenCovers => 'Ancora senza sostituto';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '$name cerca un sostituto';
+  }
+
+  @override
   String swapSwapAsks(String name) {
     return '$name ti chiede di scambiare';
   }

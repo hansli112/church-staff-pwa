@@ -195,7 +195,7 @@ async function readable(deps: Pick<Deps, 'db'>, cid: string, r: FirebaseFirestor
  * duty's 負責人 (`leadDuties`); with none, 行政 and the admins. Still told
  * as 找人代／交換 (`swap`), so their switch holds.
  */
-function leadsOf(members: DocumentSnapshot[], serviceId: string, duty: string) {
+export function leadsOf(members: DocumentSnapshot[], serviceId: string, duty: string) {
   const leads = members.filter((m) => {
     const p = powersOf(m.data() ?? {}, []);
     return p.leadsService(serviceId) || p.ledDuties(serviceId).has(duty);
@@ -830,12 +830,33 @@ export async function withdrawSwap(deps: Deps, caller: Caller | null, data: unkn
 }
 
 /**
+ * Who is on [duty] in [list], as one string: each name with whom or which
+ * 小組 it is bound to, whatever the order.
+ */
+function onDutyNow(list: unknown, duty: string) {
+  const d = dutiesOf(list).find((x) => x.role === duty);
+  const { uids, groups } = (d ?? {}) as { uids?: Record<string, string>; groups?: Record<string, string> };
+  return JSON.stringify(names(d?.people).map((n) => [n, uids?.[n] ?? '', groups?.[n] ?? '']).sort());
+}
+
+/** One write of a roster day, as its trigger has it. */
+export interface RosterWrite {
+  before: DocumentSnapshot | undefined;
+  after: DocumentSnapshot | undefined;
+}
+
+/**
  * A roster of church [cid] written: its open requests that no longer hold
  * (who asked is off it, or the one asked off theirs) are void, each read
  * again with the rosters in a transaction, so one taken meanwhile stays
  * taken. Returns how many.
+ *
+ * With [write], the write itself, one voided by it remembers who was on the
+ * duty before and after (`undo`), and a later write putting that back
+ * ([reopenUndone]) opens it again: 復原, or the same by hand.
  */
-export async function voidStaleSwaps(deps: Pick<Deps, 'db'>, cid: string, rosterId: string) {
+export async function voidStaleSwaps(deps: Pick<Deps, 'db' | 'now'>, cid: string, rosterId: string, write?: RosterWrite) {
+  if (write) await reopenUndone(deps, cid, rosterId, write);
   const col = requests(deps, cid);
   const [mine, theirs] = await Promise.all([
     col.where('rosterId', '==', rosterId).where('status', '==', 'open').get(),
@@ -849,12 +870,71 @@ export async function voidStaleSwaps(deps: Pick<Deps, 'db'>, cid: string, roster
       if (req?.status !== 'open') return 0;
       const roster = await tx.get(rosterOf(deps, cid, req.rosterId));
       const other = req.toRosterId ? await tx.get(rosterOf(deps, cid, req.toRosterId)) : null;
-      if (stillHolds(req.kind, req.duty, req.from, req.to ?? null, roster.get('duties'), other?.get('duties'))) return 0;
-      tx.update(r.ref, { status: 'voided' });
+      const holds = (a: unknown, b: unknown) => stillHolds(req.kind, req.duty, req.from, req.to ?? null, a, b);
+      if (holds(roster.get('duties'), other?.get('duties'))) return 0;
+      let undo: Record<string, unknown> | null = null;
+      if (write) {
+        const own = req.rosterId === rosterId;
+        const now = (own ? roster : other)?.get('duties');
+        const before = write.before?.get('duties');
+        const was = onDutyNow(before, req.duty);
+        const left = onDutyNow(write.after?.get('duties'), req.duty);
+        // Only when this write alone did it: it held before, and nothing
+        // has touched the duty since.
+        if (was !== left && left === onDutyNow(now, req.duty) && holds(own ? before : roster.get('duties'), own ? other?.get('duties') : before)) {
+          undo = { rosterId, was, left, at: Timestamp.fromDate(deps.now()) };
+        }
+      }
+      tx.update(r.ref, { status: 'voided', ...(undo ? { undo } : {}) });
       return 1;
     });
   }
   return voided;
+}
+
+/**
+ * Opens again the requests voided by a change to [rosterId] that [write]
+ * takes back exactly: within [UNDO_MS] of voiding, still to come, held by
+ * the rosters as they are, and not asked again since. Nobody is asked anew.
+ * Once the duty has become anything else, or later than that, they stay
+ * void for good. Each is read again in a
+ * transaction, so the writes may be heard in any order, and again.
+ */
+async function reopenUndone(deps: Pick<Deps, 'db' | 'now'>, cid: string, rosterId: string, write: RosterWrite) {
+  const found = await requests(deps, cid).where('undo.rosterId', '==', rosterId).get();
+  if (found.empty) return;
+  const church = await deps.db.doc(`churches/${cid}`).get();
+  const today = dateKeyIn(timeZoneOf(church), deps.now());
+  for (const doc of found.docs) {
+    await deps.db.runTransaction(async (tx) => {
+      const r = await tx.get(doc.ref);
+      const req = r.data();
+      if (req?.status !== 'voided' || req.undo?.rosterId !== rosterId) return;
+      const { was, left, at } = req.undo;
+      const drop = { undo: FieldValue.delete() };
+      // Too late for 復原: the same name set later is a new arrangement.
+      if (deps.now().getTime() - at.toMillis() > UNDO_MS) {
+        tx.update(r.ref, drop);
+        return;
+      }
+      const roster = await tx.get(rosterOf(deps, cid, req.rosterId));
+      const other = req.toRosterId ? await tx.get(rosterOf(deps, cid, req.toRosterId)) : null;
+      const now = onDutyNow((req.rosterId === rosterId ? roster : other)?.get('duties'), req.duty);
+      // Nothing since it was voided.
+      if (now === left) return;
+      if (now !== was) {
+        tx.update(r.ref, drop);
+        return;
+      }
+      // Put back, but by this write? The one that did may be heard later.
+      if (onDutyNow(write.before?.get('duties'), req.duty) !== left || onDutyNow(write.after?.get('duties'), req.duty) !== was) return;
+      const theirs = await tx.get(requests(deps, cid).where('rosterId', '==', req.rosterId).where('from', '==', req.from));
+      const since = theirs.docs.some((d) => d.get('duty') === req.duty && d.get('createdAt').toMillis() > req.createdAt.toMillis());
+      const past = req.dateKey < today || (req.toDateKey !== undefined && req.toDateKey < today);
+      const back = !since && !past && stillHolds(req.kind, req.duty, req.from, req.to ?? null, roster.get('duties'), other?.get('duties'));
+      tx.update(r.ref, back ? { ...drop, status: 'open' } : drop);
+    });
+  }
 }
 
 /**

@@ -339,6 +339,14 @@ class MemoryBackend implements Backend {
   /// with an error fails it.
   Completer<void>? smallGroupSaveHeld;
 
+  /// Scripted: the read of openCovers is refused, as by rules from before
+  /// them.
+  bool openCoversRefused = false;
+
+  /// Scripted: while set, everyone's 不能服事的日子 are read only once this
+  /// completes, as on a slow network.
+  Completer<void>? unavailableReadHeld;
+
   /// Scripted: while set, every write waits for this to complete, as on a
   /// slow network. Completing it with an error fails them.
   Completer<void>? writeHeld;
@@ -449,6 +457,27 @@ class MemoryBackend implements Backend {
     return controller.stream;
   }
 
+  /// When a write first left an open request unborne, by its id.
+  final _swapVoidedAt = <String, DateTime>{};
+
+  /// As functions/src/swaps.ts reopenUndone: one a change voided opens again
+  /// only if put back within 復原's time; later it stays void.
+  void _keepLateVoids() {
+    final now = clock();
+    for (final MapEntry(key: cid, value: requests) in swapRequests.entries) {
+      if (!churches.containsKey(cid)) continue;
+      final church = MemoryChurchData(this, cid);
+      for (final r in requests.values.toList()) {
+        if (!r.isOpen) continue;
+        if (!church._current(r).isOpen) {
+          _swapVoidedAt.putIfAbsent(r.id, () => now);
+        } else if (_swapVoidedAt.remove(r.id) case final at? when now.difference(at) > swapUndoWindow) {
+          requests[r.id] = r.copyWith(status: SwapStatus.voided);
+        }
+      }
+    }
+  }
+
   Future<void> write(void Function() change) async {
     final release = connectivity.beginWrite();
     try {
@@ -464,6 +493,7 @@ class MemoryBackend implements Backend {
         throw failure;
       }
       change();
+      _keepLateVoids();
       notify();
     } finally {
       release();

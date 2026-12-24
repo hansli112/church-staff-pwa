@@ -4568,6 +4568,14 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get homeOpenCovers => 'まだ引き受ける人がいません';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '$nameさんが代わりを探しています';
+  }
+
+  @override
   String swapSwapAsks(String name) {
     return '$nameさんが交換を希望しています';
   }

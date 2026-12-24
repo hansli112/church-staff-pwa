@@ -32,6 +32,29 @@ mixin _MemorySwaps on _MemoryChurchBase implements SwapData {
     ]..sort((a, b) => a.day.compareTo(b.day));
   }, equals: listEquals);
 
+  /// As functions/src/openCovers.ts keeps them, worked out as read.
+  @override
+  Stream<List<OpenCover>> openCovers() => _b.watch(() {
+    _requireMember();
+    if (_b.openCoversRefused) throw const CloudException(CloudErrorCode.permissionDenied);
+    final members = _b.members[churchId]!.values;
+    return [
+      for (final r in _b.swapRequests[churchId]?.values ?? const <SwapRequest>[])
+        if (r.kind == SwapKind.cover &&
+            _current(r).isOpen &&
+            !(_b.rosters[churchId]![r.rosterId]?.noService ?? false) &&
+            coverViewers(members, r.serviceId, r.duty, from: r.from, asked: r.asked, passed: r.passed).contains(_uid))
+          OpenCover(
+            requestId: r.id,
+            serviceId: r.serviceId,
+            day: r.day,
+            duty: r.duty,
+            from: r.from,
+            fromName: _nameOn(_b.rosters[churchId]![r.rosterId]!, r.duty, r.from),
+          ),
+    ];
+  }, equals: listEquals);
+
   @override
   Stream<SwapRequest?> request(String id) => _b.watch(() {
     _requireMember();

@@ -714,6 +714,29 @@ describe('找人代／交換 (swapRequests)', () => {
   });
 });
 
+describe('還沒有人接手 (openCovers)', () => {
+  it('只有自己的那一份讀得到，沒有人能寫，離開教會就讀不到', async () => {
+    await seed(`churches/${A}/openCovers/r1_${EDITOR_A}`, { uid: EDITOR_A, requestId: 'r1' });
+    await seed(`churches/${A}/openCovers/r1_${OFFICE_A}`, { uid: OFFICE_A, requestId: 'r1' });
+    const rows = (uid) => collection(as(uid), `churches/${A}/openCovers`);
+    const row = (uid, id) => doc(as(uid), `churches/${A}/openCovers/${id}`);
+    await assertSucceeds(getDocs(query(rows(EDITOR_A), where('uid', '==', EDITOR_A))));
+    await assertSucceeds(getDoc(row(EDITOR_A, `r1_${EDITOR_A}`)));
+    await assertFails(getDoc(row(EDITOR_A, `r1_${OFFICE_A}`)));
+    await assertFails(getDoc(row(ADMIN_A, `r1_${OFFICE_A}`)));
+    await assertFails(getDocs(rows(ADMIN_A)));
+    await assertFails(getDocs(query(rows(EDITOR_A), where('uid', '==', OFFICE_A))));
+    await assertFails(getDocs(query(rows(EDITOR_A), where('requestId', '==', 'r1'))));
+    await assertFails(setDoc(row(EDITOR_A, 'x'), { uid: EDITOR_A }));
+    await assertFails(updateDoc(row(EDITOR_A, `r1_${EDITOR_A}`), { duty: '鼓' }));
+    await assertFails(deleteDoc(row(ADMIN_A, `r1_${EDITOR_A}`)));
+    // Another church's, or one of theirs left behind after leaving.
+    await seed(`churches/${A}/openCovers/r1_outsider`, { uid: 'outsider', requestId: 'r1' });
+    await assertFails(getDoc(row('outsider', 'r1_outsider')));
+    await assertFails(getDocs(query(rows('outsider'), where('uid', '==', 'outsider'))));
+  });
+});
+
 describe('家人 (households)', () => {
   it('家裡的人、被邀請的人和管理員讀得到，其他人讀不到；只有後端寫', async () => {
     await seed(`churches/${A}/households/h1`, { people: [MEMBER_A, 'kid'], noAccount: ['kid'], invited: [EDITOR_A] });

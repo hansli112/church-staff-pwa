@@ -134,6 +134,99 @@ class SwapRequest {
   int get hashCode => Object.hash(id, kind, day, duty, from, status, taker, Object.hashAll(asked), to, toDay);
 }
 
+/// One 首頁 lists under 還沒有人接手 (#267): a 找人代 nobody has taken, as
+/// churches/{cid}/openCovers/{requestId}_{uid} keeps it for one who may see
+/// it. Nothing of who was asked.
+@immutable
+class OpenCover {
+  const OpenCover({
+    required this.requestId,
+    required this.serviceId,
+    required this.day,
+    required this.duty,
+    required this.from,
+    required this.fromName,
+  });
+
+  final String requestId;
+  final String serviceId;
+  final Day day;
+  final String duty;
+
+  /// Who is looking for a cover, and their name on the roster.
+  final String from;
+  final String fromName;
+
+  String get rosterId => Roster.idFor(serviceId, day);
+
+  @override
+  bool operator ==(Object other) =>
+      other is OpenCover &&
+      other.requestId == requestId &&
+      other.serviceId == serviceId &&
+      other.day == day &&
+      other.duty == duty &&
+      other.from == from &&
+      other.fromName == fromName;
+
+  @override
+  int get hashCode => Object.hash(requestId, serviceId, day, duty, from, fromName);
+}
+
+/// Who of [members] sees [from]'s open 找人代 of [duty] in [serviceId]
+/// (testdata/swaps.json, coverViewers; functions/src/openCovers.ts): its
+/// 負責人 and 牧者 and the duty's 負責人, or with none 行政 and the admins;
+/// never [from], nor one [asked] who has not [passed].
+List<String> coverViewers(
+  Iterable<Member> members,
+  String serviceId,
+  String duty, {
+  required String from,
+  required List<String> asked,
+  List<String> passed = const [],
+}) {
+  var leads = [
+    for (final m in members)
+      if (m.leadTypes.contains(serviceId) ||
+          // As the backend's powersOf, not [Member.pastorOf]: the pastors
+          // group, whatever pastorOff says of them, admin or not.
+          (m.groups.contains(Group.pastors) && !m.pastorOff.contains(serviceId)) ||
+          m.leadDuties.contains(DutyLead(serviceId, duty).key))
+        m,
+  ];
+  if (leads.isEmpty) {
+    leads = [
+      for (final m in members)
+        if (m.isAdmin || m.groups.contains(Group.rosterEditors)) m,
+    ];
+  }
+  return [
+    for (final m in leads)
+      if (m.uid != from && (!asked.contains(m.uid) || passed.contains(m.uid))) m.uid,
+  ];
+}
+
+/// Of [covers], those still to show on [today], the soonest first: not a day
+/// gone by nor a deleted service's ([serviceIds]), and not once the saved
+/// day ([rosters], by ID) has no 聚會 or who asked off the duty, which shows
+/// before the backend has said so.
+List<OpenCover> openCoversShown(
+  Iterable<OpenCover> covers, {
+  required Day today,
+  required Set<String> serviceIds,
+  required Map<String, Roster> rosters,
+}) =>
+    [
+      for (final c in covers)
+        if (!c.day.isBefore(today) && serviceIds.contains(c.serviceId))
+          if (rosters[c.rosterId] case final r when r == null || (!r.noService && isOnDuty(r, c.duty, c.from))) c,
+    ]..sort((a, b) {
+      final byDay = a.day.compareTo(b.day);
+      if (byDay != 0) return byDay;
+      final byService = a.serviceId.compareTo(b.serviceId);
+      return byService != 0 ? byService : a.duty.compareTo(b.duty);
+    });
+
 /// How long after taking a request 復原 still gives it back
 /// (functions/src/swaps.ts UNDO_MS).
 const swapUndoWindow = Duration(minutes: 10);

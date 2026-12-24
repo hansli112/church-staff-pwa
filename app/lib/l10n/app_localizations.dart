@@ -7842,6 +7842,18 @@ abstract class L10n {
   /// **'「{name}」想請你代'**
   String swapCoverAsks(String name);
 
+  /// No description provided for @homeOpenCovers.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有人接手'**
+  String get homeOpenCovers;
+
+  /// No description provided for @homeCoverLooking.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」在找人代'**
+  String homeCoverLooking(String name);
+
   /// No description provided for @swapSwapAsks.
   ///
   /// In zh, this message translates to:

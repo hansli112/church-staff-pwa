@@ -436,6 +436,10 @@ abstract interface class SwapData {
   /// Request [id], for who asked and whoever it asks; null when there is
   /// none.
   Stream<SwapRequest?> request(String id);
+
+  /// The open 找人代 kept for me to see as a lead (#267), for 首頁's
+  /// 還沒有人接手. The backend keeps them; nobody writes them.
+  Stream<List<OpenCover>> openCovers();
 }
 
 /// 家人 (functions/src/family.ts). Adding, answering and 移出 are

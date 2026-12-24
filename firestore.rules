@@ -878,6 +878,13 @@ service cloud.firestore {
             || resource.data.get('to', '') == request.auth.uid);
       }
 
+      // 首頁's 還沒有人接手 (functions/src/openCovers.ts): a 找人代 still open,
+      // one document for each who may see it, with nothing of who was asked;
+      // each reads their own, and only the backend writes.
+      match /openCovers/{id} {
+        allow read: if isMember(cid) && resource.data.uid == request.auth.uid;
+      }
+
       // 家人 (functions/src/family.ts): those in a family, and those asked
       // into it, read it, as do the admins, who see each one's on their
       // page; only the backend writes.

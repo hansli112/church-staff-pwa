@@ -1039,6 +1039,26 @@ UnavailableAsked? unavailableAskedFromJson(Map<String, dynamic>? data) {
   return UnavailableAsked(at: at, from: from, to: to, sentMonths: sentMonthsFromJson(data));
 }
 
+/// openCovers/{requestId}_{uid} (#267); null when it cannot be read as one.
+OpenCover? openCoverFromJson(Map<String, dynamic> data) {
+  final day = Day.tryParse(data['dateKey'] as String?);
+  if (day == null ||
+      data['requestId'] is! String ||
+      data['serviceId'] is! String ||
+      data['duty'] is! String ||
+      data['from'] is! String) {
+    return null;
+  }
+  return OpenCover(
+    requestId: data['requestId'] as String,
+    serviceId: data['serviceId'] as String,
+    day: day,
+    duty: data['duty'] as String,
+    from: data['from'] as String,
+    fromName: data['fromName'] as String? ?? '',
+  );
+}
+
 /// swapRequests/{id} (#92); null when it cannot be read as one.
 SwapRequest? swapRequestFromJson(String id, Map<String, dynamic> data) {
   final kind = SwapKind.values.asNameMap()[data['kind']];

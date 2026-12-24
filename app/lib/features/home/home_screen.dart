@@ -32,6 +32,7 @@ import 'church_link_card.dart';
 import 'home_rows.dart';
 import 'getting_started.dart';
 import 'notification_list_screen.dart';
+import 'open_covers.dart';
 import '../rosters/format.dart';
 import '../../domain/upcoming_events.dart';
 import '../rosters/day_block.dart';
@@ -235,6 +236,13 @@ Widget _homeRow(
             onTap: () => context.push('/rosters/request/${r.id}'),
           ),
       ],
+    ),
+    OpenCoversRow() => ListSection(
+      header: l10n.homeOpenCovers,
+      headerAction: row.covers.length > homeOpenCoversShown
+          ? (label: l10n.homeServicesViewAll, onPressed: () => context.push('/home/covers'))
+          : null,
+      children: openCoverRows(context, ref, row.covers.take(homeOpenCoversShown).toList()),
     ),
     UnavailableAskedRow() => ListSection(
       children: [

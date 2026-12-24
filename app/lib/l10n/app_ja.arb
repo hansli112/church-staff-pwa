@@ -1327,6 +1327,8 @@
   "swapRequestTitle": "代わり・交換",
   "swapWaitingForYou": "あなたへの依頼",
   "swapCoverAsks": "{name}さんから代わりを頼まれています",
+  "homeOpenCovers": "まだ引き受ける人がいません",
+  "homeCoverLooking": "{name}さんが代わりを探しています",
   "swapSwapAsks": "{name}さんが交換を希望しています",
   "swapYouGet": "あなたの担当",
   "swapTheyGet": "{name}さんの担当",
