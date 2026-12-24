@@ -3398,6 +3398,9 @@ class L10nEn extends L10n {
   String get calDuplicate => 'Duplicate event';
 
   @override
+  String get calPastEvents => 'Past events';
+
+  @override
   String get homeUpcomingEvents => 'Upcoming events';
 
   @override

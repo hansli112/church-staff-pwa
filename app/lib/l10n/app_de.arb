@@ -963,6 +963,7 @@
   "calendarReadAt": "Aktualisiert um {time}",
   "calDescription": "Termindetails",
   "calDuplicate": "Termin duplizieren",
+  "calPastEvents": "Frühere Termine",
   "homeUpcomingEvents": "Kommende Termine",
   "homeServicesViewAll": "Alle anzeigen",
   "allServicesTitle": "Alle Gottesdienste",

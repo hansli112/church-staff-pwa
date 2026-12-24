@@ -699,6 +699,7 @@ export const calendarList = callable(calendar.calendarList, calDeps);
 export const calendarSelect = callable(calendar.calendarSelect, calDeps);
 export const calendarDisconnect = callable(calendar.calendarDisconnect, calDeps);
 export const calendarEvents = callable(calendar.calendarEvents, calDeps);
+export const calendarPast = callable(calendar.calendarPast, calDeps);
 export const calendarWrite = callable(calendar.calendarWrite, calDeps);
 // 服事加到手機日曆: the link a person's calendar app subscribes to, through
 // Hosting (/ical/**).

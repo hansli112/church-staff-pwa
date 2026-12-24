@@ -952,6 +952,7 @@
   "calendarReadAt": "Updated {time}",
   "calDescription": "Event details",
   "calDuplicate": "Duplicate event",
+  "calPastEvents": "Past events",
   "homeUpcomingEvents": "Upcoming events",
   "homeServicesViewAll": "See All",
   "allServicesTitle": "All services",

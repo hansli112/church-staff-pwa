@@ -963,6 +963,7 @@
   "calendarReadAt": "Aggiornato alle {time}",
   "calDescription": "Dettagli dell’evento",
   "calDuplicate": "Duplica evento",
+  "calPastEvents": "Eventi passati",
   "homeUpcomingEvents": "Prossimi eventi",
   "homeServicesViewAll": "Mostra tutti",
   "allServicesTitle": "Tutti i culti",

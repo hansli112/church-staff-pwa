@@ -951,6 +951,7 @@
   "calendarReadAt": "{time} 更新",
   "calDescription": "活动说明",
   "calDuplicate": "复制活动",
+  "calPastEvents": "过去的活动",
   "homeUpcomingEvents": "近期活动",
   "homeServicesViewAll": "查看全部",
   "allServicesTitle": "全部服事",

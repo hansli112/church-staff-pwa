@@ -3185,6 +3185,9 @@ class L10nZh extends L10n {
   String get calDuplicate => '複製活動';
 
   @override
+  String get calPastEvents => '過去的活動';
+
+  @override
   String get homeUpcomingEvents => '近期活動';
 
   @override
@@ -8401,6 +8404,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get calDuplicate => '复制活动';
+
+  @override
+  String get calPastEvents => '过去的活动';
 
   @override
   String get homeUpcomingEvents => '近期活动';

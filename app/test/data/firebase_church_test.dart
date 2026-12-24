@@ -655,6 +655,20 @@ void main() {
     }
   });
 
+  test('reading the past events is no write the app waits for before updating', () {
+    fakeAsync((time) {
+      final backend = FirebaseBackend(
+        auth: _Auth(),
+        firestore: _Firestore(),
+        functions: _UnansweredFunctions(),
+        storage: _Storage(),
+      );
+      unawaited(backend.church('grace').calendar.pastEvents());
+      time.flushMicrotasks();
+      expect(backend.connectivity.pendingWrites, 0);
+    });
+  });
+
   test(
     'browser logos preserve the resolved Storage URL independently of page and invite origins',
     () {
@@ -699,6 +713,17 @@ class _Fixture {
 class _Auth extends Fake implements fa.FirebaseAuth {}
 
 class _Functions extends Fake implements FirebaseFunctions {}
+
+/// Every call waits for ever.
+class _UnansweredFunctions extends Fake implements FirebaseFunctions {
+  @override
+  HttpsCallable httpsCallable(String name, {HttpsCallableOptions? options}) => _Unanswered();
+}
+
+class _Unanswered extends Fake implements HttpsCallable {
+  @override
+  Future<HttpsCallableResult<T>> call<T>([Object? parameters]) => Completer<HttpsCallableResult<T>>().future;
+}
 
 class _Firestore extends Fake implements FirebaseFirestore {
   final documents = <String, _Document>{};

@@ -76,6 +76,7 @@ test('each function lists the secrets its dependencies read, and no others', () 
     calendarSelect: calendar,
     calendarDisconnect: calendar,
     calendarEvents: calendar,
+    calendarPast: calendar,
     calendarWrite: calendar,
     calendarCallback: calendar,
     weeklyReport: ['RESEND_API_KEY'],

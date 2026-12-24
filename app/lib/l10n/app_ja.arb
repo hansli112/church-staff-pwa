@@ -951,6 +951,7 @@
   "calendarReadAt": "{time}に更新",
   "calDescription": "行事の説明",
   "calDuplicate": "行事を複製",
+  "calPastEvents": "過去の行事",
   "homeUpcomingEvents": "近日の行事",
   "homeServicesViewAll": "すべて見る",
   "allServicesTitle": "すべての奉仕",

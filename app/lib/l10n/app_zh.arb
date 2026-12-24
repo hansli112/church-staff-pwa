@@ -2186,6 +2186,8 @@
   },
   "calDescription": "活動說明",
   "calDuplicate": "複製活動",
+  "calPastEvents": "過去的活動",
+  "@calPastEvents": { "description": "Header over the past events like the name being typed in a new event's form; one tapped fills the form" },
   "homeUpcomingEvents": "近期活動",
   "homeServicesViewAll": "查看全部",
   "@homeServicesViewAll": {"description": "Right of 我接下來的服事 on 首頁, when there are more than five: opens 全部服事"},

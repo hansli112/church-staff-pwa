@@ -3190,6 +3190,9 @@ class L10nKo extends L10n {
   String get calDuplicate => '행사 복제';
 
   @override
+  String get calPastEvents => '지난 행사';
+
+  @override
   String get homeUpcomingEvents => '다가오는 행사';
 
   @override

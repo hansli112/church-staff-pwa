@@ -951,6 +951,7 @@
   "calendarReadAt": "{time} 기준",
   "calDescription": "행사 설명",
   "calDuplicate": "행사 복제",
+  "calPastEvents": "지난 행사",
   "homeUpcomingEvents": "다가오는 행사",
   "homeServicesViewAll": "모두 보기",
   "allServicesTitle": "전체 봉사",

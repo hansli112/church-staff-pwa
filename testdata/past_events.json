@@ -1,0 +1,63 @@
+{
+  "about": "Which events a new one can start from (#253): functions/src/calendar.ts (pastEventsOf, what calendarPast answers) and the app's memory backend (app/lib/domain/past_events.dart) run every row; functions/test/pastEvents.test.ts, app/test/domain/past_events_test.dart. `now`, `start` and `end` are on the church's clock; an all-day event's are dates, `end` the day after its last. `out`: the names answered, in order.",
+  "rows": [
+    {
+      "why": "one that has ended, up to this very minute; not one still on or to come",
+      "now": "2026-10-02T10:00:00",
+      "events": [
+        { "title": "剛結束", "start": "2026-10-02T09:00:00", "end": "2026-10-02T10:00:00" },
+        { "title": "還沒結束", "start": "2026-10-02T09:30:00", "end": "2026-10-02T10:01:00" },
+        { "title": "下週", "start": "2026-10-09T19:00:00", "end": "2026-10-09T21:00:00" }
+      ],
+      "out": ["剛結束"]
+    },
+    {
+      "why": "an all-day one is over once its last day is; today's is not",
+      "now": "2026-10-02T10:00:00",
+      "events": [
+        { "title": "昨天", "start": "2026-10-01", "end": "2026-10-02", "allDay": true },
+        { "title": "今天", "start": "2026-10-02", "end": "2026-10-03", "allDay": true }
+      ],
+      "out": ["昨天"]
+    },
+    {
+      "why": "back to the start of this month last year: one that reaches into it, not one over by then",
+      "now": "2026-10-02T10:00:00",
+      "events": [
+        { "title": "前一天整天", "start": "2025-09-30", "end": "2025-10-01", "allDay": true },
+        { "title": "剛好在月初結束", "start": "2025-09-30T23:00:00", "end": "2025-10-01T00:00:00" },
+        { "title": "跨進這個月", "start": "2025-09-30T23:00:00", "end": "2025-10-01T00:01:00" },
+        { "title": "月初整天", "start": "2025-10-01", "end": "2025-10-02", "allDay": true }
+      ],
+      "out": ["月初整天", "跨進這個月"]
+    },
+    {
+      "why": "in January, back to January",
+      "now": "2027-01-01T08:00:00",
+      "events": [
+        { "title": "去年一月", "start": "2026-01-01", "end": "2026-01-02", "allDay": true },
+        { "title": "前年十二月", "start": "2025-12-31", "end": "2026-01-01", "allDay": true }
+      ],
+      "out": ["去年一月"]
+    },
+    {
+      "why": "one of each name however spaced, cased or wide, the latest; latest first",
+      "now": "2026-10-02T10:00:00",
+      "events": [
+        { "title": "Youth Camp", "start": "2026-03-01T09:00:00", "end": "2026-03-01T17:00:00" },
+        { "title": "同工會", "start": "2026-05-01T19:00:00", "end": "2026-05-01T21:00:00" },
+        { "title": "ＹＯＵＴＨcamp", "start": "2026-08-01T09:00:00", "end": "2026-08-01T17:00:00" }
+      ],
+      "out": ["ＹＯＵＴＨcamp", "同工會"]
+    },
+    {
+      "why": "not Google's own, such as a birthday",
+      "now": "2026-10-02T10:00:00",
+      "events": [
+        { "title": "王小明生日", "start": "2026-09-01", "end": "2026-09-02", "allDay": true, "googleOnly": true },
+        { "title": "同工會", "start": "2026-09-01T19:00:00", "end": "2026-09-01T21:00:00" }
+      ],
+      "out": ["同工會"]
+    }
+  ]
+}

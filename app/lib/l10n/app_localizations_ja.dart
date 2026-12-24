@@ -3191,6 +3191,9 @@ class L10nJa extends L10n {
   String get calDuplicate => '行事を複製';
 
   @override
+  String get calPastEvents => '過去の行事';
+
+  @override
   String get homeUpcomingEvents => '近日の行事';
 
   @override
