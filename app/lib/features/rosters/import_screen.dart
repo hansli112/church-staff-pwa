@@ -35,6 +35,7 @@ import '../common/church_toast.dart';
 import '../common/errors.dart';
 import 'format.dart';
 import 'people_picker.dart';
+import 'photo_zoom.dart';
 import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServiceProvider;
 
 /// What [ImportScreen] needs to import images shared from another app.
@@ -2489,8 +2490,7 @@ class _PhotoViewer extends ConsumerWidget {
         foregroundColor: Colors.white,
         title: Text(L10n.of(context).importPhoto),
       ),
-      body: InteractiveViewer(
-        maxScale: 8,
+      body: PhotoZoom(
         child: Column(
           children: [
             for (final photo in photos)

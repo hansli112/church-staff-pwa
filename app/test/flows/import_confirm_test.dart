@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:martha/features/rosters/photo_zoom.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/state/providers.dart';
@@ -45,6 +46,23 @@ Future<void> _previewOver(WidgetTester tester, List<Object> rows) async {
   await tester.enterText(find.byType(TextField), jsonEncode(rows));
   await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
   await tapText(tester, '預覽');
+}
+
+/// Two fingers put down [from] each side of [at], moved to [to] and lifted
+/// after resting, so nothing glides.
+Future<void> _pinch(WidgetTester tester, Offset at, {required double from, required double to}) async {
+  final left = await tester.startGesture(at - Offset(from, 0), pointer: 7);
+  final right = await tester.startGesture(at + Offset(from, 0), pointer: 8);
+  // Small steps: one finger moves before the other, which shifts the middle.
+  for (var i = 1; i <= 80; i++) {
+    final half = from + (to - from) * i / 80;
+    await left.moveTo(at - Offset(half, 0), timeStamp: Duration(milliseconds: 10 * i));
+    await right.moveTo(at + Offset(half, 0), timeStamp: Duration(milliseconds: 10 * i));
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  await left.up(timeStamp: const Duration(seconds: 2));
+  await right.up(timeStamp: const Duration(seconds: 2));
+  await settle(tester);
 }
 
 Future<void> _push(WidgetTester tester, String location) async {
@@ -347,7 +365,7 @@ void main() {
       await tapText(tester, '繼續');
       expect(_preview, findsOneWidget);
       await tapText(tester, '照片');
-      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byType(PhotoZoom), findsOneWidget);
     });
   });
 
@@ -371,11 +389,50 @@ void main() {
     testWidgets('照片 shows it whole, to be zoomed, and back returns to the preview', (tester) async {
       await read(tester);
       await tapText(tester, '照片');
-      final viewer = find.byType(InteractiveViewer);
+      final viewer = find.byType(PhotoZoom);
       expect(viewer, findsOneWidget);
       expect(tester.widget<Image>(find.descendant(of: viewer, matching: find.byType(Image))).fit, BoxFit.contain);
       await back(tester);
       expect(_preview, findsOneWidget);
+    });
+
+    testWidgets('two fingers zoom about the point between them, one drags it, never off the screen', (tester) async {
+      await read(tester);
+      await tapText(tester, '照片');
+      final whole = tester.getRect(find.byType(Image));
+      final at = whole.center - const Offset(60, 40);
+
+      await _pinch(tester, at, from: 40, to: 120);
+      final zoomed = tester.getRect(find.byType(Image));
+      final scale = zoomed.width / whole.width;
+      expect(scale, greaterThan(1.5));
+      // What was between the fingers still is.
+      expect((at - zoomed.topLeft) / scale, offsetMoreOrLessEquals(at - whole.topLeft, epsilon: 1));
+
+      await tester.dragFrom(whole.center, const Offset(50, 30));
+      await settle(tester);
+      expect(tester.getRect(find.byType(Image)).left, greaterThan(zoomed.left));
+
+      await tester.dragFrom(whole.center, const Offset(5000, 5000));
+      await settle(tester);
+      expect(tester.getRect(find.byType(Image)).topLeft, offsetMoreOrLessEquals(whole.topLeft, epsilon: 0.01));
+      await tester.dragFrom(whole.center, const Offset(-9000, -9000));
+      await settle(tester);
+      expect(tester.getRect(find.byType(Image)).bottomRight, offsetMoreOrLessEquals(whole.bottomRight, epsilon: 0.01));
+    });
+
+    testWidgets('zoomed no further than 8 times, nor smaller than it is', (tester) async {
+      await read(tester);
+      await tapText(tester, '照片');
+      final whole = tester.getRect(find.byType(Image));
+      for (var i = 0; i < 3; i++) {
+        await _pinch(tester, whole.center, from: 20, to: 180);
+      }
+      expect(tester.getRect(find.byType(Image)).width, moreOrLessEquals(whole.width * 8));
+      for (var i = 0; i < 4; i++) {
+        await _pinch(tester, whole.center, from: 180, to: 20);
+      }
+      expect(tester.getRect(find.byType(Image)), rectMoreOrLessEquals(whole, epsilon: 0.01));
     });
 
     testWidgets('none for pasted JSON', (tester) async {
