@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:martha/features/rosters/photo_zoom.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/features/rosters/photo_zoom.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/shared_import.dart';
 
@@ -433,6 +434,57 @@ void main() {
         await _pinch(tester, whole.center, from: 180, to: 20);
       }
       expect(tester.getRect(find.byType(Image)), rectMoreOrLessEquals(whole, epsilon: 0.01));
+    });
+
+    testWidgets('a mouse wheel zooms about the pointer', (tester) async {
+      await read(tester);
+      await tapText(tester, '照片');
+      final whole = tester.getRect(find.byType(Image));
+      final at = whole.center - const Offset(60, 40);
+      final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(at);
+
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -200)));
+      await tester.pump();
+      final zoomed = tester.getRect(find.byType(Image));
+      final scale = zoomed.width / whole.width;
+      // 200 of the wheel is e times.
+      expect(scale, moreOrLessEquals(2.718, epsilon: 0.001));
+      expect((at - zoomed.topLeft) / scale, offsetMoreOrLessEquals(at - whole.topLeft, epsilon: 0.01));
+    });
+
+    testWidgets('a trackpad scroll moves it and does not zoom', (tester) async {
+      await read(tester);
+      await tapText(tester, '照片');
+      await _pinch(tester, tester.getCenter(find.byType(Image)), from: 40, to: 120);
+      final zoomed = tester.getRect(find.byType(Image));
+      final pad = TestPointer(1, PointerDeviceKind.trackpad)..hover(const Offset(200, 400));
+
+      await tester.sendEventToBinding(pad.scroll(const Offset(30, 50)));
+      await tester.pump();
+      final moved = tester.getRect(find.byType(Image));
+      expect(moved.size, zoomed.size);
+      expect(moved.topLeft, offsetMoreOrLessEquals(zoomed.topLeft - const Offset(30, 50), epsilon: 0.01));
+    });
+
+    testWidgets('flung while zoomed it glides on, and stops at the edge', (tester) async {
+      await read(tester);
+      await tapText(tester, '照片');
+      final whole = tester.getRect(find.byType(Image));
+      await _pinch(tester, whole.center, from: 20, to: 180);
+
+      await tester.flingFrom(whole.center, const Offset(60, 0), 600);
+      final released = tester.getRect(find.byType(Image)).left;
+      await tester.pumpAndSettle();
+      final rested = tester.getRect(find.byType(Image));
+      expect(rested.left, greaterThan(released + 20));
+      expect(rested.left, lessThan(whole.left));
+
+      // A fling has a top speed: two of them reach the edge.
+      for (var i = 0; i < 2; i++) {
+        await tester.flingFrom(whole.center, const Offset(300, 0), 20000);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.getRect(find.byType(Image)).left, moreOrLessEquals(whole.left, epsilon: 0.01));
     });
 
     testWidgets('none for pasted JSON', (tester) async {
