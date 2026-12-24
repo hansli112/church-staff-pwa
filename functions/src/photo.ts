@@ -5,6 +5,7 @@ import { churchAccess, type ChurchAccess } from './access.js';
 import { dateKeyUtc8, fail, type Caller, type Deps } from './common.js';
 import { LANGUAGES, words } from './languages.js';
 import { LIMITS } from './limits.js';
+import { tidyTimes } from './photoTimes.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
 
@@ -290,7 +291,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
     });
     await spend(result);
     const usage = await usageRef.get();
-    return { ...splitUndecided(result.rows), calendarEvents: result.calendarEvents ?? [], remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
+    return { ...splitUndecided(result.rows), calendarEvents: (result.calendarEvents ?? []).map(tidyTimes), remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
   } catch (e) {
     await usageRef.set({ photos: FieldValue.increment(-1) }, { merge: true });
     throw e;
@@ -363,6 +364,9 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
               type: 'ARRAY',
               items: {
                 type: 'OBJECT', required: ['title', 'confidence'],
+                // Without this Gemini writes the fields by name, endTime
+                // before startTime, and puts what it left out into startTime.
+                propertyOrdering: ['title', 'date', 'endDate', 'startTime', 'endTime', 'allDay', 'notes', 'confidence'],
                 properties: {
                   title: { type: 'STRING' },
                   date: { type: 'STRING', nullable: true, description: 'YYYY-MM-DD, first day' },

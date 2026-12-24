@@ -235,6 +235,68 @@ describe('calendar events on the same photos', () => {
     assert.equal((await db.doc('churches/C1/usage/2026-10').get()).get('photos'), 1);
   });
 
+  /** The events the app gets back when the model read [found]. */
+  const recognized = async (found: unknown[]) => {
+    await church();
+    const gemini: Gemini = async () => ({ rows: [], calendarEvents: found, inputTokens: 1, outputTokens: 1 });
+    const r = await recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    return r.calendarEvents;
+  };
+  /** The [start, end] the app gets for these two fields, undefined what it does not get. */
+  const times = async (cases: [unknown, unknown?][]) => {
+    const got = await recognized(cases.map(([startTime, endTime]) => ({ title: '園遊會', startTime, endTime })));
+    return (got as { startTime?: string; endTime?: string }[]).map((e) => [e.startTime, e.endTime]);
+  };
+
+  // What Gemini really answered for 「14：00-16：30」 on dev, 2026-12-24.
+  test('a start time with other text after it is cut to HH:mm', async () => {
+    const real = [
+      '14:00字', '14:00份', '14:00重', '14:00激_00', '14:00激_repl_14:00', '14:00激_SKIP_CHARS_TEMP',
+      '14:00激_SKIP_TO_CORRECT_FORMAT: 14:00', '14:00激_DUMMY_TAG_DO_NOT_PARSE_SO_FIX_BELOW',
+      '14:00激_replacement_placeholder_colon_format_handled_accurately_as_14:00',
+      '14:00字串已移除不合規字元，規範為14:00', '14:00 draft\b\b\b\b\b14:00', '14:00:00.000Z', '14:00:00.000Z-05:00',
+      '14:00 destruction omitted notes if not strictly requested, schema notes: string',
+      // Another number follows, with nothing saying it is the end.
+      '14:00 destruction:16:30', '14:00 Rio:16:30',
+    ];
+    assert.deepEqual(await times(real.map((s) => [s])), real.map(() => ['14:00', undefined]));
+  });
+
+  test('an end time the model wrote into the start time, naming it, is taken from there', async () => {
+    assert.deepEqual(await times([['14:00 consumables:null, endTime: 16:30, notes: ""']]), [['14:00', '16:30']]);
+  });
+
+  test('a start and end written in one field are split', async () => {
+    assert.deepEqual(
+      await times([['14:00-16:00'], ['14:00~16:00'], ['9：30－11：00'], ['14:00 至 16:00'], ['14:00–16:00'], [undefined, '14:00～16:00'], ['14:00-16:00', '16:30']]),
+      [['14:00', '16:00'], ['14:00', '16:00'], ['09:30', '11:00'], ['14:00', '16:00'], ['14:00', '16:00'], ['14:00', '16:00'], ['14:00', '16:30']],
+    );
+  });
+
+  test('hours are padded, full-width digits read, and a written morning or afternoon counted', async () => {
+    assert.deepEqual(
+      await times([
+        ['9:30', '１１：００'], ['下午2:00', '下午 4:30'], ['晚上7:30'], ['上午9:00'], ['中午12:00'], ['中午1:00'],
+        ['下午12:30'], ['下午14:00'], ['2:00 PM'], ['12:00 a.m.'], ['下午2:00-4:00'], ['上午11:00-1:00'], ['上午11:00-下午1:00'],
+      ]),
+      [
+        ['09:30', '11:00'], ['14:00', '16:30'], ['19:30', undefined], ['09:00', undefined], ['12:00', undefined], ['13:00', undefined],
+        ['12:30', undefined], ['14:00', undefined], ['14:00', undefined], ['00:00', undefined], ['14:00', '16:00'], ['11:00', undefined], ['11:00', '13:00'],
+      ],
+    );
+  });
+
+  test('what says no time of day is left out rather than guessed', async () => {
+    const none = ['25:00', '14:60', '14:005', '1400', '14點', '晚上', '約14:00', '上午14:00', '晚上12:00', 'null', '', null, 1400];
+    assert.deepEqual(await times(none.map((s) => [s, s])), none.map(() => [undefined, undefined]));
+    assert.deepEqual(await times([['14:00', '16:99']]), [['14:00', undefined]]);
+  });
+
+  test("the rest of an event is as the model gave it", async () => {
+    const event = { title: '園遊會', date: '2027-01-23', allDay: false, confidence: 'high' };
+    assert.deepEqual(await recognized([{ ...event, startTime: '14:00字' }, null, 'x']), [{ ...event, startTime: '14:00' }, null, 'x']);
+  });
+
   test('the prompt keeps to a whitelist of fields and states the merged-cell rules in general terms', () => {
     for (const calendar of [false, true]) {
       const p = buildPrompt({ service: { id: 'kids', name: '兒童主日學', duties: [] }, names: [], today: '2026-12-09', calendar });
@@ -452,6 +514,11 @@ describe('geminiClient', () => {
     const schema = request.generationConfig.responseSchema.properties;
     assert.deepEqual(Object.keys(schema.calendarEvents.items.properties).sort(), [
       'allDay', 'confidence', 'date', 'endDate', 'endTime', 'notes', 'startTime', 'title',
+    ]);
+    // Gemini writes fields in this order, and with none given by name: endTime
+    // came before startTime, and what it left for later landed in startTime.
+    assert.deepEqual(schema.calendarEvents.items.propertyOrdering, [
+      'title', 'date', 'endDate', 'startTime', 'endTime', 'allDay', 'notes', 'confidence',
     ]);
     const event = schema.rows.items.properties.events.items;
     assert.deepEqual(event.required, ['name']); // no color = 每週主題
