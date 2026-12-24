@@ -157,6 +157,28 @@ describe('a guide says where its readers go next', () => {
       assert.deepEqual([...nav.matchAll(/<a href="([^"]*)" rel="me">.*?<span>([^<]*)<\/span><\/a>/g)].map((m) => [m[2], m[1]]), SOCIAL.map(([name, url]) => [name, url]), path);
     }
   });
+
+  test("a template it offers (download:<name>) is the file of its language, saved under the template's own name", () => {
+    const offered = {
+      'church-serving-schedule': ['zh-Hant', 'zh-Hans', 'en'],
+      'small-group-attendance': ['zh-Hant', 'zh-Hans'],
+      'sunday-service-order': ['zh-Hant', 'zh-Hans'],
+      'usher-checklist': ['zh-Hant', 'zh-Hans'],
+    };
+    const found = {};
+    for (const path of guides) {
+      const [language = 'zh-Hant', slug] = parts(path);
+      assert.doesNotMatch(built(path), /href="download:/, path);
+      for (const [, href, name] of built(path).matchAll(/<a class="btn btn-soft" href="(\/downloads\/[^"]*)" download="([^"]*)">/g)) {
+        assert.equal(href, `/downloads/${language}/${slug}.xlsx`, path);
+        assert.match(name, /.\.xlsx$/, path);
+        // A zip, as every .xlsx is.
+        assert.equal(readFileSync(join(out, href)).subarray(0, 2).toString(), 'PK', path);
+        (found[slug] ??= []).push(language);
+      }
+    }
+    assert.deepEqual(found, offered);
+  });
 });
 
 describe("every page's head", () => {
@@ -640,7 +662,7 @@ describe('what search engines read of a guide', () => {
   test('is an article with its dates, picture and language; a post changed since says when', () => {
     const [article] = data(built('/zh-Hans/blog/church-serving-schedule/'));
     assert.equal(article['@type'], 'Article');
-    assert.equal(article.headline, '教会服事表怎么排：模板、轮值做法和排班 App');
+    assert.equal(article.headline, '教会服事表模板：Excel 和 Google 表格，附排法');
     assert.equal(article.datePublished, '2026-11-30');
     assert.equal(article.dateModified, rewritten);
     assert.equal(article.inLanguage, 'zh-Hans');

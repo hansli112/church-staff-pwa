@@ -53,4 +53,4 @@ Martha, sit doesn’t record each person’s attendance. For groups that need ro
 
 - [Small group leaders: set when you meet and fill in attendance](/en/blog/small-groups/)
 - [Church roles: what admins, pastors, office staff and leads can do](/en/blog/roles/)
-- [How to plan a church serving schedule: a template and monthly rotation](/en/blog/church-serving-schedule/)
+- [Church volunteer schedule template (Excel and Google Sheets)](/en/blog/church-serving-schedule/)

@@ -64,6 +64,6 @@ description: 排下個月的服事表之前，用群組回覆、Google 表單或
 
 ## 相關
 
-- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [教會服事表範本：Excel 和 Google 試算表，附排法](/blog/church-serving-schedule/)
 - [安排服事：幾週一起排、拖曳交換](/blog/plan-weeks/)
 - [同工：看哪天服事、找人代、填不能服事的日子](/blog/for-staff/)

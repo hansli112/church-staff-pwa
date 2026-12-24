@@ -49,7 +49,7 @@ description: 敬拜團（司琴、鼓、吉他、主領、和聲）和詩班的�
 
 ## 相關
 
-- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [教會服事表範本：Excel 和 Google 試算表，附排法](/blog/church-serving-schedule/)
 - [負責人：加入同工、排自己負責的服事](/blog/for-leads/)
 - [同工：看哪天服事、找人代、填不能服事的日子](/blog/for-staff/)
 - [安排服事：幾週一起排、拖曳交換](/blog/plan-weeks/)

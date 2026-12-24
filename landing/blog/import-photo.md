@@ -75,5 +75,5 @@ description: 已經排在紙上或試算表裡的服事表，拍照或截圖上�
 ## 相關
 
 - [安排服事：幾週一起排、拖曳交換](/blog/plan-weeks/)
-- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [教會服事表範本：Excel 和 Google 試算表，附排法](/blog/church-serving-schedule/)
 - [教會同工排班工具比較：Excel、Google 試算表、Planning Center 和馬大別忙](/blog/scheduling-tools-compared/)

@@ -1,56 +1,85 @@
 ---
-title: "How to plan a church serving schedule: a template and monthly rotation"
+title: Church volunteer schedule template (Excel and Google Sheets)
 date: 2026-11-30
 section: scheduling
-description: Which columns a church serving schedule needs, how to rotate people fairly, and how to tell the team once it is done. Includes a template you can copy, and how to plan the schedule for free in Martha, sit.
+updated: 2026-12-24
+description: "Free church volunteer schedule template (xlsx) for Excel and Google Sheets. Pick names from a list, see how often each person serves, and spot anyone with two roles on the same Sunday. Worship team sheet included."
 ---
 
-Many churches keep the serving schedule in an Excel or Google Sheets file. The same person fills it in every month and pastes it into the group chat. This post covers the problems that come up when you plan one, and at the end how to do it in Martha, sit.
+Download this church volunteer schedule template and open it in Excel or Google Sheets. No email needed. Four weeks are filled in as an example with made-up names; replace them with your own.
 
-## A serving schedule template
+[Download the template](download:church-serving-schedule "Church volunteer schedule template")
 
-One sheet per service. One row per service, one column per duty:
+## What's in the template
+
+One file with four sheets:
+
+- **Schedule:** one row per Sunday, one column per role, 13 weeks in all.
+- **Worship team:** drums, guitar, bass and vocals. The worship lead and keys carry over from the first sheet, so you only fill them in once.
+- **Counts:** how many times each person serves, in total and by month, across both sheets.
+- **Volunteers:** who can do each role. The name lists in the schedule come from here.
+
+Filled in, the schedule looks like this:
 
 | Date | Host | Worship lead | Keys | Sound | Slides | Welcome team | Special |
 |---|---|---|---|---|---|---|---|
 | Jan 3 | Isaac | Grace | Ruth | Joshua | Mark | Lily, Eileen | Communion |
 | Jan 10 | Grace | Isaac | Sarah | Joshua | Jacob | Ruth, John |  |
-| Jan 17 | Jacob | Grace | Ruth | Eli | Mark | Lily, Sarah | Baptism |
+| Jan 17 | Jacob | Grace | Ruth | Eli | Mark | TBD |  |
 
-A few small points:
+## Make it yours
 
-- **Put the date in the first column.** People look for their day first.
-- **Give special days like Communion or Baptism their own column.** Whoever is in charge sees at a glance what needs extra preparation.
-- **When a duty needs two people** (the welcome team, for example), put both in the same cell, separated by a comma.
-- **Write "TBD" in cells nobody has filled yet.** A blank cell looks like someone forgot.
+1. On **Volunteers**, change the roles in row 3 to yours. The headings on the first two sheets follow.
+2. Under each role, list the people who can do it, and delete the example names.
+3. On **Counts**, list everyone in the first column. If you miss someone who is on the schedule, a red note at the top tells you.
+4. Clear the example names on **Schedule** and **Worship team**. Leave the gray cells alone; they fill themselves in.
+5. On **Schedule**, change the first date. The dates below it move on seven days at a time.
+6. Click a cell and pick a name. Fill in the rest of the band on **Worship team**.
 
-If your youth service or prayer meeting has its own duties, give each its own sheet instead of squeezing them into one.
+Anyone with two roles on the same day turns orange, even if the roles are on different sheets. January 24 in the example shows it: Sarah is on keys and slides.
 
-## Before you plan: know who can do each duty
+Pick TBD for a slot nobody has yet. A blank cell looks like someone forgot. Communion and Baptism go in the **Special** column, so whoever prepares them can see the date coming.
 
-For each duty, keep a short list of the people who can do it: who plays keys, who runs sound. When you plan, pick only from that list. You won't put someone on sound who has never touched the mixer, and it's easier to see which duty is short of people.
+If your youth service or prayer meeting has its own roles, save a second copy of the file for it.
 
-## While you plan
+## Open it in Google Sheets
 
-- **Plan a month or a quarter at a time.** Week by week, it's hard for people to plan their own schedules.
-- **Ask first which days people can't make it.** Travel, shift work, family events. Collecting these before you plan is easier than swapping people afterwards.
-- **Count how often each person is scheduled.** The people scheduled most are usually the ones who find it hardest to say no.
-- **Don't give one person too many duties on the same day.** If the keyboardist also runs the slides, they will be worn out by the end.
-- **Pair beginners with experienced people.** Put someone who is learning sound on the weeks when someone can show them.
+1. Upload the file to Google Drive.
+2. On a computer, double-click it to open it in Sheets.
+3. Choose **File** → **Save as Google Sheets**, and work in that copy from then on.
 
-## After you plan
+When you share it with the team, give people view access so nobody changes a cell by accident.
 
-Posting the schedule doesn't mean everyone reads it. What usually happens: the person forgets, someone can't come and nobody covers, or people change and the schedule isn't updated.
+If Excel shows a yellow Protected View bar at the top, click **Enable Editing**.
 
-So besides posting it, remind people a few days before they serve. And say who to ask when they can't make it, and who to tell once it's swapped.
+## Before you plan: ask who is away
+
+Ask everyone which days they can't make it before you start. Travel, shift work and family events are easier to plan around than to fix later with swaps. A month or a quarter at a time works well, because people can plan their own weeks around it.
+
+## While you plan: watch the counts
+
+After each month, open **Counts** and look for two things:
+
+- **Someone serving every week.** One month may look fine, so check it against the months before and after.
+- **Someone with two roles on one day.** Keys plus slides is a lot for one morning. If the same person always does both, leave it.
+
+Put anyone who is still learning, on sound for example, in a week when an experienced person is there too.
+
+## After you plan: remind people
+
+Posting the schedule in the group chat doesn't mean everyone will remember it. Remind people a few days before they serve. Agree on who to ask when they can't make it, and who to tell once it's swapped, so the schedule gets updated.
 
 ## Planning the schedule in Martha, sit
 
-Martha, sit is a free church serving schedule app for iPhone, Android and the web. Here is how each step above works in the app:
+Martha, sit is our free church volunteer scheduling app for iPhone, Android and the web. <span data-from-app="hide">Get it from the [App Store](https://apps.apple.com/app/id6823826952) or [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=en), or open the [web app](/home).</span>
+
+If you already filled in the template, take a screenshot and [import it](/en/blog/import-photo/). You don't need to type it again.
+
+Here is how the steps above work in the app:
 
 - **Services and duties:** An admin sets up the services under **Settings** → **Services & ministries**, adds the duties for each service, and ticks the people who can do each one. That is its list.
 - **Ask who can't make it:** In **Arrange serving**, tap ⋯ at the top right and choose **Days people can't serve**, then **Ask for days they can't serve**, and pick how many months ahead. The people on the list get a notification. When you pick someone later, anyone who can't make that day is marked **Can't serve this day**.
-- **Arrange several weeks at once:** **Arrange serving** is the template above: one row per day, one column per duty. Tap a cell to pick someone. The list shows people who have done that duty, how many times they are already scheduled this month, and their other duties that day.
+- **Arrange several weeks at once:** **Arrange serving** is laid out like the template: one row per day, one column per duty. Tap a cell to pick someone. The list shows people who have done that duty, how many times they are already scheduled this month, and their other duties that day.
 - **Swap two weeks:** Press and hold a cell and drag it to another week. The two weeks trade people.
 - **Notify the team:** Tap **Done**, then **Notify N People**. People who were added or removed each get a notification. If you miss it, it’s also under **⋯**. There is another reminder every Monday or a few days before.
 - **Someone can't make it:** The person scheduled taps **I can't make it** on that day's schedule. The app asks the people on the list who are free that day. Whoever taps **I'll do it** first takes over, and the schedule updates itself.
@@ -59,10 +88,9 @@ Martha, sit is a free church serving schedule app for iPhone, Android and the we
 
 ![The Arrange serving table, one row per week, with a few weeks of Host already filled in](shot:plan-still)
 
-Already have a schedule in Excel or on paper? You don't need to retype it. Take a photo or a screenshot and import it, see [Import from a photo: bring in a paper or Excel schedule](/en/blog/import-photo/).
-
 ## Related
 
+- [Import from a photo: bring in a paper or Excel schedule](/en/blog/import-photo/)
 - [Arrange serving: several weeks at once, drag to swap](/en/blog/plan-weeks/)
 - [How to plan a worship team and choir rota](/en/blog/worship-team-rota/)
 - [Church scheduling tools compared: Excel, Google Sheets, Planning Center and Martha, sit](/en/blog/scheduling-tools-compared/)

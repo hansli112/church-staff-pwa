@@ -59,6 +59,6 @@ If you already use Excel or Google Sheets, you don't have to retype anything: ta
 
 ## Related
 
-- [How to plan a church serving schedule: a template and monthly rotation](/en/blog/church-serving-schedule/)
+- [Church volunteer schedule template (Excel and Google Sheets)](/en/blog/church-serving-schedule/)
 - [How to download and install Martha, sit: iPhone, Android and the web app](/en/blog/install/)
 - [Getting started: create your church and invite your team](/en/blog/getting-started/)

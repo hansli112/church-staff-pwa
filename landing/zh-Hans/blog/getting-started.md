@@ -76,6 +76,6 @@ description: 从登录、创建教会，照着「开始使用」设置聚会、�
 
 ## 相关文章
 
-- [教会服事表怎么排：模板、轮值做法和排班 App](/zh-Hans/blog/church-serving-schedule/)
+- [教会服事表模板：Excel 和 Google 表格，附排法](/zh-Hans/blog/church-serving-schedule/)
 - [马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)
 - [从自架的同工助手迁移到马大别忙](/zh-Hans/blog/move-from-self-host/)

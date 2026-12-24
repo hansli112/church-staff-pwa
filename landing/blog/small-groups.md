@@ -45,4 +45,4 @@ description: 小組長怎麼加入組員、設定小組每週幾聚會，以及�
 
 ## 相關
 
-- [小組點名、聚會出席人數統計怎麼做](/blog/small-group-attendance/)
+- [教會小組點名表範本，出席人數怎麼統計](/blog/small-group-attendance/)

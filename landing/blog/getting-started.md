@@ -76,6 +76,6 @@ description: 從登入、建立教會，照著「開始使用」設定聚會、�
 
 ## 相關
 
-- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [教會服事表範本：Excel 和 Google 試算表，附排法](/blog/church-serving-schedule/)
 - [馬大別忙怎麼下載、安裝：iPhone、Android 和網頁版](/blog/install/)
 - [從自架的同工助手搬到馬大別忙](/blog/move-from-self-host/)

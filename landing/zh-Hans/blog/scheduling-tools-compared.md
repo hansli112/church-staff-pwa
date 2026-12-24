@@ -59,6 +59,6 @@ Planning Center 是美国的教会软件公司，Services 是其中排服事和�
 
 ## 相关文章
 
-- [教会服事表怎么排：模板、轮值做法和排班 App](/zh-Hans/blog/church-serving-schedule/)
+- [教会服事表模板：Excel 和 Google 表格，附排法](/zh-Hans/blog/church-serving-schedule/)
 - [马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)
 - [第一次使用：创建教会、邀请同工](/zh-Hans/blog/getting-started/)

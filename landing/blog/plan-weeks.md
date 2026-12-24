@@ -47,6 +47,6 @@ description: 把好幾週排成一張表，排好按「完成」再通知同工�
 
 - [負責人：加入同工、排自己負責的服事](/blog/for-leads/)
 - [收不到通知怎麼辦](/blog/notifications/)
-- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [教會服事表範本：Excel 和 Google 試算表，附排法](/blog/church-serving-schedule/)
 - [敬拜團、詩班輪值表怎麼排](/blog/worship-team-rota/)
 - [教會同工排班工具比較：Excel、Google 試算表、Planning Center 和馬大別忙](/blog/scheduling-tools-compared/)

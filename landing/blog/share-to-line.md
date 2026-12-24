@@ -62,6 +62,6 @@ LINE Notify 已經停止服務，現在要用 LINE 官方帳號的 Messaging API
 
 ## 相關
 
-- [教會服事表怎麼排：範本、輪值做法和排班 App](/blog/church-serving-schedule/)
+- [教會服事表範本：Excel 和 Google 試算表，附排法](/blog/church-serving-schedule/)
 - [排服事前，怎麼收大家哪天不能服事](/blog/unavailable-dates/)
 - [安排服事：幾週一起排、拖曳交換](/blog/plan-weeks/)
